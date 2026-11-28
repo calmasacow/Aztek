@@ -556,15 +556,15 @@ impl ViewLights {
     /// This frame's block. `lights` are what the mode chose; `shadow` the light and its world-to-clip matrix when the
     /// Realtime renderer draws one.
     pub fn write_block(&mut self, mode: LightMode, lights: &[SceneLight], view: &DMat4, proj: &DMat4, two_sided: bool, ortho: bool, shadow: Option<ShadowBlock>) {
-        self.write_block_at(false, mode, lights, view, proj, two_sided, ortho, shadow);
+        self.write_block_at(false, mode, lights, view, proj.inverse(), two_sided, ortho, shadow);
     }
 
-    /// The block the planar reflection draws with, in the planar buffer: the main view and lights, and no shadow map.
-    pub fn write_planar_block(&mut self, mode: LightMode, lights: &[SceneLight], view: &DMat4, proj: &DMat4, two_sided: bool, ortho: bool) {
-        self.write_block_at(true, mode, lights, view, proj, two_sided, ortho, None);
+    /// The planar reflection uses the main lights and shadows with its own clip-to-view transform.
+    pub fn write_planar_block(&mut self, mode: LightMode, lights: &[SceneLight], view: &DMat4, clip_to_view: DMat4, two_sided: bool, ortho: bool, shadow: Option<ShadowBlock>) {
+        self.write_block_at(true, mode, lights, view, clip_to_view, two_sided, ortho, shadow);
     }
 
-    fn write_block_at(&mut self, planar: bool, mode: LightMode, lights: &[SceneLight], view: &DMat4, proj: &DMat4, two_sided: bool, ortho: bool, shadow: Option<ShadowBlock>) {
+    fn write_block_at(&mut self, planar: bool, mode: LightMode, lights: &[SceneLight], view: &DMat4, clip_to_view: DMat4, two_sided: bool, ortho: bool, shadow: Option<ShadowBlock>) {
         let target = if planar { &self.planar_block } else { &self.block };
         let path = mode.shader_mode();
         // The default path reads only its head and the inverse projection, which the view's position and size change
@@ -573,7 +573,7 @@ impl ViewLights {
             write(
                 target,
                 std::slice::from_ref(&LightBlock {
-                    inv_proj: proj.inverse().as_mat4().to_cols_array(),
+                    inv_proj: clip_to_view.as_mat4().to_cols_array(),
                     head: [0; 4],
                     shadow_matrix: DMat4::IDENTITY.as_mat4().to_cols_array(),
                     shadow: [-1.0; 4],
@@ -590,7 +590,7 @@ impl ViewLights {
         }
         self.written_default = false;
         let mut block = LightBlock {
-            inv_proj: proj.inverse().as_mat4().to_cols_array(),
+            inv_proj: clip_to_view.as_mat4().to_cols_array(),
             head: [path, lights.len().min(MAX_LIGHTS) as i32, two_sided as i32, ortho as i32],
             shadow_matrix: DMat4::IDENTITY.as_mat4().to_cols_array(),
             shadow: [-1.0; 4],

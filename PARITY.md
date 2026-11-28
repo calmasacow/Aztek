@@ -4649,8 +4649,7 @@ pass now keeps the main camera, projection and lights and mirrors the model inst
 reflection matrix about the reflector's actual top plane (`translate(point) * reflect(up) * translate(-point)`), not
 about the world origin, so a floor slab whose top is not at zero works too. Normals are recomputed from the real
 model, so the planar image is the real scene's shading mirrored about the floor; culling is off because the mirror
-turns the winding. The planar pass has its own light buffer without the camera's shadow map, which would be sampled at
-the mirrored point.
+turns the winding.
 
 The composite reads the planar image's alpha, not its lightness, as the weight. The planar pass clears to transparent
 black, so alpha is exactly the mirrored scene's coverage: a sphere's own shadowed side is dark and still a reflection,
@@ -4658,6 +4657,11 @@ where reading lightness treated it as empty and let the sky stand in, which cut 
 separate lower disc. Measured at the persp camera before the fix, the lit planar image of the red mirrored sphere was
 only rows 313 to 337 (a crescent); with a flat unlit colour it projects to rows 307 to 422, the real red sphere's 111
 rows mirrored about its contact row, and the white mirrored sphere to rows 314 to 435 for the real 110 rows.
+
+### Planar reflection shadows (28/11/2026, #336)
+
+The shadow map is drawn before the planar reflection. The reflection's lighting uses each surface's real position,
+so the same scene shadow falls on the surface and its reflection.
 
 ### The bounce light's filtering and the reflection's level (26/11/2026, #302)
 

@@ -414,6 +414,24 @@ impl View {
         let (reflector, reflector_up, reflector_point) = ground_reflector(&items);
         let planar_on = realtime && reflector != aztek_scene::plug::NO_NODE;
         self.vp.planar_debug_color = std::env::var("AZTEK_PLANAR_DEBUG_COLOR").ok().map(|_| [0.0, 1.0, 0.0]);
+        // Draw the shadow map before any pass that samples it.
+        let mut glass = std::collections::HashSet::new();
+        if realtime {
+            if self.realtime.is_none() {
+                self.realtime = Some(crate::realtime::Realtime::new(&self.gpu, self.r.rt_shadow_layout));
+            }
+            // A transmissive shape passes light instead of blocking it: drawing it into the shadow map would put an
+            // opaque shadow under the glass and the glass would refract that black floor. Leave it out of the casters.
+            glass = self.vp.transmissive_shapes(&items);
+            if let Some(rt) = self.realtime.as_mut() {
+                rt.render(&mut self.gpu, &items, self.vp.shadow, &glass);
+            }
+            // The material pipelines' set 4 has this renderer's four bindings: it is bound whether or not a shadow map
+            // is drawn this frame, and the shader skips the sampling when no light casts one (#228 review).
+            self.vp.rt_shadow_set = self.realtime.as_ref().and_then(|r| r.set());
+        } else {
+            self.vp.rt_shadow_set = None;
+        }
         // What glass lets through: the scene without its transmissive surfaces, drawn from the camera's own view
         // and lights (#302). Nothing is drawn when no material transmits.
         if realtime && self.vp.needs_back() {
@@ -437,32 +455,11 @@ impl View {
             let mirror = DMat4::from_translation(point) * r * DMat4::from_translation(-point);
             self.vp.planar_skip = reflector;
             self.vp.planar = Some(mirror);
-            // The mirrored side facing the floor is the real underside, which the main light does not reach: a plain
-            // fill stands in for the floor's bounce. The view stays the main one.
-            let proj_main = self.vp.cam.proj(self.vp.aspect());
-            self.vp.write_lights_for(&mut core.s, &items, self.vp.cam.view(), proj_main, self.vp.disp.light_mode);
+            self.vp.write_planar_lights(&mut core.s, mirror);
             self.gpu.begin_planar();
             self.vp.draw(&mut self.gpu, &self.r, &mut core.s, &items, self.dpr, realtime);
             self.gpu.end_planar();
             self.vp.planar = None;
-        }
-        // The shadow map is drawn before the scene's pass, with the lights read.
-        let mut glass = std::collections::HashSet::new();
-        if realtime {
-            if self.realtime.is_none() {
-                self.realtime = Some(crate::realtime::Realtime::new(&self.gpu, self.r.rt_shadow_layout));
-            }
-            // A transmissive shape passes light instead of blocking it: drawing it into the shadow map would put an
-            // opaque shadow under the glass and the glass would refract that black floor. Leave it out of the casters.
-            glass = self.vp.transmissive_shapes(&items);
-            if let Some(rt) = self.realtime.as_mut() {
-                rt.render(&mut self.gpu, &items, self.vp.shadow, &glass);
-            }
-            // The material pipelines' set 4 has this renderer's four bindings: it is bound whether or not a shadow map
-            // is drawn this frame, and the shader skips the sampling when no light casts one (#228 review).
-            self.vp.rt_shadow_set = self.realtime.as_ref().and_then(|r| r.set());
-        } else {
-            self.vp.rt_shadow_set = None;
         }
         self.gpu.begin_scene([bg[0], bg[1], bg[2], 1.0]);
         self.vp.draw(&mut self.gpu, &self.r, &mut core.s, &items, self.dpr, realtime);
