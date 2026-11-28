@@ -1,14 +1,14 @@
 name: Build
 
+# Main builds once a day, not on every push. A v* tag, a pull request or a manual run still builds at once.
 on:
   push:
-    branches: [main]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
-  # A fresh set of packages every hour, if main has moved since the last one.
+  # A fresh set of packages every day at 03:07 UTC, if main has moved since the last one.
   schedule:
-    - cron: "7 * * * *"
+    - cron: "7 3 * * *"
 
 # A build in progress finishes: cancelling it for each push meant a busy day released nothing. One newer run waits.
 concurrency:
@@ -694,6 +694,13 @@ jobs:
         continue-on-error: true
         run: PYO3_PYTHON="$(brew --prefix python@3.13)/bin/python3.13" cargo test --workspace --no-fail-fast
 
+      # The tests' debug build in target/ and the release build in build/cargo don't both fit on the runner's disk
+      # (openusd ran out of space on 28/11/2026): the tests' build goes before the package is built.
+      - name: Free disk
+        run: |
+          rm -rf target
+          df -h .
+
       # The Developer ID certificate and the App Store Connect API key, from the repository's secrets, when they are
       # there: MACOS_CERTIFICATE (the .p12, base64), MACOS_CERTIFICATE_PASSWORD,
       # APPLE_API_KEY or APPLE_API_KEY_P8 (the .p8, PEM or base64),
@@ -766,7 +773,7 @@ jobs:
           path: dist/aztek-macos-arm64.zip
 
   # Manual release only (workflow_dispatch) or a v* tag.
-  # Pushes to main and the hourly schedule only build + upload artifacts.
+  # The daily schedule and pull requests only build + upload artifacts.
   release:
     needs: [gate, linux, ubuntu-2604, rocky, verify-rpm, verify-deb, verify-appimage, appimage-arm64, verify-appimage-arm64, windows, macos]
     if: >-

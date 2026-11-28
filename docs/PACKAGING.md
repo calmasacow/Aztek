@@ -1,7 +1,7 @@
 # Packaging
 
-Everything is built by `.github/workflows/build.yml` on each push to main, hourly, and on pull
-requests. A release is made only when the workflow is started by hand (tagged `v2.N.0`) or by a `v*` tag (from
+Everything is built by `.github/workflows/build.yml` once a day from main (03:07 UTC, from 28/11/2026, not on each
+push), on pull requests and on `v*` tags. A release is made only when the workflow is started by hand (tagged `v2.N.0`) or by a `v*` tag (from
 27/11/2026); other runs keep their packages as workflow artifacts. The workflow writes the version, 2.<commits on main>,
 into `Cargo.toml`'s `[workspace.package]` before building. The scripts below also run by hand.
 

@@ -22,7 +22,7 @@ released by srlegrand at https://github.com/srlegrand/Aztek. PARITY.md holds the
 - Scope: modelling, UVs, rigging, animation, viewport navigation, manipulators, script editor, preferences, one unified dynamics system (cloth, particles, rigid bodies), the Harold renderer, and Bicurious, which is part of the dynamics rather than a separate system. Dynamics and rendering deliberately depart from the reference where it carries old overlapping systems: `.ma` files using any of them load into the one system, and the interface says only Cloth, Particles and Harold.
 - Never add AI or Claude attribution anywhere: no Co-Authored-By, session links or "Generated with" lines in commits,
   no credits in files, READMEs or comments.
-- Pushing to `origin main` is allowed when tests pass. Every push builds and releases through GitHub Actions, so a push also carries the README, docs and website's download links up to date. No `git pull`; merge what's on origin with `git merge --ff-only`. Commit only what you mean to: check for stray files before `git add`.
+- Pushing to `origin main` is allowed when tests pass. Main builds once a day through GitHub Actions (not on each push); a release still needs a manual run or a `v*` tag. No `git pull`; merge what's on origin with `git merge --ff-only`. Commit only what you mean to: check for stray files before `git add`.
 - `parity/` is the parity ledger (parity/README.md). After adding a command, flag, node type or attribute, run
   `cargo run -p aztek_host --example parity -- --write` and commit what it changes; tick rows of the hand-checked areas
   as their features land.
@@ -98,8 +98,8 @@ against that Qt. `cargo test` still needs a Python 3.13 for pyo3: point `PYO3_PY
 `build/python/bin/python3.13` once `./build.sh` has fetched it, and add
 `RUSTFLAGS="-L $PWD/build/python/lib -C link-arg=-Wl,-rpath,$PWD/build/python/lib"` so the test programs find its library.
 
-The GitHub Action `.github/workflows/build.yml` builds Linux, Rocky Linux 8 and 9 and Windows on every push to main and attaches
-the packages to the release. `packaging/` holds the RPM spec, the deb and Windows installer scripts and the install checks; see
+The GitHub Action `.github/workflows/build.yml` builds Linux, Rocky Linux 8 and 9, Windows and macOS once a day from main and attaches
+the packages to the release when started by hand or by a `v*` tag. `packaging/` holds the RPM spec, the deb and Windows installer scripts and the install checks; see
 `docs/PACKAGING.md`.
 
 Checking a real `.ma` with no UI: `cargo run --release -p aztek_scene --example load_ma -- file.ma` lists warnings and how far the

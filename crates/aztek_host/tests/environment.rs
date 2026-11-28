@@ -127,7 +127,8 @@ fn the_reference_s_variables_are_read() {
     let find = |name: &str| all.as_array().unwrap().iter().find(|v| v["name"] == json!(name)).cloned().unwrap_or(Value::Null);
     assert_eq!(find("MAYA_SCRIPT_PATH")["read"], json!("yes"));
     assert_eq!(find("MAYA_SCRIPT_PATH")["ownName"], json!("AZTEK_SCRIPT_PATH"));
-    assert_eq!(find("OCIO")["read"], json!("no"));
+    assert_eq!(find("OCIO")["read"], json!("yes"));
+    assert_eq!(find("MAYA_CONTENT_PATH")["read"], json!("no"));
     assert_eq!(find("MAYA_SKIP_USERSETUP_PY")["value"], json!("1"));
 
     let _ = std::fs::remove_dir_all(&base);
