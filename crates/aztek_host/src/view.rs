@@ -408,6 +408,8 @@ impl View {
         let post = self.post.as_mut().expect("a Vulkan view has its post pass");
         // The post pass reads the scene's images, its material and the sky dome the reflections fall back on.
         let (env, env_rot, env_set) = self.vp.lit.as_ref().map(|l| l.environment()).unwrap_or(([0.0; 4], [0.0, 0.0, 0.0, 1.0], None));
+        // The scene's colour management: the view transform the picture is shown through.
+        post.set_color(&self.gpu, &aztek_scene::color_mgt::sync(&mut core.s.graph));
         post.bind_images(&self.gpu, env_set);
         let (reflector, reflector_up, reflector_point) = ground_reflector(&items);
         let planar_on = realtime && reflector != aztek_scene::plug::NO_NODE;
@@ -562,6 +564,7 @@ impl View {
     /// window, with none of the Vulkan passes between.
     fn render_gl(&mut self, core: &mut Core, items: &[crate::viewport::DrawItem], bg: [f32; 4], index: u32) {
         self.vp.rt_shadow_set = None;
+        self.r.set_color(&aztek_scene::color_mgt::sync(&mut core.s.graph));
         self.gpu.begin_scene([bg[0], bg[1], bg[2], 1.0]);
         self.vp.draw(&mut self.gpu, &self.r, &mut core.s, items, self.dpr, false);
         if crate::usd_view::busy() {

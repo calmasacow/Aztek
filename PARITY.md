@@ -814,7 +814,8 @@ Shallower than the reference:
   Aztek doesn't know is reported "not represented", and a shader it doesn't know draws as `lambert1`.
 - A file reached through utility nodes draws the file alone, ignoring what they do. `stagger`, `noiseUV`, `filterType`,
   `exposure` and `invert` are stored and not drawn. A material's alpha map uses its colour map's placement when it has both.
-- `colorSpace` is sRGB or not; no OCIO, no view transform. Frame sequences and UDIM tiles aren't read.
+- `colorSpace` is sRGB or not: an sRGB texture comes into the rendering space, other spaces aren't converted in the
+  viewport (Harold converts them). Frame sequences and UDIM tiles aren't read.
 - `file.outColor` as a plug is the default colour: the node never samples its image outside the viewport.
 - Transparent meshes sort as wholes, not by triangle, and don't sort within a mesh.
 - The shape's instance number is not kept: membership is per shape, and an instance draws its source's material.
@@ -902,7 +903,8 @@ Shallower than it could be:
 
 ## USD (07/11/2026)
 
-Built on the native Rust crate `openusd` 0.8 and `openusd-schemas`, with no C++ library. `crates/aztek_usd`; `docs/USD.md` says how to
+Built on the native Rust crate `openusd` 0.9 and `openusd-schemas`, with no C++ library; the stages a proxy shows and Harold renders are
+read through Moho, a Hydra 2.0 scene index over them. `crates/aztek_usd`; `docs/USD.md` says how to
 use it. The target is the reference's USD plug-in's commands and the Animal Logic USD plug-in's, neither checked against the real plug-ins: flags and names
 come from their published docs. Compositional results were checked against Pixar's library, `usd-core` 26.11, run by hand and not in CI:
 
@@ -928,8 +930,8 @@ Shallower than the plug-ins, what a user would notice first:
   stage, no pick mode for models or groups, and no prim hover highlight.
 - Time slider, Graph Editor and Dope Sheet don't see time samples. `setKeyframe` authors samples, a channel takes one when it has any,
   and the Channel Box colours it; there's no curve to edit.
-- Time-sampled points read their first sample on import: no point cache node. Animated points on a proxy do draw. On a proxy, a
-  time-varying stage reads all its prims again per frame, which is slow for a big animated stage.
+- Time-sampled points read their first sample on import: no point cache node. Animated points on a proxy do draw: a new frame reads
+  again only the prims whose data varies over time.
 - Merge writes specs in place of what the edit target holds at the prim; children an arc brings in stay. Transform, geometry and bindings
   merge; a pulled material's edits don't.
 - Editing inside a variant, a reference or an instance's prototype isn't offered: edit targets are layers only.
@@ -1072,7 +1074,7 @@ From older renderers, not honoured (each named in a warning when a scene uses it
 - Render layers and render setup: not read; the master layer renders.
 
 Shallower than the brief, ranked by what a user would notice: render layers; hair and curves rendered since 16/11/2026 (docs/HAROLD.md, Strands);
-subsurface noisier than it should be at default samples; USD stages not rendered; whole-image texture loading with a
+subsurface noisier than it should be at default samples; whole-image texture loading with a
 memory limit rather than an evicting tile cache; no vector displacement or autobump; a simple non-local means
 denoiser run on the interface thread; light group AOVs by the light that started the light, mesh lights' direct light
 seen in reflections counted as indirect; rough metal at roughness 1 keeps 90% of the light (99.9% at 0.6).
@@ -4813,11 +4815,34 @@ colour doubled, the same roughness from `eccentricity`, `cosinePower` or `roughn
 refraction as transmission with `refractiveIndex`, and incandescence and ambient colour as emission. A test compares
 the viewport's values with Harold's translation for each type.
 
-#222: Harold reads textures in colour spaces OCIO's studio config knows through the `ocio` crate (a Rust port of
-OpenColorIO): ACEScg, ACES2065-1, P3, Rec.2020, camera logs and the rest are converted to Harold's linear Rec.709 at
-load. ACEScg was used as it was before, as if it were linear Rec.709. sRGB, linear Rec.709 and raw are read as before.
+#222: Harold reads textures in colour spaces OCIO knows through the `ocio` crate (a Rust port of OpenColorIO), converted
+into the rendering space (see Colour management below).
 The tests compare Aztek's Catmull-Clark subdivision with OpenSubdiv's rules through `opensubdiv-rs` (cube to 3 levels,
 triangles and n-gons, open boundaries, creases from 0.5 to 3): the points match. The mesh commands are unchanged.
+
+Moho (#222): the USD stages proxy shapes show, and now render, are read through Moho (https://github.com/doubleailes/Moho),
+a scene index in the model of Hydra 2.0 over openusd: UsdImaging's standard chain (point and native instancing, extents,
+material binding resolution) and Hydra's flattening give each prim its world transform, visibility, purpose and
+material. Its notices say what an edit or a new frame changed, so only those prims are read again: a scrub reads the
+animated prims alone, a material edit the prims bound to it, an instancer edit its prototypes. openusd moves to 0.9, at
+the revision Moho pins (its zip 9 dependency ends the vendored copy). Import and export read openusd directly, as before.
+Harold renders a proxy's prims for the render purpose (the viewport keeps the proxy purpose), each `UsdPreviewSurface` as
+the standard surface: diffuse colour or texture, roughness, metallic and opacity. Not rendered: per-vertex display
+colours, normal maps and other inputs, MaterialX looks. Skinned meshes are posed from the stage, as Moho has no skeleton
+imaging. First reads are slower than the walk they replace (a stage of 331 meshes: 0.39 s against 0.06 s), mostly
+Moho's flattened transforms and purposes evaluated up the hierarchy for each prim; they still come in 10 ms slices.
+
+Colour management (#222): Harold and the viewports follow defaultColorMgtGlobals as the reference does. Its default
+config's names map onto OCIO's built-in ACES CG config (ACES 1.3), or a config file it names or `$OCIO` gives is read.
+Colours are values in the rendering space (ACEScg); file textures are converted into it from their `colorSpace` (an sRGB
+texture as it is sampled, any other space through OCIO at load). The Render View and both viewports show the picture
+through the view transform (ACES 1.0 SDR-video on sRGB): the Render View exactly, the viewports through a 65-point table
+(within a level of 8 bits for most colours; up to a few levels off for saturated colours well over white). With the output
+transform on, rendered images are written through it in every format; off, as before. With colour management off nothing
+is converted or transformed. Differences: the viewport applies the view transform after its picture is drawn, and that
+picture holds no values over 1, so highlights clip where the reference's float target rolls them off; wireframes and
+components and the background go through the view transform too; the GL viewport transforms surfaces only. Not done: `colorManagementPrefs`,
+OCIO file rules, colour-managed swatches and colour pickers, the playblast's own output transform (it takes the view's).
 
 #315: where Vulkan can't start (Intel HD 4600 graphics on Windows, a machine with no driver), the viewport draws
 with OpenGL 3.3 core in place of the "No picture" panel: Legacy alone, with surfaces, materials in their colours under

@@ -1022,6 +1022,15 @@ impl std::ops::Deref for Renderer {
 }
 
 impl Renderer {
+    /// The scene's colour management, for a renderer that applies it itself: the OpenGL one, which has no last pass.
+    pub fn set_color(&self, cm: &aztek_render::color::Management) {
+        if let Renderer::Gl(r) = self {
+            r.set_color(cm);
+        }
+    }
+}
+
+impl Renderer {
     pub fn new(gpu: &Gpu) -> Renderer {
         match gpu {
             Gpu::Vk(_) => Renderer::Vk(VkRenderer::new(gpu)),

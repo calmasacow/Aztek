@@ -10,6 +10,7 @@ pub mod hair;
 pub mod math;
 pub mod shader;
 pub mod texture;
+pub mod color;
 pub mod first_hit;
 pub mod integrator;
 pub mod lights;

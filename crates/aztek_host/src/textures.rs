@@ -39,6 +39,8 @@ struct Entry {
     checked: Instant,
     has_alpha: bool,
     size: (u32, u32),
+    /// The colour management it was converted under.
+    color: u64,
 }
 
 /// What a material needs of a texture.
@@ -63,6 +65,17 @@ pub struct TextureCache {
     failed: HashMap<(String, bool), Option<SystemTime>>,
     warned: HashSet<String>,
     warnings: Vec<String>,
+}
+
+/// sRGB-encoded Rec.709 texels into the rendering space by its matrix from linear Rec.709, encoded again.
+fn into_rendering(rgba: &mut [u8], m: glam::Mat3) {
+    let decode: Vec<f32> = (0..256).map(|i| aztek_render::texture::srgb_to_linear(i as f32 / 255.0)).collect();
+    for px in rgba.chunks_exact_mut(4) {
+        let c = m * glam::Vec3::new(decode[px[0] as usize], decode[px[1] as usize], decode[px[2] as usize]);
+        for (k, v) in c.to_array().into_iter().enumerate() {
+            px[k] = (aztek_render::texture::linear_to_srgb(v.clamp(0.0, 1.0)) * 255.0 + 0.5) as u8;
+        }
+    }
 }
 
 fn mtime_of(path: &str) -> Option<SystemTime> {
@@ -172,6 +185,11 @@ impl TextureCache {
     /// A file's texture: loaded on first use, reloaded when it changes on disk. None when it can't be read.
     pub fn get(&mut self, gpu: &Gpu, path: &str, srgb: bool) -> Option<Loaded> {
         let key = (path.to_string(), srgb);
+        let cm = aztek_render::color::current();
+        if self.entries.get(&key).is_some_and(|e| e.color != cm.generation) {
+            let old = self.entries.remove(&key).unwrap();
+            self.destroy(gpu, old);
+        }
         if let Some(e) = self.entries.get_mut(&key) {
             if e.checked.elapsed() < Duration::from_secs(1) {
                 return Some(Loaded { set: e.set, has_alpha: e.has_alpha, size: e.size });
@@ -196,7 +214,17 @@ impl TextureCache {
             }
         };
         self.failed.remove(&key);
-        let entry = self.upload(gpu, &decoded, srgb, mtime)?;
+        // Colour management: an sRGB texture into the rendering space, still sRGB encoded so the device decodes it; with
+        // it off, read as it is.
+        let mut decoded = decoded;
+        let srgb_now = srgb && cm.enabled();
+        if srgb_now {
+            if let Some(m) = cm.from_rec709() {
+                into_rendering(&mut decoded.rgba, m);
+            }
+        }
+        let mut entry = self.upload(gpu, &decoded, srgb_now, mtime)?;
+        entry.color = cm.generation;
         let loaded = Loaded { set: entry.set, has_alpha: entry.has_alpha, size: entry.size };
         self.entries.insert(key, entry);
         Some(loaded)
@@ -347,7 +375,7 @@ impl TextureCache {
                 vk::WriteDescriptorSet::default().dst_set(set).dst_binding(1).descriptor_type(vk::DescriptorType::SAMPLER).image_info(&sampler_info),
             ];
             dev.update_descriptor_sets(&writes, &[]);
-            Some(Entry { image, view, alloc: Some(alloc), set, mtime, checked: Instant::now(), has_alpha: source.has_alpha, size: (source.width, source.height) })
+            Some(Entry { image, view, alloc: Some(alloc), set, mtime, checked: Instant::now(), has_alpha: source.has_alpha, size: (source.width, source.height), color: 0 })
         }
     }
 }

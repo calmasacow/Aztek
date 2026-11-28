@@ -1,5 +1,6 @@
 //! Writing images: OpenEXR with every AOV as channels of one part (`diffuse_direct.R` and so on, the beauty as plain R,
-//! G, B, A), through the pure Rust exr crate; PNG, TIFF, JPEG and TGA as 8 bits, sRGB encoded.
+//! G, B, A), through the pure Rust exr crate; PNG, TIFF, JPEG and TGA as 8 bits, sRGB encoded. With colour management's
+//! output transform on, the beauty is written through it instead, in every format, as the reference writes it.
 
 use std::path::Path;
 
@@ -57,9 +58,31 @@ pub fn to_rgba8(px: &[Vec4], exposure: f32, gamma: f32) -> Vec<u8> {
     out
 }
 
+/// 8 bits of display values, after a display gamma (1 leaves them).
+fn display_rgba8(px: &[Vec4], gamma: f32) -> Vec<u8> {
+    let g = if gamma > 0.0 { 1.0 / gamma } else { 1.0 };
+    let mut out = Vec::with_capacity(px.len() * 4);
+    for p in px {
+        for c in [p.x, p.y, p.z] {
+            out.push((c.clamp(0.0, 1.0).powf(g) * 255.0 + 0.5) as u8);
+        }
+        out.push((p.w.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+    }
+    out
+}
+
+/// 8 bits as the Render View shows a picture: through colour management's view transform, after exposure (stops) and
+/// a display gamma; with colour management off, the values as they are.
+pub fn view_rgba8(px: &[Vec4], exposure: f32, gamma: f32) -> Vec<u8> {
+    display_rgba8(&crate::color::current().view(px, exposure), gamma)
+}
+
 /// Writes one image of pixels in 8 bits.
 pub fn write_ldr(path: &Path, w: u32, h: u32, px: &[Vec4], fmt: Format) -> Result<(), String> {
-    let mut bytes = to_rgba8(px, 0.0, 1.0);
+    write_ldr_bytes(path, w, h, to_rgba8(px, 0.0, 1.0), fmt, px)
+}
+
+fn write_ldr_bytes(path: &Path, w: u32, h: u32, mut bytes: Vec<u8>, fmt: Format, px: &[Vec4]) -> Result<(), String> {
     // Eight bit images are seen as they are, not composited: opaque, the background already in them. EXR keeps alpha.
     for a in bytes.iter_mut().skip(3).step_by(4) {
         *a = 255;
@@ -115,6 +138,14 @@ pub fn write_exr(path: &Path, w: u32, h: u32, layers: &[(String, Vec<Vec4>)], ha
 pub fn write_film(film: &Film, path: &Path, fmt: Format, half: bool, extra: &[(String, Vec<Vec4>)]) -> Result<Vec<String>, String> {
     let mut layers: Vec<(String, Vec<Vec4>)> = film.aovs.iter().enumerate().map(|(i, (n, _))| (n.clone(), film.pixels(i))).collect();
     layers.extend(extra.iter().cloned());
+    // The output transform, when on, takes the beauty and its denoised copy to display values.
+    let cm = crate::color::current();
+    let mut transformed = Vec::new();
+    for (name, px) in &mut layers {
+        if (name == "RGBA" || name == "denoised") && cm.apply_output(px) {
+            transformed.push(name.clone());
+        }
+    }
     if fmt == Format::Exr {
         write_exr(path, film.width, film.height, &layers, half)?;
         return Ok(vec![path.display().to_string()]);
@@ -134,7 +165,11 @@ pub fn write_film(film: &Film, path: &Path, fmt: Format, half: bool, extra: &[(S
         } else {
             px.clone()
         };
-        write_ldr(&p, film.width, film.height, &px, fmt)?;
+        if transformed.contains(name) {
+            write_ldr_bytes(&p, film.width, film.height, display_rgba8(&px, 1.0), fmt, &px)?;
+        } else {
+            write_ldr(&p, film.width, film.height, &px, fmt)?;
+        }
         written.push(p.display().to_string());
     }
     Ok(written)

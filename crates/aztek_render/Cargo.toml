@@ -16,3 +16,5 @@ serde.workspace = true
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tga", "bmp", "tiff", "hdr"] }
 exr = "1.72"
 ocio = "0.3"
+bytemuck = "1"
+half = "2"

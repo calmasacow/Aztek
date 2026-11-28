@@ -56,6 +56,8 @@ layout(set = 0, binding = 12) uniform texture2D t_refl_soft;
 layout(set = 0, binding = 13) uniform sampler s_refl;
 // The far side of the transmissive bodies: view normal in rgb, view distance in a.
 layout(set = 0, binding = 14) uniform texture2D t_backface;
+// The scene's view transform (colour management) as a table over log2-shaped linear values.
+layout(set = 0, binding = 15) uniform texture3D t_view;
 // The view's sky dome, which reflections fall back on where the view shows nothing to reflect.
 layout(set = 1, binding = 0) uniform texture2D t_env;
 layout(set = 1, binding = 1) uniform sampler s_env;
@@ -94,6 +96,9 @@ layout(set = 0, binding = 4, std140) uniform Params {
     vec4 extra;
     // The scene's sky dome as the view's background: colour in rgb, w 0 none, 1 colour, 2 image.
     vec4 bg_env;
+    // Colour management: x 1 when the picture goes through the view transform's table, y the table's size, z and w
+    // the log2 range its shaper covers.
+    vec4 color;
 } pp;
 
 float depth_at(vec2 px) {
@@ -745,9 +750,19 @@ float blur_at(float z) {
 
 // The finished picture with the guides laid over it: the gates, the heads up display, the ViewCube and the rest
 // stay as sharp and as bright as they were drawn, whatever the depth of field and the lighting did underneath (#300).
+// The picture as the scene's colour management shows it: its linear values through the view transform (ACES 1.0
+// SDR-video on an sRGB display by default), as the reference's viewport shows the rendering space. Off, as it is.
+vec3 viewed(vec3 picture) {
+    if (pp.color.x < 0.5) return picture;
+    vec3 lin = to_linear(picture);
+    vec3 s = clamp((log2(max(lin, vec3(exp2(pp.color.z)))) - pp.color.z) / (pp.color.w - pp.color.z), 0.0, 1.0);
+    float n = pp.color.y;
+    return textureLod(sampler3D(t_view, s_refl), (s * (n - 1.0) + 0.5) / n, 0.0).rgb;
+}
+
 vec4 with_guides(vec3 picture, ivec2 at) {
     vec4 g = texelFetch(sampler2D(t_overlay, s_point), at, 0);
-    return vec4(clamp(g.rgb + picture * (1.0 - clamp(g.a, 0.0, 1.0)), 0.0, 1.0), 1.0);
+    return vec4(clamp(g.rgb + viewed(picture) * (1.0 - clamp(g.a, 0.0, 1.0)), 0.0, 1.0), 1.0);
 }
 
 void main() {
@@ -885,6 +900,18 @@ struct PostParams {
     extra: [f32; 4],
     /// The sky dome as the view's background: colour and kind, as `PostSettings::bg_env`.
     bg_env: [f32; 4],
+    /// Colour management: on, the table's size and the shaper's log2 range.
+    color: [f32; 4],
+}
+
+/// The view transform's table on the device, and the colour management it was baked for.
+struct ViewTable {
+    image: vk::Image,
+    view: vk::ImageView,
+    alloc: Option<gpu_allocator::vulkan::Allocation>,
+    size: u32,
+    generation: u64,
+    on: bool,
 }
 
 pub struct Post {
@@ -908,6 +935,7 @@ pub struct Post {
     sampler: vk::Sampler,
     refl_sampler: vk::Sampler,
     params: crate::gpu::Buffer,
+    table: Option<ViewTable>,
 }
 
 /// The depth of field's values for the shader: the lens's radius in pixels at unit distance, one over the distance in
@@ -957,12 +985,13 @@ impl Post {
                 vk::DescriptorSetLayoutBinding::default().binding(12).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).descriptor_count(1).stage_flags(vk::ShaderStageFlags::FRAGMENT),
                 vk::DescriptorSetLayoutBinding::default().binding(13).descriptor_type(vk::DescriptorType::SAMPLER).descriptor_count(1).stage_flags(vk::ShaderStageFlags::FRAGMENT),
                 vk::DescriptorSetLayoutBinding::default().binding(14).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).descriptor_count(1).stage_flags(vk::ShaderStageFlags::FRAGMENT),
+                vk::DescriptorSetLayoutBinding::default().binding(15).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).descriptor_count(1).stage_flags(vk::ShaderStageFlags::FRAGMENT),
             ];
             let set_layout = d.create_descriptor_set_layout(&vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings), None).unwrap();
             // The sky dome is a texture set of its own, bound at set 1, as the material pipelines bind it.
             let env_layout = crate::textures::set_layout(gpu);
             let sizes = [
-                vk::DescriptorPoolSize::default().ty(vk::DescriptorType::SAMPLED_IMAGE).descriptor_count(64),
+                vk::DescriptorPoolSize::default().ty(vk::DescriptorType::SAMPLED_IMAGE).descriptor_count(80),
                 vk::DescriptorPoolSize::default().ty(vk::DescriptorType::SAMPLER).descriptor_count(10),
                 vk::DescriptorPoolSize::default().ty(vk::DescriptorType::UNIFORM_BUFFER).descriptor_count(5),
             ];
@@ -1007,6 +1036,7 @@ impl Post {
                     env_rot: [0.0, 0.0, 0.0, 1.0],
                     extra: [0.0; 4],
                     bg_env: [0.0; 4],
+                    color: [0.0; 4],
                 }],
             );
             let push = [vk::PushConstantRange::default().stage_flags(vk::ShaderStageFlags::FRAGMENT).offset(0).size(std::mem::size_of::<PostPush>() as u32)];
@@ -1079,7 +1109,26 @@ impl Post {
             d.destroy_shader_module(reflect_fs, None);
             d.destroy_shader_module(blur_fs, None);
             d.destroy_shader_module(bounce_blur_fs, None);
-            Post { pipeline, ao_pipeline, reflection_pipeline, reflection_blur_pipeline, bounce_blur_pipeline, layout, set_layout, env_layout, pool, set, ao_set, bounce_set, bounced_set, reflection_set, env_set, sampler, refl_sampler, params }
+            let mut post = Post { pipeline, ao_pipeline, reflection_pipeline, reflection_blur_pipeline, bounce_blur_pipeline, layout, set_layout, env_layout, pool, set, ao_set, bounce_set, bounced_set, reflection_set, env_set, sampler, refl_sampler, params, table: None };
+            post.set_color(gpu, &aztek_render::color::current());
+            post
+        }
+    }
+
+    /// Bakes the colour management's view transform into the table the picture goes through, when it changed: one
+    /// texel of nothing with it off. Call with no frame in flight (before the frame draws).
+    pub fn set_color(&mut self, gpu: &Gpu, cm: &aztek_render::color::Management) {
+        if self.table.as_ref().is_some_and(|t| t.generation == cm.generation) {
+            return;
+        }
+        let lut = cm.view_lut();
+        let (size, data) = match &lut {
+            Some(l) => (l.size as u32, l.rgba16f()),
+            None => (1, vec![0u16; 4]),
+        };
+        let Some(made) = (unsafe { upload_table(gpu, size, &data) }) else { return };
+        if let Some(old) = self.table.replace(ViewTable { generation: cm.generation, on: lut.is_some(), ..made }) {
+            unsafe { destroy_table(gpu, old) };
         }
     }
 
@@ -1107,6 +1156,8 @@ impl Post {
         let refl_sampler = [vk::DescriptorImageInfo::default().sampler(self.refl_sampler)];
         let backface = [vk::DescriptorImageInfo::default().image_view(gpu.backface_view).image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)];
         let params = [vk::DescriptorBufferInfo::default().buffer(self.params.buffer).offset(0).range(std::mem::size_of::<PostParams>() as u64)];
+        let Some(table) = self.table.as_ref() else { return };
+        let view_table = [vk::DescriptorImageInfo::default().image_view(table.view).image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)];
         let mut writes = Vec::new();
         for (set, last, refl) in [
             (self.set, &open, &reflection),
@@ -1131,6 +1182,7 @@ impl Post {
             writes.push(vk::WriteDescriptorSet::default().dst_set(set).dst_binding(12).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).image_info(&refl_soft));
             writes.push(vk::WriteDescriptorSet::default().dst_set(set).dst_binding(13).descriptor_type(vk::DescriptorType::SAMPLER).image_info(&refl_sampler));
             writes.push(vk::WriteDescriptorSet::default().dst_set(set).dst_binding(14).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).image_info(&backface));
+            writes.push(vk::WriteDescriptorSet::default().dst_set(set).dst_binding(15).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).image_info(&view_table));
         }
         unsafe { gpu.device.update_descriptor_sets(&writes, &[]) };
     }
@@ -1172,6 +1224,10 @@ impl Post {
             env_rot: s.env_rot,
             extra: [if s.planar_reflection { 1.0 } else { 0.0 }, s.up[0], s.up[1], s.up[2]],
             bg_env: s.bg_env,
+            color: match &self.table {
+                Some(t) if t.on => [1.0, t.size as f32, aztek_render::color::SHAPER_LO, aztek_render::color::SHAPER_HI],
+                _ => [0.0; 4],
+            },
         };
         let bytes: &[u8] = bytemuck::bytes_of(&data);
         if let Some(p) = self.params.alloc.as_ref().and_then(|a| a.mapped_ptr()) {
@@ -1237,6 +1293,9 @@ impl Post {
     }
 
     pub fn destroy(&mut self, gpu: &Gpu) {
+        if let Some(t) = self.table.take() {
+            unsafe { destroy_table(gpu, t) };
+        }
         unsafe {
             let d = &gpu.device;
             d.destroy_pipeline(self.pipeline, None);
@@ -1259,6 +1318,50 @@ impl Post {
 }
 
 /// The reflection of `i` about `n`, as the shader's `reflect`: i and n unit vectors, i towards the surface.
+/// A table of RGBA halves as a 3D image the shaders sample, uploaded through a buffer and a one-off command.
+unsafe fn upload_table(gpu: &Gpu, size: u32, data: &[u16]) -> Option<ViewTable> {
+    use gpu_allocator::vulkan::{AllocationCreateDesc, AllocationScheme};
+    let dev = &gpu.device;
+    let format = vk::Format::R16G16B16A16_SFLOAT;
+    let extent = vk::Extent3D { width: size, height: size, depth: size };
+    let image = dev
+        .create_image(&vk::ImageCreateInfo::default().image_type(vk::ImageType::TYPE_3D).format(format).extent(extent).mip_levels(1).array_layers(1).samples(vk::SampleCountFlags::TYPE_1).usage(vk::ImageUsageFlags::SAMPLED | vk::ImageUsageFlags::TRANSFER_DST), None)
+        .ok()?;
+    let req = dev.get_image_memory_requirements(image);
+    let alloc = gpu.shared.allocator.lock().unwrap().allocate(&AllocationCreateDesc { name: "view transform", requirements: req, location: gpu_allocator::MemoryLocation::GpuOnly, linear: false, allocation_scheme: AllocationScheme::GpuAllocatorManaged }).ok()?;
+    dev.bind_image_memory(image, alloc.memory(), alloc.offset()).ok()?;
+    let range = vk::ImageSubresourceRange::default().aspect_mask(vk::ImageAspectFlags::COLOR).level_count(1).layer_count(1);
+    let view = dev.create_image_view(&vk::ImageViewCreateInfo::default().image(image).view_type(vk::ImageViewType::TYPE_3D).format(format).subresource_range(range), None).ok()?;
+    let bytes: &[u8] = bytemuck::cast_slice(data);
+    let mut staging = gpu.buffer_at(vk::BufferUsageFlags::TRANSFER_SRC, bytes, gpu_allocator::MemoryLocation::CpuToGpu);
+    let pool = dev.create_command_pool(&vk::CommandPoolCreateInfo::default().queue_family_index(gpu.shared.queue_family).flags(vk::CommandPoolCreateFlags::TRANSIENT), None).ok()?;
+    let cmd = dev.allocate_command_buffers(&vk::CommandBufferAllocateInfo::default().command_pool(pool).level(vk::CommandBufferLevel::PRIMARY).command_buffer_count(1)).ok()?[0];
+    dev.begin_command_buffer(cmd, &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT)).ok()?;
+    let barrier = |old, new, src, dst| vk::ImageMemoryBarrier::default().image(image).subresource_range(range).old_layout(old).new_layout(new).src_access_mask(src).dst_access_mask(dst);
+    dev.cmd_pipeline_barrier(cmd, vk::PipelineStageFlags::TOP_OF_PIPE, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), &[], &[], &[barrier(vk::ImageLayout::UNDEFINED, vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::AccessFlags::empty(), vk::AccessFlags::TRANSFER_WRITE)]);
+    dev.cmd_copy_buffer_to_image(cmd, staging.buffer, image, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &[vk::BufferImageCopy::default().image_subresource(vk::ImageSubresourceLayers::default().aspect_mask(vk::ImageAspectFlags::COLOR).layer_count(1)).image_extent(extent)]);
+    dev.cmd_pipeline_barrier(cmd, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::FRAGMENT_SHADER, vk::DependencyFlags::empty(), &[], &[], &[barrier(vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL, vk::AccessFlags::TRANSFER_WRITE, vk::AccessFlags::SHADER_READ)]);
+    dev.end_command_buffer(cmd).ok()?;
+    let cmds = [cmd];
+    dev.queue_submit(gpu.queue, &[vk::SubmitInfo::default().command_buffers(&cmds)], vk::Fence::null()).ok()?;
+    dev.queue_wait_idle(gpu.queue).ok()?;
+    dev.destroy_command_pool(pool, None);
+    dev.destroy_buffer(staging.buffer, None);
+    if let Some(a) = staging.alloc.take() {
+        let _ = gpu.shared.allocator.lock().unwrap().free(a);
+    }
+    Some(ViewTable { image, view, alloc: Some(alloc), size, generation: 0, on: false })
+}
+
+unsafe fn destroy_table(gpu: &Gpu, mut t: ViewTable) {
+    let _ = gpu.device.device_wait_idle();
+    gpu.device.destroy_image_view(t.view, None);
+    gpu.device.destroy_image(t.image, None);
+    if let Some(a) = t.alloc.take() {
+        let _ = gpu.shared.allocator.lock().unwrap().free(a);
+    }
+}
+
 #[cfg(test)]
 fn reflected(i: [f32; 3], n: [f32; 3]) -> [f32; 3] {
     let d = i[0] * n[0] + i[1] * n[1] + i[2] * n[2];
@@ -1374,7 +1477,7 @@ mod tests {
         assert_eq!(std::mem::size_of::<PostPush>(), 128);
         // The reflection pass reads the material, the planar image and the behind-glass image: they are what the shader
         // declares, and what the post sets bind.
-        for b in [7, 8, 9, 10, 11, 12, 13, 14] {
+        for b in [7, 8, 9, 10, 11, 12, 13, 14, 15] {
             assert!(POST_HEAD.contains(&format!("binding = {b}")), "binding {b}");
         }
         assert!(REFLECT_MAIN.contains("t_mat_aux"));

@@ -30,6 +30,10 @@ pub extern "C" fn aztek_render_image(aov: *const c_char, snapshot: i32, exposure
     let aov = cstr(aov);
     let img = with(|h| commands::image(&h.core.s, if aov.is_empty() { "RGBA" } else { &aov }, (snapshot >= 0).then_some(snapshot as usize)));
     let Some((w, h, px)) = img else { return std::ptr::null_mut() };
+    let data = aov == "Z" || aov == "N";
+    if !data {
+        with(|h| aztek_scene::color_mgt::sync(&mut h.core.s.graph));
+    }
     let px = if aov == "Z" {
         // Depth as grey, near white, for looking at.
         let far = px.iter().map(|p| p.x).filter(|z| z.is_finite()).fold(0.0f32, f32::max).max(1e-6);
@@ -39,7 +43,8 @@ pub extern "C" fn aztek_render_image(aov: *const c_char, snapshot: i32, exposure
     } else {
         px
     };
-    let bytes = aztek_render::output::to_rgba8(&px, exposure as f32, gamma as f32);
+    // Colour through the scene's view transform, as the reference's Render View shows it; depth and normals as values.
+    let bytes = if data { aztek_render::output::to_rgba8(&px, exposure as f32, gamma as f32) } else { aztek_render::output::view_rgba8(&px, exposure as f32, gamma as f32) };
     unsafe {
         *width = w as i32;
         *height = h as i32;

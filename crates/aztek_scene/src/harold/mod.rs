@@ -286,6 +286,8 @@ fn shader_table(mb: &mut materials::MatBuilder, shape: NodeId) -> (Vec<u32>, Vec
 /// Builds the renderer's scene from the session at its current frame.
 pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<(Scene, settings::Common), String> {
     let mut warnings = Vec::new();
+    // Colour management first: textures come into its rendering space as the render reads them.
+    crate::color_mgt::sync(&mut s.graph);
     let (mut opts, common, mut motion) = settings::read(&mut s.graph, &mut warnings);
     if let Some(w) = req.width {
         opts.width = w.max(1);

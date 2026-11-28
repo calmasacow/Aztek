@@ -5,49 +5,40 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use glam::{Vec2, Vec4};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 pub enum ColorSpace {
+    /// The sRGB curve over Rec.709 primaries.
     #[default]
     Srgb,
-    /// Scene linear: values used as they are.
+    /// Linear Rec.709.
     Linear,
     /// Data, never converted: normal maps, roughness, masks.
     Raw,
-    /// Any other space OCIO's studio config knows, by its canonical name: converted to Harold's linear Rec.709 at load
-    /// (ACEScg, ACES2065-1, Rec.2020, P3, camera logs and the like).
+    /// Any other space OCIO's config knows, by its canonical name there (ACEScg, ACES2065-1, Rec.2020, P3, gamma
+    /// curves and the like).
     Ocio(&'static str),
 }
 
-/// The config the names are looked up in: OCIO's built-in studio config, which has the reference's default spaces and
-/// the camera ones.
-const OCIO_CONFIG: &str = "studio-config-v4.0.0_aces-v2.0_ocio-v2.5";
-/// Harold's rendering space, by its name in that config.
-const OCIO_RENDER_SPACE: &str = "Linear Rec.709 (sRGB)";
-
+/// What a space is converted into at load: the rendering space of the colour management in force (`color`). With it off
+/// nothing is converted.
 fn ocio_config() -> Option<&'static ocio::Config> {
     static CONFIG: OnceLock<Option<ocio::Config>> = OnceLock::new();
-    CONFIG.get_or_init(|| ocio::Config::create_from_builtin_config(OCIO_CONFIG).ok()).as_ref()
+    CONFIG.get_or_init(|| ocio::Config::create_from_builtin_config(crate::color::BUILTIN_CONFIG).ok()).as_ref()
 }
 
-/// The conversion from a space of the config into Harold's, made once per space.
-fn ocio_processor(name: &str) -> Option<Arc<ocio::CpuProcessor>> {
-    static MADE: OnceLock<Mutex<HashMap<String, Option<Arc<ocio::CpuProcessor>>>>> = OnceLock::new();
-    let made = MADE.get_or_init(Default::default);
-    if let Some(p) = made.lock().unwrap().get(name) {
-        return p.clone();
-    }
-    let p = ocio_config().and_then(|c| c.get_processor(name, OCIO_RENDER_SPACE).ok()).map(|p| Arc::new(p.default_cpu_processor()));
-    made.lock().unwrap().insert(name.to_string(), p.clone());
-    p
+/// The conversion from a space of the built-in config into linear Rec.709, to tell what a space is.
+fn ocio_to_rec709(name: &str) -> Option<ocio::CpuProcessor> {
+    ocio_config().and_then(|c| c.get_processor(name, crate::color::LINEAR_REC709).ok()).map(|p| p.default_cpu_processor())
 }
 
-/// What a name the config knows comes to: Linear when it converts to Harold's space unchanged, Srgb when it is the sRGB
-/// curve over Rec.709, an Ocio space otherwise. None for a name the config doesn't have.
+/// What a name the config knows comes to: Linear when it converts to linear Rec.709 unchanged, Srgb when it is the sRGB
+/// curve over Rec.709, an Ocio space otherwise. None for a name the config doesn't have. The reference's default
+/// config's names are read as the built-in config's.
 fn ocio_classify(s: &str) -> Option<ColorSpace> {
     static SEEN: OnceLock<Mutex<HashMap<String, Option<ColorSpace>>>> = OnceLock::new();
     let seen = SEEN.get_or_init(Default::default);
@@ -56,7 +47,7 @@ fn ocio_classify(s: &str) -> Option<ColorSpace> {
     }
     let found = (|| {
         let config = ocio_config()?;
-        let canonical = config.canonical_name(s);
+        let canonical = config.canonical_name(crate::color::reference_space(s));
         if canonical.is_empty() {
             return None;
         }
@@ -64,7 +55,7 @@ fn ocio_classify(s: &str) -> Option<ColorSpace> {
         if cs.is_data() {
             return Some(ColorSpace::Raw);
         }
-        let p = ocio_processor(canonical)?;
+        let p = ocio_to_rec709(canonical)?;
         let probe = [0.0f32, 0.02, 0.18, 0.5, 0.9];
         let (mut same, mut curve) = (true, true);
         for (i, &a) in probe.iter().enumerate() {
@@ -194,6 +185,8 @@ struct Level {
 pub struct Image {
     levels: Vec<Level>,
     srgb: bool,
+    /// Linear Rec.709 into the rendering space, for texels kept as they were read and converted as they are sampled.
+    to_render: Option<glam::Mat3>,
     pub has_alpha: bool,
     pub width: u32,
     pub height: u32,
@@ -280,7 +273,7 @@ impl Image {
             }
         }
         let bytes = levels.iter().map(Level::bytes).sum();
-        Image { levels, srgb, has_alpha, width, height, bytes }
+        Image { levels, srgb, to_render: None, has_alpha, width, height, bytes }
     }
 
     /// Filtered lookup: `width` is the footprint in UV units, picking the level.
@@ -293,10 +286,11 @@ impl Image {
         let i = (l.floor() as usize).min(self.levels.len() - 1);
         let f = l - l.floor();
         let a = self.levels[i].bilinear(uv, self.srgb);
-        if f < 1e-3 || i + 1 >= self.levels.len() {
-            return a;
+        let c = if f < 1e-3 || i + 1 >= self.levels.len() { a } else { a.lerp(self.levels[i + 1].bilinear(uv, self.srgb), f) };
+        match &self.to_render {
+            Some(m) => (*m * c.truncate()).extend(c.w),
+            None => c,
         }
-        a.lerp(self.levels[i + 1].bilinear(uv, self.srgb), f)
     }
 }
 
@@ -387,6 +381,8 @@ type Slot = Arc<OnceLock<Option<Arc<Image>>>>;
 #[derive(Default)]
 pub struct TextureCache {
     slots: RwLock<HashMap<(String, ColorSpace), Slot>>,
+    /// The colour management the images were converted under: another one reads them again.
+    generation: AtomicU64,
     pub bytes: AtomicUsize,
     /// Megabytes; 0 is no limit.
     pub budget_mb: AtomicUsize,
@@ -407,7 +403,11 @@ impl TextureCache {
         c
     }
 
-    fn slot(&self, path: &str, space: ColorSpace) -> Slot {
+    fn slot(&self, path: &str, space: ColorSpace, generation: u64) -> Slot {
+        if self.generation.swap(generation, Ordering::SeqCst) != generation {
+            self.slots.write().unwrap().clear();
+            self.bytes.store(0, Ordering::Relaxed);
+        }
         let key = (path.to_string(), space);
         if let Some(s) = self.slots.read().unwrap().get(&key) {
             return s.clone();
@@ -415,14 +415,18 @@ impl TextureCache {
         self.slots.write().unwrap().entry(key).or_default().clone()
     }
 
-    /// The image of a file, loaded at the first ask. None for a file that won't read, warned once.
+    /// The image of a file, loaded at the first ask, in the rendering space of the colour management in force. None for
+    /// a file that won't read, warned once.
     pub fn image(&self, path: &str, space: ColorSpace) -> Option<Arc<Image>> {
-        let slot = self.slot(path, space);
+        let cm = crate::color::current();
+        let slot = self.slot(path, space, cm.generation);
         slot.get_or_init(|| match read_level(Path::new(path)) {
             Ok((level, float, has_alpha)) => {
-                // Another space: every texel into Harold's through OCIO, kept as floats.
+                // With colour management off nothing is converted: every texel is read as it is.
+                let space = if cm.enabled() { space } else { ColorSpace::Raw };
+                // Another space: every texel into the rendering space through OCIO, kept as floats.
                 let level = match space {
-                    ColorSpace::Ocio(name) => match ocio_processor(name) {
+                    ColorSpace::Ocio(name) => match cm.to_rendering(name) {
                         Some(p) => {
                             let mut px: Vec<[f32; 4]> = match level.texels {
                                 Texels::F32(px) => px,
@@ -454,7 +458,11 @@ impl TextureCache {
                 };
                 let budget = self.budget_mb.load(Ordering::Relaxed) * 1024 * 1024;
                 let left = if budget == 0 { None } else { Some(budget.saturating_sub(self.bytes.load(Ordering::Relaxed))) };
-                let img = Image::from_level(level, srgb, has_alpha, left);
+                let mut img = Image::from_level(level, srgb, has_alpha, left);
+                // sRGB and linear Rec.709 texels go into the rendering space as they are sampled.
+                if matches!(space, ColorSpace::Srgb | ColorSpace::Linear) {
+                    img.to_render = cm.from_rec709();
+                }
                 if left.is_some() && img.levels[0].w < img.width {
                     self.warnings.lock().unwrap().push(format!("{path}: texture memory limit reached, read at {} wide", img.levels[0].w));
                 }
@@ -569,19 +577,24 @@ mod tests {
         assert_eq!(ColorSpace::parse("lin_ap0"), ColorSpace::Ocio("ACES2065-1"));
     }
 
-    /// An ACEScg texel comes into linear Rec.709 through OCIO (#222): grey stays grey, AP1's red is wider than
-    /// Rec.709's and goes past it.
+    /// Textures come into the rendering space, ACEScg by default (#222): an sRGB texel through the sRGB curve and Rec.709
+    /// into AP1 as it is sampled, an ACEScg one as it is, a Rec.2020 one through OCIO at load.
     #[test]
-    fn ocio_spaces_convert_at_load() {
-        let p = ocio_processor("ACEScg").expect("ACEScg converts");
-        let mut grey = [0.18f32; 3];
-        p.apply_rgb(&mut grey);
-        for c in grey {
-            assert!((c - 0.18).abs() < 2e-3, "{grey:?}");
-        }
-        let mut red = [1.0f32, 0.0, 0.0];
-        p.apply_rgb(&mut red);
-        assert!(red[0] > 1.6 && red[1] < 0.0 && red[2] < 0.0, "{red:?}");
+    fn textures_come_into_the_rendering_space() {
+        let dir = std::env::temp_dir().join(format!("aztek_tex_cm_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("red.png");
+        image::save_buffer(&f, &[255u8, 0, 0, 255].repeat(4), 2, 2, image::ColorType::Rgba8).unwrap();
+        let path = f.to_string_lossy().to_string();
+        let cache = TextureCache::new(0);
+        let at = |space| cache.image(&path, space).unwrap().sample(Vec2::splat(0.5), 0.0).truncate();
+        let srgb = at(ColorSpace::Srgb);
+        assert!((srgb - glam::Vec3::new(0.6131, 0.0702, 0.0206)).abs().max_element() < 2e-3, "{srgb}");
+        assert_eq!(at(ColorSpace::parse("ACEScg")), glam::Vec3::X);
+        assert_eq!(at(ColorSpace::Raw), glam::Vec3::X);
+        // Rec.2020's red lies just inside AP1's.
+        let wide = at(ColorSpace::parse("Linear Rec.2020"));
+        assert!((wide - glam::Vec3::new(0.9749, 0.0022, 0.0048)).abs().max_element() < 2e-3, "{wide}");
     }
 
     #[test]

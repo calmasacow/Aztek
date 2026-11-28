@@ -116,7 +116,7 @@ the file; a warning says so.
 | `MAYA_OFFSCREEN_HRB` | no |  |
 | `MAYA_EXR_LONGNAME` | no |  |
 | `MAYA_QUICKTIME_ENCODING_GAMMA` | no |  |
-| `OCIO` | no |  |
+| `OCIO` | yes | An OCIO config file, used in place of the scene's and the built-in one. Its colour space, display and view names are used as they are. |
 | `OCIO_ACTIVE_DISPLAYS` | no |  |
 | `OCIO_ACTIVE_VIEWS` | no |  |
 | `OCIO_INACTIVE_COLORSPACES` | no |  |

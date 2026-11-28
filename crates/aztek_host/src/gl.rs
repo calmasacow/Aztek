@@ -25,6 +25,11 @@ const HEAD: &str = "#version 330 core
 layout(std140) uniform PC { mat4 mvp; vec4 n0; vec4 n1; vec4 n2; vec4 color; vec4 uv; vec4 frame; vec4 misc; vec4 gain; vec4 offs; vec4 ambient; vec4 incandescence; } pc;
 ";
 
+/// Colour management: whether the view transform is on, its table's size and its shaper's log2 range; and the table.
+const COLOR_HEAD: &str = "layout(std140) uniform CM { vec4 on; } cm;
+uniform sampler3D u_view;
+";
+
 /// Vulkan's clip space to OpenGL's: y up, and depth from 0..w to -w..w. Reversed depth is kept, so the depth test is
 /// the same (greater or equal, cleared to 0).
 const TO_GL: &str = "    gl_Position.y = -gl_Position.y;
@@ -52,6 +57,13 @@ const DEFAULT_LIGHT: &str = "vec3 to_srgb(vec3 c) {
     c = clamp(c, 0.0, 1.0);
     return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
 }
+// What the view shows of a linear colour: through the scene's view transform with colour management on, as the Vulkan
+// viewport's last pass shows it; the sRGB curve with it off.
+vec3 shown(vec3 lin) {
+    if (cm.on.x < 0.5) return to_srgb(lin);
+    vec3 s = clamp((log2(max(clamp(lin, 0.0, 1.0), vec3(exp2(cm.on.z)))) - cm.on.z) / (cm.on.w - cm.on.z), 0.0, 1.0);
+    return texture(u_view, (s * (cm.on.y - 1.0) + 0.5) / cm.on.y).rgb;
+}
 vec3 facet_or(vec3 n) {
     // Flat shading: n2.w set, the facet's own normal.
     if (pc.n2.w > 0.5) {
@@ -69,13 +81,13 @@ float key_and_fill(vec3 n) {
 
 fn shaded_fs() -> String {
     format!(
-        "{HEAD}in vec3 v_nrm;
+        "{HEAD}{COLOR_HEAD}in vec3 v_nrm;
 in vec3 v_rot;
 out vec4 out_color;
 {DEFAULT_LIGHT}void main() {{
     vec3 n = facet_or(v_nrm);
     vec3 lin = pc.color.rgb * (0.12 + 0.95 * key_and_fill(n));
-    out_color = vec4(to_srgb(max(lin, vec3(0.0))), pc.color.a);
+    out_color = vec4(shown(max(lin, vec3(0.0))), pc.color.a);
 }}
 "
     )
@@ -184,7 +196,7 @@ void main() {{
 /// unlit for a surface shader.
 fn material_fs() -> String {
     format!(
-        "{HEAD}in vec3 v_nrm;
+        "{HEAD}{COLOR_HEAD}in vec3 v_nrm;
 in vec3 v_rot;
 out vec4 out_color;
 {DEFAULT_LIGHT}void main() {{
@@ -194,7 +206,7 @@ out vec4 out_color;
         vec3 n = facet_or(v_nrm);
         lin = base * pc.offs.w * (0.12 + 0.95 * key_and_fill(n)) + pc.ambient.rgb * base + pc.incandescence.rgb;
     }}
-    out_color = vec4(to_srgb(max(lin, vec3(0.0))), pc.color.a);
+    out_color = vec4(shown(max(lin, vec3(0.0))), pc.color.a);
 }}
 "
     )
@@ -431,6 +443,10 @@ pub struct GlRenderer {
     gl: Rc<glow::Context>,
     programs: Vec<glow::Program>,
     constants: glow::Buffer,
+    /// Colour management's constants and view transform table, and the management they were made for.
+    color: glow::Buffer,
+    view_table: glow::Texture,
+    color_generation: Cell<u64>,
     kind: Cell<Kind>,
     /// The widths lines can be drawn at.
     line_range: [f32; 2],
@@ -459,6 +475,14 @@ unsafe fn program(gl: &glow::Context, name: &str, vs: &str, fs: &str) -> Result<
     }
     if let Some(i) = gl.get_uniform_block_index(p, "PC") {
         gl.uniform_block_binding(p, i, 0);
+    }
+    if let Some(i) = gl.get_uniform_block_index(p, "CM") {
+        gl.uniform_block_binding(p, i, 1);
+    }
+    if let Some(at) = gl.get_uniform_location(p, "u_view") {
+        gl.use_program(Some(p));
+        gl.uniform_1_i32(Some(&at), 1);
+        gl.use_program(None);
     }
     Ok(p)
 }
@@ -500,8 +524,46 @@ impl GlRenderer {
             if gl.get_parameter_i32(glow::CONTEXT_FLAGS) as u32 & glow::CONTEXT_FLAG_FORWARD_COMPATIBLE_BIT != 0 {
                 range = [1.0, 1.0];
             }
-            Ok(GlRenderer { gl, programs, constants, kind: Cell::new(Kind::Shaded), line_range: range })
+            let color = gl.create_buffer()?;
+            gl.bind_buffer(glow::UNIFORM_BUFFER, Some(color));
+            gl.buffer_data_size(glow::UNIFORM_BUFFER, 16, glow::DYNAMIC_DRAW);
+            gl.bind_buffer(glow::UNIFORM_BUFFER, None);
+            let view_table = gl.create_texture()?;
+            let r = GlRenderer { gl, programs, constants, color, view_table, color_generation: Cell::new(0), kind: Cell::new(Kind::Shaded), line_range: range };
+            r.set_color(&aztek_render::color::current());
+            Ok(r)
         }
+    }
+
+    /// The scene's colour management: its view transform's table and whether it is on, when they changed.
+    pub fn set_color(&self, cm: &aztek_render::color::Management) {
+        if self.color_generation.get() == cm.generation {
+            return;
+        }
+        self.color_generation.set(cm.generation);
+        let lut = cm.view_lut();
+        let (size, data) = match &lut {
+            Some(l) => (l.size as i32, l.rgba32f()),
+            None => (1, vec![0.0f32; 4]),
+        };
+        let on = [if lut.is_some() { 1.0f32 } else { 0.0 }, size as f32, aztek_render::color::SHAPER_LO, aztek_render::color::SHAPER_HI];
+        let gl = &self.gl;
+        unsafe {
+            gl.bind_buffer(glow::UNIFORM_BUFFER, Some(self.color));
+            gl.buffer_sub_data_u8_slice(glow::UNIFORM_BUFFER, 0, bytemuck::cast_slice(&on));
+            gl.bind_buffer(glow::UNIFORM_BUFFER, None);
+            gl.active_texture(glow::TEXTURE1);
+            gl.bind_texture(glow::TEXTURE_3D, Some(self.view_table));
+            gl.tex_image_3d(glow::TEXTURE_3D, 0, glow::RGBA32F as i32, size, size, size, 0, glow::RGBA, glow::FLOAT, glow::PixelUnpackData::Slice(Some(bytemuck::cast_slice(&data))));
+            for p in [glow::TEXTURE_MIN_FILTER, glow::TEXTURE_MAG_FILTER] {
+                gl.tex_parameter_i32(glow::TEXTURE_3D, p, glow::LINEAR as i32);
+            }
+            for p in [glow::TEXTURE_WRAP_S, glow::TEXTURE_WRAP_T, glow::TEXTURE_WRAP_R] {
+                gl.tex_parameter_i32(glow::TEXTURE_3D, p, glow::CLAMP_TO_EDGE as i32);
+            }
+            gl.active_texture(glow::TEXTURE0);
+        }
+        self.check("set_color");
     }
 
     pub fn bind(&self, _gpu: &Gpu, kind: Kind) {
@@ -510,6 +572,10 @@ impl GlRenderer {
         unsafe {
             gl.use_program(Some(self.programs[st.program]));
             gl.bind_buffer_base(glow::UNIFORM_BUFFER, 0, Some(self.constants));
+            gl.bind_buffer_base(glow::UNIFORM_BUFFER, 1, Some(self.color));
+            gl.active_texture(glow::TEXTURE1);
+            gl.bind_texture(glow::TEXTURE_3D, Some(self.view_table));
+            gl.active_texture(glow::TEXTURE0);
             if st.test {
                 gl.enable(glow::DEPTH_TEST);
                 gl.depth_func(glow::GEQUAL);
@@ -633,6 +699,8 @@ impl Drop for GlRenderer {
                 self.gl.delete_program(p);
             }
             self.gl.delete_buffer(self.constants);
+            self.gl.delete_buffer(self.color);
+            self.gl.delete_texture(self.view_table);
         }
     }
 }
@@ -648,8 +716,13 @@ mod tests {
         for line in src.lines() {
             let line = if line == "#version 330 core" {
                 "#version 450".to_string()
+            } else if let Some(rest) = line.strip_prefix("layout(std140) uniform CM") {
+                format!("layout(std140, binding = 1) uniform CM{rest}")
             } else if let Some(rest) = line.strip_prefix("layout(std140) uniform") {
                 format!("layout(std140, binding = 0) uniform{rest}")
+            } else if line == "uniform sampler3D u_view;" {
+                // naga reads no combined samplers: the texture and its sampler apart, as Vulkan GLSL has them.
+                "layout(binding = 2) uniform texture3D u_view_t;\nlayout(binding = 3) uniform sampler u_view_s;".to_string()
             } else if let Some(rest) = line.strip_prefix("in ") {
                 ins += 1;
                 format!("layout(location = {}) in {rest}", ins - 1)
@@ -659,7 +732,7 @@ mod tests {
             } else {
                 line.to_string()
             };
-            out.push_str(&line);
+            out.push_str(&line.replace("texture(u_view,", "texture(sampler3D(u_view_t, u_view_s),"));
             out.push('\n');
         }
         out
