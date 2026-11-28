@@ -1126,8 +1126,8 @@ fn warp_image(s: &mut Session, a: &Args) -> CmdResult {
     }
     let (w, h) = (a.int("xResolution", 1024).clamp(1, 16384) as usize, a.int("yResolution", 1024).clamp(1, 16384) as usize);
     let samples = if a.bool("antiAlias") { 3 } else { 1 };
-    let cache = aztek_render::texture::TextureCache::new(256);
-    let Some(img) = cache.image(&input, aztek_render::texture::ColorSpace::Srgb) else { fail!("polyWarpImage: can't read {input}") };
+    let img = aztek_render::texture::Image::read_srgb(std::path::Path::new(&input), 256)
+        .map_err(|e| aztek_ops::CommandError::new(format!("polyWarpImage: can't read {input}: {e}")))?;
     let names = a.named();
     let Some(name) = names.first() else { fail!("polyWarpImage: name a mesh") };
     let Some(id) = s.graph.find(name)? else { fail!("polyWarpImage: no object {name}") };

@@ -324,11 +324,9 @@ fn warp_image_between_sets() {
     run(&mut s, "polyFlipUV", json!({"args": ["p.map[*]"], "flipType": 0}));
     let out = dir.join("out.png");
     run(&mut s, "polyWarpImage", json!({"args": ["p"], "inputName": src.to_string_lossy(), "outputName": out.to_string_lossy(), "inputUvSetName": "map1", "outputUvSetName": "flipped", "xResolution": 8, "yResolution": 8}));
-    let cache = aztek_render::texture::TextureCache::new(16);
-    let img = cache.image(&out.to_string_lossy(), aztek_render::texture::ColorSpace::Srgb).unwrap();
-    // Flipped in U: blue on the left now.
-    let left = img.sample(glam::Vec2::new(0.2, 0.5), 0.0);
-    let right = img.sample(glam::Vec2::new(0.8, 0.5), 0.0);
-    assert!(left.z > 0.8 && left.x < 0.2 && right.x > 0.8 && right.z < 0.2, "{left} {right}");
+    let img = image::open(&out).unwrap().to_rgba8();
+    // The pixels flip in U and keep the input sRGB primaries on disk.
+    assert_eq!(img.get_pixel(1, 4).0, [0, 0, 255, 255]);
+    assert_eq!(img.get_pixel(6, 4).0, [255, 0, 0, 255]);
     let _ = std::fs::remove_dir_all(&dir);
 }

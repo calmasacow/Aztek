@@ -194,6 +194,16 @@ pub struct Image {
 }
 
 impl Level {
+    fn decode_srgb_floats(&mut self) {
+        if let Texels::F32(px) = &mut self.texels {
+            for pixel in px {
+                for channel in &mut pixel[..3] {
+                    *channel = srgb_to_linear(*channel);
+                }
+            }
+        }
+    }
+
     #[inline]
     fn fetch(&self, x: i32, y: i32, srgb: bool) -> Vec4 {
         let x = x.rem_euclid(self.w as i32) as usize;
@@ -259,6 +269,14 @@ impl Level {
 }
 
 impl Image {
+    /// Reads sRGB into linear Rec.709 for image tools that write sRGB independently of the scene.
+    pub fn read_srgb(path: &Path, budget_mb: usize) -> Result<Image, String> {
+        let (mut level, float, has_alpha) = read_level(path)?;
+        level.decode_srgb_floats();
+        let budget = (budget_mb != 0).then(|| budget_mb.saturating_mul(1024 * 1024));
+        Ok(Self::from_level(level, !float, has_alpha, budget))
+    }
+
     fn from_level(base: Level, srgb: bool, has_alpha: bool, budget_left: Option<usize>) -> Image {
         let (width, height) = (base.w, base.h);
         let mut levels = vec![base];
@@ -425,7 +443,7 @@ impl TextureCache {
                 // With colour management off nothing is converted: every texel is read as it is.
                 let space = if cm.enabled() { space } else { ColorSpace::Raw };
                 // Another space: every texel into the rendering space through OCIO, kept as floats.
-                let level = match space {
+                let mut level = match space {
                     ColorSpace::Ocio(name) => match cm.to_rendering(name) {
                         Some(p) => {
                             let mut px: Vec<[f32; 4]> = match level.texels {
@@ -448,14 +466,9 @@ impl TextureCache {
                 };
                 let srgb = space == ColorSpace::Srgb && !float;
                 // Float images in sRGB space are decoded at load.
-                let level = if space == ColorSpace::Srgb && float {
-                    match level.texels {
-                        Texels::F32(px) => Level { w: level.w, h: level.h, texels: Texels::F32(px.into_iter().map(|p| [srgb_to_linear(p[0]), srgb_to_linear(p[1]), srgb_to_linear(p[2]), p[3]]).collect()) },
-                        t => Level { w: level.w, h: level.h, texels: t },
-                    }
-                } else {
-                    level
-                };
+                if space == ColorSpace::Srgb && float {
+                    level.decode_srgb_floats();
+                }
                 let budget = self.budget_mb.load(Ordering::Relaxed) * 1024 * 1024;
                 let left = if budget == 0 { None } else { Some(budget.saturating_sub(self.bytes.load(Ordering::Relaxed))) };
                 let mut img = Image::from_level(level, srgb, has_alpha, left);
