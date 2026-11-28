@@ -89,6 +89,13 @@ int aztek_view_create(int platform, void* display, uint64_t window, void* extra,
                       const char* camera);
 // Why views can't draw (Vulkan failed to start), or null.
 char* aztek_view_error(void);
+// 1 when views should draw with OpenGL: Vulkan failed to start, or AZTEK_VIEWPORT=opengl.
+int aztek_view_wants_gl(void);
+// An OpenGL view in the context current now, which must be current at every later call to it (#315).
+typedef const void* (*aztek_gl_loader)(const char* name, void* user);
+int aztek_view_create_gl(aztek_gl_loader loader, void* user, int width, int height, int samples, double dpr, const char* camera);
+// The framebuffer an OpenGL view draws its next frame into, and its samples.
+void aztek_view_gl_target(int id, unsigned int framebuffer, int samples);
 void aztek_view_destroy(int id);
 void aztek_view_resize(int id, int width, int height);
 void aztek_view_render(int id);

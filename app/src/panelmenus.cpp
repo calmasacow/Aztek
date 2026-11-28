@@ -388,8 +388,12 @@ void ModelPanel::build_menus() {
     }
     connect(renderer, &QMenu::aboutToShow, this, [v, renderer] {
         const QString now = v->get("renderer").remove('"');
-        for (QAction* a : renderer->actions())
+        // Without Vulkan the view draws with OpenGL, which has Legacy alone (#315).
+        const bool gl = v->get("backend").remove('"') == "opengl";
+        for (QAction* a : renderer->actions()) {
             if (a->data().toString() == now) a->setChecked(true);
+            if (a->data().toString() == "realtime") a->setEnabled(!gl);
+        }
     });
 
     // Show: what this view draws.

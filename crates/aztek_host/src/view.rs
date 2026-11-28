@@ -118,8 +118,8 @@ pub struct View {
     pub renderer: RendererKind,
     /// The Realtime renderer's shadow map.
     realtime: Option<crate::realtime::Realtime>,
-    /// What turns the drawn scene into the window's picture.
-    post: crate::post::Post,
+    /// What turns the drawn scene into the window's picture. None in the OpenGL viewport, which draws straight to it.
+    post: Option<crate::post::Post>,
     /// Renderers of sample counts no longer in use: what was allocated against their layouts is still about.
     retired: Vec<Renderer>,
     pub vp: Viewport,
@@ -201,11 +201,16 @@ pub struct View {
 
 impl Drop for View {
     fn drop(&mut self) {
+        if self.gpu.is_gl() {
+            return;
+        }
         // Nothing of the post pass's is in use once the queue is idle.
         unsafe {
             let _ = self.gpu.device.queue_wait_idle(self.gpu.queue);
         }
-        self.post.destroy(&self.gpu);
+        if let Some(mut post) = self.post.take() {
+            post.destroy(&self.gpu);
+        }
         if let Some(rt) = self.realtime.take() {
             rt.release(&self.gpu);
         }
@@ -215,11 +220,13 @@ impl Drop for View {
 impl View {
     pub fn new(gpu: Gpu, kind: CamKind, dpr: f64) -> View {
         let r = Renderer::new(&gpu);
-        let post = crate::post::Post::new(&gpu);
+        let post = (!gpu.is_gl()).then(|| crate::post::Post::new(&gpu));
+        // Without Vulkan the view draws with OpenGL, which has the Legacy renderer alone (#315).
+        let renderer = if gpu.is_gl() { RendererKind::Viewport2 } else { RendererKind::Realtime };
         View {
             gpu,
             r,
-            renderer: RendererKind::Realtime,
+            renderer,
             realtime: None,
             post,
             retired: Vec::new(),
@@ -277,8 +284,10 @@ impl View {
         match self.gpu.set_samples(want) {
             Ok(true) => {
                 self.retired.push(std::mem::replace(&mut self.r, Renderer::new(&self.gpu)));
-                self.post.destroy(&self.gpu);
-                self.post = crate::post::Post::new(&self.gpu);
+                if let Some(mut post) = self.post.take() {
+                    post.destroy(&self.gpu);
+                }
+                self.post = Some(crate::post::Post::new(&self.gpu));
                 self.needs_redraw = true;
             }
             Ok(false) => {}
@@ -314,7 +323,7 @@ impl View {
         if self.vp.tool == Tool::MultiCut {
             self.sync_multi_cut_scene(core);
         }
-        let e = self.gpu.extent;
+        let e = self.gpu.extent();
         self.vp.rect = [0.0, 0.0, e.width as f64, e.height as f64];
         // A parity capture is the picture alone, over the Render View's background: the scene's sky dome when it has
         // one (the view's own background, which is what the window shows), and black when it has none. Forcing black on
@@ -344,7 +353,7 @@ impl View {
             self.resize(e.width, e.height);
             frame = self.gpu.begin_frame_deferred();
         }
-        let e = self.gpu.extent;
+        let e = self.gpu.extent();
         self.vp.rect = [0.0, 0.0, e.width as f64, e.height as f64];
         let Some(index) = frame else {
             self.needs_redraw = true;
@@ -386,15 +395,20 @@ impl View {
         }
         self.vp.look_camera = core.s.graph.find(&self.cam_node).ok().flatten().and_then(|id| aztek_scene::cameras::shape_of(&core.s.graph, id)).unwrap_or(aztek_scene::plug::NO_NODE);
         self.vp.prepare_materials(&self.gpu, &mut core.s);
-        let realtime = self.renderer == RendererKind::Realtime && self.r.realtime;
-        if self.renderer == RendererKind::Realtime && !self.r.realtime && !self.rt_warned {
+        let realtime = self.renderer == RendererKind::Realtime && self.r.realtime();
+        if self.renderer == RendererKind::Realtime && !self.r.realtime() && !self.rt_warned {
             self.rt_warned = true;
             core.push("// Warning: the Default renderer needs a graphics device with 256 bytes of push constants: drawing with Legacy //".to_string(), crate::core::LineKind::Warning);
         }
         self.vp.prepare_lights(&self.gpu, &self.r, &mut core.s, &items, realtime);
+        if self.gpu.is_gl() {
+            self.render_gl(core, &items, bg, index);
+            return;
+        }
+        let post = self.post.as_mut().expect("a Vulkan view has its post pass");
         // The post pass reads the scene's images, its material and the sky dome the reflections fall back on.
         let (env, env_rot, env_set) = self.vp.lit.as_ref().map(|l| l.environment()).unwrap_or(([0.0; 4], [0.0, 0.0, 0.0, 1.0], None));
-        self.post.bind_images(&self.gpu, env_set);
+        post.bind_images(&self.gpu, env_set);
         let (reflector, reflector_up, reflector_point) = ground_reflector(&items);
         let planar_on = realtime && reflector != aztek_scene::plug::NO_NODE;
         self.vp.planar_debug_color = std::env::var("AZTEK_PLANAR_DEBUG_COLOR").ok().map(|_| [0.0, 1.0, 0.0]);
@@ -503,31 +517,31 @@ impl View {
         };
         // Reflections and refraction, from the scene's colour, depth and material, before the picture is put together.
         self.gpu.begin_reflection();
-        self.post.draw_reflection(&self.gpu, proj, ortho, &settings);
+        self.post.as_ref().unwrap().draw_reflection(&self.gpu, proj, ortho, &settings);
         self.gpu.end_reflection();
         // A small low-pass of the reflection image, so one bright texel does not come back as a speckle (#302), and
         // the filtered copies the gather picks a level from by the surface's roughness.
         if settings.reflections {
             self.gpu.begin_refl_blur();
-            self.post.draw_reflection_blur(&self.gpu, proj, ortho, &settings);
+            self.post.as_ref().unwrap().draw_reflection_blur(&self.gpu, proj, ortho, &settings);
             self.gpu.end_refl_blur();
             self.gpu.build_reflection_mips();
         }
         self.gpu.begin_occlusion_after();
-        self.post.draw_occlusion(&self.gpu, proj, ortho, &settings);
+        self.post.as_ref().unwrap().draw_occlusion(&self.gpu, proj, ortho, &settings);
         if settings.bounce > 0.0 {
             self.gpu.begin_bounce();
-            self.post.draw_bounce(&self.gpu, proj, ortho, &settings);
+            self.post.as_ref().unwrap().draw_bounce(&self.gpu, proj, ortho, &settings);
             // The bounce's rays are stochastic: low-pass it along each axis into a soft, continuous field before the
             // picture reads it, so no single hit comes back as a bright texel (#302).
             self.gpu.begin_bounce_blur_h();
-            self.post.draw_bounce_blur(&self.gpu, proj, ortho, &settings, true);
+            self.post.as_ref().unwrap().draw_bounce_blur(&self.gpu, proj, ortho, &settings, true);
             self.gpu.begin_bounce_blur_v();
-            self.post.draw_bounce_blur(&self.gpu, proj, ortho, &settings, false);
+            self.post.as_ref().unwrap().draw_bounce_blur(&self.gpu, proj, ortho, &settings, false);
             // The pass stays open: begin_post ends whichever pass is current.
         }
         self.gpu.begin_post(index);
-        self.post.draw(&self.gpu, proj, ortho, &settings);
+        self.post.as_ref().unwrap().draw(&self.gpu, proj, ortho, &settings);
         let ok = self.gpu.end_frame(index);
         prof.mark("  submit");
         if self.want_capture {
@@ -542,6 +556,28 @@ impl View {
             self.resize(w, h);
         }
         self.needs_redraw = self.vp.drag.is_some() && false;
+    }
+
+    /// The OpenGL viewport's frame (#315): the scene with the Legacy renderer and the guides over it, straight to the
+    /// window, with none of the Vulkan passes between.
+    fn render_gl(&mut self, core: &mut Core, items: &[crate::viewport::DrawItem], bg: [f32; 4], index: u32) {
+        self.vp.rt_shadow_set = None;
+        self.gpu.begin_scene([bg[0], bg[1], bg[2], 1.0]);
+        self.vp.draw(&mut self.gpu, &self.r, &mut core.s, items, self.dpr, false);
+        if crate::usd_view::busy() {
+            core.version += 1;
+        }
+        self.gpu.begin_overlay();
+        self.overlay(core, items);
+        self.gpu.end_frame(index);
+        if self.want_capture {
+            self.want_capture = false;
+            match self.gpu.read_back(index) {
+                Ok(c) => self.capture = Some(c),
+                Err(e) => log::error!("capture: {e}"),
+            }
+        }
+        self.needs_redraw = false;
     }
 
     /// Component commands act in what the view the user is in shows.
@@ -2519,7 +2555,8 @@ impl View {
             "wireOnShaded" => self.vp.wire_on_shaded = v.as_bool().unwrap_or(false),
             "renderer" => {
                 if let Some(k) = v.as_str().and_then(RendererKind::parse) {
-                    self.renderer = k;
+                    // The OpenGL viewport has the Legacy renderer alone (#315).
+                    self.renderer = if self.gpu.is_gl() { RendererKind::Viewport2 } else { k };
                 }
             }
             "grid" => self.show_grid = v.as_bool().unwrap_or(true),
@@ -2791,6 +2828,8 @@ impl View {
             "wireframe" => json!(self.vp.wireframe),
             "wireOnShaded" => json!(self.vp.wire_on_shaded),
             "renderer" => json!(self.renderer.name()),
+            // What the view draws with: "vulkan", or "opengl" where Vulkan couldn't start (#315).
+            "backend" => json!(if self.gpu.is_gl() { "opengl" } else { "vulkan" }),
             "grid" => json!(self.show_grid),
             "dragging" => json!(self.vp.drag.is_some() || self.nav.is_some() || self.marquee.is_some()),
             "brushDragged" => json!(self.brush_dragged),

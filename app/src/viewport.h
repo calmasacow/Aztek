@@ -3,9 +3,12 @@
 #include <functional>
 #include <QHash>
 #include <QStringList>
+#include <QSize>
 #include <QWidget>
 
 class QStackedLayout;
+class QOpenGLContext;
+class QWindow;
 class QMenuBar;
 class QToolBar;
 class QGridLayout;
@@ -18,7 +21,8 @@ public:
     explicit ViewportWidget(const QString& camera, QWidget* parent = nullptr);
     ~ViewportWidget() override;
     int id() const { return id_; }
-    // Vulkan draws on the native window; Qt paints it only to say why there is no picture.
+    // Vulkan, or OpenGL where there is no Vulkan (#315), draws on the native window; Qt paints it only to say why there
+    // is no picture.
     QPaintEngine* paintEngine() const override { return error_.isEmpty() ? nullptr : QWidget::paintEngine(); }
     void set(const QString& key, const QString& json);
     QString get(const QString& key) const;
@@ -43,6 +47,14 @@ protected:
 private:
     void ensure();
     void paint_error();
+    // With OpenGL, the view draws on a child window of its own, which takes no input, in a context of its own.
+    void ensure_gl();
+    bool gl_begin();
+    void gl_frame();
+    QWindow* gl_win_ = nullptr;
+    QOpenGLContext* gl_ctx_ = nullptr;
+    // The size the OpenGL view last drew at, in physical pixels.
+    QSize gl_size_;
     QString error_;
     void render_frame();
 #ifdef Q_OS_MACOS

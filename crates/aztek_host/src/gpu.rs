@@ -14,6 +14,8 @@ pub const DEPTH_FORMAT: vk::Format = vk::Format::D32_SFLOAT;
 pub struct Buffer {
     pub buffer: vk::Buffer,
     pub alloc: Option<Allocation>,
+    /// The OpenGL viewport's buffer name, 0 for a Vulkan buffer.
+    pub gl: u32,
 }
 
 /// The instance and device every view draws with.
@@ -190,8 +192,141 @@ impl Drop for Shared {
     }
 }
 
+/// A view's device: Vulkan, or OpenGL where Vulkan can't start (#315). The OpenGL viewport draws the Legacy renderer
+/// alone; what only Vulkan has (the Default renderer, its passes, textures, lights and USD stages) is not reached from it.
+pub enum Gpu {
+    Vk(Box<VkGpu>),
+    Gl(Box<crate::gl::GlGpu>),
+}
+
+impl std::ops::Deref for Gpu {
+    type Target = VkGpu;
+    fn deref(&self) -> &VkGpu {
+        match self {
+            Gpu::Vk(g) => g,
+            Gpu::Gl(_) => panic!("Vulkan-only drawing reached in the OpenGL viewport"),
+        }
+    }
+}
+
+impl std::ops::DerefMut for Gpu {
+    fn deref_mut(&mut self) -> &mut VkGpu {
+        match self {
+            Gpu::Vk(g) => g,
+            Gpu::Gl(_) => panic!("Vulkan-only drawing reached in the OpenGL viewport"),
+        }
+    }
+}
+
+impl Gpu {
+    pub fn is_gl(&self) -> bool {
+        matches!(self, Gpu::Gl(_))
+    }
+
+    pub fn gl(&self) -> Option<&crate::gl::GlGpu> {
+        match self {
+            Gpu::Gl(g) => Some(g),
+            Gpu::Vk(_) => None,
+        }
+    }
+
+    pub fn gl_mut(&mut self) -> Option<&mut crate::gl::GlGpu> {
+        match self {
+            Gpu::Gl(g) => Some(g),
+            Gpu::Vk(_) => None,
+        }
+    }
+
+    pub fn extent(&self) -> vk::Extent2D {
+        match self {
+            Gpu::Vk(g) => g.extent,
+            Gpu::Gl(g) => g.extent,
+        }
+    }
+
+    pub fn buffer_with<T: bytemuck::Pod>(&self, usage: vk::BufferUsageFlags, data: &[T]) -> Buffer {
+        match self {
+            Gpu::Vk(g) => g.buffer_with(usage, data),
+            Gpu::Gl(g) => g.buffer_with(usage, data),
+        }
+    }
+
+    pub(crate) fn buffer_at<T: bytemuck::Pod>(&self, usage: vk::BufferUsageFlags, data: &[T], location: MemoryLocation) -> Buffer {
+        match self {
+            Gpu::Vk(g) => g.buffer_at(usage, data, location),
+            Gpu::Gl(g) => g.buffer_with(usage, data),
+        }
+    }
+
+    pub fn drop_buffer(&mut self, b: Buffer) {
+        match self {
+            Gpu::Vk(g) => g.drop_buffer(b),
+            Gpu::Gl(g) => g.drop_buffer(b),
+        }
+    }
+
+    pub fn begin_frame_deferred(&mut self) -> Option<u32> {
+        match self {
+            Gpu::Vk(g) => g.begin_frame_deferred(),
+            Gpu::Gl(g) => g.begin_frame(),
+        }
+    }
+
+    pub fn begin_scene(&mut self, clear: [f32; 4]) {
+        match self {
+            Gpu::Vk(g) => g.begin_scene(clear),
+            Gpu::Gl(g) => g.begin_scene(clear),
+        }
+    }
+
+    pub fn begin_overlay(&mut self) {
+        match self {
+            Gpu::Vk(g) => g.begin_overlay(),
+            Gpu::Gl(g) => g.begin_overlay(),
+        }
+    }
+
+    pub fn end_frame(&mut self, index: u32) -> bool {
+        match self {
+            Gpu::Vk(g) => g.end_frame(index),
+            Gpu::Gl(g) => g.end_frame(),
+        }
+    }
+
+    pub fn set_samples(&mut self, want: u32) -> Res<bool> {
+        match self {
+            Gpu::Vk(g) => g.set_samples(want),
+            Gpu::Gl(_) => Ok(false),
+        }
+    }
+
+    pub fn sample_number(&self) -> u32 {
+        match self {
+            Gpu::Vk(g) => g.sample_number(),
+            Gpu::Gl(g) => g.samples,
+        }
+    }
+
+    pub fn recreate_swapchain(&mut self, width: u32, height: u32) -> Res<()> {
+        match self {
+            Gpu::Vk(g) => g.recreate_swapchain(width, height),
+            Gpu::Gl(g) => {
+                g.resize(width, height);
+                Ok(())
+            }
+        }
+    }
+
+    pub fn read_back(&mut self, index: u32) -> Result<(u32, u32, Vec<u8>), String> {
+        match self {
+            Gpu::Vk(g) => g.read_back(index),
+            Gpu::Gl(g) => g.read_back(),
+        }
+    }
+}
+
 /// One view's surface and frame state. Fields named as the renderer expects.
-pub struct Gpu {
+pub struct VkGpu {
     pub shared: Arc<Shared>,
     pub device: ash::Device,
     pub queue: vk::Queue,
@@ -331,8 +466,8 @@ pub struct Gpu {
     pub garbage: Vec<Buffer>,
 }
 
-impl Gpu {
-    pub unsafe fn new(shared: Arc<Shared>, display: RawDisplayHandle, window: RawWindowHandle, width: u32, height: u32) -> Res<Gpu> {
+impl VkGpu {
+    pub unsafe fn new(shared: Arc<Shared>, display: RawDisplayHandle, window: RawWindowHandle, width: u32, height: u32) -> Res<VkGpu> {
         let device = shared.device.clone();
         let surface = ash_window::create_surface(&shared.entry, &shared.instance, display, window, None)?;
         if !shared.surface_fn.get_physical_device_surface_support(shared.phys, shared.queue_family, surface)? {
@@ -386,7 +521,7 @@ impl Gpu {
         let acquired = device.create_semaphore(&vk::SemaphoreCreateInfo::default(), None)?;
         let swapchain_fn = khr::swapchain::Device::new(&shared.instance, &device);
         let queue = shared.queue;
-        let mut gpu = Gpu {
+        let mut gpu = VkGpu {
             shared,
             device,
             queue,
@@ -1111,7 +1246,7 @@ impl Gpu {
             if let Some(ptr) = alloc.mapped_ptr() {
                 std::ptr::copy_nonoverlapping(bytes.as_ptr(), ptr.as_ptr() as *mut u8, bytes.len());
             }
-            Buffer { buffer, alloc: Some(alloc) }
+            Buffer { buffer, alloc: Some(alloc), gl: 0 }
         }
     }
 
@@ -1646,7 +1781,7 @@ impl Gpu {
     }
 }
 
-impl Drop for Gpu {
+impl Drop for VkGpu {
     fn drop(&mut self) {
         unsafe {
             let _ = self.device.queue_wait_idle(self.queue);

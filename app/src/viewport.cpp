@@ -26,7 +26,11 @@
 #include <QWindow>
 #include <QPainter>
 #include <cmath>
+#include <cstring>
 #include <QtGui/qguiapplication_platform.h>
+#include <QExposeEvent>
+#include <QOpenGLContext>
+#include <QSurfaceFormat>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -60,6 +64,68 @@ int button_of(Qt::MouseButton b) {
 QList<ViewportWidget*>& all_views() {
     static QList<ViewportWidget*> v;
     return v;
+}
+
+// The window the OpenGL view draws on where the graphics have no Vulkan (#315): a native child of the view's own, which
+// lets the input through to the view.
+class GlWindow : public QWindow {
+public:
+    GlWindow(ViewportWidget* view, QWindow* parent) : QWindow(parent), view_(view) {
+        setSurfaceType(QSurface::OpenGLSurface);
+        setFlag(Qt::WindowTransparentForInput);
+        setFormat(gl_format());
+    }
+    static QSurfaceFormat gl_format() {
+        QSurfaceFormat f;
+        f.setVersion(3, 3);
+        f.setProfile(QSurfaceFormat::CoreProfile);
+        f.setDepthBufferSize(24);
+        // The samples the view starts with, as the Vulkan view takes them; the OpenGL window keeps them.
+        f.setSamples(qEnvironmentVariableIsEmpty("AZTEK_MSAA") ? QSettings().value("viewport/samples", 4).toInt() : qEnvironmentVariableIntValue("AZTEK_MSAA"));
+        f.setSwapBehavior(QSurfaceFormat::DoubleBuffer);
+#ifndef Q_OS_MACOS
+        // Not forward-compatible, so lines can be drawn wider than a pixel (manipulators, joints, the wireframe on a
+        // selection). macOS has forward-compatible contexts alone.
+        f.setOption(QSurfaceFormat::DeprecatedFunctions);
+#endif
+        if (qEnvironmentVariableIsSet("AZTEK_GL_DEBUG")) f.setOption(QSurfaceFormat::DebugContext);
+        return f;
+    }
+
+protected:
+    void exposeEvent(QExposeEvent*) override {
+        if (isExposed()) view_->update();
+    }
+    // Where the window system still gives the child its input, it goes to the view, at the same place: the child
+    // covers the view from its corner.
+    bool event(QEvent* e) override {
+        switch (e->type()) {
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonRelease:
+        case QEvent::MouseButtonDblClick:
+        case QEvent::MouseMove:
+        case QEvent::Wheel:
+        case QEvent::KeyPress:
+        case QEvent::KeyRelease:
+            return QCoreApplication::sendEvent(view_, e);
+        default:
+            return QWindow::event(e);
+        }
+    }
+
+private:
+    ViewportWidget* view_;
+};
+
+const void* gl_function(const char* name, void*) {
+    QOpenGLContext* c = QOpenGLContext::currentContext();
+    if (!c) return nullptr;
+    // A function's address as a plain pointer, without a cast between the two kinds of pointer.
+    QFunctionPointer f = c->getProcAddress(name);
+    const void* p = nullptr;
+    static_assert(sizeof(p) == sizeof(f));
+    std::memcpy(&p, &f, sizeof(p));
+    return p;
 }
 } // namespace
 
@@ -110,11 +176,77 @@ void ViewportWidget::dropEvent(QDropEvent* e) {
 
 ViewportWidget::~ViewportWidget() {
     all_views().removeAll(this);
+    // An OpenGL view lets go of its buffers and programs in its own context.
+    if (gl_ctx_ && id_) gl_ctx_->makeCurrent(gl_win_);
     if (id_) aztek_view_destroy(id_);
+    if (gl_ctx_) gl_ctx_->doneCurrent();
+}
+
+void ViewportWidget::ensure_gl() {
+    if (gl_win_) return;
+    // The view's own native window holds the child, as it holds Vulkan's surface.
+    winId();
+    gl_win_ = new GlWindow(this, windowHandle());
+    gl_win_->setGeometry(0, 0, width(), height());
+    gl_win_->create();
+    gl_ctx_ = new QOpenGLContext(this);
+    gl_ctx_->setFormat(GlWindow::gl_format());
+    if (!gl_ctx_->create() || !gl_ctx_->makeCurrent(gl_win_)) {
+        error_ = tr("OpenGL 3.3 could not start");
+        delete gl_ctx_;
+        gl_ctx_ = nullptr;
+        delete gl_win_;
+        gl_win_ = nullptr;
+        setAttribute(Qt::WA_PaintOnScreen, false);
+        setAttribute(Qt::WA_NoSystemBackground, false);
+        update();
+        return;
+    }
+    const double dpr = devicePixelRatioF();
+    const QByteArray cam = camera_.toUtf8();
+    gl_size_ = QSize(int(width() * dpr), int(height() * dpr));
+    id_ = aztek_view_create_gl(gl_function, nullptr, gl_size_.width(), gl_size_.height(), std::max(1, gl_ctx_->format().samples()), dpr, cam.constData());
+    gl_ctx_->doneCurrent();
+    if (!id_) {
+        error_ = take(aztek_view_error());
+        if (error_.isEmpty()) error_ = tr("OpenGL could not start");
+        gl_win_->hide();
+        setAttribute(Qt::WA_PaintOnScreen, false);
+        setAttribute(Qt::WA_NoSystemBackground, false);
+        update();
+        return;
+    }
+    gl_win_->show();
+    for (auto it = pending_.begin(); it != pending_.end(); ++it) aztek_view_set(id_, it.key().section(':', 0, 0).toUtf8().constData(), it.value().toUtf8().constData());
+    pending_.clear();
+    update();
+}
+
+// The OpenGL view's context current on its window, ready for a frame.
+bool ViewportWidget::gl_begin() {
+    if (!id_ || !gl_ctx_ || !gl_win_ || !gl_win_->isExposed()) return false;
+    if (!gl_ctx_->makeCurrent(gl_win_)) return false;
+    gl_frame();
+    return true;
+}
+
+void ViewportWidget::gl_frame() {
+    const double dpr = devicePixelRatioF();
+    aztek_view_gl_target(id_, gl_ctx_->defaultFramebufferObject(), std::max(1, gl_ctx_->format().samples()));
+    const QSize now(int(width() * dpr), int(height() * dpr));
+    if (now != gl_size_) {
+        gl_size_ = now;
+        aztek_view_resize(id_, now.width(), now.height());
+    }
 }
 
 void ViewportWidget::ensure() {
     if (id_ || !isVisible()) return;
+    // No Vulkan here (or AZTEK_VIEWPORT=opengl): the view draws with OpenGL.
+    if (aztek_view_wants_gl()) {
+        if (error_.isEmpty()) ensure_gl();
+        return;
+    }
     double dpr = devicePixelRatioF();
     int w = int(width() * dpr), h = int(height() * dpr);
     QByteArray cam = camera_.toUtf8();
@@ -130,8 +262,13 @@ void ViewportWidget::ensure() {
     // winId() is the widget's NSView; Vulkan draws to a Metal layer on it through MoltenVK.
     id_ = aztek_view_create(AZTEK_APPKIT, nullptr, quint64(winId()), nullptr, w, h, dpr, cam.constData());
 #endif
+    if (!id_ && error_.isEmpty() && aztek_view_wants_gl()) {
+        // Vulkan didn't start: the view draws with OpenGL instead (#315).
+        ensure_gl();
+        return;
+    }
     if (!id_ && error_.isEmpty()) {
-        // Vulkan didn't start: paint the reason with Qt instead of leaving the panel black.
+        // Nothing to draw with: paint the reason with Qt instead of leaving the panel black.
         QString e = take(aztek_view_error());
         if (!e.isEmpty()) {
             error_ = e;
@@ -157,8 +294,8 @@ void ViewportWidget::paint_error() {
     p.setPen(QColor(220, 220, 220));
     QFont f = font();
     p.setFont(f);
-    const QString text = tr("No picture: Vulkan could not start (%1).\n\n"
-                            "The viewport draws with Vulkan, which comes with your graphics card's own driver. "
+    const QString text = tr("No picture: neither Vulkan nor OpenGL 3.3 could start (%1).\n\n"
+                            "The viewport draws with Vulkan, or with OpenGL where there is no Vulkan, which come with your graphics card's own driver. "
                             "Installing the latest driver from the card's maker (NVIDIA, AMD or Intel) usually fixes it. "
                             "On a laptop with two graphics chips, choose the NVIDIA or AMD one for Aztek in the system's graphics settings.\n\n"
                             "Everything else works without it: the Outliner, Channel Box, Attribute Editor, Script Editor and the menus.")
@@ -190,11 +327,24 @@ void ViewportWidget::render_frame() {
     ensure();
     QElapsedTimer t;
     t.start();
-    if (id_) aztek_view_render(id_);
+    if (gl_win_) {
+        if (gl_begin()) {
+            aztek_view_render(id_);
+            gl_ctx_->swapBuffers(gl_win_);
+        }
+    } else if (id_) {
+        aztek_view_render(id_);
+    }
     profile_line(QString("render %1").arg(camera_), t);
 }
 
 void ViewportWidget::resizeEvent(QResizeEvent*) {
+    if (gl_win_) {
+        // The child takes the new size; the view reads it at its next frame.
+        gl_win_->setGeometry(0, 0, width(), height());
+        update();
+        return;
+    }
     if (!id_) return;
     double dpr = devicePixelRatioF();
     aztek_view_resize(id_, int(width() * dpr), int(height() * dpr));
@@ -358,6 +508,13 @@ QString ViewportWidget::get(const QString& key) const {
 
 bool ViewportWidget::capture(const QString& path) {
     ensure();
+    if (gl_win_) {
+        if (!id_ || !gl_ctx_ || !gl_ctx_->makeCurrent(gl_win_)) return false;
+        gl_frame();
+        const bool ok = aztek_view_capture(id_, path.toUtf8().constData());
+        gl_ctx_->doneCurrent();
+        return ok;
+    }
     return id_ && aztek_view_capture(id_, path.toUtf8().constData());
 }
 

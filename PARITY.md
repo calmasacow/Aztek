@@ -4804,3 +4804,25 @@ belongs"): a light made with `-asLight` goes under the named transform, transfor
 DAG utility such as `place3dTexture`. A name that isn't there, or isn't a transform, is an error and makes nothing.
 Unverified (WANTED.md): what the flag does for a dependency node such as `lambert`; here it is left out of the DAG
 as it would be without the flag.
+
+### What changed (28/11/2026, #329, #222, #315)
+
+#329: the Default viewport draws lambert, blinn, phong, phongE and anisotropic as Harold renders them, as the standard
+surface they translate to: base weight from `diffuse` (lambert1's 0.8 now darkens it, as in a render), the highlight's
+colour doubled, the same roughness from `eccentricity`, `cosinePower` or `roughness` (one function, used by both),
+refraction as transmission with `refractiveIndex`, and incandescence and ambient colour as emission. A test compares
+the viewport's values with Harold's translation for each type.
+
+#222: Harold reads textures in colour spaces OCIO's studio config knows through the `ocio` crate (a Rust port of
+OpenColorIO): ACEScg, ACES2065-1, P3, Rec.2020, camera logs and the rest are converted to Harold's linear Rec.709 at
+load. ACEScg was used as it was before, as if it were linear Rec.709. sRGB, linear Rec.709 and raw are read as before.
+The tests compare Aztek's Catmull-Clark subdivision with OpenSubdiv's rules through `opensubdiv-rs` (cube to 3 levels,
+triangles and n-gons, open boundaries, creases from 0.5 to 3): the points match. The mesh commands are unchanged.
+
+#315: where Vulkan can't start (Intel HD 4600 graphics on Windows, a machine with no driver), the viewport draws
+with OpenGL 3.3 core in place of the "No picture" panel: Legacy alone, with surfaces, materials in their colours under
+the default lighting, wireframes, components, curves, joints, manipulators, the grid, the heads up display and the
+ViewCube, through the same drawing code as Vulkan. The Renderer menu greys out Default. Not drawn there: textures,
+scene lights, USD stages, the background gradient and the post effects. Anti-aliasing is set when the view is made.
+`AZTEK_VIEWPORT=opengl` forces it. Checked under Xvfb on Mesa's llvmpipe against the Vulkan Legacy view of the same
+scenes: the same picture but for line edges.

@@ -82,6 +82,11 @@ needs a driver:
   Aztek with it. Seen on Rocky 8's Xvfb, and a VNC server without GLX should behave the same. Either use a server with
   GLX, or select Mesa with `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json` where lavapipe works.
 
+Where Vulkan can't start, the viewport draws with OpenGL 3.3 core through Qt's context on X11's GLX or EGL, as Qt
+itself does, so nothing more is declared (#315). That view has the Legacy renderer alone: materials in their colours
+under the default lighting, no textures, scene lights, USD stages or post effects, and its anti-aliasing is set when the
+view is made. `AZTEK_VIEWPORT=opengl` makes the views draw with OpenGL on a machine that has Vulkan, to check it.
+
 Aztek runs through X11 only (`QT_QPA_PLATFORM=xcb`, XWayland on a Wayland session).
 
 ## AppImage
@@ -91,7 +96,7 @@ Aztek runs through X11 only (`QT_QPA_PLATFORM=xcb`, XWayland on a Wayland sessio
 
 On 64-bit ARM, `aztek-*-aarch64.AppImage`, built the same way on GitHub's ARM runner, but in Rocky 9 with its own Qt 6
 bundled: Qt's ARM kit needs a newer C library than Rocky 8's. So it needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12,
-Raspberry Pi OS 12, Fedora 35 and later), and a Vulkan driver, as the viewport draws only with Vulkan. Its build and
+Raspberry Pi OS 12, Fedora 35 and later), and a Vulkan driver, or OpenGL 3.3 for the Legacy renderer alone. Its build and
 check can't fail a run or hold a release back.
 
 For any other x86_64 Linux, and Ubuntu releases the `.deb` files aren't built for. One file with Qt, Python and its

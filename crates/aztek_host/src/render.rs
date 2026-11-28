@@ -983,7 +983,7 @@ pub enum Kind {
     SmoothLines,
 }
 
-pub struct Renderer {
+pub struct VkRenderer {
     pub layout: vk::PipelineLayout,
     pipelines: Vec<(Kind, vk::Pipeline)>,
     pub line_width: bool,
@@ -1004,8 +1004,134 @@ pub struct Renderer {
     backface_pipeline: vk::Pipeline,
 }
 
+/// The view's pipelines: Vulkan's, or the OpenGL viewport's programs (#315). Field reads go to Vulkan's; the OpenGL
+/// viewport answers through the methods.
+pub enum Renderer {
+    Vk(VkRenderer),
+    Gl(crate::gl::GlRenderer),
+}
+
+impl std::ops::Deref for Renderer {
+    type Target = VkRenderer;
+    fn deref(&self) -> &VkRenderer {
+        match self {
+            Renderer::Vk(r) => r,
+            Renderer::Gl(_) => panic!("Vulkan-only drawing reached in the OpenGL viewport"),
+        }
+    }
+}
+
 impl Renderer {
     pub fn new(gpu: &Gpu) -> Renderer {
+        match gpu {
+            Gpu::Vk(_) => Renderer::Vk(VkRenderer::new(gpu)),
+            Gpu::Gl(g) => Renderer::Gl(crate::gl::GlRenderer::new(g)),
+        }
+    }
+
+    /// Whether materials draw with their colours and maps; without, as flat colours.
+    pub fn materials(&self) -> bool {
+        match self {
+            Renderer::Vk(r) => r.materials,
+            Renderer::Gl(_) => true,
+        }
+    }
+
+    /// Whether the Default (Realtime) renderer can draw.
+    pub fn realtime(&self) -> bool {
+        match self {
+            Renderer::Vk(r) => r.realtime,
+            Renderer::Gl(_) => false,
+        }
+    }
+
+    pub fn bind(&self, gpu: &Gpu, kind: Kind) {
+        match self {
+            Renderer::Vk(r) => r.bind(gpu, kind),
+            Renderer::Gl(r) => r.bind(gpu, kind),
+        }
+    }
+
+    pub fn push(&self, gpu: &Gpu, p: &Push) {
+        match self {
+            Renderer::Vk(r) => r.push(gpu, p),
+            Renderer::Gl(r) => r.push(gpu, bytemuck::bytes_of(p)),
+        }
+    }
+
+    pub fn bind_material(&self, gpu: &Gpu, kind: Kind, color: vk::DescriptorSet, alpha: vk::DescriptorSet, lights: vk::DescriptorSet) {
+        match self {
+            Renderer::Vk(r) => r.bind_material(gpu, kind, color, alpha, lights),
+            Renderer::Gl(r) => r.bind(gpu, kind),
+        }
+    }
+
+    pub fn bind_realtime(&self, gpu: &Gpu, kind: Kind, color: vk::DescriptorSet, alpha: vk::DescriptorSet, lights: vk::DescriptorSet, env: vk::DescriptorSet, shadow: vk::DescriptorSet) {
+        match self {
+            Renderer::Vk(r) => r.bind_realtime(gpu, kind, color, alpha, lights, env, shadow),
+            Renderer::Gl(r) => r.bind(gpu, kind),
+        }
+    }
+
+    pub fn bind_realtime_planar(&self, gpu: &Gpu, kind: Kind, color: vk::DescriptorSet, alpha: vk::DescriptorSet, lights: vk::DescriptorSet, env: vk::DescriptorSet, shadow: vk::DescriptorSet) {
+        match self {
+            Renderer::Vk(r) => r.bind_realtime_planar(gpu, kind, color, alpha, lights, env, shadow),
+            Renderer::Gl(r) => r.bind(gpu, kind),
+        }
+    }
+
+    pub fn push_realtime(&self, gpu: &Gpu, p: &RtPush) {
+        match self {
+            Renderer::Vk(r) => r.push_realtime(gpu, p),
+            Renderer::Gl(r) => r.push(gpu, bytemuck::bytes_of(p)),
+        }
+    }
+
+    pub fn push_material(&self, gpu: &Gpu, p: &MatPush) {
+        match self {
+            Renderer::Vk(r) => r.push_material(gpu, p),
+            Renderer::Gl(r) => r.push(gpu, bytemuck::bytes_of(p)),
+        }
+    }
+
+    pub fn draw_material(&self, gpu: &Gpu, vb: &Buffer, uvs: &Buffer, ib: &Buffer, first: u32, count: u32) {
+        match self {
+            Renderer::Vk(r) => r.draw_material(gpu, vb, uvs, ib, first, count),
+            Renderer::Gl(r) => r.draw_material(gpu, vb, uvs, ib, first, count),
+        }
+    }
+
+    pub fn draw_range(&self, gpu: &Gpu, vb: &Buffer, ib: &Buffer, first: u32, count: u32) {
+        match self {
+            Renderer::Vk(r) => r.draw_range(gpu, vb, ib, first, count),
+            Renderer::Gl(r) => r.draw_range(gpu, vb, ib, first, count),
+        }
+    }
+
+    pub fn set_line_width(&self, gpu: &Gpu, w: f32) {
+        match self {
+            Renderer::Vk(r) => r.set_line_width(gpu, w),
+            Renderer::Gl(r) => r.set_line_width(gpu, w),
+        }
+    }
+
+    pub fn draw(&self, gpu: &Gpu, vb: &Buffer, ib: Option<(&Buffer, u32)>, count: u32) {
+        match self {
+            Renderer::Vk(r) => r.draw(gpu, vb, ib, count),
+            Renderer::Gl(r) => r.draw(gpu, vb, ib, count),
+        }
+    }
+
+    pub fn set_viewport(&self, gpu: &Gpu, x: f32, y: f32, w: f32, h: f32) {
+        match self {
+            Renderer::Vk(r) => r.set_viewport(gpu, x, y, w, h),
+            Renderer::Gl(r) => r.set_viewport(gpu, x, y, w, h),
+        }
+    }
+}
+
+impl VkRenderer {
+    pub fn new(gpu: &Gpu) -> VkRenderer {
         unsafe {
             let d = &gpu.device;
             let range = [vk::PushConstantRange::default()
@@ -1362,7 +1488,7 @@ impl Renderer {
                 d.destroy_shader_module(vs, None);
                 d.destroy_shader_module(fs, None);
             }
-            Renderer { layout, pipelines, line_width: feats.wide_lines != 0, materials, material_layout, light_layout, realtime: rt_realtime, rt_layout, rt_pipelines, rt_planar_pipelines, rt_shadow_layout, backface_pipeline }
+            VkRenderer { layout, pipelines, line_width: feats.wide_lines != 0, materials, material_layout, light_layout, realtime: rt_realtime, rt_layout, rt_pipelines, rt_planar_pipelines, rt_shadow_layout, backface_pipeline }
         }
     }
 

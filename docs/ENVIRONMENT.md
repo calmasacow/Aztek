@@ -124,7 +124,7 @@ the file; a warning says so.
 | `MAYA_COLOR_MANAGEMENT_POLICY_LOCK` | no |  |
 | `MAYA_COLOR_MGT_NO_LOGGING` | no |  |
 | `MAYA_ENABLE_DEPRECATED_VIEWPORT` | no |  |
-| `MAYA_VP2_DEVICE_OVERRIDE` | no | Aztek's view draws with Vulkan only. |
+| `MAYA_VP2_DEVICE_OVERRIDE` | no | Aztek's view draws with Vulkan, or with OpenGL where Vulkan can't start (`AZTEK_VIEWPORT`). |
 | `MAYA_ALLOW_OPENGL_REMOTE_SESSION` | no |  |
 | `MAYA_VP2_USE_LINEAR_NC_SPACE_DEPTH_PRIORITY` | no |  |
 | `MAYA_VP2_OFF_NON_PE_FRAGMENT` | no |  |
@@ -189,6 +189,8 @@ the file; a warning says so.
 | `AZTEK_STUDIO_PREFS` | yes | Folders of preferences a studio provides. |
 | `AZTEK_LOCATION` | yes | Set at start to where Aztek is installed. |
 | `AZTEK_MSAA` | yes | Samples a pixel the view starts with: 1, 2, 4 or 8. Overrides the saved choice. |
+| `AZTEK_VIEWPORT` | yes | `opengl`: the views draw with OpenGL 3.3, as they do where Vulkan can't start, with the Legacy renderer alone. |
+| `AZTEK_GL_DEBUG` | yes | The OpenGL view's errors, and the driver's messages, are written to standard error. |
 | `AZTEK_UPDATE_URL` | yes | Where updates are asked about. |
 | `AZTEK_ECHO` | yes | The Script Editor's lines are also written to standard error. |
 | `AZTEK_PROFILE` | yes | Timings of the view's drawing are written out. |

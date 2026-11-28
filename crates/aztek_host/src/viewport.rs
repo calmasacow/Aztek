@@ -1156,6 +1156,10 @@ impl Viewport {
             self.mats.fallback = g.find(shading::INITIAL_SG).ok().flatten().and_then(|sg| materials.get(&sg).cloned());
             self.mats.materials = materials;
             self.mats.version = g.version();
+            if gpu.is_gl() {
+                self.mats.sets.clear();
+                return;
+            }
             crate::textures::with_cache(gpu, |c| {
                 for m in self.mats.materials.values() {
                     for t in [&m.color_map, &m.alpha_map].into_iter().flatten() {
@@ -1167,7 +1171,8 @@ impl Viewport {
             });
         }
         self.mats.sets.clear();
-        if !self.disp.textured || !r_supports(gpu) {
+        // The OpenGL viewport draws materials in their colours, without their maps (#315).
+        if !self.disp.textured || gpu.is_gl() || !r_supports(gpu) {
             return;
         }
         let mut found = Vec::new();
@@ -1245,7 +1250,8 @@ impl Viewport {
     /// This frame's lights, highlights and links, as the view's Lighting menu asks. Runs before the frame's command
     /// buffer, so the shadow map it plans can be drawn first.
     pub fn prepare_lights(&mut self, gpu: &Gpu, r: &Renderer, s: &mut Session, items: &[DrawItem], realtime: bool) {
-        if !r.materials {
+        // The OpenGL viewport lights with the default key and fill only (#315).
+        if !r.materials() || gpu.is_gl() {
             return;
         }
         let lit = self.lit.get_or_insert_with(|| crate::lighting::ViewLights::new(gpu, r));
@@ -1330,7 +1336,7 @@ impl Viewport {
         let mode = components::mode(g);
         let sel = g.selection().to_vec();
         // The UV Editor's Checker: on the meshes whose UVs it shows, the selected ones.
-        let checker_set = (r.materials && crate::ui_cmds::pref_bool("uvChecker", false)).then(|| crate::textures::with_cache(gpu, |c| c.checker(gpu)));
+        let checker_set = (r.materials() && !gpu.is_gl() && crate::ui_cmds::pref_bool("uvChecker", false)).then(|| crate::textures::with_cache(gpu, |c| c.checker(gpu)));
         let lead = sel.last().copied();
         let mut transparent: Vec<Clear> = Vec::new();
         let smooth_cage = self.smooth_cage || (self.force_cage && self.tool == Tool::MultiCut);
@@ -1834,7 +1840,7 @@ impl Viewport {
                         flip(&mut pc);
                         r.push(gpu, &pc);
                         r.draw(gpu, vb, Some((ib, *n)), 0);
-                    } else if self.disp.default_material && (self.disp.light_mode == crate::lighting::LightMode::Default || !r.materials) && !(checker_set.is_some() && checkered) {
+                    } else if self.disp.default_material && (self.disp.light_mode == crate::lighting::LightMode::Default || !r.materials()) && !(checker_set.is_some() && checkered) {
                         r.bind(gpu, if self.disp.backface || obj_cull { Kind::ShadedCull } else { Kind::Shaded });
                         let mut pc = push(mvp, world, view, [0.5, 0.5, 0.5, 1.0], retopo, 1.0);
                         pc.n2[3] = self.disp.flat as i32 as f32;
@@ -1900,16 +1906,16 @@ impl Viewport {
                             stamp_lights(&self.lit, &mut mp, it.shape, if plain { NO_NODE } else { b.group });
                             // Glass is drawn with the solid surfaces when the Realtime renderer's screen-space refraction
                             // pass takes it apart (#302); the legacy renderer still blends it.
-                            let refractive = realtime && r.realtime && m.pbr.transmission_weight > 0.5;
+                            let refractive = realtime && r.realtime() && m.pbr.transmission_weight > 0.5;
                             // The isolated draws are for this frame only, so see-through ones go now rather than later.
-                            if clear && !refractive && shown_batches.is_none() && r.materials {
+                            if clear && !refractive && shown_batches.is_none() && r.materials() {
                                 transparent.push(Clear { shape: it.shape, world, batch: bi, depth, retopo });
                                 continue;
                             }
                             let (Some(ib), Some(uvs)) = (draw_ib, entry.uvs.as_ref()) else { continue };
-                            if r.materials {
+                            if r.materials() {
                                 let sets = if checker_sets.is_some() { checker_sets.as_ref() } else if plain { None } else { self.mats.sets.get(&b.group).filter(|_| style.textured) };
-                                let white = crate::textures::with_cache(gpu, |c| c.white(gpu));
+                                let white = crate::textures::white(gpu);
                                 let solid = !clear || refractive;
                                 let kind = match (solid, self.disp.backface || obj_cull) {
                                     (true, false) => Kind::Material,
@@ -1919,7 +1925,7 @@ impl Viewport {
                                 };
                                 // The planar draw has no shadow map: its shadow would be sampled at the mirrored point.
                                 let lights = self.lit.as_ref().map_or(vk::DescriptorSet::null(), |l| if planar { l.planar_set } else { l.set });
-                                if realtime && r.realtime {
+                                if realtime && r.realtime() {
                                     let env = self.lit.as_ref().and_then(|l| l.env_set).unwrap_or(white);
                                     let shadow = self.rt_shadow_set.unwrap_or(white);
                                     let rp = realtime_push(&mp, m, self.lit.as_ref().map_or(0.0, |l| l.index.get(&b.group).copied().unwrap_or(0) as f32));
@@ -2028,10 +2034,10 @@ impl Viewport {
             let sets = self.mats.sets.get(&b.group);
             let (mut mp, _) = material_push(pc, m, sets);
             stamp_lights(&self.lit, &mut mp, c.shape, b.group);
-            let white = crate::textures::with_cache(gpu, |c| c.white(gpu));
+            let white = crate::textures::white(gpu);
             let kind = if self.disp.backface { Kind::MaterialBlendCull } else { Kind::MaterialBlend };
             let lights = self.lit.as_ref().map_or(vk::DescriptorSet::null(), |l| l.set);
-            if realtime && r.realtime {
+            if realtime && r.realtime() {
                 let env = self.lit.as_ref().and_then(|l| l.env_set).unwrap_or(white);
                 let shadow = self.rt_shadow_set.unwrap_or(white);
                 let rp = realtime_push(&mp, m, self.lit.as_ref().map_or(0.0, |l| l.index.get(&b.group).copied().unwrap_or(0) as f32));
@@ -2046,7 +2052,9 @@ impl Viewport {
         if planar || self.back {
             return;
         }
-        crate::usd_view::draw(gpu, r, s, vp, view);
+        if !gpu.is_gl() {
+            crate::usd_view::draw(gpu, r, s, vp, view);
+        }
         self.draw_image_planes(gpu, r, s);
         self.draw_ghosts(gpu, r, s);
         self.draw_poly_display(gpu, r, s, items);
@@ -2427,7 +2435,7 @@ impl Viewport {
         }
         let (vp, view) = (self.view_proj(), self.cam.view());
         for d in draws {
-            let tex = if d.file.is_empty() || d.display_mode == 1 { None } else { crate::textures::with_cache(gpu, |c| c.get(gpu, &d.file, true)) };
+            let tex = if d.file.is_empty() || d.display_mode == 1 || gpu.is_gl() { None } else { crate::textures::with_cache(gpu, |c| c.get(gpu, &d.file, true)) };
             let (iw, ih) = tex.map_or((1, 1), |t| t.size);
             let ga = d.right.length() / d.up.length().max(1e-12);
             let (fx, fy) = aztek_scene::image_plane::fitted(d.fit, ga, iw as f64 / ih.max(1) as f64, d.to_size);
@@ -2436,7 +2444,7 @@ impl Viewport {
             let (cs, sn) = (rot.cos(), rot.sin());
             let (rx, ux) = (rr * cs + uu * sn, uu * cs - rr * sn);
             let corners = [d.center - rx - ux, d.center + rx - ux, d.center + rx + ux, d.center - rx + ux];
-            let Some(t) = tex.filter(|_| r.materials) else {
+            let Some(t) = tex.filter(|_| r.materials()) else {
                 let col = c8([110, 110, 110, 255]);
                 let mut v = Vec::new();
                 for k in 0..4 {
@@ -2465,7 +2473,7 @@ impl Viewport {
             let sets = MatSets { color: Some(t.set), alpha: with_alpha.then_some(t.set), alpha_has_alpha: t.has_alpha };
             let pc = push(vp, DMat4::IDENTITY, view, [d.gain[0], d.gain[1], d.gain[2], 1.0], 0.0, 1.0);
             let (mp, clear) = material_push(pc, &m, Some(&sets));
-            let white = crate::textures::with_cache(gpu, |c| c.white(gpu));
+            let white = crate::textures::white(gpu);
             r.bind_material(gpu, if clear { Kind::MaterialBlend } else { Kind::Material }, t.set, sets.alpha.unwrap_or(white), self.lit.as_ref().map_or(vk::DescriptorSet::null(), |l| l.set));
             r.push_material(gpu, &mp);
             r.draw_material(gpu, &vb, &ub, &ib, 0, 6);

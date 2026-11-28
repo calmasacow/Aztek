@@ -14,7 +14,8 @@ endif()
 
 find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 # Qt's Gui target tells whatever links it to link the system's OpenGL libraries as well (libOpenGL and libGLX, through
-# WrapOpenGL). Aztek draws with Vulkan and calls nothing in them, but with Qt's own kit the linker still wrote both
+# WrapOpenGL). Aztek draws with Vulkan, or with OpenGL through the functions Qt's context hands it (#315), and links
+# nothing in them, but with Qt's own kit the linker still wrote both
 # into the program, --as-needed or not: Qt's library uses OpenGL through libGL, so the linker counts libOpenGL as
 # wanted. The program then would not start on a system without libOpenGL.so.0, which a desktop need not have. Taken
 # off the link line here; Qt's libraries bring the OpenGL they need themselves.

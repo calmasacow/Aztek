@@ -75,6 +75,14 @@ pub fn set_layout(gpu: &Gpu) -> vk::DescriptorSetLayout {
     guard.get_or_insert_with(|| TextureCache::new(gpu)).layout
 }
 
+/// The plain white texture's set, bound where a material has no map. Null in the OpenGL viewport, which has no sets.
+pub fn white(gpu: &Gpu) -> vk::DescriptorSet {
+    if gpu.is_gl() {
+        return vk::DescriptorSet::null();
+    }
+    with_cache(gpu, |c| c.white(gpu))
+}
+
 /// Runs f with the device's cache.
 pub fn with_cache<R>(gpu: &Gpu, f: impl FnOnce(&mut TextureCache) -> R) -> R {
     let mut guard = gpu.shared.textures.lock().unwrap();
