@@ -1246,6 +1246,9 @@ pub struct PbrParams {
     pub emission: [f32; 3],
     /// The emission colour is the base picture itself: the shader emits the sample it reads, times the weight.
     pub emission_map: bool,
+    /// Whether the drawn colour already carries base_weight. False for the lambert family, whose colour the Legacy
+    /// renderer weights by the diffuse itself: the Realtime renderer weights it by base_weight.
+    pub base_in_color: bool,
 }
 
 impl Default for PbrParams {
@@ -1264,6 +1267,7 @@ impl Default for PbrParams {
             transmission_weight: 0.0,
             emission: [0.0; 3],
             emission_map: false,
+            base_in_color: true,
         }
     }
 }
@@ -1290,7 +1294,7 @@ pub struct DrawMaterial {
 }
 
 /// The OpenPBR values behind a material, by the names its node type gives them.
-fn pbr_of(g: &mut Graph, material: NodeId, ty: &str, specular: Option<&DrawSpecular>) -> PbrParams {
+fn pbr_of(g: &mut Graph, material: NodeId, ty: &str) -> PbrParams {
     let num = |g: &mut Graph, name: &str, d: f64| value_f(g, material, name).unwrap_or(d) as f32;
     let col = |g: &mut Graph, name: &str, d: DVec3| value_v(g, material, name).unwrap_or(d);
     let mut p = PbrParams::default();
@@ -1330,18 +1334,26 @@ fn pbr_of(g: &mut Graph, material: NodeId, ty: &str, specular: Option<&DrawSpecu
             p.emission = [color[0] * emission, color[1] * emission, color[2] * emission];
         }
         _ => {
-            // The older materials: a matte base and the highlight drawn above it.
-            p.diffuse_roughness = 1.0;
+            // The lambert family, as Harold renders it (harold/materials.rs, `legacy`): a standard surface whose base
+            // weight is the diffuse, with the highlight's colour doubled (0.5, the reference's default, reads as a full
+            // specular), the same roughness, refraction as transmission, and incandescence and ambient as emission.
+            p.base_weight = num(g, "diffuse", 0.8);
+            p.base_in_color = false;
             p.specular_weight = 0.0;
-            if let Some(s) = specular {
+            p.specular_roughness = 0.2;
+            if crate::harold::materials::legacy_has_highlight(ty) {
                 p.specular_weight = 1.0;
-                p.specular_color = s.color;
-                p.specular_roughness = match s.model {
-                    SpecularModel::Phong => (2.0 / (s.shininess.max(1.0) + 2.0)).sqrt(),
-                    SpecularModel::Blinn => s.shininess.clamp(0.0, 1.0).sqrt(),
-                };
+                let c = f3(col(g, "specularColor", DVec3::splat(0.5)));
+                p.specular_color = [c[0] * 2.0, c[1] * 2.0, c[2] * 2.0];
+                p.specular_roughness = crate::harold::materials::legacy_roughness(ty, &mut |a, d| num(g, a, d));
             }
-            p.emission = f3(col(g, "incandescence", DVec3::ZERO));
+            let transparency = col(g, "transparency", DVec3::ZERO);
+            if transparency.max_element() > 0.0 && value_f(g, material, "refractions").is_some_and(|x| x != 0.0) {
+                p.transmission_weight = (transparency.element_sum() / 3.0).clamp(0.0, 1.0) as f32;
+                p.specular_ior = num(g, "refractiveIndex", 1.0).max(1.0);
+            }
+            let own = col(g, "incandescence", DVec3::ZERO) + col(g, "color", DVec3::splat(0.5)) * col(g, "ambientColor", DVec3::ZERO);
+            p.emission = f3(own);
         }
     }
     p
@@ -1574,7 +1586,7 @@ pub fn draw_material(g: &mut Graph, sg: NodeId, scene: Option<&str>, project: Op
         color = DVec3::new(pic.mean[0] as f64, pic.mean[1] as f64, pic.mean[2] as f64) * weight;
     }
     let specular = draw_specular(g, material, &t.name);
-    let mut pbr = pbr_of(g, material, &t.name, specular.as_ref());
+    let mut pbr = pbr_of(g, material, &t.name);
     // An emission colour fed by the same picture as the base is that picture, emitted. The connected plug's own value
     // is the node's default, not the map, so the shader has to emit the base sample it already reads.
     if let Some(base) = color_map.as_ref() {

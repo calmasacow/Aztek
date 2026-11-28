@@ -361,6 +361,13 @@ fn realtime_push(mp: &MatPush, m: &DrawMaterial, highlight: f32) -> crate::rende
     if m.pbr.transmission_weight > 0.5 {
         base.color[3] = 1.0;
     }
+    // The lambert family's colour comes unweighted, as the Legacy renderer weights it by the diffuse itself; here it
+    // is weighted by the base weight as Harold renders it (#329). A mapped colour is weighted in the shader.
+    if !m.pbr.base_in_color {
+        for c in &mut base.color[..3] {
+            *c *= m.pbr.base_weight;
+        }
+    }
     let mut misc = mp.misc;
     if m.pbr.emission_map {
         misc[2] += 32.0;

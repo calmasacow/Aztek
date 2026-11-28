@@ -429,3 +429,59 @@ fn the_reference_renderers_names_answer_for_harolds() {
     assert_eq!(run(&mut b, "getAttr", json!({"args": ["defaultHaroldRenderOptions.AASamples"]})), json!(6));
     assert_eq!(compat::renderer("arnold"), "harold");
 }
+
+/// The Realtime viewport draws the lambert family with the standard surface Harold renders it as (#329): the same base
+/// weight, highlight colour and roughness, IOR, transmission and emission.
+#[test]
+fn lambert_family_draws_in_the_viewport_as_harold_renders_it() {
+    use aztek_render::shader::{Input, Material};
+    let mut s = scene();
+    let mut groups = Vec::new();
+    for (ty, attrs) in [
+        ("lambert", vec![("diffuse", json!(0.6)), ("ambientColor", json!([0.1, 0.1, 0.1])), ("incandescence", json!([0.0, 0.2, 0.0]))]),
+        ("blinn", vec![("eccentricity", json!(0.5)), ("specularColor", json!([0.4, 0.3, 0.2]))]),
+        ("phong", vec![("cosinePower", json!(40.0)), ("transparency", json!([0.6, 0.6, 0.6])), ("refractions", json!(true)), ("refractiveIndex", json!(1.33))]),
+        ("phongE", vec![("roughness", json!(0.4))]),
+        ("anisotropic", vec![("roughness", json!(0.5))]),
+    ] {
+        let name = run(&mut s, "shadingNode", json!({"args": [ty], "asShader": true})).as_str().unwrap().to_string();
+        let sg = run(&mut s, "sets", json!({"renderable": true, "noSurfaceShader": true, "empty": true, "name": format!("{name}SG")})).as_str().unwrap().to_string();
+        run(&mut s, "connectAttr", json!({"args": [format!("{name}.outColor"), format!("{sg}.surfaceShader")], "force": true}));
+        let cube = run(&mut s, "polyCube", json!({}))[0].as_str().unwrap().to_string();
+        run(&mut s, "sets", json!({"args": [cube], "edit": true, "forceElement": sg}));
+        for (a, v) in attrs {
+            set(&mut s, &format!("{name}.{a}"), v);
+        }
+        groups.push((name, sg));
+    }
+    let mut tr = Translator::default();
+    let (scene, _) = harold::translate(&mut s, &mut tr, &Request::default()).unwrap();
+    let c = |i: &Input| match i {
+        Input::Const(v) => *v,
+        _ => panic!("not a constant"),
+    };
+    for (name, sg) in groups {
+        let k = scene.material_names.iter().position(|n| *n == name).unwrap_or_else(|| panic!("{name} not in {:?}", scene.material_names));
+        let Material::Standard(h) = &scene.materials[k] else { panic!("{name} is not a standard surface") };
+        let id = s.graph.find(&sg).unwrap().unwrap();
+        let v = aztek_scene::shading::draw_material(&mut s.graph, id, None, None).unwrap();
+        let p = v.pbr;
+        let near = |a: f32, b: f32, what: &str| assert!((a - b).abs() < 1e-5, "{name} {what}: viewport {a}, Harold {b}");
+        near(p.base_weight, c(&h.base).x, "base weight");
+        near(p.diffuse_roughness, c(&h.diffuse_roughness).x, "diffuse roughness");
+        near(p.specular_weight, c(&h.specular).x, "specular weight");
+        near(p.specular_roughness, c(&h.specular_roughness).x, "specular roughness");
+        near(p.specular_ior, c(&h.specular_ior).x, "IOR");
+        near(p.transmission_weight, c(&h.transmission).x, "transmission");
+        if p.specular_weight > 0.0 {
+            for (a, b) in p.specular_color.iter().zip(c(&h.specular_color).to_array()) {
+                near(*a, b, "specular colour");
+            }
+        }
+        let emitted = c(&h.emission_color) * c(&h.emission).x + c(&h.ambient);
+        for (a, b) in p.emission.iter().zip(emitted.to_array()) {
+            near(*a, b, "emission");
+        }
+        assert!(!p.base_in_color, "{name}: the colour is weighted by the Realtime renderer");
+    }
+}

@@ -39,6 +39,28 @@ fn scale(nb: &mut NetBuilder, i: Input, k: f32) -> Input {
     }
 }
 
+/// The standard surface's specular roughness for a highlight of the lambert family, from the attributes `num` reads
+/// (name, default). Harold renders with it and the Realtime viewport draws with it, so both show the same highlight.
+pub(crate) fn legacy_roughness(ty: &str, num: &mut dyn FnMut(&str, f64) -> f32) -> f32 {
+    let rough = match ty {
+        "phong" => {
+            // Exponent n to GGX alpha: alpha^2 = 2 / (n + 2); roughness = sqrt(alpha).
+            let n = num("cosinePower", 20.0).max(1.0);
+            (2.0 / (n + 2.0)).sqrt().sqrt()
+        }
+        "phongE" => num("roughness", 0.5) * 0.8,
+        "anisotropic" => num("roughness", 0.7) * 0.6,
+        // blinn, and rampShader's highlight, which is a blinn's.
+        _ => num("eccentricity", 0.3).max(0.0).sqrt() * 0.8,
+    };
+    rough.clamp(0.0, 1.0)
+}
+
+/// Whether a lambert-family material has a highlight: all but lambert itself.
+pub(crate) fn legacy_has_highlight(ty: &str) -> bool {
+    matches!(ty, "blinn" | "phong" | "phongE" | "anisotropic" | "rampShader")
+}
+
 impl MatBuilder<'_, '_> {
     fn push(&mut self, name: &str, m: Material) -> u32 {
         self.materials.push(m);
@@ -173,26 +195,16 @@ impl MatBuilder<'_, '_> {
                 let sc = nb.input(id, "specularColor");
                 s.specular_color = scale(nb, sc, 2.0);
                 s.specular = Input::c(1.0);
-                let rough = match ty {
-                    "blinn" => nb.num(id, "eccentricity", 0.3).max(0.0).sqrt() * 0.8,
-                    "phong" => {
-                        // Exponent n to GGX alpha: alpha^2 = 2 / (n + 2); roughness = sqrt(alpha).
-                        let n = nb.num(id, "cosinePower", 20.0).max(1.0);
-                        (2.0 / (n + 2.0)).sqrt().sqrt()
-                    }
-                    "phongE" => nb.num(id, "roughness", 0.5) * 0.8,
-                    "anisotropic" => {
-                        let (sx, sy) = (nb.num(id, "spreadX", 13.0).max(0.1), nb.num(id, "spreadY", 3.0).max(0.1));
-                        s.specular_anisotropy = Input::c(((sx - sy).abs() / (sx + sy)).min(1.0));
-                        s.specular_rotation = Input::c(nb.num(id, "angle", 0.0) / 360.0 + if sy > sx { 0.25 } else { 0.0 });
-                        nb.num(id, "roughness", 0.7) * 0.6
-                    }
-                    _ => {
-                        skipped.push("colour ramps");
-                        nb.num(id, "eccentricity", 0.3).max(0.0).sqrt() * 0.8
-                    }
-                };
-                s.specular_roughness = Input::c(rough.clamp(0.0, 1.0));
+                if ty == "anisotropic" {
+                    let (sx, sy) = (nb.num(id, "spreadX", 13.0).max(0.1), nb.num(id, "spreadY", 3.0).max(0.1));
+                    s.specular_anisotropy = Input::c(((sx - sy).abs() / (sx + sy)).min(1.0));
+                    s.specular_rotation = Input::c(nb.num(id, "angle", 0.0) / 360.0 + if sy > sx { 0.25 } else { 0.0 });
+                }
+                if ty == "rampShader" {
+                    skipped.push("colour ramps");
+                }
+                let rough = legacy_roughness(ty, &mut |a, d| nb.num(id, a, d));
+                s.specular_roughness = Input::c(rough);
                 let refl = nb.num(id, "reflectivity", 0.5);
                 if refl > 0.0 && get_v(nb.g, id, "reflectedColor", Vec3::ZERO).max_element() > 0.0 {
                     skipped.push("reflected colour");
