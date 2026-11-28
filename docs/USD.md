@@ -1,6 +1,8 @@
 # USD in Aztek
 
-USD is read and written by the native Rust crate `openusd`, with no C++ library to install. Commands take the names and
+USD is read and written by the native Rust crate `openusd`, with no C++ library to install. The stages proxy shapes show in the
+viewport and Harold renders are read through Moho, a Hydra 2.0 scene index over openusd, so an edit or a new frame reads again only
+the prims it changed. Commands take the names and
 flags of the reference's USD plug-in and of the Animal Logic USD plug-in, so scripts written for those run where the commands exist. `docs/COMMANDS.md`
 lists every command with its flags.
 

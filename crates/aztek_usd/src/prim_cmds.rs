@@ -6,7 +6,8 @@ use std::collections::HashMap;
 use aztek_ops::{ArgType, Args, CmdResult, CommandDef, Commands, FlagDef};
 use aztek_scene::session::Session;
 use openusd::gf;
-use openusd::sdf::{self, ChildrenKey, ListOp, Payload, Reference, Value};
+use openusd::sdf::{self, ChildrenKey, ListOp, Payload, Reference};
+use openusd::vt::{Value};
 use openusd::tf::Token;
 use openusd::usd::{LoadPolicy, NamespaceEditor, Prim, Stage, TimeCode};
 use serde_json::{json, Map, Value as J};
@@ -118,9 +119,8 @@ fn tokens_field(v: Option<Value>) -> Vec<String> {
 pub fn variant_sets(prim: &Prim) -> Vec<(String, Vec<String>, String)> {
     let mut names: Vec<String> = Vec::new();
     let mut options: HashMap<String, Vec<String>> = HashMap::new();
-    let stage = prim.stage().clone();
     for site in prim.prim_stack().unwrap_or_default() {
-        let Some(layer) = stage.layer(&site.layer) else { continue };
+        let layer = site.layer.borrow();
         let d = layer.data();
         let sets = tokens_field(d.try_field(&site.path, ChildrenKey::VariantSetChildren.as_str()).ok().flatten().map(|c| c.into_owned()));
         for set in sets {
@@ -138,32 +138,31 @@ pub fn variant_sets(prim: &Prim) -> Vec<(String, Vec<String>, String)> {
             }
         }
     }
-    let chosen: HashMap<String, String> = prim.variant_sets().get_all_variant_selections().unwrap_or_default().into_iter().collect();
+    let chosen: HashMap<String, String> = prim.variant_sets().selections().unwrap_or_default().into_iter().collect();
     names.into_iter().map(|n| { let o = options.remove(&n).unwrap_or_default(); let c = chosen.get(&n).cloned().unwrap_or_default(); (n, o, c) }).collect()
 }
 
 /// Arcs authored on a prim: references and payloads, for the panel.
 fn arcs(prim: &Prim) -> (Vec<J>, Vec<J>) {
     let (mut refs, mut pays) = (Vec::new(), Vec::new());
-    let stage = prim.stage().clone();
     for site in prim.prim_stack().unwrap_or_default() {
-        let Some(layer) = stage.layer(&site.layer) else { continue };
+        let layer = site.layer.borrow();
         let d = layer.data();
         if let Ok(Some(v)) = d.try_field(&site.path, "references") {
             if let Value::ReferenceListOp(l) = v.as_ref() {
-                for r in l.prepended_items.iter().chain(&l.appended_items).chain(&l.explicit_items).chain(&l.added_items) {
-                    refs.push(json!({"asset": r.asset_path, "prim": r.prim_path.as_str(), "layer": site.layer}));
+                for r in l.prepended_items().iter().chain(l.appended_items()).chain(l.explicit_items()).chain(l.added_items()) {
+                    refs.push(json!({"asset": r.asset_path, "prim": r.prim_path.as_str(), "layer": site.layer.identifier()}));
                 }
             }
         }
         if let Ok(Some(v)) = d.try_field(&site.path, "payload") {
             match v.as_ref() {
                 Value::PayloadListOp(l) => {
-                    for r in l.prepended_items.iter().chain(&l.appended_items).chain(&l.explicit_items).chain(&l.added_items) {
-                        pays.push(json!({"asset": r.asset_path, "prim": r.prim_path.as_str(), "layer": site.layer}));
+                    for r in l.prepended_items().iter().chain(l.appended_items()).chain(l.explicit_items()).chain(l.added_items()) {
+                        pays.push(json!({"asset": r.asset_path, "prim": r.prim_path.as_str(), "layer": site.layer.identifier()}));
                     }
                 }
-                Value::Payload(r) => pays.push(json!({"asset": r.asset_path, "prim": r.prim_path.as_str(), "layer": site.layer})),
+                Value::Payload(r) => pays.push(json!({"asset": r.asset_path, "prim": r.prim_path.as_str(), "layer": site.layer.identifier()})),
                 _ => {}
             }
         }
@@ -205,7 +204,7 @@ pub fn prim_info(prim: &Prim, time: f64) -> J {
         "variantSets": vs,
         "references": refs,
         "payloads": pays,
-        "layers": prim.prim_stack().unwrap_or_default().iter().map(|x| x.layer.clone()).collect::<Vec<_>>(),
+        "layers": prim.prim_stack().unwrap_or_default().iter().map(|x| x.layer.identifier().to_string()).collect::<Vec<_>>(),
         "apiSchemas": prim.api_schemas().unwrap_or_default().iter().map(|t| t.as_str().to_string()).collect::<Vec<_>>(),
     })
 }
@@ -243,7 +242,7 @@ fn add_reference(prim: Prim, asset: &str, target: &str, payload: bool) -> Result
                 Some(Value::PayloadListOp(l)) => l,
                 _ => ListOp::default(),
             };
-            l.prepended_items.insert(0, item);
+            l.edit_items(openusd::sdf::ListOpType::Prepended, |v| v.insert(0, item));
             Some(Value::PayloadListOp(l))
         })
         .map_err(|e| e.to_string())?;
@@ -254,7 +253,7 @@ fn add_reference(prim: Prim, asset: &str, target: &str, payload: bool) -> Result
                 Some(Value::ReferenceListOp(l)) => l,
                 _ => ListOp::default(),
             };
-            l.prepended_items.insert(0, item);
+            l.edit_items(openusd::sdf::ListOpType::Prepended, |v| v.insert(0, item));
             Some(Value::ReferenceListOp(l))
         })
         .map_err(|e| e.to_string())?;

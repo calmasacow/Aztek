@@ -6,7 +6,8 @@ use aztek_scene::plug::{NodeId, NO_NODE};
 use aztek_scene::session::Session;
 use aztek_scene::shading::{self, DrawMaterial, TextureRef};
 use openusd::gf;
-use openusd::sdf::{AssetPath, Specifier, Value};
+use openusd::sdf::{AssetPath, Specifier};
+use openusd::vt::{Value};
 
 use crate::export::{Item, Kind, Opts};
 use crate::out::{Out, Track};

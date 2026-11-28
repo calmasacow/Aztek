@@ -6,7 +6,8 @@ use std::rc::Rc;
 use aztek_ops::{ArgType, Args, CmdResult, CommandDef, CommandError, Commands, FlagDef};
 use aztek_scene::session::Session;
 use openusd::gf;
-use openusd::sdf::{self, LayerOffset, Value, Variability};
+use openusd::sdf::{self, LayerOffset, Variability};
+use openusd::vt::{Value};
 use openusd::tf::Token;
 use openusd::usd::{EditTarget, LoadPolicy, PrimPredicate, TimeCode};
 use serde_json::{json, Value as J};
@@ -91,7 +92,7 @@ pub fn array_value(ty: &str, v: &J) -> Result<Value, String> {
                 need(&n, 16)?;
                 let mut m = [0.0; 16];
                 m.copy_from_slice(&n[..16]);
-                o.push(gf::Matrix4d(m));
+                o.push(gf::Mat4d(m));
             }
             Value::Matrix4dVec(o)
         }
@@ -110,7 +111,7 @@ fn to_value(ty: &str, v: &J) -> Result<Value, String> {
         }
         let mut m = [0.0; 16];
         m.copy_from_slice(&n[..16]);
-        return Ok(Value::Matrix4d(gf::Matrix4d(m)));
+        return Ok(Value::Matrix4d(gf::Mat4d(m)));
     }
     if ty == "quatf" {
         let n: Vec<f64> = v.as_array().map_or_else(Vec::new, |a| a.iter().filter_map(J::as_f64).collect());
@@ -171,10 +172,10 @@ fn run_op(s: &mut Session, op: &str, a: &J) -> Result<J, String> {
         "save" => {
             let en = entry(a)?;
             for l in en.dirty.borrow().clone() {
-                if l == en.session_identifier || en.stage.layer(&l).is_some_and(|x| x.is_anonymous()) || (en.file.is_empty() && en.stage.root_layer().identifier() == l) {
+                if l == en.session_identifier || crate::util::layer_of(&en.stage, &l).is_some_and(|x| x.is_anonymous()) || (en.file.is_empty() && en.stage.root_layer().identifier() == l) {
                     continue;
                 }
-                let mut layer = en.stage.layer_mut(&l).ok_or_else(|| format!("no layer {l}"))?;
+                let layer = crate::util::layer_of(&en.stage, &l).ok_or_else(|| format!("no layer {l}"))?;
                 layer.save().map_err(e)?;
                 drop(layer);
                 en.set_clean(&l);
@@ -312,7 +313,7 @@ fn run_op(s: &mut Session, op: &str, a: &J) -> Result<J, String> {
                     "instanceable" => pr.set_instanceable(val.as_bool().unwrap_or(false)).map(|_| ()),
                     "kind" => pr.set_kind(val.as_str().unwrap_or("")).map(|_| ()),
                     "typeName" => pr.set_type_name(val.as_str().unwrap_or("")).map(|_| ()),
-                    "hidden" => pr.set_hidden(val.as_bool().unwrap_or(false)).map(|_| ()),
+                    "hidden" => pr.set_metadata("hidden", val.as_bool().unwrap_or(false)).map(|_| ()),
                     "applyAPI" => pr.add_applied_schema(val.as_str().unwrap_or("")).map(|_| ()),
                     other => return Err(format!("can't set {other}")),
                 }
@@ -355,7 +356,7 @@ fn run_op(s: &mut Session, op: &str, a: &J) -> Result<J, String> {
                 "authored": at.has_authored_value().unwrap_or(false),
                 "custom": at.is_custom().unwrap_or(false),
                 "samples": at.time_sample_times().unwrap_or_default(),
-                "interpolation": at.get_metadata::<Token>("interpolation").ok().flatten().map_or(String::new(), |t| t.as_str().to_string()),
+                "interpolation": at.metadata::<Token>("interpolation").ok().flatten().map_or(String::new(), |t| t.as_str().to_string()),
             }))
         }
         "attrGet" => {
@@ -441,20 +442,20 @@ fn run_op(s: &mut Session, op: &str, a: &J) -> Result<J, String> {
         "layerInfo" => {
             let en = entry(a)?;
             let id = text(a, 1);
-            let l = en.stage.layer(&id).ok_or_else(|| format!("no layer {id}"))?;
-            let subs = l.pseudo_root().and_then(|r| r.sublayers()).unwrap_or_default();
+            let l = crate::util::layer_of(&en.stage, &id).ok_or_else(|| format!("no layer {id}"))?;
+            let subs = l.pseudo_root().ok().flatten().and_then(|r| r.sublayers().ok().flatten()).unwrap_or_default();
             Ok(json!({"identifier": id, "realPath": l.resolved_path().unwrap_or(""), "anonymous": l.is_anonymous(), "dirty": en.is_dirty(&id), "subLayers": subs}))
         }
         "layerText" => {
             let en = entry(a)?;
             let id = text(a, 1);
-            let l = en.stage.layer(&id).ok_or_else(|| format!("no layer {id}"))?;
+            let l = crate::util::layer_of(&en.stage, &id).ok_or_else(|| format!("no layer {id}"))?;
             Ok(json!(l.export_to_string().map_err(e)?))
         }
         "layerExport" => {
             let en = entry(a)?;
             let id = text(a, 1);
-            let l = en.stage.layer(&id).ok_or_else(|| format!("no layer {id}"))?;
+            let l = crate::util::layer_of(&en.stage, &id).ok_or_else(|| format!("no layer {id}"))?;
             l.export(text(a, 2)).map_err(e)?;
             Ok(json!(true))
         }
@@ -467,7 +468,7 @@ fn run_op(s: &mut Session, op: &str, a: &J) -> Result<J, String> {
         "layerSave" => {
             let en = entry(a)?;
             let id = text(a, 1);
-            let mut l = en.stage.layer_mut(&id).ok_or_else(|| format!("no layer {id}"))?;
+            let l = crate::util::layer_of(&en.stage, &id).ok_or_else(|| format!("no layer {id}"))?;
             l.save().map_err(e)?;
             drop(l);
             en.set_clean(&id);

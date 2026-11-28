@@ -3,7 +3,8 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use openusd::sdf::{self, ChildrenKey, FieldKey, ListOp, SpecType, Specifier, Value, Variability};
+use openusd::sdf::{self, ChildrenKey, FieldKey, ListOp, SpecType, Specifier, Variability};
+use openusd::vt::{Value};
 use openusd::tf::Token;
 
 pub fn p(s: &str) -> Result<sdf::Path, String> {
@@ -91,7 +92,7 @@ impl Out {
             for (k, v) in s.fields.iter() {
                 if k == "apiSchemas" {
                     if let Value::TokenListOp(l) = v {
-                        items = l.prepended_items.clone();
+                        items = l.prepended_items().to_vec();
                     }
                 }
             }
@@ -233,7 +234,7 @@ pub fn write(data: &sdf::Data, path: &str, default_format: &str) -> Result<(), S
             openusd::usdc::CrateWriter::write_to_file(data, &temp).map_err(|e| format!("{temp}: {e}"))?;
             let result = (|| -> Result<(), String> {
                 let stage = openusd::usd::Stage::open(&temp).map_err(|e| format!("{temp}: {e}"))?;
-                openusd::usd_utils::create_new_usdz_package(&stage, &temp, path, None).map_err(|e| format!("{path}: {e}"))?;
+                openusd::usd_utils::create_usdz_package(&stage, &temp, path, None).map_err(|e| format!("{path}: {e}"))?;
                 Ok(())
             })();
             let _ = std::fs::remove_file(&temp);

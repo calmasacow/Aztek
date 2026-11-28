@@ -69,8 +69,8 @@ fn is_anon_root(e: &Entry, id: &str) -> bool {
 /// A layer's own sublayers, by identifier, strongest first. Read from what it authors, since the stage's stack is flattened
 /// and leaves muted layers out; one that can't be found keeps its authored path.
 pub fn direct_sublayers(e: &Entry, id: &str) -> Vec<String> {
-    let Some(l) = e.stage.layer(id) else { return Vec::new() };
-    let authored = l.pseudo_root().and_then(|r| r.sublayers()).unwrap_or_default();
+    let Some(l) = crate::util::layer_of(&e.stage, id) else { return Vec::new() };
+    let authored = l.pseudo_root().ok().flatten().and_then(|r| r.sublayers().ok().flatten()).unwrap_or_default();
     let anchor = l.resolved_path().and_then(|p| std::path::Path::new(p).parent().map(|d| d.to_path_buf()));
     drop(l);
     let known = e.stage.layer_identifiers();
@@ -94,7 +94,7 @@ pub fn direct_sublayers(e: &Entry, id: &str) -> Vec<String> {
 pub fn tree(e: &Entry) -> J {
     fn node(e: &Entry, id: &str, target: &str, role: &str, seen: &mut Vec<String>) -> J {
         let dirty = e.is_dirty(id);
-        let (anon, path) = match e.stage.layer(id) {
+        let (anon, path) = match crate::util::layer_of(&e.stage, id) {
             Some(l) => (l.is_anonymous() || is_anon_root(e, id), l.resolved_path().unwrap_or("").to_string()),
             None => (false, String::new()),
         };
@@ -116,7 +116,7 @@ pub fn tree(e: &Entry) -> J {
             "muted": e.stage.is_layer_muted(id),
             "locked": e.locked.borrow().iter().any(|x| x == id),
             "editTarget": id == target,
-            "missing": e.stage.layer(id).is_none(),
+            "missing": crate::util::layer_of(&e.stage, id).is_none(),
             "sublayers": kids,
         })
     }
@@ -162,7 +162,7 @@ fn entry_with_layer(s: &mut Session, layer: &str, proxy: Option<&str>) -> Result
     }
     for shape in stages::all_proxies(&s.graph) {
         let e = stages::entry_of(&mut s.graph, shape)?;
-        if e.stage.layer(layer).is_some() {
+        if crate::util::layer_of(&e.stage, layer).is_some() {
             return Ok((shape, e));
         }
     }
@@ -188,13 +188,13 @@ pub fn restore_state(g: &mut Graph, shape: NodeId, e: &Rc<Entry>) {
     }
     *e.locked.borrow_mut() = get_str(g, shape, "lockedLayers").unwrap_or_default().split(',').filter(|x| !x.is_empty()).map(str::to_string).collect();
     let t = get_str(g, shape, "editTargetLayer").unwrap_or_default();
-    if !t.is_empty() && e.stage.layer(&t).is_some() {
+    if !t.is_empty() && crate::util::layer_of(&e.stage, &t).is_some() {
         let _ = e.stage.set_edit_target(EditTarget::for_layer(t));
     }
 }
 
 fn set_target(s: &mut Session, shape: NodeId, e: &Rc<Entry>, layer: &str) -> Result<(), String> {
-    if e.stage.layer(layer).is_none() {
+    if crate::util::layer_of(&e.stage, layer).is_none() {
         return Err(format!("{layer} isn't a layer of this stage"));
     }
     if e.stage.is_layer_muted(layer) {
@@ -283,7 +283,7 @@ fn clear_layer(s: &mut Session, e: &Rc<Entry>, id: &str) -> Result<(), String> {
 
 /// Discards unsaved edits: the file's contents again, or nothing for an anonymous layer.
 fn reload(s: &mut Session, e: &Rc<Entry>, id: &str) -> Result<(), String> {
-    let path = e.stage.layer(id).and_then(|l| l.resolved_path().map(str::to_string));
+    let path = crate::util::layer_of(&e.stage, id).and_then(|l| l.resolved_path().map(str::to_string));
     match path.filter(|p| std::path::Path::new(p).exists()) {
         Some(p) => {
             let fresh = sdf::Layer::open(&p).map_err(|x| format!("{p}: {x}"))?;
@@ -311,7 +311,7 @@ fn save(s: &mut Session, shape: NodeId, e: &Rc<Entry>, id: &str, to: Option<&str
     let root_anon = is_anon_root(e, id);
     match dest {
         Some(file) => {
-            let l = e.stage.layer(id).ok_or_else(|| format!("no layer {id}"))?;
+            let l = crate::util::layer_of(&e.stage, id).ok_or_else(|| format!("no layer {id}"))?;
             l.export(file).map_err(|x| format!("{file}: {x}"))?;
             drop(l);
             e.set_clean(id);
@@ -324,10 +324,10 @@ fn save(s: &mut Session, shape: NodeId, e: &Rc<Entry>, id: &str, to: Option<&str
             Ok(file.to_string())
         }
         None => {
-            if root_anon || e.stage.layer(id).is_some_and(|l| l.is_anonymous()) {
+            if root_anon || crate::util::layer_of(&e.stage, id).is_some_and(|l| l.is_anonymous()) {
                 return Err(format!("{id} is anonymous: give it a file"));
             }
-            let mut l = e.stage.layer_mut(id).ok_or_else(|| format!("no layer {id}"))?;
+            let l = crate::util::layer_of(&e.stage, id).ok_or_else(|| format!("no layer {id}"))?;
             l.save().map_err(|x| format!("{id}: {x}"))?;
             let out = l.identifier().to_string();
             drop(l);
@@ -416,7 +416,7 @@ fn run_usd_layer(s: &mut Session, a: &Args) -> CmdResult {
     if a.bool("saveDirty") {
         let mut saved = Vec::new();
         for l in dirty_layers(&e) {
-            if !e.stage.layer(&l).is_some_and(|x| x.is_anonymous()) && !is_anon_root(&e, &l) && l != e.session_identifier {
+            if !crate::util::layer_of(&e.stage, &l).is_some_and(|x| x.is_anonymous()) && !is_anon_root(&e, &l) && l != e.session_identifier {
                 saved.push(save(s, shape, &e, &l, None).map_err(err)?);
             }
         }
@@ -442,7 +442,7 @@ pub fn before_save(s: &mut Session) -> Vec<String> {
             if id == e.session_identifier {
                 continue;
             }
-            if let Some(text) = e.stage.layer(&id).and_then(|l| l.export_to_string().ok()) {
+            if let Some(text) = crate::util::layer_of(&e.stage, &id).and_then(|l| l.export_to_string().ok()) {
                 let key = if is_anon_root(&e, &id) { "root".to_string() } else { id.clone() };
                 dirty.insert(key, json!(text));
                 named.push(id);
@@ -512,7 +512,7 @@ fn al_save(s: &mut Session, a: &Args) -> CmdResult {
     let (shape, e) = entry_with_layer(s, &layer, Some(&a.string("proxy", ""))).map_err(err)?;
     let id = if layer.is_empty() { e.stage.root_layer().identifier().to_string() } else { layer };
     if a.has("string") && a.bool("string") {
-        let text = e.stage.layer(&id).ok_or_else(|| err(format!("no layer {id}")))?.export_to_string().map_err(err)?;
+        let text = crate::util::layer_of(&e.stage, &id).ok_or_else(|| err(format!("no layer {id}")))?.export_to_string().map_err(err)?;
         return Ok(json!(text));
     }
     let f = a.string("filename", "");

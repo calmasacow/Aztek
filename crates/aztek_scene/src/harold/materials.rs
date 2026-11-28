@@ -68,6 +68,25 @@ impl MatBuilder<'_, '_> {
         (self.materials.len() - 1) as u32
     }
 
+    /// A UsdPreviewSurface as the standard surface: its diffuse colour or texture as the base, its roughness, metalness
+    /// and opacity, and its index of refraction's specular.
+    pub fn preview(&mut self, name: &str, look: &super::external::Look) -> u32 {
+        let mut s = Standard { base: Input::c(1.0), base_color: Input::Const(look.color), specular_roughness: Input::c(look.roughness), metalness: Input::c(look.metallic), opacity: Input::c(look.opacity), ..Default::default() };
+        if let Some((file, space)) = look.texture.as_ref().filter(|_| !self.nb.ignore_textures) {
+            let space = if space.is_empty() {
+                // `auto`: what the file holds says, as UsdUVTexture reads it.
+                let ext = std::path::Path::new(file).extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+                if matches!(ext.as_str(), "exr" | "hdr") { aztek_render::texture::ColorSpace::Linear } else { aztek_render::texture::ColorSpace::Srgb }
+            } else {
+                aztek_render::texture::ColorSpace::parse(space)
+            };
+            let key = aztek_render::texture::TextureKey { path: file.clone(), space };
+            let tex = Node::File { tex: std::sync::Arc::new(aztek_render::texture::TexHandle::new(key, self.nb.textures.clone())), place: Default::default(), uv: None, default: Vec3::splat(0.5), gain: Vec3::ONE, offset: Vec3::ZERO, alpha_gain: 1.0, alpha_offset: 0.0, invert: false, alpha_is_luminance: false, exposure: 0.0 };
+            s.base_color = Input::Link(self.nb.net.add(tex), Out::Rgb);
+        }
+        self.push(name, Material::Standard(Box::new(s)))
+    }
+
     /// The material a material node becomes, made once.
     pub fn material(&mut self, id: NodeId) -> u32 {
         if let Some(&m) = self.built.get(&id) {

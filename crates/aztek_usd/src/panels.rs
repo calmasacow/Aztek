@@ -5,7 +5,7 @@
 use aztek_scene::session::Session;
 use aztek_scene::transform::{decompose_full, euler_near, RotateOrder};
 use glam::DVec3;
-use openusd::sdf::Value;
+use openusd::vt::Value;
 use openusd::usd::{LoadPolicy, Prim, TimeCode};
 use serde_json::{json, Value as J};
 

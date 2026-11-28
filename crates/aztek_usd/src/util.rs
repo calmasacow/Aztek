@@ -52,11 +52,11 @@ pub fn evaluated_mesh(g: &mut Graph, shape: NodeId) -> Option<aztek_scene::plug:
 }
 
 /// glam's columns and USD's rows hold the same sixteen numbers in the same order: both put translation in elements 12 to 14.
-pub fn to_gf(m: &DMat4) -> gf::Matrix4d {
-    gf::Matrix4d(m.to_cols_array())
+pub fn to_gf(m: &DMat4) -> gf::Mat4d {
+    gf::Mat4d(m.to_cols_array())
 }
 
-pub fn from_gf(m: &gf::Matrix4d) -> DMat4 {
+pub fn from_gf(m: &gf::Mat4d) -> DMat4 {
     DMat4::from_cols_array(&m.0)
 }
 
@@ -141,4 +141,9 @@ mod tests {
         assert_eq!(&g.0[12..15], &[1.0, 2.0, 3.0]);
         assert_eq!(from_gf(&g), m);
     }
+}
+
+/// A stage's layer by identifier, when the stage has it.
+pub fn layer_of(stage: &openusd::usd::Stage, id: &str) -> Option<openusd::sdf::LayerHandle> {
+    stage.layer(id).ok().flatten()
 }

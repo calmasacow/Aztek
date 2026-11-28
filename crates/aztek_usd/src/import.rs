@@ -13,7 +13,7 @@ use aztek_scene::transform::{decompose_full, euler_near, matrix_to_euler, DagNod
 use aztek_scene::{cameras, curves, instancing, node::types, surfaces};
 use glam::{DMat3, DMat4, DVec3};
 use openusd::gf;
-use openusd::sdf::Value;
+use openusd::vt::Value;
 use openusd::tf::Token;
 use openusd::usd::{self, InitialLoadSet, Prim, Stage, TimeCode};
 use openusd_schemas::geom::XformQuery;
@@ -316,7 +316,7 @@ fn read_xform(c: &mut Ctx, prim: &Prim, node: NodeId) {
     // Anything else goes through the matrix: same place, though the file's separate ops aren't kept.
     let Ok(q) = XformQuery::for_prim(prim) else { return };
     let times = c.sample_times(q.time_samples().unwrap_or_default());
-    let local = |t: Option<f64>| -> DMat4 { q.local_transformation(at(t)).map(|m| from_gf(&m)).unwrap_or(DMat4::IDENTITY) };
+    let local = |t: Option<f64>| -> DMat4 { q.local_transform(at(t)).map(|m| from_gf(&m)).unwrap_or(DMat4::IDENTITY) };
     if times.len() > 1 {
         let mut prev = DVec3::ZERO;
         let (mut tk, mut rk, mut sk) = (Vec::new(), Vec::new(), Vec::new());
@@ -381,7 +381,7 @@ fn read_custom(c: &mut Ctx, prim: &Prim, node: NodeId) {
             }
         }
     }
-    if meta.iter().any(|m| m == "hidden") && prim.get_metadata::<bool>("hidden").ok().flatten() == Some(true) {
+    if meta.iter().any(|m| m == "hidden") && prim.metadata::<bool>("hidden").ok().flatten() == Some(true) {
         add_user_attr(c.g(), node, "USD_hidden", PlugValue::Bool(true));
     }
     if meta.iter().any(|m| m == "instanceable") && prim.is_instanceable().unwrap_or(false) {

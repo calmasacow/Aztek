@@ -12,7 +12,8 @@ use aztek_scene::transform::{decompose_full, euler_near, RotateOrder};
 use aztek_undo::FnAction;
 use glam::{DMat3, DMat4, DVec3};
 use openusd::gf;
-use openusd::sdf::{self, Value};
+use openusd::sdf::{self};
+use openusd::vt::{Value};
 use openusd::tf::Token;
 use openusd::usd::{Prim, Stage, TimeCode};
 use openusd_schemas::geom::XformQuery;
@@ -99,7 +100,7 @@ pub fn parent_world(g: &mut Graph, t: &Target, time: f64) -> DMat4 {
 
 pub fn local_of(prim: &Prim, time: f64) -> (DMat4, bool) {
     match XformQuery::for_prim(prim) {
-        Ok(q) => (q.local_transformation(TimeCode::new(time)).map(|m| from_gf(&m)).unwrap_or(DMat4::IDENTITY), q.resets_xform_stack()),
+        Ok(q) => (q.local_transform(TimeCode::new(time)).map(|m| from_gf(&m)).unwrap_or(DMat4::IDENTITY), q.resets_xform_stack()),
         Err(_) => (DMat4::IDENTITY, false),
     }
 }

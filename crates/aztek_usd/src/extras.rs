@@ -147,9 +147,9 @@ fn run_stats(s: &mut Session, a: &Args) -> CmdResult {
     }
     let mut layers = Vec::new();
     for id in e.stage.layer_identifiers() {
-        let path = e.stage.layer(&id).and_then(|l| l.resolved_path().map(str::to_string));
+        let path = crate::util::layer_of(&e.stage, &id).and_then(|l| l.resolved_path().map(str::to_string));
         let size = path.as_ref().and_then(|p| std::fs::metadata(p).ok()).map_or(0, |m| m.len());
-        let specs = e.stage.layer(&id).map_or(0, |l| l.data().spec_paths().len());
+        let specs = crate::util::layer_of(&e.stage, &id).map_or(0, |l| l.borrow().data().spec_paths().len());
         layers.push(json!({"identifier": id, "bytes": size, "specs": specs, "dirty": e.is_dirty(&id), "muted": e.stage.is_layer_muted(&id)}));
     }
     let prototypes = e.stage.prototypes().map_or(0, |v| v.len());

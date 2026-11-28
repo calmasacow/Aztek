@@ -32,7 +32,7 @@ fn tokens_of(prim: &Prim, name: &str) -> Vec<String> {
 }
 
 fn mats(prim: &Prim, name: &str) -> Vec<DMat4> {
-    get_vec::<gf::Matrix4d>(&prim.attribute(name), None).map(|v| v.iter().map(from_gf).collect()).unwrap_or_default()
+    get_vec::<gf::Mat4d>(&prim.attribute(name), None).map(|v| v.iter().map(from_gf).collect()).unwrap_or_default()
 }
 
 /// The nearest ancestor brought in as a node.
@@ -175,8 +175,8 @@ fn read_skin(c: &mut Ctx, prim: &Prim, shape: NodeId, skel: &Skel) -> Result<(),
     let (Some(ji), Some(jw)) = (get_vec::<i32>(&ji_attr, None), get_vec::<f32>(&prim.attribute("primvars:skel:jointWeights"), None)) else {
         return Ok(());
     };
-    let width = ji_attr.get_metadata::<i32>("elementSize").ok().flatten().unwrap_or(1).max(1) as usize;
-    let rigid = ji_attr.get_metadata::<Token>("interpolation").ok().flatten().is_some_and(|t| t.as_str() == "constant");
+    let width = ji_attr.metadata::<i32>("elementSize").ok().flatten().unwrap_or(1).max(1) as usize;
+    let rigid = ji_attr.metadata::<Token>("interpolation").ok().flatten().is_some_and(|t| t.as_str() == "constant");
     // Indices count into the mesh's own joint list when it has one, else the skeleton's.
     let own = tokens_of(prim, "skel:joints");
     let order: Vec<usize> = if own.is_empty() {
@@ -212,7 +212,7 @@ fn read_skin(c: &mut Ctx, prim: &Prim, shape: NodeId, skel: &Skel) -> Result<(),
             }
         }
     }
-    let geom = prim.attribute("primvars:skel:geomBindTransform").get::<gf::Matrix4d>().ok().flatten().map_or(DMat4::IDENTITY, |g| from_gf(&g));
+    let geom = prim.attribute("primvars:skel:geomBindTransform").get::<gf::Mat4d>().ok().flatten().map_or(DMat4::IDENTITY, |g| from_gf(&g));
     b.geom = space * geom;
     for p in 0..npoints {
         let base = if rigid { 0 } else { p * width };
@@ -259,7 +259,7 @@ fn read_blends(c: &mut Ctx, prim: &Prim, shape: NodeId, anim_prim: Option<&Prim>
         };
         let mut items = vec![BlendItem { iti: 6000, relative: false, deltas: list("offsets") }];
         for a in tp.attributes_in_namespace("inbetweens").unwrap_or_default() {
-            let weight = a.get_metadata::<f32>("weight").ok().flatten().unwrap_or(0.5);
+            let weight = a.metadata::<f32>("weight").ok().flatten().unwrap_or(0.5);
             let iti = 5000 + (weight * 1000.0).round() as i32;
             items.push(BlendItem { iti, relative: false, deltas: list(a.name()) });
         }

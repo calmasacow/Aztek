@@ -12,7 +12,8 @@ use aztek_scene::session::Session;
 use aztek_scene::{curves, surfaces};
 use glam::DVec3;
 use openusd::gf;
-use openusd::sdf::{FieldKey, ListOp, Reference, Specifier, Value};
+use openusd::sdf::{FieldKey, ListOp, Reference, Specifier};
+use openusd::vt::{Value};
 
 use crate::export::{Item, Opts, Tracks};
 use crate::export_skel::Plan;

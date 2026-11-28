@@ -12,7 +12,8 @@ use aztek_scene::plug::{NodeId, PlugValue, NO_NODE};
 use aztek_scene::session::Session;
 use aztek_scene::transform::{DagNode, Transform};
 use glam::DMat4;
-use openusd::sdf::{self, ListOp, SpecType, Specifier, Value};
+use openusd::sdf::{self, SpecType, Specifier};
+use openusd::vt::{Value};
 use openusd::tf::Token;
 use openusd::usd::Prim;
 use serde_json::{json, Map, Value as J};
@@ -125,15 +126,7 @@ fn remap_path(p: &sdf::Path, from: &sdf::Path, to: &sdf::Path) -> sdf::Path {
 fn remap_value(v: &Value, from: &sdf::Path, to: &sdf::Path) -> Value {
     match v {
         Value::PathListOp(l) => {
-            let f = |x: &Vec<sdf::Path>| -> Vec<sdf::Path> { x.iter().map(|p| remap_path(p, from, to)).collect() };
-            let mut o = ListOp::default();
-            o.explicit = l.explicit;
-            o.explicit_items = f(&l.explicit_items);
-            o.prepended_items = f(&l.prepended_items);
-            o.appended_items = f(&l.appended_items);
-            o.added_items = f(&l.added_items);
-            o.deleted_items = f(&l.deleted_items);
-            o.ordered_items = f(&l.ordered_items);
+            let o = l.clone().convert(|_, p| Some(remap_path(&p, from, to)));
             Value::PathListOp(o)
         }
         Value::PathVec(l) => Value::PathVec(l.iter().map(|p| remap_path(p, from, to)).collect()),

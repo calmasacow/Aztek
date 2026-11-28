@@ -278,3 +278,191 @@ def Xform "c" (
     read(&e, &mut s, &f, 10.0);
     assert_eq!(s.items[0].world.w_axis.x, 20.0);
 }
+
+#[test]
+fn point_instancers_materials_and_subsets_read_through_the_scene_index() {
+    let text = r#"#usda 1.0
+def Xform "World"
+{
+    def PointInstancer "pi"
+    {
+        rel prototypes = [</World/pi/protos/ball>]
+        int[] protoIndices = [0, 0, 0]
+        point3f[] positions = [(0, 0, 0), (10, 0, 0), (20, 0, 0)]
+        int64[] invisibleIds = [1]
+        int64[] ids = [0, 1, 2]
+        def Scope "protos"
+        {
+            def Sphere "ball" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/red>
+            }
+        }
+    }
+    def Mesh "quad" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [4, 4]
+        int[] faceVertexIndices = [0, 1, 2, 3, 1, 4, 5, 2]
+        point3f[] points = [(0,0,0),(1,0,0),(1,1,0),(0,1,0),(2,0,0),(2,1,0)]
+        rel material:binding = </World/Looks/red>
+        def GeomSubset "right" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [1]
+            rel material:binding = </World/Looks/textured>
+        }
+    }
+    def Scope "Looks"
+    {
+        def Material "red"
+        {
+            token outputs:surface.connect = </World/Looks/red/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (1, 0, 0)
+                float inputs:opacity = 0.5
+                token outputs:surface
+            }
+        }
+        def Material "textured"
+        {
+            token outputs:surface.connect = </World/Looks/textured/s.outputs:surface>
+            def Shader "s"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </World/Looks/textured/tex.outputs:rgb>
+                token outputs:surface
+            }
+            def Shader "tex"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @./wood.png@
+                float3 outputs:rgb
+            }
+        }
+    }
+}
+"#;
+    let e = stages::open_entry(&write("pi.usda", text), "", true).unwrap();
+    let mut s = Scene::default();
+    let f = Filter::default();
+    read(&e, &mut s, &f, 1.0);
+    // The hidden id doesn't draw; the others pick as their instancer and stand where it puts them.
+    let mut balls: Vec<f64> = s.items.iter().filter(|i| &*i.prim == "/World/pi").map(|i| i.world.w_axis.x).collect();
+    balls.sort_by(f64::total_cmp);
+    assert_eq!(balls, vec![0.0, 20.0]);
+    let ball = s.items.iter().find(|i| &*i.prim == "/World/pi").unwrap();
+    assert_eq!(s.looks[ball.look].color, [1.0, 0.0, 0.0]);
+    assert_eq!(s.looks[ball.look].opacity, 0.5);
+    // The subset bound to its own material draws its face with it, the rest with the mesh's.
+    let quad: Vec<_> = s.items.iter().filter(|i| &*i.prim == "/World/quad").collect();
+    assert_eq!(quad.len(), 2);
+    let textured = quad.iter().find(|i| s.looks[i.look].texture.is_some()).expect("the subset's texture");
+    assert!(s.looks[textured.look].texture.as_deref().unwrap().ends_with("wood.png"));
+    assert_eq!(s.geoms[textured.geom].indices.len(), 6, "one face");
+
+    // Editing the material reaches what it is bound to.
+    e.stage.attribute("/World/Looks/red/s.inputs:diffuseColor").unwrap().set(openusd::gf::vec3f(0.0, 1.0, 0.0)).unwrap();
+    read(&e, &mut s, &f, 1.0);
+    let ball = s.items.iter().find(|i| &*i.prim == "/World/pi").unwrap();
+    assert_eq!(s.looks[ball.look].color, [0.0, 1.0, 0.0]);
+    // Moving a point reads the instancer's prototypes again, not the rest.
+    let before = s.prims_visited;
+    e.stage.attribute("/World/pi.positions").unwrap().set(vec![openusd::gf::vec3f(0.0, 0.0, 0.0), openusd::gf::vec3f(10.0, 0.0, 0.0), openusd::gf::vec3f(30.0, 0.0, 0.0)]).unwrap();
+    read(&e, &mut s, &f, 1.0);
+    assert!(s.prims_visited - before <= 3, "read {} prims", s.prims_visited - before);
+    let mut balls: Vec<f64> = s.items.iter().filter(|i| &*i.prim == "/World/pi").map(|i| i.world.w_axis.x).collect();
+    balls.sort_by(f64::total_cmp);
+    assert_eq!(balls, vec![0.0, 30.0]);
+}
+
+#[test]
+fn animated_points_follow_the_time() {
+    let text = r#"#usda 1.0
+def Mesh "m"
+{
+    int[] faceVertexCounts = [3]
+    int[] faceVertexIndices = [0, 1, 2]
+    point3f[] points.timeSamples = {
+        1: [(0,0,0),(1,0,0),(0,1,0)],
+        2: [(0,0,0),(3,0,0),(0,1,0)],
+    }
+}
+def Cube "still"
+{
+}
+"#;
+    let e = stages::open_entry(&write("pts.usda", text), "", true).unwrap();
+    let mut s = Scene::default();
+    let f = Filter::default();
+    read(&e, &mut s, &f, 1.0);
+    let m = s.items.iter().find(|i| &*i.prim == "/m").unwrap();
+    assert_eq!(s.geoms[m.geom].hi.x, 1.0);
+    let before = s.prims_visited;
+    read(&e, &mut s, &f, 2.0);
+    assert_eq!(s.prims_visited - before, 1, "only the animated mesh");
+    let m = s.items.iter().find(|i| &*i.prim == "/m").unwrap();
+    assert_eq!(s.geoms[m.geom].hi.x, 3.0);
+}
+
+#[test]
+fn nested_native_instances_repeat_at_every_level() {
+    let text = r#"#usda 1.0
+def Xform "a" (
+    instanceable = true
+    references = </Outer>
+)
+{
+    double3 xformOp:translate = (100, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+}
+def Xform "b" (
+    instanceable = true
+    references = </Outer>
+)
+{
+    double3 xformOp:translate = (200, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+}
+class "Outer"
+{
+    def Xform "i1" (
+        instanceable = true
+        references = </Inner>
+    )
+    {
+        double3 xformOp:translate = (0, 1, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Xform "i2" (
+        instanceable = true
+        references = </Inner>
+    )
+    {
+        double3 xformOp:translate = (0, 2, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}
+class "Inner"
+{
+    def Cube "c"
+    {
+    }
+}
+"#;
+    let e = stages::open_entry(&write("nest.usda", text), "", true).unwrap();
+    let mut s = Scene::default();
+    read(&e, &mut s, &Filter::default(), 1.0);
+    let mut at: Vec<(String, f64, f64)> = s.items.iter().map(|i| (i.prim.to_string(), i.world.w_axis.x, i.world.w_axis.y)).collect();
+    at.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    assert_eq!(at, vec![("/a".into(), 100.0, 1.0), ("/a".into(), 100.0, 2.0), ("/b".into(), 200.0, 1.0), ("/b".into(), 200.0, 2.0)]);
+    assert_eq!(s.geoms.len(), 1);
+}

@@ -87,14 +87,15 @@ impl StageSink for Watch {
         c.note(v, change.changed_info_only);
         c.note(v, change.asset_paths_resynced);
     }
-    fn layer_muting_changed(&self, _stage: &Stage, _layer: &str, _muted: bool, _resynced: &[sdf::Path]) {
+    fn layer_muting_changed(&self, _stage: &Stage, _layer: &str, _muted: bool, _resynced: openusd::usd::Resynced<'_>) {
         self.bump();
         self.changes.borrow_mut().everything_at = self.version.get();
     }
-    fn load_rules_changed(&self, _stage: &Stage, resynced: &[sdf::Path]) {
+    fn load_rules_changed(&self, _stage: &Stage, resynced: openusd::usd::Resynced<'_>) {
         self.bump();
         let v = self.version.get();
-        self.changes.borrow_mut().note(v, resynced);
+        self.changes.borrow_mut().note(v, resynced.subtrees);
+        self.changes.borrow_mut().note(v, resynced.prims);
     }
     fn edit_target_changed(&self, _stage: &Stage) {
         self.version.set(self.version.get());
@@ -126,7 +127,9 @@ fn make_entry(stage: Stage, file: String, session_file: PathBuf) -> Rc<Entry> {
     let version = Rc::new(Cell::new(1));
     let changes = Rc::new(RefCell::new(Changes::default()));
     let dirty = Rc::new(RefCell::new(Vec::new()));
-    stage.add_sink(Watch { version: version.clone(), changes: changes.clone(), dirty: dirty.clone() });
+    if let Err(e) = stage.add_sink(Watch { version: version.clone(), changes: changes.clone(), dirty: dirty.clone() }) {
+        log::warn!("USD: the stage's changes won't be followed: {e}");
+    }
     let id = NEXT_ID.with(|c| {
         c.set(c.get() + 1);
         c.get()

@@ -17,8 +17,8 @@ pub fn at(t: Option<f64>) -> TimeCode {
 
 pub fn get_vec<T>(a: &Attribute, t: Option<f64>) -> Option<Vec<T>>
 where
-    Vec<T>: openusd::sdf::FromValue,
-    <Vec<T> as TryFrom<openusd::sdf::Value>>::Error: Into<openusd::Error>,
+    Vec<T>: openusd::vt::FromValue,
+    <Vec<T> as TryFrom<openusd::vt::Value>>::Error: Into<openusd::Error>,
 {
     a.get_at::<Vec<T>>(at(t)).ok().flatten()
 }
@@ -109,7 +109,7 @@ fn primvars_of(prim: &Prim) -> Vec<(Attribute, String, String)> {
 }
 
 fn interp_of(a: &Attribute) -> String {
-    a.get_metadata::<Token>("interpolation").ok().flatten().map_or_else(|| "constant".to_string(), |t| t.as_str().to_string())
+    a.metadata::<Token>("interpolation").ok().flatten().map_or_else(|| "constant".to_string(), |t| t.as_str().to_string())
 }
 
 fn indices_of(prim: &Prim, full: &str, t: Option<f64>) -> Option<Vec<i32>> {
@@ -174,7 +174,7 @@ pub fn read_mesh(prim: &Prim, t: Option<f64>, o: &ReadOpts) -> Option<ReadMesh> 
     if scheme == "none" {
         let a = prim.attribute("normals");
         if let Some(n) = get_vec::<gf::Vec3f>(&a, t) {
-            let interp = a.get_metadata::<Token>("interpolation").ok().flatten().map_or_else(|| "vertex".to_string(), |x| x.as_str().to_string());
+            let interp = a.metadata::<Token>("interpolation").ok().flatten().map_or_else(|| "vertex".to_string(), |x| x.as_str().to_string());
             if let Some(list) = per_corner(&n, None, &interp, &fvi, &counts) {
                 let dst = m.corner_attrs_mut().get_or_add::<[f32; 3]>(names::NORMAL);
                 for (corner, src) in &corner_src {
@@ -304,8 +304,13 @@ pub fn constant_display_color(prim: &Prim) -> Option<[f32; 3]> {
 
 /// An implicit shape as a polygon mesh in its own space.
 pub fn read_gprim(prim: &Prim, type_name: &str, t: Option<f64>) -> Option<Mesh> {
-    let double = |name: &str, d: f64| f64_of(prim, name, t).unwrap_or(d);
     let axis = token_of(prim, "axis").unwrap_or_else(|| "Y".to_string());
+    gprim_mesh(type_name, &|name| f64_of(prim, name, t), &axis)
+}
+
+/// An implicit shape of a USD type (`Cube`, `Sphere`, ...) as a mesh, from its parameters by attribute name and its axis.
+pub fn gprim_mesh(type_name: &str, param: &dyn Fn(&str) -> Option<f64>, axis: &str) -> Option<Mesh> {
+    let double = |name: &str, d: f64| param(name).unwrap_or(d);
     let mut m = match type_name {
         "Cube" => {
             let s = double("size", 2.0);

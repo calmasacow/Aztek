@@ -12,7 +12,8 @@ use aztek_scene::transform::{decompose_full, DagNode};
 use aztek_scene::{history, rig, skin};
 use glam::{DMat4, DQuat, DVec3};
 use openusd::gf;
-use openusd::sdf::{Specifier, Value};
+use openusd::sdf::{Specifier};
+use openusd::vt::{Value};
 use openusd::tf::Token;
 
 use crate::export::{Opts, Tracks};

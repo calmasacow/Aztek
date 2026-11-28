@@ -46,12 +46,16 @@ Copyright (c) 2015 Chad Vernon. Licence: MIT, full text in `crates/aztek_host/te
 
 ## openusd
 
-`crates/vendor/openusd/` is the `openusd` crate, version 0.8.0 as published on crates.io (https://github.com/mxpv/openusd),
-with its examples and tests left out and its `zip` dependency moved from 8 to 9, which takes a few small changes in
-`src/usdz/reader.rs` and `src/usd_utils/package.rs`. It is built into the program in place of the crates.io copy until
-a release past 0.8.0 makes the same move.
+USD stages are read and written through the `openusd` and `openusd-schemas` crates (https://github.com/mxpv/openusd), at
+git revision 9ba06114fdb6a43e33f534cc0f8fa4aa1292ee2c, the one Moho pins, so both read the same stages. Built into the
+program unmodified. Copyright (c) 2024 Maksym Pavlenko. Licence: MIT.
 
-Copyright (c) 2024 Maksym Pavlenko. Licence: MIT, full text in `crates/vendor/openusd/LICENSE`.
+## Moho
+
+The USD stages the viewport shows and Harold renders are read through Moho (https://github.com/doubleailes/Moho), a
+scene index over openusd stages in the model of Hydra 2.0, at git revision 2559589ddbe0a049e0964a7e316073c6116cc73a.
+It brings in `openusd-mtlx` from the same openusd revision. Built into the program unmodified. Copyright (c) 2026
+Philippe Llerena. Licence: MIT.
 
 ## ocio
 

@@ -9,7 +9,8 @@ use aztek_scene::plug::{NodeId, NO_NODE};
 use aztek_scene::rig;
 use aztek_scene::session::Session;
 use glam::{DMat4, DVec3};
-use openusd::sdf::{Specifier, Value};
+use openusd::sdf::{Specifier};
+use openusd::vt::{Value};
 use openusd::tf::Token;
 use serde_json::{json, Value as J};
 
@@ -381,7 +382,7 @@ fn is_identity_value(name: &str, v: &Value) -> bool {
     }
 }
 
-fn util_is_identity(m: &openusd::gf::Matrix4d) -> bool {
+fn util_is_identity(m: &openusd::gf::Mat4d) -> bool {
     from_gf(m) == DMat4::IDENTITY
 }
 
@@ -644,7 +645,7 @@ fn export_inner(s: &mut Session, o: &Opts) -> Result<(), String> {
             };
             d.insert(k.clone(), val);
         }
-        out.layer_meta(openusd::sdf::FieldKey::CustomLayerData, Value::Dictionary(d));
+        out.layer_meta(openusd::sdf::FieldKey::CustomLayerData, Value::Dictionary(d.into_iter().collect()));
     }
     out.finish()?;
     if !o.flatten {

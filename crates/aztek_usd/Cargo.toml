@@ -15,9 +15,13 @@ aztek_undo = { path = "../aztek_undo" }
 glam.workspace = true
 serde_json.workspace = true
 log.workspace = true
-openusd = "0.8.0"
-openusd-schemas = { version = "0.8.0", features = ["geom", "shade", "skel", "lux"] }
+# openusd and its schemas at the revision Moho pins, so Moho and Aztek read the same stages (#222).
+openusd = { git = "https://github.com/mxpv/openusd", rev = "9ba06114fdb6a43e33f534cc0f8fa4aa1292ee2c" }
+openusd-schemas = { git = "https://github.com/mxpv/openusd", rev = "9ba06114fdb6a43e33f534cc0f8fa4aa1292ee2c", features = ["geom", "shade", "skel", "lux"] }
+# The scene index the stages Aztek shows and renders are read through (#222).
+moho = { git = "https://github.com/doubleailes/Moho", rev = "2559589ddbe0a049e0964a7e316073c6116cc73a", features = ["skel"] }
 
 [dev-dependencies]
-openusd = "0.8.0"
-openusd-schemas = { version = "0.8.0", features = ["geom"] }
+aztek_render = { path = "../aztek_render" }
+openusd = { git = "https://github.com/mxpv/openusd", rev = "9ba06114fdb6a43e33f534cc0f8fa4aa1292ee2c" }
+openusd-schemas = { git = "https://github.com/mxpv/openusd", rev = "9ba06114fdb6a43e33f534cc0f8fa4aa1292ee2c", features = ["geom"] }

@@ -6,6 +6,7 @@ pub mod bake;
 pub mod commands;
 pub mod compat;
 pub mod displace;
+pub mod external;
 pub mod lights;
 pub mod materials;
 pub mod network;
@@ -61,6 +62,8 @@ struct Cached {
 #[derive(Default)]
 pub struct Translator {
     meshes: HashMap<NodeId, Cached>,
+    /// The meshes of surfaces from outside the graph, by their geometry.
+    external: external::Meshes,
     pub textures: Option<Arc<TextureCache>>,
     /// Statistics of the last translation.
     pub reused: usize,
@@ -315,6 +318,8 @@ pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<
     tr.refit = 0;
     tr.built = 0;
 
+    // Surfaces from outside the graph, the USD stages proxies hold among them, at the current time.
+    let outside = external::gather(s);
     let g = &mut s.graph;
     let cam_shape = find_camera(g, req.camera.as_deref()).ok_or("no camera to render through")?;
     let fps = crate::anim::fps();
@@ -451,6 +456,32 @@ pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<
             inst.opaque = get_b(g, st.shape, "aiOpaque", true);
             scene.geo.instances.push(inst);
             instance_shapes.push(st.shape);
+        }
+        // Surfaces from outside the graph: one material per look, each geometry's mesh shared by its placements.
+        let mut looks: Vec<(external::Look, u32)> = Vec::new();
+        for sf in &outside {
+            if !visible(mb.nb.g, sf.shape) || sf.geometry.tris.is_empty() {
+                continue;
+            }
+            let m = match looks.iter().find(|(l, _)| *l == sf.look) {
+                Some((_, m)) => *m,
+                None => {
+                    let m = mb.preview(&format!("{}:look{}", mb.nb.g.path(sf.shape), looks.len()), &sf.look);
+                    looks.push((sf.look.clone(), m));
+                    m
+                }
+            };
+            let data = tr.external.get(&sf.name, &sf.geometry);
+            let mesh_index = scene.geo.meshes.len() as u32;
+            scene.geo.meshes.push(data);
+            let mut inst = Instance::new(&sf.name, mesh_index, mat4(&sf.world), vec![m]);
+            let g = &mut *mb.nb.g;
+            inst.visibility = visibility_of(g, sf.shape);
+            inst.receive_shadows = get_b(g, sf.shape, "receiveShadows", true);
+            inst.id = crate::harold::object_id(&sf.name);
+            inst.opaque = sf.look.opacity >= 1.0;
+            scene.geo.instances.push(inst);
+            instance_shapes.push(sf.shape);
         }
         // Atmosphere: what the options node's atmosphere plug connects.
         let opts_node = mb.nb.g.find(settings::OPTIONS).ok().flatten();

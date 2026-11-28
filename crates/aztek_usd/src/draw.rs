@@ -1,21 +1,33 @@
 //! What a stage draws, worked out with no reference to the GPU: geometry shared between prims with the same data, and one
-//! instance per place it appears. The work is done in slices so opening a big stage doesn't stall the UI; the viewport
-//! draws what is ready and asks again.
+//! instance per place it appears.
+//!
+//! The stage is read through Moho, a scene index in the model of Hydra 2.0: UsdImaging's standard chain (instancing,
+//! extents, material binding resolution) and a flattening pass over it give every prim its world transform, visibility,
+//! purpose and bound material. Moho's notices say which prims were added, removed or changed, and changing the time
+//! dirties only what varies with it, so an edit or a scrub reads only the prims it touched. The work is done in slices
+//! so opening a big stage doesn't stall the UI; the viewport draws what is ready and asks again.
 
-use std::collections::{HashMap, HashSet};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::time::{Duration, Instant};
 
-use glam::{DMat4, DVec3, Vec3};
+use glam::{DMat4, DQuat, DVec3, Vec3};
+use moho::data_source::{locate, ContainerHandle};
+use moho::filter::FlatteningSceneIndex;
+use moho::locator::Locator;
+use moho::scene_index::{Added, Dirtied, Observer, Removed, Renamed, SceneIndex, SceneIndexHandle};
+use moho::schema::{member_container, member_value, MeshSchema, PrimvarsSchema, PurposeSchema, VisibilitySchema, XformSchema};
+use moho::stage::StageSceneIndex;
 use openusd::gf;
 use openusd::sdf;
 use openusd::tf::Token;
 use openusd::usd::{Prim, Stage, TimeCode};
+use openusd::vt::Value;
 use openusd_schemas::geom::XformQuery;
-use openusd_schemas::shade;
 
-use crate::mesh_read::{get_vec, read_gprim, token_of};
+use crate::mesh_read::get_vec;
 use crate::stages::Changes;
 use crate::util::*;
 
@@ -46,11 +58,16 @@ pub struct Look {
     pub color: [f32; 3],
     pub opacity: f32,
     pub texture: Option<String>,
+    /// The texture's colour space as the file says (`sourceColorSpace`); empty for `auto`.
+    pub texture_space: String,
+    pub roughness: f32,
+    pub metallic: f32,
 }
 
 impl Default for Look {
+    /// UsdPreviewSurface's defaults, but for the viewport's grey.
     fn default() -> Self {
-        Look { color: [0.5, 0.5, 0.5], opacity: 1.0, texture: None }
+        Look { color: [0.5, 0.5, 0.5], opacity: 1.0, texture: None, texture_space: String::new(), roughness: 0.5, metallic: 0.0 }
     }
 }
 
@@ -65,11 +82,6 @@ pub struct Item {
     pub depends_on_time: bool,
 }
 
-/// What a stage's walk found under a prototype, relative to it, to repeat at every instance.
-#[derive(Clone, Default)]
-struct Template {
-    items: Vec<(usize, usize, DMat4)>,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Purposes {
@@ -91,75 +103,10 @@ pub struct Filter {
     pub purposes: Purposes,
 }
 
-struct Task {
-    path: sdf::Path,
-    parent: DMat4,
-    varying: bool,
-    purpose: Rc<str>,
-    /// Inside a template being recorded: skip visibility of the instance root's ancestors.
-    inherited_look: Option<usize>,
-}
-
-/// A stage's drawing state, updated in slices.
-pub struct Scene {
-    pub geoms: Vec<Geom>,
-    pub looks: Vec<Look>,
-    pub items: Vec<Item>,
-    geom_by_hash: HashMap<u64, usize>,
-    look_by_path: HashMap<String, usize>,
-    look_by_value: HashMap<String, usize>,
-    templates: HashMap<String, Template>,
-    queue: Vec<Task>,
-    /// While a new pass runs over one already showing, its items go here and replace the old ones when it's done.
-    building: Option<Vec<Item>>,
-    /// Vertices held, to bound what animated points leave behind.
-    stored_vertices: usize,
-    /// Bumped when geoms were thrown away: the GPU's copies go too.
-    pub generation: u64,
-    /// A skinned mesh draws in its skeleton's space: where the last mesh read stands, if not where its prim does.
-    posed_world: Option<DMat4>,
-    /// Bumped whenever geoms or looks gain entries the GPU hasn't seen.
-    pub geom_version: u64,
-    /// Bumped whenever items change.
-    pub item_version: u64,
-    stage_version: u64,
-    filter: Filter,
-    time: f64,
-    pub has_varying: bool,
-    pub prims_visited: usize,
-}
-
-impl Default for Scene {
-    fn default() -> Self {
-        let mut looks = Vec::new();
-        looks.push(Look::default());
-        Scene {
-            geoms: Vec::new(),
-            looks,
-            items: Vec::new(),
-            geom_by_hash: HashMap::new(),
-            look_by_path: HashMap::new(),
-            look_by_value: HashMap::new(),
-            templates: HashMap::new(),
-            queue: Vec::new(),
-            building: None,
-            stored_vertices: 0,
-            generation: 0,
-            posed_world: None,
-            geom_version: 0,
-            item_version: 0,
-            stage_version: 0,
-            filter: Filter::default(),
-            time: f64::NAN,
-            has_varying: false,
-            prims_visited: 0,
-        }
-    }
-}
 
 fn world_of_ops(prim: &Prim, t: f64) -> (DMat4, bool, bool) {
     let Ok(q) = XformQuery::for_prim(prim) else { return (DMat4::IDENTITY, false, false) };
-    let m = q.local_transformation(TimeCode::new(t)).map(|m| from_gf(&m)).unwrap_or(DMat4::IDENTITY);
+    let m = q.local_transform(TimeCode::new(t)).map(|m| from_gf(&m)).unwrap_or(DMat4::IDENTITY);
     (m, q.resets_xform_stack(), q.transform_might_be_time_varying().unwrap_or(false))
 }
 
@@ -184,45 +131,6 @@ fn hash_geom(pts: &[gf::Vec3f], counts: &[i32], fvi: &[i32], uv: &[[f32; 2]], co
     h.finish()
 }
 
-/// Flattens a primvar to one value per face-vertex.
-fn corner_values<T: Clone>(prim: &Prim, name: &str, values: &[T], fvi: &[i32], counts: &[i32], t: Option<f64>) -> Option<Vec<T>> {
-    let a = prim.attribute(name);
-    let interp = a.get_metadata::<Token>("interpolation").ok().flatten().map_or_else(|| "constant".to_string(), |x| x.as_str().to_string());
-    let ix = get_vec::<i32>(&prim.attribute(format!("{name}:indices").as_str()), t);
-    let fetch = |i: usize| -> Option<T> {
-        let k = match &ix {
-            Some(l) => usize::try_from(*l.get(i)?).ok()?,
-            None => i,
-        };
-        values.get(k).cloned()
-    };
-    let mut out = Vec::with_capacity(fvi.len());
-    match interp.as_str() {
-        "faceVarying" => {
-            for i in 0..fvi.len() {
-                out.push(fetch(i)?);
-            }
-        }
-        "vertex" | "varying" => {
-            for &p in fvi {
-                out.push(fetch(p.max(0) as usize)?);
-            }
-        }
-        "uniform" => {
-            for (f, &c) in counts.iter().enumerate() {
-                let x = fetch(f)?;
-                for _ in 0..c {
-                    out.push(x.clone());
-                }
-            }
-        }
-        _ => {
-            let x = fetch(0)?;
-            out.resize(fvi.len(), x);
-        }
-    }
-    Some(out)
-}
 
 /// The nearest skeleton a prim is bound to, inherited down namespace.
 fn bound_skeleton(prim: &Prim) -> Option<sdf::Path> {
@@ -269,7 +177,7 @@ fn pose(stage: &Stage, prim: &Prim, rest: &[gf::Vec3f], t: f64) -> Option<(Vec<g
     if let (Some(a), false) = (&anim, shapes.is_empty()) {
         let order = tokens(a, "blendShapes");
         let wa = a.attribute("blendShapeWeights");
-        varying |= wa.value_might_be_time_varying().unwrap_or(false);
+        varying |= wa.might_be_time_varying().unwrap_or(false);
         let weights = get_vec::<f32>(&wa, tc).unwrap_or_default();
         for (name, target) in shapes.iter().zip(&targets) {
             let Some(w) = order.iter().position(|x| x == name).and_then(|k| weights.get(k).copied()) else { continue };
@@ -303,15 +211,15 @@ fn pose(stage: &Stage, prim: &Prim, rest: &[gf::Vec3f], t: f64) -> Option<(Vec<g
     if joints.is_empty() {
         return None;
     }
-    let bind: Vec<DMat4> = get_vec::<gf::Matrix4d>(&skel.attribute("bindTransforms"), None)?.iter().map(from_gf).collect();
-    let rest_local: Vec<DMat4> = get_vec::<gf::Matrix4d>(&skel.attribute("restTransforms"), None).map(|m| m.iter().map(from_gf).collect()).unwrap_or_default();
+    let bind: Vec<DMat4> = get_vec::<gf::Mat4d>(&skel.attribute("bindTransforms"), None)?.iter().map(from_gf).collect();
+    let rest_local: Vec<DMat4> = get_vec::<gf::Mat4d>(&skel.attribute("restTransforms"), None).map(|m| m.iter().map(from_gf).collect()).unwrap_or_default();
 
     // Each joint's local matrix: the animation's where it has one, else the rest pose.
     let mut local: Vec<DMat4> = (0..joints.len()).map(|k| rest_local.get(k).copied().unwrap_or(DMat4::IDENTITY)).collect();
     if let Some(a) = &anim {
         let order = tokens(a, "joints");
         let (ta, ra, sa) = (a.attribute("translations"), a.attribute("rotations"), a.attribute("scales"));
-        varying |= ta.value_might_be_time_varying().unwrap_or(false) || ra.value_might_be_time_varying().unwrap_or(false) || sa.value_might_be_time_varying().unwrap_or(false);
+        varying |= ta.might_be_time_varying().unwrap_or(false) || ra.might_be_time_varying().unwrap_or(false) || sa.might_be_time_varying().unwrap_or(false);
         let (tr, ro, sc) = (get_vec::<gf::Vec3f>(&ta, tc).unwrap_or_default(), get_vec::<gf::Quatf>(&ra, tc).unwrap_or_default(), get_vec::<gf::Vec3h>(&sa, tc).unwrap_or_default());
         for (k, name) in order.iter().enumerate() {
             let Some(j) = joints.iter().position(|x| x == name) else { continue };
@@ -332,9 +240,9 @@ fn pose(stage: &Stage, prim: &Prim, rest: &[gf::Vec3f], t: f64) -> Option<(Vec<g
 
     let own = tokens(prim, "skel:joints");
     let order: Vec<usize> = if own.is_empty() { (0..joints.len()).collect() } else { own.iter().filter_map(|n| joints.iter().position(|x| x == n)).collect() };
-    let width = ji_attr.get_metadata::<i32>("elementSize").ok().flatten().unwrap_or(1).max(1) as usize;
-    let rigid = ji_attr.get_metadata::<Token>("interpolation").ok().flatten().is_some_and(|x| x.as_str() == "constant");
-    let geom = prim.attribute("primvars:skel:geomBindTransform").get::<gf::Matrix4d>().ok().flatten().map_or(DMat4::IDENTITY, |m| from_gf(&m));
+    let width = ji_attr.metadata::<i32>("elementSize").ok().flatten().unwrap_or(1).max(1) as usize;
+    let rigid = ji_attr.metadata::<Token>("interpolation").ok().flatten().is_some_and(|x| x.as_str() == "constant");
+    let geom = prim.attribute("primvars:skel:geomBindTransform").get::<gf::Mat4d>().ok().flatten().map_or(DMat4::IDENTITY, |m| from_gf(&m));
     let mut out = Vec::with_capacity(pts.len());
     for (i, p) in pts.iter().enumerate() {
         let base = if rigid { 0 } else { i * width };
@@ -432,6 +340,270 @@ fn triangles(pts: &[gf::Vec3f], counts: &[i32], fvi: &[i32], uv: &[[f32; 2]], co
     g
 }
 
+
+
+/// What Moho's last index said since it was last asked.
+#[derive(Default)]
+struct Log {
+    added: RefCell<Vec<sdf::Path>>,
+    removed: RefCell<Vec<sdf::Path>>,
+    dirtied: RefCell<Vec<sdf::Path>>,
+}
+
+impl Observer for Log {
+    fn added(&self, _: &dyn SceneIndex, entries: &[Added]) {
+        self.added.borrow_mut().extend(entries.iter().map(|e| e.path.clone()));
+    }
+    fn removed(&self, _: &dyn SceneIndex, entries: &[Removed]) {
+        self.removed.borrow_mut().extend(entries.iter().map(|e| e.path.clone()));
+    }
+    fn dirtied(&self, _: &dyn SceneIndex, entries: &[Dirtied]) {
+        self.dirtied.borrow_mut().extend(entries.iter().map(|e| e.path.clone()));
+    }
+    fn renamed(&self, sender: &dyn SceneIndex, entries: &[Renamed]) {
+        moho::scene_index::renamed_as_removed_and_added(self, sender, entries);
+    }
+}
+
+impl Log {
+    fn clear(&self) {
+        self.added.borrow_mut().clear();
+        self.removed.borrow_mut().clear();
+        self.dirtied.borrow_mut().clear();
+    }
+}
+
+/// A stage as Moho reads it: the stage scene index, the chain over it, and what its last index has said.
+struct Reader {
+    stage: Rc<StageSceneIndex>,
+    index: SceneIndexHandle,
+    log: Rc<Log>,
+}
+
+impl Reader {
+    fn new(stage: &Stage, t: f64) -> Reader {
+        let si = StageSceneIndex::new();
+        let index: SceneIndexHandle = FlatteningSceneIndex::new(moho::chain::standard(si.clone()));
+        let log = Rc::new(Log::default());
+        let weak: Weak<dyn Observer> = Rc::downgrade(&(log.clone() as Rc<dyn Observer>));
+        index.add_observer(weak);
+        si.set_stage(stage.clone());
+        si.set_time(TimeCode::new(t));
+        si.apply_pending_updates();
+        // The first pass reads everything: what was announced on the way adds nothing.
+        log.clear();
+        Reader { stage: si, index, log }
+    }
+}
+
+struct Task {
+    path: sdf::Path,
+    /// Read the prim's subtree too: a pass over everything, or a prim (re)added.
+    recurse: bool,
+}
+
+/// A stage's drawing state, updated in slices.
+pub struct Scene {
+    pub geoms: Vec<Geom>,
+    pub looks: Vec<Look>,
+    pub items: Vec<Item>,
+    reader: Option<Reader>,
+    /// What each prim of Moho's index draws, by its path there.
+    by_prim: BTreeMap<String, Vec<Item>>,
+    /// The prims to read again when a prim they draw through changes: an instancer, a material, a skeleton.
+    deps: HashMap<String, HashSet<String>>,
+    /// Prims posed by a skeleton whose animation varies: Moho doesn't know they follow the time.
+    timed: HashSet<String>,
+    geom_by_hash: HashMap<u64, usize>,
+    look_by_path: HashMap<String, usize>,
+    look_by_value: HashMap<String, usize>,
+    queue: Vec<Task>,
+    /// A pass over everything is running: what shows stays until it is done, unless nothing showed.
+    full: bool,
+    show_partial: bool,
+    items_dirty: bool,
+    /// Vertices held, to bound what animated points leave behind.
+    stored_vertices: usize,
+    /// Bumped when geoms were thrown away: the GPU's copies go too.
+    pub generation: u64,
+    /// Bumped whenever geoms or looks gain entries the GPU hasn't seen.
+    pub geom_version: u64,
+    /// Bumped whenever items change.
+    pub item_version: u64,
+    filter: Filter,
+    time: f64,
+    pub has_varying: bool,
+    pub prims_visited: usize,
+}
+
+impl Default for Scene {
+    fn default() -> Self {
+        Scene {
+            geoms: Vec::new(),
+            looks: vec![Look::default()],
+            items: Vec::new(),
+            reader: None,
+            by_prim: BTreeMap::new(),
+            deps: HashMap::new(),
+            timed: HashSet::new(),
+            geom_by_hash: HashMap::new(),
+            look_by_path: HashMap::new(),
+            look_by_value: HashMap::new(),
+            queue: Vec::new(),
+            full: false,
+            show_partial: false,
+            items_dirty: false,
+            stored_vertices: 0,
+            generation: 0,
+            geom_version: 0,
+            item_version: 0,
+            filter: Filter::default(),
+            time: f64::NAN,
+            has_varying: false,
+            prims_visited: 0,
+        }
+    }
+}
+
+fn value_at(c: &ContainerHandle, locator: &str) -> Option<Value> {
+    locate(c, &Locator::parse(locator))?.value()
+}
+
+fn paths(v: Option<Value>) -> Vec<sdf::Path> {
+    match v {
+        Some(Value::PathVec(p)) => p,
+        Some(Value::Path(p)) => vec![p],
+        _ => Vec::new(),
+    }
+}
+
+fn text(v: Option<Value>) -> Option<String> {
+    match v? {
+        Value::Token(t) => Some(t.as_str().to_string()),
+        Value::String(s) => Some(s),
+        Value::Path(p) => Some(p.as_str().to_string()),
+        _ => None,
+    }
+}
+
+fn number(v: Option<Value>) -> Option<f64> {
+    match v? {
+        Value::Double(x) => Some(x),
+        Value::Float(x) => Some(x as f64),
+        Value::Half(x) => Some(x.to_f64()),
+        Value::Int(x) => Some(x as f64),
+        _ => None,
+    }
+}
+
+fn color(v: Option<Value>) -> Option<[f32; 3]> {
+    match v? {
+        Value::Vec3f(c) => Some([c.x, c.y, c.z]),
+        Value::Vec3d(c) => Some([c.x as f32, c.y as f32, c.z as f32]),
+        Value::Vec3fVec(c) => c.first().map(|c| [c.x, c.y, c.z]),
+        _ => None,
+    }
+}
+
+fn vec3fs(v: Value) -> Option<Vec<gf::Vec3f>> {
+    match v {
+        Value::Vec3fVec(p) => Some(p),
+        Value::Vec3dVec(p) => Some(p.iter().map(|p| gf::vec3f(p.x as f32, p.y as f32, p.z as f32)).collect()),
+        Value::Vec3hVec(p) => Some(p.iter().map(|p| gf::vec3f(p.x.to_f32(), p.y.to_f32(), p.z.to_f32())).collect()),
+        _ => None,
+    }
+}
+
+fn container(c: &ContainerHandle, names: &[&str]) -> Option<ContainerHandle> {
+    let mut at = c.clone();
+    for n in names {
+        at = member_container(&at, n)?;
+    }
+    Some(at)
+}
+
+/// A prim's world transform, and whether it may vary over time.
+fn world_of(c: &ContainerHandle) -> (DMat4, bool) {
+    let Some(x) = XformSchema::get(c) else { return (DMat4::IDENTITY, false) };
+    let m = x.matrix_value().map_or(DMat4::IDENTITY, |m| from_gf(&m));
+    (m, x.matrix().is_some_and(|s| varies(&*s)))
+}
+
+fn varies(s: &dyn moho::data_source::Sampled) -> bool {
+    s.sample_times(-1.0e6, 1.0e6).is_some_and(|t| t.len() > 1)
+}
+
+/// A primvar's values with its indices applied, and its interpolation.
+fn primvar(c: &ContainerHandle, name: &str) -> Option<(Value, String, bool)> {
+    let p = PrimvarsSchema::get(c)?.primvar(name)?;
+    let interp = p.interpolation().map_or_else(|| "constant".to_string(), |t| t.as_str().to_string());
+    let varying = p.primvar_value().or_else(|| p.indexed_primvar_value()).is_some_and(|s| varies(&*s));
+    Some((p.flattened_value(0.0)?, interp, varying))
+}
+
+/// One value per face-vertex, from values already gathered through their indices.
+fn per_corner<T: Clone>(values: &[T], interp: &str, fvi: &[i32], counts: &[i32]) -> Option<Vec<T>> {
+    match interp {
+        "faceVarying" => (values.len() >= fvi.len()).then(|| values[..fvi.len()].to_vec()),
+        "vertex" | "varying" => fvi.iter().map(|&p| values.get(p.max(0) as usize).cloned()).collect(),
+        "uniform" => {
+            let mut out = Vec::with_capacity(fvi.len());
+            for (f, &c) in counts.iter().enumerate() {
+                let x = values.get(f)?;
+                out.extend(std::iter::repeat_n(x.clone(), c.max(0) as usize));
+            }
+            Some(out)
+        }
+        _ => values.first().map(|x| vec![x.clone(); fvi.len()]),
+    }
+}
+
+/// Each instance's matrix of an instancer: translate, rotate, scale, then its own transform, as Hydra composes them.
+fn instance_matrices(c: &ContainerHandle, count: usize) -> Vec<DMat4> {
+    let get = |name: &str| primvar(c, name).map(|x| x.0);
+    let xf: Vec<DMat4> = match get(moho::tokens::instancing::INSTANCE_TRANSFORMS) {
+        Some(Value::Matrix4dVec(m)) => m.iter().map(from_gf).collect(),
+        _ => Vec::new(),
+    };
+    let tr = get(moho::tokens::instancing::INSTANCE_TRANSLATIONS).and_then(vec3fs).unwrap_or_default();
+    let sc = get(moho::tokens::instancing::INSTANCE_SCALES).and_then(vec3fs).unwrap_or_default();
+    let ro: Vec<DQuat> = match get(moho::tokens::instancing::INSTANCE_ROTATIONS) {
+        Some(Value::QuathVec(q)) => q.iter().map(|q| DQuat::from_xyzw(q.x.to_f64(), q.y.to_f64(), q.z.to_f64(), q.w.to_f64())).collect(),
+        Some(Value::QuatfVec(q)) => q.iter().map(|q| DQuat::from_xyzw(q.x as f64, q.y as f64, q.z as f64, q.w as f64)).collect(),
+        Some(Value::QuatdVec(q)) => q.iter().map(|q| DQuat::from_xyzw(q.x, q.y, q.z, q.w)).collect(),
+        _ => Vec::new(),
+    };
+    (0..count)
+        .map(|i| {
+            let t = tr.get(i).map_or(DVec3::ZERO, |p| DVec3::new(p.x as f64, p.y as f64, p.z as f64));
+            let r = ro.get(i).map_or(DQuat::IDENTITY, |q| q.normalize());
+            let s = sc.get(i).map_or(DVec3::ONE, |s| DVec3::new(s.x as f64, s.y as f64, s.z as f64));
+            DMat4::from_scale_rotation_translation(s, r, t) * xf.get(i).copied().unwrap_or(DMat4::IDENTITY)
+        })
+        .collect()
+}
+
+/// Hydra's implicit shape types, by their USD type name.
+fn implicit_type(ty: &str) -> Option<&'static str> {
+    Some(match ty {
+        "cube" => "Cube",
+        "sphere" => "Sphere",
+        "cylinder" => "Cylinder",
+        "cone" => "Cone",
+        "capsule" => "Capsule",
+        "plane" => "Plane",
+        _ => return None,
+    })
+}
+
+fn is_light(ty: &str) -> bool {
+    matches!(ty, "sphereLight" | "rectLight" | "diskLight" | "cylinderLight" | "distantLight" | "domeLight" | "light")
+}
+
+fn under(p: &str, root: &str) -> bool {
+    p == root || (p.starts_with(root) && (root.ends_with('/') || p.as_bytes().get(root.len()) == Some(&b'/')))
+}
+
 impl Scene {
     fn add_geom(&mut self, hash: u64, make: impl FnOnce() -> Geom) -> usize {
         if let Some(&i) = self.geom_by_hash.get(&hash) {
@@ -446,16 +618,6 @@ impl Scene {
         i
     }
 
-    fn emit(&mut self, it: Item) {
-        match &mut self.building {
-            Some(b) => b.push(it),
-            None => {
-                self.items.push(it);
-                self.item_version += 1;
-            }
-        }
-    }
-
     fn look_value(&mut self, l: Look) -> usize {
         let key = format!("{:?}", l);
         if let Some(&i) = self.look_by_value.get(&key) {
@@ -468,88 +630,282 @@ impl Scene {
         i
     }
 
-    fn material_look(&mut self, stage: &Stage, m: &sdf::Path) -> Option<usize> {
+    fn depend(&mut self, on: &str, who: &str) {
+        self.deps.entry(on.to_string()).or_default().insert(who.to_string());
+    }
+
+    fn push(&mut self, path: sdf::Path, recurse: bool) {
+        self.queue.push(Task { path, recurse });
+    }
+
+    /// A material's look in the viewport: its UsdPreviewSurface's diffuse colour or texture, and opacity.
+    fn material_look(&mut self, ix: &dyn SceneIndex, m: &sdf::Path) -> Option<usize> {
         let key = m.as_str().to_string();
         if let Some(&i) = self.look_by_path.get(&key) {
             return Some(i);
         }
-        let surf = shade::read_preview_surface(stage, m).ok().flatten()?;
+        let data = ix.prim(m).data?;
+        let mat = member_container(&data, moho::tokens::material::MATERIAL)?;
+        // The universal context, else any but the one holding every shader.
+        let net = member_container(&mat, "").or_else(|| mat.names().iter().find(|n| n.as_str() != moho::tokens::material::ALL).and_then(|n| member_container(&mat, n.as_str())))?;
+        let nodes = member_container(&net, moho::tokens::material::NODES)?;
+        let surface = text(container(&net, &[moho::tokens::material::TERMINALS, moho::tokens::material::SURFACE]).and_then(|t| member_value(&t, moho::tokens::material::UPSTREAM_NODE_PATH)))?;
+        let node = member_container(&nodes, &surface)?;
+        let param = |node: &ContainerHandle, name: &str| container(node, &[moho::tokens::material::PARAMETERS, name]).and_then(|p| member_value(&p, moho::tokens::material::VALUE));
+        let upstream = |node: &ContainerHandle, name: &str| -> Option<ContainerHandle> {
+            let conns = container(node, &[moho::tokens::material::INPUT_CONNECTIONS])?.get(&Token::from(name))?;
+            let first = conns.as_vector()?.get(0)?;
+            let up = text(member_value(first.as_container()?, moho::tokens::material::UPSTREAM_NODE_PATH))?;
+            member_container(&nodes, &up)
+        };
         let mut l = Look::default();
-        if let Some(c) = surf.diffuse_color.value() {
-            l.color = [c.x, c.y, c.z];
+        if let Some(c) = color(param(&node, "diffuseColor")) {
+            l.color = c;
         }
-        l.texture = surf.diffuse_color.texture().map(|authored| {
-            // The asset as resolved, which the channel doesn't always say: follow the shader's connection.
-            let shader = stage.prim(surf.shader.as_str()).ok();
-            let source = shader.and_then(|sh| sh.attribute("inputs:diffuseColor").connections().ok()).and_then(|c| c.first().cloned());
-            let tex = source.and_then(|c| c.split_property().map(|x| x.0)).and_then(|p| stage.prim(p).ok());
-            let resolved = tex.and_then(|tp| tp.attribute("inputs:file").get::<sdf::AssetPath>().ok().flatten()).and_then(|a| a.resolved_path().map(str::to_string));
-            crate::mesh_read::asset_on_disk(resolved.as_deref().unwrap_or(authored))
-        });
-        if l.texture.is_some() {
-            l.color = [1.0, 1.0, 1.0];
+        if let Some(tex) = upstream(&node, "diffuseColor") {
+            let file = match param(&tex, "file") {
+                Some(Value::AssetPath(a)) => a.resolved_path().map(str::to_string).or_else(|| (!a.authored_path.is_empty()).then(|| a.authored_path.clone())),
+                Some(Value::String(s)) => Some(s),
+                _ => None,
+            };
+            if let Some(f) = file {
+                l.texture = Some(crate::mesh_read::asset_on_disk(&f));
+                l.color = [1.0, 1.0, 1.0];
+                let space = container(&tex, &[moho::tokens::material::PARAMETERS, "file"]).and_then(|p| text(member_value(&p, moho::tokens::material::COLOR_SPACE)));
+                l.texture_space = space.filter(|x| x != "auto").unwrap_or_default();
+            }
         }
-        if let Some(o) = surf.opacity.value() {
-            l.opacity = *o;
+        if let Some(o) = number(param(&node, "opacity")) {
+            l.opacity = o as f32;
+        }
+        if let Some(r) = number(param(&node, "roughness")) {
+            l.roughness = r as f32;
+        }
+        if let Some(m) = number(param(&node, "metallic")) {
+            l.metallic = m as f32;
         }
         let i = self.look_value(l);
         self.look_by_path.insert(key, i);
         Some(i)
     }
 
-    /// The look of a prim: its material, inherited, else its display colour.
-    fn prim_look(&mut self, stage: &Stage, prim: &Prim, inherited: Option<usize>) -> usize {
-        let direct = prim.relationship("material:binding").targets().ok().and_then(|t| t.first().cloned());
-        if let Some(m) = direct {
-            if let Some(i) = self.material_look(stage, &m) {
-                return i;
-            }
-        }
-        if let Some(i) = inherited {
+    /// The material a prim is bound to for the viewport: its preview binding, else its binding for all purposes.
+    fn bound_look(&mut self, ix: &dyn SceneIndex, who: &str, c: &ContainerHandle) -> Option<usize> {
+        let mb = member_container(c, moho::tokens::material_bindings::MATERIAL_BINDINGS)?;
+        let m = ["preview", ""].iter().find_map(|p| paths(member_container(&mb, p).and_then(|b| member_value(&b, moho::tokens::material_bindings::PATH))).into_iter().next())?;
+        self.depend(m.as_str(), who);
+        self.material_look(ix, &m)
+    }
+
+    /// The look of a prim: its material, else its display colour.
+    fn prim_look(&mut self, ix: &dyn SceneIndex, who: &str, c: &ContainerHandle) -> usize {
+        if let Some(i) = self.bound_look(ix, who, c) {
             return i;
         }
-        if let Some(col) = crate::mesh_read::constant_display_color(prim) {
-            return self.look_value(Look { color: col, opacity: 1.0, texture: None });
+        if let Some((v, interp, _)) = primvar(c, "displayColor") {
+            if interp == "constant" {
+                if let Some(col) = color(Some(v)) {
+                    return self.look_value(Look { color: col, ..Default::default() });
+                }
+            }
         }
         0
     }
 
-    fn mesh_items(&mut self, stage: &Stage, prim: &Prim, t: f64, look: usize) -> Vec<(usize, usize)> {
-        let tc = Some(t);
-        let Some(mut points) = get_vec::<gf::Vec3f>(&prim.attribute("points"), tc) else { return Vec::new() };
-        if let Some((posed, at_world, varying)) = pose(stage, prim, &points, t) {
-            points = posed;
-            self.posed_world = Some(at_world);
-            self.has_varying |= varying;
+    /// Where a prim draws: its world transform, repeated at every instance of each instancer it is a prototype of, nested
+    /// instancers included. Each place names what it picks as: the instance for a native instance, the instancer for a point
+    /// instancer; None is the prim itself.
+    fn places(&mut self, ix: &dyn SceneIndex, path: &sdf::Path, c: &ContainerHandle, depth: u32) -> (Vec<(DMat4, Option<Rc<str>>)>, bool) {
+        let (w, mut varying) = world_of(c);
+        let by = paths(value_at(c, "instancedBy/paths"));
+        if by.is_empty() || depth > 16 {
+            return (vec![(w, None)], varying);
         }
-        let counts = get_vec::<i32>(&prim.attribute("faceVertexCounts"), tc).unwrap_or_default();
-        let fvi = get_vec::<i32>(&prim.attribute("faceVertexIndices"), tc).unwrap_or_default();
-        let left = token_of(prim, "orientation").as_deref() == Some("leftHanded");
+        let roots = paths(value_at(c, "instancedBy/prototypeRoots"));
+        let mut out = Vec::new();
+        for (k, inst) in by.iter().enumerate() {
+            self.depend(inst.as_str(), path.as_str());
+            let Some(ic) = ix.prim(inst).data else { continue };
+            let protos = paths(value_at(&ic, "instancerTopology/prototypes"));
+            let root = roots.get(k).filter(|r| protos.contains(r)).cloned().or_else(|| protos.iter().find(|p| path.has_prefix(p)).cloned());
+            let Some(pi) = root.and_then(|r| protos.iter().position(|p| *p == r)) else { continue };
+            let Some(indices) = locate(&ic, &Locator::parse("instancerTopology/instanceIndices")).and_then(|v| v.as_vector()?.get(pi)).and_then(|v| v.value()).and_then(moho::schema::as_ints) else { continue };
+            let mask = match value_at(&ic, "instancerTopology/mask") {
+                Some(Value::BoolVec(m)) => m,
+                _ => Vec::new(),
+            };
+            let locations = paths(value_at(&ic, "instancerTopology/instanceLocations"));
+            let count = indices.iter().map(|&i| i.max(0) as usize + 1).max().unwrap_or(0);
+            let mats = instance_matrices(&ic, count);
+            varying |= ["hydra:instanceTransforms", "hydra:instanceTranslations", "hydra:instanceRotations", "hydra:instanceScales"].iter().any(|n| primvar(&ic, n).is_some_and(|p| p.2));
+            let (outer, v) = self.places(ix, inst, &ic, depth + 1);
+            varying |= v;
+            let own: Rc<str> = Rc::from(inst.as_str());
+            for &i in &indices {
+                let i = i.max(0) as usize;
+                if mask.get(i) == Some(&false) {
+                    continue;
+                }
+                let here: Rc<str> = locations.get(i).map_or_else(|| own.clone(), |l| Rc::from(l.as_str()));
+                for (ow, name) in &outer {
+                    out.push((*ow * mats[i] * w, Some(name.clone().unwrap_or_else(|| here.clone()))));
+                }
+            }
+        }
+        (out, varying)
+    }
+
+    fn purpose_shown(&self, purpose: &str) -> bool {
+        match purpose {
+            "render" => self.filter.purposes.render,
+            "proxy" => self.filter.purposes.proxy,
+            "guide" => self.filter.purposes.guide,
+            _ => true,
+        }
+    }
+
+    fn shown(&self, name: &str) -> bool {
+        (self.filter.root.is_empty() || under(name, &self.filter.root)) && !self.filter.exclude.iter().any(|e| under(name, e))
+    }
+
+    /// Reads one prim of Moho's index again: what it draws, nothing else.
+    fn step(&mut self, ix: &dyn SceneIndex, stage: &Stage, task: Task) {
+        self.prims_visited += 1;
+        let key = task.path.as_str().to_string();
+        if self.by_prim.remove(&key).is_some() {
+            self.items_dirty = true;
+        }
+        self.timed.remove(&key);
+        if task.recurse {
+            for k in ix.children(&task.path).into_iter().rev() {
+                self.push(k, true);
+            }
+        }
+        // What draws through this prim follows it.
+        if !self.full {
+            if let Some(who) = self.deps.remove(&key) {
+                for w in who {
+                    if let Ok(p) = sdf::Path::new(&w) {
+                        self.push(p, false);
+                    }
+                }
+            }
+        }
+        let prim = ix.prim(&task.path);
+        let Some(c) = prim.data else { return };
+        let ty = prim.ty.as_str().to_string();
+        match ty.as_str() {
+            "material" => {
+                self.look_by_path.remove(&key);
+                return;
+            }
+            // A subset edit doesn't dirty its mesh.
+            "geomSubset" => {
+                if !self.full {
+                    if let Some(parent) = task.path.parent() {
+                        self.push(parent, false);
+                    }
+                }
+                return;
+            }
+            "mesh" | "camera" => {}
+            x if implicit_type(x).is_some() || is_light(x) => {}
+            _ => return,
+        }
+        if VisibilitySchema::get(&c).and_then(|v| v.visibility()) == Some(false) {
+            return;
+        }
+        let purpose = PurposeSchema::get(&c).and_then(|p| p.purpose()).map_or_else(|| "default".to_string(), |p| p.as_str().to_string());
+        if !self.purpose_shown(&purpose) {
+            return;
+        }
+        let (places, mut varying) = self.places(ix, &task.path, &c, 0);
+        let own: Rc<str> = Rc::from(key.as_str());
+        let places: Vec<(DMat4, Rc<str>)> = places.into_iter().map(|(w, n)| (w, n.unwrap_or_else(|| own.clone()))).filter(|(_, n)| self.shown(n)).collect();
+        if places.is_empty() {
+            return;
+        }
+        let instanced = value_at(&c, "instancedBy/paths").is_some_and(|v| !paths(Some(v)).is_empty());
+        let mut posed_at = None;
+        let found = match ty.as_str() {
+            "mesh" => {
+                let look = self.prim_look(ix, &key, &c);
+                let (found, posed, v) = self.mesh_items(ix, stage, &task.path, &c, look, instanced);
+                posed_at = posed;
+                varying |= v;
+                found
+            }
+            "camera" => self.glyph([0.45, 0.6, 0.8], 0.4),
+            x if is_light(x) => self.glyph(color(value_at(&c, "light/color")).unwrap_or([1.0, 0.95, 0.7]), 0.25),
+            x => {
+                let look = self.prim_look(ix, &key, &c);
+                self.gprim_items(&c, x, look)
+            }
+        };
+        if found.is_empty() {
+            return;
+        }
+        let mut list = Vec::with_capacity(found.len() * places.len());
+        for (w, name) in &places {
+            let world = posed_at.unwrap_or(*w);
+            for &(g, l) in &found {
+                list.push(Item { geom: g, look: l, world, prim: name.clone(), depends_on_time: varying });
+            }
+        }
+        self.by_prim.insert(key, list);
+        self.items_dirty = true;
+    }
+
+    /// A mesh's triangles, one set per subset bound to its own material. With them, where a skeleton poses it, if it does,
+    /// and whether it varies over time.
+    #[allow(clippy::type_complexity)]
+    fn mesh_items(&mut self, ix: &dyn SceneIndex, stage: &Stage, path: &sdf::Path, c: &ContainerHandle, look: usize, instanced: bool) -> (Vec<(usize, usize)>, Option<DMat4>, bool) {
+        let Some((pv, _, mut varying)) = primvar(c, "points") else { return (Vec::new(), None, false) };
+        let Some(mut points) = vec3fs(pv) else { return (Vec::new(), None, false) };
+        let mesh = MeshSchema::get(c);
+        let topo = mesh.as_ref().and_then(|m| m.topology());
+        let counts = topo.as_ref().and_then(|t| t.face_vertex_counts()).unwrap_or_default();
+        let fvi = topo.as_ref().and_then(|t| t.face_vertex_indices()).unwrap_or_default();
+        let left = topo.as_ref().and_then(|t| t.orientation()).is_some_and(|o| o.as_str() == "leftHanded");
+        // Moho has no skeleton imaging: a skinned mesh is posed from the stage, in the skeleton's space.
+        let mut posed_at = None;
+        if !instanced {
+            if let Ok(prim) = stage.prim(path.clone()) {
+                if let Some(skel) = bound_skeleton(&prim) {
+                    self.depend(skel.as_str(), path.as_str());
+                    if let Some((posed, at, v)) = pose(stage, &prim, &points, self.time) {
+                        points = posed;
+                        posed_at = Some(at);
+                        varying |= v;
+                        if v {
+                            self.timed.insert(path.as_str().to_string());
+                        }
+                    }
+                }
+            }
+        }
         // st, or the first set of coordinates.
         let mut uv: Vec<[f32; 2]> = Vec::new();
-        for name in ["primvars:st", "primvars:st0", "primvars:UVMap", "primvars:uv", "primvars:map1"] {
-            let a = prim.attribute(name);
-            if let Some(vals) = get_vec::<gf::Vec2f>(&a, tc) {
+        for name in ["st", "st0", "UVMap", "uv", "map1"] {
+            if let Some((Value::Vec2fVec(vals), interp, _)) = primvar(c, name) {
                 let list: Vec<[f32; 2]> = vals.iter().map(|x| [x.x, x.y]).collect();
-                if let Some(c) = corner_values(prim, name, &list, &fvi, &counts, tc) {
+                if let Some(c) = per_corner(&list, &interp, &fvi, &counts) {
                     uv = c;
                     break;
                 }
             }
         }
         let mut col: Vec<[u8; 4]> = Vec::new();
-        if let Some(vals) = get_vec::<gf::Vec3f>(&prim.attribute("primvars:displayColor"), tc) {
-            let interp = prim.attribute("primvars:displayColor").get_metadata::<Token>("interpolation").ok().flatten();
-            if interp.is_some_and(|i| i.as_str() != "constant") {
-                let list: Vec<[u8; 4]> = vals.iter().map(|c| [srgb8(c.x), srgb8(c.y), srgb8(c.z), 255]).collect();
-                if let Some(c) = corner_values(prim, "primvars:displayColor", &list, &fvi, &counts, tc) {
-                    col = c;
+        if let Some((v, interp, _)) = primvar(c, "displayColor") {
+            if interp != "constant" {
+                if let Some(vals) = vec3fs(v) {
+                    let list: Vec<[u8; 4]> = vals.iter().map(|c| [srgb8(c.x), srgb8(c.y), srgb8(c.z), 255]).collect();
+                    col = per_corner(&list, &interp, &fvi, &counts).unwrap_or_default();
                 }
             }
         }
-        let normals_owned: Option<Vec<gf::Vec3f>> = get_vec::<gf::Vec3f>(&prim.attribute("normals"), tc).and_then(|n| {
-            let a = prim.attribute("normals");
-            let interp = a.get_metadata::<Token>("interpolation").ok().flatten().map_or_else(|| "vertex".to_string(), |x| x.as_str().to_string());
+        let normals_owned: Option<Vec<gf::Vec3f>> = primvar(c, "normals").and_then(|(v, interp, _)| {
+            let n = vec3fs(v)?;
             match interp.as_str() {
                 "faceVarying" if n.len() == fvi.len() => Some(n),
                 "vertex" | "varying" if n.len() == points.len() => Some(fvi.iter().map(|&i| n[i.max(0) as usize]).collect()),
@@ -562,13 +918,17 @@ impl Scene {
         // Subsets bound to their own material each get their own triangles.
         let mut parts: Vec<(HashSet<u32>, usize, u64)> = Vec::new();
         let mut covered: HashSet<u32> = HashSet::new();
-        for k in prim.children().unwrap_or_default() {
-            if k.type_name().ok().flatten().is_none_or(|n| n.as_str() != "GeomSubset") {
+        for k in ix.children(path) {
+            let sub = ix.prim(&k);
+            if sub.ty.as_str() != moho::tokens::prim_type::GEOM_SUBSET {
                 continue;
             }
-            let Some(m) = k.relationship("material:binding").targets().ok().and_then(|x| x.first().cloned()) else { continue };
-            let Some(mlook) = self.material_look(stage, &m) else { continue };
-            let ids = get_vec::<i32>(&k.attribute("indices"), tc).unwrap_or_default();
+            let Some(sc) = sub.data else { continue };
+            if text(value_at(&sc, "geomSubset/type")).is_some_and(|t| t != "typeFaceSet") {
+                continue;
+            }
+            let Some(mlook) = self.bound_look(ix, path.as_str(), &sc) else { continue };
+            let ids = value_at(&sc, "geomSubset/indices").and_then(moho::schema::as_ints).unwrap_or_default();
             let set: HashSet<u32> = ids.iter().map(|&i| i as u32).collect();
             let mut h = std::collections::hash_map::DefaultHasher::new();
             base_hash.hash(&mut h);
@@ -580,7 +940,7 @@ impl Scene {
         if parts.is_empty() {
             let i = self.add_geom(base_hash, || triangles(&points, &counts, &fvi, &uv, &col, normals, left, None));
             out.push((i, look));
-            return out;
+            return (out, posed_at, varying);
         }
         for (set, mlook, hash) in parts {
             let i = self.add_geom(hash, || triangles(&points, &counts, &fvi, &uv, &col, normals, left, Some(&set)));
@@ -594,23 +954,28 @@ impl Scene {
             let i = self.add_geom(h.finish(), || triangles(&points, &counts, &fvi, &uv, &col, normals, left, Some(&rest)));
             out.push((i, look));
         }
-        out
+        (out, posed_at, varying)
     }
 
     /// A small shape standing for a prim with no surface: a light or a camera.
-    fn glyph(&mut self, _prim: &Prim, _t: f64, color: [f32; 3], size: f32) -> Vec<(usize, usize)> {
+    fn glyph(&mut self, color: [f32; 3], size: f32) -> Vec<(usize, usize)> {
         let s = size;
         let pts = [(s, 0.0, 0.0), (-s, 0.0, 0.0), (0.0, s, 0.0), (0.0, -s, 0.0), (0.0, 0.0, s), (0.0, 0.0, -s)].map(|p| gf::vec3f(p.0, p.1, p.2));
         let fvi = [0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5];
         let counts = [3; 8];
         let hash = hash_geom(&pts, &counts, &fvi, &[], &[], &[]);
         let g = self.add_geom(hash, || triangles(&pts, &counts, &fvi, &[], &[], None, false, None));
-        let l = self.look_value(Look { color, opacity: 1.0, texture: None });
+        let l = self.look_value(Look { color, ..Default::default() });
         vec![(g, l)]
     }
 
-    fn gprim_items(&mut self, prim: &Prim, ty: &str, t: f64, look: usize) -> Vec<(usize, usize)> {
-        let Some(m) = read_gprim(prim, ty, Some(t)) else { return Vec::new() };
+    /// An implicit shape, from its parameters under its Hydra type's schema.
+    fn gprim_items(&mut self, c: &ContainerHandle, ty: &str, look: usize) -> Vec<(usize, usize)> {
+        let Some(usd_ty) = implicit_type(ty) else { return Vec::new() };
+        let schema = member_container(c, ty);
+        let param = |name: &str| schema.as_ref().and_then(|s| number(member_value(s, name)));
+        let axis = schema.as_ref().and_then(|s| text(member_value(s, "axis"))).unwrap_or_else(|| "Y".to_string());
+        let Some(m) = crate::mesh_read::gprim_mesh(usd_ty, &param, &axis) else { return Vec::new() };
         let pts: Vec<gf::Vec3f> = m.positions().iter().map(|p| v3f(*p)).collect();
         let mut counts = Vec::new();
         let mut fvi = Vec::new();
@@ -633,36 +998,8 @@ impl Scene {
         vec![(i, look)]
     }
 
-    /// Everything a prim of this subtree contributes relative to `root`, for repeating under instances.
-    fn record_template(&mut self, stage: &Stage, proto: &sdf::Path, t: f64) -> Template {
-        let mut out = Template::default();
-        let mut stack: Vec<(sdf::Path, DMat4, Option<usize>)> = vec![(proto.clone(), DMat4::IDENTITY, None)];
-        while let Some((path, parent, inherited)) = stack.pop() {
-            let Ok(prim) = stage.prim(path.clone()) else { continue };
-            let ty = prim.type_name().ok().flatten().map_or(String::new(), |x| x.as_str().to_string());
-            let local = if path == *proto { DMat4::IDENTITY } else { world_of_ops(&prim, t).0 };
-            let world = parent * local;
-            if token_of(&prim, "visibility").as_deref() == Some("invisible") {
-                continue;
-            }
-            let look = self.prim_look(stage, &prim, inherited);
-            let found = match ty.as_str() {
-                "Mesh" => self.mesh_items(stage, &prim, t, look),
-                "Cube" | "Sphere" | "Cylinder" | "Cone" | "Capsule" | "Plane" => self.gprim_items(&prim, &ty, t, look),
-                _ => Vec::new(),
-            };
-            for (g, l) in found {
-                out.items.push((g, l, world));
-            }
-            for k in prim.children().unwrap_or_default() {
-                stack.push((k.path().clone(), world, Some(look).filter(|l| *l != 0)));
-            }
-        }
-        out
-    }
-
-    /// Starts over for a changed stage, filter or time.
-    fn restart(&mut self, stage: &Stage, filter: &Filter, t: f64) {
+    /// Starts over for a changed stage or filter.
+    fn restart(&mut self) {
         // What animated points leave behind is bounded: past this the geometry starts afresh.
         const VERTEX_LIMIT: usize = 20_000_000;
         if self.stored_vertices > VERTEX_LIMIT {
@@ -673,275 +1010,101 @@ impl Scene {
             self.items.clear();
             self.item_version += 1;
         }
-        // What's showing stays until the new pass has finished, so scrubbing a big stage doesn't flicker.
-        self.building = (!self.items.is_empty()).then(Vec::new);
+        // What's showing stays until the new pass has finished, so a filter change on a big stage doesn't flicker.
+        self.show_partial = self.items.is_empty();
+        self.full = true;
         self.queue.clear();
-        self.has_varying = false;
-        self.prims_visited = 0;
-        self.filter = filter.clone();
-        self.time = t;
+        self.by_prim.clear();
+        self.deps.clear();
+        self.timed.clear();
         self.look_by_path.clear();
-        self.templates.clear();
-        let root = if filter.root.is_empty() { None } else { sdf::Path::new(&filter.root).ok() };
-        match root {
-            Some(r) => {
-                // The shown prim's ancestors still place it.
-                let mut parent = DMat4::IDENTITY;
-                let mut chain: Vec<sdf::Path> = r.ancestors_below_root().collect();
-                chain.reverse();
-                for a in chain {
-                    if a != r {
-                        if let Ok(p) = stage.prim(a) {
-                            parent *= world_of_ops(&p, t).0;
-                        }
+        self.prims_visited = 0;
+        self.push(sdf::Path::abs_root(), true);
+    }
+
+    /// What Moho said since it was last asked, as prims to read again.
+    fn take_notices(&mut self) {
+        let Some(r) = &self.reader else { return };
+        let removed = std::mem::take(&mut *r.log.removed.borrow_mut());
+        let added = std::mem::take(&mut *r.log.added.borrow_mut());
+        let dirtied = std::mem::take(&mut *r.log.dirtied.borrow_mut());
+        for p in removed {
+            let root = p.as_str().to_string();
+            let before = self.by_prim.len();
+            self.by_prim.retain(|k, _| !under(k, &root));
+            self.items_dirty |= self.by_prim.len() != before;
+            self.look_by_path.retain(|k, _| !under(k, &root));
+            let hit: Vec<String> = self.deps.keys().filter(|k| under(k, &root)).cloned().collect();
+            for k in hit {
+                for w in self.deps.remove(&k).unwrap_or_default() {
+                    if let Ok(p) = sdf::Path::new(&w) {
+                        self.push(p, false);
                     }
                 }
-                self.queue.push(Task { path: r, parent, varying: false, purpose: Rc::from("default"), inherited_look: None });
             }
-            None => {
-                if let Ok(names) = stage.root_prims() {
-                    for n in names.iter().rev() {
-                        if let Ok(path) = sdf::Path::new(&format!("/{}", n.as_str())) {
-                            self.queue.push(Task { path, parent: DMat4::IDENTITY, varying: false, purpose: Rc::from("default"), inherited_look: None });
-                        }
-                    }
-                }
-            }
+        }
+        for p in added {
+            self.push(p, true);
+        }
+        for p in dirtied {
+            self.push(p, false);
         }
     }
 
-    fn purpose_shown(&self, purpose: &str) -> bool {
-        match purpose {
-            "render" => self.filter.purposes.render,
-            "proxy" => self.filter.purposes.proxy,
-            "guide" => self.filter.purposes.guide,
-            _ => true,
+    fn publish(&mut self) {
+        if self.items_dirty && (!self.full || self.show_partial) {
+            self.items = self.by_prim.values().flatten().cloned().collect();
+            self.item_version += 1;
+            self.items_dirty = false;
+            self.has_varying = !self.timed.is_empty() || self.items.iter().any(|i| i.depends_on_time);
         }
-    }
-
-    fn step(&mut self, stage: &Stage, task: Task) {
-        let t = self.time;
-        self.prims_visited += 1;
-        let Ok(prim) = stage.prim(task.path.clone()) else { return };
-        if !prim.is_valid().unwrap_or(false) || !prim.is_active().unwrap_or(true) || !prim.is_defined().unwrap_or(true) || prim.is_abstract().unwrap_or(false) {
-            return;
-        }
-        if !prim.is_loaded().unwrap_or(true) {
-            return;
-        }
-        if self.filter.exclude.iter().any(|e| e == task.path.as_str()) {
-            return;
-        }
-        let ty = prim.type_name().ok().flatten().map_or(String::new(), |x| x.as_str().to_string());
-        if matches!(ty.as_str(), "Material" | "Shader" | "NodeGraph" | "Skeleton" | "SkelAnimation" | "BlendShape" | "GeomSubset") {
-            return;
-        }
-        let vis = prim.attribute("visibility");
-        if vis.get_at::<Token>(TimeCode::new(t)).ok().flatten().is_some_and(|x| x.as_str() == "invisible") {
-            if vis.value_might_be_time_varying().unwrap_or(false) {
-                self.has_varying = true;
-            }
-            return;
-        }
-        // Purpose carries down until a prim says otherwise.
-        let own = prim.attribute("purpose").get::<Token>().ok().flatten().filter(|p| p.as_str() != "default").map(|p| p.as_str().to_string());
-        let purpose: Rc<str> = own.map_or_else(|| task.purpose.clone(), |p| Rc::from(p.as_str()));
-        if !self.purpose_shown(&purpose) {
-            return;
-        }
-        let (local, reset, xv) = world_of_ops(&prim, t);
-        let world = if reset { local } else { task.parent * local };
-        let varying = task.varying || xv;
-        if varying {
-            self.has_varying = true;
-        }
-        let look = self.prim_look(stage, &prim, task.inherited_look);
-        let prim_name: Rc<str> = Rc::from(task.path.as_str());
-
-        // An instance repeats its prototype's template.
-        if prim.is_instance().unwrap_or(false) {
-            if let Ok(Some(proto)) = prim.prototype() {
-                let key = proto.as_str().to_string();
-                if !self.templates.contains_key(&key) {
-                    let tm = self.record_template(stage, &proto, t);
-                    self.templates.insert(key.clone(), tm);
-                }
-                let list = self.templates[&key].items.clone();
-                for (g, l, rel) in list {
-                    self.emit(Item { geom: g, look: if l == 0 { look } else { l }, world: world * rel, prim: prim_name.clone(), depends_on_time: varying });
-                }
-            }
-            return;
-        }
-
-        let found = match ty.as_str() {
-            "Mesh" => {
-                let pa = prim.attribute("points");
-                if pa.value_might_be_time_varying().unwrap_or(false) {
-                    self.has_varying = true;
-                }
-                self.mesh_items(stage, &prim, t, look)
-            }
-            "Cube" | "Sphere" | "Cylinder" | "Cone" | "Capsule" | "Plane" => self.gprim_items(&prim, &ty, t, look),
-            "PointInstancer" => {
-                self.instancer(stage, &prim, world, t, &prim_name);
-                return;
-            }
-            "Camera" => self.glyph(&prim, t, [0.45, 0.6, 0.8], 0.4),
-            x if x.ends_with("Light") => {
-                let c = prim.attribute("inputs:color").get_at::<gf::Vec3f>(TimeCode::new(t)).ok().flatten().map_or([1.0, 0.95, 0.7], |c| [c.x, c.y, c.z]);
-                self.glyph(&prim, t, c, 0.25)
-            }
-            _ => Vec::new(),
-        };
-        let shown_at = self.posed_world.take().unwrap_or(world);
-        for (g, l) in found {
-            self.emit(Item { geom: g, look: l, world: shown_at, prim: prim_name.clone(), depends_on_time: varying });
-        }
-        let kids = prim.child_names().unwrap_or_default();
-        for n in kids.iter().rev() {
-            if let Ok(path) = task.path.append_path(n.as_str()) {
-                self.queue.push(Task { path, parent: world, varying, purpose: purpose.clone(), inherited_look: Some(look).filter(|l| *l != 0) });
-            }
-        }
-    }
-
-    fn instancer(&mut self, stage: &Stage, prim: &Prim, world: DMat4, t: f64, name: &Rc<str>) {
-        let protos = prim.relationship("prototypes").targets().unwrap_or_default();
-        let idx = get_vec::<i32>(&prim.attribute("protoIndices"), Some(t)).unwrap_or_default();
-        let pos = get_vec::<gf::Vec3f>(&prim.attribute("positions"), Some(t)).unwrap_or_default();
-        let ori = get_vec::<gf::Quath>(&prim.attribute("orientations"), Some(t)).unwrap_or_default();
-        let scl = get_vec::<gf::Vec3f>(&prim.attribute("scales"), Some(t)).unwrap_or_default();
-        for target in &protos {
-            let key = target.as_str().to_string();
-            if !self.templates.contains_key(&key) {
-                let tm = self.record_template(stage, target, t);
-                self.templates.insert(key, tm);
-            }
-        }
-        for (i, &k) in idx.iter().enumerate() {
-            let Some(target) = protos.get(k.max(0) as usize) else { continue };
-            let p = pos.get(i).map_or(DVec3::ZERO, |p| DVec3::new(p.x as f64, p.y as f64, p.z as f64));
-            let q = ori.get(i).map_or(glam::DQuat::IDENTITY, |q| glam::DQuat::from_xyzw(q.x.to_f64(), q.y.to_f64(), q.z.to_f64(), q.w.to_f64()));
-            let s = scl.get(i).map_or(DVec3::ONE, |s| DVec3::new(s.x as f64, s.y as f64, s.z as f64));
-            let m = world * DMat4::from_scale_rotation_translation(s, q, p);
-            let list = self.templates[target.as_str()].items.clone();
-            for (g, l, rel) in list {
-                self.emit(Item { geom: g, look: l, world: m * rel, prim: name.clone(), depends_on_time: false });
-            }
-        }
-    }
-
-    /// A prim's own items again after an edit: what it and its subtree draw, nothing else.
-    fn refresh_prim(&mut self, stage: &Stage, path: &sdf::Path) {
-        let p = path.as_str().to_string();
-        let under = |q: &str| q == p || (q.starts_with(&p) && q.as_bytes().get(p.len()) == Some(&b'/'));
-        self.items.retain(|it| !under(&it.prim));
-        self.item_version += 1;
-        if !self.filter.root.is_empty() && !under(&self.filter.root) && !self.filter.root.starts_with(&format!("{p}/")) && !p.starts_with(&format!("{}/", self.filter.root)) {
-            return;
-        }
-        // What's above says where it stands and whether it shows at all.
-        let t = self.time;
-        let mut parent = DMat4::IDENTITY;
-        let mut purpose: Rc<str> = Rc::from("default");
-        let mut look = None;
-        let mut varying = false;
-        let mut chain: Vec<sdf::Path> = path.ancestors_below_root().collect();
-        chain.retain(|a| a != path);
-        chain.reverse();
-        for a in chain {
-            if self.filter.exclude.iter().any(|e| e == a.as_str()) {
-                return;
-            }
-            let Ok(pr) = stage.prim(a) else { return };
-            if !pr.is_valid().unwrap_or(false) || !pr.is_active().unwrap_or(true) || !pr.is_loaded().unwrap_or(true) {
-                return;
-            }
-            if pr.attribute("visibility").get_at::<Token>(TimeCode::new(t)).ok().flatten().is_some_and(|x| x.as_str() == "invisible") {
-                return;
-            }
-            if let Some(x) = pr.attribute("purpose").get::<Token>().ok().flatten().filter(|x| x.as_str() != "default") {
-                purpose = Rc::from(x.as_str());
-            }
-            if !self.purpose_shown(&purpose) {
-                return;
-            }
-            let (l, reset, v) = world_of_ops(&pr, t);
-            parent = if reset { l } else { parent * l };
-            varying |= v;
-            let found = self.prim_look(stage, &pr, look);
-            look = Some(found).filter(|x| *x != 0);
-        }
-        self.queue.push(Task { path: path.clone(), parent, varying, purpose, inherited_look: look });
-    }
-
-    /// Whether the changed paths can be handled one prim at a time. False sends a full pass.
-    fn apply_changes(&mut self, stage: &Stage, version_seen: u64, changes: &Changes) -> bool {
-        if changes.everything_at > version_seen || version_seen == 0 || !self.queue.is_empty() || self.building.is_some() {
-            return false;
-        }
-        let mut prims: Vec<sdf::Path> = Vec::new();
-        for (v, path) in &changes.log {
-            if *v <= version_seen {
-                continue;
-            }
-            if path.is_abs_root() || path.as_str().starts_with("/__") {
-                return false;
-            }
-            let prim_path = if path.is_property_path() { path.prim_path() } else { path.clone() };
-            // Materials reach whatever is bound to them.
-            let ty = stage.prim(prim_path.clone()).ok().and_then(|p| p.type_name().ok().flatten());
-            if ty.is_some_and(|x| matches!(x.as_str(), "Material" | "Shader" | "NodeGraph" | "Skeleton" | "SkelAnimation" | "BlendShape")) {
-                return false;
-            }
-            if !prims.contains(&prim_path) {
-                prims.push(prim_path);
-            }
-            if prims.len() > 256 {
-                return false;
-            }
-        }
-        // Only the highest of nested edits.
-        let tops: Vec<sdf::Path> = prims.iter().filter(|p| !prims.iter().any(|q| q != *p && p.has_prefix(q))).cloned().collect();
-        for p in tops {
-            self.refresh_prim(stage, &p);
-        }
-        true
     }
 
     /// Brings the scene up to date with the stage, working for at most `budget`. Returns true when finished.
-    pub fn update(&mut self, stage: &Stage, stage_version: u64, changes: &Changes, filter: &Filter, t: f64, budget: Duration) -> bool {
-        let moved = t != self.time && (self.has_varying || self.time.is_nan());
-        if *filter != self.filter || moved {
-            self.stage_version = stage_version;
-            self.restart(stage, filter, t);
-        } else if stage_version != self.stage_version {
-            let seen = self.stage_version;
-            self.stage_version = stage_version;
+    pub fn update(&mut self, stage: &Stage, _stage_version: u64, _changes: &Changes, filter: &Filter, t: f64, budget: Duration) -> bool {
+        if self.reader.is_none() {
+            self.reader = Some(Reader::new(stage, t));
             self.time = t;
-            if !self.apply_changes(stage, seen, changes) {
-                self.restart(stage, filter, t);
+            self.filter = filter.clone();
+            self.restart();
+        }
+        if *filter != self.filter {
+            self.filter = filter.clone();
+            self.restart();
+        }
+        if t != self.time {
+            self.time = t;
+            if let Some(r) = &self.reader {
+                r.stage.set_time(TimeCode::new(t));
+            }
+            for k in std::mem::take(&mut self.timed) {
+                if let Ok(p) = sdf::Path::new(&k) {
+                    self.push(p, false);
+                }
             }
         }
-        self.time = t;
+        if let Some(r) = &self.reader {
+            r.stage.apply_pending_updates();
+        }
+        self.take_notices();
+        let Some(ix) = self.reader.as_ref().map(|r| r.index.clone()) else { return true };
         let start = Instant::now();
         let mut n = 0u32;
+        let mut seen: HashSet<(String, bool)> = HashSet::new();
         while let Some(task) = self.queue.pop() {
-            self.step(stage, task);
+            // The same prim twice in one batch reads once.
+            if !self.full && !seen.insert((task.path.as_str().to_string(), task.recurse)) {
+                continue;
+            }
+            self.step(&*ix, stage, task);
             n += 1;
             if n % 16 == 0 && start.elapsed() >= budget {
-                return self.queue.is_empty() && self.finish_pass();
+                self.publish();
+                return false;
             }
         }
-        self.finish_pass()
-    }
-
-    fn finish_pass(&mut self) -> bool {
-        if let Some(b) = self.building.take() {
-            self.items = b;
-            self.item_version += 1;
-        }
+        self.full = false;
+        self.publish();
         true
     }
 
