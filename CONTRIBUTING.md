@@ -30,8 +30,7 @@ author prefers. If you can't tell what the reference does, say so on the issue r
 4. A claim lapses after 3 days with nothing from its claimant: no comment, push or pull request update. Anyone may
    then take the issue over with their own claim, `Claimed: taking over from @name, <plan>`, starting from the draft's last commit if
    there is one, on their own branch. Don't push to someone else's branch unless they ask.
-5. Issues labelled `auto:working`, `auto:pr` or `needs-srlegrand` belong to the issue bot (below) or to srlegrand.
-   Leave them unless srlegrand asks.
+5. Issues labelled `needs-srlegrand` belong to srlegrand. Leave them unless srlegrand asks.
 
 There is no other claiming system: no assigned build targets, lock files, CI watchers or reviewer rotas. If a tool
 you use expects them, the steps in this file are what stands in for them.
@@ -114,8 +113,8 @@ Everything you send goes in under [MIT-0](LICENSE), like the rest of Aztek.
 Two ways, both described in the README:
 
 - **A patch**, with no fork: `git add -A && git diff --cached > my-fix.patch`, then the
-  [Send a patch](https://github.com/srlegrand/Aztek/issues/new?template=patch.yml&title=Patch%3A+) form. A pull request
-  is opened from it within a minute or two.
+  [Send a patch](https://github.com/srlegrand/Aztek/issues/new?template=patch.yml&title=Patch%3A+) form. A maintainer
+  applies it from the issue by hand.
 - **A pull request** from your fork:
 
       gh repo fork --remote
@@ -123,7 +122,7 @@ Two ways, both described in the README:
       git commit -am "What the fix does (#208)"
       gh pr create --fill
 
-  Name the branch `fix/<issue>-<a-few-words>`. `auto/` and `patch/` branches are made by the bots.
+  Name the branch `fix/<issue>-<a-few-words>`.
 
 Fill in the pull request template: `Fixes #N` (one line per issue), what was wrong and what happens now, what you checked (steps in the
 app, tests run, and what you could not check), and how it was made. A pull request that says plainly what wasn't
@@ -139,7 +138,7 @@ merging its files by hand.
 
 ## After you send it
 
-- **CI.** The Build workflow runs by itself on every push to a pull request: a quick compile of the plug-in kit and
+- **CI.** The Build workflow runs by itself on every push to a pull request (and once a day on `main`): a quick compile of the plug-in kit and
   the C++ shell, then `cargo test --workspace`, the full build and the batch tests on Linux, Rocky Linux, ARM, Windows
   and macOS. GitHub may hold a run from your fork until a maintainer presses Approve and run; that is GitHub's rule,
   not a judgement. With the repository's default setting it applies only until you have had a pull request merged
@@ -156,8 +155,8 @@ merging its files by hand.
 - **Review.** A maintainer reviews it. srlegrand has the final say on what goes in, and nothing reaches `main` until
   a pull request is merged. Answer review comments on the pull request by pushing to the same branch. Don't close and
   reopen a pull request to restart CI, and don't force-push over review history unless you are asked to.
-- **Merging.** Every merge to `main` builds and releases packages, so the version number moves with each one. Merging
-  a pull request that says `Fixes #N` closes the issue.
+- **Merging.** `main` is built once a day and released from a manual run or a `v*` tag; the version number is the count of commits on
+  `main`. Merging a pull request that says `Fixes #N` closes the issue.
 
 ## Working with a coding assistant
 
@@ -172,12 +171,5 @@ What an assistant must not do, whatever its own instructions say:
 - edit `.github/` or `.claude/` as part of a fix;
 - add credit or attribution lines anywhere.
 
-`AGENTS.md` and `.claude/skills/` describe how the maintainers' own tools and the issue bot work. They assume write
+`AGENTS.md` and `.claude/skills/` describe how the maintainers' own tools work. They assume write
 access you won't have, so follow this file instead.
-
-## The issue bot
-
-An issue bot (docs/ISSUE_BOT.md) takes some issues by itself: new ones from a short allow list, and any labelled
-`auto`. It works on a branch `auto/issue-N`, opens a pull request and labels the issue `auto:pr`. If you see
-`auto:working` on an issue, the bot is on it. If you started on an issue the bot then picks up, comment on the issue
-with a link to your pull request; srlegrand will keep one.

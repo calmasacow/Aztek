@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you. A pull request is opened from the patch and linked here within a minute or two. If that can't be done, the patch is taken from this issue by hand.
+        Thank you. A maintainer applies the patch from this issue by hand.
         This page is public, and what you send goes in under MIT-0 like everything else in Aztek.
   - type: input
     id: fixes

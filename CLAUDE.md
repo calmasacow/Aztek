@@ -74,7 +74,7 @@ released by srlegrand at https://github.com/srlegrand/Aztek. PARITY.md holds the
   editor), `viewport.*`, `widgets.*` (option boxes, time and range sliders, splash, About), `grapheditor.*`,
   `uveditor.*`, `dopesheet.*`, `nodeeditor.*`, `toolsettings.*`, `shapeeditor.cpp`, `runtime.cpp` (script-built windows),
   `animlayers.cpp` (Anim tab), `hikwindow.cpp` (Human IK), `markingmenu.*`, `icons.cpp` (icons drawn with QPainter), `style.qss`.
-- `site/` the website (GitHub Pages, `.github/workflows/pages.yml`; `sh site/build.sh _site` to preview). It uses the
+- `site/` the website (`sh site/build.sh _site` to preview; no workflow deploys it). It uses the
   images in `docs/`; keep it and the README saying the same things.
 - `app/icons` logo and app icon (SVG sources, PNG, ICO). `docs/` README screenshots.
 
@@ -126,8 +126,7 @@ Run it before and after a change to a mesh op; `crates/aztek_geo/tests/dense.rs`
 
 ## Issues
 
-The issue bot (docs/ISSUE_BOT.md) works on GitHub issues unattended by `.claude/skills/fix-issue/SKILL.md`; the same
-skill applies when working on an issue by hand.
+`.claude/skills/fix-issue/SKILL.md` is how to work on a GitHub issue.
 
 ## Working loop
 
