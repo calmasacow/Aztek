@@ -15,3 +15,5 @@ mikktspace = { version = "0.3", default-features = false, features = ["glam"] }
 
 [dev-dependencies]
 rand_mt = "4"
+# The comparison of subdivide against OpenSubdiv's rules (tests/opensubdiv.rs, #222); not in the program.
+opensubdiv-rs = "0.7"

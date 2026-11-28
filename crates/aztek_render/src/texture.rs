@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use glam::{Vec2, Vec4};
 
-#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 pub enum ColorSpace {
     #[default]
     Srgb,
@@ -18,19 +18,132 @@ pub enum ColorSpace {
     Linear,
     /// Data, never converted: normal maps, roughness, masks.
     Raw,
+    /// Any other space OCIO's studio config knows, by its canonical name: converted to Harold's linear Rec.709 at load
+    /// (ACEScg, ACES2065-1, Rec.2020, P3, camera logs and the like).
+    Ocio(&'static str),
+}
+
+/// The config the names are looked up in: OCIO's built-in studio config, which has the reference's default spaces and
+/// the camera ones.
+const OCIO_CONFIG: &str = "studio-config-v4.0.0_aces-v2.0_ocio-v2.5";
+/// Harold's rendering space, by its name in that config.
+const OCIO_RENDER_SPACE: &str = "Linear Rec.709 (sRGB)";
+
+fn ocio_config() -> Option<&'static ocio::Config> {
+    static CONFIG: OnceLock<Option<ocio::Config>> = OnceLock::new();
+    CONFIG.get_or_init(|| ocio::Config::create_from_builtin_config(OCIO_CONFIG).ok()).as_ref()
+}
+
+/// The conversion from a space of the config into Harold's, made once per space.
+fn ocio_processor(name: &str) -> Option<Arc<ocio::CpuProcessor>> {
+    static MADE: OnceLock<Mutex<HashMap<String, Option<Arc<ocio::CpuProcessor>>>>> = OnceLock::new();
+    let made = MADE.get_or_init(Default::default);
+    if let Some(p) = made.lock().unwrap().get(name) {
+        return p.clone();
+    }
+    let p = ocio_config().and_then(|c| c.get_processor(name, OCIO_RENDER_SPACE).ok()).map(|p| Arc::new(p.default_cpu_processor()));
+    made.lock().unwrap().insert(name.to_string(), p.clone());
+    p
+}
+
+/// What a name the config knows comes to: Linear when it converts to Harold's space unchanged, Srgb when it is the sRGB
+/// curve over Rec.709, an Ocio space otherwise. None for a name the config doesn't have.
+fn ocio_classify(s: &str) -> Option<ColorSpace> {
+    static SEEN: OnceLock<Mutex<HashMap<String, Option<ColorSpace>>>> = OnceLock::new();
+    let seen = SEEN.get_or_init(Default::default);
+    if let Some(c) = seen.lock().unwrap().get(s) {
+        return *c;
+    }
+    let found = (|| {
+        let config = ocio_config()?;
+        let canonical = config.canonical_name(s);
+        if canonical.is_empty() {
+            return None;
+        }
+        let cs = config.get_color_space(canonical)?;
+        if cs.is_data() {
+            return Some(ColorSpace::Raw);
+        }
+        let p = ocio_processor(canonical)?;
+        let probe = [0.0f32, 0.02, 0.18, 0.5, 0.9];
+        let (mut same, mut curve) = (true, true);
+        for (i, &a) in probe.iter().enumerate() {
+            let mut px = [a, probe[(i + 2) % probe.len()], probe[(i + 4) % probe.len()]];
+            let before = px;
+            p.apply_rgb(&mut px);
+            for k in 0..3 {
+                same &= (px[k] - before[k]).abs() < 1e-4;
+                curve &= (px[k] - srgb_to_linear(before[k])).abs() < 1e-3;
+            }
+        }
+        Some(if same {
+            ColorSpace::Linear
+        } else if curve {
+            ColorSpace::Srgb
+        } else {
+            ColorSpace::Ocio(Box::leak(canonical.to_string().into_boxed_str()))
+        })
+    })();
+    seen.lock().unwrap().insert(s.to_string(), found);
+    found
 }
 
 impl ColorSpace {
-    /// The reference's and OCIO's names, read tolerantly.
+    /// The reference's and OCIO's names, read tolerantly: a name OCIO's studio config has goes by what it converts to,
+    /// any other by the words in it.
     pub fn parse(s: &str) -> ColorSpace {
         let l = s.to_ascii_lowercase();
         if l.contains("raw") || l == "utility - raw" || l == "data" || l == "non-color" {
-            ColorSpace::Raw
-        } else if l.contains("linear") || l.contains("acescg") || l.contains("aces2065") {
+            return ColorSpace::Raw;
+        }
+        if let Some(c) = ocio_classify(s.trim()) {
+            return c;
+        }
+        if l.contains("linear") || l.contains("acescg") || l.contains("aces2065") {
             ColorSpace::Linear
         } else {
             ColorSpace::Srgb
         }
+    }
+}
+
+impl serde::Serialize for ColorSpace {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            ColorSpace::Srgb => s.serialize_str("Srgb"),
+            ColorSpace::Linear => s.serialize_str("Linear"),
+            ColorSpace::Raw => s.serialize_str("Raw"),
+            ColorSpace::Ocio(name) => {
+                use serde::ser::SerializeMap;
+                let mut m = s.serialize_map(Some(1))?;
+                m.serialize_entry("Ocio", name)?;
+                m.end()
+            }
+        }
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for ColorSpace {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(serde::Deserialize)]
+        enum Named {
+            Ocio(String),
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum Written {
+            Plain(String),
+            Named(Named),
+        }
+        Ok(match Written::deserialize(d)? {
+            Written::Plain(x) => match x.as_str() {
+                "Srgb" => ColorSpace::Srgb,
+                "Linear" => ColorSpace::Linear,
+                "Raw" => ColorSpace::Raw,
+                other => ColorSpace::parse(other),
+            },
+            Written::Named(Named::Ocio(name)) => ColorSpace::parse(&name),
+        })
     }
 }
 
@@ -307,6 +420,28 @@ impl TextureCache {
         let slot = self.slot(path, space);
         slot.get_or_init(|| match read_level(Path::new(path)) {
             Ok((level, float, has_alpha)) => {
+                // Another space: every texel into Harold's through OCIO, kept as floats.
+                let level = match space {
+                    ColorSpace::Ocio(name) => match ocio_processor(name) {
+                        Some(p) => {
+                            let mut px: Vec<[f32; 4]> = match level.texels {
+                                Texels::F32(px) => px,
+                                Texels::U8(px) => px.into_iter().map(|p| p.map(|c| c as f32 / 255.0)).collect(),
+                            };
+                            for t in &mut px {
+                                let mut rgb = [t[0], t[1], t[2]];
+                                p.apply_rgb(&mut rgb);
+                                t[..3].copy_from_slice(&rgb);
+                            }
+                            Level { w: level.w, h: level.h, texels: Texels::F32(px) }
+                        }
+                        None => {
+                            self.warnings.lock().unwrap().push(format!("{path}: no conversion from colour space {name}, read as it is"));
+                            level
+                        }
+                    },
+                    _ => level,
+                };
                 let srgb = space == ColorSpace::Srgb && !float;
                 // Float images in sRGB space are decoded at load.
                 let level = if space == ColorSpace::Srgb && float {
@@ -428,6 +563,34 @@ mod tests {
         assert_eq!(ColorSpace::parse("Raw"), ColorSpace::Raw);
         assert_eq!(ColorSpace::parse("scene-linear Rec.709-sRGB"), ColorSpace::Linear);
         assert_eq!(ColorSpace::parse("Utility - Raw"), ColorSpace::Raw);
+        assert_eq!(ColorSpace::parse("Linear Rec.709 (sRGB)"), ColorSpace::Linear);
+        assert_eq!(ColorSpace::parse("sRGB Encoded Rec.709 (sRGB)"), ColorSpace::Srgb);
+        assert_eq!(ColorSpace::parse("ACEScg"), ColorSpace::Ocio("ACEScg"));
+        assert_eq!(ColorSpace::parse("lin_ap0"), ColorSpace::Ocio("ACES2065-1"));
+    }
+
+    /// An ACEScg texel comes into linear Rec.709 through OCIO (#222): grey stays grey, AP1's red is wider than
+    /// Rec.709's and goes past it.
+    #[test]
+    fn ocio_spaces_convert_at_load() {
+        let p = ocio_processor("ACEScg").expect("ACEScg converts");
+        let mut grey = [0.18f32; 3];
+        p.apply_rgb(&mut grey);
+        for c in grey {
+            assert!((c - 0.18).abs() < 2e-3, "{grey:?}");
+        }
+        let mut red = [1.0f32, 0.0, 0.0];
+        p.apply_rgb(&mut red);
+        assert!(red[0] > 1.6 && red[1] < 0.0 && red[2] < 0.0, "{red:?}");
+    }
+
+    #[test]
+    fn color_spaces_round_trip_through_a_scene_file() {
+        for c in [ColorSpace::Srgb, ColorSpace::Linear, ColorSpace::Raw, ColorSpace::parse("ACEScg")] {
+            let text = serde_json::to_string(&c).unwrap();
+            assert_eq!(serde_json::from_str::<ColorSpace>(&text).unwrap(), c, "{text}");
+        }
+        assert_eq!(serde_json::to_string(&ColorSpace::Srgb).unwrap(), "\"Srgb\"");
     }
 }
 
