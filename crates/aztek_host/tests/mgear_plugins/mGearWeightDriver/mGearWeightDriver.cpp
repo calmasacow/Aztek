@@ -2732,73 +2732,27 @@ void mGearWeightDriver::draw(M3dView &view,
 MString mGearWeightDriver::drawDbClassification("drawdb/geometry/mGearWeightDriver");
 MString mGearWeightDriver::drawRegistrantId("mGearWeightDriverNodePlugin");
 
-// VP2.0 API for Maya 2016.5 and later.
-//
-// The overrides for Maya 2016.5 and later are different than for
-// earlier versions of Maya.
-#if MAYA_API_VERSION >= 201650
-
-// By setting isAlwaysDirty to false in MPxDrawOverride constructor, the
-// draw override will be updated (via prepareForDraw()) only when the
-// node is marked dirty via DG evaluation or dirty propagation.
-// Additional callback is also added to explicitly mark the node as
-// being dirty (via MRenderer::setGeometryDrawDirty()) for certain
-// circumstances.
-// Note that the draw callback in MPxDrawOverride constructor is set to
-// NULL in order to achieve better performance.
+// The override is redrawn on every viewport refresh (the third argument
+// below), so nothing has to mark it dirty from outside. From 2016.5 on it
+// draws only through addUIDrawables; before that it uses the static draw.
 
 mGearWeightDriverOverride::mGearWeightDriverOverride(const MObject &obj)
-: MHWRender::MPxDrawOverride(obj, NULL, true)
+#if MAYA_API_VERSION >= 201650
+    : MHWRender::MPxDrawOverride(obj, nullptr, true)
+#else
+    : MHWRender::MPxDrawOverride(obj, mGearWeightDriverOverride::draw)
+#endif
 {
-    fModelEditorChangedCbId = MEventMessage::addEventCallback("modelEditorChanged",
-                                                              OnModelEditorChanged, this);
-
-    MStatus status;
-    MFnDependencyNode node(obj, &status);
-    fmGearWeightDriver = status ? dynamic_cast<mGearWeightDriver*>(node.userNode()) : NULL;
 }
 
 
-mGearWeightDriverOverride::~mGearWeightDriverOverride()
-{
-    fmGearWeightDriver = NULL;
-
-    if (fModelEditorChangedCbId != 0)
-    {
-        MMessage::removeCallback(fModelEditorChangedCbId);
-        fModelEditorChangedCbId = 0;
-    }
-}
+mGearWeightDriverOverride::~mGearWeightDriverOverride() = default;
 
 
-void mGearWeightDriverOverride::OnModelEditorChanged(void *clientData)
-{
-    mGearWeightDriverOverride *ovr = static_cast<mGearWeightDriverOverride*>(clientData);
-    if (ovr && ovr->fmGearWeightDriver)
-    {
-        MHWRender::MRenderer::setGeometryDrawDirty(ovr->fmGearWeightDriver->thisMObject());
-    }
-}
-
-
+#if MAYA_API_VERSION >= 201650
 MHWRender::DrawAPI mGearWeightDriverOverride::supportedDrawAPIs() const
 {
-    return (MHWRender::kOpenGL | MHWRender::kDirectX11 | MHWRender::kOpenGLCoreProfile);
-}
-
-
-//
-// VP2.0 API for Maya 2016 and earlier.
-//
-#else
-mGearWeightDriverOverride::mGearWeightDriverOverride(const MObject &obj)
-: MHWRender::MPxDrawOverride(obj, mGearWeightDriverOverride::draw)
-{
-}
-
-
-mGearWeightDriverOverride::~mGearWeightDriverOverride()
-{
+    return MHWRender::kAllDevices;
 }
 #endif
 
@@ -2827,14 +2781,12 @@ MBoundingBox mGearWeightDriverOverride::boundingBox(const MDagPath &objPath,
 }
 
 
-MUserData* mGearWeightDriverOverride::prepareForDraw(const MDagPath &objPath,
-                                                const MDagPath &cameraPath,
-                                                const MHWRender::MFrameContext &frameContext,
-                                                MUserData *oldData)
+MUserData* mGearWeightDriverOverride::prepareForDraw(const MDagPath &objPath, const MDagPath &cameraPath,
+                                                     const MHWRender::MFrameContext &frameContext, MUserData *oldData)
 {
-    mGearWeightDriverData* data = dynamic_cast<mGearWeightDriverData*>(oldData);
-    if (!data)
-        data = new mGearWeightDriverData();
+    // Keep filling last refresh's block if the viewport handed one back.
+    auto *data = oldData != nullptr ? dynamic_cast<mGearWeightDriverData*>(oldData) : nullptr;
+    if (data == nullptr) { data = new mGearWeightDriverData; }
 
     // -----------------------------------------------
     // get the attributes

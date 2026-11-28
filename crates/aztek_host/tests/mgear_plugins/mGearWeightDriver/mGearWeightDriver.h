@@ -324,15 +324,6 @@ public:
 private:
     mGearWeightDriverOverride(const MObject& obj);
 
-// -----------------------------------------------
-// VP2.0 API 2016.5
-// -----------------------------------------------
-#if MAYA_API_VERSION >= 201650
-    static void OnModelEditorChanged(void *clientData);
-
-    mGearWeightDriver*  fmGearWeightDriver;
-    MCallbackId fModelEditorChangedCbId;
-#endif
 };
 #endif // MAYA_API_VERSION >= 201400
 
