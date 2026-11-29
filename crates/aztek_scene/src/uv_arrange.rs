@@ -1146,6 +1146,9 @@ fn warp_image(s: &mut Session, a: &Args) -> CmdResult {
         Ok((0..c.corner_capacity()).map(|k| if c.corner_valid(k) { uv_at(&c, k) } else { DVec2::ZERO }).collect())
     };
     let (src, dst) = (uvs_of(&in_set)?, uvs_of(&out_set)?);
+    // The image samples in the rendering space; the file it writes is sRGB like the one it read, so each texel goes
+    // back to linear Rec.709 before it is encoded.
+    let to_rec709 = aztek_render::color::current().from_rec709().map(|m| m.inverse());
     let fill = glam::DVec3::ZERO;
     let mut px = vec![glam::Vec4::new(fill.x as f32, fill.y as f32, fill.z as f32, 1.0); w * h];
     for f in 0..m.face_capacity() {
@@ -1186,7 +1189,11 @@ fn warp_image(s: &mut Session, a: &Args) -> CmdResult {
                     }
                     if n > 0.0 {
                         // Image rows go down, V up.
-                        px[(h - 1 - y) * w + x] = sum / n;
+                        let mut c = sum / n;
+                        if let Some(m) = &to_rec709 {
+                            c = (*m * c.truncate()).extend(c.w);
+                        }
+                        px[(h - 1 - y) * w + x] = c;
                     }
                 }
             }

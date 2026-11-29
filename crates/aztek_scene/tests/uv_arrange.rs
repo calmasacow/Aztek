@@ -325,7 +325,8 @@ fn warp_image_between_sets() {
     let out = dir.join("out.png");
     run(&mut s, "polyWarpImage", json!({"args": ["p"], "inputName": src.to_string_lossy(), "outputName": out.to_string_lossy(), "inputUvSetName": "map1", "outputUvSetName": "flipped", "xResolution": 8, "yResolution": 8}));
     let cache = aztek_render::texture::TextureCache::new(16);
-    let img = cache.image(&out.to_string_lossy(), aztek_render::texture::ColorSpace::Srgb).unwrap();
+    // Read as the file holds it, not converted into the rendering space: the warp keeps the input's colours.
+    let img = cache.image(&out.to_string_lossy(), aztek_render::texture::ColorSpace::Raw).unwrap();
     // Flipped in U: blue on the left now.
     let left = img.sample(glam::Vec2::new(0.2, 0.5), 0.0);
     let right = img.sample(glam::Vec2::new(0.8, 0.5), 0.0);
