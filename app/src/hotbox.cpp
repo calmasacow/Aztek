@@ -4,6 +4,7 @@
 #include "widgets.h"
 
 #include <QDateTime>
+#include <QApplication>
 #include <QBoxLayout>
 #include <QGraphicsOpacityEffect>
 #include <QGridLayout>
@@ -15,6 +16,7 @@
 #include <QPainter>
 #include <QScreen>
 #include <QSignalBlocker>
+#include <QTimer>
 #include <QToolButton>
 #include <algorithm>
 #include <cstdlib>
@@ -35,6 +37,9 @@ Hotbox::Hotbox(const QList<QMenu*>& common, const QList<QPair<QString, QList<QMe
     : QWidget(parent, Qt::Popup | Qt::FramelessWindowHint) {
     setAttribute(Qt::WA_TranslucentBackground);
     setMouseTracking(true);
+    // The hotbox takes the keyboard itself: a focused menu button would open its menu on the space bar's repeats and
+    // keep the release (#346).
+    setFocusPolicy(Qt::StrongFocus);
     box_ = new QWidget(this);
     auto* rows = new QVBoxLayout(box_);
     rows->setContentsMargins(0, 0, 0, 0);
@@ -45,6 +50,7 @@ Hotbox::Hotbox(const QList<QMenu*>& common, const QList<QPair<QString, QList<QMe
         b->setMenu(menu);
         b->setPopupMode(QToolButton::InstantPopup);
         b->setObjectName("hotboxButton");
+        b->setFocusPolicy(Qt::NoFocus);
         if (menu) connect(menu, &QMenu::aboutToShow, this, &Hotbox::mark_used, Qt::UniqueConnection);
         return b;
     };
@@ -211,10 +217,41 @@ void Hotbox::popup(QPoint global, const QList<QAction*>& panel_actions) {
     center_ = global - area.topLeft();
     shown_ms_ = QDateTime::currentMSecsSinceEpoch();
     used_ = false;
+    space_down_ = !hold_;
+    qApp->installEventFilter(this);
     show();
     place(center_);
     activateWindow();
     setFocus();
+}
+
+void Hotbox::hideEvent(QHideEvent* e) {
+    qApp->removeEventFilter(this);
+    QWidget::hideEvent(e);
+}
+
+bool Hotbox::eventFilter(QObject* watched, QEvent* e) {
+    if (!isVisible()) return false;
+    if (e->type() == QEvent::KeyPress || e->type() == QEvent::KeyRelease) {
+        auto* k = static_cast<QKeyEvent*>(e);
+        if (k->key() != Qt::Key_Space) return false;
+        // Taken where it is first seen, so nothing past it, a focused button or a menu, acts on it.
+        if (e->type() == QEvent::KeyPress || k->isAutoRepeat()) return true;
+        space_down_ = false;
+        if (hold_) return true;
+        // A menu pulled from the hotbox stays up until it is used or closed, as the reference's; the hotbox goes with it.
+        if (auto* popup = QApplication::activePopupWidget(); popup && popup != this && popup->inherits("QMenu")) return true;
+        finish();
+        return true;
+    }
+    // The menu closed after the release: the hotbox goes too.
+    if (e->type() == QEvent::Hide && !space_down_ && !hold_ && watched != this && watched->inherits("QMenu")) {
+        QTimer::singleShot(0, this, [this] {
+            QWidget* popup = QApplication::activePopupWidget();
+            if (isVisible() && !(popup && popup->inherits("QMenu"))) finish();
+        });
+    }
+    return false;
 }
 
 int Hotbox::zone_at(QPoint p) const {

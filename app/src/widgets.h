@@ -241,6 +241,11 @@ protected:
     void paintEvent(QPaintEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
     void keyReleaseEvent(QKeyEvent*) override;
+    void hideEvent(QHideEvent*) override;
+    // While up, the space bar is the hotbox's wherever focus is: its repeats are swallowed and its release puts it away
+    // (#346).
+    //.
+    bool eventFilter(QObject* watched, QEvent* e) override;
 private:
     int zone_at(QPoint p) const;
     void mark_used();
@@ -258,6 +263,8 @@ private:
     qint64 shown_ms_ = 0;
     bool used_ = false;
     bool hold_ = false;
+    // The space bar is still down: a menu opened from the hotbox and closed after the release puts the hotbox away.
+    bool space_down_ = false;
     QString style_ = "dh";
     int transparency_ = 25;
     bool rmb_ = true;

@@ -65,7 +65,8 @@ impl Default for State {
         State {
             rows: vec![true; ROWS.len()],
             style: "dh",
-            rmb: true,
+            // Off, as the reference's: a right press in the middle gives the cameras, as any press there does.
+            rmb: false,
             transparency: 25,
             shown: false,
             shown_at: None,

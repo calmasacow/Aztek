@@ -4895,3 +4895,14 @@ scenes: the same picture but for line edges.
   Harold), and its aiDiffuse and aiSpecular scale how much it lights surfaces and how much it is reflected. aiImage's
   sflip, tflip and swapSt are not read in the view, as Harold does not read them either; the dome's format is read as
   latlong whatever it says, as in Harold.
+
+### What changed (30/11/2026, #344, #346)
+
+- Paths shown through an Attribute Editor template get their browse button too: aiImage's Filename and the other
+  template rows holding a path had a plain text field (#344).
+- The hotbox stays up exactly while the space bar is held (#346). It takes the keyboard itself, so a menu button in it
+  no longer takes the space bar's repeats (which opened menus and flipped between one and four views) or keeps the
+  release; the release puts it away wherever the focus is. A menu pulled from the hotbox stays up until it is used or
+  closed, then the hotbox goes with it. A tap still toggles one and four views.
+- hotBox -rmbPopups is off by default, as in the reference: any press in the hotbox's middle, the right one included,
+  gives the cameras (Perspective, Right, Front, Top).

@@ -1348,7 +1348,7 @@ void MainWindow::show_hotbox(QPoint global, bool hold) {
     const QJsonObject on = st["rows"].toObject();
     QHash<QString, bool> rows;
     for (auto it = on.begin(); it != on.end(); ++it) rows[it.key()] = it.value().toBool(true);
-    hotbox_->set_look(st["style"].toString("dh"), st["transparency"].toInt(25), st["rmbPopups"].toBool(true),
+    hotbox_->set_look(st["style"].toString("dh"), st["transparency"].toInt(25), st["rmbPopups"].toBool(false),
                       set_menus_.mid(7, std::max(0, int(set_menus_.size()) - 8)));
     hotbox_->set_rows_shown(rows);
     hotbox_->set_hold(hold);

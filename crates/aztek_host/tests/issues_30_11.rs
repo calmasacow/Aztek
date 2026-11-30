@@ -21,3 +21,10 @@ fn reflections_are_a_view_switch_off_by_default() {
     mel(&mut c, "modelEditor -e -rfl false modelPanel4;");
     assert_eq!(mel(&mut c, "modelEditor -q -reflections modelPanel4;"), json!(false));
 }
+
+#[test]
+fn a_right_press_in_the_hotbox_middle_gives_the_cameras() {
+    // The reference's hotbox starts with Center zone RMB Popups off: every button in the middle gives the cameras.
+    let mut c = Core::new();
+    assert_eq!(mel(&mut c, "hotBox -q -rmbPopups;"), json!(false));
+}
