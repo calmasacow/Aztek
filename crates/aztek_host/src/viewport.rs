@@ -1297,14 +1297,16 @@ impl Viewport {
         }
     }
 
-    /// This frame's lights again, in the planar reflection's own buffer: the same view and lights as the camera's, with
-    /// no shadow map, since the mirrored geometry would sample it at the wrong place (#302).
-    pub fn write_lights_for(&mut self, s: &mut Session, _items: &[DrawItem], view: DMat4, proj: DMat4, mode: crate::lighting::LightMode) {
+    /// Recover the real view-space position of each mirrored vertex for lighting and shadow lookup.
+    pub fn write_planar_lights(&mut self, s: &mut Session, mirror: DMat4) {
+        let view = self.cam.view();
+        let proj = self.cam.proj(self.aspect());
         let Some(lit) = self.lit.as_mut() else { return };
-        // The same lights as the camera's own pass, re-selected so they can go in the planar buffer without the shadow
-        // map. The per-shape masks are already the ones prepare_lights worked out for those same lights.
+        let mode = self.disp.light_mode;
         let chosen = crate::lighting::chosen(&mut s.graph, mode, visible);
-        lit.write_planar_block(mode, &chosen, &view, &proj, self.disp.two_sided, self.cam.orthographic);
+        // A reflection is its own inverse.
+        let clip_to_view = view * mirror * view.inverse() * proj.inverse();
+        lit.write_planar_block(mode, &chosen, &view, clip_to_view, self.disp.two_sided, self.cam.orthographic, self.shadow.map(|p| p.block(&view)));
     }
 
     pub fn draw(&mut self, gpu: &mut Gpu, r: &Renderer, s: &mut Session, items: &[DrawItem], scale: f64, realtime: bool) {
@@ -1923,7 +1925,6 @@ impl Viewport {
                                     (false, false) => Kind::MaterialBlend,
                                     (false, true) => Kind::MaterialBlendCull,
                                 };
-                                // The planar draw has no shadow map: its shadow would be sampled at the mirrored point.
                                 let lights = self.lit.as_ref().map_or(vk::DescriptorSet::null(), |l| if planar { l.planar_set } else { l.set });
                                 if realtime && r.realtime() {
                                     let env = self.lit.as_ref().and_then(|l| l.env_set).unwrap_or(white);
