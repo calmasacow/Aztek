@@ -85,6 +85,15 @@ QHash<QString, QString> os_release() {
     }
     return out;
 }
+
+// What a package query prints, or nothing when the tool isn't there or the package isn't installed.
+QString package_query(const QString& tool, const QStringList& args) {
+    if (QStandardPaths::findExecutable(tool).isEmpty()) return {};
+    QProcess p;
+    p.start(tool, args);
+    if (!p.waitForFinished(5000) || p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0) return {};
+    return QString::fromUtf8(p.readAllStandardOutput()).trimmed();
+}
 #endif
 
 // Release builds are made by CI (AZTEK_RELEASE_BUILD). On Linux a copy under /usr came from a package either way.
@@ -109,10 +118,19 @@ Kind this_install() {
     if (!qEnvironmentVariableIsEmpty("FLATPAK_ID")) return {"flatpak", appimage};
     // Snaps are no longer made: one installed before is pointed at the AppImage.
     if (!qEnvironmentVariableIsEmpty("SNAP")) return {"snap", "x86_64.AppImage"};
-    if (QCoreApplication::applicationFilePath().startsWith("/usr/")) {
+    // The deb and the RPM install under /opt/aztek (#339).
+    const QString exe = QCoreApplication::applicationFilePath();
+    if (exe.startsWith("/usr/") || exe.startsWith("/opt/aztek/")) {
+        // Which package manager installed it says which package replaces it, whatever the system calls itself: an
+        // el9 RPM installed on Fedora is updated with the el9 RPM. Its release is "1.el9", a deb's version
+        // "2.780.0-1ubuntu24.04".
+        if (QString rel = package_query("rpm", {"-q", "--qf", "%{RELEASE}", "aztek"}); rel.contains(".el"))
+            return {"rpm", rel.section('.', 1, 1) + ".x86_64.rpm"};
+        if (QString ver = package_query("dpkg-query", {"-W", "-f=${Version}", "aztek"}); ver.contains("ubuntu"))
+            return {"deb", QString("ubuntu%1_amd64.deb").arg(ver.section("ubuntu", -1))};
         QHash<QString, QString> os = os_release();
         QString id = os.value("ID"), like = os.value("ID_LIKE"), ver = os.value("VERSION_ID");
-        if (id == "ubuntu" && (ver == "24.04" || ver == "22.04")) return {"deb", QString("ubuntu%1_amd64.deb").arg(ver)};
+        if (id == "ubuntu" && !ver.isEmpty()) return {"deb", QString("ubuntu%1_amd64.deb").arg(ver)};
         if (id == "rocky" || id == "rhel" || id == "almalinux" || like.contains("rhel")) {
             QString major = ver.section('.', 0, 0);
             if (major == "8" || major == "9") return {"rpm", QString("el%1.x86_64.rpm").arg(major)};
