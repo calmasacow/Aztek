@@ -25,11 +25,32 @@
 #include <QStyleFactory>
 #include <QTimer>
 #include "viewport.h"
+#include <QAbstractSpinBox>
+#include <QKeyEvent>
+#include <QLineEdit>
+#include <QLocale>
 #ifdef Q_OS_WIN
 #include <windows.h>
 #endif
 
 namespace {
+
+// The keypad's decimal key types the system's separator, a comma in much of Europe; a number field takes it as the
+// point the reference reads in every language (#342).
+class KeypadPoint : public QObject {
+public:
+    using QObject::QObject;
+protected:
+    bool eventFilter(QObject* o, QEvent* e) override {
+        if (e->type() != QEvent::KeyPress && e->type() != QEvent::KeyRelease) return false;
+        auto* k = static_cast<QKeyEvent*>(e);
+        if (!(k->modifiers() & Qt::KeypadModifier) || k->text() != ",") return false;
+        if (!qobject_cast<QLineEdit*>(o) && !qobject_cast<QAbstractSpinBox*>(o)) return false;
+        QKeyEvent point(k->type(), Qt::Key_Period, k->modifiers(), ".", k->isAutoRepeat(), k->count());
+        QCoreApplication::sendEvent(o, &point);
+        return true;
+    }
+};
 
 // The reference's dark interface: mid-grey panels, darker fields, blue highlight.
 void apply_style(QApplication& app) {
@@ -105,6 +126,14 @@ int main(int argc, char** argv) {
         }
     }
     QApplication app(argc, argv);
+    // Numbers read and show with a point and no thousands separator whatever the system's language, as in the
+    // reference (#342).
+    {
+        QLocale c(QLocale::C);
+        c.setNumberOptions(QLocale::OmitGroupSeparator);
+        QLocale::setDefault(c);
+        app.installEventFilter(new KeypadPoint(&app));
+    }
     if (QScreen* screen = QGuiApplication::primaryScreen()) qputenv("AZTEK_SYSTEM_DPI", QByteArray::number(screen->logicalDotsPerInch()));
     // The Qt this runs on, for about -qtVersion and the PySide check in Python.
     qputenv("AZTEK_QT_VERSION", qVersion());
