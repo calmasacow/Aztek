@@ -42,6 +42,8 @@ void unpack(QWidget* w, const QString& file, const QString& version) {
                    "except Exception as e:\n"
                    "    print('mGear is installed; its menu comes at the next start (%s)' % e)\n")
                .arg(scripts));
+    // Its scripts may warn as they load; the last line says how the install went.
+    log(QString("mGear %1 is installed in %2").arg(version, QDir::toNativeSeparators(done["path"].toString())));
     QMessageBox::information(w, kTitle, QString("mGear %1 is installed in\n%2\n\nIts menu is in the menu bar.")
                                             .arg(version, QDir::toNativeSeparators(done["path"].toString())));
 }
