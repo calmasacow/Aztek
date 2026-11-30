@@ -2060,6 +2060,8 @@ QWidget* ae_placeholder(const AeRow& r, const QJsonObject& a, QWidget* parent) {
 QWidget* ae_field(const AeRow& r, const QJsonObject& a, const QString& style, QWidget* parent) {
     QString type = a["type"].toString();
     bool ro = read_only(a);
+    // A path gets its browse button in a template's rows too, not only in the plain list (#344).
+    if (type == "string" && a["file"].toBool() && !ro) return file_field(a, parent);
     if ((r.kind == "combo" || r.kind == "widecombo") && type != "enum") {
         auto* box = new QComboBox(parent);
         QString source = !r.extra.isEmpty() ? r.extra : r.fallback;
