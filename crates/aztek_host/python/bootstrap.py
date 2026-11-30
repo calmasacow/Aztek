@@ -32,6 +32,20 @@ sys.stdout = _Out(3)
 sys.stderr = _Out(2)
 
 
+def _show_warning(message, category, filename, lineno, file=None, line=None):
+    """Python's warnings (SyntaxWarning, DeprecationWarning...) go to the history as warnings, not as errors."""
+    if file is not None and file is not sys.stderr:
+        _plain_show_warning(message, category, filename, lineno, file, line)
+        return
+    _aztek.write("# Warning: %s:%s: %s: %s #" % (filename, lineno, category.__name__, message), 4)
+
+
+import warnings as _warnings
+
+_plain_show_warning = _warnings.showwarning
+_warnings.showwarning = _show_warning
+
+
 # Run before each command: lets aztek.api write out point edits it holds back.
 _before_call = []
 _plain_arg_commands = set()
