@@ -4663,6 +4663,12 @@ rows mirrored about its contact row, and the white mirrored sphere to rows 314 t
 The shadow map is drawn before the planar reflection. The reflection's lighting uses each surface's real position,
 so the same scene shadow falls on the surface and its reflection.
 
+The reflection is also lit as seen from the mirrored camera (30/11/2026): the light block carries the eye in view
+space, the origin for the camera's own pass and the camera mirrored about the floor for the planar pass. Before, a
+surface facing away from the real camera, the underside a floor reflection shows, was taken for a back face, turned
+round by two-sided lighting and lit from above; it now stays dark, and speculars in the reflection follow the mirror.
+An orthographic view still reflects with the real camera's direction.
+
 ### The bounce light's filtering and the reflection's level (26/11/2026, #302)
 
 The viewport's Bounce Light (the indirect light) drew the spheres with scattered square texels. The bounce pass shoots

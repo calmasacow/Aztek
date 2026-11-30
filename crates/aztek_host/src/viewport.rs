@@ -1304,9 +1304,12 @@ impl Viewport {
         let Some(lit) = self.lit.as_mut() else { return };
         let mode = self.disp.light_mode;
         let chosen = crate::lighting::chosen(&mut s.graph, mode, visible);
-        // A reflection is its own inverse.
-        let clip_to_view = view * mirror * view.inverse() * proj.inverse();
-        lit.write_planar_block(mode, &chosen, &view, clip_to_view, self.disp.two_sided, self.cam.orthographic, self.shadow.map(|p| p.block(&view)));
+        // A reflection is its own inverse: the same matrix takes a mirrored point back to the real one, and puts the
+        // eye where the mirror sees from, so the underside the reflection shows is lit as an underside (#336).
+        let mirrored = view * mirror * view.inverse();
+        let clip_to_view = mirrored * proj.inverse();
+        let eye = mirrored.w_axis.truncate();
+        lit.write_planar_block(mode, &chosen, &view, clip_to_view, eye, self.disp.two_sided, self.cam.orthographic, self.shadow.map(|p| p.block(&view)));
     }
 
     pub fn draw(&mut self, gpu: &mut Gpu, r: &Renderer, s: &mut Session, items: &[DrawItem], scale: f64, realtime: bool) {

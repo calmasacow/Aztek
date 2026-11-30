@@ -111,6 +111,9 @@ pub struct LightBlock {
     pub env_rot: [f32; 4],
     /// View space back to world, so a reflection can be looked up in a world-space environment.
     pub view_to_world: [f32; 16],
+    /// Where the eye is in view space: the origin, or the mirrored camera when the planar reflection draws, so the
+    /// side a mirrored surface shows is lit as that side (#336).
+    pub eye: [f32; 4],
     pub lights: [GpuLight; MAX_LIGHTS],
 }
 
@@ -464,6 +467,7 @@ impl ViewLights {
             env: [0.0; 4],
             env_rot: [0.0, 0.0, 0.0, 1.0],
             view_to_world: DMat4::IDENTITY.as_mat4().to_cols_array(),
+            eye: [0.0; 4],
             lights: [GpuLight::zeroed(); MAX_LIGHTS],
         };
         let block = gpu.buffer_with(vk::BufferUsageFlags::UNIFORM_BUFFER, std::slice::from_ref(&start));
@@ -556,15 +560,16 @@ impl ViewLights {
     /// This frame's block. `lights` are what the mode chose; `shadow` the light and its world-to-clip matrix when the
     /// Realtime renderer draws one.
     pub fn write_block(&mut self, mode: LightMode, lights: &[SceneLight], view: &DMat4, proj: &DMat4, two_sided: bool, ortho: bool, shadow: Option<ShadowBlock>) {
-        self.write_block_at(false, mode, lights, view, proj.inverse(), two_sided, ortho, shadow);
+        self.write_block_at(false, mode, lights, view, proj.inverse(), DVec3::ZERO, two_sided, ortho, shadow);
     }
 
-    /// The planar reflection uses the main lights and shadows with its own clip-to-view transform.
-    pub fn write_planar_block(&mut self, mode: LightMode, lights: &[SceneLight], view: &DMat4, clip_to_view: DMat4, two_sided: bool, ortho: bool, shadow: Option<ShadowBlock>) {
-        self.write_block_at(true, mode, lights, view, clip_to_view, two_sided, ortho, shadow);
+    /// The planar reflection uses the main lights and shadows with its own clip-to-view transform, seen from `eye`, the
+    /// mirrored camera in view space.
+    pub fn write_planar_block(&mut self, mode: LightMode, lights: &[SceneLight], view: &DMat4, clip_to_view: DMat4, eye: DVec3, two_sided: bool, ortho: bool, shadow: Option<ShadowBlock>) {
+        self.write_block_at(true, mode, lights, view, clip_to_view, eye, two_sided, ortho, shadow);
     }
 
-    fn write_block_at(&mut self, planar: bool, mode: LightMode, lights: &[SceneLight], view: &DMat4, clip_to_view: DMat4, two_sided: bool, ortho: bool, shadow: Option<ShadowBlock>) {
+    fn write_block_at(&mut self, planar: bool, mode: LightMode, lights: &[SceneLight], view: &DMat4, clip_to_view: DMat4, eye: DVec3, two_sided: bool, ortho: bool, shadow: Option<ShadowBlock>) {
         let target = if planar { &self.planar_block } else { &self.block };
         let path = mode.shader_mode();
         // The default path reads only its head and the inverse projection, which the view's position and size change
@@ -582,6 +587,7 @@ impl ViewLights {
                     env: [0.0; 4],
                     env_rot: [0.0, 0.0, 0.0, 1.0],
                     view_to_world: view.inverse().as_mat4().to_cols_array(),
+                    eye: f4(eye, 1.0),
                     lights: [GpuLight::zeroed(); MAX_LIGHTS],
                 }),
             );
@@ -599,6 +605,7 @@ impl ViewLights {
             env: self.env,
             env_rot: self.env_rot,
             view_to_world: view.inverse().as_mat4().to_cols_array(),
+            eye: f4(eye, 1.0),
             lights: [GpuLight::zeroed(); MAX_LIGHTS],
         };
         if let Some(s) = shadow {

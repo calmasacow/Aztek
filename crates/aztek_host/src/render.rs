@@ -153,7 +153,7 @@ layout(location = 0) in vec3 a_pos;
 layout(location = 1) in vec3 a_nrm;
 layout(location = 2) in vec2 a_uv;
 layout(push_constant) uniform PC { mat4 mvp; vec4 n0; vec4 n1; vec4 n2; vec4 color; vec4 uv; vec4 frame; vec4 misc; vec4 gain; vec4 offs; vec4 ambient; vec4 incandescence; } pc;
-layout(set = 2, binding = 0, std140) uniform LightsBlock { mat4 inv_proj; ivec4 head; mat4 shadow_matrix; vec4 shadow; vec4 shadow_pos; vec4 shadow_range; vec4 env; vec4 env_rot; mat4 view_to_world; Light lights[16]; } lt;
+layout(set = 2, binding = 0, std140) uniform LightsBlock { mat4 inv_proj; ivec4 head; mat4 shadow_matrix; vec4 shadow; vec4 shadow_pos; vec4 shadow_range; vec4 env; vec4 env_rot; mat4 view_to_world; vec4 eye; Light lights[16]; } lt;
 layout(location = 0) out vec3 v_nrm;
 layout(location = 1) out vec3 v_rot;
 layout(location = 2) out vec2 v_uv;
@@ -187,7 +187,7 @@ layout(location = 0) in vec3 v_nrm;
 layout(location = 1) in vec3 v_rot;
 layout(location = 2) in vec2 v_uv;
 layout(location = 3) in vec3 v_view;
-layout(set = 2, binding = 0, std140) uniform LightsBlock { mat4 inv_proj; ivec4 head; mat4 shadow_matrix; vec4 shadow; vec4 shadow_pos; vec4 shadow_range; vec4 env; vec4 env_rot; mat4 view_to_world; Light lights[16]; } lt;
+layout(set = 2, binding = 0, std140) uniform LightsBlock { mat4 inv_proj; ivec4 head; mat4 shadow_matrix; vec4 shadow; vec4 shadow_pos; vec4 shadow_range; vec4 env; vec4 env_rot; mat4 view_to_world; vec4 eye; Light lights[16]; } lt;
 layout(set = 2, binding = 1, std140) uniform Speculars { vec4 spec[1024]; } sp;
 layout(push_constant) uniform PC { mat4 mvp; vec4 n0; vec4 n1; vec4 n2; vec4 color; vec4 uv; vec4 frame; vec4 misc; vec4 gain; vec4 offs; vec4 ambient; vec4 incandescence; } pc;
 layout(set = 0, binding = 0) uniform texture2D t_color;
@@ -339,7 +339,7 @@ void main() {
         } else if (lt.head.x == 2) {
             lin = own;
         } else {
-            vec3 v = lt.head.w != 0 ? vec3(0.0, 0.0, 1.0) : normalize(-v_view);
+            vec3 v = lt.head.w != 0 ? vec3(0.0, 0.0, 1.0) : normalize(lt.eye.xyz - v_view);
             // The facet as it faces the viewer says which side is seen, whatever way the triangles wind.
             vec3 facet = normalize(cross(dFdx(v_view), dFdy(v_view)));
             if (dot(facet, v) < 0.0) {
@@ -381,7 +381,7 @@ layout(location = 0) in vec3 a_pos;
 layout(location = 1) in vec3 a_nrm;
 layout(location = 2) in vec2 a_uv;
 layout(push_constant) uniform PC { mat4 mvp; vec4 n0; vec4 n1; vec4 n2; vec4 color; vec4 uv; vec4 frame; vec4 misc; vec4 gain; vec4 offs; vec4 ambient; vec4 incandescence; vec4 coat; } pc;
-layout(set = 2, binding = 0, std140) uniform LightsBlock { mat4 inv_proj; ivec4 head; mat4 shadow_matrix; vec4 shadow; vec4 shadow_pos; vec4 shadow_range; vec4 env; vec4 env_rot; mat4 view_to_world; Light lights[16]; } lt;
+layout(set = 2, binding = 0, std140) uniform LightsBlock { mat4 inv_proj; ivec4 head; mat4 shadow_matrix; vec4 shadow; vec4 shadow_pos; vec4 shadow_range; vec4 env; vec4 env_rot; mat4 view_to_world; vec4 eye; Light lights[16]; } lt;
 layout(location = 0) out vec3 v_nrm;
 layout(location = 1) out vec3 v_rot;
 layout(location = 2) out vec2 v_uv;
@@ -435,7 +435,7 @@ layout(location = 0) in vec3 v_nrm;
 layout(location = 1) in vec3 v_rot;
 layout(location = 2) in vec2 v_uv;
 layout(location = 3) in vec3 v_view;
-layout(set = 2, binding = 0, std140) uniform LightsBlock { mat4 inv_proj; ivec4 head; mat4 shadow_matrix; vec4 shadow; vec4 shadow_pos; vec4 shadow_range; vec4 env; vec4 env_rot; mat4 view_to_world; Light lights[16]; } lt;
+layout(set = 2, binding = 0, std140) uniform LightsBlock { mat4 inv_proj; ivec4 head; mat4 shadow_matrix; vec4 shadow; vec4 shadow_pos; vec4 shadow_range; vec4 env; vec4 env_rot; mat4 view_to_world; vec4 eye; Light lights[16]; } lt;
 layout(push_constant) uniform PC { mat4 mvp; vec4 n0; vec4 n1; vec4 n2; vec4 color; vec4 uv; vec4 frame; vec4 misc; vec4 gain; vec4 offs; vec4 ambient; vec4 incandescence; vec4 coat; } pc;
 layout(set = 0, binding = 0) uniform texture2D t_color;
 layout(set = 0, binding = 1) uniform sampler s_color;
@@ -787,7 +787,7 @@ void main() {
         out_aux = vec4(0.0);
         return;
     }
-    vec3 v = lt.head.w != 0 ? vec3(0.0, 0.0, 1.0) : normalize(-v_view);
+    vec3 v = lt.head.w != 0 ? vec3(0.0, 0.0, 1.0) : normalize(lt.eye.xyz - v_view);
     vec3 facet = normalize(cross(dFdx(v_view), dFdy(v_view)));
     if (dot(facet, v) < 0.0) facet = -facet;
     vec3 n = normalize(v_nrm);
@@ -1643,8 +1643,8 @@ mod tests {
     fn the_light_block_is_what_the_shader_declares() {
         use crate::lighting::{GpuLight, LightBlock, MAX_LIGHTS};
         assert_eq!(std::mem::size_of::<GpuLight>(), 7 * 16);
-        // inv_proj, head, shadow_matrix, shadow, shadow_pos, shadow_range, env, env_rot, view_to_world, then lights.
-        assert_eq!(std::mem::size_of::<LightBlock>(), 64 + 16 + 64 + 16 + 16 + 16 + 16 + 16 + 64 + 7 * 16 * MAX_LIGHTS);
+        // inv_proj, head, shadow_matrix, shadow, shadow_pos, shadow_range, env, env_rot, view_to_world, eye, then lights.
+        assert_eq!(std::mem::size_of::<LightBlock>(), 64 + 16 + 64 + 16 + 16 + 16 + 16 + 16 + 64 + 16 + 7 * 16 * MAX_LIGHTS);
         assert!(MATERIAL_FS.contains("Light lights[16]") && REALTIME_FS.contains("Light lights[16]") && MAX_LIGHTS == 16);
     }
 
