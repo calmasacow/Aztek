@@ -476,6 +476,12 @@ pub struct EnvironmentLight {
     /// World to the dome's own space, for a latlong image.
     pub rotation: glam::DQuat,
     pub image: Option<crate::shading::TextureRef>,
+    /// How much the dome lights diffuse surfaces and how much it is reflected: aiDiffuse and aiSpecular, nothing when
+    /// emitDiffuse or emitSpecular is off, as Harold reads them (#345).
+    pub diffuse: f32,
+    pub specular: f32,
+    /// How much of the dome the camera sees behind the scene: its camera attribute, as Harold reads it (#345).
+    pub camera: f32,
 }
 
 /// A sky dome as the Realtime renderer's environment. The caller decides whether the light mode draws it.
@@ -490,7 +496,11 @@ pub fn environment_of(g: &mut Graph, sh: NodeId, scene: Option<&str>, project: O
     // An image is its own radiance, as Harold reads it: the dome's colour is then just intensity and exposure. Reading
     // the connected input can give the file node's default rather than the light it carries.
     let color = if image.is_some() { DVec3::splat(gain) } else { read_c(g, sh, "color") * gain };
-    Some(EnvironmentLight { shape: sh, color: color.as_vec3().to_array(), rotation, image })
+    let on = |g: &mut Graph, a: &str| if read_f(g, sh, a, 1.0) != 0.0 { 1.0 } else { 0.0 };
+    let diffuse = (read_f(g, sh, "aiDiffuse", 1.0) * on(g, "emitDiffuse")).max(0.0) as f32;
+    let specular = (read_f(g, sh, "aiSpecular", 1.0) * on(g, "emitSpecular")).max(0.0) as f32;
+    let camera = read_f(g, sh, "camera", 1.0).max(0.0) as f32;
+    Some(EnvironmentLight { shape: sh, color: color.as_vec3().to_array(), rotation, image, diffuse, specular, camera })
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -672,7 +672,7 @@ vec3 dome_at(vec3 dir_view) {
     if (pp.bg_env.w < 1.5) return pp.bg_env.rgb;
     vec3 d = normalize(sky_turn(pp.env_rot, wd));
     vec2 uv = vec2(atan(d.z, d.x) / (2.0 * SKY_PI) + 0.5, acos(clamp(d.y, -1.0, 1.0)) / SKY_PI);
-    return textureLod(sampler2D(t_env, s_env), uv, 0.0).rgb;
+    return textureLod(sampler2D(t_env, s_env), uv, 0.0).rgb * pp.bg_env.rgb;
 }
 
 // The scene's colour with the occlusion and bounce light (`got`, rgb bounce and alpha openness) on it, and the screen-

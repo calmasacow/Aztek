@@ -1460,7 +1460,44 @@ pub fn on_disk(g: &mut Graph, file: NodeId, resolved: std::path::PathBuf) -> Opt
     crate::psd::layer_set_png(&resolved, &set)
 }
 
+/// An image node a view can load straight from its file: the file node, or Harold's aiImage (#345).
+fn is_image_node(g: &Graph, id: NodeId) -> bool {
+    g.node(id).is_some_and(|n| n.ty().is_a("file") || n.ty().name == "aiImage")
+}
+
+/// An aiImage as the views draw it, read as Harold reads it: its filename, placed by sscale/tscale and soffset/toffset,
+/// with multiply and offset on the colour and missingTextureColor where the image is not found (#345).
+fn ai_image_ref(g: &mut Graph, img: NodeId, scene: Option<&str>, project: Option<&str>) -> TextureRef {
+    let text = |g: &mut Graph, a: &str| plug_named(g, img, a).and_then(|p| g.value(&p).ok()).and_then(|v| if let PlugValue::String(x) = v { Some(x) } else { None }).unwrap_or_default();
+    let written = text(g, "filename");
+    let space = text(g, "colorSpace");
+    let num = |g: &mut Graph, a: &str, d: f64| value_f(g, img, a).unwrap_or(d) as f32;
+    TextureRef {
+        baked: None,
+        file: img,
+        resolved: resolve_texture(&written, scene, project).map(|p| p.display().to_string()),
+        written,
+        srgb: !matches!(space.to_lowercase().as_str(), "raw" | "linear" | "scene-linear rec.709-srgb" | "scene-linear rec 709/srgb" | "utility - raw"),
+        coverage: [1.0, 1.0],
+        translate_frame: [0.0, 0.0],
+        rotate_frame: 0.0,
+        repeat: [num(g, "sscale", 1.0), num(g, "tscale", 1.0)],
+        offset: [num(g, "soffset", 0.0), num(g, "toffset", 0.0)],
+        rotate_uv: 0.0,
+        wrap: [true, true],
+        mirror: [false, false],
+        default_color: f3(value_v(g, img, "missingTextureColor").unwrap_or(DVec3::ZERO)),
+        gain: f3(value_v(g, img, "multiply").unwrap_or(DVec3::ONE)),
+        color_offset: f3(value_v(g, img, "offset").unwrap_or(DVec3::ZERO)),
+        invert: false,
+        alpha_is_luminance: false,
+    }
+}
+
 fn texture_ref(g: &mut Graph, file: NodeId, scene: Option<&str>, project: Option<&str>) -> TextureRef {
+    if g.node(file).is_some_and(|n| n.ty().name == "aiImage") {
+        return ai_image_ref(g, file, scene, project);
+    }
     let written = plug_named(g, file, "fileTextureName").and_then(|p| g.value(&p).ok()).and_then(|v| if let PlugValue::String(x) = v { Some(x) } else { None }).unwrap_or_default();
     let space = plug_named(g, file, "colorSpace").and_then(|p| g.value(&p).ok()).and_then(|v| if let PlugValue::String(x) = v { Some(x) } else { None }).unwrap_or_default();
     let two = |g: &mut Graph, a: &str, d: f32| value_v(g, file, a).map_or([d, d], |x| [x.x as f32, x.y as f32]);
@@ -1493,7 +1530,7 @@ fn map_feeding(g: &mut Graph, id: NodeId, attr: &str, scene: Option<&str>, proje
     let i = g.node(id)?.ty().attr_index(attr)? as i32;
     let whole = g.source(&PlugRef::new(id, i));
     let any = whole.or_else(|| (0..3).find_map(|k| g.source(&PlugRef::component(id, i, k))))?;
-    if g.node(any.node).is_some_and(|n| n.ty().is_a("file")) {
+    if is_image_node(g, any.node) {
         return Some(texture_ref(g, any.node, scene, project));
     }
     // One channel of a node into one channel of the colour: the node's colour is still the closest picture of it.

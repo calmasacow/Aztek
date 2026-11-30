@@ -444,7 +444,9 @@ pub struct ViewLights {
     /// The sky dome for the Realtime renderer: its loaded image set, colour, rotation and strength.
     pub env_set: Option<vk::DescriptorSet>,
     env_key: Option<String>,
+    /// The dome as diffuse surfaces take it (aiDiffuse), and as reflections see it (aiSpecular) (#345).
     env: [f32; 4],
+    env_spec: [f32; 4],
     env_rot: [f32; 4],
 }
 
@@ -507,6 +509,7 @@ impl ViewLights {
                 env_set: None,
                 env_key: None,
                 env: [0.0; 4],
+                env_spec: [0.0; 4],
                 env_rot: [0.0, 0.0, 0.0, 1.0],
             }
         }
@@ -535,17 +538,25 @@ impl ViewLights {
     /// The sky dome image for this frame, or white when there is none. The colour and rotation go in the block.
     pub fn write_environment(&mut self, gpu: &Gpu, env: Option<&aztek_scene::lights::EnvironmentLight>) {
         self.env = [0.0; 4];
+        self.env_spec = [0.0; 4];
         self.env_rot = [0.0, 0.0, 0.0, 1.0];
         let mut key = None;
         if let Some(e) = env {
-            self.env = [e.color[0], e.color[1], e.color[2], 1.0];
+            self.env = [e.color[0] * e.diffuse, e.color[1] * e.diffuse, e.color[2] * e.diffuse, 1.0];
+            self.env_spec = [e.color[0] * e.specular, e.color[1] * e.specular, e.color[2] * e.specular, 1.0];
             let q = e.rotation;
             self.env_rot = [q.x as f32, q.y as f32, q.z as f32, q.w as f32];
             if let Some(t) = &e.image {
                 let path = t.resolved.clone();
                 key = path.clone();
                 if self.env_key != path || self.env_set.is_none() {
-                    self.env_set = path.as_ref().and_then(|p| crate::textures::with_cache(gpu, |c| c.get(gpu, p, t.srgb)).map(|l| l.set));
+                    // An image file or aiImage is loaded whole; any other network feeding the dome comes as its picture
+                    // over the UV square, which is the latlong the dome reads (#345).
+                    self.env_set = crate::textures::with_cache(gpu, |c| match &t.baked {
+                        Some(pic) => c.get_picture(gpu, pic),
+                        None => path.as_ref().and_then(|p| c.get(gpu, p, t.srgb)),
+                    })
+                    .map(|l| l.set);
                 }
             }
         }
@@ -652,7 +663,7 @@ impl ViewLights {
     /// The sky dome the frame's reflection pass falls back on: its colour and strength (w 1 with an image), its rotation,
     /// and the descriptor set holding the image.
     pub fn environment(&self) -> ([f32; 4], [f32; 4], Option<vk::DescriptorSet>) {
-        (self.env, self.env_rot, self.env_set)
+        (self.env_spec, self.env_rot, self.env_set)
     }
 
     pub fn release(self, gpu: &mut Gpu) {

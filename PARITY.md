@@ -4875,3 +4875,23 @@ scenes: the same picture but for line edges.
 - Number fields read and show a point whatever the system's language, with no thousands separator, as the reference
   does; the keypad's decimal key, which types a comma under many European layouts, types a point in single-line
   fields and spin boxes (#342). The main keyboard's comma is left as it is.
+
+### What changed (30/11/2026, #343, #344, #345)
+
+- The Default renderer's reflections of the scene have their own switch, in the panel's Lighting menu and as a toolbar
+  icon beside Shadows and Bounce Light, off by default (#343). Off, surfaces still reflect the sky dome and glass still
+  refracts; on, they also reflect the scene, the ground plane included. `modelEditor -reflections` (`-rfl`) sets and
+  queries it, as `-bounceLight` does; the flag is Aztek's own, as the reference has no such switch.
+- Every string attribute that holds a file's path has a browse button beside it in the Attribute Editor (#344): aiImage's
+  filename and imagePlane's imageName browse for images, as the file node's did; AlembicNode's abc_File,
+  aiPhotometricLight's aiFilename, audio's filename, illustratorCurves' illustratorFilename, colorManagementGlobals'
+  configFilePath, viewColorManager's lutFile, aiOptions' log_filename, gpuCache's cacheFileName and the XJEN cache
+  files for any file. `attributeQuery -usedAsFilename` answers true for them. The browser opens where the written path
+  points.
+- A sky dome fed by an aiImage draws its image in the view (#345): an aiImage is read whole from its filename, placed by
+  sscale, tscale, soffset and toffset with multiply and offset on the colour, as Harold reads it, where before it was
+  worked out into a small picture the dome could not load. Any other network on the dome's colour reaches the view as
+  that picture. The dome behind the scene now takes its intensity and exposure and its camera weight (0 hides it, as in
+  Harold), and its aiDiffuse and aiSpecular scale how much it lights surfaces and how much it is reflected. aiImage's
+  sflip, tflip and swapSt are not read in the view, as Harold does not read them either; the dome's format is read as
+  latlong whatever it says, as in Harold.

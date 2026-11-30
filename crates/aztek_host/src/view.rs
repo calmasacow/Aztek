@@ -509,9 +509,11 @@ impl View {
             view: self.vp.cam.view().as_mat4(),
             env,
             env_rot,
+            // The dome behind the scene as the camera sees it in Harold: its colour, or its image at the dome's
+            // intensity and exposure, times its camera weight; a camera of 0 leaves the view's own background (#345).
             bg_env: match &self.vp.environment {
-                Some(e) if e.image.is_some() => [1.0, 1.0, 1.0, 2.0],
-                Some(e) => [e.color[0], e.color[1], e.color[2], 1.0],
+                Some(e) if e.camera <= 0.0 => [0.0; 4],
+                Some(e) => [e.color[0] * e.camera, e.color[1] * e.camera, e.color[2] * e.camera, if e.image.is_some() { 2.0 } else { 1.0 }],
                 None => [0.0; 4],
             },
         };

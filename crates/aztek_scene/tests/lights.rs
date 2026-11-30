@@ -310,3 +310,34 @@ fn shading_node_parent_puts_a_light_or_place3d_texture_under_a_transform() {
     assert!(s.run("shadingNode", json!({"args": ["pointLight"], "asLight": true, "parent": "nothing"})).is_err());
     assert_eq!(run(&mut s, "objExists", json!({"args": ["pointLight2"]})), false);
 }
+
+#[test]
+fn a_sky_dome_fed_by_an_ai_image_draws_its_image_in_the_view() {
+    // #345: an aiImage on a sky dome's colour is the view's environment image, read whole from its filename as Harold
+    // reads it, with the dome's diffuse, specular and camera weights.
+    let mut s = session();
+    let d = run(&mut s, "shadingNode", json!({"args": ["aiSkyDomeLight"], "asLight": true}));
+    let shape = run(&mut s, "listRelatives", json!({"args": [d], "shapes": true}))[0].as_str().unwrap().to_string();
+    let img = run(&mut s, "shadingNode", json!({"args": ["aiImage"], "asTexture": true})).as_str().unwrap().to_string();
+    let path = std::env::temp_dir().join(format!("aztek_dome_{}.png", std::process::id()));
+    std::fs::write(&path, b"not read here").unwrap();
+    run(&mut s, "setAttr", json!({"args": [format!("{img}.filename"), path.to_string_lossy()], "type": "string"}));
+    run(&mut s, "setAttr", json!({"args": [format!("{img}.multiply"), 0.5, 0.5, 0.5], "type": "double3"}));
+    run(&mut s, "connectAttr", json!({"args": [format!("{img}.outColor"), format!("{shape}.color")], "force": true}));
+    run(&mut s, "setAttr", json!({"args": [format!("{shape}.intensity"), 2.0]}));
+    run(&mut s, "setAttr", json!({"args": [format!("{shape}.camera"), 0.0]}));
+    run(&mut s, "setAttr", json!({"args": [format!("{shape}.aiSpecular"), 0.25]}));
+    run(&mut s, "setAttr", json!({"args": [format!("{shape}.aiDiffuse"), 0.0]}));
+    let id = s.graph.find(&shape).unwrap().unwrap();
+    let env = aztek_scene::lights::environment_of(&mut s.graph, id, None, None).unwrap();
+    let image = env.image.expect("the aiImage is the dome's image");
+    assert!(image.baked.is_none(), "the file itself, not a small picture of it");
+    assert_eq!(image.resolved.as_deref(), Some(path.to_string_lossy().as_ref()));
+    assert_eq!(image.gain, [0.5; 3]);
+    // An image is its own radiance: the dome's colour is its intensity.
+    assert_eq!(env.color, [2.0; 3]);
+    assert_eq!(env.camera, 0.0);
+    assert_eq!(env.specular, 0.25);
+    assert_eq!(env.diffuse, 0.0);
+    let _ = std::fs::remove_file(path);
+}
