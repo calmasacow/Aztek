@@ -4861,3 +4861,17 @@ ViewCube, through the same drawing code as Vulkan. The Renderer menu greys out D
 scene lights, USD stages, the background gradient and the post effects. Anti-aliasing is set when the view is made.
 `AZTEK_VIEWPORT=opengl` forces it. Checked under Xvfb on Mesa's llvmpipe against the Vulkan Legacy view of the same
 scenes: the same picture but for line edges.
+
+### What changed (30/11/2026, #339, #340, #342)
+
+- The updater knew a packaged copy only by a path under /usr, but the deb and the RPM install under /opt/aztek, so
+  every packaged copy was offered the tar.gz (#339). A copy under /opt/aztek or /usr now asks rpm or dpkg-query which
+  package it came from and takes that package's own build: an el9 RPM on Fedora is updated with the el9 RPM, a deb by
+  the Ubuntu version in its version string. With neither, /etc/os-release decides as before, now for any Ubuntu
+  version the release has a deb for. Not tried on a real Fedora install.
+- The Multi-Cut Tool shows the place along the edge under the pointer as a percentage beside the cut point, measured
+  from the edge's first vertex, in whole percents or one decimal (#340). Its colour and exact place beside the point
+  are not matched against the reference.
+- Number fields read and show a point whatever the system's language, with no thousands separator, as the reference
+  does; the keypad's decimal key, which types a comma under many European layouts, types a point in single-line
+  fields and spin boxes (#342). The main keyboard's comma is left as it is.

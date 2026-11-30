@@ -218,6 +218,7 @@ impl View {
     pub(crate) fn tool_preview_clear(&mut self) {
         self.vp.tool_lines.clear();
         self.vp.tool_points.clear();
+        self.vp.tool_texts.clear();
     }
 
     pub(crate) fn apply_preview(&mut self, core: &mut Core, cmd: &str, call: Value) {
@@ -498,6 +499,10 @@ impl View {
                 if let Some(s) = &snap {
                     let (point, at) = place(self, s);
                     self.vp.tool_points.push((at, kind_color(&point)));
+                    // The cut point's place along the edge, from the edge's first vertex, as the reference shows it.
+                    if let Some(t) = point.get("t").and_then(Value::as_f64) {
+                        self.vp.tool_texts.push((at, multi_cut_percent(t), [235, 235, 235, 255]));
+                    }
                     if let Some(l) = list.last() {
                         self.vp.tool_lines.push((*l, at, c.line_color));
                     }
@@ -1178,6 +1183,12 @@ impl View {
     }
 }
 
+/// The Multi-Cut Tool's readout of a place along an edge: whole percents, one decimal when it falls between (#340).
+pub(crate) fn multi_cut_percent(t: f64) -> String {
+    let p = (t.clamp(0.0, 1.0) * 1000.0).round() / 10.0;
+    if p.fract() == 0.0 { format!("{p:.0}%") } else { format!("{p:.1}%") }
+}
+
 pub(crate) fn multi_cut_targets(core: &Core) -> &[NodeId] {
     core.multi_cut.as_ref().filter(|(scene, _)| *scene == core.s.graph.scene_serial())
         .map_or(&[], |(_, targets)| targets.as_slice())
@@ -1186,6 +1197,15 @@ pub(crate) fn multi_cut_targets(core: &Core) -> &[NodeId] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #340: the place along the edge reads as a percentage.
+    #[test]
+    fn multi_cut_reads_the_place_along_the_edge_in_percent() {
+        assert_eq!(multi_cut_percent(0.5), "50%");
+        assert_eq!(multi_cut_percent(0.25), "25%");
+        assert_eq!(multi_cut_percent(0.3333), "33.3%");
+        assert_eq!(multi_cut_percent(1.2), "100%");
+    }
 
     #[test]
     fn multi_cut_forgets_targets_when_the_scene_is_cleared() {

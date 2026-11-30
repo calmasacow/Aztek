@@ -838,6 +838,8 @@ pub struct Viewport {
     /// What the modelling tools draw over the scene, world space.
     pub tool_lines: Vec<(DVec3, DVec3, [u8; 4])>,
     pub tool_points: Vec<(DVec3, [u8; 4])>,
+    /// Words beside a world point, as the Multi-Cut Tool's percentage along the edge (#340).
+    pub tool_texts: Vec<(DVec3, String, [u8; 4])>,
     /// What CreateRound makes: polySphere, polyCylinder, polyCone or polyTorus.
     pub round_kind: String,
     /// The Show Manipulator tool's lines, world space.
@@ -921,6 +923,7 @@ impl Viewport {
             frame: DMat3::IDENTITY,
             tool_lines: Vec::new(),
             tool_points: Vec::new(),
+            tool_texts: Vec::new(),
             node_lines: Vec::new(),
             round_kind: String::new(),
             snap_relative: true,

@@ -1096,6 +1096,13 @@ impl View {
         for (at, text, col) in &numbers {
             text::label(text, *at + DVec2::new(4.0 * s, -3.0 * s), 6.0 * s, c8(*col), &mut tris);
         }
+        // Tool words beside their points, such as the Multi-Cut Tool's percentage along the edge.
+        let screen = self.vp.screen();
+        for (at, words, col) in &self.vp.tool_texts {
+            if let Some(q) = screen.project(*at) {
+                text::label(words, q + DVec2::new(8.0 * s, -8.0 * s), 7.0 * s, c8(*col), &mut tris);
+            }
+        }
         // Axis triad, bottom left.
         if hud_shown && crate::ui_cmds::hud_on("viewAxis") {
             let origin = DVec2::new(34.0 * s, h - 34.0 * s);
@@ -2495,6 +2502,7 @@ impl View {
                 self.snap_first = None;
                 self.vp.tool_lines.clear();
                 self.vp.tool_points.clear();
+                self.vp.tool_texts.clear();
                 self.vp.constraint = None;
                 self.vp.select_brush = None;
                 self.pick_hist.clear();
