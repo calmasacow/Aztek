@@ -15241,6 +15241,7 @@ Arguments: panel
 | `ambientOcclusion` | `aoc` |  |
 | `backfaceCulling` | `bfc` |  |
 | `bounceLight` | `bl` |  |
+| `reflections` | `rfl` |  |
 | `depthOfField` | `dof` |  |
 | `camera` | `cam` |  |
 | `cameras` | `ca` |  |
@@ -25952,6 +25953,7 @@ Arguments: type
 
 | Flag | Short | Description |
 | --- | --- | --- |
+| `parent` | `p` | The transform the new node goes under, for a DAG node such as a light or a place3dTexture. |
 | `isColorManaged` | `icm` | The node's colours are colour managed. Accepted: textures read their colour space here. |
 | `asRendering` | `ar` | A rendering node. |
 | `asUtility` | `au` | A utility. |

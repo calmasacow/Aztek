@@ -2,6 +2,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPolygonF>
+#include <QLinearGradient>
 #include <QRadialGradient>
 #include <utility>
 #include <QString>
@@ -213,6 +214,25 @@ bool draw_more(const QString& name, QPainter& p) {
         p.drawLine(QPointF(17, 21), QPointF(26, 5));
         p.drawLine(QPointF(26, 5), QPointF(22.3, 7.4));
         p.drawLine(QPointF(26, 5), QPointF(26.2, 9.4));
+        return true;
+    }
+    if (name == "reflections") {
+        // A ball over a glossy floor, its mirror image upside down and faded in the floor: reflections (#343).
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(95, 110, 130));
+        p.drawRect(QRectF(3, 17, 26, 12));
+        QRadialGradient g(QPointF(13, 7), 9);
+        g.setColorAt(0, QColor(235, 235, 235));
+        g.setColorAt(1, QColor(120, 120, 120));
+        p.setBrush(g);
+        p.drawEllipse(QPointF(16, 10), 6, 6);
+        QLinearGradient m(QPointF(0, 17), QPointF(0, 28));
+        m.setColorAt(0, QColor(200, 200, 200, 190));
+        m.setColorAt(1, QColor(200, 200, 200, 0));
+        p.setBrush(m);
+        p.drawEllipse(QPointF(16, 23), 6, 6);
+        line_pen(p, QColor(230, 235, 245), 1.4);
+        p.drawLine(QPointF(3, 17), QPointF(29, 17));
         return true;
     }
     if (name == "depthOfField") {

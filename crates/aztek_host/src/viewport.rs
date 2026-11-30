@@ -636,6 +636,9 @@ pub struct Display {
     pub shadows: bool,
     /// The Realtime renderer's bounce light: screen-space global illumination off what the view shows.
     pub bounce_light: bool,
+    /// The Realtime renderer's reflections of the scene (screen-space and the ground plane). Off by default (#343):
+    /// surfaces still reflect the sky dome and glass still refracts.
+    pub reflections: bool,
     /// The camera's depth of field, as Harold renders it, when the camera has it on. Off by default.
     pub depth_of_field: bool,
     /// Show > Lights: the icons.
@@ -684,6 +687,7 @@ impl Default for Display {
             two_sided: true,
             shadows: false,
             bounce_light: true,
+            reflections: false,
             depth_of_field: false,
             lights: true,
         }

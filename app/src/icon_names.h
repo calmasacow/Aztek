@@ -19,7 +19,7 @@ static const char* const kIconNames[] = {
     "modelingToolkit", "mtkEdge", "mtkFace", "mtkObject", "mtkUV", "mtkVertex", "move", "multiCut", "new", "next", "nextKey", "nurbsCurve", "nurbsSurface", "object",
     "objectSet", "offsetCurve", "offsetLoop", "open", "options", "orientCon", "outlinerIcon", "paintSelect",
     "paintSkin", "parentCon", "particles", "pause", "perspOutliner", "pipe", "planarSurface", "plane", "play", "playBack", "pointCon",
-    "pointLight", "prev", "prevKey", "quadDraw", "quickRename", "quickSelect", "rebuildCurve", "redo", "relative", "resGate", "reverseCurve", "revolve",
+    "pointLight", "prev", "prevKey", "quadDraw", "quickRename", "quickSelect", "rebuildCurve", "redo", "reflections", "relative", "resGate", "reverseCurve", "revolve",
     "rotate", "save", "scale", "search", "scaleCon", "scopeComponent", "scopeHierarchy", "scopeObject", "script", "select",
     "selectCamera", "separate", "set", "shaded", "shadows", "single", "skin", "smooth", "snapCurve", "snapGrid",
     "seClearAll", "seClearHistory", "seClearInput", "seEchoCommands", "seExecute", "seExecuteAll", "seGotoLine",

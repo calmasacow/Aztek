@@ -81,7 +81,8 @@ layout(set = 0, binding = 4, std140) uniform Params {
     // Contact shadow strength, and whether it is on (0 off).
     vec4 contact;
     // x: 1 when the Realtime renderer asks for the finer occlusion (more taps, a wider blur). y: how strong the bounce
-    // light is, 0 with it off. z: 1 when the screen-space reflections are on.
+    // light is, 0 with it off. z: 1 when the screen-space reflections are on, 2 when the pass runs for refraction and the
+    // sky dome's reflection only (the view's Reflections off, #343).
     vec4 quality;
     // Depth of field. x: the lens's radius in pixels at unit distance (blur = x * |1/distance - y|); y: one over the
     // distance in focus; z: the widest blur in pixels, 0 with it off; w: 1 when only shaded surfaces blur (the
@@ -558,9 +559,12 @@ void main() {
     float travelled;
     // A mirror marches at a fixed phase: the jitter that rougher surfaces need would only grain it.
     float jitter = rough < 0.08 ? 0.5 : noise_at(c);
-    vec3 refl = scene_hit(p + n * lift, r, jitter, hit, travelled) ? hit : env_lookup(r, rough);
-    float planar_cover;
-    vec3 planar = planar_at(c, p, n, r, rough, planar_cover);
+    // With the view's Reflections off (quality.z 2) surfaces reflect the sky dome only, not the scene (#343).
+    bool scene_refl = pp.quality.z < 1.5;
+    vec3 refl = (scene_refl && scene_hit(p + n * lift, r, jitter, hit, travelled)) ? hit : env_lookup(r, rough);
+    float planar_cover = 0.0;
+    vec3 planar = vec3(0.0);
+    if (scene_refl) planar = planar_at(c, p, n, r, rough, planar_cover);
     if (int(pp.quality.w) == 11) {
         o = vec4(vec3(planar_cover), 1.0);
         return;
@@ -830,6 +834,9 @@ pub struct PostSettings {
     pub dof: Option<(f32, f32)>,
     /// Screen-space reflections and refraction (#302), only with the Realtime renderer's material buffer.
     pub reflections: bool,
+    /// Whether surfaces reflect the scene (screen-space and the ground plane) as well as the sky dome: the view's
+    /// Reflections switch (#343). With it off the pass still refracts through glass and reflects the sky.
+    pub scene_reflections: bool,
     /// Show the reflection buffer itself (1), the material's reflection colour (2) or roughness (3), for checking the
     /// pass.
     pub debug_reflection: u32,
@@ -860,6 +867,7 @@ impl Default for PostSettings {
             bounce: 0.0,
             dof: None,
             reflections: false,
+            scene_reflections: true,
             debug_reflection: 0,
             planar_reflection: false,
             up: [0.0, 1.0, 0.0],
@@ -1217,7 +1225,7 @@ impl Post {
             proj: proj.to_cols_array(),
             contact_dir: match s.contact { Some((d, reach, _)) => [d[0], d[1], d[2], reach.max(0.0)], None => [0.0; 4] },
             contact: match s.contact { Some((_, _, strength)) => [strength.max(0.0), 0.0, 0.0, 0.0], None => [0.0; 4] },
-            quality: [if s.high_quality { 1.0 } else { 0.0 }, s.bounce.max(0.0), if s.reflections { 1.0 } else { 0.0 }, s.debug_reflection as f32],
+            quality: [if s.high_quality { 1.0 } else { 0.0 }, s.bounce.max(0.0), match (s.reflections, s.scene_reflections) { (false, _) => 0.0, (true, true) => 1.0, (true, false) => 2.0 }, s.debug_reflection as f32],
             dof: dof_params(proj, s, w, h),
             view_to_world: s.view.inverse().to_cols_array(),
             env: s.env,

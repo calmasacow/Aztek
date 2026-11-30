@@ -412,7 +412,7 @@ impl View {
         post.set_color(&self.gpu, &aztek_scene::color_mgt::sync(&mut core.s.graph));
         post.bind_images(&self.gpu, env_set);
         let (reflector, reflector_up, reflector_point) = ground_reflector(&items);
-        let planar_on = realtime && reflector != aztek_scene::plug::NO_NODE;
+        let planar_on = realtime && self.vp.disp.reflections && !self.vp.disp.xray && reflector != aztek_scene::plug::NO_NODE;
         self.vp.planar_debug_color = std::env::var("AZTEK_PLANAR_DEBUG_COLOR").ok().map(|_| [0.0, 1.0, 0.0]);
         // Draw the shadow map before any pass that samples it.
         let mut glass = std::collections::HashSet::new();
@@ -502,6 +502,7 @@ impl View {
             bounce: if realtime && d.bounce_light && !d.xray { 1.0 } else { 0.0 },
             dof,
             reflections: realtime && !d.xray && std::env::var("AZTEK_REFLECTIONS").map_or(true, |v| v != "0"),
+            scene_reflections: d.reflections,
             debug_reflection: std::env::var("AZTEK_REFLECTION_DEBUG").ok().and_then(|v| v.parse().ok()).unwrap_or(0),
             planar_reflection: planar_on,
             up: reflector_up,
@@ -2638,6 +2639,7 @@ impl View {
                             "twoSided" => d.two_sided = b,
                             "shadows" => d.shadows = b,
                             "bounceLight" => d.bounce_light = b,
+                            "reflections" => d.reflections = b,
                             "depthOfField" => d.depth_of_field = b,
                             "ambientOcclusion" => d.ambient_occlusion = b,
                             "aoRadius" => d.ao_radius = x.as_f64().unwrap_or(2.0).clamp(0.01, 1000.0),
@@ -2853,7 +2855,7 @@ impl View {
             "isolated" => json!(self.vp.iso.active()),
             "disp" => {
                 let d = &self.vp.disp;
-                json!({"polygons": d.polygons, "surfaces": d.surfaces, "curves": d.curves, "joints": d.joints, "ikHandles": d.ik_handles, "deformers": d.deformers, "locators": d.locators, "cameras": d.cameras, "lights": d.lights, "displayLights": d.light_mode.name(), "twoSided": d.two_sided, "shadows": d.shadows, "bounceLight": d.bounce_light, "depthOfField": d.depth_of_field, "ambientOcclusion": d.ambient_occlusion, "aoRadius": d.ao_radius, "aoIntensity": d.ao_intensity, "samples": self.gpu.sample_number(), "manipulators": d.manipulators, "flat": d.flat, "textured": d.textured, "defaultMaterial": d.default_material, "boundingBox": d.bounding_box, "xray": d.xray, "xrayJoints": d.xray_joints, "xrayActive": d.xray_active, "backface": d.backface, "filmGate": d.film_gate, "resGate": d.res_gate, "safeAction": d.safe_action, "highlight": d.highlight, "grid": self.show_grid, "wireframe": self.vp.wireframe, "wireOnShaded": self.vp.wire_on_shaded})
+                json!({"polygons": d.polygons, "surfaces": d.surfaces, "curves": d.curves, "joints": d.joints, "ikHandles": d.ik_handles, "deformers": d.deformers, "locators": d.locators, "cameras": d.cameras, "lights": d.lights, "displayLights": d.light_mode.name(), "twoSided": d.two_sided, "shadows": d.shadows, "bounceLight": d.bounce_light, "reflections": d.reflections, "depthOfField": d.depth_of_field, "ambientOcclusion": d.ambient_occlusion, "aoRadius": d.ao_radius, "aoIntensity": d.ao_intensity, "samples": self.gpu.sample_number(), "manipulators": d.manipulators, "flat": d.flat, "textured": d.textured, "defaultMaterial": d.default_material, "boundingBox": d.bounding_box, "xray": d.xray, "xrayJoints": d.xray_joints, "xrayActive": d.xray_active, "backface": d.backface, "filmGate": d.film_gate, "resGate": d.res_gate, "safeAction": d.safe_action, "highlight": d.highlight, "grid": self.show_grid, "wireframe": self.vp.wireframe, "wireOnShaded": self.vp.wire_on_shaded})
             }
             _ => Value::Null,
         }
