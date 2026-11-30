@@ -7,6 +7,7 @@
 //! the mesh deforms or is skinned.
 
 pub mod cmds;
+pub mod collections;
 pub mod edits;
 pub mod extra;
 pub mod groom;
@@ -552,10 +553,12 @@ fn render_source(g: &mut Graph) -> Vec<Strands> {
 pub fn register_strands() {
     strands::register("xjen", render_source);
     strands::register_view("xjen", view_source);
+    collections::register_strands();
 }
 
 pub fn unregister_strands() {
     strands::unregister("xjen");
+    collections::unregister_strands();
 }
 
 /// The modifier chain feeding a description, base first: (node, type).

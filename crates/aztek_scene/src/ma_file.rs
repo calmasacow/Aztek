@@ -6319,6 +6319,7 @@ pub fn open_scene(s: &mut Session, path: &str) -> Result<Vec<String>, String> {
     s.scene_path = Some(path.to_string());
     s.scene_type = Some(if binary.is_some() { Format::Mb } else { Format::Ma });
     crate::shading::scene_was_read(s);
+    warnings.extend(crate::xjen::collections::scene_opened(s));
     s.mark_saved();
     Ok(warnings)
 }

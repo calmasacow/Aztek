@@ -4915,3 +4915,10 @@ scenes: the same picture but for line edges.
   Glass keeps both sides for its refraction. Turning Two Sided Lighting on lights both sides, as before.
 - A mesh with Double Sided off in its Render Stats has its back faces left out of the view, as in the reference, so
   they show what is behind them.
+
+### What changed (30/11/2026, XJEN collections)
+
+- Scenes groomed with collections (the reference's palettes of descriptions with a `.xgen` file and Ptex maps) grow
+  their hair in the views and in Harold: random and guide generators, the spline primitive from groom maps or between
+  guides, Clumping, Noise and Cut. docs/XJEN.md, "Step 7 as begun", has what is read, how, and what is not yet.
+

@@ -385,6 +385,7 @@ dependencies = [
  "log",
  "manifold-rust",
  "miniz_oxide 0.8.9",
+ "ptex-rust",
  "rand_mt",
  "rayon",
  "regex-lite",
@@ -2153,6 +2154,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "lru"
+version = "0.18.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ef9ac18847474e638e3702b76c65d4eb93428471a74778ef0f1be711717f89b5"
+
+[[package]]
 name = "lz4_flex"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3283,6 +3290,16 @@ checksum = "4dcd034599e63b970727f70d79e02d62390a4a84f7c6b827c27c46d5ac3fa622"
 dependencies = [
  "ar_archive_writer",
  "cc",
+]
+
+[[package]]
+name = "ptex-rust"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "28e59db6588074c2a84ed80a5a8a1784c3315af5f0c1ad5da99347e55b532ceb"
+dependencies = [
+ "flate2",
+ "lru",
 ]
 
 [[package]]

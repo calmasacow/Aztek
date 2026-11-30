@@ -186,6 +186,7 @@ pub(super) fn hold_dag(doc: &mut Doc) -> Vec<String> {
     }
     by_type
         .into_iter()
+        .filter(|(ty, _)| !crate::xjen::collections::READ_TYPES.contains(&ty.as_str()))
         .map(|(ty, (k, plugin))| format!("{ty}{}: {k} node(s) of a type that isn't here, kept as unknown nodes and written back as they came", plugin_note(&plugin)))
         .collect()
 }
@@ -263,7 +264,7 @@ impl Build<'_> {
             let e = by_type.entry(n.ty.clone()).or_insert((0, plugin));
             e.0 += 1;
         }
-        for (ty, (k, plugin)) in by_type {
+        for (ty, (k, plugin)) in by_type.into_iter().filter(|(ty, _)| !crate::xjen::collections::READ_TYPES.contains(&ty.as_str())) {
             self.warnings.push(format!("{ty}{}: {k} node(s) of a type that isn't here, kept as unknown nodes and written back as they came", plugin_note(&plugin)));
         }
     }

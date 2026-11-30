@@ -122,9 +122,9 @@ round trips, and screenshots.
    Transfer, Convert Interactive Groom to Polygons, Select Splines on Selected Face.
 6. **Alembic** (PLAN 4.2), then the Cache menu, Spline Cache, Noise baked, Curve to Spline from a cache.
 7. **Collections.** `.xgen` and `.xdsc` read and written, primitives, generators, guides, the sixteen FX modules,
-   SeExpr expressions, Ptex maps, archives, the editor and library, the `xgenm` Python API, Convert to
-   Interactive Groom. Needs an expression language and a Ptex reader; both have permissive licences (SeExpr Apache
-   2.0, Ptex BSD) and are to be checked before they are taken.
+   expressions, Ptex maps, archives, the editor and library, the `xgenm` Python API, Convert to
+   Interactive Groom. Begun 30/11/2026: see "Step 7 as begun" below. Ptex is read with the `ptex-rust` crate (MIT
+   and the Ptex BSD licence); the expression language is Aztek's own reader.
 8. **Dynamics.** Make Guides and Wires Dynamic once the unified solver simulates hair. Under way: `hairSystem`
    simulates curves made dynamic with `makeCurvesDynamic` since 17/11/2026 (docs/DYNAMICS.md, Hair); guides and wires
    are not hooked to it yet.
@@ -234,3 +234,36 @@ round trips, and screenshots.
   a file the reference wrote; until then Aztek's caches play in Aztek.
 
 The aim beyond parity, kept for after it: views that draw hair as Harold renders it.
+
+## Step 7 as begun (30/11/2026)
+
+Scenes with collections now grow their hair. The palette, descriptions, patches and guides stay held as the file
+had them (written back unchanged, no longer reported as unknown types); `xjen/collections/` reads the palette's
+`.xgen` file and its maps and hands the hair to the views and to Harold as the Interactive Groom's is.
+
+- Finding the files: the `.xgen` file the palette names, beside the scene or in its project (and its `scenes`
+  folder); `${PROJECT}` as the workspace's root, the scene folder's parent, the scene folder, then the project the
+  file was written in. Loading the scene warns when either is missing.
+- Expressions: `$variables`, assignments, `#` comments, arithmetic, comparisons, `? :`, vectors, `map(folder[,
+  channel])`, `rand()` per primitive, the usual maths, `$cLength` and `$cWidth`; `rampUI(...)` ramps.
+- Maps: Ptex per patch (`<folder>/<patch>.ptx`), read at up to 8 by 8 texels a face, sampled at each root's Ptex face.
+  Ptex faces follow the mesh: a quad is one, any other face one per corner.
+- Generators: Random (Density per unit area, Mask as the chance to keep a root, Offset along the normal) and Guide (one
+  hair per guide).
+- Spline primitive: Length, Width with Taper, Taper Start and the Width Ramp, CV count from FX CV Count. Interpolation
+  1 shapes hair between its three nearest guides, the guides' points read in the frame (along the face's v, normal,
+  normal x that), checked against a scene's guide nodes. Groomed descriptions lean from the normal toward Offset U
+  (the face's u) and V by their length in quarter turns, turn by Offset N in degrees, and bend at each Bend Parameter
+  toward Bend U and V; read so a groom's hair runs down the legs and back along the spine. Both readings come from one
+  groomed scene and are to be checked against the reference's render of it.
+- FX modules: Clumping (centres at Point Density per unit area, hair pulled toward the hair grown at its nearest
+  centre by Clump times the mask, more where Clump Scale is lower, roots kept), Noise (a smooth field, Magnitude times
+  Magnitude Scale along the hair, a tenth of Magnitude at full, Frequency at the root, the mask per hair) and Cut
+  (Amount off the tip). The rest are not read yet.
+- The views draw at most 150,000 hairs a description, the same ones each time; Harold renders all of them.
+
+Not yet: the other generators and primitives (cards, spheres, archives), the other FX modules, Clumping's own noise,
+copy, curl, flatness and control maps, clump points from the `.xuv` files (centres are placed afresh), the hair
+shaders the descriptions use (Harold renders the hair with its default material), editing collections, the editor,
+`xgenm`, writing `.xgen` files, and Convert to Interactive Groom.
+

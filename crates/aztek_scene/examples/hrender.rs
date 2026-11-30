@@ -15,6 +15,8 @@ fn main() {
     let aa: Option<i64> = a.get(6).and_then(|x| x.parse().ok());
     let frame: Option<f64> = a.get(7).and_then(|x| x.parse().ok());
     let mut s = Session::new();
+    // Hair, as the application's XJEN plug-in puts it in.
+    aztek_scene::xjen::register_strands();
     let t = Instant::now();
     let warnings = ma_file::open_scene(&mut s, file).expect("open");
     eprintln!("open {:.2}s, {} file warnings", t.elapsed().as_secs_f64(), warnings.len());
