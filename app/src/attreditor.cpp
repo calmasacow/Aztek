@@ -593,9 +593,11 @@ QWidget* color_field(const QJsonObject& a, QWidget* parent) {
     return w;
 }
 
-// A file node's path: what is written, a browse button, and where it was found.
+// A path held in a string attribute: what is written and a browse button beside it (#344). An image's row also says
+// where the file was found.
 QWidget* file_field(const QJsonObject& a, QWidget* parent) {
     QString plug = a["plug"].toString();
+    const bool image = a["image"].toBool();
     auto* w = new QWidget(parent);
     auto* v = new QVBoxLayout(w);
     v->setContentsMargins(0, 0, 0, 0);
@@ -612,15 +614,19 @@ QWidget* file_field(const QJsonObject& a, QWidget* parent) {
     });
     auto* browse = new QToolButton(w);
     browse->setIcon(icon("open", 16));
-    browse->setToolTip("Browse for an image");
-    QObject::connect(browse, &QToolButton::clicked, browse, [browse, plug] {
-        QString path = QFileDialog::getOpenFileName(browse, "Choose an image", QString(), kImageFilter);
+    browse->setToolTip(image ? "Browse for an image" : "Browse for a file");
+    QObject::connect(browse, &QToolButton::clicked, browse, [browse, e, plug, image] {
+        // The browser opens where the written path points, when it points somewhere.
+        const QString start = e->text().isEmpty() ? QString() : QFileInfo(e->text()).absolutePath();
+        const QString path = image ? QFileDialog::getOpenFileName(browse, "Choose an image", start, kImageFilter)
+                                   : QFileDialog::getOpenFileName(browse, "Choose a file", start, "All Files (*)");
         if (!path.isEmpty()) set_plug(plug, path, "string");
     });
     row->addWidget(e, 1);
     row->addWidget(browse);
     v->addLayout(row);
-    QJsonObject where = query("texturePath", plug.section('.', 0, 0)).toObject();
+    if (!image) return w;
+    QJsonObject where = query("texturePath", plug).toObject();
     QString found = where["resolved"].toString();
     QString written = where["written"].toString();
     if (!written.isEmpty()) {

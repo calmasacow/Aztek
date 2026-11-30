@@ -511,6 +511,8 @@ fn node_attrs(g: &Graph, id: NodeId) -> Value {
             "color": a.flags & flags::COLOR != 0,
             "pair": !a.child_names[0].is_empty() && a.child_names[2].is_empty(),
             "file": a.flags & flags::FILE != 0,
+            // A path naming an image: its browse button looks for images and the row says where it was found (#344).
+            "image": a.flags & flags::IMAGE != 0,
             // What a texture can drive: the colours and the numbers of materials, textures, utilities and lights, as the
             // reference puts a map button on each of those rows.
             "mappable": a.flags & flags::INPUT != 0
@@ -635,7 +637,9 @@ pub fn texture_path(core: &mut Core, node: &str) -> Value {
     let project = aztek_scene::shading::project_dir(&mut core.s);
     let scene = core.s.scene_path.clone();
     let g = &mut core.s.graph;
-    let Ok(p) = g.plug(&format!("{node}.fileTextureName")) else { return Value::Null };
+    // A node's fileTextureName, or the image attribute named (aiImage.filename, imagePlane.imageName, #344).
+    let plug = if node.contains('.') { node.to_string() } else { format!("{node}.fileTextureName") };
+    let Ok(p) = g.plug(&plug) else { return Value::Null };
     let written = match g.value(&p) {
         Ok(PlugValue::String(x)) => x,
         _ => String::new(),

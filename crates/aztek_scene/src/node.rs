@@ -193,6 +193,24 @@ fn every_node_attrs() -> Vec<AttrDef> {
     ]
 }
 
+/// The string attributes that hold a file's path, by node type, as the reference marks them used as filenames: Some(true)
+/// for an image, Some(false) for any other file (#344). The file node's fileTextureName is marked where it is declared.
+fn path_attr(ty: &str, attr: &str) -> Option<bool> {
+    Some(match (ty, attr) {
+        ("aiImage", "filename") | ("imagePlane", "imageName") | ("hyperLayout", "imageName") => true,
+        ("AlembicNode", "abc_File")
+        | ("aiPhotometricLight", "aiFilename")
+        | ("audio", "filename")
+        | ("illustratorCurves", "illustratorFilename")
+        | ("colorManagementGlobals", "configFilePath")
+        | ("viewColorManager", "lutFile")
+        | ("aiOptions", "log_filename")
+        | ("gpuCache", "cacheFileName")
+        | ("xgmCurveToSpline" | "xgmModifierNoise" | "xgmModifierSplineCache", "cacheFile") => false,
+        _ => return None,
+    })
+}
+
 pub mod types {
     use super::*;
 
@@ -254,6 +272,14 @@ pub mod types {
         }
         ty.frozen_attr = ty.attrs.iter().position(|a| a.name == "frozen");
         let type_name = ty.name.clone();
+        // A string holding a file's path is marked so the editors put a browse button beside it (#344).
+        for a in &mut ty.attrs {
+            if a.ty == crate::plug::PlugType::String {
+                if let Some(image) = path_attr(&type_name, &a.name) {
+                    a.flags |= flags::FILE | if image { flags::IMAGE } else { 0 };
+                }
+            }
+        }
         for a in &mut ty.attrs {
             if a.unit == aztek_ops::units::Unit::None && matches!(a.ty, crate::plug::PlugType::Float | crate::plug::PlugType::Vec3) {
                 a.unit = crate::unit_tables::attr_unit(&type_name, &a.name);
