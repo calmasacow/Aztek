@@ -4906,3 +4906,12 @@ scenes: the same picture but for line edges.
   closed, then the hotbox goes with it. A tap still toggles one and four views.
 - hotBox -rmbPopups is off by default, as in the reference: any press in the hotbox's middle, the right one included,
   gives the cameras (Perspective, Right, Front, Top).
+
+### What changed (30/11/2026, #341)
+
+- Back faces show black by default, as in the reference's view: Lighting > Two Sided Lighting (`modelEditor
+  -twoSidedLighting`) now starts off. Off, a back face takes no light from the lights, the default lighting, the sky dome
+  or reflections, in the Default renderer, the Legacy one and Use Default Material alike; its emission still shows.
+  Glass keeps both sides for its refraction. Turning Two Sided Lighting on lights both sides, as before.
+- A mesh with Double Sided off in its Render Stats has its back faces left out of the view, as in the reference, so
+  they show what is behind them.

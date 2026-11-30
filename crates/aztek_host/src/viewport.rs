@@ -36,6 +36,11 @@ pub struct DrawItem {
     pub smooth: i32,
 }
 
+/// A shape's Double Sided (Render Stats): off, the view draws its front faces only (#341).
+fn double_sided(g: &aztek_scene::graph::Graph, shape: NodeId) -> bool {
+    g.node(shape).and_then(|n| n.ty().attr_index("doubleSided").map(|i| n.bool(i))).unwrap_or(true)
+}
+
 /// Whether an edge is on a border of the first UV set: on the mesh's border, or with its faces' UVs apart along it.
 fn uv_border(m: &Mesh, uvs: &[[f32; 2]], e: Index, faces: usize) -> bool {
     if faces != 2 {
@@ -684,7 +689,8 @@ impl Default for Display {
             textured: false,
             default_material: false,
             light_mode: crate::lighting::LightMode::Default,
-            two_sided: true,
+            // Off, as in the reference's view: back faces take no light and show black (#341).
+            two_sided: false,
             shadows: false,
             bounce_light: true,
             reflections: false,
@@ -1827,6 +1833,8 @@ impl Viewport {
                     let (obj_xray, obj_cull, obj_flip) = (own("xRay"), own("backFaceCulling"), own("flipNormals"));
                     // displaySurface -two off: single sided, so the back faces go.
                     let obj_cull = obj_cull || [it.xf, it.shape].iter().any(|&n| s.extras.display_surface.get(&(n, "twoSidedLighting".to_string())) == Some(&false));
+                    // Double Sided off in the shape's Render Stats: its back faces are not drawn, as in the reference (#341).
+                    let obj_cull = obj_cull || !double_sided(&s.graph, it.shape);
                     let flip = |pc: &mut Push| {
                         if obj_flip {
                             for row in [&mut pc.n0, &mut pc.n1, &mut pc.n2] {
@@ -1854,7 +1862,7 @@ impl Viewport {
                         r.draw(gpu, vb, Some((ib, *n)), 0);
                     } else if self.disp.default_material && (self.disp.light_mode == crate::lighting::LightMode::Default || !r.materials()) && !(checker_set.is_some() && checkered) {
                         r.bind(gpu, if self.disp.backface || obj_cull { Kind::ShadedCull } else { Kind::Shaded });
-                        let mut pc = push(mvp, world, view, [0.5, 0.5, 0.5, 1.0], retopo, 1.0);
+                        let mut pc = push(mvp, world, view, [0.5, 0.5, 0.5, 1.0], retopo, if self.disp.two_sided { 1.0 } else { 2.0 });
                         pc.n2[3] = self.disp.flat as i32 as f32;
                         flip(&mut pc);
                         r.push(gpu, &pc);
@@ -2046,7 +2054,7 @@ impl Viewport {
             let (mut mp, _) = material_push(pc, m, sets);
             stamp_lights(&self.lit, &mut mp, c.shape, b.group);
             let white = crate::textures::white(gpu);
-            let kind = if self.disp.backface { Kind::MaterialBlendCull } else { Kind::MaterialBlend };
+            let kind = if self.disp.backface || !double_sided(&s.graph, c.shape) { Kind::MaterialBlendCull } else { Kind::MaterialBlend };
             let lights = self.lit.as_ref().map_or(vk::DescriptorSet::null(), |l| l.set);
             if realtime && r.realtime() {
                 let env = self.lit.as_ref().and_then(|l| l.env_set).unwrap_or(white);

@@ -99,6 +99,12 @@ void main() {
     vec3 f = normalize(vec3(0.6, -0.2, 0.75));
     float d = 0.75 * abs(dot(n, k)) + 0.3 * abs(dot(n, f));
     vec3 lin = pc.color.rgb * (0.12 + 0.95 * d);
+    // n1.w 2: Two Sided Lighting off, so a back face is black (#341). The facet faces the viewer; the normal says the side.
+    if (pc.n1.w > 1.5) {
+        vec3 facet = normalize(cross(dFdx(v_rot), dFdy(v_rot)));
+        if (facet.z < 0.0) facet = -facet;
+        if (dot(normalize(v_nrm), facet) < 0.0) lin = vec3(0.0);
+    }
     out_color = vec4(to_srgb(lin), pc.color.a);
 }
 "#;
@@ -305,6 +311,13 @@ void shade(vec3 n, vec3 v, vec4 sa, vec4 sb, out vec3 diff, out vec3 high) {
         }
     }
 }
+// Whether the surface's normal points away from the viewer: a back face.
+bool back_facing(vec3 n) {
+    vec3 v = lt.head.w != 0 ? vec3(0.0, 0.0, 1.0) : normalize(lt.eye.xyz - v_view);
+    vec3 facet = normalize(cross(dFdx(v_view), dFdy(v_view)));
+    if (dot(facet, v) < 0.0) facet = -facet;
+    return dot(n, facet) < 0.0;
+}
 void main() {
     int flags = int(pc.misc.z);
     // As place2dTexture: the frame first, then repeat and offset inside it.
@@ -370,6 +383,8 @@ void main() {
         vec3 f = normalize(vec3(0.6, -0.2, 0.75));
         float d = 0.75 * abs(dot(n, k)) + 0.3 * abs(dot(n, f));
         lin = base * pc.offs.w * (0.12 + 0.95 * d) + pc.ambient.rgb * base + pc.incandescence.rgb;
+        // A back face takes no light with Two Sided Lighting off (#341).
+        if (lt.head.z == 0 && back_facing(normalize(v_nrm))) lin = pc.ambient.rgb * base + pc.incandescence.rgb;
     }
     out_color = vec4(to_srgb(max(lin, vec3(0.0))), alpha);
 }
@@ -795,6 +810,15 @@ void main() {
     if (pc.n2.w > 0.5) n = facet;
     else if (back) n = -n;
     float transmission = clamp(pc.coat.w, 0.0, 1.0);
+    // With Two Sided Lighting off a back face takes no light, from the lights, the sky or reflections: it shows black,
+    // its own emission aside, as in the reference's view (#341). Glass keeps both sides for its refraction.
+    if (back && lt.head.z == 0 && transmission < 0.5) {
+        out_color = vec4(to_srgb(max(emission, vec3(0.0))), alpha);
+        out_albedo = vec4(0.0, 0.0, 0.0, alpha);
+        out_mat = vec4(0.0);
+        out_aux = vec4(0.0);
+        return;
+    }
     // A transmissive surface's colour is its transmission colour, which the material already carries (#302): the
     // refraction pass tints what it lets through with it, so it is kept as it is.
     // A mapped colour comes from the image; an unmapped one already carries the base weight in the material's colour.

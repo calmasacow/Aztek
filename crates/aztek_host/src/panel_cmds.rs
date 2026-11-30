@@ -310,9 +310,9 @@ fn editor_default(flag: &str) -> Value {
         "displayAppearance" => json!("smoothShaded"),
         "displayLights" => json!("default"),
         "rendererName" => json!("vp2Renderer"),
-        "headsUpDisplay" | "selectionHiliteDisplay" | "twoSidedLighting" | "bounceLight" => json!(true),
+        "headsUpDisplay" | "selectionHiliteDisplay" | "bounceLight" => json!(true),
         "ambientOcclusion" | "depthOfField" | "reflections" => json!(false),
-        "displayTextures" | "wireframeOnShaded" | "xray" | "jointXray" | "activeComponentsXray" | "backfaceCulling" | "useDefaultMaterial" | "activeOnly" | "viewSelected" | "shadows" => json!(false),
+        "twoSidedLighting" | "displayTextures" | "wireframeOnShaded" | "xray" | "jointXray" | "activeComponentsXray" | "backfaceCulling" | "useDefaultMaterial" | "activeOnly" | "viewSelected" | "shadows" => json!(false),
         k if OBJECT_FLAGS.contains(&k) => json!(true),
         _ => Value::Null,
     }
