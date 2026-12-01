@@ -917,7 +917,7 @@ fn deform_selected(
                 }
             }
             if let Some(sym) = &sym {
-                sym.enforce_wedge(&mut m, &moved, drive);
+                sym.follow_wedge(&mut m, &before, &moved, drive);
             }
             let keep_uvs = if g.move_opts.preserve_uv { Some((before.clone(), m.positions().to_vec())) } else { None };
             match (base, tweak) {

@@ -300,6 +300,11 @@ impl CommandHost for Session {
         &mut self.commands
     }
     fn selection_paths(&self) -> Vec<String> {
+        // Objects picked whole beside components: the list is mixed, as the reference's, so a command taking the
+        // selection gets both (a blendShape on the picked vertices of the last object, say).
+        if !crate::components::whole_objects(&self.graph).is_empty() {
+            return crate::components::selection_list(&self.graph);
+        }
         self.graph
             .selection()
             .iter()

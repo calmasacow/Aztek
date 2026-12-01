@@ -407,12 +407,17 @@ fn select_cmd(s: &mut Session, a: &Args, prev: &aztek_ops::RunFn<Session>) -> Cm
     } else if a.bool("allDependencyNodes") {
         ids = g.nodes();
     }
+    // Objects named after components stay after them: the reference's list keeps its order.
+    let mut after: Vec<NodeId> = Vec::new();
     for name in a.named() {
         if crate::components::is_component_string(&name) {
             items.push(json!(name));
             continue;
         }
         let found = if name.contains('*') || name.contains('?') { matching_nodes(g, &name) } else { vec![node_of(g, &name, "select")?] };
+        if !items.is_empty() {
+            after.extend(found.iter().copied());
+        }
         for id in found {
             // A set stands for its members, and those of the sets it holds, unless -ne.
             if !a.bool("noExpand") && g.node(id).is_some_and(crate::object_sets::is_set) {
@@ -453,7 +458,8 @@ fn select_cmd(s: &mut Session, a: &Args, prev: &aztek_ops::RunFn<Session>) -> Cm
         return prev(s, a);
     }
     let mut call = a.clone();
-    call.positional = ids.iter().map(|&i| json!(s.graph.path(i))).chain(items).collect();
+    let path = |i: &NodeId| json!(s.graph.path(*i));
+    call.positional = ids.iter().filter(|i| !after.contains(i)).map(path).chain(items).chain(ids.iter().filter(|i| after.contains(i)).map(path)).collect();
     if call.positional.is_empty() && !a.bool("add") && !a.bool("deselect") && !a.bool("toggle") {
         s.graph.select(&[], SelectMode::Replace);
         return Ok(Value::Null);
@@ -2847,14 +2853,50 @@ pub fn register(c: &mut Commands<Session>) {
         },
     );
     c.register(
-        Cmd::new("hilite", "Hilite objects for component work: named, -r to replace, -u to take away, -tgl.", |s, a| {
-            let names = a.named();
-            let mode = if a.bool("unHilite") { "deselect" } else if a.bool("toggle") { "toggle" } else if a.bool("replace") { "" } else { "add" };
-            let mut call = json!({"args": names});
-            if !mode.is_empty() {
-                call[mode] = json!(true);
+        Cmd::new("hilite", "Hilite objects for component work: named, -r to replace, -u to take away, -tgl. What is selected stays selected, as whole objects beside the hilited objects' components.", |s, a| {
+            use crate::components::{self, ComponentMode};
+            let g = &mut s.graph;
+            let mut ids = Vec::new();
+            for n in a.named() {
+                let Some(id) = g.find(&n)? else { fail!("hilite: no object named {n}") };
+                ids.push(id);
             }
-            run(s, "select", call)
+            let object_mode = components::mode(g) == ComponentMode::Object;
+            // The objects selected now and not hilited stay in the list whole.
+            let mut whole: Vec<(NodeId, bool)> = if object_mode {
+                g.selection().iter().copied().filter(|id| !ids.contains(id)).map(|id| (id, false)).collect()
+            } else {
+                components::whole_objects(g).into_iter().filter(|w| !ids.contains(&w.0)).collect()
+            };
+            let lit: Vec<NodeId> = if object_mode {
+                Vec::new()
+            } else {
+                g.selection().iter().copied().filter(|id| !whole.iter().any(|w| w.0 == *id)).collect()
+            };
+            let mut next: Vec<NodeId> = if a.bool("replace") { Vec::new() } else { lit };
+            if a.bool("unHilite") {
+                next.retain(|id| !ids.contains(id));
+            } else if a.bool("toggle") {
+                for &id in &ids {
+                    if let Some(i) = next.iter().position(|&x| x == id) {
+                        next.remove(i);
+                    } else {
+                        next.push(id);
+                    }
+                }
+            } else {
+                for &id in &ids {
+                    if !next.contains(&id) {
+                        next.push(id);
+                    }
+                }
+            }
+            whole.retain(|w| !next.contains(&w.0));
+            let mut sel: Vec<NodeId> = whole.iter().map(|w| w.0).collect();
+            sel.extend(next);
+            components::set_whole(g, whole);
+            g.select(&sel, crate::graph::SelectMode::Replace);
+            Ok(Value::Null)
         })
         .positional("objects")
         .flag(f("replace", "r", B, "Replace what is hilited."))

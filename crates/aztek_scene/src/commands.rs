@@ -1422,6 +1422,7 @@ fn register_queries(c: &mut Commands<Session>) {
             "Select objects. Replaces the selection unless add/deselect/toggle.",
             |s, a| {
                 if a.bool("clear") {
+                    crate::components::set_whole(&mut s.graph, Vec::new());
                     if !crate::components::component_strings(&s.graph, false).is_empty() {
                         let _ = crate::components::select_strings(&mut s.graph, &[], SelectMode::Replace);
                     }
@@ -1438,10 +1439,25 @@ fn register_queries(c: &mut Commands<Session>) {
                     SelectMode::Replace
                 };
                 let names = a.named();
+                // Objects named after the first component come after the components in the selection list.
+                let first_comp = names.iter().position(|n| crate::components::is_component_string(n)).unwrap_or(names.len());
+                let after: Vec<String> = names[first_comp..].iter().filter(|n| !crate::components::is_component_string(n)).cloned().collect();
                 let (comps, objs): (Vec<String>, Vec<String>) = names.into_iter().partition(|n| crate::components::is_component_string(n));
                 let mut ids = ids_of(&s.graph, &objs)?;
+                let after_ids = ids_of(&s.graph, &after)?;
                 if !comps.is_empty() {
                     let g = &mut s.graph;
+                    // Objects named beside components are in the list whole, as the reference keeps them.
+                    let whole: Vec<(NodeId, bool)> = ids.iter().map(|&id| (id, after_ids.contains(&id))).collect();
+                    match mode {
+                        SelectMode::Replace => crate::components::set_whole(g, whole),
+                        SelectMode::Remove => crate::components::add_whole(g, &ids, false, true),
+                        _ => {
+                            for (id, after) in whole {
+                                crate::components::add_whole(g, &[id], after, false);
+                            }
+                        }
+                    }
                     let kind = crate::components::select_strings(g, &comps, mode).map_err(CommandError::new)?;
                     // The meshes the components are on are hilited, as selecting components does.
                     for m in crate::object_sets::parse(g, &comps).map_err(CommandError::new)? {
@@ -1466,7 +1482,25 @@ fn register_queries(c: &mut Commands<Session>) {
                 if mode == SelectMode::Replace && !crate::components::component_strings(&s.graph, false).is_empty() {
                     let _ = crate::components::select_strings(&mut s.graph, &[], SelectMode::Replace);
                 }
-                s.graph.select(&ids, mode);
+                // In a component mode an object added to the selection joins it whole, after the components, and is
+                // not hilited (hilite does that); replacing starts the list afresh.
+                let g = &mut s.graph;
+                let comp_mode = crate::components::mode(g) != crate::components::ComponentMode::Object;
+                match mode {
+                    SelectMode::Replace => crate::components::set_whole(g, Vec::new()),
+                    SelectMode::Remove => crate::components::add_whole(g, &ids, false, true),
+                    SelectMode::Add if comp_mode => {
+                        let fresh: Vec<NodeId> = ids.iter().copied().filter(|id| !g.selection().contains(id)).collect();
+                        crate::components::add_whole(g, &fresh, true, false);
+                    }
+                    SelectMode::Toggle if comp_mode => {
+                        let (off, on): (Vec<NodeId>, Vec<NodeId>) = ids.iter().copied().partition(|id| g.selection().contains(id));
+                        crate::components::add_whole(g, &off, false, true);
+                        crate::components::add_whole(g, &on, true, false);
+                    }
+                    _ => {}
+                }
+                g.select(&ids, mode);
                 Ok(Value::Null)
             },
         )

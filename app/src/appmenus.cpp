@@ -1829,11 +1829,16 @@ void MainWindow::marking_menu(QPoint global, int mods) {
 void MainWindow::object_marking_items(const QString& hit, QPoint, QList<MarkItem>& items) {
     auto mode_to = [hit](const QString& m) {
         return [hit, m] {
-            // Hilite the object under the cursor, then switch.
+            // Hilite the object under the cursor, then switch. What else is selected stays selected, whole, as the
+            // reference's: vertices picked on it before come back beside an object picked since.
             bool in = false;
-            for (const QJsonValue& s : state()["selection"].toArray())
+            const QJsonArray sel = state()["selection"].toArray();
+            for (const QJsonValue& s : sel)
                 if (s.toString().section('.', 0, 0) == hit) in = true;
-            if (!in) exec("select", QJsonObject{{"args", QJsonArray{hit}}});
+            if (!in) {
+                if (m != "object" && !sel.isEmpty()) exec("hilite", QJsonObject{{"args", QJsonArray{hit}}});
+                else exec("select", QJsonObject{{"args", QJsonArray{hit}}});
+            }
             exec("selectMode", QJsonObject{{"args", QJsonArray{m}}});
         };
     };

@@ -2405,7 +2405,7 @@ impl View {
     fn sculpt_dab(&mut self, core: &mut Core, wp: DVec3, n: DVec3) {
         let Some(st) = self.sculpt.as_mut() else { return };
         let mut ctx = core.s.sculpt_ctx.clone();
-        ctx.mirror = aztek_scene::mesh_nodes::symmetry_spec(&core.s.graph, st.shape).filter(|s| !s.is_radial());
+        ctx.mirror = aztek_scene::mesh_nodes::symmetry_spec(&core.s.graph, st.shape);
         if ctx.tool == "freeze" {
             let mut fr = core.s.sculpt_ctx.frozen.remove(&st.shape).unwrap_or_default();
             aztek_scene::sculpt::paint_freeze(&mut fr, &st.mesh, &st.world, wp, &ctx, st.invert);
@@ -3004,8 +3004,9 @@ pub fn select_picked(core: &mut Core, picked: Vec<String>, mods: i32) {
         }
         return;
     }
-    // An object picked in a component mode is a click out of it: object mode, that object (#124).
-    if comps && picked.iter().all(|p| !p.contains('.')) {
+    // An object picked in a component mode is a click out of it: object mode, that object (#124). With Shift or
+    // Ctrl+Shift it joins the components in the selection list whole instead, as the reference's.
+    if comps && picked.iter().all(|p| !p.contains('.')) && !shift {
         let _ = core.exec("selectMode", json!({"object": true}));
     }
     let call = if ctrl && shift {

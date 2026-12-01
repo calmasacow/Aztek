@@ -84,6 +84,10 @@ pub struct ComponentState {
     selected_before: Vec<NodeId>,
     serial: u64,
     picked_wedge: BTreeMap<NodeId, i32>,
+    /// Selected objects that are in the selection list as whole objects in a component mode, beside the components,
+    /// rather than hilited for component work: the reference's object picked while another is hilited. Each with
+    /// whether it came after components in the list.
+    whole: Vec<(NodeId, bool)>,
 }
 
 impl ComponentState {
@@ -107,6 +111,7 @@ impl ComponentState {
 
     /// A new scene drops every component.
     pub(crate) fn cleared(&mut self) {
+        self.whole.clear();
         for s in &mut self.sets {
             s.clear();
         }
@@ -210,6 +215,10 @@ pub fn set_mode_exact(g: &mut Graph, m: ComponentMode) {
     g.components.multi = false;
     g.components.uv_shell = false;
     g.components.curve_kind = CurveKind::Cv;
+    // Back in object mode every selected object is just selected.
+    if m == ComponentMode::Object {
+        g.components.whole.clear();
+    }
     g.components.notify();
 }
 
@@ -714,7 +723,54 @@ fn convert_corners(m: &Mesh, from: ComponentMode, ids: &[u32], to: ComponentMode
     }
 }
 
-/// Every mesh in the hilite set: the selected meshes and the meshes under selected groups.
+/// The objects in the selection list as whole objects beside the components (empty in object mode), in order, each
+/// with whether it comes after the components.
+pub fn whole_objects(g: &Graph) -> Vec<(NodeId, bool)> {
+    if g.components.mode == ComponentMode::Object && !g.components.multi {
+        return Vec::new();
+    }
+    let sel = g.selection();
+    g.components.whole.iter().copied().filter(|(id, _)| sel.contains(id)).collect()
+}
+
+/// Whether a selected node (a transform or its shape) is a whole object rather than hilited.
+pub fn is_whole(g: &Graph, id: NodeId) -> bool {
+    let xf = crate::dag::transform_of(g, id);
+    whole_objects(g).iter().any(|&(w, _)| w == id || w == xf)
+}
+
+/// Sets the whole objects: each id, after the components or not.
+pub fn set_whole(g: &mut Graph, ids: Vec<(NodeId, bool)>) {
+    if g.components.whole != ids {
+        g.components.whole = ids;
+        g.components.notify();
+    }
+}
+
+/// Adds whole objects, or with remove takes them away.
+pub fn add_whole(g: &mut Graph, ids: &[NodeId], after: bool, remove: bool) {
+    let mut w = g.components.whole.clone();
+    w.retain(|(id, _)| !ids.contains(id));
+    if !remove {
+        w.extend(ids.iter().map(|&id| (id, after)));
+    }
+    set_whole(g, w);
+}
+
+/// The selection list as the reference keeps it: in object mode the objects; in a component mode the whole objects
+/// and the components, in the order they were picked.
+pub fn selection_list(g: &Graph) -> Vec<String> {
+    if mode(g) == ComponentMode::Object {
+        return g.selection().iter().map(|&id| g.path(id)).collect();
+    }
+    let whole = whole_objects(g);
+    let mut out: Vec<String> = whole.iter().filter(|w| !w.1).map(|w| g.path(w.0)).collect();
+    out.extend(component_strings(g, false));
+    out.extend(whole.iter().filter(|w| w.1).map(|w| g.path(w.0)));
+    out
+}
+
+/// Every mesh in the hilite set: the selected meshes and the meshes under selected groups, but for whole objects.
 pub fn hilited_meshes(g: &Graph) -> Vec<NodeId> {
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
@@ -726,7 +782,11 @@ pub fn hilited_meshes(g: &Graph) -> Vec<NodeId> {
             }
         }
     };
+    let whole: Vec<NodeId> = whole_objects(g).into_iter().map(|w| w.0).collect();
     for &id in g.selection() {
+        if whole.contains(&id) {
+            continue;
+        }
         add(id);
         for d in g.descendants(id) {
             add(d);

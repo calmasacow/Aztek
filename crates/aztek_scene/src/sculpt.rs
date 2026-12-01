@@ -79,8 +79,11 @@ pub fn dab(pos: &mut [DVec3], base: &[DVec3], m: &Mesh, world: &DMat4, center: D
     let radius = ctx.size / world.transform_vector3(DVec3::X).length().max(1e-9);
     let n1 = dab_one(pos, base, m, c, n, inv.transform_vector3(pull), radius, ctx, frozen, invert_key, smooth_key);
     if let Some(spec) = &ctx.mirror {
-        let pull_m = spec.apply_vector(1, inv.transform_vector3(pull));
-        dab_one(pos, base, m, spec.apply(1, c), spec.apply_vector(1, n), pull_m, radius, ctx, frozen, invert_key, smooth_key);
+        // Every image of the dab: the mirror's, or each wedge's for radial symmetry.
+        for g in 1..spec.order() {
+            let pull_g = spec.apply_vector(g, inv.transform_vector3(pull));
+            dab_one(pos, base, m, spec.apply(g, c), spec.apply_vector(g, n), pull_g, radius, ctx, frozen, invert_key, smooth_key);
+        }
     } else if ctx.symmetry {
         let flip = DVec3::new(-1.0, 1.0, 1.0);
         let pull_m = inv.transform_vector3(pull) * flip;

@@ -187,11 +187,12 @@ fn symmetric_modelling_toggles_and_topology() {
     run(&mut s, "symmetricModelling", json!({"topoSymmetry": true, "axis": "x"}));
     assert_eq!(run(&mut s, "symmetricModelling", json!({"q": true, "queried": ["about"]})), "topo");
     assert_eq!(run(&mut s, "symmetricModelling", json!({"q": true, "queried": ["topoSymmetry"]})), true);
-    // Moving a point on one side puts its partner at the mirror image, though they didn't mirror in space.
+    // Moving a point on one side moves its partner by the mirror image of the move, though they didn't mirror in
+    // space: the partner keeps its own offset.
     run(&mut s, "select", json!({"args": ["p.vtx[0]"]}));
     run(&mut s, "moveComponents", json!({"by": [0.0, 1.0, 0.0]}));
     let b1 = run(&mut s, "pointPosition", json!({"args": ["p.vtx[2]"], "l": true}));
-    close(&b1[1], 1.0);
+    close(&b1[1], 1.2);
 }
 
 #[test]

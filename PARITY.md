@@ -407,8 +407,8 @@ mesh. Not here: `roundConstantRadius` (needs NURBS solids to trim back).
 Polygons (`ref_poly/more_cmds.rs`): `polyCut`, `polySewEdge`, `polyDuplicateAndConnect`, `polyMoveFacetUV`, `polyOutput`,
 `polyCheck`, `polyCompare`, `polyClean`, `polySmartBevel`, blind data (numbers only), `polyColorMod`, `polyColorDel`,
 `polyAverageColor`, `polyBlendColor`, `polyGeoSampler` (the mesh's own colours, no lights), `moveVertexAlongDirection`,
-`symmetricModelling` with `-topoSymmetry` from a selected seam edge, on the Symmetry dropdown. A topological partner goes to
-the mirror image rather than moving by the mirrored delta. Which side `polyCut -df` deletes (the normal's) is from memory.
+`symmetricModelling` with `-topoSymmetry` from a selected seam edge, on the Symmetry dropdown. A partner that is not
+already at the mirror image moves by the mirrored move and keeps its own offset (01/12/2026). Which side `polyCut -df` deletes (the normal's) is from memory.
 UVs (`uv_misc.rs`): `polyMapDel` (corners always hold a UV: they go to 0), `polyEditUVShell`, `polyOptUvs`, `polyUVRectangle`
 (squares the border on its bounding box, not from two edges), `polyUVOverlap`, `polyUVCoverage` (512 a side),
 `polyUVStackSimilarShells`, `polyStraightenUVBorder`, `u3dAutoSeam`, `u3dOptimize`, `untangleUV`, `uvSnapshot` (PNG with its
@@ -2454,6 +2454,17 @@ In a component mode, a click on an object that isn't hilited selects it and goes
 reference's click out does; a click on nothing clears the components and keeps the mode, and the right-click menu
 off every object is the last selected one's (#119). The Create Polygon tool's Enter leaves the new polygon selected
 in object mode.
+
+### Whole objects beside components (01/12/2026)
+
+The selection list holds whole objects beside components, in the order they were picked, as the reference's: `select
+target base.vtx[0:9]`, Shift-clicking an object in a component mode, or picking vertices, clicking another object and
+coming back to the first through its right-click menu (`hilite`, which leaves the other object selected) all give
+`ls -sl` the object and the vertices. Such an object draws as selected, not hilited, and its components cannot be
+picked. Commands taking the selection get the mixed list: blendShape on picked vertices of the base moves only those,
+the deformers (nonLinear, cluster, deltaMush, wrap, wire, lattice) take only the picked points,
+copySkinWeights copies onto the picked vertices. Not checked: commands written for objects only, given such a list,
+report the components as objects they cannot find, where the reference may ignore them.
 
 ### Alt+B only changes the background (17/11/2026, #123)
 
@@ -4927,3 +4938,10 @@ scenes: the same picture but for line edges.
 
 - A menu a script adds to the main window (`menu -parent MayaWindow`, as the mGear install does) goes before Help, which
   stays the last menu whatever adds menus or the menu set changes, as in the reference.
+- Symmetry with soft selection, and sculpting with symmetry, no longer tear a mesh that is only nearly symmetric: a
+  partner moves by the mirror image of its driver's move instead of jumping onto its mirror image, so what the falloff
+  does not reach stays put; pairs are only made across the plane and within an edge of the mirror image, so points of
+  an asymmetric part are left unpaired rather than paired with points on the same side. Sculpt brushes mirror through
+  radial symmetry too.
+- Whole objects beside components in the selection list, and the commands that take them (blendShape on picked base
+  vertices, the deformers on picked points): "Whole objects beside components" above.

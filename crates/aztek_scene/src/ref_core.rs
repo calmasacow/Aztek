@@ -221,6 +221,8 @@ fn ls(s: &mut Session, a: &aztek_ops::Args) -> CmdResult {
     let g = &mut s.graph;
     let mut comps: Vec<String> = Vec::new();
     let mut ids: Vec<NodeId> = Vec::new();
+    // Selected whole objects that come before the components in the list.
+    let mut lead: Vec<NodeId> = Vec::new();
     if a.bool("nodeTypes") {
         let mut names: Vec<String> = crate::node::types::all().iter().map(|t| t.name.clone()).collect();
         names.sort();
@@ -233,7 +235,12 @@ fn ls(s: &mut Session, a: &aztek_ops::Args) -> CmdResult {
             comps = components::component_strings(g, false);
         }
         let sel = g.selection().to_vec();
-        if comps.is_empty() || a.bool("objectsOnly") {
+        let whole = components::whole_objects(g);
+        if !whole.is_empty() && !a.bool("objectsOnly") {
+            // Objects picked whole beside components keep their places in the list; the hilited ones are not in it.
+            lead.extend(whole.iter().filter(|w| !w.1).map(|w| w.0));
+            ids.extend(whole.iter().filter(|w| w.1).map(|w| w.0));
+        } else if comps.is_empty() || a.bool("objectsOnly") {
             ids.extend(sel);
         } else {
             // Objects selected alongside components. One with components of its own is only hilited.
@@ -252,6 +259,7 @@ fn ls(s: &mut Session, a: &aztek_ops::Args) -> CmdResult {
     if a.bool("hilite") {
         // Nothing is hilited in object mode, as in the reference.
         ids = if components::mode(g) == components::ComponentMode::Object { Vec::new() } else { components::hilited_meshes(g) };
+        lead.clear();
     }
     for n in &names {
         if components::is_component_string(n) {
@@ -312,6 +320,9 @@ fn ls(s: &mut Session, a: &aztek_ops::Args) -> CmdResult {
                 _ => crate::shading::is_texture_type(ty),
             })
     };
+    if filtered || !names.is_empty() {
+        ids.splice(0..0, std::mem::take(&mut lead));
+    }
     ids.retain(|&id| {
         let Some(n) = g.node(id) else { return false };
         let ty = n.ty();
@@ -343,6 +354,7 @@ fn ls(s: &mut Session, a: &aztek_ops::Args) -> CmdResult {
             flat_comps.push(compress_component(g, c));
         }
     }
+    out.extend(lead.iter().map(|&id| name_of(g, id)));
     if !filtered {
         out.extend(flat_comps);
     }

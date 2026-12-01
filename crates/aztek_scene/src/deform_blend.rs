@@ -654,14 +654,18 @@ fn create(s: &mut Session, a: &Args) -> CmdResult {
     let specs = target_specs(a)?;
     let names = if a.bool("ignoreSelected") { a.named() } else { crate::deform_common::targets(s, a) };
     let g = &mut s.graph;
+    // Picked points of the base (the reference's targets, then base.vtx[...]): the blendShape moves only those.
+    let (comps, names): (Vec<String>, Vec<String>) = names.into_iter().partition(|n| crate::components::is_component_string(n));
+    let picked = if comps.is_empty() { None } else { deform::named_targets(g, &comps)?.into_iter().next() };
     // Targets, then the base; or with -t, the bases come from the flag.
-    let base = match (specs.first(), names.last()) {
-        (Some(sp), _) => sp.base.clone(),
-        (None, Some(b)) => b.clone(),
+    let base = match (specs.first(), &picked, names.last()) {
+        (Some(sp), _, _) => mesh_named(g, &sp.base)?,
+        (None, Some((m, _)), _) => *m,
+        (None, None, Some(b)) => mesh_named(g, b)?,
         _ => fail!("blendShape: select the targets, then the base mesh"),
     };
-    let base = mesh_named(g, &base)?;
-    let positional: Vec<String> = if specs.is_empty() { names[..names.len() - 1].to_vec() } else { names.clone() };
+    let points = picked.filter(|(m, _)| *m == base).and_then(|(_, p)| p);
+    let positional: Vec<String> = if !specs.is_empty() || points.is_some() { names.clone() } else { names[..names.len() - 1].to_vec() };
     let place = if a.bool("parallel") { Place::After } else { crate::deform_common::placement(g, a, base) };
     g.evaluate();
     // A refusal leaves nothing behind.
@@ -699,6 +703,9 @@ fn create(s: &mut Session, a: &Args) -> CmdResult {
         };
         let Some(rest) = rest else { fail!("blendShape: no base mesh") };
         set_blend(g, n, BlendData { rest: rest.positions().to_vec(), targets: Vec::new() })?;
+        if points.is_some() {
+            deform::limit_to(g, n, rest.point_capacity(), &points)?;
+        }
         let bname = g.path(base);
         let mut all: Vec<TargetSpec> = Vec::new();
         for (k, t) in positional.iter().enumerate() {

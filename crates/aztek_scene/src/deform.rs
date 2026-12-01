@@ -1070,10 +1070,22 @@ pub(crate) fn targets(s: &mut Session, a: &aztek_ops::Args) -> CmdResult<Vec<(No
     }
     let mode = components::mode(g);
     if mode != ComponentMode::Object {
+        // Whole objects keep their places beside the components.
+        let whole = components::whole_objects(g);
+        for &(id, _) in whole.iter().filter(|w| !w.1) {
+            if let Some(m) = components::as_mesh(g, id) {
+                out.push((m, None));
+            }
+        }
         for (node, ids) in components::selected_all(g, mode).clone() {
             let Some(m) = components::as_mesh(g, node) else { continue };
             let Some(cage) = crate::modifiers::cage(g, m) else { continue };
             out.push((m, Some(components::convert(&cage, mode, &ids, ComponentMode::Vertex, false))));
+        }
+        for &(id, _) in whole.iter().filter(|w| w.1) {
+            if let Some(m) = components::as_mesh(g, id) {
+                out.push((m, None));
+            }
         }
         if !out.is_empty() {
             return Ok(out);
@@ -1377,9 +1389,13 @@ fn nonlinear_create(s: &mut Session, a: &aztek_ops::Args) -> CmdResult {
     let r = (|| -> CmdResult<(NodeId, NodeId)> {
         let h = make_handle(g, &format!("{name}Handle"), &kind, centre, sc)?;
         let mut first = NO_NODE;
-        for (m, _) in &meshes {
+        for (m, pts) in &meshes {
             let geom = world(g, crate::dag::transform_of(g, *m));
             let n = insert_at(g, *m, "nonLinear", &name, Place::from_args(a))?;
+            // Only the picked points, when points were picked.
+            if let Some(input) = input_mesh(g, n) {
+                limit_to(g, n, input.point_capacity(), pts)?;
+            }
             add_nonlinear_attrs(g, n, &kind)?;
             set_data(g, n, json!({"geom": mat_json(&geom)}))?;
             g.connect(&plug(h, Transform::WORLD_MATRIX), &plug(n, HANDLE), false)?;

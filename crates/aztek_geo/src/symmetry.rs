@@ -507,6 +507,11 @@ impl Default for SymmetryCheck {
 
 type Cell = [i64; 3];
 
+/// Two signed plane distances on the same side, both further than tolerance from the plane.
+fn same_side(da: f64, db: f64, tolerance: f64) -> bool {
+    (da > tolerance && db > tolerance) || (da < -tolerance && db < -tolerance)
+}
+
 /// Points bucketed by cell, for nearest lookups within tolerance.
 struct PointGrid {
     cell: f64,
@@ -1087,8 +1092,13 @@ impl SymmetryMap {
                 if found == g.neg.len() {
                     continue;
                 }
-                used[found] = true;
                 let b = g.neg[found];
+                // Partners lie across the plane: a pair left on one side (the key was copied onto points that are
+                // not mirror images) is dropped and its points matched afresh.
+                if same_side(map.plane.distance(pos(a)), map.plane.distance(pos(b)), map.tolerance) {
+                    continue;
+                }
+                used[found] = true;
                 map.mirror[a as usize] = b;
                 map.mirror[b as usize] = a;
                 map.side[a as usize] = 1;
@@ -1108,6 +1118,7 @@ impl SymmetryMap {
 
         // A point's partner neighbours the partners of its paired neighbours. Ops build both halves together, so
         // this finds new points' partners however far the old ones have drifted.
+        let reach = |a: Index| neighbours(m, a).into_iter().map(|n| (pos(n) - pos(a)).length()).fold(0.0f64, f64::max);
         let match_topologically = |map: &mut Self, info: &mut SymmetrySync| {
             let mut changed = true;
             while changed {
@@ -1133,10 +1144,14 @@ impl SymmetryMap {
                         if map.mirror[b as usize] != INVALID {
                             continue;
                         }
-                        let mut ok = true;
-                        if b == a {
-                            ok = map.plane.distance(pos(a)).abs() <= map.tolerance;
-                        }
+                        let mut ok = if b == a {
+                            map.plane.distance(pos(a)).abs() <= map.tolerance
+                        } else {
+                            // Across the plane and near where the reflection is, give or take an edge: topology
+                            // alone pairs points of a mesh that is not symmetric any way it likes.
+                            !same_side(map.plane.distance(pos(a)), map.plane.distance(pos(b)), map.tolerance)
+                                && (pos(b) - target).length() <= reach(a).max(map.tolerance)
+                        };
                         for &mm in &anchors {
                             ok = ok && (b == a || mm != b) && adjacent(m, b, mm);
                         }
@@ -1277,6 +1292,7 @@ impl SymmetryMap {
         let mut keys = mesh.point_attrs_mut().get_or_add::<i32>(&layer).to_vec();
         let m: &Mesh = mesh;
         let pos = |p: Index| m.position(p);
+        let reach = |a: Index| neighbours(m, a).into_iter().map(|n| (pos(n) - pos(a)).length()).fold(0.0f64, f64::max);
 
         // Ordered by stored orbit id, so the same layer always resolves the same way.
         let mut groups: BTreeMap<i64, Vec<(i32, Index)>> = BTreeMap::new();
@@ -1379,7 +1395,8 @@ impl SymmetryMap {
                             if map.orbit[b as usize] != INVALID {
                                 continue;
                             }
-                            let mut fits = b != a || (target - pos(a)).length() <= map.tolerance;
+                            // Near the image, give or take an edge, as for a mirror.
+                            let mut fits = (pos(b) - target).length() <= if b == a { map.tolerance } else { reach(a).max(map.tolerance) };
                             for &mm in &anchors {
                                 let mi = map.image(g, mm);
                                 fits = fits && mi != b && m.find_edge(b, mi) != INVALID;
@@ -2062,6 +2079,92 @@ impl SymmetryMap {
                 }
             }
         }
+    }
+
+    /// enforce_wedge() for an edit of points that were at before: each orbit's followers move by the images of their
+    /// driver's displacement rather than jumping onto its exact images, so a mesh that is only nearly symmetric keeps
+    /// its own shape where the edit does not reach, as in the reference. Orbits that were exact images within
+    /// tolerance, points on the plane or axis, and orbits with a point that has no before position (new points) are
+    /// set as enforce_wedge sets them.
+    pub fn follow_wedge(&self, mesh: &mut Mesh, before: &[DVec3], points: &[Index], w: i32) {
+        let old = |p: Index| (p as usize) < before.len();
+        let mut absolute = Vec::new();
+        let Some(radial) = &self.radial else {
+            let drive = if w == 1 { -1 } else { 1 };
+            for &p in points {
+                if !mesh.point_valid(p) {
+                    continue;
+                }
+                let q = self.mirror_point(p);
+                if q == INVALID || !mesh.point_valid(q) {
+                    continue;
+                }
+                // New points, points on the plane (Preserve Seam keeps them there) and pairs that were images of
+                // each other within tolerance are set exactly.
+                if q == p || !old(p) || !old(q) || (self.reflected(before[p as usize]) - before[q as usize]).length() <= self.tolerance {
+                    absolute.push(p);
+                    continue;
+                }
+                let p_drives = self.side(p) == drive || (self.side(p) == 0 && p < q);
+                let (from, to) = if p_drives { (p, q) } else { (q, p) };
+                let d = mesh.position(from) - before[from as usize];
+                mesh.set_position(to, before[to as usize] + self.reflected_vector(d));
+            }
+            self.enforce(mesh, &absolute, drive);
+            return;
+        };
+        let n = self.order();
+        let w = w.clamp(0, n - 1);
+        let mut done = vec![false; self.orbit_points.len() / n as usize];
+        for &p in points {
+            if !mesh.point_valid(p) || p as usize >= self.orbit.len() || self.orbit[p as usize] == INVALID {
+                continue;
+            }
+            let o = self.orbit[p as usize];
+            if done[o as usize] {
+                continue;
+            }
+            done[o as usize] = true;
+            let base = o as usize * n as usize;
+            let driver = self.orbit_points[base + w as usize];
+            if !mesh.point_valid(driver) {
+                continue;
+            }
+            let members = &self.orbit_points[base..base + n as usize];
+            if members.iter().any(|&q| mesh.point_valid(q) && (!old(q) || self.fixed[q as usize] != 0)) {
+                absolute.push(p);
+                continue;
+            }
+            let at = radial.apply(radial.inverse(w), before[driver as usize]);
+            let exact = (0..n).all(|g| {
+                let q = members[g as usize];
+                !mesh.point_valid(q) || (radial.apply(g, at) - before[q as usize]).length() <= self.tolerance
+            });
+            if exact {
+                absolute.push(p);
+                continue;
+            }
+            let d = mesh.position(driver) - before[driver as usize];
+            for g in 0..n {
+                let q = members[g as usize];
+                if !mesh.point_valid(q) || self.slot[q as usize] as i32 != g {
+                    continue;
+                }
+                let v = radial.apply_vector(self.compose(g, self.inverse(w)), d);
+                mesh.set_position(q, before[q as usize] + v);
+            }
+        }
+        self.enforce_wedge(mesh, &absolute, w);
+    }
+
+    /// A displacement carried across the plane.
+    fn reflected_vector(&self, v: DVec3) -> DVec3 {
+        if self.axis < 0 {
+            return v - self.plane.normal * (2.0 * v.dot(self.plane.normal));
+        }
+        let mut r = v;
+        r[self.axis as usize] = -r[self.axis as usize];
+        r
     }
 
     /// enforce_wedge() over every point.

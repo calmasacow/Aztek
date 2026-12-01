@@ -752,7 +752,8 @@ pub fn layers(core: &Core) -> Value {
 pub fn state(core: &Core) -> Value {
     let g = &core.s.graph;
     let mode = if components::is_multi(g) { "multi" } else if components::is_uv_shell(g) { "uvShell" } else { components::mode_name(components::mode(g)) };
-    let sel = components::component_strings(g, false);
+    // The reference's selection list: whole objects beside the components keep their places.
+    let sel = components::selection_list(g);
     let sel = if sel.is_empty() { g.selection().iter().map(|&id| g.path(id)).collect() } else { sel };
     json!({
         "mode": mode,

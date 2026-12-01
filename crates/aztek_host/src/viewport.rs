@@ -1484,7 +1484,8 @@ impl Viewport {
             let is_surface = surfaces::is_surface(g, it.shape);
             let selected = !is_surface && self.disp.highlight && (sel.contains(&it.xf) || sel.contains(&it.shape));
             // The live surface shows no components, whatever the selection type (#125).
-            let hilited = selected && mode != ComponentMode::Object && !s.live_surface.contains(&it.shape);
+            // An object picked whole beside components shows as selected, not hilited.
+            let hilited = selected && mode != ComponentMode::Object && !s.live_surface.contains(&it.shape) && !components::is_whole(g, it.xf);
             let checkered = !is_surface && (sel.contains(&it.xf) || sel.contains(&it.shape));
             let child_lit = !is_surface && self.disp.highlight && ds::select_state(g, it.shape, &sel) == ds::SelectState::Child;
             let wire_sel: &[NodeId] = if self.disp.highlight { &sel } else { &[] };
@@ -2739,7 +2740,7 @@ impl Viewport {
     fn pick_basic(&mut self, s: &Session, items: &[DrawItem], px: DVec2, mode: ComponentMode) -> Option<(usize, ComponentMode, Index)> {
         let g = &s.graph;
         let sel = g.selection();
-        let hil: Vec<usize> = (0..items.len()).filter(|&i| sel.contains(&items[i].xf) && !surfaces::is_surface(g, items[i].shape)).collect();
+        let hil: Vec<usize> = (0..items.len()).filter(|&i| sel.contains(&items[i].xf) && !components::is_whole(g, items[i].xf) && !surfaces::is_surface(g, items[i].shape)).collect();
         if mode == ComponentMode::Face {
             let hit_items: Vec<DrawItem> = hil
                 .iter()
@@ -3184,7 +3185,7 @@ impl Viewport {
         let sel = g.selection();
         let mut best: Option<(f64, NodeId, usize)> = None;
         for (shape, xf, cvs, _) in curve_cvs(g) {
-            if !sel.contains(&xf) && !sel.contains(&shape) {
+            if (!sel.contains(&xf) && !sel.contains(&shape)) || components::is_whole(g, xf) {
                 continue;
             }
             for (i, p) in cvs.iter().enumerate() {
@@ -3265,7 +3266,7 @@ impl Viewport {
                 let lit = components::hilited_meshes(g);
                 let others: Vec<DrawItem> = items
                     .iter()
-                    .filter(|it| !sel.contains(&it.xf) && !sel.contains(&it.shape) && !lit.contains(&it.shape) && self.pickable(g, it.shape))
+                    .filter(|it| (components::is_whole(g, it.xf) || (!sel.contains(&it.xf) && !sel.contains(&it.shape))) && !lit.contains(&it.shape) && self.pickable(g, it.shape))
                     .map(|it| DrawItem { shape: it.shape, xf: it.xf, world: it.world, mesh: it.mesh.clone(), smooth: 0 })
                     .collect();
                 if others.is_empty() {

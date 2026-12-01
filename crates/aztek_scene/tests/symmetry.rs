@@ -398,3 +398,47 @@ fn symmetry_rebuild_and_symmetry_check_use_the_plane_through_the_pivot() {
     assert_eq!(c["unmatched"], 0);
     assert!(c["maxAsymmetry"].as_f64().unwrap() < 1e-9);
 }
+
+/// A mesh that is only nearly symmetric, moved with soft selection and symmetry on: the far side follows the near
+/// side's displacement mirrored, so nothing jumps and what the falloff does not reach stays where it was.
+#[test]
+fn soft_moves_on_a_nearly_symmetric_mesh_stay_smooth() {
+    let mut s = Session::new();
+    let ball = name(&run(&mut s, "polySphere", json!({"name": "ball", "subdivisionsX": 24, "subdivisionsY": 16}))[0]);
+    // Push part of the -x half off its mirror image by a fraction of an edge, as on a scanned or posed model.
+    let m0 = mesh_of(&mut s, &ball);
+    let lopsided: Vec<i64> = (0..m0.point_capacity()).filter(|&p| m0.point_valid(p) && m0.position(p).x < -0.2 && m0.position(p).y > 0.0).map(|p| p as i64).collect();
+    run(&mut s, "selectComponents", json!({"args": [ball], "vertices": lopsided}));
+    run(&mut s, "moveComponents", json!({"by": [0.0, 0.0, 0.06]}));
+    run(&mut s, "setSymmetry", json!({"args": [ball], "axis": "x"}));
+    let before = mesh_of(&mut s, &ball);
+    let seed = (0..before.point_capacity())
+        .filter(|&p| before.point_valid(p) && before.position(p).x > 0.3)
+        .max_by(|&a, &b| before.position(a).y.partial_cmp(&before.position(b).y).unwrap())
+        .unwrap();
+    s.run("softSelect", json!({"softSelectEnabled": 1, "softSelectDistance": 0.6, "softSelectFalloff": 0})).unwrap();
+    run(&mut s, "selectComponents", json!({"args": [ball], "vertices": [seed]}));
+    let r = s.run("moveComponents", json!({"by": [0.0, 0.2, 0.0]}));
+    s.run("softSelect", json!({"softSelectEnabled": 0})).unwrap();
+    r.unwrap();
+    let after = mesh_of(&mut s, &ball);
+    let at = before.position(seed);
+    let mirror = DVec3::new(-at.x, at.y, at.z);
+    for p in 0..after.point_capacity() {
+        if !after.point_valid(p) {
+            continue;
+        }
+        let (b, a) = (before.position(p), after.position(p));
+        let moved = (a - b).length();
+        assert!(moved <= 0.2 + 1e-9, "point {p} moved {moved}");
+        if (b - at).length() > 0.8 && (b - mirror).length() > 0.8 {
+            assert!(moved < 1e-9, "point {p} outside the falloff moved {moved}");
+        }
+    }
+    // The mirror side moved too.
+    let near_mirror = (0..after.point_capacity())
+        .filter(|&p| after.point_valid(p))
+        .min_by(|&a, &b| (before.position(a) - mirror).length().partial_cmp(&(before.position(b) - mirror).length()).unwrap())
+        .unwrap();
+    assert!((after.position(near_mirror) - before.position(near_mirror)).y > 0.1);
+}
