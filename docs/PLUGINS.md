@@ -14,6 +14,11 @@ export). They load at start, are listed in the Plug-in Manager under "Aztek (bui
 from loading there. `loadPlugin fbx`, `unloadPlugin fbx` and `pluginInfo -q -loaded fbx` work as for any other. File >
 Import and File > Export list a format while its plug-in is loaded.
 
+What the reference keeps in a plug-in, Aztek keeps in a built-in plug-in of its own name, and the reference's name finds
+it: `loadPlugin mtoa` loads `harold`, `pluginInfo -q -loaded mayaHIK` asks about `humanoidIK`, and a scene's `requires
+"AbcImport"` finds `aztekAbcImport`. Saved files require the reference's names for the nodes they hold. The table is
+in docs/NAMING.md and `crates/aztek_scene/src/plugin_names.rs`.
+
 ### mGear
 
 mGear's plug-ins don't ship with Aztek. Help > Install > mGear installs mGear built for Aztek: the release of

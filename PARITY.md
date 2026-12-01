@@ -4943,5 +4943,11 @@ scenes: the same picture but for line edges.
   does not reach stays put; pairs are only made across the plane and within an edge of the mirror image, so points of
   an asymmetric part are left unpaired rather than paired with points on the same side. Sculpt brushes mirror through
   radial symmetry too.
+- Plug-ins: what the reference keeps in a plug-in is a built-in plug-in of Aztek's own name, found by the reference's
+  name (mtoa, mayaHIK, xgenToolkit, ngSkinTools2, Unfold3D, bullet, matrixNodes, quatNodes, objExport, mayaUsdPlugin,
+  AbcImport, AbcExport, gpuCache, fbxmaya, poseInterpolator, curveWarp, sweep, timeSliderBookmark, nearestPointOnMesh,
+  meshReorder, invertShape, deformerEvaluator); `loadPlugin` gives back the name asked for, and saved files require the
+  reference's plug-ins for the nodes they hold (`requires "mtoa"` for the ai nodes). docs/NAMING.md. Not yet: lookdevKit
+  (some of its nodes only), MASH (Nash), the bifrost plug-ins (Bicrust).
 - Whole objects beside components in the selection list, and the commands that take them (blendShape on picked base
   vertices, the deformers on picked points): "Whole objects beside components" above.

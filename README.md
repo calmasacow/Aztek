@@ -480,7 +480,7 @@ Left to right: a Venom rig, whose download names no author; Toph, a fan art rig 
 
 ## In the works
 
-- **Bicurious:** liquids, smoke, fire and procedural graphs inside the same solver as cloth, particles and rigid bodies,
+- **Bicrust:** liquids, smoke, fire and procedural graphs inside the same solver as cloth, particles and rigid bodies,
   colliding with and pushing them.
 - **Harold:** render layers and render setup, hair and curves, USD stages in renders.
 - **Dynamics speed:** large cloth with self collision at interactive rates.

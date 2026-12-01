@@ -47,17 +47,17 @@ QStringList types(FileAction a) {
     t << "mayaAscii" << "mayaBinary";
     if (a == FileAction::Import) {
         if (loaded("fbx")) t << "FBX";
-        if (loaded("objExport")) t << "OBJ";
-        if (loaded("mayaUsdPlugin")) t << "USD Import";
+        if (loaded("aztekObj")) t << "OBJ";
+        if (loaded("aztekUsd")) t << "USD Import";
         if (loaded("gltf")) t << "glTF";
-        if (loaded("AbcImport")) t << "Alembic";
+        if (loaded("aztekAbcImport")) t << "Alembic";
         t << "PLY" << "STL";
     } else {
         if (loaded("fbx")) t << "FBX export";
-        if (loaded("objExport")) t << "OBJexport";
-        if (loaded("mayaUsdPlugin")) t << "USD Export";
+        if (loaded("aztekObj")) t << "OBJexport";
+        if (loaded("aztekUsd")) t << "USD Export";
         if (loaded("gltf")) t << "glTF export";
-        if (loaded("AbcExport")) t << "Alembic";
+        if (loaded("aztekAbcExport")) t << "Alembic";
         t << "PLY" << "STL";
     }
     return t;

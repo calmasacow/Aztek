@@ -1066,10 +1066,10 @@ print(cmds.pluginInfo("broken", q=True, loaded=True), cmds.loadPlugin("noSuch", 
         ),
         &[
             // The plug-ins that come with Aztek are loaded from the start.
-            "False ['AbcExport', 'AbcImport', 'fbx', 'gltf', 'gpuCache', 'matrixNodes', 'mayaHIK', 'mayaUsdPlugin', 'ngSkinTools2', 'objExport', 'quatNodes', 'xjenToolkit']",
+            "False ['azSkinTools2', 'aztekAbcExport', 'aztekAbcImport', 'aztekBookmarks', 'aztekCurveWarp', 'aztekDeformerEvaluator', 'aztekDynamics', 'aztekGpuCache', 'aztekInvertShape', 'aztekMatrixNodes', 'aztekMeshReorder', 'aztekNearestPoint', 'aztekObj', 'aztekPoseInterpolator', 'aztekQuatNodes', 'aztekSweep', 'aztekUsd', 'fbx', 'gltf', 'harold', 'humanoidIK', 'unwrap3D', 'xjenToolkit']",
             "Plug-in \"testPlugin\" was not found on the plug-in path.",
             "['testPlugin']",
-            "True ['AbcExport', 'AbcImport', 'fbx', 'gltf', 'gpuCache', 'matrixNodes', 'mayaHIK', 'mayaUsdPlugin', 'ngSkinTools2', 'objExport', 'quatNodes', 'testPlugin', 'xjenToolkit'] Testers 1.2 True",
+            "True ['azSkinTools2', 'aztekAbcExport', 'aztekAbcImport', 'aztekBookmarks', 'aztekCurveWarp', 'aztekDeformerEvaluator', 'aztekDynamics', 'aztekGpuCache', 'aztekInvertShape', 'aztekMatrixNodes', 'aztekMeshReorder', 'aztekNearestPoint', 'aztekObj', 'aztekPoseInterpolator', 'aztekQuatNodes', 'aztekSweep', 'aztekUsd', 'fbx', 'gltf', 'harold', 'humanoidIK', 'testPlugin', 'unwrap3D', 'xjenToolkit'] Testers 1.2 True",
             "['asksCmd', 'boomCmd', 'innerCmd', 'makeLoc', 'modCmd', 'plainCmd'] ['chatty', 'doubler']",
             "['testPlugin'] True",
             "cannot start",

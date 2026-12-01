@@ -506,7 +506,7 @@ fn plugin_info_flags() {
     // The ones that come with Aztek: their translators and node types.
     let tr = list(&ok(&mut c, "pluginInfo -q -translator objExport;"));
     assert!(tr.contains(&"OBJ".to_string()) && tr.contains(&"OBJexport".to_string()), "{tr:?}");
-    assert_eq!(ok(&mut c, "pluginInfo -q -pluginForNodeType HIKCharacterNode;"), json!("mayaHIK"));
+    assert_eq!(ok(&mut c, "pluginInfo -q -pluginForNodeType HIKCharacterNode;"), json!("humanoidIK"));
     assert_eq!(ok(&mut c, "pluginInfo -q -pnt transform;"), json!(""));
     assert_eq!(ok(&mut c, "pluginInfo -q -unloadOk mayaHIK;"), json!(true));
     let s = ok(&mut c, "pluginInfo -q -settings fbx;");

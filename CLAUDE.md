@@ -18,8 +18,15 @@ released by srlegrand at https://github.com/srlegrand/Aztek. PARITY.md holds the
   (`defaultHaroldRenderOptions`, renderer `harold`) and back on saving. Everywhere else write Harold, the `ai` nodes, or
   "the reference's renderer". No logo, icons,
   branding or artwork from it. The project's history and any earlier code it came from are not mentioned.
+- Names: docs/NAMING.md. A product or trademark name from the reference (or a third party it ships) is never Aztek's own:
+  ask srlegrand what to call it before building it. Decided: Harold (Arnold), XJEN (XGen), Bicrust (Bifrost), Nash
+  (MASH), Humanoid IK / `humanoidIK` (HumanIK, mayaHIK), `azSkinTools2` (ngSkinTools2), `unwrap3D` (Unfold3D). Generic
+  plug-in names get an `aztek` prefix. Nothing is copied from the reference's code.
+- Plug-ins: what the reference keeps in a plug-in, Aztek keeps in a built-in plug-in of its own name, which the
+  reference's name finds as an alias (`crates/aztek_scene/src/plugin_names.rs`, `aztek_host/src/builtin_plugins.rs`),
+  so `requires` lines and `loadPlugin` calls find it; saved files require the reference's names.
 - The Python API is `aztek.cmds`; `maya.cmds` / `maya.mel` are thin shims onto it so existing scripts run.
-- Scope: modelling, UVs, rigging, animation, viewport navigation, manipulators, script editor, preferences, one unified dynamics system (cloth, particles, rigid bodies), the Harold renderer, and Bicurious, which is part of the dynamics rather than a separate system. Dynamics and rendering deliberately depart from the reference where it carries old overlapping systems: `.ma` files using any of them load into the one system, and the interface says only Cloth, Particles and Harold.
+- Scope: modelling, UVs, rigging, animation, viewport navigation, manipulators, script editor, preferences, one unified dynamics system (cloth, particles, rigid bodies), the Harold renderer, and Bicrust, which is part of the dynamics rather than a separate system. Dynamics and rendering deliberately depart from the reference where it carries old overlapping systems: `.ma` files using any of them load into the one system, and the interface says only Cloth, Particles and Harold.
 - Never add AI or Claude attribution anywhere: no Co-Authored-By, session links or "Generated with" lines in commits,
   no credits in files, READMEs or comments.
 - Pushing to `origin main` is allowed when tests pass. Main builds once a day through GitHub Actions (not on each push); a release still needs a manual run or a `v*` tag. No `git pull`; merge what's on origin with `git merge --ff-only`. Commit only what you mean to: check for stray files before `git add`.

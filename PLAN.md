@@ -255,11 +255,11 @@ What studio tools need before they run at all.
 ## Phase 10: rendering, dynamics, platform
 
 Keep working the existing tickets for Harold (render layers and render setup first), the unified dynamics and
-Bicurious in their own order; this plan doesn't reorder them. macOS: CI builds an early Apple-silicon package that no release waits on; checking it on a Mac (viewport, Cmd and Option) comes after the phases above.
+Bicrust in their own order; this plan doesn't reorder them. macOS: CI builds an early Apple-silicon package that no release waits on; checking it on a Mac (viewport, Cmd and Option) comes after the phases above.
 
 ## Not planned
 
-Out of scope unless srlegrand says otherwise: Paint Effects, the reference's fluids (Bicurious covers liquids and smoke),
+Out of scope unless srlegrand says otherwise: Paint Effects, the reference's fluids (Bicrust covers liquids and smoke),
 MotionMaker, the reference's help chatbot and its cloud service button. Hair grooming (XJEN) and motion graphics were here until
 12/11/2026: they are in "Plug-ins that ship" below.
 

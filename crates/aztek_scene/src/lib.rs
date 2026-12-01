@@ -138,6 +138,7 @@ pub mod node;
 pub mod plug;
 pub mod scene_file;
 pub mod sculpt;
+pub mod plugin_names;
 pub mod scripted;
 pub mod session;
 pub mod unit_tables;

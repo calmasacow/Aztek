@@ -518,7 +518,8 @@ fn load_one(s: &mut Session, a: &Args, name: &str, key: &str, quiet: bool, out: 
         // One that comes with Aztek.
         if let Some(b) = crate::builtin_plugins::find(name) {
             crate::builtin_plugins::load(s, b);
-            out.push(json!(b.name));
+            // Under the name asked for: a script loading the reference's name gets that name back.
+            out.push(json!(name));
             return Ok(());
         }
         if plugin_named(&key).is_some() {

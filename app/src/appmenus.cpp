@@ -87,8 +87,8 @@ void import_file(const QString& f) {
             return;
         }
         if (is_usd_file(f)) {
-            if (!plugin_loaded("mayaUsdPlugin")) {
-                log("// Error: USD files are read by the mayaUsdPlugin plug-in, which is not loaded. Load it in Windows > Settings/Preferences > Plug-in Manager. //", 2);
+            if (!plugin_loaded("aztekUsd")) {
+                log("// Error: USD files are read by the aztekUsd plug-in, which is not loaded. Load it in Windows > Settings/Preferences > Plug-in Manager. //", 2);
                 return;
             }
             usd_import(f);
@@ -98,11 +98,11 @@ void import_file(const QString& f) {
             exec(f.endsWith(".ply", Qt::CaseInsensitive) ? "importPly" : "importStl", QJsonObject{{"args", QJsonArray{f}}});
             return;
         }
-        if (f.endsWith(".abc", Qt::CaseInsensitive) && !plugin_loaded("AbcImport")) {
+        if (f.endsWith(".abc", Qt::CaseInsensitive) && !plugin_loaded("aztekAbcImport")) {
             log("// Error: Alembic files are read by the AbcImport plug-in, which is not loaded. Load it in Windows > Settings/Preferences > Plug-in Manager. //", 2);
             return;
         }
-        // Scenes, and OBJ through the objExport plug-in, which the file command names when it isn't loaded.
+        // Scenes, and OBJ through the aztekObj plug-in, which the file command names when it isn't loaded.
         exec("file", QJsonObject{{"args", QJsonArray{f}}, {"import", true}});
 }
 
@@ -239,7 +239,7 @@ QMenu* MainWindow::file_menu() {
     // Import through the file browser, opened on the File type the Import Options were left on.
     auto do_import = [](const QString& type) {
         // The formats plug-ins read are offered while their plug-ins are loaded, as the reference lists a translator's.
-        const bool fbx = plugin_loaded("fbx"), gltf = plugin_loaded("gltf"), obj = plugin_loaded("objExport"), usd = plugin_loaded("mayaUsdPlugin");
+        const bool fbx = plugin_loaded("fbx"), gltf = plugin_loaded("gltf"), obj = plugin_loaded("aztekObj"), usd = plugin_loaded("aztekUsd");
         QString every = "*.ma *.mb *.ply *.stl";
         QString extra;
         if (obj) {
@@ -258,7 +258,7 @@ QMenu* MainWindow::file_menu() {
             every += " *.glb *.gltf";
             extra += ";;glTF 2.0 (*.glb *.gltf)";
         }
-        if (plugin_loaded("AbcImport")) {
+        if (plugin_loaded("aztekAbcImport")) {
             every += " *.abc";
             extra += ";;Alembic (*.abc)";
         }
@@ -279,7 +279,7 @@ QMenu* MainWindow::file_menu() {
         const QString ext = file_type_extension(type);
         // A browser that leaves Aztek usable while it is open (#109).
         browse_file_with_options(true, all ? FileAction::ExportAll : FileAction::ExportSelection, all ? "Export All" : "Export Selection", ext.isEmpty() ? "export.ma" : "export." + ext,
-                                                 QString("mayaAscii (*.ma);;mayaBinary (*.mb)%1%2%3%4%5;;PLY (*.ply);;STL (*.stl)").arg(plugin_loaded("fbx") ? ";;FBX (*.fbx)" : "", plugin_loaded("objExport") ? ";;OBJ (*.obj)" : "", plugin_loaded("mayaUsdPlugin") ? QString(";;") + kUsdFilter : QString(), plugin_loaded("gltf") ? ";;glTF 2.0 (*.glb *.gltf)" : "", plugin_loaded("AbcExport") ? ";;Alembic (*.abc)" : ""), file_type_filter(type), [all, ext](QString f) {
+                                                 QString("mayaAscii (*.ma);;mayaBinary (*.mb)%1%2%3%4%5;;PLY (*.ply);;STL (*.stl)").arg(plugin_loaded("fbx") ? ";;FBX (*.fbx)" : "", plugin_loaded("aztekObj") ? ";;OBJ (*.obj)" : "", plugin_loaded("aztekUsd") ? QString(";;") + kUsdFilter : QString(), plugin_loaded("gltf") ? ";;glTF 2.0 (*.glb *.gltf)" : "", plugin_loaded("aztekAbcExport") ? ";;Alembic (*.abc)" : ""), file_type_filter(type), [all, ext](QString f) {
         // glTF without an extension: the kind the options pick.
         const QString add = ext == "gltf" && QSettings().value("gltf/format", 0).toInt() == 0 ? "glb" : ext;
         if (QFileInfo(f).suffix().isEmpty() && default_file_extensions() && !add.isEmpty()) f += "." + add;
@@ -310,7 +310,7 @@ QMenu* MainWindow::file_menu() {
             return;
         }
         if (is_usd_file(f)) {
-            if (!plugin_ready("mayaUsdPlugin", "USD")) return;
+            if (!plugin_ready("aztekUsd", "USD")) return;
             usd_export(f, !all);
             return;
         }
@@ -321,7 +321,7 @@ QMenu* MainWindow::file_menu() {
         }
         if (f.endsWith(".abc", Qt::CaseInsensitive)) {
             // Through AbcExport, as Cache > Alembic Cache does it: the playback range, UVs, world space (#87).
-            if (!plugin_ready("AbcExport", "Alembic")) return;
+            if (!plugin_ready("aztekAbcExport", "Alembic")) return;
             QString job = QString("-frameRange %1 %2 -uvWrite -worldSpace")
                               .arg(ask("playbackOptions", QJsonObject{{"query", true}, {"minTime", true}}).toDouble())
                               .arg(ask("playbackOptions", QJsonObject{{"query", true}, {"maxTime", true}}).toDouble());
@@ -331,7 +331,7 @@ QMenu* MainWindow::file_menu() {
             return;
         }
         if (f.endsWith(".obj", Qt::CaseInsensitive)) {
-            if (!plugin_ready("objExport", "OBJ")) return;
+            if (!plugin_ready("aztekObj", "OBJ")) return;
             exec("file", QJsonObject{{"args", QJsonArray{f}}, {all ? "exportAll" : "exportSelected", true}, {"type", "OBJexport"}});
             return;
         }

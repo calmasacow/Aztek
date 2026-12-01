@@ -47,9 +47,9 @@ QString reference_filter() {
         extra += QString(";;%1 (%2)").arg(label, globs);
     };
     add("fbx", "*.fbx", "FBX");
-    add("objExport", "*.obj", "OBJ");
-    add("mayaUsdPlugin", "*.usd *.usda *.usdc *.usdz", "USD");
-    add("AbcImport", "*.abc", "Alembic");
+    add("aztekObj", "*.obj", "OBJ");
+    add("aztekUsd", "*.usd *.usda *.usdc *.usdz", "USD");
+    add("aztekAbcImport", "*.abc", "Alembic");
     add("gltf", "*.glb *.gltf", "glTF 2.0");
     every += " *.ply *.stl";
     extra += ";;PLY (*.ply);;STL (*.stl)";

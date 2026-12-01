@@ -39,8 +39,8 @@ pub const FOLDER: &str = "Aztek (built in)";
 pub const BUILTINS: &[Builtin] = &[
     // The reference keeps these nodes in plug-ins of these names, and tools load them by name before they make the
     // nodes. Aztek's are part of the core: the names are here so that loading them succeeds.
-    Builtin { name: "matrixNodes", doc: "The matrix utility nodes: decomposeMatrix, composeMatrix, multMatrix, inverseMatrix, wtAddMatrix and the rest. Part of Aztek's core; listed so that tools which load matrixNodes find it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
-    Builtin { name: "quatNodes", doc: "The quaternion utility nodes: quatAdd, quatConjugate, quatInvert, quatNegate, quatNormalize, quatProd, quatSlerp, quatSub, quatToEuler and eulerToQuat. Part of Aztek's core; listed so that tools which load quatNodes find it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "aztekMatrixNodes", doc: "The matrix utility nodes: decomposeMatrix, composeMatrix, multMatrix, inverseMatrix, wtAddMatrix and the rest. Part of Aztek's core; the reference's matrixNodes finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "aztekQuatNodes", doc: "The quaternion utility nodes: quatAdd, quatConjugate, quatInvert, quatNegate, quatNormalize, quatProd, quatSlerp, quatSub, quatToEuler and eulerToQuat. Part of Aztek's core; the reference's quatNodes finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
     Builtin {
         name: "fbx",
         doc: "FBX import and export: File > Import and File > Export with a .fbx name, file -import/-export -type \"FBX\", importFbx, exportFbx, FBXImport, FBXExport and the FBXImport and FBXExport settings commands.",
@@ -53,16 +53,16 @@ pub const BUILTINS: &[Builtin] = &[
         nodes: &[],
     },
     Builtin {
-        name: "objExport",
-        doc: "OBJ import and export, as the reference's objExport plug-in: the OBJ and OBJexport file types (file -import, -open, -exportAll and -exportSelected with -type \"OBJ\" or \"OBJexport\", or a .obj name), importObj and exportObj.",
+        name: "aztekObj",
+        doc: "OBJ import and export (the reference's objExport finds it): the OBJ and OBJexport file types (file -import, -open, -exportAll and -exportSelected with -type \"OBJ\" or \"OBJexport\", or a .obj name), importObj and exportObj.",
         commands: &["importObj", "exportObj"],
         register: |s| aztek_scene::mesh_nodes::register_obj(&mut s.commands),
         more: none,
         nodes: &[],
     },
     Builtin {
-        name: "mayaUsdPlugin",
-        doc: "USD, as the reference's mayaUsdPlugin: the USD Import and USD Export file types (file with -type \"USD Import\" or \"USD Export\", or a .usd, .usda, .usdc or .usdz name), mayaUSDImport, mayaUSDExport, the proxy shape and the stage, layer and prim commands.",
+        name: "aztekUsd",
+        doc: "USD (the reference's mayaUsdPlugin finds it): the USD Import and USD Export file types (file with -type \"USD Import\" or \"USD Export\", or a .usd, .usda, .usdc or .usdz name), mayaUSDImport, mayaUSDExport, the proxy shape and the stage, layer and prim commands.",
         commands: &[],
         register: register_usd,
         more: none,
@@ -80,32 +80,32 @@ pub const BUILTINS: &[Builtin] = &[
         nodes: &[],
     },
     Builtin {
-        name: "AbcExport",
-        doc: "Alembic export, as the reference's AbcExport plug-in: AbcExport -j with its job strings, writing Ogawa files.",
+        name: "aztekAbcExport",
+        doc: "Alembic export (the reference's AbcExport finds it): AbcExport -j with its job strings, writing Ogawa files.",
         commands: &["AbcExport"],
         register: |s| aztek_scene::alembic::register_export(&mut s.commands),
         more: none,
         nodes: &[],
     },
     Builtin {
-        name: "gpuCache",
-        doc: "GPU caches, as the reference's gpuCache plug-in: the gpuCache command writes objects' geometry over a frame range to Alembic files, and the gpuCache shape plays such a file back in the views at the scene's time, a light stand-in for a heavy rig.",
+        name: "aztekGpuCache",
+        doc: "GPU caches (the reference's gpuCache finds it): the gpuCache command writes objects' geometry over a frame range to Alembic files, and the gpuCache shape plays such a file back in the views at the scene's time, a light stand-in for a heavy rig.",
         commands: &["gpuCache"],
         register: |s| aztek_scene::gpu_cache::register(&mut s.commands),
         more: none,
         nodes: &["gpuCache"],
     },
     Builtin {
-        name: "ngSkinTools2",
-        doc: "Skin Tools, as the reference has it built in: layered skin weights on a skinCluster, with masks, dual quaternion weights, mirror, flood and brush tools, import, export and transfer, and the ngSkinTools2 Python API.",
+        name: "azSkinTools2",
+        doc: "Skin Tools (the reference's ngSkinTools2 finds it): layered skin weights on a skinCluster, with masks, dual quaternion weights, mirror, flood and brush tools, import, export and transfer, and the Python API scripts import as ngSkinTools2.",
         commands: &["skinLayers", "skinLayersTool"],
         register: |s| aztek_scene::skin_layers::register(&mut s.commands),
         more: none,
         nodes: &["ngst2SkinLayerData"],
     },
     Builtin {
-        name: "AbcImport",
-        doc: "Alembic import, as the reference's AbcImport plug-in: AbcImport and the AlembicNode that streams an animated file.",
+        name: "aztekAbcImport",
+        doc: "Alembic import (the reference's AbcImport finds it): AbcImport and the AlembicNode that streams an animated file.",
         commands: &["AbcImport"],
         register: |s| aztek_scene::alembic::register_import(&mut s.commands),
         more: none,
@@ -113,7 +113,7 @@ pub const BUILTINS: &[Builtin] = &[
     },
     Builtin {
         name: "xjenToolkit",
-        doc: "XJEN hair, as the reference's xgenToolkit: Interactive Groom descriptions (xgmSplineDescription, xgmSplineBase, xgmModifierScale, xgmModifierSculpt) drawn in the views and rendered by Harold, Generate > Create Interactive Groom Splines (xjenCreateGroom) and xgmSplineQuery.",
+        doc: "XJEN hair (the reference's xgenToolkit finds it): Interactive Groom descriptions (xgmSplineDescription, xgmSplineBase, xgmModifierScale, xgmModifierSculpt) drawn in the views and rendered by Harold, Generate > Create Interactive Groom Splines (xjenCreateGroom) and xgmSplineQuery.",
         commands: aztek_scene::xjen::cmds::NAMES,
         register: |s| {
             aztek_scene::xjen::cmds::register(&mut s.commands);
@@ -123,13 +123,26 @@ pub const BUILTINS: &[Builtin] = &[
         nodes: &[],
     },
     Builtin {
-        name: "mayaHIK",
-        doc: "Humanoid IK, as the reference's mayaHIK plug-in (#167): the character definitions, the full body solve, retargeting between characters, the control rig and the bakes, with the hik commands the Humanoid IK window and scripts use.",
+        name: "humanoidIK",
+        doc: "Humanoid IK (the reference's mayaHIK finds it, #167): the character definitions, the full body solve, retargeting between characters, the control rig and the bakes, with the hik commands the Humanoid IK window and scripts use.",
         commands: aztek_scene::hik_rig::NAMES,
         register: |s| aztek_scene::hik::register(&mut s.commands),
         more: none,
         nodes: &["HIKCharacterNode", "HIKSolverNode", "HIKState2SK", "HIKProperty2State"],
     },
+    // Parts of Aztek's core that the reference keeps in plug-ins: here so that files requiring them and scripts loading
+    // them find them.
+    Builtin { name: "harold", doc: "Harold, the renderer: its settings, shader, light and AOV nodes and the render commands. Part of Aztek's core; the reference's mtoa finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "unwrap3D", doc: "Unfold, Optimize, Auto Seams and Layout for UVs (u3dUnfold, u3dOptimize, u3dAutoSeam, u3dLayout). Part of Aztek's core; the reference's Unfold3D finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "aztekDynamics", doc: "Cloth, particles and rigid bodies in one solver. Part of Aztek's core; the reference's bullet finds it, and its rigid bodies and constraints load into the solver.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "aztekPoseInterpolator", doc: "The poseInterpolator node and its commands. Part of Aztek's core; the reference's poseInterpolator finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "aztekCurveWarp", doc: "The curveWarp deformer. Part of Aztek's core; the reference's curveWarp finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "aztekSweep", doc: "Sweep Mesh: the sweepMeshCreator node. Part of Aztek's core; the reference's sweep finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "aztekBookmarks", doc: "Time slider bookmarks. Part of Aztek's core; the reference's timeSliderBookmark finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "aztekNearestPoint", doc: "The nearestPointOnMesh node and command. Part of Aztek's core; the reference's nearestPointOnMesh finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "aztekMeshReorder", doc: "The meshReorder command. Part of Aztek's core; the reference's meshReorder finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "aztekInvertShape", doc: "The invertShape command. Part of Aztek's core; the reference's invertShape finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
+    Builtin { name: "aztekDeformerEvaluator", doc: "The deformerEvaluator command. Part of Aztek's core; the reference's deformerEvaluator finds it.", commands: &[], register: |_| {}, more: none, nodes: &[] },
 ];
 
 /// The reference's name for it, which scene files require.
@@ -143,8 +156,8 @@ fn register_usd(s: &mut Session) {
     }
 }
 
-/// The names the two went by when they only exported.
-const OLD_NAMES: &[(&str, &str)] = &[("fbxExport", "fbx"), ("gltfExport", "gltf"), ("fbxmaya", "fbx"), (XGEN_NAME, "xjenToolkit")];
+/// Names Aztek's own went by before (the two exported only), besides the reference's in aztek_scene::plugin_names.
+const OLD_NAMES: &[(&str, &str)] = &[("fbxExport", "fbx"), ("gltfExport", "gltf")];
 
 thread_local! {
     static LOADED: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
@@ -153,9 +166,16 @@ thread_local! {
     static USD_WRAPPED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+/// One by its own name, an old name, or a name the reference gives the plug-in it stands for.
 pub fn find(name: &str) -> Option<&'static Builtin> {
     let name = OLD_NAMES.iter().find(|o| o.0 == name).map_or(name, |o| o.1);
+    let name = aztek_scene::plugin_names::find(name).map_or(name, |p| p.aztek);
     BUILTINS.iter().find(|b| b.name == name)
+}
+
+/// The reference's names that find it.
+pub fn reference_names(b: &Builtin) -> &'static [&'static str] {
+    aztek_scene::plugin_names::find(b.name).map_or(&[], |p| p.reference)
 }
 
 pub fn is_loaded(name: &str) -> bool {
@@ -238,6 +258,6 @@ pub fn load_defaults(s: &mut Session) {
 pub fn rows() -> Vec<Value> {
     BUILTINS
         .iter()
-        .map(|b| json!({"name": b.name, "file": b.name, "path": b.name, "folder": FOLDER, "kind": "aztek", "loaded": is_loaded(b.name), "autoload": autoload(b.name), "note": b.doc}))
+        .map(|b| json!({"name": b.name, "file": b.name, "path": b.name, "folder": FOLDER, "kind": "aztek", "loaded": is_loaded(b.name), "autoload": autoload(b.name), "note": b.doc, "aliases": reference_names(b)}))
         .collect()
 }

@@ -73,9 +73,9 @@ fn the_file_command_in_mel() {
     assert!(c.s.commands.find("mayaUSDImport").is_none());
     let _ = errors(&mut c);
     c.mel(&format!("file -i \"{obj}\";"));
-    assert!(errors(&mut c).iter().any(|e| e.contains("objExport plug-in is not loaded")));
+    assert!(errors(&mut c).iter().any(|e| e.contains("aztekObj plug-in is not loaded")));
     c.mel(&format!("file -i \"{usd}\";"));
-    assert!(errors(&mut c).iter().any(|e| e.contains("mayaUsdPlugin plug-in is not loaded")));
+    assert!(errors(&mut c).iter().any(|e| e.contains("aztekUsd plug-in is not loaded")));
     c.mel("loadPlugin objExport;");
     c.mel("loadPlugin mayaUsdPlugin;");
     c.mel(&format!("file -i \"{obj}\";"));

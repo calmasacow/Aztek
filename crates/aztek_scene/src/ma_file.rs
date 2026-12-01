@@ -5873,6 +5873,20 @@ pub fn write_text(s: &mut Session, file_name: &str, only: Option<&[NodeId]>) -> 
     for p in &plugins {
         let _ = writeln!(w.out, "requires {} {};", quoted(p), quoted(&crate::scripted::plugin_version(p)));
     }
+    // The reference's plug-ins for the nodes Aztek keeps in its core or its own plug-ins (mtoa for the ai nodes,
+    // matrixNodes for decomposeMatrix), so the reference loads them before the nodes.
+    let mut reference: BTreeSet<&str> = BTreeSet::new();
+    for &id in &w.keep {
+        if let Some(p) = w.s.graph.node(id).and_then(|n| crate::plugin_names::reference_plugin_of_type(&n.ty().name)) {
+            if !plugins.contains(p) {
+                reference.insert(p);
+            }
+        }
+    }
+    for p in &reference {
+        let _ = writeln!(w.out, "requires {} \"1.0\";", quoted(p));
+        plugins.insert(p.to_string());
+    }
     // The plug-ins of nodes kept as unknown, as the file they came from named them, and the unknown plug-ins the scene
     // named with no nodes kept.
     let mut unknown_plugins: BTreeMap<String, (String, Vec<String>, Vec<String>)> = unknown_plugins.into_iter().map(|(p, (v, tys))| (p, (v, tys.into_iter().collect(), Vec::new()))).collect();
@@ -6576,7 +6590,7 @@ fn usd_file(s: &mut Session, a: &Args, path: Option<&str>, ty: Option<&str>) -> 
     }
     if s.commands.find("aztekUsdFile").is_none() {
         let t = ty.unwrap_or("USD Import");
-        return Some(Err(aztek_ops::CommandError::new(format!("file: unknown file type {t}: the mayaUsdPlugin plug-in is not loaded"))));
+        return Some(Err(aztek_ops::CommandError::new(format!("file: unknown file type {t}: the aztekUsd plug-in is not loaded"))));
     }
     let mut call = json!({"file": path, "options": a.string("options", "")});
     call[*moving] = json!(true);
@@ -6593,7 +6607,7 @@ fn abc_file(s: &mut Session, a: &Args, path: Option<&str>, ty: Option<&str>) -> 
         return None;
     }
     if s.commands.find("AbcImport").is_none() {
-        return Some(Err(aztek_ops::CommandError::new("file: unknown file type Alembic: the AbcImport plug-in is not loaded")));
+        return Some(Err(aztek_ops::CommandError::new("file: unknown file type Alembic: the aztekAbcImport plug-in is not loaded")));
     }
     Some(match *moving {
         "open" => {
@@ -6772,7 +6786,7 @@ fn obj_file(s: &mut Session, a: &Args, path: Option<&str>, ty: Option<&str>) -> 
     }
     if s.commands.find("importObj").is_none() {
         let t = ty.unwrap_or("OBJ");
-        return Some(Err(aztek_ops::CommandError::new(format!("file: unknown file type {t}: the objExport plug-in is not loaded"))));
+        return Some(Err(aztek_ops::CommandError::new(format!("file: unknown file type {t}: the aztekObj plug-in is not loaded"))));
     }
     Some(match *moving {
         "open" => {
