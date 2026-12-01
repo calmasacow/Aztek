@@ -992,6 +992,14 @@ pub fn register(c: &mut Commands<Session>) {
             .undoable(false),
     );
     c.register(
+        Cmd::new("particleExists", "Whether a particle object (its shape or its transform) of this name exists: true or false.", |s, a| {
+            let Some(name) = a.pos_str(0) else { fail!("particleExists: name a particle object") };
+            Ok(json!(particles_named(&mut s.graph, name).is_ok()))
+        })
+        .positional("name")
+        .undoable(false),
+    );
+    c.register(
         Cmd::new("getParticleAttr", "Per particle values: -at position -a true gives every one; without -a, the mean then the spread.", get_particle_attr)
             .positional("particles or particle1.pt[0:3]")
             .flag(f("attribute", "at", ArgType::String, "position, velocity, rgbPP, opacityPP, lifespanPP, age, radiusPP, particleId."))

@@ -446,6 +446,8 @@ pub enum Tool {
     CamWalk,
     /// Drag in the view to change the current time.
     ModelTime,
+    /// A draggerContext: the mouse runs its scripts.
+    Dragger,
     /// Clicks add points to the selected curve; Enter adds them.
     CurveAddPt,
     /// Clicks and drags place Bezier anchors and their tangents; Enter makes the curve.

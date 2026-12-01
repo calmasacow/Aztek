@@ -287,7 +287,7 @@ dopeSheetEditor	done	auto
 doubleProfileBirailSurface	done	auto
 drag	done	auto
 dragAttrContext	missing	
-draggerContext	missing	
+draggerContext	done	auto
 dropoffLocator	done	auto
 duplicate	done	auto
 duplicateCurve	done	auto
@@ -562,7 +562,7 @@ menuEditor	missing
 menuItem	done	auto
 menuSet	partial	script_tools.rs: the five built-in sets list only menus scripts added; a set of a script's own is kept current but the main window still shows one of the five
 menuSetPref	missing	
-messageLine	missing	
+messageLine	done	auto
 mimicManipulation	done	auto
 minimizeApp	missing	
 mirrorJoint	done	auto
@@ -591,7 +591,7 @@ namespaceInfo	done	auto
 newton	done	auto
 nodeCast	done	auto
 nodeEditor	done	auto
-nodeIconButton	missing	
+nodeIconButton	done	auto
 nodeOutliner	missing	
 nodePreset	done	auto
 nodeTreeLister	missing	
@@ -648,7 +648,7 @@ paramLocator	done	auto
 parent	done	auto
 parentConstraint	done	auto
 particle	done	auto
-particleExists	missing	
+particleExists	done	auto
 particleFill	missing	
 particleInstancer	missing	
 particleRenderInfo	missing	
@@ -875,7 +875,7 @@ removeJoint	done	auto
 removeMultiInstance	done	auto
 rename	done	auto
 renameAttr	done	auto
-renameUI	missing	
+renameUI	done	auto
 render	done	auto
 renderGlobalsNode	missing	
 renderInfo	missing	
@@ -1122,7 +1122,7 @@ timerX	done	auto
 toggle	done	auto
 toggleAxis	done	auto
 toggleDisplacement	missing	
-toggleWindowVisibility	missing	
+toggleWindowVisibility	done	auto
 tolerance	done	auto
 toolBar	done	auto
 toolButton	done	auto

@@ -636,6 +636,21 @@ void ScriptUi::apply_op(const QJsonObject& op) {
         if (Item* it = items_.value(path)) edit(it, op["props"].toObject());
     } else if (what == "delete") {
         if (Item* it = items_.value(path)) remove(it);
+    } else if (what == "rename") {
+        // renameUI: the item and everything under it go by their new paths.
+        const QString to = op["to"].toString(), under = path + "|";
+        QList<QPair<QString, Item*>> moved;
+        for (auto i = items_.begin(); i != items_.end(); ++i)
+            if (i.key() == path || i.key().startsWith(under)) moved.append({i.key(), i.value()});
+        for (auto& [key, it] : moved) {
+            items_.remove(key);
+            it->path = key == path ? to : to + key.mid(path.size());
+            if (key == path) {
+                it->name = short_name(to);
+                if (it->w) it->w->setObjectName(it->name);
+            }
+            items_.insert(it->path, it);
+        }
     } else if (what == "show") {
         if (Item* it = items_.value(path)) show_window(it);
     } else if (what == "waitCursor") {

@@ -2546,6 +2546,7 @@ impl View {
                     "camBoxDolly" => Tool::CamBoxDolly,
                     "camWalk" => Tool::CamWalk,
                     "modelTime" => Tool::ModelTime,
+                    "dragger" => Tool::Dragger,
                     "curveAddPt" => Tool::CurveAddPt,
                     "curveBezier" => Tool::CurveBezier,
                     "arcTwo" => Tool::ArcTwo,

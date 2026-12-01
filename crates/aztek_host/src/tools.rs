@@ -257,6 +257,7 @@ impl View {
             Tool::AppendPolygon => Some(self.append_polygon(kind, button, px, items)),
             Tool::QuadDraw => Some(self.quad_draw(core, kind, button, px, mods, items)),
             Tool::CutSew => Some(self.cut_sew(core, kind, button, px, mods, items)),
+            Tool::Dragger => Some(self.dragger(core, kind, button, px, mods)),
             _ => None,
         }
     }
@@ -1259,3 +1260,107 @@ fn append_call(core: &Core, it: &DrawItem, edges: &[Index], world: &[DVec3]) -> 
     }
     Some(json!({"mesh": core.s.graph.path(it.shape), "items": items}))
 }
+
+impl View {
+    /// The draggerContext tool: a press sets the anchor and runs the press script, a drag moves the drag point and
+    /// runs the drag script, a release runs the release script. With -undoMode step (the default) the three undo as one.
+    fn dragger(&mut self, core: &mut Core, kind: i32, button: i32, px: DVec2, mods: i32) -> bool {
+        let ctx = crate::ctx_cmds::current();
+        let get = |k: &str| crate::ctx_cmds::prop(&ctx, k);
+        let at = self.dragger_point(core, px, &get("projection"), &get("plane"), &get("space"));
+        let point = json!([at.x, at.y, at.z]);
+        let set = |k: &str, v: Value| crate::ctx_cmds::set_live(&ctx, k, v);
+        let step = get("undoMode").as_str() != Some("all");
+        match kind {
+            0 => {
+                if !(1..=3).contains(&button) {
+                    return false;
+                }
+                set("anchorPoint", point.clone());
+                set("dragPoint", point);
+                set("button", json!(button));
+                let modifier = if mods & SHIFT != 0 { "shift" } else if mods & CTRL != 0 { "ctrl" } else { "none" };
+                set("modifier", json!(modifier));
+                let steps = get("currentStep").as_i64().unwrap_or(0) % get("stepsCount").as_i64().unwrap_or(1).max(1) + 1;
+                set("currentStep", json!(steps));
+                if step {
+                    let _ = core.exec_silent("undoInfo", json!({"openChunk": true}));
+                }
+                self.ts.press = Some(px);
+                if let Some(cb) = Some(get("pressCommand")).filter(|v| !v.is_null()) {
+                    core.run_callback(&cb, &[]);
+                }
+                true
+            }
+            1 => {
+                if self.ts.press.is_none() {
+                    return false;
+                }
+                set("dragPoint", point);
+                if let Some(cb) = Some(get("dragCommand")).filter(|v| !v.is_null()) {
+                    core.run_callback(&cb, &[]);
+                }
+                true
+            }
+            2 => {
+                if self.ts.press.take().is_none() {
+                    return false;
+                }
+                set("dragPoint", point);
+                if let Some(cb) = Some(get("releaseCommand")).filter(|v| !v.is_null()) {
+                    core.run_callback(&cb, &[]);
+                }
+                if step {
+                    let _ = core.exec_silent("undoInfo", json!({"closeChunk": true}));
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Where the dragger's point is: on the plane through the origin facing the view (viewPlane), through the selected
+    /// object (objectViewPlane), on a plane by its normal (plane), along an axis (xAxis, yAxis, zAxis), or in pixels
+    /// with -space screen.
+    fn dragger_point(&self, core: &Core, px: DVec2, projection: &Value, plane: &Value, space: &Value) -> DVec3 {
+        if space.as_str() == Some("screen") {
+            return DVec3::new(px.x, self.vp.size().y - px.y, 0.0);
+        }
+        let (o, d) = self.vp.cam.ray(px, self.vp.size());
+        let view_n = (self.vp.cam.eye() - self.vp.cam.coi).normalize_or_zero();
+        let selected = || {
+            let g = &core.s.graph;
+            g.selection().first().and_then(|&id| g.node(id)).map(|n| n.matrix(aztek_scene::transform::Transform::WORLD_MATRIX).w_axis.truncate()).unwrap_or(DVec3::ZERO)
+        };
+        let on_plane = |n: DVec3, p0: DVec3| {
+            let den = n.dot(d);
+            if den.abs() < 1e-12 { p0 } else { o + d * (n.dot(p0 - o) / den) }
+        };
+        match projection.as_str().unwrap_or("viewPlane") {
+            "objectViewPlane" => on_plane(view_n, selected()),
+            "plane" => {
+                let n = plane.as_array().map(|a| DVec3::new(a.first().and_then(Value::as_f64).unwrap_or(0.0), a.get(1).and_then(Value::as_f64).unwrap_or(1.0), a.get(2).and_then(Value::as_f64).unwrap_or(0.0))).unwrap_or(DVec3::Y);
+                on_plane(n.normalize_or_zero(), DVec3::ZERO)
+            }
+            axis @ ("xAxis" | "yAxis" | "zAxis") => {
+                // The point on the axis nearest the mouse ray.
+                let a = match axis {
+                    "xAxis" => DVec3::X,
+                    "yAxis" => DVec3::Y,
+                    _ => DVec3::Z,
+                };
+                let b = a.dot(d);
+                let den = 1.0 - b * b;
+                if den.abs() < 1e-12 {
+                    DVec3::ZERO
+                } else {
+                    let w = -o;
+                    let t = (a.dot(w) * 1.0 - b * d.dot(w)) / den;
+                    a * -t
+                }
+            }
+            _ => on_plane(view_n, DVec3::ZERO),
+        }
+    }
+}
+

@@ -126,6 +126,7 @@ fn tool_of(kind: &str) -> Option<&'static str> {
         "threePointArcCtx" => "arcThree",
         "showManipCtx" => "showManip",
         "polySelectCtx" | "polySuperCtx" | "scriptCtx" | "userCtx" => "select",
+        "draggerContext" => "dragger",
         "polyCreaseCtx" => "crease",
         "polyMergeEdgeCtx" => "mergeEdge",
         "polyMergeFacetCtx" => "mergeFacet",
@@ -219,6 +220,15 @@ pub fn prop(context: &str, key: &str) -> Value {
     with_ctx(|c| c.all.get(context).map(|x| (x.kind.clone(), x.props.get(key).cloned()))).map_or(Value::Null, |(kind, v)| {
         live_prop(&kind, key).or_else(|| v.filter(|v| !v.is_null())).unwrap_or_else(|| default_prop(&kind, key))
     })
+}
+
+/// Sets what a tool reports back through -q: the dragger's points, button and modifier.
+pub fn set_live(context: &str, key: &str, v: Value) {
+    with_ctx(|c| {
+        if let Some(x) = c.all.get_mut(context) {
+            x.props.insert(key.to_string(), v);
+        }
+    });
 }
 
 pub fn current() -> String {
@@ -318,6 +328,9 @@ const TYPES: &[(&str, &str)] = &[
     ("scriptCtx", "baseClassName:bcn:a cumulativeLists:cls:b enableRootSelection:ers:b escToQuit:esc:b exitUponCompletion:euc:b expandSelectionList:esl:b finalCommandScript:fcs:a forceAddSelect:fas:b ignoreInvalidItems:iii:b lastAutoComplete:lac:b objectComponent:ocm:b showManipulators:sm:b toolCursorType:tct:a toolFinish:tf:a toolStart:ts:a totalSelectionSets:tss:a allComponents:alc:m allObjects:alo:m animBreakdown:abd:m animCurve:ac:m animInTangent:ait:m animKeyframe:ak:m animOutTangent:aot:m camera:ca:m cluster:cl:m collisionModel:clm:m controlVertex:cv:m curve:c:m curveKnot:ck:m curveOnSurface:cos:m curveParameterPoint:cpp:m dimension:dim:m dynamicConstraint:dc:m edge:eg:m editPoint:ep:m emitter:em:m facet:fc:m field:fi:m fluid:fl:m follicle:fo:m hairSystem:hs:m handle:ha:m hull:hl:m ikEndEffector:iee:m ikHandle:ikh:m imagePlane:ip:m implicitGeometry:ig:m isoparm:iso:m joint:j:m jointPivot:jp:m lattice:la:m latticePoint:lp:m light:lt:m localRotationAxis:ra:m locator:lc:m locatorUV:luv:m locatorXYZ:xyz:m nCloth:ncl:m nParticle:npr:m nParticleShape:nps:m nRigid:nr:m nonlinear:nl:m nurbsCurve:nc:m nurbsSurface:ns:m orientationLocator:ol:m particle:pr:m particleShape:ps:m plane:pl:m polymesh:p:m polymeshEdge:pe:m polymeshFace:pf:m polymeshFreeEdge:pfe:m polymeshUV:puv:m polymeshVertex:pv:m polymeshVtxFace:pvf:m rigidBody:rb:m rigidConstraint:rc:m rotatePivot:rp:m scalePivot:sp:m sculpt:sc:m selectHandle:sh:m setAllowExcessCount:sae:m setAutoComplete:sac:m setAutoToggleSelection:sat:m setDoneSelectionPrompt:dsp:m setNoSelectionHeadsUp:snh:m setNoSelectionPrompt:snp:m setSelectionCount:ssc:m setSelectionHeadsUp:ssh:m setSelectionPrompt:ssp:m spring:spr:m springComponent:spc:m stroke:str:m subdiv:sd:m subdivMeshEdge:sme:m subdivMeshFace:smf:m subdivMeshPoint:smp:m subdivMeshUV:smu:m surfaceEdge:se:m surfaceFace:sf:m surfaceKnot:sk:m surfaceParameterPoint:spp:m surfaceRange:sr:m surfaceUV:suv:m texture:tx:m vertex:v:m"),
     ("userCtx", "toolStart:ts:a toolFinish:tf:a finalCommandScript:fcs:a setSelectionCount:ssc:a setAllowExcessCount:sae:b setAutoToggleSelection:sat:b setAutoComplete:sac:b setDoneSelectionPrompt:dsp:a setNoSelectionPrompt:nsp:a setNoSelectionHeadsUp:nsh:a setSelectionPrompt:ssp:a setSelectionHeadsUp:ssh:a totalSelectionSets:tss:a exitUponCompletion:euc:b enableRootSelection:ers:b ignoreInvalidItems:iii:b cumulativeLists:cls:b expandSelectionList:esl:b showManipulators:sm:b baseClassName:bcn:a toolCursorType:tct:a allComponents:alc:b vertex:v:b edge:eg:b facet:fc:b curve:c:b polymesh:pl:b"),
     ("graphDollyCtx", ""),
+    // A tool a script drives: its press, drag, hold and release scripts run with the points the mouse gives, which
+    // -q -anchorPoint and -dragPoint read.
+    ("draggerContext", "anchorPoint:ap:a dragPoint:dp:a button:bu:a modifier:mo:a pressCommand:pc:a dragCommand:dc:a holdCommand:hc:a releaseCommand:rc:a initialize:inz:a finalize:fnz:a cursor:cur:a projection:pr:a plane:pl:a space:sp:a snapping:snp:b stepsCount:sc:a currentStep:cs:a drawString:ds:a undoMode:um:a name:n:a image1:i1:a image2:i2:a image3:i3:a"),
     ("graphTrackCtx", ""),
     ("graphSelectContext", ""),
     ("directKeyCtx", "option:o:a selectedOnly:slo:b"),
@@ -557,6 +570,14 @@ fn default_prop(kind: &str, key: &str) -> Value {
         ("manipMoveContext", "snapValue") => json!(1.0),
         ("manipRotateContext", "snapValue") => json!(15.0),
         ("manipScaleContext", "snapValue") => json!(1.0),
+        ("draggerContext", "anchorPoint" | "dragPoint") => json!([0.0, 0.0, 0.0]),
+        ("draggerContext", "button") => json!(1),
+        ("draggerContext", "modifier") => json!("none"),
+        ("draggerContext", "projection") => json!("viewPlane"),
+        ("draggerContext", "space") => json!("world"),
+        ("draggerContext", "undoMode") => json!("step"),
+        ("draggerContext", "stepsCount") => json!(1),
+        ("draggerContext", "currentStep") => json!(0),
         (_, "activeHandle") => json!(3),
         (_, "position") => json!([0.0, 0.0, 0.0]),
         (_, "degree") => json!(3),

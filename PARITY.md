@@ -4949,5 +4949,9 @@ scenes: the same picture but for line edges.
   meshReorder, invertShape, deformerEvaluator); `loadPlugin` gives back the name asked for, and saved files require the
   reference's plug-ins for the nodes they hold (`requires "mtoa"` for the ai nodes). docs/NAMING.md. Not yet: lookdevKit
   (some of its nodes only), MASH (Nash), the bifrost plug-ins (Bicrust).
+- Commands: `renameUI`, `toggleWindowVisibility`, `messageLine`, `nodeIconButton`, `particleExists` and
+  `draggerContext` (a tool scripts drive: press, drag and release scripts with -anchorPoint, -dragPoint, -button and
+  -modifier to read, on the view plane, a plane, an axis, the selected object's view plane or in pixels; one undo
+  step per drag). Not checked in a running view yet: the dragger's points.
 - Whole objects beside components in the selection list, and the commands that take them (blendShape on picked base
   vertices, the deformers on picked points): "Whole objects beside components" above.

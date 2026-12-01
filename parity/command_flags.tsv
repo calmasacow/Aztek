@@ -10240,64 +10240,64 @@ dragAttrContext	q	missing
 dragAttrContext	query	missing	
 dragAttrContext	r	missing	
 dragAttrContext	reset	missing	
-draggerContext	anchorPoint	missing	
-draggerContext	ap	missing	
-draggerContext	bu	missing	
-draggerContext	button	missing	
-draggerContext	ch	missing	
-draggerContext	cs	missing	
-draggerContext	cur	missing	
-draggerContext	currentStep	missing	
-draggerContext	cursor	missing	
-draggerContext	dc	missing	
-draggerContext	dp	missing	
-draggerContext	dragCommand	missing	
-draggerContext	dragPoint	missing	
-draggerContext	drawString	missing	
-draggerContext	ds	missing	
-draggerContext	e	missing	
-draggerContext	edit	missing	
-draggerContext	ex	missing	
-draggerContext	exists	missing	
-draggerContext	finalize	missing	
-draggerContext	fnz	missing	
-draggerContext	hc	missing	
+draggerContext	anchorPoint	done	auto
+draggerContext	ap	done	auto
+draggerContext	bu	done	auto
+draggerContext	button	done	auto
+draggerContext	ch	done	auto
+draggerContext	cs	done	auto
+draggerContext	cur	done	auto
+draggerContext	currentStep	done	auto
+draggerContext	cursor	done	auto
+draggerContext	dc	done	auto
+draggerContext	dp	done	auto
+draggerContext	dragCommand	done	auto
+draggerContext	dragPoint	done	auto
+draggerContext	drawString	done	auto
+draggerContext	ds	done	auto
+draggerContext	e	done	auto
+draggerContext	edit	done	auto
+draggerContext	ex	done	auto
+draggerContext	exists	done	auto
+draggerContext	finalize	done	auto
+draggerContext	fnz	done	auto
+draggerContext	hc	done	auto
 draggerContext	helpString	missing	
-draggerContext	history	missing	
-draggerContext	holdCommand	missing	
+draggerContext	history	done	auto
+draggerContext	holdCommand	done	auto
 draggerContext	hs	missing	
-draggerContext	i1	missing	
-draggerContext	i2	missing	
-draggerContext	i3	missing	
-draggerContext	image1	missing	
-draggerContext	image2	missing	
-draggerContext	image3	missing	
-draggerContext	initialize	missing	
-draggerContext	inz	missing	
-draggerContext	mo	missing	
-draggerContext	modifier	missing	
-draggerContext	n	missing	
-draggerContext	name	missing	
-draggerContext	pc	missing	
-draggerContext	pl	missing	
-draggerContext	plane	missing	
+draggerContext	i1	done	auto
+draggerContext	i2	done	auto
+draggerContext	i3	done	auto
+draggerContext	image1	done	auto
+draggerContext	image2	done	auto
+draggerContext	image3	done	auto
+draggerContext	initialize	done	auto
+draggerContext	inz	done	auto
+draggerContext	mo	done	auto
+draggerContext	modifier	done	auto
+draggerContext	n	done	auto
+draggerContext	name	done	auto
+draggerContext	pc	done	auto
+draggerContext	pl	done	auto
+draggerContext	plane	done	auto
 draggerContext	ppc	missing	
-draggerContext	pr	missing	
+draggerContext	pr	done	auto
 draggerContext	prePressCommand	missing	
-draggerContext	pressCommand	missing	
-draggerContext	projection	missing	
-draggerContext	q	missing	
-draggerContext	query	missing	
-draggerContext	rc	missing	
-draggerContext	releaseCommand	missing	
-draggerContext	sc	missing	
-draggerContext	snapping	missing	
-draggerContext	snp	missing	
-draggerContext	sp	missing	
-draggerContext	space	missing	
-draggerContext	stepsCount	missing	
-draggerContext	um	missing	
-draggerContext	undoMode	missing	
+draggerContext	pressCommand	done	auto
+draggerContext	projection	done	auto
+draggerContext	q	done	auto
+draggerContext	query	done	auto
+draggerContext	rc	done	auto
+draggerContext	releaseCommand	done	auto
+draggerContext	sc	done	auto
+draggerContext	snapping	done	auto
+draggerContext	snp	done	auto
+draggerContext	sp	done	auto
+draggerContext	space	done	auto
+draggerContext	stepsCount	done	auto
+draggerContext	um	done	auto
+draggerContext	undoMode	done	auto
 duplicate	f	done	auto
 duplicate	fullPath	done	auto
 duplicate	ic	done	auto
@@ -19488,60 +19488,60 @@ menuSetPref	saveBackup	missing
 menuSetPref	sb	missing	
 menuSetPref	v	missing	
 menuSetPref	version	missing	
-messageLine	ann	missing	
-messageLine	annotation	missing	
-messageLine	backgroundColor	missing	
-messageLine	bgc	missing	
-messageLine	defineTemplate	missing	
-messageLine	dgc	missing	
-messageLine	docTag	missing	
-messageLine	dpc	missing	
-messageLine	dragCallback	missing	
-messageLine	dropCallback	missing	
-messageLine	dt	missing	
-messageLine	dtg	missing	
-messageLine	e	missing	
-messageLine	ebg	missing	
-messageLine	edit	missing	
-messageLine	ekf	missing	
-messageLine	en	missing	
-messageLine	enable	missing	
-messageLine	enableBackground	missing	
-messageLine	enableKeyboardFocus	missing	
-messageLine	ex	missing	
-messageLine	exists	missing	
-messageLine	fpn	missing	
-messageLine	fullPathName	missing	
-messageLine	h	missing	
-messageLine	height	missing	
-messageLine	highlightColor	missing	
-messageLine	hlc	missing	
-messageLine	io	missing	
-messageLine	isObscured	missing	
-messageLine	m	missing	
-messageLine	manage	missing	
-messageLine	nbg	missing	
-messageLine	noBackground	missing	
-messageLine	npm	missing	
-messageLine	numberOfPopupMenus	missing	
-messageLine	p	missing	
-messageLine	parent	missing	
-messageLine	pma	missing	
-messageLine	po	missing	
-messageLine	popupMenuArray	missing	
-messageLine	preventOverride	missing	
-messageLine	q	missing	
-messageLine	query	missing	
-messageLine	sbm	missing	
-messageLine	statusBarMessage	missing	
-messageLine	useTemplate	missing	
-messageLine	ut	missing	
-messageLine	vcc	missing	
-messageLine	vis	missing	
-messageLine	visible	missing	
-messageLine	visibleChangeCommand	missing	
-messageLine	w	missing	
-messageLine	width	missing	
+messageLine	ann	done	auto
+messageLine	annotation	done	auto
+messageLine	backgroundColor	done	auto
+messageLine	bgc	done	auto
+messageLine	defineTemplate	done	auto
+messageLine	dgc	done	auto
+messageLine	docTag	done	auto
+messageLine	dpc	done	auto
+messageLine	dragCallback	done	auto
+messageLine	dropCallback	done	auto
+messageLine	dt	done	auto
+messageLine	dtg	done	auto
+messageLine	e	done	auto
+messageLine	ebg	done	auto
+messageLine	edit	done	auto
+messageLine	ekf	done	auto
+messageLine	en	done	auto
+messageLine	enable	done	auto
+messageLine	enableBackground	done	auto
+messageLine	enableKeyboardFocus	done	auto
+messageLine	ex	done	auto
+messageLine	exists	done	auto
+messageLine	fpn	done	auto
+messageLine	fullPathName	done	auto
+messageLine	h	done	auto
+messageLine	height	done	auto
+messageLine	highlightColor	done	auto
+messageLine	hlc	done	auto
+messageLine	io	done	auto
+messageLine	isObscured	done	auto
+messageLine	m	done	auto
+messageLine	manage	done	auto
+messageLine	nbg	done	auto
+messageLine	noBackground	done	auto
+messageLine	npm	done	auto
+messageLine	numberOfPopupMenus	done	auto
+messageLine	p	done	auto
+messageLine	parent	done	auto
+messageLine	pma	done	auto
+messageLine	po	done	auto
+messageLine	popupMenuArray	done	auto
+messageLine	preventOverride	done	auto
+messageLine	q	done	auto
+messageLine	query	done	auto
+messageLine	sbm	done	auto
+messageLine	statusBarMessage	done	auto
+messageLine	useTemplate	done	auto
+messageLine	ut	done	auto
+messageLine	vcc	done	auto
+messageLine	vis	done	auto
+messageLine	visible	done	auto
+messageLine	visibleChangeCommand	done	auto
+messageLine	w	done	auto
+messageLine	width	done	auto
 mimicManipulation	m	done	auto
 mimicManipulation	manipulations	done	auto
 mimicManipulation	p	done	auto
@@ -20659,102 +20659,102 @@ nodeEditor	useAssets	done	auto
 nodeEditor	useLongName	missing	
 nodeEditor	useTemplate	done	auto
 nodeEditor	ut	done	auto
-nodeIconButton	al	missing	
-nodeIconButton	align	missing	
-nodeIconButton	ann	missing	
-nodeIconButton	annotation	missing	
-nodeIconButton	backgroundColor	missing	
-nodeIconButton	bgc	missing	
-nodeIconButton	c	missing	
-nodeIconButton	command	missing	
-nodeIconButton	defineTemplate	missing	
-nodeIconButton	dgc	missing	
-nodeIconButton	di	missing	
-nodeIconButton	disabledImage	missing	
-nodeIconButton	docTag	missing	
-nodeIconButton	dpc	missing	
-nodeIconButton	dragCallback	missing	
-nodeIconButton	dropCallback	missing	
-nodeIconButton	dt	missing	
-nodeIconButton	dtg	missing	
-nodeIconButton	e	missing	
-nodeIconButton	ebg	missing	
-nodeIconButton	edit	missing	
-nodeIconButton	ekf	missing	
-nodeIconButton	en	missing	
-nodeIconButton	enable	missing	
-nodeIconButton	enableBackground	missing	
-nodeIconButton	enableKeyboardFocus	missing	
-nodeIconButton	ex	missing	
-nodeIconButton	exists	missing	
-nodeIconButton	flipX	missing	
-nodeIconButton	flipY	missing	
-nodeIconButton	fn	missing	
-nodeIconButton	font	missing	
-nodeIconButton	fpn	missing	
-nodeIconButton	fullPathName	missing	
-nodeIconButton	fx	missing	
-nodeIconButton	fy	missing	
-nodeIconButton	h	missing	
-nodeIconButton	height	missing	
-nodeIconButton	highlightColor	missing	
-nodeIconButton	hlc	missing	
-nodeIconButton	i	missing	
-nodeIconButton	i1	missing	
-nodeIconButton	i2	missing	
-nodeIconButton	i3	missing	
-nodeIconButton	image	missing	
-nodeIconButton	image1	missing	
-nodeIconButton	image2	missing	
-nodeIconButton	image3	missing	
-nodeIconButton	imageOverlayLabel	missing	
-nodeIconButton	io	missing	
-nodeIconButton	iol	missing	
-nodeIconButton	isObscured	missing	
-nodeIconButton	l	missing	
-nodeIconButton	label	missing	
-nodeIconButton	labelOffset	missing	
-nodeIconButton	lo	missing	
-nodeIconButton	m	missing	
-nodeIconButton	manage	missing	
-nodeIconButton	marginHeight	missing	
-nodeIconButton	marginWidth	missing	
-nodeIconButton	mh	missing	
-nodeIconButton	mw	missing	
-nodeIconButton	nbg	missing	
-nodeIconButton	noBackground	missing	
-nodeIconButton	npm	missing	
-nodeIconButton	numberOfPopupMenus	missing	
-nodeIconButton	olb	missing	
-nodeIconButton	olc	missing	
-nodeIconButton	overlayLabelBackColor	missing	
-nodeIconButton	overlayLabelColor	missing	
-nodeIconButton	p	missing	
-nodeIconButton	parent	missing	
-nodeIconButton	pma	missing	
-nodeIconButton	po	missing	
-nodeIconButton	popupMenuArray	missing	
-nodeIconButton	preventOverride	missing	
-nodeIconButton	q	missing	
-nodeIconButton	query	missing	
-nodeIconButton	rot	missing	
-nodeIconButton	rotation	missing	
-nodeIconButton	sbm	missing	
-nodeIconButton	st	missing	
-nodeIconButton	statusBarMessage	missing	
-nodeIconButton	style	missing	
-nodeIconButton	ua	missing	
-nodeIconButton	useAlpha	missing	
-nodeIconButton	useTemplate	missing	
-nodeIconButton	ut	missing	
-nodeIconButton	vcc	missing	
-nodeIconButton	ver	missing	
-nodeIconButton	version	missing	
-nodeIconButton	vis	missing	
-nodeIconButton	visible	missing	
-nodeIconButton	visibleChangeCommand	missing	
-nodeIconButton	w	missing	
-nodeIconButton	width	missing	
+nodeIconButton	al	done	auto
+nodeIconButton	align	done	auto
+nodeIconButton	ann	done	auto
+nodeIconButton	annotation	done	auto
+nodeIconButton	backgroundColor	done	auto
+nodeIconButton	bgc	done	auto
+nodeIconButton	c	done	auto
+nodeIconButton	command	done	auto
+nodeIconButton	defineTemplate	done	auto
+nodeIconButton	dgc	done	auto
+nodeIconButton	di	done	auto
+nodeIconButton	disabledImage	done	auto
+nodeIconButton	docTag	done	auto
+nodeIconButton	dpc	done	auto
+nodeIconButton	dragCallback	done	auto
+nodeIconButton	dropCallback	done	auto
+nodeIconButton	dt	done	auto
+nodeIconButton	dtg	done	auto
+nodeIconButton	e	done	auto
+nodeIconButton	ebg	done	auto
+nodeIconButton	edit	done	auto
+nodeIconButton	ekf	done	auto
+nodeIconButton	en	done	auto
+nodeIconButton	enable	done	auto
+nodeIconButton	enableBackground	done	auto
+nodeIconButton	enableKeyboardFocus	done	auto
+nodeIconButton	ex	done	auto
+nodeIconButton	exists	done	auto
+nodeIconButton	flipX	done	auto
+nodeIconButton	flipY	done	auto
+nodeIconButton	fn	done	auto
+nodeIconButton	font	done	auto
+nodeIconButton	fpn	done	auto
+nodeIconButton	fullPathName	done	auto
+nodeIconButton	fx	done	auto
+nodeIconButton	fy	done	auto
+nodeIconButton	h	done	auto
+nodeIconButton	height	done	auto
+nodeIconButton	highlightColor	done	auto
+nodeIconButton	hlc	done	auto
+nodeIconButton	i	done	auto
+nodeIconButton	i1	done	auto
+nodeIconButton	i2	done	auto
+nodeIconButton	i3	done	auto
+nodeIconButton	image	done	auto
+nodeIconButton	image1	done	auto
+nodeIconButton	image2	done	auto
+nodeIconButton	image3	done	auto
+nodeIconButton	imageOverlayLabel	done	auto
+nodeIconButton	io	done	auto
+nodeIconButton	iol	done	auto
+nodeIconButton	isObscured	done	auto
+nodeIconButton	l	done	auto
+nodeIconButton	label	done	auto
+nodeIconButton	labelOffset	done	auto
+nodeIconButton	lo	done	auto
+nodeIconButton	m	done	auto
+nodeIconButton	manage	done	auto
+nodeIconButton	marginHeight	done	auto
+nodeIconButton	marginWidth	done	auto
+nodeIconButton	mh	done	auto
+nodeIconButton	mw	done	auto
+nodeIconButton	nbg	done	auto
+nodeIconButton	noBackground	done	auto
+nodeIconButton	npm	done	auto
+nodeIconButton	numberOfPopupMenus	done	auto
+nodeIconButton	olb	done	auto
+nodeIconButton	olc	done	auto
+nodeIconButton	overlayLabelBackColor	done	auto
+nodeIconButton	overlayLabelColor	done	auto
+nodeIconButton	p	done	auto
+nodeIconButton	parent	done	auto
+nodeIconButton	pma	done	auto
+nodeIconButton	po	done	auto
+nodeIconButton	popupMenuArray	done	auto
+nodeIconButton	preventOverride	done	auto
+nodeIconButton	q	done	auto
+nodeIconButton	query	done	auto
+nodeIconButton	rot	done	auto
+nodeIconButton	rotation	done	auto
+nodeIconButton	sbm	done	auto
+nodeIconButton	st	done	auto
+nodeIconButton	statusBarMessage	done	auto
+nodeIconButton	style	done	auto
+nodeIconButton	ua	done	auto
+nodeIconButton	useAlpha	done	auto
+nodeIconButton	useTemplate	done	auto
+nodeIconButton	ut	done	auto
+nodeIconButton	vcc	done	auto
+nodeIconButton	ver	done	auto
+nodeIconButton	version	done	auto
+nodeIconButton	vis	done	auto
+nodeIconButton	visible	done	auto
+nodeIconButton	visibleChangeCommand	done	auto
+nodeIconButton	w	done	auto
+nodeIconButton	width	done	auto
 nodeOutliner	a	missing	
 nodeOutliner	aao	missing	
 nodeOutliner	ac	missing	

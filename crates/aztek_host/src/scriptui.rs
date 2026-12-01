@@ -265,6 +265,34 @@ fn truth(v: &Value) -> bool {
 // Finding
 
 impl Model {
+    /// renameUI: the control's short name, its path and those of everything under it.
+    fn rename(&mut self, old: &str, new: &str) -> Result<String, String> {
+        let Some(id) = self.find(old) else { return Err(format!("renameUI: object '{old}' not found.")) };
+        let c = self.get(id).cloned().ok_or_else(|| format!("renameUI: object '{old}' not found."))?;
+        if c.kind == "mainWindow" {
+            return Err(format!("renameUI: '{old}' belongs to the application."));
+        }
+        let was = c.path.clone();
+        let now = match was.rsplit_once('|') {
+            Some((head, _)) => format!("{head}|{new}"),
+            None => new.to_string(),
+        };
+        if self.controls.values().any(|x| x.path == now) {
+            return Err(format!("renameUI: '{new}' is already in use."));
+        }
+        let under = format!("{was}|");
+        for x in self.controls.values_mut() {
+            if x.path == was {
+                x.path = now.clone();
+                x.name = new.to_string();
+            } else if let Some(rest) = x.path.strip_prefix(&under) {
+                x.path = format!("{now}|{rest}");
+            }
+        }
+        op(json!({"op": "rename", "path": was, "to": now}));
+        Ok(now)
+    }
+
     pub fn find(&self, name: &str) -> Option<Id> {
         let n = name.trim_start_matches('|');
         // The menu inside an optionMenuGrp, as the reference names it.
@@ -524,6 +552,10 @@ const KINDS: &[(&str, &str)] = &[
     ("gradientControl", crate::ramp_controls::ATTR_FLAGS),
     ("gradientControlNoAttr", crate::ramp_controls::NO_ATTR_FLAGS),
     ("helpLine", ""),
+    // The line of messages under the command line: the help line's widget here.
+    ("messageLine", ""),
+    // A button standing for a node: its icon and label, as an icon text button draws them.
+    ("nodeIconButton", BUTTON_ICON),
     ("timeField", "precision:pre:a autoUnitWidth:auw:b"),
     ("timeFieldGrp", "precision:pre:a step:s:a enable1:en1:b enable2:en2:b enable3:en3:b enable4:en4:b"),
     ("toolBar", "area:a:a allowedArea:aa:a content:con:a label:l:a"),
@@ -548,6 +580,8 @@ fn display_of(cmd: &str) -> &str {
         "toolBar" => "dockControl",
         // A field showing an object's name, renaming it when typed in: a text field here, kept by script_tools.
         "nameField" => "textField",
+        "messageLine" => "helpLine",
+        "nodeIconButton" => "iconTextButton",
         c => c,
     }
 }
@@ -3643,11 +3677,46 @@ pub fn register(s: &mut Session) {
         .undoable(false),
     );
 
+    s.register(
+        Cmd::new("toggleWindowVisibility", "Hide a shown window, or show a hidden one.", |_s, a| {
+            let Some(n) = a.pos_str(0) else { fail!("toggleWindowVisibility: name a window.") };
+            let r = with_model(|m| -> Result<(String, bool), String> {
+                let id = m.find(n).filter(|&id| m.cat(id) == Cat::Window).ok_or_else(|| format!("toggleWindowVisibility: window '{n}' not found."))?;
+                let c = m.controls.get_mut(&id).unwrap();
+                let now = !c.props.get("visible").is_some_and(truth);
+                c.props.insert("visible".into(), json!(now));
+                Ok((c.path.clone(), now))
+            });
+            let (p, shown) = r.map_err(aztek_ops::CommandError::new)?;
+            if shown {
+                op(json!({"op": "show", "path": p}));
+            } else {
+                op(json!({"op": "edit", "path": p, "props": {"visible": false}}));
+            }
+            Ok(Value::Null)
+        })
+        .positional("window")
+        .undoable(false),
+    );
+
     let mut del = Cmd::new("deleteUI", "Delete windows, layouts, controls, menus: -window -layout -control -menu -menuItem pick the kind.", |_s, a| delete_ui(a)).positional("names").undoable(false);
     for (n, sh) in [("window", "wnd"), ("layout", "lay"), ("control", "ctl"), ("menu", "m"), ("menuItem", "mi"), ("panel", "pnl"), ("panelConfig", "pc"), ("editor", "ed"), ("collection", "cl"), ("radioMenuItemCollection", "ric"), ("uiTemplate", "uit"), ("exists", "ex"), ("toolContext", "tc")] {
         del = del.flag(f(n, sh, ArgType::Bool));
     }
     s.register(del);
+
+    s.register(
+        Cmd::new("renameUI", "Rename a window, layout, control or menu: renameUI old new. Returns the new full name.", |_s, a| {
+            let names = a.named();
+            let (Some(old), Some(new)) = (names.first(), names.get(1)) else { fail!("renameUI: give the object and its new name.") };
+            if new.is_empty() || new.contains('|') {
+                fail!("renameUI: '{new}' is not a valid name.");
+            }
+            with_model(|m| m.rename(old, new)).map(Value::String).map_err(aztek_ops::CommandError::new)
+        })
+        .positional("old new")
+        .undoable(false),
+    );
 
     s.register(
         Cmd::new("setParent", "The parent new controls go under: a name, .. for one level up, -top the window, -menu the menu parent instead. -q reads it.", |_s, a| set_parent(a))
