@@ -1306,6 +1306,8 @@ void MainWindow::build_menu_set(const QString& set) {
         mb->addMenu(m);
     }
     auto* help = new QMenu("Help", this);
+    // Script menus find it by this name to go before it.
+    help->setObjectName("mainHelpMenu");
     help->addAction("Welcome Screen", [this] { show_welcome(); });
     help->addAction("This doesn't feel right!", [this] { open_feedback(this); });
     help->addAction("Check for Updates...", [this] { check_for_updates(this, [this] { return close(); }); });
@@ -1314,10 +1316,10 @@ void MainWindow::build_menu_set(const QString& set) {
     install->addAction("mGear...", [this] { install_mgear(this); });
     help->addAction("Thanks", [this] { show_thanks(this); });
     help->addAction("About Aztek", [this] { show_about(this); });
+    // The menus scripts hung on the main window stay whatever the menu set, before Help, which is always last.
+    for (QAction* a : ScriptUi::get()->main_window_menus()) mb->addAction(a);
     mb->addMenu(help);
     set_menus_.append(help);
-    // The menus scripts hung on the main window stay, after Help, whatever the menu set.
-    for (QAction* a : ScriptUi::get()->main_window_menus()) mb->addAction(a);
     if (hotbox_) hotbox_->deleteLater();
     common.append(help);
     sets.last().second.prepend(light);

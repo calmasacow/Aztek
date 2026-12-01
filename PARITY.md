@@ -2052,7 +2052,7 @@ the rest are missing. It is ticked by hand: the scripts' own rows say which file
 - `setParent -menu ".."` from a top-level menu stays on that menu, so a script that goes up once too often still puts
   its next items there.
 - An `&` in a menu, menu item or button label shows as written instead of becoming a keyboard mnemonic.
-- Menus scripts add to the main window stay on the menu bar, after Help, when the menu set changes.
+- Menus scripts add to the main window stay on the menu bar, before Help, when the menu set changes (Help is always last, 01/12/2026).
 
 ### Commands the scripts' windows lean on: dimWhen, showHelp, mayaDpiSetting, shared radio groups (20/11/2026)
 
@@ -4922,3 +4922,8 @@ scenes: the same picture but for line edges.
   their hair in the views and in Harold: random and guide generators, the spline primitive from groom maps or between
   guides, Clumping, Noise and Cut. docs/XJEN.md, "Step 7 as begun", has what is read, how, and what is not yet.
 
+
+### What changed (01/12/2026)
+
+- A menu a script adds to the main window (`menu -parent MayaWindow`, as the mGear install does) goes before Help, which
+  stays the last menu whatever adds menus or the menu set changes, as in the reference.

@@ -1034,7 +1034,13 @@ void ScriptUi::build_menu(Item* it, Item* parent, const QJsonObject& props) {
     } else {
         QMenuBar* bar = menu_bar_of(parent ? parent : it);
         if (!bar) return;
-        it->menu = bar->addMenu(amp(label));
+        // On the main window a script's menu goes before Help, which stays last, as in the reference.
+        QAction* help = nullptr;
+        if (main_ && bar == main_->menuBar())
+            for (QAction* a : bar->actions())
+                if (a->menu() && a->menu()->objectName() == "mainHelpMenu") help = a;
+        it->menu = new QMenu(amp(label), bar);
+        bar->insertMenu(help, it->menu);
         it->action = it->menu->menuAction();
         name_action(it);
         if (main_ && bar == main_->menuBar()) main_menus_.append(it->menu);
