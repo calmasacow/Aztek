@@ -38,7 +38,6 @@
 #include <QTextBrowser>
 #include <QThread>
 #include <QTimer>
-#include <QTime>
 #include <QTreeWidget>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -318,11 +317,8 @@ void MainWindow::show_welcome(bool at_startup) {
         QPixmap pm(":/aztek-icon.png");
         if (!pm.isNull()) logo->setPixmap(pm.scaled(48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation));
         top->addWidget(logo);
-        const int hour = QTime::currentTime().hour();
-        const QString hello = hour < 5 ? "Up late?" : hour < 12 ? "Good morning!" : hour < 18 ? "Good afternoon!" : "Good evening!";
-        auto* title = new QLabel(QString("<span style='font-size:20pt; font-weight:600'>Aztek</span>&nbsp;&nbsp;<span style='opacity:0.7'>%1</span>"
-                                         "<br><span style='font-size:12pt'>%2 What shall we make today?</span>")
-                                     .arg(QString(AZTEK_VERSION).toHtmlEscaped(), hello),
+        auto* title = new QLabel(QString("<span style='font-size:20pt; font-weight:600'>Aztek</span>&nbsp;&nbsp;<span style='opacity:0.7'>%1</span>")
+                                     .arg(QString(AZTEK_VERSION).toHtmlEscaped()),
                                  d);
         top->addWidget(title);
         top->addSpacing(24);
