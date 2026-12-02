@@ -5012,3 +5012,60 @@ scenes: the same picture but for line edges.
   geometry over the selected influences), newCluster, skinClusterInfluence (Add Influence and Remove Influence),
   removeFromCharacter and selectNodesInCharacter. Not checked against the reference: which flags newSkinCluster's
   callers pass beyond -toSelectedBones, -mi and -dr.
+- Procedures that open windows Aztek has as its own: namespaceEditor, componentEditorWindow, SpreadSheetWindow,
+  shelfEditorDialog, hyperGraphWindow (DAG or DG), displayRenderGlobalsWindow, prefWnd, and the Attribute Editor's
+  raiseAttributeEditor, isAttributeEditorRaised and showAttributeEditor (each in a file of its own, so a call finds it).
+  prefWnd is partial: the Preferences window opens on the page it last showed, not the one asked for.
+  hyperGraphWindow's panel argument is not used. Not checked in a running window.
+- The Outliner's and Reference Editor's reference procedures: getRelatedReference, loadRelatedReference,
+  unloadRelatedReference, loadRelatedReferences and unloadRelatedReferences. Not checked against the reference: what
+  the plural ones return (here, how many references changed).
+- `transferShadingSets` (Mesh > Transfer Shading Sets): the first mesh is the source, and every face of the others
+  goes into the shading group of the nearest source face, in world (-sampleSpace 0) or object space (1), found along the
+  face's normal (-searchMethod 0, the closest point where the normal meets nothing) or as the closest point (1). One
+  undo step. -edit keeps the settings for later runs and -query gives them, which is a guess at what the reference's
+  query and edit modes do. Not checked against the reference: its defaults and how it breaks ties.
+- clusterCurve (a cluster on every CV of the selected curves), getInternalValence2Verts and
+  deleteInternalValence2Verts (vertices only two edges meet at, away from the borders).
+- Procedures of out-of-scope systems are n/a in the ledger: the GLSL hardware shader's, the older hardware render
+  buffer's (glRenderWin), bake sets', Convert to File Texture's and light maps' (the older renderers' baking), ponds'
+  and wakes' (oceans), and paint effects' camera and brush procedures.
+- includeEffectsGlobals: the effects scripts' shared helpers (appending to arrays, finding in lists, shapes of objects,
+  whether an object is intermediate, templated, visible or a mesh, bounding box volume, unique attribute names,
+  locking and unlocking channels, trimming white space). Not checked against the reference: findInStringArray's and
+  indexInList's value when nothing is found (-1 here), and debugPrint*'s layout. Not yet: addMarkingAttribute,
+  markObjectWithAttribute, getMarkedObjects, superDuplicateCurve, superDuplicateSurface, saveEffectStateToFile,
+  breakExecution.
+- includeShatterEffectsGlobals' component helpers: equiv, expandList, expandIndexList, getIndex, getBaseName, the
+  vertex, edge, face and UV lists, getVertexCount, getFaceIndexList, getWorldCoordinatesForVertex, getEdgeVertices (in
+  the object's space and in world space), getEdgeVertex and getEdgeParameterization. Not yet: the shard procedures,
+  getSurroundingFaces and renameItem.
+- hikGlobalUtils, known from the start as the Humanoid IK plug-in sources it: hikNoneString, hikIsNoneCharacter,
+  hikGetSceneCharacters, hikGetSolverFromCharacter, hikGetRetargeterFromCharacter, hikHasDefinition (the hips are
+  set), hikHasControlRig, hikConnectAttribute and its two neighbours, hikTurnOffUndo and hikRestoreUndo. Not yet: the
+  live connection procedures and the property state, skeleton generator and custom rig ones.
+- A view's menu procedures (createModelPanelMenu, known from the start as the views source it): getPanelCurrentCamera,
+  getCamerafromViewport, islookingThroughCamera, setWireframeOnShadedOption and toggleWireframeOnShadedOption,
+  setXrayOption, togglePolygonsOption, toggleNurbsCurvesOption, toggleImagePlaneOption, enableIsolateSelect,
+  removeSelectedFromEditor; with addSelectedToEditor, cycleBackgroundColor (Alt+B), showChannelBox and
+  setChannelLongName. Not checked in a running window; the views' isolate set does not yet take -loadSelected (turning
+  Isolate Select on takes the selection there).
+- The Select menu's and status line's mask and mode procedures: selObjectMasksAllOn, selObjectMasksToggleAll,
+  selComponentMasksAllOn, selComponentMasksToggleAll and changeSelectMode.
+- The layer editors' procedures (layerEditor, known from the start as the Channel Box sources it): display layers
+  (layerEditorCreateLayer, layerEditorDeleteLayer, layerEditorAddObjects, layerEditorRemoveObjects,
+  layerEditorRemoveFromLayer, the V, P and type buttons, renaming, getDisplayLayerVisibility and
+  getDisplayLayerHideOnPlayback) and animation layers (layerEditorCreateAnimLayer, layerEditorDeleteAnimLayer,
+  deleteEmptyAnimLayers, the weight and weight key procedures, exclusive solo, adding, removing and selecting objects,
+  buildAnimLayerArray). Not checked against the reference: the order the type button goes round in. Not yet: render
+  layers, contribution maps, the editors' menus and drag and drop, and copying, merging and extracting anim layers.
+- performFreezeTransformations and performResetTransformations with their option boxes (Setup and Callback): the
+  channels, joint orient and preserve normals are kept in optionVars, and the command run is makeIdentity's. The
+  optionVar names are Aztek's own. Not checked in a running window.
+- performUngroup (under the parent or the world, preserving position or not) and performPolyAverageVertex (the
+  smoothing amount), with their option boxes (Setup and Callback) and optionVars of Aztek's own names. Not checked in a
+  running window.
+- performPointConstraint, performOrientConstraint, performScaleConstraint, performParentConstraint,
+  performGeometryConstraint and performPoleVectorConstraint, each with an option box keeping maintain offset, offset,
+  the axes left alone and weight in optionVars of Aztek's own names. Not checked in a running window; the menus run
+  Aztek's own option boxes, which keep their settings apart from these.

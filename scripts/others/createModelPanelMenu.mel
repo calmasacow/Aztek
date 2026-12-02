@@ -1,0 +1,98 @@
+// createModelPanelMenu: the procedures behind a view's own menus that scripts and hotkeys call: its camera, the Shading
+// menu's wireframe on shaded and X-Ray, the Show menu's polygons, NURBS curves and image planes, and Isolate Select.
+// Aztek builds the views' menus itself, so this file has the procedures without the menu building; it is sourced at
+// start, as the reference's views source it.
+
+// The view a procedure works on: the one named, else the model panel with the focus.
+proc string cmpmPanel(string $panel)
+{
+    if ($panel != "" && `modelPanel -exists $panel`)
+        return $panel;
+    string $focus = `getPanel -withFocus`;
+    if ($focus != "" && `getPanel -typeOf $focus` == "modelPanel")
+        return $focus;
+    string $visible[] = `getPanel -visiblePanels`;
+    for ($p in $visible)
+        if (`getPanel -typeOf $p` == "modelPanel")
+            return $p;
+    return "";
+}
+
+// The camera a view looks through.
+global proc string getPanelCurrentCamera(string $panel)
+{
+    string $p = cmpmPanel($panel);
+    if ($p == "")
+        return "";
+    return `modelPanel -query -camera $p`;
+}
+
+global proc string getCamerafromViewport(string $panel)
+{
+    return getPanelCurrentCamera($panel);
+}
+
+// Whether a view looks through a camera, rather than through a light or another object.
+global proc int islookingThroughCamera(string $panel)
+{
+    string $cam = getPanelCurrentCamera($panel);
+    if ($cam == "" || !`objExists $cam`)
+        return 0;
+    if (`nodeType $cam` == "camera")
+        return 1;
+    string $shapes[] = `listRelatives -shapes -type camera $cam`;
+    return size($shapes) > 0;
+}
+
+global proc setWireframeOnShadedOption(int $val, string $editor)
+{
+    modelEditor -edit -wireframeOnShaded $val $editor;
+}
+
+global proc toggleWireframeOnShadedOption()
+{
+    string $p = cmpmPanel("");
+    if ($p == "")
+        return;
+    setWireframeOnShadedOption(!`modelEditor -query -wireframeOnShaded $p`, $p);
+}
+
+global proc setXrayOption(int $val, string $editor)
+{
+    modelEditor -edit -xray $val $editor;
+}
+
+global proc togglePolygonsOption()
+{
+    string $p = cmpmPanel("");
+    if ($p != "")
+        modelEditor -edit -polymeshes (!`modelEditor -query -polymeshes $p`) $p;
+}
+
+global proc toggleNurbsCurvesOption()
+{
+    string $p = cmpmPanel("");
+    if ($p != "")
+        modelEditor -edit -nurbsCurves (!`modelEditor -query -nurbsCurves $p`) $p;
+}
+
+global proc toggleImagePlaneOption()
+{
+    string $p = cmpmPanel("");
+    if ($p != "")
+        modelEditor -edit -imagePlane (!`modelEditor -query -imagePlane $p`) $p;
+}
+
+// Isolate Select > View Selected on (with what is selected now) or off.
+global proc enableIsolateSelect(string $editor, int $enable)
+{
+    if ($enable)
+        isolateSelect -loadSelected $editor;
+    isolateSelect -state $enable $editor;
+}
+
+// Isolate Select > Remove Selected Objects.
+global proc removeSelectedFromEditor(string $editor)
+{
+    isolateSelect -removeSelected $editor;
+}

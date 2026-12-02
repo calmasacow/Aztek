@@ -1134,7 +1134,7 @@ torus	done	auto
 track	done	auto
 trackCtx	done	auto
 transferAttributes	done	auto
-transferShadingSets	missing	
+transferShadingSets	done	auto
 transformCompare	done	auto
 transformLimits	done	auto
 translator	done	auto

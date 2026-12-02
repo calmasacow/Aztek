@@ -1,0 +1,7 @@
+// selObjectMasksToggleAll: the object selection masks all off when they are all on, else all on. (The reference keeps
+// this in SelectMenu; it has a file of its own here so calling it finds it.)
+
+global proc selObjectMasksToggleAll()
+{
+    selectType -allObjects (!`selectType -query -allObjects`);
+}

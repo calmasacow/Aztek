@@ -96,7 +96,7 @@ addRowLayout		string $assetInfo, string $frameLayout, string $columnLayout, int 
 addScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 addSelectedAEFilter			addSelectedAEFilter.mel	missing	
 addSelectedObjectToThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
-addSelectedToEditor		string $editor	addSelectedToEditor.mel	missing	
+addSelectedToEditor		string $editor	addSelectedToEditor.mel	done	scripts/others/addSelectedToEditor.mel
 addSelectedToEditorWithOptions		string $options, string $editor	addSelectedToEditorWithOptions.mel	missing	
 addSelectedToIsolation			dagMenuProc.mel	missing	
 addSelectTypeItem		string $maskGroup, string $selTypeName, string $menuLabel	addSelectTypeItem.mel	missing	
@@ -318,9 +318,9 @@ AEavgSurfacePointsTemplate		string $nodeName	AEavgSurfacePointsTemplate.mel	miss
 AEaxisAngleToQuatTemplate		string $nodeName	AEaxisAngleToQuatTemplate.mel	missing	
 AEaxisFromMatrixDLTemplate		string $nodeName	AEaxisFromMatrixDLTemplate.mel	missing	
 AEaxisFromMatrixTemplate		string $nodeName	AEaxisFromMatrixTemplate.mel	missing	
-AEbakeSetCustomShaderNew		string $messagePlug	AEbakeSetTemplate.mel	missing	
-AEbakeSetCustomShaderReplace		string $messagePlug	AEbakeSetTemplate.mel	missing	
-AEbakeSetTemplate		string $nodeName	AEbakeSetTemplate.mel	missing	
+AEbakeSetCustomShaderNew		string $messagePlug	AEbakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+AEbakeSetCustomShaderReplace		string $messagePlug	AEbakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+AEbakeSetTemplate		string $nodeName	AEbakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEbaseGeometryVarGroupTemplate		string $nodeName	AEbaseGeometryVarGroupTemplate.mel	missing	
 AEbaseLatticeTemplate		string $nodeName	AEbaseLatticeTemplate.mel	missing	
 AEbaseNameNew		string $baseName	AEcacheFileTemplate.mel	missing	
@@ -1080,35 +1080,35 @@ AEglobalCacheEnableReplace			AEglobalCacheControlTemplate.mel	missing
 AEglobalStitchLockSurfaceNew		string $inputSrfs, string $inputLock	AEglobalStitchTemplate.mel	missing	
 AEglobalStitchLockSurfaceReplace		string $inputSrfs, string $inputLock	AEglobalStitchTemplate.mel	missing	
 AEglobalStitchTemplate		string $nodeName	AEglobalStitchTemplate.mel	missing	
-AEGLSLShader_descriptionNew		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_descriptionReplace		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_diagnosticsNew		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_diagnosticsReplace		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_lightChoice		string $sNodeName, string $lightName, string $sChoice	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_lightConnectionUpdate		string $optMenuRow, string $sNodeName, int $iLightIndex	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_lightConnectionUpdateAll			AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_lightInfoNew		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_lightInfoReplace		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_sanitizeGroupName	string	string $uiGroupName	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_shaderNew		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_shaderReplace		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_techniqueChoice		string $sNodeName, string $sChoice	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_techniqueLayout		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_techniqueNew		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_techniqueReplace		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_techniqueUpdate		int $iLayout	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_toolChoice		int $iLayout, int $iButton, int $iTool	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_toolEditor		int $iLayout, int $iButton, int $iTool	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_toolEditorUpdate		int $iLayout, int $iButton, string $sEvent	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_toolEval		int $iLayout, string $sCmd	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_toolLayout		int $iLayout, int $bNew	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_toolPopup		int $iLayout, int $iButton	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_toolTags	string[]	string $sNodeName	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_uniformParameterGroupLayout		int $iLayout	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_uniformParameterLayout		string $sNodeAttr	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_UniformParameters		string $node	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShader_uniformParameterUpdate	string[]	int $iLayout, string $sNodeName, string $uiGroupName, string $seenParameters[]	AEGLSLShaderTemplate.mel	missing	
-AEGLSLShaderTemplate		string $node	AEGLSLShaderTemplate.mel	missing	
+AEGLSLShader_descriptionNew		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_descriptionReplace		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_diagnosticsNew		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_diagnosticsReplace		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_lightChoice		string $sNodeName, string $lightName, string $sChoice	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_lightConnectionUpdate		string $optMenuRow, string $sNodeName, int $iLightIndex	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_lightConnectionUpdateAll			AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_lightInfoNew		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_lightInfoReplace		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_sanitizeGroupName	string	string $uiGroupName	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_shaderNew		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_shaderReplace		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_techniqueChoice		string $sNodeName, string $sChoice	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_techniqueLayout		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_techniqueNew		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_techniqueReplace		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_techniqueUpdate		int $iLayout	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_toolChoice		int $iLayout, int $iButton, int $iTool	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_toolEditor		int $iLayout, int $iButton, int $iTool	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_toolEditorUpdate		int $iLayout, int $iButton, string $sEvent	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_toolEval		int $iLayout, string $sCmd	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_toolLayout		int $iLayout, int $bNew	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_toolPopup		int $iLayout, int $iButton	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_toolTags	string[]	string $sNodeName	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_uniformParameterGroupLayout		int $iLayout	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_uniformParameterLayout		string $sNodeAttr	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_UniformParameters		string $node	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShader_uniformParameterUpdate	string[]	int $iLayout, string $sNodeName, string $uiGroupName, string $seenParameters[]	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEGLSLShaderTemplate		string $node	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEglueStrengthMapCB		string $node	AEnComponentTemplate.mel	missing	
 AEgoToConnected		string $connected	AEgoToConnected.mel	missing	
 AEgoToMIConnected		string $connected	AEmaterialInfoTemplate.mel	missing	
@@ -1563,7 +1563,7 @@ AEmaxVisibilitySamplesNew		string $attrName	AEgeometryShapeTemplate.mel	missing
 AEmaxVisibilitySamplesReplace		string $attrName	AEgeometryShapeTemplate.mel	missing	
 AEmembraneTemplate		string $nodeName	AEmembraneTemplate.mel	missing	
 AEmembraneUpdatePressure		string $nodeName	AEmembraneTemplate.mel	missing	
-AEmentalrayBackgroundChanged		string $node	AEtextureBakeSetTemplate.mel	missing	
+AEmentalrayBackgroundChanged		string $node	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEmeshRelated	string[]	string $node	AEmeshRelated.mel	missing	
 AEmeshTangentSpaceChange		string $tangentSpaceMenu, string $windingOrderMenu, string $attr	AEmeshTemplate.mel	missing	
 AEmeshTangentSpaceNew		string $attributeUIName, string $attr	AEmeshTemplate.mel	missing	
@@ -2378,9 +2378,9 @@ AEtexture2dCommon		string $nodeName	AEtexture2dCommon.mel	missing
 AEtexture2dTemplate		string $nodeName	AEtexture2dTemplate.mel	missing	
 AEtexture3dCommon		string $nodeName	AEtexture3dCommon.mel	missing	
 AEtexture3dTemplate		string $nodeName	AEtexture3dTemplate.mel	missing	
-AEtextureBakeFormatNew		string $formatAttribute	AEtextureBakeSetTemplate.mel	missing	
-AEtextureBakeFormatReplace		string $formatAttribute	AEtextureBakeSetTemplate.mel	missing	
-AEtextureBakeSetTemplate		string $nodeName	AEtextureBakeSetTemplate.mel	missing	
+AEtextureBakeFormatNew		string $formatAttribute	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+AEtextureBakeFormatReplace		string $formatAttribute	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+AEtextureBakeSetTemplate		string $nodeName	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEtextureDeformerTemplate		string $nodeName	AEtextureDeformerTemplate.mel	missing	
 AEtextureEnvTemplate		string $nodeName	AEtextureEnvTemplate.mel	missing	
 AEtextureToGeomTemplate		string $nodeName	AEtextureToGeomTemplate.mel	missing	
@@ -2465,10 +2465,10 @@ AEvalidatedTemplateName	string	string $node, string $templateName	showEditor.mel
 AEvectorAdjustTemplate		string $nodeName	AEvectorAdjustTemplate.mel	missing	
 AEvectorExtrudeTemplate		string $nodeName	AEvectorExtrudeTemplate.mel	missing	
 AEvectorProductTemplate		string $nodeName	AEvectorProductTemplate.mel	missing	
-AEvertexBakeSetFilterSizeChanged		string $nodeName	AEvertexBakeSetTemplate.mel	missing	
-AEvertexBakeSetNew		string $plug	AEvertexBakeSetTemplate.mel	missing	
-AEvertexBakeSetReplace		string $plug	AEvertexBakeSetTemplate.mel	missing	
-AEvertexBakeSetTemplate		string $nodeName	AEvertexBakeSetTemplate.mel	missing	
+AEvertexBakeSetFilterSizeChanged		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+AEvertexBakeSetNew		string $plug	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+AEvertexBakeSetReplace		string $plug	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+AEvertexBakeSetTemplate		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEviewColorManagerTemplate		string $nodeName	AEviewColorManagerTemplate.mel	missing	
 AEvolumeAxisFieldTemplate		string $nodeName	AEvolumeAxisFieldTemplate.mel	missing	
 AEvolumeFogDropoff		string $node	AEvolumeFogTemplate.mel	missing	
@@ -2658,10 +2658,10 @@ AniPlaybackMenu		string $parent	AniPlaybackMenu.mel	missing
 AniVisualizeMenu		string $parent	AniVisualizeMenu.mel	missing	
 annotateLocator	string	string $locator, string $annotationText, string $annotationName	annotateLocator.mel	missing	
 annotateNode			annotateNode.mel	missing	
-appendArrayToFloatArray	float[]	float $base[], float $add[]	includeEffectsGlobals.mel	missing	
-appendArrayToIntArray	int[]	int $base[], int $add[]	includeEffectsGlobals.mel	missing	
-appendArrayToStringArray	string[]	string $base[], string $add[]	includeEffectsGlobals.mel	missing	
-appendArrayToVectorArray	vector[]	vector $base[], vector $add[]	includeEffectsGlobals.mel	missing	
+appendArrayToFloatArray	float[]	float $base[], float $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendArrayToIntArray	int[]	int $base[], int $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendArrayToStringArray	string[]	string $base[], string $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendArrayToVectorArray	vector[]	vector $base[], vector $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 appendDiskCacheCallback		string $parent, int $doIt	performAppendDiskCache.mel	missing	
 appendDiskCacheEnabling			performAppendDiskCache.mel	missing	
 appendDiskCacheSetup		string $parent, int $forceFactorySettings	performAppendDiskCache.mel	missing	
@@ -2677,10 +2677,10 @@ appendHairCacheSetup		string $parent, int $forceFactorySettings	performAppendHai
 appendNclothCacheCallback		string $parent, int $doIt	performAppendNclothCache.mel	missing	
 appendNclothCacheEnabling			performAppendNclothCache.mel	missing	
 appendNclothCacheSetup		string $parent, int $forceFactorySettings	performAppendNclothCache.mel	missing	
-appendSingleToFloatArray	float[]	float $base[], float $add	includeEffectsGlobals.mel	missing	
-appendSingleToIntArray	int[]	int $base[], int $add	includeEffectsGlobals.mel	missing	
-appendSingleToStringArray	string[]	string $base[], string $add	includeEffectsGlobals.mel	missing	
-appendSingleToVectorArray	vector[]	vector $base[], vector $add	includeEffectsGlobals.mel	missing	
+appendSingleToFloatArray	float[]	float $base[], float $add	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendSingleToIntArray	int[]	int $base[], int $add	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendSingleToStringArray	string[]	string $base[], string $add	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendSingleToVectorArray	vector[]	vector $base[], vector $add	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 appendStringArray		string $copyTo[], string $copyFrom[], int $numberToCopy	appendStringArray.mel	done	native command
 appendToCmdPlaceHoldersForSelectionItems	string	string $cmd, int $nargs	appendToCmdPlaceHoldersForSelectionItems.mel	missing	
 applicationName	string		applicationName.mel	missing	
@@ -3491,7 +3491,7 @@ boundaryVisibility		string $parent, int $useGlobal, int $insist, string $goToToo
 boundingBoxDisplayCtrl		int $enabled, string $startNode	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 boundingBoxOptionsCallback		string $parent, int $doIt	performGeomToBBox.mel	missing	
 boundingBoxOptionsSetup		string $parent, int $forceFactorySettings	performGeomToBBox.mel	missing	
-boundingBoxVolume	float	string $object	includeEffectsGlobals.mel	missing	
+boundingBoxVolume	float	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 boxZoomProperties			boxZoomProperties.mel	missing	
 boxZoomValues		string $toolName	boxZoomValues.mel	missing	
 bpCreateProperties		string $layoutName	bpCreateProperties.mel	missing	
@@ -3564,8 +3564,8 @@ buildAnimEditCommonMenuItems		int $performBase, string $selectionConnection	load
 buildAnimEditMenu		string $editor, string $animEditor, string $parentMenu, string $options, string $buildMenuCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildAnimEditSnapMenuItems		int $performBase, string $selectionConnection, int $applyToChannelSets	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildAnimEditUndoRedoMenuItems			loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-buildAnimLayerArray	string[]		layerEditor.mel	missing	
-buildAnimLayerArrayRecursive		string $layer, string $layerArray[]	layerEditor.mel	missing	
+buildAnimLayerArray	string[]		layerEditor.mel	done	scripts/others/layerEditor.mel
+buildAnimLayerArrayRecursive		string $layer, string $layerArray[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 buildAssetContextHelpItems		string $nameRoot, string $menuParent	assetWindow.mel	missing	
 buildAssetsMenu		string $assetInfo, string $parent	buildAssetsMenu.mel	missing	
 buildAssignFavouriteMenu		string $parent, string $item	buildShaderMenus.mel	missing	
@@ -3629,7 +3629,7 @@ buildEditMenu		string $parent	buildEditMenu.mel	missing
 buildFileMenu			FileMenu.mel	done	scripts/startup/FileMenu.mel
 BuildFKIKSyncFromState	string[]	string $StateObj, string $pControlSet	fbxWrapper.mel	missing	
 buildFrameExtensionExpr		string $shot, string $newIP	sequencerUtils.mel	missing	
-buildGlRenderMenuNow		string $panelName	GlRenderEdMenu.mel	missing	
+buildGlRenderMenuNow		string $panelName	GlRenderEdMenu.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 buildGpuCacheExportConfirmDialogUI		string $file	doGpuCacheExportArgList.mel	missing	
 buildGpuCacheMenu		string $parent	gpuCacheCreateUI.mel	missing	
 buildGraphEditorContextHelpItems		string $nameRoot, string $menuParent	graphEditorPanel.mel	missing	
@@ -3639,7 +3639,7 @@ buildGraphEditorPopupMenuGeneral		string $whichPanel, string $widgetList[], stri
 buildGraphEdKeysMenu		string $outlineEd, string $graphEd, string $parentMenu	graphEditorPanel.mel	missing	
 buildGraphEdSelectMenu		string $graphEd	graphEditorPanel.mel	missing	
 buildGraphEdViewMenu		string $whichPanel, string $parentMenu, string $widgetList[]	graphEditorPanel.mel	missing	
-buildHardwareRenderBuffContextHelpItems		string $nameRoot, string $menuParent	glRenderWin.mel	missing	
+buildHardwareRenderBuffContextHelpItems		string $nameRoot, string $menuParent	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 buildHardwareRenderingGlobalsPresetsMenu			createViewport20OptionsUI.mel	missing	
 buildHelpMenu			HelpMenu.mel	missing	
 buildHGMenuItems		string $editor, string $menu, string $collectionName	HyperGraphEdMenu.mel	missing	
@@ -3651,7 +3651,7 @@ buildHotboxStyleMenu		string $parent	HotboxControlsMenu.mel	missing
 buildHyperContainerMenu		string $editor, string $parent	HyperGraphEdMenu.mel	missing	
 buildHyperEditMenu		string $editor, string $parent	HyperGraphEdMenu.mel	missing	
 buildHyperFilterSubMenu		string $editor, string $parent, string $collectionName	HyperGraphEdMenu.mel	missing	
-buildHypergraphBrushPopupMenuItems	int	string $editor, string $menu, string $filePath	buildHypergraphBrushPopupMenuItems.mel	missing	
+buildHypergraphBrushPopupMenuItems	int	string $editor, string $menu, string $filePath	buildHypergraphBrushPopupMenuItems.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 buildHyperGraphContextHelpItems		string $nameRoot, string $menuParent	hyperGraphPanel.mel	missing	
 buildHypergraphFilePopupMenuItems		string $editor, string $menu, string $filePath	buildHypergraphFilePopupMenuItems.mel	missing	
 buildHyperGraphLayoutStyleSubMenu		string $editor, string $parent, string $collectionName	HyperGraphEdMenu.mel	missing	
@@ -4037,7 +4037,7 @@ changeQuadDrawOM			createPrefWndUI.mel	missing
 changeQuadDrawPresetOM			createPrefWndUI.mel	missing	
 changeReplayblastSequenceEncoding		string $parent	performReplayblastShot.mel	missing	
 changeReplayblastSequenceFormat		string $parent	performReplayblastShot.mel	missing	
-changeSelectMode		string $mode	statusLine.mel	missing	
+changeSelectMode		string $mode	statusLine.mel	done	scripts/others/changeSelectMode.mel
 changeSetColor		string $memberWireframeColor	AEobjectSetNoScroll.mel	missing	
 changeSmoothingLevel		int $increase	changeSmoothingLevel.mel	done	scripts/others/changeSmoothingLevel.mel
 changeSmoothProxyDisplay		int $toggle, string $object, string $smooth	smoothingDisplayToggle.mel	missing	
@@ -4260,8 +4260,8 @@ circularFilletPreset		int $doHistory, int $asPolygons, float $pr, int $revPrimar
 circularFilletSetOptionVars		int $forceFactorySettings	circularFilletSetOptionVars.mel	missing	
 circularFilletSetup		string $parent, int $forceFactorySettings, string $goToTool	performCircularFillet.mel	missing	
 circularFilletVisibility		string $parent, int $useGlobalTol	performCircularFillet.mel	missing	
-clampMaxChanged		string $nodeName	AEvertexBakeSetTemplate.mel	missing	
-clampMinChanged		string $nodeName	AEvertexBakeSetTemplate.mel	missing	
+clampMaxChanged		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+clampMinChanged		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 clampUVToBounds		float $umin, float $vmin, float $umax, float $vmax	clampUVToBounds.mel	missing	
 cleanDuplicateAdjustments			fixRenderLayerOutAdjustmentErrors.mel	missing	
 cleanPerFace			cleanPerFace.mel	missing	
@@ -4291,7 +4291,7 @@ clearBrushMultiAttributes		string $brush	brushPresetSetup.mel	n/a	out of scope (
 clearCanvas		string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 clearcoatInitStrings			clearcoatInitStrings.mel	missing	
 clearFBIKKeyFromTimeSlider		string $whichTypeOfKey	loadFullBodyIKFunctions.mel	missing	
-clearFlipbookMenuRW			glRenderWin.mel	missing	
+clearFlipbookMenuRW			glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 clearIsolateSelectionCache		int $killScriptJob	isolateAnimCurve.mel	missing	
 clearKeyCallback		string $parent, int $doIt, string $selectionConnection, int $fromGraphEditor, int $performAction	performClearKeyArgList.mel	missing	
 clearKeyDoSelectionChanged		string $selectionConnection	performClearKeyArgList.mel	missing	
@@ -4358,7 +4358,7 @@ closeSurfaceToolScript	string	int $setToTool	closeSurfaceToolScript.mel	missing
 closeSurfaceToolSetup		int $forceFactorySettings, string $goToTool	closeSurfaceToolScript.mel	missing	
 closeSurfaceValues		string $toolName	closeSurfaceToolScript.mel	missing	
 closeSurfaceVisibility		string $parent, int $method, int $insert	performSurfaceClose.mel	missing	
-clusterCurve			clusterCurve.mel	missing	
+clusterCurve			clusterCurve.mel	done	scripts/others/clusterCurve.mel
 clusterSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
 cM_checkForInvalidMuscleObjects			cMuscle.mel	n/a	out of scope (CLAUDE.md): muscle system
 cMBld_applyPreset		int $mode, int $subItem	cMuscleBuilder.mel	n/a	out of scope (CLAUDE.md): muscle system
@@ -4654,7 +4654,7 @@ colorManagementPolicyLocked	int		colorManagementUtilities.mel	done	scripts/start
 colorManagementPolicyMismatchAction	int		colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 colorManagementPrefsHoldCurrentState		string $mode	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 colorMgtRemoveTransform		string $transformName, string $type	createPrefWndUI.mel	missing	
-colorModeChanged		string $nodeName	AEbakeSetTemplate.mel	missing	
+colorModeChanged		string $nodeName	AEbakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 colorPrefCreateTabs			colorPrefWnd.mel	missing	
 colorPrefOpenToFrame		string $whichFrame	colorPrefWnd.mel	missing	
 colorPrefResetToDefaultOptionVars			colorPrefWnd.mel	missing	
@@ -4714,7 +4714,7 @@ componentEditorRememberWindow		string $compEd, string $tabLayout	componentEditor
 componentEditorRemoveTab		string $editor, string $tabLayout	componentEditorWindow.mel	missing	
 componentEditorSceneCB		string $edName, string $tabLayout	componentEditorWindow.mel	missing	
 componentEditorSelectionCB		string $autoNormOptionBoxName	componentEditorWindow.mel	missing	
-componentEditorWindow	string		componentEditorWindow.mel	missing	
+componentEditorWindow	string		componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel
 ComponentMaskPopup		string $parent	ComponentMaskPopup.mel	missing	
 composite		int $xRes, int $yRes, string $imageName, string $fileFormat, string $filePath, float $startFrame, float $endFrame, float $by, int $padding, int $loadInImageViewer	composite.mel	missing	
 compositeCallback		string $parent, int $doIt	performComposite.mel	missing	
@@ -4857,8 +4857,8 @@ convertPixelsToInches	float	int $valueInPixels, float $dotsPerInch	convertPixels
 convertPost2014ClothInputAttract		string $nObj	convertPost2014ClothInputAttract.mel	missing	
 convertResolutionMeasurement	float	float $value, string $fromUnits, string $toUnits	convertResolutionMeasurement.mel	missing	
 convertSelectionToFrozen			convertSelectionToFrozen.mel	missing	
-convertSolidTxCallback		string $parent, int $doIt	performConvertSolidTx.mel	missing	
-convertSolidTxSetup		string $parent, int $forceFactorySettings	performConvertSolidTx.mel	missing	
+convertSolidTxCallback		string $parent, int $doIt	performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+convertSolidTxSetup		string $parent, int $forceFactorySettings	performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 convertToSelectionBorder		int $compType, int $doSelect, string $borderComps[], string $containedFaces[]	convertToSelectionBorder.mel	missing	
 convertTypeCapsToCurves			convertTypeCapsToCurves.mel	missing	
 copyAbsoluteChannelsClipData		string $newClip, string $oldClip	copyAbsoluteChannelsClipData.mel	missing	
@@ -4867,10 +4867,10 @@ copyArray	int	float $vSrc[], float $vDest[], int $numberToCopy	copyArray.mel	don
 copyAttrValues			copyAttrValues.mel	missing	
 copyAttrValuesMain		string $objList[], string $attrList[]	copyAttrValues.mel	missing	
 copyBrush		string $srcBrush, string $targetBrush	copyBrush.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-copyBrushToSelected		string $fileName	buildHypergraphBrushPopupMenuItems.mel	missing	
+copyBrushToSelected		string $fileName	buildHypergraphBrushPopupMenuItems.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 copyCachedClipData		string $cache[], string $destChar	copyCachedClipData.mel	missing	
 copyClipChannelOffsets			ClipEdMenu.mel	missing	
-copyConvertSolidTx		int $antiAlias, int $backMode, int $backColorR, int $backColorG, int $backColorB, int $fillTextureSeams, int $bakeLighting, int $samplePlane, int $bakeShadow, int $bakeAlpha, int $doubleSided, int $compRange, int $uvRange, float $umin, float $vmin, float $umax, float $vmax, int $resX, int $resY, string $fileName, string $format	copyConvertSolidTx.mel	missing	
+copyConvertSolidTx		int $antiAlias, int $backMode, int $backColorR, int $backColorG, int $backColorB, int $fillTextureSeams, int $bakeLighting, int $samplePlane, int $bakeShadow, int $bakeAlpha, int $doubleSided, int $compRange, int $uvRange, float $umin, float $vmin, float $umax, float $vmax, int $resX, int $resY, string $fileName, string $format	copyConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 copyKeyCallback		string $parent, int $doIt, string $selectionConnection, int $fromGraphEditor, int $performAction	performCopyKeyArgList.mel	missing	
 copyKeyDoSelectionChanged		string $selectionConnection	performCopyKeyArgList.mel	missing	
 copyKeyHelpPictures			performCopyKeyArgList.mel	missing	
@@ -4912,7 +4912,7 @@ createAEWindow		string $node, string $listType	showEditor.mel	missing
 createAEWindowContents		string $parent, string $node, string $listType	showEditor.mel	missing	
 createAirLayout		string $parent	dynCreateLayout.mel	missing	
 createAmbientLightTabUI		string $tabLayout	performAmbientLight.mel	missing	
-createAndAssignBakeSet		string $type, string $item	createAndAssignBakeSet.mel	missing	
+createAndAssignBakeSet		string $type, string $item	createAndAssignBakeSet.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createAndAssignShader		string $type, string $item	createAndAssignShader.mel	done	scripts/others/createAndAssignShader.mel
 createAndAssignShaderFX		string $sfxGraph	createAndAssignShaderFX.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 createAndAttachFluidDiskCache	string	string $fluid, string $cacheTypeOrFilePath	createAndAttachFluidDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -4930,7 +4930,7 @@ createAttachmentTab		string $tabs	deviceEditorUI.mel	missing
 createAttrPreset	string	string $nodeName	saveAttrPreset.mel	missing	
 createAuxEffectorFromNode		string $character, int $effId, string $aux	fbxWrapper.mel	missing	
 createAuxPivotFromNode		string $character, int $effId, string $auxPivot	fbxWrapper.mel	missing	
-createBakeSet	string	string $name, string $type	createBakeSet.mel	missing	
+createBakeSet	string	string $name, string $type	createBakeSet.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createBakeSetExactName	string	string $name, string $type	PolygonsColorMenu.mel	missing	
 createBatchRenderOptionsLayout			createBatchRenderOptionsLayout.mel	missing	
 createBevelBasicOptions			performBevelPlus.mel	missing	
@@ -5011,7 +5011,7 @@ createCutCurveUI		string $parent, int $inTheTool, string $goToTool	performCutCur
 createCutViewClipMenu		string $menu, int $clip	cutView.mel	missing	
 createDagContainerCallback		string $parent, int $doIt	performCreateDagContainer.mel	missing	
 createDagContainerSetup		string $parent, int $forceFactorySettings	performCreateDagContainer.mel	missing	
-createDecomposeMatrixNode	string		includeEffectsGlobals.mel	missing	
+createDecomposeMatrixNode	string		includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 createDefaultShelves			initShelf.mel	missing	
 createDeleteSurfaceFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
 createDirectionalLightTabUI		string $tabLayout	performDirectionalLight.mel	missing	
@@ -5226,7 +5226,7 @@ createParticleRenderCacheLayout		string $parent	dynCreateLayout.mel	missing
 createPartitionCallback		string $parent, int $doIt	performCreatePartition.mel	missing	
 createPartitionSetup		string $parent, int $forceFactorySettings	performCreatePartition.mel	missing	
 createPerformanceOptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-createPfxOutCurves	string[]	string $stroke, int $createNurbs	createPfxOutCurves.mel	missing	
+createPfxOutCurves	string[]	string $stroke, int $createNurbs	createPfxOutCurves.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 createPhongCallback		string $parent, int $doIt	performCreatePhong.mel	missing	
 createPhongOptions			performCreatePhong.mel	missing	
 createPhongSetup		string $parent, int $forceFactorySettings	performCreatePhong.mel	missing	
@@ -5263,9 +5263,9 @@ createPolySphereProperties			createPolySphereProperties.mel	missing
 createPolySphereValues		string $toolName	createPolySphereValues.mel	missing	
 createPolyTorusProperties			createPolyTorusProperties.mel	missing	
 createPolyTorusValues		string $toolName	createPolyTorusValues.mel	missing	
-createPond		float $pondSize	createPond.mel	missing	
-createPondCallback		string $parent, int $doIt	performCreatePond.mel	missing	
-createPondSetup		string $parent, int $forceFactorySettings	performCreatePond.mel	missing	
+createPond		float $pondSize	createPond.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
+createPondCallback		string $parent, int $doIt	performCreatePond.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
+createPondSetup		string $parent, int $forceFactorySettings	performCreatePond.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createPoseCallback		string $parent, int $doIt	performCreatePose.mel	missing	
 createPoseOptions			performCreatePose.mel	missing	
 createPosePanelMenu		string $panel	createPosePanelMenu.mel	missing	
@@ -5411,16 +5411,16 @@ createVisorPanel		string $panel	visorPanel.mel	missing
 createVolumeAxisLayout		string $parent	dynCreateLayout.mel	missing	
 createVolumeLightTabUI		string $tabLayout	performVolumeLight.mel	missing	
 createVortexLayout		string $parent	dynCreateLayout.mel	missing	
-createWake		float $wakeIntensity, float $foamIntensity	createWake.mel	missing	
-createWakeCallback		string $parent, int $doIt	performCreateWake.mel	missing	
-createWakeSetup		string $parent, int $forceFactorySettings	performCreateWake.mel	missing	
+createWake		float $wakeIntensity, float $foamIntensity	createWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
+createWakeCallback		string $parent, int $doIt	performCreateWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
+createWakeSetup		string $parent, int $forceFactorySettings	performCreateWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createWebBrowserPanel		string $whichPanel	webBrowserPanel.mel	missing	
 createWrapCallback		string $parent, int $doIt	performCreateWrap.mel	missing	
 createWrapOptions			performCreateWrap.mel	missing	
 createWrapSetup		string $parent, int $forceFactorySettings	performCreateWrap.mel	missing	
 creatorAutoPaintMM			creatorNamedCommandSetup.mel	missing	
 creatorBrushAnimationMM			creatorNamedCommandSetup.mel	missing	
-creatorBrushBlend		string $fileName, float $percent	buildHypergraphBrushPopupMenuItems.mel	missing	
+creatorBrushBlend		string $fileName, float $percent	buildHypergraphBrushPopupMenuItems.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 creatorCurveUtilityMM			creatorNamedCommandSetup.mel	missing	
 creatorDeletePopupMM			creatorNamedCommandSetup.mel	missing	
 creatorGlobalSettings			buildCreatorMenu.mel	missing	
@@ -5428,8 +5428,8 @@ creatorMakePaintable_NamedCmd			creatorNamedCommandSetup.mel	missing
 creatorNamedCommandSetup			creatorNamedCommandSetup.mel	missing	
 creatorOpenPaintEffectsPanel_NamedCmd			creatorNamedCommandSetup.mel	missing	
 creatorSetPaintEffectCtx_NamedCmd			creatorNamedCommandSetup.mel	missing	
-creatorShadingBlend		string $fileName, float $percent	buildHypergraphBrushPopupMenuItems.mel	missing	
-creatorShapeBlend		string $fileName, float $percent	buildHypergraphBrushPopupMenuItems.mel	missing	
+creatorShadingBlend		string $fileName, float $percent	buildHypergraphBrushPopupMenuItems.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+creatorShapeBlend		string $fileName, float $percent	buildHypergraphBrushPopupMenuItems.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 creatorTogglePaintOnPaintable_NamedCmd			creatorNamedCommandSetup.mel	missing	
 crossProduct	float[]	float $v1[], float $v2[], int $normalizeInputs, int $normalizeResult	crossProduct.mel	done	native command
 crossSection	string[]	string $surface, int $axis, float $spacing, float $offset	crossSection.mel	missing	
@@ -5543,7 +5543,7 @@ CWpropagateButtonCB		string $type, string $menu, string $otherMenu	connectWindow
 CWpropagateMenu		string $side, string $menu, string $otherMenu	connectWindow.mel	missing	
 CWpropagateMenuCB		string $side, string $nodes, string $menu1, string $menu2	connectWindow.mel	missing	
 cycleAnim		float $startTime, float $endTime, int $copies	cycleAnim.mel	missing	
-cycleBackgroundColor			cycleBackgroundColor.mel	missing	
+cycleBackgroundColor			cycleBackgroundColor.mel	done	scripts/others/cycleBackgroundColor.mel
 cycleIntermediateObjectSibling		int $modifySelection	cycleIntermediateObjectSibling.mel	missing	
 DAEShowUIOptionsExport	int	string $parent, string $action, string $settings, string $callback	DAEShowUIOptionsExport.mel	missing	
 DAEShowUIOptionsImport	int	string $parent, string $action, string $settings, string $callback	DAEShowUIOptionsImport.mel	missing	
@@ -5551,8 +5551,8 @@ dagMenuProc		string $parent, string $object	dagMenuProc.mel	missing
 dagMenuProc_selectionMask_melToUI	string	string $mel	dagMenuProc.mel	missing	
 deactivateCallback			fileListViewer.mel	missing	
 deactivatePanZoom			deactivatePanZoom.mel	missing	
-debugPrintIntegerArray		string $label, int $list[]	includeEffectsGlobals.mel	missing	
-debugPrintStringArray		string $label, string $list[]	includeEffectsGlobals.mel	missing	
+debugPrintIntegerArray		string $label, int $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+debugPrintStringArray		string $label, string $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 decreaseTraversalDepth		string $editor	hyperGraphDepthControl.mel	missing	
 defaultAmbientLight		float $intensity, float $shade, float $lightColourR, float $lightColourG, float $lightColourB, string $useShadows, float $shadowColourR, float $shadowColourG, float $shadowColourB, string $shadowSamples	defaultAmbientLight.mel	done	native command
 defaultAreaLight		float $intensity, float $colourR, float $colourG, float $colourB, int $decay, int $shadows, float $shadowColourR, float $shadowColourG, float $shadowColourB, int $shadowSamples, int $interactive	defaultAreaLight.mel	done	native command
@@ -5622,7 +5622,7 @@ deleteCustomSets		string $customSets[]	customChannelSets.mel	done	scripts/others
 deleteDDA			dynDeleteAttrWin.mel	missing	
 deleteDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing	
 deleteEmitter		int $slot, int $index, float $val	emitterPaint.mel	missing	
-deleteEmptyAnimLayers			layerEditor.mel	missing	
+deleteEmptyAnimLayers			layerEditor.mel	done	scripts/others/layerEditor.mel
 deleteEmptyGroups	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 deleteEmptyLayers	int	string $type	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 deleteEntireHairSystem			deleteEntireHairSystem.mel	missing	
@@ -5650,7 +5650,7 @@ deleteHair			deleteHair.mel	missing
 deleteHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
 deleteHyperShadePanel		string $panel	hyperShadePanel.mel	missing	
 deleteIfNotReferenced	int	string $nodeToDelete	deleteIfNotReferenced.mel	done	scripts/others/deleteIfNotReferenced.mel
-deleteInternalValence2Verts		string $inPoly	deleteInternalValence2Verts.mel	missing	
+deleteInternalValence2Verts		string $inPoly	deleteInternalValence2Verts.mel	done	scripts/others/deleteInternalValence2Verts.mel
 deleteInvalidNurbs	int	int $activeOnly	deleteInvalidNurbs.mel	missing	
 deleteMotionMakerEditorPanel		string $whichPanel	motionMakerEditorPanel.mel	missing	
 deleteNamedPanelLayout			panelEditor.mel	missing	
@@ -5807,7 +5807,7 @@ displayLineWidthOptionBox		string $panel	createModelPanelMenu.mel	missing
 displayNamespaceContents		string $namespaceName	namespaceEditCmd.mel	missing	
 displayNClothMesh		string $mType	displayNClothMesh.mel	missing	
 displayPluginInfo		string $path	pluginWin.mel	done	scripts/others/pluginWin.mel
-displayRenderGlobalsWindow			displayRenderGlobalsWindow.mel	missing	
+displayRenderGlobalsWindow			displayRenderGlobalsWindow.mel	done	scripts/others/displayRenderGlobalsWindow.mel
 displaySmoothnessCustomCallback		string $parent, int $doIt	performDisplaySmoothnessCustom.mel	missing	
 displaySmoothnessCustomOptions			performDisplaySmoothnessCustom.mel	missing	
 displaySmoothnessCustomSetup		string $parent, int $forceFactorySettings	performDisplaySmoothnessCustom.mel	missing	
@@ -5821,7 +5821,7 @@ displaySmoothnessRoughCallback		string $parent, int $doIt	performDisplaySmoothne
 displaySmoothnessRoughSetup		string $parent, int $forceFactorySettings	performDisplaySmoothnessRough.mel	missing	
 displayStyle		string $flag	displayStyle.mel	missing	
 displayTexturedOptionBox		string $panel	createModelPanelMenu.mel	missing	
-displayTimelineRW		string $win, int $visible	glRenderWin.mel	missing	
+displayTimelineRW		string $win, int $visible	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 dispWindow		string $op	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 distance2Pts	float	float $p1[], float $p2[]	distance2Pts.mel	done	scripts/others/distance2Pts.mel
 distributedRenderSession			distributedRenderSession.mel	missing	
@@ -5949,7 +5949,7 @@ doFluidGradients		int $version, string $args[]	doFluidGradients.mel	n/a	out of s
 doFluidsDiskCache		int $version, string $args[]	doFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 doFluidsDiskCache_segment		string $cacheType, int $sampling, float $start, float $end, int $samplingRate, int $uiSettings[], string $namingPrefix, int $segmentSize	doFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 doFluidsDiskCache_single		string $cacheType, int $sampling, float $start, float $end, int $samplingRate, int $uiSettings[]	doFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-doGlRender			glRenderWin.mel	missing	
+doGlRender			glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 doGotoBindPoseArgList		int $version, string $args[]	doGotoBindPoseArgList.mel	missing	
 doGpuCacheExportArgList		string $version, string $args[]	doGpuCacheExportArgList.mel	missing	
 doGpuCacheImport			doGpuCacheImport.mel	missing	
@@ -6629,7 +6629,7 @@ enableHGContainerControls		string $editor, int $enable	checkHGControls.mel	missi
 enableHGDepthControls		int $enable	checkHGControls.mel	missing	
 enableHGLayoutControls		string $editor, int $enable	checkHGControls.mel	missing	
 enableHGOrientationControls		string $editor, int $enable	HyperGraphEdMenu.mel	missing	
-enableIsolateSelect		string $editor, int $enable	createModelPanelMenu.mel	missing	
+enableIsolateSelect		string $editor, int $enable	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 enableLanguageItem	int	string $locale	createPrefWndUI.mel	missing	
 enableMappingDirection			performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
 enablePerformPolyCutOffset			performPolyCut.mel	missing	
@@ -6641,7 +6641,7 @@ endManuallySetSelect			namespaceEditor.mel	missing
 endString	string	string $s, int $count	endString.mel	done	native command
 endsWith	int	string $s, string $suffix	endsWith.mel	done	native command
 EPSFileOptions	int	string $parent, string $action, string $initialOptions, string $resultCallback	EPSFileOptions.mel	missing	
-equiv	int	float $value, float $target, float $tolerance	includeShatterEffectsGlobals.mel	missing	
+equiv	int	float $value, float $target, float $tolerance	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 equivalent	int	float $a, float $b	equivalent.mel	done	native command
 equivalentTol	int	float $a, float $b, float $tol	equivalentTol.mel	done	native command
 errAttrLocked		string $attrName	AEcameraTemplateCommon.mel	missing	
@@ -6656,8 +6656,8 @@ executeCmdOnItems	string[]	string $cmd, string $items[]	executeCmdOnItems.mel	mi
 executeForEachObject	string[]	string $inThisList[], string $thisCmd	executeForEachObject.mel	missing	
 executerTabFileChanged		string $file	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 executerTabModificationChanged		int $m	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-expandIndexList	int[]	string $list[]	includeShatterEffectsGlobals.mel	missing	
-expandList	string[]	string $list[]	includeShatterEffectsGlobals.mel	missing	
+expandIndexList	int[]	string $list[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+expandList	string[]	string $list[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 expandPolyGroupSelection			expandPolyGroupSelection.mel	done	scripts/others/expandPolyGroupSelection.mel
 expandSelectionConnection	string	string $selectionConnection	expandSelectionConnection.mel	done	scripts/others/expandSelectionConnection.mel
 expandSelectionConnectionAsArray	string[]	string $selectionConnection	expandSelectionConnection.mel	done	scripts/others/expandSelectionConnection.mel
@@ -6758,8 +6758,8 @@ FBXShowUIOptionsExport	int	string $parent, string $action, string $settings, str
 FBXShowUIOptionsImport	int	string $parent, string $action, string $settings, string $callback	FBXShowUIOptionsImport.mel	missing	
 ffBlendAutoAnchorControls		string $nodeName	AEffBlendSrfTemplate.mel	missing	
 ffBlendAutoDirControls		string $nodeName	AEffBlendSrfTemplate.mel	missing	
-FFcancelBtnRW		string $win	glRenderWin.mel	missing	
-FFokBtnRW		string $win	glRenderWin.mel	missing	
+FFcancelBtnRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+FFokBtnRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 fileBrowser	int	string $callBack, string $action, string $type, int $mode	fileBrowser.mel	done	scripts/others/fileBrowser.mel
 fileBrowserActionSetup	string[]	string $type, int $fileMode	fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 fileBrowserWithFilter	int	string $callBack, string $action, string $title, string $type, int $mode, string $filters[], string $dir	fileBrowser.mel	done	scripts/others/fileBrowser.mel
@@ -6903,7 +6903,7 @@ findHikEffectors		string $itemIn, string $effectors[]	loadFullBodyIKFunctions.me
 findInAllRenderLayers			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 findInRenderLayers		string $renderLayers[]	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 findInSelectedRenderLayers			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
-findInStringArray	int	string $value, string $array[]	includeEffectsGlobals.mel	missing	
+findInStringArray	int	string $value, string $array[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 findMayaMuscle			findMayaMuscle.mel	n/a	out of scope (CLAUDE.md): muscle system
 findMenuFromMenuSet	string	string $menuSet, string $label	findMenuFromMenuSet.mel	missing	
 findMenuItem			findMenuItem.mel	missing	
@@ -6974,8 +6974,8 @@ flEmitterMaxDistCB			dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): flui
 flEmitterMinDistCB			dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 flFuelMethod		string $nodeName	AEfluidEmitterTemplate.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 flHeatMethod		string $nodeName	AEfluidEmitterTemplate.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-flipbookOptionMenuRW			glRenderWin.mel	missing	
-flipbookRW		string $image, int $fs, int $fe, int $fi, int $rate, string $path, string $filename	glRenderWin.mel	missing	
+flipbookOptionMenuRW			glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+flipbookRW		string $image, int $fs, int $fe, int $fi, int $rate, string $path, string $filename	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 floatArrayContains	int	float $item, float $list[]	floatArrayContains.mel	done	native command
 floatArrayCount	int	float $item, float $list[]	floatArrayCount.mel	done	native command
 floatArrayEq	int	float $faLhs[], float $faRhs[], float $tolerance	floatArrayEq.mel	done	scripts/others/floatArrayEq.mel
@@ -7193,7 +7193,7 @@ generateAllUvTilePreviews			generateUvTilePreview.mel	missing
 generateCBEditMenu		string $parent, int $popupMenu	generateCBEditMenu.mel	missing	
 generateChannelMenu		string $parent, int $popupMenu	generateChannelMenu.mel	missing	
 generateChannelShowMenu		string $parent	generateChannelShowMenu.mel	missing	
-generateLightMaps		string $useThisShader, string $postFix, string $fileFormat, int $allMeshes, int $blendMode, int $shadows, int $antiAlias, int $rx, int $ry	generateLightMaps.mel	missing	
+generateLightMaps		string $useThisShader, string $postFix, string $fileFormat, int $allMeshes, int $blendMode, int $shadows, int $antiAlias, int $rx, int $ry	generateLightMaps.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 generateMarkingMenuEditorFilenameFromAnnotation	string	string $annotation	menuEditorSetup.mel	missing	
 generateNameOfHotBoxOptionVar	string	string $region, int $button	menuEditorSetup.mel	missing	
 generateSetDrivenCommand			setDrivenKeyWindow.mel	missing	
@@ -7237,9 +7237,9 @@ getAutomaticCacheName	string		getAutomaticCacheName.mel	missing
 getAutomaticFluidCacheName	string		getAutomaticFluidCacheName.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getAutomaticNclothCacheName	string		getAutomaticNclothCacheName.mel	missing	
 getAutoSave	int	string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-getBakeSetFileFormatSuffix	string	string $bakeSet	getBakeSetOfNode.mel	missing	
-getBakeSetOfNode	string	string $node, int $skipInitialSets	getBakeSetOfNode.mel	missing	
-getBaseName	string	string $item	includeShatterEffectsGlobals.mel	missing	
+getBakeSetFileFormatSuffix	string	string $bakeSet	getBakeSetOfNode.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+getBakeSetOfNode	string	string $node, int $skipInitialSets	getBakeSetOfNode.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+getBaseName	string	string $item	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getBlendShapeForAddTarget	string		createShapePanelMenu.mel	missing	
 getBlendShapeGroupChildItems	string[]	string $manager, string $id	blendShapeToggleSoloState.mel	missing	
 getBlendShapeParentItems	string[]	string $manager, string $id	blendShapeToggleSoloState.mel	missing	
@@ -7256,8 +7256,8 @@ getCacheFilePath	string	string $cacheDirectory, string $cacheBaseName	getCacheFi
 getCadenceLineWorkingUnitInFPS	float		createPrefWndUI.mel	missing	
 getCameraChoicesForShots	string[]		sequencerUtils.mel	missing	
 getCameraChoicesForShotsExceptCurrent	string[]	string $shot	sequencerUtils.mel	missing	
-getCameraForPfx	string		getCameraForPfx.mel	missing	
-getCamerafromViewport	string	string $panel	createModelPanelMenu.mel	missing	
+getCameraForPfx	string		getCameraForPfx.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+getCamerafromViewport	string	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 getCameraNode	string	string $node, string $camera	getCameraNode.mel	missing	
 getCameraPanel	string	string $camera	imageWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 getCamerasImagePlanes	string[]	string $camera	sequencerUtils.mel	missing	
@@ -7301,7 +7301,7 @@ getCurrentOceanFoam	string		getCurrentOceanFoam.mel	n/a	out of scope (CLAUDE.md)
 getCurrentOceanOrPond	string		getCurrentOceanOrPond.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getCurrentOceanWake	string		getCurrentOceanWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getCurrentOutlinerPanel	string		createOutlinerPanelMenu.mel	done	scripts/others/createOutlinerPanelMenu.mel
-getCurrentPond	string		getCurrentPond.mel	missing	
+getCurrentPond	string		getCurrentPond.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getCurrentRGBAlpha	float	string $alphaAttr	AEdrawInfo.mel	missing	
 getCurrentRGBColor	float[]	string $layerColorAttr	AEdrawInfo.mel	missing	
 getCurrentSelectedMemberAndType	string[]		editMetadataWindow.mel	missing	
@@ -7315,16 +7315,16 @@ getDefaultConnection	string	string $editor	loadAnimMenuLibrary.mel	done	scripts/
 getDefaultLocalHelpLocationFromTextFile	string		createPrefWndUI.mel	missing	
 getDefaultPlayblastDirectory	string		sequencerUtils.mel	missing	
 getDeformerSet	string	string $deformerName	performBlendShape.mel	missing	
-getDisplayLayerHideOnPlayback	int	string $layer	layerEditor.mel	missing	
-getDisplayLayerVisibility	int	string $layer	layerEditor.mel	missing	
+getDisplayLayerHideOnPlayback	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
+getDisplayLayerVisibility	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 getDynamicAttrbPaintValue	float	int $slot, int $index	dynamicAttrbPaint.mel	missing	
 getEdgeCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
-getEdgeList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
-getEdgeParameterization	float	string $edge, vector $splitPos	includeShatterEffectsGlobals.mel	missing	
+getEdgeList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getEdgeParameterization	float	string $edge, vector $splitPos	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEdges	string[]		getEdges.mel	done	scripts/others/getEdges.mel
-getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	missing	
-getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	missing	
-getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	missing	
+getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEditedContainer	string	string $assetInfo	assetWindow.mel	missing	
 getEditorViewVars			doPlayblastArgList.mel	missing	
 getEffectorFromCharacterStateFromCharacter	string[]	string $pCharacter	fbxWrapper.mel	missing	
@@ -7339,8 +7339,8 @@ getEntireSceneNoCameras	string[]		oneClickUtilities.mel	missing
 getExecuterControl	string	int $idx	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 getExrLayerOverride	string		getExrLayerOverride.mel	missing	
 getExtrudeElementsOperation	int		performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
-getFaceIndexList	int[]	string $object	includeShatterEffectsGlobals.mel	missing	
-getFaceList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
+getFaceIndexList	int[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getFaceList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getFaceNormal	vector	string $face	crackShatter.mel	missing	
 getFaceNormal0	vector	string $face	crackShatter.mel	missing	
 getFaces	string[]		getFaces.mel	done	scripts/others/getFaces.mel
@@ -7376,12 +7376,12 @@ getImageWindowPanel	string		imageWindowPanel.mel	missing
 getImageWindowPanelFormLayout	string		imageWindowPanel.mel	missing	
 getImfImageExt	string		getImfImageExt.mel	missing	
 getImfImageType	string		getImfImageType.mel	missing	
-getIndex	int	string $indexString	includeShatterEffectsGlobals.mel	missing	
+getIndex	int	string $indexString	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getIndexForBlendShapeTarget	int	string $target, string $blendShape	bsTargetIndex.mel	missing	
 getIndexFromCurrentUnitCmdValue	int	string $timeUnit	workingTimeUtil.mel	missing	
 getIndexOfLargestEligibleShard	int	string $shardList[], string $badShardList[]	includeShatterEffectsGlobals.mel	missing	
 getInputColorSpaceNames	string[]		colorSpaceProcedures.mel	missing	
-getInternalValence2Verts	string[]	string $inPoly	getInternalValence2Verts.mel	missing	
+getInternalValence2Verts	string[]	string $inPoly	getInternalValence2Verts.mel	done	scripts/others/getInternalValence2Verts.mel
 getInterpolatorConnectedShapes	string[]	string $tpl	getInterpolatorConnectedShapes.mel	missing	
 getLastSelectedComboShape	string		shapeEditorUtil.mel	missing	
 getLastSelectedTargetIndex	int		shapeEditorUtil.mel	missing	
@@ -7413,7 +7413,7 @@ getLoopVertices	string[]		polyRotateUVsByVertex.mel	missing
 getMapIdFromUVSetName	int	string $polyObj, string $uvSetName	getStrokes.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getMapIndexFromStrokeUVName	int	string $strokeObj, int $index	getMapIndexFromStrokeUVName.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getMarkedObjects	string[]	string $object, string $attribute	includeEffectsGlobals.mel	missing	
-getMatchingItem	string	string $list[], string $matchList[]	includeEffectsGlobals.mel	missing	
+getMatchingItem	string	string $list[], string $matchList[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getMaxCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
 getMayaPanelTypes	string[]	int $isScripted	getMayaPanelTypes.mel	missing	
 getMenuSetPrefix	string	string $menu	findMenuItem.mel	missing	
@@ -7459,7 +7459,7 @@ getOptionBoxSaveBtn	string		getOptionBox.mel	done	scripts/others/getOptionBox.me
 getOtherVisibleAttrs	string[]	string $bsdName, string $id, string $ibIndex, int $isBlendShapeOrBlendShapeGroup	blendShapeToggleSoloState.mel	missing	
 getOverrideAttrValuePlug	string	string $layerName, string $plug	performExportToPrecompFile.mel	missing	
 getPanelCamera	string[]	string $modelPanel	getPanelCamera.mel	missing	
-getPanelCurrentCamera	string	string $panel	createModelPanelMenu.mel	missing	
+getPanelCurrentCamera	string	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 getParentCameraRig	string	string $camera	getMultiCameraRenderList.mel	missing	
 getParentDir	string	string $directory	currentProjectParentDir.mel	missing	
 getParentsForFKJoints	string[]	string $fkJoints[]	loadFullBodyIKFunctions.mel	missing	
@@ -7487,7 +7487,7 @@ getPublishedNodes	string[]	string $container	getPublishedNodes.mel	missing
 getRampFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
 getRebuildCurveCommand	string	int $noObject	getRebuildCurveCommand.mel	missing	
 getRelatedProxies	string[]	string $refNode	getRelatedProxies.mel	missing	
-getRelatedReference	string	string $relNode	getRelatedReference.mel	missing	
+getRelatedReference	string	string $relNode	getRelatedReference.mel	done	scripts/others/getRelatedReference.mel
 getRelationshipEdPopups	string[]		WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 getRenderableCameras	string[]		getRenderableCameras.mel	done	scripts/others/getRenderableCameras.mel
 getRendererTabLayout	string	string $renderer	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
@@ -7510,10 +7510,10 @@ getSelectedAnimLayer	string[]	string $toolName	layerEditor.mel	missing
 getSelectedBrushes	string[]		dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getSelectedHairCurves	string[]		getSelectedHairCurves.mel	missing	
 getSelectedHairSystems	string[]		getSelectedHairSystems.mel	missing	
-getSelectedList	string[]	string $type	includeEffectsGlobals.mel	missing	
+getSelectedList	string[]	string $type	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getSelectedMotionTrailKeyInfo	int	string $transform, string $shape, string $info[]	getSelectedMotionTrailKeyInfo.mel	missing	
 getSelectedNObjs	string[]	string $nType	getSelectedNObjs.mel	missing	
-getSelectedObject	string	int $whichOne	includeEffectsGlobals.mel	missing	
+getSelectedObject	string	int $whichOne	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getSelectedParticle	string		dynCreateLayout.mel	missing	
 getSelectedRenderItems	string[]	string $toolName, string $specified, int $type	layerEditor.mel	missing	
 getSelectedShotMax	string		sequencerUtils.mel	missing	
@@ -7527,9 +7527,9 @@ getSequencerNode	string		sequenceEditorPanel.mel	missing
 getSequencerViewCamera	string		sequenceEditorPanel.mel	missing	
 getSequenceTime	float		sequencerUtils.mel	missing	
 getShapeEditorTreeviewSelection	string[]	int $scope	getShapeEditorTreeviewSelection.mel	missing	
-getShapeFromObject	string	string $object, int $whichShape, int $includeIntermediates	includeEffectsGlobals.mel	missing	
-getShapesFromObject	string[]	string $object, int $includeIntermediates	includeEffectsGlobals.mel	missing	
-getShapesFromObjects	string[]	string $objects[], int $includeIntermediates	includeEffectsGlobals.mel	missing	
+getShapeFromObject	string	string $object, int $whichShape, int $includeIntermediates	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+getShapesFromObject	string[]	string $object, int $includeIntermediates	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+getShapesFromObjects	string[]	string $objects[], int $includeIntermediates	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getShelfDir	string		textureWindowShelf.mel	missing	
 getShelfInitialHeight	int		initShelf.mel	missing	
 getShelfInitialWidth	int		initShelf.mel	missing	
@@ -7573,25 +7573,25 @@ getUIComponentCloseButton	string	string $name	UIComponents.mel	done	scripts/star
 getUIComponentDockControl	string	string $name, int $reportError	UIComponents.mel	done	scripts/startup/UIComponents.mel
 getUIComponentToolBar	string	string $name, int $reportError	UIComponents.mel	done	scripts/startup/UIComponents.mel
 getUnassociatedContMaps	string[]	string $layer	layerEditor.mel	missing	
-getUnexcludedIntegerItem	string	int $list[], int $excludedList[]	includeEffectsGlobals.mel	missing	
-getUnexcludedItem	string	string $list[], string $excludedList[]	includeEffectsGlobals.mel	missing	
-getUniqueAttrName	string	string $object, string $attrName	includeEffectsGlobals.mel	missing	
+getUnexcludedIntegerItem	string	int $list[], int $excludedList[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+getUnexcludedItem	string	string $list[], string $excludedList[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+getUniqueAttrName	string	string $object, string $attrName	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getUniqueFace	string	string $faceList[]	crackShatter.mel	missing	
 getUniqueSurroundingFaces	int[]	string $face, string $edge, string $crackList[]	crackShatter.mel	missing	
 getUnLocalizedWsComponentLabel	string	string $localizedLabel	getUnLocalizedWsComponentLabel.mel	missing	
 getUnusedEffects	string[]		getEffectsAssets.mel	missing	
 getUpdateAENotesChangeCmd	string	string $nodeForNotes, string $longAttrName, string $shortAttrName, string $attrType	updateAE.mel	missing	
 getUpdateAENotesStatusCmd	string	string $nodeForNotes, string $longAttrName	updateAE.mel	missing	
-getUVList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
+getUVList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getUVs	string[]		getUVs.mel	done	scripts/others/getUVs.mel
 getUVsForVertsInFace	string[]	string $fVerts[], string $face	polyRotateUVsByVertex.mel	missing	
-getVertexCount	int	string $object	includeShatterEffectsGlobals.mel	missing	
-getVertexList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
+getVertexCount	int	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getVertexList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getVerts	string[]		getVerts.mel	done	scripts/others/getVerts.mel
 getViewportRenderer	string	string $modelEditor	getViewportRenderer.mel	missing	
 getVP2RendererDevice	string	string $modelEditor	getVP2RendererDevice.mel	missing	
 getWorkspaceLayoutOption	string	string $checkBoxName, string $optionMenuName	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-getWorldCoordinatesForVertex	vector	string $object, int $index	includeShatterEffectsGlobals.mel	missing	
+getWorldCoordinatesForVertex	vector	string $object, int $index	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getZeroLengthEdges	string[]	string $obj	getZeroLengthEdges.mel	missing	
 ghostAppendedClip		string $scheduler, string $newClips[], int $option	ghostAppendedClip.mel	missing	
 ghostReorderConnections		string $scheduler	ghostReorderConnections.mel	missing	
@@ -7606,16 +7606,16 @@ globalStitchSetup		string $parent, int $forceFactorySettings, string $goToTool	p
 globalStitchToolScript	string	int $setToTool	globalStitchToolScript.mel	missing	
 globalStitchToolSetup		int $forceFactorySettings, string $goToTool	globalStitchToolScript.mel	missing	
 globalStitchValues		string $toolName	globalStitchToolScript.mel	missing	
-GlRenderEdMenu		string $panelName	GlRenderEdMenu.mel	missing	
-glRenderWin	int		glRenderWin.mel	missing	
-glResizePort		int $width, int $height	glRenderWin.mel	missing	
-GLSLShader_expandTags	string	string $sText, string $saDict[]	AEGLSLShaderTemplate.mel	missing	
-GLSLShader_hasUnmatchedQuote	int	string $sText, int $bHasUnmatchedQuote	AEGLSLShaderTemplate.mel	missing	
-GLSLShader_split	string[]	string $sText, string $sPattern	AEGLSLShaderTemplate.mel	missing	
-GLSLShaderCreateUI			GLSLShaderCreateUI.mel	missing	
-GLSLShaderDeleteUI			GLSLShaderCreateUI.mel	missing	
+GlRenderEdMenu		string $panelName	GlRenderEdMenu.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderWin	int		glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glResizePort		int $width, int $height	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+GLSLShader_expandTags	string	string $sText, string $saDict[]	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+GLSLShader_hasUnmatchedQuote	int	string $sText, int $bHasUnmatchedQuote	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+GLSLShader_split	string[]	string $sText, string $sPattern	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+GLSLShaderCreateUI			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+GLSLShaderDeleteUI			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 GLSLShaderInitStrings			GLSLShaderInitStrings.mel	missing	
-GLSLShaderRefreshValueCtrls			GLSLShaderCreateUI.mel	missing	
+GLSLShaderRefreshValueCtrls			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 goBack			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 gotoBindPose			gotoBindPose.mel	done	native command
 gotoBindPoseCallback		string $parent, int $doIt	performGotoBindPose.mel	missing	
@@ -7738,7 +7738,7 @@ hairUVLinkingEditor			relationshipEditor.mel	missing
 hammerWeightsCallback		string $parent, int $doIt	performHammerWeights.mel	missing	
 hammerWeightsOptions			performHammerWeights.mel	missing	
 hammerWeightsSetup		string $parent, int $forceFactorySettings	performHammerWeights.mel	missing	
-handleDummyLightMapShaders		int $deleteIt	generateLightMaps.mel	missing	
+handleDummyLightMapShaders		int $deleteIt	generateLightMaps.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 handleEditMenuCmd		string $parentMenu	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 handleListMenuCmd		string $options, string $editor, string $animEditor, string $parentMenu, string $buildMenuCommand, string $toolbarLayout	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 handleNamespaceBeforeFileAction	string		performFileAction.mel	missing	
@@ -8026,9 +8026,9 @@ hikCharacterToolCreateCallback		string $characterTool	hikCallbackOperations.mel	
 hikCheckDefinitionLocked	int	string $character	hikDefinitionOperations.mel	missing	
 hikCleanupAuxPivots		string $parentEff	hikControlRigUtils.mel	missing	
 hikConfigureMirrorMatching			hikDefinitionOperations.mel	missing	
-hikConnectArrayAttribute		string $pNodeOut, string $pAttrOut, int $pIndexOut, string $pNodeIn, string $pAttrIn, int $pIndexIn	hikGlobalUtils.mel	missing	
-hikConnectAttribute		string $pNodeOut, string $pAttrOut, string $pNodeIn, string $pAttrIn	hikGlobalUtils.mel	missing	
-hikConnectAttributeInv		string $pNodeIn, string $pAttrIn, string $pNodeOut, string $pAttrOut	hikGlobalUtils.mel	missing	
+hikConnectArrayAttribute		string $pNodeOut, string $pAttrOut, int $pIndexOut, string $pNodeIn, string $pAttrIn, int $pIndexIn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikConnectAttribute		string $pNodeOut, string $pAttrOut, string $pNodeIn, string $pAttrIn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikConnectAttributeInv		string $pNodeIn, string $pAttrIn, string $pNodeOut, string $pAttrOut	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikConnectCharacterDefinition		string $pOutput, string $pInput	hikDefinitionUtils.mel	missing	
 hikConnectCharacterStateObject		string $pOutput, string $pInput	hikCharacterControlsUtils.mel	missing	
 hikConnectEffectorStateObject		string $pOutput, string $pInput	hikCharacterControlsUtils.mel	missing	
@@ -8140,26 +8140,26 @@ hikGetRawRemoteCharacters	string[]	int $onlyLiveClients	hikGlobalUtils.mel	missi
 hikGetRemoteCharacters	string[]		hikGlobalUtils.mel	missing	
 hikGetRetargetCharacterInput	string	string $pCharacter	hikInputSourceUtils.mel	missing	
 hikGetRetargetCharacters	string[]	string $pCharacter, int $pGetLayers	hikInputSourceUtils.mel	missing	
-hikGetRetargeterFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	missing	
+hikGetRetargeterFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikGetRigFKNodes	string[]	string $character, int $includeRefNode	hikControlRigUtils.mel	missing	
 hikGetRigFkNodes	string[]	string $pCharacter, int $includeRefNode	hikControlRigUtils.mel	missing	
 hikGetRigIkNodes	string[]	string $pCharacter	hikCharacterControlsUtils.mel	missing	
 hikGetRigIKNodes	string[]	string $character	hikControlRigUtils.mel	missing	
 hikGetRigStyleName	string	int $style	hikRigDisplayUtils.mel	missing	
-hikGetSceneCharacters	string[]		hikGlobalUtils.mel	missing	
+hikGetSceneCharacters	string[]		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikGetSkeletonGeneratorNode	string	string $pCharacter	hikSkeletonUtils.mel	missing	
 hikGetSkeletonNodes	string[]	string $pCharacter	hikSkeletonUtils.mel	done	native command
 hikGetSkNode	string	string $pCharacterOrRig, int $nodeId	hikSkeletonUtils.mel	done	native command
-hikGetSolverFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	missing	
+hikGetSolverFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikGetSolverFromNode	string	string $node	hikControlRigUtils.mel	missing	
 hikGetSolverNodeFromCharacter	string	string $pCharacter	hikCharacterControlsUtils.mel	missing	
 hikGetSrcOnEffector	string	string $plug	hikControlRigUtils.mel	missing	
 hikGetState2SKFromCharacter	string[]	string $pCharacter	hikCharacterControlsUtils.mel	missing	
 hikGetStateToGlobalSk	string	string $pCharacter, int $pCreate	hikCharacterControlsUtils.mel	missing	
 hikGoToStancePose		string $pCharacterOrRigElem	hikControlRigOperations.mel	missing	
-hikHasControlRig	int	string $character	hikGlobalUtils.mel	missing	
+hikHasControlRig	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikHasCustomRig	int	string $character	hikGlobalUtils.mel	missing	
-hikHasDefinition	int	string $character	hikGlobalUtils.mel	missing	
+hikHasDefinition	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikHasSkeletonGenerator	int	string $character	hikGlobalUtils.mel	missing	
 hikHIKDefinition			hikDefinitionOperations.mel	missing	
 hikImportCustomRigMapping		string $character	hikCustomRigOperations.mel	missing	
@@ -8183,7 +8183,7 @@ hikIsControlRigTabSelected	int		hikCharacterControlsUI.mel	missing
 hikIsCustomRigTabSelected	int		hikCharacterControlsUI.mel	missing	
 hikIsDefinitionLocked	int	string $character	hikGlobalUtils.mel	done	native command
 hikIsDefinitionTabSelected	int		hikCharacterControlsUI.mel	missing	
-hikIsNoneCharacter	int	string $lNewCharacter	hikGlobalUtils.mel	missing	
+hikIsNoneCharacter	int	string $lNewCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikIsRigAuxiliaryNodesVisible	int	string $character, int $auxType	hikRigDisplayUtils.mel	missing	
 hikIsRigFKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
 hikIsRigIKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
@@ -8202,7 +8202,7 @@ hikMirrorSkeleton			hikSkeletonOperations.mel	missing
 hikNameMatching			hikDefinitionOperations.mel	missing	
 hikNavigationPostCustomRig			hikCustomRigOperations.mel	missing	
 hikNiceLabel	string	string $attrName	genericHIKLayout.mel	missing	
-hikNoneString	string		hikGlobalUtils.mel	missing	
+hikNoneString	string		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikOnSwitchContextualTabs			hikCharacterControlsUI.mel	missing	
 hikOnSwitchControlRig			hikControlRigUI.mel	missing	
 hikOnSwitchCustomRig			hikCustomRigUI.mel	missing	
@@ -8226,7 +8226,7 @@ hikResetDefinition			hikDefinitionOperations.mel	missing
 hikResetSkeleton			hikSkeletonOperations.mel	missing	
 hikResizeContextualTabRelative		int $delta	hikCharacterControlsUI.mel	missing	
 hikResizeTabLayout			hikCharacterControlsUI.mel	missing	
-hikRestoreUndo		int $undoOn	hikGlobalUtils.mel	missing	
+hikRestoreUndo		int $undoOn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikRetargeterPackage	string	string $pRetargeterNode	hikPackageUtils.mel	missing	
 hikRetargetersPackageAll			hikPackageUtils.mel	missing	
 hikSaveSkeleton			hikSkeletonOperations.mel	missing	
@@ -8291,7 +8291,7 @@ hikSyncSkeletonGeneratorFromUI			hikSkeletonUI.mel	missing
 hikToggleCharacterControlsReleaseAllPinning			hikCharacterControlsUI.mel	missing	
 hikToggleLockDefinition			hikDefinitionOperations.mel	done	native command
 hikToggleWidget			hikCharacterControlsUI.mel	missing	
-hikTurnOffUndo	int		hikGlobalUtils.mel	missing	
+hikTurnOffUndo	int		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikUnparentCharNodes		string $pCharacter	hikSkeletonUtils.mel	missing	
 hikUpdateBakeMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateCharacterControlsUI		int $updateCurrentSource	hikCharacterControlsUI.mel	missing	
@@ -8406,7 +8406,7 @@ hyperGraphPanel		string $panelName	hyperGraphPanel.mel	missing
 hyperGraphReplacePanel		string $panelName, string $newPanel	hyperGraphReplacePanel.mel	missing	
 hyperGraphs	string[]	int $all	hyperGraphPanel.mel	missing	
 hypergraphUserFolderMenu		string $editor, string $menu, string $node	hypergraphUserFolderMenu.mel	missing	
-hyperGraphWindow		string $whichPanel, string $type	hyperGraphWindow.mel	missing	
+hyperGraphWindow		string $whichPanel, string $type	hyperGraphWindow.mel	done	scripts/others/hyperGraphWindow.mel
 hyperGraphWindowClosed		string $whichPanel	hyperGraphWindow.mel	missing	
 hyperGraphWindowList		string $hyperGraphPanelsWithSceneHierarchy[], string $hyperGraphPanelsWithInputAndOutputConnection[]	hyperGraphWindowList.mel	missing	
 hyperShadeAddNodeAndUpstreamNodesToBin		string $binName, string $node	hyperShadeBinsUI.mel	missing	
@@ -8901,8 +8901,8 @@ importSkinMapOptions			performImportSkinMap.mel	missing
 importSkinMapSetup		string $parent, int $forceFactorySettings	performImportSkinMap.mel	missing	
 importSkinWeightMap	int	int $filterSelected, string $fileName, string $fileType	importSkinMap.mel	missing	
 importWorkspaceFiles			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-includeEffectsGlobals			includeEffectsGlobals.mel	missing	
-includeShatterEffectsGlobals			includeShatterEffectsGlobals.mel	missing	
+includeEffectsGlobals			includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+includeShatterEffectsGlobals			includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 includeSurfaceFlowGlobals			includeSurfaceFlowGlobals.mel	missing	
 increaseTraversalDepth		string $editor	hyperGraphDepthControl.mel	missing	
 incrementalSaveProcessPath	string[]		incrementalSaveProcessPath.mel	missing	
@@ -8911,8 +8911,8 @@ incrementalSaveUpdateControls			fileOptions.mel	done	scripts/others/fileOptions.
 incrementAndSaveScene		int $force	incrementAndSaveScene.mel	done	scripts/startup/incrementAndSaveScene.mel
 incrementDynamicPropertyField		string $nameOfView, string $nameOfProperty, string $nameOfFieldItem, float $deltaValue	colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
 incrementSelectedShelf		int $increment	shelf.mel	missing	
-indexInIntegerList	int	int $item, int $list[]	includeEffectsGlobals.mel	missing	
-indexInList	int	string $item, string $list[]	includeEffectsGlobals.mel	missing	
+indexInIntegerList	int	int $item, int $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+indexInList	int	string $item, string $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 inflRowIncrementDialogCallback			skinClusterInflMenu.mel	missing	
 influenceDuplicate	string[]	string $shape	influenceDuplicate.mel	missing	
 influenceRemoveSiblings		string $under, string $except	influenceRemoveSiblings.mel	missing	
@@ -9032,7 +9032,7 @@ intersectCurveValues		string $toolName	intersectCurveToolScript.mel	missing
 intersectPreset		int $cosOnlyOnFirstSurface, int $cosAs2D, int $history, float $tol	intersectPreset.mel	missing	
 intersectProperties			intersectToolScript.mel	missing	
 intersectSetOptionVars		int $forceFactorySettings	intersectSetOptionVars.mel	missing	
-intersectSets	string[]	string $set1[], string $set2[]	includeEffectsGlobals.mel	missing	
+intersectSets	string[]	string $set1[], string $set2[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 intersectSetup		string $parent, int $forceFactorySettings, string $goToTool	performIntersect.mel	missing	
 intersectToolScript	string	int $setToTool	intersectToolScript.mel	missing	
 intersectToolSetup		int $forceFactorySettings, string $goToTool	intersectToolScript.mel	missing	
@@ -9066,7 +9066,7 @@ isArtColorPerVertexCtx	int		artisanNamedCommandSetup.mel	done	scripts/others/art
 isArtisanCtx	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 isArtSkinCtx	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 IsAssignTemplateOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
-isAttributeEditorRaised	int		setAttributeEditorVisible.mel	missing	
+isAttributeEditorRaised	int		setAttributeEditorVisible.mel	done	scripts/others/isAttributeEditorRaised.mel
 isAttributeEditorVisible	int		isAttributeEditorVisible.mel	done	scripts/others/isAttributeEditorVisible.mel
 isAutoLoad	int	string $editor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 isCameraLocked	int	string $panel	createModelPanelMenu.mel	missing	
@@ -9120,17 +9120,17 @@ isLeafRollBone	int	string $name	hikSkeletonUtils.mel	missing
 isLeftWinSelection	int	string $assetInfo, string $plug	assetWindow.mel	missing	
 isLegacyViewportEnabled	int		isLegacyViewportEnabled.mel	missing	
 isLightningGroup	int	string $object	lightning.mel	missing	
-islookingThroughCamera	int	string $panel	createModelPanelMenu.mel	missing	
+islookingThroughCamera	int	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 isMenuRegisteredWithMenuEditor	int	string $annotation	menuEditorSetup.mel	missing	
 isMergeTargetEnabled	int		shapeEditorUtil.mel	missing	
 isMotionTrailSelected	int	string $points[], string $transforms[], string $shapes[]	buildKeyframeTangentMM.mel	missing	
 isNConstraint			nConstraintMembershipTool.mel	missing	
 isNodeConnectedToContMap	int	string $obj, string $map, string $attr	layerEditor.mel	missing	
 isNormalSurfaceManip	int	string $object	createNormalSurfaceManip.mel	missing	
-isObjectIntermediate	int	string $object	includeEffectsGlobals.mel	missing	
-isObjectInUnderWorld	int	string $object	includeEffectsGlobals.mel	missing	
-isObjectTemplated	int	string $object	includeEffectsGlobals.mel	missing	
-isObjectVisible	int	string $object	includeEffectsGlobals.mel	missing	
+isObjectIntermediate	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+isObjectInUnderWorld	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+isObjectTemplated	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+isObjectVisible	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 isolateAnimCurve		int $doIsolate, string $selConn, string $editor	isolateAnimCurve.mel	missing	
 isolateFcurveSelectionCallback		string $editor	isolateAnimCurve.mel	missing	
 isolateSelectAddObject		string $object	createModelPanelMenu.mel	missing	
@@ -9194,12 +9194,12 @@ isUVToolkitReady	int		texturePanelMenus.mel	missing
 isValidAttribute	int	string $nodeName, string $attrName	AEspringEditComponent.mel	missing	
 isValidAttrPresetNodeType	int	string $t	isValidAttrPresetNodeType.mel	missing	
 isValidBinName	int	string $binName	isValidBinName.mel	missing	
-isValidBoatObject	int	string $obj	isValidBoatObject.mel	missing	
+isValidBoatObject	int	string $obj	isValidBoatObject.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 isValidClipEffect	int	string $clipEffect	performDynamicsClipEffects.mel	missing	
 isValidFileNamePrefix	int	string $prefix	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 isValidInstancedObject	int	string $objectName	performDynamics.mel	done	scripts/others/performDynamics.mel
 isValidObjectName	int	string $name	isValidObjectName.mel	done	native command
-isValidPolyObject	int	string $object	includeEffectsGlobals.mel	missing	
+isValidPolyObject	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 isValidReference	int	string $nodeName	proxyUtils.mel	done	scripts/others/proxyUtils.mel
 isValidString	int	string $string, string $regularExpression	isValidString.mel	done	native command
 isValidUiName	int	string $name	isValidUiName.mel	done	scripts/others/isValidUiName.mel
@@ -9307,8 +9307,8 @@ layerAvailable	int		performAnimLayerMerge.mel	missing
 layerBlendModeChanged		string $toolName	layerEditor.mel	missing	
 layerCallback		string $parent, int $doIt	performLayer.mel	missing	
 layerCmd		string $cmd	layerEditorWin.mel	missing	
-layerEditorAddObjects		string $inLayer	layerEditor.mel	missing	
-layerEditorAddObjectsAnimLayer		string $objects[], string $layers[], int $showOptions	layerEditor.mel	missing	
+layerEditorAddObjects		string $inLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorAddObjectsAnimLayer		string $objects[], string $layers[], int $showOptions	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorAnimLayersPopup		string $layers[], string $toolName, string $parentMenu, int $outline	layerEditor.mel	missing	
 layerEditorBuildAnimHelpMenu		string $parentMenu	layerEditor.mel	missing	
 layerEditorBuildAnimLayerMenu		string $parent, string $toolName	layerEditor.mel	missing	
@@ -9322,29 +9322,29 @@ layerEditorBuildRenderLayerMenu		string $parent, string $toolName	layerEditor.me
 layerEditorBuildRenderOptionMenu		string $parent, string $toolName	layerEditor.mel	missing	
 layerEditorCopyAnimLayer		string $layers[]	layerEditor.mel	missing	
 layerEditorCopyAnimLayerNoAnim		string $layers[]	layerEditor.mel	missing	
-layerEditorCreateAnimLayer	string	int $addSelection, int $createOverrideLayer	layerEditor.mel	missing	
-layerEditorCreateLayer		int $contents	layerEditor.mel	missing	
+layerEditorCreateAnimLayer	string	int $addSelection, int $createOverrideLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorCreateLayer		int $contents	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorCreateRenderLayer		int $contents	layerEditor.mel	missing	
-layerEditorDeleteAnimLayer		string $layers[]	layerEditor.mel	missing	
-layerEditorDeleteLayer		string $inLayer	layerEditor.mel	missing	
+layerEditorDeleteAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorDeleteLayer		string $inLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorDeleteSelectedLayers			layerEditor.mel	missing	
 layerEditorDisplayLayerChange			layerEditor.mel	missing	
 layerEditorDisplayLayerManagerChange			layerEditor.mel	missing	
 layerEditorDisplayTypeChange			layerEditor.mel	missing	
 layerEditorEditLayer		string $layer	layerEditor.mel	missing	
 layerEditorEmpty		string $inLayer	layerEditor.mel	done	native command
-layerEditorExclusiveSoloAnimLayer		string $layers[]	layerEditor.mel	missing	
+layerEditorExclusiveSoloAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorExtractObjectsAnimLayer		string $objects[], string $layers[]	layerEditor.mel	missing	
 layerEditorExtractObjectsSingleAnimLayer	string	string $objects[], string $layer	layerEditor.mel	missing	
-layerEditorFullWeightKeyAnimLayer		string $layers[]	layerEditor.mel	missing	
-layerEditorKeyWeightAnimLayer		string $layers[]	layerEditor.mel	missing	
+layerEditorFullWeightKeyAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorKeyWeightAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorLayerAttributes		string $layer	layerEditor.mel	missing	
 layerEditorLayerButtonDrop		string $dragControl, string $dropControl, string $messages[], int $x, int $y, int $dragType	layerEditor.mel	missing	
-layerEditorLayerButtonHidePlaybackChange		string $layer	layerEditor.mel	missing	
-layerEditorLayerButtonRename		string $oldName, string $newName	layerEditor.mel	missing	
+layerEditorLayerButtonHidePlaybackChange		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorLayerButtonRename		string $oldName, string $newName	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorLayerButtonSelect		int $modifiers, string $layerButton	layerEditor.mel	missing	
-layerEditorLayerButtonTypeChange		string $layer	layerEditor.mel	missing	
-layerEditorLayerButtonVisibilityChange		string $layer	layerEditor.mel	missing	
+layerEditorLayerButtonTypeChange		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorLayerButtonVisibilityChange		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorMembership		string $layer	layerEditor.mel	missing	
 layerEditorMergeAnimLayer		string $layers[], int $pOptions	layerEditor.mel	missing	
 layerEditorMoveAnimItem		string $toolName, int $up	layerEditor.mel	missing	
@@ -9353,24 +9353,24 @@ layerEditorMoveRenderItem		string $toolName, int $up	layerEditor.mel	missing
 layerEditorNewScene			layerEditor.mel	missing	
 layerEditorOpenScene			layerEditor.mel	missing	
 layerEditorQuickEditWindowSave		string $layerArray[]	layerEditor.mel	missing	
-layerEditorRemoveFromLayer			layerEditor.mel	missing	
-layerEditorRemoveObjects		string $inLayer	layerEditor.mel	missing	
-layerEditorRemoveObjectsAnimLayer		string $layers[]	layerEditor.mel	missing	
+layerEditorRemoveFromLayer			layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorRemoveObjects		string $inLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorRemoveObjectsAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorRemoveObjectsAnimLayerOptions		string $layers[]	layerEditor.mel	missing	
 layerEditorRenderLayerManagerChange		string $toolName	layerEditor.mel	missing	
 layerEditorRenderLayerOnDragDrop		string $toolName, string $dropItems[], string $oldParents[], int $oldIndexes[], string $newParent, int $newIndexes[], string $newItemPrev, string $newItemNext	layerEditor.mel	missing	
-layerEditorSelectObjectAnimLayer		string $layers[]	layerEditor.mel	missing	
+layerEditorSelectObjectAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorSelectObjects		string $layer	layerEditor.mel	done	native command
 layerEditorSelectUnused			layerEditor.mel	missing	
 layerEditorShowEditMenu		string $menu	layerEditor.mel	missing	
 layerEditorShowOptionsMenu		string $menu	layerEditor.mel	missing	
 layerEditorShowPopupMenu		string $menu, string $layerButton	layerEditor.mel	missing	
 layerEditorVisibilityStateChange	int	int $newState, string $layout	layerEditor.mel	missing	
-layerEditorWeightAnimLayer		string $layers[], float $value	layerEditor.mel	missing	
-layerEditorWeightAnimLayerNoForcedRefresh		string $layers[], float $value	layerEditor.mel	missing	
+layerEditorWeightAnimLayer		string $layers[], float $value	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorWeightAnimLayerNoForcedRefresh		string $layers[], float $value	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorWin			layerEditorWin.mel	missing	
 layerEditorZeroKeyAnimLayer		string $layers[]	layerEditor.mel	missing	
-layerEditorZeroWeightKeyAnimLayer		string $layers[]	layerEditor.mel	missing	
+layerEditorZeroWeightKeyAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerInitialiseParameterDefaults			layerEditor.mel	missing	
 LayerMenu		string $parent	LayerMenu.mel	missing	
 layerModeSubMenu		string $layerModeMenu, string $toolName	layerEditor.mel	missing	
@@ -9464,8 +9464,8 @@ loadPluginLanguageResources		string $pluginId, string $pluginResFile	loadPluginL
 loadPreferredPreset		string $renderer, string $globalsNode	loadPreferredRenderGlobalsPreset.mel	missing	
 loadPreferredRenderGlobalsPreset		string $renderer	loadPreferredRenderGlobalsPreset.mel	missing	
 loadRecentFiles			FileMenu.mel	done	scripts/startup/FileMenu.mel
-loadRelatedReference	int	string $strNode	loadRelatedReference.mel	missing	
-loadRelatedReferences	int		loadRelatedReferences.mel	missing	
+loadRelatedReference	int	string $strNode	loadRelatedReference.mel	done	scripts/others/loadRelatedReference.mel
+loadRelatedReferences	int		loadRelatedReferences.mel	done	scripts/others/loadRelatedReferences.mel
 loadRenderLayerFilters			loadRenderLayerFilters.mel	missing	
 loadSamples		string $editor	loadSamples.mel	missing	
 loadShelf		int $index	shelf.mel	missing	
@@ -9484,12 +9484,12 @@ lockContainer		int $val	lockContainer.mel	missing
 lockingKeyableWnd			lockingKeyableWnd.mel	missing	
 lockingKeyableWnd_uiNames	string[]	string $longNames[], string $selectedItem	lockingKeyableWnd.mel	missing	
 lockIntersections	int		lockIntersections.mel	missing	
-lockRotation		string $group	includeEffectsGlobals.mel	missing	
-lockScale		string $group	includeEffectsGlobals.mel	missing	
+lockRotation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+lockScale		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 lockSelectedShots			sequencerUtils.mel	missing	
-lockShear		string $group	includeEffectsGlobals.mel	missing	
-lockTransformations		string $group	includeEffectsGlobals.mel	missing	
-lockTranslation		string $group	includeEffectsGlobals.mel	missing	
+lockShear		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+lockTransformations		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+lockTranslation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 lockUnlockReferences		int $lock	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 lodRoot	string		lodUtils.mel	missing	
 loftCallback		string $parent, int $doIt, string $goToTool	performLoft.mel	missing	
@@ -9921,7 +9921,7 @@ mvShellOptionsCallback		string $parent, int $doIt	performTextureMoveShellOptions
 mvShellOptionsRefresh		string $parent	performTextureMoveShellOptions.mel	missing	
 mvShellOptionsSetup		string $parent, int $doIt	performTextureMoveShellOptions.mel	missing	
 namespaceEditCmd		string $cmd, string $namespaceTreeView	namespaceEditCmd.mel	missing	
-namespaceEditor			namespaceEditor.mel	missing	
+namespaceEditor			namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 namespaceEditorCheckboxPrompt			namespaceEditCmd.mel	missing	
 namespaceEditorDeleteNamespaces		string $selSets[]	namespaceEditCmd.mel	missing	
 namespaceEditorDeleteOptionConfirm	int	string $namespaceName	namespaceEditCmd.mel	missing	
@@ -10168,10 +10168,10 @@ objectDetailsDisplayLayer	string		initHUDScripts.mel	done	scripts/startup/initHU
 objectDetailsInstance	string		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 objectDetailsNumberOfSelectedObjects	int		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 objectDetailsSmoothness	string		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-objectExists	int	string $object	includeEffectsGlobals.mel	missing	
+objectExists	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 objectHandlesColorSets	string	string $item	dagMenuProc.mel	missing	
 objectHandlesUvSets	string	string $item	dagMenuProc.mel	missing	
-objectIsEmpty	int	string $object	includeEffectsGlobals.mel	missing	
+objectIsEmpty	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 objectLayer	string	string $object	objectLayer.mel	done	scripts/others/objectLayer.mel
 objectLightLinkingEditor			relationshipEditor.mel	missing	
 objectListCommand			filterActionWindow.mel	missing	
@@ -10335,7 +10335,7 @@ outlinerStateCallbackSave		string $outlinerObjectName	outlinerStateCallback.mel	
 outlinerVisibilityStateChange	int	int $newState, string $layout	initOutliner.mel	done	scripts/startup/initOutliner.mel
 outSelected			hyperUserInit.mel	missing	
 overrideColorCallback		string $editor, string $parent	HyperGraphEdMenu.mel	missing	
-overrideUvSetChanged		string $nodeName	AEtextureBakeSetTemplate.mel	missing	
+overrideUvSetChanged		string $nodeName	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 packageAnimLayerObjects			layerEditor.mel	missing	
 paintAttributeOnObject		string $attr, string $obj, float $shading	paintAttributeOnObject.mel	missing	
 paintAttrOnObjCleanupCallback		string $sg, string $material, string $mesh, string $obj, string $savedShadeGroup	paintAttributeOnObject.mel	missing	
@@ -10589,10 +10589,10 @@ performCombinationTargetAddSelection	string	int $action	performCombinationTarget
 performComposite	string	int $option	performComposite.mel	missing	
 performCompositeTest	string	int $option	performCompositeTest.mel	missing	
 performConnectJoint	string	int $action	performConnectJoint.mel	missing	
-performConvertSolidBackModeCB			performConvertSolidTx.mel	missing	
-performConvertSolidTx	string	int $action	performConvertSolidTx.mel	missing	
-performConvertSolidTxBakeLtCB			performConvertSolidTx.mel	missing	
-performConvertSolidTxUvRangeCB			performConvertSolidTx.mel	missing	
+performConvertSolidBackModeCB			performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+performConvertSolidTx	string	int $action	performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+performConvertSolidTxBakeLtCB			performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+performConvertSolidTxUvRangeCB			performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 performCopyCurrentUVSet	string	string $version, string $args[], string $uvSetName	performCopyCurrentUVSet.mel	missing	
 performCopyCurrentUVSetCallback		string $parent, int $doIt, string $selectCmd	performCopyCurrentUVSet.mel	missing	
 performCopyCurrentUVSetSetup		string $parent, int $forceFactorySettings	performCopyCurrentUVSet.mel	missing	
@@ -10639,7 +10639,7 @@ performCreateOcean	string	int $action	performCreateOcean.mel	n/a	out of scope (C
 performCreateOceanWake	string	int $action	performCreateOceanWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performCreatePartition	string	int $action	performCreatePartition.mel	missing	
 performCreatePhong	string	int $showOptionBox	performCreatePhong.mel	missing	
-performCreatePond	string	int $action	performCreatePond.mel	missing	
+performCreatePond	string	int $action	performCreatePond.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performCreatePose	string	int $action	performCreatePose.mel	missing	
 performCreateRenderLayer	string	int $action	performCreateRenderLayer.mel	missing	
 performCreateSet	string	int $action	performCreateSet.mel	missing	
@@ -10649,7 +10649,7 @@ performCreateSubcharacter	string	int $action	performCreateSubcharacter.mel	missi
 performCreateUVSet	string	string $version, string $args[], string $uvSetName	performCreateUVSet.mel	missing	
 performCreateUVSetCallback		string $parent, int $doIt, string $selectCmd	performCreateUVSet.mel	missing	
 performCreateUVSetSetup		string $parent, int $forceFactorySettings	performCreateUVSet.mel	missing	
-performCreateWake	string	int $action	performCreateWake.mel	missing	
+performCreateWake	string	int $action	performCreateWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performCreateWrap	string	int $action	performCreateWrap.mel	missing	
 performCurlCurves	string	int $action	performCurlCurves.mel	missing	
 performCurlCurvesCallback		string $parent, int $doIt	performCurlCurves.mel	missing	
@@ -10731,10 +10731,10 @@ performFluidGradientsSetup		string $parent, int $forceFactorySettings	performFlu
 performFluids	string	int $createFlag, string $type, int $flag	performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performFluidsDiskCache	string	int $action, string $cacheType	performFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performFreeFormFillet	string	int $action, string $goToTool	performFreeFormFillet.mel	missing	
-performFreezeTransformations	string	int $action	performFreezeTransformations.mel	missing	
-performFreezeTransformationsCallback		string $parent, int $doIt	performFreezeTransformations.mel	missing	
-performFreezeTransformationsSetup		string $parent, int $forceFactorySettings	performFreezeTransformations.mel	missing	
-performGeometryConstraint	string	int $action	performGeometryConstraint.mel	missing	
+performFreezeTransformations	string	int $action	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
+performFreezeTransformationsCallback		string $parent, int $doIt	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
+performFreezeTransformationsSetup		string $parent, int $forceFactorySettings	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
+performGeometryConstraint	string	int $action	performGeometryConstraint.mel	done	scripts/others/performGeometryConstraint.mel
 performGeomToBBox	string	int $action	performGeomToBBox.mel	missing	
 performGlobalStitch	string	int $action, string $goToTool	performGlobalStitch.mel	missing	
 performGotoBindPose	string	int $action	performGotoBindPose.mel	missing	
@@ -10834,7 +10834,7 @@ performOceanLocator	string	int $action, int $type	performOceanLocator.mel	n/a	ou
 performOffsetCos	string	int $action, string $goToTool	performOffsetCos.mel	missing	
 performOffsetCurve	string	int $action, string $goToTool	performOffsetCurve.mel	missing	
 performOffsetSurface	string	int $action, string $goToTool	performOffsetSurface.mel	missing	
-performOrientConstraint	string	int $action	performOrientConstraint.mel	missing	
+performOrientConstraint	string	int $action	performOrientConstraint.mel	done	scripts/others/performOrientConstraint.mel
 performOverlayUVOptions	string	int $action	performOverlayUVOptions.mel	missing	
 performPaintEffectsToCurve	string	int $action	performPaintEffectsToCurve.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 performPaintEffectsToNurbs	string	int $action	performPaintEffectsToNurbs.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -10843,7 +10843,7 @@ performPaintGrid	string	int $action	performPaintGrid.mel	missing
 performPaintRandom	string	int $action	performPaintRandom.mel	missing	
 performParent	string	int $action	performParent.mel	done	scripts/others/performParent.mel
 performParentCallback		string $parent, int $doIt	performParent.mel	done	scripts/others/performParent.mel
-performParentConstraint	string	int $action	performParentConstraint.mel	missing	
+performParentConstraint	string	int $action	performParentConstraint.mel	done	scripts/others/performParentConstraint.mel
 performParentSetup		string $parent, int $forceFactorySettings	performParent.mel	done	scripts/others/performParent.mel
 performParticleFill	string	int $action	performParticleFill.mel	missing	
 performParticleFillCallback		string $parent, int $doIt	performParticleFill.mel	missing	
@@ -10862,11 +10862,11 @@ performPlayblast	string	int $action	performPlayblast.mel	done	scripts/others/per
 performPlayblastCutView	string	int $action	performPlayblastCutView.mel	missing	
 performPlayblastSequence	string	int $action	performPlayblastSequence.mel	missing	
 performPlayblastShot	string	int $action, string $shots	performPlayblastShot.mel	missing	
-performPointConstraint	string	int $action	performPointConstraint.mel	missing	
+performPointConstraint	string	int $action	performPointConstraint.mel	done	scripts/others/performPointConstraint.mel
 performPointCurveConstraint	string	int $action	performPointCurveConstraint.mel	missing	
 performPointLight	string	int $action	performPointLight.mel	missing	
 performPointOnPolyConstraint	string	int $action	performPointOnPolyConstraint.mel	missing	
-performPoleVectorConstraint	string	int $action	performPoleVectorConstraint.mel	missing	
+performPoleVectorConstraint	string	int $action	performPoleVectorConstraint.mel	done	scripts/others/performPoleVectorConstraint.mel
 performPolyAutoProj	string	int $option	performPolyAutoProj.mel	missing	
 performPolyAutoProjCallback		string $parent, int $doIt	performPolyAutoProj.mel	missing	
 performPolyAutoProjSetup		string $parent, int $forceFactorySettings	performPolyAutoProj.mel	missing	
@@ -10880,9 +10880,9 @@ performPolyAutoUnwrapSetup		string $parent, int $forceFactorySettings	performPol
 performPolyAverageNormal	string	int $option	performPolyAverageNormal.mel	missing	
 performPolyAverageNormalCallback		string $parent, int $doIt	performPolyAverageNormal.mel	missing	
 performPolyAverageNormalSetup		string $parent, int $forceFactorySettings	performPolyAverageNormal.mel	missing	
-performPolyAverageVertex	string	int $option	performPolyAverageVertex.mel	missing	
-performPolyAverageVertexCallback		string $parent, int $doIt	performPolyAverageVertex.mel	missing	
-performPolyAverageVertexSetup		string $parent, int $forceFactorySettings	performPolyAverageVertex.mel	missing	
+performPolyAverageVertex	string	int $option	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
+performPolyAverageVertexCallback		string $parent, int $doIt	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
+performPolyAverageVertexSetup		string $parent, int $forceFactorySettings	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
 performPolyBevel	string	int $option	performPolyBevel.mel	missing	
 performPolyBevelCallback		string $parent, int $doIt	performPolyBevel.mel	missing	
 performPolyBevelSetup		string $parent, int $forceFactorySettings	performPolyBevel.mel	missing	
@@ -11059,7 +11059,7 @@ performPolyWarpImage	string	int $option	performPolyWarpImage.mel	missing
 performPolyWedgeFace	string	int $option	performPolyWedgeFace.mel	missing	
 performPolyWedgeFaceCallback		string $parent, int $doIt	performPolyWedgeFace.mel	missing	
 performPolyWedgeFaceSetup		string $parent, int $forceFactorySettings	performPolyWedgeFace.mel	missing	
-performPondLocator	string	int $action, int $type	performPondLocator.mel	missing	
+performPondLocator	string	int $action, int $type	performPondLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performPoseAdd	string	int $action	performPoseAdd.mel	missing	
 performPoseDelete	int		performPoseDelete.mel	missing	
 performPoseMirror	string	int $action, int $selectionType	performPoseMirror.mel	missing	
@@ -11074,7 +11074,7 @@ performProjectCurveOnMeshCallback		string $parent, int $doIt	performProjectCurve
 performProjectCurveOnMeshSetup		string $parent, int $forceFactorySettings	performProjectCurveOnMesh.mel	missing	
 performProjectTangent	string	int $action, string $goToTool	performProjectTangent.mel	missing	
 performPruneWeights	string	int $action	performPruneWeights.mel	missing	
-performPsdConvertSolidBackModeCB			psdConvertSolidTxPanel.mel	missing	
+performPsdConvertSolidBackModeCB			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 performPublishAttribute	string	int $action	performPublishAttribute.mel	missing	
 performPublishConnections	string	int $action	performPublishConnections.mel	missing	
 performPublishNode	string	int $action, int $asParent	performPublishNode.mel	missing	
@@ -11115,16 +11115,16 @@ performReplayblastShot	string	int $action, string $shot	performReplayblastShot.m
 performResample	string	int $action, string $selectionConnection	performResample.mel	missing	
 performResetPivot			uvTkBuildTransformOptions.mel	missing	
 performResetToDefault	string	int $action	performResetToDefault.mel	missing	
-performResetTransformations	string	int $action	performResetTransformations.mel	missing	
-performResetTransformationsCallback		string $parent, int $doIt	performResetTransformations.mel	missing	
-performResetTransformationsSetup		string $parent, int $forceFactorySettings	performResetTransformations.mel	missing	
+performResetTransformations	string	int $action	performResetTransformations.mel	done	scripts/others/performResetTransformations.mel
+performResetTransformationsCallback		string $parent, int $doIt	performResetTransformations.mel	done	scripts/others/performResetTransformations.mel
+performResetTransformationsSetup		string $parent, int $forceFactorySettings	performResetTransformations.mel	done	scripts/others/performResetTransformations.mel
 performResolveInterpenetration	string	int $action	performResolveInterpenetration.mel	missing	
 performResolveInterpenetrationCallback		string $parent, int $doIt	performResolveInterpenetration.mel	missing	
 performResolveInterpenetrationSetup		string $parent, int $forceFactorySettings	performResolveInterpenetration.mel	missing	
 performReverse	string	int $action, string $goToTool	performReverse.mel	missing	
 performRevolve	string	int $action, string $goToTool	performRevolve.mel	missing	
 performRotationInterpolation		string $mode, string $selectionConnection	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-performScaleConstraint	string	int $action	performScaleConstraint.mel	missing	
+performScaleConstraint	string	int $action	performScaleConstraint.mel	done	scripts/others/performScaleConstraint.mel
 performScaleCurvature	string	int $action	performScaleCurvature.mel	missing	
 performScaleCurvatureCallback		string $parent, int $doIt	performScaleCurvature.mel	missing	
 performScaleCurvatureSetup		string $parent, int $forceFactorySettings	performScaleCurvature.mel	missing	
@@ -11267,9 +11267,9 @@ performTransplantHairCallback		string $parent, int $doIt	performTransplantHair.m
 performTransplantHairSetup		string $parent, int $forceFactorySettings	performTransplantHair.mel	missing	
 performTweakUVOptions	string	int $action	performTweakUVOptions.mel	missing	
 performUnfold	string	int $action	performUnfold.mel	missing	
-performUngroup	string	int $action	performUngroup.mel	missing	
-performUngroupCallback		string $parent, int $doIt	performUngroup.mel	missing	
-performUngroupSetup		string $parent, int $forceFactorySettings	performUngroup.mel	missing	
+performUngroup	string	int $action	performUngroup.mel	done	scripts/others/performUngroup.mel
+performUngroupCallback		string $parent, int $doIt	performUngroup.mel	done	scripts/others/performUngroup.mel
+performUngroupSetup		string $parent, int $forceFactorySettings	performUngroup.mel	done	scripts/others/performUngroup.mel
 performUnmirrorSmoothProxy	string	int $option	performUnmirrorSmoothProxy.mel	missing	
 performUnmirrorSmoothProxyCallback		string $parent, int $doIt	performUnmirrorSmoothProxy.mel	missing	
 performUnmirrorSmoothProxySetup		string $parent, int $forceFactorySettings	performUnmirrorSmoothProxy.mel	missing	
@@ -11343,8 +11343,8 @@ planarTrimSetup		string $parent, int $forceFactorySettings, string $goToTool	per
 planarValues		string $toolName	planarToolScript.mel	missing	
 platonicSolidIcon	string	int $type	createPolyPlatonicSolidValues.mel	missing	
 playbackRangeVisibilityStateChange	int	int $newState, string $layout	playbackRange.mel	missing	
-playbackRW		string $win, int $mode	glRenderWin.mel	missing	
-playbackScriptJobRW		string $win	glRenderWin.mel	missing	
+playbackRW		string $win, int $mode	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+playbackScriptJobRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 playbackStateChanged	int		timeSlider.mel	missing	
 playblastAllShots		int $mode	SequenceEdMenu.mel	missing	
 playblastCallback		string $parent, int $doIt	performPlayblast.mel	done	scripts/others/performPlayblast.mel
@@ -11646,10 +11646,10 @@ polyWarpNewImageFileNameCallback			performPolyWarpImage.mel	missing
 polyWarpSourceImageBrowse			performPolyWarpImage.mel	missing	
 polyWarpSourceImageBrowseCallback	int	string $fileName, string $fileType	performPolyWarpImage.mel	missing	
 polyWarpSourceImageFileNameCallback			performPolyWarpImage.mel	missing	
-pondDynamicLocator		string $pond, float $px, float $py, int $useSetAttr, int $createSphere, string $floatObj, int $doRotation, int $doMotor	pondDynamicLocator.mel	missing	
-pondLocator		string $pond, float $px, float $py	pondLocator.mel	missing	
-pondLocatorCallback		string $parent, int $doIt, int $type	performPondLocator.mel	missing	
-pondLocatorSetup		string $parent, int $forceFactorySettings, string $name	performPondLocator.mel	missing	
+pondDynamicLocator		string $pond, float $px, float $py, int $useSetAttr, int $createSphere, string $floatObj, int $doRotation, int $doMotor	pondDynamicLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
+pondLocator		string $pond, float $px, float $py	pondLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
+pondLocatorCallback		string $parent, int $doIt, int $type	performPondLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
+pondLocatorSetup		string $parent, int $forceFactorySettings, string $name	performPondLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 popFix			popFix.mel	missing	
 populateConnectWindow			connectWindow.mel	missing	
 populateMMForPaintSkinWeights		string $item, string $radialPositionUsed[]	dagMenuProc.mel	missing	
@@ -11740,8 +11740,8 @@ prefColorMgtPolicyLocationBrowser			createPrefWndUI.mel	missing
 preferencesWnd		string $whichTab	preferencesWnd.mel	done	scripts/startup/preferencesWnd.mel
 prefEvaluationModeChanged			createPrefWndUI.mel	missing	
 prefExprEdTextEditor		int $isStartup	createPrefWndUI.mel	missing	
-prefGLSLShaderDefaultEffectBrowser			GLSLShaderCreateUI.mel	missing	
-prefGLSLShaderDefaultEffectValueUpdate			GLSLShaderCreateUI.mel	missing	
+prefGLSLShaderDefaultEffectBrowser			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+prefGLSLShaderDefaultEffectValueUpdate			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 prefGraphEdValueLineDisplayChanged			createPrefWndUI.mel	missing	
 prefGraphEdValueLineIntervalChanged		float $value	createPrefWndUI.mel	missing	
 prefGraphEdValueMinLinesChanged		float $value	createPrefWndUI.mel	missing	
@@ -11767,7 +11767,7 @@ prefsCreateElements			createPrefWndUI.mel	missing
 prefsCreateFileIO			createPrefWndUI.mel	missing	
 prefsCreateFileReferences			createPrefWndUI.mel	missing	
 prefsCreateFonts			createPrefWndUI.mel	missing	
-prefsCreateGLSLShader			GLSLShaderCreateUI.mel	missing	
+prefsCreateGLSLShader			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 prefsCreateGpuCache			gpuCacheCreateUI.mel	missing	
 prefsCreateHypershade			createPrefWndUI.mel	missing	
 prefsCreateHypershadeSync			createPrefWndUI.mel	missing	
@@ -11807,13 +11807,13 @@ prefSetProjectDir	int	int $which, string $dir, string $type	createPrefWndUI.mel	
 prefSetProjectVars		int $which	createPrefWndUI.mel	missing	
 prefSetSwatchGenSize			createPrefWndUI.mel	missing	
 prefsExternalApplications			createPrefWndUI.mel	missing	
-prefsFrameLayoutCreateGLSLShader			GLSLShaderCreateUI.mel	missing	
+prefsFrameLayoutCreateGLSLShader			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 prefsFrameLayoutCreateGpuCache			gpuCacheCreateUI.mel	missing	
 prefsHoldCurrentState		string $mode	prefsHoldCurrentState.mel	missing	
-prefsHoldCurrentStateGLSLShader		string $mode	GLSLShaderCreateUI.mel	missing	
+prefsHoldCurrentStateGLSLShader		string $mode	GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 prefsHoldCurrentStateGpuCache		string $mode	gpuCacheCreateUI.mel	missing	
 prefsHoldOptionVars		string $vars[], string $mode	prefsHoldOptionVars.mel	missing	
-prefsSetOptVarToDefaultGLSLShader			GLSLShaderCreateUI.mel	missing	
+prefsSetOptVarToDefaultGLSLShader			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 prefsSetOptVarToDefaultGpuCache			gpuCacheCreateUI.mel	missing	
 prefsSwitchUILanguageMode			createPrefWndUI.mel	missing	
 prefsSyncAdvanced		string $mode	syncPreferencesOptVars.mel	missing	
@@ -11892,7 +11892,7 @@ prefTimeEditorInputAudioRateChanged			createPrefWndUI.mel	missing
 prefTimeEditorMinimumClipWidthChanged		int $value	createPrefWndUI.mel	missing	
 prefTimeEditorSnapToleranceChanged		int $value	createPrefWndUI.mel	missing	
 prefUILanguageChanged			createPrefWndUI.mel	missing	
-prefWnd		string $whichTab	prefWnd.mel	missing	
+prefWnd		string $whichTab	prefWnd.mel	partial	scripts/others/prefWnd.mel: opens Preferences; the tab asked for is not picked
 prefWndAnimOptionChanged		int $setSpeed	createPrefWndUI.mel	missing	
 prefWndHelpLanguageChanged			createPrefWndUI.mel	missing	
 prefWndHelpLocationBrowser			createPrefWndUI.mel	missing	
@@ -12008,18 +12008,18 @@ psdChangeXResolutionChCmd		int $sz	photoShopPaintTex.mel	missing
 psdChangeXResolutionDragCmd		int $sz	photoShopPaintTex.mel	missing	
 psdChangeYResolutionChCmd		int $sz	photoShopPaintTex.mel	missing	
 psdChangeYResolutionDragCmd		int $sz	photoShopPaintTex.mel	missing	
-psdChannelSelectCmd			psdConvertSolidTxPanel.mel	missing	
+psdChannelSelectCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 psdCheckConnectionsForChannel	string	string $connectedChannel	photoShopPaintTex.mel	missing	
 psdCloseCmd			photoShopPaintTex.mel	missing	
 psdConnectedWinApplyCmd			photoShopPaintTex.mel	missing	
 psdConnectedWinCloseCmd			photoShopPaintTex.mel	missing	
-psdControlChangeCallback		string $controlName	psdConvertSolidTxPanel.mel	missing	
+psdControlChangeCallback		string $controlName	psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 psdConvertSolidOptCmd			photoShopPaintTex.mel	missing	
-psdConvertSolidTxApplyCmd			psdConvertSolidTxPanel.mel	missing	
-psdConvertSolidTxCloseCmd			psdConvertSolidTxPanel.mel	missing	
-psdConvertSolidTxPanel		string $channelAttributes[]	psdConvertSolidTxPanel.mel	missing	
-psdConvertSolidTxResetSettingsCmd			psdConvertSolidTxPanel.mel	missing	
-psdConvertSolidTxSaveSettingsCmd			psdConvertSolidTxPanel.mel	missing	
+psdConvertSolidTxApplyCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+psdConvertSolidTxCloseCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+psdConvertSolidTxPanel		string $channelAttributes[]	psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+psdConvertSolidTxResetSettingsCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+psdConvertSolidTxSaveSettingsCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 psdCreateCmd			photoShopPaintTex.mel	missing	
 psdCreateNodeNetwork	int	int $closeFlag	photoShopPaintTex.mel	missing	
 psdDetlShrtListCmd			photoShopPaintTex.mel	missing	
@@ -12117,7 +12117,7 @@ quickRename			statusLine.mel	missing
 quickWildcardSelect			statusLine.mel	missing	
 quoteUfeStringIfNotQuoted	string	string $str	portableString.mel	missing	
 raiseAllWindows			raiseAllWindows.mel	missing	
-raiseAttributeEditor			setAttributeEditorVisible.mel	missing	
+raiseAttributeEditor			setAttributeEditorVisible.mel	done	scripts/others/raiseAttributeEditor.mel
 raiseChannelBox			setChannelBoxVisible.mel	missing	
 raiseChannels			initChannels.mel	missing	
 raiseChannelsLayers			initChannelsLayers.mel	missing	
@@ -12307,7 +12307,7 @@ removeActiveTab		string $panel	visorPanel.mel	missing
 removeAEFilter		string $nodeType	removeAEFilter.mel	missing	
 removeAllNonClickedExecuterTabs		int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 removeAllUnusedSkinInfs	int		removeAllUnusedSkinInfs.mel	done	scripts/others/removeAllUnusedSkinInfs.mel
-removeAllWhiteSpace	string	string $in	includeEffectsGlobals.mel	missing	
+removeAllWhiteSpace	string	string $in	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 removeBookmark		string $bookmarkList[], string $type	removeBookmark.mel	missing	
 removeCallback			fileListViewer.mel	missing	
 removeClickedExecuterTab		int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -12370,7 +12370,7 @@ removeRenderSetupPreferredPresets			unifiedRenderGlobalsWindow.mel	done	scripts/
 removeRenderWindowPanel		string $whichPanel	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 removeRendRelPanel		string $whichPanel	rendRelPanel.mel	missing	
 removeScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-removeSelectedFromEditor		string $editor	createModelPanelMenu.mel	missing	
+removeSelectedFromEditor		string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 removeSelectedMenuSet			menuSetEditor.mel	missing	
 removeSelectedObjectFromThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
 removeSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	missing	
@@ -12380,7 +12380,7 @@ removeShot			sequencerUtils.mel	missing
 removeShotByName		string $shot	sequencerUtils.mel	missing	
 removeShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	missing	
 removeSingleObjectShaderInstances		string $object	removeObjectShaderInstances.mel	missing	
-removeStartAndEndWhiteSpace	string	string $in	includeEffectsGlobals.mel	missing	
+removeStartAndEndWhiteSpace	string	string $in	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 removeSubstitution			fileOptions.mel	done	scripts/others/fileOptions.mel
 removeTargetCallback		string $parent, int $doIt	performRemoveConstraintTarget.mel	missing	
 removeTargetSetup		string $parent, int $forceFactorySettings	performRemoveConstraintTarget.mel	missing	
@@ -12578,7 +12578,7 @@ resampleDoSelectionChanged		string $selectionConnection	performResample.mel	miss
 resampleFluidCmdString	string		performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 resampleSetup		string $parent, string $selectionConnection, int $forceFactorySettings	performResample.mel	missing	
 resampleWidgetsEnable		string $selectionConnection	performResample.mel	missing	
-resChangedScriptJobRW		string $win	glRenderWin.mel	missing	
+resChangedScriptJobRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 reSelectOriginalList		string $selectedList[]	fireEffect.mel	missing	
 resetAE			resetAE.mel	missing	
 resetAEGlobalVariables			showEditor.mel	missing	
@@ -12609,7 +12609,7 @@ resetModelEditor		string $camera, string $editorName	resetModelEditor.mel	missin
 resetObjectTypeFilterArrays		int $valueArray[], string $nameArray[]	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 resetObjFilterToDefault			createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 resetParticleAddButton		string $perObject, string $perParticle, string $buttonName, string $nodeName	AEparticleLayout.mel	missing	
-resetPfxToPolyCamera			resetPfxToPolyCamera.mel	missing	
+resetPfxToPolyCamera			resetPfxToPolyCamera.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 resetPolySelectConstraint			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 resetPropertyPanel	string	string $parent, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
 resetRenderAllLayersMode		string $parent	switchRenderAllLayersOptBox.mel	missing	
@@ -12624,7 +12624,7 @@ resetSubUIState		int $start, int $state	createObjectTypeFilters.mel	done	scripts
 resetUnitsToDefault			resetUnitsToDefault.mel	done	scripts/others/resetUnitsToDefault.mel
 resetUVEditorUIToDefault	int		texturePanel.mel	missing	
 resetWire			resetWire.mel	missing	
-resizeBufferRW		float $scale	glRenderWin.mel	missing	
+resizeBufferRW		float $scale	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 resolutionFormats_melToUI	string	string $mel	resolutionFormats.mel	missing	
 resolutionOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	missing	
 resolveInterpenetration		int $numSteps, float $pushOut, float $crossoverPush, float $damp, int $ignoreGravity	resolveInterpenetration.mel	missing	
@@ -12731,7 +12731,7 @@ RoundCurrentTimeAndPlaybackAnimationRanges			createPrefWndUI.mel	missing
 roundToolScript	string	int $setToTool	roundToolScript.mel	missing	
 rtcCatIcon		string $runTimeCategory, string $iconName	defaultRunTimeCommands.mel	missing	
 rtcCatName		string $runTimeCategory, string $localizedStr	defaultRunTimeCommands.mel	missing	
-runFlipbookRW		int $fs, int $fe, int $fi, string $rate, string $filename	glRenderWin.mel	missing	
+runFlipbookRW		int $fs, int $fe, int $fi, string $rate, string $filename	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 runMovie		string $fileName	runMovie.mel	missing	
 runupTessellation		string $camera, float $start, float $end, float $by, string $surfaces[]	runupTessellation.mel	missing	
 safeDelete		string $node	AEsculptTemplate.mel	missing	
@@ -12797,7 +12797,7 @@ sc_aeLayoutReplace		string $attr	AEsetComponentsTemplate.mel	missing
 sc_setSelectionToInputCompnents		string $attr	AEsetComponentsTemplate.mel	missing	
 scaleBrushBrightness		float $scaleFac, int $template	scaleBrushBrightness.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 scaleBrushBrightnessParameters		string $sel, float $scaleFac	scaleBrushBrightness.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-scaleBufMenuRW		string $win, int $scale	glRenderWin.mel	missing	
+scaleBufMenuRW		string $win, int $scale	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 scaleConstraintCallback		string $parent, int $doIt	performScaleConstraint.mel	missing	
 scaleConstraintSetup		string $parent, int $forceFactorySettings	performScaleConstraint.mel	missing	
 scaleFilterScript	int	string $nodeName, string $attribute	scaleFilterScript.mel	missing	
@@ -12910,8 +12910,8 @@ sEditCompGetAttrCB		string $nodeName, string $attrName	AEspringEditComponent.mel
 sEditCompObjNameCB		string $nodeName	AEspringEditComponent.mel	missing	
 sEditCompSelectTypeCB		string $nodeName, string $attrName, int $editType	AEspringEditComponent.mel	missing	
 sEditCompSetAttrCB		string $nodeName, string $attrName	AEspringEditComponent.mel	missing	
-selComponentMasksAllOn		int $state	SelectMenu.mel	missing	
-selComponentMasksToggleAll			SelectMenu.mel	missing	
+selComponentMasksAllOn		int $state	SelectMenu.mel	done	scripts/others/selComponentMasksAllOn.mel
+selComponentMasksToggleAll			SelectMenu.mel	done	scripts/others/selComponentMasksToggleAll.mel
 selectActiveCurveKnots			selectAllCurveKnots.mel	missing	
 selectAllCurveKnots		string $curveList[], int $div, string $pointList[], int $pointCount	selectAllCurveKnots.mel	missing	
 selectAllInputOutput	string	int $future	selectAllInputOutput.mel	missing	
@@ -12992,8 +12992,8 @@ selectUVFaceOrientationComponents	string[]	string $polys[], int $type, int $orie
 selectUVOverlappingComponents		int $overlapping, int $perObject	selectUVOverlappingComponents.mel	missing	
 selectVisibleIsoparms	int	string $surfaceList[], string $curveList[], int $curveCount, int $UorVorBoth, int $includeFirstAndLast	selectVisibleIsoparms.mel	missing	
 selectVisibleSurfaceIsoparms	int	string $surfaceList[], string $curveList[], int $curveCount, int $UorVorBoth	selectVisibleSurfaceIsoparms.mel	missing	
-selObjectMasksAllOn		int $state	SelectMenu.mel	missing	
-selObjectMasksToggleAll			SelectMenu.mel	missing	
+selObjectMasksAllOn		int $state	SelectMenu.mel	done	scripts/others/selObjectMasksAllOn.mel
+selObjectMasksToggleAll			SelectMenu.mel	done	scripts/others/selObjectMasksToggleAll.mel
 selPriority		string $mode	selPriority.mel	missing	
 selPriorityUI			selPriorityUI.mel	missing	
 separateShards	string[]	string $object, int $keepOriginal, int $verbose	includeShatterEffectsGlobals.mel	missing	
@@ -13077,7 +13077,7 @@ setChannelBoxAtTop		int $val	generateChannelShowMenu.mel	missing
 setChannelBoxShowType		string $type	generateChannelShowMenu.mel	missing	
 setChannelBoxVisible		int $visible	setChannelBoxVisible.mel	done	scripts/others/setChannelBoxVisible.mel
 setChannelButtonImage		string $editor	textureWindowToolbar.mel	missing	
-setChannelLongName		int $state	initChannelBox.mel	missing	
+setChannelLongName		int $state	initChannelBox.mel	done	scripts/others/setChannelLongName.mel
 setChannelsLayersVisible		int $visible	initChannelsLayers.mel	missing	
 setChannelsVisible		int $visible	initChannels.mel	missing	
 setChannelsWidth		int $size	initChannels.mel	missing	
@@ -13182,7 +13182,7 @@ setFireOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missi
 setFireworksCmdString	string		performDynamicsClipEffects.mel	missing	
 setFireworksControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
 setFireworksOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
-setFlipbookFlagsRW			glRenderWin.mel	missing	
+setFlipbookFlagsRW			glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setFlipModeGroupWithLocator			performSculpt.mel	missing	
 setFloodEraseState		string $artCommand, int $flag	art3dPaintCallback.mel	missing	
 setFlowCmdString	string		performDynamicsClipEffects.mel	missing	
@@ -13340,7 +13340,7 @@ setParticlesAttr		int $slot, int $index, float $val	emitterPaint.mel	missing
 setPassIDAttr		string $menu, string $passIDAttr	AErenderPassTemplate.mel	missing	
 setPassiveRigidOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setPercentageThreshold	float	int $level, string $lodGroup, int $needsBase	lodUtils.mel	missing	
-setPfxToPolyCamera		string $camera, int $selectedOnly	setPfxToPolyCamera.mel	missing	
+setPfxToPolyCamera		string $camera, int $selectedOnly	setPfxToPolyCamera.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setPlaybackFieldVisibility		int $vis	playbackRange.mel	missing	
 setPlaybackLoopingButtonState		string $button	playbackRange.mel	missing	
 setPlaybackRange		int $mode, string $editor	SequenceEdMenu.mel	missing	
@@ -13563,11 +13563,11 @@ setVortexCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/
 setVortexControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
 setVortexOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setWalkModeVisibility		int $walkModeHudState	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-setWireframeOnShadedOption		int $val, string $editor	createModelPanelMenu.mel	missing	
+setWireframeOnShadedOption		int $val, string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 setWorkingDirectory	string	string $workspace, string $fileFormat, string $objectType	setWorkingDirectory.mel	done	scripts/others/setWorkingDirectory.mel
 setXformConstraint		string $value	setXformConstraint.mel	done	scripts/others/setXformConstraint.mel
 setXformConstraintAlongNormal		int $value	setXformConstraintAlongNormal.mel	done	scripts/others/setXformConstraintAlongNormal.mel
-setXrayOption		int $val, string $editor	createModelPanelMenu.mel	missing	
+setXrayOption		int $val, string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 sfmdGlobalOptUpdate		int $iOn	updatePrefWndUI.mel	missing	
 sfmdMELCmdsUpdate			updatePrefWndUI.mel	missing	
 sfmdPlugUpdate			updatePrefWndUI.mel	missing	
@@ -13635,7 +13635,7 @@ shelf_Toon			shelf_Toon.mel	n/a	out of scope (CLAUDE.md): paint effects and toon
 shelf_TURTLE			shelf_TURTLE.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 shelf_UVEditing			shelf_UVEditing.mel	missing	
 shelfButtonPMO		string $popupMenu, int $wantPython, string $shelfButton, string $shelfMagicString	shelfButtonPMO.mel	missing	
-shelfEditorDialog			shelfEditorDialog.mel	missing	
+shelfEditorDialog			shelfEditorDialog.mel	done	scripts/others/shelfEditorDialog.mel
 shelfInitCallback		string $shelfWorkspaceControl	initShelf.mel	missing	
 shelfLabel_melToUI	string	string $melLabel	shelfLabel.mel	missing	
 shelfLabel_uiToMel	string	string $uiLabel	shelfLabel.mel	missing	
@@ -13679,11 +13679,11 @@ shouldLockReferencedNode	int	string $node	getLockReferenceExcludedNodeTypes.mel	
 showAddAttrWin			showEditor.mel	missing	
 showAllComponents			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 showAllPlayblastObjects		int $showThem	createModelPanelMenu.mel	missing	
-showAttributeEditor		int $show	initAttributeEditor.mel	missing	
+showAttributeEditor		int $show	initAttributeEditor.mel	done	scripts/others/showAttributeEditor.mel
 showAttributeExpansionOptions	int	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
-showBakeSetAE		string $bakeSet	showBakeSetAE.mel	missing	
+showBakeSetAE		string $bakeSet	showBakeSetAE.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 showBatchRender			showBatchRender.mel	missing	
-showChannelBox		int $show	initChannelBox.mel	missing	
+showChannelBox		int $show	initChannelBox.mel	done	scripts/others/showChannelBox.mel
 showChannels		int $visible	initChannels.mel	missing	
 showChannelSets	int	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 showChannelsLayers		int $visible	initChannelsLayers.mel	missing	
@@ -13909,7 +13909,7 @@ splitShotSetup		string $parent, int $forceFactorySettings	performSplitShot.mel	m
 spotLightCallback		string $parent, int $doIt	performSpotLight.mel	missing	
 spotLightSetup		string $parent, int $forceFactorySettings	performSpotLight.mel	missing	
 spotManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
-SpreadSheetWindow			SpreadSheetWindow.mel	missing	
+SpreadSheetWindow			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel
 SpreadSheetWindow_showSelCol		string $edName	SpreadSheetWindow.mel	missing	
 springAddCB		int $isOn	dynCreateLayout.mel	missing	
 springMaxDistCB			dynCreateLayout.mel	missing	
@@ -14583,7 +14583,7 @@ texTranConstSet		string $tranType	texTranConstSet.mel	missing
 texTranConstToggle			texTranConstToggle.mel	missing	
 texTranConstUpdate		string $textField	texTranConstUpdate.mel	missing	
 textToShelf		string $label, string $script	textToShelf.mel	done	scripts/others/textToShelf.mel
-textureBakeAlphaChanged		string $nodeName	AEtextureBakeSetTemplate.mel	missing	
+textureBakeAlphaChanged		string $nodeName	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 textureCentricUvLinkingEditor			relationshipEditor.mel	missing	
 textureDeformerCallback		string $parent, int $doIt	performTextureDeformer.mel	missing	
 textureDeformerOptionBoxHelpTag			performTextureDeformer.mel	missing	
@@ -14798,7 +14798,7 @@ toggleHeatMapDisplay		string $editor, string $parent	HyperGraphEdMenu.mel	missin
 toggleHighlightSelectIcon			statusLine.mel	missing	
 toggleHikFKskeleton			toggleHikFKskeleton.mel	missing	
 toggleHistoryIcons		int $arg	statusLine.mel	missing	
-toggleImagePlaneOption			createModelPanelMenu.mel	missing	
+toggleImagePlaneOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 toggleInputField		int $arg	statusLine.mel	missing	
 toggleInteractiveShading		int $val, string $panel	createModelPanelMenu.mel	missing	
 toggleIPMButton		int $arg	statusLine.mel	missing	
@@ -14819,7 +14819,7 @@ toggleNameText		int $state	performCreateContainer.mel	missing
 toggleNormalDisplay		string $type	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 toggleNormalizeDirection		string $direction, int $status	uvTkBuildAlignSnapOptions.mel	missing	
 toggleNotes		int $showNotes	showEditor.mel	missing	
-toggleNurbsCurvesOption			createModelPanelMenu.mel	missing	
+toggleNurbsCurvesOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 toggleNurbsPrimitiveAsToolExitOnComplete			initNurbsUI.mel	missing	
 toggleOpenCLEvaluator			initHUDScriptsEvaluationManager.mel	missing	
 TogglePaintEffectsMeshDisplay			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
@@ -14830,7 +14830,7 @@ togglePlayblastMenuItem		string $filter, int $enable	createModelPanelMenu.mel	mi
 togglePolyAutoConvertAction			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 togglePolyAutoInstallAction			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 togglePolyCreateShaderWithMapping			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
-togglePolygonsOption			createModelPanelMenu.mel	missing	
+togglePolygonsOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 togglePolyMoveComponents			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 togglePolyPlanarConstraints			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 togglePolyPrimitiveAsToolExitOnComplete			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
@@ -14867,7 +14867,7 @@ toggleVisibilityAndKeepSelection		int $behaviour	toggleVisibilityAndKeepSelectio
 toggleVisibilityAndKeepSelectionCallback		string $parent, int $doIt	toggleVisibilityAndKeepSelectionOptions.mel	missing	
 toggleVisibilityAndKeepSelectionOptions			toggleVisibilityAndKeepSelectionOptions.mel	missing	
 toggleVisibilityAndKeepSelectionSetup		string $parent, int $forceFactorySettings	toggleVisibilityAndKeepSelectionOptions.mel	missing	
-toggleWireframeOnShadedOption			createModelPanelMenu.mel	missing	
+toggleWireframeOnShadedOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 tokenizeList	int	string $list, string $tokenizedList[]	tokenizeList.mel	done	native command
 toNativePath	string	string $strFile	toNativePath.mel	done	native command
 toolboxBrowserCallback		string $bitmap	toolbox.mel	missing	
@@ -15038,18 +15038,18 @@ uniqueCacheName	string	string $objectName, string $ext	uniqueCacheName.mel	missi
 uniqueTag	string	string $proxyManager	proxyUtils.mel	done	scripts/others/proxyUtils.mel
 unlimitedDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
 unloadPluginWithCheck		string $path, int $isMisc	pluginWin.mel	done	scripts/others/pluginWin.mel
-unloadRelatedReference	int	string $strNode	unloadRelatedReference.mel	missing	
-unloadRelatedReferences	int		unloadRelatedReferences.mel	missing	
+unloadRelatedReference	int	string $strNode	unloadRelatedReference.mel	done	scripts/others/unloadRelatedReference.mel
+unloadRelatedReferences	int		unloadRelatedReferences.mel	done	scripts/others/unloadRelatedReferences.mel
 unloadRenderLayerFilters			unloadRenderLayerFilters.mel	missing	
 unlocalizedFactoryWorkspaceLabel	string	string $localizedWsLabel	unlocalizedFactoryWorkspaceLabel.mel	missing	
 unlocalizedPanelLabel	string	string $localized	unlocalizedPanelLabel.mel	missing	
 unLocalizedUIComponentLabel	string	string $localizedLabel	unLocalizedUIComponentLabel.mel	missing	
-unlockRotation		string $group	includeEffectsGlobals.mel	missing	
-unlockScale		string $group	includeEffectsGlobals.mel	missing	
+unlockRotation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+unlockScale		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 unlockSelectedShots			sequencerUtils.mel	missing	
-unlockShear		string $group	includeEffectsGlobals.mel	missing	
-unlockTransformations		string $group	includeEffectsGlobals.mel	missing	
-unlockTranslation		string $group	includeEffectsGlobals.mel	missing	
+unlockShear		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+unlockTransformations		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+unlockTranslation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 unmapAllCharItems			mapcharWindow.mel	missing	
 unmuteSelectedShots			sequencerUtils.mel	missing	
 unpackAndRemoveContainer		string $containers[]	containerOperations.mel	missing	
@@ -15115,7 +15115,7 @@ updateBindingSetCallback		string $parent, int $doIt	performUpdateBindingSet.mel	
 updateBindingSetSetup		string $parent, int $forceFactorySettings	performUpdateBindingSet.mel	missing	
 updateBinMembershipAfterConnection		string $node	updateBinMembershipAfterConnection.mel	missing	
 updateBinMembershipAfterConnectionImp		string $node	updateBinMembershipAfterConnection.mel	missing	
-updateBitsPerChannel		string $nodeName	AEtextureBakeSetTemplate.mel	missing	
+updateBitsPerChannel		string $nodeName	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateBlendShapeEditHUD			updateBlendShapeEditHUD.mel	missing	
 updateBloom			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateBrushPresetWin			saveBrushToShelf.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -15128,7 +15128,7 @@ updateCameraGroup		string $modelEditor	updateModelPanelBar.mel	missing
 updateCameraList			renderSequenceOptionsWindow.mel	done	scripts/others/renderSequenceOptionsWindow.mel
 updateCameraListCurrentCamera			renderSequenceOptionsWindow.mel	done	scripts/others/renderSequenceOptionsWindow.mel
 updateCameraMenu		string $parentMenu, string $panel, string $editor, int $isCustomView	createModelPanelMenu.mel	missing	
-updateCameraMenuRW		string $win	glRenderWin.mel	missing	
+updateCameraMenuRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateCameraToggleMenu		string $parent, string $panel	buildCameraToggleMenu.mel	missing	
 updateCapsLockHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updateChannels		string $list, string $channelListLong, string $channelListUI	setDrivenKeyWindow.mel	missing	
@@ -15191,7 +15191,7 @@ updateFileTextures		string $filename	updateFileTextures.mel	missing
 updateFilterConnFromMenu		string $editor, string $name	HyperGraphEdMenu.mel	missing	
 updateFilterMenu		string $editor, string $name	HyperGraphEdMenu.mel	missing	
 updateFlexorTypeCB			createFlexorWin.mel	missing	
-updateFlipbookMenuRW		string $label, string $cbArgList	glRenderWin.mel	missing	
+updateFlipbookMenuRW		string $label, string $cbArgList	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateFloatingPointRenderTarget			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateFloatingPointRenderTargetCM		int $fpEnabled	createPrefWndUI.mel	missing	
 updateframeBufferTypesMenus		string $menu, string $frameBufferTypeAttr	AErenderPassTemplate.mel	missing	
@@ -15492,7 +15492,7 @@ updateViewportFilterMenuStates		string $menu, string $editor	viewportShowMenuPre
 updateViewportRendererMenu		string $renderingEngine	updatePrefWndUI.mel	missing	
 updateVP2Preset		string $vp2PresetValue	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 updateVP2RenderingEngine			createPrefWndUI.mel	missing	
-updateWinRW		string $win	glRenderWin.mel	missing	
+updateWinRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateWorkspaceAutoSave		int $save	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 updateWorkspaceDeleteMenu			buildViewMenu.mel	missing	
 updateWorkspaceDocking		int $lock	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
@@ -15532,7 +15532,7 @@ uvDistortionOptionsRefresh		string $parent	performUVDistortionOptions.mel	missin
 uvDistortionOptionsSetup		string $parent, int $forceFactorySettings	performUVDistortionOptions.mel	missing	
 uvEntryFieldScriptJob			textureWindowCreateToolBar.mel	missing	
 uvEntryTransformModeCommand			textureWindowCreateToolBar.mel	missing	
-uvRangeChanged		string $nodeName	AEtextureBakeSetTemplate.mel	missing	
+uvRangeChanged		string $nodeName	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 uvsChangeUvSet		string $dynNode, string $dynReason, string $dynAttr, int $dynMulti, int $dynIndex, string $newUvSet	uvControlUtils.mel	missing	
 uvsControl	string	string $action, string $dynNode, string $dynReason, int $dynIndex, string $controlName	uvControlUtils.mel	missing	
 uvSculptToolModes	string[]		setUVSculptTool.mel	missing	
@@ -15694,10 +15694,10 @@ verifyCurrentRenderer			supportRenderers.mel	done	scripts/others/supportRenderer
 verifyFluidResolution	int	string $fluid, int $newResX, int $newResY, int $newResZ	verifyFluidResolution.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 verifyTabPopupMenu		string $parent, int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 verifyWorkspaceFileRule		string $fileRule, string $location	verifyWorkspaceFileRule.mel	missing	
-vertexBakeAlphaChanged		string $nodeName	AEvertexBakeSetTemplate.mel	missing	
-vertexBakeColorChanged		string $nodeName	AEvertexBakeSetTemplate.mel	missing	
-vertexBakeSetColorSetNameCtrlChanged		string $plug	AEvertexBakeSetTemplate.mel	missing	
-vertexBakeSetNewColorSetNameCtrlChanged		string $plug	AEvertexBakeSetTemplate.mel	missing	
+vertexBakeAlphaChanged		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+vertexBakeColorChanged		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+vertexBakeSetColorSetNameCtrlChanged		string $plug	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+vertexBakeSetNewColorSetNameCtrlChanged		string $plug	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 viewAddCB		string $assetInfo, string $parent, int $doIt	assetWindow.mel	missing	
 viewAddCmd		string $assetInfo, int $action	assetWindow.mel	missing	
 viewAddPerform		string $assetInfo	assetWindow.mel	missing	

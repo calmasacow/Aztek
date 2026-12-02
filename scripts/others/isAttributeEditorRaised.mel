@@ -1,0 +1,7 @@
+// isAttributeEditorRaised: whether the Attribute Editor is showing in front. (The reference keeps this beside
+// setAttributeEditorVisible; it has a file of its own here so calling it finds it.)
+
+global proc int isAttributeEditorRaised()
+{
+    return isUIComponentRaised("Attribute Editor");
+}

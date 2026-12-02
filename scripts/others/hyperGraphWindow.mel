@@ -1,0 +1,11 @@
+// hyperGraphWindow: opens the Hypergraph, on the scene hierarchy ("DAG") or on the connections ("DG"). Aztek's
+// Hypergraph is its own window, so $whichPanel (a panel to show it in) is not used.
+
+global proc hyperGraphWindow(string $whichPanel, string $type)
+{
+    string $cmd = ($type == "DG") ? "HypergraphDGWindow" : "HypergraphHierarchyWindow";
+    if (`exists $cmd`)
+        eval $cmd;
+    else
+        warning "hyperGraphWindow: the Hypergraph is only there when Aztek runs with its interface.";
+}

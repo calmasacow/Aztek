@@ -1,0 +1,366 @@
+// includeEffectsGlobals: the small helpers the effects scripts share: arrays, lists, shapes of objects, states of
+// objects, locking channels and trimming white space. Scripts call includeEffectsGlobals() to have them all.
+//
+// Not here yet: addMarkingAttribute, markObjectWithAttribute, getMarkedObjects, superDuplicateCurve,
+// superDuplicateSurface, saveEffectStateToFile and breakExecution.
+
+global proc includeEffectsGlobals()
+{
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Arrays.
+
+global proc float[] appendArrayToFloatArray(float $base[], float $add[])
+{
+    float $out[] = $base;
+    for ($v in $add)
+        $out[size($out)] = $v;
+    return $out;
+}
+
+global proc int[] appendArrayToIntArray(int $base[], int $add[])
+{
+    int $out[] = $base;
+    for ($v in $add)
+        $out[size($out)] = $v;
+    return $out;
+}
+
+global proc string[] appendArrayToStringArray(string $base[], string $add[])
+{
+    string $out[] = $base;
+    for ($v in $add)
+        $out[size($out)] = $v;
+    return $out;
+}
+
+global proc vector[] appendArrayToVectorArray(vector $base[], vector $add[])
+{
+    vector $out[] = $base;
+    for ($v in $add)
+        $out[size($out)] = $v;
+    return $out;
+}
+
+global proc float[] appendSingleToFloatArray(float $base[], float $add)
+{
+    float $out[] = $base;
+    $out[size($out)] = $add;
+    return $out;
+}
+
+global proc int[] appendSingleToIntArray(int $base[], int $add)
+{
+    int $out[] = $base;
+    $out[size($out)] = $add;
+    return $out;
+}
+
+global proc string[] appendSingleToStringArray(string $base[], string $add)
+{
+    string $out[] = $base;
+    $out[size($out)] = $add;
+    return $out;
+}
+
+global proc vector[] appendSingleToVectorArray(vector $base[], vector $add)
+{
+    vector $out[] = $base;
+    $out[size($out)] = $add;
+    return $out;
+}
+
+// Where a value is in an array, or -1.
+global proc int findInStringArray(string $value, string $array[])
+{
+    for ($i = 0; $i < size($array); $i++)
+        if ($array[$i] == $value)
+            return $i;
+    return -1;
+}
+
+global proc int indexInList(string $item, string $list[])
+{
+    return findInStringArray($item, $list);
+}
+
+global proc int indexInIntegerList(int $item, int $list[])
+{
+    for ($i = 0; $i < size($list); $i++)
+        if ($list[$i] == $item)
+            return $i;
+    return -1;
+}
+
+// The first item of $list that is in $matchList, or "".
+global proc string getMatchingItem(string $list[], string $matchList[])
+{
+    for ($item in $list)
+        if (findInStringArray($item, $matchList) >= 0)
+            return $item;
+    return "";
+}
+
+// The first item of $list that isn't in $excludedList, or "".
+global proc string getUnexcludedItem(string $list[], string $excludedList[])
+{
+    for ($item in $list)
+        if (findInStringArray($item, $excludedList) < 0)
+            return $item;
+    return "";
+}
+
+global proc string getUnexcludedIntegerItem(int $list[], int $excludedList[])
+{
+    for ($item in $list)
+        if (indexInIntegerList($item, $excludedList) < 0)
+            return ("" + $item);
+    return "";
+}
+
+// The items in both lists, in the first list's order.
+global proc string[] intersectSets(string $set1[], string $set2[])
+{
+    string $out[];
+    for ($item in $set1)
+        if (findInStringArray($item, $set2) >= 0 && findInStringArray($item, $out) < 0)
+            $out[size($out)] = $item;
+    return $out;
+}
+
+global proc debugPrintStringArray(string $label, string $list[])
+{
+    print ($label + ":\n");
+    for ($i = 0; $i < size($list); $i++)
+        print ("  [" + $i + "] " + $list[$i] + "\n");
+}
+
+global proc debugPrintIntegerArray(string $label, int $list[])
+{
+    print ($label + ":\n");
+    for ($i = 0; $i < size($list); $i++)
+        print ("  [" + $i + "] " + $list[$i] + "\n");
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Objects.
+
+global proc int objectExists(string $object)
+{
+    return `objExists $object`;
+}
+
+// Whether a transform has nothing under it.
+global proc int objectIsEmpty(string $object)
+{
+    string $kids[] = `listRelatives -children -fullPath $object`;
+    return size($kids) == 0;
+}
+
+// The selected nodes of a type ("" for any).
+global proc string[] getSelectedList(string $type)
+{
+    if ($type == "")
+        return `ls -selection`;
+    return `ls -selection -type $type`;
+}
+
+// The selected node at a place in the selection, or "".
+global proc string getSelectedObject(int $whichOne)
+{
+    string $sel[] = `ls -selection`;
+    if ($whichOne < 0 || $whichOne >= size($sel))
+        return "";
+    return $sel[$whichOne];
+}
+
+// An object's shapes: the object itself when it is a shape, else the shapes under it, with or without intermediate
+// ones.
+global proc string[] getShapesFromObject(string $object, int $includeIntermediates)
+{
+    if (!`objExists $object`)
+        return {};
+    if (size(`ls -shapes $object`))
+        return {$object};
+    string $shapes[];
+    if ($includeIntermediates)
+        $shapes = `listRelatives -shapes -fullPath $object`;
+    else
+        $shapes = `listRelatives -shapes -noIntermediate -fullPath $object`;
+    return $shapes;
+}
+
+global proc string[] getShapesFromObjects(string $objects[], int $includeIntermediates)
+{
+    string $out[];
+    for ($o in $objects) {
+        string $shapes[] = getShapesFromObject($o, $includeIntermediates);
+        for ($s in $shapes)
+            if (findInStringArray($s, $out) < 0)
+                $out[size($out)] = $s;
+    }
+    return $out;
+}
+
+global proc string getShapeFromObject(string $object, int $whichShape, int $includeIntermediates)
+{
+    string $shapes[] = getShapesFromObject($object, $includeIntermediates);
+    if ($whichShape < 0 || $whichShape >= size($shapes))
+        return "";
+    return $shapes[$whichShape];
+}
+
+global proc int isObjectIntermediate(string $object)
+{
+    if (!`attributeQuery -exists -node $object intermediateObject`)
+        return 0;
+    return `getAttr ($object + ".intermediateObject")`;
+}
+
+// Whether a node lives in another's underworld (a curve on a surface, say): its path goes through "->".
+global proc int isObjectInUnderWorld(string $object)
+{
+    string $long[] = `ls -long $object`;
+    if (!size($long))
+        return 0;
+    return `gmatch $long[0] "*->*"`;
+}
+
+// Templated by its own Template switch or by its display override.
+global proc int isObjectTemplated(string $object)
+{
+    if (`attributeQuery -exists -node $object template` && `getAttr ($object + ".template")`)
+        return 1;
+    if (`attributeQuery -exists -node $object overrideEnabled` && `getAttr ($object + ".overrideEnabled")`)
+        return `getAttr ($object + ".overrideDisplayType")` == 1;
+    return 0;
+}
+
+global proc int isObjectVisible(string $object)
+{
+    if (!`attributeQuery -exists -node $object visibility`)
+        return 0;
+    return `getAttr ($object + ".visibility")`;
+}
+
+// Whether an object is a mesh, or a transform over one.
+global proc int isValidPolyObject(string $object)
+{
+    if (!`objExists $object`)
+        return 0;
+    if (`nodeType $object` == "mesh")
+        return 1;
+    string $meshes[] = `listRelatives -shapes -noIntermediate -type mesh $object`;
+    return size($meshes) > 0;
+}
+
+// The volume of an object's world bounding box.
+global proc float boundingBoxVolume(string $object)
+{
+    float $b[] = `exactWorldBoundingBox $object`;
+    return ($b[3] - $b[0]) * ($b[4] - $b[1]) * ($b[5] - $b[2]);
+}
+
+// $attrName when the object has no attribute of that name, else the name with the first free number after it.
+global proc string getUniqueAttrName(string $object, string $attrName)
+{
+    if (!`attributeQuery -exists -node $object $attrName`)
+        return $attrName;
+    int $i = 1;
+    while (`attributeQuery -exists -node $object ($attrName + $i)`)
+        $i++;
+    return $attrName + $i;
+}
+
+global proc string createDecomposeMatrixNode()
+{
+    if (!`pluginInfo -query -loaded matrixNodes`)
+        loadPlugin -quiet matrixNodes;
+    return `createNode decomposeMatrix`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Locking channels.
+
+proc includeEffectsGlobalsLock(string $group, string $attrs[], int $lock)
+{
+    for ($a in $attrs)
+        if (`attributeQuery -exists -node $group $a`)
+            setAttr -lock $lock ($group + "." + $a);
+}
+
+global proc lockTranslation(string $group)
+{
+    includeEffectsGlobalsLock($group, {"tx", "ty", "tz"}, 1);
+}
+
+global proc lockRotation(string $group)
+{
+    includeEffectsGlobalsLock($group, {"rx", "ry", "rz"}, 1);
+}
+
+global proc lockScale(string $group)
+{
+    includeEffectsGlobalsLock($group, {"sx", "sy", "sz"}, 1);
+}
+
+global proc lockShear(string $group)
+{
+    includeEffectsGlobalsLock($group, {"shxy", "shxz", "shyz"}, 1);
+}
+
+global proc lockTransformations(string $group)
+{
+    lockTranslation($group);
+    lockRotation($group);
+    lockScale($group);
+    lockShear($group);
+}
+
+global proc unlockTranslation(string $group)
+{
+    includeEffectsGlobalsLock($group, {"tx", "ty", "tz"}, 0);
+}
+
+global proc unlockRotation(string $group)
+{
+    includeEffectsGlobalsLock($group, {"rx", "ry", "rz"}, 0);
+}
+
+global proc unlockScale(string $group)
+{
+    includeEffectsGlobalsLock($group, {"sx", "sy", "sz"}, 0);
+}
+
+global proc unlockShear(string $group)
+{
+    includeEffectsGlobalsLock($group, {"shxy", "shxz", "shyz"}, 0);
+}
+
+global proc unlockTransformations(string $group)
+{
+    unlockTranslation($group);
+    unlockRotation($group);
+    unlockScale($group);
+    unlockShear($group);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Text.
+
+global proc string removeStartAndEndWhiteSpace(string $in)
+{
+    return strip($in);
+}
+
+global proc string removeAllWhiteSpace(string $in)
+{
+    string $out = "";
+    for ($i = 1; $i <= size($in); $i++) {
+        string $c = `substring $in $i $i`;
+        if ($c != " " && $c != "\t" && $c != "\n" && $c != "\r")
+            $out += $c;
+    }
+    return $out;
+}

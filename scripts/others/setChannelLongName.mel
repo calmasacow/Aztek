@@ -1,0 +1,10 @@
+// setChannelLongName: the Channel Box's Channel Names: long names (1) or short names (0), nice names off. (The
+// reference keeps this in initChannelBox; it has a file of its own here so calling it finds it.)
+
+global proc setChannelLongName(int $state)
+{
+    global string $gChannelBoxName;
+    if ($gChannelBoxName == "" || !`channelBox -exists $gChannelBoxName`)
+        return;
+    channelBox -edit -niceNames false -longNames $state $gChannelBoxName;
+}

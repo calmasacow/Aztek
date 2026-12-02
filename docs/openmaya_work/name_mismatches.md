@@ -85,6 +85,10 @@ ones, and should be handled from the C++ gap records:
   entries named `matrix`, `rotatePivot`, `translate`, `scale` and `shear` are static MObject attributes on
   `MPxTransform`, not callables, so they are not aliases.
 - `MFnNurbsSurface.getKnotsInU`, `getKnotsInV`, `getTangents`, `MRampAttribute.getNumEntries` and `MFnTransform.getTranslation` work through the dynamic `getX` path even though `dir()` does not list them. They are not mismatches. `MFnNurbsSurface.getCVs` and `getCV` do not resolve through that path and are implemented with wrappers in the table above.
+- `MItMeshFaceVertex.faceVertId` and `vertId` are the same kind of case as the confirmed report. `faceVertexId` and
+  `vertexId` exist and are the 2.0 names.
+- `MStringArray.indexOf` needs a wrapper over the list `index`, not a class-body assignment, because the 1.0 method
+  returns `-1` rather than raising `ValueError`.
 
 ## What matches
 

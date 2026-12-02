@@ -1,0 +1,16 @@
+// clusterCurve: Deform > Cluster Curve: a cluster on every CV of each selected curve, so each CV gets a handle of its
+// own.
+
+global proc clusterCurve()
+{
+    string $curves[] = `ls -selection -dag -long -noIntermediate -type nurbsCurve`;
+    if (!size($curves)) {
+        warning "Select the curves to put clusters on.";
+        return;
+    }
+    for ($c in $curves) {
+        string $cvs[] = `ls -flatten ($c + ".cv[*]")`;
+        for ($cv in $cvs)
+            cluster $cv;
+    }
+}

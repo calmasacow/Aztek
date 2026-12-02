@@ -1,0 +1,9 @@
+// SpreadSheetWindow: opens the Attribute Spread Sheet (Aztek's own window, the SpreadSheetEditor runtime command).
+
+global proc SpreadSheetWindow()
+{
+    if (`exists SpreadSheetEditor`)
+        eval "SpreadSheetEditor";
+    else
+        warning "SpreadSheetWindow: the Attribute Spread Sheet is only there when Aztek runs with its interface.";
+}

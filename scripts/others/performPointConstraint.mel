@@ -1,0 +1,126 @@
+// Constrain > Point: pointConstraint from the selected targets to the last selected object, with the maintain offset,
+// offset, the axes it leaves alone and weight its option box keeps in optionVars.
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performPointConstraint_options(int $force)
+{
+    optionVar -init $force -category "Animation.Constrain.Point"
+        -iv pointConstraintMaintainOffset 0
+        -fv pointConstraintOffsetX 0.0
+        -fv pointConstraintOffsetY 0.0
+        -fv pointConstraintOffsetZ 0.0
+        -iv pointConstraintSkipX 0
+        -iv pointConstraintSkipY 0
+        -iv pointConstraintSkipZ 0
+        -fv pointConstraintWeight 1.0;
+}
+proc string performPointConstraint_command()
+{
+    performPointConstraint_options(0);
+    string $cmd = "pointConstraint";
+    if (`optionVar -query pointConstraintMaintainOffset`)
+        $cmd += " -maintainOffset";
+    else
+        $cmd += " -offset " + `optionVar -query pointConstraintOffsetX`
+            + " " + `optionVar -query pointConstraintOffsetY`
+            + " " + `optionVar -query pointConstraintOffsetZ`;
+    for ($a in {"X", "Y", "Z"})
+        if (`optionVar -query ("pointConstraintSkip" + $a)`)
+            $cmd += " -skip " + tolower($a);
+    return $cmd + " -weight " + `optionVar -query pointConstraintWeight`;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+proc performPointConstraint_setup(string $parent, int $forceFactorySettings)
+{
+    performPointConstraint_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query pointConstraintMaintainOffset` pointConstraintMaintainOffset;
+    floatFieldGrp -edit
+        -value1 `optionVar -query pointConstraintOffsetX`
+        -value2 `optionVar -query pointConstraintOffsetY`
+        -value3 `optionVar -query pointConstraintOffsetZ`
+        pointConstraintOffset;
+    int $skipX = `optionVar -query pointConstraintSkipX`;
+    int $skipY = `optionVar -query pointConstraintSkipY`;
+    int $skipZ = `optionVar -query pointConstraintSkipZ`;
+    checkBoxGrp -edit -value1 (!$skipX && !$skipY && !$skipZ) pointConstraintSkipAll;
+    checkBoxGrp -edit -value1 (!$skipX) -value2 (!$skipY) -value3 (!$skipZ)
+        pointConstraintSkip;
+    floatSliderGrp -edit -value `optionVar -query pointConstraintWeight` pointConstraintWeight;
+}
+
+// Keeps what the option box under $parent shows, and constrains when $doIt.
+global proc performPointConstraint_callback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue pointConstraintMaintainOffset `checkBoxGrp -query -value1 pointConstraintMaintainOffset`;
+    optionVar -floatValue pointConstraintOffsetX `floatFieldGrp -query -value1 pointConstraintOffset`;
+    optionVar -floatValue pointConstraintOffsetY `floatFieldGrp -query -value2 pointConstraintOffset`;
+    optionVar -floatValue pointConstraintOffsetZ `floatFieldGrp -query -value3 pointConstraintOffset`;
+    int $allSkip = `checkBoxGrp -query -value1 pointConstraintSkipAll`;
+    optionVar -intValue pointConstraintSkipX
+        (!$allSkip && !`checkBoxGrp -query -value1 pointConstraintSkip`);
+    optionVar -intValue pointConstraintSkipY
+        (!$allSkip && !`checkBoxGrp -query -value2 pointConstraintSkip`);
+    optionVar -intValue pointConstraintSkipZ
+        (!$allSkip && !`checkBoxGrp -query -value3 pointConstraintSkip`);
+    optionVar -floatValue pointConstraintWeight `floatSliderGrp -query -value pointConstraintWeight`;
+    if ($doIt) {
+        performPointConstraint 0;
+        addToRecentCommandQueue "performPointConstraint 0" "PointConstraint";
+    }
+}
+
+proc performPointConstraint_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true pointConstraintOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Maintain offset:" -label1 "" pointConstraintMaintainOffset;
+    floatFieldGrp -numberOfFields 3 -label "Offset:" pointConstraintOffset;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Constraint axes:" -label1 "All" pointConstraintSkipAll;
+    checkBoxGrp -numberOfCheckBoxes 3 -label "" -labelArray3 "X" "Y" "Z" pointConstraintSkip;
+    floatSliderGrp -label "Weight:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 1000 pointConstraintWeight;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Add" -command ("performPointConstraint_callback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performPointConstraint_callback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performPointConstraint 3") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Point Constraint Options");
+    setOptionBoxHelpTag("PointConstraint");
+
+    performPointConstraint_setup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 constrains the last selected object to the others and returns the command, 1 opens the option box, 2
+// only returns the command, 3 puts the open option box back to the defaults.
+global proc string performPointConstraint(int $action)
+{
+    if ($action == 1) {
+        performPointConstraint_optionBox();
+        return "";
+    }
+    if ($action == 3) {
+        if (`columnLayout -exists pointConstraintOptions`)
+            performPointConstraint_setup("pointConstraintOptions", 1);
+        return "";
+    }
+    string $cmd = performPointConstraint_command();
+    if ($action == 0) {
+        string $sel[] = `ls -selection`;
+        if (size($sel) < 2)
+            warning "Select the targets, then the object to constrain.";
+        else
+            evalEcho $cmd;
+    }
+    return $cmd;
+}

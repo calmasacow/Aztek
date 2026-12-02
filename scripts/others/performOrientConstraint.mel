@@ -1,0 +1,126 @@
+// Constrain > Orient: orientConstraint from the selected targets to the last selected object, with the maintain
+// offset, offset, the axes it leaves alone and weight its option box keeps in optionVars.
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performOrientConstraint_options(int $force)
+{
+    optionVar -init $force -category "Animation.Constrain.Orient"
+        -iv orientConstraintMaintainOffset 0
+        -fv orientConstraintOffsetX 0.0
+        -fv orientConstraintOffsetY 0.0
+        -fv orientConstraintOffsetZ 0.0
+        -iv orientConstraintSkipX 0
+        -iv orientConstraintSkipY 0
+        -iv orientConstraintSkipZ 0
+        -fv orientConstraintWeight 1.0;
+}
+proc string performOrientConstraint_command()
+{
+    performOrientConstraint_options(0);
+    string $cmd = "orientConstraint";
+    if (`optionVar -query orientConstraintMaintainOffset`)
+        $cmd += " -maintainOffset";
+    else
+        $cmd += " -offset " + `optionVar -query orientConstraintOffsetX`
+            + " " + `optionVar -query orientConstraintOffsetY`
+            + " " + `optionVar -query orientConstraintOffsetZ`;
+    for ($a in {"X", "Y", "Z"})
+        if (`optionVar -query ("orientConstraintSkip" + $a)`)
+            $cmd += " -skip " + tolower($a);
+    return $cmd + " -weight " + `optionVar -query orientConstraintWeight`;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+proc performOrientConstraint_setup(string $parent, int $forceFactorySettings)
+{
+    performOrientConstraint_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query orientConstraintMaintainOffset` orientConstraintMaintainOffset;
+    floatFieldGrp -edit
+        -value1 `optionVar -query orientConstraintOffsetX`
+        -value2 `optionVar -query orientConstraintOffsetY`
+        -value3 `optionVar -query orientConstraintOffsetZ`
+        orientConstraintOffset;
+    int $skipX = `optionVar -query orientConstraintSkipX`;
+    int $skipY = `optionVar -query orientConstraintSkipY`;
+    int $skipZ = `optionVar -query orientConstraintSkipZ`;
+    checkBoxGrp -edit -value1 (!$skipX && !$skipY && !$skipZ) orientConstraintSkipAll;
+    checkBoxGrp -edit -value1 (!$skipX) -value2 (!$skipY) -value3 (!$skipZ)
+        orientConstraintSkip;
+    floatSliderGrp -edit -value `optionVar -query orientConstraintWeight` orientConstraintWeight;
+}
+
+// Keeps what the option box under $parent shows, and constrains when $doIt.
+global proc performOrientConstraint_callback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue orientConstraintMaintainOffset `checkBoxGrp -query -value1 orientConstraintMaintainOffset`;
+    optionVar -floatValue orientConstraintOffsetX `floatFieldGrp -query -value1 orientConstraintOffset`;
+    optionVar -floatValue orientConstraintOffsetY `floatFieldGrp -query -value2 orientConstraintOffset`;
+    optionVar -floatValue orientConstraintOffsetZ `floatFieldGrp -query -value3 orientConstraintOffset`;
+    int $allSkip = `checkBoxGrp -query -value1 orientConstraintSkipAll`;
+    optionVar -intValue orientConstraintSkipX
+        (!$allSkip && !`checkBoxGrp -query -value1 orientConstraintSkip`);
+    optionVar -intValue orientConstraintSkipY
+        (!$allSkip && !`checkBoxGrp -query -value2 orientConstraintSkip`);
+    optionVar -intValue orientConstraintSkipZ
+        (!$allSkip && !`checkBoxGrp -query -value3 orientConstraintSkip`);
+    optionVar -floatValue orientConstraintWeight `floatSliderGrp -query -value orientConstraintWeight`;
+    if ($doIt) {
+        performOrientConstraint 0;
+        addToRecentCommandQueue "performOrientConstraint 0" "OrientConstraint";
+    }
+}
+
+proc performOrientConstraint_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true orientConstraintOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Maintain offset:" -label1 "" orientConstraintMaintainOffset;
+    floatFieldGrp -numberOfFields 3 -label "Offset:" orientConstraintOffset;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Constraint axes:" -label1 "All" orientConstraintSkipAll;
+    checkBoxGrp -numberOfCheckBoxes 3 -label "" -labelArray3 "X" "Y" "Z" orientConstraintSkip;
+    floatSliderGrp -label "Weight:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 1000 orientConstraintWeight;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Add" -command ("performOrientConstraint_callback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performOrientConstraint_callback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performOrientConstraint 3") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Orient Constraint Options");
+    setOptionBoxHelpTag("OrientConstraint");
+
+    performOrientConstraint_setup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 constrains the last selected object to the others and returns the command, 1 opens the option box, 2
+// only returns the command, 3 puts the open option box back to the defaults.
+global proc string performOrientConstraint(int $action)
+{
+    if ($action == 1) {
+        performOrientConstraint_optionBox();
+        return "";
+    }
+    if ($action == 3) {
+        if (`columnLayout -exists orientConstraintOptions`)
+            performOrientConstraint_setup("orientConstraintOptions", 1);
+        return "";
+    }
+    string $cmd = performOrientConstraint_command();
+    if ($action == 0) {
+        string $sel[] = `ls -selection`;
+        if (size($sel) < 2)
+            warning "Select the targets, then the object to constrain.";
+        else
+            evalEcho $cmd;
+    }
+    return $cmd;
+}
