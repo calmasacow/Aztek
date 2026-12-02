@@ -1,0 +1,9 @@
+// toggleSelMode: F8, between object and component selection.
+
+global proc toggleSelMode()
+{
+    if (`selectMode -query -object`)
+        selectMode -component;
+    else
+        selectMode -object;
+}

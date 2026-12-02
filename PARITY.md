@@ -5001,3 +5001,10 @@ scenes: the same picture but for line edges.
   reference's (it was -dt, which is -deformerTools).
 - addRecentProject (setProject now adds to File > Recent Projects), assignShadingGroup, autoLoadPlugin and
   unautoLoadPlugin.
+- Small global procedures over what Aztek has: changeSmoothingLevel (Page Up and Down), convertInchesToPixels and
+  convertPixelsToInches, deleteIfNotReferenced, deleteUnusedDeformers, doDelete, defaultShaderName and
+  defaultShaderType, deletePanel, doHideInOutliner, getRenderableCameras, makeCameraRenderable,
+  lookThroughModelPanelClipped, selectCurveCV, getSceneName, deleteShadingGroupsAndMaterials, RNdeleteUnused,
+  toggleSelMode and substituteAll. Not checked against the reference: changeSmoothingLevel's top level (4, as the
+  Page Up hotkey here), whether makeCameraRenderable turns the other cameras off, and substituteAll on patterns that
+  match the empty string.

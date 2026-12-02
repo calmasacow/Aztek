@@ -1,0 +1,9 @@
+// convertPixelsToInches: a length in pixels as inches at the given resolution (dots per inch). A resolution of 0
+// gives 0.
+
+global proc float convertPixelsToInches(int $valueInPixels, float $dotsPerInch)
+{
+    if ($dotsPerInch == 0)
+        return 0.0;
+    return $valueInPixels / $dotsPerInch;
+}

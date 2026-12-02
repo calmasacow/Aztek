@@ -1,0 +1,7 @@
+// lookThroughModelPanelClipped: a view looks through an object (a light, say) with the given near and far clipping
+// planes.
+
+global proc lookThroughModelPanelClipped(string $object, string $panelName, float $nearClip, float $farClip)
+{
+    lookThru -nearClip $nearClip -farClip $farClip $object $panelName;
+}

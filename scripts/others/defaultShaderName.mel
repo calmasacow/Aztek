@@ -1,0 +1,11 @@
+// defaultShaderName: the material of the default shading group, the one new objects are given.
+
+global proc string defaultShaderName()
+{
+    if (`objExists initialShadingGroup`) {
+        string $mats[] = `listConnections -source true -destination false "initialShadingGroup.surfaceShader"`;
+        if (size($mats))
+            return $mats[0];
+    }
+    return "lambert1";
+}

@@ -1,0 +1,12 @@
+// getRenderableCameras: the camera shapes whose Renderable box is on.
+
+global proc string[] getRenderableCameras()
+{
+    string $out[];
+    string $cams[] = `ls -type camera`;
+    for ($c in $cams) {
+        if (`getAttr ($c + ".renderable")`)
+            $out[size($out)] = $c;
+    }
+    return $out;
+}

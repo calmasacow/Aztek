@@ -1,0 +1,10 @@
+// doDelete: Edit > Delete (the Delete key): deletes what is selected, objects or components. Nothing selected does
+// nothing.
+
+global proc doDelete()
+{
+    string $sel[] = `ls -selection`;
+    if (!size($sel))
+        return;
+    delete;
+}

@@ -1,0 +1,15 @@
+// deleteShadingGroupsAndMaterials: removes every shading group and material but the default ones (and those from
+// referenced files, and locked ones). The objects that used them are left with no shading.
+
+global proc deleteShadingGroupsAndMaterials()
+{
+    string $nodes[] = `ls -type shadingEngine`;
+    string $mats[] = `ls -materials`;
+    $nodes = stringArrayCatenate($nodes, $mats);
+    string $kept[] = `ls -undeletable $nodes`;
+    $nodes = stringArrayRemove($kept, $nodes);
+    for ($n in $nodes) {
+        if (`objExists $n`)
+            deleteIfNotReferenced($n);
+    }
+}

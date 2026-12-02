@@ -1,0 +1,15 @@
+// deleteIfNotReferenced: deletes a node unless it comes from a referenced file (or is locked, or doesn't exist).
+// Returns 1 when it went.
+
+global proc int deleteIfNotReferenced(string $nodeToDelete)
+{
+    if ($nodeToDelete == "" || !`objExists $nodeToDelete`)
+        return 0;
+    if (`referenceQuery -isNodeReferenced $nodeToDelete`)
+        return 0;
+    int $locked[] = `lockNode -query -lock $nodeToDelete`;
+    if (size($locked) && $locked[0])
+        return 0;
+    delete $nodeToDelete;
+    return 1;
+}
