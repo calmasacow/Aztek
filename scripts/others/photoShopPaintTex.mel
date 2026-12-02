@@ -2,9 +2,9 @@
 // the material on its shading engine, the texture behind a channel and the sourceimages path, and keeps the size and
 // file name fields in order.
 
-global string $gSelectedShape = "";
-global string $gEditShadingEng[];
-global string $psdFileNameTextField = "";
+global string $gSelectedShape = ""; // the shape a PSD network is being made for
+global string $gEditShadingEng[]; // shading engines of that shape
+global string $psdFileNameTextField = ""; // the window field holding the file name
 
 global proc buildPhotoshopPaintTexContextHelpItems(string $nameRoot, string $menuParent)
 {
@@ -73,7 +73,7 @@ proc string[] psdEnginesOf(string $shape)
 
 global proc string[] psdGetMaterialsGivenShape(string $psdShape)
 {
-    global string $gEditShadingEng[];
+    global string $gEditShadingEng[]; // shading engines of that shape
     $gEditShadingEng = psdEnginesOf($psdShape);
 
     string $material[];
@@ -103,7 +103,7 @@ global proc string[] psdGetMaterialsGivenShape(string $psdShape)
 // Only a NURBS surface, a mesh or a subdivision surface can hold a PSD texture.
 global proc string psdIsSelectedObjectProper(string $sList[])
 {
-    global string $gSelectedShape;
+    global string $gSelectedShape; // current shape
     string $offered[] = `listRelatives -shapes $sList[0]`;
     string $candidate = size($offered) > 0 ? $offered[0] : $sList[0];
     string $kind = `nodeType $candidate`;
@@ -149,7 +149,7 @@ proc int psdSwitchSlot(string $shape, string $switchNode)
 // Walk a channel through bump or displacement and a switch to a texture of the wanted type.
 proc string psdTextureBehind(string $plug, string $wanted)
 {
-    global string $gSelectedShape;
+    global string $gSelectedShape; // current shape
     string $here = psdChannelOf($plug);
     string $sources[] = `listConnections $here`;
     if (size($sources) == 0) {
