@@ -1,0 +1,115 @@
+// teClipEditFunctions: the clip editing helpers that do not need the Time Editor window itself. These are the attributes
+// picked in the Channel Box and the expressions a layer attribute can be driven by; the clip operations that work on
+// Time Editor clip ids are not here.
+
+// The full plugs of the main attributes picked in the Channel Box, for every selected object that has them.
+global proc string[] teGetSelectedAttributes()
+{
+    string $results[];
+    string $objects[] = `ls -selection`;
+    string $attributes[] = `channelBox -query -selectedMainAttributes mainChannelBox`;
+    int $at = 0;
+    for ($attr in $attributes) {
+        for ($obj in $objects) {
+            if (`attributeExists $attr $obj`)
+                $results[$at++] = $obj + "." + $attr;
+        }
+    }
+    return $results;
+}
+
+// Whether a layer attribute is the destination of an expression.
+global proc int teIsLayerAttributeConnectedToExpr(string $attrPlug)
+{
+    if ($attrPlug == "")
+        return 0;
+    if (!`connectionInfo -isDestination $attrPlug`)
+        return 0;
+    string $source = `connectionInfo -sourceFromDestination $attrPlug`;
+    if ($source == "")
+        return 0;
+    string $node = `plugNode $source`;
+    if ($node == "" || `nodeType $node` != "expression")
+        return 0;
+    return 1;
+}
+
+// Remove the expression that drives a layer attribute, and the expression node when it drives nothing else.
+global proc teDeleteExprConnectedToLayerAttribute(string $attrPlug)
+{
+    if ($attrPlug == "") {
+        error "Name the layer attribute.";
+        return;
+    }
+    if (!teIsLayerAttributeConnectedToExpr($attrPlug)) {
+        error "The layer attribute is not driven by an expression.";
+        return;
+    }
+
+    string $sourcePlug = `connectionInfo -sourceFromDestination $attrPlug`;
+    string $node = `plugNode $sourcePlug`;
+    string $answer = `confirmDialog -title "Delete Expression"
+        -message "Delete the expression that drives this attribute?"
+        -button "Delete" -button "Cancel"
+        -defaultButton "Delete" -cancelButton "Cancel" -dismissString "Cancel"`;
+
+    if ($answer != "Delete")
+        return;
+
+    disconnectAttr $sourcePlug $attrPlug;
+    if (size(`listConnections -source false -destination true $sourcePlug`) == 0)
+        delete $node;
+}
+
+// Add an expression to a layer attribute, or edit the one already there. Adding over an existing connection asks first
+// and takes the old connection away.
+global proc teAddEditExpressionToLayerAttribute(string $attrPlug, int $add)
+{
+    if ($attrPlug == "") {
+        error "Name the layer attribute.";
+        return;
+    }
+
+    string $nodeName = `plugNode $attrPlug`;
+    string $plugName = `plugAttr $attrPlug`;
+    if ($nodeName == "" || $plugName == "") {
+        error "Name the layer attribute.";
+        return;
+    }
+
+    if ($add == 0) {
+        if (!teIsLayerAttributeConnectedToExpr($attrPlug)) {
+            error "The layer attribute is not driven by an expression.";
+            return;
+        }
+    } else if (`connectionInfo -isDestination $attrPlug`) {
+        string $answer = `confirmDialog -title "Replace Connection"
+            -message "This attribute is already connected. Replace the connection with an expression?"
+            -button "Yes" -button "No"
+            -defaultButton "Yes" -cancelButton "No" -dismissString "No"`;
+        if ($answer != "Yes")
+            return;
+        string $sourcePlug = `connectionInfo -sourceFromDestination $attrPlug`;
+        disconnectAttr $sourcePlug $attrPlug;
+    }
+
+    expressionEditor("EE", $nodeName, $plugName);
+}
+
+// Ask for a new name, and put it in the caller's array quoted when it differs from the old one. Returns 1 when it does.
+global proc int teRenamePromptBox(string $oldName, string $newString[])
+{
+    string $answer = `promptDialog -title "Rename"
+        -message "Enter a new name."
+        -text $oldName
+        -button "Rename" -button "Cancel"
+        -defaultButton "Rename" -cancelButton "Cancel" -dismissString "Cancel"`;
+    if ($answer != "Rename")
+        return 0;
+
+    string $text = `promptDialog -query -text`;
+    if ($text == $oldName)
+        return 0;
+    $newString[0] = "\"" + $text + "\"";
+    return 1;
+}

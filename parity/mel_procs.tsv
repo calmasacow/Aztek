@@ -14228,7 +14228,7 @@ targetIdToTargetName	string	string $targetId	createShapePanelMenu.mel	missing
 targetWeldContextOptionsPopup			targetWeldContextOptionsPopup.mel	missing	
 targetWeldContextProperties			targetWeldContextProperties.mel	missing	
 targetWeldContextValues		string $toolName	targetWeldContextValues.mel	missing	
-teAddEditExpressionToLayerAttribute		string $attrPlug, int $add	teClipEditFunctions.mel	missing	
+teAddEditExpressionToLayerAttribute		string $attrPlug, int $add	teClipEditFunctions.mel	done	scripts/others/teClipEditFunctions.mel; crates/aztek_host/tests/procs_te_clip.rs
 teAddSelectionToLayer		int $clipId, int $layerId	teCreateClipLayer.mel	missing	
 teAnimImportAction		float $startTime, int $rootClipId, string $files[], string $trackString	teImportOptions.mel	missing	
 teAnimSourceChangeNamespace			teAnimSourceNamespace.mel	missing	
@@ -14307,7 +14307,7 @@ teCreateToolBar		string $toolBarLayout, int $iconSize	teEditorPanel.mel	missing
 teCreateTrackAtEnd		int $trackType	teTrackFunctions.mel	missing	
 teCutClip		int $clipId	teClipEditFunctions.mel	missing	
 teDeleteClip		int $clipId	teClipEditFunctions.mel	missing	
-teDeleteExprConnectedToLayerAttribute		string $attrPlug	teClipEditFunctions.mel	missing	
+teDeleteExprConnectedToLayerAttribute		string $attrPlug	teClipEditFunctions.mel	done	scripts/others/teClipEditFunctions.mel; crates/aztek_host/tests/procs_te_clip.rs
 teDeleteRelocator		int $id	teClipEditFunctions.mel	missing	
 teDeleteSelectedTracks		string $trackNodeName, int $trackIndex	teTrackFunctions.mel	missing	
 teDeleteSpeedCurve		int $id	teClipEditFunctions.mel	missing	
@@ -14356,7 +14356,7 @@ teGetKeepTransitionsMode	int		teEditorPanel.mel	missing
 teGetNamespaceFromName	string	string $name	teAnimSourceNamespace.mel	missing	
 teGetRippleStatus	int		teEditorPanel.mel	missing	
 teGetRootClipId	int		teEditorPanel.mel	missing	
-teGetSelectedAttributes	string[]		teClipEditFunctions.mel	missing	
+teGetSelectedAttributes	string[]		teClipEditFunctions.mel	done	scripts/others/teClipEditFunctions.mel; crates/aztek_host/tests/procs_te_clip.rs
 teGetSelectedKeyingTarget	string		teKeyingFunctions.mel	missing	
 teGetTrackForClipCreation	string	int $autoCreate, int $trackType	teTrackFunctions.mel	missing	
 teGetTrackIndex	int	string $trackInfo	teTrackFunctions.mel	missing	
@@ -14372,7 +14372,7 @@ teInsertTrackInGroup	string	int $id, int $index, int $type	teClipEditFunctions.m
 teInvalidateActiveClipAndLayerDisplayName			teKeyingFunctions.mel	missing	
 teIsClipSelected	int	int $id	teGhostFunctions.mel	missing	
 teIseRealTimeRefreshing	int		teEditorPanel.mel	missing	
-teIsLayerAttributeConnectedToExpr	int	string $attrPlug	teClipEditFunctions.mel	missing	
+teIsLayerAttributeConnectedToExpr	int	string $attrPlug	teClipEditFunctions.mel	done	scripts/others/teClipEditFunctions.mel; crates/aztek_host/tests/procs_te_clip.rs
 teIsolateSelection		string $initSelection[], int $allClipIds[], int $mutedState[]	teCreateContainer.mel	missing	
 teIsSelectedTracksMuted	int	string $trackNodeName, int $trackIndex	teTrackFunctions.mel	missing	
 teIsSelectedTracksSoloed	int	string $trackNodeName, int $trackIndex	teTrackFunctions.mel	missing	
@@ -14422,7 +14422,7 @@ teRemapToNamespace		string $animSource, string $targetNameSpace, int $startTime,
 teRemoveSelectionFromLayer		int $clipId, int $layerId	teCreateClipLayer.mel	missing	
 teRenameClip		int $id	teClipEditFunctions.mel	missing	
 teRenameClipLayer		int $clipId, int $layerId	teClipEditFunctions.mel	missing	
-teRenamePromptBox	int	string $oldName, string $newString[]	teClipEditFunctions.mel	missing	
+teRenamePromptBox	int	string $oldName, string $newString[]	teClipEditFunctions.mel	partial	scripts/others/teClipEditFunctions.mel; crates/aztek_host/tests/procs_te_clip.rs; the batch test covers an unchanged name, the renamed answer is not exercised
 teResetRelocator		int $id	teClipEditFunctions.mel	missing	
 teRestoreSelection		string $initSelection[], int $allClipIds[], int $mutedState[]	teCreateContainer.mel	missing	
 teRMclearMapWindow			teRosterMappingWindow.mel	missing	

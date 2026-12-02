@@ -5102,3 +5102,7 @@ scenes: the same picture but for line edges.
   checked in a running window.
 - 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
   procedures (gotoBindPoseOptions, Setup, Callback) are not there.
+- 02/12/2026: teClipEditFunctions' Channel Box and expression helpers: teGetSelectedAttributes,
+  teIsLayerAttributeConnectedToExpr, teDeleteExprConnectedToLayerAttribute, teAddEditExpressionToLayerAttribute and
+  teRenamePromptBox (its unchanged-name path; the renamed answer is not exercised). The Time Editor clip operations
+  remain, as the timeEditor and timeEditorClip commands are not in Aztek.
