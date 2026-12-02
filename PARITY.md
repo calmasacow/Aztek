@@ -5102,3 +5102,8 @@ scenes: the same picture but for line edges.
   checked in a running window.
 - 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
   procedures (gotoBindPoseOptions, Setup, Callback) are not there.
+- 02/12/2026: photoShopPaintTex's PSD texture helpers: buildPhotoshopPaintTexContextHelpItems, psdMakePowerOfTwo,
+  psdGetProperPath, psdUpdateFileName, psdIsSelectedObjectProper, psdGetMaterialsGivenShape, psdIsConnectedToFileNode,
+  psdIsConnectedToPsdFileNode and psdCheckConnectionsForChannel. The channel checks follow bump, bump3d, displacement
+  and shading-switch nodes to the file or psdFileTex. The PSD window and its outliner callbacks, the node-network and
+  connect-procedural procedures remain.
