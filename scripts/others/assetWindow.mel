@@ -1,0 +1,97 @@
+// assetWindow: the shared field lookups behind the asset editor, the Help menu entry, the left window's selection
+// test and the refresh pass over open asset editors. The window layout, template publishing and binding procedures
+// are not here.
+
+global string $gAssetInfos[];
+global int $gNumAssetInfos = 0;
+
+// A formLayout child by index.
+proc string assetField(string $assetInfo, int $childIndex)
+{
+    string $children[] = `formLayout -query -childArray $assetInfo`;
+    if ($childIndex >= size($children))
+        error "The asset editor's field is missing.";
+    return $children[$childIndex];
+}
+
+// A text control's label, with the empty label some systems report as a space.
+proc string assetTextLabel(string $text)
+{
+    string $value = `text -query -label $text`;
+    if ($value == " ")
+        $value = "";
+    return $value;
+}
+
+// The label of an asset editor field. The first three fields are layouts, named under the form.
+proc string assetTextField(string $assetInfo, int $childIndex)
+{
+    string $field = assetField($assetInfo, $childIndex);
+    if ($childIndex < 3)
+        return ($assetInfo + "|" + $field);
+    if (!`text -exists $field`)
+        error "The asset editor's field is missing.";
+    return assetTextLabel($field);
+}
+
+// The container the editor is changing.
+global proc string getEditedContainer(string $assetInfo)
+{
+    return assetTextField($assetInfo, 6);
+}
+
+// The left window's name.
+proc string assetLeftWindow(string $assetInfo)
+{
+    return assetTextField($assetInfo, 11);
+}
+
+// The objects picked in the left window's selection connection.
+proc string[] assetLeftSelection(string $assetInfo)
+{
+    string $leftWin = assetLeftWindow($assetInfo);
+    string $connection = `outlinerEditor -query -selectionConnection $leftWin`;
+    if ($connection == "")
+        return {};
+    return `selectionConnection -query -object $connection`;
+}
+
+// Whether a plug is part of the left window's selection.
+global proc int isLeftWinSelection(string $assetInfo, string $plug)
+{
+    string $selected[] = assetLeftSelection($assetInfo);
+    return stringArrayContains($plug, $selected);
+}
+
+// The Help menu item for the asset editor.
+global proc buildAssetContextHelpItems(string $nameRoot, string $menuParent)
+{
+    menuItem -label "Asset Editor Help..."
+        -enableCommandRepeat false
+        -command "showHelp AssetEditor";
+}
+
+// Refresh every open asset editor that is changing the given container, dropping entries whose form has gone.
+global proc refreshAssetWindows(string $triggerInfo, string $container)
+{
+    global string $gAssetInfos[];
+    global int $gNumAssetInfos;
+
+    int $read = 0;
+    int $write = 0;
+    while ($read < $gNumAssetInfos) {
+        string $assetInfo = $gAssetInfos[$read];
+        if (`formLayout -exists $assetInfo`) {
+            if ($assetInfo != $triggerInfo) {
+                if (getEditedContainer($assetInfo) == $container)
+                    rebuildRightWin($assetInfo);
+            }
+            if ($write < $read)
+                $gAssetInfos[$write] = $assetInfo;
+            $write++;
+        }
+        $read++;
+    }
+    if ($write < $gNumAssetInfos)
+        $gNumAssetInfos = $write;
+}

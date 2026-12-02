@@ -5102,3 +5102,7 @@ scenes: the same picture but for line edges.
   checked in a running window.
 - 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
   procedures (gotoBindPoseOptions, Setup, Callback) are not there.
+- 02/12/2026: assetWindow's field lookups: getEditedContainer, isLeftWinSelection, buildAssetContextHelpItems and
+  refreshAssetWindows (partial: it drops editors whose form has gone, while rebuilding the matching editor waits on
+  rebuildRightWin). The asset editor window, template publishing and binding, template and view menus and the add
+  view procedures remain.
