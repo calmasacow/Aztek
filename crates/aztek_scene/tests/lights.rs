@@ -332,7 +332,8 @@ fn a_sky_dome_fed_by_an_ai_image_draws_its_image_in_the_view() {
     let env = aztek_scene::lights::environment_of(&mut s.graph, id, None, None).unwrap();
     let image = env.image.expect("the aiImage is the dome's image");
     assert!(image.baked.is_none(), "the file itself, not a small picture of it");
-    assert_eq!(image.resolved.as_deref(), Some(path.to_string_lossy().as_ref()));
+    // File paths resolve with forward slashes on every platform, as the reference writes them.
+    assert_eq!(image.resolved.as_deref(), Some(path.to_string_lossy().replace('\\', "/").as_str()));
     assert_eq!(image.gain, [0.5; 3]);
     // An image is its own radiance: the dome's colour is its intensity.
     assert_eq!(env.color, [2.0; 3]);
