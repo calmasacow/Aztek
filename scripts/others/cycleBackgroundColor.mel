@@ -1,0 +1,10 @@
+// cycleBackgroundColor: Alt+B, the views' background round gradient, black, dark grey and light grey (Aztek's
+// BackgroundCycle runtime command).
+
+global proc cycleBackgroundColor()
+{
+    if (`exists BackgroundCycle`)
+        eval "BackgroundCycle";
+    else
+        warning "cycleBackgroundColor: the views are only there when Aztek runs with its interface.";
+}

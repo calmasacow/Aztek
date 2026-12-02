@@ -5044,3 +5044,9 @@ scenes: the same picture but for line edges.
   hikGetSceneCharacters, hikGetSolverFromCharacter, hikGetRetargeterFromCharacter, hikHasDefinition (the hips are
   set), hikHasControlRig, hikConnectAttribute and its two neighbours, hikTurnOffUndo and hikRestoreUndo. Not yet: the
   live connection procedures and the property state, skeleton generator and custom rig ones.
+- A view's menu procedures (createModelPanelMenu, known from the start as the views source it): getPanelCurrentCamera,
+  getCamerafromViewport, islookingThroughCamera, setWireframeOnShadedOption and toggleWireframeOnShadedOption,
+  setXrayOption, togglePolygonsOption, toggleNurbsCurvesOption, toggleImagePlaneOption, enableIsolateSelect,
+  removeSelectedFromEditor; with addSelectedToEditor, cycleBackgroundColor (Alt+B), showChannelBox and
+  setChannelLongName. Not checked in a running window; the views' isolate set does not yet take -loadSelected (turning
+  Isolate Select on takes the selection there).

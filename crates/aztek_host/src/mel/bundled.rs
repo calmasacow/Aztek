@@ -14,6 +14,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/TimeSliderMenu.mel", include_str!("../../../../scripts/others/TimeSliderMenu.mel")),
     ("others/addRecentFile.mel", include_str!("../../../../scripts/others/addRecentFile.mel")),
     ("others/addRecentProject.mel", include_str!("../../../../scripts/others/addRecentProject.mel")),
+    ("others/addSelectedToEditor.mel", include_str!("../../../../scripts/others/addSelectedToEditor.mel")),
     ("others/addStandardButtons.mel", include_str!("../../../../scripts/others/addStandardButtons.mel")),
     ("others/aiffFileOptions.mel", include_str!("../../../../scripts/others/aiffFileOptions.mel")),
     ("others/allViewFit.mel", include_str!("../../../../scripts/others/allViewFit.mel")),
@@ -51,10 +52,12 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/convertInchesToPixels.mel", include_str!("../../../../scripts/others/convertInchesToPixels.mel")),
     ("others/convertPixelsToInches.mel", include_str!("../../../../scripts/others/convertPixelsToInches.mel")),
     ("others/createAndAssignShader.mel", include_str!("../../../../scripts/others/createAndAssignShader.mel")),
+    ("others/createModelPanelMenu.mel", include_str!("../../../../scripts/others/createModelPanelMenu.mel")),
     ("others/createObjectTypeFilters.mel", include_str!("../../../../scripts/others/createObjectTypeFilters.mel")),
     ("others/createOutlinerPanelMenu.mel", include_str!("../../../../scripts/others/createOutlinerPanelMenu.mel")),
     ("others/createSkinCluster.mel", include_str!("../../../../scripts/others/createSkinCluster.mel")),
     ("others/customChannelSets.mel", include_str!("../../../../scripts/others/customChannelSets.mel")),
+    ("others/cycleBackgroundColor.mel", include_str!("../../../../scripts/others/cycleBackgroundColor.mel")),
     ("others/dagMenuProc.mel", include_str!("../../../../scripts/others/dagMenuProc.mel")),
     ("others/defaultShaderName.mel", include_str!("../../../../scripts/others/defaultShaderName.mel")),
     ("others/defaultShaderType.mel", include_str!("../../../../scripts/others/defaultShaderType.mel")),
@@ -234,6 +237,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/setArtAttrFilterLabel.mel", include_str!("../../../../scripts/others/setArtAttrFilterLabel.mel")),
     ("others/setAttributeEditorVisible.mel", include_str!("../../../../scripts/others/setAttributeEditorVisible.mel")),
     ("others/setChannelBoxVisible.mel", include_str!("../../../../scripts/others/setChannelBoxVisible.mel")),
+    ("others/setChannelLongName.mel", include_str!("../../../../scripts/others/setChannelLongName.mel")),
     ("others/setDecimalPrecision.mel", include_str!("../../../../scripts/others/setDecimalPrecision.mel")),
     ("others/setDefaultTemplates.mel", include_str!("../../../../scripts/others/setDefaultTemplates.mel")),
     ("others/setMeshSculptTool.mel", include_str!("../../../../scripts/others/setMeshSculptTool.mel")),
@@ -253,6 +257,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/setupNewMesh.mel", include_str!("../../../../scripts/others/setupNewMesh.mel")),
     ("others/shelfEditorDialog.mel", include_str!("../../../../scripts/others/shelfEditorDialog.mel")),
     ("others/showAttributeEditor.mel", include_str!("../../../../scripts/others/showAttributeEditor.mel")),
+    ("others/showChannelBox.mel", include_str!("../../../../scripts/others/showChannelBox.mel")),
     ("others/skinClusterInfluence.mel", include_str!("../../../../scripts/others/skinClusterInfluence.mel")),
     ("others/skinClusterList.mel", include_str!("../../../../scripts/others/skinClusterList.mel")),
     ("others/sourceNodeNameFromConnection.mel", include_str!("../../../../scripts/others/sourceNodeNameFromConnection.mel")),
@@ -324,8 +329,8 @@ fn shown_root() -> PathBuf {
 
 /// Scripts outside startup/ whose procedures the reference's own commands call by name before anything sources them:
 /// its polygon UI sources MTprocs at start, Render View and file options procedures are run from its runtime commands,
-/// and the Humanoid IK plug-in, loaded at start here, sources hikGlobalUtils.
-const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel", "others/hikGlobalUtils.mel"];
+/// the Humanoid IK plug-in, loaded at start here, sources hikGlobalUtils, and the views source createModelPanelMenu.
+const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel", "others/hikGlobalUtils.mel", "others/createModelPanelMenu.mel"];
 
 /// The global procedures each script sourced at start defines, by name: the reference has them all from the start,
 /// whatever file they sit in, so calling one finds its file.

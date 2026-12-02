@@ -96,7 +96,7 @@ addRowLayout		string $assetInfo, string $frameLayout, string $columnLayout, int 
 addScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 addSelectedAEFilter			addSelectedAEFilter.mel	missing	
 addSelectedObjectToThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
-addSelectedToEditor		string $editor	addSelectedToEditor.mel	missing	
+addSelectedToEditor		string $editor	addSelectedToEditor.mel	done	scripts/others/addSelectedToEditor.mel
 addSelectedToEditorWithOptions		string $options, string $editor	addSelectedToEditorWithOptions.mel	missing	
 addSelectedToIsolation			dagMenuProc.mel	missing	
 addSelectTypeItem		string $maskGroup, string $selTypeName, string $menuLabel	addSelectTypeItem.mel	missing	
@@ -5543,7 +5543,7 @@ CWpropagateButtonCB		string $type, string $menu, string $otherMenu	connectWindow
 CWpropagateMenu		string $side, string $menu, string $otherMenu	connectWindow.mel	missing	
 CWpropagateMenuCB		string $side, string $nodes, string $menu1, string $menu2	connectWindow.mel	missing	
 cycleAnim		float $startTime, float $endTime, int $copies	cycleAnim.mel	missing	
-cycleBackgroundColor			cycleBackgroundColor.mel	missing	
+cycleBackgroundColor			cycleBackgroundColor.mel	done	scripts/others/cycleBackgroundColor.mel
 cycleIntermediateObjectSibling		int $modifySelection	cycleIntermediateObjectSibling.mel	missing	
 DAEShowUIOptionsExport	int	string $parent, string $action, string $settings, string $callback	DAEShowUIOptionsExport.mel	missing	
 DAEShowUIOptionsImport	int	string $parent, string $action, string $settings, string $callback	DAEShowUIOptionsImport.mel	missing	
@@ -6629,7 +6629,7 @@ enableHGContainerControls		string $editor, int $enable	checkHGControls.mel	missi
 enableHGDepthControls		int $enable	checkHGControls.mel	missing	
 enableHGLayoutControls		string $editor, int $enable	checkHGControls.mel	missing	
 enableHGOrientationControls		string $editor, int $enable	HyperGraphEdMenu.mel	missing	
-enableIsolateSelect		string $editor, int $enable	createModelPanelMenu.mel	missing	
+enableIsolateSelect		string $editor, int $enable	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 enableLanguageItem	int	string $locale	createPrefWndUI.mel	missing	
 enableMappingDirection			performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
 enablePerformPolyCutOffset			performPolyCut.mel	missing	
@@ -7257,7 +7257,7 @@ getCadenceLineWorkingUnitInFPS	float		createPrefWndUI.mel	missing
 getCameraChoicesForShots	string[]		sequencerUtils.mel	missing	
 getCameraChoicesForShotsExceptCurrent	string[]	string $shot	sequencerUtils.mel	missing	
 getCameraForPfx	string		getCameraForPfx.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-getCamerafromViewport	string	string $panel	createModelPanelMenu.mel	missing	
+getCamerafromViewport	string	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 getCameraNode	string	string $node, string $camera	getCameraNode.mel	missing	
 getCameraPanel	string	string $camera	imageWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 getCamerasImagePlanes	string[]	string $camera	sequencerUtils.mel	missing	
@@ -7459,7 +7459,7 @@ getOptionBoxSaveBtn	string		getOptionBox.mel	done	scripts/others/getOptionBox.me
 getOtherVisibleAttrs	string[]	string $bsdName, string $id, string $ibIndex, int $isBlendShapeOrBlendShapeGroup	blendShapeToggleSoloState.mel	missing	
 getOverrideAttrValuePlug	string	string $layerName, string $plug	performExportToPrecompFile.mel	missing	
 getPanelCamera	string[]	string $modelPanel	getPanelCamera.mel	missing	
-getPanelCurrentCamera	string	string $panel	createModelPanelMenu.mel	missing	
+getPanelCurrentCamera	string	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 getParentCameraRig	string	string $camera	getMultiCameraRenderList.mel	missing	
 getParentDir	string	string $directory	currentProjectParentDir.mel	missing	
 getParentsForFKJoints	string[]	string $fkJoints[]	loadFullBodyIKFunctions.mel	missing	
@@ -9120,7 +9120,7 @@ isLeafRollBone	int	string $name	hikSkeletonUtils.mel	missing
 isLeftWinSelection	int	string $assetInfo, string $plug	assetWindow.mel	missing	
 isLegacyViewportEnabled	int		isLegacyViewportEnabled.mel	missing	
 isLightningGroup	int	string $object	lightning.mel	missing	
-islookingThroughCamera	int	string $panel	createModelPanelMenu.mel	missing	
+islookingThroughCamera	int	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 isMenuRegisteredWithMenuEditor	int	string $annotation	menuEditorSetup.mel	missing	
 isMergeTargetEnabled	int		shapeEditorUtil.mel	missing	
 isMotionTrailSelected	int	string $points[], string $transforms[], string $shapes[]	buildKeyframeTangentMM.mel	missing	
@@ -12370,7 +12370,7 @@ removeRenderSetupPreferredPresets			unifiedRenderGlobalsWindow.mel	done	scripts/
 removeRenderWindowPanel		string $whichPanel	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 removeRendRelPanel		string $whichPanel	rendRelPanel.mel	missing	
 removeScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-removeSelectedFromEditor		string $editor	createModelPanelMenu.mel	missing	
+removeSelectedFromEditor		string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 removeSelectedMenuSet			menuSetEditor.mel	missing	
 removeSelectedObjectFromThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
 removeSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	missing	
@@ -13077,7 +13077,7 @@ setChannelBoxAtTop		int $val	generateChannelShowMenu.mel	missing
 setChannelBoxShowType		string $type	generateChannelShowMenu.mel	missing	
 setChannelBoxVisible		int $visible	setChannelBoxVisible.mel	done	scripts/others/setChannelBoxVisible.mel
 setChannelButtonImage		string $editor	textureWindowToolbar.mel	missing	
-setChannelLongName		int $state	initChannelBox.mel	missing	
+setChannelLongName		int $state	initChannelBox.mel	done	scripts/others/setChannelLongName.mel
 setChannelsLayersVisible		int $visible	initChannelsLayers.mel	missing	
 setChannelsVisible		int $visible	initChannels.mel	missing	
 setChannelsWidth		int $size	initChannels.mel	missing	
@@ -13563,11 +13563,11 @@ setVortexCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/
 setVortexControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
 setVortexOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setWalkModeVisibility		int $walkModeHudState	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-setWireframeOnShadedOption		int $val, string $editor	createModelPanelMenu.mel	missing	
+setWireframeOnShadedOption		int $val, string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 setWorkingDirectory	string	string $workspace, string $fileFormat, string $objectType	setWorkingDirectory.mel	done	scripts/others/setWorkingDirectory.mel
 setXformConstraint		string $value	setXformConstraint.mel	done	scripts/others/setXformConstraint.mel
 setXformConstraintAlongNormal		int $value	setXformConstraintAlongNormal.mel	done	scripts/others/setXformConstraintAlongNormal.mel
-setXrayOption		int $val, string $editor	createModelPanelMenu.mel	missing	
+setXrayOption		int $val, string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 sfmdGlobalOptUpdate		int $iOn	updatePrefWndUI.mel	missing	
 sfmdMELCmdsUpdate			updatePrefWndUI.mel	missing	
 sfmdPlugUpdate			updatePrefWndUI.mel	missing	
@@ -13683,7 +13683,7 @@ showAttributeEditor		int $show	initAttributeEditor.mel	done	scripts/others/showA
 showAttributeExpansionOptions	int	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 showBakeSetAE		string $bakeSet	showBakeSetAE.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 showBatchRender			showBatchRender.mel	missing	
-showChannelBox		int $show	initChannelBox.mel	missing	
+showChannelBox		int $show	initChannelBox.mel	done	scripts/others/showChannelBox.mel
 showChannels		int $visible	initChannels.mel	missing	
 showChannelSets	int	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 showChannelsLayers		int $visible	initChannelsLayers.mel	missing	
@@ -14798,7 +14798,7 @@ toggleHeatMapDisplay		string $editor, string $parent	HyperGraphEdMenu.mel	missin
 toggleHighlightSelectIcon			statusLine.mel	missing	
 toggleHikFKskeleton			toggleHikFKskeleton.mel	missing	
 toggleHistoryIcons		int $arg	statusLine.mel	missing	
-toggleImagePlaneOption			createModelPanelMenu.mel	missing	
+toggleImagePlaneOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 toggleInputField		int $arg	statusLine.mel	missing	
 toggleInteractiveShading		int $val, string $panel	createModelPanelMenu.mel	missing	
 toggleIPMButton		int $arg	statusLine.mel	missing	
@@ -14819,7 +14819,7 @@ toggleNameText		int $state	performCreateContainer.mel	missing
 toggleNormalDisplay		string $type	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 toggleNormalizeDirection		string $direction, int $status	uvTkBuildAlignSnapOptions.mel	missing	
 toggleNotes		int $showNotes	showEditor.mel	missing	
-toggleNurbsCurvesOption			createModelPanelMenu.mel	missing	
+toggleNurbsCurvesOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 toggleNurbsPrimitiveAsToolExitOnComplete			initNurbsUI.mel	missing	
 toggleOpenCLEvaluator			initHUDScriptsEvaluationManager.mel	missing	
 TogglePaintEffectsMeshDisplay			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
@@ -14830,7 +14830,7 @@ togglePlayblastMenuItem		string $filter, int $enable	createModelPanelMenu.mel	mi
 togglePolyAutoConvertAction			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 togglePolyAutoInstallAction			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 togglePolyCreateShaderWithMapping			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
-togglePolygonsOption			createModelPanelMenu.mel	missing	
+togglePolygonsOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 togglePolyMoveComponents			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 togglePolyPlanarConstraints			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 togglePolyPrimitiveAsToolExitOnComplete			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
@@ -14867,7 +14867,7 @@ toggleVisibilityAndKeepSelection		int $behaviour	toggleVisibilityAndKeepSelectio
 toggleVisibilityAndKeepSelectionCallback		string $parent, int $doIt	toggleVisibilityAndKeepSelectionOptions.mel	missing	
 toggleVisibilityAndKeepSelectionOptions			toggleVisibilityAndKeepSelectionOptions.mel	missing	
 toggleVisibilityAndKeepSelectionSetup		string $parent, int $forceFactorySettings	toggleVisibilityAndKeepSelectionOptions.mel	missing	
-toggleWireframeOnShadedOption			createModelPanelMenu.mel	missing	
+toggleWireframeOnShadedOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 tokenizeList	int	string $list, string $tokenizedList[]	tokenizeList.mel	done	native command
 toNativePath	string	string $strFile	toNativePath.mel	done	native command
 toolboxBrowserCallback		string $bitmap	toolbox.mel	missing	

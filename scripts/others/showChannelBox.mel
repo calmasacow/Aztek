@@ -1,0 +1,7 @@
+// showChannelBox: shows (1) or hides (0) the Channel Box. (The reference keeps this in initChannelBox; it has a file of
+// its own here so calling it finds it.)
+
+global proc showChannelBox(int $show)
+{
+    setUIComponentVisibility("Channel Box", $show);
+}

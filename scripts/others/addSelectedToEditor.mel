@@ -1,0 +1,6 @@
+// addSelectedToEditor: a view's Isolate Select > Add Selected Objects: the selection joins what the view isolates.
+
+global proc addSelectedToEditor(string $editor)
+{
+    isolateSelect -addSelected $editor;
+}

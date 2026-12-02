@@ -401,3 +401,54 @@ fn humanoid_ik_helpers() {
     ok(&mut c, "hikRestoreUndo 1;");
     assert_eq!(ok(&mut c, "undoInfo -q -state;"), json!(true));
 }
+
+#[test]
+fn channel_box_procedures() {
+    let mut c = Core::new();
+    ok(&mut c, "setChannelLongName 0;");
+    assert_eq!(ok(&mut c, "global string $gChannelBoxName; channelBox -q -longNames $gChannelBoxName;"), json!(false));
+    assert_eq!(ok(&mut c, "global string $gChannelBoxName; channelBox -q -niceNames $gChannelBoxName;"), json!(false));
+    ok(&mut c, "setChannelLongName 1;");
+    assert_eq!(ok(&mut c, "global string $gChannelBoxName; channelBox -q -longNames $gChannelBoxName;"), json!(true));
+    ok(&mut c, "showChannelBox 0;");
+    assert_eq!(ok(&mut c, "isUIComponentVisible \"Channel Box\";"), json!(0));
+    ok(&mut c, "showChannelBox 1;");
+    assert_eq!(ok(&mut c, "isUIComponentVisible \"Channel Box\";"), json!(1));
+}
+
+#[test]
+fn view_menu_procedures() {
+    let mut c = Core::new();
+    ok(&mut c, "modelPanel -l \"Cam view\" camPanel; lookThru persp camPanel;");
+    assert_eq!(ok(&mut c, "getPanelCurrentCamera camPanel;"), json!("persp"));
+    assert_eq!(ok(&mut c, "getCamerafromViewport camPanel;"), json!("persp"));
+    assert_eq!(ok(&mut c, "islookingThroughCamera camPanel;"), json!(1));
+    ok(&mut c, "spotLight -n lamp; lookThru lamp camPanel;");
+    assert_eq!(ok(&mut c, "islookingThroughCamera camPanel;"), json!(0));
+
+    ok(&mut c, "setWireframeOnShadedOption 1 camPanel;");
+    assert_eq!(ok(&mut c, "modelEditor -q -wireframeOnShaded camPanel;"), json!(true));
+    ok(&mut c, "setXrayOption 1 camPanel;");
+    assert_eq!(ok(&mut c, "modelEditor -q -xray camPanel;"), json!(true));
+    ok(&mut c, "setFocus camPanel; toggleWireframeOnShadedOption; togglePolygonsOption;");
+    assert_eq!(ok(&mut c, "modelEditor -q -wireframeOnShaded camPanel;"), json!(false));
+    assert_eq!(ok(&mut c, "modelEditor -q -polymeshes camPanel;"), json!(false));
+    ok(&mut c, "toggleNurbsCurvesOption; toggleImagePlaneOption;");
+    assert_eq!(ok(&mut c, "modelEditor -q -nurbsCurves camPanel;"), json!(false));
+    assert_eq!(ok(&mut c, "modelEditor -q -imagePlane camPanel;"), json!(false));
+
+    let _ = aztek_host::take_ui_requests_for_tests();
+    ok(&mut c, "polyCube -n iso; select -r iso; enableIsolateSelect camPanel 1; addSelectedToEditor camPanel; removeSelectedFromEditor camPanel;");
+    assert_eq!(ok(&mut c, "isolateSelect -q -state camPanel;"), json!(true));
+    let asked = aztek_host::take_ui_requests_for_tests().to_string();
+    assert!(asked.contains("addSelected") && asked.contains("removeSelected"), "{asked}");
+}
+
+#[test]
+fn background_cycle_procedure() {
+    let mut c = Core::new();
+    aztek_host::ui_cmds::register_ui_names(&mut c.s, &json!([["BackgroundCycle", "", "View"]]));
+    let _ = aztek_host::take_ui_requests_for_tests();
+    ok(&mut c, "cycleBackgroundColor;");
+    assert!(aztek_host::take_ui_requests_for_tests().as_array().unwrap().contains(&json!("BackgroundCycle")));
+}
