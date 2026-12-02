@@ -84,6 +84,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/doSmoothSkinWeightsArgList.mel", include_str!("../../../../scripts/others/doSmoothSkinWeightsArgList.mel")),
     ("others/duplicatePreset.mel", include_str!("../../../../scripts/others/duplicatePreset.mel")),
     ("others/editorNameFromPanel.mel", include_str!("../../../../scripts/others/editorNameFromPanel.mel")),
+    ("others/eventEdWin.mel", include_str!("../../../../scripts/others/eventEdWin.mel")),
     ("others/expandPolyGroupSelection.mel", include_str!("../../../../scripts/others/expandPolyGroupSelection.mel")),
     ("others/expandSelectionConnection.mel", include_str!("../../../../scripts/others/expandSelectionConnection.mel")),
     ("others/expressionEdTextEditor.mel", include_str!("../../../../scripts/others/expressionEdTextEditor.mel")),
