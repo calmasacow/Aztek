@@ -31,11 +31,17 @@ MObject curveObject(AzCurve* handle) {
 MFnNurbsCurveData::MFnNurbsCurveData() {}
 MFnNurbsCurveData::MFnNurbsCurveData(const MObject& o, MStatus* st) { obj_ = o; if (st) *st = MS::kSuccess; }
 MFn::Type MFnNurbsCurveData::type() const { return MFn::kNurbsCurveData; }
+MObject MFnNurbsCurveData::create(MStatus* st) {
+    obj_ = az::curveObject(0);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
 
 MFnNurbsCurve::MFnNurbsCurve() {}
 MFnNurbsCurve::MFnNurbsCurve(const MObject& o, MStatus* st) {
     obj_ = o;
-    if (st) *st = (o.azData() && o.azData()->curve && o.azData()->curve->handle) ? MS::kSuccess : MS::kInvalidParameter;
+    // Empty curve data is still curve data; its curve is written by a compute.
+    if (st) *st = (o.azData() && o.azData()->curve) ? MS::kSuccess : MS::kInvalidParameter;
 }
 MFn::Type MFnNurbsCurve::type() const { return MFn::kNurbsCurve; }
 

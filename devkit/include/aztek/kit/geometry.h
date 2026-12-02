@@ -18,6 +18,8 @@ public:
     MFnNurbsCurveData();
     MFnNurbsCurveData(const MObject& o, MStatus* status = 0);
     virtual MFn::Type type() const;
+    // An empty curve data object; a compute writes the curve an attribute holds.
+    MObject create(MStatus* status = 0);
 };
 
 class MFnNurbsCurve : public MFnBase {
