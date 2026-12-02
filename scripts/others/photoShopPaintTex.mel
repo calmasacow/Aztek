@@ -275,7 +275,7 @@ global proc string psdCheckConnectionsForChannel(string $connectedChannel)
 
 global proc int psdUpdateFileName(string $filename, string $fileType)
 {
-    global string $psdFileNameTextField;
+    global string $psdFileNameTextField; // file name field
     string $shown = `workspace -projectPath $filename`;
     textFieldGrp -edit -fileName $shown $psdFileNameTextField;
     return true;
