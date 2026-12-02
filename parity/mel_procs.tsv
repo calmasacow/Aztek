@@ -8014,7 +8014,7 @@ hikBuildSkeletonUI			hikSkeletonUI.mel	missing
 hikBuildSkFromState	string	string $pCharacter	hikSkeletonUtils.mel	missing	
 hikBuildStateFromEffector	string	string $pControlSet	hikRigCreationUtils.mel	missing	
 hikBuildStateFromFK	string	string $pControlSet	hikRigCreationUtils.mel	missing	
-hikCharacterControlsWindowExists	int		hikCharacterControlsUI.mel	missing	
+hikCharacterControlsWindowExists	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikCharacterLock		string $pCharacter, int $pLock, int $pValidateAndSaveStance	hikDefinitionOperations.mel	done	native command
 HIKCharacterNodeAddControl		string $attrName	AEHIKCharacterNodeTemplate.mel	missing	
 HIKCharacterNodeAddInvertedAttributeControls		string $nodeName	AEHIKCharacterNodeTemplate.mel	missing	
@@ -8179,17 +8179,17 @@ hikIsCharacterizationInValidOrWarningState	int		hikDefinitionUtils.mel	missing
 hikIsCharacterizationToolUICmdPluginLoaded	int		hikDefinitionUtils.mel	missing	
 hikIsCharacterLiveActive	int	string $character	hikGlobalUtils.mel	missing	
 hikIsCharacterSkeletonVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
-hikIsControlRigTabSelected	int		hikCharacterControlsUI.mel	missing	
-hikIsCustomRigTabSelected	int		hikCharacterControlsUI.mel	missing	
+hikIsControlRigTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
+hikIsCustomRigTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikIsDefinitionLocked	int	string $character	hikGlobalUtils.mel	done	native command
-hikIsDefinitionTabSelected	int		hikCharacterControlsUI.mel	missing	
+hikIsDefinitionTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikIsNoneCharacter	int	string $lNewCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikIsRigAuxiliaryNodesVisible	int	string $character, int $auxType	hikRigDisplayUtils.mel	missing	
 hikIsRigFKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
 hikIsRigIKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
 hikIsRotateOnlyFK	int	int $nodeId	hikControlRigUtils.mel	missing	
 hikIsSkeletonLabelVisible	int	string $character	hikSkeletonUtils.mel	missing	
-hikIsSkeletonTabSelected	int		hikCharacterControlsUI.mel	missing	
+hikIsSkeletonTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikIsSkeletonVisible	int	string $pCharacter	hikSkeletonUtils.mel	missing	
 hikIsUsingInlineRollBones	int	string $pCharacter	hikSkeletonUtils.mel	missing	
 hikLoadControlRigUIConfiguration			hikControlRigOperations.mel	missing	
@@ -8224,22 +8224,22 @@ hikRenameConnectedNodes		string $newCharacterName, string $origName	hikCharacter
 hikRenameDefinition			hikDefinitionOperations.mel	missing	
 hikResetDefinition			hikDefinitionOperations.mel	missing	
 hikResetSkeleton			hikSkeletonOperations.mel	missing	
-hikResizeContextualTabRelative		int $delta	hikCharacterControlsUI.mel	missing	
+hikResizeContextualTabRelative		int $delta	hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikResizeTabLayout			hikCharacterControlsUI.mel	missing	
 hikRestoreUndo		int $undoOn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikRetargeterPackage	string	string $pRetargeterNode	hikPackageUtils.mel	missing	
 hikRetargetersPackageAll			hikPackageUtils.mel	missing	
 hikSaveSkeleton			hikSkeletonOperations.mel	missing	
 hikSchematicWidgetNavigationPost			hikCharacterControlsUI.mel	missing	
-hikSelectControlRigTab			hikCharacterControlsUI.mel	missing	
-hikSelectCurrentCharacter		string $pCharacter	hikCharacterControlsUI.mel	missing	
-hikSelectCustomRigTab			hikCharacterControlsUI.mel	missing	
-hikSelectDefinitionTab			hikCharacterControlsUI.mel	done	native command
+hikSelectControlRigTab			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
+hikSelectCurrentCharacter		string $pCharacter	hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
+hikSelectCustomRigTab			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
+hikSelectDefinitionTab			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikSelectLastTab		string $character	hikCharacterControlsUI.mel	missing	
 hikSelectRigFKNodes		string $pCharacter, int $includeRefNode	hikControlRigUI.mel	missing	
 hikSelectRigIKNodes		string $pCharacter	hikControlRigUI.mel	missing	
 hikSelectSkeletonNodes		string $character	hikSkeletonUtils.mel	missing	
-hikSelectSkeletonTab			hikCharacterControlsUI.mel	missing	
+hikSelectSkeletonTab			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikSetCharacterInput		string $pCharacter, string $pNewCharacterSrc	hikInputSourceUtils.mel	done	native command
 hikSetCharacterObject		string $mayaNode, string $hikCharacterNode, int $pNodeCount, int $deletingBone	hikDefinitionUtils.mel	done	native command
 hikSetCurrentCharacter		string $character	hikGlobalUtils.mel	done	native command
