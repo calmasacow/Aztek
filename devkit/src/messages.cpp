@@ -172,6 +172,7 @@ MString MUuid::asString() const {
     *p = 0;
     return MString(out);
 }
+MUuid::operator MString() const { return asString().toLowerCase(); }
 void MUuid::generate() {
     static std::mt19937_64 rng(std::random_device{}());
     for (int i = 0; i < 16; ++i) b_[i] = (unsigned char)(rng() & 0xff);

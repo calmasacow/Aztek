@@ -59,6 +59,8 @@ public:
     MStatus copy(const MUuid& other);
     MStatus get(unsigned char* bytes) const;
     MString asString() const;
+    // Implicit conversion uses the lowercase, hyphenated UUID spelling.
+    operator MString() const;
     void generate();
     bool valid() const;
 
