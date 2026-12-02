@@ -45,28 +45,28 @@ a plain assignment because the 1.0 method fills out-parameters or returns a diff
 
 ## Result
 
-18 mappings are confirmed. 6 are probable and need a signature check before they are aliased. The confirmed rows are the ones that raise AttributeError on a real instance, not the ones merely absent from `dir()`.
+18 mappings are confirmed and implemented. 6 are probable and need a signature check before they are aliased. The confirmed rows are the ones that raise AttributeError on a real instance, not the ones merely absent from `dir()`.
 
 | Class | Documented 1.0 name | Aztek name | Verdict | Evidence and note |
 | --- | --- | --- | --- | --- |
-| `MArgParser` | `commandArgumentMAngle` | `commandArgumentAngle` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. Aztek exposes the 2.0 name. |
-| `MArgParser` | `commandArgumentMDistance` | `commandArgumentDistance` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. |
-| `MArgParser` | `commandArgumentMTime` | `commandArgumentTime` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. |
-| `MArgParser` | `flagArgumentMAngle` | `flagArgumentAngle` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. |
-| `MArgParser` | `flagArgumentMDistance` | `flagArgumentDistance` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. |
-| `MArgParser` | `flagArgumentMTime` | `flagArgumentTime` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. |
-| `MFnDagNode` | `setIntermediateObject` | `setIsIntermediateObject` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_dag_node.html). The 2.0 property is isIntermediateObject, so the 1.0 wrapper generated setIsIntermediateObject. The documented 1.0 setter is setIntermediateObject. |
-| `MFnNurbsSurface` | `degreeU` | `degreeInU` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). 2.0 renamed degreeU to degreeInU. The 1.0 name is degreeU. |
-| `MFnNurbsSurface` | `degreeV` | `degreeInV` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). 2.0 renamed degreeV to degreeInV. |
-| `MFnNurbsSurface` | `getDerivativesAtParm` | `getDerivativesAtParam` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). The 1.0 spelling is Parm, the 2.0 spelling is Param. |
-| `MItMeshFaceVertex` | `faceVertId` | `faceVertexId` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_it_mesh_face_vertex.html). The same pattern as the reported vertId. 2.0 renamed faceVertId to faceVertexId and the 1.0 alias is missing. |
-| `MItMeshFaceVertex` | `vertId` | `vertexId` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_it_mesh_face_vertex.html). The reported case. 2.0 renamed vertId to vertexId and the 1.0 alias is missing. |
-| `MItMeshPolygon` | `isConnectedToEdge` | `connectedEdges` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_it_mesh_polygon.html). 2.0 replaced the predicate with connectedEdges. The 1.0 method is isConnectedToEdge. |
-| `MItMeshPolygon` | `isConnectedToFace` | `connectedFaces` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_it_mesh_polygon.html). 2.0 replaced the predicate with connectedFaces. |
-| `MItMeshPolygon` | `isConnectedToVertex` | `connectedVertices` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_it_mesh_polygon.html). 2.0 replaced the predicate with connectedVertices. |
-| `MQuaternion` | `getAxisAngle` | `asAxisAngle` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_quaternion.html). The 1.0 getter is getAxisAngle. Aztek only has the 2.0 asAxisAngle. |
-| `MQuaternion` | `setAxisAngle` | `asAxisAngle` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_quaternion.html). The 1.0 setter is setAxisAngle. Aztek only has the 2.0 asAxisAngle; the setter needs its own wrapper because the return convention differs. |
-| `MStringArray` | `indexOf` | `index` | confirmed | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_string_array.html). 2.0 uses list.index. The 1.0 method is indexOf, which returns -1 rather than raising. |
+| `MArgParser` | `commandArgumentMAngle` | `commandArgumentAngle` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. Aztek exposes the 2.0 name. |
+| `MArgParser` | `commandArgumentMDistance` | `commandArgumentDistance` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. |
+| `MArgParser` | `commandArgumentMTime` | `commandArgumentTime` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. |
+| `MArgParser` | `flagArgumentMAngle` | `flagArgumentAngle` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. |
+| `MArgParser` | `flagArgumentMDistance` | `flagArgumentDistance` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. |
+| `MArgParser` | `flagArgumentMTime` | `flagArgumentTime` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_arg_parser.html). The 1.0 name keeps the M prefix. |
+| `MFnDagNode` | `setIntermediateObject` | `setIsIntermediateObject` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_dag_node.html). The 2.0 property is isIntermediateObject, so the 1.0 wrapper generated setIsIntermediateObject. The documented 1.0 setter is setIntermediateObject. |
+| `MFnNurbsSurface` | `degreeU` | `degreeInU` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). 2.0 renamed degreeU to degreeInU. The 1.0 name is degreeU. |
+| `MFnNurbsSurface` | `degreeV` | `degreeInV` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). 2.0 renamed degreeV to degreeInV. |
+| `MFnNurbsSurface` | `getDerivativesAtParm` | `getDerivativesAtParam` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). The 1.0 spelling is Parm, the 2.0 spelling is Param. |
+| `MItMeshFaceVertex` | `faceVertId` | `faceVertexId` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_it_mesh_face_vertex.html). The same pattern as the reported vertId. 2.0 renamed faceVertId to faceVertexId and the 1.0 alias is missing. |
+| `MItMeshFaceVertex` | `vertId` | `vertexId` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_it_mesh_face_vertex.html). The reported case. 2.0 renamed vertId to vertexId and the 1.0 alias is missing. |
+| `MItMeshPolygon` | `isConnectedToEdge` | `connectedEdges` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_it_mesh_polygon.html). 2.0 replaced the predicate with connectedEdges. The 1.0 method is isConnectedToEdge. |
+| `MItMeshPolygon` | `isConnectedToFace` | `connectedFaces` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_it_mesh_polygon.html). 2.0 replaced the predicate with connectedFaces. |
+| `MItMeshPolygon` | `isConnectedToVertex` | `connectedVertices` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_it_mesh_polygon.html). 2.0 replaced the predicate with connectedVertices. |
+| `MQuaternion` | `getAxisAngle` | `asAxisAngle` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_quaternion.html). The 1.0 getter is getAxisAngle. Aztek only has the 2.0 asAxisAngle. |
+| `MQuaternion` | `setAxisAngle` | `asAxisAngle` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_quaternion.html). The 1.0 setter is setAxisAngle. Aztek only has the 2.0 asAxisAngle; the setter needs its own wrapper because the return convention differs. |
+| `MStringArray` | `indexOf` | `index` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_string_array.html). 2.0 uses list.index. The 1.0 method is indexOf, which returns -1 rather than raising. |
 | `MFnNurbsSurface` | `getCVs` | `cvPositions` | probable | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). 2.0 exposes cvPositions. The 1.0 getter is getCVs. Verify the array form before aliasing. |
 | `MFnNurbsSurface` | `getCV` | `cvPosition` | probable | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). 2.0 exposes cvPosition. The 1.0 getter is getCV. Verify the two-index form. |
 | `MPxCommand` | `currentIntResult` | `currentResult` | probable | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_px_command.html). 1.0 has typed current result getters. Aztek has one currentResult. Check the return type before aliasing. |
@@ -85,10 +85,6 @@ ones, and should be handled from the C++ gap records:
   entries named `matrix`, `rotatePivot`, `translate`, `scale` and `shear` are static MObject attributes on
   `MPxTransform`, not callables, so they are not aliases.
 - `MFnNurbsSurface.getKnotsInU`, `getKnotsInV`, `getTangents`, `MRampAttribute.getNumEntries` and `MFnTransform.getTranslation` work through the dynamic `getX` path even though `dir()` does not list them. They are not mismatches. `MFnNurbsSurface.getCVs` and `getCV` do not resolve and are listed as probable.
-- `MItMeshFaceVertex.faceVertId` and `vertId` are the same kind of case as the confirmed report. `faceVertexId` and
-  `vertexId` exist and are the 2.0 names.
-- `MStringArray.indexOf` needs a wrapper over the list `index`, not a class-body assignment, because the 1.0 method
-  returns `-1` rather than raising `ValueError`.
 
 ## What matches
 
@@ -145,9 +141,9 @@ this document are the reviewed subset.
 
 ## Next steps
 
-1. Add the 18 confirmed aliases first. They are small, testable and directly unblock scripts.
-2. Verify the 6 probable rows against a real call signature before coding. `MQuaternion.setAxisAngle`,
-   `MPxCommand.currentIntResult` and `MFnNurbsSurface.getCVs` are the ones most likely to need a full wrapper.
+1. The 18 confirmed aliases are implemented and covered by `crates/aztek_host/tests/python_api_v1.rs`.
+2. Verify the 6 probable rows against a real call signature before coding. `MPxCommand.currentIntResult` and
+   `MFnNurbsSurface.getCVs` are the ones most likely to need a full wrapper.
 3. Re-run `probe_name_mismatches.py` and the 1.0 unit tests after each alias.
 4. For the remaining 961 missing names, use the C++ gap records and the dependency document rather than treating them
    as naming work.
