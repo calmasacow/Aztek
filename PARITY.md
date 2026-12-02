@@ -5106,7 +5106,3 @@ scenes: the same picture but for line edges.
   teIsLayerAttributeConnectedToExpr, teDeleteExprConnectedToLayerAttribute, teAddEditExpressionToLayerAttribute and
   teRenamePromptBox (its unchanged-name path; the renamed answer is not exercised). The Time Editor clip operations
   remain, as the timeEditor and timeEditorClip commands are not in Aztek.
-- 02/12/2026: assetWindow's field lookups: getEditedContainer, isLeftWinSelection, buildAssetContextHelpItems and
-  refreshAssetWindows (partial: it drops editors whose form has gone, while rebuilding the matching editor waits on
-  rebuildRightWin). The asset editor window, template publishing and binding, template and view menus and the add
-  view procedures remain.

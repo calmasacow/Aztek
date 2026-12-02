@@ -28,7 +28,6 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/artisanNamedCommandSetup.mel", include_str!("../../../../scripts/others/artisanNamedCommandSetup.mel")),
     ("others/assignSG.mel", include_str!("../../../../scripts/others/assignSG.mel")),
     ("others/assignShadingGroup.mel", include_str!("../../../../scripts/others/assignShadingGroup.mel")),
-    ("others/assetWindow.mel", include_str!("../../../../scripts/others/assetWindow.mel")),
     ("others/attributeNiceName.mel", include_str!("../../../../scripts/others/attributeNiceName.mel")),
     ("others/attributeShortName.mel", include_str!("../../../../scripts/others/attributeShortName.mel")),
     ("others/autoLoadPlugin.mel", include_str!("../../../../scripts/others/autoLoadPlugin.mel")),
