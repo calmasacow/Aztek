@@ -1,0 +1,85 @@
+// Constrain > Pole Vector: poleVectorConstraint from the selected targets to the last selected object, with the weight
+// its option box keeps in optionVars.
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performPoleVectorConstraint_options(int $force)
+{
+    optionVar -init $force -category "Animation.Constrain.Pole Vector"
+        -fv poleVectorConstraintWeight 1.0;
+}
+
+proc string performPoleVectorConstraint_command()
+{
+    performPoleVectorConstraint_options(0);
+    string $cmd = "poleVectorConstraint";
+    return $cmd + " -weight " + `optionVar -query poleVectorConstraintWeight`;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+proc performPoleVectorConstraint_setup(string $parent, int $forceFactorySettings)
+{
+    performPoleVectorConstraint_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query poleVectorConstraintWeight` poleVectorConstraintWeight;
+}
+
+// Keeps what the option box under $parent shows, and constrains when $doIt.
+global proc performPoleVectorConstraint_callback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue poleVectorConstraintWeight `floatSliderGrp -query -value poleVectorConstraintWeight`;
+    if ($doIt) {
+        performPoleVectorConstraint 0;
+        addToRecentCommandQueue "performPoleVectorConstraint 0" "PoleVectorConstraint";
+    }
+}
+
+proc performPoleVectorConstraint_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true poleVectorConstraintOptions`;
+    floatSliderGrp -label "Weight:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 1000 poleVectorConstraintWeight;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Add" -command ("performPoleVectorConstraint_callback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performPoleVectorConstraint_callback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performPoleVectorConstraint 3") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Pole Vector Constraint Options");
+    setOptionBoxHelpTag("PoleVectorConstraint");
+
+    performPoleVectorConstraint_setup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 constrains the last selected object to the others and returns the command, 1 opens the option box, 2
+// only returns the command, 3 puts the open option box back to the defaults.
+global proc string performPoleVectorConstraint(int $action)
+{
+    if ($action == 1) {
+        performPoleVectorConstraint_optionBox();
+        return "";
+    }
+    if ($action == 3) {
+        if (`columnLayout -exists poleVectorConstraintOptions`)
+            performPoleVectorConstraint_setup("poleVectorConstraintOptions", 1);
+        return "";
+    }
+    string $cmd = performPoleVectorConstraint_command();
+    if ($action == 0) {
+        string $sel[] = `ls -selection`;
+        if (size($sel) < 2)
+            warning "Select the targets, then the object to constrain.";
+        else
+            evalEcho $cmd;
+    }
+    return $cmd;
+}

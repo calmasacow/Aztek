@@ -1,0 +1,126 @@
+// Constrain > Scale: scaleConstraint from the selected targets to the last selected object, with the maintain offset,
+// offset, the axes it leaves alone and weight its option box keeps in optionVars.
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performScaleConstraint_options(int $force)
+{
+    optionVar -init $force -category "Animation.Constrain.Scale"
+        -iv scaleConstraintMaintainOffset 0
+        -fv scaleConstraintOffsetX 1.0
+        -fv scaleConstraintOffsetY 1.0
+        -fv scaleConstraintOffsetZ 1.0
+        -iv scaleConstraintSkipX 0
+        -iv scaleConstraintSkipY 0
+        -iv scaleConstraintSkipZ 0
+        -fv scaleConstraintWeight 1.0;
+}
+proc string performScaleConstraint_command()
+{
+    performScaleConstraint_options(0);
+    string $cmd = "scaleConstraint";
+    if (`optionVar -query scaleConstraintMaintainOffset`)
+        $cmd += " -maintainOffset";
+    else
+        $cmd += " -offset " + `optionVar -query scaleConstraintOffsetX`
+            + " " + `optionVar -query scaleConstraintOffsetY`
+            + " " + `optionVar -query scaleConstraintOffsetZ`;
+    for ($a in {"X", "Y", "Z"})
+        if (`optionVar -query ("scaleConstraintSkip" + $a)`)
+            $cmd += " -skip " + tolower($a);
+    return $cmd + " -weight " + `optionVar -query scaleConstraintWeight`;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+proc performScaleConstraint_setup(string $parent, int $forceFactorySettings)
+{
+    performScaleConstraint_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query scaleConstraintMaintainOffset` scaleConstraintMaintainOffset;
+    floatFieldGrp -edit
+        -value1 `optionVar -query scaleConstraintOffsetX`
+        -value2 `optionVar -query scaleConstraintOffsetY`
+        -value3 `optionVar -query scaleConstraintOffsetZ`
+        scaleConstraintOffset;
+    int $skipX = `optionVar -query scaleConstraintSkipX`;
+    int $skipY = `optionVar -query scaleConstraintSkipY`;
+    int $skipZ = `optionVar -query scaleConstraintSkipZ`;
+    checkBoxGrp -edit -value1 (!$skipX && !$skipY && !$skipZ) scaleConstraintSkipAll;
+    checkBoxGrp -edit -value1 (!$skipX) -value2 (!$skipY) -value3 (!$skipZ)
+        scaleConstraintSkip;
+    floatSliderGrp -edit -value `optionVar -query scaleConstraintWeight` scaleConstraintWeight;
+}
+
+// Keeps what the option box under $parent shows, and constrains when $doIt.
+global proc performScaleConstraint_callback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue scaleConstraintMaintainOffset `checkBoxGrp -query -value1 scaleConstraintMaintainOffset`;
+    optionVar -floatValue scaleConstraintOffsetX `floatFieldGrp -query -value1 scaleConstraintOffset`;
+    optionVar -floatValue scaleConstraintOffsetY `floatFieldGrp -query -value2 scaleConstraintOffset`;
+    optionVar -floatValue scaleConstraintOffsetZ `floatFieldGrp -query -value3 scaleConstraintOffset`;
+    int $allSkip = `checkBoxGrp -query -value1 scaleConstraintSkipAll`;
+    optionVar -intValue scaleConstraintSkipX
+        (!$allSkip && !`checkBoxGrp -query -value1 scaleConstraintSkip`);
+    optionVar -intValue scaleConstraintSkipY
+        (!$allSkip && !`checkBoxGrp -query -value2 scaleConstraintSkip`);
+    optionVar -intValue scaleConstraintSkipZ
+        (!$allSkip && !`checkBoxGrp -query -value3 scaleConstraintSkip`);
+    optionVar -floatValue scaleConstraintWeight `floatSliderGrp -query -value scaleConstraintWeight`;
+    if ($doIt) {
+        performScaleConstraint 0;
+        addToRecentCommandQueue "performScaleConstraint 0" "ScaleConstraint";
+    }
+}
+
+proc performScaleConstraint_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true scaleConstraintOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Maintain offset:" -label1 "" scaleConstraintMaintainOffset;
+    floatFieldGrp -numberOfFields 3 -label "Offset:" scaleConstraintOffset;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Constraint axes:" -label1 "All" scaleConstraintSkipAll;
+    checkBoxGrp -numberOfCheckBoxes 3 -label "" -labelArray3 "X" "Y" "Z" scaleConstraintSkip;
+    floatSliderGrp -label "Weight:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 1000 scaleConstraintWeight;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Add" -command ("performScaleConstraint_callback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performScaleConstraint_callback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performScaleConstraint 3") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Scale Constraint Options");
+    setOptionBoxHelpTag("ScaleConstraint");
+
+    performScaleConstraint_setup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 constrains the last selected object to the others and returns the command, 1 opens the option box, 2
+// only returns the command, 3 puts the open option box back to the defaults.
+global proc string performScaleConstraint(int $action)
+{
+    if ($action == 1) {
+        performScaleConstraint_optionBox();
+        return "";
+    }
+    if ($action == 3) {
+        if (`columnLayout -exists scaleConstraintOptions`)
+            performScaleConstraint_setup("scaleConstraintOptions", 1);
+        return "";
+    }
+    string $cmd = performScaleConstraint_command();
+    if ($action == 0) {
+        string $sel[] = `ls -selection`;
+        if (size($sel) < 2)
+            warning "Select the targets, then the object to constrain.";
+        else
+            evalEcho $cmd;
+    }
+    return $cmd;
+}

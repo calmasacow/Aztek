@@ -5065,3 +5065,7 @@ scenes: the same picture but for line edges.
 - performUngroup (under the parent or the world, preserving position or not) and performPolyAverageVertex (the
   smoothing amount), with their option boxes (Setup and Callback) and optionVars of Aztek's own names. Not checked in a
   running window.
+- performPointConstraint, performOrientConstraint, performScaleConstraint, performParentConstraint,
+  performGeometryConstraint and performPoleVectorConstraint, each with an option box keeping maintain offset, offset,
+  the axes left alone and weight in optionVars of Aztek's own names. Not checked in a running window; the menus run
+  Aztek's own option boxes, which keep their settings apart from these.

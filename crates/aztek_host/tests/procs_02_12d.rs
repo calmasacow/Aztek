@@ -598,3 +598,35 @@ fn average_vertices_procedure() {
     assert_eq!(ok(&mut c, "performPolyAverageVertex 2;"), json!("polyAverageVertex -i 3"));
     ok(&mut c, "optionVar -remove polyAverageVertexIterations;");
 }
+
+#[test]
+fn constraint_procedures() {
+    let mut c = Core::new();
+    let vars = ["point", "orient", "scale", "parent", "geometry", "poleVector"];
+    let clear = |c: &mut Core| {
+        for v in vars {
+            for name in ["MaintainOffset", "OffsetX", "OffsetY", "OffsetZ", "SkipX", "SkipY", "SkipZ", "SkipTranslateX", "SkipTranslateY", "SkipTranslateZ", "SkipRotateX", "SkipRotateY", "SkipRotateZ", "Weight"] {
+                ok(c, &format!("optionVar -remove {v}Constraint{name};"));
+            }
+        }
+    };
+    clear(&mut c);
+    assert_eq!(ok(&mut c, "performPointConstraint 2;"), json!("pointConstraint -offset 0 0 0 -weight 1"));
+    assert_eq!(ok(&mut c, "performScaleConstraint 2;"), json!("scaleConstraint -offset 1 1 1 -weight 1"));
+    assert_eq!(ok(&mut c, "performParentConstraint 2;"), json!("parentConstraint -maintainOffset -weight 1"));
+    assert_eq!(ok(&mut c, "performPoleVectorConstraint 2;"), json!("poleVectorConstraint -weight 1"));
+    assert_eq!(ok(&mut c, "performGeometryConstraint 2;"), json!("geometryConstraint -weight 1"));
+
+    ok(&mut c, "spaceLocator -n tgt; move 3 4 5 tgt; spaceLocator -n follower; select -r tgt follower; performPointConstraint 0;");
+    assert_eq!(ok(&mut c, "xform -q -ws -t follower;"), json!([3.0, 4.0, 5.0]));
+    assert_eq!(ok(&mut c, "size(`ls -type pointConstraint`);"), json!(1));
+
+    // The option box: parent constraint leaving translate Y alone, without the offset.
+    ok(&mut c, "performParentConstraint 1;");
+    ok(&mut c, "checkBoxGrp -e -v1 0 parentConstraintMaintainOffset; checkBoxGrp -e -v1 0 parentConstraintSkipTranslateAll; checkBoxGrp -e -v2 0 parentConstraintSkipTranslate;");
+    ok(&mut c, "floatSliderGrp -e -v 0.5 parentConstraintWeight; performParentConstraint_callback parentConstraintOptions 0;");
+    assert_eq!(ok(&mut c, "performParentConstraint 2;"), json!("parentConstraint -skipTranslate y -weight 0.5"));
+    ok(&mut c, "performParentConstraint 3;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 parentConstraintMaintainOffset;"), json!(true));
+    clear(&mut c);
+}

@@ -10734,7 +10734,7 @@ performFreeFormFillet	string	int $action, string $goToTool	performFreeFormFillet
 performFreezeTransformations	string	int $action	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
 performFreezeTransformationsCallback		string $parent, int $doIt	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
 performFreezeTransformationsSetup		string $parent, int $forceFactorySettings	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
-performGeometryConstraint	string	int $action	performGeometryConstraint.mel	missing	
+performGeometryConstraint	string	int $action	performGeometryConstraint.mel	done	scripts/others/performGeometryConstraint.mel
 performGeomToBBox	string	int $action	performGeomToBBox.mel	missing	
 performGlobalStitch	string	int $action, string $goToTool	performGlobalStitch.mel	missing	
 performGotoBindPose	string	int $action	performGotoBindPose.mel	missing	
@@ -10834,7 +10834,7 @@ performOceanLocator	string	int $action, int $type	performOceanLocator.mel	n/a	ou
 performOffsetCos	string	int $action, string $goToTool	performOffsetCos.mel	missing	
 performOffsetCurve	string	int $action, string $goToTool	performOffsetCurve.mel	missing	
 performOffsetSurface	string	int $action, string $goToTool	performOffsetSurface.mel	missing	
-performOrientConstraint	string	int $action	performOrientConstraint.mel	missing	
+performOrientConstraint	string	int $action	performOrientConstraint.mel	done	scripts/others/performOrientConstraint.mel
 performOverlayUVOptions	string	int $action	performOverlayUVOptions.mel	missing	
 performPaintEffectsToCurve	string	int $action	performPaintEffectsToCurve.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 performPaintEffectsToNurbs	string	int $action	performPaintEffectsToNurbs.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -10843,7 +10843,7 @@ performPaintGrid	string	int $action	performPaintGrid.mel	missing
 performPaintRandom	string	int $action	performPaintRandom.mel	missing	
 performParent	string	int $action	performParent.mel	done	scripts/others/performParent.mel
 performParentCallback		string $parent, int $doIt	performParent.mel	done	scripts/others/performParent.mel
-performParentConstraint	string	int $action	performParentConstraint.mel	missing	
+performParentConstraint	string	int $action	performParentConstraint.mel	done	scripts/others/performParentConstraint.mel
 performParentSetup		string $parent, int $forceFactorySettings	performParent.mel	done	scripts/others/performParent.mel
 performParticleFill	string	int $action	performParticleFill.mel	missing	
 performParticleFillCallback		string $parent, int $doIt	performParticleFill.mel	missing	
@@ -10862,11 +10862,11 @@ performPlayblast	string	int $action	performPlayblast.mel	done	scripts/others/per
 performPlayblastCutView	string	int $action	performPlayblastCutView.mel	missing	
 performPlayblastSequence	string	int $action	performPlayblastSequence.mel	missing	
 performPlayblastShot	string	int $action, string $shots	performPlayblastShot.mel	missing	
-performPointConstraint	string	int $action	performPointConstraint.mel	missing	
+performPointConstraint	string	int $action	performPointConstraint.mel	done	scripts/others/performPointConstraint.mel
 performPointCurveConstraint	string	int $action	performPointCurveConstraint.mel	missing	
 performPointLight	string	int $action	performPointLight.mel	missing	
 performPointOnPolyConstraint	string	int $action	performPointOnPolyConstraint.mel	missing	
-performPoleVectorConstraint	string	int $action	performPoleVectorConstraint.mel	missing	
+performPoleVectorConstraint	string	int $action	performPoleVectorConstraint.mel	done	scripts/others/performPoleVectorConstraint.mel
 performPolyAutoProj	string	int $option	performPolyAutoProj.mel	missing	
 performPolyAutoProjCallback		string $parent, int $doIt	performPolyAutoProj.mel	missing	
 performPolyAutoProjSetup		string $parent, int $forceFactorySettings	performPolyAutoProj.mel	missing	
@@ -11124,7 +11124,7 @@ performResolveInterpenetrationSetup		string $parent, int $forceFactorySettings	p
 performReverse	string	int $action, string $goToTool	performReverse.mel	missing	
 performRevolve	string	int $action, string $goToTool	performRevolve.mel	missing	
 performRotationInterpolation		string $mode, string $selectionConnection	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-performScaleConstraint	string	int $action	performScaleConstraint.mel	missing	
+performScaleConstraint	string	int $action	performScaleConstraint.mel	done	scripts/others/performScaleConstraint.mel
 performScaleCurvature	string	int $action	performScaleCurvature.mel	missing	
 performScaleCurvatureCallback		string $parent, int $doIt	performScaleCurvature.mel	missing	
 performScaleCurvatureSetup		string $parent, int $forceFactorySettings	performScaleCurvature.mel	missing	
