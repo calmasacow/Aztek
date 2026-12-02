@@ -10,3 +10,10 @@ find_package(AztekDevkit REQUIRED CONFIG PATHS "${CMAKE_CURRENT_SOURCE_DIR}/../c
 aztek_add_plugin(helloCmd SOURCES helloCmd/helloCmd.cpp)
 aztek_add_plugin(scaleNode SOURCES scaleNode/scaleNode.cpp)
 aztek_add_plugin(rippleDeformer SOURCES rippleDeformer/rippleDeformer.cpp)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(mpxtransform_test ../tests/mpxtransform.cpp)
+  target_link_libraries(mpxtransform_test PRIVATE AztekDevkit::api)
+  add_test(NAME mpxtransform COMMAND mpxtransform_test)
+endif()
