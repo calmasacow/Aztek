@@ -1,0 +1,100 @@
+// Skeleton > Mirror Skeleton: mirrorJoint on the selected joints, with the mirror plane, whether the copy mirrors the
+// joints' behaviour or only their orientation, and the names to replace, as its option box keeps them in optionVars.
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performMirrorJoint_options(int $force)
+{
+    optionVar -init $force -category "Skeleton.Mirror Skeleton"
+        -iv mirrorJointPlane 2
+        -iv mirrorJointBehavior 1
+        -sv mirrorJointSearch ""
+        -sv mirrorJointReplace "";
+}
+
+proc string performMirrorJoint_command()
+{
+    performMirrorJoint_options(0);
+    string $planes[] = {"-mirrorXY", "-mirrorYZ", "-mirrorXZ"};
+    int $plane = `optionVar -query mirrorJointPlane`;
+    if ($plane < 1 || $plane > 3)
+        $plane = 2;
+    string $cmd = "mirrorJoint " + $planes[$plane - 1];
+    if (`optionVar -query mirrorJointBehavior`)
+        $cmd += " -mirrorBehavior";
+    string $search = `optionVar -query mirrorJointSearch`;
+    string $replace = `optionVar -query mirrorJointReplace`;
+    if ($search != "")
+        $cmd += " -searchReplace \"" + encodeString($search) + "\" \"" + encodeString($replace) + "\"";
+    return $cmd;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc mirrorJointSetup(string $parent, int $forceFactorySettings)
+{
+    performMirrorJoint_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query mirrorJointPlane` mirrorJointPlane;
+    radioButtonGrp -edit -select (`optionVar -query mirrorJointBehavior` ? 1 : 2) mirrorJointFunction;
+    textFieldGrp -edit -text `optionVar -query mirrorJointSearch` mirrorJointSearch;
+    textFieldGrp -edit -text `optionVar -query mirrorJointReplace` mirrorJointReplace;
+}
+
+// Keeps what the option box under $parent shows, and mirrors when $doIt.
+global proc mirrorJointCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue mirrorJointPlane `radioButtonGrp -query -select mirrorJointPlane`;
+    optionVar -intValue mirrorJointBehavior (`radioButtonGrp -query -select mirrorJointFunction` == 1);
+    optionVar -stringValue mirrorJointSearch `textFieldGrp -query -text mirrorJointSearch`;
+    optionVar -stringValue mirrorJointReplace `textFieldGrp -query -text mirrorJointReplace`;
+    if ($doIt) {
+        performMirrorJoint 0;
+        addToRecentCommandQueue "performMirrorJoint 0" "MirrorJoint";
+    }
+}
+
+proc performMirrorJoint_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true mirrorJointOptions`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Mirror across:" -labelArray3 "XY" "YZ" "XZ" mirrorJointPlane;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Mirror function:" -labelArray2 "Behavior" "Orientation"
+        mirrorJointFunction;
+    textFieldGrp -label "Search for:" mirrorJointSearch;
+    textFieldGrp -label "Replace with:" mirrorJointReplace;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Mirror" -command ("mirrorJointCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("mirrorJointCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("mirrorJointSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Mirror Skeleton Options");
+    setOptionBoxHelpTag("MirrorJoint");
+
+    mirrorJointSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 mirrors each selected joint and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performMirrorJoint(int $action)
+{
+    if ($action == 1) {
+        performMirrorJoint_optionBox();
+        return "";
+    }
+    string $cmd = performMirrorJoint_command();
+    if ($action == 0) {
+        string $joints[] = `ls -selection -type joint`;
+        if (!size($joints))
+            warning "Select the joints to mirror.";
+        for ($j in $joints)
+            evalEcho ($cmd + " " + $j);
+    }
+    return $cmd;
+}

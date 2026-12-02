@@ -2506,9 +2506,9 @@ aiffFO_changeImportAudioAtSpecifiedOffset		int $on	aiffFileOptions.mel	done	scri
 aiffFO_changeImportAudioAtStart		int $on	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
 aiffFO_changeInheritFileAudioOffset		int $on	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
 aiffFO_FileChange		string $file	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
-aimConstraintCallback		string $parent, int $doIt	performAimConstraint.mel	missing	
-aimConstraintEnabling		string $parent	performAimConstraint.mel	missing	
-aimConstraintSetup		string $parent, int $forceFactorySettings	performAimConstraint.mel	missing	
+aimConstraintCallback		string $parent, int $doIt	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
+aimConstraintEnabling		string $parent	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
+aimConstraintSetup		string $parent, int $forceFactorySettings	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
 Alembic_activeCacheTimeRangeChanged		string $parent, int $mode	performAlembicExport.mel	missing	
 Alembic_cacheTimeAfterCellChanged		int $row, int $column, string $value	performAlembicExport.mel	missing	
 Alembic_cacheTimeCellChanged	int	int $row, int $column, string $value	performAlembicExport.mel	missing	
@@ -3371,10 +3371,10 @@ bezierPatches		int $rebuild, int $mesh	bezierPatches.mel	missing
 bindCurvesToStrokes			bindCurvesToStrokes.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 bindEffectors2PropState		string $pControlSet, string $pPropState	fbxWrapper.mel	missing	
 bindingSelectInfluence			bindingSelectInfluence.mel	missing	
-bindSkinCallback		string $parent, int $doIt	performBindSkin.mel	missing	
+bindSkinCallback		string $parent, int $doIt	performBindSkin.mel	partial	scripts/others/performBindSkin.mel; the option box is not checked in a running window
 bindSkinInflPopulate		string $skinCluster, string $currentTreeView	bindingSelectInfluence.mel	missing	
-bindSkinOptions			performBindSkin.mel	missing	
-bindSkinSetup		string $parent, int $forceFactorySettings	performBindSkin.mel	missing	
+bindSkinOptions			performBindSkin.mel	partial	scripts/others/performBindSkin.mel; the option box is not checked in a running window
+bindSkinSetup		string $parent, int $forceFactorySettings	performBindSkin.mel	partial	scripts/others/performBindSkin.mel; the option box is not checked in a running window
 bindUnbindCmd		string $assetInfo, int $mode, int $isSelected, int $isFromTemplate, string $row	assetWindow.mel	missing	
 binNameExistsInHyperShadeBinList	int	string $binName	binNameExistsInHyperShadeBinList.mel	missing	
 birail1Properties			birail1Properties.mel	missing	
@@ -4879,10 +4879,10 @@ copyKeyWidgetsEnable		string $selectionConnection	performCopyKeyArgList.mel	miss
 copyOverScalarValues		string $sourceNode, string $destinationNode	performSurfaceSampling.mel	missing	
 copyShots			SequenceEdMenu.mel	missing	
 copyShotsAvailable	int		SequenceEdMenu.mel	missing	
-copySkinWeightsCallback		string $parent, int $doIt	performCopySkinWeights.mel	missing	
-copySkinWeightsOptions			performCopySkinWeights.mel	missing	
-copySkinWeightsSetOptionVarsFromUI		string $parent	performCopySkinWeights.mel	missing	
-copySkinWeightsSetup		string $parent, int $forceFactorySettings	performCopySkinWeights.mel	missing	
+copySkinWeightsCallback		string $parent, int $doIt	performCopySkinWeights.mel	partial	scripts/others/performCopySkinWeights.mel; the option box is not checked in a running window
+copySkinWeightsOptions			performCopySkinWeights.mel	partial	scripts/others/performCopySkinWeights.mel; the option box is not checked in a running window
+copySkinWeightsSetOptionVarsFromUI		string $parent	performCopySkinWeights.mel	partial	scripts/others/performCopySkinWeights.mel; the option box is not checked in a running window
+copySkinWeightsSetup		string $parent, int $forceFactorySettings	performCopySkinWeights.mel	partial	scripts/others/performCopySkinWeights.mel; the option box is not checked in a running window
 copyTemplateBrushToSelected	string		copyTemplateBrushToSelected.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 copyTextToClipboard		string $text	missingReferenceDialog.mel	missing	
 copyUVsToUVSetsPopupMenu		string $menuItem, string $prefix	uvTkBuildUVSetsOptions.mel	missing	
@@ -5725,9 +5725,9 @@ detachCurveValues		string $toolName	detachCurveToolScript.mel	missing
 detachHistoryTable		string $object, int $future, string $futureString, string $all	detachHistoryTable.mel	missing	
 detachHStoFD		string $furDescription, string $hairSystem	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 detachSetup		string $parent, int $forceFactorySettings, string $goToTool	performDetach.mel	missing	
-detachSkinCallback		string $parent, int $doIt	performDetachSkin.mel	missing	
-detachSkinOptions			performDetachSkin.mel	missing	
-detachSkinSetup		string $parent, int $forceFactorySettings	performDetachSkin.mel	missing	
+detachSkinCallback		string $parent, int $doIt	performDetachSkin.mel	partial	scripts/others/performDetachSkin.mel; the option box is not checked in a running window
+detachSkinOptions			performDetachSkin.mel	partial	scripts/others/performDetachSkin.mel; the option box is not checked in a running window
+detachSkinSetup		string $parent, int $forceFactorySettings	performDetachSkin.mel	partial	scripts/others/performDetachSkin.mel; the option box is not checked in a running window
 detachSkinValuesChangedCallback			performDetachSkin.mel	missing	
 detachSurfaceCallback		string $parent, int $doIt, string $goToTool	performDetach.mel	missing	
 detachSurfaceProperties			detachSurfaceToolScript.mel	missing	
@@ -5923,7 +5923,7 @@ doDeleteFluidsPB		int $version, string $args[]	doDeleteFluidsPB.mel	n/a	out of s
 doDeleteHairPB			doDeleteHairPB.mel	missing	
 doDeleteNclothCacheFrames		int $timeMode, float $startTime, float $endTime, string $rename, int $noBackups	doDeleteNclothCacheFrames.mel	missing	
 doDeleteNClothHistory		string $version, string $args[]	doDeleteNClothHistory.mel	missing	
-doDetachSkin	int	int $version, string $args[]	doDetachSkin.mel	missing	
+doDetachSkin	int	int $version, string $args[]	doDetachSkin.mel	done	scripts/others/doDetachSkin.mel
 doDisconnectJoint			doDisconnectJoint.mel	missing	
 doDuplicateClipArgList	string	string $version, string $args[]	doDuplicateClipArgList.mel	missing	
 doDynEmitCallback		string $parent, int $executeCmd, int $createNParticle	dynApplyCallback.mel	missing	
@@ -6043,7 +6043,7 @@ doPlayblastCutViewArgList	string	int $version, string $args[]	doPlayblastCutView
 doPlayblastSequenceArgList		int $version, string $args[]	doPlayblastSequenceArgList.mel	missing	
 doPlayblastShotArgList		string $version, string $args[], string $shots	doPlayblastShotArgList.mel	missing	
 doProjectCurveOnMesh		int $doHistory, int $whichDir, int $edgesOnly, int $auto, int $samples, float $tolerance	performProjectCurveOnMesh.mel	missing	
-doPruneSkinClusterWeightsArgList		int $version, string $args[]	doPruneSkinClusterWeightsArgList.mel	missing	
+doPruneSkinClusterWeightsArgList		int $version, string $args[]	doPruneSkinClusterWeightsArgList.mel	done	scripts/others/doPruneSkinClusterWeightsArgList.mel
 doPsdToIffConversion	string	string $node, int $isExport	doPsdToIffConversion.mel	missing	
 doPublishAttribute		int $version, string $args[]	doPublishAttribute.mel	missing	
 doPublishNode		int $version, string $args[]	doPublishNode.mel	missing	
@@ -6060,7 +6060,7 @@ doRemoveFromContainer		int $version, string $args[]	doRemoveFromContainer.mel	mi
 doRemoveInfluenceArgList		int $version, string $args[]	doRemoveInfluenceArgList.mel	missing	
 doRemoveJoint			doRemoveJoint.mel	missing	
 doRemoveShotArgList		string $version, string $args[]	doRemoveShotArgList.mel	missing	
-doRemoveUnusedInfluencesArgList	int	int $version, string $args[]	doRemoveUnusedInfluencesArgList.mel	missing	
+doRemoveUnusedInfluencesArgList	int	int $version, string $args[]	doRemoveUnusedInfluencesArgList.mel	done	scripts/others/doRemoveUnusedInfluencesArgList.mel
 doReplaceNclothCacheFrames		int $timeMode, float $startTime, float $endTime, int $replaceFramesWithSimulation, int $interpType, float $interpStart, float $interpEnd, string $inTangent, string $outTangent, string $rename, float $simRate, int $sampleMult, int $noBackups	doReplaceNclothCacheFrames.mel	missing	
 doReplayblastShotArgList		int $version, string $args[], string $shot	doReplayblastShotArgList.mel	missing	
 doResampleArgList	int	string $version, string $args[]	doResampleArgList.mel	missing	
@@ -6085,7 +6085,7 @@ doShowBufferCurvesArgList		string $version, string $args[]	doShowBufferCurvesArg
 doShowResultsArgList		string $version, string $args[]	doShowResultsArgList.mel	missing	
 doSimplify	int	string $timeRange, float $timeTolerance, float $valueTolerance, string $selectionConnection, string $options	doSimplify.mel	missing	
 doSimplifyArgList	int	string $version, string $args[]	doSimplifyArgList.mel	missing	
-doSmoothSkinWeightsArgList		int $version, string $args[]	doSmoothSkinWeightsArgList.mel	missing	
+doSmoothSkinWeightsArgList		int $version, string $args[]	doSmoothSkinWeightsArgList.mel	done	scripts/others/doSmoothSkinWeightsArgList.mel
 doSnapKeyArgList	int	string $version, string $args[]	doSnapKeyArgList.mel	missing	
 doSoundImportArgList	string	string $version, string $args[]	doSoundImportArgList.mel	missing	
 doSplitCacheArgList	string[]	string $version, string $args[]	doSplitCacheArgList.mel	missing	
@@ -9793,12 +9793,12 @@ mirrorDeformerWeightsCallback		string $parent, int $doIt	performMirrorDeformerWe
 mirrorDeformerWeightsOptions			performMirrorDeformerWeights.mel	missing	
 mirrorDeformerWeightsSelectedDeformer	string		performMirrorDeformerWeights.mel	missing	
 mirrorDeformerWeightsSetup		string $parent, int $forceFactorySettings	performMirrorDeformerWeights.mel	missing	
-mirrorJointCallback		string $parent, int $doIt	performMirrorJoint.mel	missing	
-mirrorJointSetup		string $parent, int $forceFactorySettings	performMirrorJoint.mel	missing	
+mirrorJointCallback		string $parent, int $doIt	performMirrorJoint.mel	partial	scripts/others/performMirrorJoint.mel; the option box is not checked in a running window
+mirrorJointSetup		string $parent, int $forceFactorySettings	performMirrorJoint.mel	partial	scripts/others/performMirrorJoint.mel; the option box is not checked in a running window
 mirrorNurbsGeometry	string		mirrorNurbsGeometry.mel	missing	
-mirrorSkinWeightsCallback		string $parent, int $doIt	performMirrorSkinWeights.mel	missing	
-mirrorSkinWeightsOptions			performMirrorSkinWeights.mel	missing	
-mirrorSkinWeightsSetup		string $parent, int $forceFactorySettings	performMirrorSkinWeights.mel	missing	
+mirrorSkinWeightsCallback		string $parent, int $doIt	performMirrorSkinWeights.mel	partial	scripts/others/performMirrorSkinWeights.mel; the option box is not checked in a running window
+mirrorSkinWeightsOptions			performMirrorSkinWeights.mel	partial	scripts/others/performMirrorSkinWeights.mel; the option box is not checked in a running window
+mirrorSkinWeightsSetup		string $parent, int $forceFactorySettings	performMirrorSkinWeights.mel	partial	scripts/others/performMirrorSkinWeights.mel; the option box is not checked in a running window
 missingPlaceHolderNamespaceDialog	string	string $rootPlaceHolderNS, string $ns	missingPlaceHolderNamespaceDialog.mel	missing	
 missingReferenceDialog	string	string $filename	missingReferenceDialog.mel	missing	
 missingReferenceDialogDismissCmd		string $baseString	missingReferenceDialog.mel	missing	
@@ -10060,9 +10060,9 @@ normalBasedProjectionOptionsUI	string		performNormalBasedProjection.mel	missing
 normalBasedProjectionSetOptionVars		int $forceFactorySettings	performNormalBasedProjection.mel	missing	
 NormalBasedProjectionSetup		string $parent, int $forceFactorySettings	performNormalBasedProjection.mel	missing	
 normalBasedProjectionUpdateUVSetField			performNormalBasedProjection.mel	missing	
-normalConstraintCallback		string $parent, int $doIt	performNormalConstraint.mel	missing	
-normalConstraintEnabling		string $parent	performNormalConstraint.mel	missing	
-normalConstraintSetup		string $parent, int $forceFactorySettings	performNormalConstraint.mel	missing	
+normalConstraintCallback		string $parent, int $doIt	performNormalConstraint.mel	partial	scripts/others/performNormalConstraint.mel; the option box is not checked in a running window
+normalConstraintEnabling		string $parent	performNormalConstraint.mel	partial	scripts/others/performNormalConstraint.mel; the option box is not checked in a running window
+normalConstraintSetup		string $parent, int $forceFactorySettings	performNormalConstraint.mel	partial	scripts/others/performNormalConstraint.mel; the option box is not checked in a running window
 normalize	int	float $v[]	normalize.mel	done	native command
 normalizeCurve		string $curveName	normalizeCurve.mel	missing	
 normalizeCurves		string $animCurveEd	normalizeCurves.mel	missing	
@@ -10125,25 +10125,25 @@ nurbsBooleanSubtractValues		string $toolName	nurbsBooleanSubtractValues.mel	miss
 nurbsBooleanToolScript	string	int $setToTool, int $whichOne	nurbsBooleanToolScript.mel	done	scripts/others/nurbsBooleanToolScript.mel
 nurbsBooleanUnionProperties			nurbsBooleanUnionProperties.mel	missing	
 nurbsBooleanUnionValues		string $toolName	nurbsBooleanUnionValues.mel	missing	
-nurbsCircleCallback		string $parent, int $doIt	performNurbsCircle.mel	missing	
-nurbsCircleSetup		string $parent, int $forceFactorySettings	performNurbsCircle.mel	missing	
-nurbsConeCallback		string $parent, int $doIt	performNurbsCone.mel	missing	
-nurbsConeSetup		string $parent, int $forceFactorySettings	performNurbsCone.mel	missing	
+nurbsCircleCallback		string $parent, int $doIt	performNurbsCircle.mel	partial	scripts/others/performNurbsCircle.mel; the option box is not checked in a running window
+nurbsCircleSetup		string $parent, int $forceFactorySettings	performNurbsCircle.mel	partial	scripts/others/performNurbsCircle.mel; the option box is not checked in a running window
+nurbsConeCallback		string $parent, int $doIt	performNurbsCone.mel	partial	scripts/others/performNurbsCone.mel; the option box is not checked in a running window
+nurbsConeSetup		string $parent, int $forceFactorySettings	performNurbsCone.mel	partial	scripts/others/performNurbsCone.mel; the option box is not checked in a running window
 nurbsConvertMM		string $parent	nurbsConvertMM.mel	missing	
-nurbsCubeCallback		string $parent, int $doIt	performNurbsCube.mel	missing	
-nurbsCubeSetup		string $parent, int $forceFactorySettings	performNurbsCube.mel	missing	
+nurbsCubeCallback		string $parent, int $doIt	performNurbsCube.mel	partial	scripts/others/performNurbsCube.mel; the option box is not checked in a running window
+nurbsCubeSetup		string $parent, int $forceFactorySettings	performNurbsCube.mel	partial	scripts/others/performNurbsCube.mel; the option box is not checked in a running window
 nurbsCurveInformation			nurbsCurveInformation.mel	missing	
 nurbsCurveKnots	float[]		nurbsCurveKnots.mel	missing	
 nurbsCurveTightBox		int $samplesPerSpan	nurbsCurveTightBox.mel	missing	
-nurbsCylinderCallback		string $parent, int $doIt	performNurbsCylinder.mel	missing	
-nurbsCylinderSetup		string $parent, int $forceFactorySettings	performNurbsCylinder.mel	missing	
-nurbsPlaneCallback		string $parent, int $doIt	performNurbsPlane.mel	missing	
-nurbsPlaneSetup		string $parent, int $forceFactorySettings	performNurbsPlane.mel	missing	
+nurbsCylinderCallback		string $parent, int $doIt	performNurbsCylinder.mel	partial	scripts/others/performNurbsCylinder.mel; the option box is not checked in a running window
+nurbsCylinderSetup		string $parent, int $forceFactorySettings	performNurbsCylinder.mel	partial	scripts/others/performNurbsCylinder.mel; the option box is not checked in a running window
+nurbsPlaneCallback		string $parent, int $doIt	performNurbsPlane.mel	partial	scripts/others/performNurbsPlane.mel; the option box is not checked in a running window
+nurbsPlaneSetup		string $parent, int $forceFactorySettings	performNurbsPlane.mel	partial	scripts/others/performNurbsPlane.mel; the option box is not checked in a running window
 nurbsPrimitiveCap	int	int $whichones, int $history, int $extraTransform	nurbsPrimitiveCap.mel	missing	
 nurbsRatioConvert	float	float $baseValue, float $ratioArg, int $isCalcRatio	nurbsRatioConvert.mel	missing	
-nurbsSquareCallback		string $parent, int $doIt	performNurbsSquare.mel	missing	
+nurbsSquareCallback		string $parent, int $doIt	performNurbsSquare.mel	partial	scripts/others/performNurbsSquare.mel; the option box is not checked in a running window
 nurbsSquarePreset		float $cx, float $cy, float $cz, int $normalType, float $nx, float $ny, float $nz, float $side1Length, float $side2Length, int $spans, int $degree, int $history	nurbsSquarePreset.mel	missing	
-nurbsSquareSetup		string $parent, int $forceFactorySettings	performNurbsSquare.mel	missing	
+nurbsSquareSetup		string $parent, int $forceFactorySettings	performNurbsSquare.mel	partial	scripts/others/performNurbsSquare.mel; the option box is not checked in a running window
 nurbsSurfaceInformation			nurbsSurfaceInformation.mel	missing	
 nurbsSurfaceKnotsAlongU	float[]		nurbsSurfaceKnotsAlongU.mel	missing	
 nurbsSurfaceKnotsAlongV	float[]		nurbsSurfaceKnotsAlongV.mel	missing	
@@ -10154,8 +10154,8 @@ nurbsToPolyCallback		string $parent, int $doIt	nurbsToPolyCallback.mel	done	scri
 nurbsToPolyPreset		int $doHistory, int $format, int $merge, int $mrt, int $type, int $count, float $chr, float $ft, float $mel, float $d, int $ut, int $un, int $vt, int $vn, int $uch, int $ucr, float $cht, int $es	nurbsToPolyPreset.mel	missing	
 nurbsToPolySetup		string $parent, int $forceFactorySettings	nurbsToPolySetup.mel	done	scripts/others/nurbsToPolySetup.mel
 nurbsToPolyVisibility		string $parent, int $format	nurbsToPolyVisibility.mel	missing	
-nurbsTorusCallback		string $parent, int $doIt	performNurbsTorus.mel	missing	
-nurbsTorusSetup		string $parent, int $forceFactorySettings	performNurbsTorus.mel	missing	
+nurbsTorusCallback		string $parent, int $doIt	performNurbsTorus.mel	partial	scripts/others/performNurbsTorus.mel; the option box is not checked in a running window
+nurbsTorusSetup		string $parent, int $forceFactorySettings	performNurbsTorus.mel	partial	scripts/others/performNurbsTorus.mel; the option box is not checked in a running window
 nurbsToSubdivCallback		string $parent, int $doIt	nurbsToSubdivCallback.mel	missing	
 nurbsToSubdivSetup		string $parent, int $forceFactorySettings	nurbsToSubdivSetup.mel	done	scripts/others/nurbsToSubdivSetup.mel
 nurbsToSubdivVisibility		string $parent	nurbsToSubdivVisibility.mel	missing	
@@ -10498,7 +10498,7 @@ performAddFullBodyIk	string	int $action	performAddFullBodyIk.mel	missing
 performAddInfluence	string	int $action	performAddInfluence.mel	missing	
 performAddMissingEffectors	string	int $action	performAddMissingEffectors.mel	missing	
 performAddToContainer	string	int $action	performAddToContainer.mel	missing	
-performAimConstraint	string	int $action	performAimConstraint.mel	missing	
+performAimConstraint	string	int $action	performAimConstraint.mel	done	scripts/others/performAimConstraint.mel
 performAlembicExport	string	int $action, int $exportAll	performAlembicExport.mel	missing	
 performAlembicHelp			AlembicCreateUI.mel	missing	
 performAlembicImport	string	int $action, int $mode	performAlembicImport.mel	missing	
@@ -10556,7 +10556,7 @@ performBestPlaneTexturing		string $map[], string $plane[]	performBestPlaneTextur
 performBevel	string	int $action, string $goToTool	performBevel.mel	done	scripts/others/performBevel.mel
 performBevelOrChamfer			performBevelOrChamfer.mel	missing	
 performBevelPlus	string	int $action, string $goToTool	performBevelPlus.mel	missing	
-performBindSkin	string	int $action	performBindSkin.mel	missing	
+performBindSkin	string	int $action	performBindSkin.mel	done	scripts/others/performBindSkin.mel
 performBirail	string	int $action, int $whichOne, string $goToTool	performBirail.mel	missing	
 performBlend	string	int $action, string $goToTool	performBlend.mel	missing	
 performBlendClip	string	int $action, string $clipEd	performBlendClip.mel	missing	
@@ -10598,7 +10598,7 @@ performCopyCurrentUVSetCallback		string $parent, int $doIt, string $selectCmd	pe
 performCopyCurrentUVSetSetup		string $parent, int $forceFactorySettings	performCopyCurrentUVSet.mel	missing	
 performCopyKey	string	int $action, string $selectionConnection	performCopyKey.mel	missing	
 performCopyKeyArgList	string	string $version, string $args[]	performCopyKeyArgList.mel	missing	
-performCopySkinWeights	string	int $action	performCopySkinWeights.mel	missing	
+performCopySkinWeights	string	int $action	performCopySkinWeights.mel	done	scripts/others/performCopySkinWeights.mel
 performCopyVertexWeights	string	int $action	performCopyVertexWeights.mel	missing	
 performCreateBlinn	string	int $showOptionBox	performCreateBlinn.mel	missing	
 performCreateCameraLayer	string	string $cameraSetName, int $action	performCreateCameraLayer.mel	missing	
@@ -10677,7 +10677,7 @@ performDetachComponents			performDetachComponents.mel	missing
 performDetachCurve	string	int $action, string $goToTool	detachCurveToolScript.mel	missing	
 performDetachEdges			performDetachEdges.mel	missing	
 performDetachPreset		int $history, int $rpo	performDetachPreset.mel	missing	
-performDetachSkin	string	int $action	performDetachSkin.mel	missing	
+performDetachSkin	string	int $action	performDetachSkin.mel	done	scripts/others/performDetachSkin.mel
 performDetachSurface	string	int $action, string $goToTool	detachSurfaceToolScript.mel	missing	
 performDetachVertices			performDetachVertices.mel	missing	
 performDirectionalLight	string	int $action	performDirectionalLight.mel	missing	
@@ -10805,14 +10805,14 @@ performMatchTranslateSetup		string $parent, int $forceFactorySettings	performMat
 performMaxInfluences	string	int $action	performMaxInfluences.mel	missing	
 performMergeCacheClip	string	int $action, string $clipEd	performMergeCacheClip.mel	missing	
 performMirrorDeformerWeights	string	int $action	performMirrorDeformerWeights.mel	missing	
-performMirrorJoint	string	int $action	performMirrorJoint.mel	missing	
-performMirrorSkinWeights	string	int $action	performMirrorSkinWeights.mel	missing	
+performMirrorJoint	string	int $action	performMirrorJoint.mel	done	scripts/others/performMirrorJoint.mel
+performMirrorSkinWeights	string	int $action	performMirrorSkinWeights.mel	done	scripts/others/performMirrorSkinWeights.mel
 performModifyConstraintAxes	string	int $action	performModifyConstraintAxes.mel	missing	
 performMotionTrail	string	int $action	performMotionTrail.mel	missing	
 performNeutralPosesAdd	int		performNeutralPosesAdd.mel	missing	
 performNewScene	string	int $option	performNewScene.mel	done	scripts/startup/performNewScene.mel
 performNormalBasedProjection	string	int $action	performNormalBasedProjection.mel	missing	
-performNormalConstraint	string	int $action	performNormalConstraint.mel	missing	
+performNormalConstraint	string	int $action	performNormalConstraint.mel	done	scripts/others/performNormalConstraint.mel
 performNormalizeSkinWeights	string	int $mode, int $action	performNormalizeSkinWeights.mel	done	scripts/others/performNormalizeSkinWeights.mel
 performNucleusDisplayDynamicConstraintNodes			performNucleusDisplayDynamicConstraintNodes.mel	missing	
 performNucleusDisplayMaterialNodes			performNucleusDisplayMaterialNodes.mel	missing	
@@ -10820,15 +10820,15 @@ performNucleusDisplayNComponentNodes			performNucleusDisplayNComponentNodes.mel	
 performNucleusDisplayOtherNodes			performNucleusDisplayOtherNodes.mel	missing	
 performNucleusDisplayTextureNodes			performNucleusDisplayTextureNodes.mel	missing	
 performNucleusDisplayTransformNodes			performNucleusDisplayTransformNodes.mel	missing	
-performNurbsCircle	string	int $action	performNurbsCircle.mel	missing	
-performNurbsCone	string	int $action	performNurbsCone.mel	missing	
-performNurbsCube	string	int $action	performNurbsCube.mel	missing	
-performNurbsCylinder	string	int $action	performNurbsCylinder.mel	missing	
-performNurbsPlane	string	int $action	performNurbsPlane.mel	missing	
-performNurbsSphere	string	int $action	performNurbsSphere.mel	missing	
-performNurbsSquare	string	int $action	performNurbsSquare.mel	missing	
+performNurbsCircle	string	int $action	performNurbsCircle.mel	done	scripts/others/performNurbsCircle.mel
+performNurbsCone	string	int $action	performNurbsCone.mel	done	scripts/others/performNurbsCone.mel
+performNurbsCube	string	int $action	performNurbsCube.mel	done	scripts/others/performNurbsCube.mel
+performNurbsCylinder	string	int $action	performNurbsCylinder.mel	done	scripts/others/performNurbsCylinder.mel
+performNurbsPlane	string	int $action	performNurbsPlane.mel	done	scripts/others/performNurbsPlane.mel
+performNurbsSphere	string	int $action	performNurbsSphere.mel	done	scripts/others/performNurbsSphere.mel
+performNurbsSquare	string	int $action	performNurbsSquare.mel	done	scripts/others/performNurbsSquare.mel
 performnurbsToPoly	string	int $action	performnurbsToPoly.mel	missing	
-performNurbsTorus	string	int $action	performNurbsTorus.mel	missing	
+performNurbsTorus	string	int $action	performNurbsTorus.mel	done	scripts/others/performNurbsTorus.mel
 performOceanDeformer	string	int $action	performOceanDeformer.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performOceanLocator	string	int $action, int $type	performOceanLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performOffsetCos	string	int $action, string $goToTool	performOffsetCos.mel	missing	
@@ -11073,7 +11073,7 @@ performProjectCurveOnMesh	string	int $operation	performProjectCurveOnMesh.mel	mi
 performProjectCurveOnMeshCallback		string $parent, int $doIt	performProjectCurveOnMesh.mel	missing	
 performProjectCurveOnMeshSetup		string $parent, int $forceFactorySettings	performProjectCurveOnMesh.mel	missing	
 performProjectTangent	string	int $action, string $goToTool	performProjectTangent.mel	missing	
-performPruneWeights	string	int $action	performPruneWeights.mel	missing	
+performPruneWeights	string	int $action	performPruneWeights.mel	done	scripts/others/performPruneWeights.mel
 performPsdConvertSolidBackModeCB			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 performPublishAttribute	string	int $action	performPublishAttribute.mel	missing	
 performPublishConnections	string	int $action	performPublishConnections.mel	missing	
@@ -11099,7 +11099,7 @@ performRemoveDynamicConstraint	string	int $flag, string $scope	performRemoveDyna
 performRemoveFromContainer	string	int $action	performRemoveFromContainer.mel	missing	
 performRemoveInfluence	string	int $action	performRemoveInfluence.mel	missing	
 performRemoveNCloth	string	int $flag, string $scope	performRemoveNCloth.mel	missing	
-performRemoveUnusedInfluences	string	int $action	performRemoveUnusedInfluences.mel	missing	
+performRemoveUnusedInfluences	string	int $action	performRemoveUnusedInfluences.mel	done	scripts/others/performRemoveUnusedInfluences.mel
 performRenameCurrentUVSet	string	int $option	performRenameCurrentUVSet.mel	missing	
 performRenameCurrentUVSetCallback		string $parent, int $doIt	performRenameCurrentUVSet.mel	missing	
 performRenameCurrentUVSetSetup		string $parent, int $forceFactorySettings	performRenameCurrentUVSet.mel	missing	
@@ -11173,7 +11173,7 @@ performSmoothMeshPreviewToPolygon			performSmoothMeshPreviewToPolygon.mel	missin
 performSmoothProxy	string	int $option	performSmoothProxy.mel	missing	
 performSmoothProxyCallback		string $parent, int $doIt	performSmoothProxy.mel	missing	
 performSmoothProxySetup		string $parent, int $forceFactorySettings	performSmoothProxy.mel	missing	
-performSmoothSkinWeights	string	int $action	performSmoothSkinWeights.mel	missing	
+performSmoothSkinWeights	string	int $action	performSmoothSkinWeights.mel	done	scripts/others/performSmoothSkinWeights.mel
 performSnap2PtTo2Pt	string	int $action	performSnap2PtTo2Pt.mel	missing	
 performSnap2PtTo2PtCallback		string $parent, int $doIt	performSnap2PtTo2Pt.mel	missing	
 performSnap2PtTo2PtSetup		string $parent, int $forceFactorySettings	performSnap2PtTo2Pt.mel	missing	
@@ -11234,7 +11234,7 @@ performSurfaceSampling		int $action	performSurfaceSampling.mel	missing
 performSweep	string	int $action	performSweep.mel	missing	
 performSweepPreset		int $doHistory, int $curvePartial, int $asPolygons, int $extrudeType, int $pivotType, int $pathFixed, int $profileNormal, // valid only if extrudeType is distance. float $dirX, float $dirY, float $dirZ, float $distance, float $rotate, float $scale, int $degreeAlongLength	performSweepPreset.mel	missing	
 performSymmetrizeUVOptions	string	int $action	performSymmetrizeUVOptions.mel	missing	
-performTangentConstraint	string	int $action	performTangentConstraint.mel	missing	
+performTangentConstraint	string	int $action	performTangentConstraint.mel	done	scripts/others/performTangentConstraint.mel
 performTargetShapeAdd	string	int $action	performTargetShapeAdd.mel	missing	
 performTargetShapeAddSelection	string	int $action	performTargetShapeAddSelection.mel	missing	
 performTargetShapeFlip	string	int $action	performTargetShapeFlip.mel	missing	
@@ -11993,9 +11993,9 @@ proxySwitch		string $newRefNode	proxySwitch.mel	missing
 proxyTags	string[]	int $excludeUsedTags	proxyTags.mel	done	scripts/others/proxyTags.mel
 proxyUsedTags	string[]	string $refNode	proxyTags.mel	done	scripts/others/proxyTags.mel
 pruneSearch	string[]	string $obj, int $doFuture, string $pruneTypes[]	pruneSearch.mel	missing	
-pruneWeightCallback		string $parent, int $doIt	performPruneWeights.mel	missing	
-pruneWeightOptions			performPruneWeights.mel	missing	
-pruneWeightSetup		string $parent, int $forceFactorySettings	performPruneWeights.mel	missing	
+pruneWeightCallback		string $parent, int $doIt	performPruneWeights.mel	partial	scripts/others/performPruneWeights.mel; the option box is not checked in a running window
+pruneWeightOptions			performPruneWeights.mel	partial	scripts/others/performPruneWeights.mel; the option box is not checked in a running window
+pruneWeightSetup		string $parent, int $forceFactorySettings	performPruneWeights.mel	partial	scripts/others/performPruneWeights.mel; the option box is not checked in a running window
 PS_lockAttributes		string $parent, string $selectedItem	PScreateLockingUI.mel	missing	
 PS_moveToKeyable		string $parent, string $selectedItem	PScreateKeyableUI.mel	missing	
 PS_moveToNonKeyable		string $parent, string $selectedItem	PScreateKeyableUI.mel	missing	
@@ -13804,9 +13804,9 @@ smoothCurveValues		string $toolName	smoothCurveToolScript.mel	missing
 SmoothDrawTypeCallback		string $nodeName	AEmeshTemplate.mel	missing	
 smoothingDisplayToggle		int $toggle	smoothingDisplayToggle.mel	missing	
 smoothParamSurface		int $ch, int $samplesPerSpan	smoothParamSurface.mel	missing	
-smoothSkinWeightsCallback		string $parent, int $doIt	performSmoothSkinWeights.mel	missing	
-smoothSkinWeightsOptions			performSmoothSkinWeights.mel	missing	
-smoothSkinWeightsSetup		string $parent, int $forceFactorySettings	performSmoothSkinWeights.mel	missing	
+smoothSkinWeightsCallback		string $parent, int $doIt	performSmoothSkinWeights.mel	partial	scripts/others/performSmoothSkinWeights.mel; the option box is not checked in a running window
+smoothSkinWeightsOptions			performSmoothSkinWeights.mel	partial	scripts/others/performSmoothSkinWeights.mel; the option box is not checked in a running window
+smoothSkinWeightsSetup		string $parent, int $forceFactorySettings	performSmoothSkinWeights.mel	partial	scripts/others/performSmoothSkinWeights.mel; the option box is not checked in a running window
 smoothSkinWeightValues		string $shape	smoothSkinWeightValues.mel	missing	
 smoothTangent			smoothTangent.mel	missing	
 smoothTangentToolScript	string	int $setToTool	smoothTangentToolScript.mel	missing	
@@ -13891,9 +13891,9 @@ spBirailProperties			spBirailProperties.mel	missing
 spBirailValues		string $toolName	spBirailValues.mel	missing	
 specifyBlendShapeCallback		int $val	specifyBlendShapeCallback.mel	missing	
 sphereArrayPaint		string $context	sphereArrayPaint.mel	missing	
-sphereCallback		string $parent, int $doIt	performNurbsSphere.mel	missing	
+sphereCallback		string $parent, int $doIt	performNurbsSphere.mel	partial	scripts/others/performNurbsSphere.mel; the option box is not checked in a running window
 spherePaint		string $context	spherePaint.mel	missing	
-sphereSetup		string $parent, int $forceFactorySettings	performNurbsSphere.mel	missing	
+sphereSetup		string $parent, int $forceFactorySettings	performNurbsSphere.mel	partial	scripts/others/performNurbsSphere.mel; the option box is not checked in a running window
 sphereUVCallBack			performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 spiral	string	float $ht, float $radius, float $numRounds	spiral.mel	missing	
 spiralSurface	string	float $ht, float $radius, float $numRounds, float $tubeRadius	spiralSurface.mel	missing	
@@ -14219,9 +14219,9 @@ syncRenderTargetCameraUI		string $cameraAttr	AErenderTargetTemplate.mel	missing
 syncScriptEditorPanelToolbarAndMenu			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 takeBrowser		string $deviceEditorName	takeBrowser.mel	missing	
 takeBrowserReadTake		string $path, string $fileType	takeBrowser.mel	missing	
-tangentConstraintCallback		string $parent, int $doIt	performTangentConstraint.mel	missing	
-tangentConstraintEnabling		string $parent	performTangentConstraint.mel	missing	
-tangentConstraintSetup		string $parent, int $forceFactorySettings	performTangentConstraint.mel	missing	
+tangentConstraintCallback		string $parent, int $doIt	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
+tangentConstraintEnabling		string $parent	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
+tangentConstraintSetup		string $parent, int $forceFactorySettings	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
 tangentContinuityControls		string $nodeName	AEalignCommon.mel	missing	
 tangentCVWin			tangentCVWin.mel	missing	
 targetIdToTargetName	string	string $targetId	createShapePanelMenu.mel	missing	

@@ -1,0 +1,71 @@
+// Skin > Prune Small Weights: doPruneSkinClusterWeightsArgList on the selection, with the weight below which weights
+// are pruned as its option box keeps it in an optionVar.
+
+// The saved setting; forced, it goes back to its default, otherwise it is only made when missing.
+proc performPruneWeights_options(int $force)
+{
+    optionVar -init $force -category "Skin.Prune Small Weights" -fv pruneWeightsBelow 0.01;
+}
+
+proc string performPruneWeights_command()
+{
+    performPruneWeights_options(0);
+    return "doPruneSkinClusterWeightsArgList 1 { \"" + `optionVar -query pruneWeightsBelow` + "\" }";
+}
+
+// Shows the saved setting in the option box under $parent; forced, puts the default back first.
+global proc pruneWeightSetup(string $parent, int $forceFactorySettings)
+{
+    performPruneWeights_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query pruneWeightsBelow` pruneWeightsBelow;
+}
+
+// Keeps what the option box under $parent shows, and prunes when $doIt.
+global proc pruneWeightCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue pruneWeightsBelow `floatSliderGrp -query -value pruneWeightsBelow`;
+    if ($doIt) {
+        performPruneWeights 0;
+        addToRecentCommandQueue "performPruneWeights 0" "PruneSmallWeights";
+    }
+}
+
+// Builds and shows the Prune Small Weights option box.
+global proc pruneWeightOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true pruneWeightOptionsLayout`;
+    floatSliderGrp -label "Prune below:" -field true -minValue 0 -maxValue 1 -precision 3 pruneWeightsBelow;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Prune" -command ("pruneWeightCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("pruneWeightCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("pruneWeightSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Prune Small Weights Options");
+    setOptionBoxHelpTag("PruneSmallWeights");
+
+    pruneWeightSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 prunes the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performPruneWeights(int $action)
+{
+    if ($action == 1) {
+        pruneWeightOptions();
+        return "";
+    }
+    string $cmd = performPruneWeights_command();
+    if ($action == 0)
+        eval $cmd;
+    return $cmd;
+}

@@ -5072,3 +5072,21 @@ scenes: the same picture but for line edges.
 - Script-built controls: radioButtonGrp's -annotation1 to -annotation4 and -labelAnnotation, textField's
   -disableButtons, -disableClearButton, -disableHistoryButton and -drawInactiveFrame, componentEditor's
   -justifyHeaders and -showNamespaces, kept and queried. Not checked in a running window: whether the shell shows them.
+- 02/12/2026: performAimConstraint, performNormalConstraint and performTangentConstraint, with their option boxes
+  (Setup, Callback and Enabling, which turns the world up vector and object fields on for the world up type) keeping
+  the aim, up and world up settings, weight, and for aim the offset and axes, in optionVars of Aztek's own names. The
+  world up type is Scene up, Object up, Object rotation up, Vector or None. Not checked in a running window.
+- 02/12/2026: performBindSkin (newSkinCluster, then geomBind for a geodesic voxel bind), performDetachSkin and
+  doDetachSkin (delete, keep or bake the history, joint colours off), and performMirrorJoint (plane, behaviour or
+  orientation, search and replace), with their option boxes and optionVars of Aztek's own names. Bind Skin leaves out
+  Colorize skeleton and Allow multiple bind poses. Not checked in a running window.
+- 02/12/2026: performNurbsCircle, performNurbsSphere, performNurbsCube, performNurbsCylinder, performNurbsCone,
+  performNurbsPlane, performNurbsTorus and performNurbsSquare with their option boxes: axis, sweeps, radius, ratios,
+  degree, sections, spans and patches in optionVars of Aztek's own names. Left out: the pivot, the Free and Active
+  view axes, tolerance, cylinder and cone caps, and interactive creation. Not checked in a running window.
+- 02/12/2026: performPruneWeights, performSmoothSkinWeights, performRemoveUnusedInfluences, performCopySkinWeights
+  and performMirrorSkinWeights with their option boxes, and doPruneSkinClusterWeightsArgList,
+  doSmoothSkinWeightsArgList and doRemoveUnusedInfluencesArgList, whose argument lists are Aztek's own (written in
+  each file). Copy and Mirror leave out UV space. Not checked in a running window.
+- 02/12/2026: the option box procedures of the four entries above (Setup, Callback, Options, Enabling) are ledgered
+  partial until they are checked in a running window, as docs/MEL_PARITY_ORCHESTRATION.md asks.

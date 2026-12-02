@@ -1,0 +1,22 @@
+// doRemoveUnusedInfluencesArgList: Skin > Remove Unused Influences on the skin clusters of the selection, or of every
+// skin cluster in the scene when nothing skinned is selected. $version is the argument layout's version, 1; no
+// arguments are read.
+
+global proc doRemoveUnusedInfluencesArgList(int $version, string $args[])
+{
+    string $skins[];
+    string $sel[] = `ls -selection -objectsOnly`;
+    for ($s in $sel) {
+        if (`nodeType $s` == "skinCluster") {
+            $skins[size($skins)] = $s;
+        } else {
+            string $found[] = `ls -type skinCluster (listHistory($s))`;
+            $skins = stringArrayCatenate($skins, $found);
+        }
+    }
+    $skins = stringArrayRemoveDuplicates($skins);
+    if (!size($skins))
+        $skins = `ls -type skinCluster`;
+    for ($skin in $skins)
+        removeUnusedForSkin($skin, 0);
+}
