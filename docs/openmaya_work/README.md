@@ -41,7 +41,7 @@ not an implementation branch.
 - Five C++ modules listed: 271 + 53 + 33 + 120 + 65 class entries, with duplicates across modules.
 - Python 1.0 audit: 105 reference classes present somewhere across the three 1.0 modules; 961 documented names missing
   from those classes; 2,078 names belong to absent classes.
-- Name mismatches: 18 confirmed 1.0-name aliases and 6 probable aliases. The confirmed rows include the reported
+- Name mismatches: 24 confirmed 1.0-name aliases and no probable aliases. The confirmed rows include the reported
   `MItMeshFaceVertex.vertId` and `faceVertId` cases.
 - Dependencies: 2,577 class-level edges over 542 class entries. OpenMaya is the foundation; Anim, FX and Render depend
   on it; UI depends on both OpenMaya and Render.
