@@ -5059,3 +5059,6 @@ scenes: the same picture but for line edges.
   deleteEmptyAnimLayers, the weight and weight key procedures, exclusive solo, adding, removing and selecting objects,
   buildAnimLayerArray). Not checked against the reference: the order the type button goes round in. Not yet: render
   layers, contribution maps, the editors' menus and drag and drop, and copying, merging and extracting anim layers.
+- performFreezeTransformations and performResetTransformations with their option boxes (Setup and Callback): the
+  channels, joint orient and preserve normals are kept in optionVars, and the command run is makeIdentity's. The
+  optionVar names are Aztek's own. Not checked in a running window.

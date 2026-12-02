@@ -10731,9 +10731,9 @@ performFluidGradientsSetup		string $parent, int $forceFactorySettings	performFlu
 performFluids	string	int $createFlag, string $type, int $flag	performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performFluidsDiskCache	string	int $action, string $cacheType	performFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performFreeFormFillet	string	int $action, string $goToTool	performFreeFormFillet.mel	missing	
-performFreezeTransformations	string	int $action	performFreezeTransformations.mel	missing	
-performFreezeTransformationsCallback		string $parent, int $doIt	performFreezeTransformations.mel	missing	
-performFreezeTransformationsSetup		string $parent, int $forceFactorySettings	performFreezeTransformations.mel	missing	
+performFreezeTransformations	string	int $action	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
+performFreezeTransformationsCallback		string $parent, int $doIt	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
+performFreezeTransformationsSetup		string $parent, int $forceFactorySettings	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
 performGeometryConstraint	string	int $action	performGeometryConstraint.mel	missing	
 performGeomToBBox	string	int $action	performGeomToBBox.mel	missing	
 performGlobalStitch	string	int $action, string $goToTool	performGlobalStitch.mel	missing	
@@ -11115,9 +11115,9 @@ performReplayblastShot	string	int $action, string $shot	performReplayblastShot.m
 performResample	string	int $action, string $selectionConnection	performResample.mel	missing	
 performResetPivot			uvTkBuildTransformOptions.mel	missing	
 performResetToDefault	string	int $action	performResetToDefault.mel	missing	
-performResetTransformations	string	int $action	performResetTransformations.mel	missing	
-performResetTransformationsCallback		string $parent, int $doIt	performResetTransformations.mel	missing	
-performResetTransformationsSetup		string $parent, int $forceFactorySettings	performResetTransformations.mel	missing	
+performResetTransformations	string	int $action	performResetTransformations.mel	done	scripts/others/performResetTransformations.mel
+performResetTransformationsCallback		string $parent, int $doIt	performResetTransformations.mel	done	scripts/others/performResetTransformations.mel
+performResetTransformationsSetup		string $parent, int $forceFactorySettings	performResetTransformations.mel	done	scripts/others/performResetTransformations.mel
 performResolveInterpenetration	string	int $action	performResolveInterpenetration.mel	missing	
 performResolveInterpenetrationCallback		string $parent, int $doIt	performResolveInterpenetration.mel	missing	
 performResolveInterpenetrationSetup		string $parent, int $forceFactorySettings	performResolveInterpenetration.mel	missing	

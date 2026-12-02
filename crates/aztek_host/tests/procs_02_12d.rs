@@ -542,3 +542,28 @@ fn anim_layer_editor_procedures() {
     ok(&mut c, "animLayer gone; layerEditorDeleteAnimLayer {\"gone\"};");
     assert_eq!(ok(&mut c, "objExists gone;"), json!(false));
 }
+
+#[test]
+fn freeze_and_reset_transformations_procedures() {
+    let mut c = Core::new();
+    ok(&mut c, "optionVar -remove freezeTransformationsTranslate -remove freezeTransformationsRotate -remove freezeTransformationsScale -remove freezeTransformationsJointOrient -remove freezeTransformationsPreserveNormals;");
+    assert_eq!(ok(&mut c, "performFreezeTransformations 2;"), json!("makeIdentity -apply true -t 1 -r 1 -s 1 -n 0 -pn 1"));
+    ok(&mut c, "polyCube -n fz; move 1 2 3 fz; rotate 0 45 0 fz; select -r fz; performFreezeTransformations 0;");
+    assert_eq!(ok(&mut c, "getAttr fz.t;"), json!([0.0, 0.0, 0.0]));
+    assert_eq!(ok(&mut c, "getAttr fz.r;"), json!([0.0, 0.0, 0.0]));
+
+    // The option box keeps what it shows.
+    ok(&mut c, "performFreezeTransformations 1;");
+    ok(&mut c, "checkBoxGrp -e -v2 0 freezeTransformationsChannels; checkBoxGrp -e -v1 1 freezeTransformationsJointOrient;");
+    ok(&mut c, "performFreezeTransformationsCallback freezeTransformationsOptions 0;");
+    assert_eq!(ok(&mut c, "performFreezeTransformations 2;"), json!("makeIdentity -apply true -t 1 -r 0 -s 1 -n 0 -pn 1 -jointOrient"));
+    ok(&mut c, "performFreezeTransformationsSetup freezeTransformationsOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v2 freezeTransformationsChannels;"), json!(true));
+    ok(&mut c, "optionVar -remove freezeTransformationsTranslate -remove freezeTransformationsRotate -remove freezeTransformationsScale -remove freezeTransformationsJointOrient -remove freezeTransformationsPreserveNormals;");
+
+    ok(&mut c, "optionVar -remove resetTransformationsTranslate -remove resetTransformationsRotate -remove resetTransformationsScale;");
+    assert_eq!(ok(&mut c, "performResetTransformations 2;"), json!("makeIdentity -apply false -t 1 -r 1 -s 1"));
+    ok(&mut c, "polyCube -n rz; move 4 0 0 rz; scale 2 2 2 rz; select -r rz; performResetTransformations 0;");
+    assert_eq!(ok(&mut c, "getAttr rz.t;"), json!([0.0, 0.0, 0.0]));
+    assert_eq!(ok(&mut c, "getAttr rz.s;"), json!([1.0, 1.0, 1.0]));
+}
