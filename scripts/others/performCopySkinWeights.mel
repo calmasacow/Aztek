@@ -1,0 +1,133 @@
+// Skin > Copy Skin Weights: copySkinWeights from the first selected skinned object to the others, with how surfaces
+// and influences are matched up and whether the result is normalized, as its option box keeps them in optionVars.
+
+proc string[] performCopySkinWeights_surfaces()
+{
+    return {"closestPoint", "rayCast", "closestComponent"};
+}
+
+proc string[] performCopySkinWeights_influences()
+{
+    return {"closestJoint", "closestBone", "oneToOne", "label", "name", "none"};
+}
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performCopySkinWeights_options(int $force)
+{
+    optionVar -init $force -category "Skin.Copy Skin Weights"
+        -iv copySkinWeightsSurfaceAssociation 1
+        -iv copySkinWeightsInfluenceAssociation1 1
+        -iv copySkinWeightsInfluenceAssociation2 6
+        -iv copySkinWeightsInfluenceAssociation3 6
+        -iv copySkinWeightsNormalize 0;
+}
+
+proc string performCopySkinWeights_command()
+{
+    performCopySkinWeights_options(0);
+    string $surfaces[] = performCopySkinWeights_surfaces();
+    string $influences[] = performCopySkinWeights_influences();
+    int $surface = `optionVar -query copySkinWeightsSurfaceAssociation`;
+    if ($surface < 1 || $surface > 3)
+        $surface = 1;
+    string $cmd = "copySkinWeights -noMirror -surfaceAssociation " + $surfaces[$surface - 1];
+    for ($i = 1; $i <= 3; $i++) {
+        int $inf = `optionVar -query ("copySkinWeightsInfluenceAssociation" + $i)`;
+        if ($inf >= 1 && $inf <= 5)
+            $cmd += " -influenceAssociation " + $influences[$inf - 1];
+    }
+    if (`optionVar -query copySkinWeightsNormalize`)
+        $cmd += " -normalize";
+    return $cmd;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc copySkinWeightsSetup(string $parent, int $forceFactorySettings)
+{
+    performCopySkinWeights_options($forceFactorySettings);
+    setParent $parent;
+    optionMenuGrp -edit -select `optionVar -query copySkinWeightsSurfaceAssociation` copySkinWeightsSurfaceAssociation;
+    for ($i = 1; $i <= 3; $i++)
+        optionMenuGrp -edit -select `optionVar -query ("copySkinWeightsInfluenceAssociation" + $i)`
+            ("copySkinWeightsInfluenceAssociation" + $i);
+    checkBoxGrp -edit -value1 `optionVar -query copySkinWeightsNormalize` copySkinWeightsNormalize;
+}
+
+// Keeps what the option box under $parent shows.
+global proc copySkinWeightsSetOptionVarsFromUI(string $parent)
+{
+    setParent $parent;
+    optionVar -intValue copySkinWeightsSurfaceAssociation
+        `optionMenuGrp -query -select copySkinWeightsSurfaceAssociation`;
+    for ($i = 1; $i <= 3; $i++)
+        optionVar -intValue ("copySkinWeightsInfluenceAssociation" + $i)
+            `optionMenuGrp -query -select ("copySkinWeightsInfluenceAssociation" + $i)`;
+    optionVar -intValue copySkinWeightsNormalize `checkBoxGrp -query -value1 copySkinWeightsNormalize`;
+}
+
+// Keeps what the option box under $parent shows, and copies when $doIt.
+global proc copySkinWeightsCallback(string $parent, int $doIt)
+{
+    copySkinWeightsSetOptionVarsFromUI($parent);
+    if ($doIt) {
+        performCopySkinWeights 0;
+        addToRecentCommandQueue "performCopySkinWeights 0" "CopySkinWeights";
+    }
+}
+
+// Builds and shows the Copy Skin Weights option box.
+global proc copySkinWeightsOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true copySkinWeightsOptionsLayout`;
+    optionMenuGrp -label "Surface association:" copySkinWeightsSurfaceAssociation;
+        menuItem -label "Closest point on surface";
+        menuItem -label "Ray cast";
+        menuItem -label "Closest component";
+    for ($i = 1; $i <= 3; $i++) {
+        optionMenuGrp -label ("Influence association " + $i + ":") ("copySkinWeightsInfluenceAssociation" + $i);
+            menuItem -label "Closest joint";
+            menuItem -label "Closest bone";
+            menuItem -label "One to one";
+            menuItem -label "Label";
+            menuItem -label "Name";
+            menuItem -label "None";
+    }
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Normalize" copySkinWeightsNormalize;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Copy" -command ("copySkinWeightsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("copySkinWeightsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("copySkinWeightsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Copy Skin Weights Options");
+    setOptionBoxHelpTag("CopySkinWeights");
+
+    copySkinWeightsSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 copies the weights of the first selected object to the others and returns the command, 1 opens the
+// option box, 2 only returns the command.
+global proc string performCopySkinWeights(int $action)
+{
+    if ($action == 1) {
+        copySkinWeightsOptions();
+        return "";
+    }
+    string $cmd = performCopySkinWeights_command();
+    if ($action == 0) {
+        string $sel[] = `ls -selection`;
+        if (size($sel) < 2)
+            warning "Select the skinned source, then the skinned destinations.";
+        else
+            evalEcho $cmd;
+    }
+    return $cmd;
+}

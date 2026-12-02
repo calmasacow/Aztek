@@ -1,0 +1,24 @@
+// doSmoothSkinWeightsArgList: Skin > Smooth Weights on the selected points of skinned geometry. $args[0] is how far
+// toward its neighbours' average each point's weights move (0 to 1), $args[1] the most passes, $args[2] "1" keeps each
+// point within its skin cluster's influence limit. $version is the argument layout's version, 1.
+
+global proc doSmoothSkinWeightsArgList(int $version, string $args[])
+{
+    string $amount = size($args) > 0 ? $args[0] : "0.5";
+    string $passes = size($args) > 1 ? $args[1] : "2";
+    int $obey = size($args) > 2 ? (int)$args[2] : 0;
+    string $objects[] = `ls -selection -objectsOnly`;
+    int $done = 0;
+    for ($o in $objects) {
+        string $skins[] = `ls -type skinCluster (listHistory($o))`;
+        if (!size($skins))
+            continue;
+        string $cmd = "skinCluster -edit -smoothWeights " + $amount + " -smoothWeightsMaxIterations " + $passes;
+        if ($obey)
+            $cmd += " -obeyMaxInfluences true";
+        evalEcho ($cmd + " " + $skins[0]);
+        $done++;
+    }
+    if (!$done)
+        warning "Select points on skinned geometry to smooth their weights.";
+}

@@ -436,7 +436,17 @@ def _array_body():
 MIntArray = _v1(_om2.MIntArray, _array_body())
 MFloatArray = _v1(_om2.MFloatArray, _array_body())
 MDoubleArray = _v1(_om2.MDoubleArray, _array_body())
-MStringArray = _v1(_om2.MStringArray, _array_body())
+
+
+def _sa_index_of(self, element):
+    """1.0 indexOf: -1 where the list's index would raise ValueError."""
+    try:
+        return list.index(self, element)
+    except ValueError:
+        return -1
+
+
+MStringArray = _v1(_om2.MStringArray, dict(_array_body(), indexOf=_sa_index_of))
 MUintArray = _v1(_om2.MIntArray, _array_body(), "MUintArray")
 _V1[_om2.MIntArray] = MIntArray
 MVector = _v1(_om2.MVector, {"get": lambda self, ptr: _put(ptr, self.x, self.y, self.z)})
@@ -526,7 +536,30 @@ MBoundingBox = _v1(
 MPlane = _v1(_om2.MPlane)
 MTypeId = _v1(_om2.MTypeId)
 MEulerRotation = _v1(_om2.MEulerRotation)
-MQuaternion = _v1(_om2.MQuaternion, {"get": lambda self, ptr: _put(ptr, self.x, self.y, self.z, self.w)})
+
+
+def _q_get_axis_angle(self, axis, theta=None):
+    """1.0 getAxisAngle fills the axis and the angle pointer, and reports success."""
+    v, angle = _om2.MQuaternion.asAxisAngle(self)
+    _copy(axis, v)
+    if theta is not None:
+        _put(theta, angle)
+    return True
+
+
+def _q_set_axis_angle(self, axis, theta):
+    """1.0 setAxisAngle turns the quaternion to the rotation about axis."""
+    _copy(self, _om2.MQuaternion(theta, axis))
+
+
+MQuaternion = _v1(
+    _om2.MQuaternion,
+    {
+        "get": lambda self, ptr: _put(ptr, self.x, self.y, self.z, self.w),
+        "getAxisAngle": _q_get_axis_angle,
+        "setAxisAngle": _q_set_axis_angle,
+    },
+)
 
 
 def _tm_get_rotation(self, out, order=None, space=None):
@@ -895,9 +928,19 @@ def _dag_all_paths(self, arr=None):
     _arr_fill(arr, got)
 
 
+def _dag_set_intermediate(self, on):
+    """1.0 setIntermediateObject; the 2.0 call is the property setter setIsIntermediateObject."""
+    _om2.MFnDagNode.isIntermediateObject.fset(self, on)
+
+
 MFnDagNode = _v1(
     _om2.MFnDagNode,
-    {"getPath": _dag_get_path, "getAllPaths": _dag_all_paths, "setObject": _status_of(_om2.MFnDagNode.setObject)},
+    {
+        "getPath": _dag_get_path,
+        "getAllPaths": _dag_all_paths,
+        "setObject": _status_of(_om2.MFnDagNode.setObject),
+        "setIntermediateObject": _dag_set_intermediate,
+    },
 )
 
 
@@ -1498,6 +1541,21 @@ def _ip_uv_index(self, which, *args):
     return _om2.MItMeshPolygon.getUVIndex(self, which, *args)
 
 
+def _ip_connected_to_edge(self, index):
+    """1.0 predicate; the 2.0 call returns the whole list of connected edges."""
+    return index in _om2.MItMeshPolygon.connectedEdges(self)
+
+
+def _ip_connected_to_face(self, index):
+    """1.0 predicate; the 2.0 call returns the whole list of connected faces."""
+    return index in _om2.MItMeshPolygon.connectedFaces(self)
+
+
+def _ip_connected_to_vertex(self, index):
+    """1.0 predicate; the 2.0 call returns the whole list of connected vertices."""
+    return index in _om2.MItMeshPolygon.connectedVertices(self)
+
+
 MItMeshPolygon = _v1(
     _om2.MItMeshPolygon,
     {
@@ -1519,6 +1577,9 @@ MItMeshPolygon = _v1(
         "getUV": _ip_uv,
         "getUVs": _ip_uvs,
         "getUVIndex": _ip_uv_index,
+        "isConnectedToEdge": _ip_connected_to_edge,
+        "isConnectedToFace": _ip_connected_to_face,
+        "isConnectedToVertex": _ip_connected_to_vertex,
     },
 )
 
@@ -1567,7 +1628,25 @@ def _ifv_uv(self, *args):
     return _om2.MItMeshFaceVertex.getUV(self, *args)
 
 
-MItMeshFaceVertex = _v1(_om2.MItMeshFaceVertex, {"getNormal": _ifv_normal, "getUV": _ifv_uv})
+def _ifv_vert_id(self):
+    """1.0 vertId over the 2.0 vertexId."""
+    return _om2.MItMeshFaceVertex.vertexId(self)
+
+
+def _ifv_face_vert_id(self):
+    """1.0 faceVertId over the 2.0 faceVertexId."""
+    return _om2.MItMeshFaceVertex.faceVertexId(self)
+
+
+MItMeshFaceVertex = _v1(
+    _om2.MItMeshFaceVertex,
+    {
+        "getNormal": _ifv_normal,
+        "getUV": _ifv_uv,
+        "vertId": _ifv_vert_id,
+        "faceVertId": _ifv_face_vert_id,
+    },
+)
 
 
 def _ig_all(self, arr=None, space=MSpace.kObject):
@@ -1634,7 +1713,17 @@ MItDependencyGraph = _v1(_om2.MItDependencyGraph, {"getNodesVisited": _idg_nodes
 
 MArgList = _v1(_om2.MArgList)
 MSyntax = _v1(_om2.MSyntax)
-MArgParser = _v1(_om2.MArgParser)
+MArgParser = _v1(
+    _om2.MArgParser,
+    {
+        "commandArgumentMAngle": _wrapped(_om2.MArgParser.commandArgumentAngle),
+        "commandArgumentMDistance": _wrapped(_om2.MArgParser.commandArgumentDistance),
+        "commandArgumentMTime": _wrapped(_om2.MArgParser.commandArgumentTime),
+        "flagArgumentMAngle": _wrapped(_om2.MArgParser.flagArgumentAngle),
+        "flagArgumentMDistance": _wrapped(_om2.MArgParser.flagArgumentDistance),
+        "flagArgumentMTime": _wrapped(_om2.MArgParser.flagArgumentTime),
+    },
+)
 
 
 def _adb_objects(self, sel=None):
@@ -1682,7 +1771,56 @@ MFileObject = _v1(_om2.MFileObject)
 MUuid = _v1(_om2.MUuid)
 MCallbackIdArray = _v1(_om2.MCallbackIdArray, _array_body())
 MFnPluginData = _v1(_om2.MFnPluginData)
-MFnNurbsSurface = _v1(_om2.MFnNurbsSurface)
+
+
+def _ns_degree(self, which, status=None):
+    """1.0 degreeU/degreeV over the 2.0 degreeInU/degreeInV properties."""
+    degree = getattr(_om2.MFnNurbsSurface, which).fget(self)
+    if status is not None:
+        _put(status, 0)
+    return degree
+
+
+def _ns_get_cvs(self, array, space=MSpace.kObject):
+    """1.0 getCVs fills the caller's array from the 2.0 cvPositions."""
+    try:
+        _arr_fill(array, _om2.MFnNurbsSurface.cvPositions(self, space))
+    except Exception as exc:
+        raise RuntimeError("(kFailure): The surface's CVs do not fit the array") from exc
+
+
+def _ns_get_cv(self, index_u, index_v, pnt, space=MSpace.kObject):
+    """1.0 getCV fills the caller's point from the 2.0 cvPosition."""
+    point = _om2.MFnNurbsSurface.cvPosition(self, index_u, index_v, space)
+    try:
+        _copy(pnt, point)
+    except Exception as exc:
+        raise RuntimeError("(kFailure): The surface CV does not fit the point") from exc
+
+
+def _ns_derivatives_at_parm(self, u_param, v_param, pos, d_u, d_v, space=MSpace.kObject, d_uu=None, d_vv=None, d_uv=None):
+    """1.0 getDerivativesAtParm fills pos, dU and dV, and the optional second derivatives."""
+    second = d_uu is not None or d_vv is not None or d_uv is not None
+    got = _om2.MFnNurbsSurface.getDerivativesAtParam(self, u_param, v_param, space, second)
+    _copy(pos, got[0])
+    _copy(d_u, got[1])
+    _copy(d_v, got[2])
+    if second:
+        for dst, src in ((d_uu, got[3]), (d_vv, got[4]), (d_uv, got[5])):
+            if dst is not None:
+                _copy(dst, src)
+
+
+MFnNurbsSurface = _v1(
+    _om2.MFnNurbsSurface,
+    {
+        "degreeU": lambda self, status=None: _ns_degree(self, "degreeInU", status),
+        "degreeV": lambda self, status=None: _ns_degree(self, "degreeInV", status),
+        "getCVs": _ns_get_cvs,
+        "getCV": _ns_get_cv,
+        "getDerivativesAtParm": _ns_derivatives_at_parm,
+    },
+)
 
 
 def _mm_node_callbacks(node, ids=None):

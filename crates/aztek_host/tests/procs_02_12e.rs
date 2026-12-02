@@ -1,0 +1,349 @@
+//! Global procedures of the Constrain, Skin, Skeleton and Create menus with their option boxes: performAimConstraint,
+//! performNormalConstraint, performTangentConstraint, performBindSkin, performDetachSkin and doDetachSkin,
+//! performMirrorJoint, and the NURBS primitives' performNurbsCircle to performNurbsTorus.
+
+use aztek_host::Core;
+use serde_json::json;
+
+fn ok(c: &mut Core, src: &str) -> serde_json::Value {
+    c.mel_checked(src).unwrap_or_else(|e| panic!("{src}: {e}"))
+}
+
+fn clear(c: &mut Core, prefix: &str, names: &[&str]) {
+    for n in names {
+        ok(c, &format!("optionVar -remove {prefix}{n};"));
+    }
+}
+
+const AIM_VARS: &[&str] = &[
+    "MaintainOffset", "OffsetX", "OffsetY", "OffsetZ", "AimX", "AimY", "AimZ", "UpX", "UpY", "UpZ", "WorldUpType",
+    "WorldUpX", "WorldUpY", "WorldUpZ", "WorldUpObject", "SkipX", "SkipY", "SkipZ", "Weight",
+];
+
+#[test]
+fn aim_normal_and_tangent_constraint_procedures() {
+    let mut c = Core::new();
+    for k in ["aim", "normal", "tangent"] {
+        clear(&mut c, &format!("{k}Constraint"), AIM_VARS);
+    }
+    assert_eq!(
+        ok(&mut c, "performAimConstraint 2;"),
+        json!("aimConstraint -offset 0 0 0 -weight 1 -aimVector 1 0 0 -upVector 0 1 0 -worldUpType \"vector\" -worldUpVector 0 1 0")
+    );
+    assert_eq!(
+        ok(&mut c, "performNormalConstraint 2;"),
+        json!("normalConstraint -weight 1 -aimVector 1 0 0 -upVector 0 1 0 -worldUpType \"vector\" -worldUpVector 0 1 0")
+    );
+    assert_eq!(
+        ok(&mut c, "performTangentConstraint 2;"),
+        json!("tangentConstraint -weight 1 -aimVector 1 0 0 -upVector 0 1 0 -worldUpType \"vector\" -worldUpVector 0 1 0")
+    );
+
+    // Aimed down X at a target along Z: turned -90 about Y.
+    ok(&mut c, "spaceLocator -n aimTgt; move 0 0 5 aimTgt; spaceLocator -n aimer; select -r aimTgt aimer; performAimConstraint 0;");
+    assert_eq!(ok(&mut c, "size(`ls -type aimConstraint`);"), json!(1));
+    let ry = ok(&mut c, "getAttr aimer.ry;").as_f64().unwrap();
+    assert!((ry + 90.0).abs() < 1e-3, "{ry}");
+
+    // The option box: object up with an up object, leaving Z alone, half weight.
+    ok(&mut c, "performAimConstraint 1;");
+    assert_eq!(ok(&mut c, "floatFieldGrp -q -en aimConstraintWorldUp;"), json!(true));
+    ok(&mut c, "optionMenuGrp -e -sl 2 aimConstraintWorldUpType; aimConstraintEnabling aimConstraintOptions;");
+    assert_eq!(ok(&mut c, "floatFieldGrp -q -en aimConstraintWorldUp;"), json!(false));
+    assert_eq!(ok(&mut c, "textFieldGrp -q -en aimConstraintWorldUpObject;"), json!(true));
+    ok(&mut c, "textFieldGrp -e -tx upLoc aimConstraintWorldUpObject; checkBoxGrp -e -v1 0 aimConstraintSkipAll; checkBoxGrp -e -v3 0 aimConstraintSkip;");
+    ok(&mut c, "floatSliderGrp -e -v 0.5 aimConstraintWeight; aimConstraintCallback aimConstraintOptions 0;");
+    assert_eq!(
+        ok(&mut c, "performAimConstraint 2;"),
+        json!("aimConstraint -offset 0 0 0 -skip z -weight 0.5 -aimVector 1 0 0 -upVector 0 1 0 -worldUpType \"object\" -worldUpObject upLoc")
+    );
+    ok(&mut c, "performAimConstraint 3;");
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -sl aimConstraintWorldUpType;"), json!(4));
+
+    ok(&mut c, "polyPlane -n ground; spaceLocator -n rider; select -r ground rider; performNormalConstraint 0;");
+    assert_eq!(ok(&mut c, "size(`ls -type normalConstraint`);"), json!(1));
+    ok(&mut c, "curve -n path -d 1 -p 0 0 0 -p 10 0 0; spaceLocator -n slider; select -r path slider; performTangentConstraint 0;");
+    assert_eq!(ok(&mut c, "size(`ls -type tangentConstraint`);"), json!(1));
+    for k in ["aim", "normal", "tangent"] {
+        clear(&mut c, &format!("{k}Constraint"), AIM_VARS);
+    }
+}
+
+const BIND_VARS: &[&str] = &[
+    "BindTo", "BindMethod", "SkinMethod", "NormalizeWeights", "WeightDistribution", "MaxInfluences", "ObeyMaxInfluences",
+    "RemoveUnused", "IncludeHidden", "DropoffRate", "HeatmapFalloff", "GeodesicFalloff", "Resolution", "ValidateVoxels",
+];
+
+#[test]
+fn bind_and_unbind_skin_procedures() {
+    let mut c = Core::new();
+    clear(&mut c, "bindSkin", BIND_VARS);
+    clear(&mut c, "detachSkin", &["History", "RemoveColors"]);
+    assert_eq!(
+        ok(&mut c, "performBindSkin 2;"),
+        json!("newSkinCluster \"-bindMethod 0 -skinMethod 0 -normalizeWeights 1 -weightDistribution 0 -maximumInfluences 5 -obeyMaxInfluences true -dropoffRate 4 -removeUnusedInfluence true\"")
+    );
+    assert_eq!(ok(&mut c, "performDetachSkin 2;"), json!("doDetachSkin \"2\" { \"1\",\"1\" }"));
+
+    ok(&mut c, "select -cl; joint -n bsA -p 0 0 0; joint -n bsB -p 0 2 0; polyCylinder -n bsGeo -h 2 -sy 4; move 0 1 0 bsGeo;");
+    ok(&mut c, "select -r bsA bsGeo; performBindSkin 0;");
+    let skins = ok(&mut c, "ls -type skinCluster;");
+    assert_eq!(skins.as_array().unwrap().len(), 1);
+    assert_eq!(ok(&mut c, "string $sk[] = `ls -type skinCluster`; getAttr ($sk[0] + \".maxInfluences\");"), json!(5));
+
+    // The option box: selected joints only, dual quaternion.
+    ok(&mut c, "performBindSkin 1;");
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -en bindSkinHeatmapFalloff;"), json!(false));
+    ok(&mut c, "optionMenuGrp -e -sl 3 bindSkinBindMethod; performBindSkin 3;");
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -en bindSkinHeatmapFalloff;"), json!(true));
+    ok(&mut c, "optionMenuGrp -e -sl 1 bindSkinBindMethod; optionMenuGrp -e -sl 2 bindSkinBindTo; optionMenuGrp -e -sl 2 bindSkinSkinMethod; intSliderGrp -e -v 3 bindSkinMaxInfluences;");
+    ok(&mut c, "bindSkinCallback bindSkinOptionsLayout 0;");
+    assert_eq!(
+        ok(&mut c, "performBindSkin 2;"),
+        json!("newSkinCluster \"-toSelectedBones -bindMethod 0 -skinMethod 1 -normalizeWeights 1 -weightDistribution 0 -maximumInfluences 3 -obeyMaxInfluences true -dropoffRate 4 -removeUnusedInfluence true\"")
+    );
+
+    // Unbind, keeping the history: the skin cluster stays in the history but no longer moves the points.
+    ok(&mut c, "select -r bsGeo; performDetachSkin 1; radioButtonGrp -e -sl 2 detachSkinHistory; detachSkinCallback detachSkinOptionsLayout 0;");
+    assert_eq!(ok(&mut c, "performDetachSkin 2;"), json!("doDetachSkin \"2\" { \"2\",\"1\" }"));
+    ok(&mut c, "detachSkinSetup detachSkinOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl detachSkinHistory;"), json!(1));
+    ok(&mut c, "select -r bsGeo; performDetachSkin 0;");
+    assert_eq!(ok(&mut c, "size(`ls -type skinCluster`);"), json!(0));
+    ok(&mut c, "select -cl;");
+    assert_eq!(ok(&mut c, "doDetachSkin 2 {\"1\", \"0\"};"), json!(0));
+    clear(&mut c, "bindSkin", BIND_VARS);
+    clear(&mut c, "detachSkin", &["History", "RemoveColors"]);
+}
+
+#[test]
+fn mirror_joint_procedure() {
+    let mut c = Core::new();
+    clear(&mut c, "mirrorJoint", &["Plane", "Behavior", "Search", "Replace"]);
+    assert_eq!(ok(&mut c, "performMirrorJoint 2;"), json!("mirrorJoint -mirrorYZ -mirrorBehavior"));
+    ok(&mut c, "performMirrorJoint 1; radioButtonGrp -e -sl 1 mirrorJointPlane; radioButtonGrp -e -sl 2 mirrorJointFunction;");
+    ok(&mut c, "textFieldGrp -e -tx \"l_\" mirrorJointSearch; textFieldGrp -e -tx \"r_\" mirrorJointReplace; mirrorJointCallback mirrorJointOptions 0;");
+    assert_eq!(ok(&mut c, "performMirrorJoint 2;"), json!("mirrorJoint -mirrorXY -searchReplace \"l_\" \"r_\""));
+    ok(&mut c, "mirrorJointSetup mirrorJointOptions 1;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl mirrorJointPlane;"), json!(2));
+    ok(&mut c, "mirrorJointCallback mirrorJointOptions 0; optionVar -sv mirrorJointSearch \"l_\" -sv mirrorJointReplace \"r_\";");
+
+    ok(&mut c, "select -cl; joint -n l_arm -p 2 0 0; joint -n l_hand -p 4 0 0; select -r l_arm; performMirrorJoint 0;");
+    assert_eq!(ok(&mut c, "objExists r_arm;"), json!(true));
+    assert_eq!(ok(&mut c, "xform -q -ws -t r_hand;"), json!([-4.0, 0.0, 0.0]));
+    clear(&mut c, "mirrorJoint", &["Plane", "Behavior", "Search", "Replace"]);
+}
+
+#[test]
+fn nurbs_primitive_procedures() {
+    let mut c = Core::new();
+    let prims: &[(&str, &str, &[&str], &str, &str)] = &[
+        ("Circle", "nurbsCircle", &["Radius", "Sweep", "Degree", "Sections"], "circle -nr 0 1 0 -r 1 -sw 360 -d 3 -s 8 -ch 1", "nurbsCurve"),
+        ("Sphere", "sphere", &["StartSweep", "EndSweep", "Radius", "Degree", "Sections", "Spans"], "sphere -ax 0 1 0 -ssw 0 -esw 360 -r 1 -d 3 -s 8 -nsp 4 -ch 1", "nurbsSurface"),
+        ("Cube", "nurbsCube", &["Width", "LengthRatio", "HeightRatio", "Degree", "PatchesU", "PatchesV"], "nurbsCube -ax 0 1 0 -w 1 -lr 1 -hr 1 -d 3 -u 1 -v 1 -ch 1", ""),
+        ("Cylinder", "nurbsCylinder", &["StartSweep", "EndSweep", "Radius", "HeightRatio", "Degree", "Sections", "Spans"], "cylinder -ax 0 1 0 -ssw 0 -esw 360 -r 1 -hr 2 -d 3 -s 8 -nsp 1 -ch 1", "nurbsSurface"),
+        ("Cone", "nurbsCone", &["StartSweep", "EndSweep", "Radius", "HeightRatio", "Degree", "Sections", "Spans"], "cone -ax 0 1 0 -ssw 0 -esw 360 -r 1 -hr 2 -d 3 -s 8 -nsp 1 -ch 1", "nurbsSurface"),
+        ("Plane", "nurbsPlane", &["Width", "LengthRatio", "Degree", "PatchesU", "PatchesV"], "nurbsPlane -ax 0 1 0 -w 1 -lr 1 -d 3 -u 1 -v 1 -ch 1", "nurbsSurface"),
+        ("Torus", "nurbsTorus", &["StartSweep", "EndSweep", "MinorSweep", "Radius", "HeightRatio", "Degree", "Sections", "Spans"], "torus -ax 0 1 0 -ssw 0 -esw 360 -msw 360 -r 1 -hr 0.5 -d 3 -s 8 -nsp 4 -ch 1", "nurbsSurface"),
+        ("Square", "nurbsSquare", &["SideLength1", "SideLength2", "SpansPerSide", "Degree"], "nurbsSquare -nr 0 1 0 -sl1 1 -sl2 1 -sps 1 -d 3 -ch 1", ""),
+    ];
+    for (op, pre, vars, cmd, shape) in prims {
+        clear(&mut c, pre, vars);
+        ok(&mut c, &format!("optionVar -remove {pre}Axis;"));
+        assert_eq!(ok(&mut c, &format!("performNurbs{op} 2;")), json!(cmd), "{op}");
+        ok(&mut c, &format!("select -cl; performNurbs{op} 0;"));
+        let sel = ok(&mut c, "ls -sl;");
+        assert_eq!(sel.as_array().unwrap().len(), 1, "{op}: {sel}");
+        if !shape.is_empty() {
+            let name = sel[0].as_str().unwrap().to_string();
+            assert_eq!(ok(&mut c, &format!("nodeType `listRelatives -s {name}`;")), json!(shape), "{op}");
+        }
+        // The option box round trip: X axis, linear.
+        ok(&mut c, &format!("performNurbs{op} 1; radioButtonGrp -e -sl 1 {pre}Axis; radioButtonGrp -e -sl 1 {pre}Degree; {pre}Callback {pre}Options 0;"));
+        let again = ok(&mut c, &format!("performNurbs{op} 2;"));
+        let s = again.as_str().unwrap();
+        assert!(s.contains(" 1 0 0 ") && s.contains(" -d 1 "), "{op}: {s}");
+        ok(&mut c, &format!("{pre}Setup {pre}Options 1;"));
+        assert_eq!(ok(&mut c, &format!("radioButtonGrp -q -sl {pre}Axis;")), json!(2), "{op}");
+        clear(&mut c, pre, vars);
+        ok(&mut c, &format!("optionVar -remove {pre}Axis;"));
+    }
+    // A wider circle from the option box.
+    ok(&mut c, "performNurbsCircle 1; floatSliderGrp -e -v 3 nurbsCircleRadius; intSliderGrp -e -v 12 nurbsCircleSections; nurbsCircleCallback nurbsCircleOptions 1;");
+    let made = ok(&mut c, "ls -sl;")[0].as_str().unwrap().to_string();
+    assert_eq!(ok(&mut c, &format!("string $cs[] = `listRelatives -s {made}`; getAttr ($cs[0] + \".spans\");")), json!(12));
+    clear(&mut c, "nurbsCircle", &["Radius", "Sweep", "Degree", "Sections", "Axis"]);
+}
+
+const SKIN_VARS: &[&str] = &[
+    "pruneWeightsBelow", "smoothSkinWeightsDistance", "smoothSkinWeightsMaxIterations", "smoothSkinWeightsObeyMaxInfluences",
+    "copySkinWeightsSurfaceAssociation", "copySkinWeightsInfluenceAssociation1", "copySkinWeightsInfluenceAssociation2",
+    "copySkinWeightsInfluenceAssociation3", "copySkinWeightsNormalize", "mirrorSkinWeightsPlane",
+    "mirrorSkinWeightsPositiveToNegative", "mirrorSkinWeightsSurfaceAssociation", "mirrorSkinWeightsInfluenceAssociation1",
+    "mirrorSkinWeightsInfluenceAssociation2", "mirrorSkinWeightsInfluenceAssociation3", "mirrorSkinWeightsNormalize",
+];
+
+#[test]
+fn skin_weight_procedures() {
+    let mut c = Core::new();
+    clear(&mut c, "", SKIN_VARS);
+    assert_eq!(ok(&mut c, "performPruneWeights 2;"), json!("doPruneSkinClusterWeightsArgList 1 { \"0.01\" }"));
+    assert_eq!(ok(&mut c, "performSmoothSkinWeights 2;"), json!("doSmoothSkinWeightsArgList 1 { \"0.5\",\"2\",\"0\" }"));
+    assert_eq!(ok(&mut c, "performRemoveUnusedInfluences 2;"), json!("doRemoveUnusedInfluencesArgList 1 { }"));
+    assert_eq!(
+        ok(&mut c, "performCopySkinWeights 2;"),
+        json!("copySkinWeights -noMirror -surfaceAssociation closestPoint -influenceAssociation closestJoint")
+    );
+    assert_eq!(
+        ok(&mut c, "performMirrorSkinWeights 2;"),
+        json!("copySkinWeights -mirrorMode YZ -surfaceAssociation closestPoint -influenceAssociation closestJoint")
+    );
+
+    // Two joints along X and a plane across both; a third joint weighs nothing.
+    ok(&mut c, "select -cl; joint -n swA -p -2 0 0; joint -n swB -p 2 0 0; select -cl; joint -n swC -p 0 5 0;");
+    ok(&mut c, "polyPlane -n swGeo -w 4 -h 1 -sx 4 -sy 1; skinCluster -n swSkin -mi 3 swA swB swC swGeo;");
+    ok(&mut c, "skinPercent -tv swA 0.995 -tv swB 0.005 swSkin swGeo.vtx[0];");
+    ok(&mut c, "select -r swGeo; performPruneWeights 0;");
+    assert_eq!(ok(&mut c, "skinPercent -t swB -q swSkin swGeo.vtx[0];"), json!(0.0));
+
+    ok(&mut c, "skinPercent -tv swA 1 swSkin swGeo.vtx[2]; select -r swGeo.vtx[2]; performSmoothSkinWeights 0;");
+    let a = ok(&mut c, "skinPercent -t swA -q swSkin swGeo.vtx[2];").as_f64().unwrap();
+    assert!(a < 1.0, "{a}");
+
+    ok(&mut c, "skinPercent -tv swC 0 swSkin swGeo.vtx[*]; select -r swGeo; performRemoveUnusedInfluences 0;");
+    let infs = ok(&mut c, "skinCluster -q -inf swSkin;");
+    assert!(!infs.as_array().unwrap().contains(&json!("swC")), "{infs}");
+
+    // The option boxes round trip.
+    ok(&mut c, "performMirrorSkinWeights 1; radioButtonGrp -e -sl 1 mirrorSkinWeightsPlane; checkBoxGrp -e -v1 0 mirrorSkinWeightsPositiveToNegative;");
+    ok(&mut c, "optionMenuGrp -e -sl 4 mirrorSkinWeightsInfluenceAssociation2; mirrorSkinWeightsCallback mirrorSkinWeightsOptionsLayout 0;");
+    assert_eq!(
+        ok(&mut c, "performMirrorSkinWeights 2;"),
+        json!("copySkinWeights -mirrorMode XY -mirrorInverse -surfaceAssociation closestPoint -influenceAssociation closestJoint -influenceAssociation label")
+    );
+    ok(&mut c, "performCopySkinWeights 1; optionMenuGrp -e -sl 3 copySkinWeightsSurfaceAssociation; checkBoxGrp -e -v1 1 copySkinWeightsNormalize; copySkinWeightsCallback copySkinWeightsOptionsLayout 0;");
+    assert_eq!(
+        ok(&mut c, "performCopySkinWeights 2;"),
+        json!("copySkinWeights -noMirror -surfaceAssociation closestComponent -influenceAssociation closestJoint -normalize")
+    );
+    ok(&mut c, "copySkinWeightsSetup copySkinWeightsOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -sl copySkinWeightsSurfaceAssociation;"), json!(1));
+    ok(&mut c, "performPruneWeights 1; floatSliderGrp -e -v 0.1 pruneWeightsBelow; pruneWeightCallback pruneWeightOptionsLayout 0;");
+    assert_eq!(ok(&mut c, "performPruneWeights 2;"), json!("doPruneSkinClusterWeightsArgList 1 { \"0.1\" }"));
+    ok(&mut c, "performSmoothSkinWeights 1; intSliderGrp -e -v 5 smoothSkinWeightsMaxIterations; smoothSkinWeightsCallback smoothSkinWeightsOptionsLayout 0;");
+    assert_eq!(ok(&mut c, "performSmoothSkinWeights 2;"), json!("doSmoothSkinWeightsArgList 1 { \"0.5\",\"5\",\"0\" }"));
+
+    // Copying the weights onto a second skinned plane.
+    ok(&mut c, "polyPlane -n swGeo2 -w 4 -h 1 -sx 4 -sy 1; skinCluster -n swSkin2 swA swB swGeo2; select -r swGeo swGeo2; performCopySkinWeights 0;");
+    clear(&mut c, "", SKIN_VARS);
+}
+
+#[test]
+fn delete_channels_procedures() {
+    let mut c = Core::new();
+    let vars = ["Hierarchy", "Channels", "Driven", "ControlPoints", "Shapes"];
+    clear(&mut c, "deleteChannels", &vars);
+    clear(&mut c, "deleteStaticChannels", &vars);
+    assert_eq!(
+        ok(&mut c, "performDeleteChannels 2;"),
+        json!("delete -channels -unitlessAnimationCurves true -hierarchy none -controlPoints 0 -shape 1")
+    );
+    assert_eq!(
+        ok(&mut c, "performDeleteStaticChannels 2;"),
+        json!("delete -staticChannels -unitlessAnimationCurves true -hierarchy none -controlPoints 0 -shape 1")
+    );
+
+    // A keyed cube, a static channel, a driven key, and a keyed child.
+    ok(&mut c, "polyCube -n dc; setKeyframe -t 1 -v 0 dc.tx; setKeyframe -t 10 -v 5 dc.tx; setKeyframe -t 1 -v 2 dc.ty; setKeyframe -t 10 -v 2 dc.ty;");
+    ok(&mut c, "spaceLocator -n drv; setDrivenKeyframe -cd drv.tx -dv 0 -v 0 dc.tz; setDrivenKeyframe -cd drv.tx -dv 1 -v 3 dc.tz;");
+    ok(&mut c, "polyCube -n kid; parent kid dc; setKeyframe -t 1 -v 0 kid.ry; setKeyframe -t 10 -v 0 kid.ry; setKeyframe -t 1 -v 1 dcShape.smoothLevel; setKeyframe -t 10 -v 1 dcShape.smoothLevel;");
+
+    // Static channels, the shape's included, but not the child's.
+    ok(&mut c, "select -r dc; performDeleteStaticChannels 0;");
+    assert_eq!(ok(&mut c, "objExists dcShape;"), json!(true));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.ty`);"), json!(0));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dcShape.smoothLevel`);"), json!(0));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(1));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 kid.ry`);"), json!(1));
+
+    // Channels, below too, keeping driven keys.
+    ok(&mut c, "performDeleteChannels 1; radioButtonGrp -e -sl 2 deleteChannelsHierarchy; checkBoxGrp -e -v1 0 deleteChannelsDriven; deleteChannelsCallback deleteChannelsOptions 0;");
+    assert_eq!(
+        ok(&mut c, "performDeleteChannels 2;"),
+        json!("delete -channels -unitlessAnimationCurves false -hierarchy below -controlPoints 0 -shape 1")
+    );
+    ok(&mut c, "select -r dc; performDeleteChannels 0;");
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(0));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 kid.ry`);"), json!(0));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tz`);"), json!(1));
+    assert_eq!(ok(&mut c, "objExists kidShape;"), json!(true));
+    ok(&mut c, "deleteChannelsSetup deleteChannelsOptions 1;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl deleteChannelsHierarchy;"), json!(1));
+    clear(&mut c, "deleteChannels", &vars);
+    clear(&mut c, "deleteStaticChannels", &vars);
+}
+
+#[test]
+fn bake_simulation_procedure() {
+    let mut c = Core::new();
+    ok(&mut c, "select -cl;");
+    assert_eq!(ok(&mut c, "doBakeSimulation 1 1 10 1 0 0 0 0 0;"), json!(0));
+    ok(&mut c, "spaceLocator -n bsTgt; setKeyframe -t 1 -v 0 bsTgt.tx; setKeyframe -t 5 -v 8 bsTgt.tx; spaceLocator -n bsFollow; pointConstraint bsTgt bsFollow;");
+    ok(&mut c, "select -r bsFollow;");
+    assert_eq!(ok(&mut c, "doBakeSimulation 0 1 5 1 0 0 0 0 0;"), json!(1));
+    assert_eq!(ok(&mut c, "keyframe -q -kc bsFollow.tx;"), json!(5));
+    let v = ok(&mut c, "keyframe -t 5 -q -vc bsFollow.tx;");
+    assert_eq!(v, json!([8.0]));
+}
+
+#[test]
+fn match_transformation_procedures() {
+    let mut c = Core::new();
+    let vars: &[(&str, &[&str])] = &[
+        ("matchTranslate", &["X", "Y", "Z"]),
+        ("matchRotate", &["X", "Y", "Z"]),
+        ("matchScale", &["X", "Y", "Z"]),
+        ("matchPivots", &["Rotate", "Scale"]),
+        ("matchTransform", &["Translate", "Rotate", "Scale"]),
+    ];
+    let clear_all = |c: &mut Core| {
+        for (p, names) in vars {
+            clear(c, p, names);
+        }
+    };
+    clear_all(&mut c);
+    assert_eq!(ok(&mut c, "performMatchTranslate 2;"), json!("matchTransform -position"));
+    assert_eq!(ok(&mut c, "performMatchRotate 2;"), json!("matchTransform -rotation"));
+    assert_eq!(ok(&mut c, "performMatchScale 2;"), json!("matchTransform -scale"));
+    assert_eq!(ok(&mut c, "performMatchPivots 2;"), json!("matchTransform -pivots"));
+    assert_eq!(ok(&mut c, "performMatchTransform 2;"), json!("matchTransform -position -rotation -scale"));
+
+    ok(&mut c, "spaceLocator -n mover; spaceLocator -n goal; move 1 2 3 goal; rotate 0 45 0 goal; scale 2 2 2 goal;");
+    ok(&mut c, "select -r mover goal; performMatchTranslate 0;");
+    assert_eq!(ok(&mut c, "getAttr mover.t;"), json!([1.0, 2.0, 3.0]));
+    ok(&mut c, "performMatchTranslate 1; checkBoxGrp -e -v2 0 matchTranslateChecks; performMatchTranslateCallback matchTranslateOptions 0;");
+    assert_eq!(ok(&mut c, "performMatchTranslate 2;"), json!("matchTransform -positionX -positionZ"));
+    ok(&mut c, "performMatchTranslateSetup matchTranslateOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v2 matchTranslateChecks;"), json!(true));
+
+    ok(&mut c, "select -r mover goal; performMatchRotate 0;");
+    let ry = ok(&mut c, "getAttr mover.ry;").as_f64().unwrap();
+    assert!((ry - 45.0).abs() < 1e-6, "{ry}");
+    ok(&mut c, "select -r mover goal; performMatchScale 0;");
+    assert_eq!(ok(&mut c, "getAttr mover.sx;"), json!(2.0));
+
+    ok(&mut c, "spaceLocator -n mover2; select -r mover2 goal; performMatchTransform 1; checkBoxGrp -e -v3 0 matchTransformChecks; performMatchTransformCallback matchTransformOptions 1;");
+    assert_eq!(ok(&mut c, "getAttr mover2.t;"), json!([1.0, 2.0, 3.0]));
+    assert_eq!(ok(&mut c, "getAttr mover2.sx;"), json!(1.0));
+    clear_all(&mut c);
+}
+
+#[test]
+fn go_to_bind_pose_procedure() {
+    let mut c = Core::new();
+    assert_eq!(ok(&mut c, "performGotoBindPose 2;"), json!("doGotoBindPoseArgList 1 { }"));
+    ok(&mut c, "select -cl; joint -n gbA -p 0 0 0; joint -n gbB -p 0 2 0; polyCylinder -n gbGeo -h 2; move 0 1 0 gbGeo; skinCluster gbA gbGeo;");
+    ok(&mut c, "rotate 0 0 30 gbA; select -r gbA; performGotoBindPose 0;");
+    let rz = ok(&mut c, "getAttr gbA.rz;").as_f64().unwrap();
+    assert!(rz.abs() < 1e-6, "{rz}");
+}

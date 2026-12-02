@@ -1,0 +1,11 @@
+// Skin > Remove Unused Influences: doRemoveUnusedInfluencesArgList on the selection. It has no settings.
+
+// $action: 0 removes the influences that weigh no point and returns the command, 1 does the same (there is nothing to
+// set), 2 only returns the command.
+global proc string performRemoveUnusedInfluences(int $action)
+{
+    string $cmd = "doRemoveUnusedInfluencesArgList 1 { }";
+    if ($action != 2)
+        eval $cmd;
+    return $cmd;
+}

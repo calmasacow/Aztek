@@ -5069,3 +5069,36 @@ scenes: the same picture but for line edges.
   performGeometryConstraint and performPoleVectorConstraint, each with an option box keeping maintain offset, offset,
   the axes left alone and weight in optionVars of Aztek's own names. Not checked in a running window; the menus run
   Aztek's own option boxes, which keep their settings apart from these.
+- Script-built controls: radioButtonGrp's -annotation1 to -annotation4 and -labelAnnotation, textField's
+  -disableButtons, -disableClearButton, -disableHistoryButton and -drawInactiveFrame, componentEditor's
+  -justifyHeaders and -showNamespaces, kept and queried. Not checked in a running window: whether the shell shows them.
+- 02/12/2026: performAimConstraint, performNormalConstraint and performTangentConstraint, with their option boxes
+  (Setup, Callback and Enabling, which turns the world up vector and object fields on for the world up type) keeping
+  the aim, up and world up settings, weight, and for aim the offset and axes, in optionVars of Aztek's own names. The
+  world up type is Scene up, Object up, Object rotation up, Vector or None. Not checked in a running window.
+- 02/12/2026: performBindSkin (newSkinCluster, then geomBind for a geodesic voxel bind), performDetachSkin and
+  doDetachSkin (delete, keep or bake the history, joint colours off), and performMirrorJoint (plane, behaviour or
+  orientation, search and replace), with their option boxes and optionVars of Aztek's own names. Bind Skin leaves out
+  Colorize skeleton and Allow multiple bind poses. Not checked in a running window.
+- 02/12/2026: performNurbsCircle, performNurbsSphere, performNurbsCube, performNurbsCylinder, performNurbsCone,
+  performNurbsPlane, performNurbsTorus and performNurbsSquare with their option boxes: axis, sweeps, radius, ratios,
+  degree, sections, spans and patches in optionVars of Aztek's own names. Left out: the pivot, the Free and Active
+  view axes, tolerance, cylinder and cone caps, and interactive creation. Not checked in a running window.
+- 02/12/2026: performPruneWeights, performSmoothSkinWeights, performRemoveUnusedInfluences, performCopySkinWeights
+  and performMirrorSkinWeights with their option boxes, and doPruneSkinClusterWeightsArgList,
+  doSmoothSkinWeightsArgList and doRemoveUnusedInfluencesArgList, whose argument lists are Aztek's own (written in
+  each file). Copy and Mirror leave out UV space. Not checked in a running window.
+- 02/12/2026: the option box procedures of the four entries above (Setup, Callback, Options, Enabling) are ledgered
+  partial until they are checked in a running window, as docs/MEL_PARITY_ORCHESTRATION.md asks.
+- 02/12/2026: performDeleteChannels and performDeleteStaticChannels with their option boxes (hierarchy, all channels or
+  those selected in the channel box, driven keys, control points, shapes; optionVars of Aztek's own names), and
+  doBakeSimulation (bakeResults -simulation over the time slider or a range). delete now reads
+  -timeAnimationCurves and -unitlessAnimationCurves as limits on -channels and -staticChannels, as the reference
+  does, and -shape with those takes in the shapes' inputs rather than deleting the shapes. The option boxes are not
+  checked in a running window; deleteChannelsWidgetsEnable and deleteStaticChannelsWidgetsEnable are not there.
+- 02/12/2026: performMatchTranslate, performMatchRotate, performMatchScale, performMatchPivots and
+  performMatchTransform (matchTransform from the first selected objects to the last), with option boxes choosing the
+  axes, the pivots, or translation, rotation and scale, in optionVars of Aztek's own names. The option boxes are not
+  checked in a running window.
+- 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
+  procedures (gotoBindPoseOptions, Setup, Callback) are not there.
