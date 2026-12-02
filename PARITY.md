@@ -4991,3 +4991,6 @@ scenes: the same picture but for line edges.
   playButtonForward, playButtonBackward) in startup/timeSlider.mel, and the right-click menu's component selections
   for marking menu scripts (doMenuComponentSelection and its NURBS, lattice and particle forms,
   undoMenuComponentSelection) in dagMenuProc.mel. Not checked in a running window: the playback buttons' looks.
+- `manipPivot`: -pos, -ori, -resetPos and -resetOri as the other names of its position and orientation flags,
+  -posValid and -oriValid, -moveToolOri, -rotateToolOri and -scaleToolOri (the tools' axis orientation) and -snapPos and
+  -snapOri (pivot snapping on the three tools). An orientation comes back as floats. Not yet: -bakeOri, -resetMode.

@@ -964,22 +964,48 @@ fn pan_zoom(s: &mut Session, a: &Args) -> CmdResult {
 pub fn register(s: &mut Session) {
     s.register(add_ctx_flags(
         Cmd::new("manipPivot", "Puts the manipulator somewhere else until the selection changes: -p the place, -o the orientation, -reset, -q.", |s, a| {
+            // The transform tools' settings manipPivot reaches: (flag, the tools' flag), and the tools.
+            const TOOL_ORI: [(&str, &str, &str); 3] = [("moveToolOri", "manipMoveContext", "Move"), ("rotateToolOri", "manipRotateContext", "Rotate"), ("scaleToolOri", "manipScaleContext", "Scale")];
+            const SNAPS: [(&str, &str); 2] = [("snapPos", "snapPivotPos"), ("snapOri", "snapPivotOri")];
             if a.bool("query") {
                 let q = asked(a).unwrap_or_default();
+                if let Some(&(_, cmd, ctx)) = TOOL_ORI.iter().find(|t| t.0 == q) {
+                    return s.run(cmd, json!({"query": true, "queried": ["mode"], "args": [ctx]}));
+                }
+                if let Some(&(_, flag)) = SNAPS.iter().find(|t| t.0 == q) {
+                    return s.run("manipMoveContext", json!({"query": true, "queried": [flag], "args": ["Move"]}));
+                }
                 return with_ctx(|c| {
+                    let ori = c.settings.get("manipPivot").and_then(|x| x.get("orientation").cloned());
                     Ok(match q.as_str() {
-                        "position" => json!(c.manip_pivot.unwrap_or([0.0; 3])),
-                        "orientation" => c.settings.get("manipPivot").and_then(|x| x.get("orientation").cloned()).unwrap_or(json!([0.0, 0.0, 0.0])),
-                        "valid" => json!(c.manip_pivot.is_some()),
+                        "position" | "pos" => json!(c.manip_pivot.unwrap_or([0.0; 3])),
+                        "orientation" | "ori" => ori.unwrap_or(json!([0.0, 0.0, 0.0])),
+                        "valid" | "posValid" => json!(c.manip_pivot.is_some()),
+                        "oriValid" => json!(ori.is_some()),
                         "pinPivot" => json!(c.pivot_pinned),
                         _ => Value::Null,
                     })
                 });
             }
+            // The tools' axis orientation and pivot snapping, for all three tools at once where it is one setting.
+            for (flag, cmd, ctx) in TOOL_ORI {
+                if let Some(m) = a.get(flag).and_then(Value::as_i64) {
+                    s.run(cmd, json!({"edit": true, "mode": m, "args": [ctx]}))?;
+                }
+            }
+            for (flag, tool_flag) in SNAPS {
+                if a.has(flag) {
+                    for (_, cmd, ctx) in TOOL_ORI {
+                        let mut call = json!({"edit": true, "args": [ctx]});
+                        call[tool_flag] = json!(a.bool(flag));
+                        s.run(cmd, call)?;
+                    }
+                }
+            }
             let selected: Vec<String> = s.run("ls", json!({"selection": true, "flatten": true})).ok().and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default();
             with_ctx(|c| {
                 c.last_selection = selected;
-                if a.bool("reset") || a.bool("resetPosition") {
+                if a.bool("reset") || a.bool("resetPosition") || a.bool("resetPos") {
                     c.manip_pivot = None;
                 }
                 if a.has("pinPivot") {
@@ -989,13 +1015,18 @@ pub fn register(s: &mut Session) {
                         c.manip_pivot = None;
                     }
                 }
-                if let Some(p) = a.vec3("position") {
+                if let Some(p) = a.vec3("position").or_else(|| a.vec3("pos")) {
                     c.manip_pivot = Some(p);
                 }
-                if let Some(o) = a.get("orientation") {
-                    c.settings.entry("manipPivot".to_string()).or_default().insert("orientation".to_string(), o.clone());
+                if let Some(o) = a.get("orientation").or_else(|| a.get("ori")) {
+                    // Angles come back as floats, however they were typed.
+                    let o = match o.as_array() {
+                        Some(v) if v.iter().all(Value::is_number) => json!(v.iter().filter_map(Value::as_f64).collect::<Vec<f64>>()),
+                        _ => o.clone(),
+                    };
+                    c.settings.entry("manipPivot".to_string()).or_default().insert("orientation".to_string(), o);
                 }
-                if a.bool("reset") || a.bool("resetOrientation") {
+                if a.bool("reset") || a.bool("resetOrientation") || a.bool("resetOri") {
                     if let Some(x) = c.settings.get_mut("manipPivot") {
                         x.remove("orientation");
                     }
@@ -1005,7 +1036,9 @@ pub fn register(s: &mut Session) {
             Ok(Value::Null)
         })
         .undoable(false),
-        "position:p:a orientation:o:a pinPivot:pin:b reset:r:b resetOrientation:ro:b resetPosition:rp:b valid:v:b query:q:b edit:e:b queried::a",
+        "position:p:a orientation:o:a pinPivot:pin:b reset:r:b resetOrientation:ro:b resetPosition:rp:b valid:v:b query:q:b edit:e:b queried::a \
+         pos::a ori::a resetPos::b resetOri::b posValid:pv:b oriValid:ov:b moveToolOri:mto:a rotateToolOri:rto:a scaleToolOri:sto:a \
+         snapPos:sp:b snapOri:so:b",
     ));
     s.register(add_ctx_flags(
         Cmd::new("manipOptions", "How manipulators look and work: -scale, -handleSize and so on.", |s, a| {

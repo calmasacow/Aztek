@@ -18771,36 +18771,36 @@ manipOptions	sph	missing
 manipOptions	spr	done	auto
 manipPivot	bakeOri	missing	
 manipPivot	bo	missing	
-manipPivot	moveToolOri	missing	
-manipPivot	mto	missing	
+manipPivot	moveToolOri	done	auto
+manipPivot	mto	done	auto
 manipPivot	o	done	auto
-manipPivot	ori	missing	
-manipPivot	oriValid	missing	
-manipPivot	ov	missing	
+manipPivot	ori	done	auto
+manipPivot	oriValid	done	auto
+manipPivot	ov	done	auto
 manipPivot	p	done	auto
 manipPivot	pin	done	auto
 manipPivot	pinPivot	done	auto
-manipPivot	pos	missing	
-manipPivot	posValid	missing	
-manipPivot	pv	missing	
+manipPivot	pos	done	auto
+manipPivot	posValid	done	auto
+manipPivot	pv	done	auto
 manipPivot	q	done	auto
 manipPivot	query	done	auto
 manipPivot	r	done	auto
 manipPivot	reset	done	auto
 manipPivot	resetMode	missing	
-manipPivot	resetOri	missing	
-manipPivot	resetPos	missing	
+manipPivot	resetOri	done	auto
+manipPivot	resetPos	done	auto
 manipPivot	rm	missing	
 manipPivot	ro	done	auto
-manipPivot	rotateToolOri	missing	
+manipPivot	rotateToolOri	done	auto
 manipPivot	rp	done	auto
-manipPivot	rto	missing	
-manipPivot	scaleToolOri	missing	
-manipPivot	snapOri	missing	
-manipPivot	snapPos	missing	
-manipPivot	so	missing	
-manipPivot	sp	missing	
-manipPivot	sto	missing	
+manipPivot	rto	done	auto
+manipPivot	scaleToolOri	done	auto
+manipPivot	snapOri	done	auto
+manipPivot	snapPos	done	auto
+manipPivot	so	done	auto
+manipPivot	sp	done	auto
+manipPivot	sto	done	auto
 manipPivot	v	done	auto
 manipPivot	valid	done	auto
 manipRotateContext	aa	done	auto
