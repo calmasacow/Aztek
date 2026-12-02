@@ -1,41 +1,167 @@
-// dagMenuProc: the component selections of an object's right-click menu, which marking menus scripts make call too.
-// Aztek builds the right-click menu itself; these are the procedures its items stand for.
+// dagMenuProc: what the right-click menu asks of a DAG object. It switches component modes, describes the component
+// masks an object offers, changes motion trail key state, toggles bounding box display and names the mesh a UV or colour
+// set menu edits. The menu building itself is elsewhere.
 
-// Into component mode on the object, picking the kind of component named: vertex, edge, facet, puv (UVs),
-// vertexFace, controlVertex, editPoint, hull, isoparm, surfaceUV, latticePoint and the rest of selectType's names.
-global proc doMenuComponentSelection(string $item, string $mask)
+// The visible shape under an object, else the first non-intermediate shape, else the object itself.
+proc string dagShownShape(string $object)
 {
-    doMenuComponentSelectionExt($item, $mask, 0);
+    string $children[] = `listRelatives -path -shapes $object`;
+    int $at = 0;
+    while ($at < size($children)) {
+        if (`getAttr ($children[$at] + ".intermediateObject")` == 0 && `getAttr ($children[$at] + ".visibility")`) {
+            return $children[$at];
+        }
+        $at++;
+    }
+    $at = 0;
+    while ($at < size($children)) {
+        if (`getAttr ($children[$at] + ".intermediateObject")` == 0) {
+            return $children[$at];
+        }
+        $at++;
+    }
+    return $object;
+}
+
+// Whether a NURBS surface carries trimmed faces.
+proc int dagTrimmed(string $shape)
+{
+    int $faces = 0;
+    catchQuiet($faces = `getAttr -size ($shape + ".trimFace")`);
+    return $faces != 0;
+}
+
+// The component masks for a node type, before an IK handle adds its own.
+proc string[] dagMasksOfKind(string $kind, string $shape)
+{
+    string $masks[];
+    if ($kind == "mesh") {
+        $masks = { "edge", "vertex", "facet", "puv", "pvf", "meshComponents" };
+    } else if ($kind == "nurbsSurface") {
+        $masks = { "isoparm", "controlVertex", "surfaceParameterPoint", "hull", "surfaceFace", "surfaceUV" };
+        if (dagTrimmed($shape)) {
+            $masks[size($masks)] = "surfaceEdge";
+        }
+    } else if ($kind == "nurbsCurve") {
+        $masks = { "curveParameterPoint", "controlVertex", "editPoint", "hull" };
+    } else if ($kind == "bezierCurve") {
+        $masks = { "curveParameterPoint", "bezierAnchor", "editPoint", "hull" };
+    } else if ($kind == "subdiv") {
+        $masks = { "subdivMeshPoint", "subdivMeshEdge", "subdivMeshFace", "subdivMeshUV" };
+    } else if ($kind == "lattice") {
+        $masks = { "latticePoint" };
+    } else if ($kind == "locator") {
+        $masks = { "locator" };
+    } else if ($kind == "joint" || $kind == "hikFKJoint") {
+        $masks = { "joint" };
+    } else if ($kind == "ikHandle") {
+        $masks = { "ikHandle" };
+    } else if ($kind == "hikEffector" || $kind == "hikIKEffector" || $kind == "hikFloorContactMarker") {
+        $masks = { "hikEffector" };
+    } else if ($kind == "motionTrailShape") {
+        $masks = { "motionTrail" };
+    } else if ($kind == "particle" || $kind == "nParticle") {
+        $masks = { "particle" };
+    } else if ($kind == "spring") {
+        $masks = { "springComponent" };
+    }
+    return $masks;
+}
+
+global proc string[] objectSelectMasks(string $item)
+{
+    string $shape = dagShownShape($item);
+    string $masks[] = dagMasksOfKind(`nodeType $shape`, $shape);
+
+    if (`attributeExists "ikBlend" $item`) {
+        string $handles[] = `listConnections -type ikHandle ($item + ".ikBlend")`;
+        if (size($handles) > 0) {
+            $masks[size($masks)] = "ikfkHandle";
+        }
+    }
+    return $masks;
+}
+
+// The menu text for each mask code.
+proc string dagMaskLabel(string $code)
+{
+    string $codes[] = {
+        "latticePoint", "locator", "bezierAnchor", "controlVertex", "editPoint", "hull", "isoparm",
+        "edge", "subdivMeshEdge", "vertex", "subdivMeshPoint", "joint", "ikHandle", "hikEffector",
+        "motionTrail", "ikfkHandle", "surfaceUV", "surfaceParameterPoint", "curveParameterPoint",
+        "surfaceEdge", "surfaceFace", "puv", "subdivMeshUV", "facet", "subdivMeshFace", "pvf",
+        "particle", "nParticle", "springComponent", "meshComponents"
+    };
+    string $labels[] = {
+        "Lattice Point", "Locator", "Bezier Anchor", "Control Vertex", "Edit Point", "Hull", "Isoparm",
+        "Edge", "Edge", "Vertex", "Vertex", "Joint", "IK Handle", "Effector",
+        "Motion Trail", "IK/FK Handle", "Surface UV", "Surface Point", "Curve Point",
+        "Trim Edge", "Surface Patch", "UV", "UV", "Face", "Face", "Vertex Face",
+        "Particle", "Particle", "Spring", "Multi Component"
+    };
+    int $at = 0;
+    while ($at < size($codes)) {
+        if ($codes[$at] == $code) {
+            return $labels[$at];
+        }
+        $at++;
+    }
+    return $code;
+}
+
+global proc string dagMenuProc_selectionMask_melToUI(string $mel)
+{
+    return dagMaskLabel($mel);
+}
+
+global proc int isRadialPositionUsed(string $radialPositionUsed[], string $position)
+{
+    int $at = 0;
+    while ($at < size($radialPositionUsed)) {
+        if ($radialPositionUsed[$at] == $position) {
+            return true;
+        }
+        $at++;
+    }
+    return false;
 }
 
 global proc doMenuComponentSelectionExt(string $item, string $mask, int $defaultItem)
 {
-    if (`selectMode -q -object`) {
+    if (`selectMode -query -object`) {
         hilite -replace $item;
         selectMode -component;
     } else {
-        hilite $item;
+        eval ("hilite " + $item);
     }
     selectType -allComponents false;
     eval ("selectType -" + $mask + " true");
 }
 
+global proc doMenuComponentSelection(string $item, string $mask)
+{
+    int $noDefault = 0;
+    doMenuComponentSelectionExt($item, $mask, $noDefault);
+}
+
 global proc doMenuNURBComponentSelection(string $item, string $mask)
 {
-    doMenuComponentSelectionExt($item, $mask, 0);
+    int $noDefault = 0;
+    doMenuComponentSelectionExt($item, $mask, $noDefault);
 }
 
 global proc doMenuLatticeComponentSelection(string $item, string $mask)
 {
-    doMenuComponentSelectionExt($item, $mask, 0);
+    int $noDefault = 0;
+    doMenuComponentSelectionExt($item, $mask, $noDefault);
 }
 
 global proc doMenuParticleComponentSelection(string $item, string $mask)
 {
-    doMenuComponentSelectionExt($item, $mask, 0);
+    int $noDefault = 0;
+    doMenuComponentSelectionExt($item, $mask, $noDefault);
 }
 
-// Back to object mode with the object selected.
 global proc undoMenuComponentSelection(string $item, string $mask)
 {
     hilite -unHilite $item;
@@ -43,203 +169,65 @@ global proc undoMenuComponentSelection(string $item, string $mask)
     select -replace $item;
 }
 
-// The visible, non-intermediate shape under an object, or the first non-intermediate one.
-proc string dagVisibleShape(string $item)
+// Add -attribute tx, ty and tz to a command line for the three translation channels.
+proc string dagTranslationFlags()
 {
-    string $shapes[] = `listRelatives -path -shapes $item`;
-    for ($shape in $shapes) {
-        if (`getAttr ($shape + ".intermediateObject")` == 0 && `getAttr ($shape + ".visibility")`)
-            return $shape;
+    string $flags = "";
+    string $channels[] = { "tx", "ty", "tz" };
+    int $at = 0;
+    while ($at < size($channels)) {
+        $flags += " -attribute " + $channels[$at];
+        $at++;
     }
-    for ($shape in $shapes) {
-        if (`getAttr ($shape + ".intermediateObject")` == 0)
-            return $shape;
-    }
-    return $item;
+    return $flags;
 }
 
-// Whether a NURBS surface has trimmed faces.
-proc int dagSurfaceIsTrimmed(string $shape)
-{
-    int $count = 0;
-    catchQuiet($count = `getAttr -size ($shape + ".trimFace")`);
-    return $count != 0;
-}
-
-// The component selection masks an object offers, in the order its marking menu uses.
-global proc string[] objectSelectMasks(string $item)
-{
-    string $maskList[];
-    string $shape = dagVisibleShape($item);
-    string $kind = `nodeType $shape`;
-
-    switch ($kind) {
-        case "lattice":
-            $maskList[0] = "latticePoint";
-            break;
-        case "locator":
-            $maskList[0] = "locator";
-            break;
-        case "nurbsCurve":
-            $maskList[0] = "curveParameterPoint";
-            $maskList[1] = "controlVertex";
-            $maskList[2] = "editPoint";
-            $maskList[3] = "hull";
-            break;
-        case "bezierCurve":
-            $maskList[0] = "curveParameterPoint";
-            $maskList[1] = "bezierAnchor";
-            $maskList[2] = "editPoint";
-            $maskList[3] = "hull";
-            break;
-        case "nurbsSurface":
-            $maskList[0] = "isoparm";
-            $maskList[1] = "controlVertex";
-            $maskList[2] = "surfaceParameterPoint";
-            $maskList[3] = "hull";
-            $maskList[4] = "surfaceFace";
-            $maskList[5] = "surfaceUV";
-            if (dagSurfaceIsTrimmed($shape))
-                $maskList[6] = "surfaceEdge";
-            break;
-        case "mesh":
-            $maskList[0] = "edge";
-            $maskList[1] = "vertex";
-            $maskList[2] = "facet";
-            $maskList[3] = "puv";
-            $maskList[4] = "pvf";
-            $maskList[5] = "meshComponents";
-            break;
-        case "joint":
-        case "hikFKJoint":
-            $maskList[0] = "joint";
-            break;
-        case "ikHandle":
-            $maskList[0] = "ikHandle";
-            break;
-        case "hikEffector":
-        case "hikIKEffector":
-        case "hikFloorContactMarker":
-            $maskList[0] = "hikEffector";
-            break;
-        case "motionTrailShape":
-            $maskList[0] = "motionTrail";
-            break;
-        case "particle":
-        case "nParticle":
-            $maskList[0] = "particle";
-            break;
-        case "spring":
-            $maskList[0] = "springComponent";
-            break;
-        case "subdiv":
-            $maskList[0] = "subdivMeshPoint";
-            $maskList[1] = "subdivMeshEdge";
-            $maskList[2] = "subdivMeshFace";
-            $maskList[3] = "subdivMeshUV";
-            break;
-    }
-
-    // A joint under an IK handle also offers the handle switch.
-    if (`attributeExists "ikBlend" $item`) {
-        string $handles[] = `listConnections -type ikHandle ($item + ".ikBlend")`;
-        if (size($handles) > 0)
-            $maskList[size($maskList)] = "ikfkHandle";
-    }
-    return $maskList;
-}
-
-// The label a mask gets in the menu.
-global proc string dagMenuProc_selectionMask_melToUI(string $mel)
-{
-    switch ($mel) {
-        case "latticePoint": return "Lattice Point";
-        case "locator": return "Locator";
-        case "bezierAnchor": return "Bezier Anchor";
-        case "controlVertex": return "Control Vertex";
-        case "editPoint": return "Edit Point";
-        case "hull": return "Hull";
-        case "isoparm": return "Isoparm";
-        case "subdivMeshEdge":
-        case "edge": return "Edge";
-        case "subdivMeshPoint":
-        case "vertex": return "Vertex";
-        case "joint": return "Joint";
-        case "ikHandle": return "IK Handle";
-        case "hikEffector": return "Effector";
-        case "motionTrail": return "Motion Trail";
-        case "ikfkHandle": return "IK/FK Handle";
-        case "surfaceUV": return "Surface UV";
-        case "surfaceParameterPoint": return "Surface Point";
-        case "curveParameterPoint": return "Curve Point";
-        case "surfaceEdge": return "Trim Edge";
-        case "surfaceFace": return "Surface Patch";
-        case "subdivMeshUV":
-        case "puv": return "UV";
-        case "subdivMeshFace":
-        case "facet": return "Face";
-        case "pvf": return "Vertex Face";
-        case "nParticle":
-        case "particle": return "Particle";
-        case "springComponent": return "Spring";
-        case "meshComponents": return "Multi Component";
-    }
-    return $mel;
-}
-
-// Whether a radial position is already taken by an item.
-global proc int isRadialPositionUsed(string $radialPositionUsed[], string $position)
-{
-    for ($used in $radialPositionUsed)
-        if ($used == $position)
-            return 1;
-    return 0;
-}
-
-// Put a shape's keys at a time into or out of breakdown state.
 global proc motionTrailToggleBreakdown(string $object, float $time, int $makeBreakdown)
 {
-    keyframe -attribute tx -attribute ty -attribute tz -time $time -breakdown $makeBreakdown $object;
+    eval ("keyframe" + dagTranslationFlags() + " -time " + $time + " -breakdown " + $makeBreakdown + " " + $object + ";");
 }
 
-// Lock or unlock the tangents of an object's keys at a time.
 global proc motionTrailLockTangents(string $object, float $time, int $lock)
 {
-    keyTangent -attribute tx -attribute ty -attribute tz -time $time -lock $lock $object;
+    eval ("keyTangent" + dagTranslationFlags() + " -time " + $time + " -lock " + $lock + " " + $object + ";");
 }
 
-// Draw a shape as a bounding box, or back as itself. The override stays on because other display overrides use it too.
 global proc toggleBoundingBoxDisplay(string $parent)
 {
-    string $shapes[] = `listRelatives -shapes $parent`;
-    for ($shape in $shapes) {
-        int $overridden = 0;
+    string $shapes[] = `listRelatives -s $parent`;
+    int $at = 0;
+    while ($at < size($shapes)) {
+        string $shape = $shapes[$at];
+        int $on = 0;
         int $level = 0;
-        catchQuiet($overridden = `getAttr ($shape + ".overrideEnabled")`);
+        catchQuiet($on = `getAttr ($shape + ".overrideEnabled")`);
         catchQuiet($level = `getAttr ($shape + ".overrideLevelOfDetail")`);
-        if ($overridden && $level == 1) {
+        if ($on == 1 && $level == 1) {
             setAttr ($shape + ".overrideLevelOfDetail") 0;
         } else {
             setAttr ($shape + ".overrideEnabled") 1;
             setAttr ($shape + ".overrideLevelOfDetail") 1;
         }
+        $at++;
     }
 }
 
-// The visible mesh the UV set menu works on, or an empty string.
+// The shown mesh a UV set menu edits, or an empty string for anything else.
 global proc string objectHandlesUvSets(string $item)
 {
-    string $shape = dagVisibleShape($item);
-    if (`nodeType $shape` == "mesh")
-        return $shape;
-    return "";
+    string $shape = dagShownShape($item);
+    if (`nodeType $shape` == "mesh") {
+        return ($shape);
+    }
+    return ("");
 }
 
-// The visible mesh the colour set menu works on, or an empty string.
-global proc string objectHandlesColorSets(string $item)
+// The shown mesh a colour set menu edits, or an empty string for anything else.
+global proc objectHandlesColorSets(string $item)
 {
-    string $shape = dagVisibleShape($item);
-    if (`nodeType $shape` == "mesh")
-        return $shape;
-    return "";
+    string $shape = dagShownShape($item);
+    if (`nodeType $shape` == "mesh") {
+        return ($shape);
+    }
+    return ("");
 }
