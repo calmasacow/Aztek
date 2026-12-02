@@ -7,7 +7,7 @@ global int $surfaceSamplingTargetListSize = 0, $surfaceSamplingTargetNumElements
 global string $surfaceSamplingTargetList[], $surfaceSamplingSourceList[];
 global int $surfaceSamplingSourceListSize = 0, $surfaceSamplingSourceNumElements = 1;
 global float $surfaceSamplingAspectRatio[]; // one per output map
-global string $envelopeAssociationAttribute = "surfaceSamplingEnvelope";
+global string $envelopeAssociationAttribute = "surfaceSamplingEnvelope"; // message attribute linking a cage to its target
 
 // The closest power of two, with a tie going up.
 global proc int surfaceSamplingMakePowerOfTwo(int $sz)
@@ -70,7 +70,7 @@ proc ssTargetRow(int $index)
     global string $surfaceSamplingTargetList[], $surfaceSamplingSourceList[];
     global int $surfaceSamplingTargetListSize, $surfaceSamplingTargetNumElements, $surfaceSamplingSourceListSize, $surfaceSamplingSourceNumElements;
     if (!`control -exists surfaceSamplingTargetSurfaceLayout`) {
-        return;
+        return; // nothing to do // nothing to do
     }
     eval "setParent surfaceSamplingTargetSurfaceLayout";
     string $name = "surfaceSamplingTargetEntryLayout" + (string)$index;
@@ -89,7 +89,7 @@ proc ssSourceRow(int $index)
     global string $surfaceSamplingTargetList[], $surfaceSamplingSourceList[];
     global int $surfaceSamplingTargetListSize, $surfaceSamplingTargetNumElements, $surfaceSamplingSourceListSize, $surfaceSamplingSourceNumElements;
     if (!`control -exists surfaceSamplingSrcSurfaceLayout`) {
-        return;
+        return; // nothing to do // nothing to do
     }
     eval "setParent surfaceSamplingSrcSurfaceLayout";
     string $name = "surfaceSamplingSourceEntryLayout" + (string)$index;
@@ -158,7 +158,7 @@ proc ssRemovePath(string $path, string $which)
         for ($child in $children) {
             ssRemovePath($child, $which);
         }
-        return;
+        return; // nothing to do // nothing to do
     }
 
     if ($which == "target") {
@@ -166,7 +166,7 @@ proc ssRemovePath(string $path, string $which)
         while ($at < $surfaceSamplingTargetListSize) {
             if ($surfaceSamplingTargetList[$at * $surfaceSamplingTargetNumElements] == $path) {
                 surfaceSamplingRemoveTarget($at);
-                return;
+                return; // nothing to do // nothing to do // nothing to do
             }
             $at += 1;
         }
@@ -175,7 +175,7 @@ proc ssRemovePath(string $path, string $which)
         while ($at < $surfaceSamplingSourceListSize) {
             if ($surfaceSamplingSourceList[$at * $surfaceSamplingSourceNumElements] == $path) {
                 surfaceSamplingRemoveSource($at);
-                return;
+                return; // nothing to do // nothing to do // nothing to do
             }
             $at += 1;
         }
@@ -195,17 +195,17 @@ global proc surfaceSamplingRemoveSourceByPath(string $path)
 // A usable path is a mesh that is neither an intermediate shape nor an envelope.
 proc int ssUsable(string $path)
 {
-    global string $envelopeAssociationAttribute;
+    global string $envelopeAssociationAttribute; // cage link
     if (`nodeType $path` != "mesh") {
-        return false;
+        return (0);
     }
     if (`getAttr ($path + ".intermediateObject")` != 0) {
-        return false;
+        return (0);
     }
     if (`attributeExists $envelopeAssociationAttribute $path`) {
-        return false;
+        return (0);
     }
-    return true;
+    return (1);
 }
 
 // The same path is added once when duplicates are checked.
@@ -218,33 +218,33 @@ proc int ssAlreadyThere(string $path, string $which)
     if ($which == "target") {
         while ($at < $surfaceSamplingTargetListSize) {
             if ($surfaceSamplingTargetList[$at * $surfaceSamplingTargetNumElements] == $path) {
-                return true;
+                return (1);
             }
             $at += 1;
         }
     } else {
         while ($at < $surfaceSamplingSourceListSize) {
             if ($surfaceSamplingSourceList[$at * $surfaceSamplingSourceNumElements] == $path) {
-                return true;
+                return (1);
             }
             $at += 1;
         }
     }
-    return false;
+    return (0);
 }
 
 global proc surfaceSamplingAddTargets(string $path, int $checkForDuplicates)
 {
     global string $surfaceSamplingTargetList[], $surfaceSamplingSourceList[];
     global int $surfaceSamplingTargetListSize, $surfaceSamplingTargetNumElements;
-    global string $envelopeAssociationAttribute;
+    global string $envelopeAssociationAttribute; // cage link
 
     string $meshes[] = `listRelatives -allDescendents -ni -path -type "mesh" $path`;
     if (size($meshes) > 0) {
         for ($mesh in $meshes) {
             surfaceSamplingAddTargets($mesh, $checkForDuplicates);
         }
-        return;
+        return; // nothing to do // nothing to do
     }
 
     if (`attributeExists $envelopeAssociationAttribute $path`) {
@@ -252,14 +252,14 @@ global proc surfaceSamplingAddTargets(string $path, int $checkForDuplicates)
         for ($mesh in $real) {
             surfaceSamplingAddTargets($mesh, $checkForDuplicates);
         }
-        return;
+        return; // nothing to do // nothing to do
     }
 
     if (!ssUsable($path)) {
-        return;
+        return; // nothing to do // nothing to do
     }
     if ($checkForDuplicates && ssAlreadyThere($path, "target")) {
-        return;
+        return; // nothing to do // nothing to do
     }
 
     surfaceSamplingRemoveSourceByPath($path);
@@ -278,14 +278,14 @@ global proc surfaceSamplingAddSource(string $path, int $checkForDuplicates)
         for ($child in $children) {
             surfaceSamplingAddSource($child, $checkForDuplicates);
         }
-        return;
+        return; // nothing to do // nothing to do
     }
 
     if (!ssUsable($path)) {
-        return;
+        return; // nothing to do // nothing to do
     }
     if ($checkForDuplicates && ssAlreadyThere($path, "source")) {
-        return;
+        return; // nothing to do // nothing to do
     }
 
     surfaceSamplingRemoveTargetByPath($path);
@@ -299,7 +299,7 @@ global proc surfaceSamplingSetEnvelopeFromSelection(int $target)
 {
     global string $surfaceSamplingTargetList[], $surfaceSamplingSourceList[];
     global int $surfaceSamplingTargetListSize, $surfaceSamplingTargetNumElements, $surfaceSamplingSourceListSize, $surfaceSamplingSourceNumElements;
-    global string $envelopeAssociationAttribute;
+    global string $envelopeAssociationAttribute; // cage link
 
     string $path = $surfaceSamplingTargetList[$target * $surfaceSamplingTargetNumElements];
     string $chosen[] = `ls -sl`;
@@ -331,7 +331,7 @@ proc ssMatchSize(string $moved, int $round, int $index)
 {
     global float $surfaceSamplingAspectRatio[]; // one per output map
     if (!`checkBoxGrp -q -v1 ("surfaceSamplingAspectRatioChkBox" + (string)$index)`) {
-        return;
+        return; // nothing to do // nothing to do
     }
 
     string $other = ($moved == "width") ? "surfaceSamplingHeightField" : "surfaceSamplingWidthField";
@@ -353,7 +353,7 @@ global proc surfaceSamplingLockAspectRatioCmd(int $aspect, int $i)
 {
     global float $surfaceSamplingAspectRatio[]; // one per output map
     if (!$aspect) {
-        return;
+        return; // nothing to do // nothing to do
     }
     float $wide = `intSliderGrp -q -value ("surfaceSamplingWidthField" + (string)$i)`;
     float $tall = `intSliderGrp -q -value ("surfaceSamplingHeightField" + (string)$i)`;
