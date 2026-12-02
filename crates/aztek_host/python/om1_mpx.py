@@ -7,7 +7,68 @@ import aztek.api.OpenAztekUI as _omui2
 import aztek.OpenAztek as _om1
 import aztek.OpenAztekAnim as _oma1
 
-MPxCommand = _om2.MPxCommand
+
+def _result_array_kind(items):
+    """The element kind of a stored result list, or None when the list is empty."""
+    if not items:
+        return None
+    kinds = set()
+    for value in items:
+        if isinstance(value, bool) or isinstance(value, int):
+            kinds.add("int")
+        elif isinstance(value, float):
+            kinds.add("double")
+        elif isinstance(value, str):
+            kinds.add("string")
+        else:
+            return "other"
+    return kinds.pop() if len(kinds) == 1 else "mixed"
+
+
+class MPxCommand(_om2.MPxCommand):
+    """1.0 MPxCommand: the untyped stored result with the typed result calls on top."""
+
+    @classmethod
+    def currentIntResult(cls):
+        if cls.currentResultType() != cls.kLong:
+            raise RuntimeError("(kFailure): The current result is not an int")
+        return int(cls.currentResult())
+
+    @classmethod
+    def currentDoubleResult(cls):
+        if cls.currentResultType() != cls.kDouble:
+            raise RuntimeError("(kFailure): The current result is not a double")
+        return float(cls.currentResult())
+
+    @classmethod
+    def currentStringResult(cls):
+        if cls.currentResultType() != cls.kString or cls.isCurrentResultArray():
+            raise RuntimeError("(kFailure): The current result is not a string")
+        return str(cls.currentResult())
+
+    @classmethod
+    def getCurrentResult(cls, result):
+        stored = cls.currentResult()
+        if not cls.isCurrentResultArray():
+            raise RuntimeError("(kFailure): The current result is not an array")
+        kind = _result_array_kind(stored)
+        if isinstance(result, _om1.MIntArray):
+            wanted = "int"
+        elif isinstance(result, _om1.MDoubleArray):
+            wanted = "double"
+        elif isinstance(result, _om1.MStringArray):
+            wanted = "string"
+        else:
+            raise RuntimeError("(kFailure): getCurrentResult needs an MIntArray, MDoubleArray or MStringArray")
+        if kind is not None and kind != wanted:
+            raise RuntimeError("(kFailure): The current result array does not match the out array")
+        try:
+            result[:] = list(stored)
+            _om1._to1(result)
+        except Exception as exc:
+            raise RuntimeError("(kFailure): The current result does not fit the out array") from exc
+
+
 MPxNode = _om2.MPxNode
 MPxData = _om2.MPxData
 MPxSurfaceShape = _om2.MPxSurfaceShape
