@@ -32,10 +32,207 @@ MFnNurbsCurveData::MFnNurbsCurveData() {}
 MFnNurbsCurveData::MFnNurbsCurveData(const MObject& o, MStatus* st) { obj_ = o; if (st) *st = MS::kSuccess; }
 MFn::Type MFnNurbsCurveData::type() const { return MFn::kNurbsCurveData; }
 
+static bool localCurveValid(const az::CurveData* d) {
+    return d && d->owned && d->degree >= 1 && d->cvs.size() > (size_t)d->degree &&
+           d->knots.size() == d->cvs.size() + (size_t)d->degree + 1;
+}
+static az::CurveData* curveDataOf(const MObject& o) {
+    return (o.azData() && o.azData()->curve) ? o.azData()->curve.get() : 0;
+}
+static MObject makeLocalCurveObject(const std::vector<MPoint>& cvs, const std::vector<double>& knots, int degree, int form) {
+    std::shared_ptr<az::ObjectData> d = std::make_shared<az::ObjectData>();
+    d->type = MFn::kNurbsCurveData;
+    d->curve = std::make_shared<az::CurveData>();
+    d->curve->owned = true;
+    d->curve->degree = degree;
+    d->curve->form = form;
+    d->curve->knots = knots;
+    d->curve->cvs = cvs;
+    return MObject(d);
+}
+
+namespace {
+int spanOf(const std::vector<double>& knots, int degree, int lastCv, double u) {
+    if (u <= knots[degree]) return degree;
+    if (u >= knots[lastCv + 1]) return lastCv;
+    int low = degree, high = lastCv + 1, mid = (low + high) / 2;
+    while (u < knots[mid] || u >= knots[mid + 1]) {
+        if (u < knots[mid])
+            high = mid;
+        else
+            low = mid;
+        mid = (low + high) / 2;
+    }
+    return mid;
+}
+
+void basisOf(const std::vector<double>& knots, int degree, int span, double u, std::vector<double>& N) {
+    N.assign(degree + 1, 0.0);
+    std::vector<double> left(degree + 1, 0.0), right(degree + 1, 0.0);
+    N[0] = 1.0;
+    for (int j = 1; j <= degree; ++j) {
+        left[j] = u - knots[span + 1 - j];
+        right[j] = knots[span + j] - u;
+        double saved = 0.0;
+        for (int r = 0; r < j; ++r) {
+            double denom = right[r + 1] + left[j - r];
+            double temp = denom != 0.0 ? N[r] / denom : 0.0;
+            N[r] = saved + right[r + 1] * temp;
+            saved = left[j - r] * temp;
+        }
+        N[j] = saved;
+    }
+}
+
+MPoint homogeneousPoint(const std::vector<MPoint>& cvs, const std::vector<double>& knots, int degree, double u) {
+    if (cvs.empty()) return MPoint();
+    int lastCv = (int)cvs.size() - 1;
+    double a = knots[degree], b = knots[lastCv + 1];
+    if (u < a) u = a;
+    if (u > b) u = b;
+    int span = spanOf(knots, degree, lastCv, u);
+    std::vector<double> N;
+    basisOf(knots, degree, span, u, N);
+    MPoint h(0, 0, 0, 0);
+    for (int i = 0; i <= degree; ++i) {
+        const MPoint& p = cvs[span - degree + i];
+        h.x += N[i] * p.x;
+        h.y += N[i] * p.y;
+        h.z += N[i] * p.z;
+        h.w += N[i] * p.w;
+    }
+    return h;
+}
+
+void derivativeNet(const std::vector<MPoint>& cvs, const std::vector<double>& knots, int degree, int order,
+                   std::vector<MPoint>& out, std::vector<double>& outKnots, int& outDegree) {
+    std::vector<MPoint> pts = cvs;
+    std::vector<double> ks = knots;
+    int p = degree;
+    for (int k = 0; k < order; ++k) {
+        if (p <= 0 || pts.size() < 2) {
+            out.clear();
+            outKnots.clear();
+            outDegree = 0;
+            return;
+        }
+        std::vector<MPoint> next(pts.size() - 1);
+        for (size_t i = 0; i + 1 < pts.size(); ++i) {
+            double denom = ks[i + p + 1] - ks[i + 1];
+            double f = denom != 0.0 ? p / denom : 0.0;
+            next[i] = MPoint((pts[i + 1].x - pts[i].x) * f, (pts[i + 1].y - pts[i].y) * f,
+                             (pts[i + 1].z - pts[i].z) * f, (pts[i + 1].w - pts[i].w) * f);
+        }
+        pts.swap(next);
+        ks.erase(ks.begin());
+        ks.pop_back();
+        --p;
+    }
+    out = pts;
+    outKnots = ks;
+    outDegree = p;
+}
+
+MPoint localPoint(const az::CurveData& d, double u) {
+    MPoint h = homogeneousPoint(d.cvs, d.knots, d.degree, u);
+    if (std::fabs(h.w) > 1.0e-12) return MPoint(h.x / h.w, h.y / h.w, h.z / h.w, 1.0);
+    return MPoint(h.x, h.y, h.z, 1.0);
+}
+
+void localDerivatives(const az::CurveData& d, double u, MPoint& pos, MVector& d1, MVector* d2) {
+    pos = localPoint(d, u);
+    std::vector<MPoint> p1;
+    std::vector<double> k1;
+    int deg1 = 0;
+    derivativeNet(d.cvs, d.knots, d.degree, 1, p1, k1, deg1);
+    MPoint h1 = p1.empty() ? MPoint(0, 0, 0, 0) : homogeneousPoint(p1, k1, deg1, u);
+    MPoint h0 = homogeneousPoint(d.cvs, d.knots, d.degree, u);
+    double w = std::fabs(h0.w) > 1.0e-12 ? h0.w : 1.0;
+    d1 = MVector((h1.x - h1.w * pos.x) / w, (h1.y - h1.w * pos.y) / w, (h1.z - h1.w * pos.z) / w);
+    if (!d2) return;
+    std::vector<MPoint> p2;
+    std::vector<double> k2;
+    int deg2 = 0;
+    derivativeNet(d.cvs, d.knots, d.degree, 2, p2, k2, deg2);
+    MPoint h2 = p2.empty() ? MPoint(0, 0, 0, 0) : homogeneousPoint(p2, k2, deg2, u);
+    *d2 = MVector((h2.x - 2.0 * h1.w * d1.x - h2.w * pos.x) / w,
+                  (h2.y - 2.0 * h1.w * d1.y - h2.w * pos.y) / w,
+                  (h2.z - 2.0 * h1.w * d1.z - h2.w * pos.z) / w);
+}
+
+double closestParamLocal(const az::CurveData& d, const MPoint& to) {
+    double a = d.knots[d.degree], b = d.knots[d.cvs.size()];
+    const int steps = 256;
+    double best = a, bestDist = 1.0e300;
+    for (int i = 0; i <= steps; ++i) {
+        double u = a + (b - a) * i / steps;
+        double dist = localPoint(d, u).distanceTo(to);
+        if (dist < bestDist) {
+            bestDist = dist;
+            best = u;
+        }
+    }
+    double step = (b - a) / steps;
+    double lo = std::max(a, best - step), hi = std::min(b, best + step);
+    for (int i = 0; i < 80; ++i) {
+        double m1 = lo + (hi - lo) / 3.0, m2 = hi - (hi - lo) / 3.0;
+        if (localPoint(d, m1).distanceTo(to) < localPoint(d, m2).distanceTo(to))
+            hi = m2;
+        else
+            lo = m1;
+    }
+    return (lo + hi) / 2.0;
+}
+
+std::vector<double> clampedUniformKnots(int numCvs, int degree, double start, double end) {
+    std::vector<double> knots(numCvs + degree + 1, start);
+    for (int i = 0; i <= numCvs + degree; ++i) {
+        if (i <= degree)
+            knots[i] = start;
+        else if (i >= numCvs)
+            knots[i] = end;
+        else
+            knots[i] = start + (end - start) * (i - degree) / (numCvs - degree);
+    }
+    return knots;
+}
+
+bool solveLinear(std::vector<std::vector<double> > a, std::vector<MPoint>& b) {
+    int n = (int)b.size();
+    for (int col = 0; col < n; ++col) {
+        int pivot = col;
+        for (int row = col + 1; row < n; ++row)
+            if (std::fabs(a[row][col]) > std::fabs(a[pivot][col])) pivot = row;
+        if (std::fabs(a[pivot][col]) < 1.0e-14) return false;
+        if (pivot != col) {
+            std::swap(a[pivot], a[col]);
+            std::swap(b[pivot], b[col]);
+        }
+        double d = a[col][col];
+        for (int j = col; j < n; ++j) a[col][j] /= d;
+        b[col].x /= d;
+        b[col].y /= d;
+        b[col].z /= d;
+        b[col].w /= d;
+        for (int row = 0; row < n; ++row) {
+            if (row == col || a[row][col] == 0.0) continue;
+            double f = a[row][col];
+            for (int j = col; j < n; ++j) a[row][j] -= f * a[col][j];
+            b[row].x -= f * b[col].x;
+            b[row].y -= f * b[col].y;
+            b[row].z -= f * b[col].z;
+            b[row].w -= f * b[col].w;
+        }
+    }
+    return true;
+}
+}
+
 MFnNurbsCurve::MFnNurbsCurve() {}
 MFnNurbsCurve::MFnNurbsCurve(const MObject& o, MStatus* st) {
     obj_ = o;
-    if (st) *st = (o.azData() && o.azData()->curve && o.azData()->curve->handle) ? MS::kSuccess : MS::kInvalidParameter;
+    if (st) *st = localCurveValid(curveDataOf(o)) ? MS::kSuccess
+                  : (o.azData() && o.azData()->curve && o.azData()->curve->handle) ? MS::kSuccess : MS::kInvalidParameter;
 }
 MFn::Type MFnNurbsCurve::type() const { return MFn::kNurbsCurve; }
 
@@ -43,6 +240,10 @@ AzCurve* MFnNurbsCurve::azCurve(MStatus* st) const {
     AzCurve* c = (obj_.azData() && obj_.azData()->curve && hostHasCurves()) ? obj_.azData()->curve->handle : 0;
     if (st) *st = c ? MS::kSuccess : MS::kFailure;
     return c;
+}
+az::CurveData* MFnNurbsCurve::azLocal() const {
+    az::CurveData* d = curveDataOf(obj_);
+    return localCurveValid(d) ? d : 0;
 }
 
 struct CurveInfo { int degree = 0, form = 0; size_t cvs = 0, knots = 0; double domain[2] = {0, 0}; };
@@ -52,17 +253,211 @@ static CurveInfo info(AzCurve* c) {
     return i;
 }
 
-int MFnNurbsCurve::numCVs(MStatus* st) const { return (int)info(azCurve(st)).cvs; }
-int MFnNurbsCurve::degree(MStatus* st) const { return info(azCurve(st)).degree; }
-int MFnNurbsCurve::numKnots(MStatus* st) const { return (int)info(azCurve(st)).knots; }
-int MFnNurbsCurve::numSpans(MStatus* st) const { CurveInfo i = info(azCurve(st)); return (int)i.cvs - i.degree; }
+MObject MFnNurbsCurve::create(const MPointArray& controlVertices, const MDoubleArray& knotSequences, unsigned int degree,
+                              Form agForm, bool create2D, bool createRational, const MObject&, MStatus* st) {
+    if (degree < 1 || controlVertices.length() <= degree || agForm == kInvalid || agForm >= kLast ||
+        knotSequences.length() != controlVertices.length() + degree + 1) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    std::vector<MPoint> cvs;
+    for (unsigned int i = 0; i < controlVertices.length(); ++i) {
+        MPoint p = controlVertices[i];
+        if (create2D) p.z = 0.0;
+        if (!createRational || p.w == 0.0) p.w = 1.0;
+        cvs.push_back(p);
+    }
+    std::vector<double> knots(knotSequences.begin(), knotSequences.end());
+    if (st) *st = MS::kSuccess;
+    return makeLocalCurveObject(cvs, knots, (int)degree, (int)agForm);
+}
+
+MObject MFnNurbsCurve::createWithEditPoints(const MPointArray& editPoints, unsigned int degree, Form agForm, bool create2D,
+                                            bool createRational, bool uniformParam, const MObject&, MStatus* st) {
+    unsigned int n = editPoints.length();
+    if (degree < 1 || n <= degree || agForm == kInvalid || agForm >= kLast) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    std::vector<double> params(n, 0.0);
+    if (uniformParam) {
+        for (unsigned int i = 0; i < n; ++i) params[i] = i / double(n - 1);
+    } else {
+        double total = 0.0;
+        for (unsigned int i = 1; i < n; ++i) total += editPoints[i].distanceTo(editPoints[i - 1]);
+        if (total < 1.0e-12) {
+            for (unsigned int i = 0; i < n; ++i) params[i] = i / double(n - 1);
+        } else {
+            for (unsigned int i = 1; i < n; ++i)
+                params[i] = params[i - 1] + editPoints[i].distanceTo(editPoints[i - 1]) / total;
+        }
+    }
+    int p = (int)degree, numCvs = (int)n;
+    std::vector<double> knots(numCvs + p + 1, 0.0);
+    for (int i = 0; i <= p; ++i) knots[i] = params[0];
+    for (int i = 0; i <= p; ++i) knots[numCvs + i] = params[n - 1];
+    for (int j = 1; j <= numCvs - p - 1; ++j) {
+        double sum = 0.0;
+        for (int i = j; i <= j + p - 1; ++i) sum += params[i];
+        knots[j + p] = sum / p;
+    }
+    std::vector<std::vector<double> > matrix(n, std::vector<double>(n, 0.0));
+    std::vector<MPoint> rhs(n);
+    for (unsigned int k = 0; k < n; ++k) {
+        int span = spanOf(knots, p, numCvs - 1, params[k]);
+        std::vector<double> N;
+        basisOf(knots, p, span, params[k], N);
+        for (int i = 0; i <= p; ++i) matrix[k][span - p + i] = N[i];
+        rhs[k] = editPoints[k];
+        if (!createRational) rhs[k].w = 1.0;
+        if (rhs[k].w == 0.0) rhs[k].w = 1.0;
+        if (create2D) rhs[k].z = 0.0;
+    }
+    if (!solveLinear(matrix, rhs)) {
+        if (st) *st = MS::kFailure;
+        return MObject();
+    }
+    for (unsigned int i = 0; i < n; ++i) rhs[i].w = 1.0;
+    if (st) *st = MS::kSuccess;
+    return makeLocalCurveObject(rhs, knots, p, (int)agForm);
+}
+
+MObject MFnNurbsCurve::create(const MObjectArray& sources, const MObject& parentOrOwner, MStatus* st) {
+    if (sources.length() == 0) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    MObject source = sources[0];
+    return copy(source, parentOrOwner, st);
+}
+
+MObject MFnNurbsCurve::copy(const MObject& source, const MObject&, MStatus* st) {
+    az::CurveData* d = curveDataOf(source);
+    if (localCurveValid(d)) {
+        if (st) *st = MS::kSuccess;
+        return makeLocalCurveObject(d->cvs, d->knots, d->degree, d->form);
+    }
+    MFnNurbsCurve from(source);
+    MPointArray cvs;
+    MStatus s = from.getCVs(cvs);
+    int degree = from.degree(&s);
+    Form sourceForm = from.form(&s);
+    double a = 0.0, b = 1.0;
+    if (s) from.getKnotDomain(a, b);
+    if (!s || cvs.length() == 0 || degree < 1) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    MDoubleArray storedKnots;
+    std::vector<double> knots;
+    MStatus knotStatus = from.getKnots(storedKnots);
+    if (knotStatus && storedKnots.length() == cvs.length() + degree + 1)
+        knots.assign(storedKnots.begin(), storedKnots.end());
+    else
+        knots = clampedUniformKnots((int)cvs.length(), degree, a, b);
+    std::vector<MPoint> points;
+    for (unsigned int i = 0; i < cvs.length(); ++i) points.push_back(cvs[i]);
+    if (st) *st = MS::kSuccess;
+    return makeLocalCurveObject(points, knots, degree, (int)sourceForm);
+}
+
+MStatus MFnNurbsCurve::reverse(bool) {
+    az::CurveData* d = azLocal();
+    if (!d) return MS::kFailure;
+    std::vector<MPoint> cvs(d->cvs.rbegin(), d->cvs.rend());
+    double a = d->knots[d->degree], b = d->knots[d->cvs.size()];
+    std::vector<double> knots(d->knots.size());
+    for (size_t i = 0; i < knots.size(); ++i) knots[i] = a + b - d->knots[d->knots.size() - 1 - i];
+    d->cvs = cvs;
+    d->knots = knots;
+    return MS::kSuccess;
+}
+
+MStatus MFnNurbsCurve::makeMultipleEndKnots() {
+    az::CurveData* d = azLocal();
+    if (!d) return MS::kFailure;
+    int p = d->degree;
+    double a = d->knots[p], b = d->knots[d->cvs.size()];
+    for (int i = 0; i <= p; ++i) d->knots[i] = a;
+    for (int i = 0; i <= p; ++i) d->knots[d->cvs.size() + i] = b;
+    return MS::kSuccess;
+}
+
+MObject MFnNurbsCurve::cv(unsigned int index, MStatus* st) const {
+    if (index >= (unsigned int)numCVs()) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    std::shared_ptr<az::ObjectData> d = std::make_shared<az::ObjectData>();
+    d->type = MFn::kCurveCVComponent;
+    d->ids.push_back((int)index);
+    if (st) *st = MS::kSuccess;
+    return MObject(d);
+}
+
+MObject MFnNurbsCurve::cvs(unsigned int startIndex, unsigned int endIndex, MStatus* st) const {
+    if (startIndex > endIndex || endIndex >= (unsigned int)numCVs()) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    std::shared_ptr<az::ObjectData> d = std::make_shared<az::ObjectData>();
+    d->type = MFn::kCurveCVComponent;
+    for (unsigned int i = startIndex; i <= endIndex; ++i) d->ids.push_back((int)i);
+    if (st) *st = MS::kSuccess;
+    return MObject(d);
+}
+
+int MFnNurbsCurve::numCVs(MStatus* st) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        if (st) *st = MS::kSuccess;
+        return (int)d->cvs.size();
+    }
+    return (int)info(azCurve(st)).cvs;
+}
+int MFnNurbsCurve::degree(MStatus* st) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        if (st) *st = MS::kSuccess;
+        return d->degree;
+    }
+    return info(azCurve(st)).degree;
+}
+int MFnNurbsCurve::numKnots(MStatus* st) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        if (st) *st = MS::kSuccess;
+        return (int)d->knots.size();
+    }
+    return (int)info(azCurve(st)).knots;
+}
+int MFnNurbsCurve::numSpans(MStatus* st) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        if (st) *st = MS::kSuccess;
+        return (int)d->cvs.size() - d->degree;
+    }
+    CurveInfo i = info(azCurve(st));
+    return (int)i.cvs - i.degree;
+}
 MFnNurbsCurve::Form MFnNurbsCurve::form(MStatus* st) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        if (st) *st = MS::kSuccess;
+        return (Form)d->form;
+    }
     AzCurve* c = azCurve(st);
     if (!c) return kInvalid;
     int f = info(c).form;
     return f == 2 ? kPeriodic : f == 1 ? kClosed : kOpen;
 }
 MStatus MFnNurbsCurve::getKnotDomain(double& start, double& end) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        start = d->knots[d->degree];
+        end = d->knots[d->cvs.size()];
+        return MS::kSuccess;
+    }
     AzCurve* c = azCurve();
     if (!c) return MS::kFailure;
     CurveInfo i = info(c);
@@ -70,9 +465,43 @@ MStatus MFnNurbsCurve::getKnotDomain(double& start, double& end) const {
     end = i.domain[1];
     return MS::kSuccess;
 }
+MStatus MFnNurbsCurve::getKnots(MDoubleArray& array) const {
+    az::CurveData* d = azLocal();
+    if (!d) return MS::kFailure;
+    array.clear();
+    for (size_t i = 0; i < d->knots.size(); ++i) array.append(d->knots[i]);
+    return MS::kSuccess;
+}
+MStatus MFnNurbsCurve::setKnots(const MDoubleArray& array, unsigned int startIndex, unsigned int endIndex) {
+    az::CurveData* d = azLocal();
+    if (!d || startIndex > endIndex || endIndex >= d->knots.size() || array.length() != endIndex - startIndex + 1)
+        return MS::kInvalidParameter;
+    for (unsigned int i = startIndex; i <= endIndex; ++i) d->knots[i] = array[i - startIndex];
+    return MS::kSuccess;
+}
+MStatus MFnNurbsCurve::setKnot(unsigned int index, double param) {
+    az::CurveData* d = azLocal();
+    if (!d || index >= d->knots.size()) return MS::kInvalidParameter;
+    d->knots[index] = param;
+    return MS::kSuccess;
+}
+double MFnNurbsCurve::knot(unsigned int index, MStatus* st) const {
+    az::CurveData* d = azLocal();
+    if (!d || index >= d->knots.size()) {
+        if (st) *st = MS::kInvalidParameter;
+        return 0.0;
+    }
+    if (st) *st = MS::kSuccess;
+    return d->knots[index];
+}
 MStatus MFnNurbsCurve::getCVs(MPointArray& out, MSpace::Space) const {
-    AzCurve* c = azCurve();
+    az::CurveData* d = azLocal();
     out.clear();
+    if (d) {
+        for (size_t i = 0; i < d->cvs.size(); ++i) out.append(d->cvs[i]);
+        return MS::kSuccess;
+    }
+    AzCurve* c = azCurve();
     if (!c) return MS::kFailure;
     std::vector<double> xyz(info(c).cvs * 3);
     if (!xyz.empty()) host->curve_cvs(c, xyz.data());
@@ -86,7 +515,59 @@ MStatus MFnNurbsCurve::getCV(unsigned int index, MPoint& out, MSpace::Space spac
     out = all[index];
     return MS::kSuccess;
 }
+MStatus MFnNurbsCurve::setCV(unsigned int index, const MPoint& pt, MSpace::Space space) {
+    az::CurveData* d = azLocal();
+    if (d) {
+        if (index >= d->cvs.size()) return MS::kInvalidParameter;
+        d->cvs[index] = pt;
+        return MS::kSuccess;
+    }
+    MPointArray all;
+    if (getCVs(all, space) != MS::kSuccess || index >= all.length()) return MS::kInvalidParameter;
+    all[index] = pt;
+    std::vector<double> xyz(all.length() * 3);
+    for (unsigned int i = 0; i < all.length(); ++i) {
+        xyz[i * 3] = all[i].x;
+        xyz[i * 3 + 1] = all[i].y;
+        xyz[i * 3 + 2] = all[i].z;
+    }
+    AzCurve* c = azCurve();
+    if (!c) return MS::kFailure;
+    AzCurve* next = host->curve_with_cvs(c, xyz.data(), all.length());
+    if (!next) return MS::kFailure;
+    host->curve_release(c);
+    obj_.azData()->curve->handle = next;
+    return MS::kSuccess;
+}
+MStatus MFnNurbsCurve::setCVs(const MPointArray& array, MSpace::Space space) {
+    az::CurveData* d = azLocal();
+    if (d) {
+        if (array.length() != d->cvs.size()) return MS::kInvalidParameter;
+        for (unsigned int i = 0; i < array.length(); ++i) d->cvs[i] = array[i];
+        return MS::kSuccess;
+    }
+    MPointArray all;
+    if (getCVs(all, space) != MS::kSuccess || array.length() != all.length()) return MS::kInvalidParameter;
+    std::vector<double> xyz(array.length() * 3);
+    for (unsigned int i = 0; i < array.length(); ++i) {
+        xyz[i * 3] = array[i].x;
+        xyz[i * 3 + 1] = array[i].y;
+        xyz[i * 3 + 2] = array[i].z;
+    }
+    AzCurve* c = azCurve();
+    if (!c) return MS::kFailure;
+    AzCurve* next = host->curve_with_cvs(c, xyz.data(), array.length());
+    if (!next) return MS::kFailure;
+    host->curve_release(c);
+    obj_.azData()->curve->handle = next;
+    return MS::kSuccess;
+}
 MStatus MFnNurbsCurve::getPointAtParam(double param, MPoint& out, MSpace::Space) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        out = localPoint(*d, param);
+        return MS::kSuccess;
+    }
     AzCurve* c = azCurve();
     if (!c) return MS::kFailure;
     double p[3], t[3];
@@ -95,6 +576,15 @@ MStatus MFnNurbsCurve::getPointAtParam(double param, MPoint& out, MSpace::Space)
     return MS::kSuccess;
 }
 MVector MFnNurbsCurve::tangent(double param, MSpace::Space, MStatus* st) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        MPoint pos;
+        MVector v;
+        localDerivatives(*d, param, pos, v, 0);
+        v.normalize();
+        if (st) *st = MS::kSuccess;
+        return v;
+    }
     AzCurve* c = azCurve(st);
     if (!c) return MVector();
     double p[3], t[3];
@@ -114,11 +604,102 @@ MVector MFnNurbsCurve::normal(double param, MSpace::Space space, MStatus* st) co
     d.normalize();
     return d;
 }
-double MFnNurbsCurve::length(double, MStatus* st) const { AzCurve* c = azCurve(st); return c ? host->curve_length(c) : 0.0; }
-double MFnNurbsCurve::findParamFromLength(double partLength, MStatus* st) const { AzCurve* c = azCurve(st); return c ? host->curve_param_at_length(c, partLength) : 0.0; }
+MStatus MFnNurbsCurve::getDerivativesAtParm(double param, MPoint& pos, MVector& dU, MSpace::Space, MVector* dUU) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        localDerivatives(*d, param, pos, dU, dUU);
+        return MS::kSuccess;
+    }
+    AzCurve* c = azCurve();
+    if (!c) return MS::kFailure;
+    double a, b;
+    getKnotDomain(a, b);
+    double h = std::max((b - a) * 1.0e-4, 1.0e-7);
+    double pa[3], ta[3], pb[3], tb[3], p0[3], t0[3];
+    host->curve_eval(c, std::max(a, param - h), pa, ta);
+    host->curve_eval(c, std::min(b, param + h), pb, tb);
+    host->curve_eval(c, param, p0, t0);
+    pos = MPoint(p0[0], p0[1], p0[2]);
+    dU = MVector((pb[0] - pa[0]) / (2.0 * h), (pb[1] - pa[1]) / (2.0 * h), (pb[2] - pa[2]) / (2.0 * h));
+    if (dUU) *dUU = MVector((pb[0] - 2.0 * p0[0] + pa[0]) / (h * h), (pb[1] - 2.0 * p0[1] + pa[1]) / (h * h),
+                            (pb[2] - 2.0 * p0[2] + pa[2]) / (h * h));
+    return MS::kSuccess;
+}
+double MFnNurbsCurve::length(double, MStatus* st) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        double a = d->knots[d->degree], b = d->knots[d->cvs.size()];
+        const int steps = 512;
+        double sum = 0.0;
+        MPoint last = localPoint(*d, a);
+        for (int i = 1; i <= steps; ++i) {
+            MPoint p = localPoint(*d, a + (b - a) * i / steps);
+            sum += p.distanceTo(last);
+            last = p;
+        }
+        if (st) *st = MS::kSuccess;
+        return sum;
+    }
+    AzCurve* c = azCurve(st);
+    return c ? host->curve_length(c) : 0.0;
+}
+double MFnNurbsCurve::findParamFromLength(double partLength, MStatus* st) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        double a = d->knots[d->degree], b = d->knots[d->cvs.size()];
+        const int steps = 1024;
+        double sum = 0.0, lastSum = 0.0, lastU = a;
+        MPoint last = localPoint(*d, a);
+        for (int i = 1; i <= steps; ++i) {
+            double u = a + (b - a) * i / steps;
+            MPoint p = localPoint(*d, u);
+            double seg = p.distanceTo(last);
+            if (sum + seg >= partLength) {
+                double f = seg > 1.0e-12 ? (partLength - sum) / seg : 0.0;
+                if (st) *st = MS::kSuccess;
+                return lastU + (u - lastU) * f;
+            }
+            lastSum = sum;
+            sum += seg;
+            lastU = u;
+            last = p;
+        }
+        if (st) *st = MS::kSuccess;
+        return b;
+    }
+    AzCurve* c = azCurve(st);
+    return c ? host->curve_param_at_length(c, partLength) : 0.0;
+}
 double MFnNurbsCurve::findParamFromLength(double partLength, double, MStatus* st) const { return findParamFromLength(partLength, st); }
-double MFnNurbsCurve::findLengthFromParam(double param, MStatus* st) const { AzCurve* c = azCurve(st); return c ? host->curve_length_at_param(c, param) : 0.0; }
+double MFnNurbsCurve::findLengthFromParam(double param, MStatus* st) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        double a = d->knots[d->degree], b = d->knots[d->cvs.size()];
+        if (param < a) param = a;
+        if (param > b) param = b;
+        const int steps = 1024;
+        double sum = 0.0;
+        MPoint last = localPoint(*d, a);
+        for (int i = 1; i <= steps; ++i) {
+            double u = a + (param - a) * i / steps;
+            MPoint p = localPoint(*d, u);
+            sum += p.distanceTo(last);
+            last = p;
+        }
+        if (st) *st = MS::kSuccess;
+        return sum;
+    }
+    AzCurve* c = azCurve(st);
+    return c ? host->curve_length_at_param(c, param) : 0.0;
+}
 MPoint MFnNurbsCurve::closestPoint(const MPoint& to, double* param, double, MSpace::Space space, MStatus* st) const {
+    az::CurveData* d = azLocal();
+    if (d) {
+        double u = closestParamLocal(*d, to);
+        if (param) *param = u;
+        if (st) *st = MS::kSuccess;
+        return localPoint(*d, u);
+    }
     AzCurve* c = azCurve(st);
     if (!c) return MPoint();
     double q[3] = {to.x, to.y, to.z};
@@ -134,6 +715,129 @@ MStatus MFnNurbsCurve::getParamAtPoint(const MPoint& at, double& param, MSpace::
     return s;
 }
 MStatus MFnNurbsCurve::getParamAtPoint(const MPoint& at, double& param, double, MSpace::Space space) const { return getParamAtPoint(at, param, space); }
+bool MFnNurbsCurve::isPointOnCurve(const MPoint& point, double tolerance, MSpace::Space space, MStatus* st) const {
+    double param = 0.0;
+    MStatus s = MS::kSuccess;
+    MPoint p = closestPoint(point, &param, tolerance, space, &s);
+    if (st) *st = s;
+    return s == MS::kSuccess && p.distanceTo(point) <= tolerance;
+}
+bool MFnNurbsCurve::isParamOnCurve(double param, MStatus* st) const {
+    double a = 0.0, b = 1.0;
+    MStatus s = getKnotDomain(a, b);
+    if (st) *st = s;
+    return s && param >= a - 1.0e-12 && param <= b + 1.0e-12;
+}
+bool MFnNurbsCurve::isPlanar(MVector* planeNormal, MStatus* st) const {
+    MPointArray cvs;
+    MStatus s = getCVs(cvs);
+    if (!s) {
+        if (st) *st = s;
+        return false;
+    }
+    MVector normal(0, 0, 1);
+    bool have = false;
+    for (unsigned int i = 2; i < cvs.length() && !have; ++i) {
+        MVector a = cvs[i - 1] - cvs[0];
+        MVector b = cvs[i] - cvs[0];
+        MVector n = a ^ b;
+        if (n.length() > 1.0e-10) {
+            normal = n.normal();
+            have = true;
+        }
+    }
+    if (planeNormal) *planeNormal = normal;
+    for (unsigned int i = 0; i < cvs.length(); ++i) {
+        MVector d = cvs[i] - cvs[0];
+        if (std::fabs(d * normal) > 1.0e-6) {
+            if (st) *st = MS::kSuccess;
+            return false;
+        }
+    }
+    if (st) *st = MS::kSuccess;
+    return true;
+}
+double MFnNurbsCurve::distanceToPoint(const MPoint& pt, MSpace::Space space, MStatus* st) const {
+    MPoint p = closestPoint(pt, 0, 1.0e-3, space, st);
+    if (st && !*st) return 0.0;
+    return p.distanceTo(pt);
+}
+double MFnNurbsCurve::area(double, MStatus* st) const {
+    MStatus s;
+    Form f = form(&s);
+    if (st) *st = s;
+    if (s != MS::kSuccess || f == kOpen) return 0.0;
+    MVector normal;
+    if (!isPlanar(&normal)) return 0.0;
+    double a = 0.0, b = 1.0;
+    getKnotDomain(a, b);
+    const int steps = 512;
+    MPoint prev, first;
+    double sum = 0.0;
+    getPointAtParam(a, first);
+    prev = first;
+    for (int i = 1; i <= steps; ++i) {
+        MPoint p;
+        getPointAtParam(a + (b - a) * i / steps, p);
+        sum += (MVector(prev) ^ MVector(p)) * normal;
+        prev = p;
+    }
+    sum += (MVector(prev) ^ MVector(first)) * normal;
+    return std::fabs(sum) * 0.5;
+}
+bool MFnNurbsCurve::hasHistoryOnCreate(MStatus* st) const {
+    if (st) *st = MS::kSuccess;
+    return false;
+}
+MStatus MFnNurbsCurve::updateCurve() { return azLocal() || azCurve() ? MS::kSuccess : MS::kFailure; }
+MStatus MFnNurbsCurve::removeKnot(double atThisParam, bool removeAll) {
+    az::CurveData* d = azLocal();
+    if (!d) return MS::kFailure;
+    if (d->cvs.size() <= (size_t)d->degree + 1) return MS::kFailure;
+    int removed = 0;
+    for (size_t i = 0; i < d->knots.size();) {
+        if (std::fabs(d->knots[i] - atThisParam) <= 1.0e-6) {
+            int cvIndex = (int)i - d->degree;
+            if (cvIndex < 0) cvIndex = 0;
+            if (cvIndex >= (int)d->cvs.size() - 1) cvIndex = (int)d->cvs.size() - 1;
+            d->knots.erase(d->knots.begin() + i);
+            d->cvs.erase(d->cvs.begin() + cvIndex);
+            ++removed;
+            if (!removeAll) break;
+        } else {
+            ++i;
+        }
+    }
+    return removed ? MS::kSuccess : MS::kFailure;
+}
+MObject MFnNurbsCurve::rebuild(unsigned int spans, unsigned int degree, unsigned int keepRange, unsigned int, bool keepEndPoints,
+                               bool, bool, float, MStatus* st) const {
+    if (spans < 1 || degree < 1) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    int nCvs = (int)spans + (int)degree;
+    if (nCvs < (int)degree + 1) nCvs = (int)degree + 1;
+    double a = 0.0, b = 1.0;
+    MStatus s = getKnotDomain(a, b);
+    if (!s) {
+        if (st) *st = s;
+        return MObject();
+    }
+    std::vector<MPoint> cvs(nCvs);
+    for (int i = 0; i < nCvs; ++i) {
+        MPoint p;
+        getPointAtParam(a + (b - a) * i / (nCvs - 1), p);
+        cvs[i] = p;
+    }
+    if (keepEndPoints && nCvs > 1) {
+        getPointAtParam(a, cvs[0]);
+        getPointAtParam(b, cvs[nCvs - 1]);
+    }
+    std::vector<double> knots = clampedUniformKnots(nCvs, (int)degree, keepRange ? a : 0.0, keepRange ? b : 1.0);
+    if (st) *st = MS::kSuccess;
+    return makeLocalCurveObject(cvs, knots, (int)degree, (int)form());
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 
