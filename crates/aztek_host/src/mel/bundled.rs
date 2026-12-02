@@ -122,6 +122,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/isSameObject.mel", include_str!("../../../../scripts/others/isSameObject.mel")),
     ("others/isValidUiName.mel", include_str!("../../../../scripts/others/isValidUiName.mel")),
     ("others/jointOrientUtils.mel", include_str!("../../../../scripts/others/jointOrientUtils.mel")),
+    ("others/layerEditor.mel", include_str!("../../../../scripts/others/layerEditor.mel")),
     ("others/loadAnimMenuLibrary.mel", include_str!("../../../../scripts/others/loadAnimMenuLibrary.mel")),
     ("others/loadRelatedReference.mel", include_str!("../../../../scripts/others/loadRelatedReference.mel")),
     ("others/loadRelatedReferences.mel", include_str!("../../../../scripts/others/loadRelatedReferences.mel")),
@@ -334,8 +335,9 @@ fn shown_root() -> PathBuf {
 
 /// Scripts outside startup/ whose procedures the reference's own commands call by name before anything sources them:
 /// its polygon UI sources MTprocs at start, Render View and file options procedures are run from its runtime commands,
-/// the Humanoid IK plug-in, loaded at start here, sources hikGlobalUtils, and the views source createModelPanelMenu.
-const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel", "others/hikGlobalUtils.mel", "others/createModelPanelMenu.mel"];
+/// the Humanoid IK plug-in, loaded at start here, sources hikGlobalUtils, the views source createModelPanelMenu and the
+/// Channel Box layerEditor.
+const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel", "others/hikGlobalUtils.mel", "others/createModelPanelMenu.mel", "others/layerEditor.mel"];
 
 /// The global procedures each script sourced at start defines, by name: the reference has them all from the start,
 /// whatever file they sit in, so calling one finds its file.

@@ -1,0 +1,224 @@
+// layerEditor: the layer editors' procedures that scripts and their buttons call: display layers (making, deleting,
+// renaming, members, the visibility, playback and type buttons) and animation layers (making, deleting, weights and
+// their keys, solo, members). Aztek's layer editors are its own; this file has the procedures without the editor
+// building, and is sourced at start, as the reference's Channel Box sources it.
+//
+// Not here yet: the editors' building, menus, drag and drop and selection procedures, render layers and contribution
+// maps, and the anim layer copy, merge and extract procedures.
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Display layers.
+
+global proc int getDisplayLayerVisibility(string $layer)
+{
+    return `getAttr ($layer + ".visibility")`;
+}
+
+global proc int getDisplayLayerHideOnPlayback(string $layer)
+{
+    return `getAttr ($layer + ".hideOnPlayback")`;
+}
+
+// Layers > Create Empty Layer (0) or Create Layer from Selected (1).
+global proc layerEditorCreateLayer(int $contents)
+{
+    if ($contents)
+        createDisplayLayer -noRecurse;
+    else
+        createDisplayLayer -empty;
+}
+
+global proc layerEditorDeleteLayer(string $inLayer)
+{
+    if (`objExists $inLayer` && $inLayer != "defaultLayer")
+        delete $inLayer;
+}
+
+// Add Selected Objects: the selection goes into the layer.
+global proc layerEditorAddObjects(string $inLayer)
+{
+    string $sel[] = `ls -selection -objectsOnly`;
+    if (size($sel))
+        editDisplayLayerMembers -noRecurse $inLayer $sel;
+}
+
+// Remove Selected Objects: the selected members of the layer go back to the default layer.
+global proc layerEditorRemoveObjects(string $inLayer)
+{
+    string $sel[] = `ls -selection -objectsOnly -long`;
+    string $members[] = `editDisplayLayerMembers -query -fullNames $inLayer`;
+    string $out[];
+    for ($s in $sel)
+        if (stringArrayContains($s, $members))
+            $out[size($out)] = $s;
+    if (size($out))
+        editDisplayLayerMembers -noRecurse defaultLayer $out;
+}
+
+// Remove from Display Layer: the selected objects leave whatever layers they are in.
+global proc layerEditorRemoveFromLayer()
+{
+    string $sel[] = `ls -selection -objectsOnly`;
+    if (size($sel))
+        editDisplayLayerMembers -noRecurse defaultLayer $sel;
+}
+
+// The layer's V button.
+global proc layerEditorLayerButtonVisibilityChange(string $layer)
+{
+    setAttr ($layer + ".visibility") (!`getAttr ($layer + ".visibility")`);
+}
+
+// The layer's P button.
+global proc layerEditorLayerButtonHidePlaybackChange(string $layer)
+{
+    setAttr ($layer + ".hideOnPlayback") (!`getAttr ($layer + ".hideOnPlayback")`);
+}
+
+// The layer's type button, round normal, template (T) and reference (R).
+global proc layerEditorLayerButtonTypeChange(string $layer)
+{
+    int $type = `getAttr ($layer + ".displayType")`;
+    setAttr ($layer + ".displayType") (($type + 1) % 3);
+}
+
+global proc layerEditorLayerButtonRename(string $oldName, string $newName)
+{
+    if ($oldName != $newName && `objExists $oldName`)
+        rename $oldName $newName;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Animation layers.
+
+// Every animation layer, each before the layers under it, from the root down.
+global proc buildAnimLayerArrayRecursive(string $layer, string $layerArray[])
+{
+    $layerArray[size($layerArray)] = $layer;
+    string $children[] = `animLayer -query -children $layer`;
+    for ($c in $children)
+        buildAnimLayerArrayRecursive($c, $layerArray);
+}
+
+global proc string[] buildAnimLayerArray()
+{
+    string $out[];
+    string $root = `animLayer -query -root`;
+    if ($root != "")
+        buildAnimLayerArrayRecursive($root, $out);
+    return $out;
+}
+
+// Create Layer (empty, or from the selection), additive or override. Returns the layer.
+global proc string layerEditorCreateAnimLayer(int $addSelection, int $createOverrideLayer)
+{
+    string $layer;
+    if ($addSelection)
+        $layer = `animLayer -addSelectedObjects -override $createOverrideLayer`;
+    else
+        $layer = `animLayer -override $createOverrideLayer`;
+    return $layer;
+}
+
+global proc layerEditorDeleteAnimLayer(string $layers[])
+{
+    string $root = `animLayer -query -root`;
+    for ($l in $layers)
+        if (`objExists $l` && $l != $root)
+            delete $l;
+}
+
+// Delete Empty Layers: the layers with no attributes in them, other than the base one.
+global proc deleteEmptyAnimLayers()
+{
+    string $root = `animLayer -query -root`;
+    string $all[] = `ls -type animLayer`;
+    for ($l in $all) {
+        if ($l == $root || !`objExists $l`)
+            continue;
+        string $attrs[] = `animLayer -query -attribute $l`;
+        string $kids[] = `animLayer -query -children $l`;
+        if (!size($attrs) && !size($kids))
+            delete $l;
+    }
+}
+
+global proc layerEditorWeightAnimLayer(string $layers[], float $value)
+{
+    for ($l in $layers)
+        setAttr ($l + ".weight") $value;
+}
+
+global proc layerEditorWeightAnimLayerNoForcedRefresh(string $layers[], float $value)
+{
+    layerEditorWeightAnimLayer($layers, $value);
+}
+
+// Key Weight: a key on each layer's weight as it is.
+global proc layerEditorKeyWeightAnimLayer(string $layers[])
+{
+    for ($l in $layers)
+        setKeyframe -attribute weight $l;
+}
+
+// Zero Key Weight and Full Key Weight: the weight set to 0 or 1, and keyed.
+global proc layerEditorZeroWeightKeyAnimLayer(string $layers[])
+{
+    layerEditorWeightAnimLayer($layers, 0.0);
+    layerEditorKeyWeightAnimLayer($layers);
+}
+
+global proc layerEditorFullWeightKeyAnimLayer(string $layers[])
+{
+    layerEditorWeightAnimLayer($layers, 1.0);
+    layerEditorKeyWeightAnimLayer($layers);
+}
+
+// Solo these layers and no others.
+global proc layerEditorExclusiveSoloAnimLayer(string $layers[])
+{
+    string $all[] = `ls -type animLayer`;
+    for ($l in $all)
+        animLayer -edit -solo (stringArrayContains($l, $layers)) $l;
+}
+
+// Remove Selected Objects from the layers.
+global proc layerEditorRemoveObjectsAnimLayer(string $layers[])
+{
+    for ($l in $layers)
+        animLayer -edit -removeSelectedObjects $l;
+}
+
+// Add Selected Objects: the objects given (the selection when none) go into the layers.
+global proc layerEditorAddObjectsAnimLayer(string $objects[], string $layers[], int $showOptions)
+{
+    string $keep[] = `ls -selection`;
+    if (size($objects))
+        select -replace $objects;
+    for ($l in $layers)
+        animLayer -edit -addSelectedObjects $l;
+    if (size($objects)) {
+        if (size($keep))
+            select -replace $keep;
+        else
+            select -clear;
+    }
+}
+
+// Select Objects: what the layers animate.
+global proc layerEditorSelectObjectAnimLayer(string $layers[])
+{
+    string $nodes[];
+    for ($l in $layers) {
+        string $attrs[] = `animLayer -query -attribute $l`;
+        for ($a in $attrs) {
+            string $node = `plugNode $a`;
+            if (!stringArrayContains($node, $nodes))
+                $nodes[size($nodes)] = $node;
+        }
+    }
+    if (size($nodes))
+        select -replace $nodes;
+    else
+        select -clear;
+}

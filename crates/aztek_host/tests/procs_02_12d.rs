@@ -480,3 +480,65 @@ fn status_line_select_mode() {
     ok(&mut c, "changeSelectMode \"object\";");
     assert_eq!(ok(&mut c, "selectMode -q -object;"), json!(true));
 }
+
+#[test]
+fn display_layer_editor_procedures() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n la; polyCube -n lb; select -r la; layerEditorCreateLayer 1;");
+    let layers = ok(&mut c, "ls -type displayLayer;");
+    let layer = layers.as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).find(|n| n != "defaultLayer").unwrap();
+    assert_eq!(ok(&mut c, &format!("editDisplayLayerMembers -q {layer};")), json!(["la"]));
+    ok(&mut c, &format!("select -r lb; layerEditorAddObjects {layer};"));
+    assert_eq!(ok(&mut c, &format!("editDisplayLayerMembers -q {layer};")).as_array().unwrap().len(), 2);
+    ok(&mut c, &format!("select -r la; layerEditorRemoveObjects {layer};"));
+    assert_eq!(ok(&mut c, &format!("editDisplayLayerMembers -q {layer};")), json!(["lb"]));
+    ok(&mut c, "select -r lb; layerEditorRemoveFromLayer;");
+    assert_eq!(ok(&mut c, &format!("editDisplayLayerMembers -q {layer};")), json!([]));
+
+    assert_eq!(ok(&mut c, &format!("getDisplayLayerVisibility {layer};")), json!(1));
+    ok(&mut c, &format!("layerEditorLayerButtonVisibilityChange {layer}; layerEditorLayerButtonHidePlaybackChange {layer};"));
+    assert_eq!(ok(&mut c, &format!("getDisplayLayerVisibility {layer};")), json!(0));
+    assert_eq!(ok(&mut c, &format!("getDisplayLayerHideOnPlayback {layer};")), json!(1));
+    for want in [1, 2, 0] {
+        ok(&mut c, &format!("layerEditorLayerButtonTypeChange {layer};"));
+        assert_eq!(ok(&mut c, &format!("getAttr {layer}.displayType;")), json!(want));
+    }
+    ok(&mut c, &format!("layerEditorLayerButtonRename {layer} propsLayer;"));
+    assert_eq!(ok(&mut c, "objExists propsLayer;"), json!(true));
+    ok(&mut c, "layerEditorCreateLayer 0; layerEditorDeleteLayer propsLayer;");
+    assert_eq!(ok(&mut c, "objExists propsLayer;"), json!(false));
+}
+
+#[test]
+fn anim_layer_editor_procedures() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n al; setKeyframe al.tx; select -r al;");
+    let layer = ok(&mut c, "layerEditorCreateAnimLayer 1 0;");
+    let layer = layer.as_str().unwrap().to_string();
+    let attrs = ok(&mut c, &format!("animLayer -q -attribute {layer};"));
+    assert!(!attrs.as_array().unwrap().is_empty(), "{attrs}");
+    let all = ok(&mut c, "buildAnimLayerArray;");
+    assert_eq!(all.as_array().unwrap().len(), 2, "{all}");
+    assert_eq!(all[1], json!(layer));
+
+    ok(&mut c, &format!("layerEditorWeightAnimLayer {{\"{layer}\"}} 0.5;"));
+    assert_eq!(ok(&mut c, &format!("getAttr {layer}.weight;")), json!(0.5));
+    ok(&mut c, &format!("currentTime 10; layerEditorFullWeightKeyAnimLayer {{\"{layer}\"}};"));
+    assert_eq!(ok(&mut c, &format!("keyframe -q -keyframeCount {layer}.weight;")), json!(1));
+    ok(&mut c, &format!("layerEditorExclusiveSoloAnimLayer {{\"{layer}\"}};"));
+    assert_eq!(ok(&mut c, &format!("animLayer -q -solo {layer};")), json!(true));
+
+    ok(&mut c, &format!("select -cl; layerEditorSelectObjectAnimLayer {{\"{layer}\"}};"));
+    assert_eq!(ok(&mut c, "ls -sl;"), json!(["al"]));
+    ok(&mut c, &format!("select -r al; layerEditorRemoveObjectsAnimLayer {{\"{layer}\"}};"));
+    assert_eq!(ok(&mut c, &format!("animLayer -q -attribute {layer};")), json!([]));
+    ok(&mut c, "select -cl; animLayer emptyOne;");
+    ok(&mut c, "deleteEmptyAnimLayers;");
+    assert_eq!(ok(&mut c, "objExists emptyOne;"), json!(false));
+    assert_eq!(ok(&mut c, &format!("objExists {layer};")), json!(false));
+    ok(&mut c, "select -cl; animLayer joined; layerEditorAddObjectsAnimLayer {\"al\"} {\"joined\"} 0;");
+    assert!(!ok(&mut c, "animLayer -q -attribute joined;").as_array().unwrap().is_empty());
+    assert_eq!(ok(&mut c, "ls -sl;"), json!([]));
+    ok(&mut c, "animLayer gone; layerEditorDeleteAnimLayer {\"gone\"};");
+    assert_eq!(ok(&mut c, "objExists gone;"), json!(false));
+}

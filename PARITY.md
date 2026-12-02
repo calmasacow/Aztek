@@ -5052,3 +5052,10 @@ scenes: the same picture but for line edges.
   Isolate Select on takes the selection there).
 - The Select menu's and status line's mask and mode procedures: selObjectMasksAllOn, selObjectMasksToggleAll,
   selComponentMasksAllOn, selComponentMasksToggleAll and changeSelectMode.
+- The layer editors' procedures (layerEditor, known from the start as the Channel Box sources it): display layers
+  (layerEditorCreateLayer, layerEditorDeleteLayer, layerEditorAddObjects, layerEditorRemoveObjects,
+  layerEditorRemoveFromLayer, the V, P and type buttons, renaming, getDisplayLayerVisibility and
+  getDisplayLayerHideOnPlayback) and animation layers (layerEditorCreateAnimLayer, layerEditorDeleteAnimLayer,
+  deleteEmptyAnimLayers, the weight and weight key procedures, exclusive solo, adding, removing and selecting objects,
+  buildAnimLayerArray). Not checked against the reference: the order the type button goes round in. Not yet: render
+  layers, contribution maps, the editors' menus and drag and drop, and copying, merging and extracting anim layers.

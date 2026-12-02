@@ -3564,8 +3564,8 @@ buildAnimEditCommonMenuItems		int $performBase, string $selectionConnection	load
 buildAnimEditMenu		string $editor, string $animEditor, string $parentMenu, string $options, string $buildMenuCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildAnimEditSnapMenuItems		int $performBase, string $selectionConnection, int $applyToChannelSets	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildAnimEditUndoRedoMenuItems			loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-buildAnimLayerArray	string[]		layerEditor.mel	missing	
-buildAnimLayerArrayRecursive		string $layer, string $layerArray[]	layerEditor.mel	missing	
+buildAnimLayerArray	string[]		layerEditor.mel	done	scripts/others/layerEditor.mel
+buildAnimLayerArrayRecursive		string $layer, string $layerArray[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 buildAssetContextHelpItems		string $nameRoot, string $menuParent	assetWindow.mel	missing	
 buildAssetsMenu		string $assetInfo, string $parent	buildAssetsMenu.mel	missing	
 buildAssignFavouriteMenu		string $parent, string $item	buildShaderMenus.mel	missing	
@@ -5622,7 +5622,7 @@ deleteCustomSets		string $customSets[]	customChannelSets.mel	done	scripts/others
 deleteDDA			dynDeleteAttrWin.mel	missing	
 deleteDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing	
 deleteEmitter		int $slot, int $index, float $val	emitterPaint.mel	missing	
-deleteEmptyAnimLayers			layerEditor.mel	missing	
+deleteEmptyAnimLayers			layerEditor.mel	done	scripts/others/layerEditor.mel
 deleteEmptyGroups	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 deleteEmptyLayers	int	string $type	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 deleteEntireHairSystem			deleteEntireHairSystem.mel	missing	
@@ -7315,8 +7315,8 @@ getDefaultConnection	string	string $editor	loadAnimMenuLibrary.mel	done	scripts/
 getDefaultLocalHelpLocationFromTextFile	string		createPrefWndUI.mel	missing	
 getDefaultPlayblastDirectory	string		sequencerUtils.mel	missing	
 getDeformerSet	string	string $deformerName	performBlendShape.mel	missing	
-getDisplayLayerHideOnPlayback	int	string $layer	layerEditor.mel	missing	
-getDisplayLayerVisibility	int	string $layer	layerEditor.mel	missing	
+getDisplayLayerHideOnPlayback	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
+getDisplayLayerVisibility	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 getDynamicAttrbPaintValue	float	int $slot, int $index	dynamicAttrbPaint.mel	missing	
 getEdgeCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
 getEdgeList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
@@ -9307,8 +9307,8 @@ layerAvailable	int		performAnimLayerMerge.mel	missing
 layerBlendModeChanged		string $toolName	layerEditor.mel	missing	
 layerCallback		string $parent, int $doIt	performLayer.mel	missing	
 layerCmd		string $cmd	layerEditorWin.mel	missing	
-layerEditorAddObjects		string $inLayer	layerEditor.mel	missing	
-layerEditorAddObjectsAnimLayer		string $objects[], string $layers[], int $showOptions	layerEditor.mel	missing	
+layerEditorAddObjects		string $inLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorAddObjectsAnimLayer		string $objects[], string $layers[], int $showOptions	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorAnimLayersPopup		string $layers[], string $toolName, string $parentMenu, int $outline	layerEditor.mel	missing	
 layerEditorBuildAnimHelpMenu		string $parentMenu	layerEditor.mel	missing	
 layerEditorBuildAnimLayerMenu		string $parent, string $toolName	layerEditor.mel	missing	
@@ -9322,29 +9322,29 @@ layerEditorBuildRenderLayerMenu		string $parent, string $toolName	layerEditor.me
 layerEditorBuildRenderOptionMenu		string $parent, string $toolName	layerEditor.mel	missing	
 layerEditorCopyAnimLayer		string $layers[]	layerEditor.mel	missing	
 layerEditorCopyAnimLayerNoAnim		string $layers[]	layerEditor.mel	missing	
-layerEditorCreateAnimLayer	string	int $addSelection, int $createOverrideLayer	layerEditor.mel	missing	
-layerEditorCreateLayer		int $contents	layerEditor.mel	missing	
+layerEditorCreateAnimLayer	string	int $addSelection, int $createOverrideLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorCreateLayer		int $contents	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorCreateRenderLayer		int $contents	layerEditor.mel	missing	
-layerEditorDeleteAnimLayer		string $layers[]	layerEditor.mel	missing	
-layerEditorDeleteLayer		string $inLayer	layerEditor.mel	missing	
+layerEditorDeleteAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorDeleteLayer		string $inLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorDeleteSelectedLayers			layerEditor.mel	missing	
 layerEditorDisplayLayerChange			layerEditor.mel	missing	
 layerEditorDisplayLayerManagerChange			layerEditor.mel	missing	
 layerEditorDisplayTypeChange			layerEditor.mel	missing	
 layerEditorEditLayer		string $layer	layerEditor.mel	missing	
 layerEditorEmpty		string $inLayer	layerEditor.mel	done	native command
-layerEditorExclusiveSoloAnimLayer		string $layers[]	layerEditor.mel	missing	
+layerEditorExclusiveSoloAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorExtractObjectsAnimLayer		string $objects[], string $layers[]	layerEditor.mel	missing	
 layerEditorExtractObjectsSingleAnimLayer	string	string $objects[], string $layer	layerEditor.mel	missing	
-layerEditorFullWeightKeyAnimLayer		string $layers[]	layerEditor.mel	missing	
-layerEditorKeyWeightAnimLayer		string $layers[]	layerEditor.mel	missing	
+layerEditorFullWeightKeyAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorKeyWeightAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorLayerAttributes		string $layer	layerEditor.mel	missing	
 layerEditorLayerButtonDrop		string $dragControl, string $dropControl, string $messages[], int $x, int $y, int $dragType	layerEditor.mel	missing	
-layerEditorLayerButtonHidePlaybackChange		string $layer	layerEditor.mel	missing	
-layerEditorLayerButtonRename		string $oldName, string $newName	layerEditor.mel	missing	
+layerEditorLayerButtonHidePlaybackChange		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorLayerButtonRename		string $oldName, string $newName	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorLayerButtonSelect		int $modifiers, string $layerButton	layerEditor.mel	missing	
-layerEditorLayerButtonTypeChange		string $layer	layerEditor.mel	missing	
-layerEditorLayerButtonVisibilityChange		string $layer	layerEditor.mel	missing	
+layerEditorLayerButtonTypeChange		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorLayerButtonVisibilityChange		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorMembership		string $layer	layerEditor.mel	missing	
 layerEditorMergeAnimLayer		string $layers[], int $pOptions	layerEditor.mel	missing	
 layerEditorMoveAnimItem		string $toolName, int $up	layerEditor.mel	missing	
@@ -9353,24 +9353,24 @@ layerEditorMoveRenderItem		string $toolName, int $up	layerEditor.mel	missing
 layerEditorNewScene			layerEditor.mel	missing	
 layerEditorOpenScene			layerEditor.mel	missing	
 layerEditorQuickEditWindowSave		string $layerArray[]	layerEditor.mel	missing	
-layerEditorRemoveFromLayer			layerEditor.mel	missing	
-layerEditorRemoveObjects		string $inLayer	layerEditor.mel	missing	
-layerEditorRemoveObjectsAnimLayer		string $layers[]	layerEditor.mel	missing	
+layerEditorRemoveFromLayer			layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorRemoveObjects		string $inLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorRemoveObjectsAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorRemoveObjectsAnimLayerOptions		string $layers[]	layerEditor.mel	missing	
 layerEditorRenderLayerManagerChange		string $toolName	layerEditor.mel	missing	
 layerEditorRenderLayerOnDragDrop		string $toolName, string $dropItems[], string $oldParents[], int $oldIndexes[], string $newParent, int $newIndexes[], string $newItemPrev, string $newItemNext	layerEditor.mel	missing	
-layerEditorSelectObjectAnimLayer		string $layers[]	layerEditor.mel	missing	
+layerEditorSelectObjectAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorSelectObjects		string $layer	layerEditor.mel	done	native command
 layerEditorSelectUnused			layerEditor.mel	missing	
 layerEditorShowEditMenu		string $menu	layerEditor.mel	missing	
 layerEditorShowOptionsMenu		string $menu	layerEditor.mel	missing	
 layerEditorShowPopupMenu		string $menu, string $layerButton	layerEditor.mel	missing	
 layerEditorVisibilityStateChange	int	int $newState, string $layout	layerEditor.mel	missing	
-layerEditorWeightAnimLayer		string $layers[], float $value	layerEditor.mel	missing	
-layerEditorWeightAnimLayerNoForcedRefresh		string $layers[], float $value	layerEditor.mel	missing	
+layerEditorWeightAnimLayer		string $layers[], float $value	layerEditor.mel	done	scripts/others/layerEditor.mel
+layerEditorWeightAnimLayerNoForcedRefresh		string $layers[], float $value	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorWin			layerEditorWin.mel	missing	
 layerEditorZeroKeyAnimLayer		string $layers[]	layerEditor.mel	missing	
-layerEditorZeroWeightKeyAnimLayer		string $layers[]	layerEditor.mel	missing	
+layerEditorZeroWeightKeyAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerInitialiseParameterDefaults			layerEditor.mel	missing	
 LayerMenu		string $parent	LayerMenu.mel	missing	
 layerModeSubMenu		string $layerModeMenu, string $toolName	layerEditor.mel	missing	
