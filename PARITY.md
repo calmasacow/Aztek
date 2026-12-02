@@ -5036,3 +5036,7 @@ scenes: the same picture but for line edges.
   indexInList's value when nothing is found (-1 here), and debugPrint*'s layout. Not yet: addMarkingAttribute,
   markObjectWithAttribute, getMarkedObjects, superDuplicateCurve, superDuplicateSurface, saveEffectStateToFile,
   breakExecution.
+- includeShatterEffectsGlobals' component helpers: equiv, expandList, expandIndexList, getIndex, getBaseName, the
+  vertex, edge, face and UV lists, getVertexCount, getFaceIndexList, getWorldCoordinatesForVertex, getEdgeVertices (in
+  the object's space and in world space), getEdgeVertex and getEdgeParameterization. Not yet: the shard procedures,
+  getSurroundingFaces and renameItem.

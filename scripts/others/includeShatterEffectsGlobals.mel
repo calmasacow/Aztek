@@ -1,0 +1,135 @@
+// includeShatterEffectsGlobals: the component helpers the shatter effects share: lists of a mesh's components, indices
+// out of component names, edge points and positions. Scripts call includeShatterEffectsGlobals() to have them all.
+//
+// Not here yet: the shard procedures (createSets, extractShards, deleteNonShards, postProcessShards, purgeShardList,
+// renameShards and the rest), getSurroundingFaces and renameItem.
+
+global proc includeShatterEffectsGlobals()
+{
+}
+
+// Whether a value is within a tolerance of a target.
+global proc int equiv(float $value, float $target, float $tolerance)
+{
+    return abs($value - $target) <= $tolerance;
+}
+
+// Component names one by one ("pCube1.vtx[0:2]" gives three).
+global proc string[] expandList(string $list[])
+{
+    if (!size($list))
+        return {};
+    return `ls -flatten $list`;
+}
+
+// The number in the last brackets of a component name, or -1.
+global proc int getIndex(string $indexString)
+{
+    string $digits = `match "[0-9]+\\]$" $indexString`;
+    if ($digits == "")
+        return -1;
+    return (int)`match "[0-9]+" $digits`;
+}
+
+// The indices of the components named, one by one.
+global proc int[] expandIndexList(string $list[])
+{
+    int $out[];
+    string $flat[] = expandList($list);
+    for ($c in $flat)
+        $out[size($out)] = getIndex($c);
+    return $out;
+}
+
+// The object part of a component name: "pCube1" from "pCube1.f[3]".
+global proc string getBaseName(string $item)
+{
+    return `match "^[^.]*" $item`;
+}
+
+global proc string[] getVertexList(string $object)
+{
+    return `ls -flatten ($object + ".vtx[*]")`;
+}
+
+global proc string[] getEdgeList(string $object)
+{
+    return `ls -flatten ($object + ".e[*]")`;
+}
+
+global proc string[] getFaceList(string $object)
+{
+    return `ls -flatten ($object + ".f[*]")`;
+}
+
+global proc string[] getUVList(string $object)
+{
+    return `ls -flatten ($object + ".map[*]")`;
+}
+
+global proc int getVertexCount(string $object)
+{
+    int $n[] = `polyEvaluate -vertex $object`;
+    return $n[0];
+}
+
+global proc int[] getFaceIndexList(string $object)
+{
+    return expandIndexList(getFaceList($object));
+}
+
+// A vertex's position in world space.
+global proc vector getWorldCoordinatesForVertex(string $object, int $index)
+{
+    float $p[] = `pointPosition -world ($object + ".vtx[" + $index + "]")`;
+    return <<$p[0], $p[1], $p[2]>>;
+}
+
+proc vector[] shatterEdgeEnds(string $edge, int $world)
+{
+    string $verts[] = `polyListComponentConversion -fromEdge -toVertex $edge`;
+    $verts = `ls -flatten $verts`;
+    vector $out[];
+    for ($v in $verts) {
+        float $p[];
+        if ($world)
+            $p = `pointPosition -world $v`;
+        else
+            $p = `pointPosition -local $v`;
+        $out[size($out)] = <<$p[0], $p[1], $p[2]>>;
+    }
+    return $out;
+}
+
+// An edge's two end points, in the object's own space.
+global proc vector[] getEdgeVertices(string $edge)
+{
+    return shatterEdgeEnds($edge, 0);
+}
+
+global proc vector[] getEdgeVerticesInWorldSpace(string $edge)
+{
+    return shatterEdgeEnds($edge, 1);
+}
+
+// The point a fraction of the way along an edge, from its first end, in the object's own space.
+global proc vector getEdgeVertex(string $edge, float $param)
+{
+    vector $ends[] = getEdgeVertices($edge);
+    if (size($ends) < 2)
+        return <<0, 0, 0>>;
+    return $ends[0] + ($ends[1] - $ends[0]) * $param;
+}
+
+// How far along an edge a point lies, as a fraction from its first end: its distance from that end over the edge's
+// length.
+global proc float getEdgeParameterization(string $edge, vector $splitPos)
+{
+    vector $ends[] = getEdgeVertices($edge);
+    if (size($ends) < 2)
+        return 0.0;
+    float $len = mag($ends[1] - $ends[0]);
+    if ($len == 0)
+        return 0.0;
+    return mag($splitPos - $ends[0]) / $len;
+}

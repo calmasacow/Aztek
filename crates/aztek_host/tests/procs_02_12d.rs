@@ -344,3 +344,26 @@ fn effects_helpers() {
     let d = ok(&mut c, "createDecomposeMatrixNode;");
     assert_eq!(ok(&mut c, &format!("nodeType {};", d.as_str().unwrap())), json!("decomposeMatrix"));
 }
+
+#[test]
+fn shatter_component_helpers() {
+    let mut c = Core::new();
+    ok(&mut c, "includeShatterEffectsGlobals; polyCube -n sh; move -r 10 0 0 sh;");
+    assert_eq!(ok(&mut c, "equiv 1.0 1.05 0.1;"), json!(1));
+    assert_eq!(ok(&mut c, "equiv 1.0 1.5 0.1;"), json!(0));
+    assert_eq!(ok(&mut c, "getIndex \"sh.vtx[12]\";"), json!(12));
+    assert_eq!(ok(&mut c, "getBaseName \"sh.f[3]\";"), json!("sh"));
+    assert_eq!(ok(&mut c, "expandIndexList({\"sh.f[1:3]\"});"), json!([1, 2, 3]));
+    assert_eq!(ok(&mut c, "size(getVertexList(\"sh\"));"), json!(8));
+    assert_eq!(ok(&mut c, "size(getEdgeList(\"sh\"));"), json!(12));
+    assert_eq!(ok(&mut c, "getFaceIndexList sh;"), json!([0, 1, 2, 3, 4, 5]));
+    assert_eq!(ok(&mut c, "getVertexCount sh;"), json!(8));
+    assert_eq!(ok(&mut c, "getWorldCoordinatesForVertex sh 0;"), json!([9.5, -0.5, 0.5]));
+    let local = ok(&mut c, "getEdgeVertices \"sh.e[0]\";");
+    let world = ok(&mut c, "getEdgeVerticesInWorldSpace \"sh.e[0]\";");
+    let lx = local[0][0].as_f64().unwrap();
+    let wx = world[0][0].as_f64().unwrap();
+    assert!((wx - lx - 10.0).abs() < 1e-9, "{local} {world}");
+    assert_eq!(ok(&mut c, "getEdgeVertex \"sh.e[0]\" 0.5;"), json!([0.0, -0.5, 0.5]));
+    assert_eq!(ok(&mut c, "getEdgeParameterization \"sh.e[0]\" <<0.25, -0.5, 0.5>>;"), json!(0.75));
+}

@@ -6641,7 +6641,7 @@ endManuallySetSelect			namespaceEditor.mel	missing
 endString	string	string $s, int $count	endString.mel	done	native command
 endsWith	int	string $s, string $suffix	endsWith.mel	done	native command
 EPSFileOptions	int	string $parent, string $action, string $initialOptions, string $resultCallback	EPSFileOptions.mel	missing	
-equiv	int	float $value, float $target, float $tolerance	includeShatterEffectsGlobals.mel	missing	
+equiv	int	float $value, float $target, float $tolerance	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 equivalent	int	float $a, float $b	equivalent.mel	done	native command
 equivalentTol	int	float $a, float $b, float $tol	equivalentTol.mel	done	native command
 errAttrLocked		string $attrName	AEcameraTemplateCommon.mel	missing	
@@ -6656,8 +6656,8 @@ executeCmdOnItems	string[]	string $cmd, string $items[]	executeCmdOnItems.mel	mi
 executeForEachObject	string[]	string $inThisList[], string $thisCmd	executeForEachObject.mel	missing	
 executerTabFileChanged		string $file	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 executerTabModificationChanged		int $m	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-expandIndexList	int[]	string $list[]	includeShatterEffectsGlobals.mel	missing	
-expandList	string[]	string $list[]	includeShatterEffectsGlobals.mel	missing	
+expandIndexList	int[]	string $list[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+expandList	string[]	string $list[]	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 expandPolyGroupSelection			expandPolyGroupSelection.mel	done	scripts/others/expandPolyGroupSelection.mel
 expandSelectionConnection	string	string $selectionConnection	expandSelectionConnection.mel	done	scripts/others/expandSelectionConnection.mel
 expandSelectionConnectionAsArray	string[]	string $selectionConnection	expandSelectionConnection.mel	done	scripts/others/expandSelectionConnection.mel
@@ -7239,7 +7239,7 @@ getAutomaticNclothCacheName	string		getAutomaticNclothCacheName.mel	missing
 getAutoSave	int	string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getBakeSetFileFormatSuffix	string	string $bakeSet	getBakeSetOfNode.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 getBakeSetOfNode	string	string $node, int $skipInitialSets	getBakeSetOfNode.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-getBaseName	string	string $item	includeShatterEffectsGlobals.mel	missing	
+getBaseName	string	string $item	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getBlendShapeForAddTarget	string		createShapePanelMenu.mel	missing	
 getBlendShapeGroupChildItems	string[]	string $manager, string $id	blendShapeToggleSoloState.mel	missing	
 getBlendShapeParentItems	string[]	string $manager, string $id	blendShapeToggleSoloState.mel	missing	
@@ -7319,12 +7319,12 @@ getDisplayLayerHideOnPlayback	int	string $layer	layerEditor.mel	missing
 getDisplayLayerVisibility	int	string $layer	layerEditor.mel	missing	
 getDynamicAttrbPaintValue	float	int $slot, int $index	dynamicAttrbPaint.mel	missing	
 getEdgeCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
-getEdgeList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
-getEdgeParameterization	float	string $edge, vector $splitPos	includeShatterEffectsGlobals.mel	missing	
+getEdgeList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getEdgeParameterization	float	string $edge, vector $splitPos	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEdges	string[]		getEdges.mel	done	scripts/others/getEdges.mel
-getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	missing	
-getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	missing	
-getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	missing	
+getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEditedContainer	string	string $assetInfo	assetWindow.mel	missing	
 getEditorViewVars			doPlayblastArgList.mel	missing	
 getEffectorFromCharacterStateFromCharacter	string[]	string $pCharacter	fbxWrapper.mel	missing	
@@ -7339,8 +7339,8 @@ getEntireSceneNoCameras	string[]		oneClickUtilities.mel	missing
 getExecuterControl	string	int $idx	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 getExrLayerOverride	string		getExrLayerOverride.mel	missing	
 getExtrudeElementsOperation	int		performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
-getFaceIndexList	int[]	string $object	includeShatterEffectsGlobals.mel	missing	
-getFaceList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
+getFaceIndexList	int[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getFaceList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getFaceNormal	vector	string $face	crackShatter.mel	missing	
 getFaceNormal0	vector	string $face	crackShatter.mel	missing	
 getFaces	string[]		getFaces.mel	done	scripts/others/getFaces.mel
@@ -7376,7 +7376,7 @@ getImageWindowPanel	string		imageWindowPanel.mel	missing
 getImageWindowPanelFormLayout	string		imageWindowPanel.mel	missing	
 getImfImageExt	string		getImfImageExt.mel	missing	
 getImfImageType	string		getImfImageType.mel	missing	
-getIndex	int	string $indexString	includeShatterEffectsGlobals.mel	missing	
+getIndex	int	string $indexString	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getIndexForBlendShapeTarget	int	string $target, string $blendShape	bsTargetIndex.mel	missing	
 getIndexFromCurrentUnitCmdValue	int	string $timeUnit	workingTimeUtil.mel	missing	
 getIndexOfLargestEligibleShard	int	string $shardList[], string $badShardList[]	includeShatterEffectsGlobals.mel	missing	
@@ -7582,16 +7582,16 @@ getUnLocalizedWsComponentLabel	string	string $localizedLabel	getUnLocalizedWsCom
 getUnusedEffects	string[]		getEffectsAssets.mel	missing	
 getUpdateAENotesChangeCmd	string	string $nodeForNotes, string $longAttrName, string $shortAttrName, string $attrType	updateAE.mel	missing	
 getUpdateAENotesStatusCmd	string	string $nodeForNotes, string $longAttrName	updateAE.mel	missing	
-getUVList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
+getUVList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getUVs	string[]		getUVs.mel	done	scripts/others/getUVs.mel
 getUVsForVertsInFace	string[]	string $fVerts[], string $face	polyRotateUVsByVertex.mel	missing	
-getVertexCount	int	string $object	includeShatterEffectsGlobals.mel	missing	
-getVertexList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
+getVertexCount	int	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
+getVertexList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getVerts	string[]		getVerts.mel	done	scripts/others/getVerts.mel
 getViewportRenderer	string	string $modelEditor	getViewportRenderer.mel	missing	
 getVP2RendererDevice	string	string $modelEditor	getVP2RendererDevice.mel	missing	
 getWorkspaceLayoutOption	string	string $checkBoxName, string $optionMenuName	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-getWorldCoordinatesForVertex	vector	string $object, int $index	includeShatterEffectsGlobals.mel	missing	
+getWorldCoordinatesForVertex	vector	string $object, int $index	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getZeroLengthEdges	string[]	string $obj	getZeroLengthEdges.mel	missing	
 ghostAppendedClip		string $scheduler, string $newClips[], int $option	ghostAppendedClip.mel	missing	
 ghostReorderConnections		string $scheduler	ghostReorderConnections.mel	missing	
@@ -8902,7 +8902,7 @@ importSkinMapSetup		string $parent, int $forceFactorySettings	performImportSkinM
 importSkinWeightMap	int	int $filterSelected, string $fileName, string $fileType	importSkinMap.mel	missing	
 importWorkspaceFiles			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 includeEffectsGlobals			includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
-includeShatterEffectsGlobals			includeShatterEffectsGlobals.mel	missing	
+includeShatterEffectsGlobals			includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 includeSurfaceFlowGlobals			includeSurfaceFlowGlobals.mel	missing	
 increaseTraversalDepth		string $editor	hyperGraphDepthControl.mel	missing	
 incrementalSaveProcessPath	string[]		incrementalSaveProcessPath.mel	missing	
