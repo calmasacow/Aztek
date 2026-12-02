@@ -392,6 +392,74 @@ print(sa.indexOf("b"), sa.indexOf("missing"), sa.index("a"))
     );
 }
 
+fn wrapper_aliases() {
+    fresh();
+    // MFnNurbsSurface: the 1.0 CV getters fill caller storage and fail as RuntimeError.
+    expect(
+        r#"
+cmds.nurbsPlane(n="surf", u=2, v=2, degree=3)
+sel = om.MSelectionList(); sel.add("surf"); dp = om.MDagPath(); sel.getDagPath(0, dp); dp.extendToShape()
+fn = om.MFnNurbsSurface(dp)
+def raises(f):
+    try:
+        f()
+        return False
+    except RuntimeError:
+        return True
+cvs = om.MPointArray()
+r = fn.getCVs(cvs)
+pt = om.MPoint()
+r2 = fn.getCV(1, 1, pt)
+idx = 1 * fn.numCVsInV() + 1
+print(r is None, r2 is None, cvs.length() > 0, isinstance(cvs[0], om.MPoint))
+print(round(pt.x, 4) == round(cvs[idx].x, 4), round(pt.y, 4) == round(cvs[idx].y, 4), round(pt.z, 4) == round(cvs[idx].z, 4))
+print(raises(lambda: fn.getCV(999, 0, om.MPoint())), raises(lambda: fn.getCVs(om.MIntArray())))
+"#,
+        &["True True True True", "True True True", "True True"],
+    );
+    // MPxCommand: typed getters check the stored result type; getCurrentResult checks the out array.
+    expect(
+        r#"
+import maya.OpenMayaMPx as mpx
+def raises(f):
+    try:
+        f()
+        return False
+    except RuntimeError:
+        return True
+mpx.MPxCommand.clearResult()
+mpx.MPxCommand.setResult(7)
+print(mpx.MPxCommand.currentIntResult())
+print(raises(mpx.MPxCommand.currentDoubleResult), raises(mpx.MPxCommand.currentStringResult), raises(lambda: mpx.MPxCommand.getCurrentResult(om.MIntArray())))
+mpx.MPxCommand.setResult(2.5)
+print(mpx.MPxCommand.currentDoubleResult(), raises(mpx.MPxCommand.currentIntResult))
+mpx.MPxCommand.setResult("hello")
+print(mpx.MPxCommand.currentStringResult(), raises(mpx.MPxCommand.currentIntResult))
+mpx.MPxCommand.setResult([1, 2, 3])
+ints = om.MIntArray()
+print(mpx.MPxCommand.getCurrentResult(ints) is None, list(ints), raises(mpx.MPxCommand.currentIntResult))
+doubles = om.MDoubleArray([9.0])
+print(raises(lambda: mpx.MPxCommand.getCurrentResult(doubles)), list(doubles))
+mpx.MPxCommand.setResult([1.5, 2.5])
+d2 = om.MDoubleArray()
+print(mpx.MPxCommand.getCurrentResult(d2) is None, list(d2))
+mpx.MPxCommand.setResult(["a", "b"])
+sa = om.MStringArray()
+print(mpx.MPxCommand.getCurrentResult(sa) is None, list(sa), raises(mpx.MPxCommand.currentStringResult))
+"#,
+        &[
+            "7",
+            "True True True",
+            "2.5 True",
+            "hello True",
+            "True [1, 2, 3] True",
+            "True [9.0]",
+            "True [1.5, 2.5]",
+            "True ['a', 'b'] True",
+        ],
+    );
+}
+
 fn plugins() {
     let dir = std::env::temp_dir().join(format!("aztek_om1_test_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -494,5 +562,6 @@ fn python_api_v1() {
     plugs_and_commands();
     curves_and_skins();
     name_aliases();
+    wrapper_aliases();
     plugins();
 }

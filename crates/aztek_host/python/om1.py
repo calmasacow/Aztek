@@ -1781,6 +1781,23 @@ def _ns_degree(self, which, status=None):
     return degree
 
 
+def _ns_get_cvs(self, array, space=MSpace.kObject):
+    """1.0 getCVs fills the caller's array from the 2.0 cvPositions."""
+    try:
+        _arr_fill(array, _om2.MFnNurbsSurface.cvPositions(self, space))
+    except Exception as exc:
+        raise RuntimeError("(kFailure): The surface's CVs do not fit the array") from exc
+
+
+def _ns_get_cv(self, index_u, index_v, pnt, space=MSpace.kObject):
+    """1.0 getCV fills the caller's point from the 2.0 cvPosition."""
+    point = _om2.MFnNurbsSurface.cvPosition(self, index_u, index_v, space)
+    try:
+        _copy(pnt, point)
+    except Exception as exc:
+        raise RuntimeError("(kFailure): The surface CV does not fit the point") from exc
+
+
 def _ns_derivatives_at_parm(self, u_param, v_param, pos, d_u, d_v, space=MSpace.kObject, d_uu=None, d_vv=None, d_uv=None):
     """1.0 getDerivativesAtParm fills pos, dU and dV, and the optional second derivatives."""
     second = d_uu is not None or d_vv is not None or d_uv is not None
@@ -1799,6 +1816,8 @@ MFnNurbsSurface = _v1(
     {
         "degreeU": lambda self, status=None: _ns_degree(self, "degreeInU", status),
         "degreeV": lambda self, status=None: _ns_degree(self, "degreeInV", status),
+        "getCVs": _ns_get_cvs,
+        "getCV": _ns_get_cv,
         "getDerivativesAtParm": _ns_derivatives_at_parm,
     },
 )
