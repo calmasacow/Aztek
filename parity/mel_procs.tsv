@@ -10787,21 +10787,21 @@ performMakeCurvesDynamicCallback		string $parent, int $doIt	performMakeCurvesDyn
 performMakeCurvesDynamicSetup		string $parent, int $forceFactorySettings	performMakeCurvesDynamic.mel	missing	
 performMakePressureCurve	string	int $action	performMakePressureCurve.mel	missing	
 performMatchClip		int $action	performMatchClip.mel	missing	
-performMatchPivots	string	int $action	performMatchPivots.mel	missing	
-performMatchPivotsCallback		string $parent, int $doIt	performMatchPivots.mel	missing	
-performMatchPivotsSetup		string $parent, int $forceFactorySettings	performMatchPivots.mel	missing	
-performMatchRotate	string	int $action	performMatchRotate.mel	missing	
-performMatchRotateCallback		string $parent, int $doIt	performMatchRotate.mel	missing	
-performMatchRotateSetup		string $parent, int $forceFactorySettings	performMatchRotate.mel	missing	
-performMatchScale	string	int $action	performMatchScale.mel	missing	
-performMatchScaleCallback		string $parent, int $doIt	performMatchScale.mel	missing	
-performMatchScaleSetup		string $parent, int $forceFactorySettings	performMatchScale.mel	missing	
-performMatchTransform	string	int $action	performMatchTransform.mel	missing	
-performMatchTransformCallback		string $parent, int $doIt	performMatchTransform.mel	missing	
-performMatchTransformSetup		string $parent, int $forceFactorySettings	performMatchTransform.mel	missing	
-performMatchTranslate	string	int $action	performMatchTranslate.mel	missing	
-performMatchTranslateCallback		string $parent, int $doIt	performMatchTranslate.mel	missing	
-performMatchTranslateSetup		string $parent, int $forceFactorySettings	performMatchTranslate.mel	missing	
+performMatchPivots	string	int $action	performMatchPivots.mel	done	scripts/others/performMatchPivots.mel
+performMatchPivotsCallback		string $parent, int $doIt	performMatchPivots.mel	partial	scripts/others/performMatchPivots.mel; the option box is not checked in a running window
+performMatchPivotsSetup		string $parent, int $forceFactorySettings	performMatchPivots.mel	partial	scripts/others/performMatchPivots.mel; the option box is not checked in a running window
+performMatchRotate	string	int $action	performMatchRotate.mel	done	scripts/others/performMatchRotate.mel
+performMatchRotateCallback		string $parent, int $doIt	performMatchRotate.mel	partial	scripts/others/performMatchRotate.mel; the option box is not checked in a running window
+performMatchRotateSetup		string $parent, int $forceFactorySettings	performMatchRotate.mel	partial	scripts/others/performMatchRotate.mel; the option box is not checked in a running window
+performMatchScale	string	int $action	performMatchScale.mel	done	scripts/others/performMatchScale.mel
+performMatchScaleCallback		string $parent, int $doIt	performMatchScale.mel	partial	scripts/others/performMatchScale.mel; the option box is not checked in a running window
+performMatchScaleSetup		string $parent, int $forceFactorySettings	performMatchScale.mel	partial	scripts/others/performMatchScale.mel; the option box is not checked in a running window
+performMatchTransform	string	int $action	performMatchTransform.mel	done	scripts/others/performMatchTransform.mel
+performMatchTransformCallback		string $parent, int $doIt	performMatchTransform.mel	partial	scripts/others/performMatchTransform.mel; the option box is not checked in a running window
+performMatchTransformSetup		string $parent, int $forceFactorySettings	performMatchTransform.mel	partial	scripts/others/performMatchTransform.mel; the option box is not checked in a running window
+performMatchTranslate	string	int $action	performMatchTranslate.mel	done	scripts/others/performMatchTranslate.mel
+performMatchTranslateCallback		string $parent, int $doIt	performMatchTranslate.mel	partial	scripts/others/performMatchTranslate.mel; the option box is not checked in a running window
+performMatchTranslateSetup		string $parent, int $forceFactorySettings	performMatchTranslate.mel	partial	scripts/others/performMatchTranslate.mel; the option box is not checked in a running window
 performMaxInfluences	string	int $action	performMaxInfluences.mel	missing	
 performMergeCacheClip	string	int $action, string $clipEd	performMergeCacheClip.mel	missing	
 performMirrorDeformerWeights	string	int $action	performMirrorDeformerWeights.mel	missing	

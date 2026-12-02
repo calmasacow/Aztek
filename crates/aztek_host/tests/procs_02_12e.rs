@@ -295,3 +295,45 @@ fn bake_simulation_procedure() {
     let v = ok(&mut c, "keyframe -t 5 -q -vc bsFollow.tx;");
     assert_eq!(v, json!([8.0]));
 }
+
+#[test]
+fn match_transformation_procedures() {
+    let mut c = Core::new();
+    let vars: &[(&str, &[&str])] = &[
+        ("matchTranslate", &["X", "Y", "Z"]),
+        ("matchRotate", &["X", "Y", "Z"]),
+        ("matchScale", &["X", "Y", "Z"]),
+        ("matchPivots", &["Rotate", "Scale"]),
+        ("matchTransform", &["Translate", "Rotate", "Scale"]),
+    ];
+    let clear_all = |c: &mut Core| {
+        for (p, names) in vars {
+            clear(c, p, names);
+        }
+    };
+    clear_all(&mut c);
+    assert_eq!(ok(&mut c, "performMatchTranslate 2;"), json!("matchTransform -position"));
+    assert_eq!(ok(&mut c, "performMatchRotate 2;"), json!("matchTransform -rotation"));
+    assert_eq!(ok(&mut c, "performMatchScale 2;"), json!("matchTransform -scale"));
+    assert_eq!(ok(&mut c, "performMatchPivots 2;"), json!("matchTransform -pivots"));
+    assert_eq!(ok(&mut c, "performMatchTransform 2;"), json!("matchTransform -position -rotation -scale"));
+
+    ok(&mut c, "spaceLocator -n mover; spaceLocator -n goal; move 1 2 3 goal; rotate 0 45 0 goal; scale 2 2 2 goal;");
+    ok(&mut c, "select -r mover goal; performMatchTranslate 0;");
+    assert_eq!(ok(&mut c, "getAttr mover.t;"), json!([1.0, 2.0, 3.0]));
+    ok(&mut c, "performMatchTranslate 1; checkBoxGrp -e -v2 0 matchTranslateChecks; performMatchTranslateCallback matchTranslateOptions 0;");
+    assert_eq!(ok(&mut c, "performMatchTranslate 2;"), json!("matchTransform -positionX -positionZ"));
+    ok(&mut c, "performMatchTranslateSetup matchTranslateOptions 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v2 matchTranslateChecks;"), json!(true));
+
+    ok(&mut c, "select -r mover goal; performMatchRotate 0;");
+    let ry = ok(&mut c, "getAttr mover.ry;").as_f64().unwrap();
+    assert!((ry - 45.0).abs() < 1e-6, "{ry}");
+    ok(&mut c, "select -r mover goal; performMatchScale 0;");
+    assert_eq!(ok(&mut c, "getAttr mover.sx;"), json!(2.0));
+
+    ok(&mut c, "spaceLocator -n mover2; select -r mover2 goal; performMatchTransform 1; checkBoxGrp -e -v3 0 matchTransformChecks; performMatchTransformCallback matchTransformOptions 1;");
+    assert_eq!(ok(&mut c, "getAttr mover2.t;"), json!([1.0, 2.0, 3.0]));
+    assert_eq!(ok(&mut c, "getAttr mover2.sx;"), json!(1.0));
+    clear_all(&mut c);
+}

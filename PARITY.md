@@ -5096,3 +5096,7 @@ scenes: the same picture but for line edges.
   -timeAnimationCurves and -unitlessAnimationCurves as limits on -channels and -staticChannels, as the reference
   does, and -shape with those takes in the shapes' inputs rather than deleting the shapes. The option boxes are not
   checked in a running window; deleteChannelsWidgetsEnable and deleteStaticChannelsWidgetsEnable are not there.
+- 02/12/2026: performMatchTranslate, performMatchRotate, performMatchScale, performMatchPivots and
+  performMatchTransform (matchTransform from the first selected objects to the last), with option boxes choosing the
+  axes, the pivots, or translation, rotation and scale, in optionVars of Aztek's own names. The option boxes are not
+  checked in a running window.
