@@ -5069,3 +5069,6 @@ scenes: the same picture but for line edges.
   performGeometryConstraint and performPoleVectorConstraint, each with an option box keeping maintain offset, offset,
   the axes left alone and weight in optionVars of Aztek's own names. Not checked in a running window; the menus run
   Aztek's own option boxes, which keep their settings apart from these.
+- Script-built controls: radioButtonGrp's -annotation1 to -annotation4 and -labelAnnotation, textField's
+  -disableButtons, -disableClearButton, -disableHistoryButton and -drawInactiveFrame, componentEditor's
+  -justifyHeaders and -showNamespaces, kept and queried. Not checked in a running window: whether the shell shows them.

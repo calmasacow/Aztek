@@ -7777,8 +7777,8 @@ componentEditor	highlightConnection	done	auto
 componentEditor	hlc	done	auto
 componentEditor	hpn	done	auto
 componentEditor	hzc	done	auto
-componentEditor	jh	missing	
-componentEditor	justifyHeaders	missing	
+componentEditor	jh	done	auto
+componentEditor	justifyHeaders	done	auto
 componentEditor	lck	done	auto
 componentEditor	li	missing	
 componentEditor	lockInput	done	auto
@@ -7809,12 +7809,12 @@ componentEditor	sa	done	auto
 componentEditor	selected	done	auto
 componentEditor	selectionConnection	done	auto
 componentEditor	setOperationLabel	done	auto
-componentEditor	showNamespaces	missing	
+componentEditor	showNamespaces	done	auto
 componentEditor	showObjects	done	auto
 componentEditor	showSelected	done	auto
 componentEditor	sl	done	auto
 componentEditor	slc	done	auto
-componentEditor	sn	missing	
+componentEditor	sn	done	auto
 componentEditor	so	done	auto
 componentEditor	sol	done	auto
 componentEditor	sortAlpha	done	auto
@@ -28634,16 +28634,16 @@ radioButtonGrp	adjustableColumn3	done	auto
 radioButtonGrp	adjustableColumn4	done	auto
 radioButtonGrp	adjustableColumn5	done	auto
 radioButtonGrp	adjustableColumn6	done	auto
-radioButtonGrp	an1	missing	
-radioButtonGrp	an2	missing	
-radioButtonGrp	an3	missing	
-radioButtonGrp	an4	missing	
+radioButtonGrp	an1	done	auto
+radioButtonGrp	an2	done	auto
+radioButtonGrp	an3	done	auto
+radioButtonGrp	an4	done	auto
 radioButtonGrp	ann	done	auto
 radioButtonGrp	annotation	done	auto
-radioButtonGrp	annotation1	missing	
-radioButtonGrp	annotation2	missing	
-radioButtonGrp	annotation3	missing	
-radioButtonGrp	annotation4	missing	
+radioButtonGrp	annotation1	done	auto
+radioButtonGrp	annotation2	done	auto
+radioButtonGrp	annotation3	done	auto
+radioButtonGrp	annotation4	done	auto
 radioButtonGrp	backgroundColor	done	auto
 radioButtonGrp	bgc	done	auto
 radioButtonGrp	cal	done	auto
@@ -28753,7 +28753,7 @@ radioButtonGrp	l1	done	auto
 radioButtonGrp	l2	done	auto
 radioButtonGrp	l3	done	auto
 radioButtonGrp	l4	done	auto
-radioButtonGrp	la	missing	
+radioButtonGrp	la	done	auto
 radioButtonGrp	la2	done	auto
 radioButtonGrp	la3	done	auto
 radioButtonGrp	la4	done	auto
@@ -28762,7 +28762,7 @@ radioButtonGrp	label1	done	auto
 radioButtonGrp	label2	done	auto
 radioButtonGrp	label3	done	auto
 radioButtonGrp	label4	done	auto
-radioButtonGrp	labelAnnotation	missing	
+radioButtonGrp	labelAnnotation	done	auto
 radioButtonGrp	labelArray2	done	auto
 radioButtonGrp	labelArray3	done	auto
 radioButtonGrp	labelArray4	done	auto
@@ -36152,19 +36152,19 @@ textField	backgroundColor	done	auto
 textField	bgc	done	auto
 textField	cc	done	auto
 textField	changeCommand	done	auto
-textField	db	missing	
-textField	dcb	missing	
+textField	db	done	auto
+textField	dcb	done	auto
 textField	defineTemplate	done	auto
 textField	dgc	done	auto
-textField	dhb	missing	
-textField	dif	missing	
-textField	disableButtons	missing	
-textField	disableClearButton	missing	
-textField	disableHistoryButton	missing	
+textField	dhb	done	auto
+textField	dif	done	auto
+textField	disableButtons	done	auto
+textField	disableClearButton	done	auto
+textField	disableHistoryButton	done	auto
 textField	docTag	done	auto
 textField	dpc	done	auto
 textField	dragCallback	done	auto
-textField	drawInactiveFrame	missing	
+textField	drawInactiveFrame	done	auto
 textField	dropCallback	done	auto
 textField	dt	done	auto
 textField	dtg	done	auto

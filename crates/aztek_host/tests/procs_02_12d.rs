@@ -630,3 +630,15 @@ fn constraint_procedures() {
     assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 parentConstraintMaintainOffset;"), json!(true));
     clear(&mut c);
 }
+
+#[test]
+fn control_flags_kept_and_queried() {
+    let mut c = Core::new();
+    ok(&mut c, "window w12d; columnLayout; radioButtonGrp -nrb 2 -la2 \"A\" \"B\" -an1 \"first\" -an2 \"second\" -la \"pick one\" rbg; textField -db 1 -dif 0 tf; componentEditor ce;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -an2 rbg;"), json!("second"));
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -labelAnnotation rbg;"), json!("pick one"));
+    assert_eq!(ok(&mut c, "textField -q -disableButtons tf;"), json!(true));
+    ok(&mut c, "componentEditor -e -jh 1 -sn 1 ce;");
+    assert_eq!(ok(&mut c, "componentEditor -q -showNamespaces ce;"), json!(true));
+    ok(&mut c, "deleteUI w12d;");
+}
