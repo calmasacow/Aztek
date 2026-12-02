@@ -1,0 +1,7 @@
+// raiseAttributeEditor: shows the Attribute Editor and brings it to the front. (The reference keeps this beside
+// setAttributeEditorVisible; it has a file of its own here so calling it finds it.)
+
+global proc raiseAttributeEditor()
+{
+    setUIComponentVisibility("Attribute Editor", 1);
+}

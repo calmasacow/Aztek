@@ -1,0 +1,7 @@
+// showAttributeEditor: shows (1) or hides (0) the docked Attribute Editor. (The reference keeps this in
+// initAttributeEditor; it has a file of its own here so calling it finds it.)
+
+global proc showAttributeEditor(int $show)
+{
+    setUIComponentVisibility("Attribute Editor", $show);
+}

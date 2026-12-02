@@ -1,0 +1,6 @@
+// displayRenderGlobalsWindow: opens the Render Settings window.
+
+global proc displayRenderGlobalsWindow()
+{
+    unifiedRenderGlobalsWindow();
+}

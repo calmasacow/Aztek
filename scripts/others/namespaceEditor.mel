@@ -1,0 +1,9 @@
+// namespaceEditor: opens the Namespace Editor (Aztek's own window, the NamespaceEditor runtime command).
+
+global proc namespaceEditor()
+{
+    if (`exists NamespaceEditor`)
+        eval "NamespaceEditor";
+    else
+        warning "namespaceEditor: the Namespace Editor is only there when Aztek runs with its interface.";
+}

@@ -5012,3 +5012,8 @@ scenes: the same picture but for line edges.
   geometry over the selected influences), newCluster, skinClusterInfluence (Add Influence and Remove Influence),
   removeFromCharacter and selectNodesInCharacter. Not checked against the reference: which flags newSkinCluster's
   callers pass beyond -toSelectedBones, -mi and -dr.
+- Procedures that open windows Aztek has as its own: namespaceEditor, componentEditorWindow, SpreadSheetWindow,
+  shelfEditorDialog, hyperGraphWindow (DAG or DG), displayRenderGlobalsWindow, prefWnd, and the Attribute Editor's
+  raiseAttributeEditor, isAttributeEditorRaised and showAttributeEditor (each in a file of its own, so a call finds it).
+  prefWnd is partial: the Preferences window opens on the page it last showed, not the one asked for.
+  hyperGraphWindow's panel argument is not used. Not checked in a running window.

@@ -4714,7 +4714,7 @@ componentEditorRememberWindow		string $compEd, string $tabLayout	componentEditor
 componentEditorRemoveTab		string $editor, string $tabLayout	componentEditorWindow.mel	missing	
 componentEditorSceneCB		string $edName, string $tabLayout	componentEditorWindow.mel	missing	
 componentEditorSelectionCB		string $autoNormOptionBoxName	componentEditorWindow.mel	missing	
-componentEditorWindow	string		componentEditorWindow.mel	missing	
+componentEditorWindow	string		componentEditorWindow.mel	done	scripts/others/componentEditorWindow.mel
 ComponentMaskPopup		string $parent	ComponentMaskPopup.mel	missing	
 composite		int $xRes, int $yRes, string $imageName, string $fileFormat, string $filePath, float $startFrame, float $endFrame, float $by, int $padding, int $loadInImageViewer	composite.mel	missing	
 compositeCallback		string $parent, int $doIt	performComposite.mel	missing	
@@ -5807,7 +5807,7 @@ displayLineWidthOptionBox		string $panel	createModelPanelMenu.mel	missing
 displayNamespaceContents		string $namespaceName	namespaceEditCmd.mel	missing	
 displayNClothMesh		string $mType	displayNClothMesh.mel	missing	
 displayPluginInfo		string $path	pluginWin.mel	done	scripts/others/pluginWin.mel
-displayRenderGlobalsWindow			displayRenderGlobalsWindow.mel	missing	
+displayRenderGlobalsWindow			displayRenderGlobalsWindow.mel	done	scripts/others/displayRenderGlobalsWindow.mel
 displaySmoothnessCustomCallback		string $parent, int $doIt	performDisplaySmoothnessCustom.mel	missing	
 displaySmoothnessCustomOptions			performDisplaySmoothnessCustom.mel	missing	
 displaySmoothnessCustomSetup		string $parent, int $forceFactorySettings	performDisplaySmoothnessCustom.mel	missing	
@@ -8406,7 +8406,7 @@ hyperGraphPanel		string $panelName	hyperGraphPanel.mel	missing
 hyperGraphReplacePanel		string $panelName, string $newPanel	hyperGraphReplacePanel.mel	missing	
 hyperGraphs	string[]	int $all	hyperGraphPanel.mel	missing	
 hypergraphUserFolderMenu		string $editor, string $menu, string $node	hypergraphUserFolderMenu.mel	missing	
-hyperGraphWindow		string $whichPanel, string $type	hyperGraphWindow.mel	missing	
+hyperGraphWindow		string $whichPanel, string $type	hyperGraphWindow.mel	done	scripts/others/hyperGraphWindow.mel
 hyperGraphWindowClosed		string $whichPanel	hyperGraphWindow.mel	missing	
 hyperGraphWindowList		string $hyperGraphPanelsWithSceneHierarchy[], string $hyperGraphPanelsWithInputAndOutputConnection[]	hyperGraphWindowList.mel	missing	
 hyperShadeAddNodeAndUpstreamNodesToBin		string $binName, string $node	hyperShadeBinsUI.mel	missing	
@@ -9066,7 +9066,7 @@ isArtColorPerVertexCtx	int		artisanNamedCommandSetup.mel	done	scripts/others/art
 isArtisanCtx	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 isArtSkinCtx	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 IsAssignTemplateOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
-isAttributeEditorRaised	int		setAttributeEditorVisible.mel	missing	
+isAttributeEditorRaised	int		setAttributeEditorVisible.mel	done	scripts/others/isAttributeEditorRaised.mel
 isAttributeEditorVisible	int		isAttributeEditorVisible.mel	done	scripts/others/isAttributeEditorVisible.mel
 isAutoLoad	int	string $editor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 isCameraLocked	int	string $panel	createModelPanelMenu.mel	missing	
@@ -9921,7 +9921,7 @@ mvShellOptionsCallback		string $parent, int $doIt	performTextureMoveShellOptions
 mvShellOptionsRefresh		string $parent	performTextureMoveShellOptions.mel	missing	
 mvShellOptionsSetup		string $parent, int $doIt	performTextureMoveShellOptions.mel	missing	
 namespaceEditCmd		string $cmd, string $namespaceTreeView	namespaceEditCmd.mel	missing	
-namespaceEditor			namespaceEditor.mel	missing	
+namespaceEditor			namespaceEditor.mel	done	scripts/others/namespaceEditor.mel
 namespaceEditorCheckboxPrompt			namespaceEditCmd.mel	missing	
 namespaceEditorDeleteNamespaces		string $selSets[]	namespaceEditCmd.mel	missing	
 namespaceEditorDeleteOptionConfirm	int	string $namespaceName	namespaceEditCmd.mel	missing	
@@ -11892,7 +11892,7 @@ prefTimeEditorInputAudioRateChanged			createPrefWndUI.mel	missing
 prefTimeEditorMinimumClipWidthChanged		int $value	createPrefWndUI.mel	missing	
 prefTimeEditorSnapToleranceChanged		int $value	createPrefWndUI.mel	missing	
 prefUILanguageChanged			createPrefWndUI.mel	missing	
-prefWnd		string $whichTab	prefWnd.mel	missing	
+prefWnd		string $whichTab	prefWnd.mel	partial	scripts/others/prefWnd.mel: opens Preferences; the tab asked for is not picked
 prefWndAnimOptionChanged		int $setSpeed	createPrefWndUI.mel	missing	
 prefWndHelpLanguageChanged			createPrefWndUI.mel	missing	
 prefWndHelpLocationBrowser			createPrefWndUI.mel	missing	
@@ -12117,7 +12117,7 @@ quickRename			statusLine.mel	missing
 quickWildcardSelect			statusLine.mel	missing	
 quoteUfeStringIfNotQuoted	string	string $str	portableString.mel	missing	
 raiseAllWindows			raiseAllWindows.mel	missing	
-raiseAttributeEditor			setAttributeEditorVisible.mel	missing	
+raiseAttributeEditor			setAttributeEditorVisible.mel	done	scripts/others/raiseAttributeEditor.mel
 raiseChannelBox			setChannelBoxVisible.mel	missing	
 raiseChannels			initChannels.mel	missing	
 raiseChannelsLayers			initChannelsLayers.mel	missing	
@@ -13635,7 +13635,7 @@ shelf_Toon			shelf_Toon.mel	n/a	out of scope (CLAUDE.md): paint effects and toon
 shelf_TURTLE			shelf_TURTLE.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 shelf_UVEditing			shelf_UVEditing.mel	missing	
 shelfButtonPMO		string $popupMenu, int $wantPython, string $shelfButton, string $shelfMagicString	shelfButtonPMO.mel	missing	
-shelfEditorDialog			shelfEditorDialog.mel	missing	
+shelfEditorDialog			shelfEditorDialog.mel	done	scripts/others/shelfEditorDialog.mel
 shelfInitCallback		string $shelfWorkspaceControl	initShelf.mel	missing	
 shelfLabel_melToUI	string	string $melLabel	shelfLabel.mel	missing	
 shelfLabel_uiToMel	string	string $uiLabel	shelfLabel.mel	missing	
@@ -13679,7 +13679,7 @@ shouldLockReferencedNode	int	string $node	getLockReferenceExcludedNodeTypes.mel	
 showAddAttrWin			showEditor.mel	missing	
 showAllComponents			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 showAllPlayblastObjects		int $showThem	createModelPanelMenu.mel	missing	
-showAttributeEditor		int $show	initAttributeEditor.mel	missing	
+showAttributeEditor		int $show	initAttributeEditor.mel	done	scripts/others/showAttributeEditor.mel
 showAttributeExpansionOptions	int	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 showBakeSetAE		string $bakeSet	showBakeSetAE.mel	missing	
 showBatchRender			showBatchRender.mel	missing	
@@ -13909,7 +13909,7 @@ splitShotSetup		string $parent, int $forceFactorySettings	performSplitShot.mel	m
 spotLightCallback		string $parent, int $doIt	performSpotLight.mel	missing	
 spotLightSetup		string $parent, int $forceFactorySettings	performSpotLight.mel	missing	
 spotManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
-SpreadSheetWindow			SpreadSheetWindow.mel	missing	
+SpreadSheetWindow			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel
 SpreadSheetWindow_showSelCol		string $edName	SpreadSheetWindow.mel	missing	
 springAddCB		int $isOn	dynCreateLayout.mel	missing	
 springMaxDistCB			dynCreateLayout.mel	missing	
