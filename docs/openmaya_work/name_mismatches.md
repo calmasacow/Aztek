@@ -45,7 +45,7 @@ a plain assignment because the 1.0 method fills out-parameters or returns a diff
 
 ## Result
 
-18 mappings are confirmed and implemented. 6 are probable and need a signature check before they are aliased. The confirmed rows are the ones that raise AttributeError on a real instance, not the ones merely absent from `dir()`.
+24 mappings are confirmed and implemented. Six, the former probable rows, need a wrapper rather than a plain alias; they are marked `implemented with wrapper` below. No probable rows remain. The confirmed rows are the ones that raise AttributeError on a real instance, not the ones merely absent from `dir()`.
 
 | Class | Documented 1.0 name | Aztek name | Verdict | Evidence and note |
 | --- | --- | --- | --- | --- |
@@ -67,12 +67,12 @@ a plain assignment because the 1.0 method fills out-parameters or returns a diff
 | `MQuaternion` | `getAxisAngle` | `asAxisAngle` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_quaternion.html). The 1.0 getter is getAxisAngle. Aztek only has the 2.0 asAxisAngle. |
 | `MQuaternion` | `setAxisAngle` | `asAxisAngle` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_quaternion.html). The 1.0 setter is setAxisAngle. Aztek only has the 2.0 asAxisAngle; the setter needs its own wrapper because the return convention differs. |
 | `MStringArray` | `indexOf` | `index` | implemented | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_string_array.html). 2.0 uses list.index. The 1.0 method is indexOf, which returns -1 rather than raising. |
-| `MFnNurbsSurface` | `getCVs` | `cvPositions` | probable | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). 2.0 exposes cvPositions. The 1.0 getter is getCVs. Verify the array form before aliasing. |
-| `MFnNurbsSurface` | `getCV` | `cvPosition` | probable | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). 2.0 exposes cvPosition. The 1.0 getter is getCV. Verify the two-index form. |
-| `MPxCommand` | `currentIntResult` | `currentResult` | probable | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_px_command.html). 1.0 has typed current result getters. Aztek has one currentResult. Check the return type before aliasing. |
-| `MPxCommand` | `currentDoubleResult` | `currentResult` | probable | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_px_command.html). 1.0 has typed current result getters. |
-| `MPxCommand` | `currentStringResult` | `currentResult` | probable | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_px_command.html). 1.0 has typed current result getters. |
-| `MPxCommand` | `getCurrentResult` | `currentResult` | probable | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_px_command.html). 1.0 getCurrentResult fills an MStringArray. currentResult may not have the same contract. |
+| `MFnNurbsSurface` | `getCVs` | `cvPositions` | implemented with wrapper | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). Reference `MStatus getCVs (MPointArray &array, MSpace::Space space=MSpace::kObject) const`: fills the caller's `MPointArray` and returns an `MStatus`. Aztek `cvPositions (space=MSpace.kObject)` returns a new `MPointArray` of every CV. The alias cannot be a plain assignment: `getCVs (array, space=MSpace.kObject)` must copy `cvPositions (space)` into `array` and return `None`; a conversion failure is the reference's `kFailure`, which the 1.0 binding raises as `RuntimeError`. |
+| `MFnNurbsSurface` | `getCV` | `cvPosition` | implemented with wrapper | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_fn_nurbs_surface.html). Reference `MStatus getCV (unsigned int indexU, unsigned int indexV, MPoint &pnt, MSpace::Space space=MSpace::kObject) const`: fills `pnt` and returns an `MStatus`. Aztek `cvPosition (uIndex, vIndex, space=MSpace.kObject)` returns the `MPoint` and raises on an out-of-range index. The alias must accept `(indexU, indexV, pnt, space=MSpace.kObject)`, copy the returned point into `pnt` and return `None`; the index order matches, and an out-of-range index is the reference's `kFailure`, which the 1.0 binding raises as `RuntimeError`. |
+| `MPxCommand` | `currentIntResult` | `currentResult` | implemented with wrapper | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_px_command.html). Reference `static int currentIntResult (MStatus *ReturnStatus=NULL)`: returns an `int`, with the status through the optional pointer. Aztek `currentResult ()` returns the untyped stored result and `currentResultType ()` reports `kLong`, `kDouble`, `kString` or `kNoArg`. The alias must return `int (currentResult ())` only when the type is `kLong`; a non-int result is the reference's `kFailure`, which the 1.0 binding raises as `RuntimeError`. `MStatus*` is not part of the Python signature. |
+| `MPxCommand` | `currentDoubleResult` | `currentResult` | implemented with wrapper | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_px_command.html). Reference `static double currentDoubleResult (MStatus *ReturnStatus=NULL)`: returns a `double`. Aztek has the same untyped `currentResult ()`. The alias must return `float (currentResult ())` only when `currentResultType ()` is `kDouble`; a non-double result is the reference's `kFailure`, which the 1.0 binding raises as `RuntimeError`. `MStatus*` is not part of the Python signature. |
+| `MPxCommand` | `currentStringResult` | `currentResult` | implemented with wrapper | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_px_command.html). Reference `static MString currentStringResult (MStatus *ReturnStatus=NULL)`: returns an `MString`, a `str` in Python 1.0. Aztek has the same untyped `currentResult ()`. The alias must return the stored `str` only when `currentResultType ()` is `kString` and `isCurrentResultArray ()` is false; a non-string result is the reference's `kFailure`, which the 1.0 binding raises as `RuntimeError`. `MStatus*` is not part of the Python signature. |
+| `MPxCommand` | `getCurrentResult` | `currentResult` | implemented with wrapper | [class page](https://help.autodesk.com/cloudhelp/2022/ENU/Maya-SDK/cpp_ref/class_m_px_command.html). Reference `static MStatus getCurrentResult (MIntArray &val)`, `(MDoubleArray &val)` and `(MStringArray &val)`; the `int`, `double` and `MString` overloads are marked "not available in Python" on the 2022 page, so Python 1.0 exposes only the three array forms. Aztek `currentResult ()` returns the stored list and `isCurrentResultArray ()` says whether it is one. The alias must accept one out array, copy the stored list into it when the item type matches, and return `None`; a type mismatch is the reference's `kFailure`, which the 1.0 binding raises as `RuntimeError`, leaving the array unchanged. |
 ## Related missing names that are not renames
 
 These documented 1.0 names are absent and Aztek has no equivalent callable. They are missing methods, not renamed
@@ -84,7 +84,7 @@ ones, and should be handled from the C++ gap records:
   `getRotationOrder`, `setRotationOrder`, `getRotatePivot`, `setRotatePivot` and the pivot translation pair. The
   entries named `matrix`, `rotatePivot`, `translate`, `scale` and `shear` are static MObject attributes on
   `MPxTransform`, not callables, so they are not aliases.
-- `MFnNurbsSurface.getKnotsInU`, `getKnotsInV`, `getTangents`, `MRampAttribute.getNumEntries` and `MFnTransform.getTranslation` work through the dynamic `getX` path even though `dir()` does not list them. They are not mismatches. `MFnNurbsSurface.getCVs` and `getCV` do not resolve and are listed as probable.
+- `MFnNurbsSurface.getKnotsInU`, `getKnotsInV`, `getTangents`, `MRampAttribute.getNumEntries` and `MFnTransform.getTranslation` work through the dynamic `getX` path even though `dir()` does not list them. They are not mismatches. `MFnNurbsSurface.getCVs` and `getCV` do not resolve through that path and are implemented with wrappers in the table above.
 
 ## What matches
 
@@ -129,8 +129,8 @@ build/Aztek/AppRun --batch --script docs/openmaya_work/data/probe_name_mismatche
 ```
 
 It prints one `Class.name=YES` or `Class.name=NO (kind)` line per check, then a summary. Exit status is 0 when every
-required name resolves and 1 while any confirmed name is still missing. It checks the 18 confirmed names, the 6
-probable names and the 2.0 controls, and it creates a sphere named `probeSphere` in the batch scene. It does not check
+required name resolves and 1 while any confirmed name is still missing. It checks all 24 confirmed names and the 2.0
+controls, and it creates a sphere named `probeSphere` in the batch scene. It does not check
 signatures, return values or the rest of the 961 missing names. `data/README.md` has the full scope and usage.
 
 The full audit used a separate introspector that walks `maya.OpenMaya`, `maya.OpenMayaAnim` and `maya.OpenMayaMPx`,
@@ -141,9 +141,9 @@ this document are the reviewed subset.
 
 ## Next steps
 
-1. The 18 confirmed aliases are implemented and covered by `crates/aztek_host/tests/python_api_v1.rs`.
-2. Verify the 6 probable rows against a real call signature before coding. `MPxCommand.currentIntResult` and
-   `MFnNurbsSurface.getCVs` are the ones most likely to need a full wrapper.
+1. All 24 confirmed names are implemented and covered by `crates/aztek_host/tests/python_api_v1.rs`: 18 plain
+   aliases and six wrappers, the rows marked `implemented with wrapper` above.
+2. `data/probe_name_mismatches.py` lists all 24 as required, so it fails until every one resolves.
 3. Re-run `probe_name_mismatches.py` and the 1.0 unit tests after each alias.
 4. For the remaining 961 missing names, use the C++ gap records and the dependency document rather than treating them
    as naming work.
