@@ -103,6 +103,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/getUVs.mel", include_str!("../../../../scripts/others/getUVs.mel")),
     ("others/getVerts.mel", include_str!("../../../../scripts/others/getVerts.mel")),
     ("others/hideKeepSelection.mel", include_str!("../../../../scripts/others/hideKeepSelection.mel")),
+    ("others/hikGlobalUtils.mel", include_str!("../../../../scripts/others/hikGlobalUtils.mel")),
     ("others/hikKeyingModeOperation.mel", include_str!("../../../../scripts/others/hikKeyingModeOperation.mel")),
     ("others/hyperGraphWindow.mel", include_str!("../../../../scripts/others/hyperGraphWindow.mel")),
     ("others/ikFK.mel", include_str!("../../../../scripts/others/ikFK.mel")),
@@ -322,9 +323,9 @@ fn shown_root() -> PathBuf {
 }
 
 /// Scripts outside startup/ whose procedures the reference's own commands call by name before anything sources them:
-/// its polygon UI sources MTprocs at start, and Render View and file options procedures are run from its runtime
-/// commands.
-const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel"];
+/// its polygon UI sources MTprocs at start, Render View and file options procedures are run from its runtime commands,
+/// and the Humanoid IK plug-in, loaded at start here, sources hikGlobalUtils.
+const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel", "others/hikGlobalUtils.mel"];
 
 /// The global procedures each script sourced at start defines, by name: the reference has them all from the start,
 /// whatever file they sit in, so calling one finds its file.

@@ -5040,3 +5040,7 @@ scenes: the same picture but for line edges.
   vertex, edge, face and UV lists, getVertexCount, getFaceIndexList, getWorldCoordinatesForVertex, getEdgeVertices (in
   the object's space and in world space), getEdgeVertex and getEdgeParameterization. Not yet: the shard procedures,
   getSurroundingFaces and renameItem.
+- hikGlobalUtils, known from the start as the Humanoid IK plug-in sources it: hikNoneString, hikIsNoneCharacter,
+  hikGetSceneCharacters, hikGetSolverFromCharacter, hikGetRetargeterFromCharacter, hikHasDefinition (the hips are
+  set), hikHasControlRig, hikConnectAttribute and its two neighbours, hikTurnOffUndo and hikRestoreUndo. Not yet: the
+  live connection procedures and the property state, skeleton generator and custom rig ones.

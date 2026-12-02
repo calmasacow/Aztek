@@ -1,0 +1,101 @@
+// hikGlobalUtils: Humanoid IK helpers scripts call: the scene's characters, the "None" entry of the character and
+// source lists, a character's solver and retargeter nodes, whether it has a definition or a control rig, connecting
+// Humanoid IK attributes, and turning undo off around a long job. The current character and source procedures are
+// commands of the humanoidIK plug-in here; this file is sourced with it.
+//
+// Not here yet: the live connection procedures, hikCreateCharacterNoUpdateOfCurrent, hikCreatePropertyState,
+// hikConnectPropState, hikExecuteDelayedCommand, hikGetDefaultResourcesDir, hikGetNodeNameFromNode and
+// hikHasSkeletonGenerator, hikHasCustomRig.
+
+// What the character and source lists show for no character.
+global proc string hikNoneString()
+{
+    return "None";
+}
+
+global proc int hikIsNoneCharacter(string $lNewCharacter)
+{
+    return $lNewCharacter == "" || $lNewCharacter == hikNoneString() || $lNewCharacter == (" " + hikNoneString());
+}
+
+global proc string[] hikGetSceneCharacters()
+{
+    return `ls -type HIKCharacterNode`;
+}
+
+proc string[] hikConnectedOfType(string $character, string $type)
+{
+    string $out[];
+    if (!`objExists $character`)
+        return $out;
+    string $direct[] = `listConnections -type $type $character`;
+    $out = stringArrayCatenate($out, $direct);
+    // A retargeter hangs off the solver the character drives.
+    string $solvers[] = `listConnections -type HIKSolverNode $character`;
+    for ($s in $solvers) {
+        string $more[] = `listConnections -type $type $s`;
+        $out = stringArrayCatenate($out, $more);
+    }
+    return stringArrayRemoveDuplicates($out);
+}
+
+global proc string[] hikGetSolverFromCharacter(string $pCharacter)
+{
+    return hikConnectedOfType($pCharacter, "HIKSolverNode");
+}
+
+global proc string[] hikGetRetargeterFromCharacter(string $pCharacter)
+{
+    return hikConnectedOfType($pCharacter, "HIKRetargeterNode");
+}
+
+// Whether a character has its hips set: a definition to solve with.
+global proc int hikHasDefinition(string $character)
+{
+    if (hikIsNoneCharacter($character) || !`objExists $character`)
+        return 0;
+    return `hikGetSkNode $character "Hips"` != "";
+}
+
+global proc int hikHasControlRig(string $character)
+{
+    if (hikIsNoneCharacter($character))
+        return 0;
+    return `objExists ($character + "_Ctrl_Reference")`;
+}
+
+// Connects one attribute to another unless it is already.
+global proc hikConnectAttribute(string $pNodeOut, string $pAttrOut, string $pNodeIn, string $pAttrIn)
+{
+    string $out = $pNodeOut + "." + $pAttrOut;
+    string $in = $pNodeIn + "." + $pAttrIn;
+    if (!`isConnected $out $in`)
+        connectAttr -force $out $in;
+}
+
+// hikConnectAttribute with the destination named first.
+global proc hikConnectAttributeInv(string $pNodeIn, string $pAttrIn, string $pNodeOut, string $pAttrOut)
+{
+    hikConnectAttribute($pNodeOut, $pAttrOut, $pNodeIn, $pAttrIn);
+}
+
+global proc hikConnectArrayAttribute(string $pNodeOut, string $pAttrOut, int $pIndexOut, string $pNodeIn, string $pAttrIn,
+    int $pIndexIn)
+{
+    hikConnectAttribute($pNodeOut, $pAttrOut + "[" + $pIndexOut + "]", $pNodeIn, $pAttrIn + "[" + $pIndexIn + "]");
+}
+
+// Turns undo off, without losing what is queued; returns whether it was on, for hikRestoreUndo.
+global proc int hikTurnOffUndo()
+{
+    int $on = `undoInfo -query -state`;
+    if ($on)
+        undoInfo -stateWithoutFlush false;
+    return $on;
+}
+
+global proc hikRestoreUndo(int $undoOn)
+{
+    if ($undoOn)
+        undoInfo -stateWithoutFlush true;
+}

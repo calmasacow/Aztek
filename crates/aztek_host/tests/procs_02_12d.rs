@@ -367,3 +367,37 @@ fn shatter_component_helpers() {
     assert_eq!(ok(&mut c, "getEdgeVertex \"sh.e[0]\" 0.5;"), json!([0.0, -0.5, 0.5]));
     assert_eq!(ok(&mut c, "getEdgeParameterization \"sh.e[0]\" <<0.25, -0.5, 0.5>>;"), json!(0.75));
 }
+
+#[test]
+fn humanoid_ik_helpers() {
+    let mut c = Core::new();
+    assert_eq!(ok(&mut c, "hikNoneString;"), json!("None"));
+    assert_eq!(ok(&mut c, "hikIsNoneCharacter \"None\";"), json!(1));
+    assert_eq!(ok(&mut c, "hikGetSceneCharacters;"), json!([]));
+    ok(&mut c, "hikCreateSkeleton -ch;");
+    let chars = ok(&mut c, "hikGetSceneCharacters;");
+    let ch = chars[0].as_str().unwrap().to_string();
+    assert_eq!(chars.as_array().unwrap().len(), 1);
+    assert_eq!(ok(&mut c, &format!("hikIsNoneCharacter {ch};")), json!(0));
+    assert_eq!(ok(&mut c, &format!("hikHasDefinition {ch};")), json!(1));
+    assert_eq!(ok(&mut c, &format!("hikHasControlRig {ch};")), json!(0));
+    ok(&mut c, &format!("hikCreateControlRig {ch};"));
+    assert_eq!(ok(&mut c, &format!("hikHasControlRig {ch};")), json!(1));
+    let solvers = ok(&mut c, &format!("hikGetSolverFromCharacter {ch};"));
+    for s in solvers.as_array().unwrap() {
+        assert_eq!(ok(&mut c, &format!("nodeType {};", s.as_str().unwrap())), json!("HIKSolverNode"));
+    }
+
+    ok(&mut c, "createNode transform -n hA; createNode transform -n hB;");
+    ok(&mut c, "hikConnectAttribute hA tx hB ty; hikConnectAttribute hA tx hB ty; hikConnectAttributeInv hB tz hA ty;");
+    assert_eq!(ok(&mut c, "isConnected hA.tx hB.ty;"), json!(true));
+    assert_eq!(ok(&mut c, "isConnected hA.ty hB.tz;"), json!(true));
+    ok(&mut c, "addAttr -ln outs -at double -multi hA; addAttr -ln ins -at double -multi hB; hikConnectArrayAttribute hA outs 2 hB ins 3;");
+    assert_eq!(ok(&mut c, "isConnected hA.outs[2] hB.ins[3];"), json!(true));
+
+    let was = ok(&mut c, "hikTurnOffUndo;");
+    assert_eq!(was, json!(1));
+    assert_eq!(ok(&mut c, "undoInfo -q -state;"), json!(false));
+    ok(&mut c, "hikRestoreUndo 1;");
+    assert_eq!(ok(&mut c, "undoInfo -q -state;"), json!(true));
+}

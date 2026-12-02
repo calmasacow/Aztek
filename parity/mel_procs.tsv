@@ -8026,9 +8026,9 @@ hikCharacterToolCreateCallback		string $characterTool	hikCallbackOperations.mel	
 hikCheckDefinitionLocked	int	string $character	hikDefinitionOperations.mel	missing	
 hikCleanupAuxPivots		string $parentEff	hikControlRigUtils.mel	missing	
 hikConfigureMirrorMatching			hikDefinitionOperations.mel	missing	
-hikConnectArrayAttribute		string $pNodeOut, string $pAttrOut, int $pIndexOut, string $pNodeIn, string $pAttrIn, int $pIndexIn	hikGlobalUtils.mel	missing	
-hikConnectAttribute		string $pNodeOut, string $pAttrOut, string $pNodeIn, string $pAttrIn	hikGlobalUtils.mel	missing	
-hikConnectAttributeInv		string $pNodeIn, string $pAttrIn, string $pNodeOut, string $pAttrOut	hikGlobalUtils.mel	missing	
+hikConnectArrayAttribute		string $pNodeOut, string $pAttrOut, int $pIndexOut, string $pNodeIn, string $pAttrIn, int $pIndexIn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikConnectAttribute		string $pNodeOut, string $pAttrOut, string $pNodeIn, string $pAttrIn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikConnectAttributeInv		string $pNodeIn, string $pAttrIn, string $pNodeOut, string $pAttrOut	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikConnectCharacterDefinition		string $pOutput, string $pInput	hikDefinitionUtils.mel	missing	
 hikConnectCharacterStateObject		string $pOutput, string $pInput	hikCharacterControlsUtils.mel	missing	
 hikConnectEffectorStateObject		string $pOutput, string $pInput	hikCharacterControlsUtils.mel	missing	
@@ -8140,26 +8140,26 @@ hikGetRawRemoteCharacters	string[]	int $onlyLiveClients	hikGlobalUtils.mel	missi
 hikGetRemoteCharacters	string[]		hikGlobalUtils.mel	missing	
 hikGetRetargetCharacterInput	string	string $pCharacter	hikInputSourceUtils.mel	missing	
 hikGetRetargetCharacters	string[]	string $pCharacter, int $pGetLayers	hikInputSourceUtils.mel	missing	
-hikGetRetargeterFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	missing	
+hikGetRetargeterFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikGetRigFKNodes	string[]	string $character, int $includeRefNode	hikControlRigUtils.mel	missing	
 hikGetRigFkNodes	string[]	string $pCharacter, int $includeRefNode	hikControlRigUtils.mel	missing	
 hikGetRigIkNodes	string[]	string $pCharacter	hikCharacterControlsUtils.mel	missing	
 hikGetRigIKNodes	string[]	string $character	hikControlRigUtils.mel	missing	
 hikGetRigStyleName	string	int $style	hikRigDisplayUtils.mel	missing	
-hikGetSceneCharacters	string[]		hikGlobalUtils.mel	missing	
+hikGetSceneCharacters	string[]		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikGetSkeletonGeneratorNode	string	string $pCharacter	hikSkeletonUtils.mel	missing	
 hikGetSkeletonNodes	string[]	string $pCharacter	hikSkeletonUtils.mel	done	native command
 hikGetSkNode	string	string $pCharacterOrRig, int $nodeId	hikSkeletonUtils.mel	done	native command
-hikGetSolverFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	missing	
+hikGetSolverFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikGetSolverFromNode	string	string $node	hikControlRigUtils.mel	missing	
 hikGetSolverNodeFromCharacter	string	string $pCharacter	hikCharacterControlsUtils.mel	missing	
 hikGetSrcOnEffector	string	string $plug	hikControlRigUtils.mel	missing	
 hikGetState2SKFromCharacter	string[]	string $pCharacter	hikCharacterControlsUtils.mel	missing	
 hikGetStateToGlobalSk	string	string $pCharacter, int $pCreate	hikCharacterControlsUtils.mel	missing	
 hikGoToStancePose		string $pCharacterOrRigElem	hikControlRigOperations.mel	missing	
-hikHasControlRig	int	string $character	hikGlobalUtils.mel	missing	
+hikHasControlRig	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikHasCustomRig	int	string $character	hikGlobalUtils.mel	missing	
-hikHasDefinition	int	string $character	hikGlobalUtils.mel	missing	
+hikHasDefinition	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikHasSkeletonGenerator	int	string $character	hikGlobalUtils.mel	missing	
 hikHIKDefinition			hikDefinitionOperations.mel	missing	
 hikImportCustomRigMapping		string $character	hikCustomRigOperations.mel	missing	
@@ -8183,7 +8183,7 @@ hikIsControlRigTabSelected	int		hikCharacterControlsUI.mel	missing
 hikIsCustomRigTabSelected	int		hikCharacterControlsUI.mel	missing	
 hikIsDefinitionLocked	int	string $character	hikGlobalUtils.mel	done	native command
 hikIsDefinitionTabSelected	int		hikCharacterControlsUI.mel	missing	
-hikIsNoneCharacter	int	string $lNewCharacter	hikGlobalUtils.mel	missing	
+hikIsNoneCharacter	int	string $lNewCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikIsRigAuxiliaryNodesVisible	int	string $character, int $auxType	hikRigDisplayUtils.mel	missing	
 hikIsRigFKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
 hikIsRigIKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
@@ -8202,7 +8202,7 @@ hikMirrorSkeleton			hikSkeletonOperations.mel	missing
 hikNameMatching			hikDefinitionOperations.mel	missing	
 hikNavigationPostCustomRig			hikCustomRigOperations.mel	missing	
 hikNiceLabel	string	string $attrName	genericHIKLayout.mel	missing	
-hikNoneString	string		hikGlobalUtils.mel	missing	
+hikNoneString	string		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikOnSwitchContextualTabs			hikCharacterControlsUI.mel	missing	
 hikOnSwitchControlRig			hikControlRigUI.mel	missing	
 hikOnSwitchCustomRig			hikCustomRigUI.mel	missing	
@@ -8226,7 +8226,7 @@ hikResetDefinition			hikDefinitionOperations.mel	missing
 hikResetSkeleton			hikSkeletonOperations.mel	missing	
 hikResizeContextualTabRelative		int $delta	hikCharacterControlsUI.mel	missing	
 hikResizeTabLayout			hikCharacterControlsUI.mel	missing	
-hikRestoreUndo		int $undoOn	hikGlobalUtils.mel	missing	
+hikRestoreUndo		int $undoOn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikRetargeterPackage	string	string $pRetargeterNode	hikPackageUtils.mel	missing	
 hikRetargetersPackageAll			hikPackageUtils.mel	missing	
 hikSaveSkeleton			hikSkeletonOperations.mel	missing	
@@ -8291,7 +8291,7 @@ hikSyncSkeletonGeneratorFromUI			hikSkeletonUI.mel	missing
 hikToggleCharacterControlsReleaseAllPinning			hikCharacterControlsUI.mel	missing	
 hikToggleLockDefinition			hikDefinitionOperations.mel	done	native command
 hikToggleWidget			hikCharacterControlsUI.mel	missing	
-hikTurnOffUndo	int		hikGlobalUtils.mel	missing	
+hikTurnOffUndo	int		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikUnparentCharNodes		string $pCharacter	hikSkeletonUtils.mel	missing	
 hikUpdateBakeMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateCharacterControlsUI		int $updateCurrentSource	hikCharacterControlsUI.mel	missing	
