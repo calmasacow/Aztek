@@ -1,8 +1,8 @@
 // assetWindow: the field lookups the asset editor shares, its Help item, the test for a plug in the left window's
 // selection and the refresh sweep over open editors. The editor's layouts and publishing commands live elsewhere.
 
-global string $gAssetInfos[];
-global int $gNumAssetInfos = 0;
+global string $gAssetInfos[]; // the open asset editors
+global int $gNumAssetInfos = 0; // how many of those are open
 
 // A child of the asset editor's form by position.
 proc string assetChildAt(string $form, int $position)
@@ -80,8 +80,8 @@ global proc buildAssetContextHelpItems(string $nameRoot, string $menuParent)
 
 global proc refreshAssetWindows(string $triggerInfo, string $container)
 {
-    global string $gAssetInfos[];
-    global int $gNumAssetInfos;
+    global string $gAssetInfos[]; // the open asset editors // the open asset editors
+    global int $gNumAssetInfos; // how many of those are open
 
     int $from = 0;
     int $keep = 0;
