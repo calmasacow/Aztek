@@ -1,0 +1,10 @@
+// setNotesAttribute: sets a node's notes, the text the Attribute Editor's Notes section shows, adding the string
+// attribute that holds them when the node has none.
+
+global proc setNotesAttribute(string $nodeName, string $longAttrName, string $shortAttrName, string $attrType,
+    string $newAttrValue)
+{
+    if (!`attributeQuery -node $nodeName -exists $longAttrName`)
+        addAttr -longName $longAttrName -shortName $shortAttrName -dataType $attrType $nodeName;
+    setAttr -type $attrType ($nodeName + "." + $longAttrName) $newAttrValue;
+}

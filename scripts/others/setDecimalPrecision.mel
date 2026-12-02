@@ -1,0 +1,12 @@
+// setDecimalPrecision: a value rounded to that many decimal places.
+
+global proc float setDecimalPrecision(float $value, int $places)
+{
+    float $scale = pow(10, $places);
+    float $scaled = $value * $scale;
+    if ($scaled >= 0)
+        $scaled = floor($scaled + 0.5);
+    else
+        $scaled = ceil($scaled - 0.5);
+    return $scaled / $scale;
+}

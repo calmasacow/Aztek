@@ -1,0 +1,10 @@
+// selectObjectsIlluminatedBy: selects the objects a light is linked to.
+
+global proc selectObjectsIlluminatedBy(string $node)
+{
+    string $objects[] = `lightlink -q -light $node`;
+    if (size($objects))
+        select -r $objects;
+    else
+        select -clear;
+}

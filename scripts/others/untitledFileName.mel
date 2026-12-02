@@ -1,0 +1,6 @@
+// untitledFileName: what a scene that has not been saved is called.
+
+global proc string untitledFileName()
+{
+    return "untitled";
+}

@@ -1,0 +1,7 @@
+// getVerts: the selected polygon vertices, one per entry.
+
+global proc string[] getVerts()
+{
+    string $verts[] = `filterExpand -expand true -selectionMask 31`;
+    return $verts;
+}

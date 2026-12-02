@@ -1,0 +1,14 @@
+// selectedChannelBoxAttributes: the channels picked in the Channel Box, from its main, shape, input and output
+// sections, by short name, each once.
+
+global proc string[] selectedChannelBoxAttributes()
+{
+    string $out[];
+    for ($flag in { "-sma", "-ssa", "-sha", "-soa" }) {
+        string $attrs[] = `eval ("channelBox -q " + $flag + " mainChannelBox")`;
+        for ($a in $attrs)
+            if (!stringArrayContains($a, $out))
+                $out[size($out)] = $a;
+    }
+    return $out;
+}

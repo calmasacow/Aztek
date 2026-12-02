@@ -1,0 +1,10 @@
+// selectLayerMembers: selects what a display layer holds.
+
+global proc selectLayerMembers(string $layer)
+{
+    string $members[] = `editDisplayLayerMembers -q -fullNames $layer`;
+    if (size($members))
+        select -r $members;
+    else
+        select -clear;
+}

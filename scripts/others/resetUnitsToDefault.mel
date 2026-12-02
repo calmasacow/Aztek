@@ -1,0 +1,6 @@
+// resetUnitsToDefault: puts the working units back to how a new scene starts: centimetres, degrees, 24 frames a second.
+
+global proc resetUnitsToDefault()
+{
+    currentUnit -linear cm -angle deg -time film;
+}

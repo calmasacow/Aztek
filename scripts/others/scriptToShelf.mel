@@ -1,0 +1,20 @@
+// scriptToShelf: puts a script on the shelf showing, as a button labelled with the label given, running it as MEL
+// ($isMEL) or Python.
+
+global proc scriptToShelf(string $label, string $script, int $isMEL)
+{
+    global string $gShelfTopLevel;
+    if ($gShelfTopLevel == "" || !`tabLayout -exists $gShelfTopLevel`)
+        return;
+    string $shelf = `tabLayout -q -selectTab $gShelfTopLevel`;
+    if ($shelf == "")
+        return;
+    string $type = "python";
+    string $image = "pythonFamily.png";
+    if ($isMEL) {
+        $type = "mel";
+        $image = "commandButton.png";
+    }
+    setParent ($gShelfTopLevel + "|" + $shelf);
+    shelfButton -label $label -imageOverlayLabel $label -image1 $image -sourceType $type -command $script;
+}

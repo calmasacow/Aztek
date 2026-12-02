@@ -1,0 +1,7 @@
+// getUVs: the selected UVs, one per entry.
+
+global proc string[] getUVs()
+{
+    string $uvs[] = `filterExpand -expand true -selectionMask 35`;
+    return $uvs;
+}

@@ -1,0 +1,13 @@
+// removeAllUnusedSkinInfs: removeUnusedForSkin on every skin cluster in the scene, in one undo step. Returns how many
+// influences went.
+
+global proc int removeAllUnusedSkinInfs()
+{
+    int $total = 0;
+    string $clusters[] = `ls -type skinCluster`;
+    undoInfo -openChunk;
+    for ($sc in $clusters)
+        $total += removeUnusedForSkin($sc, false);
+    undoInfo -closeChunk;
+    return $total;
+}

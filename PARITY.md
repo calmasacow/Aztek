@@ -4972,3 +4972,7 @@ scenes: the same picture but for line edges.
   scripts: manipMoveOrient, manipRotateOrient, manipScaleOrient, the setTRS procedures (preserve child position,
   preserve UVs, pivot snapping and orientation, pin pivot), setXformConstraint and setXformConstraintAlongNormal. Also
   findStartUpCamera, isValidUiName, textToShelf and setProject. Not checked in a running window: textToShelf's button.
+- Skin > Remove Unused Influences for scripts (removeUnusedForSkin, removeAllUnusedSkinInfs), the Channel Box's picked
+  plugs, channels and objects (selectedChannelBoxPlugs and its neighbours), getNextFreeMultiIndex and its source
+  twin, selectLayerMembers, selectLightsIlluminating and selectObjectsIlluminatedBy, setNotesAttribute, scriptToShelf,
+  searchPathArray, resetUnitsToDefault, getVerts, getUVs and small number helpers.

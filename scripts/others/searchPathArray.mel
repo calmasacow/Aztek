@@ -1,0 +1,16 @@
+// searchPathArray: the full path of the first folder in the list holding a file of that name, or "" when none does.
+
+global proc string searchPathArray(string $name, string $pathArray[])
+{
+    for ($dir in $pathArray) {
+        if ($dir == "")
+            continue;
+        string $path = $dir;
+        if (!endsWith($path, "/"))
+            $path += "/";
+        $path += $name;
+        if (`filetest -e $path`)
+            return $path;
+    }
+    return "";
+}

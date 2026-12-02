@@ -7433,8 +7433,8 @@ getNComponentToEdit	string	int $componentsOK	getNComponentToEdit.mel	missing
 getNConstraintToEdit	string	string $action, int $matchComponentType	getNConstraintToEdit.mel	missing	
 getNextCacheGroup	int	string $list[], int $currIndex	getNextCacheGroup.mel	missing	
 getNextFaceToSplit	string	string $startEdge, string $previousFaceSplit	crackShatter.mel	missing	
-getNextFreeMultiIndex	int	string $attr, int $start	getNextFreeMultiIndex.mel	missing	
-getNextFreeMultiIndexForSource	int	string $attr, int $start	getNextFreeMultiIndexForSource.mel	missing	
+getNextFreeMultiIndex	int	string $attr, int $start	getNextFreeMultiIndex.mel	done	scripts/others/getNextFreeMultiIndex.mel
+getNextFreeMultiIndexForSource	int	string $attr, int $start	getNextFreeMultiIndexForSource.mel	done	scripts/others/getNextFreeMultiIndexForSource.mel
 getNMeshToPaint	string[]	string $useThisMesh, int $componentsOK	getNMeshToPaint.mel	missing	
 getNodeName	string	string $object	setDrivenKeyWindow.mel	missing	
 getNodeNameFromAbsolutePath	string	string $path	artisanUtilities.mel	missing	
@@ -7583,11 +7583,11 @@ getUnusedEffects	string[]		getEffectsAssets.mel	missing
 getUpdateAENotesChangeCmd	string	string $nodeForNotes, string $longAttrName, string $shortAttrName, string $attrType	updateAE.mel	missing	
 getUpdateAENotesStatusCmd	string	string $nodeForNotes, string $longAttrName	updateAE.mel	missing	
 getUVList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
-getUVs	string[]		getUVs.mel	missing	
+getUVs	string[]		getUVs.mel	done	scripts/others/getUVs.mel
 getUVsForVertsInFace	string[]	string $fVerts[], string $face	polyRotateUVsByVertex.mel	missing	
 getVertexCount	int	string $object	includeShatterEffectsGlobals.mel	missing	
 getVertexList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
-getVerts	string[]		getVerts.mel	missing	
+getVerts	string[]		getVerts.mel	done	scripts/others/getVerts.mel
 getViewportRenderer	string	string $modelEditor	getViewportRenderer.mel	missing	
 getVP2RendererDevice	string	string $modelEditor	getVP2RendererDevice.mel	missing	
 getWorkspaceLayoutOption	string	string $checkBoxName, string $optionMenuName	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
@@ -12306,7 +12306,7 @@ remeshUpdateCustomField			performPolyRemesh.mel	missing
 removeActiveTab		string $panel	visorPanel.mel	missing	
 removeAEFilter		string $nodeType	removeAEFilter.mel	missing	
 removeAllNonClickedExecuterTabs		int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-removeAllUnusedSkinInfs	int		removeAllUnusedSkinInfs.mel	missing	
+removeAllUnusedSkinInfs	int		removeAllUnusedSkinInfs.mel	done	scripts/others/removeAllUnusedSkinInfs.mel
 removeAllWhiteSpace	string	string $in	includeEffectsGlobals.mel	missing	
 removeBookmark		string $bookmarkList[], string $type	removeBookmark.mel	missing	
 removeCallback			fileListViewer.mel	missing	
@@ -12388,7 +12388,7 @@ removeTextureWindow		string $whichPanel	texturePanel.mel	missing
 removeTimeEditor		string $whichPanel	teEditorPanel.mel	missing	
 removeToolIcon		string $toolContext	removeToolIcon.mel	missing	
 removeUIComponentBar		string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
-removeUnusedForSkin	int	string $skinCluster, int $verbose	removeUnusedForSkin.mel	missing	
+removeUnusedForSkin	int	string $skinCluster, int $verbose	removeUnusedForSkin.mel	done	scripts/others/removeUnusedForSkin.mel
 removeUnusedInfluences	int		removeUnusedInfluences.mel	done	native command
 removeUnusedInfluencesCallback		string $parent, int $doIt	performRemoveUnusedInfluences.mel	missing	
 removeUnusedInfluencesOptions			performRemoveUnusedInfluences.mel	missing	
@@ -12621,7 +12621,7 @@ resetRVTogleStates			colorManagementRenderViewUtilities.mel	done	scripts/startup
 resetSelectedTargetsWeight			createShapePanelMenu.mel	missing	
 resetSpriteSettings			spriteWizard.mel	missing	
 resetSubUIState		int $start, int $state	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
-resetUnitsToDefault			resetUnitsToDefault.mel	missing	
+resetUnitsToDefault			resetUnitsToDefault.mel	done	scripts/others/resetUnitsToDefault.mel
 resetUVEditorUIToDefault	int		texturePanel.mel	missing	
 resetWire			resetWire.mel	missing	
 resizeBufferRW		float $scale	glRenderWin.mel	missing	
@@ -12829,7 +12829,7 @@ scriptedPanelRunTimeCmdBackfaceCulling		string $currentPanel	defaultRunTimeComma
 scriptToolProperties			scriptToolProperties.mel	missing	
 scriptToolScript	string	string $command, int $setToTool, string $goToTool	scriptToolScript.mel	done	scripts/others/scriptToolScript.mel
 scriptToolValues		string $toolName	scriptToolValues.mel	missing	
-scriptToShelf		string $label, string $script, int $isMEL	scriptToShelf.mel	missing	
+scriptToShelf		string $label, string $script, int $isMEL	scriptToShelf.mel	done	scripts/others/scriptToShelf.mel
 sculptCallback		string $parent, int $doIt	performSculpt.mel	missing	
 sculptChangeCB			cMuscleCreatorUI.mel	n/a	out of scope (CLAUDE.md): muscle system
 sculptDebug		string $str	AEsculptTemplate.mel	missing	
@@ -12901,7 +12901,7 @@ searchAndSelect			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.m
 searchAndSelectToolbarCmd		int $down	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 searchAndSelectToolbarPopupUpdate			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 searchOneMenu	int	string $rootMenu, string $thisMenu, string $searchString, string $path	findMenuItem.mel	missing	
-searchPathArray	string	string $name, string $pathArray[]	searchPathArray.mel	missing	
+searchPathArray	string	string $name, string $pathArray[]	searchPathArray.mel	done	scripts/others/searchPathArray.mel
 searchReplaceNames		string $searchString, string $replaceString, string $onString	searchReplaceNames.mel	done	native command
 searchReplaceNamesCallback		string $parent, int $doIt	performSearchReplaceNames.mel	missing	
 searchReplaceNamesSetup		string $parent, int $forceFactorySettings	performSearchReplaceNames.mel	missing	
@@ -12932,9 +12932,9 @@ selectCurveCV		string $CVsToSelect	selectCurveCV.mel	missing
 selectCustomSetMembers		string $sets[]	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 selectDriven			setDrivenKeyWindow.mel	missing	
 selectedAttributesForCustomSets	string[]	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
-selectedChannelBoxAttributes	string[]		selectedChannelBoxAttributes.mel	missing	
-selectedChannelBoxObjects	string[]		selectedChannelBoxObjects.mel	missing	
-selectedChannelBoxPlugs	string[]		selectedChannelBoxPlugs.mel	missing	
+selectedChannelBoxAttributes	string[]		selectedChannelBoxAttributes.mel	done	scripts/others/selectedChannelBoxAttributes.mel
+selectedChannelBoxObjects	string[]		selectedChannelBoxObjects.mel	done	scripts/others/selectedChannelBoxObjects.mel
+selectedChannelBoxPlugs	string[]		selectedChannelBoxPlugs.mel	done	scripts/others/selectedChannelBoxPlugs.mel
 selectedChannels	int		selectedChannels.mel	missing	
 selectedCustomSets	string[]	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 selectedHairSystemIndices	int[]	string $hsysArray[]	selectedHairSystemIndices.mel	missing	
@@ -12959,8 +12959,8 @@ selectiveCvsDisplay		int $hide	selectiveCvsDisplay.mel	missing
 selectKeyRegionProperties			selectKeyRegionProperties.mel	missing	
 selectKeyRegionValues		string $context	selectKeyRegionValues.mel	missing	
 selectLayer		string $selected	buildSetAnimLayerMenu.mel	missing	
-selectLayerMembers		string $layer	selectLayerMembers.mel	missing	
-selectLightsIlluminating		string $object	selectLightsIlluminating.mel	missing	
+selectLayerMembers		string $layer	selectLayerMembers.mel	done	scripts/others/selectLayerMembers.mel
+selectLightsIlluminating		string $object	selectLightsIlluminating.mel	done	scripts/others/selectLightsIlluminating.mel
 selectLightsShadowing		string $object	RenShadowingSelectLights.mel	missing	
 selectListItems		string $list	setDrivenKeyWindow.mel	missing	
 selectLocationForTextField		string $controlName, string $defaultLocation	gpuCacheOptions.mel	missing	
@@ -12970,7 +12970,7 @@ selectMeshOfSelectedTarget			createShapePanelMenu.mel	missing
 selectNamespaceTreeViewItem		string $treeViewControl, string $itemNames[]	namespaceEditor.mel	missing	
 selectNextOrPrevKey		string $type	defaultRunTimeCommands.mel	missing	
 selectNodesInCharacter		string $character	selectNodesInCharacter.mel	missing	
-selectObjectsIlluminatedBy		string $node	selectObjectsIlluminatedBy.mel	missing	
+selectObjectsIlluminatedBy		string $node	selectObjectsIlluminatedBy.mel	done	scripts/others/selectObjectsIlluminatedBy.mel
 selectObjectsShadowedBy		string $node	RenShadowingSelectObjects.mel	missing	
 selectReferenceObject			selectReferenceObject.mel	missing	
 selectReferencesContents			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
@@ -13127,7 +13127,7 @@ setCustomAttrEnumResource		string $nodeType, string $attrLongName, int $enumInde
 setCustomAttrNiceNameResource		string $nodeType, string $attrLongName, string $str	setCustomAttrNiceNameResource.mel	missing	
 setCutViewVisible		int $visible	setCutViewVisible.mel	missing	
 setCutViewZoomState		string $state	cutViewToggleCurrentShot.mel	missing	
-setDecimalPrecision	float	float $value, int $places	setDecimalPrecision.mel	missing	
+setDecimalPrecision	float	float $value, int $places	setDecimalPrecision.mel	done	scripts/others/setDecimalPrecision.mel
 setDefaultManip		int $manipType	setDefaultManip.mel	missing	
 setDefaultUnits		string $whichUnits	performNewScene.mel	done	scripts/startup/performNewScene.mel
 setDeleteSurfaceFlowCmdString	string		performDynamicsClipEffects.mel	missing	
@@ -13310,7 +13310,7 @@ setNodeOutlinerDisplayNames		int $force, int $state	connectWindow.mel	missing
 setNodeTypeFilter		string $dgProfileSheet	dgProfiler.mel	missing	
 setNormalSize			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setNormalsSize		float $val	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
-setNotesAttribute		string $nodeName, string $longAttrName, string $shortAttrName, string $attrType, string $newAttrValue	setNotesAttribute.mel	missing	
+setNotesAttribute		string $nodeName, string $longAttrName, string $shortAttrName, string $attrType, string $newAttrValue	setNotesAttribute.mel	done	scripts/others/setNotesAttribute.mel
 setNotIntermediate		string $shard	includeShatterEffectsGlobals.mel	missing	
 setNSoftControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
 setNSoftOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
@@ -15064,7 +15064,7 @@ unstackShellsOptions			performUnstackShells.mel	missing
 unstackShellsOptionsUI	string		performUnstackShells.mel	missing	
 unstackShellsSetOptionVars		int $forceFactorySettings	performUnstackShells.mel	missing	
 UnstackShellsSetup		string $parent, int $forceFactorySettings	performUnstackShells.mel	missing	
-untitledFileName	string		untitledFileName.mel	missing	
+untitledFileName	string		untitledFileName.mel	done	scripts/others/untitledFileName.mel
 untrimCallback		string $parent, int $doIt, string $goToTool	performUntrim.mel	missing	
 untrimPreset		int $doHistory, int $replaceOrig, int $doChanges, int $doAsScript	untrimPreset.mel	missing	
 untrimProperties			untrimToolScript.mel	missing	

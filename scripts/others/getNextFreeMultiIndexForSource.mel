@@ -1,0 +1,9 @@
+// getNextFreeMultiIndexForSource: the first index of an array attribute, from $start on, connected out to nothing.
+
+global proc int getNextFreeMultiIndexForSource(string $attr, int $start)
+{
+    for ($i = $start; $i < 10000000; $i++)
+        if (!`connectionInfo -isSource ($attr + "[" + $i + "]")`)
+            return $i;
+    return -1;
+}

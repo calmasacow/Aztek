@@ -1,0 +1,18 @@
+// selectedChannelBoxObjects: the objects whose channels are picked in the Channel Box, from its main, shape, input and
+// output sections, each once.
+
+global proc string[] selectedChannelBoxObjects()
+{
+    string $out[];
+    string $sections[] = { "-mol", "-sma", "-sol", "-ssa", "-hol", "-sha", "-ool", "-soa" };
+    for ($i = 0; $i < size($sections); $i += 2) {
+        string $attrs[] = `eval ("channelBox -q " + $sections[$i + 1] + " mainChannelBox")`;
+        if (!size($attrs))
+            continue;
+        string $objs[] = `eval ("channelBox -q " + $sections[$i] + " mainChannelBox")`;
+        for ($o in $objs)
+            if (!stringArrayContains($o, $out))
+                $out[size($out)] = $o;
+    }
+    return $out;
+}

@@ -1,0 +1,17 @@
+// removeUnusedForSkin: Skin > Remove Unused Influences for one skin cluster: takes off the influences that weigh no
+// point. Returns how many went.
+
+global proc int removeUnusedForSkin(string $skinCluster, int $verbose)
+{
+    string $all[] = `skinCluster -q -influence $skinCluster`;
+    string $used[] = `skinCluster -q -weightedInfluence $skinCluster`;
+    string $unused[] = stringArrayRemove($used, $all);
+    // A skin cluster keeps at least one influence.
+    if (size($unused) == size($all) && size($unused))
+        stringArrayRemoveAtIndex(0, $unused);
+    for ($inf in $unused)
+        skinCluster -edit -removeInfluence $inf $skinCluster;
+    if ($verbose && size($unused))
+        print ("Removed " + size($unused) + " unused influence(s) from " + $skinCluster + ".\n");
+    return size($unused);
+}
