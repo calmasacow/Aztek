@@ -5988,11 +5988,11 @@ doMakeCurvesNDynamic		int $version, string $args[]	doMakeCurvesNDynamic.mel	miss
 doMatchClip		int $matchT, int $matchR, string $matchNode	doMatchClip.mel	missing	
 doMaxFlow	string	string $args[]	doMaxFlow.mel	missing	
 doMaxInfluencesArgList		int $version, string $args[]	doMaxInfluencesArgList.mel	missing	
-doMenuComponentSelection		string $item, string $mask	dagMenuProc.mel	missing	
-doMenuComponentSelectionExt		string $item, string $mask, int $defaultItem	dagMenuProc.mel	missing	
-doMenuLatticeComponentSelection		string $item, string $mask	dagMenuProc.mel	missing	
-doMenuNURBComponentSelection		string $item, string $mask	dagMenuProc.mel	missing	
-doMenuParticleComponentSelection		string $item, string $mask	dagMenuProc.mel	missing	
+doMenuComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
+doMenuComponentSelectionExt		string $item, string $mask, int $defaultItem	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
+doMenuLatticeComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
+doMenuNURBComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
+doMenuParticleComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
 doMenuSpringComponentSelection		string $item, string $mask	dagMenuProc.mel	missing	
 doMergeCache	string[]	int $version, string $args[]	doMergeCache.mel	missing	
 doMergeClipArgList		string $version, string $args[]	doMergeClipArgList.mel	missing	
@@ -11374,12 +11374,12 @@ playblastShotSetDirectory	int	string $dir, string $type	performPlayblastShot.mel
 playblastShotSetup		string $parent, int $forceFactorySettings	performPlayblastShot.mel	missing	
 playblastShotsOnTrack		int $mode, int $track	SequenceEdMenu.mel	missing	
 playblastUpdateMovieName	int	string $filename, string $fileType	performPlayblast.mel	done	scripts/others/performPlayblast.mel
-playButtonBackward			timeSlider.mel	missing	
-playButtonEnd			timeSlider.mel	missing	
-playButtonForward			timeSlider.mel	missing	
-playButtonStart			timeSlider.mel	missing	
-playButtonStepBackward			timeSlider.mel	missing	
-playButtonStepForward			timeSlider.mel	missing	
+playButtonBackward			timeSlider.mel	done	scripts/startup/timeSlider.mel
+playButtonEnd			timeSlider.mel	done	scripts/startup/timeSlider.mel
+playButtonForward			timeSlider.mel	done	scripts/startup/timeSlider.mel
+playButtonStart			timeSlider.mel	done	scripts/startup/timeSlider.mel
+playButtonStepBackward			timeSlider.mel	done	scripts/startup/timeSlider.mel
+playButtonStepForward			timeSlider.mel	done	scripts/startup/timeSlider.mel
 plugAttr	string	string $plug	plugAttr.mel	done	scripts/others/plugAttr.mel
 plugAttrNoIndex	string	string $plug	plugAttrNoIndex.mel	done	scripts/others/plugAttrNoIndex.mel
 pluginLanguageResourcePath	string	string $file	pluginLanguageResourcePath.mel	missing	
@@ -15009,7 +15009,7 @@ unbindAndUnpublishCmd		string $assetInfo	assetWindow.mel	missing
 unbindCmd		string $assetInfo	assetWindow.mel	missing	
 UnCollapseHwFogTab			hwFogOptions.mel	missing	
 unconvert	string	string $strFile	unconvert.mel	missing	
-undoMenuComponentSelection		string $item, string $mask	dagMenuProc.mel	missing	
+undoMenuComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
 unfavorSelectedShots			sequencerUtils.mel	missing	
 Unfold3DBrushOptionValues		string $toolName	Unfold3DBrushValues.mel	missing	
 Unfold3DBrushProperties			Unfold3DBrushProperties.mel	missing	

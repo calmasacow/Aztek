@@ -1,0 +1,44 @@
+// dagMenuProc: the component selections of an object's right-click menu, which marking menus scripts make call too.
+// Aztek builds the right-click menu itself; these are the procedures its items stand for.
+
+// Into component mode on the object, picking the kind of component named: vertex, edge, facet, puv (UVs),
+// vertexFace, controlVertex, editPoint, hull, isoparm, surfaceUV, latticePoint and the rest of selectType's names.
+global proc doMenuComponentSelection(string $item, string $mask)
+{
+    doMenuComponentSelectionExt($item, $mask, 0);
+}
+
+global proc doMenuComponentSelectionExt(string $item, string $mask, int $defaultItem)
+{
+    if (`selectMode -q -object`) {
+        hilite -replace $item;
+        selectMode -component;
+    } else {
+        hilite $item;
+    }
+    selectType -allComponents false;
+    eval ("selectType -" + $mask + " true");
+}
+
+global proc doMenuNURBComponentSelection(string $item, string $mask)
+{
+    doMenuComponentSelectionExt($item, $mask, 0);
+}
+
+global proc doMenuLatticeComponentSelection(string $item, string $mask)
+{
+    doMenuComponentSelectionExt($item, $mask, 0);
+}
+
+global proc doMenuParticleComponentSelection(string $item, string $mask)
+{
+    doMenuComponentSelectionExt($item, $mask, 0);
+}
+
+// Back to object mode with the object selected.
+global proc undoMenuComponentSelection(string $item, string $mask)
+{
+    hilite -unHilite $item;
+    selectMode -object;
+    select -replace $item;
+}

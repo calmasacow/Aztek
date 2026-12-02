@@ -1,0 +1,42 @@
+// timeSlider: the procedures behind the playback buttons beside the time slider, which hotkeys and shelves call too.
+
+// Go to the start of the playback range.
+global proc playButtonStart()
+{
+    currentTime `playbackOptions -q -minTime`;
+}
+
+// Go to the end of the playback range.
+global proc playButtonEnd()
+{
+    currentTime `playbackOptions -q -maxTime`;
+}
+
+// One step forward, by the playback's "by" value, round the range when stepping loops.
+global proc playButtonStepForward()
+{
+    nextOrPreviousFrame "next";
+}
+
+global proc playButtonStepBackward()
+{
+    nextOrPreviousFrame "previous";
+}
+
+// Play forwards, or stop when playing.
+global proc playButtonForward()
+{
+    if (`play -q -state`)
+        play -state off;
+    else
+        play -forward true;
+}
+
+// Play backwards, or stop when playing.
+global proc playButtonBackward()
+{
+    if (`play -q -state`)
+        play -state off;
+    else
+        play -forward false;
+}

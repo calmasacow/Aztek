@@ -4987,3 +4987,7 @@ scenes: the same picture but for line edges.
   camera node gains filmRollOrder, filmRollValue, filmTranslateH and V, the roll pivots, shakeOverscan and its switch,
   and the stereo image translate and its switch, saved in scene files; the views don't read those yet. Not yet:
   -nearFocusDistance, -farFocusDistance, -lockTransform, -verticalLock.
+- The playback buttons' procedures (playButtonStart, playButtonEnd, playButtonStepForward, playButtonStepBackward,
+  playButtonForward, playButtonBackward) in startup/timeSlider.mel, and the right-click menu's component selections
+  for marking menu scripts (doMenuComponentSelection and its NURBS, lattice and particle forms,
+  undoMenuComponentSelection) in dagMenuProc.mel. Not checked in a running window: the playback buttons' looks.

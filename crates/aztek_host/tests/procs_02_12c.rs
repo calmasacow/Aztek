@@ -88,3 +88,39 @@ fn small_utilities() {
 
     ok(&mut c, "scriptToShelf \"Py\" \"print(1)\" 0;");
 }
+
+#[test]
+fn play_buttons() {
+    let mut c = Core::new();
+    ok(&mut c, "playbackOptions -min 5 -max 20; currentTime 10;");
+    ok(&mut c, "playButtonStart;");
+    assert_eq!(ok(&mut c, "currentTime -q;").as_f64(), Some(5.0));
+    ok(&mut c, "playButtonEnd;");
+    assert_eq!(ok(&mut c, "currentTime -q;").as_f64(), Some(20.0));
+    ok(&mut c, "playButtonStepBackward;");
+    assert_eq!(ok(&mut c, "currentTime -q;").as_f64(), Some(19.0));
+    ok(&mut c, "playButtonStepForward;");
+    assert_eq!(ok(&mut c, "currentTime -q;").as_f64(), Some(20.0));
+    ok(&mut c, "playButtonForward;");
+    assert_eq!(ok(&mut c, "play -q -state;"), json!(true));
+    ok(&mut c, "playButtonForward;");
+    assert_eq!(ok(&mut c, "play -q -state;"), json!(false));
+    ok(&mut c, "playButtonBackward;");
+    assert_eq!(ok(&mut c, "play -q -forward;"), json!(false));
+    ok(&mut c, "play -state off;");
+}
+
+#[test]
+fn right_click_component_selections() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n rc; select -r rc; source dagMenuProc;");
+    ok(&mut c, "doMenuComponentSelection(\"rc\", \"edge\");");
+    assert_eq!(ok(&mut c, "selectMode -q -component;"), json!(true));
+    assert_eq!(ok(&mut c, "selectType -q -edge;"), json!(true));
+    assert_eq!(ok(&mut c, "selectType -q -vertex;"), json!(false));
+    ok(&mut c, "doMenuComponentSelection(\"rc\", \"vertex\");");
+    assert_eq!(ok(&mut c, "selectType -q -vertex;"), json!(true));
+    ok(&mut c, "undoMenuComponentSelection(\"rc\", \"vertex\");");
+    assert_eq!(ok(&mut c, "selectMode -q -object;"), json!(true));
+    assert_eq!(ok(&mut c, "ls -sl;"), json!(["rc"]));
+}

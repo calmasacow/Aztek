@@ -45,6 +45,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/createOutlinerPanelMenu.mel", include_str!("../../../../scripts/others/createOutlinerPanelMenu.mel")),
     ("others/createSkinCluster.mel", include_str!("../../../../scripts/others/createSkinCluster.mel")),
     ("others/customChannelSets.mel", include_str!("../../../../scripts/others/customChannelSets.mel")),
+    ("others/dagMenuProc.mel", include_str!("../../../../scripts/others/dagMenuProc.mel")),
     ("others/displayJointLabels.mel", include_str!("../../../../scripts/others/displayJointLabels.mel")),
     ("others/distance2Pts.mel", include_str!("../../../../scripts/others/distance2Pts.mel")),
     ("others/doBakeNonDefHistory.mel", include_str!("../../../../scripts/others/doBakeNonDefHistory.mel")),
@@ -255,6 +256,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/setSelectMode.mel", include_str!("../../../../scripts/startup/setSelectMode.mel")),
     ("startup/switchPanes.mel", include_str!("../../../../scripts/startup/switchPanes.mel")),
     ("startup/tearOffRestorePanel.mel", include_str!("../../../../scripts/startup/tearOffRestorePanel.mel")),
+    ("startup/timeSlider.mel", include_str!("../../../../scripts/startup/timeSlider.mel")),
     ("startup/uiRes.mel", include_str!("../../../../scripts/startup/uiRes.mel")),
     ("startup/updateMainWindowComponentState.mel", include_str!("../../../../scripts/startup/updateMainWindowComponentState.mel")),
 ];
