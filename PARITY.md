@@ -5027,3 +5027,6 @@ scenes: the same picture but for line edges.
   query and edit modes do. Not checked against the reference: its defaults and how it breaks ties.
 - clusterCurve (a cluster on every CV of the selected curves), getInternalValence2Verts and
   deleteInternalValence2Verts (vertices only two edges meet at, away from the borders).
+- Procedures of out-of-scope systems are n/a in the ledger: the GLSL hardware shader's, the older hardware render
+  buffer's (glRenderWin), bake sets', Convert to File Texture's and light maps' (the older renderers' baking), ponds'
+  and wakes' (oceans), and paint effects' camera and brush procedures.
