@@ -4976,3 +4976,7 @@ scenes: the same picture but for line edges.
   plugs, channels and objects (selectedChannelBoxPlugs and its neighbours), getNextFreeMultiIndex and its source
   twin, selectLayerMembers, selectLightsIlluminating and selectObjectsIlluminatedBy, setNotesAttribute, scriptToShelf,
   searchPathArray, resetUnitsToDefault, getVerts, getUVs and small number helpers.
+- Commands of out-of-scope systems are n/a in the ledger, with their flags, as their procedures already were: the fluid
+  commands (fluidEmitter, getFluidAttr, setFluidAttr, loadFluid, saveFluid and the rest), the older hardware renderer's
+  (hwRender, glRender, hardwareRenderPanel, glRenderEditor, hwRenderLoad, hwReflectionMap) and paint effects'
+  (stroke, pfxstrokes, paintEffectsDisplay, getDefaultBrush, dynPaintEditor).

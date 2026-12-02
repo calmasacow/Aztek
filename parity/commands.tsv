@@ -37,7 +37,7 @@ artAttrPaintVertexCtx	done	auto
 artAttrSkinPaintCtx	done	auto
 artAttrTool	missing	
 artBuildPaintMenu	missing	
-artFluidAttrCtx	missing	
+artFluidAttrCtx	n/a	out of scope (CLAUDE.md): fluids and oceans
 artPuttyCtx	done	auto
 artSelectCtx	done	auto
 artSetPaintCtx	done	auto
@@ -296,7 +296,7 @@ dynCache	done	auto
 dynExport	missing	
 dynExpression	done	auto
 dynGlobals	missing	
-dynPaintEditor	missing	
+dynPaintEditor	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 dynParticleCtx	missing	
 dynPref	missing	
 dynamicLoad	missing	
@@ -360,9 +360,9 @@ floatSliderButtonGrp	done	auto
 floatSliderGrp	done	auto
 flow	done	auto
 flowLayout	done	auto
-fluidCacheInfo	missing	
-fluidEmitter	missing	
-fluidVoxelInfo	missing	
+fluidCacheInfo	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	n/a	out of scope (CLAUDE.md): fluids and oceans
 flushUndo	done	auto
 fontDialog	done	auto
 formLayout	done	auto
@@ -379,9 +379,9 @@ geometryAttrInfo	done	auto
 geometryConstraint	done	auto
 getAttr	done	auto
 getClassification	done	auto
-getDefaultBrush	missing	
+getDefaultBrush	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getFileList	done	auto
-getFluidAttr	missing	
+getFluidAttr	n/a	out of scope (CLAUDE.md): fluids and oceans
 getInputDeviceRange	missing	
 getMetadata	done	auto
 getModifiers	done	auto
@@ -391,8 +391,8 @@ getParticleAttr	done	auto
 getRenderDependencies	missing	
 getRenderTasks	missing	
 ghosting	done	auto
-glRender	missing	
-glRenderEditor	missing	
+glRender	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 globalStitch	done	auto
 goal	missing	
 grabColor	done	auto
@@ -407,7 +407,7 @@ gridLayout	done	auto
 group	done	auto
 hardenPointCurve	done	auto
 hardware	missing	
-hardwareRenderPanel	missing	
+hardwareRenderPanel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hasMetadata	missing	
 headsUpDisplay	done	auto
 headsUpMessage	done	auto
@@ -426,9 +426,9 @@ hotkeySet	done	auto
 hudButton	done	auto
 hudSlider	done	auto
 hudSliderButton	done	auto
-hwReflectionMap	missing	
-hwRender	missing	
-hwRenderLoad	missing	
+hwReflectionMap	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRenderLoad	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hyperGraph	missing	
 hyperPanel	missing	
 hyperShade	done	auto
@@ -524,7 +524,7 @@ listNodeTypes	done	auto
 listNodesWithIncorrectNames	done	auto
 listRelatives	done	auto
 listSets	done	auto
-loadFluid	missing	
+loadFluid	n/a	out of scope (CLAUDE.md): fluids and oceans
 loadModule	done	auto
 loadPlugin	done	auto
 loadPrefObjects	done	auto
@@ -633,7 +633,7 @@ outlinerEditor	done	auto
 outlinerPanel	done	auto
 outputWindow	missing	
 overrideModifier	done	auto
-paintEffectsDisplay	missing	
+paintEffectsDisplay	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 pairBlend	done	auto
 palettePort	missing	
 panZoom	done	auto
@@ -659,7 +659,7 @@ pause	done	auto
 perCameraVisibility	missing	
 percent	done	auto
 performanceOptions	done	auto
-pfxstrokes	missing	
+pfxstrokes	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 pickWalk	done	auto
 picture	done	auto
 pixelMove	done	auto
@@ -894,7 +894,7 @@ reorderContainer	missing
 reorderDeformers	done	auto
 requires	done	auto
 reroot	done	auto
-resampleFluid	missing	
+resampleFluid	n/a	out of scope (CLAUDE.md): fluids and oceans
 resetTool	done	auto
 resolutionNode	done	auto
 resourceManager	done	auto
@@ -915,7 +915,7 @@ runTimeCommand	done	auto
 runup	missing	
 sampleImage	missing	
 saveAllShelves	done	auto
-saveFluid	missing	
+saveFluid	n/a	out of scope (CLAUDE.md): fluids and oceans
 saveImage	missing	
 saveInitialState	missing	
 saveMenu	missing	
@@ -966,7 +966,7 @@ setDefaultShadingGroup	missing
 setDrivenKeyframe	done	auto
 setDynamic	missing	
 setEditCtx	done	auto
-setFluidAttr	missing	
+setFluidAttr	n/a	out of scope (CLAUDE.md): fluids and oceans
 setFocus	done	auto
 setInfinity	done	auto
 setInputDeviceMapping	missing	
@@ -1041,7 +1041,7 @@ stereoRigManager	missing
 stitchSurface	done	auto
 stitchSurfacePoints	done	auto
 stringArrayIntersector	done	auto
-stroke	missing	
+stroke	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 subdAutoProjection	missing	
 subdCleanTopology	missing	
 subdCollapse	missing	
@@ -1141,7 +1141,7 @@ translator	done	auto
 treeLister	missing	
 treeView	missing	
 trim	done	auto
-truncateFluidCache	missing	
+truncateFluidCache	n/a	out of scope (CLAUDE.md): fluids and oceans
 truncateHairCache	missing	
 tumble	done	auto
 tumbleCtx	done	auto

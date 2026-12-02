@@ -1745,231 +1745,231 @@ artAttrTool	q	missing
 artAttrTool	query	missing	
 artAttrTool	remove	missing	
 artAttrTool	rm	missing	
-artFluidAttrCtx	accopacity	missing	
-artFluidAttrCtx	acl	missing	
-artFluidAttrCtx	aco	missing	
-artFluidAttrCtx	activeListChangedProc	missing	
-artFluidAttrCtx	acu	missing	
-artFluidAttrCtx	afterStrokeCmd	missing	
-artFluidAttrCtx	alc	missing	
-artFluidAttrCtx	alp	missing	
-artFluidAttrCtx	alphaclamp	missing	
-artFluidAttrCtx	alphaclamplower	missing	
-artFluidAttrCtx	alphaclampupper	missing	
-artFluidAttrCtx	asc	missing	
-artFluidAttrCtx	asl	missing	
-artFluidAttrCtx	attrSelected	missing	
-artFluidAttrCtx	autoSave	missing	
-artFluidAttrCtx	beforeStrokeCmd	missing	
-artFluidAttrCtx	bra	missing	
-artFluidAttrCtx	brf	missing	
-artFluidAttrCtx	brushalignment	missing	
-artFluidAttrCtx	brushfeedback	missing	
-artFluidAttrCtx	bsc	missing	
-artFluidAttrCtx	cf	missing	
-artFluidAttrCtx	cfo	missing	
-artFluidAttrCtx	ch	missing	
-artFluidAttrCtx	cl	missing	
-artFluidAttrCtx	cl1	missing	
-artFluidAttrCtx	cl3	missing	
-artFluidAttrCtx	cl4	missing	
-artFluidAttrCtx	clamp	missing	
-artFluidAttrCtx	clamplower	missing	
-artFluidAttrCtx	clampupper	missing	
-artFluidAttrCtx	clear	missing	
-artFluidAttrCtx	cll	missing	
-artFluidAttrCtx	clr	missing	
-artFluidAttrCtx	clu	missing	
-artFluidAttrCtx	colorAlphaValue	missing	
-artFluidAttrCtx	colorRGBAValue	missing	
-artFluidAttrCtx	colorRGBValue	missing	
-artFluidAttrCtx	colorRamp	missing	
-artFluidAttrCtx	colorfeedback	missing	
-artFluidAttrCtx	colorfeedbackOverride	missing	
-artFluidAttrCtx	colorrangelower	missing	
-artFluidAttrCtx	colorrangeupper	missing	
-artFluidAttrCtx	cpf	missing	
-artFluidAttrCtx	cr	missing	
-artFluidAttrCtx	crl	missing	
-artFluidAttrCtx	cru	missing	
-artFluidAttrCtx	currentPaintableFluid	missing	
-artFluidAttrCtx	dar	missing	
-artFluidAttrCtx	das	missing	
-artFluidAttrCtx	dataTypeIndex	missing	
-artFluidAttrCtx	dcm	missing	
-artFluidAttrCtx	delaySelectionChanged	missing	
-artFluidAttrCtx	disablelighting	missing	
-artFluidAttrCtx	displayAsRender	missing	
-artFluidAttrCtx	displayVelocity	missing	
-artFluidAttrCtx	dl	missing	
-artFluidAttrCtx	doAutoSave	missing	
-artFluidAttrCtx	dragSlider	missing	
-artFluidAttrCtx	dsc	missing	
-artFluidAttrCtx	dsk	missing	
-artFluidAttrCtx	dsl	missing	
-artFluidAttrCtx	dti	missing	
-artFluidAttrCtx	duringStrokeCmd	missing	
-artFluidAttrCtx	dv	missing	
-artFluidAttrCtx	dynclonemode	missing	
-artFluidAttrCtx	e	missing	
-artFluidAttrCtx	ear	missing	
-artFluidAttrCtx	edit	missing	
-artFluidAttrCtx	eef	missing	
-artFluidAttrCtx	efm	missing	
-artFluidAttrCtx	eft	missing	
-artFluidAttrCtx	esf	missing	
-artFluidAttrCtx	ex	missing	
-artFluidAttrCtx	exists	missing	
-artFluidAttrCtx	expandfilename	missing	
-artFluidAttrCtx	exportaspectratio	missing	
-artFluidAttrCtx	exportfilemode	missing	
-artFluidAttrCtx	exportfilesave	missing	
-artFluidAttrCtx	exportfilesizex	missing	
-artFluidAttrCtx	exportfilesizey	missing	
-artFluidAttrCtx	exportfiletype	missing	
-artFluidAttrCtx	filterNodes	missing	
-artFluidAttrCtx	fon	missing	
-artFluidAttrCtx	fsx	missing	
-artFluidAttrCtx	fsy	missing	
-artFluidAttrCtx	history	missing	
-artFluidAttrCtx	i1	missing	
-artFluidAttrCtx	i2	missing	
-artFluidAttrCtx	i3	missing	
-artFluidAttrCtx	ifl	missing	
-artFluidAttrCtx	ifm	missing	
-artFluidAttrCtx	image1	missing	
-artFluidAttrCtx	image2	missing	
-artFluidAttrCtx	image3	missing	
-artFluidAttrCtx	importfileload	missing	
-artFluidAttrCtx	importfilemode	missing	
-artFluidAttrCtx	importreassign	missing	
-artFluidAttrCtx	interactiveUpdate	missing	
-artFluidAttrCtx	irm	missing	
-artFluidAttrCtx	iu	missing	
-artFluidAttrCtx	lastRecorderCmd	missing	
-artFluidAttrCtx	lastStampName	missing	
-artFluidAttrCtx	lowerradius	missing	
-artFluidAttrCtx	lr	missing	
-artFluidAttrCtx	lrc	missing	
-artFluidAttrCtx	lsn	missing	
-artFluidAttrCtx	makeStroke	missing	
-artFluidAttrCtx	mappressure	missing	
-artFluidAttrCtx	maxvalue	missing	
-artFluidAttrCtx	minvalue	missing	
-artFluidAttrCtx	miv	missing	
-artFluidAttrCtx	mp	missing	
-artFluidAttrCtx	mst	missing	
-artFluidAttrCtx	mxv	missing	
-artFluidAttrCtx	n	missing	
-artFluidAttrCtx	name	missing	
-artFluidAttrCtx	ncr	missing	
-artFluidAttrCtx	ndc	missing	
-artFluidAttrCtx	ndp	missing	
-artFluidAttrCtx	nmc	missing	
-artFluidAttrCtx	numericColorRamp	missing	
-artFluidAttrCtx	numericDisplayColor	missing	
-artFluidAttrCtx	numericDisplayPrecision	missing	
-artFluidAttrCtx	numericMaxColor	missing	
-artFluidAttrCtx	numericMinColor	missing	
-artFluidAttrCtx	nxc	missing	
-artFluidAttrCtx	o	missing	
-artFluidAttrCtx	oaa	missing	
-artFluidAttrCtx	oan	missing	
-artFluidAttrCtx	objattrArray	missing	
-artFluidAttrCtx	objattrArrayNoMenu	missing	
-artFluidAttrCtx	op	missing	
-artFluidAttrCtx	opacity	missing	
-artFluidAttrCtx	outline	missing	
-artFluidAttrCtx	outwhilepaint	missing	
-artFluidAttrCtx	owp	missing	
-artFluidAttrCtx	p	missing	
-artFluidAttrCtx	paintNodeArray	missing	
-artFluidAttrCtx	paintattrselected	missing	
-artFluidAttrCtx	paintmode	missing	
-artFluidAttrCtx	paintoperationtype	missing	
-artFluidAttrCtx	pas	missing	
-artFluidAttrCtx	pcm	missing	
-artFluidAttrCtx	pcs	missing	
-artFluidAttrCtx	pickColor	missing	
-artFluidAttrCtx	pickValue	missing	
-artFluidAttrCtx	playbackCursor	missing	
-artFluidAttrCtx	playbackPressure	missing	
-artFluidAttrCtx	plc	missing	
-artFluidAttrCtx	plp	missing	
-artFluidAttrCtx	pm	missing	
-artFluidAttrCtx	pna	missing	
-artFluidAttrCtx	pot	missing	
-artFluidAttrCtx	preserveclonesource	missing	
-artFluidAttrCtx	prm	missing	
-artFluidAttrCtx	profileShapeFile	missing	
-artFluidAttrCtx	projective	missing	
-artFluidAttrCtx	property	missing	
-artFluidAttrCtx	psf	missing	
-artFluidAttrCtx	pv	missing	
-artFluidAttrCtx	q	missing	
-artFluidAttrCtx	query	missing	
-artFluidAttrCtx	r	missing	
-artFluidAttrCtx	ra	missing	
-artFluidAttrCtx	radius	missing	
-artFluidAttrCtx	rampMaxColor	missing	
-artFluidAttrCtx	rampMinColor	missing	
-artFluidAttrCtx	rec	missing	
-artFluidAttrCtx	record	missing	
-artFluidAttrCtx	reflection	missing	
-artFluidAttrCtx	reflectionaboutorigin	missing	
-artFluidAttrCtx	reflectionaxis	missing	
-artFluidAttrCtx	rgb	missing	
-artFluidAttrCtx	rgbValue	missing	
-artFluidAttrCtx	rmc	missing	
-artFluidAttrCtx	rn	missing	
-artFluidAttrCtx	rno	missing	
-artFluidAttrCtx	rxc	missing	
-artFluidAttrCtx	sa	missing	
-artFluidAttrCtx	sao	missing	
-artFluidAttrCtx	scR	missing	
-artFluidAttrCtx	screenRadius	missing	
-artFluidAttrCtx	scs	missing	
-artFluidAttrCtx	scv	missing	
-artFluidAttrCtx	selectclonesource	missing	
-artFluidAttrCtx	selectedattroper	missing	
-artFluidAttrCtx	showactive	missing	
-artFluidAttrCtx	ssm	missing	
-artFluidAttrCtx	stD	missing	
-artFluidAttrCtx	stP	missing	
-artFluidAttrCtx	stS	missing	
-artFluidAttrCtx	stampDepth	missing	
-artFluidAttrCtx	stampProfile	missing	
-artFluidAttrCtx	stampSpacing	missing	
-artFluidAttrCtx	strokesmooth	missing	
-artFluidAttrCtx	surfaceConformedBrushVertices	missing	
-artFluidAttrCtx	tab	missing	
-artFluidAttrCtx	tablet	missing	
-artFluidAttrCtx	tangentOutline	missing	
-artFluidAttrCtx	tfp	missing	
-artFluidAttrCtx	to	missing	
-artFluidAttrCtx	toolOffProc	missing	
-artFluidAttrCtx	toolOnProc	missing	
-artFluidAttrCtx	top	missing	
-artFluidAttrCtx	ucr	missing	
-artFluidAttrCtx	umc	missing	
-artFluidAttrCtx	und	missing	
-artFluidAttrCtx	unr	missing	
-artFluidAttrCtx	up	missing	
-artFluidAttrCtx	usd	missing	
-artFluidAttrCtx	useColorRamp	missing	
-artFluidAttrCtx	useMaxMinColor	missing	
-artFluidAttrCtx	useNumericColorRamp	missing	
-artFluidAttrCtx	useNumericDisplay	missing	
-artFluidAttrCtx	useStrokeDirection	missing	
-artFluidAttrCtx	usepressure	missing	
-artFluidAttrCtx	v	missing	
-artFluidAttrCtx	val	missing	
-artFluidAttrCtx	value	missing	
-artFluidAttrCtx	velocity	missing	
-artFluidAttrCtx	whichTool	missing	
-artFluidAttrCtx	wlR	missing	
-artFluidAttrCtx	worldRadius	missing	
-artFluidAttrCtx	wst	missing	
+artFluidAttrCtx	accopacity	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	acl	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	aco	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	activeListChangedProc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	acu	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	afterStrokeCmd	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	alc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	alp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	alphaclamp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	alphaclamplower	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	alphaclampupper	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	asc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	asl	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	attrSelected	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	autoSave	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	beforeStrokeCmd	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	bra	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	brf	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	brushalignment	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	brushfeedback	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	bsc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	cf	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	cfo	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	ch	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	cl	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	cl1	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	cl3	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	cl4	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	clamp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	clamplower	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	clampupper	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	clear	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	cll	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	clr	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	clu	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	colorAlphaValue	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	colorRGBAValue	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	colorRGBValue	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	colorRamp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	colorfeedback	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	colorfeedbackOverride	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	colorrangelower	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	colorrangeupper	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	cpf	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	cr	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	crl	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	cru	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	currentPaintableFluid	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	dar	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	das	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	dataTypeIndex	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	dcm	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	delaySelectionChanged	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	disablelighting	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	displayAsRender	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	displayVelocity	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	dl	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	doAutoSave	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	dragSlider	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	dsc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	dsk	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	dsl	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	dti	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	duringStrokeCmd	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	dv	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	dynclonemode	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	e	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	ear	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	edit	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	eef	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	efm	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	eft	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	esf	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	ex	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	exists	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	expandfilename	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	exportaspectratio	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	exportfilemode	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	exportfilesave	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	exportfilesizex	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	exportfilesizey	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	exportfiletype	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	filterNodes	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	fon	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	fsx	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	fsy	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	history	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	i1	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	i2	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	i3	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	ifl	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	ifm	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	image1	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	image2	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	image3	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	importfileload	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	importfilemode	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	importreassign	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	interactiveUpdate	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	irm	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	iu	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	lastRecorderCmd	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	lastStampName	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	lowerradius	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	lr	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	lrc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	lsn	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	makeStroke	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	mappressure	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	maxvalue	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	minvalue	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	miv	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	mp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	mst	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	mxv	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	n	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	name	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	ncr	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	ndc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	ndp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	nmc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	numericColorRamp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	numericDisplayColor	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	numericDisplayPrecision	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	numericMaxColor	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	numericMinColor	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	nxc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	o	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	oaa	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	oan	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	objattrArray	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	objattrArrayNoMenu	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	op	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	opacity	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	outline	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	outwhilepaint	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	owp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	p	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	paintNodeArray	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	paintattrselected	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	paintmode	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	paintoperationtype	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	pas	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	pcm	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	pcs	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	pickColor	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	pickValue	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	playbackCursor	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	playbackPressure	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	plc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	plp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	pm	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	pna	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	pot	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	preserveclonesource	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	prm	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	profileShapeFile	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	projective	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	property	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	psf	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	pv	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	q	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	query	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	r	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	ra	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	radius	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	rampMaxColor	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	rampMinColor	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	rec	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	record	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	reflection	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	reflectionaboutorigin	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	reflectionaxis	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	rgb	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	rgbValue	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	rmc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	rn	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	rno	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	rxc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	sa	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	sao	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	scR	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	screenRadius	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	scs	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	scv	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	selectclonesource	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	selectedattroper	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	showactive	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	ssm	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	stD	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	stP	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	stS	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	stampDepth	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	stampProfile	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	stampSpacing	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	strokesmooth	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	surfaceConformedBrushVertices	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	tab	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	tablet	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	tangentOutline	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	tfp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	to	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	toolOffProc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	toolOnProc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	top	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	ucr	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	umc	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	und	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	unr	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	up	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	usd	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	useColorRamp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	useMaxMinColor	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	useNumericColorRamp	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	useNumericDisplay	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	useStrokeDirection	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	usepressure	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	v	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	val	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	value	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	velocity	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	whichTool	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	wlR	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	worldRadius	n/a	out of scope (CLAUDE.md): fluids and oceans
+artFluidAttrCtx	wst	n/a	out of scope (CLAUDE.md): fluids and oceans
 artPuttyCtx	accopacity	done	auto
 artPuttyCtx	acl	missing	
 artPuttyCtx	aco	done	auto
@@ -10406,129 +10406,129 @@ dynGlobals	os	missing
 dynGlobals	overSampling	missing	
 dynGlobals	q	missing	
 dynGlobals	query	missing	
-dynPaintEditor	activeOnly	missing	
-dynPaintEditor	ao	missing	
-dynPaintEditor	autoSave	missing	
-dynPaintEditor	cam	missing	
-dynPaintEditor	camera	missing	
-dynPaintEditor	canvasMode	missing	
-dynPaintEditor	canvasUndo	missing	
-dynPaintEditor	cc	missing	
-dynPaintEditor	ccs	missing	
-dynPaintEditor	changeCommand	missing	
-dynPaintEditor	cl	missing	
-dynPaintEditor	clear	missing	
-dynPaintEditor	cm	missing	
-dynPaintEditor	control	missing	
-dynPaintEditor	ctl	missing	
-dynPaintEditor	cu	missing	
-dynPaintEditor	currentCanvasSize	missing	
-dynPaintEditor	da	missing	
-dynPaintEditor	dbf	missing	
-dynPaintEditor	defineTemplate	missing	
-dynPaintEditor	dfg	missing	
-dynPaintEditor	di	missing	
-dynPaintEditor	displayAppearance	missing	
-dynPaintEditor	displayFog	missing	
-dynPaintEditor	displayImage	missing	
-dynPaintEditor	displayLights	missing	
-dynPaintEditor	displayStyle	missing	
-dynPaintEditor	displayTextures	missing	
-dynPaintEditor	docTag	missing	
-dynPaintEditor	doubleBuffer	missing	
-dynPaintEditor	drawAxis	missing	
-dynPaintEditor	drawContext	missing	
-dynPaintEditor	drc	missing	
-dynPaintEditor	dsa	missing	
-dynPaintEditor	dsl	missing	
-dynPaintEditor	dst	missing	
-dynPaintEditor	dt	missing	
-dynPaintEditor	dtg	missing	
-dynPaintEditor	dtx	missing	
-dynPaintEditor	e	missing	
-dynPaintEditor	edit	missing	
-dynPaintEditor	ex	missing	
-dynPaintEditor	exists	missing	
-dynPaintEditor	f	missing	
-dynPaintEditor	fil	missing	
-dynPaintEditor	fileName	missing	
-dynPaintEditor	filter	missing	
-dynPaintEditor	fmc	missing	
-dynPaintEditor	forceMainConnection	missing	
-dynPaintEditor	highlightConnection	missing	
-dynPaintEditor	hlc	missing	
-dynPaintEditor	iconGrab	missing	
-dynPaintEditor	ig	missing	
-dynPaintEditor	lck	missing	
-dynPaintEditor	li	missing	
-dynPaintEditor	loadImage	missing	
-dynPaintEditor	lockMainConnection	missing	
-dynPaintEditor	mainListConnection	missing	
-dynPaintEditor	menu	missing	
-dynPaintEditor	mlc	missing	
-dynPaintEditor	mn	missing	
-dynPaintEditor	nbImages	missing	
-dynPaintEditor	newImage	missing	
-dynPaintEditor	ni	missing	
-dynPaintEditor	nim	missing	
-dynPaintEditor	p	missing	
-dynPaintEditor	pa	missing	
-dynPaintEditor	paintAll	missing	
-dynPaintEditor	panel	missing	
-dynPaintEditor	parent	missing	
-dynPaintEditor	pnl	missing	
-dynPaintEditor	q	missing	
-dynPaintEditor	query	missing	
-dynPaintEditor	ra	missing	
-dynPaintEditor	redrawLast	missing	
-dynPaintEditor	ref	missing	
-dynPaintEditor	refresh	missing	
-dynPaintEditor	refreshMode	missing	
-dynPaintEditor	removeAllImages	missing	
-dynPaintEditor	removeImage	missing	
-dynPaintEditor	ri	missing	
-dynPaintEditor	rig	missing	
-dynPaintEditor	rl	missing	
-dynPaintEditor	rmd	missing	
-dynPaintEditor	rollImage	missing	
-dynPaintEditor	sa	missing	
-dynPaintEditor	saveAlpha	missing	
-dynPaintEditor	saveBumpmap	missing	
-dynPaintEditor	saveImage	missing	
-dynPaintEditor	sb	missing	
-dynPaintEditor	sbf	missing	
-dynPaintEditor	sbm	missing	
-dynPaintEditor	scaleBlue	missing	
-dynPaintEditor	scaleGreen	missing	
-dynPaintEditor	scaleRed	missing	
-dynPaintEditor	selectionConnection	missing	
-dynPaintEditor	sg	missing	
-dynPaintEditor	si	missing	
-dynPaintEditor	singleBuffer	missing	
-dynPaintEditor	slc	missing	
-dynPaintEditor	snapShot	missing	
-dynPaintEditor	snp	missing	
-dynPaintEditor	sr	missing	
-dynPaintEditor	stateString	missing	
-dynPaintEditor	sts	missing	
-dynPaintEditor	tileSize	missing	
-dynPaintEditor	ts	missing	
-dynPaintEditor	uc	missing	
-dynPaintEditor	ulk	missing	
-dynPaintEditor	unParent	missing	
-dynPaintEditor	undoCache	missing	
-dynPaintEditor	unlockMainConnection	missing	
-dynPaintEditor	up	missing	
-dynPaintEditor	upd	missing	
-dynPaintEditor	updateMainConnection	missing	
-dynPaintEditor	useTemplate	missing	
-dynPaintEditor	ut	missing	
-dynPaintEditor	wi	missing	
-dynPaintEditor	wr	missing	
-dynPaintEditor	wrap	missing	
-dynPaintEditor	writeImage	missing	
-dynPaintEditor	zm	missing	
-dynPaintEditor	zoom	missing	
+dynPaintEditor	activeOnly	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ao	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	autoSave	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	cam	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	camera	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	canvasMode	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	canvasUndo	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	cc	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ccs	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	changeCommand	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	cl	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	clear	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	cm	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	control	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ctl	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	cu	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	currentCanvasSize	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	da	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	dbf	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	defineTemplate	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	dfg	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	di	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	displayAppearance	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	displayFog	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	displayImage	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	displayLights	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	displayStyle	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	displayTextures	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	docTag	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	doubleBuffer	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	drawAxis	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	drawContext	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	drc	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	dsa	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	dsl	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	dst	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	dt	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	dtg	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	dtx	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	e	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	edit	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ex	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	exists	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	f	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	fil	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	fileName	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	filter	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	fmc	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	forceMainConnection	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	highlightConnection	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	hlc	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	iconGrab	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ig	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	lck	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	li	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	loadImage	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	lockMainConnection	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	mainListConnection	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	menu	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	mlc	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	mn	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	nbImages	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	newImage	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ni	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	nim	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	p	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	pa	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	paintAll	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	panel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	parent	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	pnl	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	q	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	query	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ra	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	redrawLast	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ref	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	refresh	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	refreshMode	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	removeAllImages	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	removeImage	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ri	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	rig	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	rl	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	rmd	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	rollImage	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	sa	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	saveAlpha	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	saveBumpmap	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	saveImage	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	sb	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	sbf	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	sbm	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	scaleBlue	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	scaleGreen	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	scaleRed	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	selectionConnection	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	sg	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	si	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	singleBuffer	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	slc	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	snapShot	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	snp	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	sr	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	stateString	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	sts	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	tileSize	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ts	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	uc	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ulk	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	unParent	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	undoCache	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	unlockMainConnection	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	up	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	upd	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	updateMainConnection	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	useTemplate	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	ut	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	wi	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	wr	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	wrap	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	writeImage	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	zm	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+dynPaintEditor	zoom	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 dynParticleCtx	c	missing	
 dynParticleCtx	ch	missing	
 dynParticleCtx	conserve	missing	
@@ -12794,82 +12794,82 @@ flowLayout	w	done	auto
 flowLayout	width	done	auto
 flowLayout	wr	done	auto
 flowLayout	wrap	done	auto
-fluidCacheInfo	at	missing	
-fluidCacheInfo	attribute	missing	
-fluidCacheInfo	cacheTime	missing	
-fluidCacheInfo	e	missing	
-fluidCacheInfo	edit	missing	
-fluidCacheInfo	ef	missing	
-fluidCacheInfo	endFrame	missing	
-fluidCacheInfo	hasCache	missing	
-fluidCacheInfo	hasData	missing	
-fluidCacheInfo	hc	missing	
-fluidCacheInfo	hd	missing	
-fluidCacheInfo	ic	missing	
-fluidCacheInfo	initialConditions	missing	
-fluidCacheInfo	pb	missing	
-fluidCacheInfo	playback	missing	
-fluidCacheInfo	q	missing	
-fluidCacheInfo	query	missing	
-fluidCacheInfo	re	missing	
-fluidCacheInfo	resolution	missing	
-fluidCacheInfo	sf	missing	
-fluidCacheInfo	startFrame	missing	
-fluidCacheInfo	t	missing	
-fluidEmitter	cycleEmission	missing	
-fluidEmitter	cycleInterval	missing	
-fluidEmitter	cye	missing	
-fluidEmitter	cyi	missing	
-fluidEmitter	densityEmissionRate	missing	
-fluidEmitter	der	missing	
-fluidEmitter	e	missing	
-fluidEmitter	edit	missing	
-fluidEmitter	fdr	missing	
-fluidEmitter	fer	missing	
-fluidEmitter	fluidDropoff	missing	
-fluidEmitter	fuelEmissionRate	missing	
-fluidEmitter	heatEmissionRate	missing	
-fluidEmitter	her	missing	
-fluidEmitter	maxDistance	missing	
-fluidEmitter	minDistance	missing	
-fluidEmitter	mnd	missing	
-fluidEmitter	mxd	missing	
-fluidEmitter	n	missing	
-fluidEmitter	name	missing	
-fluidEmitter	pos	missing	
-fluidEmitter	position	missing	
-fluidEmitter	q	missing	
-fluidEmitter	query	missing	
-fluidEmitter	r	missing	
-fluidEmitter	rate	missing	
-fluidEmitter	torusSectionRadius	missing	
-fluidEmitter	tsr	missing	
-fluidEmitter	typ	missing	
-fluidEmitter	type	missing	
-fluidEmitter	vof	missing	
-fluidEmitter	volumeOffset	missing	
-fluidEmitter	volumeShape	missing	
-fluidEmitter	volumeSweep	missing	
-fluidEmitter	vsh	missing	
-fluidEmitter	vsw	missing	
-fluidVoxelInfo	cb	missing	
-fluidVoxelInfo	checkBounds	missing	
-fluidVoxelInfo	ib	missing	
-fluidVoxelInfo	inBounds	missing	
-fluidVoxelInfo	objectSpace	missing	
-fluidVoxelInfo	os	missing	
-fluidVoxelInfo	r	missing	
-fluidVoxelInfo	radius	missing	
-fluidVoxelInfo	v	missing	
-fluidVoxelInfo	vc	missing	
-fluidVoxelInfo	voxel	missing	
-fluidVoxelInfo	voxelCenter	missing	
-fluidVoxelInfo	xIndex	missing	
-fluidVoxelInfo	xi	missing	
-fluidVoxelInfo	yIndex	missing	
-fluidVoxelInfo	yi	missing	
-fluidVoxelInfo	zIndex	missing	
-fluidVoxelInfo	zi	missing	
+fluidCacheInfo	at	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	attribute	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	cacheTime	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	e	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	edit	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	ef	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	endFrame	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	hasCache	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	hasData	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	hc	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	hd	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	ic	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	initialConditions	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	pb	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	playback	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	q	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	query	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	re	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	resolution	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	sf	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	startFrame	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidCacheInfo	t	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	cycleEmission	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	cycleInterval	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	cye	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	cyi	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	densityEmissionRate	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	der	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	e	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	edit	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	fdr	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	fer	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	fluidDropoff	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	fuelEmissionRate	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	heatEmissionRate	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	her	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	maxDistance	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	minDistance	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	mnd	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	mxd	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	n	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	name	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	pos	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	position	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	q	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	query	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	r	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	rate	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	torusSectionRadius	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	tsr	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	typ	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	type	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	vof	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	volumeOffset	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	volumeShape	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	volumeSweep	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	vsh	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidEmitter	vsw	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	cb	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	checkBounds	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	ib	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	inBounds	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	objectSpace	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	os	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	r	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	radius	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	v	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	vc	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	voxel	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	voxelCenter	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	xIndex	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	xi	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	yIndex	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	yi	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	zIndex	n/a	out of scope (CLAUDE.md): fluids and oceans
+fluidVoxelInfo	zi	n/a	out of scope (CLAUDE.md): fluids and oceans
 fontDialog	FontList	done	auto
 fontDialog	fl	done	auto
 fontDialog	sc	done	auto
@@ -13257,16 +13257,16 @@ getFileList	filespec	done	auto
 getFileList	fld	done	auto
 getFileList	folder	done	auto
 getFileList	fs	done	auto
-getFluidAttr	at	missing	
-getFluidAttr	attribute	missing	
-getFluidAttr	lf	missing	
-getFluidAttr	lowerFace	missing	
-getFluidAttr	xIndex	missing	
-getFluidAttr	xi	missing	
-getFluidAttr	yIndex	missing	
-getFluidAttr	yi	missing	
-getFluidAttr	zIndex	missing	
-getFluidAttr	zi	missing	
+getFluidAttr	at	n/a	out of scope (CLAUDE.md): fluids and oceans
+getFluidAttr	attribute	n/a	out of scope (CLAUDE.md): fluids and oceans
+getFluidAttr	lf	n/a	out of scope (CLAUDE.md): fluids and oceans
+getFluidAttr	lowerFace	n/a	out of scope (CLAUDE.md): fluids and oceans
+getFluidAttr	xIndex	n/a	out of scope (CLAUDE.md): fluids and oceans
+getFluidAttr	xi	n/a	out of scope (CLAUDE.md): fluids and oceans
+getFluidAttr	yIndex	n/a	out of scope (CLAUDE.md): fluids and oceans
+getFluidAttr	yi	n/a	out of scope (CLAUDE.md): fluids and oceans
+getFluidAttr	zIndex	n/a	out of scope (CLAUDE.md): fluids and oceans
+getFluidAttr	zi	n/a	out of scope (CLAUDE.md): fluids and oceans
 getInputDeviceRange	max	missing	
 getInputDeviceRange	maxValue	missing	
 getInputDeviceRange	min	missing	
@@ -13387,117 +13387,117 @@ ghosting	r	done	auto
 ghosting	resetAll	done	auto
 ghosting	ud	done	auto
 ghosting	useDriver	done	auto
-glRender	aam	missing	
-glRender	abp	missing	
-glRender	accumBufferPasses	missing	
-glRender	alphaSource	missing	
-glRender	antiAliasMethod	missing	
-glRender	cameraIcons	missing	
-glRender	cc	missing	
-glRender	ce	missing	
-glRender	cf	missing	
-glRender	ci	missing	
-glRender	clearClr	missing	
-glRender	coi	missing	
-glRender	collisionIcons	missing	
-glRender	crossingEffect	missing	
-glRender	currentFrame	missing	
-glRender	drawStyle	missing	
-glRender	ds	missing	
-glRender	e	missing	
-glRender	edgeSmoothness	missing	
-glRender	edit	missing	
-glRender	ei	missing	
-glRender	emitterIcons	missing	
-glRender	es	missing	
-glRender	fc	missing	
-glRender	fe	missing	
-glRender	fi	missing	
-glRender	fieldIcons	missing	
-glRender	fii	missing	
-glRender	flipbookCallback	missing	
-glRender	fr	missing	
-glRender	frameEnd	missing	
-glRender	frameIncrement	missing	
-glRender	frameStart	missing	
-glRender	fs	missing	
-glRender	fullResolution	missing	
-glRender	gr	missing	
-glRender	grid	missing	
-glRender	id	missing	
-glRender	imageDirectory	missing	
-glRender	imageName	missing	
-glRender	imageSize	missing	
-glRender	li	missing	
-glRender	lightIcons	missing	
-glRender	lightingMode	missing	
-glRender	lineSmoothing	missing	
-glRender	lm	missing	
-glRender	ls	missing	
-glRender	offScreen	missing	
-glRender	os	missing	
-glRender	q	missing	
-glRender	query	missing	
-glRender	renderFrame	missing	
-glRender	renderSequence	missing	
-glRender	rf	missing	
-glRender	rs	missing	
-glRender	sa	missing	
-glRender	sh	missing	
-glRender	sharpness	missing	
-glRender	shutterAngle	missing	
-glRender	textureDisplay	missing	
-glRender	ti	missing	
-glRender	transformIcons	missing	
-glRender	txd	missing	
-glRender	uab	missing	
-glRender	useAccumBuffer	missing	
-glRender	viewport	missing	
-glRender	vp	missing	
-glRender	wdm	missing	
-glRender	writeDepthMap	missing	
-glRenderEditor	control	missing	
-glRenderEditor	ctl	missing	
-glRenderEditor	defineTemplate	missing	
-glRenderEditor	docTag	missing	
-glRenderEditor	dt	missing	
-glRenderEditor	dtg	missing	
-glRenderEditor	e	missing	
-glRenderEditor	edit	missing	
-glRenderEditor	ex	missing	
-glRenderEditor	exists	missing	
-glRenderEditor	f	missing	
-glRenderEditor	filter	missing	
-glRenderEditor	fmc	missing	
-glRenderEditor	forceMainConnection	missing	
-glRenderEditor	highlightConnection	missing	
-glRenderEditor	hlc	missing	
-glRenderEditor	lck	missing	
-glRenderEditor	lockMainConnection	missing	
-glRenderEditor	lookThru	missing	
-glRenderEditor	lt	missing	
-glRenderEditor	mainListConnection	missing	
-glRenderEditor	mlc	missing	
-glRenderEditor	p	missing	
-glRenderEditor	panel	missing	
-glRenderEditor	parent	missing	
-glRenderEditor	pnl	missing	
-glRenderEditor	q	missing	
-glRenderEditor	query	missing	
-glRenderEditor	selectionConnection	missing	
-glRenderEditor	slc	missing	
-glRenderEditor	stateString	missing	
-glRenderEditor	sts	missing	
-glRenderEditor	ulk	missing	
-glRenderEditor	unParent	missing	
-glRenderEditor	unlockMainConnection	missing	
-glRenderEditor	up	missing	
-glRenderEditor	upd	missing	
-glRenderEditor	updateMainConnection	missing	
-glRenderEditor	useTemplate	missing	
-glRenderEditor	ut	missing	
-glRenderEditor	vcn	missing	
-glRenderEditor	viewCameraName	missing	
+glRender	aam	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	abp	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	accumBufferPasses	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	alphaSource	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	antiAliasMethod	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	cameraIcons	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	cc	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	ce	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	cf	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	ci	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	clearClr	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	coi	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	collisionIcons	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	crossingEffect	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	currentFrame	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	drawStyle	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	ds	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	e	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	edgeSmoothness	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	edit	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	ei	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	emitterIcons	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	es	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	fc	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	fe	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	fi	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	fieldIcons	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	fii	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	flipbookCallback	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	fr	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	frameEnd	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	frameIncrement	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	frameStart	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	fs	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	fullResolution	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	gr	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	grid	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	id	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	imageDirectory	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	imageName	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	imageSize	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	li	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	lightIcons	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	lightingMode	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	lineSmoothing	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	lm	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	ls	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	offScreen	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	os	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	q	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	query	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	renderFrame	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	renderSequence	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	rf	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	rs	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	sa	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	sh	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	sharpness	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	shutterAngle	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	textureDisplay	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	ti	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	transformIcons	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	txd	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	uab	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	useAccumBuffer	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	viewport	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	vp	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	wdm	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRender	writeDepthMap	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	control	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	ctl	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	defineTemplate	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	docTag	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	dt	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	dtg	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	e	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	edit	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	ex	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	exists	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	f	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	filter	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	fmc	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	forceMainConnection	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	highlightConnection	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	hlc	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	lck	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	lockMainConnection	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	lookThru	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	lt	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	mainListConnection	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	mlc	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	p	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	panel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	parent	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	pnl	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	q	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	query	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	selectionConnection	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	slc	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	stateString	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	sts	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	ulk	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	unParent	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	unlockMainConnection	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	up	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	upd	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	updateMainConnection	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	useTemplate	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	ut	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	vcn	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+glRenderEditor	viewCameraName	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 globalStitch	caching	done	auto
 globalStitch	cch	done	auto
 globalStitch	ch	done	auto
@@ -13946,55 +13946,55 @@ hardware	megaHertz	missing
 hardware	mhz	missing	
 hardware	npr	missing	
 hardware	numProcessors	missing	
-hardwareRenderPanel	cam	missing	
-hardwareRenderPanel	camera	missing	
-hardwareRenderPanel	control	missing	
-hardwareRenderPanel	copy	missing	
-hardwareRenderPanel	cp	missing	
-hardwareRenderPanel	createString	missing	
-hardwareRenderPanel	cs	missing	
-hardwareRenderPanel	ctl	missing	
-hardwareRenderPanel	defineTemplate	missing	
-hardwareRenderPanel	docTag	missing	
-hardwareRenderPanel	dt	missing	
-hardwareRenderPanel	dtg	missing	
-hardwareRenderPanel	e	missing	
-hardwareRenderPanel	edit	missing	
-hardwareRenderPanel	editString	missing	
-hardwareRenderPanel	es	missing	
-hardwareRenderPanel	ex	missing	
-hardwareRenderPanel	exists	missing	
-hardwareRenderPanel	glRenderEditor	missing	
-hardwareRenderPanel	gre	missing	
-hardwareRenderPanel	init	missing	
-hardwareRenderPanel	isUnique	missing	
-hardwareRenderPanel	iu	missing	
-hardwareRenderPanel	l	missing	
-hardwareRenderPanel	label	missing	
-hardwareRenderPanel	mbv	missing	
-hardwareRenderPanel	menuBarRepeatLast	missing	
-hardwareRenderPanel	menuBarVisible	missing	
-hardwareRenderPanel	mrl	missing	
-hardwareRenderPanel	needsInit	missing	
-hardwareRenderPanel	ni	missing	
-hardwareRenderPanel	p	missing	
-hardwareRenderPanel	parent	missing	
-hardwareRenderPanel	pmp	missing	
-hardwareRenderPanel	popupMenuProcedure	missing	
-hardwareRenderPanel	q	missing	
-hardwareRenderPanel	query	missing	
-hardwareRenderPanel	replacePanel	missing	
-hardwareRenderPanel	rp	missing	
-hardwareRenderPanel	tearOff	missing	
-hardwareRenderPanel	tearOffCopy	missing	
-hardwareRenderPanel	tearOffRestore	missing	
-hardwareRenderPanel	to	missing	
-hardwareRenderPanel	toc	missing	
-hardwareRenderPanel	tor	missing	
-hardwareRenderPanel	unParent	missing	
-hardwareRenderPanel	up	missing	
-hardwareRenderPanel	useTemplate	missing	
-hardwareRenderPanel	ut	missing	
+hardwareRenderPanel	cam	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	camera	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	control	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	copy	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	cp	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	createString	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	cs	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	ctl	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	defineTemplate	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	docTag	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	dt	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	dtg	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	e	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	edit	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	editString	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	es	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	ex	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	exists	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	glRenderEditor	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	gre	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	init	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	isUnique	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	iu	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	l	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	label	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	mbv	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	menuBarRepeatLast	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	menuBarVisible	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	mrl	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	needsInit	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	ni	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	p	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	parent	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	pmp	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	popupMenuProcedure	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	q	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	query	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	replacePanel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	rp	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	tearOff	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	tearOffCopy	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	tearOffRestore	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	to	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	toc	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	tor	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	unParent	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	up	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	useTemplate	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hardwareRenderPanel	ut	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hasMetadata	al	missing	
 hasMetadata	asList	missing	
 hasMetadata	channelName	missing	
@@ -14590,78 +14590,78 @@ hudSliderButton	vfs	done	auto
 hudSliderButton	vis	done	auto
 hudSliderButton	visible	done	auto
 hudSliderButton	vw	done	auto
-hwReflectionMap	backTextureName	missing	
-hwReflectionMap	bkn	missing	
-hwReflectionMap	bmn	missing	
-hwReflectionMap	bottomTextureName	missing	
-hwReflectionMap	cm	missing	
-hwReflectionMap	cubeMap	missing	
-hwReflectionMap	decalMode	missing	
-hwReflectionMap	dm	missing	
-hwReflectionMap	en	missing	
-hwReflectionMap	enable	missing	
-hwReflectionMap	frontTextureName	missing	
-hwReflectionMap	ftn	missing	
-hwReflectionMap	leftTextureName	missing	
-hwReflectionMap	ltn	missing	
-hwReflectionMap	q	missing	
-hwReflectionMap	query	missing	
-hwReflectionMap	rightTextureName	missing	
-hwReflectionMap	rtn	missing	
-hwReflectionMap	smn	missing	
-hwReflectionMap	sphereMapTextureName	missing	
-hwReflectionMap	topTextureName	missing	
-hwReflectionMap	tpn	missing	
-hwRender	a	missing	
-hwRender	acceleratedMultiSampleSupport	missing	
-hwRender	activeTextureCount	missing	
-hwRender	ams	missing	
-hwRender	atc	missing	
-hwRender	cam	missing	
-hwRender	camera	missing	
-hwRender	cf	missing	
-hwRender	currentFrame	missing	
-hwRender	currentView	missing	
-hwRender	cv	missing	
-hwRender	d	missing	
-hwRender	eaa	missing	
-hwRender	edgeAntiAliasing	missing	
-hwRender	f	missing	
-hwRender	fixFileNameNumberPattern	missing	
-hwRender	fnp	missing	
-hwRender	frame	missing	
-hwRender	frs	missing	
-hwRender	fullRenderSupport	missing	
-hwRender	h	missing	
-hwRender	height	missing	
-hwRender	ifn	missing	
-hwRender	imageFileName	missing	
-hwRender	l	missing	
-hwRender	layer	missing	
-hwRender	limitedRenderSupport	missing	
-hwRender	lowQualityLighting	missing	
-hwRender	lql	missing	
-hwRender	lrs	missing	
-hwRender	noRenderView	missing	
-hwRender	notWriteToFile	missing	
-hwRender	nrv	missing	
-hwRender	nwf	missing	
-hwRender	pg	missing	
-hwRender	printGeometry	missing	
-hwRender	q	missing	
-hwRender	query	missing	
-hwRender	reg	missing	
-hwRender	renderHardwareName	missing	
-hwRender	renderRegion	missing	
-hwRender	renderSelected	missing	
-hwRender	res	missing	
-hwRender	rhw	missing	
-hwRender	rs	missing	
-hwRender	textureResolution	missing	
-hwRender	w	missing	
-hwRender	width	missing	
-hwRender	writeAlpha	missing	
-hwRender	writeDepth	missing	
+hwReflectionMap	backTextureName	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	bkn	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	bmn	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	bottomTextureName	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	cm	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	cubeMap	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	decalMode	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	dm	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	en	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	enable	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	frontTextureName	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	ftn	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	leftTextureName	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	ltn	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	q	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	query	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	rightTextureName	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	rtn	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	smn	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	sphereMapTextureName	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	topTextureName	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwReflectionMap	tpn	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	a	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	acceleratedMultiSampleSupport	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	activeTextureCount	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	ams	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	atc	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	cam	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	camera	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	cf	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	currentFrame	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	currentView	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	cv	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	d	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	eaa	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	edgeAntiAliasing	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	f	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	fixFileNameNumberPattern	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	fnp	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	frame	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	frs	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	fullRenderSupport	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	h	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	height	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	ifn	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	imageFileName	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	l	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	layer	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	limitedRenderSupport	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	lowQualityLighting	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	lql	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	lrs	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	noRenderView	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	notWriteToFile	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	nrv	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	nwf	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	pg	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	printGeometry	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	q	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	query	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	reg	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	renderHardwareName	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	renderRegion	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	renderSelected	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	res	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	rhw	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	rs	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	textureResolution	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	w	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	width	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	writeAlpha	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+hwRender	writeDepth	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hyperGraph	abk	missing	
 hyperGraph	addBookmark	missing	
 hyperGraph	addDependGraph	missing	
@@ -18288,16 +18288,16 @@ listSets	o	done	auto
 listSets	object	done	auto
 listSets	t	done	auto
 listSets	type	done	auto
-loadFluid	ct	missing	
-loadFluid	currentTime	missing	
-loadFluid	e	missing	
-loadFluid	edit	missing	
-loadFluid	f	missing	
-loadFluid	frame	missing	
-loadFluid	ic	missing	
-loadFluid	initialConditions	missing	
-loadFluid	q	missing	
-loadFluid	query	missing	
+loadFluid	ct	n/a	out of scope (CLAUDE.md): fluids and oceans
+loadFluid	currentTime	n/a	out of scope (CLAUDE.md): fluids and oceans
+loadFluid	e	n/a	out of scope (CLAUDE.md): fluids and oceans
+loadFluid	edit	n/a	out of scope (CLAUDE.md): fluids and oceans
+loadFluid	f	n/a	out of scope (CLAUDE.md): fluids and oceans
+loadFluid	frame	n/a	out of scope (CLAUDE.md): fluids and oceans
+loadFluid	ic	n/a	out of scope (CLAUDE.md): fluids and oceans
+loadFluid	initialConditions	n/a	out of scope (CLAUDE.md): fluids and oceans
+loadFluid	q	n/a	out of scope (CLAUDE.md): fluids and oceans
+loadFluid	query	n/a	out of scope (CLAUDE.md): fluids and oceans
 loadModule	a	done	auto
 loadModule	allModules	done	auto
 loadModule	ld	done	auto
@@ -22183,10 +22183,10 @@ overrideModifier	p	done	auto
 overrideModifier	press	done	auto
 overrideModifier	r	done	auto
 overrideModifier	release	done	auto
-paintEffectsDisplay	me	missing	
-paintEffectsDisplay	meshDrawEnable	missing	
-paintEffectsDisplay	q	missing	
-paintEffectsDisplay	query	missing	
+paintEffectsDisplay	me	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+paintEffectsDisplay	meshDrawEnable	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+paintEffectsDisplay	q	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+paintEffectsDisplay	query	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 pairBlend	at	done	auto
 pairBlend	attribute	done	auto
 pairBlend	i1	done	auto
@@ -22888,12 +22888,12 @@ performanceOptions	ucr	done	auto
 performanceOptions	ulr	done	auto
 performanceOptions	useClusterResolution	done	auto
 performanceOptions	useLatticeResolution	done	auto
-pfxstrokes	filename	missing	
-pfxstrokes	fn	missing	
-pfxstrokes	pc	missing	
-pfxstrokes	postCallback	missing	
-pfxstrokes	selected	missing	
-pfxstrokes	sl	missing	
+pfxstrokes	filename	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+pfxstrokes	fn	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+pfxstrokes	pc	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+pfxstrokes	postCallback	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+pfxstrokes	selected	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+pfxstrokes	sl	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 pickWalk	d	done	auto
 pickWalk	direction	done	auto
 pickWalk	r	done	auto
@@ -29599,16 +29599,16 @@ requires	dataType	done	auto
 requires	dt	done	auto
 requires	nodeType	done	auto
 requires	nt	done	auto
-resampleFluid	e	missing	
-resampleFluid	edit	missing	
-resampleFluid	q	missing	
-resampleFluid	query	missing	
-resampleFluid	rd	missing	
-resampleFluid	resampleDepth	missing	
-resampleFluid	resampleHeight	missing	
-resampleFluid	resampleWidth	missing	
-resampleFluid	rh	missing	
-resampleFluid	rw	missing	
+resampleFluid	e	n/a	out of scope (CLAUDE.md): fluids and oceans
+resampleFluid	edit	n/a	out of scope (CLAUDE.md): fluids and oceans
+resampleFluid	q	n/a	out of scope (CLAUDE.md): fluids and oceans
+resampleFluid	query	n/a	out of scope (CLAUDE.md): fluids and oceans
+resampleFluid	rd	n/a	out of scope (CLAUDE.md): fluids and oceans
+resampleFluid	resampleDepth	n/a	out of scope (CLAUDE.md): fluids and oceans
+resampleFluid	resampleHeight	n/a	out of scope (CLAUDE.md): fluids and oceans
+resampleFluid	resampleWidth	n/a	out of scope (CLAUDE.md): fluids and oceans
+resampleFluid	rh	n/a	out of scope (CLAUDE.md): fluids and oceans
+resampleFluid	rw	n/a	out of scope (CLAUDE.md): fluids and oceans
 resolutionNode	n	done	auto
 resolutionNode	name	done	auto
 resolutionNode	p	done	auto
@@ -30279,16 +30279,16 @@ sampleImage	f	missing
 sampleImage	fastSample	missing	
 sampleImage	r	missing	
 sampleImage	resolution	missing	
-saveFluid	ct	missing	
-saveFluid	currentTime	missing	
-saveFluid	e	missing	
-saveFluid	edit	missing	
-saveFluid	endTime	missing	
-saveFluid	et	missing	
-saveFluid	q	missing	
-saveFluid	query	missing	
-saveFluid	st	missing	
-saveFluid	startTime	missing	
+saveFluid	ct	n/a	out of scope (CLAUDE.md): fluids and oceans
+saveFluid	currentTime	n/a	out of scope (CLAUDE.md): fluids and oceans
+saveFluid	e	n/a	out of scope (CLAUDE.md): fluids and oceans
+saveFluid	edit	n/a	out of scope (CLAUDE.md): fluids and oceans
+saveFluid	endTime	n/a	out of scope (CLAUDE.md): fluids and oceans
+saveFluid	et	n/a	out of scope (CLAUDE.md): fluids and oceans
+saveFluid	q	n/a	out of scope (CLAUDE.md): fluids and oceans
+saveFluid	query	n/a	out of scope (CLAUDE.md): fluids and oceans
+saveFluid	st	n/a	out of scope (CLAUDE.md): fluids and oceans
+saveFluid	startTime	n/a	out of scope (CLAUDE.md): fluids and oceans
 saveImage	ann	missing	
 saveImage	annotation	missing	
 saveImage	backgroundColor	missing	
@@ -32383,16 +32383,16 @@ setEditCtx	n	done	auto
 setEditCtx	name	done	auto
 setEditCtx	q	done	auto
 setEditCtx	query	done	auto
-setFluidAttr	at	missing	
-setFluidAttr	attribute	missing	
-setFluidAttr	lf	missing	
-setFluidAttr	lowerFace	missing	
-setFluidAttr	xIndex	missing	
-setFluidAttr	xi	missing	
-setFluidAttr	yIndex	missing	
-setFluidAttr	yi	missing	
-setFluidAttr	zIndex	missing	
-setFluidAttr	zi	missing	
+setFluidAttr	at	n/a	out of scope (CLAUDE.md): fluids and oceans
+setFluidAttr	attribute	n/a	out of scope (CLAUDE.md): fluids and oceans
+setFluidAttr	lf	n/a	out of scope (CLAUDE.md): fluids and oceans
+setFluidAttr	lowerFace	n/a	out of scope (CLAUDE.md): fluids and oceans
+setFluidAttr	xIndex	n/a	out of scope (CLAUDE.md): fluids and oceans
+setFluidAttr	xi	n/a	out of scope (CLAUDE.md): fluids and oceans
+setFluidAttr	yIndex	n/a	out of scope (CLAUDE.md): fluids and oceans
+setFluidAttr	yi	n/a	out of scope (CLAUDE.md): fluids and oceans
+setFluidAttr	zIndex	n/a	out of scope (CLAUDE.md): fluids and oceans
+setFluidAttr	zi	n/a	out of scope (CLAUDE.md): fluids and oceans
 setInfinity	at	done	auto
 setInfinity	attribute	done	auto
 setInfinity	controlPoints	done	auto
@@ -34832,12 +34832,12 @@ stringArrayIntersector	r	done	auto
 stringArrayIntersector	reset	done	auto
 stringArrayIntersector	useTemplate	done	auto
 stringArrayIntersector	ut	done	auto
-stroke	n	missing	
-stroke	name	missing	
-stroke	pr	missing	
-stroke	pressure	missing	
-stroke	s	missing	
-stroke	seed	missing	
+stroke	n	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+stroke	name	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+stroke	pr	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+stroke	pressure	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+stroke	s	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+stroke	seed	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 subdAutoProjection	caching	missing	
 subdAutoProjection	cch	missing	
 subdAutoProjection	ch	missing	
