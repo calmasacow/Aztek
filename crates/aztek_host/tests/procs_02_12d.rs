@@ -275,3 +275,16 @@ fn related_references() {
     assert_eq!(ok(&mut c, "loadRelatedReference local;"), json!(0));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn transfer_shading_sets_from_mel() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n src; polyCube -n tgt; shadingNode -asShader lambert -n redMat; sets -renderable true -noSurfaceShader true -empty -name redSG;");
+    ok(&mut c, "connectAttr redMat.outColor redSG.surfaceShader; sets -e -forceElement redSG src.f[1];");
+    ok(&mut c, "select -r src tgt; transferShadingSets -spa 1 -sm 0;");
+    assert_eq!(ok(&mut c, "sets -isMember redSG tgt.f[1];"), json!(true));
+    assert_eq!(ok(&mut c, "sets -isMember redSG tgt.f[0];"), json!(false));
+    ok(&mut c, "undo;");
+    assert_eq!(ok(&mut c, "sets -isMember redSG tgt.f[1];"), json!(false));
+    assert_eq!(ok(&mut c, "transferShadingSets -q -spa;"), json!(0));
+}

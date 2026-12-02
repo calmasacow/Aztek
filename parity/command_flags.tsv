@@ -38447,14 +38447,14 @@ transferAttributes	tuv	done	auto
 transferAttributes	uct	done	auto
 transferAttributes	useComponentTags	done	auto
 transferAttributes	uvs	done	auto
-transferShadingSets	e	missing	
-transferShadingSets	edit	missing	
-transferShadingSets	q	missing	
-transferShadingSets	query	missing	
-transferShadingSets	sampleSpace	missing	
-transferShadingSets	searchMethod	missing	
-transferShadingSets	sm	missing	
-transferShadingSets	spa	missing	
+transferShadingSets	e	done	auto
+transferShadingSets	edit	done	auto
+transferShadingSets	q	done	auto
+transferShadingSets	query	done	auto
+transferShadingSets	sampleSpace	done	auto
+transferShadingSets	searchMethod	done	auto
+transferShadingSets	sm	done	auto
+transferShadingSets	spa	done	auto
 transformCompare	r	done	auto
 transformCompare	root	done	auto
 transformLimits	enableRotationX	done	auto

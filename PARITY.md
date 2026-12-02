@@ -5020,3 +5020,8 @@ scenes: the same picture but for line edges.
 - The Outliner's and Reference Editor's reference procedures: getRelatedReference, loadRelatedReference,
   unloadRelatedReference, loadRelatedReferences and unloadRelatedReferences. Not checked against the reference: what
   the plural ones return (here, how many references changed).
+- `transferShadingSets` (Mesh > Transfer Shading Sets): the first mesh is the source, and every face of the others
+  goes into the shading group of the nearest source face, in world (-sampleSpace 0) or object space (1), found along the
+  face's normal (-searchMethod 0, the closest point where the normal meets nothing) or as the closest point (1). One
+  undo step. -edit keeps the settings for later runs and -query gives them, which is a guess at what the reference's
+  query and edit modes do. Not checked against the reference: its defaults and how it breaks ties.

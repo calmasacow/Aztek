@@ -143,6 +143,7 @@ pub mod scripted;
 pub mod session;
 pub mod unit_tables;
 pub mod shading;
+pub mod transfer_shading;
 pub mod color_mgt;
 pub mod soft_select;
 pub mod split_rings_modifier;
