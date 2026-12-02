@@ -1,0 +1,7 @@
+// selComponentMasksAllOn: the status line's component selection masks all on (1) or all off (0). (The reference keeps this in
+// SelectMenu; it has a file of its own here so calling it finds it.)
+
+global proc selComponentMasksAllOn(int $state)
+{
+    selectType -allComponents $state;
+}

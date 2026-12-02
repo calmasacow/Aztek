@@ -1,0 +1,7 @@
+// selObjectMasksAllOn: the status line's object selection masks all on (1) or all off (0). (The reference keeps this in
+// SelectMenu; it has a file of its own here so calling it finds it.)
+
+global proc selObjectMasksAllOn(int $state)
+{
+    selectType -allObjects $state;
+}

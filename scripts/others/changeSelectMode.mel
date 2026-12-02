@@ -1,0 +1,12 @@
+// changeSelectMode: the status line's selection mode buttons: "-hierarchical", "-object" or "-component" (the dash may
+// be left off). (The reference keeps this in statusLine; it has a file of its own here so calling it finds it.)
+
+global proc changeSelectMode(string $mode)
+{
+    string $flag = `substitute "^-" $mode ""`;
+    if ($flag != "hierarchical" && $flag != "object" && $flag != "component" && $flag != "preset") {
+        warning ("changeSelectMode: no selection mode " + $mode + ".");
+        return;
+    }
+    eval ("selectMode -" + $flag);
+}

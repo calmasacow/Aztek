@@ -1,0 +1,7 @@
+// selComponentMasksToggleAll: the component selection masks all off when they are all on, else all on. (The reference keeps
+// this in SelectMenu; it has a file of its own here so calling it finds it.)
+
+global proc selComponentMasksToggleAll()
+{
+    selectType -allComponents (!`selectType -query -allComponents`);
+}

@@ -5050,3 +5050,5 @@ scenes: the same picture but for line edges.
   removeSelectedFromEditor; with addSelectedToEditor, cycleBackgroundColor (Alt+B), showChannelBox and
   setChannelLongName. Not checked in a running window; the views' isolate set does not yet take -loadSelected (turning
   Isolate Select on takes the selection there).
+- The Select menu's and status line's mask and mode procedures: selObjectMasksAllOn, selObjectMasksToggleAll,
+  selComponentMasksAllOn, selComponentMasksToggleAll and changeSelectMode.

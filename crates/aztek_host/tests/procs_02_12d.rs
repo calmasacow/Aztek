@@ -452,3 +452,31 @@ fn background_cycle_procedure() {
     ok(&mut c, "cycleBackgroundColor;");
     assert!(aztek_host::take_ui_requests_for_tests().as_array().unwrap().contains(&json!("BackgroundCycle")));
 }
+
+#[test]
+fn selection_mask_procedures() {
+    let mut c = Core::new();
+    ok(&mut c, "selObjectMasksAllOn 0;");
+    assert_eq!(ok(&mut c, "selectType -q -polymesh;"), json!(false));
+    ok(&mut c, "selObjectMasksToggleAll;");
+    assert_eq!(ok(&mut c, "selectType -q -allObjects;"), json!(true));
+    ok(&mut c, "selObjectMasksToggleAll;");
+    assert_eq!(ok(&mut c, "selectType -q -joint;"), json!(false));
+    ok(&mut c, "selObjectMasksAllOn 1;");
+    assert_eq!(ok(&mut c, "selectType -q -allObjects;"), json!(true));
+    ok(&mut c, "selComponentMasksAllOn 0;");
+    assert_eq!(ok(&mut c, "selectType -q -allComponents;"), json!(false));
+    ok(&mut c, "selComponentMasksToggleAll;");
+    assert_eq!(ok(&mut c, "selectType -q -allComponents;"), json!(true));
+}
+
+#[test]
+fn status_line_select_mode() {
+    let mut c = Core::new();
+    ok(&mut c, "changeSelectMode \"-component\";");
+    assert_eq!(ok(&mut c, "selectMode -q -component;"), json!(true));
+    ok(&mut c, "changeSelectMode \"-hierarchical\";");
+    assert_eq!(ok(&mut c, "selectMode -q -hierarchical;"), json!(true));
+    ok(&mut c, "changeSelectMode \"object\";");
+    assert_eq!(ok(&mut c, "selectMode -q -object;"), json!(true));
+}

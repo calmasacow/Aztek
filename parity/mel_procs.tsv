@@ -4037,7 +4037,7 @@ changeQuadDrawOM			createPrefWndUI.mel	missing
 changeQuadDrawPresetOM			createPrefWndUI.mel	missing	
 changeReplayblastSequenceEncoding		string $parent	performReplayblastShot.mel	missing	
 changeReplayblastSequenceFormat		string $parent	performReplayblastShot.mel	missing	
-changeSelectMode		string $mode	statusLine.mel	missing	
+changeSelectMode		string $mode	statusLine.mel	done	scripts/others/changeSelectMode.mel
 changeSetColor		string $memberWireframeColor	AEobjectSetNoScroll.mel	missing	
 changeSmoothingLevel		int $increase	changeSmoothingLevel.mel	done	scripts/others/changeSmoothingLevel.mel
 changeSmoothProxyDisplay		int $toggle, string $object, string $smooth	smoothingDisplayToggle.mel	missing	
@@ -12910,8 +12910,8 @@ sEditCompGetAttrCB		string $nodeName, string $attrName	AEspringEditComponent.mel
 sEditCompObjNameCB		string $nodeName	AEspringEditComponent.mel	missing	
 sEditCompSelectTypeCB		string $nodeName, string $attrName, int $editType	AEspringEditComponent.mel	missing	
 sEditCompSetAttrCB		string $nodeName, string $attrName	AEspringEditComponent.mel	missing	
-selComponentMasksAllOn		int $state	SelectMenu.mel	missing	
-selComponentMasksToggleAll			SelectMenu.mel	missing	
+selComponentMasksAllOn		int $state	SelectMenu.mel	done	scripts/others/selComponentMasksAllOn.mel
+selComponentMasksToggleAll			SelectMenu.mel	done	scripts/others/selComponentMasksToggleAll.mel
 selectActiveCurveKnots			selectAllCurveKnots.mel	missing	
 selectAllCurveKnots		string $curveList[], int $div, string $pointList[], int $pointCount	selectAllCurveKnots.mel	missing	
 selectAllInputOutput	string	int $future	selectAllInputOutput.mel	missing	
@@ -12992,8 +12992,8 @@ selectUVFaceOrientationComponents	string[]	string $polys[], int $type, int $orie
 selectUVOverlappingComponents		int $overlapping, int $perObject	selectUVOverlappingComponents.mel	missing	
 selectVisibleIsoparms	int	string $surfaceList[], string $curveList[], int $curveCount, int $UorVorBoth, int $includeFirstAndLast	selectVisibleIsoparms.mel	missing	
 selectVisibleSurfaceIsoparms	int	string $surfaceList[], string $curveList[], int $curveCount, int $UorVorBoth	selectVisibleSurfaceIsoparms.mel	missing	
-selObjectMasksAllOn		int $state	SelectMenu.mel	missing	
-selObjectMasksToggleAll			SelectMenu.mel	missing	
+selObjectMasksAllOn		int $state	SelectMenu.mel	done	scripts/others/selObjectMasksAllOn.mel
+selObjectMasksToggleAll			SelectMenu.mel	done	scripts/others/selObjectMasksToggleAll.mel
 selPriority		string $mode	selPriority.mel	missing	
 selPriorityUI			selPriorityUI.mel	missing	
 separateShards	string[]	string $object, int $keepOriginal, int $verbose	includeShatterEffectsGlobals.mel	missing	
