@@ -288,3 +288,21 @@ fn transfer_shading_sets_from_mel() {
     assert_eq!(ok(&mut c, "sets -isMember redSG tgt.f[1];"), json!(false));
     assert_eq!(ok(&mut c, "transferShadingSets -q -spa;"), json!(0));
 }
+
+#[test]
+fn valence_two_vertices_and_cluster_curve() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n v2; polySubdivideEdge -dv 1 v2.e[0];");
+    assert_eq!(ok(&mut c, "getInternalValence2Verts v2;"), json!(["v2.vtx[8]"]));
+    ok(&mut c, "deleteInternalValence2Verts v2;");
+    assert_eq!(ok(&mut c, "polyEvaluate -v v2;"), json!(8));
+    assert_eq!(ok(&mut c, "getInternalValence2Verts v2;"), json!([]));
+    // A plane's corners have two edges, but on its border.
+    ok(&mut c, "polyPlane -n flat;");
+    assert_eq!(ok(&mut c, "getInternalValence2Verts flat;"), json!([]));
+
+    ok(&mut c, "curve -n cc -d 3 -p 0 0 0 -p 1 0 0 -p 2 1 0 -p 3 1 0; select -r cc; clusterCurve;");
+    let handles = ok(&mut c, "ls -type clusterHandle;");
+    assert_eq!(handles.as_array().unwrap().len(), 4, "{handles}");
+    assert_eq!(ok(&mut c, "ls -type cluster;").as_array().unwrap().len(), 4);
+}

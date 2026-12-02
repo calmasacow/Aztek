@@ -1,0 +1,8 @@
+// deleteInternalValence2Verts: deletes the vertices getInternalValence2Verts finds, joining the two edges at each.
+
+global proc deleteInternalValence2Verts(string $inPoly)
+{
+    string $verts[] = getInternalValence2Verts($inPoly);
+    if (size($verts))
+        polyDelVertex $verts;
+}

@@ -5025,3 +5025,5 @@ scenes: the same picture but for line edges.
   face's normal (-searchMethod 0, the closest point where the normal meets nothing) or as the closest point (1). One
   undo step. -edit keeps the settings for later runs and -query gives them, which is a guess at what the reference's
   query and edit modes do. Not checked against the reference: its defaults and how it breaks ties.
+- clusterCurve (a cluster on every CV of the selected curves), getInternalValence2Verts and
+  deleteInternalValence2Verts (vertices only two edges meet at, away from the borders).

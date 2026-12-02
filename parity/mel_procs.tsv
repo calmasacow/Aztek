@@ -4358,7 +4358,7 @@ closeSurfaceToolScript	string	int $setToTool	closeSurfaceToolScript.mel	missing
 closeSurfaceToolSetup		int $forceFactorySettings, string $goToTool	closeSurfaceToolScript.mel	missing	
 closeSurfaceValues		string $toolName	closeSurfaceToolScript.mel	missing	
 closeSurfaceVisibility		string $parent, int $method, int $insert	performSurfaceClose.mel	missing	
-clusterCurve			clusterCurve.mel	missing	
+clusterCurve			clusterCurve.mel	done	scripts/others/clusterCurve.mel
 clusterSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
 cM_checkForInvalidMuscleObjects			cMuscle.mel	n/a	out of scope (CLAUDE.md): muscle system
 cMBld_applyPreset		int $mode, int $subItem	cMuscleBuilder.mel	n/a	out of scope (CLAUDE.md): muscle system
@@ -5650,7 +5650,7 @@ deleteHair			deleteHair.mel	missing
 deleteHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
 deleteHyperShadePanel		string $panel	hyperShadePanel.mel	missing	
 deleteIfNotReferenced	int	string $nodeToDelete	deleteIfNotReferenced.mel	done	scripts/others/deleteIfNotReferenced.mel
-deleteInternalValence2Verts		string $inPoly	deleteInternalValence2Verts.mel	missing	
+deleteInternalValence2Verts		string $inPoly	deleteInternalValence2Verts.mel	done	scripts/others/deleteInternalValence2Verts.mel
 deleteInvalidNurbs	int	int $activeOnly	deleteInvalidNurbs.mel	missing	
 deleteMotionMakerEditorPanel		string $whichPanel	motionMakerEditorPanel.mel	missing	
 deleteNamedPanelLayout			panelEditor.mel	missing	
@@ -7381,7 +7381,7 @@ getIndexForBlendShapeTarget	int	string $target, string $blendShape	bsTargetIndex
 getIndexFromCurrentUnitCmdValue	int	string $timeUnit	workingTimeUtil.mel	missing	
 getIndexOfLargestEligibleShard	int	string $shardList[], string $badShardList[]	includeShatterEffectsGlobals.mel	missing	
 getInputColorSpaceNames	string[]		colorSpaceProcedures.mel	missing	
-getInternalValence2Verts	string[]	string $inPoly	getInternalValence2Verts.mel	missing	
+getInternalValence2Verts	string[]	string $inPoly	getInternalValence2Verts.mel	done	scripts/others/getInternalValence2Verts.mel
 getInterpolatorConnectedShapes	string[]	string $tpl	getInterpolatorConnectedShapes.mel	missing	
 getLastSelectedComboShape	string		shapeEditorUtil.mel	missing	
 getLastSelectedTargetIndex	int		shapeEditorUtil.mel	missing	
