@@ -567,3 +567,34 @@ fn freeze_and_reset_transformations_procedures() {
     assert_eq!(ok(&mut c, "getAttr rz.t;"), json!([0.0, 0.0, 0.0]));
     assert_eq!(ok(&mut c, "getAttr rz.s;"), json!([1.0, 1.0, 1.0]));
 }
+
+#[test]
+fn ungroup_procedure() {
+    let mut c = Core::new();
+    ok(&mut c, "optionVar -remove ungroupToWorld -remove ungroupPreservePosition;");
+    assert_eq!(ok(&mut c, "performUngroup 2;"), json!("ungroup -absolute"));
+    ok(&mut c, "polyCube -n kid; group -n inner kid; group -n outer inner; move 5 0 0 inner; select -r inner; performUngroup 0;");
+    assert_eq!(ok(&mut c, "objExists inner;"), json!(false));
+    assert_eq!(ok(&mut c, "listRelatives -p kid;"), json!(["outer"]));
+    assert_eq!(ok(&mut c, "xform -q -ws -t kid;"), json!([5.0, 0.0, 0.0]));
+
+    ok(&mut c, "performUngroup 1; radioButtonGrp -e -sl 2 ungroupUnder; checkBoxGrp -e -v1 0 ungroupPreservePosition; performUngroupCallback ungroupOptions 0;");
+    assert_eq!(ok(&mut c, "performUngroup 2;"), json!("ungroup -world -relative"));
+    ok(&mut c, "select -r outer; performUngroup 0;");
+    assert_eq!(ok(&mut c, "listRelatives -p kid;"), json!([]));
+    ok(&mut c, "optionVar -remove ungroupToWorld -remove ungroupPreservePosition;");
+}
+
+#[test]
+fn average_vertices_procedure() {
+    let mut c = Core::new();
+    ok(&mut c, "optionVar -remove polyAverageVertexIterations;");
+    assert_eq!(ok(&mut c, "performPolyAverageVertex 2;"), json!("polyAverageVertex -i 10"));
+    ok(&mut c, "polyPlane -n av -sx 4 -sy 4; move -r 0 1 0 av.vtx[12]; select -r av.vtx[12]; performPolyAverageVertex 0;");
+    let y = ok(&mut c, "pointPosition -l av.vtx[12];")[1].as_f64().unwrap();
+    assert!(y < 0.5, "{y}");
+    assert_eq!(ok(&mut c, "size(`ls -type polyAverageVertex`);"), json!(1));
+    ok(&mut c, "performPolyAverageVertex 1; intSliderGrp -e -v 3 polyAverageVertexIterations; performPolyAverageVertexCallback polyAverageVertexOptions 0;");
+    assert_eq!(ok(&mut c, "performPolyAverageVertex 2;"), json!("polyAverageVertex -i 3"));
+    ok(&mut c, "optionVar -remove polyAverageVertexIterations;");
+}

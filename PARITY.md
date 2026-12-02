@@ -5062,3 +5062,6 @@ scenes: the same picture but for line edges.
 - performFreezeTransformations and performResetTransformations with their option boxes (Setup and Callback): the
   channels, joint orient and preserve normals are kept in optionVars, and the command run is makeIdentity's. The
   optionVar names are Aztek's own. Not checked in a running window.
+- performUngroup (under the parent or the world, preserving position or not) and performPolyAverageVertex (the
+  smoothing amount), with their option boxes (Setup and Callback) and optionVars of Aztek's own names. Not checked in a
+  running window.

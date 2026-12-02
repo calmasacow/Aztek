@@ -1,0 +1,72 @@
+// performPolyAverageVertex: Mesh > Average Vertices: polyAverageVertex on the selected vertices (or every vertex of the
+// selected meshes), as many times over as its option box's smoothing amount, which it keeps in an optionVar.
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performPolyAverageVertex_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Average Vertices"
+        -iv polyAverageVertexIterations 10;
+}
+
+proc string performPolyAverageVertex_command()
+{
+    performPolyAverageVertex_options(0);
+    return "polyAverageVertex -i " + `optionVar -query polyAverageVertexIterations`;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc performPolyAverageVertexSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyAverageVertex_options($forceFactorySettings);
+    setParent $parent;
+    intSliderGrp -edit -value `optionVar -query polyAverageVertexIterations` polyAverageVertexIterations;
+}
+
+// Keeps what the option box under $parent shows, and averages when $doIt.
+global proc performPolyAverageVertexCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyAverageVertexIterations `intSliderGrp -query -value polyAverageVertexIterations`;
+    if ($doIt) {
+        performPolyAverageVertex 0;
+        addToRecentCommandQueue "performPolyAverageVertex 0" "AverageVertex";
+    }
+}
+
+proc performPolyAverageVertex_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true polyAverageVertexOptions`;
+    intSliderGrp -label "Smoothing amount:" -field true -minValue 1 -maxValue 100 -fieldMaxValue 10000
+        polyAverageVertexIterations;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Average" -command ("performPolyAverageVertexCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyAverageVertexCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyAverageVertexSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Average Vertices Options");
+    setOptionBoxHelpTag("AverageVertices");
+
+    performPolyAverageVertexSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 averages the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performPolyAverageVertex(int $option)
+{
+    if ($option == 1) {
+        performPolyAverageVertex_optionBox();
+        return "";
+    }
+    string $cmd = performPolyAverageVertex_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "v", 0);
+    return $cmd;
+}

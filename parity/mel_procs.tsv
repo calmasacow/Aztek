@@ -10880,9 +10880,9 @@ performPolyAutoUnwrapSetup		string $parent, int $forceFactorySettings	performPol
 performPolyAverageNormal	string	int $option	performPolyAverageNormal.mel	missing	
 performPolyAverageNormalCallback		string $parent, int $doIt	performPolyAverageNormal.mel	missing	
 performPolyAverageNormalSetup		string $parent, int $forceFactorySettings	performPolyAverageNormal.mel	missing	
-performPolyAverageVertex	string	int $option	performPolyAverageVertex.mel	missing	
-performPolyAverageVertexCallback		string $parent, int $doIt	performPolyAverageVertex.mel	missing	
-performPolyAverageVertexSetup		string $parent, int $forceFactorySettings	performPolyAverageVertex.mel	missing	
+performPolyAverageVertex	string	int $option	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
+performPolyAverageVertexCallback		string $parent, int $doIt	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
+performPolyAverageVertexSetup		string $parent, int $forceFactorySettings	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
 performPolyBevel	string	int $option	performPolyBevel.mel	missing	
 performPolyBevelCallback		string $parent, int $doIt	performPolyBevel.mel	missing	
 performPolyBevelSetup		string $parent, int $forceFactorySettings	performPolyBevel.mel	missing	
@@ -11267,9 +11267,9 @@ performTransplantHairCallback		string $parent, int $doIt	performTransplantHair.m
 performTransplantHairSetup		string $parent, int $forceFactorySettings	performTransplantHair.mel	missing	
 performTweakUVOptions	string	int $action	performTweakUVOptions.mel	missing	
 performUnfold	string	int $action	performUnfold.mel	missing	
-performUngroup	string	int $action	performUngroup.mel	missing	
-performUngroupCallback		string $parent, int $doIt	performUngroup.mel	missing	
-performUngroupSetup		string $parent, int $forceFactorySettings	performUngroup.mel	missing	
+performUngroup	string	int $action	performUngroup.mel	done	scripts/others/performUngroup.mel
+performUngroupCallback		string $parent, int $doIt	performUngroup.mel	done	scripts/others/performUngroup.mel
+performUngroupSetup		string $parent, int $forceFactorySettings	performUngroup.mel	done	scripts/others/performUngroup.mel
 performUnmirrorSmoothProxy	string	int $option	performUnmirrorSmoothProxy.mel	missing	
 performUnmirrorSmoothProxyCallback		string $parent, int $doIt	performUnmirrorSmoothProxy.mel	missing	
 performUnmirrorSmoothProxySetup		string $parent, int $forceFactorySettings	performUnmirrorSmoothProxy.mel	missing	
