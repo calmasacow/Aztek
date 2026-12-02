@@ -337,3 +337,13 @@ fn match_transformation_procedures() {
     assert_eq!(ok(&mut c, "getAttr mover2.sx;"), json!(1.0));
     clear_all(&mut c);
 }
+
+#[test]
+fn go_to_bind_pose_procedure() {
+    let mut c = Core::new();
+    assert_eq!(ok(&mut c, "performGotoBindPose 2;"), json!("doGotoBindPoseArgList 1 { }"));
+    ok(&mut c, "select -cl; joint -n gbA -p 0 0 0; joint -n gbB -p 0 2 0; polyCylinder -n gbGeo -h 2; move 0 1 0 gbGeo; skinCluster gbA gbGeo;");
+    ok(&mut c, "rotate 0 0 30 gbA; select -r gbA; performGotoBindPose 0;");
+    let rz = ok(&mut c, "getAttr gbA.rz;").as_f64().unwrap();
+    assert!(rz.abs() < 1e-6, "{rz}");
+}

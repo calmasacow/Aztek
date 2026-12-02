@@ -5950,7 +5950,7 @@ doFluidsDiskCache		int $version, string $args[]	doFluidsDiskCache.mel	n/a	out of
 doFluidsDiskCache_segment		string $cacheType, int $sampling, float $start, float $end, int $samplingRate, int $uiSettings[], string $namingPrefix, int $segmentSize	doFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 doFluidsDiskCache_single		string $cacheType, int $sampling, float $start, float $end, int $samplingRate, int $uiSettings[]	doFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 doGlRender			glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-doGotoBindPoseArgList		int $version, string $args[]	doGotoBindPoseArgList.mel	missing	
+doGotoBindPoseArgList		int $version, string $args[]	doGotoBindPoseArgList.mel	done	scripts/others/doGotoBindPoseArgList.mel
 doGpuCacheExportArgList		string $version, string $args[]	doGpuCacheExportArgList.mel	missing	
 doGpuCacheImport			doGpuCacheImport.mel	missing	
 doGpuCacheImportArgList		string $version, string $args[]	doGpuCacheImportArgList.mel	missing	
@@ -10737,7 +10737,7 @@ performFreezeTransformationsSetup		string $parent, int $forceFactorySettings	per
 performGeometryConstraint	string	int $action	performGeometryConstraint.mel	done	scripts/others/performGeometryConstraint.mel
 performGeomToBBox	string	int $action	performGeomToBBox.mel	missing	
 performGlobalStitch	string	int $action, string $goToTool	performGlobalStitch.mel	missing	
-performGotoBindPose	string	int $action	performGotoBindPose.mel	missing	
+performGotoBindPose	string	int $action	performGotoBindPose.mel	done	scripts/others/performGotoBindPose.mel
 performGpuCacheExport	string	int $action, int $exportAll	performGpuCacheExport.mel	missing	
 performGpuCacheImport	string	int $action	performGpuCacheImport.mel	missing	
 performGridOptions	string	int $action	performGridOptions.mel	missing	

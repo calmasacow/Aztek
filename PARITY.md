@@ -5100,3 +5100,5 @@ scenes: the same picture but for line edges.
   performMatchTransform (matchTransform from the first selected objects to the last), with option boxes choosing the
   axes, the pivots, or translation, rotation and scale, in optionVars of Aztek's own names. The option boxes are not
   checked in a running window.
+- 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
+  procedures (gotoBindPoseOptions, Setup, Callback) are not there.
