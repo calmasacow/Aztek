@@ -5008,3 +5008,7 @@ scenes: the same picture but for line edges.
   toggleSelMode and substituteAll. Not checked against the reference: changeSmoothingLevel's top level (4, as the
   Page Up hotkey here), whether makeCameraRenderable turns the other cameras off, and substituteAll on patterns that
   match the empty string.
+- Skin, cluster and character set procedures scripts call: newSkinCluster (Bind Skin: a skin cluster per selected
+  geometry over the selected influences), newCluster, skinClusterInfluence (Add Influence and Remove Influence),
+  removeFromCharacter and selectNodesInCharacter. Not checked against the reference: which flags newSkinCluster's
+  callers pass beyond -toSelectedBones, -mi and -dr.

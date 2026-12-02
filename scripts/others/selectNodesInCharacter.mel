@@ -1,0 +1,10 @@
+// selectNodesInCharacter: selects the objects whose attributes are in a character set.
+
+global proc selectNodesInCharacter(string $character)
+{
+    string $nodes[] = `character -query -nodesOnly $character`;
+    if (size($nodes))
+        select -replace $nodes;
+    else
+        select -clear;
+}

@@ -1,0 +1,38 @@
+// skinClusterInfluence: Skin > Add Influence ($op 1) and Remove Influence ($op 0). The selection holds the skinned
+// geometry and the influences to add or take off its skin cluster; $flags are the skinCluster -addInfluence flags
+// ("-dr 4 -lw true -wt 0" and the like).
+
+global proc skinClusterInfluence(int $op, string $flags)
+{
+    string $sel[] = `ls -selection -objectsOnly -long`;
+    string $clusters[];
+    string $influences[];
+    for ($s in $sel) {
+        string $sk = "";
+        if (`nodeType $s` != "joint")
+            $sk = findRelatedSkinCluster($s);
+        if ($sk != "")
+            $clusters[size($clusters)] = $sk;
+        else
+            $influences[size($influences)] = $s;
+    }
+    $clusters = stringArrayRemoveDuplicates($clusters);
+    if (!size($clusters) || !size($influences)) {
+        if ($op)
+            warning "Select the skinned geometry and the influences to add.";
+        else
+            warning "Select the skinned geometry and the influences to remove.";
+        return;
+    }
+    for ($sk in $clusters) {
+        string $current[] = `skinCluster -query -influence $sk`;
+        for ($i in $influences) {
+            string $short[] = `ls $i`;
+            int $has = stringArrayContains($short[0], $current);
+            if ($op && !$has)
+                eval ("skinCluster -edit " + $flags + " -addInfluence \"" + $i + "\" " + $sk);
+            else if (!$op && $has)
+                skinCluster -edit -removeInfluence $i $sk;
+        }
+    }
+}

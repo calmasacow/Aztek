@@ -1,7 +1,7 @@
-//! Global procedures over smooth preview, units, deletion, the default material, the Outliner, cameras and curve CVs:
-//! changeSmoothingLevel, convertInchesToPixels and convertPixelsToInches, deleteIfNotReferenced, deleteUnusedDeformers,
-//! doDelete, defaultShaderName and defaultShaderType, deletePanel, doHideInOutliner, getRenderableCameras,
-//! lookThroughModelPanelClipped and selectCurveCV.
+//! Global procedures over smooth preview, units, deletion, the default material, the Outliner, cameras, curve CVs,
+//! skinning, clusters and character sets: changeSmoothingLevel, convertInchesToPixels, deleteUnusedDeformers, doDelete,
+//! defaultShaderName, doHideInOutliner, getRenderableCameras, selectCurveCV, newSkinCluster, skinClusterInfluence
+//! and the rest.
 
 use aztek_host::Core;
 use serde_json::json;
@@ -159,4 +159,59 @@ fn select_mode_toggle_and_substitute_all() {
     assert_eq!(ok(&mut c, "substituteAll \"x\" \"abc\" \"y\";"), json!("abc"));
     assert_eq!(ok(&mut c, "substituteAll \"^a\" \"aaa\" \"b\";"), json!("baa"));
     assert_eq!(ok(&mut c, "substituteAll \"x*\" \"abc\" \"y\";"), json!("abc"));
+}
+
+#[test]
+fn bind_skin_and_cluster_procedures() {
+    let mut c = Core::new();
+    ok(&mut c, "select -cl; joint -n bj1 -p 0 0 0; joint -n bj2 -p 0 2 0; select -cl;");
+    ok(&mut c, "polyCube -n bodyA; polyCube -n bodyB; select -r bj1 bj2 bodyA bodyB;");
+    let made = ok(&mut c, "newSkinCluster \"-toSelectedBones -mi 2\";");
+    let made: Vec<String> = made.as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    assert_eq!(made.len(), 2, "{made:?}");
+    for (sk, body) in made.iter().zip(["bodyA", "bodyB"]) {
+        assert_eq!(ok(&mut c, &format!("findRelatedSkinCluster {body};")), json!(sk));
+        assert_eq!(ok(&mut c, &format!("skinCluster -q -mi {sk};")), json!(2));
+    }
+    ok(&mut c, "select -r bj1;");
+    assert_eq!(ok(&mut c, "newSkinCluster \"-tsb\";"), json!([]));
+
+    ok(&mut c, "polyCube -n clBody; select -r clBody.vtx[0:3];");
+    let cl = ok(&mut c, "newCluster \" -envelope 0.5\";");
+    let cl = cl.as_array().unwrap();
+    assert_eq!(cl.len(), 2, "{cl:?}");
+    let node = cl[0].as_str().unwrap();
+    assert_eq!(ok(&mut c, &format!("nodeType {node};")), json!("cluster"));
+    assert_eq!(ok(&mut c, &format!("getAttr {node}.envelope;")), json!(0.5));
+}
+
+#[test]
+fn character_set_procedures() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n chA; polyCube -n chB; character -n hero chA.tx chA.ty chB.rz;");
+    ok(&mut c, "removeFromCharacter hero {\"chA.ty\"};");
+    let members = ok(&mut c, "character -q hero;");
+    let members: Vec<&str> = members.as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
+    assert!(!members.iter().any(|m| m.ends_with("ty") || m.ends_with("translateY")), "{members:?}");
+    assert!(members.iter().any(|m| m.ends_with("tx") || m.ends_with("translateX")), "{members:?}");
+    ok(&mut c, "select -cl; selectNodesInCharacter hero;");
+    let sel = ok(&mut c, "ls -sl;");
+    let mut sel: Vec<&str> = sel.as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
+    sel.sort();
+    assert_eq!(sel, vec!["chA", "chB"]);
+}
+
+#[test]
+fn add_and_remove_influence() {
+    let mut c = Core::new();
+    ok(&mut c, "select -cl; joint -n ij1 -p 0 0 0; joint -n ij2 -p 0 2 0; select -cl; joint -n extra -p 1 1 0; select -cl;");
+    ok(&mut c, "polyCube -n inflBody; skinCluster -n inflSk -tsb ij1 ij2 inflBody;");
+    ok(&mut c, "select -r inflBody extra; skinClusterInfluence 1 \"-dr 4 -lw true -wt 0\";");
+    let infl = ok(&mut c, "skinCluster -q -influence inflSk;");
+    assert!(infl.as_array().unwrap().contains(&json!("extra")), "{infl}");
+    assert_eq!(ok(&mut c, "skinCluster -inf extra -q -lw inflSk;"), json!(true));
+    ok(&mut c, "select -r inflBody extra; skinClusterInfluence 0 \"\";");
+    let infl = ok(&mut c, "skinCluster -q -influence inflSk;");
+    assert!(!infl.as_array().unwrap().contains(&json!("extra")), "{infl}");
+    assert_eq!(infl.as_array().unwrap().len(), 2);
 }
