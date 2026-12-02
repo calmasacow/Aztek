@@ -1,0 +1,373 @@
+// performSurfaceSampling: the bookkeeping behind the surface sampling window. The window's option controls are not
+// built here; these are the source and target lists, the size and aspect handling, the bounding radius a search offset
+// is measured in, and the envelope a target uses as its cage.
+
+global string $surfaceSamplingTargetList[];
+global int $surfaceSamplingTargetListSize = 0;
+global int $surfaceSamplingTargetNumElements = 1;
+global string $surfaceSamplingSourceList[];
+global int $surfaceSamplingSourceListSize = 0;
+global int $surfaceSamplingSourceNumElements = 1;
+global float $surfaceSamplingAspectRatio[];
+global string $envelopeAssociationAttribute = "surfaceSamplingEnvelope";
+
+// The nearest power of two to a size, with a half-way size going up.
+global proc int surfaceSamplingMakePowerOfTwo(int $sz)
+{
+    int $lower = 0;
+    int $upper = 1;
+    while ($upper < $sz) {
+        $lower = $upper;
+        $upper = $upper * 2;
+    }
+    if (($sz - $lower) < ($upper - $sz))
+        return $lower;
+    return $upper;
+}
+
+// The value of a shape or its parent transform: Aztek keeps the bounds on the transform.
+proc float[] surfaceSamplingBoxValue(string $path, string $attr)
+{
+    if (`attributeExists $attr $path`)
+        return `getAttr ($path + "." + $attr)`;
+    string $parents[] = `listRelatives -parent $path`;
+    if (size($parents) > 0)
+        return `getAttr ($parents[0] + "." + $attr)`;
+    return {};
+}
+
+// The radius of a shape's bounding box, in its own space.
+global proc float surfaceSamplingBoundingRadius(string $path)
+{
+    float $min[] = surfaceSamplingBoxValue($path, "boundingBoxMin");
+    float $max[] = surfaceSamplingBoxValue($path, "boundingBoxMax");
+    float $size[] = { $max[0] - $min[0], $max[1] - $min[1], $max[2] - $min[2] };
+    return mag($size) * 0.5;
+}
+
+// The path in a source or target slot.
+global proc string surfaceSamplingField(int $index, string $field)
+{
+    global string $surfaceSamplingTargetList[];
+    global int $surfaceSamplingTargetNumElements;
+    global string $surfaceSamplingSourceList[];
+    global int $surfaceSamplingSourceNumElements;
+
+    if ($field == "sourcepath")
+        return $surfaceSamplingSourceList[$surfaceSamplingSourceNumElements * $index];
+    if ($field == "targetpath")
+        return $surfaceSamplingTargetList[$surfaceSamplingTargetNumElements * $index];
+    return "";
+}
+
+// A target's UI row: the name, its menu and the UV list, when the window has a layout to put it in.
+proc surfaceSamplingTargetRow(int $target)
+{
+    global string $surfaceSamplingTargetList[];
+    global int $surfaceSamplingTargetNumElements;
+
+    if (!`control -exists surfaceSamplingTargetSurfaceLayout`)
+        return;
+
+    setParent surfaceSamplingTargetSurfaceLayout;
+    string $row = `rowColumnLayout -cat 1 "left" 10 -nc 4
+        -columnWidth 1 120 -columnWidth 2 120 -columnWidth 3 100 -columnWidth 4 125
+        ("surfaceSamplingTargetEntryLayout" + (string)$target)`;
+    text -align "left" -width 150 -label $surfaceSamplingTargetList[$target * $surfaceSamplingTargetNumElements]
+        ("surfaceSamplingTargetNameTxt" + (string)$target);
+    popupMenu;
+    menuItem -label "Select" -command ("select `surfaceSamplingField " + $target + " \"targetpath\"`");
+    menuItem -label "Remove" -command ("surfaceSamplingRemoveTarget " + $target);
+    menuItem -label "Use Selection as Envelope" -command ("surfaceSamplingSetEnvelopeFromSelection " + $target);
+    setParent ..;
+}
+
+// A source's UI row: the name and its menu, when the window has a layout to put it in.
+proc surfaceSamplingSourceRow(int $source)
+{
+    global string $surfaceSamplingSourceList[];
+    global int $surfaceSamplingSourceNumElements;
+
+    if (!`control -exists surfaceSamplingSrcSurfaceLayout`)
+        return;
+
+    setParent surfaceSamplingSrcSurfaceLayout;
+    string $row = `rowColumnLayout -cat 1 "left" 30 -nc 2
+        -columnWidth 1 200 -columnWidth 2 120
+        ("surfaceSamplingSourceEntryLayout" + (string)$source)`;
+    text -align "left" -width 150 -label $surfaceSamplingSourceList[$source * $surfaceSamplingSourceNumElements]
+        ("surfaceSamplingSourceNameTxt" + (string)$source);
+    popupMenu;
+    menuItem -label "Select" -command ("select `surfaceSamplingField " + $source + " \"sourcepath\"`");
+    menuItem -label "Remove" -command ("surfaceSamplingRemoveSource " + $source);
+    setParent ..;
+}
+
+// Remove a target and move the rows after it down, dropping the last row.
+global proc surfaceSamplingRemoveTarget(int $index)
+{
+    global string $surfaceSamplingTargetList[];
+    global int $surfaceSamplingTargetListSize;
+    global int $surfaceSamplingTargetNumElements;
+
+    int $at = $index;
+    while ($at + 1 < $surfaceSamplingTargetListSize) {
+        $surfaceSamplingTargetList[$at * $surfaceSamplingTargetNumElements] =
+            $surfaceSamplingTargetList[($at + 1) * $surfaceSamplingTargetNumElements];
+        if (`control -exists ("surfaceSamplingTargetNameTxt" + (string)$at)`)
+            text -edit -width 150 -label $surfaceSamplingTargetList[$at * $surfaceSamplingTargetNumElements]
+                ("surfaceSamplingTargetNameTxt" + (string)$at);
+        $at++;
+    }
+    $surfaceSamplingTargetListSize--;
+
+    string $row = "surfaceSamplingTargetEntryLayout" + (string)$surfaceSamplingTargetListSize;
+    if (`control -exists $row`)
+        deleteUI $row;
+}
+
+// Remove a source and move the rows after it down, dropping the last row.
+global proc surfaceSamplingRemoveSource(int $index)
+{
+    global string $surfaceSamplingSourceList[];
+    global int $surfaceSamplingSourceListSize;
+    global int $surfaceSamplingSourceNumElements;
+
+    int $at = $index;
+    while ($at + 1 < $surfaceSamplingSourceListSize) {
+        $surfaceSamplingSourceList[$at * $surfaceSamplingSourceNumElements] =
+            $surfaceSamplingSourceList[($at + 1) * $surfaceSamplingSourceNumElements];
+        if (`control -exists ("surfaceSamplingSourceNameTxt" + (string)$at)`)
+            text -edit -align "right" -width 150 -label $surfaceSamplingSourceList[$at * $surfaceSamplingSourceNumElements]
+                ("surfaceSamplingSourceNameTxt" + (string)$at);
+        $at++;
+    }
+    $surfaceSamplingSourceListSize--;
+
+    string $row = "surfaceSamplingSourceEntryLayout" + (string)$surfaceSamplingSourceListSize;
+    if (`control -exists $row`)
+        deleteUI $row;
+}
+
+// Remove a target by path, taking a parent's mesh children one at a time.
+global proc surfaceSamplingRemoveTargetByPath(string $path)
+{
+    global string $surfaceSamplingTargetList[];
+    global int $surfaceSamplingTargetListSize;
+    global int $surfaceSamplingTargetNumElements;
+
+    string $children[] = `listRelatives -children -ni -path $path`;
+    if (size($children) > 0) {
+        for ($child in $children)
+            surfaceSamplingRemoveTargetByPath($child);
+        return;
+    }
+
+    int $at = 0;
+    while ($at < $surfaceSamplingTargetListSize) {
+        if ($surfaceSamplingTargetList[$at * $surfaceSamplingTargetNumElements] == $path) {
+            surfaceSamplingRemoveTarget($at);
+            return;
+        }
+        $at++;
+    }
+}
+
+// Remove a source by path, taking a parent's mesh children one at a time.
+global proc surfaceSamplingRemoveSourceByPath(string $path)
+{
+    global string $surfaceSamplingSourceList[];
+    global int $surfaceSamplingSourceListSize;
+    global int $surfaceSamplingSourceNumElements;
+
+    string $children[] = `listRelatives -children -ni -path $path`;
+    if (size($children) > 0) {
+        for ($child in $children)
+            surfaceSamplingRemoveSourceByPath($child);
+        return;
+    }
+
+    int $at = 0;
+    while ($at < $surfaceSamplingSourceListSize) {
+        if ($surfaceSamplingSourceList[$at * $surfaceSamplingSourceNumElements] == $path) {
+            surfaceSamplingRemoveSource($at);
+            return;
+        }
+        $at++;
+    }
+}
+
+// A mesh that can be a target: not intermediate and not an envelope.
+proc int surfaceSamplingUsableMesh(string $path)
+{
+    global string $envelopeAssociationAttribute;
+    if (`nodeType $path` != "mesh")
+        return 0;
+    if (`getAttr ($path + ".intermediateObject")` != 0)
+        return 0;
+    if (`attributeExists $envelopeAssociationAttribute $path`)
+        return 0;
+    return 1;
+}
+
+// Add a surface as a target: its mesh children instead of a parent, and the attached surface instead of an envelope.
+global proc surfaceSamplingAddTargets(string $path, int $checkForDuplicates)
+{
+    global string $surfaceSamplingTargetList[];
+    global int $surfaceSamplingTargetListSize;
+    global int $surfaceSamplingTargetNumElements;
+    global string $envelopeAssociationAttribute;
+
+    string $meshes[] = `listRelatives -allDescendents -ni -path -type "mesh" $path`;
+    if (size($meshes) > 0) {
+        for ($mesh in $meshes)
+            surfaceSamplingAddTargets($mesh, $checkForDuplicates);
+        return;
+    }
+
+    if (`attributeExists $envelopeAssociationAttribute $path`) {
+        string $attached[] = `listConnections -shapes true ($path + "." + $envelopeAssociationAttribute)`;
+        for ($mesh in $attached)
+            surfaceSamplingAddTargets($mesh, $checkForDuplicates);
+        return;
+    }
+
+    if (!surfaceSamplingUsableMesh($path))
+        return;
+
+    if ($checkForDuplicates) {
+        int $at = 0;
+        while ($at < $surfaceSamplingTargetListSize) {
+            if ($surfaceSamplingTargetList[$at * $surfaceSamplingTargetNumElements] == $path)
+                return;
+            $at++;
+        }
+    }
+
+    int $target = $surfaceSamplingTargetListSize++;
+    surfaceSamplingRemoveSourceByPath($path);
+    $surfaceSamplingTargetList[$target * $surfaceSamplingTargetNumElements] = $path;
+    surfaceSamplingTargetRow($target);
+}
+
+// Add a surface as a source: its mesh children instead of a parent.
+global proc surfaceSamplingAddSource(string $path, int $checkForDuplicates)
+{
+    global string $surfaceSamplingSourceList[];
+    global int $surfaceSamplingSourceListSize;
+    global int $surfaceSamplingSourceNumElements;
+    global string $envelopeAssociationAttribute;
+
+    string $children[] = `listRelatives -children -ni -path $path`;
+    if (size($children) > 0) {
+        for ($child in $children)
+            surfaceSamplingAddSource($child, $checkForDuplicates);
+        return;
+    }
+
+    if (!surfaceSamplingUsableMesh($path))
+        return;
+
+    if ($checkForDuplicates) {
+        int $at = 0;
+        while ($at < $surfaceSamplingSourceListSize) {
+            if ($surfaceSamplingSourceList[$at * $surfaceSamplingSourceNumElements] == $path)
+                return;
+            $at++;
+        }
+    }
+
+    int $source = $surfaceSamplingSourceListSize++;
+    surfaceSamplingRemoveTargetByPath($path);
+    $surfaceSamplingSourceList[$source * $surfaceSamplingSourceNumElements] = $path;
+    surfaceSamplingSourceRow($source);
+}
+
+// Make the one selected mesh the target's search envelope and remember the link on the mesh.
+global proc surfaceSamplingSetEnvelopeFromSelection(int $target)
+{
+    global string $surfaceSamplingTargetList[];
+    global int $surfaceSamplingTargetNumElements;
+    global string $envelopeAssociationAttribute;
+
+    string $path = $surfaceSamplingTargetList[$target * $surfaceSamplingTargetNumElements];
+    string $selection[] = `ls -sl`;
+    string $shapes[] = `listRelatives -shapes $selection`;
+    if (size($shapes) != 1 || `nodeType $shapes[0]` != "mesh") {
+        error "Select one mesh to use as the search envelope.";
+        return;
+    }
+
+    string $links[] = `listConnections -plugs true ($path + ".message")`;
+    for ($link in $links) {
+        string $tail = "." + $envelopeAssociationAttribute;
+        if (endsWith($link, $tail))
+            disconnectAttr ($path + ".message") $link;
+    }
+
+    if (!`attributeExists $envelopeAssociationAttribute $shapes[0]`)
+        addAttr -longName $envelopeAssociationAttribute -attributeType message $shapes[0];
+    connectAttr ($path + ".message") ($shapes[0] + "." + $envelopeAssociationAttribute);
+
+    if (`control -exists surfaceSamplingDeleteCagesField`)
+        checkBoxGrp -edit -value1 off surfaceSamplingDeleteCagesField;
+}
+
+// The aspect ratio between the two size fields, kept for the direction that moves later.
+global proc surfaceSamplingLockAspectRatioCmd(int $aspect, int $i)
+{
+    global float $surfaceSamplingAspectRatio[];
+
+    if (!$aspect)
+        return;
+    float $width = `intSliderGrp -q -value ("surfaceSamplingWidthField" + (string)$i)`;
+    float $height = `intSliderGrp -q -value ("surfaceSamplingHeightField" + (string)$i)`;
+    $surfaceSamplingAspectRatio[$i] = $width / $height;
+}
+
+// Keep the height in step with the width when the aspect ratio is locked.
+proc surfaceSamplingAdjustSizeSlider(string $which, int $round, int $i)
+{
+    global float $surfaceSamplingAspectRatio[];
+
+    if (!`checkBoxGrp -q -v1 ("surfaceSamplingAspectRatioChkBox" + (string)$i)`)
+        return;
+
+    if ($which == "x") {
+        int $width = `intSliderGrp -q -value ("surfaceSamplingWidthField" + (string)$i)`;
+        int $height = (int)($width / $surfaceSamplingAspectRatio[$i]);
+        if ($round)
+            $height = surfaceSamplingMakePowerOfTwo($height);
+        intSliderGrp -edit -value $height ("surfaceSamplingHeightField" + (string)$i);
+    } else {
+        int $height = `intSliderGrp -q -value ("surfaceSamplingHeightField" + (string)$i)`;
+        int $width = (int)($height * $surfaceSamplingAspectRatio[$i]);
+        if ($round)
+            $width = surfaceSamplingMakePowerOfTwo($width);
+        intSliderGrp -edit -value $width ("surfaceSamplingWidthField" + (string)$i);
+    }
+}
+
+global proc surfaceSamplingChangeXResolutionDragCmd(int $sz, int $i)
+{
+    int $size = surfaceSamplingMakePowerOfTwo($sz);
+    intSliderGrp -edit -value $size ("surfaceSamplingWidthField" + (string)$i);
+    surfaceSamplingAdjustSizeSlider("x", 1, $i);
+}
+
+global proc surfaceSamplingChangeXResolutionChCmd(int $sz, int $i)
+{
+    surfaceSamplingAdjustSizeSlider("x", 0, $i);
+}
+
+global proc surfaceSamplingChangeYResolutionDragCmd(int $sz, int $i)
+{
+    int $size = surfaceSamplingMakePowerOfTwo($sz);
+    intSliderGrp -edit -value $size ("surfaceSamplingHeightField" + (string)$i);
+    surfaceSamplingAdjustSizeSlider("y", 1, $i);
+}
+
+global proc surfaceSamplingChangeYResolutionChCmd(int $sz, int $i)
+{
+    surfaceSamplingAdjustSizeSlider("y", 0, $i);
+}
