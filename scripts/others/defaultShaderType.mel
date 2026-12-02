@@ -1,0 +1,9 @@
+// defaultShaderType: the node type of the default shading group's material (defaultShaderName).
+
+global proc string defaultShaderType()
+{
+    string $mat = defaultShaderName();
+    if (`objExists $mat`)
+        return `nodeType $mat`;
+    return "lambert";
+}

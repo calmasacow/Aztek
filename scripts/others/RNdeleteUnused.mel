@@ -1,0 +1,8 @@
+// RNdeleteUnused: the older name of the Hypershade's Delete Unused Nodes (MLdeleteUnused): shading groups with no
+// members, materials no group uses, and textures and utilities that feed nothing. Returns how many nodes went.
+
+global proc int RNdeleteUnused()
+{
+    string $gone[] = `MLdeleteUnused`;
+    return size($gone);
+}

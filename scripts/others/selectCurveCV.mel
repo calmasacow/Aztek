@@ -1,0 +1,29 @@
+// selectCurveCV: Select > Select All CVs, First CV and Last CV on the selected curves: "all", "first" or "last".
+
+global proc selectCurveCV(string $CVsToSelect)
+{
+    string $curves[] = `ls -selection -dag -long -noIntermediate -type nurbsCurve`;
+    string $hilited[] = `ls -hilite -dag -long -noIntermediate -type nurbsCurve`;
+    $curves = stringArrayRemoveDuplicates(stringArrayCatenate($curves, $hilited));
+    if (!size($curves)) {
+        warning "Select curves to pick their CVs.";
+        return;
+    }
+    string $cvs[];
+    for ($c in $curves) {
+        string $all[] = `ls -flatten ($c + ".cv[*]")`;
+        int $n = size($all);
+        if ($n == 0)
+            continue;
+        if ($CVsToSelect == "first")
+            $cvs[size($cvs)] = $c + ".cv[0]";
+        else if ($CVsToSelect == "last")
+            $cvs[size($cvs)] = $c + ".cv[" + ($n - 1) + "]";
+        else
+            $cvs[size($cvs)] = $c + ".cv[*]";
+    }
+    if (!size($cvs))
+        return;
+    hilite $curves;
+    select -replace $cvs;
+}

@@ -1,0 +1,7 @@
+// deletePanel: removes a panel, model panels and editors alike.
+
+global proc deletePanel(string $whichPanel)
+{
+    if (`panel -exists $whichPanel`)
+        deleteUI -panel $whichPanel;
+}

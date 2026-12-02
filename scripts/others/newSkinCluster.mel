@@ -1,0 +1,49 @@
+// newSkinCluster: Skin > Bind Skin: each selected geometry gets a skin cluster of its own over the selected joints
+// (and any other selected transforms as influences), made with the skinCluster flags given ("-toSelectedBones -mi 4"
+// and the like). Returns the skin clusters made.
+
+// Whether a selected node is geometry to bind: a shape that can be skinned, or a transform over one, not a joint.
+proc int newSkinClusterIsGeometry(string $node)
+{
+    if (`nodeType $node` == "joint")
+        return 0;
+    string $types[] = {"mesh", "nurbsCurve", "nurbsSurface", "lattice", "subdiv"};
+    for ($t in $types)
+        if (`nodeType $node` == $t)
+            return 1;
+    string $shapes[] = `listRelatives -shapes -noIntermediate -fullPath $node`;
+    for ($s in $shapes)
+        for ($t in $types)
+            if (`nodeType $s` == $t)
+                return 1;
+    return 0;
+}
+
+global proc string[] newSkinCluster(string $inArgs)
+{
+    string $sel[] = `ls -selection -objectsOnly -long`;
+    string $geometry[];
+    string $influences[];
+    for ($s in $sel) {
+        if (newSkinClusterIsGeometry($s))
+            $geometry[size($geometry)] = $s;
+        else
+            $influences[size($influences)] = $s;
+    }
+    if (!size($geometry) || !size($influences)) {
+        warning "Select the joints and the geometry to bind to them.";
+        return {};
+    }
+
+    string $made[];
+    for ($g in $geometry) {
+        string $cmd = "skinCluster " + $inArgs;
+        for ($i in $influences)
+            $cmd += " \"" + $i + "\"";
+        $cmd += " \"" + $g + "\"";
+        string $result[] = `eval $cmd`;
+        if (size($result))
+            $made[size($made)] = $result[0];
+    }
+    return $made;
+}

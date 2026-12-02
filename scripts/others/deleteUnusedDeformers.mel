@@ -1,0 +1,17 @@
+// deleteUnusedDeformers: Optimize Scene Size's deformers: removes the deformers that deform no geometry. Referenced
+// and locked ones stay. Returns how many went.
+
+global proc int deleteUnusedDeformers()
+{
+    int $count = 0;
+    string $deformers[] = `ls -type geometryFilter`;
+    for ($d in $deformers) {
+        if (!`objExists $d`)
+            continue;
+        string $geo[] = `deformer -query -geometry $d`;
+        if (size($geo))
+            continue;
+        $count += deleteIfNotReferenced($d);
+    }
+    return $count;
+}

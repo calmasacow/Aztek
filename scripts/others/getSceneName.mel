@@ -1,0 +1,11 @@
+// getSceneName: the open scene's file name without its folder and extension; untitledFileName() for a scene not
+// saved yet.
+
+global proc string getSceneName()
+{
+    string $name = `file -query -sceneName -shortName`;
+    if ($name == "")
+        return untitledFileName();
+    string $ext = `match "\\.[^.]*$" $name`;
+    return `substring $name 1 (size($name) - size($ext))`;
+}

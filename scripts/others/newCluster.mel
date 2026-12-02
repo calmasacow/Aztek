@@ -1,0 +1,13 @@
+// newCluster: Deform > Cluster: one cluster over the selected objects and points, made with the cluster flags given
+// (" -envelope 1 -relative" and the like). Returns what cluster returns: the cluster and its handle.
+
+global proc string[] newCluster(string $args)
+{
+    string $sel[] = `ls -selection`;
+    if (!size($sel)) {
+        warning "Select the objects or points to make a cluster of.";
+        return {};
+    }
+    string $made[] = `eval ("cluster " + $args)`;
+    return $made;
+}

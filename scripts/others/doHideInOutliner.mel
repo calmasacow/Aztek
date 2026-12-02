@@ -1,0 +1,15 @@
+// doHideInOutliner: Display > Outliner > Hide in Outliner (1) and Show in Outliner (0) on the selected objects, by
+// their hiddenInOutliner attribute.
+
+global proc doHideInOutliner(int $hide)
+{
+    string $objs[] = `ls -selection -objectsOnly`;
+    if (!size($objs)) {
+        warning "Select the objects to hide in or show in the Outliner.";
+        return;
+    }
+    for ($o in $objs) {
+        if (`attributeQuery -exists -node $o hiddenInOutliner`)
+            setAttr ($o + ".hiddenInOutliner") $hide;
+    }
+}

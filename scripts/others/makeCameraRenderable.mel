@@ -1,0 +1,23 @@
+// makeCameraRenderable: the Render Settings' Renderable Camera list: the camera given becomes the one that renders,
+// every other camera is turned off. A transform finds its camera shape.
+
+global proc makeCameraRenderable(string $camera)
+{
+    string $shape = $camera;
+    if (`objExists $camera` && `nodeType $camera` != "camera") {
+        string $shapes[] = `listRelatives -shapes -type camera -fullPath $camera`;
+        if (!size($shapes)) {
+            warning ("makeCameraRenderable: " + $camera + " is not a camera.");
+            return;
+        }
+        $shape = $shapes[0];
+    }
+    if (!`objExists $shape`) {
+        warning ("makeCameraRenderable: " + $camera + " does not exist.");
+        return;
+    }
+    string $all[] = `ls -long -type camera`;
+    string $long[] = `ls -long $shape`;
+    for ($c in $all)
+        setAttr ($c + ".renderable") ($c == $long[0]);
+}

@@ -1,0 +1,8 @@
+// removeFromCharacter: takes the items (attributes, or objects for all their attributes) out of a character set.
+
+global proc removeFromCharacter(string $character, string $items[])
+{
+    if (!size($items))
+        return;
+    character -remove $character $items;
+}

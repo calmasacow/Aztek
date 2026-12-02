@@ -1,0 +1,6 @@
+// convertInchesToPixels: a length in inches as pixels at the given resolution (dots per inch), to the nearest pixel.
+
+global proc int convertInchesToPixels(float $valueInInches, float $dotsPerInch)
+{
+    return (int)floor($valueInInches * $dotsPerInch + 0.5);
+}

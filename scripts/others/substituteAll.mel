@@ -1,0 +1,32 @@
+// substituteAll: every match of a regular expression in a string replaced, left to right, as substitute does for the
+// first. What a replacement puts in is not searched again. A pattern that matches the empty string leaves the string
+// as it is.
+
+global proc string substituteAll(string $pattern, string $originalString, string $replaceString)
+{
+    // A marker that is in neither string, to find where substitute put its replacement.
+    string $marker = "QZXsubstituteAllQZX";
+    int $n = 0;
+    while (`gmatch $originalString ("*" + $marker + "*")`)
+        $marker = "QZXsubstituteAll" + (++$n) + "QZX";
+
+    string $out = "";
+    string $rest = $originalString;
+    while ($rest != "") {
+        string $found = `match $pattern $rest`;
+        if ($found == "")
+            break;
+        string $marked = `substitute $pattern $rest $marker`;
+        string $head = `match ("^.*" + $marker) $marked`;
+        if (size($head) > size($marker))
+            $out += `substring $head 1 (size($head) - size($marker))`;
+        $out += $replaceString;
+        $rest = "";
+        if (size($head) < size($marked))
+            $rest = `substring $marked (size($head) + 1) (size($marked))`;
+        // Anchored at the start: there is only the one start.
+        if (`substring $pattern 1 1` == "^")
+            break;
+    }
+    return $out + $rest;
+}
