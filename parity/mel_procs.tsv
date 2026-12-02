@@ -5605,8 +5605,8 @@ deleteAttachmentCallback			deviceEditorUI.mel	missing
 deleteByTypeSubMenu		string $version	deleteByTypeSubMenu.mel	missing	
 deleteCacheFile		int $version, string $args[]	deleteCacheFile.mel	missing	
 deleteCacheFileOnObj	int	string $obj, int $deleteFiles	deleteCacheFile.mel	missing	
-deleteChannelsCallback		string $parent, int $doIt	performDeleteChannels.mel	missing	
-deleteChannelsSetup		string $parent, int $forceFactorySettings	performDeleteChannels.mel	missing	
+deleteChannelsCallback		string $parent, int $doIt	performDeleteChannels.mel	partial	scripts/others/performDeleteChannels.mel; the option box is not checked in a running window
+deleteChannelsSetup		string $parent, int $forceFactorySettings	performDeleteChannels.mel	partial	scripts/others/performDeleteChannels.mel; the option box is not checked in a running window
 deleteChannelsWidgetsEnable			performDeleteChannels.mel	missing	
 deleteCharacter		string $pCharacter	fbxWrapper.mel	missing	
 deleteClipEditorPanel		string $whichPanel	clipEditorPanel.mel	missing	
@@ -5682,8 +5682,8 @@ deleteShadingGroups		string $sets[]	deleteShadingGroupsAndMaterials.mel	missing
 deleteShadingGroupsAndMaterials			deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 deleteShelfTab	int	string $shelfName	deleteShelfTab.mel	missing	
 deleteShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	missing	
-deleteStaticChannelsCallback		string $parent, int $doIt	performDeleteStaticChannels.mel	missing	
-deleteStaticChannelsSetup		string $parent, int $forceFactorySettings	performDeleteStaticChannels.mel	missing	
+deleteStaticChannelsCallback		string $parent, int $doIt	performDeleteStaticChannels.mel	partial	scripts/others/performDeleteStaticChannels.mel; the option box is not checked in a running window
+deleteStaticChannelsSetup		string $parent, int $forceFactorySettings	performDeleteStaticChannels.mel	partial	scripts/others/performDeleteStaticChannels.mel; the option box is not checked in a running window
 deleteStaticChannelsWidgetsEnable			performDeleteStaticChannels.mel	missing	
 deleteSurfaceFlow		string $flow, int $deleteParticle	deleteSurfaceFlow.mel	missing	
 deleteSurfaceFlowParticlesCB		int $enable	dynCreateClipEffectsLayout.mel	missing	
@@ -5854,7 +5854,7 @@ doAttachSurfaceArgList		string $version, string $args[]	doAttachSurfaceArgList.m
 doAutobindContainer		int $version, string $args[]	doAutobindContainer.mel	missing	
 doBakeNonDefHistory		string $version, string $args[]	doBakeNonDefHistory.mel	done	scripts/others/doBakeNonDefHistory.mel
 doBakeResultsArgList	int	int $version, string $args[]	doBakeResultsArgList.mel	missing	
-doBakeSimulation		int $useTS, float $start, float $end, float $by, int $below, int $cp, int $shapes, int $imp, int $useCB	doBakeSimulation.mel	missing	
+doBakeSimulation		int $useTS, float $start, float $end, float $by, int $below, int $cp, int $shapes, int $imp, int $useCB	doBakeSimulation.mel	done	scripts/others/doBakeSimulation.mel
 doBakeSimulationArgList		string $version, string $args[]	doBakeSimulationArgList.mel	missing	
 doBlendClip		string $clipEd, int $weightCurve, int $rotInterp	doBlendClip.mel	missing	
 doBlendShape		int $mode, int $tween, int $top, int $bsp, string $bsn, int $bstp, string $bstn, float $bstw, int $deltgt	doBlendShape.mel	missing	
@@ -10657,7 +10657,7 @@ performCurlCurvesSetup		string $parent, int $forceFactorySettings	performCurlCur
 performCutCurve	string	int $action, string $goToTool	performCutCurve.mel	missing	
 performCutKey	string	int $action, string $selectionConnection	performCutKey.mel	missing	
 performCutKeyArgList	string	string $version, string $args[]	performCutKeyArgList.mel	missing	
-performDeleteChannels	string	int $action	performDeleteChannels.mel	missing	
+performDeleteChannels	string	int $action	performDeleteChannels.mel	done	scripts/others/performDeleteChannels.mel
 performDeleteCurrentUVSet	string	int $option	performDeleteCurrentUVSet.mel	missing	
 performDeleteExpressions	string	int $action	performDeleteExpressions.mel	missing	
 performDeleteFluidCache	string	int $action	performDeleteFluidCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -10671,7 +10671,7 @@ performDeleteLod	string[]		performDeleteLod.mel	missing
 performDeleteNclothCache	string	int $action	performDeleteNclothCache.mel	missing	
 performDeleteNclothCacheFrames	string	int $action	performDeleteNclothCacheFrames.mel	missing	
 performDeleteNClothHistory	string	int $action	performDeleteNClothHistory.mel	missing	
-performDeleteStaticChannels	string	int $action	performDeleteStaticChannels.mel	missing	
+performDeleteStaticChannels	string	int $action	performDeleteStaticChannels.mel	done	scripts/others/performDeleteStaticChannels.mel
 performDetach	string	int $action, string $objectType, string $goToTool	performDetach.mel	missing	
 performDetachComponents			performDetachComponents.mel	missing	
 performDetachCurve	string	int $action, string $goToTool	detachCurveToolScript.mel	missing	

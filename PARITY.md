@@ -5090,3 +5090,9 @@ scenes: the same picture but for line edges.
   each file). Copy and Mirror leave out UV space. Not checked in a running window.
 - 02/12/2026: the option box procedures of the four entries above (Setup, Callback, Options, Enabling) are ledgered
   partial until they are checked in a running window, as docs/MEL_PARITY_ORCHESTRATION.md asks.
+- 02/12/2026: performDeleteChannels and performDeleteStaticChannels with their option boxes (hierarchy, all channels or
+  those selected in the channel box, driven keys, control points, shapes; optionVars of Aztek's own names), and
+  doBakeSimulation (bakeResults -simulation over the time slider or a range). delete now reads
+  -timeAnimationCurves and -unitlessAnimationCurves as limits on -channels and -staticChannels, as the reference
+  does, and -shape with those takes in the shapes' inputs rather than deleting the shapes. The option boxes are not
+  checked in a running window; deleteChannelsWidgetsEnable and deleteStaticChannelsWidgetsEnable are not there.

@@ -237,3 +237,61 @@ fn skin_weight_procedures() {
     ok(&mut c, "polyPlane -n swGeo2 -w 4 -h 1 -sx 4 -sy 1; skinCluster -n swSkin2 swA swB swGeo2; select -r swGeo swGeo2; performCopySkinWeights 0;");
     clear(&mut c, "", SKIN_VARS);
 }
+
+#[test]
+fn delete_channels_procedures() {
+    let mut c = Core::new();
+    let vars = ["Hierarchy", "Channels", "Driven", "ControlPoints", "Shapes"];
+    clear(&mut c, "deleteChannels", &vars);
+    clear(&mut c, "deleteStaticChannels", &vars);
+    assert_eq!(
+        ok(&mut c, "performDeleteChannels 2;"),
+        json!("delete -channels -unitlessAnimationCurves true -hierarchy none -controlPoints 0 -shape 1")
+    );
+    assert_eq!(
+        ok(&mut c, "performDeleteStaticChannels 2;"),
+        json!("delete -staticChannels -unitlessAnimationCurves true -hierarchy none -controlPoints 0 -shape 1")
+    );
+
+    // A keyed cube, a static channel, a driven key, and a keyed child.
+    ok(&mut c, "polyCube -n dc; setKeyframe -t 1 -v 0 dc.tx; setKeyframe -t 10 -v 5 dc.tx; setKeyframe -t 1 -v 2 dc.ty; setKeyframe -t 10 -v 2 dc.ty;");
+    ok(&mut c, "spaceLocator -n drv; setDrivenKeyframe -cd drv.tx -dv 0 -v 0 dc.tz; setDrivenKeyframe -cd drv.tx -dv 1 -v 3 dc.tz;");
+    ok(&mut c, "polyCube -n kid; parent kid dc; setKeyframe -t 1 -v 0 kid.ry; setKeyframe -t 10 -v 0 kid.ry; setKeyframe -t 1 -v 1 dcShape.smoothLevel; setKeyframe -t 10 -v 1 dcShape.smoothLevel;");
+
+    // Static channels, the shape's included, but not the child's.
+    ok(&mut c, "select -r dc; performDeleteStaticChannels 0;");
+    assert_eq!(ok(&mut c, "objExists dcShape;"), json!(true));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.ty`);"), json!(0));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dcShape.smoothLevel`);"), json!(0));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(1));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 kid.ry`);"), json!(1));
+
+    // Channels, below too, keeping driven keys.
+    ok(&mut c, "performDeleteChannels 1; radioButtonGrp -e -sl 2 deleteChannelsHierarchy; checkBoxGrp -e -v1 0 deleteChannelsDriven; deleteChannelsCallback deleteChannelsOptions 0;");
+    assert_eq!(
+        ok(&mut c, "performDeleteChannels 2;"),
+        json!("delete -channels -unitlessAnimationCurves false -hierarchy below -controlPoints 0 -shape 1")
+    );
+    ok(&mut c, "select -r dc; performDeleteChannels 0;");
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tx`);"), json!(0));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 kid.ry`);"), json!(0));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 1 -d 0 dc.tz`);"), json!(1));
+    assert_eq!(ok(&mut c, "objExists kidShape;"), json!(true));
+    ok(&mut c, "deleteChannelsSetup deleteChannelsOptions 1;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl deleteChannelsHierarchy;"), json!(1));
+    clear(&mut c, "deleteChannels", &vars);
+    clear(&mut c, "deleteStaticChannels", &vars);
+}
+
+#[test]
+fn bake_simulation_procedure() {
+    let mut c = Core::new();
+    ok(&mut c, "select -cl;");
+    assert_eq!(ok(&mut c, "doBakeSimulation 1 1 10 1 0 0 0 0 0;"), json!(0));
+    ok(&mut c, "spaceLocator -n bsTgt; setKeyframe -t 1 -v 0 bsTgt.tx; setKeyframe -t 5 -v 8 bsTgt.tx; spaceLocator -n bsFollow; pointConstraint bsTgt bsFollow;");
+    ok(&mut c, "select -r bsFollow;");
+    assert_eq!(ok(&mut c, "doBakeSimulation 0 1 5 1 0 0 0 0 0;"), json!(1));
+    assert_eq!(ok(&mut c, "keyframe -q -kc bsFollow.tx;"), json!(5));
+    let v = ok(&mut c, "keyframe -t 5 -q -vc bsFollow.tx;");
+    assert_eq!(v, json!([8.0]));
+}

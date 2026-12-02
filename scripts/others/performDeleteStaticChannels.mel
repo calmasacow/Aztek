@@ -1,0 +1,109 @@
+// Edit > Delete by Type > Static Channels: delete -staticChannels on the selected objects, taking the animation
+// curves whose keys all hold one value on their channels.
+// Its option box keeps in optionVars whether the objects below go too, all keyable channels or only those selected in
+// the channel box, and whether driven keys, control points and shapes are included.
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performDeleteStaticChannels_options(int $force)
+{
+    optionVar -init $force -category "Edit.Delete by Type.Static Channels"
+        -iv deleteStaticChannelsHierarchy 1
+        -iv deleteStaticChannelsChannels 1
+        -iv deleteStaticChannelsDriven 1
+        -iv deleteStaticChannelsControlPoints 0
+        -iv deleteStaticChannelsShapes 1;
+}
+
+proc string performDeleteStaticChannels_command()
+{
+    performDeleteStaticChannels_options(0);
+    string $cmd = "delete -staticChannels";
+    $cmd += " -unitlessAnimationCurves " + (`optionVar -query deleteStaticChannelsDriven` ? "true" : "false");
+    $cmd += " -hierarchy " + (`optionVar -query deleteStaticChannelsHierarchy` == 2 ? "below" : "none");
+    $cmd += " -controlPoints " + `optionVar -query deleteStaticChannelsControlPoints`;
+    $cmd += " -shape " + `optionVar -query deleteStaticChannelsShapes`;
+    return $cmd;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc deleteStaticChannelsSetup(string $parent, int $forceFactorySettings)
+{
+    performDeleteStaticChannels_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query deleteStaticChannelsHierarchy` deleteStaticChannelsHierarchy;
+    radioButtonGrp -edit -select `optionVar -query deleteStaticChannelsChannels` deleteStaticChannelsChannels;
+    checkBoxGrp -edit -value1 `optionVar -query deleteStaticChannelsDriven` deleteStaticChannelsDriven;
+    checkBoxGrp -edit -value1 `optionVar -query deleteStaticChannelsControlPoints` deleteStaticChannelsControlPoints;
+    checkBoxGrp -edit -value1 `optionVar -query deleteStaticChannelsShapes` deleteStaticChannelsShapes;
+}
+
+// Keeps what the option box under $parent shows, and deletes when $doIt.
+global proc deleteStaticChannelsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue deleteStaticChannelsHierarchy `radioButtonGrp -query -select deleteStaticChannelsHierarchy`;
+    optionVar -intValue deleteStaticChannelsChannels `radioButtonGrp -query -select deleteStaticChannelsChannels`;
+    optionVar -intValue deleteStaticChannelsDriven `checkBoxGrp -query -value1 deleteStaticChannelsDriven`;
+    optionVar -intValue deleteStaticChannelsControlPoints `checkBoxGrp -query -value1 deleteStaticChannelsControlPoints`;
+    optionVar -intValue deleteStaticChannelsShapes `checkBoxGrp -query -value1 deleteStaticChannelsShapes`;
+    if ($doIt) {
+        performDeleteStaticChannels 0;
+        addToRecentCommandQueue "performDeleteStaticChannels 0" "DeleteStaticChannels";
+    }
+}
+
+proc performDeleteStaticChannels_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true deleteStaticChannelsOptions`;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Hierarchy:" -labelArray2 "Selected" "Below" deleteStaticChannelsHierarchy;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Channels:" -labelArray2 "All keyable" "From channel box"
+        deleteStaticChannelsChannels;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Driven channels" deleteStaticChannelsDriven;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Control points" deleteStaticChannelsControlPoints;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Shapes" deleteStaticChannelsShapes;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Delete" -command ("deleteStaticChannelsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("deleteStaticChannelsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("deleteStaticChannelsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Delete Static Channels Options");
+    setOptionBoxHelpTag("DeleteStaticChannels");
+
+    deleteStaticChannelsSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 deletes on the selected objects and returns the command, 1 opens the option box, 2 only returns the
+// command. With "From channel box" set, only the channels selected in the channel box are taken, or all of them when
+// none is.
+global proc string performDeleteStaticChannels(int $action)
+{
+    if ($action == 1) {
+        performDeleteStaticChannels_optionBox();
+        return "";
+    }
+    string $cmd = performDeleteStaticChannels_command();
+    if ($action == 0) {
+        string $sel[] = `ls -selection`;
+        if (!size($sel)) {
+            warning "Select the objects to delete the channels of.";
+            return $cmd;
+        }
+        string $run = $cmd;
+        if (`optionVar -query deleteStaticChannelsChannels` == 2 && `channelBox -exists mainChannelBox`) {
+            string $attrs[] = `channelBox -query -selectedMainAttributes mainChannelBox`;
+            for ($a in $attrs)
+                $run += " -attribute " + $a;
+        }
+        evalEcho $run;
+    }
+    return $cmd;
+}
