@@ -2658,10 +2658,10 @@ AniPlaybackMenu		string $parent	AniPlaybackMenu.mel	missing
 AniVisualizeMenu		string $parent	AniVisualizeMenu.mel	missing	
 annotateLocator	string	string $locator, string $annotationText, string $annotationName	annotateLocator.mel	missing	
 annotateNode			annotateNode.mel	missing	
-appendArrayToFloatArray	float[]	float $base[], float $add[]	includeEffectsGlobals.mel	missing	
-appendArrayToIntArray	int[]	int $base[], int $add[]	includeEffectsGlobals.mel	missing	
-appendArrayToStringArray	string[]	string $base[], string $add[]	includeEffectsGlobals.mel	missing	
-appendArrayToVectorArray	vector[]	vector $base[], vector $add[]	includeEffectsGlobals.mel	missing	
+appendArrayToFloatArray	float[]	float $base[], float $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendArrayToIntArray	int[]	int $base[], int $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendArrayToStringArray	string[]	string $base[], string $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendArrayToVectorArray	vector[]	vector $base[], vector $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 appendDiskCacheCallback		string $parent, int $doIt	performAppendDiskCache.mel	missing	
 appendDiskCacheEnabling			performAppendDiskCache.mel	missing	
 appendDiskCacheSetup		string $parent, int $forceFactorySettings	performAppendDiskCache.mel	missing	
@@ -2677,10 +2677,10 @@ appendHairCacheSetup		string $parent, int $forceFactorySettings	performAppendHai
 appendNclothCacheCallback		string $parent, int $doIt	performAppendNclothCache.mel	missing	
 appendNclothCacheEnabling			performAppendNclothCache.mel	missing	
 appendNclothCacheSetup		string $parent, int $forceFactorySettings	performAppendNclothCache.mel	missing	
-appendSingleToFloatArray	float[]	float $base[], float $add	includeEffectsGlobals.mel	missing	
-appendSingleToIntArray	int[]	int $base[], int $add	includeEffectsGlobals.mel	missing	
-appendSingleToStringArray	string[]	string $base[], string $add	includeEffectsGlobals.mel	missing	
-appendSingleToVectorArray	vector[]	vector $base[], vector $add	includeEffectsGlobals.mel	missing	
+appendSingleToFloatArray	float[]	float $base[], float $add	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendSingleToIntArray	int[]	int $base[], int $add	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendSingleToStringArray	string[]	string $base[], string $add	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+appendSingleToVectorArray	vector[]	vector $base[], vector $add	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 appendStringArray		string $copyTo[], string $copyFrom[], int $numberToCopy	appendStringArray.mel	done	native command
 appendToCmdPlaceHoldersForSelectionItems	string	string $cmd, int $nargs	appendToCmdPlaceHoldersForSelectionItems.mel	missing	
 applicationName	string		applicationName.mel	missing	
@@ -3491,7 +3491,7 @@ boundaryVisibility		string $parent, int $useGlobal, int $insist, string $goToToo
 boundingBoxDisplayCtrl		int $enabled, string $startNode	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 boundingBoxOptionsCallback		string $parent, int $doIt	performGeomToBBox.mel	missing	
 boundingBoxOptionsSetup		string $parent, int $forceFactorySettings	performGeomToBBox.mel	missing	
-boundingBoxVolume	float	string $object	includeEffectsGlobals.mel	missing	
+boundingBoxVolume	float	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 boxZoomProperties			boxZoomProperties.mel	missing	
 boxZoomValues		string $toolName	boxZoomValues.mel	missing	
 bpCreateProperties		string $layoutName	bpCreateProperties.mel	missing	
@@ -5011,7 +5011,7 @@ createCutCurveUI		string $parent, int $inTheTool, string $goToTool	performCutCur
 createCutViewClipMenu		string $menu, int $clip	cutView.mel	missing	
 createDagContainerCallback		string $parent, int $doIt	performCreateDagContainer.mel	missing	
 createDagContainerSetup		string $parent, int $forceFactorySettings	performCreateDagContainer.mel	missing	
-createDecomposeMatrixNode	string		includeEffectsGlobals.mel	missing	
+createDecomposeMatrixNode	string		includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 createDefaultShelves			initShelf.mel	missing	
 createDeleteSurfaceFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
 createDirectionalLightTabUI		string $tabLayout	performDirectionalLight.mel	missing	
@@ -5551,8 +5551,8 @@ dagMenuProc		string $parent, string $object	dagMenuProc.mel	missing
 dagMenuProc_selectionMask_melToUI	string	string $mel	dagMenuProc.mel	missing	
 deactivateCallback			fileListViewer.mel	missing	
 deactivatePanZoom			deactivatePanZoom.mel	missing	
-debugPrintIntegerArray		string $label, int $list[]	includeEffectsGlobals.mel	missing	
-debugPrintStringArray		string $label, string $list[]	includeEffectsGlobals.mel	missing	
+debugPrintIntegerArray		string $label, int $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+debugPrintStringArray		string $label, string $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 decreaseTraversalDepth		string $editor	hyperGraphDepthControl.mel	missing	
 defaultAmbientLight		float $intensity, float $shade, float $lightColourR, float $lightColourG, float $lightColourB, string $useShadows, float $shadowColourR, float $shadowColourG, float $shadowColourB, string $shadowSamples	defaultAmbientLight.mel	done	native command
 defaultAreaLight		float $intensity, float $colourR, float $colourG, float $colourB, int $decay, int $shadows, float $shadowColourR, float $shadowColourG, float $shadowColourB, int $shadowSamples, int $interactive	defaultAreaLight.mel	done	native command
@@ -6903,7 +6903,7 @@ findHikEffectors		string $itemIn, string $effectors[]	loadFullBodyIKFunctions.me
 findInAllRenderLayers			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 findInRenderLayers		string $renderLayers[]	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 findInSelectedRenderLayers			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
-findInStringArray	int	string $value, string $array[]	includeEffectsGlobals.mel	missing	
+findInStringArray	int	string $value, string $array[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 findMayaMuscle			findMayaMuscle.mel	n/a	out of scope (CLAUDE.md): muscle system
 findMenuFromMenuSet	string	string $menuSet, string $label	findMenuFromMenuSet.mel	missing	
 findMenuItem			findMenuItem.mel	missing	
@@ -7413,7 +7413,7 @@ getLoopVertices	string[]		polyRotateUVsByVertex.mel	missing
 getMapIdFromUVSetName	int	string $polyObj, string $uvSetName	getStrokes.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getMapIndexFromStrokeUVName	int	string $strokeObj, int $index	getMapIndexFromStrokeUVName.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getMarkedObjects	string[]	string $object, string $attribute	includeEffectsGlobals.mel	missing	
-getMatchingItem	string	string $list[], string $matchList[]	includeEffectsGlobals.mel	missing	
+getMatchingItem	string	string $list[], string $matchList[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getMaxCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
 getMayaPanelTypes	string[]	int $isScripted	getMayaPanelTypes.mel	missing	
 getMenuSetPrefix	string	string $menu	findMenuItem.mel	missing	
@@ -7510,10 +7510,10 @@ getSelectedAnimLayer	string[]	string $toolName	layerEditor.mel	missing
 getSelectedBrushes	string[]		dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getSelectedHairCurves	string[]		getSelectedHairCurves.mel	missing	
 getSelectedHairSystems	string[]		getSelectedHairSystems.mel	missing	
-getSelectedList	string[]	string $type	includeEffectsGlobals.mel	missing	
+getSelectedList	string[]	string $type	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getSelectedMotionTrailKeyInfo	int	string $transform, string $shape, string $info[]	getSelectedMotionTrailKeyInfo.mel	missing	
 getSelectedNObjs	string[]	string $nType	getSelectedNObjs.mel	missing	
-getSelectedObject	string	int $whichOne	includeEffectsGlobals.mel	missing	
+getSelectedObject	string	int $whichOne	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getSelectedParticle	string		dynCreateLayout.mel	missing	
 getSelectedRenderItems	string[]	string $toolName, string $specified, int $type	layerEditor.mel	missing	
 getSelectedShotMax	string		sequencerUtils.mel	missing	
@@ -7527,9 +7527,9 @@ getSequencerNode	string		sequenceEditorPanel.mel	missing
 getSequencerViewCamera	string		sequenceEditorPanel.mel	missing	
 getSequenceTime	float		sequencerUtils.mel	missing	
 getShapeEditorTreeviewSelection	string[]	int $scope	getShapeEditorTreeviewSelection.mel	missing	
-getShapeFromObject	string	string $object, int $whichShape, int $includeIntermediates	includeEffectsGlobals.mel	missing	
-getShapesFromObject	string[]	string $object, int $includeIntermediates	includeEffectsGlobals.mel	missing	
-getShapesFromObjects	string[]	string $objects[], int $includeIntermediates	includeEffectsGlobals.mel	missing	
+getShapeFromObject	string	string $object, int $whichShape, int $includeIntermediates	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+getShapesFromObject	string[]	string $object, int $includeIntermediates	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+getShapesFromObjects	string[]	string $objects[], int $includeIntermediates	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getShelfDir	string		textureWindowShelf.mel	missing	
 getShelfInitialHeight	int		initShelf.mel	missing	
 getShelfInitialWidth	int		initShelf.mel	missing	
@@ -7573,9 +7573,9 @@ getUIComponentCloseButton	string	string $name	UIComponents.mel	done	scripts/star
 getUIComponentDockControl	string	string $name, int $reportError	UIComponents.mel	done	scripts/startup/UIComponents.mel
 getUIComponentToolBar	string	string $name, int $reportError	UIComponents.mel	done	scripts/startup/UIComponents.mel
 getUnassociatedContMaps	string[]	string $layer	layerEditor.mel	missing	
-getUnexcludedIntegerItem	string	int $list[], int $excludedList[]	includeEffectsGlobals.mel	missing	
-getUnexcludedItem	string	string $list[], string $excludedList[]	includeEffectsGlobals.mel	missing	
-getUniqueAttrName	string	string $object, string $attrName	includeEffectsGlobals.mel	missing	
+getUnexcludedIntegerItem	string	int $list[], int $excludedList[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+getUnexcludedItem	string	string $list[], string $excludedList[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+getUniqueAttrName	string	string $object, string $attrName	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getUniqueFace	string	string $faceList[]	crackShatter.mel	missing	
 getUniqueSurroundingFaces	int[]	string $face, string $edge, string $crackList[]	crackShatter.mel	missing	
 getUnLocalizedWsComponentLabel	string	string $localizedLabel	getUnLocalizedWsComponentLabel.mel	missing	
@@ -8901,7 +8901,7 @@ importSkinMapOptions			performImportSkinMap.mel	missing
 importSkinMapSetup		string $parent, int $forceFactorySettings	performImportSkinMap.mel	missing	
 importSkinWeightMap	int	int $filterSelected, string $fileName, string $fileType	importSkinMap.mel	missing	
 importWorkspaceFiles			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-includeEffectsGlobals			includeEffectsGlobals.mel	missing	
+includeEffectsGlobals			includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 includeShatterEffectsGlobals			includeShatterEffectsGlobals.mel	missing	
 includeSurfaceFlowGlobals			includeSurfaceFlowGlobals.mel	missing	
 increaseTraversalDepth		string $editor	hyperGraphDepthControl.mel	missing	
@@ -8911,8 +8911,8 @@ incrementalSaveUpdateControls			fileOptions.mel	done	scripts/others/fileOptions.
 incrementAndSaveScene		int $force	incrementAndSaveScene.mel	done	scripts/startup/incrementAndSaveScene.mel
 incrementDynamicPropertyField		string $nameOfView, string $nameOfProperty, string $nameOfFieldItem, float $deltaValue	colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
 incrementSelectedShelf		int $increment	shelf.mel	missing	
-indexInIntegerList	int	int $item, int $list[]	includeEffectsGlobals.mel	missing	
-indexInList	int	string $item, string $list[]	includeEffectsGlobals.mel	missing	
+indexInIntegerList	int	int $item, int $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+indexInList	int	string $item, string $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 inflRowIncrementDialogCallback			skinClusterInflMenu.mel	missing	
 influenceDuplicate	string[]	string $shape	influenceDuplicate.mel	missing	
 influenceRemoveSiblings		string $under, string $except	influenceRemoveSiblings.mel	missing	
@@ -9032,7 +9032,7 @@ intersectCurveValues		string $toolName	intersectCurveToolScript.mel	missing
 intersectPreset		int $cosOnlyOnFirstSurface, int $cosAs2D, int $history, float $tol	intersectPreset.mel	missing	
 intersectProperties			intersectToolScript.mel	missing	
 intersectSetOptionVars		int $forceFactorySettings	intersectSetOptionVars.mel	missing	
-intersectSets	string[]	string $set1[], string $set2[]	includeEffectsGlobals.mel	missing	
+intersectSets	string[]	string $set1[], string $set2[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 intersectSetup		string $parent, int $forceFactorySettings, string $goToTool	performIntersect.mel	missing	
 intersectToolScript	string	int $setToTool	intersectToolScript.mel	missing	
 intersectToolSetup		int $forceFactorySettings, string $goToTool	intersectToolScript.mel	missing	
@@ -9127,10 +9127,10 @@ isMotionTrailSelected	int	string $points[], string $transforms[], string $shapes
 isNConstraint			nConstraintMembershipTool.mel	missing	
 isNodeConnectedToContMap	int	string $obj, string $map, string $attr	layerEditor.mel	missing	
 isNormalSurfaceManip	int	string $object	createNormalSurfaceManip.mel	missing	
-isObjectIntermediate	int	string $object	includeEffectsGlobals.mel	missing	
-isObjectInUnderWorld	int	string $object	includeEffectsGlobals.mel	missing	
-isObjectTemplated	int	string $object	includeEffectsGlobals.mel	missing	
-isObjectVisible	int	string $object	includeEffectsGlobals.mel	missing	
+isObjectIntermediate	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+isObjectInUnderWorld	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+isObjectTemplated	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+isObjectVisible	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 isolateAnimCurve		int $doIsolate, string $selConn, string $editor	isolateAnimCurve.mel	missing	
 isolateFcurveSelectionCallback		string $editor	isolateAnimCurve.mel	missing	
 isolateSelectAddObject		string $object	createModelPanelMenu.mel	missing	
@@ -9199,7 +9199,7 @@ isValidClipEffect	int	string $clipEffect	performDynamicsClipEffects.mel	missing
 isValidFileNamePrefix	int	string $prefix	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 isValidInstancedObject	int	string $objectName	performDynamics.mel	done	scripts/others/performDynamics.mel
 isValidObjectName	int	string $name	isValidObjectName.mel	done	native command
-isValidPolyObject	int	string $object	includeEffectsGlobals.mel	missing	
+isValidPolyObject	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 isValidReference	int	string $nodeName	proxyUtils.mel	done	scripts/others/proxyUtils.mel
 isValidString	int	string $string, string $regularExpression	isValidString.mel	done	native command
 isValidUiName	int	string $name	isValidUiName.mel	done	scripts/others/isValidUiName.mel
@@ -9484,12 +9484,12 @@ lockContainer		int $val	lockContainer.mel	missing
 lockingKeyableWnd			lockingKeyableWnd.mel	missing	
 lockingKeyableWnd_uiNames	string[]	string $longNames[], string $selectedItem	lockingKeyableWnd.mel	missing	
 lockIntersections	int		lockIntersections.mel	missing	
-lockRotation		string $group	includeEffectsGlobals.mel	missing	
-lockScale		string $group	includeEffectsGlobals.mel	missing	
+lockRotation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+lockScale		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 lockSelectedShots			sequencerUtils.mel	missing	
-lockShear		string $group	includeEffectsGlobals.mel	missing	
-lockTransformations		string $group	includeEffectsGlobals.mel	missing	
-lockTranslation		string $group	includeEffectsGlobals.mel	missing	
+lockShear		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+lockTransformations		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+lockTranslation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 lockUnlockReferences		int $lock	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 lodRoot	string		lodUtils.mel	missing	
 loftCallback		string $parent, int $doIt, string $goToTool	performLoft.mel	missing	
@@ -10168,10 +10168,10 @@ objectDetailsDisplayLayer	string		initHUDScripts.mel	done	scripts/startup/initHU
 objectDetailsInstance	string		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 objectDetailsNumberOfSelectedObjects	int		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 objectDetailsSmoothness	string		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-objectExists	int	string $object	includeEffectsGlobals.mel	missing	
+objectExists	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 objectHandlesColorSets	string	string $item	dagMenuProc.mel	missing	
 objectHandlesUvSets	string	string $item	dagMenuProc.mel	missing	
-objectIsEmpty	int	string $object	includeEffectsGlobals.mel	missing	
+objectIsEmpty	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 objectLayer	string	string $object	objectLayer.mel	done	scripts/others/objectLayer.mel
 objectLightLinkingEditor			relationshipEditor.mel	missing	
 objectListCommand			filterActionWindow.mel	missing	
@@ -12307,7 +12307,7 @@ removeActiveTab		string $panel	visorPanel.mel	missing
 removeAEFilter		string $nodeType	removeAEFilter.mel	missing	
 removeAllNonClickedExecuterTabs		int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 removeAllUnusedSkinInfs	int		removeAllUnusedSkinInfs.mel	done	scripts/others/removeAllUnusedSkinInfs.mel
-removeAllWhiteSpace	string	string $in	includeEffectsGlobals.mel	missing	
+removeAllWhiteSpace	string	string $in	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 removeBookmark		string $bookmarkList[], string $type	removeBookmark.mel	missing	
 removeCallback			fileListViewer.mel	missing	
 removeClickedExecuterTab		int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -12380,7 +12380,7 @@ removeShot			sequencerUtils.mel	missing
 removeShotByName		string $shot	sequencerUtils.mel	missing	
 removeShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	missing	
 removeSingleObjectShaderInstances		string $object	removeObjectShaderInstances.mel	missing	
-removeStartAndEndWhiteSpace	string	string $in	includeEffectsGlobals.mel	missing	
+removeStartAndEndWhiteSpace	string	string $in	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 removeSubstitution			fileOptions.mel	done	scripts/others/fileOptions.mel
 removeTargetCallback		string $parent, int $doIt	performRemoveConstraintTarget.mel	missing	
 removeTargetSetup		string $parent, int $forceFactorySettings	performRemoveConstraintTarget.mel	missing	
@@ -15044,12 +15044,12 @@ unloadRenderLayerFilters			unloadRenderLayerFilters.mel	missing
 unlocalizedFactoryWorkspaceLabel	string	string $localizedWsLabel	unlocalizedFactoryWorkspaceLabel.mel	missing	
 unlocalizedPanelLabel	string	string $localized	unlocalizedPanelLabel.mel	missing	
 unLocalizedUIComponentLabel	string	string $localizedLabel	unLocalizedUIComponentLabel.mel	missing	
-unlockRotation		string $group	includeEffectsGlobals.mel	missing	
-unlockScale		string $group	includeEffectsGlobals.mel	missing	
+unlockRotation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+unlockScale		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 unlockSelectedShots			sequencerUtils.mel	missing	
-unlockShear		string $group	includeEffectsGlobals.mel	missing	
-unlockTransformations		string $group	includeEffectsGlobals.mel	missing	
-unlockTranslation		string $group	includeEffectsGlobals.mel	missing	
+unlockShear		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+unlockTransformations		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
+unlockTranslation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 unmapAllCharItems			mapcharWindow.mel	missing	
 unmuteSelectedShots			sequencerUtils.mel	missing	
 unpackAndRemoveContainer		string $containers[]	containerOperations.mel	missing	

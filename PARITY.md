@@ -5030,3 +5030,9 @@ scenes: the same picture but for line edges.
 - Procedures of out-of-scope systems are n/a in the ledger: the GLSL hardware shader's, the older hardware render
   buffer's (glRenderWin), bake sets', Convert to File Texture's and light maps' (the older renderers' baking), ponds'
   and wakes' (oceans), and paint effects' camera and brush procedures.
+- includeEffectsGlobals: the effects scripts' shared helpers (appending to arrays, finding in lists, shapes of objects,
+  whether an object is intermediate, templated, visible or a mesh, bounding box volume, unique attribute names,
+  locking and unlocking channels, trimming white space). Not checked against the reference: findInStringArray's and
+  indexInList's value when nothing is found (-1 here), and debugPrint*'s layout. Not yet: addMarkingAttribute,
+  markObjectWithAttribute, getMarkedObjects, superDuplicateCurve, superDuplicateSurface, saveEffectStateToFile,
+  breakExecution.

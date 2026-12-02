@@ -306,3 +306,41 @@ fn valence_two_vertices_and_cluster_curve() {
     assert_eq!(handles.as_array().unwrap().len(), 4, "{handles}");
     assert_eq!(ok(&mut c, "ls -type cluster;").as_array().unwrap().len(), 4);
 }
+
+#[test]
+fn effects_helpers() {
+    let mut c = Core::new();
+    ok(&mut c, "includeEffectsGlobals;");
+    assert_eq!(ok(&mut c, "appendArrayToStringArray({\"a\"}, {\"b\", \"c\"});"), json!(["a", "b", "c"]));
+    assert_eq!(ok(&mut c, "appendSingleToIntArray({1, 2}, 3);"), json!([1, 2, 3]));
+    assert_eq!(ok(&mut c, "appendArrayToFloatArray({1.5}, {2.5});"), json!([1.5, 2.5]));
+    assert_eq!(ok(&mut c, "indexInList(\"b\", {\"a\", \"b\"});"), json!(1));
+    assert_eq!(ok(&mut c, "findInStringArray(\"z\", {\"a\", \"b\"});"), json!(-1));
+    assert_eq!(ok(&mut c, "indexInIntegerList(7, {5, 6, 7});"), json!(2));
+    assert_eq!(ok(&mut c, "intersectSets({\"a\", \"b\", \"c\"}, {\"c\", \"a\"});"), json!(["a", "c"]));
+    assert_eq!(ok(&mut c, "getUnexcludedItem({\"a\", \"b\"}, {\"a\"});"), json!("b"));
+    assert_eq!(ok(&mut c, "getMatchingItem({\"a\", \"b\"}, {\"b\"});"), json!("b"));
+    assert_eq!(ok(&mut c, "removeAllWhiteSpace(\" a b\\tc \");"), json!("abc"));
+    assert_eq!(ok(&mut c, "removeStartAndEndWhiteSpace(\"  a b  \");"), json!("a b"));
+
+    ok(&mut c, "polyCube -n fx -w 2 -h 3 -d 4; group -em -n emptyGrp;");
+    assert_eq!(ok(&mut c, "boundingBoxVolume fx;"), json!(24.0));
+    assert_eq!(ok(&mut c, "getShapeFromObject(\"fx\", 0, 0);"), json!("|fx|fxShape"));
+    assert_eq!(ok(&mut c, "isValidPolyObject fx;"), json!(1));
+    assert_eq!(ok(&mut c, "isValidPolyObject emptyGrp;"), json!(0));
+    assert_eq!(ok(&mut c, "objectIsEmpty emptyGrp;"), json!(1));
+    assert_eq!(ok(&mut c, "isObjectVisible fx;"), json!(1));
+    assert_eq!(ok(&mut c, "isObjectIntermediate fxShape;"), json!(0));
+    assert_eq!(ok(&mut c, "getUniqueAttrName fx \"tx\";"), json!("tx1"));
+    assert_eq!(ok(&mut c, "getUniqueAttrName fx \"spin\";"), json!("spin"));
+    ok(&mut c, "lockTransformations fx;");
+    assert_eq!(ok(&mut c, "getAttr -lock fx.ry;"), json!(true));
+    ok(&mut c, "unlockRotation fx;");
+    assert_eq!(ok(&mut c, "getAttr -lock fx.ry;"), json!(false));
+    assert_eq!(ok(&mut c, "getAttr -lock fx.sz;"), json!(true));
+    ok(&mut c, "select -r fx emptyGrp;");
+    assert_eq!(ok(&mut c, "getSelectedObject 1;"), json!("emptyGrp"));
+    assert_eq!(ok(&mut c, "getSelectedList \"transform\";"), json!(["fx", "emptyGrp"]));
+    let d = ok(&mut c, "createDecomposeMatrixNode;");
+    assert_eq!(ok(&mut c, &format!("nodeType {};", d.as_str().unwrap())), json!("decomposeMatrix"));
+}
