@@ -1,0 +1,26 @@
+// addRecentProject: puts a project folder at the end (newest) of the recent projects list File > Recent Projects
+// shows, kept in the optionVar RecentProjectsList with no repeats and at most RecentProjectsMaxSize entries.
+
+global proc addRecentProject(string $theProject)
+{
+    if ($theProject == "")
+        return;
+    int $max = 4;
+    if (`optionVar -exists RecentProjectsMaxSize`)
+        $max = `optionVar -query RecentProjectsMaxSize`;
+    string $list[];
+    if (`optionVar -exists RecentProjectsList`)
+        $list = `optionVar -query RecentProjectsList`;
+    string $kept[];
+    for ($p in $list)
+        if ($p != $theProject)
+            $kept[size($kept)] = $p;
+    $kept[size($kept)] = $theProject;
+    // The oldest go first.
+    int $first = size($kept) - $max;
+    if ($first < 0)
+        $first = 0;
+    optionVar -clearArray RecentProjectsList;
+    for ($i = $first; $i < size($kept); $i++)
+        optionVar -stringValueAppend RecentProjectsList $kept[$i];
+}

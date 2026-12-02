@@ -83,7 +83,7 @@ addPolySelConstraintWindow		string $whichPanel	polySelConstraintPanel.mel	done	s
 addPrefixToName	string	string $prefix, string $nodeName	addPrefixToName.mel	missing	
 addProfilerPanel		string $panelName	profilerPanel.mel	missing	
 addRecentFile		string $theFile, string $theType	addRecentFile.mel	done	scripts/others/addRecentFile.mel
-addRecentProject		string $theProject	addRecentProject.mel	missing	
+addRecentProject		string $theProject	addRecentProject.mel	done	scripts/others/addRecentProject.mel
 addRefEdPanel		string $whichPanel	referenceEditorPanel.mel	missing	
 addRefEdPanelImp		string $whichPanel	referenceEditorPanel.mel	missing	
 addRelatedAEFilter			addRelatedAEFilter.mel	missing	
@@ -3114,7 +3114,7 @@ assignNSolver		string $solver	assignNSolver.mel	missing
 assignOceanShader		string $sg	assignOceanShader.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 assignPfxToon		string $pfxToon, int $toonOnToon	assignPfxToon.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 assignSG		string $material, string $item	assignSG.mel	done	scripts/others/assignSG.mel
-assignShadingGroup		string $sg	assignShadingGroup.mel	missing	
+assignShadingGroup		string $sg	assignShadingGroup.mel	done	scripts/others/assignShadingGroup.mel
 assignShadingGroups		string $thisNode[], string $toThisNode	assignShadingGroups.mel	missing	
 assignTemplateToAssetInfoCB		string $container, int $autobind, string $fileName, string $templateName	doAssignTemplateToContainer.mel	missing	
 assignTextureCB	int	string $filename, string $fileType	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -3207,7 +3207,7 @@ autobindEditedContainer		string $assetInfo, int $action	assetWindow.mel	missing
 autoCreateCharacter	string	string $version, string $args[]	autoCreateCharacter.mel	missing	
 autoCustomTangentsCallback		string $parent, int $doIt, int $applyOptions, string $selectionConnection, string $options	performAutoCustomTangents.mel	missing	
 autoCustomTangentsSetup		string $parent, int $forceFactorySettings	performAutoCustomTangents.mel	missing	
-autoLoadPlugin		string $userName, string $pluginName, string $plugin	autoLoadPlugin.mel	missing	
+autoLoadPlugin		string $userName, string $pluginName, string $plugin	autoLoadPlugin.mel	done	scripts/others/autoLoadPlugin.mel
 automaticallyAddInBetweenTargetToSelectedHeroTarget		int $isAddSelection	createShapePanelMenu.mel	missing	
 automaticallyAddTargetToSelectedBSD		int $isAddSelection	createShapePanelMenu.mel	missing	
 autoReverseControls		string $nodeName	AEloftTemplate.mel	missing	
@@ -15004,7 +15004,7 @@ uiRes	string	string $lookUpKey	uiRes.mel	done	scripts/startup/uiRes.mel
 uiToMelMsg		string $procName, string $caseName, int $severity	uiToMelMsg.mel	done	scripts/others/uiToMelMsg.mel
 uiTreatmentCB		string $nodeName	AEcontainerMain.mel	missing	
 unassignEditedTemplate		string $assetInfo	assetWindow.mel	missing	
-unautoLoadPlugin		string $userName, string $plugin	unautoLoadPlugin.mel	missing	
+unautoLoadPlugin		string $userName, string $plugin	unautoLoadPlugin.mel	done	scripts/others/unautoLoadPlugin.mel
 unbindAndUnpublishCmd		string $assetInfo	assetWindow.mel	missing	
 unbindCmd		string $assetInfo	assetWindow.mel	missing	
 UnCollapseHwFogTab			hwFogOptions.mel	missing	

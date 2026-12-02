@@ -124,3 +124,27 @@ fn right_click_component_selections() {
     assert_eq!(ok(&mut c, "selectMode -q -object;"), json!(true));
     assert_eq!(ok(&mut c, "ls -sl;"), json!(["rc"]));
 }
+
+#[test]
+fn recent_projects_shading_groups_and_plugin_autoload() {
+    let mut c = Core::new();
+    ok(&mut c, "optionVar -remove RecentProjectsList; optionVar -iv RecentProjectsMaxSize 2;");
+    ok(&mut c, "addRecentProject \"/a\"; addRecentProject \"/b\"; addRecentProject \"/a\";");
+    assert_eq!(ok(&mut c, "optionVar -q RecentProjectsList;"), json!(["/b", "/a"]));
+    ok(&mut c, "addRecentProject \"/c\";");
+    assert_eq!(ok(&mut c, "optionVar -q RecentProjectsList;"), json!(["/a", "/c"]));
+    ok(&mut c, "optionVar -remove RecentProjectsList; optionVar -remove RecentProjectsMaxSize;");
+
+    ok(&mut c, "polyCube -n sgCube; shadingNode -asShader lambert -n redMat; sets -renderable true -noSurfaceShader true -empty -name redSG;");
+    ok(&mut c, "connectAttr redMat.outColor redSG.surfaceShader; select -r sgCube; assignShadingGroup redSG;");
+    assert_eq!(ok(&mut c, "listConnections -type shadingEngine sgCubeShape;"), json!(["redSG"]));
+
+    ok(&mut c, "autoLoadPlugin \"Matrix nodes\" matrixNodes matrixNodes;");
+    assert_eq!(ok(&mut c, "pluginInfo -q -loaded matrixNodes;"), json!(true));
+    assert_eq!(ok(&mut c, "pluginInfo -q -autoload matrixNodes;"), json!(true));
+    ok(&mut c, "unautoLoadPlugin \"Matrix nodes\" matrixNodes;");
+    assert_eq!(ok(&mut c, "pluginInfo -q -autoload matrixNodes;"), json!(false));
+    assert_eq!(ok(&mut c, "pluginInfo -q -loaded matrixNodes;"), json!(true));
+    // Built-in plug-ins load at start unless turned off: put it back as it was.
+    ok(&mut c, "pluginInfo -edit -autoload true matrixNodes;");
+}

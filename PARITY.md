@@ -4999,3 +4999,5 @@ scenes: the same picture but for line edges.
   -afterReference, -split, -parallel, -ignoreSelected, -includeHiddenSelections, -useComponentTags; and its own
   -objectCentered and -groupWithLocator; -q -insideMode and -dropoffType. -dropoffType's short name is -drt, as the
   reference's (it was -dt, which is -deformerTools).
+- addRecentProject (setProject now adds to File > Recent Projects), assignShadingGroup, autoLoadPlugin and
+  unautoLoadPlugin.

@@ -1,0 +1,9 @@
+// autoLoadPlugin: the Plug-in Manager's Auto load box ticked for a plug-in: loads it now, unless it is loaded, and has
+// it loaded at every start. $userName is the name shown for it.
+
+global proc autoLoadPlugin(string $userName, string $pluginName, string $plugin)
+{
+    if (!`pluginInfo -query -loaded $plugin`)
+        loadPlugin $plugin;
+    pluginInfo -edit -autoload true $plugin;
+}

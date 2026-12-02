@@ -1,0 +1,11 @@
+// assignShadingGroup: puts the selected objects and faces in a shading group, as assigning its material does.
+
+global proc assignShadingGroup(string $sg)
+{
+    string $sel[] = `ls -selection`;
+    if (!size($sel)) {
+        warning "Select objects or faces to assign the material to.";
+        return;
+    }
+    sets -edit -forceElement $sg $sel;
+}

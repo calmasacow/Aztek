@@ -1,0 +1,7 @@
+// unautoLoadPlugin: the Plug-in Manager's Auto load box cleared for a plug-in: it stays loaded now but is no longer
+// loaded at start.
+
+global proc unautoLoadPlugin(string $userName, string $plugin)
+{
+    pluginInfo -edit -autoload false $plugin;
+}
