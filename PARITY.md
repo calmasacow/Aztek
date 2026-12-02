@@ -5102,3 +5102,6 @@ scenes: the same picture but for line edges.
   checked in a running window.
 - 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
   procedures (gotoBindPoseOptions, Setup, Callback) are not there.
+- 02/12/2026: hikSkeletonUtils' unit conversion, roll bone names, character and generator offsets, character scale,
+  skeleton visibility and labels, joint selection and validation, unparenting, setting the joints from the character
+  and setting their radius. The skeleton generator node, state and pair blend procedures remain.

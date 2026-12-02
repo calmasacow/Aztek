@@ -115,6 +115,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/hideKeepSelection.mel", include_str!("../../../../scripts/others/hideKeepSelection.mel")),
     ("others/hikGlobalUtils.mel", include_str!("../../../../scripts/others/hikGlobalUtils.mel")),
     ("others/hikKeyingModeOperation.mel", include_str!("../../../../scripts/others/hikKeyingModeOperation.mel")),
+    ("others/hikSkeletonUtils.mel", include_str!("../../../../scripts/others/hikSkeletonUtils.mel")),
     ("others/hyperGraphWindow.mel", include_str!("../../../../scripts/others/hyperGraphWindow.mel")),
     ("others/ikFK.mel", include_str!("../../../../scripts/others/ikFK.mel")),
     ("others/includeEffectsGlobals.mel", include_str!("../../../../scripts/others/includeEffectsGlobals.mel")),
