@@ -219,6 +219,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performTangentConstraint.mel", include_str!("../../../../scripts/others/performTangentConstraint.mel")),
     ("others/performUngroup.mel", include_str!("../../../../scripts/others/performUngroup.mel")),
     ("others/performUnparent.mel", include_str!("../../../../scripts/others/performUnparent.mel")),
+    ("others/photoshopEditTexture.mel", include_str!("../../../../scripts/others/photoshopEditTexture.mel")),
     ("others/pickWalkDown.mel", include_str!("../../../../scripts/others/pickWalkDown.mel")),
     ("others/pickWalkIn.mel", include_str!("../../../../scripts/others/pickWalkIn.mel")),
     ("others/pickWalkLeft.mel", include_str!("../../../../scripts/others/pickWalkLeft.mel")),

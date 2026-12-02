@@ -5105,3 +5105,5 @@ scenes: the same picture but for line edges.
 - Out of scope, decided 02/12/2026 and n/a in the ledger with their flags: the old subdivision surfaces (subdiv and
   the subd commands), input devices and takes, the Time Editor, shots and the sequencer, blue pencil, and containers
   and assemblies (the container command's missing flags too).
+- 02/12/2026: photoshopEditTexture's shape checks, bump-to-normalCamera list, material lookup by PSD file, image-file
+  list and Help item. The edit window, its node network, connection lists and option-variable settings remain.
