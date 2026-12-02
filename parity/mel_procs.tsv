@@ -8957,7 +8957,7 @@ initNParticleShader		string $nParticle, string $style	initNParticleShader.mel	mi
 initObjColorPalette			objectColorPaletteForObject.mel	missing	
 initOpenWorkspace	int	string $workspaceRoot, int $requireWorkspaceExists	initOpenWorkspace.mel	missing	
 initOutlinerPanel			initOutliner.mel	done	scripts/startup/initOutliner.mel
-initPlayblastDisplaySettings			createModelPanelMenu.mel	missing	
+initPlayblastDisplaySettings			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 initRecentFilesTypeList		string $recentFiles[]	initRecentFilesTypeList.mel	done	scripts/others/initRecentFilesTypeList.mel
 initRelationshipPanel		string $panel	relationshipEditor.mel	missing	
 initRenderSequence			initRenderSequence.mel	missing	
@@ -9134,7 +9134,7 @@ isObjectVisible	int	string $object	includeEffectsGlobals.mel	done	scripts/others
 isolateAnimCurve		int $doIsolate, string $selConn, string $editor	isolateAnimCurve.mel	missing	
 isolateFcurveSelectionCallback		string $editor	isolateAnimCurve.mel	missing	
 isolateSelectAddObject		string $object	createModelPanelMenu.mel	missing	
-isolateSelectAutoAdd	int	string $editor	createModelPanelMenu.mel	missing	
+isolateSelectAutoAdd	int	string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 isolateSelectAutoAddCallback			createModelPanelMenu.mel	missing	
 isolateShot	int[]	string $inShot, string $shots[]	sequencerUtils.mel	missing	
 isOldRollBone	int	string $name	hikSkeletonUtils.mel	missing	
@@ -11357,7 +11357,7 @@ playblastDisplaySizeMenuCB		string $tabLayout	performPlayblast.mel	done	scripts/
 playblastFileBrowser			performPlayblast.mel	done	scripts/others/performPlayblast.mel
 playblastOffscreenChange			performPlayblast.mel	done	scripts/others/performPlayblast.mel
 playblastOptions		int $hideTimeRange	performPlayblast.mel	done	scripts/others/performPlayblast.mel
-playblastOverrideToggledUpdate			createModelPanelMenu.mel	missing	
+playblastOverrideToggledUpdate			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 playblastSaveDepth		int $i	performPlayblast.mel	done	scripts/others/performPlayblast.mel
 playblastSaveToFile		int $i	performPlayblast.mel	done	scripts/others/performPlayblast.mel
 playblastSelectedShots		int $mode	SequenceEdMenu.mel	missing	
@@ -12151,7 +12151,7 @@ rebuildMenusList			menuSetEditor.mel	missing
 rebuildRightWin		string $assetInfo	assetWindow.mel	missing	
 rebuildSelectedTargetShape			createShapePanelMenu.mel	missing	
 rebuildShotPlaylist		string $panel	shotPlaylistPanel.mel	missing	
-rebuildShowMenu			createModelPanelMenu.mel	missing	
+rebuildShowMenu			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 rebuildSurfaceCallback		string $parent, int $doIt, string $goToTool	performRebuildSurface.mel	missing	
 rebuildSurfaceKeepCVControls		string $nodeName	AErebuildSurfaceTemplate.mel	missing	
 rebuildSurfaceProperties			rebuildSurfaceToolScript.mel	missing	
@@ -13245,7 +13245,7 @@ setImageSizePercent		float $percent	setImageSizePercent.mel	missing
 setImageTestResolutionVar		int $choice	imageWindowPanel.mel	missing	
 setImportAnimSharedOptionVars		int $forceFactorySettings, string $category	importAnimSharedOptions.mel	missing	
 setInterpolationType		string $bsName, int $targetIndex, float $ibWeight, int $type	blendShapeInterpolationCurve.mel	missing	
-setIsolateSelectAutoAdd		string $editor, int $enable	createModelPanelMenu.mel	missing	
+setIsolateSelectAutoAdd		string $editor, int $enable	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 setJointDOFState		string $attrJointTypeX, string $attrJointTypeY, string $attrJointTypeZ	jointTemplateUtils.mel	missing	
 setJointRadiusControl		string $scaleCommandArg, string $toolName	jointToolValues.mel	missing	
 setKeyframeCallback		string $parent, int $doIt, string $selectionConnection	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
@@ -13678,7 +13678,7 @@ shouldLockReferencedAttribute	int	string $node, string $attr	getLockReferenceExc
 shouldLockReferencedNode	int	string $node	getLockReferenceExcludedNodeTypes.mel	missing	
 showAddAttrWin			showEditor.mel	missing	
 showAllComponents			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
-showAllPlayblastObjects		int $showThem	createModelPanelMenu.mel	missing	
+showAllPlayblastObjects		int $showThem	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 showAttributeEditor		int $show	initAttributeEditor.mel	done	scripts/others/showAttributeEditor.mel
 showAttributeExpansionOptions	int	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 showBakeSetAE		string $bakeSet	showBakeSetAE.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -15235,7 +15235,7 @@ updateIPROptions			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md)
 updateIPRShadingOptionVar			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateIPRShadowOptionVar			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateIsolateMenu		string $parentMenu, string $editor, string $panel	createModelPanelMenu.mel	missing	
-updateIsolateSelectAutoAddScriptJob			createModelPanelMenu.mel	missing	
+updateIsolateSelectAutoAddScriptJob			createModelPanelMenu.mel	partial	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs; removing the job without a live isolated view is exercised, creating it with one is not
 updateKeyButton			setDrivenKeyWindow.mel	missing	
 updateLayerChangeMultiCameraNamingScriptJob			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateLayerChangePrecompExportScriptJobs		string $toolName, string $tabLayout	performPrecompExport.mel	missing	
@@ -15355,7 +15355,7 @@ updatePlaybackRange			playbackRange.mel	missing
 updatePlaybackSpeedHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updatePlaybackSpeedMenu		string $parent	AniPlaybackMenu.mel	missing	
 updatePlayblastAicButton		string $button	cutView.mel	missing	
-updatePlayblastMenus		string $pbOptionVar, string $pbMenuItem	createModelPanelMenu.mel	missing	
+updatePlayblastMenus		string $pbOptionVar, string $pbMenuItem	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 updatePlayblastPluginMenus			createModelPanelMenu.mel	missing	
 updatePluginCallback			pluginWin.mel	done	scripts/others/pluginWin.mel
 updatePluginDirectories			pluginWin.mel	done	scripts/others/pluginWin.mel
@@ -15702,7 +15702,7 @@ viewAddCB		string $assetInfo, string $parent, int $doIt	assetWindow.mel	missing
 viewAddCmd		string $assetInfo, int $action	assetWindow.mel	missing	
 viewAddPerform		string $assetInfo	assetWindow.mel	missing	
 viewAddSetup		string $assetInfo, string $parent, int $forceFactorySettings	assetWindow.mel	missing	
-viewAlongAxis		string $panel, string $axis	createModelPanelMenu.mel	missing	
+viewAlongAxis		string $panel, string $axis	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 viewModeCmd		string $assetInfo, int $viewMode	assetWindow.mel	missing	
 viewNameCmd		string $assetInfo, string $viewName	assetWindow.mel	missing	
 viewSelectedBSDInNodeEditor			createShapePanelMenu.mel	missing	

@@ -5105,3 +5105,7 @@ scenes: the same picture but for line edges.
 - Out of scope, decided 02/12/2026 and n/a in the ledger with their flags: the old subdivision surfaces (subdiv and
   the subd commands), input devices and takes, the Time Editor, shots and the sequencer, blue pencil, and containers
   and assemblies (the container command's missing flags too).
+- 02/12/2026: createModelPanelMenu's view axis, Show menu rebuild, isolate-select auto-add list and the playblast Show
+  menu defaults and check states. updateIsolateSelectAutoAddScriptJob is partial: removing the job is checked, creating
+  it with a live isolated view is not. The menu builders, renderer and lighting/shading menus and camera lock
+  procedures remain.
