@@ -4980,3 +4980,10 @@ scenes: the same picture but for line edges.
   commands (fluidEmitter, getFluidAttr, setFluidAttr, loadFluid, saveFluid and the rest), the older hardware renderer's
   (hwRender, glRender, hardwareRenderPanel, glRenderEditor, hwRenderLoad, hwReflectionMap) and paint effects'
   (stroke, pfxstrokes, paintEffectsDisplay, getDefaultBrush, dynPaintEditor).
+- `camera`: the flags for the camera's display switches (film gate, resolution, safe action and title, field chart,
+  film origin and pivot, gate mask), depth of field and motion blur, f-stop, focus distance, shutter angle, camera
+  scale, overscan, pre and post scale, film offsets, pan and zoom, shake, -homeCommand, -journalCommand, -filmFit (by
+  its words), -filmRollOrder, -aspectRatio (keeps the film's width) and the fields of view (set the focal length). The
+  camera node gains filmRollOrder, filmRollValue, filmTranslateH and V, the roll pivots, shakeOverscan and its switch,
+  and the stereo image translate and its switch, saved in scene files; the views don't read those yet. Not yet:
+  -nearFocusDistance, -farFocusDistance, -lockTransform, -verticalLock.

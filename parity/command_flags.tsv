@@ -5121,79 +5121,79 @@ callbacks	o	done	auto
 callbacks	owner	done	auto
 callbacks	rc	done	auto
 callbacks	removeCallback	done	auto
-camera	ar	missing	
-camera	aspectRatio	missing	
-camera	cameraScale	missing	
+camera	ar	done	auto
+camera	aspectRatio	done	auto
+camera	cameraScale	done	auto
 camera	centerOfInterest	done	auto
-camera	clippingPlanes	missing	
+camera	clippingPlanes	done	auto
 camera	coi	done	auto
-camera	cp	missing	
-camera	cs	missing	
-camera	depthOfField	missing	
-camera	dfc	missing	
-camera	dfg	missing	
-camera	dfo	missing	
-camera	dfp	missing	
-camera	dgm	missing	
-camera	displayFieldChart	missing	
-camera	displayFilmGate	missing	
-camera	displayFilmOrigin	missing	
-camera	displayFilmPivot	missing	
-camera	displayGateMask	missing	
-camera	displayResolution	missing	
-camera	displaySafeAction	missing	
-camera	displaySafeTitle	missing	
-camera	dof	missing	
-camera	dr	missing	
-camera	dsa	missing	
-camera	dst	missing	
+camera	cp	done	auto
+camera	cs	done	auto
+camera	depthOfField	done	auto
+camera	dfc	done	auto
+camera	dfg	done	auto
+camera	dfo	done	auto
+camera	dfp	done	auto
+camera	dgm	done	auto
+camera	displayFieldChart	done	auto
+camera	displayFilmGate	done	auto
+camera	displayFilmOrigin	done	auto
+camera	displayFilmPivot	done	auto
+camera	displayGateMask	done	auto
+camera	displayResolution	done	auto
+camera	displaySafeAction	done	auto
+camera	displaySafeTitle	done	auto
+camera	dof	done	auto
+camera	dr	done	auto
+camera	dsa	done	auto
+camera	dst	done	auto
 camera	e	done	auto
 camera	edit	done	auto
-camera	fStop	missing	
+camera	fStop	done	auto
 camera	farClipPlane	done	auto
 camera	farFocusDistance	missing	
 camera	fcp	done	auto
-camera	fd	missing	
-camera	ff	missing	
+camera	fd	done	auto
+camera	ff	done	auto
 camera	ffd	missing	
-camera	ffo	missing	
-camera	filmFit	missing	
-camera	filmFitOffset	missing	
-camera	filmRollOrder	missing	
-camera	filmRollValue	missing	
-camera	filmTranslateH	missing	
-camera	filmTranslateV	missing	
+camera	ffo	done	auto
+camera	filmFit	done	auto
+camera	filmFitOffset	done	auto
+camera	filmRollOrder	done	auto
+camera	filmRollValue	done	auto
+camera	filmTranslateH	done	auto
+camera	filmTranslateV	done	auto
 camera	fl	done	auto
 camera	focalLength	done	auto
-camera	focusDistance	missing	
-camera	fro	missing	
-camera	frv	missing	
-camera	fs	missing	
-camera	fth	missing	
-camera	ftv	missing	
-camera	hc	missing	
+camera	focusDistance	done	auto
+camera	fro	done	auto
+camera	frv	done	auto
+camera	fs	done	auto
+camera	fth	done	auto
+camera	ftv	done	auto
+camera	hc	done	auto
 camera	hfa	done	auto
-camera	hfo	missing	
-camera	hfv	missing	
-camera	hit	missing	
-camera	homeCommand	missing	
-camera	horizontalFieldOfView	missing	
+camera	hfo	done	auto
+camera	hfv	done	auto
+camera	hit	done	auto
+camera	homeCommand	done	auto
+camera	horizontalFieldOfView	done	auto
 camera	horizontalFilmAperture	done	auto
-camera	horizontalFilmOffset	missing	
-camera	horizontalPan	missing	
-camera	horizontalRollPivot	missing	
-camera	horizontalShake	missing	
-camera	hpn	missing	
-camera	hrp	missing	
-camera	hs	missing	
-camera	jc	missing	
-camera	journalCommand	missing	
+camera	horizontalFilmOffset	done	auto
+camera	horizontalPan	done	auto
+camera	horizontalRollPivot	done	auto
+camera	horizontalShake	done	auto
+camera	hpn	done	auto
+camera	hrp	done	auto
+camera	hs	done	auto
+camera	jc	done	auto
+camera	journalCommand	done	auto
 camera	lensSqueezeRatio	done	auto
 camera	lockTransform	missing	
 camera	lsr	done	auto
 camera	lt	missing	
-camera	mb	missing	
-camera	motionBlur	missing	
+camera	mb	done	auto
+camera	motionBlur	done	auto
 camera	n	done	auto
 camera	name	done	auto
 camera	ncp	done	auto
@@ -5203,56 +5203,56 @@ camera	nfd	missing
 camera	o	done	auto
 camera	orthographic	done	auto
 camera	orthographicWidth	done	auto
-camera	overscan	missing	
-camera	ovr	missing	
+camera	overscan	done	auto
+camera	ovr	done	auto
 camera	ow	done	auto
 camera	p	done	auto
-camera	panZoomEnabled	missing	
+camera	panZoomEnabled	done	auto
 camera	position	done	auto
-camera	postScale	missing	
-camera	preScale	missing	
-camera	prs	missing	
-camera	pts	missing	
-camera	pze	missing	
+camera	postScale	done	auto
+camera	preScale	done	auto
+camera	prs	done	auto
+camera	pts	done	auto
+camera	pze	done	auto
 camera	q	done	auto
 camera	query	done	auto
-camera	renderPanZoom	missing	
+camera	renderPanZoom	done	auto
 camera	rot	done	auto
 camera	rotation	done	auto
-camera	rpz	missing	
-camera	sa	missing	
+camera	rpz	done	auto
+camera	sa	done	auto
 camera	sc	done	auto
-camera	se	missing	
-camera	shakeEnabled	missing	
-camera	shakeOverscan	missing	
-camera	shakeOverscanEnabled	missing	
-camera	she	missing	
-camera	shutterAngle	missing	
-camera	so	missing	
-camera	soe	missing	
+camera	se	done	auto
+camera	shakeEnabled	done	auto
+camera	shakeOverscan	done	auto
+camera	shakeOverscanEnabled	done	auto
+camera	she	done	auto
+camera	shutterAngle	done	auto
+camera	so	done	auto
+camera	soe	done	auto
 camera	startupCamera	done	auto
-camera	stereoHorizontalImageTranslate	missing	
-camera	stereoHorizontalImageTranslateEnabled	missing	
-camera	verticalFieldOfView	missing	
+camera	stereoHorizontalImageTranslate	done	auto
+camera	stereoHorizontalImageTranslateEnabled	done	auto
+camera	verticalFieldOfView	done	auto
 camera	verticalFilmAperture	done	auto
-camera	verticalFilmOffset	missing	
+camera	verticalFilmOffset	done	auto
 camera	verticalLock	missing	
-camera	verticalPan	missing	
-camera	verticalRollPivot	missing	
-camera	verticalShake	missing	
+camera	verticalPan	done	auto
+camera	verticalRollPivot	done	auto
+camera	verticalShake	done	auto
 camera	vfa	done	auto
-camera	vfo	missing	
-camera	vfv	missing	
+camera	vfo	done	auto
+camera	vfv	done	auto
 camera	vl	missing	
-camera	vpn	missing	
-camera	vrp	missing	
-camera	vs	missing	
+camera	vpn	done	auto
+camera	vrp	done	auto
+camera	vs	done	auto
 camera	wci	done	auto
 camera	worldCenterOfInterest	done	auto
 camera	worldUp	done	auto
 camera	wup	done	auto
-camera	zom	missing	
-camera	zoom	missing	
+camera	zom	done	auto
+camera	zoom	done	auto
 cameraSet	a	missing	
 cameraSet	active	missing	
 cameraSet	appendTo	missing	

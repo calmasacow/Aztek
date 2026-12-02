@@ -4763,6 +4763,9 @@ impl Writer<'_> {
                 PlugValue::String(v) if !v.is_empty() => {
                     let _ = writeln!(self.out, "\tsetAttr \".{short}\" -type \"string\" {};", quoted(&v));
                 }
+                PlugValue::Int(v) if !matches!(def.default_value, PlugValue::Int(x) if x == v) => {
+                    let _ = writeln!(self.out, "\tsetAttr \".{short}\" {v};");
+                }
                 _ => {}
             }
         }

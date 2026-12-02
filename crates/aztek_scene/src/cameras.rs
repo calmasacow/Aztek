@@ -32,7 +32,7 @@ pub const DEPTH_NAME: usize = Shape::COUNT + 11;
 pub const MASK_NAME: usize = Shape::COUNT + 12;
 pub const HOME_COMMAND: usize = Shape::COUNT + 13;
 /// Past the ones named here, up to this flag, are plain stored values.
-pub const STARTUP: usize = Shape::COUNT + 55;
+pub const STARTUP: usize = Shape::COUNT + 65;
 
 fn short_bool(name: &str, short: &str, value: bool) -> crate::plug::AttrDef {
     crate::plug::AttrDef { short_name: short.into(), flags: flags::INPUT | flags::STORABLE, ..bool_attr(name, value, "") }
@@ -133,6 +133,18 @@ pub fn register_types() {
                 stored(float_attr_short("horizontalShake", "hs", 0.0, "Shake across.", None, None)),
                 stored(float_attr_short("verticalShake", "vs", 0.0, "Shake up.", None, None)),
                 stored(float_attr_short("threshold", "tthd", 0.9, "Depth threshold.", None, None)),
+                // Film roll and translate, shake overscan and stereo image translate: kept for scripts and files; the
+                // views don't read them yet.
+                stored(crate::plug::AttrDef { short_name: "fro".into(), flags: flags::INPUT | flags::STORABLE, ..crate::attr_defs::enum_attr("filmRollOrder", &["Rotate-Translate", "Translate-Rotate"], 0, "Film roll order.") }),
+                stored(float_attr_short("filmRollValue", "frv", 0.0, "Film roll, degrees.", None, None)),
+                stored(float_attr_short("filmTranslateH", "fth", 0.0, "Film translate across.", None, None)),
+                stored(float_attr_short("filmTranslateV", "ftv", 0.0, "Film translate up.", None, None)),
+                stored(float_attr_short("horizontalRollPivot", "hrp", 0.0, "Film roll pivot across, inches.", None, None)),
+                stored(float_attr_short("verticalRollPivot", "vrp", 0.0, "Film roll pivot up, inches.", None, None)),
+                stored(float_attr_short("shakeOverscan", "sos", 1.0, "Overscan for the shake.", None, None)),
+                short_bool("shakeOverscanEnabled", "soe", false),
+                stored(float_attr_short("stereoHorizontalImageTranslate", "hit", 0.0, "Stereo image translate across.", None, None)),
+                short_bool("stereoHorizontalImageTranslateEnabled", "hte", false),
                 // Not an attribute of the reference's: its startup flag is internal. Hidden, cleared by camera -e -sc off.
                 crate::plug::AttrDef { flags: flags::INPUT | flags::HIDDEN, ..short_bool("aztekStartupCamera", "azsc", false) },
                 // The image planes attached to it: each one's message.
@@ -279,9 +291,157 @@ const NUMS: &[(&str, usize)] = &[
     ("lensSqueezeRatio", LENS_SQUEEZE),
 ];
 
+/// Flags that read and set one of the camera's attributes of the same name: (flag, short name, kind).
+/// Kinds: 'b' on or off, 'f' a number, 's' text.
+const ATTR_FLAGS: &[(&str, &str, char)] = &[
+    ("cameraScale", "cs", 'f'),
+    ("clippingPlanes", "cp", 'b'),
+    ("depthOfField", "dof", 'b'),
+    ("displayFieldChart", "dfc", 'b'),
+    ("displayFilmGate", "dfg", 'b'),
+    ("displayFilmOrigin", "dfo", 'b'),
+    ("displayFilmPivot", "dfp", 'b'),
+    ("displayGateMask", "dgm", 'b'),
+    ("displayResolution", "dr", 'b'),
+    ("displaySafeAction", "dsa", 'b'),
+    ("displaySafeTitle", "dst", 'b'),
+    ("fStop", "fs", 'f'),
+    ("filmFitOffset", "ffo", 'f'),
+    ("filmRollValue", "frv", 'f'),
+    ("filmTranslateH", "fth", 'f'),
+    ("filmTranslateV", "ftv", 'f'),
+    ("focusDistance", "fd", 'f'),
+    ("homeCommand", "hc", 's'),
+    ("horizontalFilmOffset", "hfo", 'f'),
+    ("horizontalPan", "hpn", 'f'),
+    ("horizontalRollPivot", "hrp", 'f'),
+    ("horizontalShake", "hs", 'f'),
+    ("journalCommand", "jc", 'b'),
+    ("motionBlur", "mb", 'b'),
+    ("overscan", "ovr", 'f'),
+    ("panZoomEnabled", "pze", 'b'),
+    ("postScale", "pts", 'f'),
+    ("preScale", "prs", 'f'),
+    ("renderPanZoom", "rpz", 'b'),
+    ("shakeEnabled", "se", 'b'),
+    ("shakeOverscan", "so", 'f'),
+    ("shakeOverscanEnabled", "soe", 'b'),
+    ("shutterAngle", "sa", 'f'),
+    ("stereoHorizontalImageTranslate", "hit", 'f'),
+    ("stereoHorizontalImageTranslateEnabled", "she", 'b'),
+    ("verticalFilmOffset", "vfo", 'f'),
+    ("verticalPan", "vpn", 'f'),
+    ("verticalRollPivot", "vrp", 'f'),
+    ("verticalShake", "vs", 'f'),
+    ("zoom", "zom", 'f'),
+];
+
+/// -filmFit's words, in the order of the attribute's values.
+const FILM_FIT: &[&str] = &["fill", "horizontal", "vertical", "overscan"];
+const ROLL_ORDER: &[&str] = &["Rotate-Translate", "Translate-Rotate"];
+
+fn attr_of(g: &Graph, sh: NodeId, name: &str) -> CmdResult<usize> {
+    match g.node(sh).and_then(|n| n.ty().attr_index(name)) {
+        Some(i) => Ok(i),
+        None => fail!("camera: no {name} attribute"),
+    }
+}
+
+/// The field of view across (or up), degrees, from the focal length and the film aperture.
+fn field_of_view(g: &Graph, sh: NodeId, vertical: bool) -> f64 {
+    let d = g.node(sh).unwrap().data();
+    let aperture = d.float(if vertical { V_APERTURE } else { H_APERTURE });
+    let fl = d.float(FOCAL_LENGTH).max(1e-9);
+    2.0 * (aperture * 25.4 * 0.5 / fl).atan().to_degrees()
+}
+
+/// What a query of one of the attribute flags, -filmFit, -filmRollOrder, -aspectRatio or a field of view gives.
+fn query_extra(g: &mut Graph, a: &aztek_ops::Args, sh: NodeId) -> CmdResult<Option<Value>> {
+    for &(flag, _, _) in ATTR_FLAGS {
+        if asked(a, flag) {
+            let at = attr_of(g, sh, flag)?;
+            return Ok(Some(crate::plug::to_json(&g.node(sh).unwrap().value(at).clone())));
+        }
+    }
+    if asked(a, "filmFit") {
+        let v = g.node(sh).unwrap().data().float(attr_of(g, sh, "filmFit")?).round() as usize;
+        return Ok(Some(json!(FILM_FIT.get(v).copied().unwrap_or("horizontal"))));
+    }
+    if asked(a, "filmRollOrder") {
+        let v = match g.node(sh).unwrap().value(attr_of(g, sh, "filmRollOrder")?) {
+            PlugValue::Int(i) => *i as usize,
+            _ => 0,
+        };
+        return Ok(Some(json!(ROLL_ORDER.get(v).copied().unwrap_or(ROLL_ORDER[0]))));
+    }
+    if asked(a, "aspectRatio") {
+        let d = g.node(sh).unwrap().data();
+        return Ok(Some(json!(d.float(H_APERTURE) / d.float(V_APERTURE).max(1e-12))));
+    }
+    if asked(a, "horizontalFieldOfView") {
+        return Ok(Some(json!(field_of_view(g, sh, false))));
+    }
+    if asked(a, "verticalFieldOfView") {
+        return Ok(Some(json!(field_of_view(g, sh, true))));
+    }
+    Ok(None)
+}
+
+/// Sets what the attribute flags, -filmFit, -filmRollOrder, -aspectRatio and the fields of view give.
+fn apply_extra(g: &mut Graph, a: &aztek_ops::Args, sh: NodeId) -> CmdResult<()> {
+    for &(flag, _, kind) in ATTR_FLAGS {
+        if !a.has(flag) {
+            continue;
+        }
+        let at = attr_of(g, sh, flag)?;
+        let v = match kind {
+            'b' => PlugValue::Bool(a.bool(flag)),
+            'f' => PlugValue::Float(a.float(flag, 0.0)),
+            _ => PlugValue::String(a.string(flag, "")),
+        };
+        g.set_value(plug(sh, at), v)?;
+    }
+    if a.has("filmFit") {
+        let word = a.string("filmFit", "");
+        let Some(i) = FILM_FIT.iter().position(|w| w.eq_ignore_ascii_case(&word)) else {
+            fail!("camera: -filmFit is one of fill, horizontal, vertical or overscan, not {word}")
+        };
+        let at = attr_of(g, sh, "filmFit")?;
+        g.set_value(plug(sh, at), PlugValue::Float(i as f64))?;
+    }
+    if a.has("filmRollOrder") {
+        let word = a.string("filmRollOrder", "");
+        let Some(i) = ROLL_ORDER.iter().position(|w| w.eq_ignore_ascii_case(&word)) else {
+            fail!("camera: -filmRollOrder is Rotate-Translate or Translate-Rotate, not {word}")
+        };
+        let at = attr_of(g, sh, "filmRollOrder")?;
+        g.set_value(plug(sh, at), PlugValue::Int(i as i64))?;
+    }
+    // The aspect ratio keeps the film's width and sets its height.
+    if let Some(r) = a.get("aspectRatio").and_then(Value::as_f64) {
+        if r <= 0.0 {
+            fail!("camera: -aspectRatio must be above 0");
+        }
+        let w = g.node(sh).unwrap().data().float(H_APERTURE);
+        g.set_value(plug(sh, V_APERTURE), PlugValue::Float(w / r))?;
+    }
+    // A field of view sets the focal length for the film it has.
+    for (flag, at) in [("horizontalFieldOfView", H_APERTURE), ("verticalFieldOfView", V_APERTURE)] {
+        if let Some(fov) = a.get(flag).and_then(Value::as_f64) {
+            if !(fov > 0.0 && fov < 180.0) {
+                fail!("camera: -{flag} must be between 0 and 180 degrees");
+            }
+            let aperture = g.node(sh).unwrap().data().float(at);
+            let fl = aperture * 25.4 * 0.5 / (fov.to_radians() * 0.5).tan();
+            g.set_value(plug(sh, FOCAL_LENGTH), PlugValue::Float(fl.clamp(2.5, 100000.0)))?;
+        }
+    }
+    Ok(())
+}
+
 pub fn register(c: &mut Commands<Session>) {
     register_types();
-    c.register(
+    c.register(with_attr_flags(
         Cmd::new(
             "camera",
             "Create a camera, or query and edit one: -fl focal length, -hfa -vfa film, -ncp -fcp clips, -o orthographic, -ow width, \
@@ -319,6 +479,9 @@ pub fn register(c: &mut Commands<Session>) {
                         }
                         if asked(a, "orthographic") {
                             return Ok(json!(g.node(sh).unwrap().data().bool(ORTHOGRAPHIC)));
+                        }
+                        if let Some(v) = query_extra(g, a, sh)? {
+                            return Ok(v);
                         }
                         g.evaluate();
                         let w = crate::rig::world(g, tr);
@@ -367,10 +530,26 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("worldCenterOfInterest", "wci", ArgType::Vec3, "The point it looks at."))
         .flag(f("worldUp", "wup", ArgType::Vec3, "Accepted for existing scripts."))
         .flag(f("name", "n", ArgType::String, "Name."))
+        .flag(f("filmFit", "ff", ArgType::String, "How the film fits the resolution: fill, horizontal, vertical or overscan."))
+        .flag(f("filmRollOrder", "fro", ArgType::String, "Rotate-Translate or Translate-Rotate."))
+        .flag(f("aspectRatio", "ar", ArgType::Float, "The film's width over its height; setting it keeps the width."))
+        .flag(f("horizontalFieldOfView", "hfv", ArgType::Float, "Degrees across; setting it sets the focal length."))
+        .flag(f("verticalFieldOfView", "vfv", ArgType::Float, "Degrees up; setting it sets the focal length."))
         .flag(f("query", "q", ArgType::Bool, "Query mode."))
         .flag(f("edit", "e", ArgType::Bool, "Edit mode."))
         .flag(f("queried", "", ArgType::List, "Flags asked about in query mode.")),
-    );
+    ));
+}
+
+fn with_attr_flags(cmd: Cmd) -> Cmd {
+    ATTR_FLAGS.iter().fold(cmd, |cmd, &(flag, short, kind)| {
+        let ty = match kind {
+            'b' => ArgType::Bool,
+            'f' => ArgType::Float,
+            _ => ArgType::String,
+        };
+        cmd.flag(f(flag, short, ty, "The camera's attribute of that name."))
+    })
 }
 
 fn apply(g: &mut Graph, a: &aztek_ops::Args, tr: NodeId, sh: NodeId) -> CmdResult<()> {
@@ -401,6 +580,7 @@ fn apply(g: &mut Graph, a: &aztek_ops::Args, tr: NodeId, sh: NodeId) -> CmdResul
             g.set_value(plug(sh, COI), PlugValue::Float(len))?;
         }
     }
+    apply_extra(g, a, sh)?;
     let _ = DMat3::IDENTITY;
     Ok(())
 }
