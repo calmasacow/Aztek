@@ -1,0 +1,9 @@
+// findSkinClusterFromSelectedComponent: the skin cluster deforming the object a component belongs to, or "".
+
+global proc string findSkinClusterFromSelectedComponent(string $component)
+{
+    string $obj = `match "^[^.]*" $component`;
+    if ($obj == "" || !`objExists $obj`)
+        return "";
+    return findRelatedSkinCluster($obj);
+}

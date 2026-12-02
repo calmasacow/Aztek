@@ -1,0 +1,11 @@
+// floatArrayEq: whether two float arrays are the same size and each pair of values is within the tolerance.
+
+global proc int floatArrayEq(float $faLhs[], float $faRhs[], float $tolerance)
+{
+    if (size($faLhs) != size($faRhs))
+        return 0;
+    for ($i = 0; $i < size($faLhs); $i++)
+        if (abs($faLhs[$i] - $faRhs[$i]) > $tolerance)
+            return 0;
+    return 1;
+}

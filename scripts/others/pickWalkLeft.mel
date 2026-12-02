@@ -1,0 +1,6 @@
+// pickWalkLeft: the arrow key's walk through the hierarchy or along components, left, from the selection.
+
+global proc pickWalkLeft()
+{
+    pickWalk -direction left;
+}

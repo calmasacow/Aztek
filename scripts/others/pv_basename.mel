@@ -1,0 +1,6 @@
+// pv_basename: a file path's last part, the file's name with its extension.
+
+global proc string pv_basename(string $fileName)
+{
+    return `match "[^/\\\\]*$" $fileName`;
+}

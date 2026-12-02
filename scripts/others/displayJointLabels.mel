@@ -1,0 +1,12 @@
+// displayJointLabels: Skeleton > Joint Labelling > Show All Labels (1) and Hide All Labels (0): turns every joint's
+// label on or off in the views.
+
+global proc displayJointLabels(int $display)
+{
+    string $joints[] = `ls -type joint`;
+    undoInfo -openChunk;
+    for ($j in $joints)
+        if (`getAttr -settable ($j + ".drawLabel")`)
+            setAttr ($j + ".drawLabel") $display;
+    undoInfo -closeChunk;
+}

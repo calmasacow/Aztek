@@ -1,0 +1,14 @@
+// callPython: runs a function of a Python module with string arguments, importing the module first.
+
+global proc callPython(string $module, string $function, string $args[])
+{
+    string $call = $module + "." + $function + "(";
+    for ($i = 0; $i < size($args); $i++) {
+        if ($i)
+            $call += ", ";
+        $call += "\"" + encodeString($args[$i]) + "\"";
+    }
+    $call += ")";
+    python ("import " + $module);
+    python $call;
+}

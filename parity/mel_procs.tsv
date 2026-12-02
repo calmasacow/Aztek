@@ -2566,7 +2566,7 @@ alignSurfaceValues		string $toolName	alignSurfaceToolScript.mel	missing
 alignUV		string $action	alignUV.mel	missing	
 allCharacterClips	string[]		allCharacterClips.mel	missing	
 allCharacterPoses	string[]		allCharacterPoses.mel	missing	
-allViewFit		int $allObjects	allViewFit.mel	missing	
+allViewFit		int $allObjects	allViewFit.mel	done	scripts/others/allViewFit.mel
 alphaBlend_melToUI	string	string $mel	art3dPaintProperties.mel	missing	
 alphaBlend_uiToMel	string	string $ui	art3dPaintProperties.mel	missing	
 alterContMapConnectionsForParentsOfShape		string $shape, string $map, int $connect	layerEditor.mel	missing	
@@ -3113,7 +3113,7 @@ assignNewPfxToon			assignNewPfxToon.mel	n/a	out of scope (CLAUDE.md): paint effe
 assignNSolver		string $solver	assignNSolver.mel	missing	
 assignOceanShader		string $sg	assignOceanShader.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 assignPfxToon		string $pfxToon, int $toonOnToon	assignPfxToon.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-assignSG		string $material, string $item	assignSG.mel	missing	
+assignSG		string $material, string $item	assignSG.mel	done	scripts/others/assignSG.mel
 assignShadingGroup		string $sg	assignShadingGroup.mel	missing	
 assignShadingGroups		string $thisNode[], string $toThisNode	assignShadingGroups.mel	missing	
 assignTemplateToAssetInfoCB		string $container, int $autobind, string $fileName, string $templateName	doAssignTemplateToContainer.mel	missing	
@@ -3191,8 +3191,8 @@ attrEnumScrollList_refresh		int $doesAttrExist, string $scroll, string $textGrp,
 attrEnumScrollList_updateAttrAndRefresh		int $doesAttrExist, string $scrollList, string $textGrp, string $text	attrEnumScrollList.mel	missing	
 attributeEditorVisibilityStateChange	int	int $newState, string $layout	initAttributeEditor.mel	missing	
 attributeExists	int	string $attr, string $node	attributeExists.mel	done	native command
-attributeNiceName	string	string $nodeName, string $longName	attributeNiceName.mel	missing	
-attributeShortName	string	string $nodeName, string $longName	attributeShortName.mel	missing	
+attributeNiceName	string	string $nodeName, string $longName	attributeNiceName.mel	done	scripts/others/attributeNiceName.mel
+attributeShortName	string	string $nodeName, string $longName	attributeShortName.mel	done	scripts/others/attributeShortName.mel
 attributeToPaint_melToUI	string	string $mel	art3dPaintProperties.mel	missing	
 attributeToPaint_uiToMel	string	string $ui	art3dPaintProperties.mel	missing	
 attrPresetEditWin		string $nodeType	attrPresetEditWin.mel	missing	
@@ -3214,7 +3214,7 @@ autoReverseControls		string $nodeName	AEloftTemplate.mel	missing
 autoUnwrapMapImp			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 autoUpdateAttrEd			showEditor.mel	missing	
 autoUpdateCC			lockingKeyableWnd.mel	missing	
-AWNumberOfOccurrencesInStringArray	int	string $item, string $list[]	AWNumberOfOccurrencesInStringArray.mel	missing	
+AWNumberOfOccurrencesInStringArray	int	string $item, string $list[]	AWNumberOfOccurrencesInStringArray.mel	done	scripts/others/AWNumberOfOccurrencesInStringArray.mel
 axisOfSymmetryOptionsPopup		string $item	axisOfSymmetryOptionsPopup.mel	missing	
 backburnerExportClose			performExportToBackburner.mel	missing	
 backburnerExportGetBackburnerPath			performExportToBackburner.mel	missing	
@@ -3450,7 +3450,7 @@ blendShapeMenuCmd		string $editorName, string $itemName	createBlendShapePanelMen
 blendShapePickTopoSymmetryEdges		string $postCmd, string $objects[], string $bsNodes[]	blendShapePickTopoSymmetryEdges.mel	missing	
 blendShapeRemoveCallback		string $parent, int $doIt	performBlendShapeRemove.mel	missing	
 blendShapeRemoveSetup		string $parent, int $forceFactorySettings	performBlendShapeRemove.mel	missing	
-blendShapeRenameTargetAlias	int	string $bs, int $targetIndex, string $newAlias	blendShapeRenameTargetAlias.mel	missing	
+blendShapeRenameTargetAlias	int	string $bs, int $targetIndex, string $newAlias	blendShapeRenameTargetAlias.mel	done	scripts/others/blendShapeRenameTargetAlias.mel
 blendShapeRenameTargetDirectoryAlias	int	string $bsdName, int $dirIndex, string $dirName	blendShapeRenameTargetDirectoryAlias.mel	missing	
 blendShapeResetInterpolationCurve		string $bsName, int $targetIndex, float $ibWeight	blendShapeResetInterpolationCurve.mel	missing	
 blendShapeResetTargetDelta		string $bsn, int $heroTargetIndex, int $inBetweenTargetIndex	blendShapeResetTargetDelta.mel	missing	
@@ -3462,16 +3462,16 @@ blendShapeTargetDirectoryIndexFromName	int	string $bsdName, string $targetDirect
 blendShapeTargetDirectoryNameFromIndex	string	string $bsdName, int $dirIndex	blendShapeTargetDirectoryNameFromIndex.mel	missing	
 blendShapeTargetFromDirectory	int[]	string $bsn, int $groupIndex, int $childrenType	blendShapeTargetFromDirectory.mel	missing	
 blendShapeTargetGetCombinationShape	string	string $blendShapeNode, int $targetID	blendShapeTargetGetCombinationShape.mel	missing	
-blendShapeTargetIndexFromName	int	string $blendShape, string $weightName	blendShapeTargetIndexFromName.mel	missing	
+blendShapeTargetIndexFromName	int	string $blendShape, string $weightName	blendShapeTargetIndexFromName.mel	done	scripts/others/blendShapeTargetIndexFromName.mel
 blendShapeTargetIsVisible	int	string $bsdName, int $targetIndex	blendShapeTargetIsVisible.mel	missing	
 blendShapeTargetMove	int	string $bsdName, int $fromIndex, int $toParent, int $toIndex, int $after	blendShapeTargetMove.mel	missing	
-blendShapeTargetNameFromIndex	string	string $blendShape, int $weightIndex	blendShapeTargetNameFromIndex.mel	missing	
+blendShapeTargetNameFromIndex	string	string $blendShape, int $weightIndex	blendShapeTargetNameFromIndex.mel	done	scripts/others/blendShapeTargetNameFromIndex.mel
 blendShapeToggleSoloState		string $bsdName, string $id, string $ibIndex	blendShapeToggleSoloState.mel	missing	
 blendShapeToggleVisibility		string $bsdName, string $id, string $ibIndex	blendShapeToggleVisibility.mel	missing	
 blendShapeTurnOnParentsVisibility	int	string $visibilityAttrs[]	blendShapeTurnOnParentsVisibility.mel	missing	
 blendShapeUniqueWeighName	string	string $bsdName, string $weightName	blendShapeRenameTargetAlias.mel	missing	
 blendShapeUnusedTargetDirectoryIndex	int	string $bsdName	blendShapeUnusedTargetDirectoryIndex.mel	missing	
-blendShapeWeightRoundoff	float	float $value, int $precision	blendShapeWeightRoundoff.mel	missing	
+blendShapeWeightRoundoff	float	float $value, int $precision	blendShapeWeightRoundoff.mel	done	scripts/others/blendShapeWeightRoundoff.mel
 blendToolScript	string	int $setToTool	blendToolScript.mel	missing	
 blendValues		string $toolName	blendValues.mel	missing	
 blendVisibility		string $parent, int $autoDir, int $useLocal	performBlend.mel	missing	
@@ -3894,7 +3894,7 @@ callbackTexWindowEditorCheckerDensityChanged			performTextureViewCheckerMapOptio
 callbackTexWindowEditorImageBaseColorChanged			performTextureViewDimImageOptions.mel	missing	
 callPolyAppendFacetCtx		string $toolName	polyAppendValues.mel	missing	
 callPolyCreateFacetCtx		string $toolName	polyCreateFacetValues.mel	missing	
-callPython		string $module, string $function, string $args[]	callPython.mel	missing	
+callPython		string $module, string $function, string $args[]	callPython.mel	done	scripts/others/callPython.mel
 callRegisteredVisorContentCallback	string	string $tab	visorPanel.mel	missing	
 callUpdateColliderUI		string $nodeName	AEbulletRigidBodyShapeTemplate.mel	missing	
 callUpdateConstraintUI		string $nodeName	AEbulletRigidBodyConstraintShapeTemplate.mel	missing	
@@ -3940,14 +3940,14 @@ captureAlembicExportOptionVars	string[]	int $version, int $exportAll	performAlem
 captureAlembicImportOptionVars	string[]	int $version, int $mode	performAlembicImport.mel	missing	
 captureGpuCacheExportOptionVars	string[]	int $version, int $exportAll	performGpuCacheExport.mel	missing	
 captureGpuCacheImportOptionVars	string[]	int $version	performGpuCacheImport.mel	missing	
-CBanimCurve		string $destName	channelBoxCommand.mel	missing	
-CBdeleteConnection		string $destName	channelBoxCommand.mel	missing	
+CBanimCurve		string $destName	channelBoxCommand.mel	done	scripts/others/channelBoxCommand.mel
+CBdeleteConnection		string $destName	channelBoxCommand.mel	done	scripts/others/channelBoxCommand.mel
 CBG	string	string $callbackProc, string $parent, string $whichCallback	CBG.mel	missing	
-CBselectConnection		string $destName	channelBoxCommand.mel	missing	
+CBselectConnection		string $destName	channelBoxCommand.mel	done	scripts/others/channelBoxCommand.mel
 CBselectionChanged			initChannelBox.mel	missing	
 CBsetDisplayActive			initChannelBox.mel	missing	
 CBsetDisplayEmpty			initChannelBox.mel	missing	
-CBunlockAttr		string $plugName	channelBoxCommand.mel	missing	
+CBunlockAttr		string $plugName	channelBoxCommand.mel	done	scripts/others/channelBoxCommand.mel
 centerReferencePivot		string $refNode	centerReferencePivot.mel	missing	
 cgfxShader_appendUnique		string $sa[], string $sNewItem	cgfxShader_util.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 cgfxShader_collectColorSetNames		string $shapeNode, string $uvSets[]	cgfxShader_util.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
@@ -3990,7 +3990,7 @@ changeHelixAxisSetting		string $toolName	createPolyHelixValues.mel	missing
 changeHelixUVSettings		string $toolName	createPolyHelixValues.mel	missing	
 changeImageSize		string $maintainRatio, string $value1, string $value2, int $invert	AEimagePlaneTemplate.mel	missing	
 changeInputColorProfile			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-changeLinearUnit		string $newUnit	changeLinearUnit.mel	missing	
+changeLinearUnit		string $newUnit	changeLinearUnit.mel	done	scripts/others/changeLinearUnit.mel
 changeMaxPointsValueAppend		string $toolName	polyAppendValues.mel	missing	
 changeMaxPointsValueCreate		string $toolName	polyCreateFacetValues.mel	missing	
 changeMayaMelCallbacks		string $control, string $attr	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -4054,10 +4054,10 @@ changeTorusUVSettings		string $toolName	createPolyTorusValues.mel	missing
 changeTubeDirection			buildCreatorMenu.mel	missing	
 changeUseComponentTagsPrefsCallback			createPrefWndUI.mel	missing	
 channelBoxAttrCategories	int	string $filter	generateChannelShowMenu.mel	missing	
-channelBoxCommand		string $operation	channelBoxCommand.mel	missing	
-channelBoxCopySelectedAttributeValues			channelBoxCopySelectedAttributeValues.mel	missing	
-channelBoxObjects	string[]		channelBoxObjects.mel	missing	
-channelBoxPasteSelectedAttributeValues			channelBoxPasteSelectedAttributeValues.mel	missing	
+channelBoxCommand		string $operation	channelBoxCommand.mel	done	scripts/others/channelBoxCommand.mel
+channelBoxCopySelectedAttributeValues			channelBoxCopySelectedAttributeValues.mel	done	scripts/others/channelBoxCopySelectedAttributeValues.mel
+channelBoxObjects	string[]		channelBoxObjects.mel	done	scripts/others/channelBoxObjects.mel
+channelBoxPasteSelectedAttributeValues			channelBoxPasteSelectedAttributeValues.mel	done	scripts/others/channelBoxPasteSelectedAttributeValues.mel
 channelBoxPublishAttr		int $optionBox	generateCBEditMenu.mel	missing	
 channelBoxSettings		string $cmd, int $state	initChannelBox.mel	missing	
 channelBoxVisibilityStateChange	int	int $newState, string $layout	initChannelBox.mel	missing	
@@ -4913,7 +4913,7 @@ createAEWindowContents		string $parent, string $node, string $listType	showEdito
 createAirLayout		string $parent	dynCreateLayout.mel	missing	
 createAmbientLightTabUI		string $tabLayout	performAmbientLight.mel	missing	
 createAndAssignBakeSet		string $type, string $item	createAndAssignBakeSet.mel	missing	
-createAndAssignShader		string $type, string $item	createAndAssignShader.mel	missing	
+createAndAssignShader		string $type, string $item	createAndAssignShader.mel	done	scripts/others/createAndAssignShader.mel
 createAndAssignShaderFX		string $sfxGraph	createAndAssignShaderFX.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 createAndAttachFluidDiskCache	string	string $fluid, string $cacheTypeOrFilePath	createAndAttachFluidDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createAndExportContainerProxy		string $fileName, string $fileType, string $origFileName	doExportContainerProxy.mel	missing	
@@ -5347,7 +5347,7 @@ createShotViaTimelineSelection			TimeSliderMenu.mel	done	scripts/others/TimeSlid
 createShrinkWrapCallback		string $parent, int $doIt	performCreateShrinkWrap.mel	missing	
 createShrinkWrapOptions			performCreateShrinkWrap.mel	missing	
 createShrinkWrapSetup		string $parent, int $forceFactorySettings	performCreateShrinkWrap.mel	missing	
-createSkinCluster	string[]	string $args	createSkinCluster.mel	missing	
+createSkinCluster	string[]	string $args	createSkinCluster.mel	done	scripts/others/createSkinCluster.mel
 createSmokeLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
 createSoftLayout		string $parent	dynCreateLayout.mel	missing	
 createSolidShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	missing	
@@ -5623,8 +5623,8 @@ deleteDDA			dynDeleteAttrWin.mel	missing
 deleteDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing	
 deleteEmitter		int $slot, int $index, float $val	emitterPaint.mel	missing	
 deleteEmptyAnimLayers			layerEditor.mel	missing	
-deleteEmptyGroups	int		cleanUpScene.mel	missing	
-deleteEmptyLayers	int	string $type	cleanUpScene.mel	missing	
+deleteEmptyGroups	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
+deleteEmptyLayers	int	string $type	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 deleteEntireHairSystem			deleteEntireHairSystem.mel	missing	
 deleteExistingCaches		string $objsToCache[]	deleteExistingCaches.mel	missing	
 deleteExpressionsCallback		string $parent, int $doIt	performDeleteExpressions.mel	missing	
@@ -5689,19 +5689,19 @@ deleteSurfaceFlow		string $flow, int $deleteParticle	deleteSurfaceFlow.mel	missi
 deleteSurfaceFlowParticlesCB		int $enable	dynCreateClipEffectsLayout.mel	missing	
 deleteSurfaceFlows		int $deleteFlow, int $deleteParticle	deleteSurfaceFlows.mel	missing	
 deleteTimeEditor		string $whichPanel	teEditorPanel.mel	missing	
-deleteUnknownNodes	int		cleanUpScene.mel	missing	
+deleteUnknownNodes	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 deleteUnusedBrushes	int		deleteUnusedBrushes.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-deleteUnusedCommon	int	string $typ, int $minVal, string $uiString	cleanUpScene.mel	missing	
-deleteUnusedCommon_Multi	int	string $typ[], int $minVal, string $uiString	cleanUpScene.mel	missing	
-deleteUnusedConstraints	int		cleanUpScene.mel	missing	
+deleteUnusedCommon	int	string $typ, int $minVal, string $uiString	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
+deleteUnusedCommon_Multi	int	string $typ[], int $minVal, string $uiString	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
+deleteUnusedConstraints	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 deleteUnusedDeformers	int		deleteUnusedDeformers.mel	missing	
-deleteUnusedExpressions	int		cleanUpScene.mel	missing	
-deleteUnusedInUnusedHierarchy	int	string $typ, int $minVal, string $uiString	cleanUpScene.mel	missing	
-deleteUnusedInUnusedHierarchy_Multi	int	string $typ[], int $minVal, string $uiString	cleanUpScene.mel	missing	
-deleteUnusedLocators	int		cleanUpScene.mel	missing	
-deleteUnusedNurbsSurfaces	int		cleanUpScene.mel	missing	
-deleteUnusedPairBlends	int		cleanUpScene.mel	missing	
-deleteUnusedSets	int		cleanUpScene.mel	missing	
+deleteUnusedExpressions	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
+deleteUnusedInUnusedHierarchy	int	string $typ, int $minVal, string $uiString	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
+deleteUnusedInUnusedHierarchy_Multi	int	string $typ[], int $minVal, string $uiString	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
+deleteUnusedLocators	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
+deleteUnusedNurbsSurfaces	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
+deleteUnusedPairBlends	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
+deleteUnusedSets	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 deleteUnusedTrax	int	string $typeToDelete	deleteUnusedTrax.mel	missing	
 deleteVisorPanel		string $panel	visorPanel.mel	missing	
 deleteWebBrowserPanel		string $whichPanel	webBrowserPanel.mel	missing	
@@ -5797,7 +5797,7 @@ displayDynToolbar		int $display	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): 
 displayHairCurves	int	string $element, int $entireSystems	displayHairCurves.mel	missing	
 displayHikFKskeleton		int $display	displayHikFKskeleton.mel	missing	
 displayInterObjects		int $state	displayInterObjects.mel	missing	
-displayJointLabels		int $display	displayJointLabels.mel	missing	
+displayJointLabels		int $display	displayJointLabels.mel	done	scripts/others/displayJointLabels.mel
 displayLabel	string	int $showNamespace, string $layer	layerEditor.mel	missing	
 displayLabelRenderLayer	string	int $showNamespace, string $layer	layerEditor.mel	missing	
 displayLayerEditor			relationshipEditor.mel	missing	
@@ -5823,7 +5823,7 @@ displayStyle		string $flag	displayStyle.mel	missing
 displayTexturedOptionBox		string $panel	createModelPanelMenu.mel	missing	
 displayTimelineRW		string $win, int $visible	glRenderWin.mel	missing	
 dispWindow		string $op	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
-distance2Pts	float	float $p1[], float $p2[]	distance2Pts.mel	missing	
+distance2Pts	float	float $p1[], float $p2[]	distance2Pts.mel	done	scripts/others/distance2Pts.mel
 distributedRenderSession			distributedRenderSession.mel	missing	
 DistributeShellsCallback		string $parent, int $doIt	performPolyDistributeShells.mel	missing	
 DistributeShellsSetup		string $parent, int $forceFactorySettings	performPolyDistributeShells.mel	missing	
@@ -6925,11 +6925,11 @@ findRelatedSkinClusters	string[]	string $obj, string $filter, string $errorMsg	f
 findRootJoint	string	string $joint	loadFullBodyIKFunctions.mel	missing	
 findSavedHypergraphPanelName	int	string $thePanel	saveHypergraphSettings.mel	missing	
 findSelectedCurveLocators	string[]		findSelectedCurveLocators.mel	missing	
-findSkinClusterFromSelectedComponent	string	string $component	findSkinClusterFromSelectedComponent.mel	missing	
+findSkinClusterFromSelectedComponent	string	string $component	findSkinClusterFromSelectedComponent.mel	done	scripts/others/findSkinClusterFromSelectedComponent.mel
 findSkinClustersFromSelectedComponent	string[]	string $component, string $filter	findSkinClustersFromSelectedComponent.mel	missing	
 findStartUpCamera	string	string $type	findStartUpCamera.mel	missing	
 findTransferValueTargets	string[]		findTransferValueTargets.mel	missing	
-findTypeInHistory	string	string $obj, string $type, int $future, int $past	findTypeInHistory.mel	missing	
+findTypeInHistory	string	string $obj, string $type, int $future, int $past	findTypeInHistory.mel	done	scripts/others/findTypeInHistory.mel
 findTypePrune	string	string $obj, // Starting node string $type, // Type to find string $pruneTypes[]	findTypePrune.mel	missing	
 findUniqueAliasName	string	string $container, string $baseString, int $count	findUniqueAliasName.mel	missing	
 finishConePaint		int $slot	conePaint.mel	missing	
@@ -6942,7 +6942,7 @@ finishSpherePaint		int $slot	spherePaint.mel	missing
 fireEffect	string	string $fireParticleName, string $fireObj, string $emitterType	fireEffect.mel	missing	
 fireEffectSetFireAttributes		string $fireParticleName, float $fireScale, float $fireDensity, float $fireStartRadius, float $fireEndRadius, float $fireIntensity, float $fireSpeed, float $fireDirectionX, float $fireDirectionY, float $fireDirectionZ, float $fireSpread, float $turbulence	fireEffect.mel	missing	
 fireworks	string	string $fireworksName, int $numRocketTrailsColors, int $numSparksColors, string $trailColorCreationProc, string $sparksColorCreationProc, int $numRockets, float $launchPositionX, float $launchPositionY, float $launchPositionZ, float $burstAreaCenterX, float $burstAreaCenterY, float $burstAreaCenterZ, float $burstAreaExtentX, float $burstAreaExtentY, float $burstAreaExtentZ, float $firstLaunchFrame, float $launchRate, float $minFlightTimeInFrames, float $maxFlightTimeInFrames	fireworks.mel	missing	
-firstParentOf	string	string $dagObject	firstParentOf.mel	missing	
+firstParentOf	string	string $dagObject	firstParentOf.mel	done	scripts/others/firstParentOf.mel
 fitAllPanels		string $fitType	fitAllPanels.mel	done	scripts/others/fitAllPanels.mel
 fitBsplineCallback		string $parent, int $doIt, string $goToTool	performFitBspline.mel	missing	
 fitBsplinePreset		int $doHistory, float $globalTol, int $crvUseGlobalTol, float $crvLocalTol	fitBsplinePreset.mel	missing	
@@ -6978,7 +6978,7 @@ flipbookOptionMenuRW			glRenderWin.mel	missing
 flipbookRW		string $image, int $fs, int $fe, int $fi, int $rate, string $path, string $filename	glRenderWin.mel	missing	
 floatArrayContains	int	float $item, float $list[]	floatArrayContains.mel	done	native command
 floatArrayCount	int	float $item, float $list[]	floatArrayCount.mel	done	native command
-floatArrayEq	int	float $faLhs[], float $faRhs[], float $tolerance	floatArrayEq.mel	missing	
+floatArrayEq	int	float $faLhs[], float $faRhs[], float $tolerance	floatArrayEq.mel	done	scripts/others/floatArrayEq.mel
 floatArrayFind	int	float $item, int $index, float $list[]	floatArrayFind.mel	done	native command
 floatArrayInsertAtIndex	int	int $index, float $list[], float $item	floatArrayInsertAtIndex.mel	done	native command
 floatArrayRemoveAtIndex	int	int $index, float $list[]	floatArrayRemoveAtIndex.mel	done	native command
@@ -7321,7 +7321,7 @@ getDynamicAttrbPaintValue	float	int $slot, int $index	dynamicAttrbPaint.mel	miss
 getEdgeCurveFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
 getEdgeList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
 getEdgeParameterization	float	string $edge, vector $splitPos	includeShatterEffectsGlobals.mel	missing	
-getEdges	string[]		getEdges.mel	missing	
+getEdges	string[]		getEdges.mel	done	scripts/others/getEdges.mel
 getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	missing	
 getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	missing	
 getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	missing	
@@ -7343,8 +7343,8 @@ getFaceIndexList	int[]	string $object	includeShatterEffectsGlobals.mel	missing
 getFaceList	string[]	string $object	includeShatterEffectsGlobals.mel	missing	
 getFaceNormal	vector	string $face	crackShatter.mel	missing	
 getFaceNormal0	vector	string $face	crackShatter.mel	missing	
-getFaces	string[]		getFaces.mel	missing	
-getFileRuleDirectory	string	string $fileRule	getFileRuleDirectory.mel	missing	
+getFaces	string[]		getFaces.mel	done	scripts/others/getFaces.mel
+getFileRuleDirectory	string	string $fileRule	getFileRuleDirectory.mel	done	scripts/others/getFileRuleDirectory.mel
 getFileSequenceFormats	string[]		getFileSequenceFormats.mel	missing	
 getFirstUnusedSlot	int	string $opVar	createTypeFalloffCurve.mel	missing	
 getFKJointsForEffectors	string[]	string $effs[]	loadFullBodyIKFunctions.mel	missing	
@@ -9058,7 +9058,7 @@ isAddTargetsAsDriversEnabled	int		shapeEditorUtil.mel	missing
 isAddTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	missing	
 isADefaultRenderLayerFilter	int	string $filterName	filterUI.mel	missing	
 isAffectedLayer	int	string $layer, string $affectedLayers[], int $recursive	layerEditor.mel	missing	
-isAnimCurve	int	string $object	isAnimCurve.mel	missing	
+isAnimCurve	int	string $object	isAnimCurve.mel	done	scripts/others/isAnimCurve.mel
 IsApplyOfflineFileFromRefEdOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 IsApplyOfflineFileOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isArtColorFeedbackCtx	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
@@ -9067,15 +9067,15 @@ isArtisanCtx	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedC
 isArtSkinCtx	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 IsAssignTemplateOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isAttributeEditorRaised	int		setAttributeEditorVisible.mel	missing	
-isAttributeEditorVisible	int		isAttributeEditorVisible.mel	missing	
+isAttributeEditorVisible	int		isAttributeEditorVisible.mel	done	scripts/others/isAttributeEditorVisible.mel
 isAutoLoad	int	string $editor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 isCameraLocked	int	string $panel	createModelPanelMenu.mel	missing	
 isChannelBoxRaised	int		setChannelBoxVisible.mel	missing	
-isChannelBoxVisible	int		isChannelBoxVisible.mel	missing	
+isChannelBoxVisible	int		isChannelBoxVisible.mel	done	scripts/others/isChannelBoxVisible.mel
 isChannelFromClip	int	string $channel	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 isChannelsLayersRaised	int		initChannelsLayers.mel	missing	
 isChannelsRaised	int		initChannels.mel	missing	
-isClassified	int	string $node, string $as	isClassified.mel	missing	
+isClassified	int	string $node, string $as	isClassified.mel	done	scripts/others/isClassified.mel
 isCollapsedCB		string $nodeName	AEcontainerMain.mel	missing	
 isCommandLineVisible	int		isCommandLineVisible.mel	missing	
 isCreateCombinationTargetEnalbed	int	int $createNewTarget	shapeEditorUtil.mel	missing	
@@ -9168,7 +9168,7 @@ isRemoveKeyMenuEnabled	int		shapeEditorUtil.mel	missing
 isRemoveTargetsFromDriversEnabled	int		shapeEditorUtil.mel	missing	
 IsReplaceReferenceOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isRunningIpr	int		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
-isSameObject	int	string $objectA, string $objectB	isSameObject.mel	missing	
+isSameObject	int	string $objectA, string $objectB	isSameObject.mel	done	scripts/others/isSameObject.mel
 IsSaveAsOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 IsSaveOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isSculptBeingPainted	int	string $node	AEsculptTemplate.mel	missing	
@@ -9430,7 +9430,7 @@ linkedStringArray	string[]	string $stringArray1[], string $stringArray2[]	create
 linkProjToCamera		string $projection	AEprojectionTemplate.mel	missing	
 listAllCurveFromSurfaceNodes	string[]		listAllStrokeCurves.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 listAllStrokeCurves	string[]	int $listControls	listAllStrokeCurves.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-listEmptyGroups	string[]	string $uiString	cleanUpScene.mel	missing	
+listEmptyGroups	string[]	string $uiString	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 listerEdMenu		string $parent	listerEdMenu.mel	missing	
 listHistoryShapes	int	string $original, string $result[], int $levels	listHistoryShapes.mel	missing	
 listPanelCategories	string[]		listPanelCategories.mel	missing	
@@ -10172,7 +10172,7 @@ objectExists	int	string $object	includeEffectsGlobals.mel	missing
 objectHandlesColorSets	string	string $item	dagMenuProc.mel	missing	
 objectHandlesUvSets	string	string $item	dagMenuProc.mel	missing	
 objectIsEmpty	int	string $object	includeEffectsGlobals.mel	missing	
-objectLayer	string	string $object	objectLayer.mel	missing	
+objectLayer	string	string $object	objectLayer.mel	done	scripts/others/objectLayer.mel
 objectLightLinkingEditor			relationshipEditor.mel	missing	
 objectListCommand			filterActionWindow.mel	missing	
 ObjectMaskPopup		string $parent	ObjectMaskPopup.mel	missing	
@@ -10577,8 +10577,8 @@ performCameraAimUp	string	int $action	performCameraAimUp.mel	missing
 performCameraOnly	string	int $action	performCameraOnly.mel	missing	
 performChangeAnimCurveColor	string	int $action, string $editor	performChangeAnimCurveColor.mel	missing	
 performCircularFillet	string	int $action, string $goToTool	performCircularFillet.mel	missing	
-performCleanUpScene			cleanUpScene.mel	missing	
-performCleanUpSceneForEverything			cleanUpScene.mel	missing	
+performCleanUpScene			cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
+performCleanUpSceneForEverything			cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 performClearKey	string	int $action, string $selectionConnection, int $fromDeleteChannels	performClearKey.mel	missing	
 performClearKeyArgList	string	string $version, string $args[]	performClearKeyArgList.mel	missing	
 performClose	string	int $action	performClose.mel	missing	
@@ -11310,12 +11310,12 @@ photoshopEditTexture			photoshopEditTexture.mel	missing
 photoShopPaintTex			photoShopPaintTex.mel	missing	
 pickNewToolboxIcon			toolbox.mel	missing	
 pickTopoSymmetryEdge		string $postCmd, int $clearAfterPost	pickTopoSymmetryEdge.mel	missing	
-pickWalkDown			pickWalkDown.mel	missing	
-pickWalkIn			pickWalkIn.mel	missing	
-pickWalkLeft			pickWalkLeft.mel	missing	
-pickWalkOut			pickWalkOut.mel	missing	
-pickWalkRight			pickWalkRight.mel	missing	
-pickWalkUp			pickWalkUp.mel	missing	
+pickWalkDown			pickWalkDown.mel	done	scripts/others/pickWalkDown.mel
+pickWalkIn			pickWalkIn.mel	done	scripts/others/pickWalkIn.mel
+pickWalkLeft			pickWalkLeft.mel	done	scripts/others/pickWalkLeft.mel
+pickWalkOut			pickWalkOut.mel	done	scripts/others/pickWalkOut.mel
+pickWalkRight			pickWalkRight.mel	done	scripts/others/pickWalkRight.mel
+pickWalkUp			pickWalkUp.mel	done	scripts/others/pickWalkUp.mel
 PIcreateDynamicAttrOptionMenus			dynCreateLayout.mel	missing	
 PIcreateDynamicMenuItem		string $list[], string $attrName, string $default	dynCreateLayout.mel	missing	
 PIcreateParticleObjectList	int		dynCreateLayout.mel	missing	
@@ -11380,8 +11380,8 @@ playButtonForward			timeSlider.mel	missing
 playButtonStart			timeSlider.mel	missing	
 playButtonStepBackward			timeSlider.mel	missing	
 playButtonStepForward			timeSlider.mel	missing	
-plugAttr	string	string $plug	plugAttr.mel	missing	
-plugAttrNoIndex	string	string $plug	plugAttrNoIndex.mel	missing	
+plugAttr	string	string $plug	plugAttr.mel	done	scripts/others/plugAttr.mel
+plugAttrNoIndex	string	string $plug	plugAttrNoIndex.mel	done	scripts/others/plugAttrNoIndex.mel
 pluginLanguageResourcePath	string	string $file	pluginLanguageResourcePath.mel	missing	
 pluginObjectTypeFilterCallback		string $pluginFilter, int $value	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 pluginObjectTypeFilterSetup			createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
@@ -11391,8 +11391,8 @@ pluginWinAutoLoadAllInDir		string $parent, string $cbAll	pluginWin.mel	done	scri
 pluginWinLoadAllInDir		string $parent, string $cbAll	pluginWin.mel	done	scripts/others/pluginWin.mel
 plugMultiAttrs	string[]	string $plug	plugMultiAttrs.mel	missing	
 plugMultiIndex	int	string $plug	displayInterObjects.mel	missing	
-plugNode	string	string $plug	plugNode.mel	missing	
-plugNodeStripped	string	string $plug	plugNodeStripped.mel	missing	
+plugNode	string	string $plug	plugNode.mel	done	scripts/others/plugNode.mel
+plugNodeStripped	string	string $plug	plugNodeStripped.mel	done	scripts/others/plugNodeStripped.mel
 pointConstraintCallback		string $parent, int $doIt	performPointConstraint.mel	missing	
 pointConstraintSetup		string $parent, int $forceFactorySettings	performPointConstraint.mel	missing	
 pointCurveConstraintCallback		string $parent, int $doIt	performPointCurveConstraint.mel	missing	
@@ -11538,7 +11538,7 @@ polyGridUVCallback		string $parent, int $doIt	performPolyGridUV.mel	missing
 polyGridUVSetup		string $parent, int $forceFactorySettings	performPolyGridUV.mel	missing	
 polyHoleCallback		string $parent	performPolyHoleFace.mel	missing	
 polyHoleSetup		string $parent, int $forceFactorySettings	performPolyHoleFace.mel	missing	
-polyIcosahedron	int	float $len	polyIcosahedron.mel	missing	
+polyIcosahedron	int	float $len	polyIcosahedron.mel	done	scripts/others/polyIcosahedron.mel
 polyLaunchPaintReduceTool			polyLaunchPaintReduceTool.mel	missing	
 polyLayoutEnablePlacement		int $val, string $prefix	performPolyLayoutUV.mel	missing	
 polyLayoutGrayPresets			performPolyLayoutUV.mel	missing	
@@ -11559,7 +11559,7 @@ polyMirrorOptionsPopup		string $node	polyMirrorOptionsPopup.mel	missing
 polyNextSelectionBatch	int	string $in[], string $out[], int $start	polyNextSelectionBatch.mel	done	scripts/others/polyNextSelectionBatch.mel
 polyNonPlanarFaceDisplay			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 polyNormalSizeMenuUpdate			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
-polyOctahedron	int	float $len	polyOctahedron.mel	missing	
+polyOctahedron	int	float $len	polyOctahedron.mel	done	scripts/others/polyOctahedron.mel
 polyOpenBakeSetAE			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 polyPerformAction	string	string $action, string $funtype, int $ret	polyPerformAction.mel	done	scripts/others/polyPerformAction.mel
 polyPerformBooleanAction	string	int $op, string $funtype, int $ret	polyPerformAction.mel	done	scripts/others/polyPerformAction.mel
@@ -11623,7 +11623,7 @@ polySuperShapeCallback		string $parent, int $doIt	performPolySuperShape.mel	done
 polySuperShapeSetup		string $parent, int $forceFactorySettings	performPolySuperShape.mel	done	scripts/others/performPolySuperShape.mel
 polySuperShapeUpdateEnable		string $parent	performPolySuperShape.mel	done	scripts/others/performPolySuperShape.mel
 polySymmetrizeUVBrushSetCallbacks		string $parent	SymmetrizeUVBrushProperties.mel	missing	
-polyTetrahedron	int	float $side	polyTetrahedron.mel	missing	
+polyTetrahedron	int	float $side	polyTetrahedron.mel	done	scripts/others/polyTetrahedron.mel
 PolyTextureMenu		string $parent, int $creator, string $selectCmd	PolyTextureMenu.mel	missing	
 polyUniteOptionsCallback		string $action, string $funtype, string $parent, int $doIt	polyPerformAction.mel	done	scripts/others/polyPerformAction.mel
 polyUniteOptionsSetup		string $parent, int $forceFactorySettings	polyPerformAction.mel	done	scripts/others/polyPerformAction.mel
@@ -12102,7 +12102,7 @@ publishRootTransformSetup		string $parent, int $forceFactorySettings	performPubl
 publishTheAttr		string $plug, string $container, string $prePublished[], int $namingConvention, string $customName	doPublishAttribute.mel	missing	
 purgeShardList	string[]	string $shardList[]	includeShatterEffectsGlobals.mel	missing	
 putCurrentNamedLayoutOnShelf			panelEditor.mel	missing	
-pv_basename	string	string $fileName	pv_basename.mel	missing	
+pv_basename	string	string $fileName	pv_basename.mel	done	scripts/others/pv_basename.mel
 pv_goDirectory	int	string $dirPath	fileBrowser.mel	done	scripts/others/fileBrowser.mel
 pv_performAction	int	string $theFile, string $fileType	pv_performAction.mel	done	scripts/others/pv_performAction.mel
 pythonRunTimeCommand	int	string $nodeType, int $openDialog	pythonRunTimeCommand.mel	done	scripts/others/pythonRunTimeCommand.mel
@@ -13056,7 +13056,7 @@ setArtAttrFilterLabel		string $label	setArtAttrFilterLabel.mel	done	scripts/othe
 setAttrEdTextField		string $attrEdInfo, int $childIndex, string $val	AEcontainerMain.mel	missing	
 setAttrEnumResource		string $nodeType, string $attrShortName, int $enumIndex, string $str	setAttrEnumResource.mel	missing	
 setAttributeDimming		string $nodeName	AEpointEmitterTemplate.mel	missing	
-setAttributeEditorVisible		int $visible	setAttributeEditorVisible.mel	missing	
+setAttributeEditorVisible		int $visible	setAttributeEditorVisible.mel	done	scripts/others/setAttributeEditorVisible.mel
 setAttrNiceNameResource		string $nodeType, string $attrShortName, string $str	setAttrNiceNameResource.mel	missing	
 setBaseDistanceThreshold		int $maxThreshold, string $lodGroup	lodUtils.mel	missing	
 setBezierAnchorSmoothness		int $smooth	contextNurbsCurveToolsMM.mel	missing	
@@ -13075,7 +13075,7 @@ setCameraNamesVisibility		int $visibility	initHUDScripts.mel	done	scripts/startu
 setCapsLockVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setChannelBoxAtTop		int $val	generateChannelShowMenu.mel	missing	
 setChannelBoxShowType		string $type	generateChannelShowMenu.mel	missing	
-setChannelBoxVisible		int $visible	setChannelBoxVisible.mel	missing	
+setChannelBoxVisible		int $visible	setChannelBoxVisible.mel	done	scripts/others/setChannelBoxVisible.mel
 setChannelButtonImage		string $editor	textureWindowToolbar.mel	missing	
 setChannelLongName		int $state	initChannelBox.mel	missing	
 setChannelsLayersVisible		int $visible	initChannelsLayers.mel	missing	
@@ -13878,7 +13878,7 @@ sortShotlist		string $shotlist[]	sequencerUtils.mel	missing
 soundCallback		string $parent, string $node	performSound.mel	missing	
 soundSetup		string $parent, int $forceFactorySettings, string $node	performSound.mel	missing	
 soundUpdateFilename	int	string $filename, string $fileType	performSound.mel	missing	
-sourceNodeNameFromConnection	string	string $dest	sourceNodeNameFromConnection.mel	missing	
+sourceNodeNameFromConnection	string	string $dest	sourceNodeNameFromConnection.mel	done	scripts/others/sourceNodeNameFromConnection.mel
 sp_createAndSetDefaultProject	int	string $projectLocation, int $createDirectories	setProject.mel	missing	
 sp_createChooseFolderRightPanel		string $parent	setProject.mel	missing	
 sp_getProjectLocation	string	string $startingDirectory	setProject.mel	missing	
@@ -14508,7 +14508,7 @@ texGetShellAreas	string[]	string $shellList[], int $progressBar	texGetShellAreas
 texGetShells	string[]		texGetShells.mel	missing	
 texGetTargetShell	string[]	string $shellList[]	texGetTargetShell.mel	missing	
 texGetTexelDensity	float	int $mapSize	texGetTexelDensity.mel	done	native command
-texIsCounterClockwise	float	float $O[], float $A[], float $B[]	texIsCounterClockwise.mel	missing	
+texIsCounterClockwise	float	float $O[], float $A[], float $B[]	texIsCounterClockwise.mel	done	scripts/others/texIsCounterClockwise.mel
 texLayoutAlong		int $type	texLayoutAlong.mel	done	native command
 texLinearAlignUVs			texLinearAlignUVs.mel	done	native command
 texMatchUVs		float $tolerance	texMatchUVs.mel	done	native command
@@ -14528,11 +14528,11 @@ texOrientShells			texOrientShells.mel	done	native command
 texPivotCycle		string $cycleType, string $position	texPivotCycle.mel	missing	
 texRandomizeShells		int $translateU, int $translateV, float $translateValue, int $rotateCW, int $rotateCCW, float $rotateValue, int $scaleUp, int $scaleDown, float $scaleValue	texRandomizeShells.mel	done	native command
 texRandomizeSingleShell		int $translateU, int $translateV, float $translateValue, int $rotateCW, int $rotateCCW, float $rotateValue, int $scaleUp, int $scaleDown, float $scaleValue	texRandomizeShells.mel	missing	
-texReverseStringArray	string[]	string $array[]	texReverseStringArray.mel	missing	
+texReverseStringArray	string[]	string $array[]	texReverseStringArray.mel	done	scripts/others/texReverseStringArray.mel
 texRotateOptionsPopup			texRotateOptionsPopup.mel	missing	
 texRotateProperties			texRotateProperties.mel	missing	
 texRotateValues		string $toolName	texRotateValues.mel	missing	
-texRoundOff	float	float $value, int $precision	texRoundOff.mel	missing	
+texRoundOff	float	float $value, int $precision	texRoundOff.mel	done	scripts/others/texRoundOff.mel
 texScaleOptionsPopup			texScaleOptionsPopup.mel	missing	
 texScaleProperties			texScaleProperties.mel	missing	
 texScaleValues		string $toolName	texScaleValues.mel	missing	

@@ -1,0 +1,25 @@
+// channelBoxCopySelectedAttributeValues: the Channels menu's Copy Selected Attribute Values. Keeps the values of the
+// channels picked in the main section, read from the last selected object, for
+// channelBoxPasteSelectedAttributeValues.
+
+global string $gCBCopiedAttrs[];
+global float $gCBCopiedValues[];
+
+global proc channelBoxCopySelectedAttributeValues()
+{
+    global string $gCBCopiedAttrs[];
+    global float $gCBCopiedValues[];
+    clear $gCBCopiedAttrs;
+    clear $gCBCopiedValues;
+    string $objs[] = `channelBox -q -mainObjectList mainChannelBox`;
+    string $attrs[] = `channelBox -q -selectedMainAttributes mainChannelBox`;
+    if (!size($objs))
+        return;
+    string $lead = $objs[size($objs) - 1];
+    for ($a in $attrs) {
+        if (!`attributeQuery -node $lead -exists $a`)
+            continue;
+        $gCBCopiedAttrs[size($gCBCopiedAttrs)] = $a;
+        $gCBCopiedValues[size($gCBCopiedValues)] = `getAttr ($lead + "." + $a)`;
+    }
+}

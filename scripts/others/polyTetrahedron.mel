@@ -1,0 +1,9 @@
+// polyTetrahedron: makes a polygon tetrahedron with edges of the length given, through polyPlatonicSolid.
+// Returns 1 once made.
+
+global proc int polyTetrahedron(float $side)
+{
+    // The circumradius of a tetrahedron with edges that long.
+    polyPlatonicSolid -solidType 3 -radius ($side * sqrt(6) / 4);
+    return 1;
+}

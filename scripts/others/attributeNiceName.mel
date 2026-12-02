@@ -1,0 +1,6 @@
+// attributeNiceName: the name an attribute shows in the Channel Box and Attribute Editor.
+
+global proc string attributeNiceName(string $nodeName, string $longName)
+{
+    return `attributeQuery -node $nodeName -niceName $longName`;
+}

@@ -1,0 +1,7 @@
+// getFaces: the selected polygon faces, one per entry.
+
+global proc string[] getFaces()
+{
+    string $faces[] = `filterExpand -expand true -selectionMask 34`;
+    return $faces;
+}

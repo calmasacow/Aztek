@@ -1,0 +1,15 @@
+// blendShapeRenameTargetAlias: renames the blend shape target at that weight index. Returns 1 when it was renamed, 0
+// when the name was taken or not a valid attribute name.
+
+global proc int blendShapeRenameTargetAlias(string $bs, int $targetIndex, string $newAlias)
+{
+    if (!`objExists $bs` || $newAlias == "" || `match "^[A-Za-z_][A-Za-z0-9_]*$" $newAlias` != $newAlias)
+        return 0;
+    if (blendShapeTargetIndexFromName($bs, $newAlias) == $targetIndex)
+        return 1;
+    if (blendShapeTargetIndexFromName($bs, $newAlias) >= 0 || `attributeQuery -node $bs -exists $newAlias`)
+        return 0;
+    if (catch (`aliasAttr $newAlias ($bs + ".w[" + $targetIndex + "]")`))
+        return 0;
+    return 1;
+}

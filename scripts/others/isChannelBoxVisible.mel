@@ -1,0 +1,6 @@
+// isChannelBoxVisible: whether the docked Channel Box is showing.
+
+global proc int isChannelBoxVisible()
+{
+    return isUIComponentVisible("Channel Box");
+}

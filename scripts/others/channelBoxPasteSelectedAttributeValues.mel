@@ -1,0 +1,18 @@
+// channelBoxPasteSelectedAttributeValues: the Channels menu's Paste Selected Attribute Values. Gives the values
+// channelBoxCopySelectedAttributeValues kept to the same channels of every object in the main section, in one undo
+// step.
+
+global proc channelBoxPasteSelectedAttributeValues()
+{
+    global string $gCBCopiedAttrs[];
+    global float $gCBCopiedValues[];
+    string $objs[] = `channelBox -q -mainObjectList mainChannelBox`;
+    undoInfo -openChunk;
+    for ($o in $objs)
+        for ($i = 0; $i < size($gCBCopiedAttrs); $i++) {
+            string $plug = $o + "." + $gCBCopiedAttrs[$i];
+            if (`attributeQuery -node $o -exists $gCBCopiedAttrs[$i]` && `getAttr -settable $plug`)
+                setAttr $plug $gCBCopiedValues[$i];
+        }
+    undoInfo -closeChunk;
+}

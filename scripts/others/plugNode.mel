@@ -1,0 +1,6 @@
+// plugNode: the node part of a plug, its path kept: what comes before the first dot.
+
+global proc string plugNode(string $plug)
+{
+    return `match "^[^.]*" $plug`;
+}

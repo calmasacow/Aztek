@@ -1,0 +1,18 @@
+// allViewFit: frames every model view, on all objects or on the selection.
+
+global proc allViewFit(int $allObjects)
+{
+    string $cams[];
+    string $panels[] = `getPanel -type modelPanel`;
+    for ($p in $panels) {
+        string $cam = `modelPanel -q -camera $p`;
+        if ($cam != "" && !stringArrayContains($cam, $cams))
+            $cams[size($cams)] = $cam;
+    }
+    for ($cam in $cams) {
+        if ($allObjects)
+            viewFit -allObjects $cam;
+        else
+            viewFit $cam;
+    }
+}

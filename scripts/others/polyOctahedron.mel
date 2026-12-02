@@ -1,0 +1,9 @@
+// polyOctahedron: makes a polygon octahedron with edges of the length given, through polyPlatonicSolid.
+// Returns 1 once made.
+
+global proc int polyOctahedron(float $len)
+{
+    // The circumradius of an octahedron with edges that long.
+    polyPlatonicSolid -solidType 2 -radius ($len / sqrt(2));
+    return 1;
+}

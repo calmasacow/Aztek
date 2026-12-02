@@ -1,0 +1,8 @@
+// isAnimCurve: whether a node is an animation curve.
+
+global proc int isAnimCurve(string $object)
+{
+    if (!`objExists $object`)
+        return 0;
+    return `objectType -isAType animCurve $object`;
+}

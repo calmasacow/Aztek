@@ -1,0 +1,7 @@
+// getEdges: the selected polygon edges, one per entry.
+
+global proc string[] getEdges()
+{
+    string $edges[] = `filterExpand -expand true -selectionMask 32`;
+    return $edges;
+}

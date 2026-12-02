@@ -1,0 +1,8 @@
+// isSameObject: whether two names are the same node, however each is written (a short name, a full path).
+
+global proc int isSameObject(string $objectA, string $objectB)
+{
+    string $a[] = `ls -long $objectA`;
+    string $b[] = `ls -long $objectB`;
+    return size($a) == 1 && size($b) == 1 && $a[0] == $b[0];
+}

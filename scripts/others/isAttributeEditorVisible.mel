@@ -1,0 +1,6 @@
+// isAttributeEditorVisible: whether the docked Attribute Editor is showing.
+
+global proc int isAttributeEditorVisible()
+{
+    return isUIComponentVisible("Attribute Editor");
+}

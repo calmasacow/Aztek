@@ -1,0 +1,10 @@
+// isClassified: whether a node's type is classified as the classification given (shader/surface, texture/2d,
+// utility/general, light and the rest, or any part of one).
+
+global proc int isClassified(string $node, string $as)
+{
+    if (!`objExists $node`)
+        return 0;
+    string $type = `nodeType $node`;
+    return `getClassification -satisfies $as $type`;
+}

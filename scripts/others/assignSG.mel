@@ -1,0 +1,15 @@
+// assignSG: assigns a material to an object or components, through the material's shading group, making the group
+// when the material has none.
+
+global proc assignSG(string $material, string $item)
+{
+    string $sgs[] = `listConnections -source false -destination true -type shadingEngine $material`;
+    string $sg;
+    if (size($sgs))
+        $sg = $sgs[0];
+    else {
+        $sg = `sets -renderable true -noSurfaceShader true -empty -name ($material + "SG")`;
+        connectAttr -force ($material + ".outColor") ($sg + ".surfaceShader");
+    }
+    sets -edit -forceElement $sg $item;
+}

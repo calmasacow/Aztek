@@ -1,0 +1,6 @@
+// pickWalkOut: the arrow key's walk through the hierarchy or along components, out, from the selection.
+
+global proc pickWalkOut()
+{
+    pickWalk -direction out;
+}

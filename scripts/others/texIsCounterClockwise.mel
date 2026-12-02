@@ -1,0 +1,7 @@
+// texIsCounterClockwise: the 2D cross product of OA and OB: above zero when O, A, B turn counter-clockwise, below when
+// clockwise, zero when they are in line.
+
+global proc float texIsCounterClockwise(float $O[], float $A[], float $B[])
+{
+    return ($A[0] - $O[0]) * ($B[1] - $O[1]) - ($A[1] - $O[1]) * ($B[0] - $O[0]);
+}

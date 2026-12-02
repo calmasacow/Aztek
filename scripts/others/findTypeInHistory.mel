@@ -1,0 +1,33 @@
+// findTypeInHistory: the nearest node of a type in an object's history ($past) or future ($future), or "" when there
+// is none. With both, whichever is fewer steps away; the past when they are as near.
+
+global proc string findTypeInHistory(string $obj, string $type, int $future, int $past)
+{
+    string $pastHit = "";
+    string $futureHit = "";
+    int $pastAt = -1;
+    int $futureAt = -1;
+    if ($past) {
+        string $hist[] = `listHistory -pruneDagObjects false $obj`;
+        for ($i = 0; $i < size($hist); $i++)
+            if (`objectType -isAType $type $hist[$i]` && $hist[$i] != $obj) {
+                $pastHit = $hist[$i];
+                $pastAt = $i;
+                break;
+            }
+    }
+    if ($future) {
+        string $hist[] = `listHistory -future true $obj`;
+        for ($i = 0; $i < size($hist); $i++)
+            if (`objectType -isAType $type $hist[$i]` && $hist[$i] != $obj) {
+                $futureHit = $hist[$i];
+                $futureAt = $i;
+                break;
+            }
+    }
+    if ($pastAt < 0)
+        return $futureHit;
+    if ($futureAt < 0 || $pastAt <= $futureAt)
+        return $pastHit;
+    return $futureHit;
+}

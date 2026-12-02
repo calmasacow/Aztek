@@ -1,0 +1,163 @@
+// cleanUpScene: the procedures behind File > Optimize Scene Size, one per kind of unused node. The work is done by the
+// cleanUpScene command (Aztek has it built in), each procedure here asking it for one category or looking for nodes
+// of one type. Each returns how many nodes went. Referenced, locked and default nodes always stay.
+//
+// The cleanUpScene command itself is built in, so this file does not define a procedure of that name: scripts source
+// this file to reach the procedures below, as they do the reference's.
+
+// Whether a node may be removed: not from a reference, not locked, not one every scene is made with.
+proc int cleanUp_removable(string $node)
+{
+    if (!`objExists $node`)
+        return 0;
+    if (`referenceQuery -isNodeReferenced $node`)
+        return 0;
+    int $locked[] = `lockNode -q -lock $node`;
+    if (size($locked) && $locked[0])
+        return 0;
+    string $kept[] = `ls -undeletable $node`;
+    return size($kept) == 0;
+}
+
+// One category of the cleanUpScene command; how many nodes went.
+proc int cleanUp_category(string $flag)
+{
+    string $gone[] = `eval ("cleanUpScene -" + $flag)`;
+    return size($gone);
+}
+
+// Transforms with no children and no connections, deepest first, so a group left empty by its children going goes too.
+global proc string[] listEmptyGroups(string $uiString)
+{
+    string $out[];
+    string $all[] = `ls -long -type transform`;
+    for ($t in $all) {
+        string $kids[] = `listRelatives -children -fullPath $t`;
+        if (size($kids))
+            continue;
+        string $conns[] = `listConnections $t`;
+        if (size($conns))
+            continue;
+        if (!cleanUp_removable($t))
+            continue;
+        $out[size($out)] = $t;
+    }
+    return $out;
+}
+
+global proc int deleteEmptyGroups()
+{
+    return cleanUp_category("emptyTransforms");
+}
+
+global proc int deleteUnknownNodes()
+{
+    return cleanUp_category("unknownNodes");
+}
+
+global proc int deleteUnusedConstraints()
+{
+    return cleanUp_category("constraints");
+}
+
+global proc int deleteUnusedExpressions()
+{
+    return cleanUp_category("expressions");
+}
+
+global proc int deleteUnusedLocators()
+{
+    return cleanUp_category("locators");
+}
+
+global proc int deleteUnusedPairBlends()
+{
+    return cleanUp_category("pairBlends");
+}
+
+global proc int deleteUnusedSets()
+{
+    return cleanUp_category("emptySets");
+}
+
+// "display" for display layers. Aztek has no render layers, so "render" finds none.
+global proc int deleteEmptyLayers(string $type)
+{
+    if ($type == "display")
+        return cleanUp_category("displayLayers");
+    return 0;
+}
+
+// Nodes of one type with no more than $minVal connections.
+global proc int deleteUnusedCommon(string $typ, int $minVal, string $uiString)
+{
+    string $types[] = { $typ };
+    return deleteUnusedCommon_Multi($types, $minVal, $uiString);
+}
+
+global proc int deleteUnusedCommon_Multi(string $typ[], int $minVal, string $uiString)
+{
+    string $doomed[];
+    for ($t in $typ) {
+        string $nodes[] = `ls -long -type $t`;
+        for ($n in $nodes) {
+            string $conns[] = `listConnections $n`;
+            if (size($conns) <= $minVal && cleanUp_removable($n))
+                $doomed[size($doomed)] = $n;
+        }
+    }
+    if (size($doomed))
+        delete $doomed;
+    return size($doomed);
+}
+
+// Shapes of one type with no more than $minVal connections, alone under a transform that has none: the transform goes
+// with them.
+global proc int deleteUnusedInUnusedHierarchy(string $typ, int $minVal, string $uiString)
+{
+    string $types[] = { $typ };
+    return deleteUnusedInUnusedHierarchy_Multi($types, $minVal, $uiString);
+}
+
+global proc int deleteUnusedInUnusedHierarchy_Multi(string $typ[], int $minVal, string $uiString)
+{
+    string $doomed[];
+    for ($t in $typ) {
+        string $nodes[] = `ls -long -type $t`;
+        for ($n in $nodes) {
+            string $conns[] = `listConnections $n`;
+            if (size($conns) > $minVal || !cleanUp_removable($n))
+                continue;
+            string $parent[] = `listRelatives -parent -fullPath $n`;
+            if (!size($parent)) {
+                $doomed[size($doomed)] = $n;
+                continue;
+            }
+            string $siblings[] = `listRelatives -children -fullPath $parent[0]`;
+            string $pconns[] = `listConnections $parent[0]`;
+            if (size($siblings) == 1 && !size($pconns) && cleanUp_removable($parent[0]))
+                $doomed[size($doomed)] = $parent[0];
+        }
+    }
+    if (size($doomed))
+        delete $doomed;
+    return size($doomed);
+}
+
+global proc int deleteUnusedNurbsSurfaces()
+{
+    return deleteUnusedInUnusedHierarchy("nurbsSurface", 0, "");
+}
+
+// Everything Optimize Scene Size removes.
+global proc performCleanUpSceneForEverything()
+{
+    string $gone[] = `cleanUpScene`;
+    print ("Optimize Scene Size removed " + size($gone) + " node(s).\n");
+}
+
+// What File > Optimize Scene Size runs: every category, as its options start.
+global proc performCleanUpScene()
+{
+    performCleanUpSceneForEverything();
+}

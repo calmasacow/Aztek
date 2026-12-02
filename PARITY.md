@@ -4955,3 +4955,14 @@ scenes: the same picture but for line edges.
   step per drag). Not checked in a running view yet: the dragger's points.
 - Whole objects beside components in the selection list, and the commands that take them (blendShape on picked base
   vertices, the deformers on picked points): "Whole objects beside components" above.
+
+### What changed (02/12/2026)
+
+- Global procedures scripts call, as scripts/others/ files wrapping what Aztek already does: Optimize Scene Size's one
+  kind at a time (cleanUpScene.mel: deleteEmptyGroups, deleteUnknownNodes, deleteUnusedSets and the rest, over the
+  built-in cleanUpScene), the Channel Box's channelBoxCommand with its operations and the CB procedures, Copy and Paste
+  Selected Attribute Values, blend shape target names and indices, displayJointLabels, createSkinCluster, plug and node
+  helpers (plugNode, plugAttr, findTypeInHistory, objectLayer and the rest), pickWalkUp and its neighbours, the
+  Attribute Editor's and Channel Box's show and hide procedures, polyTetrahedron, polyOctahedron and polyIcosahedron.
+  Not checked against the reference: the Channel Box operation names other than -key, -break, -lock and -unlock, and
+  deleteUnusedCommon's count of connections.

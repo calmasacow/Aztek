@@ -1,0 +1,14 @@
+// createAndAssignShader: makes a material of the type given and assigns it to the item, or to the selection when the
+// item is empty.
+
+global proc createAndAssignShader(string $type, string $item)
+{
+    string $targets[];
+    if ($item != "")
+        $targets[0] = $item;
+    else
+        $targets = `ls -selection`;
+    string $material = `shadingNode -asShader $type`;
+    for ($t in $targets)
+        assignSG($material, $t);
+}

@@ -1,0 +1,10 @@
+// AWNumberOfOccurrencesInStringArray: how many times a string is in an array.
+
+global proc int AWNumberOfOccurrencesInStringArray(string $item, string $list[])
+{
+    int $n = 0;
+    for ($s in $list)
+        if ($s == $item)
+            $n++;
+    return $n;
+}

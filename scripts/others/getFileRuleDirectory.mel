@@ -1,0 +1,7 @@
+// getFileRuleDirectory: the folder the project gives a file rule (scene, images, sourceImages and the rest), as the
+// project's workspace.mel has it.
+
+global proc string getFileRuleDirectory(string $fileRule)
+{
+    return `workspace -fileRuleEntry $fileRule`;
+}

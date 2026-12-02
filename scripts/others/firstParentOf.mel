@@ -1,0 +1,9 @@
+// firstParentOf: the full path of a DAG object's parent, or "" for one under the world.
+
+global proc string firstParentOf(string $dagObject)
+{
+    string $parents[] = `listRelatives -parent -fullPath $dagObject`;
+    if (size($parents))
+        return $parents[0];
+    return "";
+}

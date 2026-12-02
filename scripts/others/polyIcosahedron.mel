@@ -1,0 +1,9 @@
+// polyIcosahedron: makes a polygon icosahedron with edges of the length given, through polyPlatonicSolid.
+// Returns 1 once made.
+
+global proc int polyIcosahedron(float $len)
+{
+    // The circumradius of an icosahedron with edges that long.
+    polyPlatonicSolid -solidType 1 -radius ($len * sin(2 * 3.14159265358979 / 5));
+    return 1;
+}

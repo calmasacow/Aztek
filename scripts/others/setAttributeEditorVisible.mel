@@ -1,0 +1,6 @@
+// setAttributeEditorVisible: shows or hides the docked Attribute Editor.
+
+global proc setAttributeEditorVisible(int $visible)
+{
+    setUIComponentVisibility("Attribute Editor", $visible);
+}

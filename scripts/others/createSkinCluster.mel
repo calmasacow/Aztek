@@ -1,0 +1,8 @@
+// createSkinCluster: binds skin with the skinCluster flags given, on the selection, as Skin > Bind Skin does. Returns
+// what skinCluster returns.
+
+global proc string[] createSkinCluster(string $args)
+{
+    string $result[] = `eval ("skinCluster " + $args)`;
+    return $result;
+}

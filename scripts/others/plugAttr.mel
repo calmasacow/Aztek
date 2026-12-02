@@ -1,0 +1,9 @@
+// plugAttr: the attribute part of a plug: what follows the node's name and its dot.
+
+global proc string plugAttr(string $plug)
+{
+    string $node = plugNode($plug);
+    if (size($node) >= size($plug))
+        return "";
+    return `substring $plug (size($node) + 2) (size($plug))`;
+}

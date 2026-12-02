@@ -1,0 +1,194 @@
+// channelBoxCommand: the Channel Box's Channels menu and right-click menu as one procedure, acting on the channels
+// picked in the main Channel Box: those of the objects in its main, shape, input (history) and output sections. The
+// CB procedures act on one plug, as the menus' Break Connections and Select Connection items for a single channel do.
+
+// The plugs picked in the Channel Box: each section's objects with that section's picked channels.
+proc string[] CB_pickedPlugs()
+{
+    string $out[];
+    string $sections[] = { "-mol", "-sma", "-sol", "-ssa", "-hol", "-sha", "-ool", "-soa" };
+    for ($i = 0; $i < size($sections); $i += 2) {
+        string $objs[] = `eval ("channelBox -q " + $sections[$i] + " mainChannelBox")`;
+        string $attrs[] = `eval ("channelBox -q " + $sections[$i + 1] + " mainChannelBox")`;
+        for ($o in $objs)
+            for ($a in $attrs)
+                if (`attributeQuery -node $o -exists $a`)
+                    $out[size($out)] = $o + "." + $a;
+    }
+    return $out;
+}
+
+// The objects in the main section.
+proc string[] CB_objects()
+{
+    string $objs[] = `channelBox -q -mainObjectList mainChannelBox`;
+    return $objs;
+}
+
+// The attribute part of each plug, once each.
+proc string[] CB_attrNames(string $plugs[])
+{
+    string $out[];
+    for ($p in $plugs) {
+        string $a = `match "[^.]*$" $p`;
+        if (!stringArrayContains($a, $out))
+            $out[size($out)] = $a;
+    }
+    return $out;
+}
+
+// The plug's driver, past unit conversions.
+proc string CB_source(string $plug)
+{
+    string $src[] = `listConnections -source true -destination false -plugs true -skipConversionNodes true $plug`;
+    if (size($src))
+        return $src[0];
+    return "";
+}
+
+// Breaks whatever drives the plug.
+global proc CBdeleteConnection(string $destName)
+{
+    string $src[] = `listConnections -source true -destination false -plugs true $destName`;
+    if (size($src))
+        disconnectAttr $src[0] $destName;
+}
+
+// Selects the node driving the plug.
+global proc CBselectConnection(string $destName)
+{
+    string $src = CB_source($destName);
+    if ($src != "")
+        select -r `match "^[^.]*" $src`;
+}
+
+// Selects the animation curve driving the plug, if one does.
+global proc CBanimCurve(string $destName)
+{
+    string $curves[] = `listConnections -source true -destination false -type animCurve $destName`;
+    if (size($curves))
+        select -r $curves[0];
+}
+
+global proc CBunlockAttr(string $plugName)
+{
+    setAttr -lock false $plugName;
+}
+
+// $operation is the menu item's flag: -key, -keyall, -breakdown, -breakdownall, -mute, -muteall, -unmute, -unmuteall,
+// -cut, -copy, -paste, -delete, -duplicateAttrValues, -break, -selectConnection, -lock, -unlock, -unkeyable (hide),
+// -lockUnkeyable (lock and hide), -unkeyableDisplayed (nonkeyable, still shown), -keyable.
+global proc channelBoxCommand(string $operation)
+{
+    string $plugs[] = CB_pickedPlugs();
+    string $objs[] = CB_objects();
+    string $attrs[] = CB_attrNames($plugs);
+    // One undo step for the whole menu item.
+    undoInfo -openChunk;
+    switch ($operation) {
+    case "-key":
+        if (size($plugs))
+            setKeyframe $plugs;
+        break;
+    case "-keyall":
+        if (size($objs))
+            setKeyframe $objs;
+        break;
+    case "-breakdown":
+        if (size($plugs))
+            setKeyframe -breakdown true $plugs;
+        break;
+    case "-breakdownall":
+        if (size($objs))
+            setKeyframe -breakdown true $objs;
+        break;
+    case "-mute":
+        for ($p in $plugs)
+            mute $p;
+        break;
+    case "-muteall":
+        for ($o in $objs)
+            mute $o;
+        break;
+    case "-unmute":
+        for ($p in $plugs)
+            mute -disable -force $p;
+        break;
+    case "-unmuteall":
+        for ($o in $objs)
+            mute -disable -force $o;
+        break;
+    case "-cut":
+        for ($p in $plugs)
+            cutKey $p;
+        break;
+    case "-copy":
+        if (size($plugs))
+            copyKey $plugs;
+        break;
+    case "-paste":
+        if (size($plugs))
+            pasteKey $plugs;
+        break;
+    case "-delete":
+        for ($p in $plugs)
+            cutKey -clear $p;
+        break;
+    case "-duplicateAttrValues":
+        // The last selected object's values go to the others.
+        if (size($objs) > 1) {
+            string $lead = $objs[size($objs) - 1];
+            for ($a in $attrs) {
+                if (!`attributeQuery -node $lead -exists $a`)
+                    continue;
+                float $v = `getAttr ($lead + "." + $a)`;
+                for ($i = 0; $i < size($objs) - 1; $i++)
+                    if (`attributeQuery -node $objs[$i] -exists $a`)
+                        setAttr ($objs[$i] + "." + $a) $v;
+            }
+        }
+        break;
+    case "-break":
+        for ($p in $plugs)
+            CBdeleteConnection($p);
+        break;
+    case "-selectConnection": {
+        string $sources[];
+        for ($p in $plugs) {
+            string $src = CB_source($p);
+            if ($src != "")
+                $sources[size($sources)] = `match "^[^.]*" $src`;
+        }
+        if (size($sources))
+            select -r $sources;
+        break;
+    }
+    case "-lock":
+        for ($p in $plugs)
+            setAttr -lock true $p;
+        break;
+    case "-unlock":
+        for ($p in $plugs)
+            setAttr -lock false $p;
+        break;
+    case "-unkeyable":
+        for ($p in $plugs)
+            setAttr -keyable false -channelBox false $p;
+        break;
+    case "-lockUnkeyable":
+        for ($p in $plugs)
+            setAttr -lock true -keyable false -channelBox false $p;
+        break;
+    case "-unkeyableDisplayed":
+        for ($p in $plugs)
+            setAttr -keyable false -channelBox true $p;
+        break;
+    case "-keyable":
+        for ($p in $plugs)
+            setAttr -keyable true $p;
+        break;
+    default:
+        warning ("channelBoxCommand: unknown operation " + $operation);
+    }
+    undoInfo -closeChunk;
+}

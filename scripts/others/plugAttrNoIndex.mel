@@ -1,0 +1,9 @@
+// plugAttrNoIndex: the attribute part of a plug with its array indices taken off: "weight[3]" gives "weight".
+
+global proc string plugAttrNoIndex(string $plug)
+{
+    string $attr = plugAttr($plug);
+    while (`match "\\[[0-9]*\\]" $attr` != "")
+        $attr = `substitute "\\[[0-9]*\\]" $attr ""`;
+    return $attr;
+}

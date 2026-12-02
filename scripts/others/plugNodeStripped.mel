@@ -1,0 +1,6 @@
+// plugNodeStripped: the node part of a plug with its DAG path taken off.
+
+global proc string plugNodeStripped(string $plug)
+{
+    return `match "[^|]*$" (plugNode($plug))`;
+}

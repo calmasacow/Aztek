@@ -1,0 +1,6 @@
+// changeLinearUnit: makes the scene's working linear unit the one given (mm, cm, m, km, in, ft, yd, mi).
+
+global proc changeLinearUnit(string $newUnit)
+{
+    currentUnit -linear $newUnit;
+}

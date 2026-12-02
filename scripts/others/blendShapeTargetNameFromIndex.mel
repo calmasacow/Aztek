@@ -1,0 +1,15 @@
+// blendShapeTargetNameFromIndex: the name (its weight's alias) of the blend shape target at that weight index, or ""
+// when there is none.
+
+global proc string blendShapeTargetNameFromIndex(string $blendShape, int $weightIndex)
+{
+    string $aliases[] = `aliasAttr -q $blendShape`;
+    for ($i = 0; $i + 1 < size($aliases); $i += 2) {
+        string $plug = $aliases[$i + 1];
+        if (!`gmatch $plug "w*\\[*\\]"`)
+            continue;
+        if ((int)`match "[0-9]+" $plug` == $weightIndex)
+            return $aliases[$i];
+    }
+    return "";
+}

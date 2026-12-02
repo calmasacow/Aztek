@@ -1,0 +1,10 @@
+// objectLayer: the display layer an object is in, "defaultLayer" when it is in none.
+
+global proc string objectLayer(string $object)
+{
+    string $layers[] = `listConnections -type displayLayer $object`;
+    for ($l in $layers)
+        if ($l != "defaultLayer")
+            return $l;
+    return "defaultLayer";
+}

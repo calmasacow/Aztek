@@ -1,0 +1,9 @@
+// sourceNodeNameFromConnection: the node driving a plug, or "" when nothing does.
+
+global proc string sourceNodeNameFromConnection(string $dest)
+{
+    string $src[] = `listConnections -source true -destination false $dest`;
+    if (size($src))
+        return $src[0];
+    return "";
+}

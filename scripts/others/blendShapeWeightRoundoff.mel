@@ -1,0 +1,12 @@
+// blendShapeWeightRoundoff: a weight rounded to that many decimal places, as the Shape Editor shows in-between weights.
+
+global proc float blendShapeWeightRoundoff(float $value, int $precision)
+{
+    float $scale = pow(10, $precision);
+    float $scaled = $value * $scale;
+    if ($scaled >= 0)
+        $scaled = floor($scaled + 0.5);
+    else
+        $scaled = ceil($scaled - 0.5);
+    return $scaled / $scale;
+}

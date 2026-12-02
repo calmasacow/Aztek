@@ -1,0 +1,6 @@
+// setChannelBoxVisible: shows or hides the docked Channel Box.
+
+global proc setChannelBoxVisible(int $visible)
+{
+    setUIComponentVisibility("Channel Box", $visible);
+}

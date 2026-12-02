@@ -1,0 +1,7 @@
+// channelBoxObjects: the objects the Channel Box's main section shows.
+
+global proc string[] channelBoxObjects()
+{
+    string $objs[] = `channelBox -q -mainObjectList mainChannelBox`;
+    return $objs;
+}

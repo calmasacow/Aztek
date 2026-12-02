@@ -1,0 +1,6 @@
+// attributeShortName: an attribute's short name, from its long one.
+
+global proc string attributeShortName(string $nodeName, string $longName)
+{
+    return `attributeQuery -node $nodeName -shortName $longName`;
+}
