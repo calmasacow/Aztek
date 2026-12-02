@@ -4994,3 +4994,8 @@ scenes: the same picture but for line edges.
 - `manipPivot`: -pos, -ori, -resetPos and -resetOri as the other names of its position and orientation flags,
   -posValid and -oriValid, -moveToolOri, -rotateToolOri and -scaleToolOri (the tools' axis orientation) and -snapPos and
   -snapOri (pivot snapping on the three tools). An orientation comes back as floats. Not yet: -bakeOri, -resetMode.
+- `sculpt` takes the flags every deformer command shares: -geometry (with -remove) and -geometryIndices,
+  -components, -selectedComponents, -deformerTools (its sphere and stretch origin), -dumpInfo, -exclusive,
+  -afterReference, -split, -parallel, -ignoreSelected, -includeHiddenSelections, -useComponentTags; and its own
+  -objectCentered and -groupWithLocator; -q -insideMode and -dropoffType. -dropoffType's short name is -drt, as the
+  reference's (it was -dt, which is -deformerTools).

@@ -31312,37 +31312,37 @@ scrollLayout	w	done	auto
 scrollLayout	width	done	auto
 sculpt	af	done	auto
 sculpt	after	done	auto
-sculpt	afterReference	missing	
-sculpt	ar	missing	
+sculpt	afterReference	done	auto
+sculpt	ar	done	auto
 sculpt	before	done	auto
 sculpt	bf	done	auto
-sculpt	cmp	missing	
-sculpt	cms	missing	
-sculpt	components	missing	
+sculpt	cmp	done	auto
+sculpt	cms	done	auto
+sculpt	components	done	auto
 sculpt	dds	done	auto
-sculpt	deformerTools	missing	
+sculpt	deformerTools	done	auto
 sculpt	dropoffDistance	done	auto
 sculpt	dropoffType	done	auto
-sculpt	drt	missing	
+sculpt	drt	done	auto
 sculpt	dt	done	auto
-sculpt	dui	missing	
-sculpt	dumpInfo	missing	
+sculpt	dui	done	auto
+sculpt	dumpInfo	done	auto
 sculpt	e	done	auto
 sculpt	edit	done	auto
-sculpt	ex	missing	
-sculpt	exclusive	missing	
+sculpt	ex	done	auto
+sculpt	exclusive	done	auto
 sculpt	foc	done	auto
 sculpt	frontOfChain	done	auto
-sculpt	g	missing	
-sculpt	geometry	missing	
-sculpt	geometryIndices	missing	
-sculpt	gi	missing	
-sculpt	groupWithLocator	missing	
-sculpt	gwl	missing	
-sculpt	ignoreSelected	missing	
-sculpt	ihs	missing	
+sculpt	g	done	auto
+sculpt	geometry	done	auto
+sculpt	geometryIndices	done	auto
+sculpt	gi	done	auto
+sculpt	groupWithLocator	done	auto
+sculpt	gwl	done	auto
+sculpt	ignoreSelected	done	auto
+sculpt	ihs	done	auto
 sculpt	im	done	auto
-sculpt	includeHiddenSelections	missing	
+sculpt	includeHiddenSelections	done	auto
 sculpt	insideMode	done	auto
 sculpt	m	done	auto
 sculpt	maxDisplacement	done	auto
@@ -31350,23 +31350,23 @@ sculpt	mode	done	auto
 sculpt	mxd	done	auto
 sculpt	n	done	auto
 sculpt	name	done	auto
-sculpt	objectCentered	missing	
-sculpt	oc	missing	
-sculpt	par	missing	
-sculpt	parallel	missing	
+sculpt	objectCentered	done	auto
+sculpt	oc	done	auto
+sculpt	par	done	auto
+sculpt	parallel	done	auto
 sculpt	pr	done	auto
 sculpt	prune	done	auto
 sculpt	q	done	auto
 sculpt	query	done	auto
-sculpt	remove	missing	
-sculpt	rm	missing	
+sculpt	remove	done	auto
+sculpt	rm	done	auto
 sculpt	sculptTool	done	auto
-sculpt	selectedComponents	missing	
-sculpt	sp	missing	
-sculpt	split	missing	
+sculpt	selectedComponents	done	auto
+sculpt	sp	done	auto
+sculpt	split	done	auto
 sculpt	st	done	auto
-sculpt	uct	missing	
-sculpt	useComponentTags	missing	
+sculpt	uct	done	auto
+sculpt	useComponentTags	done	auto
 sculptKeyCtx	activeMode	missing	
 sculptKeyCtx	affectsTime	missing	
 sculptKeyCtx	affectsTimeAll	missing	

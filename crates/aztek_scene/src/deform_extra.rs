@@ -148,6 +148,7 @@ impl NodeBehavior for Sculpt {
 }
 
 fn sculpt_create(s: &mut Session, a: &Args) -> CmdResult {
+    let a = &crate::deform_common::creation_args(s, a, "sculpt")?;
     let meshes = deform::targets(s, a)?;
     if meshes.is_empty() {
         fail!("sculpt: select meshes or vertices");
@@ -160,7 +161,9 @@ fn sculpt_create(s: &mut Session, a: &Args) -> CmdResult {
         lo = lo.min(l);
         hi = hi.max(h);
     }
-    let centre = (lo + hi) * 0.5;
+    // -objectCentered (on): the sphere and the stretch origin at the middle of what it deforms, else at the origin.
+    let centered = !a.has("objectCentered") || a.bool("objectCentered");
+    let centre = if centered { (lo + hi) * 0.5 } else { DVec3::ZERO };
     let radius = ((hi - lo) * 0.5).max_element().max(1e-3);
     let name = a.string("name", "sculpt1");
     g.open_chunk("Sculpt");
@@ -183,6 +186,17 @@ fn sculpt_create(s: &mut Session, a: &Args) -> CmdResult {
             let x = deform::add_geometry(g, n, *m, pts)?;
             g.connect(&plug(tool, Transform::WORLD_MATRIX), &plug(x, HANDLE), true)?;
             g.connect(&plug(loc, Transform::WORLD_MATRIX), &plug(x, SC_ORIGIN), true)?;
+        }
+        crate::deform_common::after_create(g, n, a)?;
+        // -groupWithLocator: the sphere and the stretch origin under a transform of their own.
+        if a.bool("groupWithLocator") {
+            let ty = types::find("transform").expect("transform");
+            let grp = g.create_node(&ty, &format!("{stem}Group"), crate::plug::NO_NODE, true)?;
+            for x in [tool, loc] {
+                if g.parent(x) == crate::plug::NO_NODE {
+                    g.set_parent(x, grp, true, usize::MAX)?;
+                }
+            }
         }
         components::set_mode_undoable(g, ComponentMode::Object);
         g.select(&[tool], SelectMode::Replace);
@@ -1763,11 +1777,11 @@ pub(crate) fn register(c: &mut Commands<Session>) {
         .flag(f("controlMinimums", "cmn", ArgType::Bool, "The least of each control of the models."))
         .flag(f("controlMaximums", "cmx", ArgType::Bool, "The most of each control of the models.")),
     );
-    c.register(setting_flags(
+    c.register(crate::deform_common::geometry_flags(crate::deform_common::creation_flags(setting_flags(
         modes(deform::common_flags(Cmd::new(
             "sculpt",
             "Sculpt Deformer: a sphere that pushes points. Returns [sculpt1, sculptor1, sculpt1StretchOrigin]. -mode flip, project or stretch, \
-             -mxd the most a point moves, -dds and -dt how it fades past the surface, -st an object to use as the sphere.",
+             -mxd the most a point moves, -dds and -drt how it fades past the surface, -st an object to use as the sphere.",
             |s, a| {
                 if a.bool("query") {
                     let Some(name) = a.named().into_iter().next() else { fail!("sculpt: name the deformer") };
@@ -1783,7 +1797,18 @@ pub(crate) fn register(c: &mut Commands<Session>) {
                     if asked(a, "dropoffDistance") {
                         return Ok(json!(data.float(SC_DROP)));
                     }
-                    fail!("sculpt: query -mode, -mxd or -dds");
+                    if asked(a, "insideMode") {
+                        return Ok(json!(["ring", "even"][data.int(SC_INSIDE).clamp(0, 1) as usize]));
+                    }
+                    if asked(a, "dropoffType") {
+                        return Ok(json!(["none", "linear"][data.int(SC_DROP_TYPE).clamp(0, 1) as usize]));
+                    }
+                    // Its tool objects: the sphere and the stretch origin driving it.
+                    let tools: Vec<NodeId> = [HANDLE, SC_ORIGIN].iter().filter_map(|&at| g.source(&plug(n, at)).map(|p| p.node)).collect();
+                    if let Some(v) = crate::deform_common::shared_query(g, n, a, &tools) {
+                        return Ok(v);
+                    }
+                    fail!("sculpt: query -mode, -mxd, -dds, -geometry, -components and the like");
                 }
                 if a.bool("edit") && a.bool("prune") {
                     return crate::deform::prune(s, a, "sculpt");
@@ -1791,6 +1816,10 @@ pub(crate) fn register(c: &mut Commands<Session>) {
                 if a.bool("edit") {
                     let Some(name) = a.named().into_iter().next() else { fail!("sculpt: name the deformer") };
                     let n = named(&s.graph, &name, "sculpt")?;
+                    let path = s.graph.path(n);
+                    if let Some(r) = crate::deform_common::shared_edit(s, a, &path, "sculpt") {
+                        r?;
+                    }
                     sculpt_flags(&mut s.graph, n, a)?;
                     return Ok(json!([s.graph.path(n)]));
                 }
@@ -1801,11 +1830,13 @@ pub(crate) fn register(c: &mut Commands<Session>) {
             f("mode", "m", ArgType::String, "flip, project or stretch (the default)."),
             f("insideMode", "im", ArgType::String, "ring or even (the default)."),
             fx("maxDisplacement", "mxd", "The most a point moves (0.1)."),
-            f("dropoffType", "dt", ArgType::String, "none or linear (the default)."),
+            f("dropoffType", "drt", ArgType::String, "none or linear (the default)."),
             fx("dropoffDistance", "dds", "How far past the surface it fades (1)."),
             f("sculptTool", "st", ArgType::String, "An object to use as the sphere."),
+            f("objectCentered", "oc", ArgType::Bool, "The sphere at the middle of what it deforms (on), else at the origin."),
+            f("groupWithLocator", "gwl", ArgType::Bool, "The sphere and the stretch origin under a transform of their own (off)."),
         ],
-    ));
+    ))));
 
     c.register(setting_flags(
         modes(deform::common_flags(Cmd::new(
