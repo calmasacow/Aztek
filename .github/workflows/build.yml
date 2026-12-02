@@ -1,10 +1,15 @@
 name: Build
 
-# Main builds once a day, not on every push. A v* tag, a pull request or a manual run still builds at once.
+# Main builds once a day, not on every push. A v* tag, a pull request or a manual run still builds at once, except a
+# pull request that changes only documentation: it produces no artifact, so it does not start the packaging matrix.
 on:
   push:
     tags: ["v*"]
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "site/**"
+      - "**/*.md"
   workflow_dispatch:
   # A fresh set of packages every day at 03:07 UTC, if main has moved since the last build that passed.
   schedule:
