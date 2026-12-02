@@ -72,7 +72,7 @@ global proc teDeleteExprConnectedToLayerAttribute(string $attrPlug)
     string $choice = `confirmDialog -title "Delete Expression" -message "Remove the expression on this attribute?"
         -button "Delete" -button "Cancel" -defaultButton "Delete" -cancelButton "Cancel" -dismissString "Cancel"`;
     if ($choice != "Delete") {
-        return;
+        return; // left as it was
     }
 
     disconnectAttr $source $attrPlug;
@@ -100,7 +100,7 @@ global proc teAddEditExpressionToLayerAttribute(string $attrPlug, int $add)
         string $choice = `confirmDialog -title "Replace Connection" -message "This attribute is already connected. Use an expression instead?"
             -button "Yes" -button "No" -defaultButton "Yes" -cancelButton "No" -dismissString "No"`;
         if ($choice != "Yes") {
-            return;
+            return; // left as it was // left as it was
         }
         disconnectAttr (teExpressionSource($attrPlug)) $attrPlug;
     }
