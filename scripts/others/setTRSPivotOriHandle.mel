@@ -1,0 +1,8 @@
+// setTRSPivotOriHandle: turns on or off, for the Move, Rotate and Scale tools together, the pivot's orientation handle.
+
+global proc setTRSPivotOriHandle(int $enable)
+{
+    manipMoveContext -edit -pivotOriHandle $enable Move;
+    manipRotateContext -edit -pivotOriHandle $enable Rotate;
+    manipScaleContext -edit -pivotOriHandle $enable Scale;
+}

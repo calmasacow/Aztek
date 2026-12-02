@@ -1,0 +1,7 @@
+// manipRotateOrient: sets the Rotate Tool's axis orientation (its -mode: object, world, component and the rest, by
+// number).
+
+global proc manipRotateOrient(int $mode)
+{
+    manipRotateContext -edit -mode $mode Rotate;
+}

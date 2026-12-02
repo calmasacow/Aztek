@@ -1,0 +1,6 @@
+// manipMoveOrient: sets the Move Tool's axis orientation (its -mode: object, world, component and the rest, by number).
+
+global proc manipMoveOrient(int $mode)
+{
+    manipMoveContext -edit -mode $mode Move;
+}

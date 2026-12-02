@@ -1,0 +1,8 @@
+// polySelectEdges: Select > Edge Loop, Edge Ring, Edge Border and their neighbours: grows each selected edge into its
+// loop ("edgeLoop"), ring ("edgeRing"), border ("edgeBorder"), loop or border ("edgeLoopOrBorder") or loop or UV
+// border ("edgeUVLoopOrBorder"), through polySelect.
+
+global proc polySelectEdges(string $method)
+{
+    polySelectEdgesEveryN($method, 1);
+}

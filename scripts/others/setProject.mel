@@ -1,0 +1,13 @@
+// setProject: makes a folder the current project, as File > Set Project does, and remembers it in the recent
+// projects.
+
+global proc setProject(string $newProject)
+{
+    if (!`filetest -d $newProject`) {
+        warning ("Project folder not found: " + $newProject);
+        return;
+    }
+    workspace -openWorkspace $newProject;
+    if (`exists addRecentProject`)
+        catch (`addRecentProject $newProject`);
+}

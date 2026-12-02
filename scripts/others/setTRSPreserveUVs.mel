@@ -1,0 +1,9 @@
+// setTRSPreserveUVs: turns on or off, for the Move, Rotate and Scale tools together, Preserve UVs (components move
+// without stretching their UVs).
+
+global proc setTRSPreserveUVs(int $turnOn)
+{
+    manipMoveContext -edit -preserveUV $turnOn Move;
+    manipRotateContext -edit -preserveUV $turnOn Rotate;
+    manipScaleContext -edit -preserveUV $turnOn Scale;
+}

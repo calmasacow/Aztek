@@ -1,0 +1,7 @@
+// setXformConstraintAlongNormal: whether the edge and surface transform constraints let components move along the
+// normal too.
+
+global proc setXformConstraintAlongNormal(int $value)
+{
+    xformConstraint -alongNormal $value;
+}

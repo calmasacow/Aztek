@@ -4966,3 +4966,9 @@ scenes: the same picture but for line edges.
   Attribute Editor's and Channel Box's show and hide procedures, polyTetrahedron, polyOctahedron and polyIcosahedron.
   Not checked against the reference: the Channel Box operation names other than -key, -break, -lock and -unlock, and
   deleteUnusedCommon's count of connections.
+- Polygon selection and edit procedures over polySelect and the edit commands: polySelectEdges and
+  polySelectEdgesEveryN, polyConvertToShell and polyConvertToShellBorder, To Edge Loop and Delete, To Edge Loop and
+  Duplicate, To Edge Ring and Collapse, To Edge Ring and Split, polyDeleteVertex. The transform tools' settings for
+  scripts: manipMoveOrient, manipRotateOrient, manipScaleOrient, the setTRS procedures (preserve child position,
+  preserve UVs, pivot snapping and orientation, pin pivot), setXformConstraint and setXformConstraintAlongNormal. Also
+  findStartUpCamera, isValidUiName, textToShelf and setProject. Not checked in a running window: textToShelf's button.

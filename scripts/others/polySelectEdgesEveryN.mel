@@ -1,0 +1,22 @@
+// polySelectEdgesEveryN: as polySelectEdges, keeping every Nth edge of each loop, ring or border.
+
+global proc polySelectEdgesEveryN(string $method, int $n)
+{
+    string $methods[] = { "edgeLoop", "edgeRing", "edgeBorder", "edgeLoopOrBorder", "edgeUVLoopOrBorder" };
+    if (!stringArrayContains($method, $methods)) {
+        warning ("polySelectEdges: unknown method " + $method);
+        return;
+    }
+    if ($n < 1)
+        $n = 1;
+    string $edges[] = `filterExpand -expand true -selectionMask 32`;
+    if (!size($edges))
+        return;
+    select -clear;
+    for ($e in $edges) {
+        string $obj = `match "^[^.]*" $e`;
+        string $index = `match "[0-9]+\\]$" $e`;
+        $index = `match "[0-9]+" $index`;
+        eval ("polySelect -add -everyN " + $n + " -" + $method + " " + $index + " " + $obj);
+    }
+}

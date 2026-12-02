@@ -1,0 +1,6 @@
+// setXformConstraint: constrains the transform tools: "none", "edge" or "surface".
+
+global proc setXformConstraint(string $value)
+{
+    xformConstraint -type $value;
+}

@@ -1,0 +1,10 @@
+// polyConvertToShellBorder: Select > Convert Selection > To Shell Border: the border edges of the selected components'
+// shells.
+
+global proc polyConvertToShellBorder()
+{
+    polyConvertToShell();
+    string $faces[] = `filterExpand -expand true -selectionMask 34`;
+    if (size($faces))
+        selectBorder;
+}

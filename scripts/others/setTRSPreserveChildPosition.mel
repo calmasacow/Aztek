@@ -1,0 +1,9 @@
+// setTRSPreserveChildPosition: turns on or off, for the Move, Rotate and Scale tools together, Preserve Child Position
+// (children keep their place in the world while the parent moves).
+
+global proc setTRSPreserveChildPosition(int $turnOn)
+{
+    manipMoveContext -edit -preserveChildPosition $turnOn Move;
+    manipRotateContext -edit -preserveChildPosition $turnOn Rotate;
+    manipScaleContext -edit -preserveChildPosition $turnOn Scale;
+}

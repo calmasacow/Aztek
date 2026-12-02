@@ -1,0 +1,17 @@
+// polyConvertToShell: Select > Convert Selection > To Shell: the selected components' whole shells, as faces.
+
+global proc polyConvertToShell()
+{
+    string $comps[] = `ls -selection -flatten`;
+    string $faces[] = `polyListComponentConversion -toFace $comps`;
+    $faces = `filterExpand -expand true -selectionMask 34 $faces`;
+    if (!size($faces))
+        return;
+    select -clear;
+    for ($f in $faces) {
+        string $obj = `match "^[^.]*" $f`;
+        string $index = `match "[0-9]+\\]$" $f`;
+        int $i = `match "[0-9]+" $index`;
+        polySelect -add -extendToShell $i $obj;
+    }
+}

@@ -1,0 +1,10 @@
+// polyConvertToRingAndSplit: Select > Convert Selection > To Edge Ring and Split: grows the selected edges into their
+// rings, then runs polySplitRing on them.
+
+global proc polyConvertToRingAndSplit()
+{
+    polySelectEdges("edgeRing");
+    string $edges[] = `filterExpand -expand true -selectionMask 32`;
+    if (size($edges))
+        polySplitRing $edges;
+}

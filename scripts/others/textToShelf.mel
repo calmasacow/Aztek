@@ -1,0 +1,13 @@
+// textToShelf: puts a script on the shelf showing, as a button labelled with the label given, running it as MEL.
+
+global proc textToShelf(string $label, string $script)
+{
+    global string $gShelfTopLevel;
+    if ($gShelfTopLevel == "" || !`tabLayout -exists $gShelfTopLevel`)
+        return;
+    string $shelf = `tabLayout -q -selectTab $gShelfTopLevel`;
+    if ($shelf == "")
+        return;
+    setParent ($gShelfTopLevel + "|" + $shelf);
+    shelfButton -label $label -imageOverlayLabel $label -image1 "commandButton.png" -sourceType "mel" -command $script;
+}

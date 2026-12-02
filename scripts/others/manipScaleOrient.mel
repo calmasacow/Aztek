@@ -1,0 +1,7 @@
+// manipScaleOrient: sets the Scale Tool's axis orientation (its -mode: object, world, component and the rest, by
+// number).
+
+global proc manipScaleOrient(int $mode)
+{
+    manipScaleContext -edit -mode $mode Scale;
+}

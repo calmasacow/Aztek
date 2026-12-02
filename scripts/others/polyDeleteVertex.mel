@@ -1,0 +1,12 @@
+// polyDeleteVertex: Edit Mesh > Delete Vertex: removes the selected vertices with polyDelVertex, which leaves those
+// still holding two or more edges' corners alone.
+
+global proc polyDeleteVertex()
+{
+    string $verts[] = `filterExpand -expand true -selectionMask 31`;
+    if (!size($verts)) {
+        warning "Select vertices to delete.";
+        return;
+    }
+    polyDelVertex $verts;
+}

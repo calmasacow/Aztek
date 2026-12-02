@@ -1,0 +1,11 @@
+// polyConvertToRingAndCollapse: Select > Convert Selection > To Edge Ring and Collapse: grows the selected edges into
+// their
+// rings, then runs polyCollapseEdge on them.
+
+global proc polyConvertToRingAndCollapse()
+{
+    polySelectEdges("edgeRing");
+    string $edges[] = `filterExpand -expand true -selectionMask 32`;
+    if (size($edges))
+        polyCollapseEdge $edges;
+}

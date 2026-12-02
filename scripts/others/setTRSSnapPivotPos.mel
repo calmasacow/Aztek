@@ -1,0 +1,8 @@
+// setTRSSnapPivotPos: turns on or off, for the Move, Rotate and Scale tools together, pivot snapping, for the position.
+
+global proc setTRSSnapPivotPos(int $enable)
+{
+    manipMoveContext -edit -snapPivotPos $enable Move;
+    manipRotateContext -edit -snapPivotPos $enable Rotate;
+    manipScaleContext -edit -snapPivotPos $enable Scale;
+}

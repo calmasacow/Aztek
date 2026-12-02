@@ -1,0 +1,11 @@
+// polyConvertToLoopAndDuplicate: Select > Convert Selection > To Edge Loop and Duplicate: grows the selected edges into
+// their
+// loops, then runs polyDuplicateEdge on them.
+
+global proc polyConvertToLoopAndDuplicate()
+{
+    polySelectEdges("edgeLoop");
+    string $edges[] = `filterExpand -expand true -selectionMask 32`;
+    if (size($edges))
+        polyDuplicateEdge $edges;
+}

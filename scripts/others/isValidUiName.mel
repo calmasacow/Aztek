@@ -1,0 +1,7 @@
+// isValidUiName: whether a string can name a control or window: a letter or underscore first, then letters, digits and
+// underscores.
+
+global proc int isValidUiName(string $name)
+{
+    return $name != "" && `match "^[A-Za-z_][A-Za-z0-9_]*$" $name` == $name;
+}

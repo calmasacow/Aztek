@@ -1,0 +1,6 @@
+// setTRSPinPivot: pins the transform tools' pivot where it is, or unpins it.
+
+global proc setTRSPinPivot(int $turnOn)
+{
+    manipPivot -pinPivot $turnOn;
+}

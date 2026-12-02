@@ -1,0 +1,30 @@
+// findStartUpCamera: the transform of the startup camera of a kind, "persp", "top", "front" or "side", told apart by
+// how it looks at the scene; "" when there is none.
+
+global proc string findStartUpCamera(string $type)
+{
+    string $shapes[] = `ls -type camera`;
+    for ($s in $shapes) {
+        if (!`camera -q -startupCamera $s`)
+            continue;
+        string $parents[] = `listRelatives -parent $s`;
+        if (!size($parents))
+            continue;
+        string $t = $parents[0];
+        int $ortho = `camera -q -orthographic $s`;
+        float $rx = `getAttr ($t + ".rotateX")`;
+        float $ry = `getAttr ($t + ".rotateY")`;
+        string $kind = "persp";
+        if ($ortho) {
+            if (abs($rx + 90) < 1)
+                $kind = "top";
+            else if (abs($ry - 90) < 1)
+                $kind = "side";
+            else
+                $kind = "front";
+        }
+        if ($kind == $type)
+            return $t;
+    }
+    return "";
+}

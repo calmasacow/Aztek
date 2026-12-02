@@ -1,0 +1,8 @@
+// setTRSBakePivotOri: turns on or off, for the Move, Rotate and Scale tools together, Bake Pivot Orientation.
+
+global proc setTRSBakePivotOri(int $enable)
+{
+    manipMoveContext -edit -bakePivotOri $enable Move;
+    manipRotateContext -edit -bakePivotOri $enable Rotate;
+    manipScaleContext -edit -bakePivotOri $enable Scale;
+}

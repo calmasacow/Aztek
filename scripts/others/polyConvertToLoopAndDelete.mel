@@ -1,0 +1,10 @@
+// polyConvertToLoopAndDelete: Select > Convert Selection > To Edge Loop and Delete: grows the selected edges into their
+// loops, then runs polyDelEdge on them.
+
+global proc polyConvertToLoopAndDelete()
+{
+    polySelectEdges("edgeLoop");
+    string $edges[] = `filterExpand -expand true -selectionMask 32`;
+    if (size($edges))
+        polyDelEdge -cleanVertices true $edges;
+}

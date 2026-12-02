@@ -6927,7 +6927,7 @@ findSavedHypergraphPanelName	int	string $thePanel	saveHypergraphSettings.mel	mis
 findSelectedCurveLocators	string[]		findSelectedCurveLocators.mel	missing	
 findSkinClusterFromSelectedComponent	string	string $component	findSkinClusterFromSelectedComponent.mel	done	scripts/others/findSkinClusterFromSelectedComponent.mel
 findSkinClustersFromSelectedComponent	string[]	string $component, string $filter	findSkinClustersFromSelectedComponent.mel	missing	
-findStartUpCamera	string	string $type	findStartUpCamera.mel	missing	
+findStartUpCamera	string	string $type	findStartUpCamera.mel	done	scripts/others/findStartUpCamera.mel
 findTransferValueTargets	string[]		findTransferValueTargets.mel	missing	
 findTypeInHistory	string	string $obj, string $type, int $future, int $past	findTypeInHistory.mel	done	scripts/others/findTypeInHistory.mel
 findTypePrune	string	string $obj, // Starting node string $type, // Type to find string $pruneTypes[]	findTypePrune.mel	missing	
@@ -9202,7 +9202,7 @@ isValidObjectName	int	string $name	isValidObjectName.mel	done	native command
 isValidPolyObject	int	string $object	includeEffectsGlobals.mel	missing	
 isValidReference	int	string $nodeName	proxyUtils.mel	done	scripts/others/proxyUtils.mel
 isValidString	int	string $string, string $regularExpression	isValidString.mel	done	native command
-isValidUiName	int	string $name	isValidUiName.mel	missing	
+isValidUiName	int	string $name	isValidUiName.mel	done	scripts/others/isValidUiName.mel
 isValidWire	string	string $itemName	doWireEdit.mel	missing	
 itemComponentInfo	int	string $item, string $info[]	itemComponentInfo.mel	missing	
 jasperSelectInfluence		string $jasperCommand, string $influence	jasperSelectInfluence.mel	missing	
@@ -9601,7 +9601,7 @@ manipMoveBuildSnapMenu		string $menu	manipMoveProperties.mel	missing
 manipMoveBuildXformConstraintMenu		string $menu	manipMoveProperties.mel	missing	
 manipMoveGetSnapMode	int		manipMoveProperties.mel	missing	
 manipMoveOptionsPopup			manipMoveOptionsPopup.mel	missing	
-manipMoveOrient		int $mode	manipMoveOrient.mel	missing	
+manipMoveOrient		int $mode	manipMoveOrient.mel	done	scripts/others/manipMoveOrient.mel
 manipMoveOrientJointPrefs		string $parent	manipMoveProperties.mel	missing	
 manipMovePointHandleTowards		string $point, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipMoveOrient.mel	missing	
 manipMoveProperties			manipMoveProperties.mel	missing	
@@ -9620,7 +9620,7 @@ manipRotateBuildSnapMenu		string $menu	manipRotateProperties.mel	missing
 manipRotateBuildXformConstraintMenu		string $menu	manipRotateProperties.mel	missing	
 manipRotateGetSnapMode	int		manipRotateProperties.mel	missing	
 manipRotateOptionsPopup			manipRotateOptionsPopup.mel	missing	
-manipRotateOrient		int $mode	manipRotateOrient.mel	missing	
+manipRotateOrient		int $mode	manipRotateOrient.mel	done	scripts/others/manipRotateOrient.mel
 manipRotatePointHandleTowards		string $point, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipRotateOrient.mel	missing	
 manipRotateProperties			manipRotateProperties.mel	missing	
 manipRotateSetSnapMode		int $mode	manipRotateProperties.mel	missing	
@@ -9637,7 +9637,7 @@ manipScaleBuildSnapMenu		string $menu	manipScaleProperties.mel	missing
 manipScaleBuildXformConstraintMenu		string $menu	manipScaleProperties.mel	missing	
 manipScaleGetSnapMode	int		manipScaleProperties.mel	missing	
 manipScaleOptionsPopup			manipScaleOptionsPopup.mel	missing	
-manipScaleOrient		int $mode	manipScaleOrient.mel	missing	
+manipScaleOrient		int $mode	manipScaleOrient.mel	done	scripts/others/manipScaleOrient.mel
 manipScalePointHandleTowards		string $point, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipScaleOrient.mel	missing	
 manipScaleProperties			manipScaleProperties.mel	missing	
 manipScaleSetSnapMode		int $mode	manipScaleProperties.mel	missing	
@@ -11458,12 +11458,12 @@ polyContourProjTool			performPolyProjectionArgList.mel	done	scripts/others/perfo
 polyContourProjToolFinish			performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
 polyContourProjToolStart			performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
 polyConvertMM		string $parent	polyConvertMM.mel	missing	
-polyConvertToLoopAndDelete			polyConvertToLoopAndDelete.mel	missing	
-polyConvertToLoopAndDuplicate			polyConvertToLoopAndDuplicate.mel	missing	
-polyConvertToRingAndCollapse			polyConvertToRingAndCollapse.mel	missing	
-polyConvertToRingAndSplit			polyConvertToRingAndSplit.mel	missing	
-polyConvertToShell			polyConvertToShell.mel	missing	
-polyConvertToShellBorder			polyConvertToShellBorder.mel	missing	
+polyConvertToLoopAndDelete			polyConvertToLoopAndDelete.mel	done	scripts/others/polyConvertToLoopAndDelete.mel
+polyConvertToLoopAndDuplicate			polyConvertToLoopAndDuplicate.mel	done	scripts/others/polyConvertToLoopAndDuplicate.mel
+polyConvertToRingAndCollapse			polyConvertToRingAndCollapse.mel	done	scripts/others/polyConvertToRingAndCollapse.mel
+polyConvertToRingAndSplit			polyConvertToRingAndSplit.mel	done	scripts/others/polyConvertToRingAndSplit.mel
+polyConvertToShell			polyConvertToShell.mel	done	scripts/others/polyConvertToShell.mel
+polyConvertToShellBorder			polyConvertToShellBorder.mel	done	scripts/others/polyConvertToShellBorder.mel
 polyCountCallback		string $parent, int $doIt	performPolyCountOptions.mel	missing	
 polyCountSetup		string $parent, int $forceFactorySettings	performPolyCountOptions.mel	missing	
 polyCreaseCallback		string $tool, string $action	polyCreaseCallback.mel	missing	
@@ -11494,7 +11494,7 @@ polyCutUVToolUVMapBorderColorCBFromUIToObject		string $parent, string $context	p
 polyCutUVValues		string $toolName	polyCutUVValues.mel	missing	
 polyCutUVValues_ResetTool		string $toolName	polyCutUVValues.mel	missing	
 polyCutValues		string $toolName	polyCutValues.mel	missing	
-polyDeleteVertex			polyDeleteVertex.mel	missing	
+polyDeleteVertex			polyDeleteVertex.mel	done	scripts/others/polyDeleteVertex.mel
 polyDiscCallback		string $parent, int $doIt	performPolyDisc.mel	missing	
 polyDiscSetup		string $parent, int $forceFactorySettings	performPolyDisc.mel	missing	
 polyDisk			contextPolyToolsDefaultMM.mel	missing	
@@ -11582,8 +11582,8 @@ polysDisplaySetupSetup		string $parent, int $forceFactorySettings	polysDisplaySe
 polysDisplayUpdateCulling		string $parent	polysDisplaySetup.mel	done	scripts/startup/polysDisplaySetup.mel
 polySelectBorderShell		int $borderOnly	polySelectBorderShell.mel	missing	
 PolySelectConvert		int $toType	PolySelectConvert.mel	done	scripts/others/PolySelectConvert.mel
-polySelectEdges		string $method	polySelectEdges.mel	missing	
-polySelectEdgesEveryN		string $method, int $n	polySelectEdgesEveryN.mel	missing	
+polySelectEdges		string $method	polySelectEdges.mel	done	scripts/others/polySelectEdges.mel
+polySelectEdgesEveryN		string $method, int $n	polySelectEdgesEveryN.mel	done	scripts/others/polySelectEdgesEveryN.mel
 polySelectEdgesPattern		string $method	polySelectEdgesPattern.mel	missing	
 polySelectEditOptionsPopup			polySelectEditOptionsPopup.mel	missing	
 polySelectEditProperties			polySelectEditProperties.mel	missing	
@@ -13374,7 +13374,7 @@ setPresetBlend		float $shape, float $shade	setPresetBlend.mel	missing
 setPresetBrushShadeBlend		float $val	brushPresetBlendWin.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setPresetBrushShapeBlend		float $val	brushPresetBlendWin.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setPresetTmpIcon		string $iconName	setPresetTmpIcon.mel	missing	
-setProject		string $newProject	setProject.mel	missing	
+setProject		string $newProject	setProject.mel	done	scripts/others/setProject.mel
 setProjectFromFileDialog			setProjectFromFileDialog.mel	missing	
 setProxyTag		string $refNode, string $proxyTag	referenceEditorPanel.mel	missing	
 setQuadDrawClearDots		int $clearDots	initAfter.mel	done	scripts/startup/initAfter.mel
@@ -13505,15 +13505,15 @@ setToolboxVisible		int $visible	setToolboxVisible.mel	missing
 setToolSettingsVisible		int $visible	setToolSettingsVisible.mel	missing	
 setToolToLastTool		string $editor	texSculptCacheContextMM.mel	missing	
 setTransformCoordMT		string $x, string $y, string $z	numericalInputChangeCommand.mel	missing	
-setTRSBakePivotOri		int $enable	setTRSBakePivotOri.mel	missing	
+setTRSBakePivotOri		int $enable	setTRSBakePivotOri.mel	done	scripts/others/setTRSBakePivotOri.mel
 setTRSOrientJoint		string $parent, int $what[], string $tool	setTRSOrientJoint.mel	missing	
-setTRSPinPivot		int $turnOn	setTRSPinPivot.mel	missing	
-setTRSPivotOriHandle		int $enable	setTRSPivotOriHandle.mel	missing	
-setTRSPreserveChildPosition		int $turnOn	setTRSPreserveChildPosition.mel	missing	
-setTRSPreserveUVs		int $turnOn	setTRSPreserveUVs.mel	missing	
+setTRSPinPivot		int $turnOn	setTRSPinPivot.mel	done	scripts/others/setTRSPinPivot.mel
+setTRSPivotOriHandle		int $enable	setTRSPivotOriHandle.mel	done	scripts/others/setTRSPivotOriHandle.mel
+setTRSPreserveChildPosition		int $turnOn	setTRSPreserveChildPosition.mel	done	scripts/others/setTRSPreserveChildPosition.mel
+setTRSPreserveUVs		int $turnOn	setTRSPreserveUVs.mel	done	scripts/others/setTRSPreserveUVs.mel
 setTRSResetPivotMode		int $mode	setTRSResetPivotMode.mel	missing	
-setTRSSnapPivotOri		int $enable	setTRSSnapPivotOri.mel	missing	
-setTRSSnapPivotPos		int $enable	setTRSSnapPivotPos.mel	missing	
+setTRSSnapPivotOri		int $enable	setTRSSnapPivotOri.mel	done	scripts/others/setTRSSnapPivotOri.mel
+setTRSSnapPivotPos		int $enable	setTRSSnapPivotPos.mel	done	scripts/others/setTRSSnapPivotPos.mel
 setTurbulenceCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
 setTurbulenceControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
 setTurbulenceOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
@@ -13565,8 +13565,8 @@ setVortexOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing
 setWalkModeVisibility		int $walkModeHudState	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setWireframeOnShadedOption		int $val, string $editor	createModelPanelMenu.mel	missing	
 setWorkingDirectory	string	string $workspace, string $fileFormat, string $objectType	setWorkingDirectory.mel	done	scripts/others/setWorkingDirectory.mel
-setXformConstraint		string $value	setXformConstraint.mel	missing	
-setXformConstraintAlongNormal		int $value	setXformConstraintAlongNormal.mel	missing	
+setXformConstraint		string $value	setXformConstraint.mel	done	scripts/others/setXformConstraint.mel
+setXformConstraintAlongNormal		int $value	setXformConstraintAlongNormal.mel	done	scripts/others/setXformConstraintAlongNormal.mel
 setXrayOption		int $val, string $editor	createModelPanelMenu.mel	missing	
 sfmdGlobalOptUpdate		int $iOn	updatePrefWndUI.mel	missing	
 sfmdMELCmdsUpdate			updatePrefWndUI.mel	missing	
@@ -14582,7 +14582,7 @@ textCurvesTabBasic		string $parent	performtextCurves.mel	missing
 texTranConstSet		string $tranType	texTranConstSet.mel	missing	
 texTranConstToggle			texTranConstToggle.mel	missing	
 texTranConstUpdate		string $textField	texTranConstUpdate.mel	missing	
-textToShelf		string $label, string $script	textToShelf.mel	missing	
+textToShelf		string $label, string $script	textToShelf.mel	done	scripts/others/textToShelf.mel
 textureBakeAlphaChanged		string $nodeName	AEtextureBakeSetTemplate.mel	missing	
 textureCentricUvLinkingEditor			relationshipEditor.mel	missing	
 textureDeformerCallback		string $parent, int $doIt	performTextureDeformer.mel	missing	
