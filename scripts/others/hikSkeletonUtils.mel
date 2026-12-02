@@ -15,7 +15,7 @@ global proc float[] HikConvertXformTranslateToUIUnits(float $translate[])
 {
     string $unit = `currentUnit -query -linear`;
     if ($unit == "cm") {
-        return $translate;
+        return ($translate);
     }
     float $converted[];
     int $at = 0;
@@ -32,7 +32,7 @@ global proc float[] HikConvertDegreesToUIUnits(float $rotate[])
 {
     string $unit = `currentUnit -query -angle`;
     if ($unit == "deg") {
-        return $rotate;
+        return ($rotate);
     }
     float $converted[];
     int $at = 0;
@@ -50,7 +50,7 @@ proc int hikNameIsRollBone(string $name)
     string $arm = `match "ArmRoll[1-5]*$" $name`;
     string $leg = `match "LegRoll[1-5]*$" $name`;
     if ($arm == "" && $leg == "") {
-        return 0;
+        return (0);
     }
     return 1;
 }
@@ -58,7 +58,7 @@ proc int hikNameIsRollBone(string $name)
 global proc int isLeafRollBone(string $name)
 {
     if (!hikNameIsRollBone($name)) {
-        return 0;
+        return (0);
     }
     return `match "^Leaf" $name` != "";
 }
@@ -66,10 +66,10 @@ global proc int isLeafRollBone(string $name)
 global proc int isOldRollBone(string $name)
 {
     if (!hikNameIsRollBone($name)) {
-        return 0;
+        return (0);
     }
     if (isLeafRollBone($name)) {
-        return 0;
+        return (0);
     }
     return 1;
 }
@@ -135,7 +135,7 @@ global proc float hikGetCharacterScale(string $pCharacter)
 proc string hikJointInSlot(string $char, int $slot)
 {
     if (!`objExists $char`) {
-        return "";
+        return ("");
     }
     return `hikGetSkNode $char $slot`;
 }
@@ -144,7 +144,7 @@ global proc int hikIsSkeletonVisible(string $pCharacter)
 {
     string $joint = hikJointInSlot($pCharacter, 1);
     if ($joint == "") {
-        return 0;
+        return (0);
     }
     if (`attributeExists "drawStyle" $joint`) {
         int $style = `getAttr ($joint + ".drawStyle")`;
@@ -157,7 +157,7 @@ global proc int hikIsSkeletonLabelVisible(string $character)
 {
     string $joint = hikJointInSlot($character, 1);
     if ($joint == "" || !`attributeExists "drawLabel" $joint`) {
-        return 0;
+        return (0);
     }
     return `getAttr ($joint + ".drawLabel")`;
 }
@@ -181,7 +181,7 @@ global proc int hikValidateSkeleton(string $pCharacter)
     int $slot = 1;
     while ($slot <= $needed) {
         if (hikJointInSlot($pCharacter, $slot) == "") {
-            return 0;
+            return (0);
         }
         $slot += 1;
     }
