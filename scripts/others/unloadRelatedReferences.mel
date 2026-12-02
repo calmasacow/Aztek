@@ -1,0 +1,21 @@
+// unloadRelatedReferences: unloads the references the selected nodes belong with. Returns how many were unloaded.
+
+global proc int unloadRelatedReferences()
+{
+    string $sel[] = `ls -selection`;
+    string $refs[];
+    for ($s in $sel) {
+        string $ref = getRelatedReference($s);
+        if ($ref != "")
+            $refs[size($refs)] = $ref;
+    }
+    $refs = stringArrayRemoveDuplicates($refs);
+    int $count = 0;
+    for ($r in $refs) {
+        if (`referenceQuery -isLoaded $r`) {
+            file -unloadReference $r;
+            $count++;
+        }
+    }
+    return $count;
+}

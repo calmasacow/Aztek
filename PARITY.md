@@ -5017,3 +5017,6 @@ scenes: the same picture but for line edges.
   raiseAttributeEditor, isAttributeEditorRaised and showAttributeEditor (each in a file of its own, so a call finds it).
   prefWnd is partial: the Preferences window opens on the page it last showed, not the one asked for.
   hyperGraphWindow's panel argument is not used. Not checked in a running window.
+- The Outliner's and Reference Editor's reference procedures: getRelatedReference, loadRelatedReference,
+  unloadRelatedReference, loadRelatedReferences and unloadRelatedReferences. Not checked against the reference: what
+  the plural ones return (here, how many references changed).

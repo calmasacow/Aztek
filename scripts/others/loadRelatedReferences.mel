@@ -1,0 +1,21 @@
+// loadRelatedReferences: loads the references the selected nodes belong with. Returns how many were loaded.
+
+global proc int loadRelatedReferences()
+{
+    string $sel[] = `ls -selection`;
+    string $refs[];
+    for ($s in $sel) {
+        string $ref = getRelatedReference($s);
+        if ($ref != "")
+            $refs[size($refs)] = $ref;
+    }
+    $refs = stringArrayRemoveDuplicates($refs);
+    int $count = 0;
+    for ($r in $refs) {
+        if (!`referenceQuery -isLoaded $r`) {
+            file -loadReference $r;
+            $count++;
+        }
+    }
+    return $count;
+}

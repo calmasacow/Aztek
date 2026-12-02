@@ -246,3 +246,32 @@ fn window_procedures_open_aztek_windows() {
     ok(&mut c, "showAttributeEditor 1;");
     assert_eq!(ok(&mut c, "isAttributeEditorRaised;"), json!(1));
 }
+
+#[test]
+fn related_references() {
+    let dir = std::env::temp_dir().join(format!("aztek_procs_02_12d_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("prop.ma").to_str().unwrap().replace('\\', "/");
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n box;");
+    ok(&mut c, &format!("file -f -save -type \"mayaAscii\" \"{path}\";"));
+    let mut c = Core::new();
+    ok(&mut c, &format!("file -r -ns \"x\" \"{path}\";"));
+    ok(&mut c, "polyCube -n local;");
+    assert_eq!(ok(&mut c, "getRelatedReference x:box;"), json!("xRN"));
+    assert_eq!(ok(&mut c, "getRelatedReference xRN;"), json!("xRN"));
+    assert_eq!(ok(&mut c, "getRelatedReference local;"), json!(""));
+
+    ok(&mut c, "select -r x:box local;");
+    assert_eq!(ok(&mut c, "unloadRelatedReferences;"), json!(1));
+    assert_eq!(ok(&mut c, "objExists x:box;"), json!(false));
+    assert_eq!(ok(&mut c, "loadRelatedReference xRN;"), json!(1));
+    assert_eq!(ok(&mut c, "objExists x:box;"), json!(true));
+    assert_eq!(ok(&mut c, "unloadRelatedReference x:box;"), json!(1));
+    assert_eq!(ok(&mut c, "referenceQuery -isLoaded xRN;"), json!(false));
+    ok(&mut c, "select -r xRN;");
+    assert_eq!(ok(&mut c, "loadRelatedReferences;"), json!(1));
+    assert_eq!(ok(&mut c, "loadRelatedReferences;"), json!(0));
+    assert_eq!(ok(&mut c, "loadRelatedReference local;"), json!(0));
+    let _ = std::fs::remove_dir_all(&dir);
+}

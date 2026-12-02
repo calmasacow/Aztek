@@ -1,0 +1,13 @@
+// getRelatedReference: the reference node a node belongs with: a reference node is its own, a node from a referenced
+// file gives that file's reference node, anything else gives "".
+
+global proc string getRelatedReference(string $relNode)
+{
+    if ($relNode == "" || !`objExists $relNode`)
+        return "";
+    if (`nodeType $relNode` == "reference")
+        return $relNode;
+    if (`referenceQuery -isNodeReferenced $relNode`)
+        return `referenceQuery -referenceNode $relNode`;
+    return "";
+}

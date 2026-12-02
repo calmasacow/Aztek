@@ -1,0 +1,12 @@
+// unloadRelatedReference: unloads the reference a node belongs with (getRelatedReference), if it is loaded. Returns
+// 1 when the reference is unloaded afterwards.
+
+global proc int unloadRelatedReference(string $strNode)
+{
+    string $ref = getRelatedReference($strNode);
+    if ($ref == "")
+        return 0;
+    if (`referenceQuery -isLoaded $ref`)
+        file -unloadReference $ref;
+    return !`referenceQuery -isLoaded $ref`;
+}

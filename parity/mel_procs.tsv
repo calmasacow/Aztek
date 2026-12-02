@@ -7487,7 +7487,7 @@ getPublishedNodes	string[]	string $container	getPublishedNodes.mel	missing
 getRampFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
 getRebuildCurveCommand	string	int $noObject	getRebuildCurveCommand.mel	missing	
 getRelatedProxies	string[]	string $refNode	getRelatedProxies.mel	missing	
-getRelatedReference	string	string $relNode	getRelatedReference.mel	missing	
+getRelatedReference	string	string $relNode	getRelatedReference.mel	done	scripts/others/getRelatedReference.mel
 getRelationshipEdPopups	string[]		WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 getRenderableCameras	string[]		getRenderableCameras.mel	done	scripts/others/getRenderableCameras.mel
 getRendererTabLayout	string	string $renderer	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
@@ -9464,8 +9464,8 @@ loadPluginLanguageResources		string $pluginId, string $pluginResFile	loadPluginL
 loadPreferredPreset		string $renderer, string $globalsNode	loadPreferredRenderGlobalsPreset.mel	missing	
 loadPreferredRenderGlobalsPreset		string $renderer	loadPreferredRenderGlobalsPreset.mel	missing	
 loadRecentFiles			FileMenu.mel	done	scripts/startup/FileMenu.mel
-loadRelatedReference	int	string $strNode	loadRelatedReference.mel	missing	
-loadRelatedReferences	int		loadRelatedReferences.mel	missing	
+loadRelatedReference	int	string $strNode	loadRelatedReference.mel	done	scripts/others/loadRelatedReference.mel
+loadRelatedReferences	int		loadRelatedReferences.mel	done	scripts/others/loadRelatedReferences.mel
 loadRenderLayerFilters			loadRenderLayerFilters.mel	missing	
 loadSamples		string $editor	loadSamples.mel	missing	
 loadShelf		int $index	shelf.mel	missing	
@@ -15038,8 +15038,8 @@ uniqueCacheName	string	string $objectName, string $ext	uniqueCacheName.mel	missi
 uniqueTag	string	string $proxyManager	proxyUtils.mel	done	scripts/others/proxyUtils.mel
 unlimitedDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
 unloadPluginWithCheck		string $path, int $isMisc	pluginWin.mel	done	scripts/others/pluginWin.mel
-unloadRelatedReference	int	string $strNode	unloadRelatedReference.mel	missing	
-unloadRelatedReferences	int		unloadRelatedReferences.mel	missing	
+unloadRelatedReference	int	string $strNode	unloadRelatedReference.mel	done	scripts/others/unloadRelatedReference.mel
+unloadRelatedReferences	int		unloadRelatedReferences.mel	done	scripts/others/unloadRelatedReferences.mel
 unloadRenderLayerFilters			unloadRenderLayerFilters.mel	missing	
 unlocalizedFactoryWorkspaceLabel	string	string $localizedWsLabel	unlocalizedFactoryWorkspaceLabel.mel	missing	
 unlocalizedPanelLabel	string	string $localized	unlocalizedPanelLabel.mel	missing	

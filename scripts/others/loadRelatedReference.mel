@@ -1,0 +1,12 @@
+// loadRelatedReference: loads the reference a node belongs with (getRelatedReference), if it isn't loaded. Returns 1
+// when the reference is loaded afterwards.
+
+global proc int loadRelatedReference(string $strNode)
+{
+    string $ref = getRelatedReference($strNode);
+    if ($ref == "")
+        return 0;
+    if (!`referenceQuery -isLoaded $ref`)
+        file -loadReference $ref;
+    return `referenceQuery -isLoaded $ref`;
+}
