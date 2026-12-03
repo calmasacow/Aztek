@@ -60,7 +60,7 @@ addInfluenceOptions			performAddInfluence.mel	done	scripts/others/performAddInfl
 addInfluenceSetup		string $parent, int $forceFactorySettings	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
 addJointAndEffector		string $joint, string $jointsArray[], string $effectorsArray[]	loadFullBodyIKFunctions.mel	missing	
 addMakeLiveEntries		string $menu, string $list[], int $slotId, int $addCmd	statusLine.mel	missing	
-addMapUIFrame		int $type	performSurfaceSampling.mel	missing	
+addMapUIFrame		int $type	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 addMarkingAttribute	string	string $object, string $attrName, int $multi	includeEffectsGlobals.mel	missing	
 addMasterLayerTabsToGlobalsWindow			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 addMenuItemSafe		string $mainMenu, string $cmd, string $globVarName	addMenuItemSafe.mel	missing	
@@ -78,7 +78,7 @@ addParticleColorCB		string $nodeName	AEparticleLayout.mel	missing
 addParticleOpacityCB		string $nodeName	AEparticleLayout.mel	missing	
 addPassiveToNSystem	int	string $passive, string $nucleus	addPassiveToNSystem.mel	missing	
 addPerParticleGoalPointAttr		string $node, int $goalIndex, string $attrName, string $dataType	AEdynObjectGoalWeightNew.mel	missing	
-addPfxToHairSystem			addPfxToHairSystem.mel	missing	
+addPfxToHairSystem			addPfxToHairSystem.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 addPolySelConstraintWindow		string $whichPanel	polySelConstraintPanel.mel	done	scripts/others/polySelConstraintPanel.mel
 addPrefixToName	string	string $prefix, string $nodeName	addPrefixToName.mel	done	scripts/others/addPrefixToName.mel
 addProfilerPanel		string $panelName	profilerPanel.mel	missing	
@@ -1788,8 +1788,8 @@ AEperParticleNew		string $attributeUIName, string $type, string $perParticleAttr
 AEperParticleReplace		string $attributeUIName, string $type, string $perParticleAttr	AEperParticleNew.mel	missing	
 AEperSpringNew		string $nodeAttr	AEspringTemplate.mel	missing	
 AEperSpringReplace		string $nodeAttr	AEspringTemplate.mel	missing	
-AEpfxHairRelated	string[]	string $node	AEpfxHairRelated.mel	missing	
-AEpfxHairTemplate		string $nodeName	AEpfxHairTemplate.mel	missing	
+AEpfxHairRelated	string[]	string $node	AEpfxHairRelated.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
+AEpfxHairTemplate		string $nodeName	AEpfxHairTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEpfxToonCheckBorder		string $node	AEpfxToonTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEpfxToonCheckCrease		string $node	AEpfxToonTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEpfxToonCheckFlushBorders		string $node	AEpfxToonTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -2300,12 +2300,12 @@ AEstereoRigCameraTemplate		string $nodeName	AEstereoRigCameraTemplate.mel	missin
 AEstereoRigFrustumTemplate		string $nodeName	AEstereoRigFrustumTemplate.mel	missing	
 AEstereoRigTransformTemplate		string $nodeName	AEstereoRigTransformTemplate.mel	missing	
 AEstickinessMapCB		string $node	AEnClothTemplate.mel	missing	
-AEStingrayPBS_suppressExtraNew			AEStingrayPBSTemplate.mel	missing	
-AEStingrayPBS_suppressExtraReplace			AEStingrayPBSTemplate.mel	missing	
-AEStingrayPBSOpen			AEStingrayPBSTemplate.mel	missing	
-AEStingrayPBSPropUI			AEStingrayPBSTemplate.mel	missing	
-AEStingrayPBSReplaceUI			AEStingrayPBSTemplate.mel	missing	
-AEStingrayPBSTemplate		string $nodeName	AEStingrayPBSTemplate.mel	missing	
+AEStingrayPBS_suppressExtraNew			AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEStingrayPBS_suppressExtraReplace			AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEStingrayPBSOpen			AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEStingrayPBSPropUI			AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEStingrayPBSReplaceUI			AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+AEStingrayPBSTemplate		string $nodeName	AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEstitchAsNurbsShellTemplate		string $nodeName	AEstitchAsNurbsShellTemplate.mel	missing	
 AEstitchSrfTemplate		string $nodeName	AEstitchSrfTemplate.mel	missing	
 AEstrengthMapCB		string $node	AEnComponentTemplate.mel	missing	
@@ -2801,7 +2801,7 @@ art3dUpdateLastBrushIcon		string $artCmd	art3dPaintCallback.mel	missing
 art3dUpdatePaintMode		string $artCommand	art3dPaintCallback.mel	missing	
 art3dUpdatePaintOperation		string $artCommand, string $brushType, string $operation	art3dPaintCallback.mel	missing	
 art3dUpdatePfxPressure		string $artisanCmd	art3dPaintCallback.mel	missing	
-art3dUpdatePFXPressureMap		string $whichMapping, int $mapping, float $minVal, float $maxVal	art3dUpdatePFXPressureMap.mel	missing	
+art3dUpdatePFXPressureMap		string $whichMapping, int $mapping, float $minVal, float $maxVal	art3dUpdatePFXPressureMap.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 art3dUpdatePressure		string $artCommand	art3dPaintCallback.mel	missing	
 art3dUpdateRadiusSliders		string $artCommand, string $brushType	art3dPaintCallback.mel	missing	
 art3dUpdateStampProfile		string $profile, string $artCmd	art3dPaintCallback.mel	missing	
@@ -3097,9 +3097,9 @@ assemblySceneStartingDirectory	string		assemblyDefinitionUtil.mel	n/a	out of sco
 assertIsValidRenderer	int	string $renderer	supportRenderers.mel	done	scripts/others/supportRenderers.mel
 assetEdBindingSetCmd		string $assetInfo, string $bindOp, int $action	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 assetWindow		int $newWindow	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-assignBakeSet		string $bakeSet, string $item	assignBakeSet.mel	missing	
+assignBakeSet		string $bakeSet, string $item	assignBakeSet.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 assignBaseShader			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
-assignBrushToHairSystem			assignBrushToHairSystem.mel	missing	
+assignBrushToHairSystem			assignBrushToHairSystem.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 assignBrushToPfxToon			assignBrushToPfxToon.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 assignCheckerShader			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 assignCreatedShader		string $type, string $item, string $node, string $selObjs	createAndAssignShader.mel	missing	
@@ -3248,8 +3248,8 @@ bakeNonDefSetup		string $parent, int $forceFactorySettings	performBakeNonDefHist
 bakeResultsCallback		string $parent, int $doIt, string $commandOptions, int $performAction	performBakeResults.mel	done	scripts/others/performBakeResults.mel
 bakeResultsDoSelectionChanged			performBakeResults.mel	done	scripts/others/performBakeResults.mel
 bakeResultsSetup		string $parent, int $forceFactorySettings	performBakeResults.mel	done	scripts/others/performBakeResults.mel
-bakeSetTypesSuitableFor	string[]	string $item	bakeSetTypesSuitableFor.mel	missing	
-bakeSetTypeSuitableForItem	int	string $type, string $item	bakeSetTypeSuitableForItem.mel	missing	
+bakeSetTypesSuitableFor	string[]	string $item	bakeSetTypesSuitableFor.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+bakeSetTypeSuitableForItem	int	string $type, string $item	bakeSetTypeSuitableForItem.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 bakeSimulationCallback		string $parent, int $doIt, string $selectionConnection, string $preBakeCmd, string $postBakeCmd	performBakeSimulationArgList.mel	done	scripts/others/performBakeSimulationArgList.mel
 bakeSimulationSetup		string $parent, string $selectionConnection, int $forceFactorySettings, string $startOverride, string $endOverride	performBakeSimulationArgList.mel	done	scripts/others/performBakeSimulationArgList.mel
 bakeSimulationSmartWidgetsEnable			performBakeSimulationArgList.mel	done	scripts/others/performBakeSimulationArgList.mel
@@ -4748,7 +4748,7 @@ connectOrthoToLod		string $ortho, string $lodPlug	lodUtils.mel	missing
 ConnectPropState		string $pOutput, string $pInput	fbxWrapper.mel	missing	
 connectToExistingWindow	string		connectToExistingWindow.mel	missing	
 connectToIKFK	int		connectToIKFK.mel	missing	
-connectToShader		string $file, string $plug, string $shaderAttr, string $channel	performSurfaceSampling.mel	missing	
+connectToShader		string $file, string $plug, string $shaderAttr, string $channel	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 connectWindow		int $selectOutput, string $outputPlug, string $command	connectWindow.mel	missing	
 connectWindowAddToLeft		string $nodeName	connectWindow.mel	missing	
 connectWindowAddToRight		string $nodeName	connectWindow.mel	missing	
@@ -4876,7 +4876,7 @@ copyKeyDoSelectionChanged		string $selectionConnection	performCopyKeyArgList.mel
 copyKeyHelpPictures			performCopyKeyArgList.mel	done	scripts/others/performCopyKeyArgList.mel
 copyKeySetup		string $parent, string $selectionConnection, int $forceFactorySettings	performCopyKeyArgList.mel	done	scripts/others/performCopyKeyArgList.mel
 copyKeyWidgetsEnable		string $selectionConnection	performCopyKeyArgList.mel	done	scripts/others/performCopyKeyArgList.mel
-copyOverScalarValues		string $sourceNode, string $destinationNode	performSurfaceSampling.mel	missing	
+copyOverScalarValues		string $sourceNode, string $destinationNode	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 copyShots			SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 copyShotsAvailable	int		SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 copySkinWeightsCallback		string $parent, int $doIt	performCopySkinWeights.mel	partial	scripts/others/performCopySkinWeights.mel; the option box is not checked in a running window
@@ -5375,7 +5375,7 @@ createSubdTorus			createSubdTorus.mel	n/a	out of scope (decided 02/12/2026): the
 createSubdTorusProc			createSubdTorus.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 createSuitesInteractionModeDialog			createSuitesInteractionModeDialog.mel	missing	
 createSurfaceFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
-createSurfaceSampleBakeSet	string	string $shader, int $index	performSurfaceSampling.mel	missing	
+createSurfaceSampleBakeSet	string	string $shader, int $index	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 createSurfaceShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	missing	
 createSVGCallback			ModCreateMenu.mel	missing	
 createSwitchProxyMenuItems		string $parent, string $item, string $refNode	dagMenuProc.mel	missing	
@@ -5489,8 +5489,8 @@ customChannelSets	string[]		customChannelSets.mel	done	scripts/others/customChan
 customChannelSetType	string		customChannelSets.mel	done	scripts/others/customChannelSets.mel
 customCurveOnClick	int	string $currCmd, string $currContext, string $curveValue, int $index	falloffUtility.mel	missing	
 customPublishedName	string	string $plug, int $namingConvention, string $customName	doPublishAttribute.mel	missing	
-customShaderButtonCB		int $index	performSurfaceSampling.mel	missing	
-customShaderTextboxCB		int $index	performSurfaceSampling.mel	missing	
+customShaderButtonCB		int $index	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+customShaderTextboxCB		int $index	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 customtoolPaintDisplay	string		customtoolPaint.mel	missing	
 customtoolPaintProperties			customtoolPaint.mel	missing	
 customtoolPaintToolOff			customtoolPaint.mel	missing	
@@ -7614,7 +7614,7 @@ GLSLShader_hasUnmatchedQuote	int	string $sText, int $bHasUnmatchedQuote	AEGLSLSh
 GLSLShader_split	string[]	string $sText, string $sPattern	AEGLSLShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 GLSLShaderCreateUI			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 GLSLShaderDeleteUI			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
-GLSLShaderInitStrings			GLSLShaderInitStrings.mel	missing	
+GLSLShaderInitStrings			GLSLShaderInitStrings.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 GLSLShaderRefreshValueCtrls			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 goBack			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 gotoBindPose			gotoBindPose.mel	done	native command
@@ -9751,7 +9751,7 @@ melFileToSave	string		melFileToSave.mel	missing
 melFileToSource	string		melFileToSource.mel	missing	
 melProfilerInitStrings			melProfilerInitStrings.mel	missing	
 melProfilerWindow			melProfilerWindow.mel	missing	
-MentalUVRangeChangeCB		int $index	performSurfaceSampling.mel	missing	
+MentalUVRangeChangeCB		int $index	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 menubarHotkeyMM			menubarHotkeyMM.mel	missing	
 menuEditorCreateMenuItemEditDialog		string $theMenuEditor, string $radialPosition, int $overflowRow, string $menuTitle	menuEditorWnd.mel	missing	
 menuEditorCreateSubMenu		string $theMenuEditor, string $radialPosition, int $overflowRow	menuEditorWnd.mel	missing	
@@ -11230,7 +11230,7 @@ performSubstituteGeometry	string	int $action	performSubstituteGeometry.mel	done	
 performSubstituteGeomSetup		string $parent, int $forceFactorySettings	performSubstituteGeometry.mel	done	scripts/others/performSubstituteGeometry.mel
 performSurfaceClose	string	int $action, string $goToTool	performSurfaceClose.mel	done	scripts/others/performSurfaceClose.mel
 performSurfaceReverse	string	int $action, string $goToTool	performSurfaceReverse.mel	done	scripts/others/performSurfaceReverse.mel
-performSurfaceSampling		int $action	performSurfaceSampling.mel	missing	
+performSurfaceSampling		int $action	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 performSweep	string	int $action	performSweep.mel	missing	
 performSweepPreset		int $doHistory, int $curvePartial, int $asPolygons, int $extrudeType, int $pivotType, int $pathFixed, int $profileNormal, // valid only if extrudeType is distance. float $dirX, float $dirY, float $dirZ, float $distance, float $rotate, float $scale, int $degreeAlongLength	performSweepPreset.mel	done	scripts/others/performSweepPreset.mel
 performSymmetrizeUVOptions	string	int $action	performSymmetrizeUVOptions.mel	missing	
@@ -11679,7 +11679,7 @@ postModelEditorSelectCamera		string $editor, string $panel, int $customView	crea
 postModelEditorViewMenuCmd		string $menu, string $panel, string $editor, int $isCustomView	createModelPanelMenu.mel	missing	
 postModelEditorViewMenuCmd_Old		string $menu, string $panel, string $editor, int $isCustomView	createModelPanelMenu.mel	missing	
 postProcessShards		string $object, string $shardList[], int $shardIndexList[], float $extrude, int $triangulate, string $postOp, string $lsList[], string $original, int $makeConnections, int $verbose	includeShatterEffectsGlobals.mel	missing	
-postSurfaceSampling			performSurfaceSampling.mel	missing	
+postSurfaceSampling			performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 postUpdateTreeView		string $control	namespaceEditor.mel	missing	
 PPattrNavigationControlGrp		string $plug, string $label, string $annot	propertyPanel.mel	missing	
 PPcolorSpaceControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	missing	
@@ -13981,8 +13981,8 @@ stereoCameraSetSwitchToCameraSet		string $cameraSet, string $panel	buildCameraSe
 stereoCameraSimpleRig	string[]		stereoCameraSimpleRig.mel	missing	
 stereoCameraSwitchToCamera		string $camera, string $panel	buildStereoLookthruMenu.mel	missing	
 stereoMenuCallback		string $parent, string $editor	stereoCameraCustomPanelSetup.mel	missing	
-StingrayPBSOpenNew		string $attrName	AEStingrayPBSTemplate.mel	missing	
-StingrayPBSOpenReplace		string $attrName	AEStingrayPBSTemplate.mel	missing	
+StingrayPBSOpenNew		string $attrName	AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
+StingrayPBSOpenReplace		string $attrName	AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 stitchAndExplodeShell	string[]		stitchAndExplodeShell.mel	missing	
 stitchSrfHistoryAttributes		string $parent, string $node, string $hasNodes	stitchSrfHistoryAttributes.mel	missing	
 stitchSrfHistoryLink		string $parent, string $node	stitchSrfHistoryLink.mel	missing	
@@ -14119,23 +14119,23 @@ surfaceFlowReferenceSurface	string	string $object	surfaceFlowReferenceSurface.me
 surfaceFlowResolutionPlanes	string[]	string $object	surfaceFlowResolutionPlanes.mel	missing	
 surfaceFlowsDrivingParticle	string[]	string $particle	surfaceFlowsDrivingParticle.mel	missing	
 surfaceFlowTag	string	string $object	includeSurfaceFlowGlobals.mel	missing	
-surfaceSamplerFileDialogCB		int $index, int $usesMentalRay, string $filename, string $fileType	performSurfaceSampling.mel	missing	
-surfaceSamplerFileFormatChangeCB		int $index, int $usesMentalRay, int $updateFilename	performSurfaceSampling.mel	missing	
-surfaceSamplerFileNameCB		int $index, int $usesMentalRay, string $filename	performSurfaceSampling.mel	missing	
+surfaceSamplerFileDialogCB		int $index, int $usesMentalRay, string $filename, string $fileType	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSamplerFileFormatChangeCB		int $index, int $usesMentalRay, int $updateFilename	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSamplerFileNameCB		int $index, int $usesMentalRay, string $filename	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 surfaceSamplingAddSource		string $path, int $checkForDuplicates	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
-surfaceSamplingAddTargetRayCastOptions		int $target	performSurfaceSampling.mel	missing	
+surfaceSamplingAddTargetRayCastOptions		int $target	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 surfaceSamplingAddTargets		string $path, int $checkForDuplicates	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingBoundingRadius	float	string $path	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
-surfaceSamplingBuildUVDropdown		string $path, string $menuName	performSurfaceSampling.mel	missing	
-surfaceSamplingCallback		string $parent, int $doIt	performSurfaceSampling.mel	missing	
+surfaceSamplingBuildUVDropdown		string $path, string $menuName	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSamplingCallback		string $parent, int $doIt	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 surfaceSamplingChangeXResolutionChCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingChangeXResolutionDragCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingChangeYResolutionChCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingChangeYResolutionDragCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
-surfaceSamplingDeleteAndShiftMapOptionVars		int $index	performSurfaceSampling.mel	missing	
+surfaceSamplingDeleteAndShiftMapOptionVars		int $index	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 surfaceSamplingField	string	int $index, string $field	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
-surfaceSamplingGenerateCmd	string		performSurfaceSampling.mel	missing	
-surfaceSamplingGetCage	string	int $target, int $createIfMissing	performSurfaceSampling.mel	missing	
+surfaceSamplingGenerateCmd	string		performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSamplingGetCage	string	int $target, int $createIfMissing	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 surfaceSamplingLockAspectRatioCmd		int $aspect, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingMakePowerOfTwo	int	int $sz	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingRemoveSource		int $index	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
@@ -14143,11 +14143,11 @@ surfaceSamplingRemoveSourceByPath		string $path	performSurfaceSampling.mel	done	
 surfaceSamplingRemoveTarget		int $index	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingRemoveTargetByPath		string $path	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingSetEnvelopeFromSelection		int $target	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
-surfaceSamplingSetOptionVarsFromUI		string $parent	performSurfaceSampling.mel	missing	
-surfaceSamplingSetSearchSpace		int $space	performSurfaceSampling.mel	missing	
-surfaceSamplingSetTargetDisplay		int $target	performSurfaceSampling.mel	missing	
-surfaceSamplingSetUIFromOptionVars		string $parent, int $forceFactorySettings	performSurfaceSampling.mel	missing	
-surfaceSamplingUpdateSearchOffset		int $target	performSurfaceSampling.mel	missing	
+surfaceSamplingSetOptionVarsFromUI		string $parent	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSamplingSetSearchSpace		int $space	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSamplingSetTargetDisplay		int $target	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSamplingSetUIFromOptionVars		string $parent, int $forceFactorySettings	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSamplingUpdateSearchOffset		int $target	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 surfaceShatter	string[]	string $name, int $shradCount, int $exactCount, int $smoothing, int $triangulate, float $extrude, float $perturb, int $seedValue, int $original, string $postOperation, int $makeRigid, int $verbose	surfaceShatter.mel	missing	
 svgCreateTool			svgCreateTool.mel	missing	
 swapBlendShapeTargets	int	int $bsp, string $blendShapeNode, string $target1, string $target2	doBlendShape.mel	missing	
