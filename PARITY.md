@@ -5682,3 +5682,8 @@ scenes: the same picture but for line edges.
   menus, all toolbar groups and buttons, view mode, snapping, buffer curves, constrained drag, outliner pane size,
   retiming, sculpt-key button state and view state save. Implemented from the procedure names, signatures and the
   animCurveEditor/outlinerEditor public flags; the reference script was not opened, held or compared against.
+- 03/12/2026: statusLine in full: the close button, make-live entries and menu, mask popup, workspace and layout
+  selection, quick rename and wildcard select, selection modes, edit mode, every icon toggle, mask refreshes, renderer
+  and workspace updates and the working menu set. changeSelectMode keeps its existing implementation in its own file.
+  Implemented from the procedure names, signatures and the makeLive/selectMode public flags; the reference script was
+  not opened, held or compared against.
