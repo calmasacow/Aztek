@@ -5458,3 +5458,16 @@ scenes: the same picture but for line edges.
 - 03/12/2026: performOffsetCos (Offset Curve On Surface, onto offsetCurveOnSurface) and performhardenPointCurve (CV
   Hardness: full or off, keep original, onto hardenPointCurve), each with its option box and tool script
   (offsetCosToolScript, cvHardnessToolScript).
+- 03/12/2026: performAlign (Curves > Align and Surfaces > Align onto alignCurve and alignSurface: attach, multiple
+  knots, position, tangent or curvature continuity, which one moves, boundary, tangent and curvature scales, keep
+  originals) with its option boxes, alignCurveToolScript and alignSurfaceToolScript (script tools, with
+  performAlignCurve and performAlignSurface) and alignPreset. The optionVar names and defaults are Aztek's own and the
+  surface option box shows the same settings as the curve one; unchecked against the reference.
+- 03/12/2026: presets that run a command on the selection with the settings given: performDetachPreset,
+  performHardenPointCurvePreset, performSmoothCurvePreset (smooths whole curves, as Aztek's smoothCurve does),
+  stitchSurfacePointsPreset, performPlanarTrimPreset, performBoundaryPreset, squareSrfPreset, offsetCosPreset,
+  nurbsSquarePreset, duplicateCurvePreset, projectCurvePreset and freeFormFilletPreset; circularFilletSetOptionVars and
+  freeFormFilletSetOptionVars, which their perform procedures now call. nurbsSquarePreset's $normalType (1 to 3 an
+  axis, else the vector given) is a guess; unchecked against the reference.
+- 03/12/2026: getBorderEdges, currentToolClass and convertInstanceToObject (Modify > Convert > Instance to Object: a
+  copy of the shared shape under the same name, parent and place).
