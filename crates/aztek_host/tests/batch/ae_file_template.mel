@@ -1,0 +1,68 @@
+// AEfileTemplate through the bundled script, with no display: the file texture page, its file-name controls, the
+// checks, the frame and filter callbacks and the UV tile state.
+
+source AEfileTemplate;
+
+createNode file -name aeBatchFile;
+AEfileTemplate "aeBatchFile";
+fileOrMovieTemplate "aeBatchFile" "file";
+
+window aeBatchWin;
+columnLayout aeBatchLayout;
+global string $gAEfileTemplateNode;
+$gAEfileTemplateNode = "aeBatchFile";
+
+AEfileTextureNameNew "fileTextureName";
+if (!`control -exists AEfileTextureNameField`)
+    error "The file name field was not made.";
+textField -edit -text "/tmp/aeBatchFile.png" AEfileTextureNameField;
+AEfileTextureNameChanged "aeBatchFile";
+if (`getAttr aeBatchFile.fileTextureName` != "/tmp/aeBatchFile.png")
+    error "The file name was not written.";
+AEfileTextureNameReplace "fileTextureName";
+AEfileTextureFileTextureNameUIChanged "aeBatchFile";
+if (`AEassignTextureCB "aeBatchFile.fileTextureName" "/tmp/aeBatch2.png" "png"` != 1)
+    error "The texture assignment failed.";
+if (`getAttr aeBatchFile.fileTextureName` != "/tmp/aeBatch2.png")
+    error "The assigned texture did not persist.";
+AEfileTextureFileTextureNameChanged "aeBatchFile" "" 1;
+AEfileTextureReload "aeBatchFile";
+AEfileTextureReloadCmd "aeBatchFile";
+AEfileTextureReloadReplace "aeBatchFile";
+
+setAttr aeBatchFile.filterType 4;
+setAttr aeBatchFile.colorSpace "linear";
+setAttr aeBatchFile.uvTilingMode 2;
+if (!`checkEllipticalFilter "aeBatchFile"`)
+    error "The elliptical filter was not seen.";
+if (!`checkHDRMapping "aeBatchFile"`)
+    error "The HDR colour space was not seen.";
+checkPreFilter "aeBatchFile";
+checkFilterType "aeBatchFile";
+checkPtexFilterType "aeBatchFile";
+checkAutoConvert "aeBatchFile";
+checkUseHardwareTextureCycling "aeBatchFile";
+enableAutoConvertForElliptical "aeBatchFile";
+
+checkBox -value true AEfileTextureUseFrameExtensionCheck;
+AEfileTextureFrameExtensionChanged "aeBatchLayout" "file" "aeBatchFile";
+AEfileTextureUseFrameExtensionChanged "aeBatchLayout" "file" "aeBatchFile";
+AEfileTextureEllipticalFilterNew "elliptical" "file";
+AEfileTextureEllipticalFilterReplace "elliptical" "file";
+
+AEfileTextureUvTilingModeNew "inline" "" "1";
+AEfileTextureUvTilingModeReplace "inline" "" "1";
+AEfileTextureUvTilesNew "inline" "" "1";
+AEfileTextureUvTilesReplace "inline" "" "1";
+AEfileTextureCheckUseUvTilesUI "aeBatchFile" "aeBatchLayout";
+if (`AEfileTextureUvTileAssignTextureCB "explicitUvTiles" "/tmp/tile.png" "png"` != 1)
+    error "The UV tile texture was not assigned.";
+AEfileTextureUvTileBrowser "aeBatchLayout" "explicitUvTiles";
+PPRefreshUvTilesUI "aeBatchFile";
+PPtextureName "aeBatchFile" "fileTextureName" "Texture";
+PPtileMode "aeBatchFile" "tiles" "Mode";
+AEfileTextureUvTilingModeChanged "aeBatchFile" "aeBatchLayout";
+addToAEcustomFileTemplateParentLayoutList "aeBatchLayout";
+removeFromAEcustomFileTemplateParentLayoutList "aeBatchLayout";
+
+deleteUI -window aeBatchWin;
