@@ -167,12 +167,28 @@ struct MeshData {
     AzMeshArrays arrays;
     std::vector<double> points;  // edited points, written back as a new handle
     bool pointsEdited = false;
+    // A mesh the kit edits itself: points, faces and the derived edges, independent of the host.
+    bool owned = false;
+    std::vector<int64_t> counts, connects;
+    std::vector<int64_t> edges, cornerEdges;
+    std::vector<double> cornerNormals, pointNormals;
+    std::vector<unsigned char> normalLocks;
+    bool hasUVs = false;
+    std::vector<int64_t> cornerMaps;
+    std::vector<double> mapUVs;
+    std::map<std::string, std::vector<int64_t> > uvCornerMaps;
+    std::map<std::string, std::vector<double> > uvValues;
+    std::string currentUVSet;
+    std::map<int, std::vector<std::vector<int64_t> > > holes;
     MeshData();
     ~MeshData();
     void setHandle(AzMesh* h);
     const AzMeshArrays& get();
     void loadPoints();
     AzMesh* commit();  // the handle with the edited points
+    void makeEditable();
+    void rebuildEdges();
+    void refreshArrays();
 };
 
 
