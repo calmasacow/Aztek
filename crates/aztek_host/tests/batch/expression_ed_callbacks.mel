@@ -1,0 +1,65 @@
+// expressionEdCallbacks through the bundled script, with no display: an expression is created and deleted, the
+// function menus insert text, and the list and option callbacks answer.
+
+source expressionEditor;
+source expressionEdCallbacks;
+
+window eeBatchWin;
+columnLayout eeBatchLayout;
+scrollField EEmultiText;
+textField EEexprNameT;
+textFieldGrp EEdefNameT;
+textField EEselNameT;
+textScrollList EEnodeList;
+textScrollList EEattrList;
+optionMenu EEeditorOM;
+    menuItem -label "Expression Editor";
+    menuItem -label "Text Editor";
+optionMenu EEanimTypeOM;
+    menuItem -label "Always";
+    menuItem -label "When Animated";
+radioButtonGrp -numberOfRadioButtons 3 -label "" -labelArray3 "Before" "After" "Creation" EErulesRBG;
+radioButtonGrp -numberOfRadioButtons 2 -label "" -labelArray2 "All" "None" EEunitsRBG;
+
+polyCube -name eeBatchCube;
+scrollField -edit -text "eeBatchCube.tx = sin(time);" EEmultiText;
+textField -edit -text "eeBatchExpr" EEexprNameT;
+textField -edit -text "eeBatchCube" EEselNameT;
+EEnewExpressionCB(0);
+scrollField -edit -text "eeBatchCube.tx = sin(time);" EEmultiText;
+textField -edit -text "eeBatchExpr" EEexprNameT;
+EEapplyCB();
+if (!`objExists eeBatchExpr`)
+    error "Apply did not make the expression.";
+if (`expression -query -string eeBatchExpr` == "")
+    error "The expression has no source.";
+EEexpressionEdited("eeBatchExpr");
+EEexprNameTextCB();
+EEdeleteCB();
+if (`objExists eeBatchExpr`)
+    error "Delete left the expression behind.";
+
+scrollField -edit -text "" EEmultiText;
+EEmathFuncCB(1);
+if (`scrollField -query -text EEmultiText` == "")
+    error "The math function menu inserted nothing.";
+EEclearCB();
+EEcurveFuncCB(1);
+if (`scrollField -query -text EEmultiText` == "")
+    error "The curve function menu inserted nothing.";
+
+EEattrFilterCB("all");
+EEobjFilterCB("allSelected");
+EEselectFilterCB("object");
+EEexecuteOnCB("after");
+EErulesCB("creation");
+EEunitConversionCB("none");
+EEreferenceEdtisCB(1);
+EEanimatedCB();
+EEactiveListChanged();
+EEnewExpressionCB(0);
+EErestoreCB();
+EEclearExpressionEditor();
+EEresetExpressionEditor();
+
+deleteUI -window eeBatchWin;
