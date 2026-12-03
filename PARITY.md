@@ -5533,3 +5533,6 @@ scenes: the same picture but for line edges.
 - 03/12/2026: runup (solves frame by frame up to -maxFrame, from the start frame with -fromStartFrame; -state warns, as
   there is no initial state to keep) and setDynamic (-on and -off set particle objects' isDynamic, -setAll all of
   them; -allOnWhenRun is kept in an optionVar of Aztek's naming). Unchecked against the reference.
+- 03/12/2026: binMembership (bins kept in each node's binMembership, joined by ';'), imfPlugins (the image formats
+  Aztek reads and writes: EXR, PNG, TIFF, JPEG and TGA, and BMP and HDR read only), mayaHasRenderSetup (always false:
+  Aztek has no render setup) and whatsNewHighlight (kept for the session). Unchecked against the reference.

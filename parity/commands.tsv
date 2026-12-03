@@ -80,7 +80,7 @@ bezierAnchorPreset	done	auto
 bezierAnchorState	done	auto
 bezierCurveToNurbs	done	auto
 bezierInfo	done	auto
-binMembership	missing	
+binMembership	done	auto
 bindSkin	done	auto
 blend2	done	auto
 blendShape	done	auto
@@ -449,7 +449,7 @@ ikfkDisplayMethod	done	auto
 illustratorCurves	done	auto
 image	done	auto
 imagePlane	done	auto
-imfPlugins	missing	
+imfPlugins	done	auto
 inViewEditor	missing	
 inViewMessage	done	auto
 inheritTransform	done	auto
@@ -552,7 +552,7 @@ marker	done	auto
 matchTransform	done	auto
 matrixUtil	done	auto
 mayaDpiSetting	done	auto
-mayaHasRenderSetup	missing	
+mayaHasRenderSetup	done	auto
 melInfo	done	auto
 melOptions	done	auto
 memory	done	auto
@@ -1182,7 +1182,7 @@ walkCtx	done	auto
 warning	done	auto
 webBrowser	missing	
 weightsColor	done	auto
-whatsNewHighlight	missing	
+whatsNewHighlight	done	auto
 window	done	auto
 windowPref	done	auto
 wire	done	auto

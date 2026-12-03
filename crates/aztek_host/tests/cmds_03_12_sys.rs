@@ -68,3 +68,42 @@ fn dyn_pref() {
         ok(&mut c, &format!("optionVar -remove dynPref{v};"));
     }
 }
+
+#[test]
+fn bin_membership() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n b1; polyCube -n b2;");
+    assert_eq!(ok(&mut c, "binMembership -isValidBinName \"heads\";"), json!(true));
+    assert_eq!(ok(&mut c, "binMembership -isValidBinName \"two words\";"), json!(false));
+    ok(&mut c, "binMembership -addToBin heads b1 b2; binMembership -addToBin props b2;");
+    assert_eq!(ok(&mut c, "binMembership -listBins b2;"), json!(["heads", "props"]));
+    assert_eq!(ok(&mut c, "binMembership -exists props b1 b2;"), json!(false));
+    assert_eq!(ok(&mut c, "binMembership -exists heads b1 b2;"), json!(true));
+    ok(&mut c, "binMembership -removeFromBin heads b2;");
+    assert_eq!(ok(&mut c, "binMembership -listBins b2;"), json!(["props"]));
+    ok(&mut c, "binMembership -inheritBinsFromNodes b2 b1;");
+    assert_eq!(ok(&mut c, "binMembership -listBins b1;"), json!(["heads", "props"]));
+    ok(&mut c, "select -r b1; binMembership -makeExclusive set1; binMembership -notifyChanged b1;");
+    assert_eq!(ok(&mut c, "getAttr b1.binMembership;"), json!("set1"));
+    assert!(c.mel_checked("binMembership -addToBin \"a;b\" b1;").is_err());
+}
+
+#[test]
+fn image_formats_render_setup_and_highlight() {
+    let mut c = Core::new();
+    let all = ok(&mut c, "imfPlugins;");
+    assert!(all.as_array().unwrap().contains(&json!("exr")));
+    assert_eq!(ok(&mut c, "imfPlugins -q -extension jpg;"), json!("jpg"));
+    assert_eq!(ok(&mut c, "imfPlugins -q -writeSupport bmp;"), json!(false));
+    assert_eq!(ok(&mut c, "imfPlugins -q -pluginName exr;"), json!("OpenEXR"));
+    assert!(c.mel_checked("imfPlugins -q -extension nope;").is_err());
+
+    assert_eq!(ok(&mut c, "mayaHasRenderSetup;"), json!(false));
+    assert_eq!(ok(&mut c, "mayaHasRenderSetup -enableCurrentSession true;"), json!(false));
+
+    assert_eq!(ok(&mut c, "whatsNewHighlight -q -highlightOn;"), json!(false));
+    ok(&mut c, "whatsNewHighlight -highlightOn true -highlightColor 1 0 0 -showStartupDialog false;");
+    assert_eq!(ok(&mut c, "whatsNewHighlight -q -ho;"), json!(true));
+    assert_eq!(ok(&mut c, "whatsNewHighlight -q -highlightColor;"), json!([1.0, 0.0, 0.0]));
+    ok(&mut c, "whatsNewHighlight -highlightOn false;");
+}

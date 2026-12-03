@@ -1,5 +1,6 @@
-//! Small system commands: hardware, mouse, multiTouch, outputWindow, setMenuMode, setStartupMessage and dynPref.
-//! Each keeps its settings here for the session; dynPref's are kept between sessions in optionVars.
+//! Small system commands: hardware, mouse, multiTouch, outputWindow, setMenuMode, setStartupMessage, dynPref,
+//! binMembership, imfPlugins, mayaHasRenderSetup and whatsNewHighlight. Each keeps its settings here for the session;
+//! dynPref's are kept between sessions in optionVars, a node's bins in its binMembership attribute.
 
 use std::sync::Mutex;
 
@@ -213,6 +214,169 @@ fn dyn_pref(s: &mut Session, a: &Args) -> CmdResult {
     Ok(Value::Null)
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// binMembership: a node's bins, kept in its binMembership attribute as names joined by ';'.
+
+fn bins_of(s: &mut Session, node: &str) -> Vec<String> {
+    s.run("getAttr", json!({"args": [format!("{node}.binMembership")]}))
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_string))
+        .map(|t| t.split(';').filter(|b| !b.is_empty()).map(str::to_string).collect())
+        .unwrap_or_default()
+}
+
+fn set_bins(s: &mut Session, node: &str, bins: &[String]) -> Result<(), aztek_ops::CommandError> {
+    s.run("setAttr", json!({"args": [format!("{node}.binMembership"), bins.join(";")], "type": "string"})).map(|_| ())
+}
+
+fn valid_bin_name(name: &str) -> bool {
+    !name.is_empty() && !name.contains(';') && !name.chars().any(char::is_whitespace)
+}
+
+fn bin_membership(s: &mut Session, a: &Args) -> CmdResult {
+    let text = |k: &str| a.get(k).and_then(Value::as_str).map(str::to_string);
+    if let Some(name) = text("isValidBinName") {
+        return Ok(json!(valid_bin_name(&name)));
+    }
+    let mut nodes = a.named();
+    if nodes.is_empty() {
+        nodes = s.run("ls", json!({"selection": true})).map(|v| v.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
+    }
+    if a.bool("listBins") {
+        let mut out: Vec<String> = Vec::new();
+        for n in &nodes {
+            for b in bins_of(s, n) {
+                if !out.contains(&b) {
+                    out.push(b);
+                }
+            }
+        }
+        return Ok(json!(out));
+    }
+    if let Some(bin) = text("exists") {
+        if nodes.is_empty() {
+            fail!("binMembership: name the nodes.");
+        }
+        let all = nodes.iter().all(|n| bins_of(s, n).contains(&bin));
+        return Ok(json!(all));
+    }
+    if nodes.is_empty() {
+        fail!("binMembership: name or select the nodes.");
+    }
+    if let Some(bin) = text("addToBin") {
+        if !valid_bin_name(&bin) {
+            fail!("binMembership: '{bin}' isn't a valid bin name.");
+        }
+        for n in &nodes {
+            let mut bins = bins_of(s, n);
+            if !bins.contains(&bin) {
+                bins.push(bin.clone());
+                set_bins(s, n, &bins)?;
+            }
+        }
+    }
+    if let Some(bin) = text("removeFromBin") {
+        for n in &nodes {
+            let mut bins = bins_of(s, n);
+            bins.retain(|b| *b != bin);
+            set_bins(s, n, &bins)?;
+        }
+    }
+    if let Some(bin) = text("makeExclusive") {
+        if !valid_bin_name(&bin) {
+            fail!("binMembership: '{bin}' isn't a valid bin name.");
+        }
+        for n in &nodes {
+            set_bins(s, n, std::slice::from_ref(&bin))?;
+        }
+    }
+    if let Some(from) = text("inheritBinsFromNodes") {
+        let inherited = bins_of(s, &from);
+        for n in &nodes {
+            let mut bins = bins_of(s, n);
+            for b in &inherited {
+                if !bins.contains(b) {
+                    bins.push(b.clone());
+                }
+            }
+            set_bins(s, n, &bins)?;
+        }
+    }
+    Ok(Value::Null)
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// imfPlugins: the image formats Aztek reads and writes, by keyword.
+
+/// (plug-in name, keyword, extension, reads, writes, more than one frame in a file).
+const IMAGE_FORMATS: &[(&str, &str, &str, bool, bool, bool)] = &[
+    ("OpenEXR", "exr", "exr", true, true, false),
+    ("PNG", "png", "png", true, true, false),
+    ("Tiff", "tif", "tif", true, true, false),
+    ("JPEG", "jpg", "jpg", true, true, false),
+    ("Targa", "tga", "tga", true, true, false),
+    ("BMP", "bmp", "bmp", true, false, false),
+    ("HDR", "hdr", "hdr", true, false, false),
+];
+
+fn imf_plugins(_s: &mut Session, a: &Args) -> CmdResult {
+    let q = asked(a);
+    let Some(which) = a.pos_str(0).map(str::to_string) else {
+        return Ok(json!(IMAGE_FORMATS.iter().map(|f| f.1).collect::<Vec<_>>()));
+    };
+    let Some(fmt) = IMAGE_FORMATS.iter().find(|f| f.1 == which || f.0.eq_ignore_ascii_case(&which) || f.2 == which) else {
+        fail!("imfPlugins: no image format '{which}'.")
+    };
+    let want = q.first().cloned().or_else(|| ["extension", "keyword", "multiFrameSupport", "pluginName", "readSupport", "writeSupport"].iter().find(|k| a.bool(k)).map(|k| k.to_string()));
+    Ok(match want.as_deref() {
+        Some("extension") => json!(fmt.2),
+        Some("keyword") => json!(fmt.1),
+        Some("pluginName") => json!(fmt.0),
+        Some("readSupport") => json!(fmt.3),
+        Some("writeSupport") => json!(fmt.4),
+        Some("multiFrameSupport") => json!(fmt.5),
+        _ => json!(fmt.1),
+    })
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// mayaHasRenderSetup and whatsNewHighlight
+
+/// Aztek has no render setup: the answer is always no, and asking for it to be turned on only warns.
+fn has_render_setup(_s: &mut Session, a: &Args) -> CmdResult {
+    if !a.bool("query") && (a.has("enableCurrentSession") || a.has("enableDuringTests")) {
+        crate::native_plugin::defer("// Warning: mayaHasRenderSetup: there is no render setup to turn on. //", crate::core::LineKind::Warning);
+    }
+    Ok(json!(false))
+}
+
+static HIGHLIGHT: Mutex<(bool, [f64; 3], bool)> = Mutex::new((false, [0.0, 0.73, 0.8], false));
+
+fn whats_new_highlight(_s: &mut Session, a: &Args) -> CmdResult {
+    let mut h = HIGHLIGHT.lock().unwrap_or_else(|e| e.into_inner());
+    if a.bool("query") {
+        return Ok(match asked(a).first().map(String::as_str) {
+            Some("highlightOn") => json!(h.0),
+            Some("highlightColor") => json!(h.1),
+            Some("showStartupDialog") => json!(h.2),
+            Some(o) => fail!("whatsNewHighlight: -{o} can't be queried."),
+            None => fail!("whatsNewHighlight: name the flag to query."),
+        });
+    }
+    if let Some(v) = a.get("highlightOn").filter(|v| !v.is_null()) {
+        h.0 = truth(v);
+    }
+    if let Some(Value::Array(c)) = a.get("highlightColor") {
+        for (i, x) in c.iter().take(3).enumerate() {
+            h.1[i] = x.as_f64().unwrap_or(0.0).clamp(0.0, 1.0);
+        }
+    }
+    if let Some(v) = a.get("showStartupDialog").filter(|v| !v.is_null()) {
+        h.2 = truth(v);
+    }
+    Ok(Value::Null)
+}
+
 pub fn register(s: &mut Session) {
     let b = ArgType::Bool;
     s.register(
@@ -259,4 +423,41 @@ pub fn register(s: &mut Session) {
         dp = dp.flag(f(n, sh, ty, &format!("The {n} preference ({def} at first).")));
     }
     s.register(dp);
+    let st = ArgType::String;
+    s.register(
+        query_flags(CommandDef::new("binMembership", "Which bins nodes are in, kept in each node's binMembership: -addToBin, -removeFromBin, -makeExclusive, -inheritBinsFromNodes; -exists and -listBins ask; -isValidBinName checks a name.", bin_membership))
+            .positional("[nodes]")
+            .flag(f("addToBin", "add", st, "Put the nodes in this bin."))
+            .flag(f("removeFromBin", "rm", st, "Take the nodes out of this bin."))
+            .flag(f("makeExclusive", "mke", st, "Put the nodes in this bin only."))
+            .flag(f("inheritBinsFromNodes", "ibn", st, "Put the nodes in every bin this node is in."))
+            .flag(f("exists", "ex", st, "Whether the nodes are all in this bin."))
+            .flag(f("listBins", "lb", b, "The bins the nodes are in."))
+            .flag(f("isValidBinName", "ivn", st, "Whether this would do as a bin's name."))
+            .flag(f("notifyChanged", "nfc", b, "Tell editors the bins changed; they read them as they draw.")),
+    );
+    s.register(
+        query_flags(CommandDef::new("imfPlugins", "The image formats there are, by keyword; with a keyword, -extension, -keyword, -pluginName, -readSupport, -writeSupport or -multiFrameSupport about it.", imf_plugins))
+            .undoable(false)
+            .positional("[keyword]")
+            .flag(f("extension", "ext", b, "The file extension."))
+            .flag(f("keyword", "key", b, "The keyword."))
+            .flag(f("pluginName", "pn", b, "The format's name."))
+            .flag(f("readSupport", "rs", b, "Whether it can be read."))
+            .flag(f("writeSupport", "ws", b, "Whether it can be written."))
+            .flag(f("multiFrameSupport", "mfs", b, "Whether a file can hold more than one frame.")),
+    );
+    s.register(
+        query_flags(CommandDef::new("mayaHasRenderSetup", "Whether render setup is on: never here, as Aztek has no render setup.", has_render_setup))
+            .undoable(false)
+            .flag(f("enableCurrentSession", "ecs", b, "Ask for it this session: there is none, so a warning."))
+            .flag(f("enableDuringTests", "edt", b, "Ask for it while testing: there is none, so a warning.")),
+    );
+    s.register(
+        query_flags(CommandDef::new("whatsNewHighlight", "Highlighting of what is new in the menus: -highlightOn, -highlightColor, -showStartupDialog. Kept for the session.", whats_new_highlight))
+            .undoable(false)
+            .flag(f("highlightOn", "ho", b, "Highlight new items."))
+            .flag(f("highlightColor", "hc", ArgType::Vec3, "The highlight's colour, 0 to 1."))
+            .flag(f("showStartupDialog", "ssd", b, "Show the dialog listing them at start.")),
+    );
 }

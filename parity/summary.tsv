@@ -1,6 +1,6 @@
 area	rows	done	partial	missing	na	percent	weight
-commands	1198	930	2	172	94	84.3	1
-command_flags	40285	30301	0	7382	2602	80.4	1
+commands	1198	934	2	168	94	84.7	1
+command_flags	40285	30349	0	7334	2602	80.5	1
 python_commands	0	0	0	0	0		1
 mel_procs	15931	3032	65	9974	2860	23.4	1
 node_types	0	0	0	0	0		1
@@ -22,4 +22,4 @@ tool_contexts	0	0	0	0	0		1
 translators	0	0	0	0	0		1
 workspace_rules	0	0	0	0	0		1
 plugins	0	0	0	0	0		1
-all						62.7	
+all						62.9	

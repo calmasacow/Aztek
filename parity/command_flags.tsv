@@ -4204,24 +4204,24 @@ bezierInfo	oas	done	auto
 bezierInfo	onlyAnchorsSelected	done	auto
 bezierInfo	onlyTangentsSelected	done	auto
 bezierInfo	ots	done	auto
-binMembership	add	missing	
-binMembership	addToBin	missing	
-binMembership	ex	missing	
-binMembership	exists	missing	
-binMembership	ibn	missing	
-binMembership	inheritBinsFromNodes	missing	
-binMembership	isValidBinName	missing	
-binMembership	ivn	missing	
-binMembership	lb	missing	
-binMembership	listBins	missing	
-binMembership	makeExclusive	missing	
-binMembership	mke	missing	
-binMembership	nfc	missing	
-binMembership	notifyChanged	missing	
-binMembership	q	missing	
-binMembership	query	missing	
-binMembership	removeFromBin	missing	
-binMembership	rm	missing	
+binMembership	add	done	auto
+binMembership	addToBin	done	auto
+binMembership	ex	done	auto
+binMembership	exists	done	auto
+binMembership	ibn	done	auto
+binMembership	inheritBinsFromNodes	done	auto
+binMembership	isValidBinName	done	auto
+binMembership	ivn	done	auto
+binMembership	lb	done	auto
+binMembership	listBins	done	auto
+binMembership	makeExclusive	done	auto
+binMembership	mke	done	auto
+binMembership	nfc	done	auto
+binMembership	notifyChanged	done	auto
+binMembership	q	done	auto
+binMembership	query	done	auto
+binMembership	removeFromBin	done	auto
+binMembership	rm	done	auto
 bindSkin	bcp	done	auto
 bindSkin	bp	done	auto
 bindSkin	byClosestPoint	done	auto
@@ -15911,20 +15911,20 @@ imagePlane	tt	done	auto
 imagePlane	twentyFourHourMax	done	auto
 imagePlane	w	done	auto
 imagePlane	width	done	auto
-imfPlugins	ext	missing	
-imfPlugins	extension	missing	
-imfPlugins	key	missing	
-imfPlugins	keyword	missing	
-imfPlugins	mfs	missing	
-imfPlugins	multiFrameSupport	missing	
-imfPlugins	pluginName	missing	
-imfPlugins	pn	missing	
-imfPlugins	q	missing	
-imfPlugins	query	missing	
-imfPlugins	readSupport	missing	
-imfPlugins	rs	missing	
-imfPlugins	writeSupport	missing	
-imfPlugins	ws	missing	
+imfPlugins	ext	done	auto
+imfPlugins	extension	done	auto
+imfPlugins	key	done	auto
+imfPlugins	keyword	done	auto
+imfPlugins	mfs	done	auto
+imfPlugins	multiFrameSupport	done	auto
+imfPlugins	pluginName	done	auto
+imfPlugins	pn	done	auto
+imfPlugins	q	done	auto
+imfPlugins	query	done	auto
+imfPlugins	readSupport	done	auto
+imfPlugins	rs	done	auto
+imfPlugins	writeSupport	done	auto
+imfPlugins	ws	done	auto
 inViewEditor	q	missing	
 inViewEditor	query	missing	
 inViewEditor	v	missing	
@@ -19081,14 +19081,14 @@ mayaDpiSetting	scaleValue	done	auto
 mayaDpiSetting	sd	done	auto
 mayaDpiSetting	sv	done	auto
 mayaDpiSetting	systemDpi	done	auto
-mayaHasRenderSetup	e	missing	
-mayaHasRenderSetup	ecs	missing	
-mayaHasRenderSetup	edit	missing	
-mayaHasRenderSetup	edt	missing	
-mayaHasRenderSetup	enableCurrentSession	missing	
-mayaHasRenderSetup	enableDuringTests	missing	
-mayaHasRenderSetup	q	missing	
-mayaHasRenderSetup	query	missing	
+mayaHasRenderSetup	e	done	auto
+mayaHasRenderSetup	ecs	done	auto
+mayaHasRenderSetup	edit	done	auto
+mayaHasRenderSetup	edt	done	auto
+mayaHasRenderSetup	enableCurrentSession	done	auto
+mayaHasRenderSetup	enableDuringTests	done	auto
+mayaHasRenderSetup	q	done	auto
+mayaHasRenderSetup	query	done	auto
 melOptions	duplicateVariableWarnings	done	auto
 melOptions	dvw	done	auto
 melOptions	q	done	auto
@@ -39700,14 +39700,14 @@ weightsColor	ucr	done	auto
 weightsColor	umc	done	auto
 weightsColor	useColorRamp	done	auto
 weightsColor	useMaxMinColor	done	auto
-whatsNewHighlight	hc	missing	
-whatsNewHighlight	highlightColor	missing	
-whatsNewHighlight	highlightOn	missing	
-whatsNewHighlight	ho	missing	
-whatsNewHighlight	q	missing	
-whatsNewHighlight	query	missing	
-whatsNewHighlight	showStartupDialog	missing	
-whatsNewHighlight	ssd	missing	
+whatsNewHighlight	hc	done	auto
+whatsNewHighlight	highlightColor	done	auto
+whatsNewHighlight	highlightOn	done	auto
+whatsNewHighlight	ho	done	auto
+whatsNewHighlight	q	done	auto
+whatsNewHighlight	query	done	auto
+whatsNewHighlight	showStartupDialog	done	auto
+whatsNewHighlight	ssd	done	auto
 window	backgroundColor	done	auto
 window	bgc	done	auto
 window	cc	done	auto
