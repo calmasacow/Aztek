@@ -64,3 +64,10 @@ fn option_vars_and_helpers() {
     assert_eq!(ok(&mut c, "tabLayout -q -selectTab formatTabs;"), json!("tabStandard"));
     assert_eq!(ok(&mut c, "radioButtonGrp -q -enable type;"), json!(true));
 }
+
+#[test]
+fn nurbs_to_poly_callback_converts() {
+    let mut c = Core::new();
+    ok(&mut c, "nurbsPlane -n cv1; select -r cv1; performnurbsToPoly 1; nurbsToPolyCallback nurbsToPolyOptions 1;");
+    assert_eq!(count(&mut c, "nurbsTessellate"), 1);
+}
