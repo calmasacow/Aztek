@@ -5338,3 +5338,9 @@ scenes: the same picture but for line edges.
   > Type's performtextCurves. With no file named, Export Weights writes to the project's data folder under the
   deformer's name. The optionVar names, defaults and option box layouts are Aztek's own, not checked against the
   reference; the option boxes are not checked in a running window.
+- 03/12/2026: performDetachComponents, performDetachVertices and performDetachEdges (Edit Mesh > Detach: polySplitVertex,
+  polySplitEdge, and faces kept together by polyChipOff without duplicating), performSmoothMeshPreviewToPolygon
+  (polySmooth to each previewed mesh's smoothLevel, then the preview off) and performnurbsToPoly with its option box
+  (nurbsToPolyAddOptions, Setup and Callback), onto nurbsToPoly with the nurbsToPolygonsPref settings; attaching unites
+  the meshes and merges their vertices within the merge tolerance. Not checked against the reference: what Detach
+  does to faces; the option box is not checked in a running window.

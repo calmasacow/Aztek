@@ -10673,13 +10673,13 @@ performDeleteNclothCacheFrames	string	int $action	performDeleteNclothCacheFrames
 performDeleteNClothHistory	string	int $action	performDeleteNClothHistory.mel	missing	
 performDeleteStaticChannels	string	int $action	performDeleteStaticChannels.mel	done	scripts/others/performDeleteStaticChannels.mel
 performDetach	string	int $action, string $objectType, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
-performDetachComponents			performDetachComponents.mel	missing	
+performDetachComponents			performDetachComponents.mel	done	scripts/others/performDetachComponents.mel
 performDetachCurve	string	int $action, string $goToTool	detachCurveToolScript.mel	missing	
-performDetachEdges			performDetachEdges.mel	missing	
+performDetachEdges			performDetachEdges.mel	done	scripts/others/performDetachEdges.mel
 performDetachPreset		int $history, int $rpo	performDetachPreset.mel	missing	
 performDetachSkin	string	int $action	performDetachSkin.mel	done	scripts/others/performDetachSkin.mel
 performDetachSurface	string	int $action, string $goToTool	detachSurfaceToolScript.mel	missing	
-performDetachVertices			performDetachVertices.mel	missing	
+performDetachVertices			performDetachVertices.mel	done	scripts/others/performDetachVertices.mel
 performDirectionalLight	string	int $action	performDirectionalLight.mel	done	scripts/others/performDirectionalLight.mel
 performDiskCache	string	int $isCreation, int $showOptionBox, string $cacheType	performDiskCache.mel	missing	
 performDisplacementToPoly	string		performDisplacementToPoly.mel	missing	
@@ -10827,7 +10827,7 @@ performNurbsCylinder	string	int $action	performNurbsCylinder.mel	done	scripts/ot
 performNurbsPlane	string	int $action	performNurbsPlane.mel	done	scripts/others/performNurbsPlane.mel
 performNurbsSphere	string	int $action	performNurbsSphere.mel	done	scripts/others/performNurbsSphere.mel
 performNurbsSquare	string	int $action	performNurbsSquare.mel	done	scripts/others/performNurbsSquare.mel
-performnurbsToPoly	string	int $action	performnurbsToPoly.mel	missing	
+performnurbsToPoly	string	int $action	performnurbsToPoly.mel	done	scripts/others/performnurbsToPoly.mel
 performNurbsTorus	string	int $action	performNurbsTorus.mel	done	scripts/others/performNurbsTorus.mel
 performOceanDeformer	string	int $action	performOceanDeformer.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performOceanLocator	string	int $action, int $type	performOceanLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -11169,7 +11169,7 @@ performSmoothCurvePreset		int $h, int $rpo, float $s	performSmoothCurvePreset.me
 performSmoothHairCurves	string	int $action	performSmoothHairCurves.mel	missing	
 performSmoothHairCurvesCallback		string $parent, int $doIt	performSmoothHairCurves.mel	missing	
 performSmoothHairCurvesSetup		string $parent, int $forceFactorySettings	performSmoothHairCurves.mel	missing	
-performSmoothMeshPreviewToPolygon			performSmoothMeshPreviewToPolygon.mel	missing	
+performSmoothMeshPreviewToPolygon			performSmoothMeshPreviewToPolygon.mel	done	scripts/others/performSmoothMeshPreviewToPolygon.mel
 performSmoothProxy	string	int $option	performSmoothProxy.mel	missing	
 performSmoothProxyCallback		string $parent, int $doIt	performSmoothProxy.mel	missing	
 performSmoothProxySetup		string $parent, int $forceFactorySettings	performSmoothProxy.mel	missing	

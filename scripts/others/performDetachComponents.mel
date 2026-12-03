@@ -1,0 +1,16 @@
+// performDetachComponents: Edit Mesh > Detach: detaches whatever components are selected. Vertices go to
+// performDetachVertices, edges to performDetachEdges, and faces come away from the rest of the mesh, kept together and
+// still in the same mesh (polyChipOff without duplicating).
+
+global proc performDetachComponents()
+{
+    string $faces[] = `filterExpand -selectionMask 34 -expand 0`;
+    if (size(`filterExpand -selectionMask 31 -expand 0`))
+        performDetachVertices;
+    else if (size(`filterExpand -selectionMask 32 -expand 0`))
+        performDetachEdges;
+    else if (size($faces))
+        evalEcho ("polyChipOff -keepFacesTogether 1 -duplicate 0 " + stringArrayToString($faces, " "));
+    else
+        error "Select the vertices, edges or faces to detach.";
+}
