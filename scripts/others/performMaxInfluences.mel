@@ -1,0 +1,92 @@
+// performMaxInfluences: Skin > Set Max Influences: the skin clusters of the selection keep to at most the option box's
+// number of influences per point from then on (skinCluster -maximumInfluences with -obeyMaxInfluences). The number
+// is kept in an optionVar.
+
+proc performMaxInfluences_options(int $force)
+{
+    optionVar -init $force -category "Skin.Set Max Influences"
+        -iv maxInfluencesCount 5;
+}
+
+proc string performMaxInfluences_command()
+{
+    performMaxInfluences_options(0);
+    return "skinCluster -edit -maximumInfluences " + `optionVar -query maxInfluencesCount`
+        + " -obeyMaxInfluences true";
+}
+
+// The skin clusters the selection reaches: selected ones, and those deforming selected objects or components.
+proc string[] performMaxInfluences_clusters()
+{
+    string $found[];
+    string $sel[] = `ls -selection -objectsOnly`;
+    for ($s in $sel) {
+        if (`nodeType $s` == "skinCluster") {
+            $found[size($found)] = $s;
+        } else {
+            string $skin = findRelatedSkinCluster($s);
+            if ($skin != "")
+                $found[size($found)] = $skin;
+        }
+    }
+    return stringArrayRemoveDuplicates($found);
+}
+
+global proc maxInfluencesSetup(string $parent, int $forceFactorySettings)
+{
+    performMaxInfluences_options($forceFactorySettings);
+    setParent $parent;
+    intSliderGrp -edit -value `optionVar -query maxInfluencesCount` maxInfluencesSlider;
+}
+
+global proc maxInfluencesCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue maxInfluencesCount `intSliderGrp -query -value maxInfluencesSlider`;
+    if ($doIt) {
+        performMaxInfluences 0;
+        addToRecentCommandQueue "performMaxInfluences 0" "SetMaxInfluences";
+    }
+}
+
+// Builds and shows the Set Max Influences option box.
+global proc maxInfluencesOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true maxInfluencesOptionsLayout`;
+    intSliderGrp -label "Max influences:" -field true -minValue 1 -maxValue 30 -fieldMaxValue 1000
+        maxInfluencesSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Apply" -command ("maxInfluencesCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("maxInfluencesCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("maxInfluencesSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Set Max Influences Options");
+    setOptionBoxHelpTag("SetMaxInfluences");
+    maxInfluencesSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 sets the limit on the selection's skin clusters and returns the command, 1 opens the option box, 2 only
+// returns the command (without the clusters it would name).
+global proc string performMaxInfluences(int $action)
+{
+    if ($action == 1) {
+        maxInfluencesOptions();
+        return "";
+    }
+    string $cmd = performMaxInfluences_command();
+    if ($action == 0) {
+        string $clusters[] = performMaxInfluences_clusters();
+        if (!size($clusters))
+            error "Select skinned geometry or a skin cluster.";
+        for ($skin in $clusters)
+            evalEcho ($cmd + " " + $skin);
+    }
+    return $cmd;
+}

@@ -1,0 +1,124 @@
+// teClipEditFunctions: the layer and Channel Box helpers that do not need the Time Editor panel. They list the main
+// attributes picked in the Channel Box and find, add, edit or remove the expression driving a layer attribute.
+
+// The source plug of a destination, or an empty string.
+proc string teExpressionSource(string $destination)
+{
+    if ($destination == "") {
+        return ("");
+    }
+    if (!`connectionInfo -isDestination $destination`) {
+        return ("");
+    }
+    return `connectionInfo -sourceFromDestination $destination`;
+}
+
+// The node a plug belongs to.
+proc string tePlugOwner(string $plug)
+{
+    if ($plug == "") {
+        return ("");
+    }
+    return `plugNode $plug`;
+}
+
+// Whether the source is an expression node.
+proc int teSourceIsExpression(string $source)
+{
+    string $owner = tePlugOwner($source);
+    if ($owner == "") {
+        return false;
+    }
+    if (`nodeType $owner` != "expression") {
+        return false;
+    }
+    return true;
+}
+
+global proc string[] teGetSelectedAttributes()
+{
+    string $objects[] = `ls -selection`;
+    string $picked[] = `channelBox -query -selectedMainAttributes mainChannelBox`;
+    string $plugs[];
+    int $o = 0;
+    while ($o < size($objects)) {
+        int $a = 0;
+        while ($a < size($picked)) {
+            if (`attributeExists $picked[$a] $objects[$o]`) {
+                $plugs[size($plugs)] = $objects[$o] + "." + $picked[$a];
+            }
+            $a++;
+        }
+        $o++;
+    }
+    return $plugs;
+}
+
+global proc int teIsLayerAttributeConnectedToExpr(string $attrPlug)
+{
+    return teSourceIsExpression(teExpressionSource($attrPlug));
+}
+
+global proc teDeleteExprConnectedToLayerAttribute(string $attrPlug)
+{
+    if ($attrPlug == "") {
+        error "Name a layer attribute.";
+    }
+    string $source = teExpressionSource($attrPlug);
+    if (!teSourceIsExpression($source)) {
+        error "No expression drives that layer attribute.";
+    }
+
+    string $choice = `confirmDialog -title "Delete Expression" -message "Remove the expression on this attribute?"
+        -button "Delete" -button "Cancel" -defaultButton "Delete" -cancelButton "Cancel" -dismissString "Cancel"`;
+    if ($choice != "Delete") {
+        return; // left as it was
+    }
+
+    disconnectAttr $source $attrPlug;
+    if (size(`listConnections -source false -destination true $source`) == 0) {
+        delete (tePlugOwner($source));
+    }
+}
+
+global proc teAddEditExpressionToLayerAttribute(string $attrPlug, int $add)
+{
+    if ($attrPlug == "") {
+        error "Name a layer attribute.";
+    }
+    string $owner = tePlugOwner($attrPlug);
+    string $attribute = `plugAttr $attrPlug`;
+    if ($owner == "" || $attribute == "") {
+        error "Name a layer attribute.";
+    }
+
+    if (!$add) {
+        if (!teIsLayerAttributeConnectedToExpr($attrPlug)) {
+            error "No expression drives that layer attribute.";
+        }
+    } else if (`connectionInfo -isDestination $attrPlug`) {
+        string $choice = `confirmDialog -title "Replace Connection" -message "This attribute is already connected. Use an expression instead?"
+            -button "Yes" -button "No" -defaultButton "Yes" -cancelButton "No" -dismissString "No"`;
+        if ($choice != "Yes") {
+            return; // left as it was // left as it was
+        }
+        disconnectAttr (teExpressionSource($attrPlug)) $attrPlug;
+    }
+
+    expressionEditor("EE", $owner, $attribute);
+}
+
+global proc int teRenamePromptBox(string $oldName, string $newString[])
+{
+    string $choice = `promptDialog -title "Rename" -message "Enter a new name." -text $oldName
+        -button "Rename" -button "Cancel" -defaultButton "Rename" -cancelButton "Cancel" -dismissString "Cancel"`;
+    if ($choice != "Rename") {
+        return false;
+    }
+    string $entered = `promptDialog -query -text`;
+    if ($entered == $oldName) {
+        return false;
+    }
+    $newString[0] = "\"" + $entered + "\"";
+    return true;
+}

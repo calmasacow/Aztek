@@ -1,0 +1,89 @@
+// performPolyCircularize: Mesh Tools > Circularize: polyCircularize on the selected edges, faces or vertices, with the
+// spacing, radial offset, alignment, normal orientation and smoothing angle of its option box, kept in optionVars.
+
+proc performPolyCircularize_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Edit Mesh.Circularize"
+        -iv polyCircularizeEvenlyDistribute 1
+        -fv polyCircularizeRadialOffset 0.0
+        -iv polyCircularizeAlignment 0
+        -iv polyCircularizeNormalOrientation 0
+        -fv polyCircularizeSmoothingAngle 30.0;
+}
+
+proc string performPolyCircularize_command()
+{
+    performPolyCircularize_options(0);
+    return "polyCircularize -evenlyDistribute " + `optionVar -query polyCircularizeEvenlyDistribute`
+        + " -radialOffset " + `optionVar -query polyCircularizeRadialOffset`
+        + " -alignment " + `optionVar -query polyCircularizeAlignment`
+        + " -normalOrientation " + `optionVar -query polyCircularizeNormalOrientation`
+        + " -smoothingAngle " + `optionVar -query polyCircularizeSmoothingAngle`;
+}
+
+global proc polyCircularizeSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyCircularize_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query polyCircularizeEvenlyDistribute` polyCircularizeEvenBox;
+    floatSliderGrp -edit -value `optionVar -query polyCircularizeRadialOffset` polyCircularizeOffsetSlider;
+    radioButtonGrp -edit -select (`optionVar -query polyCircularizeAlignment` + 1) polyCircularizeAlignButtons;
+    radioButtonGrp -edit -select (`optionVar -query polyCircularizeNormalOrientation` + 1) polyCircularizeNormalButtons;
+    floatSliderGrp -edit -value `optionVar -query polyCircularizeSmoothingAngle` polyCircularizeAngleSlider;
+}
+
+global proc polyCircularizeCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyCircularizeEvenlyDistribute `checkBoxGrp -query -value1 polyCircularizeEvenBox`;
+    optionVar -floatValue polyCircularizeRadialOffset `floatSliderGrp -query -value polyCircularizeOffsetSlider`;
+    optionVar -intValue polyCircularizeAlignment (`radioButtonGrp -query -select polyCircularizeAlignButtons` - 1);
+    optionVar -intValue polyCircularizeNormalOrientation
+        (`radioButtonGrp -query -select polyCircularizeNormalButtons` - 1);
+    optionVar -floatValue polyCircularizeSmoothingAngle `floatSliderGrp -query -value polyCircularizeAngleSlider`;
+    if ($doIt) {
+        performPolyCircularize 0;
+        addToRecentCommandQueue "performPolyCircularize 0" "Circularize";
+    }
+}
+
+proc performPolyCircularize_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyCircularizeOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Evenly distribute" polyCircularizeEvenBox;
+    floatSliderGrp -label "Radial offset:" -field true -minValue -1 -maxValue 1 -fieldMinValue -100000
+        -fieldMaxValue 100000 polyCircularizeOffsetSlider;
+    radioButtonGrp -label "Alignment:" -numberOfRadioButtons 3 -labelArray3 "Surface" "Object" "Best fit"
+        polyCircularizeAlignButtons;
+    radioButtonGrp -label "Normal orientation:" -numberOfRadioButtons 2 -labelArray2 "Faces" "Loop"
+        polyCircularizeNormalButtons;
+    floatSliderGrp -label "Smoothing angle:" -field true -minValue 0 -maxValue 180 polyCircularizeAngleSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Circularize" -command ("polyCircularizeCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("polyCircularizeCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("polyCircularizeSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Circularize Options");
+    setOptionBoxHelpTag("Circularize");
+    polyCircularizeSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 makes the selection round and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performPolyCircularize(int $option)
+{
+    if ($option == 1) {
+        performPolyCircularize_optionBox();
+        return "";
+    }
+    string $cmd = performPolyCircularize_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "e", 0);
+    return $cmd;
+}

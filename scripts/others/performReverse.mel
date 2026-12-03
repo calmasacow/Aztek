@@ -1,0 +1,100 @@
+// performReverse: Curves > Reverse Direction: reverseCurve on the selected curves and curves on surface, in place or
+// on copies as its option box says (kept in an optionVar), or its command handed back, or the option box itself.
+
+proc performReverse_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Reverse Direction"
+        -iv reverseCurveKeepOriginal 0;
+}
+
+proc string performReverse_command()
+{
+    performReverse_options(0);
+    return "reverseCurve -constructionHistory " + `constructionHistory`
+        + " -replaceOriginal " + (`optionVar -query reverseCurveKeepOriginal` ? 0 : 1);
+}
+
+global proc reverseCurveSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performReverse_options($forceFactorySettings);
+    if (!`exists reverseCurveToolSetup`)
+        eval "source reverseCurveToolScript";
+    reverseCurveToolSetup($forceFactorySettings, $goToTool);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query reverseCurveKeepOriginal` reverseCurveKeepBox;
+    if ($goToTool != "" && `checkBoxGrp -exists scriptToolExtraWidget`)
+        checkBoxGrp -edit -value1 `scriptCtx -query -exitUponCompletion $goToTool`
+            -value2 `scriptCtx -query -lastAutoComplete $goToTool` scriptToolExtraWidget;
+}
+
+// Saves the option box's settings; $doIt 1 then reverses, 3 enters the tool, 0 only saves.
+global proc reverseCurveCallback(string $parent, int $doIt, string $goToTool)
+{
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        optionVar -intValue reverseCurveEuc `scriptCtx -query -exitUponCompletion $goToTool`;
+        optionVar -intValue reverseCurveLac `scriptCtx -query -lastAutoComplete $goToTool`;
+    }
+    setParent $parent;
+    optionVar -intValue reverseCurveKeepOriginal `checkBoxGrp -query -value1 reverseCurveKeepBox`;
+    if ($doIt == 1) {
+        performReverse(0, $goToTool);
+        addToRecentCommandQueue("performReverse(0, \"" + $goToTool + "\")", "ReverseCurve");
+    } else if ($doIt != 0) {
+        setToolTo $goToTool;
+    }
+}
+
+// The option box; $inTool makes it the tool's.
+proc performReverse_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true reverseCurveOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep originals" reverseCurveKeepBox;
+    if ($inTool)
+        checkBoxGrp -numberOfCheckBoxes 2 -label "Tool behavior:"
+            -label1 "Exit on completion" -label2 "Auto completion"
+            -onCommand1 ("scriptCtx -edit -exitUponCompletion true " + $goToTool)
+            -offCommand1 ("scriptCtx -edit -exitUponCompletion false " + $goToTool)
+            -onCommand2 ("scriptCtx -edit -lastAutoComplete true " + $goToTool)
+            -offCommand2 ("scriptCtx -edit -lastAutoComplete false " + $goToTool)
+            scriptToolExtraWidget;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Reverse Tool" -command ("reverseCurveCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Reverse" -command ("reverseCurveCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("reverseCurveCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("reverseCurveSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Reverse Curve Direction Tool Options" : "Reverse Curve Direction Options");
+    setOptionBoxHelpTag("ReverseCurveDirection");
+    reverseCurveSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+// $action: 0 reverses the selected curves and returns the command, 1 opens the option box, 2 only returns the
+// command, 3 opens the tool's option box for $goToTool.
+global proc string performReverse(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performReverse_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performReverse_command();
+    if ($action == 0) {
+        string $curves[] = `filterExpand -sm 9 -sm 11 -ex true`;
+        if (!size($curves))
+            error "Select curves or curves on surface to reverse.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}
