@@ -372,3 +372,4 @@ the script uses it.
 - createPrefWndUI: prefsCreateTrustCenter and the safe mode pages: needs sfmdMELCmdsUpdate, sfmdPythonUpdate, sfmdPlugUpdate and prefsUpdateTrustCenter (the controls and optionVars stand in)
 - createPrefWndUI: prefsCreateRendering, prefsCreateViewCube, prefsCreateSteeringWheel: needs setRenderLayerSystemInModalPanel and the steering wheel's own flags (optionVars stand in)
 - createPrefWndUI: fixOldVp2RenderingEnginePreference: called when the Display page builds or the preferred engine is read, not at script source; a top-level procedure call while the bundled script is sourced corrupts the interpreter here
+- dynApplyCallback: (file): reads the option-box controls by optionVar name; dynCreateLayout.mel, dynSetOptionVars.mel and dynSetOptionControls.mel are still missing, so an option box reads the controls that exist and the saved optionVars otherwise, and the emitter add-to-object form is not told apart from the create form

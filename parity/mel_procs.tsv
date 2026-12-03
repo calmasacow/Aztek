@@ -2687,20 +2687,20 @@ applicationName	string		applicationName.mel	done	scripts/others/applicationName.
 apply2DFluidAndEmitterCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 apply3DFluidAndEmitterCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyActionLegacyBooleanOpChange		int $useLegacy	polyPerformAction.mel	done	scripts/others/polyPerformAction.mel
-applyAirCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyAirCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyAndCloseMetadataEditWindow		string $componentArguments	editMetadataWindow.mel	missing	
 applyAttrPreset		string $node, string $presetName, float $blend	applyAttrPreset.mel	done	native command
 applyCaddyAttribPreset		string $node	applyCaddyAttribPreset.mel	missing	
-applyCollisionCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyCollisionCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyColorProfileToSelection		string $colorProfileNode	colorProfileProcedures.mel	missing	
-applyConstrainCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyConstrainCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyCrackShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	missing	
 applyCreate2DFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyCreate3DFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyDeleteSurfaceFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
-applyDragCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyDragCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyEffect	string[]	string $effect	getEffectsAssets.mel	missing	
-applyEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; creates the emitter form; the option box add-to-object form is not told apart without dynCreateLayout
 applyExtendFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyFireCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applyFireworksCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
@@ -2710,39 +2710,39 @@ applyFluidDiskCacheOptions		int $uiSettings[], string $oboxName, string $addButt
 applyFluidEmitFromObjectCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyFluidEmitterCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyFurPreset		string $preset	applyFurPreset.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
-applyGoalCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyGravityCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyGoalCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyGravityCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyHypergraphSettings		string $thePanel	applyHypergraphSettings.mel	missing	
 applyLightningCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applyMakeCollideFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyMeltCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applyMetadataInEditWindow		string $componentArguments	editMetadataWindow.mel	missing	
 applyNamedPanelLayout			panelEditor.mel	missing	
-applynEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyNewtonCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyNSoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applynEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; creates the nParticle emitter form; the add-to-object form is not told apart without dynCreateLayout
+applyNewtonCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyNSoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyOnCameras		string $attr, string $val	applyOnCameras.mel	missing	
-applyParticleInstancerCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyParticleRenderCacheCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyParticleInstancerCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyParticleRenderCacheCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyPresetToNode		string $node, string $createNodeProc, string $deleteNodeProc, string $presetName, float $blend	presetMenuForDir.mel	missing	
 applyPresetToSelectedNodes		string $node, string $createNodeProc, string $deleteNodeProc, string $presetName, float $blend	presetMenuForDir.mel	missing	
-applyRadialCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyRadialCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyResampleFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-applyRigidCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyRigidCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyShatterCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applySmokeCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
-applySoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applySoftOptionVars		string $parent	dynApplyCallback.mel	missing	
+applySoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applySoftOptionVars		string $parent	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applySolidShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	missing	
-applySpringCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applySpringCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applySpriteWizard	int	string $particleShape, string $imageName, int $startImage, int $endImage, int $animationOption, int $imageSelection, int $cycle, float $cycleLength, int $invert	applySpriteWizard.mel	missing	
 applySurfaceFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applySurfaceShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	missing	
 applyTheme		string $graphEd, string $themeName	graphEditorPanel.mel	missing	
-applyTurbulenceCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyUniformCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyVolumeAxisCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyVortexCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyTurbulenceCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyUniformCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyVolumeAxisCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyVortexCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyWireframeColors		string $object	objectColorPaletteForObject.mel	missing	
 applyWorkspaceChanges			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 arc3Pt	float	float $p1[], float $p2[], float $p3[], // the 3 pts the arc will pass thru float $center[], float $normal[]	arc3Pt.mel	done	scripts/others/arc3Pt.mel
@@ -5926,7 +5926,7 @@ doDeleteNClothHistory		string $version, string $args[]	doDeleteNClothHistory.mel
 doDetachSkin	int	int $version, string $args[]	doDetachSkin.mel	done	scripts/others/doDetachSkin.mel
 doDisconnectJoint			doDisconnectJoint.mel	missing	
 doDuplicateClipArgList	string	string $version, string $args[]	doDuplicateClipArgList.mel	missing	
-doDynEmitCallback		string $parent, int $executeCmd, int $createNParticle	dynApplyCallback.mel	missing	
+doDynEmitCallback		string $parent, int $executeCmd, int $createNParticle	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; creates an emitter and its particles; the add-to-object form is not told apart without dynCreateLayout
 doEditCharacterArgList		string $version, string $args[]	doEditCharacterArgList.mel	missing	
 doEditDefaultTangent		int $outTangent, string $tanType	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doEnableClipArgList		string $version, string $args[]	doEnableClipArgList.mel	missing	
@@ -6321,10 +6321,10 @@ dynAirPresetsCB		int $whichPreset	dynCreateLayout.mel	missing
 dynamicAttrbPaint		string $context	dynamicAttrbPaint.mel	missing	
 dynamicConstraintMembership		string $cmd	dynamicConstraintMembership.mel	missing	
 dynamicsLoaded			dynamicsLoaded.mel	missing	
-dynApplyCallback		string $theCmd, string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+dynApplyCallback		string $theCmd, string $parent, int $executeCmd	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; reads controls and runs every type; the emitter add-to-object form is not told apart without dynCreateLayout
 dynApplyClipEffectsCallback		string $theClipEffect, string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
-dynCheckOverwriteCacheDirectory	int	string $path	dynApplyCallback.mel	missing	
-dynCleanCacheDirectory		string $dir	dynApplyCallback.mel	missing	
+dynCheckOverwriteCacheDirectory	int	string $path	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+dynCleanCacheDirectory		string $dir	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 dynClipEffectsEmitterOptionChoice		string $parent	dynCreateClipEffectsLayout.mel	missing	
 dynClipEffectsPostOperationCB		string $parent	dynCreateClipEffectsLayout.mel	missing	
 dynClipEffectsShatterTabCB		string $parent	dynCreateClipEffectsLayout.mel	missing	
@@ -6457,7 +6457,7 @@ dynStrokeRefreshMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out o
 dynUpdateAttrWin			dynUpdateAttrWin.mel	missing	
 dynUpdateDeleteAttrWin			dynUpdateDeleteAttrWin.mel	missing	
 dynUpdateRenameAttrWin			dynUpdateRenameAttrWin.mel	missing	
-dynVerifyPath	int	string $path	dynApplyCallback.mel	missing	
+dynVerifyPath	int	string $path	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 dynVolumeFieldShapeOptionChoice		string $parent, string $field	dynCreateLayout.mel	missing	
 edgeDblClickCallback		string $editor, string $edge	hyperUserInit.mel	missing	
 edgeDimmedDblClickCallback		string $editor, string $edge	hyperUserInit.mel	missing	
@@ -15091,7 +15091,7 @@ updateAENotesStatus		string $nodeName, string $longAttrName	updateAE.mel	missing
 updateAEshowAllButton			updateAEshowAllButton.mel	missing	
 updateAicLiveEditButton		string $button	cutView.mel	missing	
 updateAlignMode		string $value	performAlignObjects.mel	done	scripts/others/performAlignObjects.mel
-updateAllDynamicAttributeOptionVar			dynApplyCallback.mel	missing	
+updateAllDynamicAttributeOptionVar			dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 updateAllMenusMenuItems			menuSetEditor.mel	missing	
 updateAllModelEditorsToShadingSetting		string $menu, string $ed	createModelPanelMenu.mel	missing	
 updateAnchorTextField		string $widgetLabel, string $container, string $publishName, string $publishNodeType	AEcontainerTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -15174,7 +15174,7 @@ updateDormantIndexColor		string $colorName	colorPrefWnd.mel	missing
 updateDropDownMenu		string $dropDown, int $isOptionMenuGrp	initMainMenuBar.mel	missing	
 updateDropDownMenu2		string $dropDown, int $isOptionMenuGrp, int $addCustomize	initMainMenuBar.mel	missing	
 updateDuplicateEdgeToolUI			performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
-updateDynamicAttributeOptionVar		string $name	dynApplyCallback.mel	missing	
+updateDynamicAttributeOptionVar		string $name	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 updateEditMetadataWindow			editMetadataWindow.mel	missing	
 updateEditorFeedbackAnimLayers		string $toolName	layerEditor.mel	missing	
 updateEditorFeedbackRenderLayer		string $toolName, string $layer	layerEditor.mel	missing	
