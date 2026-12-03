@@ -1,0 +1,97 @@
+// performDirectionalLight: Create > Lights > Directional Light: makes a directional light, parallel rays along its -Z
+// axis as from far away, with the intensity, colour and other settings of its option box, kept in optionVars. The
+// action is 0 to make the light, 1 for the option box and 2 to only return the command; the command is returned for 0
+// and 2. createDirectionalLightTabUI builds the option controls under a given layout, for other windows that make
+// lights.
+
+proc performDirectionalLight_options(int $force)
+{
+    optionVar -init $force -category "Rendering.Create.Lights.Directional Light"
+        -fv directionalLightIntensity 1.0
+        -iv directionalLightRayTraceShadows 0;
+    // The colour is a list, set apart: appending in the -init line above would add to it each time.
+    if ($force || !`optionVar -exists directionalLightColor`) {
+        optionVar -floatValue directionalLightColor 1.0;
+        optionVar -floatValueAppend directionalLightColor 1.0;
+        optionVar -floatValueAppend directionalLightColor 1.0;
+    }
+}
+
+proc string performDirectionalLight_flags()
+{
+    float $rgb[] = `optionVar -query directionalLightColor`;
+    return " -intensity " + `optionVar -query directionalLightIntensity`
+        + " -rgb " + $rgb[0] + " " + $rgb[1] + " " + $rgb[2]
+        + " -useRayTraceShadows " + `optionVar -query directionalLightRayTraceShadows`;
+}
+
+global proc createDirectionalLightTabUI(string $tabLayout)
+{
+    setParent $tabLayout;
+    columnLayout -adjustableColumn true directionalLightOptionsColumn;
+    floatSliderGrp -label "Intensity:" -field true -minValue 0 -maxValue 10
+        directionalLightIntensityControl;
+    colorSliderGrp -label "Color:" directionalLightColorControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use ray trace shadows" directionalLightRayTraceShadowsControl;
+    setParent ..;
+}
+
+global proc directionalLightSetup(string $parent, int $forceFactorySettings)
+{
+    performDirectionalLight_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query directionalLightIntensity` directionalLightIntensityControl;
+    float $rgb[] = `optionVar -query directionalLightColor`;
+    colorSliderGrp -edit -rgbValue $rgb[0] $rgb[1] $rgb[2] directionalLightColorControl;
+    checkBoxGrp -edit -value1 `optionVar -query directionalLightRayTraceShadows` directionalLightRayTraceShadowsControl;
+}
+
+global proc directionalLightCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue directionalLightIntensity `floatSliderGrp -query -value directionalLightIntensityControl`;
+    float $rgb[] = `colorSliderGrp -query -rgbValue directionalLightColorControl`;
+    optionVar -floatValue directionalLightColor $rgb[0];
+    optionVar -floatValueAppend directionalLightColor $rgb[1];
+    optionVar -floatValueAppend directionalLightColor $rgb[2];
+    optionVar -intValue directionalLightRayTraceShadows
+        `checkBoxGrp -query -value1 directionalLightRayTraceShadowsControl`;
+    if ($doIt) {
+        performDirectionalLight 0;
+        addToRecentCommandQueue "performDirectionalLight 0" "DirectionalLight";
+    }
+}
+
+proc performDirectionalLight_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true directionalLightOptions`;
+    createDirectionalLightTabUI($parent);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("directionalLightCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("directionalLightCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("directionalLightSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Directional Light Options");
+    setOptionBoxHelpTag("DirectionalLight");
+    directionalLightSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performDirectionalLight(int $action)
+{
+    if ($action == 1) {
+        performDirectionalLight_optionBox();
+        return "";
+    }
+    performDirectionalLight_options(0);
+    string $cmd = "directionalLight" + performDirectionalLight_flags();
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

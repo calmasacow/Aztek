@@ -2572,8 +2572,8 @@ alphaBlend_uiToMel	string	string $ui	art3dPaintProperties.mel	missing
 alterContMapConnectionsForParentsOfShape		string $shape, string $map, int $connect	layerEditor.mel	missing	
 alternativeLoft	string		alternativeLoft.mel	missing	
 alterNodeContMapConnection		string $obj, string $map, string $attr, int $connect	layerEditor.mel	missing	
-ambientLightCallback		string $parent, int $doIt	performAmbientLight.mel	missing	
-ambientLightSetup		string $parent, int $forceFactorySettings	performAmbientLight.mel	missing	
+ambientLightCallback		string $parent, int $doIt	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
+ambientLightSetup		string $parent, int $forceFactorySettings	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 anchorNamePrompt		string $container, int $asParent	AEcontainerTemplate.mel	missing	
 AniConstraintsMenu		string $parent	AniConstraintsMenu.mel	missing	
 AniConstraintsMenuAddPoleVector		string $parent	AniConstraintsMenu.mel	missing	
@@ -2750,8 +2750,8 @@ archiveSceneCallback		string $parent, int $doIt	performArchiveScene.mel	missing
 archiveSceneSetup		string $parent, int $forceFactorySettings	performArchiveScene.mel	missing	
 arcProperties		string $type, string $ctxCmd	arcProperties.mel	missing	
 arcValues		string $toolName, string $type, string $ctxCmd	arcValues.mel	missing	
-areaLightCallback		string $parent, int $doIt	performAreaLight.mel	missing	
-areaLightSetup		string $parent, int $forceFactorySettings	performAreaLight.mel	missing	
+areaLightCallback		string $parent, int $doIt	performAreaLight.mel	done	scripts/others/performAreaLight.mel
+areaLightSetup		string $parent, int $forceFactorySettings	performAreaLight.mel	done	scripts/others/performAreaLight.mel
 areAllSelectedNodesReferenced	int		performFileAction.mel	missing	
 ArrayMapperWnd		string $node, string $attr, string $rowLyt	ArrayMapperWnd.mel	missing	
 art3dDragLowRadiusSlider		string $artCommand	art3dPaintCallback.mel	missing	
@@ -4911,7 +4911,7 @@ createAETabInWindow		string $tab, string $windowName	showEditor.mel	missing
 createAEWindow		string $node, string $listType	showEditor.mel	missing	
 createAEWindowContents		string $parent, string $node, string $listType	showEditor.mel	missing	
 createAirLayout		string $parent	dynCreateLayout.mel	missing	
-createAmbientLightTabUI		string $tabLayout	performAmbientLight.mel	missing	
+createAmbientLightTabUI		string $tabLayout	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 createAndAssignBakeSet		string $type, string $item	createAndAssignBakeSet.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createAndAssignShader		string $type, string $item	createAndAssignShader.mel	done	scripts/others/createAndAssignShader.mel
 createAndAssignShaderFX		string $sfxGraph	createAndAssignShaderFX.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
@@ -4921,7 +4921,7 @@ createAnimCurvesParamPopup			propModProperties.mel	missing
 createAnimCurvesPopup			propModProperties.mel	missing	
 createAnimLayerEditor		string $parentLayout, string $toolName	layerEditor.mel	missing	
 createAnnotation		string $annotation	createAnnotation.mel	missing	
-createareaLightTabUI		string $tabLayout	performAreaLight.mel	missing	
+createareaLightTabUI		string $tabLayout	performAreaLight.mel	done	scripts/others/performAreaLight.mel
 createArtAttrMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
 createAssignNewMaterialTemplate		string $item	buildShaderMenus.mel	missing	
 createAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	missing	
@@ -5014,7 +5014,7 @@ createDagContainerSetup		string $parent, int $forceFactorySettings	performCreate
 createDecomposeMatrixNode	string		includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 createDefaultShelves			initShelf.mel	missing	
 createDeleteSurfaceFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
-createDirectionalLightTabUI		string $tabLayout	performDirectionalLight.mel	missing	
+createDirectionalLightTabUI		string $tabLayout	performDirectionalLight.mel	done	scripts/others/performDirectionalLight.mel
 createDiskCacheCallback		string $parent	performDiskCache.mel	missing	
 createDiskCachemcjCallback		string $parent	performDiskCache.mel	missing	
 createDiskCacheSetup		string $parent, int $forceFactorySettings	performDiskCache.mel	missing	
@@ -5238,7 +5238,7 @@ createPlaylistCell		string $shot, string $key, string $parent	shotPlaylistPanel.
 createPlaylistColumnHeader		string $key, string $parent	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 createPlaylistMenus		string $parent	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 createPlaylistToolbar		string $parentForm	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
-createPointLightTabUI		string $tabLayout	performPointLight.mel	missing	
+createPointLightTabUI		string $tabLayout	performPointLight.mel	done	scripts/others/performPointLight.mel
 createPolyConeProperties			createPolyConeProperties.mel	missing	
 createPolyConeValues		string $toolName	createPolyConeValues.mel	missing	
 createPolyCubeProperties			createPolyCubeProperties.mel	missing	
@@ -5352,7 +5352,7 @@ createSmokeLayout		string $parent	dynCreateClipEffectsLayout.mel	missing
 createSoftLayout		string $parent	dynCreateLayout.mel	missing	
 createSolidShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	missing	
 createSoundPopupMenu		string $parent	TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
-createSpotLightTabUI		string $tabLayout	performSpotLight.mel	missing	
+createSpotLightTabUI		string $tabLayout	performSpotLight.mel	done	scripts/others/performSpotLight.mel
 createSpreadSheetControl		int $visible, int $loadImmediately	SpreadSheetWindow.mel	missing	
 createSpringLayout		string $parent	dynCreateLayout.mel	missing	
 createSpriteExpressions	string[]	string $particleShape, string $fileTexture	applySpriteWizard.mel	missing	
@@ -5754,8 +5754,8 @@ dimTrapInside		string $nodeName	AEfieldVolume.mel	missing
 dimVolumeAttributes		string $nodeName	AEfieldVolume.mel	missing	
 dimVolumeAttributesByShape		string $nodeName	AEpointEmitterTemplate.mel	missing	
 dimVolumeExclusion		string $nodeName	AEfieldVolume.mel	missing	
-directionalLightCallback		string $parent, int $doIt	performDirectionalLight.mel	missing	
-directionalLightSetup		string $parent, int $forceFactorySettings	performDirectionalLight.mel	missing	
+directionalLightCallback		string $parent, int $doIt	performDirectionalLight.mel	done	scripts/others/performDirectionalLight.mel
+directionalLightSetup		string $parent, int $forceFactorySettings	performDirectionalLight.mel	done	scripts/others/performDirectionalLight.mel
 directKeyProperties			directKeyProperties.mel	missing	
 directKeyValues		string $context	directKeyValues.mel	missing	
 dirname	string	string $path	dirname.mel	done	native command
@@ -10509,7 +10509,7 @@ performAlignObjectsCallback		string $parent, int $doIt	performAlignObjects.mel	d
 performAlignObjectsSetup		string $parent, int $forceFactSettings	performAlignObjects.mel	done	scripts/others/performAlignObjects.mel
 performAlignSurface	string	int $action, string $goToTool	alignSurfaceToolScript.mel	missing	
 performAlignUV		string $action	uvTkBuildAlignSnapOptions.mel	missing	
-performAmbientLight	string	int $action	performAmbientLight.mel	missing	
+performAmbientLight	string	int $action	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 performance_diagnostic		int $numTri	renderChecker.mel	missing	
 performanceSettingsMenuCallback		string $widget, string $flag	performanceSettingsWin.mel	missing	
 performanceSettingsRadioCallback		string $widget, string $flag	performanceSettingsWin.mel	missing	
@@ -10530,7 +10530,7 @@ performApplyColor	string	int $option	performApplyColor.mel	missing
 performApplyColorCallback		string $parent, int $doIt	performApplyColor.mel	missing	
 performApplyColorSetup		string $parent, int $forceFactorySettings	performApplyColor.mel	missing	
 performArchiveScene	string	int $option	performArchiveScene.mel	missing	
-performAreaLight	string	int $action	performAreaLight.mel	missing	
+performAreaLight	string	int $action	performAreaLight.mel	done	scripts/others/performAreaLight.mel
 performAssignHairConstraint	string	int $action	performAssignHairConstraint.mel	missing	
 performAssignHairConstraintCallback		string $parent, int $doIt	performAssignHairConstraint.mel	missing	
 performAssignHairConstraintSetup		string $parent, int $forceFactorySettings	performAssignHairConstraint.mel	missing	
@@ -10680,7 +10680,7 @@ performDetachPreset		int $history, int $rpo	performDetachPreset.mel	missing
 performDetachSkin	string	int $action	performDetachSkin.mel	done	scripts/others/performDetachSkin.mel
 performDetachSurface	string	int $action, string $goToTool	detachSurfaceToolScript.mel	missing	
 performDetachVertices			performDetachVertices.mel	missing	
-performDirectionalLight	string	int $action	performDirectionalLight.mel	missing	
+performDirectionalLight	string	int $action	performDirectionalLight.mel	done	scripts/others/performDirectionalLight.mel
 performDiskCache	string	int $isCreation, int $showOptionBox, string $cacheType	performDiskCache.mel	missing	
 performDisplacementToPoly	string		performDisplacementToPoly.mel	missing	
 performDisplayControl	string	int $action	performDisplayControl.mel	missing	
@@ -10864,7 +10864,7 @@ performPlayblastSequence	string	int $action	performPlayblastSequence.mel	missing
 performPlayblastShot	string	int $action, string $shots	performPlayblastShot.mel	missing	
 performPointConstraint	string	int $action	performPointConstraint.mel	done	scripts/others/performPointConstraint.mel
 performPointCurveConstraint	string	int $action	performPointCurveConstraint.mel	missing	
-performPointLight	string	int $action	performPointLight.mel	missing	
+performPointLight	string	int $action	performPointLight.mel	done	scripts/others/performPointLight.mel
 performPointOnPolyConstraint	string	int $action	performPointOnPolyConstraint.mel	missing	
 performPoleVectorConstraint	string	int $action	performPoleVectorConstraint.mel	done	scripts/others/performPoleVectorConstraint.mel
 performPolyAutoProj	string	int $option	performPolyAutoProj.mel	done	scripts/others/performPolyAutoProj.mel
@@ -11192,7 +11192,7 @@ performSplitMeshWithProjectedCurve	string	int $operation	performSplitMeshWithPro
 performSplitMeshWithProjectedCurveCallback		string $parent, int $doIt	performSplitMeshWithProjectedCurve.mel	missing	
 performSplitMeshWithProjectedCurveSetup		string $parent, int $forceFactorySettings	performSplitMeshWithProjectedCurve.mel	missing	
 performSplitShot	string	int $action, string $shots	performSplitShot.mel	missing	
-performSpotLight	string	int $action	performSpotLight.mel	missing	
+performSpotLight	string	int $action	performSpotLight.mel	done	scripts/others/performSpotLight.mel
 performSquareSrf	string	int $action, string $goToTool	performSquareSrf.mel	missing	
 performStackedCurves	string	int $action, string $graphEd	performStackedCurves.mel	missing	
 performStackSimilarShells	string	int $action	performStackSimilarShells.mel	missing	
@@ -11399,8 +11399,8 @@ pointCurveConstraintCallback		string $parent, int $doIt	performPointCurveConstra
 pointCurveConstraintPreset		int $history, int $keepOriginal, float $wt	pointCurveConstraintPreset.mel	missing	
 pointCurveConstraintSetOptionVars		int $forceFactorySettings	pointCurveConstraintSetOptionVars.mel	missing	
 pointCurveConstraintSetup		string $parent, int $forceFactorySettings	performPointCurveConstraint.mel	missing	
-pointLightCallback		string $parent, int $doIt	performPointLight.mel	missing	
-pointLightSetup		string $parent, int $forceFactorySettings	performPointLight.mel	missing	
+pointLightCallback		string $parent, int $doIt	performPointLight.mel	done	scripts/others/performPointLight.mel
+pointLightSetup		string $parent, int $forceFactorySettings	performPointLight.mel	done	scripts/others/performPointLight.mel
 pointMatrixMult	float[]	float $point[], float $matrix[]	pointMatrixMult.mel	done	native command
 pointOnPolyConstraintCallback		string $parent, int $doIt	performPointOnPolyConstraint.mel	missing	
 pointOnPolyConstraintSetup		string $parent, int $forceFactorySettings	performPointOnPolyConstraint.mel	missing	
@@ -13906,8 +13906,8 @@ splitShotCallback		string $parent, int $doIt, string $shots	performSplitShot.mel
 splitShotOptions		string $shots	performSplitShot.mel	missing	
 splitShots		int $mode	SequenceEdMenu.mel	missing	
 splitShotSetup		string $parent, int $forceFactorySettings	performSplitShot.mel	missing	
-spotLightCallback		string $parent, int $doIt	performSpotLight.mel	missing	
-spotLightSetup		string $parent, int $forceFactorySettings	performSpotLight.mel	missing	
+spotLightCallback		string $parent, int $doIt	performSpotLight.mel	done	scripts/others/performSpotLight.mel
+spotLightSetup		string $parent, int $forceFactorySettings	performSpotLight.mel	done	scripts/others/performSpotLight.mel
 spotManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
 SpreadSheetWindow			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel
 SpreadSheetWindow_showSelCol		string $edName	SpreadSheetWindow.mel	missing	

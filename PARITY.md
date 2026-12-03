@@ -5244,3 +5244,8 @@ scenes: the same picture but for line edges.
   optionVar names and defaults are Aztek's own, not checked against the reference, and the option boxes are not
   checked in a running window. performSmoothCurve is not done: Aztek's smoothCurve takes whole curves only and reads
   -smoothness as a step size, where the reference's takes CVs and a factor such as 10.
+- 03/12/2026: performPointLight, performSpotLight, performDirectionalLight, performAmbientLight and performAreaLight
+  (Create > Lights) with their option boxes and the create...TabUI procedures that build their controls, onto the
+  light commands (the area light through shadingNode -asLight and setAttr). The options shown (intensity, colour,
+  decay, cone, penumbra, dropoff, ambient shade, ray trace shadows), their optionVar names and defaults are Aztek's
+  own, not checked against the reference; the option boxes are not checked in a running window.
