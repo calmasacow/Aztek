@@ -3923,7 +3923,7 @@ cameraReplace		string $cameraAttr	AErenderTargetTemplate.mel	missing
 cameraSetEditor			relationshipEditor.mel	missing	
 cameraSetExtraProperties		int $version, string $values[]	cameraSetExtraProperties.mel	missing	
 cameraSetLocation		string $camera, string $cameraView, string $selection[]	cameraSetLocation.mel	missing	
-cameraSetNotes		string $camera, string $note	cameraSetNotes.mel	missing	
+cameraSetNotes		string $camera, string $note	cameraSetNotes.mel	done	scripts/others/cameraSetNotes.mel
 cameraSetup		string $parent, int $forceFactorySettings	performCamera.mel	done	scripts/others/performCamera.mel
 cameraViewCheckOrthographic		string $nodeName	AEcameraViewTemplate.mel	missing	
 cameraViewCheckPanZoom		string $nodeName	AEcameraViewTemplate.mel	missing	
@@ -4345,7 +4345,7 @@ closeCurveVisibility		string $parent, int $method, int $insert	performCloseCurve
 closeFrontWindow			closeFrontWindow.mel	missing	
 closeHypershade			hyperShadePanel.mel	missing	
 closeNodeEditorEd		string $editor	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
-closePreset		int $doHistory, int $preserveShape, int $replaceOriginal, int $closeSurfaceDirection	closePreset.mel	missing	
+closePreset		int $doHistory, int $preserveShape, int $replaceOriginal, int $closeSurfaceDirection	closePreset.mel	done	scripts/others/closePreset.mel
 closestPointOn		int $doSpaceLocator, int $doObjLocator	closestPointOn.mel	missing	
 closestPointOnCallback		string $parent, int $doIt	performClosestPointOn.mel	missing	
 closestPointOnSetup		string $parent, int $forceFactorySettings	performClosestPointOn.mel	missing	
@@ -4649,7 +4649,7 @@ collideMembrane			collideMembrane.mel	missing
 colorIndexPicker		string $plugToSet, int $firstColorIndex, int $lastColorIndex, int $plugValueOffset, string $title, string $postCmd	colorIndexPicker.mel	missing	
 colorIndexPickerCancelPressed		string $window	colorIndexPicker.mel	missing	
 colorIndexPickerOkPressed		string $plugToSet, string $window, string $control, int $plugValueOffset	colorIndexPicker.mel	missing	
-colorizeSkeleton		string $object, int $state	colorizeSkeleton.mel	missing	
+colorizeSkeleton		string $object, int $state	colorizeSkeleton.mel	done	scripts/others/colorizeSkeleton.mel
 colorManagementPolicyLocked	int		colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 colorManagementPolicyMismatchAction	int		colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 colorManagementPrefsHoldCurrentState		string $mode	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
@@ -4852,10 +4852,10 @@ convertHairSelection		string $to	convertHairSelection.mel	done	scripts/others/co
 convertInchesToPixels	int	float $valueInInches, float $dotsPerInch	convertInchesToPixels.mel	done	scripts/others/convertInchesToPixels.mel
 convertInstanceToObject			convertInstanceToObject.mel	missing	
 convertLocatorsToCurvePts	string[]	string $locatorShapes[]	convertLocatorsToCurvePts.mel	missing	
-convertMeasurement	float	float $value, string $fromUnits, string $toUnits	convertMeasurement.mel	missing	
+convertMeasurement	float	float $value, string $fromUnits, string $toUnits	convertMeasurement.mel	done	scripts/others/convertMeasurement.mel
 convertPixelsToInches	float	int $valueInPixels, float $dotsPerInch	convertPixelsToInches.mel	done	scripts/others/convertPixelsToInches.mel
 convertPost2014ClothInputAttract		string $nObj	convertPost2014ClothInputAttract.mel	missing	
-convertResolutionMeasurement	float	float $value, string $fromUnits, string $toUnits	convertResolutionMeasurement.mel	missing	
+convertResolutionMeasurement	float	float $value, string $fromUnits, string $toUnits	convertResolutionMeasurement.mel	done	scripts/others/convertResolutionMeasurement.mel
 convertSelectionToFrozen			convertSelectionToFrozen.mel	missing	
 convertSolidTxCallback		string $parent, int $doIt	performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 convertSolidTxSetup		string $parent, int $forceFactorySettings	performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -5138,8 +5138,8 @@ createMayaSoftwareGlobalsTab			createMayaSoftwareGlobalsTab.mel	n/a	out of scope
 createMeltLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
 createMemberList		string $parent, string $shape, string $streamName	dagMenuProc.mel	missing	
 createMenuEditorCellMenu		string $theMenuEditor, string $parentIcon, string $menuTitle, string $radialPosition, int $overflowRow	menuEditorWnd.mel	missing	
-createMeshNode	string		createMeshNode.mel	missing	
-createMeshNodeUnder	string	string $name, string $parent	createMeshNodeUnder.mel	missing	
+createMeshNode	string		createMeshNode.mel	done	scripts/others/createMeshNode.mel
+createMeshNodeUnder	string	string $name, string $parent	createMeshNodeUnder.mel	done	scripts/others/createMeshNodeUnder.mel
 createMetadataMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
 createMissingPlaceHolderNamespaceDialog		string $rootPlaceHolderNS, string $ns	missingPlaceHolderNamespaceDialog.mel	missing	
 createMissingReferenceDialog		string $filename	missingReferenceDialog.mel	missing	

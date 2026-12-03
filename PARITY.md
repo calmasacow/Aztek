@@ -5388,3 +5388,8 @@ scenes: the same picture but for line edges.
   (keyTangent -lock false on the selected keys), arc3Pt (the circle through three points: radius, centre, normal; 0 for
   points in a line) and annotateLocator. Not checked against the reference: addPrefixToName's handling of paths and
   namespaces, and where annotateLocator puts the annotation (a unit above the locator).
+- 03/12/2026: cameraSetNotes (the notes attribute, added when missing), colorizeSkeleton (index object colours going
+  round eight, or off), convertMeasurement (mm, cm, m, km, in, ft, yd, mi and their names), convertResolutionMeasurement
+  (pixels/inch and pixels/cm), createMeshNode, createMeshNodeUnder and closePreset (closeCurve and closeSurface with the
+  settings given). Not checked against the reference: the unit names it accepts beyond these, and the colours
+  colorizeSkeleton picks.
