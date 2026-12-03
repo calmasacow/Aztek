@@ -5701,6 +5701,10 @@ scenes: the same picture but for line edges.
   and workspace updates and the working menu set. changeSelectMode keeps its existing implementation in its own file.
   Implemented from the procedure names, signatures and the makeLive/selectMode public flags; the reference script was
   not opened, held or compared against.
+- 03/12/2026: updatePrefWndUI in full: every Preferences page refresh, the generic control refresh from saved
+  optionVars, safety-mode control enabling, the MEL, plug-in and Python safety updates and the viewport renderer menu.
+  Implemented from the procedure names, signatures and the createPrefWndUI controls and optionVars; the reference script
+  was not opened, held or compared against.
 - 03/12/2026: uvTkBuildTransformOptions (32 procedures): the UV Toolkit's Transform section. Rotate, scale and flip
   use polyEditUV and polyFlipUV about the kept pivot; Get and Set use texGetTexelDensity and texSetTexelDensity with the
   map-size optionVar; the rotate, scale, nudge and texel fields, saved-value menus, scale direction, relative nudge and
