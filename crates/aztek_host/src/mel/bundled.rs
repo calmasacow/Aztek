@@ -118,6 +118,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/curveEditorToolScript.mel", include_str!("../../../../scripts/others/curveEditorToolScript.mel")),
     ("others/curveSketchToolScript.mel", include_str!("../../../../scripts/others/curveSketchToolScript.mel")),
     ("others/customChannelSets.mel", include_str!("../../../../scripts/others/customChannelSets.mel")),
+    ("others/cutView.mel", include_str!("../../../../scripts/others/cutView.mel")),
     ("others/cvHardnessToolScript.mel", include_str!("../../../../scripts/others/cvHardnessToolScript.mel")),
     ("others/cycleBackgroundColor.mel", include_str!("../../../../scripts/others/cycleBackgroundColor.mel")),
     ("others/dagMenuProc.mel", include_str!("../../../../scripts/others/dagMenuProc.mel")),

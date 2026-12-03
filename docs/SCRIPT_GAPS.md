@@ -76,6 +76,8 @@ the script uses it.
 - performPlayblast.mel: performPlayblast: needs doPlayblastArgList (a local runner passes the values to playblast; save depth, partial save and camera setups dropped), stereoCameraView, modelEditor -cameraSetup/-stereoDrawMode returning real values
 - performPlayblast.mel: performPlayblast: needs playblast -activeEditor to be a query without -query (it makes a playblast now; -query used)
 - performPlayblast.mel: playblastOptions: Aztek's native PlayblastOptions window keeps its own settings, not the playblast* optionVars that performPlayblast 0 reads
+- cutView: all procedures: the Time Editor and the shot commands are out of scope, so the clip, track, step, shot start time, live edit, mute AIC and context are kept in cutView* optionVars; a shot command is called only when it exists. The playblast view draws an image and names a movie; it does not play a movie itself
+- cutView: updateZoomAicButton, updateNoContextLayout: needs cutViewZoomState, isCutViewVisible and setCutViewVisible from their own files (the zoom check reads cutViewZoomState when present and the layouts are passed in)
 - initHUDScripts: updateCurrentCharacterHUD/updatePlaybackSpeedHUD/updateSubdHUD/updateParticleHUD/updateCapsLockHUD, setAnimationDetailsVisibility: needs headsUpDisplay -refresh (redraws the views instead) and headsUpDisplay -edit (sets -visible without it)
 - initHUDScripts: animationDetailsIKFK, animationDetailsCurrentCharacter: needs ikFKSolverState, ikFkBlendValue, currentCharacters (answers No Solver / None without them)
 - initHUDScripts: objectDetailsSmoothness, subdDetailsCurrentLevel, subdDetailsCurrentMode: needs subdivDisplaySmoothness and subdiv -q -proxyMode/-currentSubdLevel (no subdivision surfaces in Aztek)
