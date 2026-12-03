@@ -5883,3 +5883,11 @@ scenes: the same picture but for line edges.
   state are here. 19 procedures are done. Fifteen are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the
   native Attribute Editor draws its own page, and the host has no textured-sculpt visualizer, texture pipeline or paint
   context, so a script plane/shader and optionVars stand in. Unchecked against the reference.
+- 03/12/2026: AEcameraTemplateCommon (33 procedures): the shared camera Attribute Editor page. The camera, frustum,
+  film-back, depth-of-field, output, environment, special-effects, display, movement and orthographic sections; the
+  field-of-view and film-aspect arithmetic; the clip, camera-count and precomp controls; the background and gate-mask
+  colours; the checks, the lock warning and the frustum, shake, depth-of-field and gate-mask dimming callbacks are
+  here. 20 procedures are done. Thirteen are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the camera node
+  has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute, so those controls keep
+  their state in optionVars. Tests are `crates/aztek_host/tests/procs_ae_camera_template_common.rs` and the batch
+  script `crates/aztek_host/tests/batch/ae_camera_template_common.mel`. Unchecked against the reference.
