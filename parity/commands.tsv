@@ -408,7 +408,7 @@ group	done	auto
 hardenPointCurve	done	auto
 hardware	done	auto
 hardwareRenderPanel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-hasMetadata	missing	
+hasMetadata	done	auto
 headsUpDisplay	done	auto
 headsUpMessage	done	auto
 help	done	auto

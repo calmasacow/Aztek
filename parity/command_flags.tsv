@@ -13995,28 +13995,28 @@ hardwareRenderPanel	unParent	n/a	out of scope (CLAUDE.md): the older software an
 hardwareRenderPanel	up	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hardwareRenderPanel	useTemplate	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hardwareRenderPanel	ut	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-hasMetadata	al	missing	
-hasMetadata	asList	missing	
-hasMetadata	channelName	missing	
-hasMetadata	channelType	missing	
-hasMetadata	cht	missing	
-hasMetadata	cn	missing	
-hasMetadata	eix	missing	
-hasMetadata	endIndex	missing	
-hasMetadata	id	missing	
-hasMetadata	idt	missing	
-hasMetadata	idx	missing	
-hasMetadata	ignoreDefault	missing	
-hasMetadata	index	missing	
-hasMetadata	indexType	missing	
-hasMetadata	memberName	missing	
-hasMetadata	mn	missing	
-hasMetadata	scene	missing	
-hasMetadata	scn	missing	
-hasMetadata	six	missing	
-hasMetadata	startIndex	missing	
-hasMetadata	stn	missing	
-hasMetadata	streamName	missing	
+hasMetadata	al	done	auto
+hasMetadata	asList	done	auto
+hasMetadata	channelName	done	auto
+hasMetadata	channelType	done	auto
+hasMetadata	cht	done	auto
+hasMetadata	cn	done	auto
+hasMetadata	eix	done	auto
+hasMetadata	endIndex	done	auto
+hasMetadata	id	done	auto
+hasMetadata	idt	done	auto
+hasMetadata	idx	done	auto
+hasMetadata	ignoreDefault	done	auto
+hasMetadata	index	done	auto
+hasMetadata	indexType	done	auto
+hasMetadata	memberName	done	auto
+hasMetadata	mn	done	auto
+hasMetadata	scene	done	auto
+hasMetadata	scn	done	auto
+hasMetadata	six	done	auto
+hasMetadata	startIndex	done	auto
+hasMetadata	stn	done	auto
+hasMetadata	streamName	done	auto
 headsUpDisplay	ac	done	auto
 headsUpDisplay	ad	done	auto
 headsUpDisplay	allDescendants	done	auto

@@ -5527,3 +5527,6 @@ scenes: the same picture but for line edges.
   nodes). The JSON keys read are Aztek's reading of the documented format (name, attributeType, shortName, niceName,
   defaultValue, min, max, softMin, softMax, enumNames, keyable, hidden, storable, readable, writable, children);
   unchecked against the reference's files.
+- 03/12/2026: hasMetadata: whether each object, or the scene, holds metadata of the stream, channel, member and indices
+  given (-asList the objects that do; -ignoreDefault counts only values other than zero or empty). Unchecked against
+  the reference.
