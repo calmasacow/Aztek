@@ -5612,3 +5612,18 @@ scenes: the same picture but for line edges.
   Close buttons. The optionVar names and the fallback box are Aztek's own. Tests are
   `crates/aztek_host/tests/procs_dynamics_clip_effects.rs` and the batch script
   `crates/aztek_host/tests/batch/perform_dynamics_clip_effects.mel`. Unchecked against the reference.
+- 03/12/2026: texturePanelMenus: the UV Editor's menus as its scripts build them: the menu bar over the canvas, the
+  popup menu with its convert submenu, the selection and convert radial menus, the texture and UV set lists refreshed
+  from the editor, the context help items, the UV Toolkit state and the item that puts a menu entry on the UV shelf.
+  Item names are the editor's name with the menu bar's prefix, so texturePanelCommon's update helpers find them. The
+  menu items call the toggles in texturePanel when they exist and warn when one is missing. Tests are
+  `crates/aztek_host/tests/procs_texture_panel_menus.rs` and the batch script
+  `crates/aztek_host/tests/batch/texture_panel_menus.mel`. Unchecked against the reference.
+- 03/12/2026: importAnimSharedOptions in full: the shared option controls and their optionVars, the time range and
+  command text, the file-driven enable states, and the directory and map/template file choices. Implemented from the
+  procedure names, signatures and the import option surfaces; the reference script was not opened, held or compared
+  against.
+- 03/12/2026: gpuCacheCreateUI in full: the creation window and menu, every automatic switch and its value field,
+  integer clamping and refresh, defaults, save/restore of the preferences state, plugin sync and the many-shape
+  confirmation. Implemented from the procedure names, signatures and the gpuCache command's public flags; the
+  reference script was not opened, held or compared against.
