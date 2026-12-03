@@ -57,6 +57,7 @@ pub mod profiler;
 pub mod sys_info;
 pub mod sys_small;
 pub mod ui_small;
+pub mod tree_view;
 pub mod attr_patterns;
 pub mod dyn_small;
 pub mod shade_compare;

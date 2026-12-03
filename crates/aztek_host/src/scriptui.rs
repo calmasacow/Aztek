@@ -549,6 +549,7 @@ const KINDS: &[(&str, &str)] = &[
     ("falloffCurve", crate::more_controls::CURVE_FLAGS),
     ("falloffCurveAttr", crate::more_controls::CURVE_ATTR_FLAGS),
     ("componentBox", crate::more_controls::COMPONENT_BOX_FLAGS),
+    ("treeView", crate::tree_view::FLAGS),
     ("gradientControl", crate::ramp_controls::ATTR_FLAGS),
     ("gradientControlNoAttr", crate::ramp_controls::NO_ATTR_FLAGS),
     ("helpLine", ""),
@@ -1395,6 +1396,15 @@ pub(crate) fn model_edit(path: &str, flags: &Map<String, Value>) -> Result<(), S
             op(json!({"op": "edit", "path": c.path, "props": changed}));
         }
         Ok(())
+    })
+}
+
+/// One flag sent to the shell as it is, changed or not: what the shell shows went its own way and comes back.
+pub(crate) fn force_edit(path: &str, key: &str, v: Value) {
+    with_model(|m| {
+        if let Some(c) = m.find(path).and_then(|id| m.get(id)) {
+            op(json!({"op": "edit", "path": c.path, "props": {key: v}}));
+        }
     })
 }
 
@@ -3584,6 +3594,9 @@ pub fn register(s: &mut Session) {
             }
             if crate::more_controls::is_mine(cmd) {
                 return crate::more_controls::command(s, cmd, a);
+            }
+            if crate::tree_view::is_mine(cmd) {
+                return crate::tree_view::command(s, a);
             }
             if crate::ramp_controls::is_mine(cmd) {
                 return crate::ramp_controls::command(s, cmd, a);

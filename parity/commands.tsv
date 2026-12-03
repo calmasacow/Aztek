@@ -1139,7 +1139,7 @@ transformCompare	done	auto
 transformLimits	done	auto
 translator	done	auto
 treeLister	missing	
-treeView	missing	
+treeView	done	auto
 trim	done	auto
 truncateFluidCache	n/a	out of scope (CLAUDE.md): fluids and oceans
 truncateHairCache	missing	

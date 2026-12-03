@@ -375,6 +375,9 @@ impl Core {
 
     /// What the user did in a script window; see `scriptui::shell_event`.
     pub fn ui_event(&mut self, ev: &Value) {
+        if crate::tree_view::ui_event(self, ev) {
+            return;
+        }
         let due = crate::scriptui::shell_event(ev);
         crate::attr_ui::shell_changed(self, ev);
         crate::more_controls::shell_changed(self, ev);
