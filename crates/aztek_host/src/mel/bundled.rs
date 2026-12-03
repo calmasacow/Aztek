@@ -360,6 +360,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performInsertKnot.mel", include_str!("../../../../scripts/others/performInsertKnot.mel")),
     ("others/performIntersect.mel", include_str!("../../../../scripts/others/performIntersect.mel")),
     ("others/performIntersectCrv.mel", include_str!("../../../../scripts/others/performIntersectCrv.mel")),
+    ("others/performJiggle.mel", include_str!("../../../../scripts/others/performJiggle.mel")),
     ("others/performJointOrient.mel", include_str!("../../../../scripts/others/performJointOrient.mel")),
     ("others/performKeyReducer.mel", include_str!("../../../../scripts/others/performKeyReducer.mel")),
     ("others/performLoft.mel", include_str!("../../../../scripts/others/performLoft.mel")),

@@ -5113,7 +5113,7 @@ createImportedMovieImagePlane	int	string $cameraList[], string $imageName, strin
 createInsertCustomTokenKeywordMenu		string $parent	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createInsertKeywordMenu		string $parent	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createIPROptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-createJiggleTabUI		string $tabLayout	performJiggle.mel	missing	
+createJiggleTabUI		string $tabLayout	performJiggle.mel	done	scripts/others/performJiggle.mel
 createLambertCallback		string $parent, int $doIt	performCreateLambert.mel	missing	
 createLambertOptions			performCreateLambert.mel	missing	
 createLambertSetup		string $parent, int $forceFactorySettings	performCreateLambert.mel	missing	
@@ -9208,8 +9208,8 @@ itemComponentInfo	int	string $item, string $info[]	itemComponentInfo.mel	missing
 jasperSelectInfluence		string $jasperCommand, string $influence	jasperSelectInfluence.mel	missing	
 jdsReset			jdsWin.mel	missing	
 jdsWin			jdsWin.mel	missing	
-jiggleCallback		string $parent, int $doIt	performJiggle.mel	missing	
-jiggleSetup		string $parent, int $forceFactorySettings, int $tabIndex	performJiggle.mel	missing	
+jiggleCallback		string $parent, int $doIt	performJiggle.mel	done	scripts/others/performJiggle.mel
+jiggleSetup		string $parent, int $forceFactorySettings, int $tabIndex	performJiggle.mel	done	scripts/others/performJiggle.mel
 jointClusterSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
 jointInsertProperties			jointInsertProperties.mel	missing	
 jointInsertValues		string $toolName	jointInsertValues.mel	missing	
@@ -10767,7 +10767,7 @@ performInterpolatorDelete	int		performInterpolatorDelete.mel	missing
 performInterpolatorSelectDrivers	int		performInterpolatorSelectDrivers.mel	missing	
 performIntersect	string	int $action, string $goToTool	performIntersect.mel	done	scripts/others/performIntersect.mel
 performIntersectCrv	string	int $action, string $goToTool	performIntersectCrv.mel	done	scripts/others/performIntersectCrv.mel
-performJiggle	string	int $action	performJiggle.mel	missing	
+performJiggle	string	int $action	performJiggle.mel	done	scripts/others/performJiggle.mel
 performJointOrient	string	int $action	performJointOrient.mel	done	scripts/others/performJointOrient.mel
 performKeyReducer	string	int $action, string $selectionConnection	performKeyReducer.mel	done	scripts/others/performKeyReducer.mel
 performKeySync	string	int $action, string $selectionConnection	performKeySync.mel	missing	
