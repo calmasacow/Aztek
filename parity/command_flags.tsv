@@ -28350,24 +28350,24 @@ propModCtx	t	missing
 propModCtx	type	missing	
 propModCtx	worldspace	missing	
 propModCtx	ws	missing	
-propMove	p	missing	
-propMove	percent	missing	
-propMove	percentX	missing	
-propMove	percentY	missing	
-propMove	percentZ	missing	
-propMove	pi	missing	
-propMove	pivot	missing	
-propMove	px	missing	
-propMove	py	missing	
-propMove	pz	missing	
-propMove	r	missing	
-propMove	rotate	missing	
-propMove	s	missing	
-propMove	scale	missing	
-propMove	t	missing	
-propMove	translate	missing	
-propMove	worldSpace	missing	
-propMove	ws	missing	
+propMove	p	done	auto
+propMove	percent	done	auto
+propMove	percentX	done	auto
+propMove	percentY	done	auto
+propMove	percentZ	done	auto
+propMove	pi	done	auto
+propMove	pivot	done	auto
+propMove	px	done	auto
+propMove	py	done	auto
+propMove	pz	done	auto
+propMove	r	done	auto
+propMove	rotate	done	auto
+propMove	s	done	auto
+propMove	scale	done	auto
+propMove	t	done	auto
+propMove	translate	done	auto
+propMove	worldSpace	done	auto
+propMove	ws	done	auto
 proximityWrap	ad	done	auto
 proximityWrap	addDrivers	done	auto
 proximityWrap	applyUserDefaults	done	auto

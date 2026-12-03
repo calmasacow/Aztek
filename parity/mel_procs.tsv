@@ -103,7 +103,7 @@ addSelectTypeItem		string $maskGroup, string $selTypeName, string $menuLabel	add
 addSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 addSharedOutlinerEditor	string	string $parent, string $outliner	addSharedOutlinerEditor.mel	missing	
 addShelfSeparator			shelf.mel	missing	
-addShot			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+addShot			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 addShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 addSkinRelatedToSelection			oneClickUtilities.mel	missing	
 AddSkToCharacter		string $pCharacter, string $pNode, int $pNodeId, int $doSelect	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
@@ -140,7 +140,7 @@ adjustMayaSoftwarePixelAspect		string $nodeName	createMayaSoftwareCommonGlobalsT
 adjustSkinMapSizeSlider		string $whichSlider	performExportSkinMap.mel	missing	
 adjustSmoothness		string $selection	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 advancedSculptDimUI		string $nodeName	AEsculptTemplate.mel	missing	
-advanceToNextDrivenKey		string $advanceFlag, string $attribute	advanceToNextDrivenKey.mel	missing	
+advanceToNextDrivenKey		string $advanceFlag, string $attribute	advanceToNextDrivenKey.mel	done	scripts/others/advanceToNextDrivenKey.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 ae_checkOccupyAttraction		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEabsoluteDLTemplate		string $nodeName	AEabsoluteDLTemplate.mel	missing	
 AEabsoluteTemplate		string $nodeName	AEabsoluteTemplate.mel	missing	
@@ -2555,15 +2555,15 @@ alignCurveToolSetup		int $forceFactorySettings, string $goToTool	alignCurveToolS
 alignCurveValues		string $toolName	alignCurveToolScript.mel	done	scripts/others/alignCurveToolScript.mel
 alignPreset		int $history, int $replaceOriginal, int $attach, int $keepMultKnots, int $positionalType, int $doTangent, int $tangentType, int $doCurvature, float $tangentScale1, float $tangentScale2, float $curvatureScale1, float $curvatureScale2	alignPreset.mel	done	scripts/others/alignPreset.mel
 alignSetup		string $parent, int $forceFactorySettings, string $goToTool	performAlign.mel	done	scripts/others/performAlign.mel
-alignShotImagePlaneCamera		string $camera, string $ip	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-alignShotImagePlaneRatio		string $shot, string $ip	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+alignShotImagePlaneCamera		string $camera, string $ip	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+alignShotImagePlaneRatio		string $shot, string $ip	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 alignSurfaceCallback		string $parent, int $doIt, string $goToTool	performAlign.mel	done	scripts/others/performAlign.mel
 alignSurfaceProperties			alignSurfaceToolScript.mel	done	scripts/others/alignSurfaceToolScript.mel
 alignSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performAlign.mel	done	scripts/others/performAlign.mel
 alignSurfaceToolScript	string	int $setToTool	alignSurfaceToolScript.mel	done	scripts/others/alignSurfaceToolScript.mel
 alignSurfaceToolSetup		int $forceFactorySettings, string $goToTool	alignSurfaceToolScript.mel	done	scripts/others/alignSurfaceToolScript.mel
 alignSurfaceValues		string $toolName	alignSurfaceToolScript.mel	done	scripts/others/alignSurfaceToolScript.mel
-alignUV		string $action	alignUV.mel	missing	
+alignUV		string $action	alignUV.mel	done	scripts/others/alignUV.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 allCharacterClips	string[]		allCharacterClips.mel	missing	
 allCharacterPoses	string[]		allCharacterPoses.mel	missing	
 allViewFit		int $allObjects	allViewFit.mel	done	scripts/others/allViewFit.mel
@@ -3617,7 +3617,7 @@ buildDefaultReadWriteOfflineEditFilterList	string		fileDialogFilterTypes.mel	don
 buildDefaultSceneUI			buildDefaultSceneUI.mel	missing	
 buildDefaultTangentsMenuItems		int $outTangent	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildDeferredMenus			initMainMenuBar.mel	missing	
-buildDepthExpr		string $shot, string $newIP	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+buildDepthExpr		string $shot, string $newIP	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 buildDisplayMenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 buildDopeSheetChannelsMenu		string $editor, string $animEditor, string $parentMenu, string $options, string $buildMenuCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildDopeSheetContextHelpItems		string $nameRoot, string $menuParent	dopeSheetPanel.mel	missing	
@@ -3628,7 +3628,7 @@ buildDynREContextHelpItems		string $nameRoot, string $menuParent	dynRelEditorPan
 buildEditMenu		string $parent	buildEditMenu.mel	missing	
 buildFileMenu			FileMenu.mel	done	scripts/startup/FileMenu.mel
 BuildFKIKSyncFromState	string[]	string $StateObj, string $pControlSet	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; makes HIKState2FK and HIKState2Effector nodes; the full sync graph is not in the host
-buildFrameExtensionExpr		string $shot, string $newIP	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+buildFrameExtensionExpr		string $shot, string $newIP	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 buildGlRenderMenuNow		string $panelName	GlRenderEdMenu.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 buildGpuCacheExportConfirmDialogUI		string $file	doGpuCacheExportArgList.mel	missing	
 buildGpuCacheMenu		string $parent	gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
@@ -3962,7 +3962,7 @@ cgfxShader_split	string[]	string $sText, string $sPattern	cgfxShader_util.mel	n/
 cgfxShaderPluginInitStrings			cgfxShaderPluginInitStrings.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 ChaControlsMenu		string $parent	ChaControlsMenu.mel	missing	
 ChaDeformationsMenu		string $parent	ChaDeformationsMenu.mel	missing	
-changeActiveShot		string $group, int $newActiveShotIndex	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+changeActiveShot		string $group, int $newActiveShotIndex	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 changeAEVisibility		int $newState	showEditor.mel	done	scripts/others/showEditor.mel
 changeAnimCurveColorCallback		string $parent, int $doIt, string $editor	performChangeAnimCurveColor.mel	missing	
 changeAnimCurveColorSetup		string $parent, int $forceFactorySettings	performChangeAnimCurveColor.mel	missing	
@@ -4262,7 +4262,7 @@ circularFilletSetup		string $parent, int $forceFactorySettings, string $goToTool
 circularFilletVisibility		string $parent, int $useGlobalTol	performCircularFillet.mel	done	scripts/others/performCircularFillet.mel
 clampMaxChanged		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 clampMinChanged		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-clampUVToBounds		float $umin, float $vmin, float $umax, float $vmax	clampUVToBounds.mel	missing	
+clampUVToBounds		float $umin, float $vmin, float $umax, float $vmax	clampUVToBounds.mel	done	scripts/others/clampUVToBounds.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 cleanDuplicateAdjustments			fixRenderLayerOutAdjustmentErrors.mel	missing	
 cleanPerFace			cleanPerFace.mel	missing	
 cleanUp_AddUserCleanUp		string $name, string $label, int $default, string $cmd	cleanUp_AddUserCleanUp.mel	missing	
@@ -5002,7 +5002,7 @@ createCreate2DFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of sc
 createCreate3DFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createCreateShotMenu		string $editor, string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 createCurveField			createCurveField.mel	missing	
-createCustomAnimLayer	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+createCustomAnimLayer	string	string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 createCustomPlaylistUI		string $parentForm	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 createCustomSet			customChannelSets.mel	done	scripts/others/customChannelSets.mel
 createCustomSetFromPanel		string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
@@ -5614,7 +5614,7 @@ deleteControlRig	int	string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWr
 deleteCurrentPassContMap			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 deleteCurrentViewportFilter		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
 deleteCurrentWorkspaceLayout			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-deleteCustomAnimLayer		string $currentShot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+deleteCustomAnimLayer		string $currentShot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 deleteCustomOutlinerFilter		string $filterName	filterUIUpdateDefaultFilters.mel	missing	
 deleteCustomPrefsTab		string $createCmd	addCustomPrefsTab.mel	missing	
 deleteCustomSet			customChannelSets.mel	done	scripts/others/customChannelSets.mel
@@ -6750,7 +6750,7 @@ extrudeTypeControls		string $nodeName	AEextrudeTemplate.mel	missing
 extrudeValues		string $toolName	extrudeToolScript.mel	done	scripts/others/extrudeToolScript.mel
 extrudeVisibility		string $parent, int $vector, int $style, int $direction	performExtrude.mel	done	scripts/others/performExtrude.mel
 fauxHideOptionBox			getOptionBox.mel	done	scripts/others/getOptionBox.mel
-favorSelectedShots			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+favorSelectedShots			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 fbikDetailsKeyType	string		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 fbikDoSelectionChanged			fbikDoSelectionChanged.mel	missing	
 fbikDoSelectionChangedImp			fbikDoSelectionChanged.mel	missing	
@@ -7216,7 +7216,7 @@ gePerformAutoCustomTangents	string	int $action, int $applyOptions	loadAnimMenuLi
 getActiveFluidShapes	string[]		getFluidShape.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getActiveModelPanel			dagMenuProc.mel	missing	
 getActiveNucleusNode	string	int $selectExisting, int $createNew	getActiveNucleusNode.mel	missing	
-getActiveShot	string	string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getActiveShot	string	string $group	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getActiveSoftMod	string[]		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 getAffectedLayers	string[]	string $selected[]	layerEditor.mel	missing	
 getAllChains	string[]		getAllChains.mel	done	native command
@@ -7228,7 +7228,7 @@ getAllFields	string[]		dynRelEditorPane.mel	missing
 getAllShadingNodes		string $allShadingNodes[]	getAllShadingNodes.mel	missing	
 getAnchorsInfoFromAutoUnwrapNode			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 getAnimAttr	string	string $selectedItem	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-getAnimCurve	string	string $driver, string $driven	advanceToNextDrivenKey.mel	missing	
+getAnimCurve	string	string $driver, string $driven	advanceToNextDrivenKey.mel	done	scripts/others/advanceToNextDrivenKey.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 getApplicationVersionAsFloat	float		getApplicationVersionAsFloat.mel	done	native command
 getAssignedMaterials	string[]	string $mesh	cpvTexture.mel	missing	
 getAttrEdTextField	string	string $attrEdInfo, int $childIndex	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -7254,13 +7254,13 @@ getCacheEndTime	float	string $objects[]	getCacheEndTime.mel	missing
 getCacheFileCmd	string	int $version, string $cacheDirectory, string $args[]	getCacheFileCmd.mel	missing	
 getCacheFilePath	string	string $cacheDirectory, string $cacheBaseName	getCacheFilePath.mel	missing	
 getCadenceLineWorkingUnitInFPS	float		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-getCameraChoicesForShots	string[]		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getCameraChoicesForShotsExceptCurrent	string[]	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getCameraChoicesForShots	string[]		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+getCameraChoicesForShotsExceptCurrent	string[]	string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getCameraForPfx	string		getCameraForPfx.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getCamerafromViewport	string	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 getCameraNode	string	string $node, string $camera	getCameraNode.mel	missing	
 getCameraPanel	string	string $camera	imageWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
-getCamerasImagePlanes	string[]	string $camera	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getCamerasImagePlanes	string[]	string $camera	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getCameraUnderLayer		string $layer, string $cameraArrayForLayer[]	performExportToPrecompFile.mel	missing	
 getChain	string[]	string $obj	getChain.mel	done	native command
 getChannelSetsVisible	int		loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
@@ -7273,7 +7273,7 @@ getClipAbsState	int	string $clipName	getClipAbsState.mel	missing
 getClipCharacter	string	string $clip	getClipCharacter.mel	missing	
 getClipIndex	int	string $clip, string $scheduler	getClipIndex.mel	missing	
 getClipScheduler	string	string $clip	getClipScheduler.mel	missing	
-getClipsShot	string	string $imagePlane	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getClipsShot	string	string $imagePlane	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getClipToGhostForScheduler	string	string $scheduler	getClipToGhostForScheduler.mel	missing	
 getCollisionActiveObjects	string[]	string $particle	getCollisionActiveObjects.mel	missing	
 getCollisionObjectPath	string	string $particle, int $objectIndex, int $activeCollision	getCollisionObjects.mel	missing	
@@ -7313,7 +7313,7 @@ getCurrentUnitCmdValue	string	int $index	workingTimeUtil.mel	missing
 getCustomViewEditorFromPanel	string	string $panel	getCustomViewEditorFromPanel.mel	missing	
 getDefaultConnection	string	string $editor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 getDefaultLocalHelpLocationFromTextFile	string		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-getDefaultPlayblastDirectory	string		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getDefaultPlayblastDirectory	string		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getDeformerSet	string	string $deformerName	performBlendShape.mel	done	scripts/others/performBlendShape.mel
 getDisplayLayerHideOnPlayback	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 getDisplayLayerVisibility	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
@@ -7360,7 +7360,7 @@ getGeometryPaintValue	float	int $slot, int $index	geometryPaint.mel	missing
 getGhostShapeForClip	string	string $clip	getGhostShapeForClip.mel	missing	
 getGlobalsResolution	int[]		imageWindowPanel.mel	missing	
 getGpuCacheExportNodeList	string[]		performGpuCacheExport.mel	missing	
-getGroupShots	string[]	string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getGroupShots	string[]	string $group	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getHairPaintValue	float	int $slot, int $index	hairCurvePaint.mel	missing	
 getHairSystemGroups	string[]	string $hsys, int $create	getHairSystemGroups.mel	missing	
 getHeroTargetIndexForAddInBetweenTarget	int		createShapePanelMenu.mel	missing	
@@ -7402,7 +7402,7 @@ getLightningToObject	string[]	string $group	lightning.mel	missing
 getLightningToPoint	string[]	string $group	lightning.mel	missing	
 getLinearFromNonLinear	float	float $y, float $min, float $max	colorManagementNonLinearSliderUtilities.mel	done	scripts/startup/colorManagementNonLinearSliderUtilities.mel
 getLineIntersection	float	vector $split0, vector $split1, vector $edge0, vector $edge1	crackShatter.mel	missing	
-getLinkedShot	string	string $audio	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getLinkedShot	string	string $audio	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getLocalizedWsComponentLabel	string	string $nameEN	getLocalizedWsComponentLabel.mel	missing	
 getLocalView	string	string $activeView, string $node	showEditor.mel	done	scripts/others/showEditor.mel
 getLockReferenceExcludedAttributes	string[]		getLockReferenceExcludedAttributes.mel	missing	
@@ -7516,16 +7516,16 @@ getSelectedNObjs	string[]	string $nType	getSelectedNObjs.mel	missing
 getSelectedObject	string	int $whichOne	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getSelectedParticle	string		dynCreateLayout.mel	missing	
 getSelectedRenderItems	string[]	string $toolName, string $specified, int $type	layerEditor.mel	missing	
-getSelectedShotMax	string		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getSelectedShotMin	string		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getSelectedShots	string[]		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getSelectedShotMax	string		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+getSelectedShotMin	string		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+getSelectedShots	string[]		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getSelectedToons	string[]		getSelectedToons.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getSelectMode	string		getSelectMode.mel	missing	
 getSendToCommandForApp	string	string $command, string $app	buildSendToSubMenus.mel	missing	
-getSequenceManager	string		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getSequenceManager	string		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getSequencerNode	string		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 getSequencerViewCamera	string		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
-getSequenceTime	float		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getSequenceTime	float		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getShapeEditorTreeviewSelection	string[]	int $scope	getShapeEditorTreeviewSelection.mel	missing	
 getShapeFromObject	string	string $object, int $whichShape, int $includeIntermediates	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getShapesFromObject	string[]	string $object, int $includeIntermediates	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -7534,16 +7534,16 @@ getShelfDir	string		textureWindowShelf.mel	missing
 getShelfInitialHeight	int		initShelf.mel	missing	
 getShelfInitialWidth	int		initShelf.mel	missing	
 getShelfStyle	string	string $shelfTab	getShelfStyle.mel	missing	
-getShotCameraName	string	string $camera	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotCurrentCamera	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getShotCameraName	string	string $camera	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+getShotCurrentCamera	string	string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getShotFlagColors	float[]	int $flag	getShotFlagColors.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShotsAfterSeqTime	string[]	string $shots[], int $time, int $track	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 getShotsAtSeqTime	string[]	string $shots[], int $time, int $track, string $exclude	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 getShotsBeforeSeqTime	string[]	string $shots[], int $time, int $track	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
-getShotsCamera	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotsClip	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotsGroup	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotsImagePlane	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getShotsCamera	string	string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+getShotsClip	string	string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+getShotsGroup	string	string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+getShotsImagePlane	string	string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getShotsOnTrack	string[]	int $inTrack	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 getSkeletonNodesFromCharacter	string[]	string $character	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 getSkinningShapes	string[]		createSkinCluster.mel	missing	
@@ -9136,7 +9136,7 @@ isolateFcurveSelectionCallback		string $editor	isolateAnimCurve.mel	missing
 isolateSelectAddObject		string $object	createModelPanelMenu.mel	missing	
 isolateSelectAutoAdd	int	string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 isolateSelectAutoAddCallback			createModelPanelMenu.mel	missing	
-isolateShot	int[]	string $inShot, string $shots[]	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+isolateShot	int[]	string $inShot, string $shots[]	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 isOldRollBone	int	string $name	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 isOneHoleSelected	int		performBridgeOrFill.mel	missing	
 isOnlyNurbsSelected	int		artisanValues.mel	missing	
@@ -9176,8 +9176,8 @@ isSelectMeshEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil
 isSequencerControllingPlayback	int		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 isShapeEditorRefItemSelected	int		getShapeEditorTreeviewSelection.mel	missing	
 isShelfVisible	int		isShelfVisible.mel	missing	
-isShotActive	int	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-isShotInactive	int	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+isShotActive	int	string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+isShotInactive	int	string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 isSmudgeCtx	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 isStatusLineVisible	int		isStatusLineVisible.mel	missing	
 isStringInArray	int	string $str, string $array[]	removeDuplicateNetworksUtils.mel	missing	
@@ -9389,7 +9389,7 @@ layoutIsCustomRegion	int	int $i	performPolyLayoutUV.mel	missing
 layoutUpdatePackingRegion			performPolyLayoutUV.mel	missing	
 LayoutUVDirectionalCallback		string $parent, int $doIt	performPolyLayoutUVDirectional.mel	missing	
 LayoutUVDirectionalSetup		string $parent, int $forceFactorySettings	performPolyLayoutUVDirectional.mel	missing	
-legalizeShotName	string	string $shot, string $camera, string $template	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+legalizeShotName	string	string $shot, string $camera, string $template	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 libraryUI	string	string $parentFormLayout, string $directoriesVisorName, string $filesVisorName	libraryUI.mel	done	scripts/others/libraryUI.mel
 libraryUICurrentDirectory	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
 libraryUICurrentlySelectedFiles	string[]	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
@@ -9486,7 +9486,7 @@ lockingKeyableWnd_uiNames	string[]	string $longNames[], string $selectedItem	loc
 lockIntersections	int		lockIntersections.mel	missing	
 lockRotation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 lockScale		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
-lockSelectedShots			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+lockSelectedShots			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 lockShear		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 lockTransformations		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 lockTranslation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -9915,7 +9915,7 @@ MTxrayObjTgl			MTprocs.mel	done	scripts/others/MTprocs.mel
 multiCamCustomTokenChanged			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 multiframeFormat	int	string $format	multiframeFormat.mel	missing	
 multipleCamerasSupported	int		getMultiCameraRenderList.mel	missing	
-muteSelectedShots			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+muteSelectedShots			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 mvShellOptionCB			performTextureMoveShellOptions.mel	missing	
 mvShellOptionsCallback		string $parent, int $doIt	performTextureMoveShellOptions.mel	missing	
 mvShellOptionsRefresh		string $parent	performTextureMoveShellOptions.mel	missing	
@@ -9976,7 +9976,7 @@ nexBuildDockMenu		string $dockMenu	drInit.mel	missing
 nexBuildLiveSurfaceFrame	string	string $parent, string $suffix	drInit.mel	missing	
 nexBuildPanel		string $parentForm	drInit.mel	missing	
 nexDockPanel		int $doDock	drInit.mel	missing	
-nextDrivenAdvance		string $advanceFlag, string $animCrv	advanceToNextDrivenKey.mel	missing	
+nextDrivenAdvance		string $advanceFlag, string $animCrv	advanceToNextDrivenKey.mel	done	scripts/others/advanceToNextDrivenKey.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 nextOrPreviousFrame		string $advanceFlag	nextOrPreviousFrame.mel	done	scripts/others/nextOrPreviousFrame.mel
 nodeAttrJoin	string	string $node, string $attr	nodeAttrJoin.mel	done	native command
 nodeConnectCallback		string $editor, string $srcNode, string $dstNode, string $direction, string $mod	hyperUserInit.mel	missing	
@@ -12173,7 +12173,7 @@ redirectionEnabledCB			performCreateCharacter.mel	missing
 redirectToolSettings		string $destination	initToolSettings.mel	missing	
 redoLastImage		int $forceRegion	imageWindowPanel.mel	missing	
 redoPreviousRender		string $renderMode	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
-redrawSequencer			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+redrawSequencer			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 refEdUpdateFilter			refEdUpdateFilter.mel	missing	
 referenceEdCleanUpCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceEdEditNamespaceCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
@@ -12335,8 +12335,8 @@ removeFromContainerSetup		string $parent, int $forceFactorySettings	performRemov
 removeGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 removeHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
 removeHyperShadePanel		string $panel	hyperShadePanel.mel	missing	
-removeIllegalCharacters	string	string $name	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-removeImageplane		string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+removeIllegalCharacters	string	string $name	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+removeImageplane		string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 removeImageWindowPanel		string $whichPanel	imageWindowPanel.mel	missing	
 removeInfluenceCallback		string $parent, int $doIt	performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
 removeInfluenceOptions			performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
@@ -12376,8 +12376,8 @@ removeSelectedObjectFromThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	
 removeSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 removeShaderInstances		string $shader	removeShaderInstances.mel	missing	
 removeSharedOutlinerEditor	string	string $outliner	removeSharedOutlinerEditor.mel	missing	
-removeShot			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-removeShotByName		string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+removeShot			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+removeShotByName		string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 removeShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 removeSingleObjectShaderInstances		string $object	removeObjectShaderInstances.mel	missing	
 removeStartAndEndWhiteSpace	string	string $in	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -12997,14 +12997,14 @@ selObjectMasksToggleAll			SelectMenu.mel	done	scripts/others/selObjectMasksToggl
 selPriority		string $mode	selPriority.mel	missing	
 selPriorityUI			selPriorityUI.mel	missing	
 separateShards	string[]	string $object, int $keepOriginal, int $verbose	includeShatterEffectsGlobals.mel	missing	
-seqCreateGroup			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-seqCreateGroupByName		string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-seqDeleteGroupAndContents		string $selected	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-seqDisconnectImagePlane		string $imagePlane, string $camera	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-seqLockGroup		string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-seqMuteGroup		string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+seqCreateGroup			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+seqCreateGroupByName		string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+seqDeleteGroupAndContents		string $selected	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+seqDisconnectImagePlane		string $imagePlane, string $camera	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+seqLockGroup		string $group	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+seqMuteGroup		string $group	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 seqPlayStoppedUpdateCallback	int		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
-seqRestoreImagePlane		string $oldIP, string $camera, string $oldImage, float $oldVisibility, int $oldType	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+seqRestoreImagePlane		string $oldIP, string $camera, string $oldImage, float $oldVisibility, int $oldType	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 sequenceEditorDeleteCmd		string $editor	sequenceEditorRegisterActions.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 sequenceEditorIgnoreGapsCheckBoxCallback			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequenceEditorNameFromPanel	string	string $panel	sequenceEditorNameFromPanel.mel	done	scripts/others/sequenceEditorNameFromPanel.mel
@@ -13027,15 +13027,15 @@ sequencerPlayBackward			sequenceEditorPanel.mel	done	scripts/others/sequenceEdit
 sequencerPlayForward			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerPlayStop			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerRangeChangedCB		string $parent, string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
-sequencerShiftShotByOne		int $dir	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequencerShiftShotByOne		int $dir	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 sequencerStepOneFrame		int $step	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerTimeChanged			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerTimeChangedCB		string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerTimeRangeChanged		string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
-sequencerTrimShotByOne			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-seqUngroup		string $selected	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-seqUnlockGroup		string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-seqUnmuteGroup		string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequencerTrimShotByOne			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+seqUngroup		string $selected	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+seqUnlockGroup		string $group	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
+seqUnmuteGroup		string $group	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 set2DFluidAndEmitterControls		string $parent, int $setFactorySettings	dynSetFluidOptionControls.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 set2DFluidAndEmitterOptionVars		int $setFactorySettings	dynSetFluidOptionVars.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 set2DFluidEmitterCmdString	string		performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -13146,7 +13146,7 @@ setDragControls		string $parent, int $setFactorySettings	dynSetOptionControls.me
 setDragGravityCmdString	string	string $which, int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
 setDragOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setDrivenKeyNothingSelected	string		setDrivenKeyWindow.mel	missing	
-setDrivenKeyWindow		string $node, string $attr[]	setDrivenKeyWindow.mel	missing	
+setDrivenKeyWindow		string $node, string $attr[]	setDrivenKeyWindow.mel	partial	scripts/others/setDrivenKeyWindow.mel: opens the native window; $node and $attr are not loaded into it
 setDynamicAttrbPaintValue		int $slot, int $index, float $val	dynamicAttrbPaint.mel	missing	
 setDynamicAttributeOptionMenuGrp		string $attributeName	dynSetOptionControls.mel	missing	
 setDynamicConnection	int	string $itemName, int $clickedState	dynRelEditorPane.mel	missing	
@@ -13425,7 +13425,7 @@ setShatterOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	mi
 setShelfStyle		string $style, string $size	setShelfStyle.mel	missing	
 setShelfVisible		int $visible	setShelfVisible.mel	missing	
 setShellAnimateKeys		string $nodeName	typeUtilityScriptsMEL.mel	missing	
-setShotActive		string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+setShotActive		string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 setShotClip		string $shot, string $textField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 setShotEnd		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 setShotLen		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -13434,7 +13434,7 @@ setShotSequenceEnd		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	o
 setShotSequenceLen		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 setShotSequenceStart		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 setShotStart		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-setShotTrackStates		string $shots[], int $trackStates[]	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+setShotTrackStates		string $shots[], int $trackStates[]	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 setShowBudTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setShowEditorInMainWindow		int $state	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 setShowFlowerTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -13545,7 +13545,7 @@ setupPfxToonOffsetMesh		string $pfxToon	setupPfxToonOffsetMesh.mel	n/a	out of sc
 setupPrecompExportTreeViewDataLayerCameraPass		string $renderLayers[], string $cameras[], string $renderPasses[]	performExportToPrecompFile.mel	missing	
 setupRendererSceneOpenedCallback			supportRenderers.mel	done	scripts/others/supportRenderers.mel
 setupScriptJobAENotes		string $fullNodeName, string $longAttrName	updateAE.mel	missing	
-setupShotImagePlane		string $shot, int $handles, float $start, float $end, string $image, float $opacity	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+setupShotImagePlane		string $shot, int $handles, float $start, float $end, string $image, float $opacity	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 setupSkinClusterTreeViewState		string $treeView, string $skinClusters[]	skinClusterInflMenu.mel	missing	
 setupSubdDeformerSet		string $blendNode	performBlendShape.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 setupWaterShaderForParticles		string $blinn	initNParticleShader.mel	missing	
@@ -13874,7 +13874,7 @@ soloMaterialNode	int	string $node, string $attribName	soloSelectedMaterial.mel	m
 soloSelectedMaterial			soloSelectedMaterial.mel	missing	
 sortHierarchically	string[]	string $character, string $mems[]	mapcharWindow.mel	missing	
 sortLayers	string[]	string $layerArray[]	sortLayers.mel	done	scripts/others/sortLayers.mel
-sortShotlist		string $shotlist[]	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sortShotlist		string $shotlist[]	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 soundCallback		string $parent, string $node	performSound.mel	missing	
 soundSetup		string $parent, int $forceFactorySettings, string $node	performSound.mel	missing	
 soundUpdateFilename	int	string $filename, string $fileType	performSound.mel	missing	
@@ -15010,7 +15010,7 @@ unbindCmd		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/202
 UnCollapseHwFogTab			hwFogOptions.mel	missing	
 unconvert	string	string $strFile	unconvert.mel	missing	
 undoMenuComponentSelection		string $item, string $mask	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel
-unfavorSelectedShots			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+unfavorSelectedShots			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 Unfold3DBrushOptionValues		string $toolName	Unfold3DBrushValues.mel	missing	
 Unfold3DBrushProperties			Unfold3DBrushProperties.mel	missing	
 Unfold3DBrushSetCallbacks		string $parent	Unfold3DBrushProperties.mel	missing	
@@ -15046,12 +15046,12 @@ unlocalizedPanelLabel	string	string $localized	unlocalizedPanelLabel.mel	missing
 unLocalizedUIComponentLabel	string	string $localizedLabel	unLocalizedUIComponentLabel.mel	missing	
 unlockRotation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 unlockScale		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
-unlockSelectedShots			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+unlockSelectedShots			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 unlockShear		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 unlockTransformations		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 unlockTranslation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 unmapAllCharItems			mapcharWindow.mel	missing	
-unmuteSelectedShots			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+unmuteSelectedShots			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 unpackAndRemoveContainer		string $containers[]	containerOperations.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 unparentCallback		string $parent, int $doIt	performUnparent.mel	done	scripts/others/performUnparent.mel
 unparentSetup		string $parent, int $forceFactorySettings	performUnparent.mel	done	scripts/others/performUnparent.mel
@@ -15157,7 +15157,7 @@ updateCurrentDisplayLayer		string $current	AEdisplayLayerManagerNoScroll.mel	mis
 updateCurrentRendererSel		string $menu	supportRenderers.mel	done	scripts/others/supportRenderers.mel
 updateCurrentRenderLayerSel			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 updateCurrentWorkingMode			menuSetEditor.mel	missing	
-updateCustomAnimLayerWeights		string $currentShot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+updateCustomAnimLayerWeights		string $currentShot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 updateCustomOptionVar		int $index, string $value	falloffUtility.mel	missing	
 updateCutViewButtonAnnotation		int $visible	playbackRange.mel	missing	
 updateCutViewVisibility			updateCutViewVisibility.mel	missing	
