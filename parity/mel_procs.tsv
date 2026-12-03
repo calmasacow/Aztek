@@ -3245,9 +3245,9 @@ bakeFluidShading		float $resolutionFactor	bakeFluidShading.mel	n/a	out of scope 
 bakeFluidToFluid		string $source, string $destination	bakeFluidShading.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 bakeNonDefCallback		string $parent, int $doIt	performBakeNonDefHistory.mel	done	scripts/others/performBakeNonDefHistory.mel
 bakeNonDefSetup		string $parent, int $forceFactorySettings	performBakeNonDefHistory.mel	done	scripts/others/performBakeNonDefHistory.mel
-bakeResultsCallback		string $parent, int $doIt, string $commandOptions, int $performAction	performBakeResults.mel	missing	
-bakeResultsDoSelectionChanged			performBakeResults.mel	missing	
-bakeResultsSetup		string $parent, int $forceFactorySettings	performBakeResults.mel	missing	
+bakeResultsCallback		string $parent, int $doIt, string $commandOptions, int $performAction	performBakeResults.mel	done	scripts/others/performBakeResults.mel
+bakeResultsDoSelectionChanged			performBakeResults.mel	done	scripts/others/performBakeResults.mel
+bakeResultsSetup		string $parent, int $forceFactorySettings	performBakeResults.mel	done	scripts/others/performBakeResults.mel
 bakeSetTypesSuitableFor	string[]	string $item	bakeSetTypesSuitableFor.mel	missing	
 bakeSetTypeSuitableForItem	int	string $type, string $item	bakeSetTypeSuitableForItem.mel	missing	
 bakeSimulationCallback		string $parent, int $doIt, string $selectionConnection, string $preBakeCmd, string $postBakeCmd	performBakeSimulationArgList.mel	done	scripts/others/performBakeSimulationArgList.mel
@@ -3529,8 +3529,8 @@ bpUpdateRectangleOptions		string $contextName	bpUpdateValues.mel	missing
 bpUpdateRetimeFrameRange		string $contextName	bpUpdateValues.mel	missing	
 bpUpdateTextOptions		string $contextName	bpUpdateValues.mel	missing	
 bpUpdateValues		string $contextName, string $toolName	bpUpdateValues.mel	missing	
-breakdownChannelsEnabling		string $parent, int $state	performSetBreakdown.mel	missing	
-breakdownEnabling		string $parent, int $state	performSetBreakdown.mel	missing	
+breakdownChannelsEnabling		string $parent, int $state	performSetBreakdown.mel	done	scripts/others/performSetBreakdown.mel
+breakdownEnabling		string $parent, int $state	performSetBreakdown.mel	done	scripts/others/performSetBreakdown.mel
 breakExecution		string $out	includeEffectsGlobals.mel	missing	
 breakRigidBodyConnections			breakRigidBodyConnections.mel	missing	
 breakSymmetry		string $bones[]	breakSymmetry.mel	missing	
@@ -10546,7 +10546,7 @@ performBakeCustomToolPivotCallback		string $parent, int $doIt	performBakeCustomT
 performBakeCustomToolPivotSetup		string $parent, int $forceFactorySettings	performBakeCustomToolPivot.mel	missing	
 performBakeDeformer	string	int $action	performBakeDeformer.mel	missing	
 performBakeNonDefHistory	string	int $action	performBakeNonDefHistory.mel	done	scripts/others/performBakeNonDefHistory.mel
-performBakeResults	string	int $action, string $commandOptions	performBakeResults.mel	missing	
+performBakeResults	string	int $action, string $commandOptions	performBakeResults.mel	done	scripts/others/performBakeResults.mel
 performBakeSimulation	string	int $action	performBakeSimulation.mel	done	scripts/others/performBakeSimulation.mel
 performBakeSimulationArgList	string	string $version, string $args[]	performBakeSimulationArgList.mel	done	scripts/others/performBakeSimulationArgList.mel
 performBendCurves	string	int $action	performBendCurves.mel	missing	
@@ -11128,8 +11128,8 @@ performScaleConstraint	string	int $action	performScaleConstraint.mel	done	script
 performScaleCurvature	string	int $action	performScaleCurvature.mel	missing	
 performScaleCurvatureCallback		string $parent, int $doIt	performScaleCurvature.mel	missing	
 performScaleCurvatureSetup		string $parent, int $forceFactorySettings	performScaleCurvature.mel	missing	
-performScaleKey	string	int $action, string $selectionConnection	performScaleKey.mel	missing	
-performScaleKeyArgList	string	string $version, string $args[]	performScaleKeyArgList.mel	missing	
+performScaleKey	string	int $action, string $selectionConnection	performScaleKey.mel	done	scripts/others/performScaleKey.mel
+performScaleKeyArgList	string	string $version, string $args[]	performScaleKeyArgList.mel	done	scripts/others/performScaleKeyArgList.mel
 performSculpt	string	int $action	performSculpt.mel	missing	
 performSearchReplaceNames	string	int $action	performSearchReplaceNames.mel	missing	
 performSelContiguousEdges	string	int $option	performSelContiguousEdges.mel	missing	
@@ -11141,7 +11141,7 @@ performSelectNurbsBorderCallback		string $parent, int $doIt	performSelectNurbsBo
 performSelectNurbsBorderSetup		string $parent, int $forceFactorySettings	performSelectNurbsBorder.mel	missing	
 performSelectSimilar	string	int $action	performSelectSimilar.mel	missing	
 performSetBlendshapeTargetWtKeys	string		performSetBlendshapeTargetWtKeys.mel	missing	
-performSetBreakdown	string	int $action, string $selectionConnection	performSetBreakdown.mel	missing	
+performSetBreakdown	string	int $action, string $selectionConnection	performSetBreakdown.mel	done	scripts/others/performSetBreakdown.mel
 performSetCurrentUVSet	string	int $option	performSetCurrentUVSet.mel	missing	
 performSetCurrentUVSetCallback		string $parent, int $doIt	performSetCurrentUVSet.mel	missing	
 performSetCurrentUVSetSetup		string $parent, int $forceFactorySettings	performSetCurrentUVSet.mel	missing	
@@ -11150,7 +11150,7 @@ performSetFluidAttrFromCurve	string	int $action	performSetFluidAttrFromCurve.mel
 performSetFluidState	string	int $action	performSetFluidState.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performSetFullBodyIKKeys	string	int $action	performSetFullBodyIKKeys.mel	missing	
 performSetHierarchyRoot			performSetHierarchyRoot.mel	missing	
-performSetKeyframe	string	int $action	performSetKeyframe.mel	missing	
+performSetKeyframe	string	int $action	performSetKeyframe.mel	done	scripts/others/performSetKeyframe.mel
 performSetKeyframeArgList	string	string $version, string $args[]	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
 performSetNClothStartState		int $setStartState	performSetNClothStartState.mel	missing	
 performSetOffsetObject			performSetOffsetObject.mel	missing	
@@ -11180,7 +11180,7 @@ performSnap2PtTo2PtSetup		string $parent, int $forceFactorySettings	performSnap2
 performSnap3PtTo3Pt	string	int $action	performSnap3PtTo3Pt.mel	missing	
 performSnap3PtTo3PtCallback		string $parent, int $doIt	performSnap3PtTo3Pt.mel	missing	
 performSnap3PtTo3PtSetup		string $parent, int $forceFactorySettings	performSnap3PtTo3Pt.mel	missing	
-performSnapKeyArgList	string	int $version, string $args[]	performSnapKeyArgList.mel	missing	
+performSnapKeyArgList	string	int $version, string $args[]	performSnapKeyArgList.mel	done	scripts/others/performSnapKeyArgList.mel
 performSnapPtToPt	string	int $action	performSnapPtToPt.mel	missing	
 performSnapPtToPtCallback		string $parent, int $doIt	performSnapPtToPt.mel	missing	
 performSnapPtToPtSetup		string $parent, int $forceFactorySettings	performSnapPtToPt.mel	missing	
@@ -12804,12 +12804,12 @@ scaleFilterScript	int	string $nodeName, string $attribute	scaleFilterScript.mel	
 scaleHairContextDrag			scaleHairCtx.mel	missing	
 scaleHairContextPress			scaleHairCtx.mel	missing	
 scaleHairCtx			scaleHairCtx.mel	missing	
-scaleKeyCallback		string $parent, int $doIt, string $selectionConnection, int $fromGraphEditor, int $performAction	performScaleKeyArgList.mel	missing	
-scaleKeyDoSelectionChanged		string $selectionConnection	performScaleKeyArgList.mel	missing	
+scaleKeyCallback		string $parent, int $doIt, string $selectionConnection, int $fromGraphEditor, int $performAction	performScaleKeyArgList.mel	done	scripts/others/performScaleKeyArgList.mel
+scaleKeyDoSelectionChanged		string $selectionConnection	performScaleKeyArgList.mel	done	scripts/others/performScaleKeyArgList.mel
 scaleKeyProperties			scaleKeyProperties.mel	missing	
-scaleKeySetup		string $parent, string $selectionConnection, int $forceFactorySettings	performScaleKeyArgList.mel	missing	
+scaleKeySetup		string $parent, string $selectionConnection, int $forceFactorySettings	performScaleKeyArgList.mel	done	scripts/others/performScaleKeyArgList.mel
 scaleKeyValues		string $context	scaleKeyValues.mel	missing	
-scaleKeyWidgetsEnable		string $selectionConnection	performScaleKeyArgList.mel	missing	
+scaleKeyWidgetsEnable		string $selectionConnection	performScaleKeyArgList.mel	done	scripts/others/performScaleKeyArgList.mel
 scaleMarkingMenuImpl			scaleMarkingMenuImpl.mel	missing	
 scaleOrientAxesChanged		int $i, float $value	manipScaleProperties.mel	missing	
 sceneAssemblyInitStrings			sceneAssemblyInitStrings.mel	missing	
@@ -13063,9 +13063,9 @@ setBezierAnchorSmoothness		int $smooth	contextNurbsCurveToolsMM.mel	missing
 setBezierAnchorWeighting		int $even	contextNurbsCurveToolsMM.mel	missing	
 setBlendKeysDAA		string $attr, string $object	dynAddAttrWin.mel	missing	
 setBlendShapeDirectoryChildren		string $directoryIndex, string $childItems[]	blendShapeCreateBlendShapeGroup.mel	missing	
-setBreakdownCallback		string $parent, int $doIt, string $selectionConnection	performSetBreakdown.mel	missing	
-setBreakdownOptions		string $selectionConnection	performSetBreakdown.mel	missing	
-setBreakdownSetup		string $parent, int $forceFactorySettings	performSetBreakdown.mel	missing	
+setBreakdownCallback		string $parent, int $doIt, string $selectionConnection	performSetBreakdown.mel	done	scripts/others/performSetBreakdown.mel
+setBreakdownOptions		string $selectionConnection	performSetBreakdown.mel	done	scripts/others/performSetBreakdown.mel
+setBreakdownSetup		string $parent, int $forceFactorySettings	performSetBreakdown.mel	done	scripts/others/performSetBreakdown.mel
 setBrushRampAttrToSingle		string $node, string $at, float $val	brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setBrushScale		string $brushNode, float $val	setBrushScale.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setBrushType		string $dynBrushType	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -13832,10 +13832,10 @@ snap2PointsTo2Points		int $moveParent, int $option	snap2PointsTo2Points.mel	miss
 snap2to2		string $objectList[]	snap2to2.mel	missing	
 snap3PointsTo3Points		int $moveParent	snap3PointsTo3Points.mel	missing	
 snapCvsToCvs	int		snapCvsToCvs.mel	missing	
-snapKeyCallback		string $parent, int $doIt, string $selectionConnection, int $performAction, int $fromGraphEditor, int $applyToChannelSets	performSnapKeyArgList.mel	missing	
-snapKeyDoSelectionChanged		string $selectionConnection	performSnapKeyArgList.mel	missing	
-snapKeySetup		string $parent, string $selectionConnection, int $forceFactorySettings	performSnapKeyArgList.mel	missing	
-snapKeyWidgetsEnable		string $selectionConnection	performSnapKeyArgList.mel	missing	
+snapKeyCallback		string $parent, int $doIt, string $selectionConnection, int $performAction, int $fromGraphEditor, int $applyToChannelSets	performSnapKeyArgList.mel	done	scripts/others/performSnapKeyArgList.mel
+snapKeyDoSelectionChanged		string $selectionConnection	performSnapKeyArgList.mel	done	scripts/others/performSnapKeyArgList.mel
+snapKeySetup		string $parent, string $selectionConnection, int $forceFactorySettings	performSnapKeyArgList.mel	done	scripts/others/performSnapKeyArgList.mel
+snapKeyWidgetsEnable		string $selectionConnection	performSnapKeyArgList.mel	done	scripts/others/performSnapKeyArgList.mel
 snapModePixelSnap	int	int $setValue, int $newValue	texturePanel.mel	missing	
 snappingEditorUpdate			snappingEditorUpdate.mel	missing	
 snappingEditorWin			snappingEditorWin.mel	missing	

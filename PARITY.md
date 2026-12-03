@@ -5223,3 +5223,10 @@ scenes: the same picture but for line edges.
   own angle) with their option boxes, onto polyEditUV about the middle of the UVs' bounding box. They leave the UVs
   selected. The optionVar names and the 90 degree defaults are Aztek's own, not checked against the reference; the
   option boxes are not checked in a running window.
+- 03/12/2026: performScaleKeyArgList and performScaleKey (Edit > Scale Keys: by time and value factors about pivots,
+  or into a new time range), performSnapKeyArgList (Snap Keys: times, values or both to multiples),
+  performSetBreakdown (Key > Set Breakdown), performBakeResults (the older Bake Results, onto bakeResults) and
+  performSetKeyframe (onto performSetKeyframeArgList), each with its option box where it has one. The argument lists
+  follow the other key procedures; the optionVar names, defaults and option box layouts are Aztek's own, not checked
+  against the reference, and the option boxes are not checked in a running window. Snap Keys' channel sets argument
+  is taken and not used.
