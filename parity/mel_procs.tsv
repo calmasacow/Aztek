@@ -6785,10 +6785,10 @@ fileOptionsSelectionChanged		string $parent, string $action, string $file	fileOp
 fileOptionsSetup		string $parent, string $action, int $forceFactorySettings, string $chosenFileType	fileOptions.mel	done	scripts/others/fileOptions.mel
 fileOptionsTabPage	string	string $action, string $tabLayout, int $addFileTypeMenu	fileOptions.mel	done	scripts/others/fileOptions.mel
 fileOrMovieTemplate		string $nodeName, string $fileType	AEfileTemplate.mel	missing	
-filePathAutoResolveWin			filePathEditorWin.mel	missing	
-filePathEditorWin			filePathEditorWin.mel	missing	
-filePathRepathWin			filePathEditorWin.mel	missing	
-filePathReplaceWin			filePathEditorWin.mel	missing	
+filePathAutoResolveWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+filePathEditorWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+filePathRepathWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+filePathReplaceWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
 fileSelected			fileListViewer.mel	missing	
 fileTextureBrowser			dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 fileTextureNew			dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -7085,43 +7085,43 @@ FP_reset	int		formatPrint.mel	missing
 FP_setComment		int $comment	formatPrint.mel	missing	
 FP_setHighlight		int $highlight	formatPrint.mel	missing	
 FP_startLevel	int		formatPrint.mel	missing	
-FPEAutoResCancelButtonCB			filePathEditorWin.mel	missing	
-FPEAutoResolveCB		int $isPreview, int $saveSettings	filePathEditorWin.mel	missing	
-FPEAutoResolveResetSettingsCB			filePathEditorWin.mel	missing	
-FPEAutoResolveSaveSettingsCB			filePathEditorWin.mel	missing	
-FPEAutoResPreviewWin		string $srcCopiedPathsStr, string $repathStr, int $ignoreResolvedItem	filePathEditorWin.mel	missing	
-FPEBrowseAutoResPathCB		string $tf	filePathEditorWin.mel	missing	
-FPEBrowsePathCB			filePathEditorWin.mel	missing	
-FPEBuildPopupMenu		string $popMenu	filePathEditorWin.mel	missing	
-FPEBuildTreeViewPopupMenu			filePathEditorWin.mel	missing	
-FPEClearAll			filePathEditorWin.mel	missing	
-FPECopyCheckBoxCB			filePathEditorWin.mel	missing	
-FPEDestroyCB			filePathEditorWin.mel	missing	
-FPEDummyDblClickCB		string $item	filePathEditorWin.mel	missing	
-FPEExplorerFile			filePathEditorWin.mel	missing	
-FPEGraphInHS			filePathEditorWin.mel	missing	
-FPEGraphInNE			filePathEditorWin.mel	missing	
-FPEinvertSelectionCB			filePathEditorWin.mel	missing	
-FPEItemButtonClickCB		string $item, int $state	filePathEditorWin.mel	missing	
-FPEItemSelectChangedCB			filePathEditorWin.mel	missing	
-FPERefreshCB			filePathEditorWin.mel	missing	
-FPERepathCancelButtonCB			filePathEditorWin.mel	missing	
-FPERepathPreviewWin		string $resPaths, string $fileStatusStr	filePathEditorWin.mel	missing	
-FPERepathRepathBtnCB		int $isPreview, int $saveSettings	filePathEditorWin.mel	missing	
-FPERepathResetSettingsCB			filePathEditorWin.mel	missing	
-FPERepathSaveSettingsCB			filePathEditorWin.mel	missing	
-FPEReplaceButtonCB		int $saveSettings, int $isPreview	filePathEditorWin.mel	missing	
-FPEReplaceCancelButtonCB			filePathEditorWin.mel	missing	
-FPEReplacePreviewWin		string $newPathsStr, string $fileStatusStr, string $newNodesStr	filePathEditorWin.mel	missing	
-FPEReplaceResetSettingsCB			filePathEditorWin.mel	missing	
-FPEReplaceSaveSettingsCB			filePathEditorWin.mel	missing	
-FPEselectAllCB			filePathEditorWin.mel	missing	
-FPEselectByTypeCB		string $attrType	filePathEditorWin.mel	missing	
-FPEselectNoneCB			filePathEditorWin.mel	missing	
-FPEselectUnresolvedCB			filePathEditorWin.mel	missing	
-FPEShowMenuCB		string $item	filePathEditorWin.mel	missing	
-FPETreeItemSelectCB	int	string $item, int $state	filePathEditorWin.mel	missing	
-FPEupdateTreeView		int $listType	filePathEditorWin.mel	missing	
+FPEAutoResCancelButtonCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEAutoResolveCB		int $isPreview, int $saveSettings	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; file textures, image planes, audio and Alembic paths are resolved; references are listed but not rewritten
+FPEAutoResolveResetSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEAutoResolveSaveSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEAutoResPreviewWin		string $srcCopiedPathsStr, string $repathStr, int $ignoreResolvedItem	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; the preview is a text summary, not the reference's status table
+FPEBrowseAutoResPathCB		string $tf	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEBrowsePathCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEBuildPopupMenu		string $popMenu	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEBuildTreeViewPopupMenu			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEClearAll			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPECopyCheckBoxCB			filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; the copy flag is kept, but files are not copied
+FPEDestroyCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEDummyDblClickCB		string $item	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEExplorerFile			filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; warns with the folder, as there is no system file-browser command
+FPEGraphInHS			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEGraphInNE			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEinvertSelectionCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEItemButtonClickCB		string $item, int $state	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEItemSelectChangedCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPERefreshCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPERepathCancelButtonCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPERepathPreviewWin		string $resPaths, string $fileStatusStr	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; the preview is a text summary, not the reference's status table
+FPERepathRepathBtnCB		int $isPreview, int $saveSettings	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; file textures, image planes, audio and Alembic paths are repathed; references are not rewritten
+FPERepathResetSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPERepathSaveSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEReplaceButtonCB		int $saveSettings, int $isPreview	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; file textures, image planes, audio and Alembic paths are replaced; references are not rewritten
+FPEReplaceCancelButtonCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEReplacePreviewWin		string $newPathsStr, string $fileStatusStr, string $newNodesStr	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; the preview is a text summary, not the reference's status table
+FPEReplaceResetSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEReplaceSaveSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEselectAllCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEselectByTypeCB		string $attrType	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEselectNoneCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEselectUnresolvedCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEShowMenuCB		string $item	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPETreeItemSelectCB	int	string $item, int $state	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEupdateTreeView		int $listType	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; the paths are listed under one Files group rather than a directory tree
 frameAllSceneClips		string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the frame range is sent to clipEditor, which opens the Dope Sheet stand-in
 frameBufferOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	missing	
 frameBufferTypeOptions_AttrToUI	string	int $attrVal	AErenderPassTemplate.mel	missing	
@@ -10854,7 +10854,7 @@ performPasteKeyArgList	string	string $version, string $args[]	performPasteKeyArg
 performPasteVertexWeights	string	int $action	performPasteVertexWeights.mel	done	scripts/others/performPasteVertexWeights.mel
 performPathAnimation	string	int $action	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
 performPeakRemover	string	int $action, string $selectionConnection	performPeakRemover.mel	done	scripts/others/performPeakRemover.mel
-performPivotCycle		string $position	uvTkBuildTransformOptions.mel	missing	
+performPivotCycle		string $position	uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the pivot is kept in optionVars, as Aztek's UV editor has no pivot tool setting
 performPixelSnapOptions	string	int $action	performPixelSnapOptions.mel	missing	
 performPlanarTrim	string	int $action, string $goToTool	performPlanarTrim.mel	done	scripts/others/performPlanarTrim.mel
 performPlanarTrimPreset		int $doHistory, int $degree, int $keepOutside, float $pntTol, int $partial, int $polys	performPlanarTrimPreset.mel	done	scripts/others/performPlanarTrimPreset.mel
@@ -11113,7 +11113,7 @@ performReplaceNclothCacheFrames	string	int $action	performReplaceNclothCacheFram
 performReplaceObjects	string	int $option	performReplaceObjects.mel	missing	
 performReplayblastShot	string	int $action, string $shot	performReplayblastShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 performResample	string	int $action, string $selectionConnection	performResample.mel	done	scripts/others/performResample.mel
-performResetPivot			uvTkBuildTransformOptions.mel	missing	
+performResetPivot			uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the pivot is kept in optionVars, as Aztek's UV editor has no pivot tool setting
 performResetToDefault	string	int $action	performResetToDefault.mel	missing	
 performResetTransformations	string	int $action	performResetTransformations.mel	done	scripts/others/performResetTransformations.mel
 performResetTransformationsCallback		string $parent, int $doIt	performResetTransformations.mel	done	scripts/others/performResetTransformations.mel
@@ -15180,7 +15180,7 @@ updateEditorFeedbackAnimLayers		string $toolName	layerEditor.mel	missing
 updateEditorFeedbackRenderLayer		string $toolName, string $layer	layerEditor.mel	missing	
 updateEditorRenderLayer		string $toolName	layerEditor.mel	missing	
 updateEditorToggleCheckboxes			UIComponents.mel	done	scripts/startup/UIComponents.mel
-updateEditPivot			uvTkBuildTransformOptions.mel	missing	
+updateEditPivot			uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the edit flag is kept, but there is no UV manipulator pivot to edit
 updateEmitterAttr		string $name, string $context	emitterPaint.mel	missing	
 updateEnablePassContributionControls			createMayaRenderPassTab.mel	missing	
 updateEnableTextureIblMaxRes			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -15344,7 +15344,7 @@ updatePasteOptionsEnable			performPasteKeyArgList.mel	done	scripts/others/perfor
 updatePerformPolyCutOffset			performPolyCut.mel	missing	
 updatePerformPolyCutTRS			performPolyCut.mel	missing	
 updatePerParticleGoalPointAttr		string $node, int $goalIndex, string $attrName, string $dataType, string $buttonName	AEdynObjectGoalWeightNew.mel	missing	
-updatePivotUVArea		int $enable	uvTkBuildTransformOptions.mel	missing	
+updatePivotUVArea		int $enable	uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the area/selection mode is kept in an optionVar
 updatePlatonicSolidType			performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 UpdatePlaybackAndAnimationRanges			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updatePlaybackLoopingButtonState		string $button	playbackRange.mel	missing	
@@ -15568,34 +15568,34 @@ uvTkBuildAlignSnapOptions	string	string $parentForm	uvTkBuildAlignSnapOptions.me
 uvTkBuildArrangeLayoutOptions	string	string $parentForm	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkBuildCreateOptions	string	string $parentForm	uvTkBuildCreateOptions.mel	missing	
 uvTkBuildCutSewOptions	string	string $parentForm	uvTkBuildCutSewOptions.mel	missing	
-uvTkBuildFloatCustomMenu		string $valueMenu, string $defValues[], string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	missing	
+uvTkBuildFloatCustomMenu		string $valueMenu, string $defValues[], string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkBuildFrameRMBMenu		string $menu	UVToolkitPanel.mel	missing	
 uvTkBuildMeasureResultMenu		string $theMenu	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkBuildSelectionOptions	string	string $parentForm	uvTkBuildSelectionOptions.mel	missing	
 uvTkBuildSymmetryMenu		string $theMenu	uvTkBuildSelectionOptions.mel	missing	
-uvTkBuildTransformOptions	string	string $parentForm	uvTkBuildTransformOptions.mel	missing	
+uvTkBuildTransformOptions	string	string $parentForm	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkBuildUnfoldOptions	string	string $parentForm	uvTkBuildUnfoldOptions.mel	missing	
 uvTkBuildUVSetsOptions	string	string $parentForm	uvTkBuildUVSetsOptions.mel	missing	
 uvTkCopyMeasureResultToClipBoard			uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkCreateFloatCustomMenu		string $btn, string $defValues[], string $factorName, float $defaultValue	uvTkBuildTransformOptions.mel	missing	
+uvTkCreateFloatCustomMenu		string $btn, string $defValues[], string $factorName, float $defaultValue	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkCreateUVSetTargets	string[]		uvTkBuildUVSetsOptions.mel	missing	
 uvTkDoCreateUVSet		int $optionBox	uvTkBuildUVSetsOptions.mel	missing	
 uvTkDoDeleteSelectedUVSets			uvTkBuildUVSetsOptions.mel	missing	
 uvTkDoDistributeShells		string $direction	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoDistributeTarget			uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkDoDistributeUVs		int $distanceOption	uvTkBuildTransformOptions.mel	missing	
+uvTkDoDistributeUVs		int $distanceOption	uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; Aztek has no distribute-UVs command, so it warns and leaves the UVs
 uvTkDoDuplicateSelectedUVSets			uvTkBuildUVSetsOptions.mel	missing	
-uvTkDoFlipUVs		int $space	uvTkBuildTransformOptions.mel	missing	
-uvTkDoGetTexelDensity			uvTkBuildTransformOptions.mel	missing	
+uvTkDoFlipUVs		int $space	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkDoGetTexelDensity			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoLayoutAlong			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoMeasure			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoNormalizeUV			uvTkBuildAlignSnapOptions.mel	missing	
 uvTkDoOrientToEdges			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoPlanarProjection		int $dir	uvTkBuildCreateOptions.mel	missing	
 uvTkDoPropagateUVSet			uvTkBuildUVSetsOptions.mel	missing	
-uvTkDoRotate		int $clockwise, float $angle	uvTkBuildTransformOptions.mel	missing	
-uvTkDoScale		int $inverted	uvTkBuildTransformOptions.mel	missing	
-uvTkDoSetTexelDensity			uvTkBuildTransformOptions.mel	missing	
+uvTkDoRotate		int $clockwise, float $angle	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkDoScale		int $inverted	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkDoSetTexelDensity			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoSnapShells		string $action	uvTkBuildAlignSnapOptions.mel	missing	
 uvTkDoSnapStack			uvTkBuildAlignSnapOptions.mel	missing	
 uvTkDoSnapTogether			uvTkBuildAlignSnapOptions.mel	missing	
@@ -15607,55 +15607,55 @@ uvTkDoStraightenUVs			uvTkBuildUnfoldOptions.mel	missing
 uvTkDoUnfoldAlong		int $direction	uvTkBuildUnfoldOptions.mel	missing	
 uvTkDragFrameCB	string[]	string $dragControl, int $x, int $y, int $mods	UVToolkitPanel.mel	missing	
 uvTkDropFrameCB		string $dragControl, string $dropControl, string $msgs[], int $x, int $y, int $type	UVToolkitPanel.mel	missing	
-uvTkGetUVPivot	float[]		uvTkBuildTransformOptions.mel	missing	
+uvTkGetUVPivot	float[]		uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the pivot comes from optionVars rather than the UV editor manipulator
 uvTkIsCtrlHeld	int		UVToolkitPanel.mel	missing	
 uvTkIsShiftHeld	int		UVToolkitPanel.mel	missing	
 uvTkMoveSelectedUVSet		string $direction	uvTkBuildUVSetsOptions.mel	missing	
-uvTkNudgeFactorChangeCB			uvTkBuildTransformOptions.mel	missing	
+uvTkNudgeFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkObjectTreeItemDoubleClicked		string $item	uvTkBuildUVSetsOptions.mel	missing	
 uvTkObjectTreeItemSelect			uvTkBuildUVSetsOptions.mel	missing	
 uvTkPanelSeparatorMoved			UVToolkitPanel.mel	missing	
 uvTkResetAllSettings			UVToolkitPanel.mel	missing	
 uvTkResetLayout			UVToolkitPanel.mel	missing	
 uvTkResetSelectionOptions			uvTkBuildSelectionOptions.mel	missing	
-uvTkResetTransformToolSettings			uvTkBuildTransformOptions.mel	missing	
+uvTkResetTransformToolSettings			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkResolveAndUpdateTrees			uvTkBuildUVSetsOptions.mel	missing	
-uvTkRotateFactorChangeCB			uvTkBuildTransformOptions.mel	missing	
-uvTkSaveToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	missing	
-uvTkScaleFactorChangeCB			uvTkBuildTransformOptions.mel	missing	
-uvTkSelectionChanged			uvTkBuildTransformOptions.mel	missing	
+uvTkRotateFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkSaveToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkScaleFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkSelectionChanged			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkSetAlignSnapOptionVars		int $forceFactorySettings	uvTkBuildAlignSnapOptions.mel	missing	
 uvTkSetArrangeLayoutOptionVars		int $forceFactorySettings	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkSetCutSewOptionVars		int $forceFactorySettings	uvTkBuildCutSewOptions.mel	missing	
-uvTkSetTransformOptionVars		int $forceFactorySettings	uvTkBuildTransformOptions.mel	missing	
+uvTkSetTransformOptionVars		int $forceFactorySettings	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkSetUnfoldOptionVars		int $forceFactorySettings	uvTkBuildUnfoldOptions.mel	missing	
-uvTkTexelDensityChangeCB			uvTkBuildTransformOptions.mel	missing	
-uvTkToggleNudgeUVRelAbs			uvTkBuildTransformOptions.mel	missing	
-uvTkToggleScaleDirection		string $direction, int $status	uvTkBuildTransformOptions.mel	missing	
+uvTkTexelDensityChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkToggleNudgeUVRelAbs			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkToggleScaleDirection		string $direction, int $status	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkToggleStraightenDirection		string $direction, int $status	uvTkBuildUnfoldOptions.mel	missing	
 uvTkToggleSymmetryMenu			uvTkBuildSelectionOptions.mel	missing	
 uvTkToggleSymmetrySet		string $type	uvTkBuildSelectionOptions.mel	missing	
-uvTkToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	missing	
+uvTkToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkTurnAllFrames		int $collapse	UVToolkitPanel.mel	missing	
 uvTkUpdateAlignSnapOptions			uvTkBuildAlignSnapOptions.mel	missing	
 uvTkUpdateArrangeLayoutOptions			uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkUpdateCompSpacingOptions			uvTkBuildTransformOptions.mel	missing	
+uvTkUpdateCompSpacingOptions			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateCutSewOptions			uvTkBuildCutSewOptions.mel	missing	
 uvTkUpdateDistributeFactor			uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkUpdateFloatCustomMenuOV		string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	missing	
-uvTkUpdateNudgeUBtns			uvTkBuildTransformOptions.mel	missing	
+uvTkUpdateFloatCustomMenuOV		string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkUpdateNudgeUBtns			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateObjectTree			uvTkBuildUVSetsOptions.mel	missing	
 uvTkUpdateSelectionCompInfo			uvTkBuildSelectionOptions.mel	missing	
 uvTkUpdateSelectionStyleInfo			uvTkBuildSelectionOptions.mel	missing	
 uvTkUpdateSoftSelInfo			uvTkBuildSelectionOptions.mel	missing	
-uvTkUpdateStepSnapOptions		string $toolName	uvTkBuildTransformOptions.mel	missing	
+uvTkUpdateStepSnapOptions		string $toolName	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateStraightenTolerance			uvTkBuildUnfoldOptions.mel	missing	
 uvTkUpdateSymmetryField			uvTkBuildSelectionOptions.mel	missing	
-uvTkUpdateTransformOptions			uvTkBuildTransformOptions.mel	missing	
+uvTkUpdateTransformOptions			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateUnfoldOptions			uvTkBuildUnfoldOptions.mel	missing	
 uvTkUpdateUVSetTree			uvTkBuildUVSetsOptions.mel	missing	
-uvTkUVPositionUChangeCB			uvTkBuildTransformOptions.mel	missing	
-uvTkUVPositionVChangeCB			uvTkBuildTransformOptions.mel	missing	
+uvTkUVPositionUChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkUVPositionVChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUVSetResolveActiveObjs			uvTkBuildUVSetsOptions.mel	missing	
 uvTkUVSetTreeItemRename		string $oldName, string $newName	uvTkBuildUVSetsOptions.mel	missing	
 uvTkUVSetTreeItemSelect			uvTkBuildUVSetsOptions.mel	missing	

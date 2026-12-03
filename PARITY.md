@@ -5700,6 +5700,17 @@ scenes: the same picture but for line edges.
   optionVars, safety-mode control enabling, the MEL, plug-in and Python safety updates and the viewport renderer menu.
   Implemented from the procedure names, signatures and the createPrefWndUI controls and optionVars; the reference script
   was not opened, held or compared against.
+- 03/12/2026: uvTkBuildTransformOptions (32 procedures): the UV Toolkit's Transform section. Rotate, scale and flip
+  use polyEditUV and polyFlipUV about the kept pivot; Get and Set use texGetTexelDensity and texSetTexelDensity with the
+  map-size optionVar; the rotate, scale, nudge and texel fields, saved-value menus, scale direction, relative nudge and
+  step-snap state are kept in optionVars and the built controls. The pivot is optionVar state rather than a UV editor
+  manipulator, and distributing UVs has no host command, so that action warns. Unchecked against the reference.
+- 03/12/2026: filePathEditorWin (41 procedures): the File Path Editor window, its tree, selection, popup menus, and the
+  Repath, Replace String and Auto Resolve windows and previews. Paths come from file and psdFileTex textures, image
+  planes, audio nodes, Alembic nodes and the files the scene uses, and are written with setAttr; the recursive search
+  and replace scope (pathOnly, nameOnly, fullPath) are local. The tree groups the paths under one Files item rather
+  than by directory, references are listed but not rewritten, and the previews are text summaries. Unchecked against
+  the reference.
 - 03/12/2026: referenceEditorPanel: the Reference Editor's list and its file, reference and proxy menus, load, unload,
   load and unload related, remove, import, clean up, lock and unlock, namespace editing, rename, replace, select, save,
   export as reference and proxy tags. The list comes from file -query -reference and referenceQuery; lock and proxy
