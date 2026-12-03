@@ -4,6 +4,13 @@
 use aztek_host::Core;
 use serde_json::{json, Value};
 use std::path::Path;
+use std::sync::{Mutex, MutexGuard};
+
+static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+
+fn one() -> MutexGuard<'static, ()> {
+    ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 fn ok(c: &mut Core, src: &str) -> Value {
     c.mel_checked(src).unwrap_or_else(|e| panic!("{src}: {e}"))
@@ -39,6 +46,7 @@ fn run_batch_script() {
 
 #[test]
 fn every_procedure_is_defined() {
+    let _one = one();
     let mut c = Core::new();
     ok(&mut c, "source referenceEditorPanel;");
     for name in [
@@ -90,6 +98,7 @@ fn every_procedure_is_defined() {
 
 #[test]
 fn the_panel_lists_and_loads_references() {
+    let _one = one();
     let mut c = Core::new();
     let path = reference_scene(&mut c);
     ok(
@@ -142,6 +151,7 @@ fn the_panel_lists_and_loads_references() {
 
 #[test]
 fn lock_unlock_proxy_tags_and_namespace_edits() {
+    let _one = one();
     let mut c = Core::new();
     let path = reference_scene(&mut c);
     ok(
@@ -185,6 +195,7 @@ fn lock_unlock_proxy_tags_and_namespace_edits() {
 
 #[test]
 fn the_menus_and_reference_actions_are_built() {
+    let _one = one();
     let mut c = Core::new();
     let path = reference_scene(&mut c);
     ok(
@@ -285,6 +296,7 @@ fn the_menus_and_reference_actions_are_built() {
 
 #[test]
 fn references_can_be_replaced_imported_and_removed() {
+    let _one = one();
     let mut c = Core::new();
     let path = reference_scene(&mut c);
     ok(
