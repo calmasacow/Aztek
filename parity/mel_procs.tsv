@@ -6008,7 +6008,7 @@ doMuteKey		string $flag	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenu
 doMuteRegion		string $channel, string $flag, float $start, float $end	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doMuteSingleChannel	int	string $channel, int $makeMute	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doNodePublish		string $publishName, string $container, int $publish	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-doNormalizeWeightsArgList	int	int $version, string $args[]	doNormalizeWeightsArgList.mel	missing	
+doNormalizeWeightsArgList	int	int $version, string $args[]	doNormalizeWeightsArgList.mel	done	scripts/others/doNormalizeWeightsArgList.mel
 doOneClickReceiveOperation	string	string $fbxPresetCmd, string $filename, int $newScene, int $addFlag, int $performAnimTimeUnion	oneClickUtilities.mel	missing	
 doOneClickSelectHikSkeleton		string $character	oneClickUtilities.mel	missing	
 doOneClickSendOperation	string	string $fbxPresetCmd, string $fileNameString, int $restrictedUpdate, string $camName, string $isDefaultCam, int $includeConnections, int $embedTextures	oneClickUtilities.mel	missing	
@@ -13441,7 +13441,7 @@ setShowFlowerTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint eff
 setShowLeafTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setShowTubeTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setSkinBindOptionVars		int $forceFactorySettings	skinBindValues.mel	missing	
-setSkinClusterOptionVars		string $operation, int $forceFactorySettings	setSkinClusterOptionVars.mel	missing	
+setSkinClusterOptionVars		string $operation, int $forceFactorySettings	setSkinClusterOptionVars.mel	done	scripts/others/setSkinClusterOptionVars.mel
 setSkinMapAspectRatio			performExportSkinMap.mel	missing	
 SetSkROffsetOnCharacter		string $pCharacter, int $pNodeId, float $Rx, float $Ry, float $Rz	fbxWrapper.mel	missing	
 SetSkSOffsetOnCharacter		string $pCharacter, int $pNodeId, float $Sx, float $Sy, float $Sz	fbxWrapper.mel	missing	

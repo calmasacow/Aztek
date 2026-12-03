@@ -5475,3 +5475,7 @@ scenes: the same picture but for line edges.
   or tube, profiles then the path) and extrudePreset, bevelSetOptionVars and bevelPreset; performBevel passes the
   sides before attach, as bevelPreset takes them. The optionVars' defaults are Aztek's own; unchecked against the
   reference.
+- 03/12/2026: Skin > Normalize Weights, Disable, Enable and Enable Post Normalization now run:
+  doNormalizeWeightsArgList (skinCluster -normalizeWeights 0, 1 or 2, or -forceNormalizeWeights, on the selection's
+  clusters or the option box list's) and setSkinClusterOptionVars (the skin cluster lists' remembered picks). How the
+  list's picks combine with the selection is Aztek's own; unchecked against the reference.

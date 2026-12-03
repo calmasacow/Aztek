@@ -1,0 +1,21 @@
+// setSkinClusterOptionVars: makes the optionVars that remember which skin clusters an operation's list picked, when
+// missing, or empties them with $forceFactorySettings. Copy and mirror keep a source and a target pair, paint its own
+// pair, every other operation the shared source pair (skinClusterSourceSelected and skinClusterSourceUnselected): each
+// a space-separated list of cluster names, empty meaning the clusters of the selection.
+
+global proc setSkinClusterOptionVars(string $operation, int $forceFactorySettings)
+{
+    string $filters[];
+    if ($operation == "copy" || $operation == "mirror")
+        $filters = {$operation + "Source", $operation + "Target"};
+    else if ($operation == "paint")
+        $filters = {"paint"};
+    else
+        $filters = {"source"};
+    for ($f in $filters) {
+        string $prefix = "skinCluster" + capitalizeString($f);
+        optionVar -init $forceFactorySettings -category "Animation.Skin"
+            -stringValue ($prefix + "Selected") ""
+            -stringValue ($prefix + "Unselected") "";
+    }
+}
