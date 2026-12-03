@@ -3422,7 +3422,7 @@ BlendShapeAddSelectionAsTargetSetup		string $parent, int $forceFactorySettings	p
 blendShapeAddSetup		string $parent, int $forceFactorySettings	performBlendShapeAdd.mel	done	scripts/others/performBlendShapeAdd.mel
 BlendShapeAddTargetCallback		string $parent, int $doIt	performTargetShapeAdd.mel	missing	
 BlendShapeAddTargetSetup		string $parent, int $forceFactorySettings	performTargetShapeAdd.mel	missing	
-blendShapeCallback		string $parent, int $doIt	performBlendShape.mel	missing	
+blendShapeCallback		string $parent, int $doIt	performBlendShape.mel	done	scripts/others/performBlendShape.mel
 blendShapeCanAddAsTarget	int	string $node	blendShapeCanAddAsTarget.mel	missing	
 blendShapeChangeInBetweenWeight	int	string $bs, int $targetIndex, float $oldIbWeight, float $newIbWeight	blendShapeChangeInBetweenWeight.mel	missing	
 blendShapeCreateBlendShapeGroup		string $bsdsAndBsdGroups[]	blendShapeCreateBlendShapeGroup.mel	missing	
@@ -3455,7 +3455,7 @@ blendShapeRenameTargetDirectoryAlias	int	string $bsdName, int $dirIndex, string 
 blendShapeResetInterpolationCurve		string $bsName, int $targetIndex, float $ibWeight	blendShapeResetInterpolationCurve.mel	missing	
 blendShapeResetTargetDelta		string $bsn, int $heroTargetIndex, int $inBetweenTargetIndex	blendShapeResetTargetDelta.mel	missing	
 blendShapeSetSymmetryEdge		string $component[], string $bsNodes[], string $originalSelection[], string $originalHilite[], string $compSelType	blendShapePickTopoSymmetryEdges.mel	missing	
-blendShapeSetup		string $parent, int $forceFactorySettings, int $tabIndex	performBlendShape.mel	missing	
+blendShapeSetup		string $parent, int $forceFactorySettings, int $tabIndex	performBlendShape.mel	done	scripts/others/performBlendShape.mel
 blendShapeSwapCallback		string $parent, int $doIt	performBlendShapeSwap.mel	missing	
 blendShapeSwapSetup		string $parent, int $forceFactorySettings	performBlendShapeSwap.mel	missing	
 blendShapeTargetDirectoryIndexFromName	int	string $bsdName, string $targetDirectoryName	blendShapeTargetDirectoryIndexFromName.mel	missing	
@@ -4937,7 +4937,7 @@ createBevelBasicOptions			performBevelPlus.mel	missing
 createBevelOutputOptions	string	string $parent, int $inTheTool, string $goToTool	performBevelPlus.mel	missing	
 createBinFromSelectedObject		string $gridLayout	hyperShadeMultiBinOperationMenu.mel	missing	
 createBlendShapePanelMenu		string $panel	createBlendShapePanelMenu.mel	missing	
-createBlendShapeTabUI		string $tabLayout	performBlendShape.mel	missing	
+createBlendShapeTabUI		string $tabLayout	performBlendShape.mel	done	scripts/others/performBlendShape.mel
 createBlinnCallback		string $parent, int $doIt	performCreateBlinn.mel	missing	
 createBlinnOptions			performCreateBlinn.mel	missing	
 createBlinnSetup		string $parent, int $forceFactorySettings	performCreateBlinn.mel	missing	
@@ -7314,7 +7314,7 @@ getCustomViewEditorFromPanel	string	string $panel	getCustomViewEditorFromPanel.m
 getDefaultConnection	string	string $editor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 getDefaultLocalHelpLocationFromTextFile	string		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 getDefaultPlayblastDirectory	string		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getDeformerSet	string	string $deformerName	performBlendShape.mel	missing	
+getDeformerSet	string	string $deformerName	performBlendShape.mel	done	scripts/others/performBlendShape.mel
 getDisplayLayerHideOnPlayback	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 getDisplayLayerVisibility	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 getDynamicAttrbPaintValue	float	int $slot, int $index	dynamicAttrbPaint.mel	missing	
@@ -10561,7 +10561,7 @@ performBirail	string	int $action, int $whichOne, string $goToTool	performBirail.
 performBlend	string	int $action, string $goToTool	performBlend.mel	missing	
 performBlendClip	string	int $action, string $clipEd	performBlendClip.mel	missing	
 performBlendGiven	string	string $leftEdge[], string $rightEdge[]	performBlendGiven.mel	missing	
-performBlendShape	string	int $action, int $respectOptions	performBlendShape.mel	missing	
+performBlendShape	string	int $action, int $respectOptions	performBlendShape.mel	done	scripts/others/performBlendShape.mel
 performBlendShapeAdd	string	int $action	performBlendShapeAdd.mel	done	scripts/others/performBlendShapeAdd.mel
 performBlendShapeRemove	string	int $action	performBlendShapeRemove.mel	done	scripts/others/performBlendShapeRemove.mel
 performBlendShapeSwap	string	int $action	performBlendShapeSwap.mel	missing	
@@ -13547,7 +13547,7 @@ setupRendererSceneOpenedCallback			supportRenderers.mel	done	scripts/others/supp
 setupScriptJobAENotes		string $fullNodeName, string $longAttrName	updateAE.mel	missing	
 setupShotImagePlane		string $shot, int $handles, float $start, float $end, string $image, float $opacity	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 setupSkinClusterTreeViewState		string $treeView, string $skinClusters[]	skinClusterInflMenu.mel	missing	
-setupSubdDeformerSet		string $blendNode	performBlendShape.mel	missing	
+setupSubdDeformerSet		string $blendNode	performBlendShape.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 setupWaterShaderForParticles		string $blinn	initNParticleShader.mel	missing	
 setUVSculptToolOptVars		string $tool, int $forceSet	setUVSculptTool.mel	missing	
 setUVSize			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel

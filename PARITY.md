@@ -5357,3 +5357,7 @@ scenes: the same picture but for line edges.
   the range of motion check and button, and assembleBakeRangeOfMotionCmd. A skeleton or mesh left empty comes from the
   selection. Not checked against the reference: the optionVar names, defaults and layout; the option box is not
   checked in a running window.
+- 03/12/2026: performBlendShape (Deform > Blend Shape) with blendShapeSetup, blendShapeCallback, createBlendShapeTabUI
+  and getDeformerSet (the objectSet connected to a deformer, "" when there is none). $respectOptions 0 uses the factory
+  settings. setupSubdDeformerSet is n/a with the old subdivision surfaces. Not checked against the reference: the
+  optionVar names, defaults and layout; the option box is not checked in a running window.
