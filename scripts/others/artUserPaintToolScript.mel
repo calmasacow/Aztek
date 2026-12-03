@@ -1,0 +1,13 @@
+// artUserPaintToolScript: the Paint Scripts Tool: brush strokes run the user's paint procedures. Makes the tool's context, artUserPaintContext, the first time and enters it; $setToTool 3 also opens
+// the tool's settings. Gives back the context's name.
+
+global proc string artUserPaintToolScript(int $setToTool)
+{
+    string $context = "artUserPaintContext";
+    if (!`artUserPaintCtx -exists $context`)
+        artUserPaintCtx $context;
+    setToolTo $context;
+    if ($setToTool == 3)
+        toolPropertyWindow;
+    return $context;
+}

@@ -78,3 +78,24 @@ fn shared_perform_procedures_take_their_kind() {
     ok(&mut c, "curve -d 3 -p 0 0 0 -p 1 0 0 -p 2 1 0 -p 3 0 0 -n rc; select -r rc; rebuildCurveToolScript 0;");
     assert_eq!(ok(&mut c, "size(`ls -type rebuildCurve`);"), json!(1));
 }
+
+#[test]
+fn creation_and_paint_tool_scripts_enter_their_contexts() {
+    let mut c = Core::new();
+    for (proc_name, ctx) in [
+        ("curveCVToolScript", "curveContext"),
+        ("curveEPToolScript", "curveEPContext"),
+        ("curveAddPtToolScript", "curveAddPtContext"),
+        ("curveEditorToolScript", "curveEditorContext"),
+        ("artSelectToolScript", "artSelectContext"),
+        ("artSetPaintToolScript", "artSetPaintContext"),
+        ("artUserPaintToolScript", "artUserPaintContext"),
+    ] {
+        assert_eq!(ok(&mut c, &format!("{proc_name} 4;")), json!(ctx), "{proc_name}");
+        assert_eq!(ok(&mut c, "currentCtx;"), json!(ctx), "{proc_name}");
+        ok(&mut c, "setToolTo selectSuperContext;");
+        // A second time finds the context already made.
+        assert_eq!(ok(&mut c, &format!("{proc_name} 3;")), json!(ctx), "{proc_name}");
+        ok(&mut c, "setToolTo selectSuperContext;");
+    }
+}

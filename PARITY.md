@@ -5448,3 +5448,6 @@ scenes: the same picture but for line edges.
   on makes and enters a script tool that runs it on what is picked. performDetachCurve, performDetachSurface,
   performInsertKnotCrv and performInsertKnotSrf hand on to the shared procedures. What each tool lets be picked is
   Aztek's own choice; unchecked against the reference.
+- 03/12/2026: curveCVToolScript, curveEPToolScript, curveAddPtToolScript, curveEditorToolScript, artSelectToolScript,
+  artSetPaintToolScript and artUserPaintToolScript: each makes its tool's context the first time and enters it, 3 also
+  opening the tool settings.

@@ -2989,7 +2989,7 @@ artSelectCallback		string $artCommand	artSelectCallback.mel	missing
 artSelectOptionsPopup			artSelectOptionsPopup.mel	missing	
 artSelectPaintOperation		string $artCommand, string $operation	artSelectCallback.mel	missing	
 artSelectProperties			artSelectProperties.mel	missing	
-artSelectToolScript	string	int $setToTool	artSelectToolScript.mel	missing	
+artSelectToolScript	string	int $setToTool	artSelectToolScript.mel	done	scripts/others/artSelectToolScript.mel
 artSelectValues		string $toolName	artSelectValues.mel	missing	
 artSetAspectRatio		string $artCommand	artisanCallback.mel	done	scripts/others/artisanCallback.mel
 artSetLowerRadius		string $artCommand	artisanCallback.mel	done	scripts/others/artisanCallback.mel
@@ -2998,7 +2998,7 @@ artSetPaintOperationCallback		string $artCommand	artSetPaintCallback.mel	missing
 artSetPaintOptionsPopup			artSetPaintOptionsPopup.mel	missing	
 artSetPaintProperties			artSetPaintProperties.mel	missing	
 artSetPaintSelectSet		string $setName	artSetPaintSelectSet.mel	missing	
-artSetPaintToolScript	string	int $setToTool	artSetPaintToolScript.mel	missing	
+artSetPaintToolScript	string	int $setToTool	artSetPaintToolScript.mel	done	scripts/others/artSetPaintToolScript.mel
 artSetPaintValues		string $toolName	artSetPaintValues.mel	missing	
 artSetScrollListClick		string $artCommand	artSetPaintCallback.mel	missing	
 artSetToolAndSelectAttr		string $artCommand, string $attribute	artAttrCreateMenuItems.mel	done	native command
@@ -3048,7 +3048,7 @@ artUserPaintOptionsPopup			artUserPaintOptionsPopup.mel	missing
 artUserPaintProperties			artUserPaintProperties.mel	missing	
 artUserPaintSetupCallback		string $jasperCommand	artUserPaintCallback.mel	missing	
 artUserPaintSetupValues		string $artCommand, string $toolName	artUserPaintValues.mel	missing	
-artUserPaintToolScript	string	int $setToTool	artUserPaintToolScript.mel	missing	
+artUserPaintToolScript	string	int $setToTool	artUserPaintToolScript.mel	done	scripts/others/artUserPaintToolScript.mel
 artUserPaintValues		string $toolName	artUserPaintValues.mel	missing	
 askUserIfLayerModeChangeIsOK	int	string $animLayer, int $overrideMode	askUserIfLayerModeChangeIsOK.mel	missing	
 assembleArgListCmd	string	string $cmd, int $version, string $values[]	getOptionBox.mel	done	scripts/others/getOptionBox.mel
@@ -5452,7 +5452,7 @@ currentTimeValues		string $toolName	currentTimeValues.mel	missing
 currentToolClass	string		currentToolClass.mel	missing	
 currentWorkingFrame		string $mode	currentWorkingFrame.mel	missing	
 curvatureContinuityControls		string $nodeName	AEalignCommon.mel	missing	
-curveAddPtToolScript	string	int $setToTool	curveAddPtToolScript.mel	missing	
+curveAddPtToolScript	string	int $setToTool	curveAddPtToolScript.mel	done	scripts/others/curveAddPtToolScript.mel
 curveBezierManipModeCB		string $manipMode, string $toolName	curveBezierValues.mel	missing	
 curveBezierOptionsPopup			curveBezierOptionsPopup.mel	missing	
 curveBezierProperties			curveBezierProperties.mel	missing	
@@ -5467,11 +5467,11 @@ curveColorWindowSelect		string $list, string $colorEd, string $buttonRemove	show
 curveColorWindowUpdate		string $list, string $colorEd, string $buttonRemove	showCurveColorWindow.mel	missing	
 curveConvertMM		string $parent, int $isBezier	curveConvertMM.mel	missing	
 curveCVProperties			curveCVProperties.mel	missing	
-curveCVToolScript	string	int $setToTool	curveCVToolScript.mel	missing	
+curveCVToolScript	string	int $setToTool	curveCVToolScript.mel	done	scripts/others/curveCVToolScript.mel
 curveCVValues		string $toolName	curveCVValues.mel	missing	
-curveEditorToolScript	string	int $setToTool	curveEditorToolScript.mel	missing	
+curveEditorToolScript	string	int $setToTool	curveEditorToolScript.mel	done	scripts/others/curveEditorToolScript.mel
 curveEPProperties			curveEPProperties.mel	missing	
-curveEPToolScript	string	int $setToTool	curveEPToolScript.mel	missing	
+curveEPToolScript	string	int $setToTool	curveEPToolScript.mel	done	scripts/others/curveEPToolScript.mel
 curveEPValues		string $toolName	curveEPValues.mel	missing	
 curveFitCheckpointsControls		string $nodeName	AEsquareSrfTemplate.mel	missing	
 curveProperties		string $type, string $ctxCmd	curveProperties.mel	missing	
