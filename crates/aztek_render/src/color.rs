@@ -329,6 +329,83 @@ impl Management {
     }
 }
 
+/// A colour space as the config lists it, under the name a scene would use for it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpaceInfo {
+    pub name: String,
+    pub family: String,
+    pub description: String,
+    /// Scene-referred, linear and not data: one a scene can render in.
+    pub rendering: bool,
+    pub data: bool,
+}
+
+/// The built-in config's spaces under the names the reference's current default config gives them, for listing.
+const SPACES_LISTED: &[(&str, &str)] = &[
+    ("scene-linear Rec.709-sRGB", LINEAR_REC709),
+    ("scene-linear DCI-P3 D65", "Linear P3-D65"),
+    ("scene-linear Rec.2020", "Linear Rec.2020"),
+    ("sRGB", "sRGB Encoded Rec.709 (sRGB)"),
+    ("gamma 1.8 Rec 709", "Gamma 1.8 Encoded Rec.709"),
+    ("gamma 2.2 Rec 709", "Gamma 2.2 Encoded Rec.709"),
+    ("gamma 2.4 Rec 709", "Gamma 2.4 Encoded Rec.709"),
+];
+
+/// The reference's name for a built-in config's name, when the tables have one.
+fn reference_name<'a>(table: &'a [(&'a str, &'a str)], name: &'a str) -> &'a str {
+    table.iter().find(|(_, b)| *b == name).map_or(name, |(a, _)| a)
+}
+
+impl Management {
+    /// Whether the config is the built-in one, whose names are the reference's mapped.
+    fn builtin_names(&self) -> bool {
+        self.settings.config_file.as_deref().and_then(file_config).is_none()
+    }
+
+    /// The config's colour spaces, in its order.
+    pub fn spaces(&self) -> Vec<SpaceInfo> {
+        let Some(c) = &self.config else { return Vec::new() };
+        let builtin = self.builtin_names();
+        let mut out: Vec<SpaceInfo> = Vec::new();
+        for i in 0..c.num_color_spaces() {
+            let n = c.color_space_name_by_index(i);
+            let Some(cs) = c.get_color_space(n) else { continue };
+            let name = if builtin { reference_name(SPACES_LISTED, n) } else { n }.to_string();
+            if out.iter().any(|x| x.name == name) {
+                continue;
+            }
+            let rendering = cs.reference_space_type() == ocio::types::ReferenceSpaceType::Scene && !cs.is_data() && (cs.encoding() == "scene-linear" || cs.has_category("working-space"));
+            out.push(SpaceInfo { name, family: cs.family().to_string(), description: cs.description().trim().to_string(), rendering, data: cs.is_data() });
+        }
+        out
+    }
+
+    /// The config's displays.
+    pub fn displays(&self) -> Vec<String> {
+        let Some(c) = &self.config else { return Vec::new() };
+        let builtin = self.builtin_names();
+        (0..c.num_displays()).map(|i| c.display(i)).map(|d| if builtin { reference_name(DISPLAYS, &d).to_string() } else { d }).collect()
+    }
+
+    /// A display's views: the one the settings name when none is given.
+    pub fn views(&self, display: &str) -> Vec<String> {
+        let Some(c) = &self.config else { return Vec::new() };
+        let builtin = self.builtin_names();
+        let d = if display.is_empty() { self.display.clone() } else if builtin { mapped(DISPLAYS, display).to_string() } else { display.to_string() };
+        (0..c.num_views(&d)).map(|i| c.view(&d, i)).map(|v| if builtin { reference_name(VIEWS, &v).to_string() } else { v }).collect()
+    }
+
+    /// Every display's views as the reference names a view transform: "view (display)".
+    pub fn view_transforms(&self) -> Vec<String> {
+        self.displays().iter().flat_map(|d| self.views(d).into_iter().map(move |v| format!("{v} ({d})"))).collect()
+    }
+
+    /// The config's version, as major.minor.
+    pub fn config_version(&self) -> String {
+        self.config.as_ref().map(|c| format!("{}.{}", c.major_version(), c.minor_version())).unwrap_or_default()
+    }
+}
+
 /// Pixels through a processor, in place, on every core.
 fn apply(p: &ocio::CpuProcessor, px: &mut [Vec4]) {
     {

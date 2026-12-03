@@ -175,7 +175,35 @@ public:
     MVector viewDirection(MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
     MVector upDirection(MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
     MVector rightDirection(MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
+    // Position and lens values come from the camera shape and its parent transform.
+    MPoint centerOfInterestPoint(MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
+    MStatus set(const MPoint& eye, const MVector& view, const MVector& up, double horizontalFov, double aspectRatio);
+    MStatus setEyePoint(const MPoint& eye, MSpace::Space space = MSpace::kObject);
+    MStatus setCenterOfInterestPoint(const MPoint& interest, MSpace::Space space = MSpace::kObject);
+    bool hasSamePerspective(const MDagPath& otherCamera, MStatus* status = 0);
+    MStatus copyViewFrom(const MDagPath& otherCamera);
+    MStatus getFilmFrustum(double distance, double& width, double& height, double& offsetX, double& offsetY,
+                           bool applyPanZoom = false) const;
+    MStatus getFilmFrustum(double distance, MPoint corners[4], bool applyPanZoom = false) const;
+    MStatus getFilmFrustum(double distance, MPointArray corners, bool applyPanZoom = false) const;
+    MStatus getPortFieldOfView(int width, int height, double& horizontalFov, double& verticalFov) const;
+    MStatus getViewParameters(double aspect, double& width, double& height, double& offsetX, double& offsetY,
+                              bool applyOverscan = false, bool applySqueeze = false, bool applyPanZoom = false) const;
+    MStatus getViewingFrustum(double aspect, double& left, double& right, double& bottom, double& top,
+                              bool applyOverscan = false, bool applySqueeze = false, bool applyPanZoom = false) const;
+    MStatus getRenderingFrustum(double aspect, double& left, double& right, double& bottom, double& top) const;
+    MFloatMatrix projectionMatrix(MStatus* status = 0) const;
+    MStatus setIsOrtho(bool state);
+    MStatus setIsOrtho(bool state, double useDist);
     bool isOrtho(MStatus* status = 0) const;
     double focalLength(MStatus* status = 0) const;
+    MStatus setFocalLength(double length);
+    double nearClippingPlane(MStatus* status = 0) const;
+    double farClippingPlane(MStatus* status = 0) const;
+    MStatus setNearClippingPlane(double distance);
+    MStatus setFarClippingPlane(double distance);
+    MStatus setNearFarClippingPlanes(double nearDistance, double farDistance);
+    double orthoWidth(MStatus* status = 0) const;
+    MStatus setOrthoWidth(double width);
 };
 

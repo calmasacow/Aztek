@@ -933,6 +933,19 @@ def _dag_set_intermediate(self, on):
     _om2.MFnDagNode.isIntermediateObject.fset(self, on)
 
 
+def _dag_draw_override_color(self, color=None):
+    ok, c = _om2.MFnDagNode.drawOverrideColor(self)
+    if ok and color is not None:
+        _copy(color, c)
+    return ok
+
+
+def _dag_members(self, instanceNumber, sets, comps, renderableSetsOnly=False):
+    s, c = _om2.MFnDagNode.getConnectedSetsAndMembers(self, instanceNumber, renderableSetsOnly)
+    _arr_fill(sets, s)
+    _arr_fill(comps, c)
+
+
 MFnDagNode = _v1(
     _om2.MFnDagNode,
     {
@@ -940,6 +953,11 @@ MFnDagNode = _v1(
         "getAllPaths": _dag_all_paths,
         "setObject": _status_of(_om2.MFnDagNode.setObject),
         "setIntermediateObject": _dag_set_intermediate,
+        "setObjectColor": _status_of(_om2.MFnDagNode.setObjectColor),
+        "setUseObjectColor": _status_of(_om2.MFnDagNode.setUseObjectColor),
+        "setObjectColorType": _status_of(_om2.MFnDagNode.setObjectColorType),
+        "drawOverrideColor": _dag_draw_override_color,
+        "getConnectedSetsAndMembers": _dag_members,
     },
 )
 
@@ -1638,6 +1656,15 @@ def _ifv_face_vert_id(self):
     return _om2.MItMeshFaceVertex.faceVertexId(self)
 
 
+def _ifv_color_index(self, index=None, colorSetName=None):
+    """1.0 getColorIndex fills the int it is given and returns nothing; -1 when the corner has no colour."""
+    v = _om2.MItMeshFaceVertex.getColorIndex(self, colorSetName)
+    if index is None:
+        return v
+    _put(index, v)
+    return None
+
+
 def _ifv_geom_changed(self):
     # Keep the current corner, but reread the mesh and its count on the next query.
     _om2._mesh_cache.pop(self._shape, None)
@@ -1648,8 +1675,6 @@ def _ifv_update_surface(self):
     _om2._flush_points()
 
 
-# The mesh API has no tangent table or indexed colour palette for getTangent, getBinormal,
-# tangentId and getColorIndex.
 MItMeshFaceVertex = _v1(
     _om2.MItMeshFaceVertex,
     {
@@ -1657,6 +1682,7 @@ MItMeshFaceVertex = _v1(
         "getUV": _ifv_uv,
         "vertId": _ifv_vert_id,
         "faceVertId": _ifv_face_vert_id,
+        "getColorIndex": _ifv_color_index,
         "geomChanged": _ifv_geom_changed,
         "updateSurface": _ifv_update_surface,
     },

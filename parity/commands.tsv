@@ -130,7 +130,7 @@ circularFillet	done	auto
 clearCache	missing	
 clip	done	auto
 clipEditor	done	auto
-clipEditorCurrentTimeCtx	missing	
+clipEditorCurrentTimeCtx	done	auto
 clipMatching	done	auto
 clipSchedule	done	auto
 clipSchedulerOutliner	missing	
@@ -150,9 +150,9 @@ colorIndex	done	auto
 colorIndexSliderGrp	done	auto
 colorInputWidgetGrp	done	auto
 colorManagementCatalog	missing	
-colorManagementConvert	missing	
-colorManagementFileRules	missing	
-colorManagementPrefs	missing	
+colorManagementConvert	done	auto
+colorManagementFileRules	done	auto
+colorManagementPrefs	done	auto
 colorSliderButtonGrp	done	auto
 colorSliderGrp	done	auto
 columnLayout	done	auto
@@ -204,7 +204,7 @@ createSubdivRegion	n/a	out of scope (decided 02/12/2026): the old subdivision su
 ctxAbort	done	auto
 ctxCompletion	done	auto
 ctxEditMode	done	auto
-ctxTraverse	missing	
+ctxTraverse	done	auto
 currentCtx	done	auto
 currentTime	done	auto
 currentTimeCtx	done	auto
@@ -306,7 +306,7 @@ editMetadata	done	auto
 editRenderLayerAdjustment	missing	
 editRenderLayerGlobals	missing	
 editRenderLayerMembers	missing	
-editor	missing	
+editor	done	auto
 editorTemplate	done	auto
 effector	done	auto
 emit	done	auto
@@ -339,12 +339,12 @@ fileInfo	done	auto
 filePathEditor	missing	
 filletCurve	done	auto
 filter	done	auto
-filterButterworthCtx	missing	
+filterButterworthCtx	done	auto
 filterCurve	done	auto
 filterExpand	done	auto
-filterGaussianCtx	missing	
+filterGaussianCtx	done	auto
 filterInstances	done	auto
-filterKeyReducerCtx	missing	
+filterKeyReducerCtx	done	auto
 filterStudioImport	done	auto
 findDeformers	done	auto
 findKeyframe	done	auto
@@ -500,7 +500,7 @@ lassoContext	done	auto
 lattice	done	auto
 latticeDeformKeyCtx	missing	
 launch	done	auto
-launchImageEditor	missing	
+launchImageEditor	done	auto
 layerButton	done	auto
 layeredShaderPort	missing	
 layeredTexturePort	missing	
@@ -564,7 +564,7 @@ menuSet	partial	script_tools.rs: the five built-in sets list only menus scripts 
 menuSetPref	done	auto
 messageLine	done	auto
 mimicManipulation	done	auto
-minimizeApp	missing	
+minimizeApp	done	auto
 mirrorJoint	done	auto
 mlDeformer	done	auto
 modelCurrentTimeCtx	done	auto
@@ -619,7 +619,7 @@ offsetCurve	done	auto
 offsetCurveOnSurface	done	auto
 offsetSurface	done	auto
 ogs	missing	
-ogsRender	missing	
+ogsRender	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 openCLInfo	done	auto
 openGLExtension	done	auto
 openMayaPref	done	auto
@@ -651,7 +651,7 @@ particle	done	auto
 particleExists	done	auto
 particleFill	missing	
 particleInstancer	missing	
-particleRenderInfo	missing	
+particleRenderInfo	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 partition	done	auto
 pasteKey	done	auto
 pathAnimation	done	auto
@@ -723,7 +723,7 @@ polyCreateFacetCtx	done	auto
 polyCube	done	auto
 polyCut	done	auto
 polyCutCtx	done	auto
-polyCutUVCtx	missing	
+polyCutUVCtx	done	auto
 polyCylinder	done	auto
 polyCylindricalProjection	done	auto
 polyDelEdge	done	auto
@@ -885,7 +885,7 @@ renderPartition	missing
 renderPassRegistry	missing	
 renderQualityNode	missing	
 renderSettings	done	auto
-renderThumbnailUpdate	missing	
+renderThumbnailUpdate	done	auto
 renderWindowEditor	done	auto
 renderWindowSelectContext	missing	
 renderer	done	auto
@@ -952,7 +952,7 @@ select	done	auto
 selectContext	done	auto
 selectKey	done	auto
 selectKeyCtx	done	auto
-selectKeyframeRegionCtx	missing	
+selectKeyframeRegionCtx	done	auto
 selectMode	done	auto
 selectPref	done	auto
 selectPriority	done	auto
@@ -990,8 +990,8 @@ shadingLightRelCtx	missing
 shadingNetworkCompare	done	auto
 shadingNode	done	auto
 shapeCompare	done	auto
-shapeEditor	missing	
-shapePanel	missing	
+shapeEditor	done	auto
+shapePanel	done	auto
 shelfButton	done	auto
 shelfLayout	done	auto
 shelfTabLayout	done	auto
@@ -1002,7 +1002,7 @@ showHelp	done	auto
 showHidden	done	auto
 showManipCtx	done	auto
 showMetadata	missing	
-showSelectionInTitle	missing	
+showSelectionInTitle	done	auto
 showShadingGroupAttrEditor	missing	
 showWindow	done	auto
 simplify	done	auto
@@ -1063,10 +1063,10 @@ subdivDisplaySmoothness	n/a	out of scope (decided 02/12/2026): the old subdivisi
 substituteGeometry	done	auto
 suitePrefs	done	auto
 surface	done	auto
-surfaceSampler	missing	
+surfaceSampler	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 surfaceShaderList	missing	
 swatchDisplayPort	missing	
-swatchRefresh	missing	
+swatchRefresh	done	auto
 switchTable	done	auto
 symbolButton	done	auto
 symbolCheckBox	done	auto
@@ -1139,7 +1139,7 @@ transformCompare	done	auto
 transformLimits	done	auto
 translator	done	auto
 treeLister	missing	
-treeView	missing	
+treeView	done	auto
 trim	done	auto
 truncateFluidCache	n/a	out of scope (CLAUDE.md): fluids and oceans
 truncateHairCache	missing	
