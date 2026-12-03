@@ -5543,3 +5543,6 @@ scenes: the same picture but for line edges.
   connected through, -byValue (on) the values of the rest, -byName the names; the comparison it gives back answers
   -q -equivalent, -network1 and -network2 and goes with -delete. How the networks are walked and matched is Aztek's
   own; unchecked against the reference.
+- 03/12/2026: menuSetPref: the menu sets scripts made (label, menus, hotbox) saved to and loaded from
+  menuSetPrefs.json in the user's preferences folder: -saveAll, -saveBackup, -loadAll (-force), -removeAll, -exists,
+  -q -version. The file and its format are Aztek's own; unchecked against the reference.

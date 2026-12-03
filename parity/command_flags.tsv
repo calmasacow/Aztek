@@ -19471,23 +19471,23 @@ menuSet	removeMenu	done	auto
 menuSet	removeMenuSet	done	auto
 menuSet	rm	done	auto
 menuSet	rms	done	auto
-menuSetPref	e	missing	
-menuSetPref	edit	missing	
-menuSetPref	exists	missing	
-menuSetPref	f	missing	
-menuSetPref	force	missing	
-menuSetPref	la	missing	
-menuSetPref	loadAll	missing	
-menuSetPref	q	missing	
-menuSetPref	query	missing	
-menuSetPref	ra	missing	
-menuSetPref	removeAll	missing	
-menuSetPref	sa	missing	
-menuSetPref	saveAll	missing	
-menuSetPref	saveBackup	missing	
-menuSetPref	sb	missing	
-menuSetPref	v	missing	
-menuSetPref	version	missing	
+menuSetPref	e	done	auto
+menuSetPref	edit	done	auto
+menuSetPref	exists	done	auto
+menuSetPref	f	done	auto
+menuSetPref	force	done	auto
+menuSetPref	la	done	auto
+menuSetPref	loadAll	done	auto
+menuSetPref	q	done	auto
+menuSetPref	query	done	auto
+menuSetPref	ra	done	auto
+menuSetPref	removeAll	done	auto
+menuSetPref	sa	done	auto
+menuSetPref	saveAll	done	auto
+menuSetPref	saveBackup	done	auto
+menuSetPref	sb	done	auto
+menuSetPref	v	done	auto
+menuSetPref	version	done	auto
 messageLine	ann	done	auto
 messageLine	annotation	done	auto
 messageLine	backgroundColor	done	auto

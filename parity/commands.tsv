@@ -561,7 +561,7 @@ menuBarLayout	done	auto
 menuEditor	missing	
 menuItem	done	auto
 menuSet	partial	script_tools.rs: the five built-in sets list only menus scripts added; a set of a script's own is kept current but the main window still shows one of the five
-menuSetPref	missing	
+menuSetPref	done	auto
 messageLine	done	auto
 mimicManipulation	done	auto
 minimizeApp	missing	

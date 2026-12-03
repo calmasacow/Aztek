@@ -1,5 +1,5 @@
 //! Small system commands: hardware, mouse, multiTouch, outputWindow, setMenuMode, setStartupMessage, dynPref,
-//! binMembership, imfPlugins, mayaHasRenderSetup and whatsNewHighlight. Each keeps its settings here for the session;
+//! binMembership, imfPlugins, mayaHasRenderSetup, whatsNewHighlight and menuSetPref. Each keeps its settings here for the session;
 //! dynPref's are kept between sessions in optionVars, a node's bins in its binMembership attribute.
 
 use std::sync::Mutex;
@@ -377,6 +377,92 @@ fn whats_new_highlight(_s: &mut Session, a: &Args) -> CmdResult {
     Ok(Value::Null)
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// menuSetPref: the menu sets scripts made, kept between sessions in the user's preferences folder.
+
+const MENU_SET_PREF_VERSION: i64 = 1;
+
+fn menu_set_file(backup: bool) -> std::path::PathBuf {
+    crate::user_folder::user_pref_dir().join(if backup { "menuSetPrefs.json.bak" } else { "menuSetPrefs.json" })
+}
+
+fn menu_set_query(s: &mut Session, set: &str, what: &str) -> Value {
+    s.run("menuSet", json!({"args": [set], "query": true, "queried": [what]})).unwrap_or(Value::Null)
+}
+
+fn menu_sets_now(s: &mut Session) -> Value {
+    let all = s.run("menuSet", json!({"query": true, "queried": ["allMenuSets"]})).unwrap_or(json!([]));
+    let mut sets = Vec::new();
+    for n in all.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>() {
+        if menu_set_query(s, &n, "permanent").as_bool().unwrap_or(false) {
+            continue;
+        }
+        sets.push(json!({
+            "name": n,
+            "label": menu_set_query(s, &n, "label"),
+            "menus": menu_set_query(s, &n, "menuArray"),
+            "hotBoxVisible": menu_set_query(s, &n, "hotBoxVisible"),
+        }));
+    }
+    json!({"version": MENU_SET_PREF_VERSION, "sets": sets})
+}
+
+fn menu_set_pref(s: &mut Session, a: &Args) -> CmdResult {
+    let file = menu_set_file(false);
+    if a.bool("query") {
+        return Ok(match asked(a).first().map(String::as_str) {
+            Some("version") => {
+                let saved: Value = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+                json!(saved.get("version").and_then(Value::as_i64).unwrap_or(MENU_SET_PREF_VERSION))
+            }
+            Some("exists") => json!(file.exists()),
+            Some(o) => fail!("menuSetPref: -{o} can't be queried."),
+            None => fail!("menuSetPref: name the flag to query."),
+        });
+    }
+    if a.bool("exists") {
+        return Ok(json!(file.exists()));
+    }
+    let write = |path: &std::path::Path, v: &Value| -> CmdResult<()> {
+        if let Some(d) = path.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        std::fs::write(path, serde_json::to_string_pretty(v).unwrap_or_default()).map_err(|e| aztek_ops::CommandError::new(format!("menuSetPref: can't write {}: {e}", path.display())))
+    };
+    if a.bool("removeAll") {
+        let _ = std::fs::remove_file(&file);
+    }
+    if a.bool("saveBackup") {
+        let v = menu_sets_now(s);
+        write(&menu_set_file(true), &v)?;
+    }
+    if a.bool("saveAll") {
+        let v = menu_sets_now(s);
+        write(&file, &v)?;
+    }
+    if a.bool("loadAll") {
+        let saved: Value = match std::fs::read_to_string(&file) {
+            Ok(t) => serde_json::from_str(&t).map_err(|e| aztek_ops::CommandError::new(format!("menuSetPref: {} isn't readable: {e}", file.display())))?,
+            Err(_) => return Ok(Value::Null),
+        };
+        for set in saved.get("sets").and_then(Value::as_array).into_iter().flatten() {
+            let Some(name) = set.get("name").and_then(Value::as_str) else { continue };
+            let label = set.get("label").and_then(Value::as_str).unwrap_or(name);
+            let there = s.run("menuSet", json!({"exists": name})).ok().and_then(|v| v.as_bool()).unwrap_or(false);
+            if there && !a.bool("force") {
+                continue;
+            }
+            if !there {
+                s.run("menuSet", json!({"args": [name], "label": label}))?;
+            }
+            let menus = set.get("menus").cloned().unwrap_or(json!([]));
+            let hot = set.get("hotBoxVisible").and_then(Value::as_bool).unwrap_or(true);
+            s.run("menuSet", json!({"args": [name], "edit": true, "label": label, "menuArray": menus, "hotBoxVisible": hot}))?;
+        }
+    }
+    Ok(Value::Null)
+}
+
 pub fn register(s: &mut Session) {
     let b = ArgType::Bool;
     s.register(
@@ -459,5 +545,16 @@ pub fn register(s: &mut Session) {
             .flag(f("highlightOn", "ho", b, "Highlight new items."))
             .flag(f("highlightColor", "hc", ArgType::Vec3, "The highlight's colour, 0 to 1."))
             .flag(f("showStartupDialog", "ssd", b, "Show the dialog listing them at start.")),
+    );
+    s.register(
+        query_flags(CommandDef::new("menuSetPref", "The menu sets scripts made, kept between sessions: -saveAll, -saveBackup, -loadAll (-force replaces sets already there), -removeAll; -exists and -q -version ask about the saved file.", menu_set_pref))
+            .undoable(false)
+            .flag(f("saveAll", "sa", b, "Save them."))
+            .flag(f("saveBackup", "sb", b, "Save a backup copy."))
+            .flag(f("loadAll", "la", b, "Make the saved sets."))
+            .flag(f("removeAll", "ra", b, "Forget the saved sets."))
+            .flag(f("exists", "", b, "Whether sets are saved."))
+            .flag(f("force", "f", b, "With -loadAll: sets already there take the saved menus."))
+            .flag(f("version", "v", b, "The saved file's version.")),
     );
 }

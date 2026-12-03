@@ -107,3 +107,29 @@ fn image_formats_render_setup_and_highlight() {
     assert_eq!(ok(&mut c, "whatsNewHighlight -q -highlightColor;"), json!([1.0, 0.0, 0.0]));
     ok(&mut c, "whatsNewHighlight -highlightOn false;");
 }
+
+#[test]
+fn menu_set_prefs() {
+    let mut c = Core::new();
+    let file = aztek_host::user_folder::user_pref_dir().join("menuSetPrefs.json");
+    let had = std::fs::read(&file).ok();
+    ok(&mut c, "menuSetPref -removeAll;");
+    assert_eq!(ok(&mut c, "menuSetPref -exists;"), json!(false));
+    ok(&mut c, "menu -parent MayaWindow -label \"Rig Tools\" rigToolsMenu; menuSet -label \"Rig Kit\" rigKitSet; menuSet -e -addMenu rigToolsMenu rigKitSet;");
+    ok(&mut c, "menuSetPref -saveAll;");
+    assert_eq!(ok(&mut c, "menuSetPref -exists;"), json!(true));
+    assert_eq!(ok(&mut c, "menuSetPref -q -version;"), json!(1));
+    ok(&mut c, "menuSet -removeMenuSet rigKitSet;");
+    assert_eq!(ok(&mut c, "menuSet -exists rigKitSet;"), json!(false));
+    ok(&mut c, "menuSetPref -loadAll;");
+    assert_eq!(ok(&mut c, "menuSet -exists rigKitSet;"), json!(true));
+    assert_eq!(ok(&mut c, "menuSet -q -label rigKitSet;"), json!("Rig Kit"));
+    assert_eq!(ok(&mut c, "menuSet -q -numberOfMenus rigKitSet;"), json!(1));
+    ok(&mut c, "menuSetPref -removeAll;");
+    match had {
+        Some(bytes) => std::fs::write(&file, bytes).unwrap(),
+        None => {
+            let _ = std::fs::remove_file(&file);
+        }
+    }
+}
