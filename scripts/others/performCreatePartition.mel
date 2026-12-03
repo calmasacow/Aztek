@@ -1,0 +1,74 @@
+// performCreatePartition: Create > Sets > Partition: partition makes a partition holding the selected sets, named as
+// its option box says (kept in an optionVar).
+
+proc performCreatePartition_options(int $force)
+{
+    optionVar -init $force -category "General.Create.Partition"
+        -sv createPartitionName "partition";
+}
+
+proc string performCreatePartition_command()
+{
+    performCreatePartition_options(0);
+    string $name = `optionVar -query createPartitionName`;
+    if ($name == "")
+        $name = "partition";
+    return "partition -name \"" + $name + "\"";
+}
+
+global proc createPartitionSetup(string $parent, int $forceFactorySettings)
+{
+    performCreatePartition_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query createPartitionName` createPartitionNameField;
+}
+
+global proc createPartitionCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue createPartitionName `textFieldGrp -query -text createPartitionNameField`;
+    if ($doIt) {
+        performCreatePartition 0;
+        addToRecentCommandQueue "performCreatePartition 0" "CreatePartition";
+    }
+}
+
+proc performCreatePartition_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true createPartitionOptions`;
+    textFieldGrp -label "Name:" createPartitionNameField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("createPartitionCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("createPartitionCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createPartitionSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Create Partition Options");
+    setOptionBoxHelpTag("CreatePartition");
+    createPartitionSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 creates it from the selection and returns the command, 1 opens the option box, 2 only returns the
+// command.
+global proc string performCreatePartition(int $action)
+{
+    if ($action == 1) {
+        performCreatePartition_optionBox();
+        return "";
+    }
+    string $cmd = performCreatePartition_command();
+    if ($action == 0) {
+        string $run = $cmd;
+        string $sets[] = `ls -selection -type objectSet`;
+        for ($s in $sets)
+            $run += " " + $s;
+        evalEcho $run;
+    }
+    return $cmd;
+}

@@ -1,0 +1,139 @@
+// performBlendShapeAdd: Deform > Blend Shape > Add: the selected objects become new targets, or an in-between of an
+// existing target, of the blend shape on the object selected last: the one named in the option box, or the first
+// blend shape in that object's history. The settings are kept in optionVars.
+
+proc performBlendShapeAdd_options(int $force)
+{
+    optionVar -init $force -category "Deform.Blend Shape.Add"
+        -iv blendShapeAddSpecifyNode 0
+        -sv blendShapeAddNode ""
+        -iv blendShapeAddInBetween 0
+        -fv blendShapeAddInBetweenWeight 1.0
+        -iv blendShapeAddTopologyCheck 1;
+}
+
+proc string performBlendShapeAdd_command()
+{
+    performBlendShapeAdd_options(0);
+    string $cmd = "blendShape -edit -topologyCheck " + `optionVar -query blendShapeAddTopologyCheck`;
+    if (`optionVar -query blendShapeAddInBetween`)
+        $cmd += " -inBetween";
+    return $cmd;
+}
+
+// The blend shape to add to: the one named in the option box, else the first in the base's history.
+proc string performBlendShapeAdd_node(string $base)
+{
+    if (`optionVar -query blendShapeAddSpecifyNode`) {
+        string $named = `optionVar -query blendShapeAddNode`;
+        if ($named != "" && `objExists $named` && `nodeType $named` == "blendShape")
+            return $named;
+        error ("No blend shape named \"" + $named + "\".");
+    }
+    string $found[] = `ls -type blendShape (listHistory($base))`;
+    return size($found) ? $found[0] : "";
+}
+
+proc performBlendShapeAdd_run(string $cmd)
+{
+    string $sel[] = `ls -selection -transforms`;
+    if (size($sel) < 2)
+        error "Select the target shapes, then the base object last.";
+    string $base = $sel[size($sel) - 1];
+    string $node = performBlendShapeAdd_node($base);
+    if ($node == "")
+        error ("No blend shape on " + $base + ".");
+
+    int $inBetween = `optionVar -query blendShapeAddInBetween`;
+    float $weight = `optionVar -query blendShapeAddInBetweenWeight`;
+    // An in-between joins the last target added; new targets go after the highest index used.
+    int $next = 0;
+    int $last = -1;
+    string $aliases[] = `aliasAttr -query $node`;
+    for ($i = 1; $i < size($aliases); $i += 2) {
+        int $index = (int)`match "[0-9]+" $aliases[$i]`;
+        if ($index >= $next)
+            $next = $index + 1;
+        if ($index > $last)
+            $last = $index;
+    }
+    for ($i = 0; $i < size($sel) - 1; $i++) {
+        string $target = $sel[$i];
+        if ($inBetween && $last >= 0) {
+            evalEcho ($cmd + " -target " + $base + " " + $last + " " + $target + " " + $weight + " " + $node);
+        } else {
+            evalEcho ($cmd + " -target " + $base + " " + $next + " " + $target + " 1 " + $node);
+            $last = $next;
+            $next++;
+        }
+    }
+}
+
+global proc blendShapeAddSetup(string $parent, int $forceFactorySettings)
+{
+    performBlendShapeAdd_options($forceFactorySettings);
+    setParent $parent;
+    int $specify = `optionVar -query blendShapeAddSpecifyNode`;
+    checkBoxGrp -edit -value1 $specify blendShapeAddSpecifyBox;
+    textFieldGrp -edit -text `optionVar -query blendShapeAddNode` -enable $specify blendShapeAddNodeField;
+    int $inBetween = `optionVar -query blendShapeAddInBetween`;
+    checkBoxGrp -edit -value1 $inBetween blendShapeAddInBetweenBox;
+    floatSliderGrp -edit -value `optionVar -query blendShapeAddInBetweenWeight` -enable $inBetween
+        blendShapeAddWeightSlider;
+    checkBoxGrp -edit -value1 `optionVar -query blendShapeAddTopologyCheck` blendShapeAddTopologyBox;
+}
+
+global proc blendShapeAddCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue blendShapeAddSpecifyNode `checkBoxGrp -query -value1 blendShapeAddSpecifyBox`;
+    optionVar -stringValue blendShapeAddNode `textFieldGrp -query -text blendShapeAddNodeField`;
+    optionVar -intValue blendShapeAddInBetween `checkBoxGrp -query -value1 blendShapeAddInBetweenBox`;
+    optionVar -floatValue blendShapeAddInBetweenWeight `floatSliderGrp -query -value blendShapeAddWeightSlider`;
+    optionVar -intValue blendShapeAddTopologyCheck `checkBoxGrp -query -value1 blendShapeAddTopologyBox`;
+    if ($doIt) {
+        performBlendShapeAdd 0;
+        addToRecentCommandQueue "performBlendShapeAdd 0" "AddBlendShapeTarget";
+    }
+}
+
+proc performBlendShapeAdd_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true blendShapeAddOptions`;
+    string $refresh = "blendShapeAddCallback " + $parent + " 0; blendShapeAddSetup " + $parent + " 0";
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Specify node" -changeCommand $refresh blendShapeAddSpecifyBox;
+    textFieldGrp -label "Existing nodes:" blendShapeAddNodeField;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Add in-between target" -changeCommand $refresh
+        blendShapeAddInBetweenBox;
+    floatSliderGrp -label "In-between weight:" -field true -minValue -10 -maxValue 10 blendShapeAddWeightSlider;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Check topology" blendShapeAddTopologyBox;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Apply" -command ("blendShapeAddCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("blendShapeAddCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("blendShapeAddSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Add Blend Shape Target Options");
+    setOptionBoxHelpTag("AddBlendShapeTarget");
+    blendShapeAddSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 adds the selected targets and returns the command, 1 opens the option box, 2 only returns the command
+// (without the target arguments it is run with).
+global proc string performBlendShapeAdd(int $action)
+{
+    if ($action == 1) {
+        performBlendShapeAdd_optionBox();
+        return "";
+    }
+    string $cmd = performBlendShapeAdd_command();
+    if ($action == 0)
+        performBlendShapeAdd_run($cmd);
+    return $cmd;
+}

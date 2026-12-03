@@ -1,0 +1,99 @@
+// hikCharacterControlsUI: the tab and selection parts of the unified character controls window. These set and report
+// the contextual tab, resize that tab, test for the dockable window and select the current character. The window build
+// and its menu refreshes are elsewhere.
+
+// The tab numbers of the four contextual tabs.
+proc int hikSkeletonTabNumber()
+{
+    return (1);
+}
+
+proc int hikDefinitionTabNumber()
+{
+    return (2);
+}
+
+proc int hikControlRigTabNumber()
+{
+    return (3);
+}
+
+proc int hikCustomRigTabNumber()
+{
+    return (4);
+}
+
+global proc int hikCharacterControlsWindowExists()
+{
+    return `workspaceControl -exists hikCharacterControlsDock`;
+}
+
+global proc hikSelectSkeletonTab()
+{
+    tabLayout -e -selectTabIndex (hikSkeletonTabNumber()) hikContextualTabs;
+}
+
+global proc hikSelectDefinitionTab()
+{
+    tabLayout -e -selectTabIndex (hikDefinitionTabNumber()) hikContextualTabs;
+}
+
+global proc hikSelectControlRigTab()
+{
+    tabLayout -e -selectTabIndex (hikControlRigTabNumber()) hikContextualTabs;
+}
+
+global proc hikSelectCustomRigTab()
+{
+    tabLayout -e -selectTabIndex (hikCustomRigTabNumber()) hikContextualTabs;
+}
+
+global proc int hikIsSkeletonTabSelected()
+{
+    if (`tabLayout -q -selectTabIndex hikContextualTabs` == hikSkeletonTabNumber()) {
+        return (1);
+    }
+    return 0;
+}
+
+global proc int hikIsDefinitionTabSelected()
+{
+    if (`tabLayout -q -selectTabIndex hikContextualTabs` == hikDefinitionTabNumber()) {
+        return (1);
+    }
+    return 0;
+}
+
+global proc int hikIsControlRigTabSelected()
+{
+    if (`tabLayout -q -selectTabIndex hikContextualTabs` == hikControlRigTabNumber()) {
+        return (1);
+    }
+    return 0;
+}
+
+global proc int hikIsCustomRigTabSelected()
+{
+    if (`tabLayout -q -selectTabIndex hikContextualTabs` == hikCustomRigTabNumber()) {
+        return (1);
+    }
+    return 0;
+}
+
+global proc hikResizeContextualTabRelative(int $delta)
+{
+    int $newHeight = `tabLayout -q -height hikContextualTabs` + $delta;
+    eval ("tabLayout -e -height " + $newHeight + " hikContextualTabs");
+}
+
+// The character node is selected, not its joints.
+global proc hikSelectCurrentCharacter(string $pCharacter)
+{
+    if ($pCharacter == "") {
+        return; // no character to select
+    }
+    if (`exists hikIsNoneCharacter` && hikIsNoneCharacter($pCharacter)) {
+        return; // the none character
+    }
+    eval ("select " + $pCharacter);
+}

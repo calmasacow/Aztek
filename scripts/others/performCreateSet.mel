@@ -1,0 +1,69 @@
+// performCreateSet: Create > Sets > Set: sets makes a set holding the selection, named as its option box says
+// (kept in an optionVar).
+
+proc performCreateSet_options(int $force)
+{
+    optionVar -init $force -category "General.Create.Set"
+        -sv createSetName "set";
+}
+
+proc string performCreateSet_command()
+{
+    performCreateSet_options(0);
+    string $name = `optionVar -query createSetName`;
+    if ($name == "")
+        $name = "set";
+    return "sets -name \"" + $name + "\"";
+}
+
+global proc createSetSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateSet_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query createSetName` createSetNameField;
+}
+
+global proc createSetCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue createSetName `textFieldGrp -query -text createSetNameField`;
+    if ($doIt) {
+        performCreateSet 0;
+        addToRecentCommandQueue "performCreateSet 0" "CreateSet";
+    }
+}
+
+proc performCreateSet_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true createSetOptions`;
+    textFieldGrp -label "Name:" createSetNameField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("createSetCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("createSetCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createSetSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Create Set Options");
+    setOptionBoxHelpTag("CreateSet");
+    createSetSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 creates it from the selection and returns the command, 1 opens the option box, 2 only returns the
+// command.
+global proc string performCreateSet(int $action)
+{
+    if ($action == 1) {
+        performCreateSet_optionBox();
+        return "";
+    }
+    string $cmd = performCreateSet_command();
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

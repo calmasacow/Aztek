@@ -5115,6 +5115,81 @@ scenes: the same picture but for line edges.
   checked in a running window.
 - 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
   procedures (gotoBindPoseOptions, Setup, Callback) are not there.
+- 02/12/2026: hikSkeletonUtils' unit conversion, roll bone names, character and generator offsets, character scale,
+  skeleton visibility and labels, joint selection and validation, unparenting, setting the joints from the character
+  and setting their radius. The skeleton generator node, state and pair blend procedures remain.
+- 02/12/2026: dagMenuProc's scene helpers: objectSelectMasks and dagMenuProc_selectionMask_melToUI,
+  isRadialPositionUsed, motionTrailToggleBreakdown and motionTrailLockTangents, toggleBoundingBoxDisplay and
+  objectHandlesUvSets and objectHandlesColorSets. The spring component mode waits on springComponent selectType
+  support; the menu builders, the metadata and stream lists, the isolation helpers and dagMenuProc itself remain.
+- 02/12/2026: assetWindow's field lookups: getEditedContainer, isLeftWinSelection, buildAssetContextHelpItems and
+  refreshAssetWindows (partial: it drops editors whose form has gone, while rebuilding the matching editor waits on
+  rebuildRightWin). The asset editor window, template publishing and binding, template and view menus and the add
+  view procedures remain.
+- 02/12/2026: teClipEditFunctions' Channel Box and expression helpers: teGetSelectedAttributes,
+  teIsLayerAttributeConnectedToExpr, teDeleteExprConnectedToLayerAttribute, teAddEditExpressionToLayerAttribute and
+  teRenamePromptBox (its unchanged-name path; the renamed answer is not exercised). The Time Editor clip operations
+  remain, as the timeEditor and timeEditorClip commands are not in Aztek.
+- 02/12/2026: performSurfaceSampling's source and target lists (add, remove, by path, parents' mesh children), the
+  search envelope link, surfaceSamplingField, surfaceSamplingBoundingRadius, surfaceSamplingMakePowerOfTwo and the
+  width, height and aspect-lock callbacks. The sampling window, its option variables, the map output settings and
+  surfaceSamplingGenerateCmd, postSurfaceSampling and performSurfaceSampling remain.
+- 02/12/2026: photoShopPaintTex's PSD texture helpers: buildPhotoshopPaintTexContextHelpItems, psdMakePowerOfTwo,
+  psdGetProperPath, psdUpdateFileName, psdIsSelectedObjectProper, psdGetMaterialsGivenShape, psdIsConnectedToFileNode,
+  psdIsConnectedToPsdFileNode and psdCheckConnectionsForChannel. The channel checks follow bump, bump3d, displacement
+  and shading-switch nodes to the file or psdFileTex. The PSD window and its outliner callbacks, the node-network and
+  connect-procedural procedures remain.
 - Out of scope, decided 02/12/2026 and n/a in the ledger with their flags: the old subdivision surfaces (subdiv and
   the subd commands), input devices and takes, the Time Editor, shots and the sequencer, blue pencil, and containers
   and assemblies (the container command's missing flags too).
+- 02/12/2026: photoshopEditTexture's shape checks, bump-to-normalCamera list, material lookup by PSD file, image-file
+  list and Help item. The edit window, its node network, connection lists and option-variable settings remain.
+- 02/12/2026: hikCharacterControlsUI's dock test, the four contextual tabs, their selection state and relative resize,
+  and selecting the current character node. The dockable window build, menu refreshes, widget scale, show/hide and
+  examples import remain.
+- 02/12/2026: eventEdWin's particle list checks, particle creation, event list lookups, the event control callbacks
+  and the Help item. The editor window, its object and event list builders, the selected-object/event callbacks and the
+  apply, delete and close buttons remain.
+- 02/12/2026: shotPlaylistPanel's row format, cell lookup and its empty extension and panel hooks. The shot field
+  setters, the playlist build and the camera menu wait on the shot and sequence commands, which are out of scope.
+- 02/12/2026: createModelPanelMenu's view axis, Show menu rebuild, isolate-select auto-add list and the playblast Show
+  menu defaults and check states. updateIsolateSelectAutoAddScriptJob is partial: removing the job is checked, creating
+  it with a live isolated view is not. The menu builders, renderer and lighting/shading menus and camera lock
+  procedures remain.
+- 02/12/2026: art3dPaintCallback's switch-node walk and custom background callback. The paint context command that the
+  rest of the file calls is not in Aztek, so the brush, pressure, radius, flood, profile, file-size and convert-solid
+  procedures remain.
+- 03/12/2026: polygon perform procedures with their option boxes: performPolyPoke, performPolyMergeVertex and
+  performPolySewEdge (sharing performPolyMerge's optionVars), performPolySoftEdge, performPolySetToFaceNormal,
+  performPolyAverageNormal with replaceNormalChanged, performPolyNormal, performPolyExtrudeVertex,
+  performPolyEditEdgeFlow, performPolyMergeUV, performPolyMapSewMove, performPolyRemesh with remeshUpdateCustomField,
+  and performPolyCircularize with polyCircularizeSetup and polyCircularizeCallback. The optionVar names and defaults
+  are Aztek's own, not checked against the reference; the option boxes are not checked in a running window.
+  performPolyWedgeFace is left out: Aztek's selection holds one component type at a time, so faces and their axis
+  edge cannot be selected together.
+- 03/12/2026: Skeleton, Skin and animation perform procedures with their option boxes: performSetPrefAngle and
+  performAssumePrefAngle over prefAngleTabBasic (prefAngleSetOptionVars, prefAngleSetup), performAddInfluence and
+  doAddInfluenceArgList, performRemoveInfluence and doRemoveInfluenceArgList (onto skinClusterInfluence),
+  performMaxInfluences, performSnapshot with snapshotEnabling, and performPathAnimation with pathAnimEnabling. The
+  optionVar names and defaults are Aztek's own, not checked against the reference; the option boxes are not checked
+  in a running window.
+- 03/12/2026: performPolyQuadrangulate, performPolyBevel (polyBevel3) and performPolyDuplicateEdge (Offset Edge Loop)
+  with updateDuplicateEdgeToolUI, each with its option box. The optionVar names and defaults are Aztek's own, not
+  checked against the reference; the option boxes are not checked in a running window.
+- 03/12/2026: Curves > Reverse Direction as an action and as a tool: performReverse with reverseCurveSetup and
+  reverseCurveCallback, and reverseCurveToolScript with reverseCurveToolSetup, reverseCurveValues and
+  reverseCurveProperties (a scriptCtx tool behind the modelWithToolReverseCurve optionVar, Aztek's name). Not checked
+  in a running window. Smooth Curve's procedures wait on smoothCurve: Aztek's -smoothness is a blend amount per pass
+  where the reference's is a strength around 10, and it takes whole curves rather than CVs.
+- 03/12/2026: Surfaces > Reverse Direction and Surfaces > Loft as actions and as tools: performSurfaceReverse with
+  reverseSurfaceSetup and reverseSurfaceCallback, reverseSurfaceToolScript with its ToolSetup, Values and Properties;
+  performLoft with loftSetup and loftCallback, loftToolScript with its ToolSetup, Values and Properties. The tools sit
+  behind the modelWithToolReverseSurface and modelWithToolLoft optionVars (Aztek's names). Loft's partial curve range
+  is not offered. Not checked in a running window.
+- 03/12/2026: performAlignObjects (onto align, the mode as a menu since a radio row holds at most four buttons),
+  performCreateSet and performCreatePartition, each with its option box. The optionVar names and defaults are Aztek's
+  own, not checked against the reference; the option boxes are not checked in a running window.
+- 03/12/2026: performBlendShapeAdd and performBlendShapeRemove with their option boxes (blendShape -edit -target and
+  -remove, the node named in the box or found in the base's history, targets found by their weight aliases). The
+  in-between option adds to the target with the highest index. The optionVar names and defaults are Aztek's own, not
+  checked against the reference; the option boxes are not checked in a running window.

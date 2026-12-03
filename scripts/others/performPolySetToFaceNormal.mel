@@ -1,0 +1,69 @@
+// performPolySetToFaceNormal: Mesh Display > Set to Face: the normals of the selected vertex faces (or of the selected
+// faces or meshes) set to their face's normal, as polySetToFaceNormal does. The option box says whether the result is
+// kept as a user normal, in an optionVar.
+
+proc performPolySetToFaceNormal_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh Display.Set to Face"
+        -iv polySetToFaceNormalUser 0;
+}
+
+proc string performPolySetToFaceNormal_command()
+{
+    performPolySetToFaceNormal_options(0);
+    return "polySetToFaceNormal -su " + `optionVar -query polySetToFaceNormalUser`;
+}
+
+global proc performPolySetToFaceNormalSetup(string $parent, int $forceFactorySettings)
+{
+    performPolySetToFaceNormal_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query polySetToFaceNormalUser` polySetToFaceNormalUserBox;
+}
+
+global proc performPolySetToFaceNormalCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polySetToFaceNormalUser `checkBoxGrp -query -value1 polySetToFaceNormalUserBox`;
+    if ($doIt) {
+        performPolySetToFaceNormal 0;
+        addToRecentCommandQueue "performPolySetToFaceNormal 0" "SetToFace";
+    }
+}
+
+proc performPolySetToFaceNormal_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polySetToFaceNormalOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Set user normal" polySetToFaceNormalUserBox;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Set" -command ("performPolySetToFaceNormalCallback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performPolySetToFaceNormalCallback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performPolySetToFaceNormalSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Set to Face Options");
+    setOptionBoxHelpTag("SetToFace");
+    performPolySetToFaceNormalSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 sets the selection's normals and returns the command, 1 opens the option box, 2 only returns the
+// command. The command takes no history flag, so it runs on the selection as it stands.
+global proc string performPolySetToFaceNormal(int $option)
+{
+    if ($option == 1) {
+        performPolySetToFaceNormal_optionBox();
+        return "";
+    }
+    string $cmd = performPolySetToFaceNormal_command();
+    if ($option == 0 && size(`ls -sl`))
+        evalEcho $cmd;
+    return $cmd;
+}

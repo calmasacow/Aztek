@@ -1,0 +1,210 @@
+// eventEdWin: the particle collision event editor's list and callback procedures. It finds and makes particles, keeps
+// the object and event lists, and writes the controls back to an event. The window itself and the apply, delete and
+// close buttons are elsewhere.
+
+global int $creatingEvent = 1; // the editor is making a new event
+
+global proc int PEparticleExists(string $particle)
+{
+    return `particleExists $particle`;
+}
+
+global proc string PEcreateParticle(string $particleName, string $parentParticle)
+{
+    string $command = "particle -i 1.0";
+    string $nparticles[] = `ls -dag -type nParticle $parentParticle`;
+    if (size($nparticles) > 0) {
+        $command = "nParticle -i 1.0";
+    }
+    if ($particleName != "") {
+        $command += " -name " + $particleName;
+    }
+    string $made[] = evalEcho($command);
+    if (`control -exists PEobjectList`) {
+        textScrollList -edit -append $made[0] PEobjectList;
+    }
+    return $made[0];
+}
+
+global proc string PEselectedEvent()
+{
+    if (!`control -exists PEselectedEventTF`) {
+        return ("");
+    }
+    return `textFieldGrp -query -text PEselectedEventTF`;
+}
+
+proc int peListHas(string $list, string $item)
+{
+    if (!`control -exists $list`) {
+        return false;
+    }
+    string $items[] = `textScrollList -query -allItems $list`;
+    int $at = 0;
+    while ($at < size($items)) {
+        if ($items[$at] == $item) {
+            return true;
+        }
+        $at++;
+    }
+    return false;
+}
+
+global proc int PEobjectIsInList(string $selectedObj)
+{
+    return peListHas("PEobjectList", $selectedObj);
+}
+
+global proc int PEeventIsInList(string $selectedEvent)
+{
+    return peListHas("PEeventList", $selectedEvent);
+}
+
+// The selected object and event, when editing an event rather than making one.
+proc int peEditing(string $object[], string $event[])
+{
+    global int $creatingEvent; // making or editing
+    if ($creatingEvent) {
+        return false;
+    }
+    if (!`control -exists PEselectedObjectTF`) {
+        return false;
+    }
+    $object[0] = `textFieldGrp -query -text PEselectedObjectTF`;
+    $event[0] = PEselectedEvent();
+    if ($event[0] == "") {
+        return false;
+    }
+    return true;
+}
+
+global proc PEallCollisionsCB(int $isOn)
+{
+    if (!`control -exists PEcollisionNum`) {
+        return; // nothing to write
+    }
+    intSliderGrp -edit -enable (!$isOn) PEcollisionNum;
+    string $object[];
+    string $event[];
+    if (!peEditing($object, $event)) {
+        return; // nothing to write
+    }
+    int $count = 0;
+    if (!$isOn) {
+        $count = `intSliderGrp -query -value PEcollisionNum`;
+    }
+    evalEcho("event -name " + $event[0] + " -e -count " + $count + " " + $object[0]);
+}
+
+global proc PEcollisionNumberCB()
+{
+    if (!`control -exists PEcollisionNum`) {
+        return; // nothing to write
+    }
+    string $object[];
+    string $event[];
+    if (!peEditing($object, $event)) {
+        return; // nothing to write
+    }
+    int $count = `intSliderGrp -query -value PEcollisionNum`;
+    evalEcho("event -name " + $event[0] + " -e -count " + $count + " " + $object[0]);
+}
+
+global proc PErandomCB(int $isOn)
+{
+    string $object[];
+    string $event[];
+    if (!peEditing($object, $event)) {
+        return; // nothing to write
+    }
+    evalEcho("event -name " + $event[0] + " -e -random " + $isOn + " " + $object[0]);
+}
+
+global proc PEnumParticlesCB()
+{
+    if (!`control -exists PEnumParticles` || !`control -exists PEtype`) {
+        return; // nothing to write
+    }
+    string $object[];
+    string $event[];
+    if (!peEditing($object, $event)) {
+        return; // nothing to write
+    }
+    int $count = `intSliderGrp -query -value PEnumParticles`;
+    if (`checkBoxGrp -query -v1 PEtype`) {
+        evalEcho("event -name " + $event[0] + " -e -emit " + $count + " " + $object[0]);
+    } else if (`checkBoxGrp -query -v2 PEtype`) {
+        evalEcho("event -name " + $event[0] + " -e -split " + $count + " " + $object[0]);
+    }
+}
+
+global proc PEspreadCB()
+{
+    if (!`control -exists PEspread`) {
+        return; // nothing to write
+    }
+    string $object[];
+    string $event[];
+    if (!peEditing($object, $event)) {
+        return; // nothing to write
+    }
+    float $spread = `floatSliderGrp -query -value PEspread`;
+    evalEcho("event -name " + $event[0] + " -e -spread " + $spread + " " + $object[0]);
+}
+
+global proc PEtargetParticleCB()
+{
+    if (!`control -exists PEtargetParticle`) {
+        return; // nothing to write
+    }
+    string $object[];
+    string $event[];
+    if (!peEditing($object, $event)) {
+        return; // nothing to write
+    }
+    string $target = `textFieldGrp -query -text PEtargetParticle`;
+    evalEcho("event -name " + $event[0] + " -e -target " + $target + " " + $object[0]);
+}
+
+global proc PEinheritVelocityCB()
+{
+    if (!`control -exists PEtargetParticle` || !`control -exists PEinheritVelocity`) {
+        return; // nothing to write
+    }
+    string $target = `textFieldGrp -query -text PEtargetParticle`;
+    if ($target == "") {
+        return; // nothing to write
+    }
+    float $inherit = `floatSliderGrp -query -value PEinheritVelocity`;
+    evalEcho("particle -e -inherit " + $inherit + " " + $target);
+}
+
+global proc PEparticleDiesCB(int $isOn)
+{
+    string $object[];
+    string $event[];
+    if (!peEditing($object, $event)) {
+        return; // nothing to write
+    }
+    evalEcho("event -name " + $event[0] + " -e -die " + $isOn + " " + $object[0]);
+}
+
+global proc PEprocedureCB()
+{
+    if (!`control -exists PEeventProcTF`) {
+        return; // nothing to write
+    }
+    string $object[];
+    string $event[];
+    if (!peEditing($object, $event)) {
+        return; // nothing to write
+    }
+    string $procedure = `textFieldGrp -query -text PEeventProcTF`;
+    evalEcho("event -name " + $event[0] + " -e -proc " + $procedure + " " + $object[0]);
+}
+
+global proc buildParticleCollisionEventsContextHelpItem(string $nameRoot, string $menuParent)
+{
+    string $page = "showHelp ParticleCollisionEvents";
+    menuItem -label "Particle Collision Events..." -enableCommandRepeat false -command $page;
+}
