@@ -5230,3 +5230,11 @@ scenes: the same picture but for line edges.
   follow the other key procedures; the optionVar names, defaults and option box layouts are Aztek's own, not checked
   against the reference, and the option boxes are not checked in a running window. Snap Keys' channel sets argument
   is taken and not used.
+- 03/12/2026: performPolySpinEdge (0 forward, 1 backward, onto polySpinEdge -offset) and performPolyCollapse (edges
+  onto polyCollapseEdge, faces onto polyCollapseFacet; $ret 1 only returns the commands). The Display > NURBS
+  smoothness presets performDisplaySmoothnessHull, Rough, Medium and Fine, and Custom, onto displaySmoothness, with
+  option boxes choosing selected or all objects. performSetCurrentUVSet, performRenameUVSet and
+  performRenameCurrentUVSet onto polyUVSet with their option boxes. The preset values, which argument values mean
+  forward and backward, the optionVar names and the option box layouts are Aztek's own, not checked against the
+  reference; the option boxes are not checked in a running window. Wedge's perform procedure is not done: Aztek's
+  selection holds one component type at a time, so faces and a hinge edge can't be selected together.
