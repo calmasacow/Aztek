@@ -5383,3 +5383,8 @@ scenes: the same picture but for line edges.
   (texStraightenUVs, with StraightenUVsSetup and StraightenUVsCallback), on the selection converted to UVs. Not checked
   against the reference: the optionVar names, defaults and layouts; the option boxes are not checked in a running
   window.
+- 03/12/2026: addPrefixToName (the prefix after any path and namespace; nothing is renamed), applicationName (about
+  -application), attachCrvPreset and attachSrfPreset (connecting attaches with the settings given), breakTangent
+  (keyTangent -lock false on the selected keys), arc3Pt (the circle through three points: radius, centre, normal; 0 for
+  points in a line) and annotateLocator. Not checked against the reference: addPrefixToName's handling of paths and
+  namespaces, and where annotateLocator puts the annotation (a unit above the locator).

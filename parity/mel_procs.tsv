@@ -80,7 +80,7 @@ addPassiveToNSystem	int	string $passive, string $nucleus	addPassiveToNSystem.mel
 addPerParticleGoalPointAttr		string $node, int $goalIndex, string $attrName, string $dataType	AEdynObjectGoalWeightNew.mel	missing	
 addPfxToHairSystem			addPfxToHairSystem.mel	missing	
 addPolySelConstraintWindow		string $whichPanel	polySelConstraintPanel.mel	done	scripts/others/polySelConstraintPanel.mel
-addPrefixToName	string	string $prefix, string $nodeName	addPrefixToName.mel	missing	
+addPrefixToName	string	string $prefix, string $nodeName	addPrefixToName.mel	done	scripts/others/addPrefixToName.mel
 addProfilerPanel		string $panelName	profilerPanel.mel	missing	
 addRecentFile		string $theFile, string $theType	addRecentFile.mel	done	scripts/others/addRecentFile.mel
 addRecentProject		string $theProject	addRecentProject.mel	done	scripts/others/addRecentProject.mel
@@ -2656,7 +2656,7 @@ animTurntableCommand		int $numberOfFrames, int $direction	performAnimTurntable.m
 AnimTurntableSetup		string $parent, int $forceFactorySettings	performAnimTurntable.mel	missing	
 AniPlaybackMenu		string $parent	AniPlaybackMenu.mel	missing	
 AniVisualizeMenu		string $parent	AniVisualizeMenu.mel	missing	
-annotateLocator	string	string $locator, string $annotationText, string $annotationName	annotateLocator.mel	missing	
+annotateLocator	string	string $locator, string $annotationText, string $annotationName	annotateLocator.mel	done	scripts/others/annotateLocator.mel
 annotateNode			annotateNode.mel	missing	
 appendArrayToFloatArray	float[]	float $base[], float $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 appendArrayToIntArray	int[]	int $base[], int $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -2683,7 +2683,7 @@ appendSingleToStringArray	string[]	string $base[], string $add	includeEffectsGlo
 appendSingleToVectorArray	vector[]	vector $base[], vector $add	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 appendStringArray		string $copyTo[], string $copyFrom[], int $numberToCopy	appendStringArray.mel	done	native command
 appendToCmdPlaceHoldersForSelectionItems	string	string $cmd, int $nargs	appendToCmdPlaceHoldersForSelectionItems.mel	missing	
-applicationName	string		applicationName.mel	missing	
+applicationName	string		applicationName.mel	done	scripts/others/applicationName.mel
 apply2DFluidAndEmitterCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 apply3DFluidAndEmitterCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyActionLegacyBooleanOpChange		int $useLegacy	polyPerformAction.mel	done	scripts/others/polyPerformAction.mel
@@ -2745,7 +2745,7 @@ applyVolumeAxisCallback		string $parent, int $executeCmd	dynApplyCallback.mel	mi
 applyVortexCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
 applyWireframeColors		string $object	objectColorPaletteForObject.mel	missing	
 applyWorkspaceChanges			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-arc3Pt	float	float $p1[], float $p2[], float $p3[], // the 3 pts the arc will pass thru float $center[], float $normal[]	arc3Pt.mel	missing	
+arc3Pt	float	float $p1[], float $p2[], float $p3[], // the 3 pts the arc will pass thru float $center[], float $normal[]	arc3Pt.mel	done	scripts/others/arc3Pt.mel
 archiveSceneCallback		string $parent, int $doIt	performArchiveScene.mel	missing	
 archiveSceneSetup		string $parent, int $forceFactorySettings	performArchiveScene.mel	missing	
 arcProperties		string $type, string $ctxCmd	arcProperties.mel	missing	
@@ -3153,7 +3153,7 @@ atomTemplateWidgetsEnable			createATOMTemplate.mel	missing
 attachBlendCurve	string		attachBlendCurve.mel	missing	
 attachBlendSurface	string		attachBlendSurface.mel	missing	
 attachCrvCallback		string $parent, int $doIt, string $goToTool	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
-attachCrvPreset		int $history, int $replaceOriginal, int $keepMultKnots	attachCrvPreset.mel	missing	
+attachCrvPreset		int $history, int $replaceOriginal, int $keepMultKnots	attachCrvPreset.mel	done	scripts/others/attachCrvPreset.mel
 attachCrvSetup		string $parent, int $forceFactorySettings, string $goToTool	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
 attachCrvToolScript	string	int $setToTool	attachCrvToolScript.mel	missing	
 attachCrvToolSetup		int $forceFactorySettings, string $goToTool	attachCrvToolScript.mel	missing	
@@ -3171,7 +3171,7 @@ attachNObjectToHair		string $hsys, string $mesh, int $collide	attachNObjectToHai
 attachOptionsChanged			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 attachOutlinerToForm			initOutliner.mel	done	scripts/startup/initOutliner.mel
 attachSrfCallback		string $parent, int $doIt, string $goToTool	performAttachSrf.mel	done	scripts/others/performAttachSrf.mel
-attachSrfPreset		int $history, int $replaceOriginal, int $keepMultKnots	attachSrfPreset.mel	missing	
+attachSrfPreset		int $history, int $replaceOriginal, int $keepMultKnots	attachSrfPreset.mel	done	scripts/others/attachSrfPreset.mel
 attachSrfSetup		string $parent, int $forceFactorySettings, string $goToTool	performAttachSrf.mel	done	scripts/others/performAttachSrf.mel
 attachSrfToolScript	string	int $setToTool	attachSrfToolScript.mel	missing	
 attachSrfToolSetup		int $forceFactorySettings, string $goToTool	attachSrfToolScript.mel	missing	
@@ -3534,7 +3534,7 @@ breakdownEnabling		string $parent, int $state	performSetBreakdown.mel	done	scrip
 breakExecution		string $out	includeEffectsGlobals.mel	missing	
 breakRigidBodyConnections			breakRigidBodyConnections.mel	missing	
 breakSymmetry		string $bones[]	breakSymmetry.mel	missing	
-breakTangent			breakTangent.mel	missing	
+breakTangent			breakTangent.mel	done	scripts/others/breakTangent.mel
 breakTangentToolScript	string	int $setToTool	breakTangentToolScript.mel	missing	
 browseConfigFilePathDialog	string	string $currConfigFilePath	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 browsePlugin			pluginWin.mel	done	scripts/others/pluginWin.mel
