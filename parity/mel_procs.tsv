@@ -10073,36 +10073,36 @@ normalizeSkinWeightsSetup		string $parent, int $mode, int $forceFactorySettings	
 noSymmetryAxis		string $item	axisOfSymmetryOptionsPopup.mel	missing	
 notInRenderLayers	string[]	string $objects[]	loadRenderLayerFilters.mel	missing	
 notInSelectedRenderLayers	string[]	string $objects[]	loadRenderLayerFilters.mel	missing	
-np_addNewFileRule			projectWindow.mel	missing	
-np_addNewFileRuleEntry		string $fileRuleName	projectWindow.mel	missing	
-np_blankAllFileRulesTextFields			projectWindow.mel	missing	
-np_callbackForView		int $mode	projectWindow.mel	missing	
-np_checkIfFileRuleEntryExist	int	string $fileRuleName	projectWindow.mel	missing	
-np_createNewProjectCallback			projectWindow.mel	missing	
-np_editCallbackForSecondaryProjectLocations			projectWindow.mel	missing	
-np_editCallbackForTranslatorDataLocations			projectWindow.mel	missing	
-np_editCurrentProjectCallback			projectWindow.mel	missing	
-np_fileBrowserForFileRulesLocation		string $controlName	projectWindow.mel	missing	
-np_fileBrowserForTranslatorData		string $controlName	projectWindow.mel	missing	
-np_fileBrowserForWorkspaceLocation		string $controlName	projectWindow.mel	missing	
+np_addNewFileRule			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_addNewFileRuleEntry		string $fileRuleName	projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_blankAllFileRulesTextFields			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_callbackForView		int $mode	projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_checkIfFileRuleEntryExist	int	string $fileRuleName	projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_createNewProjectCallback			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_editCallbackForSecondaryProjectLocations			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_editCallbackForTranslatorDataLocations			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_editCurrentProjectCallback			projectWindow.mel	partial	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs; the host workspace command has no edit mode for shortName or fullName, so editing the current project applies and saves its file rules but does not rename or move it
+np_fileBrowserForFileRulesLocation		string $controlName	projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_fileBrowserForTranslatorData		string $controlName	projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_fileBrowserForWorkspaceLocation		string $controlName	projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
 np_getCustomDataFileRules	string[]		np_getCustomDataFileRules.mel	missing	
 np_getDefaultFileRuleWidgets	string[]		np_getDefaultFileRuleWidgets.mel	missing	
 np_getPrimaryProjectFileRules	string[]	int $bUseDefaults	np_getPrimaryProjectFileRules.mel	missing	
-np_getProjectLocationControl	string		projectWindow.mel	missing	
-np_getProjectNameControl	string		projectWindow.mel	missing	
+np_getProjectLocationControl	string		projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_getProjectNameControl	string		projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
 np_getSecondaryProjectFileRules	string[]	int $bUseDefaults	np_getSecondaryProjectFileRules.mel	missing	
 np_getTranslatorDataFileRules	string[]	int $bUseDefaults	np_getTranslatorDataFileRules.mel	missing	
 np_getTranslatorIgnoreList	string[]		np_getTranslatorIgnoreList.mel	missing	
-np_isEditModeForProjectWindow	int		projectWindow.mel	missing	
-np_newButtonCallback			projectWindow.mel	missing	
-np_removeCustomFileRule		string $fileRuleName	projectWindow.mel	missing	
-np_removeFileRuleEntry		string $fileRuleName	projectWindow.mel	missing	
-np_resetAllFileRulesTextFields			projectWindow.mel	missing	
+np_isEditModeForProjectWindow	int		projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_newButtonCallback			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_removeCustomFileRule		string $fileRuleName	projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_removeFileRuleEntry		string $fileRuleName	projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_resetAllFileRulesTextFields			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
 np_resetBrowserPrefs			np_resetBrowserPrefs.mel	missing	
-np_updateTranslatorDataLocations			projectWindow.mel	missing	
-np_useDefaultForSecondaryProjectLocations			projectWindow.mel	missing	
-np_useDefaultForTranslatorDataLocations			projectWindow.mel	missing	
-np_validateFileRuleAndVariableName	int	string $name	projectWindow.mel	missing	
+np_updateTranslatorDataLocations			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_useDefaultForSecondaryProjectLocations			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_useDefaultForTranslatorDataLocations			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
+np_validateFileRuleAndVariableName	int	string $name	projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
 NParticlesCreateOptions		string $parent	DynParticlesMenu.mel	missing	
 nPerformPolyBridgeEdge	string[]		drInit.mel	done	scripts/startup/drInit.mel
 nPolyBridgeFaces	string[]		drInit.mel	done	scripts/startup/drInit.mel
@@ -11957,7 +11957,7 @@ projectToolSetup		int $forceFactorySettings, string $goToTool	projectToolScript.
 projectValues		string $toolName	projectToolScript.mel	done	scripts/others/projectToolScript.mel
 projectViewer	int	string $startUpAction	projectViewer.mel	done	scripts/others/projectViewer.mel
 projectViewerInitSelectedFileName	int	string $startUpAction, string $selectedFileName, int $calledFromCaptureTool	projectViewer.mel	done	scripts/others/projectViewer.mel
-projectWindow			projectWindow.mel	missing	
+projectWindow			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
 promptForNewBinName	string		hyperShadeBinsUI.mel	missing	
 propertyPanelGetNodesInWindow	string[]	int $i	propertyPanel.mel	missing	
 propertyPanelNodeNameChangeCB		string $nameFieldName, string $oldName, string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	missing	
