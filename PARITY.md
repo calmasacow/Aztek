@@ -5498,3 +5498,5 @@ scenes: the same picture but for line edges.
   connected to or disconnected from the constraint's output) with its option box, restrictAxesSetup and
   restrictAxesCallback. The menu item still opens Aztek's own window, which does the same. The optionVar names are
   Aztek's own; unchecked against the reference.
+- 03/12/2026: filterExpand -sm 28 names a surface's CVs by their place in the grid, cv[u][v] (or cv[a:b][c:d] with -ex
+  0), as `ls -fl` does; it gave one flat index before.

@@ -45,3 +45,14 @@ fn instance_to_object() {
     ok(&mut c, "select -r ic; convertInstanceToObject;");
     assert_eq!(ok(&mut c, "listRelatives -shapes ic;"), json!(["icShape"]));
 }
+
+#[test]
+fn filter_expand_names_surface_cvs_by_grid() {
+    let mut c = Core::new();
+    ok(&mut c, "nurbsPlane -n fx -ax 0 1 0; curve -d 1 -p 0 0 0 -p 1 0 0 -p 2 0 0 -n fcv;");
+    ok(&mut c, "select -r fx.cv[3][0] fx.cv[1][2] fcv.cv[1];");
+    assert_eq!(ok(&mut c, "filterExpand -sm 28;"), json!(["fx.cv[1][2]", "fx.cv[3][0]", "fcv.cv[1]"]));
+    ok(&mut c, "select -r fx.cv[0:1][0];");
+    assert_eq!(ok(&mut c, "filterExpand -sm 28 -ex 1;"), json!(["fx.cv[0][0]", "fx.cv[1][0]"]));
+    assert_eq!(ok(&mut c, "filterExpand -sm 28 -ex 0;"), json!(["fx.cv[0:1][0]"]));
+}
