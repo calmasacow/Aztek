@@ -161,8 +161,8 @@ AEaddRampControl		string $rampName	AEaddRampControl.mel	missing
 AEaddRampControl_doIt		string $rampName, int $adaptiveScaling	AEaddRampControl.mel	missing	
 AEaddRampControlAS		string $rampName	AEaddRampControl.mel	missing	
 AEadjustDeviceAspect		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
-AEadjustFocal		string $focalStr, string $horStr, string $fovGrpFullPath	AEcameraTemplateCommon.mel	missing	
-AEadjustFOV		string $focalStr, string $horStr, string $fovGrpFullPath	AEcameraTemplateCommon.mel	missing	
+AEadjustFocal		string $focalStr, string $horStr, string $fovGrpFullPath	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEadjustFOV		string $focalStr, string $horStr, string $fovGrpFullPath	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEadjustPixelAspect		string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
 AEadskMaterialTemplate		string $nodeName	AEadskMaterialTemplate.mel	missing	
 AEadvancedSculptAddAttrNew		string $attr	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
@@ -407,20 +407,20 @@ AEcacheInfoReplace		string $cacheName	AEcacheFileTemplate.mel	missing
 AEcachePathNew		string $cachePath	AEcacheFileTemplate.mel	missing	
 AEcachePathReplace		string $cachePath	AEcacheFileTemplate.mel	missing	
 AEcalculatePixelAspect	float	string $devAspect, string $x, string $y	AEresolutionTemplate.mel	missing	
-AEcameraBackgroundColorNew		string $plug	AEcameraTemplateCommon.mel	missing	
-AEcameraBackgroundColorReplace		string $plug	AEcameraTemplateCommon.mel	missing	
-AEcameraClipNew		string $clippingPlanesPlug	AEcameraTemplateCommon.mel	missing	
-AEcameraClipReplace		string $clippingPlanesPlug	AEcameraTemplateCommon.mel	missing	
-AEcameraDisplayGateMaskColorNew		string $plug	AEcameraTemplateCommon.mel	missing	
-AEcameraDisplayGateMaskColorReplace		string $plug	AEcameraTemplateCommon.mel	missing	
-AEcameraDisplayGateMaskOpacityNew		string $plug	AEcameraTemplateCommon.mel	missing	
-AEcameraDisplayGateMaskOpacityReplace		string $plug	AEcameraTemplateCommon.mel	missing	
+AEcameraBackgroundColorNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraBackgroundColorReplace		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraClipNew		string $clippingPlanesPlug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraClipReplace		string $clippingPlanesPlug	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraDisplayGateMaskColorNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraDisplayGateMaskColorReplace		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraDisplayGateMaskOpacityNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraDisplayGateMaskOpacityReplace		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
 AEcameraDisplayImagePlane			AEcameraShowImagePlane.mel	missing	
 AEcameraFilmApertureNew		string $hor, string $ver	AEcameraFilmApertureNew.mel	missing	
 AEcameraFilmApertureReplace		string $hor, string $ver	AEcameraFilmApertureNew.mel	missing	
-AEcameraFilmAspectNew		string $hfa, string $vfa	AEcameraTemplateCommon.mel	missing	
-AEcameraFilmAspectReplace		string $hfa, string $vfa	AEcameraTemplateCommon.mel	missing	
-AEcameraFilmbackModified		string $hfa, string $vfa, string $filmAspectFullPath	AEcameraTemplateCommon.mel	missing	
+AEcameraFilmAspectNew		string $hfa, string $vfa	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraFilmAspectReplace		string $hfa, string $vfa	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEcameraFilmbackModified		string $hfa, string $vfa, string $filmAspectFullPath	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEcameraFilmbackNew		string $hor, string $ver, string $squeeze	AEcameraFilmbackNew.mel	missing	
 AEcameraFilmbackReplace		string $hor, string $ver, string $squ	AEcameraFilmbackNew.mel	missing	
 AEcameraImagePlaneCommand		string $ip, string $hfa, string $vfa	AEcameraImagePlaneNew.mel	missing	
@@ -431,11 +431,11 @@ AEcameraListNew			AErenderGlobalsTemplate.mel	missing
 AEcameraListReplace			AErenderGlobalsTemplate.mel	missing	
 AEcameraMatrixNew		string $plugCameraMatrix	AElodGroupTemplate.mel	missing	
 AEcameraMatrixReplace		string $plugCameraMatrix	AElodGroupTemplate.mel	missing	
-AEcameraNodeCountNew		string $plug	AEcameraTemplateCommon.mel	missing	
-AEcameraNodeCountReplace		string $plug	AEcameraTemplateCommon.mel	missing	
-AEcameraPrecompTemplateFilePathCB	int	string $fileAttribute, string $fileName, string $fileType	AEcameraTemplateCommon.mel	missing	
-AEcameraPrecompTemplateFilePathNew		string $fileAttribute	AEcameraTemplateCommon.mel	missing	
-AEcameraPrecompTemplateFilePathReplace		string $fileAttribute	AEcameraTemplateCommon.mel	missing	
+AEcameraNodeCountNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraNodeCountReplace		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraPrecompTemplateFilePathCB	int	string $fileAttribute, string $fileName, string $fileType	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraPrecompTemplateFilePathNew		string $fileAttribute	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
+AEcameraPrecompTemplateFilePathReplace		string $fileAttribute	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
 AEcameraReplace		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEcameraReshowImagePlane		string $list	AEcameraShowImagePlane.mel	missing	
 AEcameraSetDeleteControls			AEcameraSetTemplate.mel	missing	
@@ -445,7 +445,7 @@ AEcameraSetTemplate		string $nodeName	AEcameraSetTemplate.mel	missing
 AEcameraSetup		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEcameraShowImagePlane		string $list	AEcameraShowImagePlane.mel	missing	
 AEcameraTemplate		string $nodeName	AEcameraTemplate.mel	missing	
-AEcameraTemplateCommon		string $nodeName, int $isStereo	AEcameraTemplateCommon.mel	missing	
+AEcameraTemplateCommon		string $nodeName, int $isStereo	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEcameraViewTemplate		string $nodeName	AEcameraViewTemplate.mel	missing	
 AEccString		string $plugName, string $control, string $changedCommand	AEccString.mel	missing	
 AEceilDLTemplate		string $nodeName	AEceilDLTemplate.mel	missing	
@@ -517,7 +517,7 @@ AEcgfxShader_vertexAttributeText		int $iLayout, int $iVertexAttribute, string $s
 AEcgfxShader_vertexAttributeUpdate		int $iLayout, int $bReuse, int $nShow	AEcgfxShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEcgfxShaderTemplate		string $node	cgfxShader_initUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEcgfxVectorTemplate		string $node	AEcgfxVectorTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
-AEchangeCameraNodeCount		string $camera, string $nodeCountFullPath	AEcameraTemplateCommon.mel	missing	
+AEchangeCameraNodeCount		string $camera, string $nodeCountFullPath	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
 AEchangeFloatingPointRenderTargetFormat			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEchangeHorizontalFilmAperture		string $hor, string $hApertureFieldInMmFullPath	AEcameraFilmApertureNew.mel	missing	
 AEchangeInstancerMenuItem		string $attrName, string $value	AEdynParticleInstancerNew.mel	missing	
@@ -724,12 +724,12 @@ AEdeleteUVSetTemplate		string $nodeName	AEdeleteUVSetTemplate.mel	missing
 AEdependNodeTemplate		string $nodeName	AEdependNodeTemplate.mel	missing	
 AEdependNodeUUIDNew		string $attr	AEdependNodeTemplate.mel	missing	
 AEdependNodeUUIDReplace		string $attr	AEdependNodeTemplate.mel	missing	
-AEdepthTypeModified		string $nodeName	AEcameraTemplateCommon.mel	missing	
+AEdepthTypeModified		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEdetachCurveTemplate		string $nodeName	AEdetachCurveTemplate.mel	missing	
 AEdetachSurfaceTemplate		string $nodeName	AEdetachSurfaceTemplate.mel	missing	
 AEdeterminantDLTemplate		string $nodeName	AEdeterminantDLTemplate.mel	missing	
 AEdeterminantTemplate		string $nodeName	AEdeterminantTemplate.mel	missing	
-AEdgmModified		string $nodeName	AEcameraTemplateCommon.mel	missing	
+AEdgmModified		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEdimensionShapeTemplate		string $nodeName	AEdimensionShapeTemplate.mel	missing	
 AEdirectedDiscTemplate		string $nodeName	AEdirectedDiscTemplate.mel	missing	
 AEdirectionalLightTemplate		string $nodeName	AEdirectionalLightTemplate.mel	missing	
@@ -759,7 +759,7 @@ AEdistanceDimShapeTemplate		string $nodeName	AEdistanceDimShapeTemplate.mel	miss
 AEdistanceTemplate		string $nodeName	AEdistanceTemplate.mel	missing	
 AEdivideDLTemplate		string $nodeName	AEdivideDLTemplate.mel	missing	
 AEdivideTemplate		string $nodeName	AEdivideTemplate.mel	missing	
-AEdofModified		string $nodeName	AEcameraTemplateCommon.mel	missing	
+AEdofModified		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEdotProductDLTemplate		string $nodeName	AEdotProductDLTemplate.mel	missing	
 AEdotProductTemplate		string $nodeName	AEdotProductTemplate.mel	missing	
 AEdoubleShadingSwitchTemplate		string $nodeName	AEdoubleShadingSwitchTemplate.mel	missing	
@@ -848,7 +848,7 @@ AEfieldNoScroll		string $nodeName	AEfieldNoScroll.mel	missing
 AEfieldSpecialEffects		string $nodeName	AEfieldSpecialEffects.mel	missing	
 AEfieldTemplate		string $nodeName	AEfieldTemplate.mel	missing	
 AEfieldVolume		string $nodeName	AEfieldVolume.mel	missing	
-AEfileCameraPrecompTempBrowser		string $cmd	AEcameraTemplateCommon.mel	missing	
+AEfileCameraPrecompTempBrowser		string $cmd	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
 AEfilenameAttrCB	int	string $fileAttribute, string $filename, string $fileType	showEditor.mel	done	scripts/others/showEditor.mel
 AEfileTemplate		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 AEfileTextureBrowser		string $cmd, string $nodeName, string $fileType	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
@@ -986,8 +986,8 @@ AEfollicleUpdateOverrideDynamics		string $nodeName	AEfollicleTemplate.mel	missin
 AEfollicleUpdateSimulationMethod		string $nodeName	AEfollicleTemplate.mel	missing	
 AEfollicleUpdateStartAttract		string $nodeName	AEfollicleTemplate.mel	missing	
 AEfourByFourMatrixTemplate		string $nodeName	AEfourByFourMatrixTemplate.mel	missing	
-AEfovNew		string $focalStr, string $horStr	AEcameraTemplateCommon.mel	missing	
-AEfovReplace		string $focalStr, string $horStr	AEcameraTemplateCommon.mel	missing	
+AEfovNew		string $focalStr, string $horStr	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+AEfovReplace		string $focalStr, string $horStr	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEfractalTemplate		string $nodeName	AEfractalTemplate.mel	missing	
 AEframeBufferTypesNew		string $frameBufferTypeAttr	AErenderPassTemplate.mel	missing	
 AEframeBufferTypesReplace		string $frameBufferTypeAttr	AErenderPassTemplate.mel	missing	
@@ -2402,7 +2402,7 @@ AEtoesFloorEnable		string $nodeName	AEhikFloorContactMarkerTemplate.mel	missing
 AEtoggleToleranceNew		string $plug	AEstitchSrfTemplate.mel	missing	
 AEtoggleToleranceReplace		string $plug	AEstitchSrfTemplate.mel	missing	
 AEtoonLineAttributesTemplate		string $nodeName	AEtoonLineAttributesTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-AEtransBasedDepthModified		string $nodeName	AEcameraTemplateCommon.mel	missing	
+AEtransBasedDepthModified		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEtransferAttributesTemplate		string $nodeName	AEtransferAttributesTemplate.mel	missing	
 AEtransformGeometryTemplate		string $nodeName	AEtransformGeometryTemplate.mel	missing	
 AEtransformMain		string $nodeName	AEtransformMain.mel	missing	
@@ -3911,8 +3911,8 @@ cameraBookmarkNew2DCB		string $parent, string $camera	cameraBookmarkEditor.mel	m
 cameraBookmarkNewCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
 cameraBookmarkShelfCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
 cameraCallback		string $parent, int $doIt	performCamera.mel	done	scripts/others/performCamera.mel
-cameraCheckOrthographic		string $nodeName	AEcameraTemplateCommon.mel	missing	
-cameraCheckPanZoom		string $nodeName	AEcameraTemplateCommon.mel	missing	
+cameraCheckOrthographic		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+cameraCheckPanZoom		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 cameraImagePlaneUpdate		string $camera, string $imagePlane	cameraImagePlaneUpdate.mel	done	scripts/others/cameraImagePlaneUpdate.mel
 cameraMakeNode	string	int $count, string $camera	cameraMakeNode.mel	missing	
 cameraManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
@@ -5745,11 +5745,11 @@ dgProfilerInitStrings			dgProfilerInitStrings.mel	missing
 dimAllConstraintsCallback		string $parent, int $state	performRemoveConstraintTarget.mel	done	scripts/others/performRemoveConstraintTarget.mel
 dimCurrentFilterBoxAndButton			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 dimCycleInterval		string $nodeName	AEpointEmitterTemplate.mel	missing	
-dimFrustum		string $nodeName	AEcameraTemplateCommon.mel	missing	
+dimFrustum		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 dimLifespanControls		string $nodeName	AEparticleLayout.mel	missing	
 dimLimitField		string $fieldName, string $attr	AEtransformNoScroll.mel	missing	
-dimShake		string $nodeName	AEcameraTemplateCommon.mel	missing	
-dimShakeOverscan		string $nodeName	AEcameraTemplateCommon.mel	missing	
+dimShake		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
+dimShakeOverscan		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 dimTrapInside		string $nodeName	AEfieldVolume.mel	missing	
 dimVolumeAttributes		string $nodeName	AEfieldVolume.mel	missing	
 dimVolumeAttributesByShape		string $nodeName	AEpointEmitterTemplate.mel	missing	
@@ -6644,7 +6644,7 @@ EPSFileOptions	int	string $parent, string $action, string $initialOptions, strin
 equiv	int	float $value, float $target, float $tolerance	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 equivalent	int	float $a, float $b	equivalent.mel	done	native command
 equivalentTol	int	float $a, float $b, float $tol	equivalentTol.mel	done	native command
-errAttrLocked		string $attrName	AEcameraTemplateCommon.mel	missing	
+errAttrLocked		string $attrName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 errorNotFlowObject		string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
 escapeCurrentTool			escapeCurrentTool.mel	missing	
 eventCentricInteractionEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
