@@ -3170,12 +3170,12 @@ attachFolliclesToHairSystem		string $hsys, string $follicles[]	attachFolliclesTo
 attachNObjectToHair		string $hsys, string $mesh, int $collide	attachNObjectToHair.mel	missing	
 attachOptionsChanged			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 attachOutlinerToForm			initOutliner.mel	done	scripts/startup/initOutliner.mel
-attachSrfCallback		string $parent, int $doIt, string $goToTool	performAttachSrf.mel	missing	
+attachSrfCallback		string $parent, int $doIt, string $goToTool	performAttachSrf.mel	done	scripts/others/performAttachSrf.mel
 attachSrfPreset		int $history, int $replaceOriginal, int $keepMultKnots	attachSrfPreset.mel	missing	
-attachSrfSetup		string $parent, int $forceFactorySettings, string $goToTool	performAttachSrf.mel	missing	
+attachSrfSetup		string $parent, int $forceFactorySettings, string $goToTool	performAttachSrf.mel	done	scripts/others/performAttachSrf.mel
 attachSrfToolScript	string	int $setToTool	attachSrfToolScript.mel	missing	
 attachSrfToolSetup		int $forceFactorySettings, string $goToTool	attachSrfToolScript.mel	missing	
-attachSrfVisibility		string $parent, int $method, int $insert	performAttachSrf.mel	missing	
+attachSrfVisibility		string $parent, int $method, int $insert	performAttachSrf.mel	done	scripts/others/performAttachSrf.mel
 attachSurfaceBlendKnotInsertionControls		string $nodeName	AEattachSurfaceTemplate.mel	missing	
 attachSurfaceMethodControls		string $nodeName	AEattachSurfaceTemplate.mel	missing	
 attachSurfaceProperties			attachSrfToolScript.mel	missing	
@@ -5415,9 +5415,9 @@ createWake		float $wakeIntensity, float $foamIntensity	createWake.mel	n/a	out of
 createWakeCallback		string $parent, int $doIt	performCreateWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createWakeSetup		string $parent, int $forceFactorySettings	performCreateWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createWebBrowserPanel		string $whichPanel	webBrowserPanel.mel	missing	
-createWrapCallback		string $parent, int $doIt	performCreateWrap.mel	missing	
-createWrapOptions			performCreateWrap.mel	missing	
-createWrapSetup		string $parent, int $forceFactorySettings	performCreateWrap.mel	missing	
+createWrapCallback		string $parent, int $doIt	performCreateWrap.mel	done	scripts/others/performCreateWrap.mel
+createWrapOptions			performCreateWrap.mel	done	scripts/others/performCreateWrap.mel
+createWrapSetup		string $parent, int $forceFactorySettings	performCreateWrap.mel	done	scripts/others/performCreateWrap.mel
 creatorAutoPaintMM			creatorNamedCommandSetup.mel	missing	
 creatorBrushAnimationMM			creatorNamedCommandSetup.mel	missing	
 creatorBrushBlend		string $fileName, float $percent	buildHypergraphBrushPopupMenuItems.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -6690,12 +6690,12 @@ exportContainerProxy	int	string $fileName	doExportContainerProxy.mel	n/a	out of 
 exportContainerProxyCallback		string $parent, int $doIt	performExportContainerProxy.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 exportContainerProxySetup		string $parent, int $forceFactorySettings	performExportContainerProxy.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 exportCurrentTheme			graphEditorPanel.mel	missing	
-exportDeformerWeightsCallback		string $parent, int $doIt	performExportDeformerWeights.mel	missing	
-exportDeformerWeightsOptions			performExportDeformerWeights.mel	missing	
-exportDeformerWeightsSetup		string $parent, int $forceFactorySettings	performExportDeformerWeights.mel	missing	
-exportDefWeightBrowse			performExportDeformerWeights.mel	missing	
-exportDefWeightFileNameChanged			performExportDeformerWeights.mel	missing	
-exportDefWeightSetFile	int	string $fullPath, string $type	performExportDeformerWeights.mel	missing	
+exportDeformerWeightsCallback		string $parent, int $doIt	performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
+exportDeformerWeightsOptions			performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
+exportDeformerWeightsSetup		string $parent, int $forceFactorySettings	performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
+exportDefWeightBrowse			performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
+exportDefWeightFileNameChanged			performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
+exportDefWeightSetFile	int	string $fullPath, string $type	performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
 exportEDLCallback		string $parent, int $doIt	performExportEDL.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 exportEDLOptions			performExportEDL.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 exportEDLSetup		string $parent, int $forceFactorySettings	performExportEDL.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -6717,24 +6717,24 @@ extendCosCurveSetup		string $parent, int $forceFactorySettings, string $goToTool
 extendCosCurveToolScript	string	int $setToTool	extendCosCurveToolScript.mel	missing	
 extendCosCurveToolSetup		int $forceFactorySettings, string $goToTool	extendCosCurveToolScript.mel	missing	
 extendCosCurveValues		string $toolName	extendCosCurveToolScript.mel	missing	
-extendCurveCallback		string $parent, int $doIt, string $goToTool	performExtendCurve.mel	missing	
-extendCurveEnableBoth		string $joinWidget, string $methodWidget, string $endWidget, string $knotsWidget, string $originalsWidget, int $priorityEnd	performExtendCurve.mel	missing	
+extendCurveCallback		string $parent, int $doIt, string $goToTool	performExtendCurve.mel	done	scripts/others/performExtendCurve.mel
+extendCurveEnableBoth		string $joinWidget, string $methodWidget, string $endWidget, string $knotsWidget, string $originalsWidget, int $priorityEnd	performExtendCurve.mel	done	scripts/others/performExtendCurve.mel
 extendCurveJoinControls		string $nodeName	AEextendCurveTemplate.mel	missing	
 extendCurveMethodControls		string $nodeName	AEextendCurveTemplate.mel	missing	
 extendCurvePreset		int $history, int $method, int $extendType, float $distance, float $toPointX, float $toPointY, float $toPointZ, int $start, int $join, int $removeMultKnots, int $replaceOriginal	extendCurvePreset.mel	missing	
 extendCurvePresetArgList		string $version, string $args[]	extendCurvePresetArgList.mel	missing	
 extendCurveProperties			extendCurveToolScript.mel	missing	
-extendCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performExtendCurve.mel	missing	
+extendCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performExtendCurve.mel	done	scripts/others/performExtendCurve.mel
 extendCurveToolScript	string	int $setToTool	extendCurveToolScript.mel	missing	
 extendCurveToolSetup		int $forceFactorySettings, string $goToTool	extendCurveToolScript.mel	missing	
 extendCurveValues		string $toolName	extendCurveToolScript.mel	missing	
 extendFluidCmdString	string		performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-extendSurfaceCallback		string $parent, int $doIt, string $goToTool	performExtendSurface.mel	missing	
-extendSurfaceEnableBoth		string $joinWidget, string $directionWidget, string $endWidget, string $originalsWidget, int $priorityEnd	performExtendSurface.mel	missing	
+extendSurfaceCallback		string $parent, int $doIt, string $goToTool	performExtendSurface.mel	done	scripts/others/performExtendSurface.mel
+extendSurfaceEnableBoth		string $joinWidget, string $directionWidget, string $endWidget, string $originalsWidget, int $priorityEnd	performExtendSurface.mel	done	scripts/others/performExtendSurface.mel
 extendSurfaceJoinControls		string $nodeName	AEextendSurfaceTemplate.mel	missing	
 extendSurfaceMethodControls		string $nodeName	AEextendSurfaceTemplate.mel	missing	
 extendSurfaceProperties			extendSurfaceToolScript.mel	missing	
-extendSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performExtendSurface.mel	missing	
+extendSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performExtendSurface.mel	done	scripts/others/performExtendSurface.mel
 extendSurfaceToolScript	string	int $setToTool	extendSurfaceToolScript.mel	missing	
 extendSurfaceToolSetup		int $forceFactorySettings, string $goToTool	extendSurfaceToolScript.mel	missing	
 extendSurfaceValues		string $toolName	extendSurfaceToolScript.mel	missing	
@@ -6766,7 +6766,7 @@ fileBrowserWithFilter	int	string $callBack, string $action, string $title, strin
 fileCmdCallback			initAfter.mel	done	scripts/startup/initAfter.mel
 fileCmdRestoreCallback			initAfter.mel	done	scripts/startup/initAfter.mel
 fileExtension	string	string $file	fileExtension.mel	done	native command
-fileExtensionCallback			performExportDeformerWeights.mel	missing	
+fileExtensionCallback			performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
 fileListViewer			fileListViewer.mel	missing	
 FileMenu_SaveItem			FileMenu.mel	done	scripts/startup/FileMenu.mel
 fileOperationsOptionsUICallback		string $action, string $parent, string $selectedFile	projectViewer.mel	done	scripts/others/projectViewer.mel
@@ -8878,12 +8878,12 @@ importChannelSets		string $filename	customChannelSets.mel	done	scripts/others/cu
 ImportClipToCharCallback		string $parent, int $doIt	performImportClipToChar.mel	missing	
 ImportClipToCharOptions			performImportClipToChar.mel	missing	
 ImportClipToCharSetup		string $parent, int $forceFactorySettings	performImportClipToChar.mel	missing	
-importDeformWeightsCallback		string $parent, int $doIt	performImportDeformerWeights.mel	missing	
-importDeformWeightsOptions			performImportDeformerWeights.mel	missing	
-importDeformWeightsSetup		string $parent, int $forceFactorySettings	performImportDeformerWeights.mel	missing	
-importDefWeightBrowse			performImportDeformerWeights.mel	missing	
-importDefWeightFileNameChanged			performImportDeformerWeights.mel	missing	
-importDefWeightSetFile	int	string $fullPath, string $type	performImportDeformerWeights.mel	missing	
+importDeformWeightsCallback		string $parent, int $doIt	performImportDeformerWeights.mel	done	scripts/others/performImportDeformerWeights.mel
+importDeformWeightsOptions			performImportDeformerWeights.mel	done	scripts/others/performImportDeformerWeights.mel
+importDeformWeightsSetup		string $parent, int $forceFactorySettings	performImportDeformerWeights.mel	done	scripts/others/performImportDeformerWeights.mel
+importDefWeightBrowse			performImportDeformerWeights.mel	done	scripts/others/performImportDeformerWeights.mel
+importDefWeightFileNameChanged			performImportDeformerWeights.mel	done	scripts/others/performImportDeformerWeights.mel
+importDefWeightSetFile	int	string $fullPath, string $type	performImportDeformerWeights.mel	done	scripts/others/performImportDeformerWeights.mel
 importEDLCallback		string $parent, int $doIt	performImportEDL.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 importEDLOptions			performImportEDL.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 importEDLSetup		string $parent, int $forceFactorySettings	performImportEDL.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -9650,7 +9650,7 @@ mapCharAutomap		string $type	mapcharWindow.mel	missing
 mapCharLoad		string $side	mapcharWindow.mel	missing	
 mapCharLoadText		string $side	mapcharWindow.mel	missing	
 mapcharWindow			mapcharWindow.mel	missing	
-mapMethodCallback			performImportDeformerWeights.mel	missing	
+mapMethodCallback			performImportDeformerWeights.mel	done	scripts/others/performImportDeformerWeights.mel
 mapMissingPlaceHolderNamespace		string $ns, string $list	missingPlaceHolderNamespaceDialog.mel	missing	
 mappingTabMapCallback			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 mapShadeOptionsCallback		string $parent, int $doIt	performOverlayUVOptions.mel	missing	
@@ -9789,10 +9789,10 @@ minorNodesWindowRemove			minorNodesWindow.mel	missing
 minorNodesWinPopulate			minorNodesWindow.mel	missing	
 minorNodeWindowRevert			minorNodesWindow.mel	missing	
 minorNodeWinNeedRevert	int		minorNodesWindow.mel	missing	
-mirrorDeformerWeightsCallback		string $parent, int $doIt	performMirrorDeformerWeights.mel	missing	
-mirrorDeformerWeightsOptions			performMirrorDeformerWeights.mel	missing	
-mirrorDeformerWeightsSelectedDeformer	string		performMirrorDeformerWeights.mel	missing	
-mirrorDeformerWeightsSetup		string $parent, int $forceFactorySettings	performMirrorDeformerWeights.mel	missing	
+mirrorDeformerWeightsCallback		string $parent, int $doIt	performMirrorDeformerWeights.mel	done	scripts/others/performMirrorDeformerWeights.mel
+mirrorDeformerWeightsOptions			performMirrorDeformerWeights.mel	done	scripts/others/performMirrorDeformerWeights.mel
+mirrorDeformerWeightsSelectedDeformer	string		performMirrorDeformerWeights.mel	done	scripts/others/performMirrorDeformerWeights.mel
+mirrorDeformerWeightsSetup		string $parent, int $forceFactorySettings	performMirrorDeformerWeights.mel	done	scripts/others/performMirrorDeformerWeights.mel
 mirrorJointCallback		string $parent, int $doIt	performMirrorJoint.mel	partial	scripts/others/performMirrorJoint.mel; the option box is not checked in a running window
 mirrorJointSetup		string $parent, int $forceFactorySettings	performMirrorJoint.mel	partial	scripts/others/performMirrorJoint.mel; the option box is not checked in a running window
 mirrorNurbsGeometry	string		mirrorNurbsGeometry.mel	missing	
@@ -10536,7 +10536,7 @@ performAssignHairConstraintCallback		string $parent, int $doIt	performAssignHair
 performAssignHairConstraintSetup		string $parent, int $forceFactorySettings	performAssignHairConstraint.mel	missing	
 performAssumePrefAngle	string	int $action	performAssumePrefAngle.mel	done	scripts/others/performAssumePrefAngle.mel
 performAttachCrv	string	int $action, string $goToTool	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
-performAttachSrf	string	int $action, string $goToTool	performAttachSrf.mel	missing	
+performAttachSrf	string	int $action, string $goToTool	performAttachSrf.mel	done	scripts/others/performAttachSrf.mel
 performAutobindContainer	string	int $action	performAutobindContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 performAutoCustomTangents	string	int $action, int $applyOptions, string $selectionConnection, string $options	performAutoCustomTangents.mel	missing	
 performBakeBrushSpringAnim	string	int $action	performBakeBrushSpringAnim.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -10650,7 +10650,7 @@ performCreateUVSet	string	string $version, string $args[], string $uvSetName	per
 performCreateUVSetCallback		string $parent, int $doIt, string $selectCmd	performCreateUVSet.mel	done	scripts/others/performCreateUVSet.mel
 performCreateUVSetSetup		string $parent, int $forceFactorySettings	performCreateUVSet.mel	done	scripts/others/performCreateUVSet.mel
 performCreateWake	string	int $action	performCreateWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-performCreateWrap	string	int $action	performCreateWrap.mel	missing	
+performCreateWrap	string	int $action	performCreateWrap.mel	done	scripts/others/performCreateWrap.mel
 performCurlCurves	string	int $action	performCurlCurves.mel	missing	
 performCurlCurvesCallback		string $parent, int $doIt	performCurlCurves.mel	missing	
 performCurlCurvesSetup		string $parent, int $forceFactorySettings	performCurlCurves.mel	missing	
@@ -10705,7 +10705,7 @@ performExportAnim	string	int $action	performExportAnim.mel	missing
 performExportChannelSets		string $sets[]	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 performExportCharacterMap	string	int $action	performExportCharacterMap.mel	missing	
 performExportContainerProxy	string	int $action	performExportContainerProxy.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-performExportDeformerWeights	string	int $action	performExportDeformerWeights.mel	missing	
+performExportDeformerWeights	string	int $action	performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
 performExportEDL	string	int $action	performExportEDL.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 performExportSelectedToMudbox	string	int $action	performExportSelectedToMudbox.mel	missing	
 performExportSelection			performExportSelection.mel	missing	
@@ -10713,8 +10713,8 @@ performExportSkinMap	string	int $action	performExportSkinMap.mel	missing
 performExportToBackburner			performExportToBackburner.mel	missing	
 performExportToPrecompFile		string $fileName, int $isExportAll	performExportToPrecompFile.mel	missing	
 performExtendCosCurve	string	int $action, string $goToTool	performExtendCosCurve.mel	missing	
-performExtendCurve	string	int $action, string $goToTool	performExtendCurve.mel	missing	
-performExtendSurface	string	int $action, string $goToTool	performExtendSurface.mel	missing	
+performExtendCurve	string	int $action, string $goToTool	performExtendCurve.mel	done	scripts/others/performExtendCurve.mel
+performExtendSurface	string	int $action, string $goToTool	performExtendSurface.mel	done	scripts/others/performExtendSurface.mel
 performExtrude	string	int $action, string $goToTool	performExtrude.mel	done	scripts/others/performExtrude.mel
 performFileAction	int	string $theFile, int $fileMode, string $type	performFileAction.mel	missing	
 performFileDropAction	int	string $theFile	performFileDropAction.mel	done	scripts/others/performFileDropAction.mel
@@ -10752,7 +10752,7 @@ performHWConvertSetup		string $parent, int $forceFactorySettings	performHwConver
 performImportAnim	string	int $action	performImportAnim.mel	missing	
 performImportChannelSets			customChannelSets.mel	done	scripts/others/customChannelSets.mel
 performImportClipToChar	string	int $action	performImportClipToChar.mel	missing	
-performImportDeformerWeights	string	int $action	performImportDeformerWeights.mel	missing	
+performImportDeformerWeights	string	int $action	performImportDeformerWeights.mel	done	scripts/others/performImportDeformerWeights.mel
 performImportEDL	string	int $action	performImportEDL.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 performImportSkinMap	string	int $action	performImportSkinMap.mel	missing	
 performInBetweenTargetShapeAdd	string	int $action	performInBetweenTargetShapeAdd.mel	missing	
@@ -10804,7 +10804,7 @@ performMatchTranslateCallback		string $parent, int $doIt	performMatchTranslate.m
 performMatchTranslateSetup		string $parent, int $forceFactorySettings	performMatchTranslate.mel	partial	scripts/others/performMatchTranslate.mel; the option box is not checked in a running window
 performMaxInfluences	string	int $action	performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
 performMergeCacheClip	string	int $action, string $clipEd	performMergeCacheClip.mel	missing	
-performMirrorDeformerWeights	string	int $action	performMirrorDeformerWeights.mel	missing	
+performMirrorDeformerWeights	string	int $action	performMirrorDeformerWeights.mel	done	scripts/others/performMirrorDeformerWeights.mel
 performMirrorJoint	string	int $action	performMirrorJoint.mel	done	scripts/others/performMirrorJoint.mel
 performMirrorSkinWeights	string	int $action	performMirrorSkinWeights.mel	done	scripts/others/performMirrorSkinWeights.mel
 performModifyConstraintAxes	string	int $action	performModifyConstraintAxes.mel	missing	
@@ -11130,7 +11130,7 @@ performScaleCurvatureCallback		string $parent, int $doIt	performScaleCurvature.m
 performScaleCurvatureSetup		string $parent, int $forceFactorySettings	performScaleCurvature.mel	missing	
 performScaleKey	string	int $action, string $selectionConnection	performScaleKey.mel	done	scripts/others/performScaleKey.mel
 performScaleKeyArgList	string	string $version, string $args[]	performScaleKeyArgList.mel	done	scripts/others/performScaleKeyArgList.mel
-performSculpt	string	int $action	performSculpt.mel	missing	
+performSculpt	string	int $action	performSculpt.mel	done	scripts/others/performSculpt.mel
 performSearchReplaceNames	string	int $action	performSearchReplaceNames.mel	missing	
 performSelContiguousEdges	string	int $option	performSelContiguousEdges.mel	missing	
 performSelContiguousEdgesCallback		string $parent, int $doIt	performSelContiguousEdges.mel	missing	
@@ -11185,7 +11185,7 @@ performSnapPtToPt	string	int $action	performSnapPtToPt.mel	missing
 performSnapPtToPtCallback		string $parent, int $doIt	performSnapPtToPt.mel	missing	
 performSnapPtToPtSetup		string $parent, int $forceFactorySettings	performSnapPtToPt.mel	missing	
 performSnapshot	string	int $action	performSnapshot.mel	done	scripts/others/performSnapshot.mel
-performSoftMod	string[]	int $action, int $tryToReuse, int $useSuppliedCenter, float $suppliedCenter[]	performSoftMod.mel	missing	
+performSoftMod	string[]	int $action, int $tryToReuse, int $useSuppliedCenter, float $suppliedCenter[]	performSoftMod.mel	done	scripts/others/performSoftMod.mel
 performSound		int $showOptionBox, string $node	performSound.mel	missing	
 performSplitClip	string	int $action, string $editor	performSplitClip.mel	missing	
 performSplitMeshWithProjectedCurve	string	int $operation	performSplitMeshWithProjectedCurve.mel	missing	
@@ -11242,7 +11242,7 @@ performTargetShapeMirror	string	int $action	performTargetShapeMirror.mel	missing
 performTEExport	string	int $action	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 performTEExportFbxAll			performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 performTessellationSetup	string	int $action	performTessellationSetup.mel	missing	
-performtextCurves	string	int $action	performtextCurves.mel	missing	
+performtextCurves	string	int $action	performtextCurves.mel	done	scripts/others/performtextCurves.mel
 performTextureDeformer	string	int $action	performTextureDeformer.mel	missing	
 performTextureLatticeOptions	string	int $action	performTextureLatticeOptions.mel	missing	
 performTextureMoveShellOptions	string	int $action	performTextureMoveShellOptions.mel	missing	
@@ -12830,7 +12830,7 @@ scriptToolProperties			scriptToolProperties.mel	missing
 scriptToolScript	string	string $command, int $setToTool, string $goToTool	scriptToolScript.mel	done	scripts/others/scriptToolScript.mel
 scriptToolValues		string $toolName	scriptToolValues.mel	missing	
 scriptToShelf		string $label, string $script, int $isMEL	scriptToShelf.mel	done	scripts/others/scriptToShelf.mel
-sculptCallback		string $parent, int $doIt	performSculpt.mel	missing	
+sculptCallback		string $parent, int $doIt	performSculpt.mel	done	scripts/others/performSculpt.mel
 sculptChangeCB			cMuscleCreatorUI.mel	n/a	out of scope (CLAUDE.md): muscle system
 sculptDebug		string $str	AEsculptTemplate.mel	missing	
 sculptDeformerAdvancedControls	int	string $node, string $action	AEsculptTemplate.mel	missing	
@@ -12879,8 +12879,8 @@ sculptMeshInvertFreeze			setMeshSculptTool.mel	done	scripts/others/setMeshSculpt
 sculptMeshInvertMask			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 sculptMeshUnFreeze			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 sculptMeshUnmaskAll			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
-sculptSetup		string $parent, int $forceFactorySettings, int $tabIndex	performSculpt.mel	missing	
-sculptTabUI		string $tabLayout	performSculpt.mel	missing	
+sculptSetup		string $parent, int $forceFactorySettings, int $tabIndex	performSculpt.mel	done	scripts/others/performSculpt.mel
+sculptTabUI		string $tabLayout	performSculpt.mel	done	scripts/others/performSculpt.mel
 sculptTextureGetVisualize	int	string $node	AEsculptTemplate.mel	missing	
 sculptTextureSetVisualize		string $node, int $enable	AEsculptTemplate.mel	missing	
 sculptToolChangedCallback		string $node	AEsculptTemplate.mel	missing	
@@ -13183,7 +13183,7 @@ setFireworksCmdString	string		performDynamicsClipEffects.mel	missing
 setFireworksControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
 setFireworksOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setFlipbookFlagsRW			glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-setFlipModeGroupWithLocator			performSculpt.mel	missing	
+setFlipModeGroupWithLocator			performSculpt.mel	done	scripts/others/performSculpt.mel
 setFloodEraseState		string $artCommand, int $flag	art3dPaintCallback.mel	missing	
 setFlowCmdString	string		performDynamicsClipEffects.mel	missing	
 setFlowControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
@@ -13452,7 +13452,7 @@ setSmokeOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	miss
 setSmoothSkinInfluence		string $name	setSmoothSkinInfluence.mel	missing	
 setSoftControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
 setSoftModFalloffMode		string $method	softModValues.mel	missing	
-setSoftModOptionVars		int $forceFactorySettings	performSoftMod.mel	missing	
+setSoftModOptionVars		int $forceFactorySettings	performSoftMod.mel	done	scripts/others/performSoftMod.mel
 setSoftOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setSoftSelectFalloffInterpolation		string $parent, string $method	softSelectValues.mel	missing	
 setSoftSelectFalloffMode		string $method	softSelectValues.mel	missing	
@@ -13850,12 +13850,12 @@ snapToGridChanged		int $bsnap, string $falloffName	falloffUtility.mel	missing
 snapToMovie		string $shot	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 softCBoxCB			dynCreateLayout.mel	missing	
 softGoalCB		int $isOn	dynCreateLayout.mel	missing	
-softModCallback		string $parent, int $doIt	performSoftMod.mel	missing	
+softModCallback		string $parent, int $doIt	performSoftMod.mel	done	scripts/others/performSoftMod.mel
 softModColorFeedback		int $enable	softModValues.mel	missing	
 softModProperties			softModProperties.mel	missing	
-softModSetup		string $parent, int $forceFactorySettings	performSoftMod.mel	missing	
+softModSetup		string $parent, int $forceFactorySettings	performSoftMod.mel	done	scripts/others/performSoftMod.mel
 softModToolReset			softModValues.mel	missing	
-softModUI		string $layout	performSoftMod.mel	missing	
+softModUI		string $layout	performSoftMod.mel	done	scripts/others/performSoftMod.mel
 softModValues		string $toolName	softModValues.mel	missing	
 SoftPolyEdgeElements		int $option	initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 softSelectColorKeyChanged		string $parent	softSelectValues.mel	missing	
@@ -14573,12 +14573,12 @@ texStraightenShell			texStraightenShell.mel	done	native command
 texStraightenUVEdges		string $axis, string $uvEdgeList[]	texStraightenUVEdges.mel	missing	
 texStraightenUVs		string $axis, float $tolerance	texStraightenUVs.mel	done	native command
 textCurvesBevel		string $font, string $textString	textCurvesBevel.mel	missing	
-textCurvesCallback		string $parent, int $doIt	performtextCurves.mel	missing	
+textCurvesCallback		string $parent, int $doIt	performtextCurves.mel	done	scripts/others/performtextCurves.mel
 textCurvesPreset		string $text	textCurvesPreset.mel	missing	
 textCurvesSet		int $dohistory, int $dohow, string $dofont, string $text	textCurvesSet.mel	missing	
 textCurvesSetOptionVars		int $forceFactorySettings	textCurvesSetOptionVars.mel	missing	
-textCurvesSetup		string $parent, int $forceFactorySettings	performtextCurves.mel	missing	
-textCurvesTabBasic		string $parent	performtextCurves.mel	missing	
+textCurvesSetup		string $parent, int $forceFactorySettings	performtextCurves.mel	done	scripts/others/performtextCurves.mel
+textCurvesTabBasic		string $parent	performtextCurves.mel	done	scripts/others/performtextCurves.mel
 texTranConstSet		string $tranType	texTranConstSet.mel	missing	
 texTranConstToggle			texTranConstToggle.mel	missing	
 texTranConstUpdate		string $textField	texTranConstUpdate.mel	missing	

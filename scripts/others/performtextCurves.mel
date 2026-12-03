@@ -1,0 +1,83 @@
+// performtextCurves: Create > Type as curves: textCurves writes the text its option box keeps in optionVars as curves,
+// a transform per letter under one group. $action is 0 to make the curves and return the command, 1 for the option
+// box, 2 to only return the command.
+
+proc performtextCurves_options(int $force)
+{
+    optionVar -init $force -category "Create.Text"
+        -sv textCurvesText "Aztek"
+        -sv textCurvesFont "Times New Roman";
+}
+
+proc string performtextCurves_quote(string $s)
+{
+    return "\"" + encodeString($s) + "\"";
+}
+
+proc string performtextCurves_command()
+{
+    performtextCurves_options(0);
+    return "textCurves -font " + performtextCurves_quote(`optionVar -query textCurvesFont`)
+        + " -text " + performtextCurves_quote(`optionVar -query textCurvesText`);
+}
+
+// Builds the text and font fields into $parent.
+global proc textCurvesTabBasic(string $parent)
+{
+    setParent $parent;
+    textFieldGrp -label "Text:" textCurvesTextControl;
+    textFieldGrp -label "Font:" textCurvesFontControl;
+}
+
+global proc textCurvesSetup(string $parent, int $forceFactorySettings)
+{
+    performtextCurves_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query textCurvesText` textCurvesTextControl;
+    textFieldGrp -edit -text `optionVar -query textCurvesFont` textCurvesFontControl;
+}
+
+// Keeps what the option box shows, and makes the curves when $doIt.
+global proc textCurvesCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue textCurvesText `textFieldGrp -query -text textCurvesTextControl`;
+    optionVar -stringValue textCurvesFont `textFieldGrp -query -text textCurvesFontControl`;
+    if ($doIt) {
+        performtextCurves 0;
+        addToRecentCommandQueue "performtextCurves 0" "TextCurves";
+    }
+}
+
+proc performtextCurves_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true textCurvesOptions`;
+    textCurvesTabBasic($parent);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("textCurvesCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("textCurvesCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("textCurvesSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Text Curves Options");
+    setOptionBoxHelpTag("TextCurves");
+    textCurvesSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performtextCurves(int $action)
+{
+    if ($action == 1) {
+        performtextCurves_optionBox();
+        return "";
+    }
+    string $cmd = performtextCurves_command();
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

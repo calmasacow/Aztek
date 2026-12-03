@@ -5325,3 +5325,16 @@ scenes: the same picture but for line edges.
   (884 rows): the old subdivision surfaces, input devices and takes, the Time Editor, shots and the sequencer, blue
   pencil, and containers and assemblies. Rows of those files already done stay done. Clip ghosts belong to the clip
   editor and stay in scope.
+- 03/12/2026: performAttachSrf (Surfaces > Attach) with attachSrfSetup, attachSrfCallback and attachSrfVisibility,
+  performExtendCurve with extendCurveSetup, extendCurveCallback and extendCurveEnableBoth, and performExtendSurface with
+  extendSurfaceSetup, extendSurfaceCallback and extendSurfaceEnableBoth, onto attachSurface, extendCurve and
+  extendSurface. The EnableBoth procedures only turn the joined-curve controls on and off; their method, end and
+  priority arguments are taken and not used.
+- 03/12/2026: Deform menu procedures with their option boxes: performMirrorDeformerWeights (onto copyDeformerWeights,
+  with mirrorDeformerWeightsSelectedDeformer), performExportDeformerWeights and performImportDeformerWeights (onto
+  deformerWeights, with the file browse, file name, extension and mapping method callbacks), performSoftMod (with
+  setSoftModOptionVars and softModUI; $tryToReuse is taken and not used), performCreateWrap, performSculpt (with
+  sculptTabUI and setFlipModeGroupWithLocator, which turns on grouping with the locator for the flip mode), and Create
+  > Type's performtextCurves. With no file named, Export Weights writes to the project's data folder under the
+  deformer's name. The optionVar names, defaults and option box layouts are Aztek's own, not checked against the
+  reference; the option boxes are not checked in a running window.
