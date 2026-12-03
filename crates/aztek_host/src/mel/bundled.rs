@@ -279,6 +279,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performAimConstraint.mel", include_str!("../../../../scripts/others/performAimConstraint.mel")),
     ("others/performAlign.mel", include_str!("../../../../scripts/others/performAlign.mel")),
     ("others/performAlignObjects.mel", include_str!("../../../../scripts/others/performAlignObjects.mel")),
+    ("others/performAlembicExport.mel", include_str!("../../../../scripts/others/performAlembicExport.mel")),
     ("others/performAmbientLight.mel", include_str!("../../../../scripts/others/performAmbientLight.mel")),
     ("others/performAnimLayerAddObjects.mel", include_str!("../../../../scripts/others/performAnimLayerAddObjects.mel")),
     ("others/performAnimLayerMerge.mel", include_str!("../../../../scripts/others/performAnimLayerMerge.mel")),
