@@ -11580,7 +11580,7 @@ polysDisplaySetup	string	int $action	polysDisplaySetup.mel	done	scripts/startup/
 polysDisplaySetupCallback		string $parent, int $doIt	polysDisplaySetup.mel	done	scripts/startup/polysDisplaySetup.mel
 polysDisplaySetupSetup		string $parent, int $forceFactorySettings	polysDisplaySetup.mel	done	scripts/startup/polysDisplaySetup.mel
 polysDisplayUpdateCulling		string $parent	polysDisplaySetup.mel	done	scripts/startup/polysDisplaySetup.mel
-polySelectBorderShell		int $borderOnly	polySelectBorderShell.mel	missing	
+polySelectBorderShell		int $borderOnly	polySelectBorderShell.mel	done	scripts/others/polySelectBorderShell.mel; crates/aztek_host/tests/procs_03_12_select_shell.rs
 PolySelectConvert		int $toType	PolySelectConvert.mel	done	scripts/others/PolySelectConvert.mel
 polySelectEdges		string $method	polySelectEdges.mel	done	scripts/others/polySelectEdges.mel
 polySelectEdgesEveryN		string $method, int $n	polySelectEdgesEveryN.mel	done	scripts/others/polySelectEdgesEveryN.mel
