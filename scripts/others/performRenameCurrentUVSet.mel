@@ -1,0 +1,68 @@
+// performRenameCurrentUVSet: UV Sets > Rename Current UV Set. polyUVSet -rename gives the current UV set of each
+// selected mesh the name typed in the option box, kept in an optionVar. $option: 0 renames and returns the command,
+// 1 opens the option box, 2 only returns the command.
+
+proc performRenameCurrentUVSet_options(int $force)
+{
+    optionVar -init $force -category "UV.UV Sets.Rename Current UV Set"
+        -sv renameCurrentUVSetName "uvSet1";
+}
+
+global proc performRenameCurrentUVSetSetup(string $parent, int $forceFactorySettings)
+{
+    performRenameCurrentUVSet_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query renameCurrentUVSetName` renameCurrentUVSetNameField;
+}
+
+global proc performRenameCurrentUVSetCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue renameCurrentUVSetName `textFieldGrp -query -text renameCurrentUVSetNameField`;
+    if ($doIt) {
+        performRenameCurrentUVSet 0;
+        addToRecentCommandQueue "performRenameCurrentUVSet 0" "RenameCurrentUVSet";
+    }
+}
+
+proc performRenameCurrentUVSet_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true renameCurrentUVSetOptions`;
+    textFieldGrp -label "New UV set name:" renameCurrentUVSetNameField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Rename" -command ("performRenameCurrentUVSetCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performRenameCurrentUVSetCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performRenameCurrentUVSetSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Rename Current UV Set Options");
+    setOptionBoxHelpTag("RenameCurrentUVSet");
+    performRenameCurrentUVSetSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performRenameCurrentUVSet(int $option)
+{
+    if ($option == 1) {
+        performRenameCurrentUVSet_optionBox();
+        return "";
+    }
+    performRenameCurrentUVSet_options(0);
+    string $name = `optionVar -query renameCurrentUVSetName`;
+    string $cmd = "polyUVSet -rename -newUVSet \"" + $name + "\"";
+    if ($option == 0) {
+        string $meshes[] = `ls -selection -objectsOnly -dag -type mesh -noIntermediate`;
+        if (!size($meshes))
+            error "Select the meshes whose current UV set to rename.";
+        for ($m in $meshes) {
+            string $current[] = `polyUVSet -query -currentUVSet $m`;
+            evalEcho ($cmd + " -uvSet \"" + $current[0] + "\" " + $m);
+        }
+    }
+    return $cmd;
+}

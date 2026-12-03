@@ -1,0 +1,32 @@
+// performRebuildSurfaceSet: rebuilds each selected surface through rebuildSurface with the settings given: history,
+// replace original, rebuild type, the global tolerance, spans and degree in U and V, end knots, parameter range, keep
+// corners and CVs, direction, whether to use the global tolerance or $srfLocalTol, polygon output and fit rebuild.
+// Returns nothing; each command is echoed.
+
+global proc performRebuildSurfaceSet(int $doHistory, int $replaceOriginal, int $rebuildType, float $globalTol,
+    int $srfNumSpansU, int $srfNumSpansV, int $srfDegreeU, int $srfDegreeV, int $endKnots, int $keepParmRange,
+    int $keepCornerPts, int $keepControlPoints, int $direction, int $srfUseGlobalTol, float $srfLocalTol, int $polys,
+    int $fitRebuild)
+{
+    string $surfaces[] = `filterExpand -selectionMask 10 -expand 1`;
+    if (!size($surfaces))
+        error "Select the surfaces to rebuild.";
+    float $tolerance = $srfUseGlobalTol ? $globalTol : $srfLocalTol;
+    string $cmd = "rebuildSurface -constructionHistory " + $doHistory
+        + " -replaceOriginal " + $replaceOriginal
+        + " -rebuildType " + $rebuildType
+        + " -endKnots " + $endKnots
+        + " -keepRange " + $keepParmRange
+        + " -keepControlPoints " + $keepControlPoints
+        + " -keepCorners " + $keepCornerPts
+        + " -spansU " + $srfNumSpansU
+        + " -degreeU " + $srfDegreeU
+        + " -spansV " + $srfNumSpansV
+        + " -degreeV " + $srfDegreeV
+        + " -tolerance " + $tolerance
+        + " -fitRebuild " + $fitRebuild
+        + " -direction " + $direction
+        + " -polygon " + $polys;
+    for ($s in $surfaces)
+        evalEcho ($cmd + " \"" + $s + "\"");
+}

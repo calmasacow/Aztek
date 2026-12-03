@@ -232,6 +232,27 @@ print(found)
     );
 }
 
+fn face_vertex_refresh() {
+    fresh();
+    expect(
+        r#"
+cmds.polyPlane(n="pl", sx=2, sy=1, ch=False)
+sel = om.MSelectionList(); sel.add("pl"); dp = om.MDagPath(); sel.getDagPath(0, dp)
+dp.extendToShape()
+it = om.MItMeshFaceVertex(dp)
+it.next()
+index = it.vertexId()
+point = it.position()
+om.MFnMesh(dp).setPoint(index, om.MPoint(point.x, point.y + 1, point.z))
+assert it.updateSurface() is None
+assert it.geomChanged() is None
+assert it.vertexId() == index and it.position().y == point.y + 1
+assert cmds.pointPosition("pl.vtx[%d]" % index, w=True)[1] == point.y + 1
+"#,
+        &[],
+    );
+}
+
 fn plugs_and_commands() {
     fresh();
     expect(
@@ -559,6 +580,7 @@ fn python_api_v1() {
     transforms_and_values();
     meshes();
     iterators();
+    face_vertex_refresh();
     plugs_and_commands();
     curves_and_skins();
     name_aliases();

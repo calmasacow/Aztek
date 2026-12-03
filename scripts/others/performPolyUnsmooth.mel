@@ -1,0 +1,65 @@
+// performPolyUnsmooth: Mesh > Unsmooth: polyUnsmooth takes the given number of smoothing levels back off the selected
+// meshes, rebuilding the coarser cage they were smoothed from. The setting is kept in an optionVar.
+
+proc performPolyUnsmooth_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Unsmooth"
+        -iv polyUnsmoothDivisionLevels 1;
+}
+
+proc string performPolyUnsmooth_command()
+{
+    performPolyUnsmooth_options(0);
+    return "polyUnsmooth -divisionLevels " + `optionVar -query polyUnsmoothDivisionLevels`;
+}
+
+global proc performPolyUnsmoothSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyUnsmooth_options($forceFactorySettings);
+    setParent $parent;
+    intSliderGrp -edit -value `optionVar -query polyUnsmoothDivisionLevels` polyUnsmoothLevelsSlider;
+}
+
+global proc performPolyUnsmoothCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyUnsmoothDivisionLevels `intSliderGrp -query -value polyUnsmoothLevelsSlider`;
+    if ($doIt) {
+        performPolyUnsmooth 0;
+        addToRecentCommandQueue "performPolyUnsmooth 0" "Unsmooth";
+    }
+}
+
+proc performPolyUnsmooth_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyUnsmoothOptions`;
+    intSliderGrp -label "Division levels:" -field true -minValue 1 -maxValue 4 polyUnsmoothLevelsSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Unsmooth" -command ("performPolyUnsmoothCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyUnsmoothCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyUnsmoothSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Unsmooth Options");
+    setOptionBoxHelpTag("Unsmooth");
+    performPolyUnsmoothSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 unsmooths the selected meshes and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performPolyUnsmooth(int $option)
+{
+    if ($option == 1) {
+        performPolyUnsmooth_optionBox();
+        return "";
+    }
+    string $cmd = performPolyUnsmooth_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "o", 0);
+    return $cmd;
+}

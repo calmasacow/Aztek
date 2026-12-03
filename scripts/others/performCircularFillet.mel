@@ -1,0 +1,128 @@
+// performCircularFillet: Surfaces > Surface Fillet > Circular Fillet: circularFillet makes a rounded surface where the
+// two selected surfaces meet, with the settings of its option box kept in optionVars. $action is 0 to run on the
+// selection and return the command, 1 for the option box, 2 to only return the command, 3 for the option box of the
+// tool named $goToTool.
+
+proc performCircularFillet_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Surface Fillet.Circular Fillet"
+        -iv circularFilletCurveOnSurface 0
+        -fv circularFilletRadius 1.0
+        -iv circularFilletUseGlobalTol 1
+        -fv circularFilletPositionTolerance 0.1
+        -fv circularFilletTangentTolerance 0.1;
+}
+
+// The global tolerance named $global when the option box says to use it (and it is set), else the option box's own.
+proc float performCircularFillet_tolerance(string $global, string $own)
+{
+    if (`optionVar -query circularFilletUseGlobalTol` && `optionVar -exists $global`)
+        return `optionVar -query $global`;
+    return `optionVar -query $own`;
+}
+
+proc string performCircularFillet_command()
+{
+    performCircularFillet_options(0);
+    return "circularFillet -constructionHistory " + `constructionHistory`
+        + " -curveOnSurface " + `optionVar -query circularFilletCurveOnSurface`
+        + " -primaryRadius " + `optionVar -query circularFilletRadius`
+        + " -secondaryRadius " + `optionVar -query circularFilletRadius`
+        + " -positionTolerance " + performCircularFillet_tolerance("positionalTolerance",
+            "circularFilletPositionTolerance")
+        + " -tangentTolerance " + performCircularFillet_tolerance("tangentialTolerance",
+            "circularFilletTangentTolerance");
+}
+
+proc string[] performCircularFillet_targets()
+{
+    return `ls -selection`;
+}
+
+// The tolerance fields are used only when the global tolerances aren't.
+global proc circularFilletVisibility(string $parent, int $useGlobalTol)
+{
+    setParent $parent;
+    floatFieldGrp -edit -enable (!$useGlobalTol) circularFilletPositionToleranceControl;
+    floatFieldGrp -edit -enable (!$useGlobalTol) circularFilletTangentToleranceControl;
+}
+
+global proc circularFilletSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performCircularFillet_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query circularFilletCurveOnSurface` circularFilletCurveOnSurfaceControl;
+    floatFieldGrp -edit -value1 `optionVar -query circularFilletRadius` circularFilletRadiusControl;
+    checkBoxGrp -edit -value1 `optionVar -query circularFilletUseGlobalTol` circularFilletUseGlobalTolControl;
+    floatFieldGrp -edit -value1
+        `optionVar -query circularFilletPositionTolerance` circularFilletPositionToleranceControl;
+    floatFieldGrp -edit -value1 `optionVar -query circularFilletTangentTolerance` circularFilletTangentToleranceControl;
+    circularFilletVisibility($parent, `optionVar -query circularFilletUseGlobalTol`);
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc circularFilletCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue circularFilletCurveOnSurface `checkBoxGrp -query -value1 circularFilletCurveOnSurfaceControl`;
+    optionVar -floatValue circularFilletRadius `floatFieldGrp -query -value1 circularFilletRadiusControl`;
+    optionVar -intValue circularFilletUseGlobalTol `checkBoxGrp -query -value1 circularFilletUseGlobalTolControl`;
+    optionVar -floatValue circularFilletPositionTolerance
+        `floatFieldGrp -query -value1 circularFilletPositionToleranceControl`;
+    optionVar -floatValue circularFilletTangentTolerance
+        `floatFieldGrp -query -value1 circularFilletTangentToleranceControl`;
+    if ($doIt == 1) {
+        performCircularFillet(0, $goToTool);
+        addToRecentCommandQueue("performCircularFillet(0, \"" + $goToTool + "\")", "CircularFillet");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performCircularFillet_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true circularFilletOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Create curve on surface" circularFilletCurveOnSurfaceControl;
+    floatFieldGrp -label "Radius:" -numberOfFields 1 circularFilletRadiusControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use global tolerance" circularFilletUseGlobalTolControl;
+    floatFieldGrp -label "Position tolerance:" -numberOfFields 1 circularFilletPositionToleranceControl;
+    floatFieldGrp -label "Tangent tolerance:" -numberOfFields 1 circularFilletTangentToleranceControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Fillet Tool" -command ("circularFilletCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Fillet" -command ("circularFilletCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("circularFilletCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("circularFilletSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Circular Fillet Tool Options" : "Circular Fillet Options");
+    setOptionBoxHelpTag("CircularFillet");
+    circularFilletSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performCircularFillet(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performCircularFillet_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performCircularFillet_command();
+    if ($action == 0) {
+        string $targets[] = performCircularFillet_targets();
+        if (size($targets) < 2)
+            error "Select two surfaces to fillet between.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

@@ -1,0 +1,179 @@
+// performClearKeyArgList: Edit > Delete Keys of the main menu, the Graph Editor and the Dope Sheet (and the Channel
+// Box's Delete Channels). Deletes keys in a time range from the objects of a selection connection (or the selection),
+// or the active keys when an editor asks and keys are picked, with the hierarchy and channels of the option box,
+// leaving the clipboard alone. The settings are kept in optionVars. $version 1 reads $args as {action, selection
+// connection, from delete channels, perform}: actions 0 to 2 are the main menu's, 3 to 5 the Graph Editor's and 6 to
+// 8 the Dope Sheet's; within each three the first deletes, the second opens the option box and the third only
+// returns the command. From Delete Channels the time range is ignored and every key goes. With perform 0 the command
+// is returned without running it.
+
+proc performClearKeyArgList_options(int $force)
+{
+    optionVar -init $force -category "Animation.Edit.Delete Keys"
+        -iv clearKeyTimeRange 1
+        -fv clearKeyStartTime 0.0
+        -fv clearKeyEndTime 10.0
+        -iv clearKeyHierarchy 1
+        -iv clearKeyChannels 1
+        -iv clearKeyControlPoints 0
+        -iv clearKeyShapes 1;
+}
+
+// True when the caller is an editor and keys are picked in it.
+proc int performClearKeyArgList_activeKeys(int $fromEditor)
+{
+    if (!$fromEditor)
+        return 0;
+    int $count = 0;
+    if (catchQuiet($count = `keyframe -animation keys -query -keyframeCount`))
+        return 0;
+    return $count > 0;
+}
+
+// The objects to act on, quoted: the members of the connection, or the selection.
+proc string performClearKeyArgList_objects(string $connection)
+{
+    string $objects[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($objects = `selectionConnection -query -object $connection`);
+    if (!size($objects))
+        $objects = `ls -selection`;
+    string $text = "";
+    for ($o in $objects)
+        $text += " \"" + $o + "\"";
+    return $text;
+}
+
+proc string performClearKeyArgList_command(int $fromEditor, string $connection, int $allTimes)
+{
+    performClearKeyArgList_options(0);
+    string $cmd = "cutKey -clear";
+    if (performClearKeyArgList_activeKeys($fromEditor))
+        return $cmd + " -animation keys";
+
+    int $range = $allTimes ? 1 : `optionVar -query clearKeyTimeRange`;
+    if ($range == 2)
+        $cmd += " -time \"" + `optionVar -query clearKeyStartTime` + ":" + `optionVar -query clearKeyEndTime` + "\"";
+    else if ($range == 3)
+        $cmd += " -time \"" + `playbackOptions -query -minTime` + ":" + `playbackOptions -query -maxTime` + "\"";
+    $cmd += " -hierarchy " + (`optionVar -query clearKeyHierarchy` == 2 ? "below" : "none")
+        + " -controlPoints " + `optionVar -query clearKeyControlPoints`
+        + " -shape " + `optionVar -query clearKeyShapes`;
+    if (`optionVar -query clearKeyChannels` == 2) {
+        for ($a in selectedChannelBoxAttributes())
+            $cmd += " -attribute " + $a;
+    }
+    return $cmd + performClearKeyArgList_objects($connection);
+}
+
+global proc clearKeyHelpPictures()
+{
+    if (!`text -exists clearKeyRangeHelp`)
+        return;
+    string $help[] = {"Deletes every key.", "Deletes the keys from the start time to the end time.",
+        "Deletes the keys in the time slider's range."};
+    int $range = `radioButtonGrp -query -select clearKeyTimeRangeRadio`;
+    if ($range < 1)
+        $range = 1;
+    text -edit -label $help[$range - 1] clearKeyRangeHelp;
+}
+
+global proc clearKeyWidgetsEnable(string $selectionConnection)
+{
+    if (!`radioButtonGrp -exists clearKeyTimeRangeRadio`)
+        return;
+    int $byRange = `radioButtonGrp -query -select clearKeyTimeRangeRadio` == 2;
+    floatFieldGrp -edit -enable $byRange clearKeyStartField;
+    floatFieldGrp -edit -enable $byRange clearKeyEndField;
+    clearKeyHelpPictures();
+}
+
+global proc clearKeyDoSelectionChanged(string $selectionConnection)
+{
+    clearKeyWidgetsEnable($selectionConnection);
+}
+
+global proc clearKeySetup(string $parent, string $selectionConnection, int $forceFactorySettings)
+{
+    performClearKeyArgList_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query clearKeyHierarchy` clearKeyHierarchyRadio;
+    radioButtonGrp -edit -select `optionVar -query clearKeyChannels` clearKeyChannelsRadio;
+    radioButtonGrp -edit -select `optionVar -query clearKeyTimeRange` clearKeyTimeRangeRadio;
+    floatFieldGrp -edit -value1 `optionVar -query clearKeyStartTime` clearKeyStartField;
+    floatFieldGrp -edit -value1 `optionVar -query clearKeyEndTime` clearKeyEndField;
+    checkBoxGrp -edit
+        -value1 `optionVar -query clearKeyControlPoints`
+        -value2 `optionVar -query clearKeyShapes`
+        clearKeyIncludeBoxes;
+    clearKeyWidgetsEnable($selectionConnection);
+}
+
+global proc clearKeyCallback(string $parent, int $doIt, string $selectionConnection, int $fromGraphEditor,
+    int $performAction)
+{
+    setParent $parent;
+    optionVar -intValue clearKeyHierarchy `radioButtonGrp -query -select clearKeyHierarchyRadio`;
+    optionVar -intValue clearKeyChannels `radioButtonGrp -query -select clearKeyChannelsRadio`;
+    optionVar -intValue clearKeyTimeRange `radioButtonGrp -query -select clearKeyTimeRangeRadio`;
+    optionVar -floatValue clearKeyStartTime `floatFieldGrp -query -value1 clearKeyStartField`;
+    optionVar -floatValue clearKeyEndTime `floatFieldGrp -query -value1 clearKeyEndField`;
+    optionVar -intValue clearKeyControlPoints `checkBoxGrp -query -value1 clearKeyIncludeBoxes`;
+    optionVar -intValue clearKeyShapes `checkBoxGrp -query -value2 clearKeyIncludeBoxes`;
+    if ($doIt && $performAction) {
+        int $action = $fromGraphEditor ? 3 : 0;
+        performClearKeyArgList("1", {(string)$action, $selectionConnection, "0", "1"});
+    }
+}
+
+proc performClearKeyArgList_optionBox(string $connection, int $fromEditor)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    setOptionBoxCommandName("cutKey");
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true clearKeyOptions`;
+    string $enable = "clearKeyWidgetsEnable \"" + $connection + "\"";
+    radioButtonGrp -label "Hierarchy:" -numberOfRadioButtons 2 -labelArray2 "Selected" "Below" clearKeyHierarchyRadio;
+    radioButtonGrp -label "Channels:" -numberOfRadioButtons 2 -labelArray2 "All keyable" "From Channel Box"
+        clearKeyChannelsRadio;
+    radioButtonGrp -label "Time range:" -numberOfRadioButtons 3 -labelArray3 "All" "Start/End" "Time slider"
+        -changeCommand $enable clearKeyTimeRangeRadio;
+    floatFieldGrp -label "Start time:" -numberOfFields 1 clearKeyStartField;
+    floatFieldGrp -label "End time:" -numberOfFields 1 clearKeyEndField;
+    checkBoxGrp -label "Include:" -numberOfCheckBoxes 2 -vertical -labelArray2 "Control points" "Shapes"
+        clearKeyIncludeBoxes;
+    text -label "" -align "left" clearKeyRangeHelp;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $args = "\"" + $parent + "\" 1 \"" + $connection + "\" " + $fromEditor + " 1";
+    button -edit -label "Delete Keys" -command ("clearKeyCallback " + $args) (getOptionBoxApplyBtn());
+    button -edit -command ("clearKeyCallback \"" + $parent + "\" 0 \"" + $connection + "\" " + $fromEditor + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("clearKeySetup \"" + $parent + "\" \"" + $connection + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Delete Keys Options");
+    setOptionBoxHelpTag("DeleteKeys");
+    clearKeySetup($parent, $connection, 0);
+    showOptionBox();
+}
+
+global proc string performClearKeyArgList(string $version, string $args[])
+{
+    int $action = $args[0];
+    string $connection = size($args) > 1 ? $args[1] : "";
+    int $allTimes = size($args) > 2 ? (int)$args[2] : 0;
+    int $perform = size($args) > 3 ? (int)$args[3] : 1;
+    int $fromEditor = $action >= 3;
+    int $mode = $action % 3;
+    if ($mode == 1) {
+        performClearKeyArgList_optionBox($connection, $fromEditor);
+        return "";
+    }
+    string $cmd = performClearKeyArgList_command($fromEditor, $connection, $allTimes);
+    if ($mode == 0 && $perform)
+        evalEcho $cmd;
+    return $cmd;
+}

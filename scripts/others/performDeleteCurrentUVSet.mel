@@ -1,0 +1,21 @@
+// performDeleteCurrentUVSet: UV Sets > Delete Current UV Set: polyUVSet -delete removes the current UV set of each
+// selected mesh, leaving alone a mesh whose current set is its only one. $option 0 deletes and returns the command,
+// 2 only returns it.
+
+global proc string performDeleteCurrentUVSet(int $option)
+{
+    string $cmd = "polyUVSet -delete";
+    if ($option != 0)
+        return $cmd;
+    string $meshes[] = `ls -selection -objectsOnly -dag -type mesh -noIntermediate`;
+    if (!size($meshes))
+        error "Select the meshes whose current UV set to delete.";
+    for ($mesh in $meshes) {
+        if (size(`polyUVSet -query -allUVSets $mesh`) < 2) {
+            warning ($mesh + " has only the one UV set, which is kept.");
+            continue;
+        }
+        evalEcho ($cmd + " " + $mesh);
+    }
+    return $cmd;
+}

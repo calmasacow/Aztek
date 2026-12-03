@@ -1,0 +1,27 @@
+// performRebuildCurveSet: rebuilds each selected curve (or curve on surface) through rebuildCurve with the settings
+// given: history, replace original, rebuild type, the global tolerance, spans, degree, end knots, parameter range,
+// keep CVs, ends and tangents, and whether to use the global tolerance or $crvLocalTol. Returns nothing; each
+// command is echoed.
+
+global proc performRebuildCurveSet(int $doHistory, int $replaceOriginal, int $rebuildType, float $globalTol,
+    int $crvNumSpans, int $crvDegree, int $endKnots, int $keepParmRange, int $keepControlPoints, int $keepEndPts,
+    int $keepTan, int $crvUseGlobalTol, float $crvLocalTol)
+{
+    string $curves[] = `filterExpand -selectionMask 9 -selectionMask 11 -expand 1`;
+    if (!size($curves))
+        error "Select the curves to rebuild.";
+    float $tolerance = $crvUseGlobalTol ? $globalTol : $crvLocalTol;
+    string $cmd = "rebuildCurve -constructionHistory " + $doHistory
+        + " -replaceOriginal " + $replaceOriginal
+        + " -rebuildType " + $rebuildType
+        + " -endKnots " + $endKnots
+        + " -keepRange " + $keepParmRange
+        + " -keepControlPoints " + $keepControlPoints
+        + " -keepEndPoints " + $keepEndPts
+        + " -keepTangents " + $keepTan
+        + " -spans " + $crvNumSpans
+        + " -degree " + $crvDegree
+        + " -tolerance " + $tolerance;
+    for ($c in $curves)
+        evalEcho ($cmd + " \"" + $c + "\"");
+}

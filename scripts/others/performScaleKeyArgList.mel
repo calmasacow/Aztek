@@ -1,0 +1,213 @@
+// performScaleKeyArgList: Edit > Scale Keys of the main menu, the Graph Editor and the Dope Sheet. Scales keys in time
+// and value about a pivot, or fits them into a new time range, on the objects of a selection connection (or the
+// selection), or the picked keys when an editor asks and keys are picked. The settings are kept in optionVars.
+// $version 1 reads $args as {action, selection connection, perform}: actions 0 to 2 are the main menu's, 3 to 5 the
+// Graph Editor's and 6 to 8 the Dope Sheet's; within each three the first scales, the second opens the option box and
+// the third only returns the command. With perform 0 the command is returned without running it.
+
+proc performScaleKeyArgList_options(int $force)
+{
+    optionVar -init $force -category "Animation.Edit.Scale Keys"
+        -iv scaleKeyTimeRange 1
+        -fv scaleKeyStartTime 0.0
+        -fv scaleKeyEndTime 10.0
+        -iv scaleKeyHierarchy 1
+        -iv scaleKeyChannels 1
+        -iv scaleKeyControlPoints 0
+        -iv scaleKeyShapes 1
+        -iv scaleKeyMode 1
+        -fv scaleKeyTimeScale 1.0
+        -fv scaleKeyTimePivot 0.0
+        -fv scaleKeyValueScale 1.0
+        -fv scaleKeyValuePivot 0.0
+        -fv scaleKeyNewStartTime 1.0
+        -fv scaleKeyNewEndTime 24.0;
+}
+
+proc int performScaleKeyArgList_picked(int $fromEditor)
+{
+    if (!$fromEditor)
+        return 0;
+    int $n = 0;
+    if (catchQuiet($n = `keyframe -animation keys -query -keyframeCount`))
+        return 0;
+    return $n > 0;
+}
+
+proc string performScaleKeyArgList_targets(string $connection)
+{
+    string $items[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($items = `selectionConnection -query -object $connection`);
+    if (!size($items))
+        $items = `ls -selection`;
+    string $out = "";
+    for ($i in $items)
+        $out += " \"" + $i + "\"";
+    return $out;
+}
+
+// The scaling part of the command: by factors about pivots, or into a new time range.
+proc string performScaleKeyArgList_amount()
+{
+    if (`optionVar -query scaleKeyMode` == 2)
+        return " -newStartTime " + `optionVar -query scaleKeyNewStartTime`
+            + " -newEndTime " + `optionVar -query scaleKeyNewEndTime`;
+    return " -timeScale " + `optionVar -query scaleKeyTimeScale`
+        + " -timePivot " + `optionVar -query scaleKeyTimePivot`
+        + " -valueScale " + `optionVar -query scaleKeyValueScale`
+        + " -valuePivot " + `optionVar -query scaleKeyValuePivot`;
+}
+
+proc string performScaleKeyArgList_command(int $fromEditor, string $connection)
+{
+    performScaleKeyArgList_options(0);
+    if (performScaleKeyArgList_picked($fromEditor))
+        return "scaleKey -animation keys -scaleSpecifiedKeys 1" + performScaleKeyArgList_amount();
+
+    string $cmd = "scaleKey";
+    int $range = `optionVar -query scaleKeyTimeRange`;
+    if ($range == 2)
+        $cmd += " -time \"" + `optionVar -query scaleKeyStartTime` + ":" + `optionVar -query scaleKeyEndTime` + "\"";
+    else if ($range == 3)
+        $cmd += " -time \"" + `playbackOptions -query -minTime` + ":" + `playbackOptions -query -maxTime` + "\"";
+    $cmd += " -hierarchy " + (`optionVar -query scaleKeyHierarchy` == 2 ? "below" : "none")
+        + " -controlPoints " + `optionVar -query scaleKeyControlPoints`
+        + " -shape " + `optionVar -query scaleKeyShapes`;
+    if (`optionVar -query scaleKeyChannels` == 2) {
+        for ($a in selectedChannelBoxAttributes())
+            $cmd += " -attribute " + $a;
+    }
+    return $cmd + performScaleKeyArgList_amount() + performScaleKeyArgList_targets($connection);
+}
+
+global proc scaleKeyWidgetsEnable(string $selectionConnection)
+{
+    if (!`radioButtonGrp -exists scaleKeyTimeRangeRadio`)
+        return;
+    int $byRange = `radioButtonGrp -query -select scaleKeyTimeRangeRadio` == 2;
+    floatFieldGrp -edit -enable $byRange scaleKeyStartField;
+    floatFieldGrp -edit -enable $byRange scaleKeyEndField;
+    int $toRange = `radioButtonGrp -query -select scaleKeyModeRadio` == 2;
+    floatFieldGrp -edit -enable (!$toRange) scaleKeyTimeFields;
+    floatFieldGrp -edit -enable (!$toRange) scaleKeyValueFields;
+    floatFieldGrp -edit -enable $toRange scaleKeyNewRangeFields;
+}
+
+global proc scaleKeyDoSelectionChanged(string $selectionConnection)
+{
+    scaleKeyWidgetsEnable($selectionConnection);
+}
+
+global proc scaleKeySetup(string $parent, string $selectionConnection, int $forceFactorySettings)
+{
+    performScaleKeyArgList_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query scaleKeyHierarchy` scaleKeyHierarchyRadio;
+    radioButtonGrp -edit -select `optionVar -query scaleKeyChannels` scaleKeyChannelsRadio;
+    radioButtonGrp -edit -select `optionVar -query scaleKeyTimeRange` scaleKeyTimeRangeRadio;
+    floatFieldGrp -edit -value1 `optionVar -query scaleKeyStartTime` scaleKeyStartField;
+    floatFieldGrp -edit -value1 `optionVar -query scaleKeyEndTime` scaleKeyEndField;
+    checkBoxGrp -edit
+        -value1 `optionVar -query scaleKeyControlPoints`
+        -value2 `optionVar -query scaleKeyShapes`
+        scaleKeyIncludeBoxes;
+    radioButtonGrp -edit -select `optionVar -query scaleKeyMode` scaleKeyModeRadio;
+    floatFieldGrp -edit
+        -value1 `optionVar -query scaleKeyTimeScale`
+        -value2 `optionVar -query scaleKeyTimePivot`
+        scaleKeyTimeFields;
+    floatFieldGrp -edit
+        -value1 `optionVar -query scaleKeyValueScale`
+        -value2 `optionVar -query scaleKeyValuePivot`
+        scaleKeyValueFields;
+    floatFieldGrp -edit
+        -value1 `optionVar -query scaleKeyNewStartTime`
+        -value2 `optionVar -query scaleKeyNewEndTime`
+        scaleKeyNewRangeFields;
+    scaleKeyWidgetsEnable($selectionConnection);
+}
+
+global proc scaleKeyCallback(string $parent, int $doIt, string $selectionConnection, int $fromGraphEditor,
+    int $performAction)
+{
+    setParent $parent;
+    optionVar -intValue scaleKeyHierarchy `radioButtonGrp -query -select scaleKeyHierarchyRadio`;
+    optionVar -intValue scaleKeyChannels `radioButtonGrp -query -select scaleKeyChannelsRadio`;
+    optionVar -intValue scaleKeyTimeRange `radioButtonGrp -query -select scaleKeyTimeRangeRadio`;
+    optionVar -floatValue scaleKeyStartTime `floatFieldGrp -query -value1 scaleKeyStartField`;
+    optionVar -floatValue scaleKeyEndTime `floatFieldGrp -query -value1 scaleKeyEndField`;
+    optionVar -intValue scaleKeyControlPoints `checkBoxGrp -query -value1 scaleKeyIncludeBoxes`;
+    optionVar -intValue scaleKeyShapes `checkBoxGrp -query -value2 scaleKeyIncludeBoxes`;
+    optionVar -intValue scaleKeyMode `radioButtonGrp -query -select scaleKeyModeRadio`;
+    optionVar -floatValue scaleKeyTimeScale `floatFieldGrp -query -value1 scaleKeyTimeFields`;
+    optionVar -floatValue scaleKeyTimePivot `floatFieldGrp -query -value2 scaleKeyTimeFields`;
+    optionVar -floatValue scaleKeyValueScale `floatFieldGrp -query -value1 scaleKeyValueFields`;
+    optionVar -floatValue scaleKeyValuePivot `floatFieldGrp -query -value2 scaleKeyValueFields`;
+    optionVar -floatValue scaleKeyNewStartTime `floatFieldGrp -query -value1 scaleKeyNewRangeFields`;
+    optionVar -floatValue scaleKeyNewEndTime `floatFieldGrp -query -value2 scaleKeyNewRangeFields`;
+    if ($doIt && $performAction) {
+        int $action = $fromGraphEditor ? 3 : 0;
+        performScaleKeyArgList("1", {(string)$action, $selectionConnection, "1"});
+    }
+}
+
+proc performScaleKeyArgList_optionBox(string $connection, int $fromEditor)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    setOptionBoxCommandName("scaleKey");
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true scaleKeyOptions`;
+    string $enable = "scaleKeyWidgetsEnable \"" + $connection + "\"";
+    radioButtonGrp -label "Hierarchy:" -numberOfRadioButtons 2 -labelArray2 "Selected" "Below" scaleKeyHierarchyRadio;
+    radioButtonGrp -label "Channels:" -numberOfRadioButtons 2 -labelArray2 "All keyable" "From Channel Box"
+        scaleKeyChannelsRadio;
+    radioButtonGrp -label "Time range:" -numberOfRadioButtons 3 -labelArray3 "All" "Start/End" "Time slider"
+        -changeCommand $enable scaleKeyTimeRangeRadio;
+    floatFieldGrp -label "Start time:" -numberOfFields 1 scaleKeyStartField;
+    floatFieldGrp -label "End time:" -numberOfFields 1 scaleKeyEndField;
+    checkBoxGrp -label "Include:" -numberOfCheckBoxes 2 -vertical -labelArray2 "Control points" "Shapes"
+        scaleKeyIncludeBoxes;
+    separator;
+    radioButtonGrp -label "Scale:" -numberOfRadioButtons 2 -labelArray2 "By factors" "To new range"
+        -changeCommand $enable scaleKeyModeRadio;
+    floatFieldGrp -label "Time scale/pivot:" -numberOfFields 2 scaleKeyTimeFields;
+    floatFieldGrp -label "Value scale/pivot:" -numberOfFields 2 scaleKeyValueFields;
+    floatFieldGrp -label "New start/end:" -numberOfFields 2 scaleKeyNewRangeFields;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quotedParent = "\"" + $parent + "\"";
+    string $quotedConnection = "\"" + $connection + "\"";
+    button -edit -label "Scale Keys"
+        -command ("scaleKeyCallback " + $quotedParent + " 1 " + $quotedConnection + " " + $fromEditor + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit
+        -command ("scaleKeyCallback " + $quotedParent + " 0 " + $quotedConnection + " " + $fromEditor + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("scaleKeySetup " + $quotedParent + " " + $quotedConnection + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Scale Keys Options");
+    setOptionBoxHelpTag("ScaleKeys");
+    scaleKeySetup($parent, $connection, 0);
+    showOptionBox();
+}
+
+global proc string performScaleKeyArgList(string $version, string $args[])
+{
+    int $action = $args[0];
+    string $connection = size($args) > 1 ? $args[1] : "";
+    int $perform = size($args) > 2 ? (int)$args[2] : 1;
+    int $fromEditor = $action >= 3;
+    int $mode = $action % 3;
+    if ($mode == 1) {
+        performScaleKeyArgList_optionBox($connection, $fromEditor);
+        return "";
+    }
+    string $cmd = performScaleKeyArgList_command($fromEditor, $connection);
+    if ($mode == 0 && $perform)
+        evalEcho $cmd;
+    return $cmd;
+}

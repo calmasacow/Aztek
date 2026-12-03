@@ -1,0 +1,167 @@
+// performPolyCleanup: Mesh > Cleanup: finds the faces and edges that trouble other tools (four sided, many sided,
+// concave, holed or bent faces, faces and edges of no size, faces without UV area, non-manifold geometry, laminas)
+// on the selected meshes or every mesh, and either selects them or fixes them, through polyCleanupArgList. The settings
+// are kept in optionVars.
+
+proc performPolyCleanup_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Cleanup"
+        -iv polyCleanupAllMeshes 0
+        -iv polyCleanupSelectOnly 0
+        -iv polyCleanupHistory 1
+        -iv polyCleanupQuads 0
+        -iv polyCleanupNSided 0
+        -iv polyCleanupConcave 0
+        -iv polyCleanupHoled 0
+        -iv polyCleanupNonPlanar 0
+        -iv polyCleanupZeroGeometry 0
+        -fv polyCleanupZeroGeometryTolerance 0.00001
+        -iv polyCleanupZeroEdge 0
+        -fv polyCleanupZeroEdgeTolerance 0.00001
+        -iv polyCleanupZeroMap 0
+        -fv polyCleanupZeroMapTolerance 0.00001
+        -iv polyCleanupSharedUVs 0
+        -iv polyCleanupNonManifold -1
+        -iv polyCleanupLamina -1
+        -iv polyCleanupInvalidComponents 0;
+}
+
+// The optionVars in the order polyCleanupArgList's version 4 list takes them.
+proc string[] performPolyCleanup_names()
+{
+    return {"polyCleanupAllMeshes", "polyCleanupSelectOnly", "polyCleanupHistory", "polyCleanupQuads",
+        "polyCleanupNSided", "polyCleanupConcave", "polyCleanupHoled", "polyCleanupNonPlanar", "polyCleanupZeroGeometry",
+        "polyCleanupZeroGeometryTolerance", "polyCleanupZeroEdge", "polyCleanupZeroEdgeTolerance", "polyCleanupZeroMap",
+        "polyCleanupZeroMapTolerance", "polyCleanupSharedUVs", "polyCleanupNonManifold", "polyCleanupLamina",
+        "polyCleanupInvalidComponents"};
+}
+
+proc string performPolyCleanup_command()
+{
+    performPolyCleanup_options(0);
+    string $values[];
+    for ($name in performPolyCleanup_names())
+        $values[size($values)] = "\"" + `optionVar -query $name` + "\"";
+    return "polyCleanupArgList 4 { " + stringArrayToString($values, ",") + " }";
+}
+
+// Selecting changes nothing, so the history choice is only live when cleaning up.
+global proc polyCleanupOperationChanged(string $parent)
+{
+    setParent $parent;
+    int $fix = `radioButtonGrp -query -select polyCleanupOperationRadio` == 1;
+    checkBoxGrp -edit -enable $fix polyCleanupHistoryBox;
+}
+
+global proc performPolyCleanupSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyCleanup_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query polyCleanupSelectOnly` ? 2 : 1) polyCleanupOperationRadio;
+    radioButtonGrp -edit -select (`optionVar -query polyCleanupAllMeshes` ? 1 : 2) polyCleanupScopeRadio;
+    checkBoxGrp -edit -value1 `optionVar -query polyCleanupHistory` polyCleanupHistoryBox;
+    checkBoxGrp -edit
+        -value1 `optionVar -query polyCleanupQuads`
+        -value2 `optionVar -query polyCleanupNSided`
+        -value3 `optionVar -query polyCleanupConcave`
+        -value4 `optionVar -query polyCleanupHoled`
+        polyCleanupFaceBoxes;
+    checkBoxGrp -edit -value1 `optionVar -query polyCleanupNonPlanar` polyCleanupNonPlanarBox;
+    checkBoxGrp -edit -value1 (`optionVar -query polyCleanupLamina` > 0) polyCleanupLaminaBox;
+    checkBoxGrp -edit -value1 (`optionVar -query polyCleanupNonManifold` > 0) polyCleanupNonManifoldBox;
+    int $zeroGeometry = `optionVar -query polyCleanupZeroGeometry`;
+    int $zeroEdge = `optionVar -query polyCleanupZeroEdge`;
+    int $zeroMap = `optionVar -query polyCleanupZeroMap`;
+    checkBoxGrp -edit -value1 $zeroGeometry polyCleanupZeroGeometryBox;
+    floatSliderGrp -edit -value `optionVar -query polyCleanupZeroGeometryTolerance` -enable $zeroGeometry
+        polyCleanupZeroGeometrySlider;
+    checkBoxGrp -edit -value1 $zeroEdge polyCleanupZeroEdgeBox;
+    floatSliderGrp -edit -value `optionVar -query polyCleanupZeroEdgeTolerance` -enable $zeroEdge
+        polyCleanupZeroEdgeSlider;
+    checkBoxGrp -edit -value1 $zeroMap polyCleanupZeroMapBox;
+    floatSliderGrp -edit -value `optionVar -query polyCleanupZeroMapTolerance` -enable $zeroMap
+        polyCleanupZeroMapSlider;
+    polyCleanupOperationChanged($parent);
+}
+
+global proc performPolyCleanupCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyCleanupSelectOnly (`radioButtonGrp -query -select polyCleanupOperationRadio` == 2);
+    optionVar -intValue polyCleanupAllMeshes (`radioButtonGrp -query -select polyCleanupScopeRadio` == 1);
+    optionVar -intValue polyCleanupHistory `checkBoxGrp -query -value1 polyCleanupHistoryBox`;
+    optionVar -intValue polyCleanupQuads `checkBoxGrp -query -value1 polyCleanupFaceBoxes`;
+    optionVar -intValue polyCleanupNSided `checkBoxGrp -query -value2 polyCleanupFaceBoxes`;
+    optionVar -intValue polyCleanupConcave `checkBoxGrp -query -value3 polyCleanupFaceBoxes`;
+    optionVar -intValue polyCleanupHoled `checkBoxGrp -query -value4 polyCleanupFaceBoxes`;
+    optionVar -intValue polyCleanupNonPlanar `checkBoxGrp -query -value1 polyCleanupNonPlanarBox`;
+    optionVar -intValue polyCleanupLamina (`checkBoxGrp -query -value1 polyCleanupLaminaBox` ? 1 : -1);
+    // Non-manifold geometry: -1 leaves it, 1 fixes it, keeping the normals as they are.
+    optionVar -intValue polyCleanupNonManifold (`checkBoxGrp -query -value1 polyCleanupNonManifoldBox` ? 1 : -1);
+    optionVar -intValue polyCleanupZeroGeometry `checkBoxGrp -query -value1 polyCleanupZeroGeometryBox`;
+    optionVar -floatValue polyCleanupZeroGeometryTolerance `floatSliderGrp -query -value polyCleanupZeroGeometrySlider`;
+    optionVar -intValue polyCleanupZeroEdge `checkBoxGrp -query -value1 polyCleanupZeroEdgeBox`;
+    optionVar -floatValue polyCleanupZeroEdgeTolerance `floatSliderGrp -query -value polyCleanupZeroEdgeSlider`;
+    optionVar -intValue polyCleanupZeroMap `checkBoxGrp -query -value1 polyCleanupZeroMapBox`;
+    optionVar -floatValue polyCleanupZeroMapTolerance `floatSliderGrp -query -value polyCleanupZeroMapSlider`;
+    if ($doIt) {
+        performPolyCleanup 0;
+        addToRecentCommandQueue "performPolyCleanup 0" "PolyCleanup";
+    }
+}
+
+proc performPolyCleanup_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyCleanupOptions`;
+    string $refresh = "performPolyCleanupCallback " + $parent + " 0; performPolyCleanupSetup " + $parent + " 0";
+    radioButtonGrp -label "Operation:" -numberOfRadioButtons 2 -labelArray2 "Clean up matching polygons"
+        "Select matching polygons" -changeCommand ("polyCleanupOperationChanged " + $parent)
+        polyCleanupOperationRadio;
+    radioButtonGrp -label "Scope:" -numberOfRadioButtons 2 -labelArray2 "Apply to all polygonal objects"
+        "Apply to selected objects" polyCleanupScopeRadio;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Keep construction history" polyCleanupHistoryBox;
+    checkBoxGrp -label "Fix by tessellation:" -numberOfCheckBoxes 4 -vertical
+        -labelArray4 "4-sided faces" "Faces with more than 4 sides" "Concave faces" "Faces with holes"
+        polyCleanupFaceBoxes;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Non-planar faces" polyCleanupNonPlanarBox;
+    checkBoxGrp -label "Remove geometry:" -numberOfCheckBoxes 1 -label1 "Lamina faces" polyCleanupLaminaBox;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Nonmanifold geometry" polyCleanupNonManifoldBox;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Edges with zero length" -changeCommand $refresh
+        polyCleanupZeroEdgeBox;
+    floatSliderGrp -label "Length tolerance:" -field true -minValue 0 -maxValue 1 -precision 6 polyCleanupZeroEdgeSlider;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Faces with zero geometry area" -changeCommand $refresh
+        polyCleanupZeroGeometryBox;
+    floatSliderGrp -label "Area tolerance:" -field true -minValue 0 -maxValue 1 -precision 6
+        polyCleanupZeroGeometrySlider;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Faces with zero map area" -changeCommand $refresh
+        polyCleanupZeroMapBox;
+    floatSliderGrp -label "Area tolerance:" -field true -minValue 0 -maxValue 1 -precision 6 polyCleanupZeroMapSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Cleanup" -command ("performPolyCleanupCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyCleanupCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyCleanupSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Cleanup Options");
+    setOptionBoxHelpTag("PolyCleanup");
+    performPolyCleanupSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 cleans up (or selects) and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performPolyCleanup(int $option)
+{
+    if ($option == 1) {
+        performPolyCleanup_optionBox();
+        return "";
+    }
+    string $cmd = performPolyCleanup_command();
+    if ($option == 0)
+        evalEcho $cmd;
+    return $cmd;
+}
