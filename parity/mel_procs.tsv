@@ -140,7 +140,7 @@ adjustMayaSoftwarePixelAspect		string $nodeName	createMayaSoftwareCommonGlobalsT
 adjustSkinMapSizeSlider		string $whichSlider	performExportSkinMap.mel	missing	
 adjustSmoothness		string $selection	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 advancedSculptDimUI		string $nodeName	AEsculptTemplate.mel	missing	
-advanceToNextDrivenKey		string $advanceFlag, string $attribute	advanceToNextDrivenKey.mel	missing	
+advanceToNextDrivenKey		string $advanceFlag, string $attribute	advanceToNextDrivenKey.mel	done	scripts/others/advanceToNextDrivenKey.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 ae_checkOccupyAttraction		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEabsoluteDLTemplate		string $nodeName	AEabsoluteDLTemplate.mel	missing	
 AEabsoluteTemplate		string $nodeName	AEabsoluteTemplate.mel	missing	
@@ -2563,7 +2563,7 @@ alignSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	p
 alignSurfaceToolScript	string	int $setToTool	alignSurfaceToolScript.mel	done	scripts/others/alignSurfaceToolScript.mel
 alignSurfaceToolSetup		int $forceFactorySettings, string $goToTool	alignSurfaceToolScript.mel	done	scripts/others/alignSurfaceToolScript.mel
 alignSurfaceValues		string $toolName	alignSurfaceToolScript.mel	done	scripts/others/alignSurfaceToolScript.mel
-alignUV		string $action	alignUV.mel	missing	
+alignUV		string $action	alignUV.mel	done	scripts/others/alignUV.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 allCharacterClips	string[]		allCharacterClips.mel	missing	
 allCharacterPoses	string[]		allCharacterPoses.mel	missing	
 allViewFit		int $allObjects	allViewFit.mel	done	scripts/others/allViewFit.mel
@@ -4262,7 +4262,7 @@ circularFilletSetup		string $parent, int $forceFactorySettings, string $goToTool
 circularFilletVisibility		string $parent, int $useGlobalTol	performCircularFillet.mel	done	scripts/others/performCircularFillet.mel
 clampMaxChanged		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 clampMinChanged		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-clampUVToBounds		float $umin, float $vmin, float $umax, float $vmax	clampUVToBounds.mel	missing	
+clampUVToBounds		float $umin, float $vmin, float $umax, float $vmax	clampUVToBounds.mel	done	scripts/others/clampUVToBounds.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 cleanDuplicateAdjustments			fixRenderLayerOutAdjustmentErrors.mel	missing	
 cleanPerFace			cleanPerFace.mel	missing	
 cleanUp_AddUserCleanUp		string $name, string $label, int $default, string $cmd	cleanUp_AddUserCleanUp.mel	missing	
@@ -7228,7 +7228,7 @@ getAllFields	string[]		dynRelEditorPane.mel	missing
 getAllShadingNodes		string $allShadingNodes[]	getAllShadingNodes.mel	missing	
 getAnchorsInfoFromAutoUnwrapNode			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 getAnimAttr	string	string $selectedItem	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-getAnimCurve	string	string $driver, string $driven	advanceToNextDrivenKey.mel	missing	
+getAnimCurve	string	string $driver, string $driven	advanceToNextDrivenKey.mel	done	scripts/others/advanceToNextDrivenKey.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 getApplicationVersionAsFloat	float		getApplicationVersionAsFloat.mel	done	native command
 getAssignedMaterials	string[]	string $mesh	cpvTexture.mel	missing	
 getAttrEdTextField	string	string $attrEdInfo, int $childIndex	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -9976,7 +9976,7 @@ nexBuildDockMenu		string $dockMenu	drInit.mel	missing
 nexBuildLiveSurfaceFrame	string	string $parent, string $suffix	drInit.mel	missing	
 nexBuildPanel		string $parentForm	drInit.mel	missing	
 nexDockPanel		int $doDock	drInit.mel	missing	
-nextDrivenAdvance		string $advanceFlag, string $animCrv	advanceToNextDrivenKey.mel	missing	
+nextDrivenAdvance		string $advanceFlag, string $animCrv	advanceToNextDrivenKey.mel	done	scripts/others/advanceToNextDrivenKey.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 nextOrPreviousFrame		string $advanceFlag	nextOrPreviousFrame.mel	done	scripts/others/nextOrPreviousFrame.mel
 nodeAttrJoin	string	string $node, string $attr	nodeAttrJoin.mel	done	native command
 nodeConnectCallback		string $editor, string $srcNode, string $dstNode, string $direction, string $mod	hyperUserInit.mel	missing	
@@ -13146,7 +13146,7 @@ setDragControls		string $parent, int $setFactorySettings	dynSetOptionControls.me
 setDragGravityCmdString	string	string $which, int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
 setDragOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setDrivenKeyNothingSelected	string		setDrivenKeyWindow.mel	missing	
-setDrivenKeyWindow		string $node, string $attr[]	setDrivenKeyWindow.mel	missing	
+setDrivenKeyWindow		string $node, string $attr[]	setDrivenKeyWindow.mel	partial	scripts/others/setDrivenKeyWindow.mel: opens the native window; $node and $attr are not loaded into it
 setDynamicAttrbPaintValue		int $slot, int $index, float $val	dynamicAttrbPaint.mel	missing	
 setDynamicAttributeOptionMenuGrp		string $attributeName	dynSetOptionControls.mel	missing	
 setDynamicConnection	int	string $itemName, int $clickedState	dynRelEditorPane.mel	missing	

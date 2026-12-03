@@ -5795,3 +5795,8 @@ scenes: the same picture but for line edges.
   past the last share given takes all of it, and `-worldSpace` changes nothing; both unchecked against the reference,
   as is the order scale, rotate, translate when several are given. Components are tested on mesh vertices only. Test:
   `crates/aztek_host/tests/cmds_03_12_propmove.rs`.
+- 03/12/2026: alignUV (minU, midU, avgU, maxU and the V ones, as one polyEditUV scale), clampUVToBounds (one polyEditUV
+  per UV moved), advanceToNextDrivenKey with getAnimCurve and nextDrivenAdvance (drivers step to the next or previous
+  key of their driven-key curves), and setDrivenKeyWindow, which opens the Set Driven Key window but does not load its
+  node and attributes into it (partial). The action names of alignUV and how advanceToNextDrivenKey reads an empty
+  attribute are unchecked against the reference. Test: `crates/aztek_host/tests/procs_03_12_uv_driven.rs`.
