@@ -3599,7 +3599,7 @@ buildComponentEditorContextHelpItems		string $nameRoot, string $menuParent	compo
 buildComponentEditorControls	string	string $whichPanel	componentEditorWindow.mel	missing	
 buildComponentEditorTab		string $tabLayout, int $idx, string $label	componentEditorWindow.mel	missing	
 buildConfigurationPopupMenu		string $menu	toolbox.mel	missing	
-buildConnectContextHelpItems		string $nameRoot, string $menuParent	connectWindow.mel	missing	
+buildConnectContextHelpItems		string $nameRoot, string $menuParent	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 buildContainerMenu		string $parentMenu	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 buildContainerTemplateFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildControlsForSelectedTab		string $rootLayout, string $activeNodeCallback, int $newPanel	propertyPanel.mel	missing	
@@ -3608,7 +3608,7 @@ buildCopyUVsToUVSetMenu		string $parentMenu, string $prefix, int $hasStaticItems
 buildCreateSubMenu		string $classification, string $callback	hyperShadePanel.mel	missing	
 buildCreatorMenu		string $parent	buildCreatorMenu.mel	missing	
 buildCustomRigSchematicWidget			hikCustomRigUI.mel	missing	
-buildCWConfigureMenu		string $menu, string $outLinerName, string $idString	connectWindow.mel	missing	
+buildCWConfigureMenu		string $menu, string $outLinerName, string $idString	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 buildDefaultHotBoxMenu		string $region, string $parent	HotboxMenus.mel	missing	
 buildDefaultMayaOpenFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildDefaultMayaSaveFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
@@ -4749,23 +4749,23 @@ ConnectPropState		string $pOutput, string $pInput	fbxWrapper.mel	missing
 connectToExistingWindow	string		connectToExistingWindow.mel	missing	
 connectToIKFK	int		connectToIKFK.mel	missing	
 connectToShader		string $file, string $plug, string $shaderAttr, string $channel	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
-connectWindow		int $selectOutput, string $outputPlug, string $command	connectWindow.mel	missing	
-connectWindowAddToLeft		string $nodeName	connectWindow.mel	missing	
-connectWindowAddToRight		string $nodeName	connectWindow.mel	missing	
-connectWindowBreakCmd			connectWindow.mel	missing	
-connectWindowClearCmd			connectWindow.mel	missing	
-connectWindowFillFromActiveList		int $side	connectWindow.mel	missing	
-connectWindowMakeCmd			connectWindow.mel	missing	
-connectWindowMenuCmd		string $itemName	connectWindow.mel	missing	
-connectWindowRemoveCmd			connectWindow.mel	missing	
-connectWindowReplaceLeft		string $nodeName	connectWindow.mel	missing	
-connectWindowReplaceRight		string $nodeName	connectWindow.mel	missing	
-connectWindowSetLeftLabel		string $label	connectWindow.mel	missing	
-connectWindowSetRightLabel		string $label	connectWindow.mel	missing	
-connectWindowSwitchCmd		string $controlName	connectWindow.mel	missing	
-connectWindowValues		string $windowName	connectWindow.mel	missing	
+connectWindow		int $selectOutput, string $outputPlug, string $command	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowAddToLeft		string $nodeName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowAddToRight		string $nodeName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowBreakCmd			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowClearCmd			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowFillFromActiveList		int $side	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowMakeCmd			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowMenuCmd		string $itemName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowRemoveCmd			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowReplaceLeft		string $nodeName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowReplaceRight		string $nodeName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowSetLeftLabel		string $label	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowSetRightLabel		string $label	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowSwitchCmd		string $controlName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowValues		string $windowName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 connectWindowWith		string $fromNode, string $toNode	connectWindowWith.mel	missing	
-connectWinModalCmd		string $topWindow	connectWindow.mel	missing	
+connectWinModalCmd		string $topWindow	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 constraintTypeControls		string $nodeName	AErigidConstraintTemplate.mel	missing	
 constrClipCallback		string $parent, int $doIt	performCreateConstraintClip.mel	missing	
 constrClipOptions			performCreateConstraintClip.mel	missing	
@@ -5538,10 +5538,10 @@ cvHardnessToolScript	string	int $setToTool	cvHardnessToolScript.mel	done	scripts
 cvHardnessToolSetup		int $forceFactorySettings, string $goToTool	cvHardnessToolScript.mel	done	scripts/others/cvHardnessToolScript.mel
 cvHardnessValues		string $toolName	cvHardnessToolScript.mel	done	scripts/others/cvHardnessToolScript.mel
 cvSel	string[]		tangentCVWin.mel	missing	
-CWpopupMenuCB		string $nodeOutliner	connectWindow.mel	missing	
-CWpropagateButtonCB		string $type, string $menu, string $otherMenu	connectWindow.mel	missing	
-CWpropagateMenu		string $side, string $menu, string $otherMenu	connectWindow.mel	missing	
-CWpropagateMenuCB		string $side, string $nodes, string $menu1, string $menu2	connectWindow.mel	missing	
+CWpopupMenuCB		string $nodeOutliner	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+CWpropagateButtonCB		string $type, string $menu, string $otherMenu	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+CWpropagateMenu		string $side, string $menu, string $otherMenu	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+CWpropagateMenuCB		string $side, string $nodes, string $menu1, string $menu2	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 cycleAnim		float $startTime, float $endTime, int $copies	cycleAnim.mel	missing	
 cycleBackgroundColor			cycleBackgroundColor.mel	done	scripts/others/cycleBackgroundColor.mel
 cycleIntermediateObjectSibling		int $modifySelection	cycleIntermediateObjectSibling.mel	missing	
@@ -9804,9 +9804,9 @@ missingReferenceDialog	string	string $filename	missingReferenceDialog.mel	missin
 missingReferenceDialogDismissCmd		string $baseString	missingReferenceDialog.mel	missing	
 mlDeformerInitStrings			mlDeformerInitStrings.mel	missing	
 MLdeleteUnused	int		MLdeleteUnused.mel	done	native command
-modalNodeOutlinerDeleteWindow		string $win	connectWindow.mel	missing	
-modalNodeOutlinerInputsCmd		string $inWin	connectWindow.mel	missing	
-modalNodeOutlinerOutputsCmd		string $outWin	connectWindow.mel	missing	
+modalNodeOutlinerDeleteWindow		string $win	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+modalNodeOutlinerInputsCmd		string $inWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+modalNodeOutlinerOutputsCmd		string $outWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 ModCameraSubMenuItem		string $parent	ModCreateMenu.mel	missing	
 ModCreateMenu		string $parent	ModCreateMenu.mel	missing	
 ModCreateSurfacesMenu		string $parent	ModCreateSurfacesMenu.mel	missing	
@@ -10047,8 +10047,8 @@ nodeEdTraversalDepthLimit		string $ned, string $action, string $arg	nodeEditorPa
 nodeEdUpdateUIByTab		string $ned, string $showMenu	nodeEditorPanel.mel	missing	
 nodeEdWindowAddCallback		string $whichPanel	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 nodeEdWindowRemoveCallback		string $whichPanel	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
-nodeOutlinerInputsCmd		string $outWin, string $inWin	connectWindow.mel	missing	
-nodeOutlinerOutputsCmd		string $outWin, string $inWin	connectWindow.mel	missing	
+nodeOutlinerInputsCmd		string $outWin, string $inWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+nodeOutlinerOutputsCmd		string $outWin, string $inWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 nodePresetConfirmDeleteDialog		string $argv[]	nodePresetConfirmDeleteDialog.mel	done	scripts/others/nodePresetConfirmDeleteDialog.mel
 nodePressCallback		string $editor, string $node	hyperUserInit.mel	missing	
 nodeReleaseCallback		string $editor, string $node, string $mod	hyperUserInit.mel	missing	
@@ -11651,7 +11651,7 @@ pondLocator		string $pond, float $px, float $py	pondLocator.mel	n/a	out of scope
 pondLocatorCallback		string $parent, int $doIt, int $type	performPondLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 pondLocatorSetup		string $parent, int $forceFactorySettings, string $name	performPondLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 popFix			popFix.mel	missing	
-populateConnectWindow			connectWindow.mel	missing	
+populateConnectWindow			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 populateMMForPaintSkinWeights		string $item, string $radialPositionUsed[]	dagMenuProc.mel	missing	
 populateRenderTargetMenu			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 portableString	string	string $str	portableString.mel	missing	
@@ -13305,8 +13305,8 @@ setNewtonOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing
 setNodeDefaultsForOldPresets		string $node	setNodeDefaultsForOldPresets.mel	missing	
 setNodeKeysDAA		string $attr, string $object	dynAddAttrWin.mel	missing	
 setNodeNiceNameResource		string $nodeType, string $str	setNodeNiceNameResource.mel	missing	
-setNodeOutlinerAttrAlphaOrder		int $force, string $state	connectWindow.mel	missing	
-setNodeOutlinerDisplayNames		int $force, int $state	connectWindow.mel	missing	
+setNodeOutlinerAttrAlphaOrder		int $force, string $state	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+setNodeOutlinerDisplayNames		int $force, int $state	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 setNodeTypeFilter		string $dgProfileSheet	dgProfiler.mel	missing	
 setNormalSize			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setNormalsSize		float $val	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
