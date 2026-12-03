@@ -5870,3 +5870,10 @@ scenes: the same picture but for line edges.
   hardware-cycling or auto-convert attributes, so 11 of the 37 ledger rows are partial and keep that state in
   optionVars. Tests are `crates/aztek_host/tests/procs_ae_file_template.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_file_template.mel`. Unchecked against the reference.
+- 03/12/2026: AEmeshTemplate (46 procedures): the polygon mesh Attribute Editor template. The mesh, tangent-space,
+  smooth-mesh, displacement and mesh-component sections; the display colour channel and RGBA controls; the tangent-space
+  menus and callback; the smooth-mesh global, custom and map-border controls, warnings and enable state; the
+  displacement controls; the mesh display/topology checks and the template's custom entries are here. 35 procedures are
+  done. Eleven are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the native Attribute Editor draws its own
+  page, and the mesh node lacks the display colour, tangent-space, displacement and smooth-draw-type attributes, so that
+  state is kept in optionVars. Unchecked against the reference.
