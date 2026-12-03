@@ -5790,3 +5790,8 @@ scenes: the same picture but for line edges.
   menus, node/path helpers and tear-off windows are in MEL. The native editor builds the real templates, tabs, buttons
   and attribute dialogs, so the template and dialog procedures are MEL stand-ins and are marked partial. Unchecked
   against the reference.
+- 03/12/2026: propMove: a translate, rotate or scale each object or component named takes a share of, by the n-th
+  `-percent` (or `-percentX`, `-percentY`, `-percentZ`), with rotation and scale about `-pivot` in world space. An item
+  past the last share given takes all of it, and `-worldSpace` changes nothing; both unchecked against the reference,
+  as is the order scale, rotate, translate when several are given. Components are tested on mesh vertices only. Test:
+  `crates/aztek_host/tests/cmds_03_12_propmove.rs`.
