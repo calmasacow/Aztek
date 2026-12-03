@@ -1265,6 +1265,45 @@ MStatus MFnNurbsSurface::getKnotsInV(MDoubleArray& out) const {
     for (size_t i = 0; i < k.size(); ++i) out.append(k[i]);
     return st;
 }
+namespace {
+double surfaceKnot(int64_t shape, const char* axis, unsigned int index, MStatus* status) {
+    MStatus result;
+    Json data = surfaceData(shape, &result);
+    const Json& knots = data[axis];
+    if (result && index >= knots.size()) result = MS::kInvalidParameter;
+    if (status) *status = result;
+    return result ? knots[static_cast<size_t>(index)].num() : 0.0;
+}
+
+bool surfaceIsKnot(int64_t shape, const char* axis, size_t domainOffset, double param, MStatus* status) {
+    MStatus result;
+    Json data = surfaceData(shape, &result);
+    const Json& domain = data["domain"];
+    if (result && !(param >= domain[domainOffset].num() && param <= domain[domainOffset + 1].num()))
+        result = MS::kInvalidParameter;
+    if (status) *status = result;
+    if (!result) return false;
+    for (const Json& knot : data[axis].items()) {
+        const double tolerance = 1.0e-10;
+        const double value = knot.num();
+        if (param >= value - tolerance && param <= value + tolerance) return true;
+    }
+    return false;
+}
+}  // namespace
+
+double MFnNurbsSurface::knotInU(unsigned int index, MStatus* st) const {
+    return surfaceKnot(azShape(nullptr), "knotsU", index, st);
+}
+double MFnNurbsSurface::knotInV(unsigned int index, MStatus* st) const {
+    return surfaceKnot(azShape(nullptr), "knotsV", index, st);
+}
+bool MFnNurbsSurface::isKnotU(double param, MStatus* st) const {
+    return surfaceIsKnot(azShape(nullptr), "knotsU", 0, param, st);
+}
+bool MFnNurbsSurface::isKnotV(double param, MStatus* st) const {
+    return surfaceIsKnot(azShape(nullptr), "knotsV", 2, param, st);
+}
 MStatus MFnNurbsSurface::getKnotDomain(double& u0, double& u1, double& v0, double& v1) const {
     MStatus st;
     std::vector<double> d = numbers(surfaceData(azShape(&st), &st)["domain"]);

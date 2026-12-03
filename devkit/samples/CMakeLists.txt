@@ -14,6 +14,11 @@ aztek_add_plugin(scaleNode SOURCES scaleNode/scaleNode.cpp)
 aztek_add_plugin(rippleDeformer SOURCES rippleDeformer/rippleDeformer.cpp)
 
 if(BUILD_TESTING)
+  aztek_add_plugin(mfnnurbssurface SOURCES ../tests/mfnnurbssurface.cpp)
+  if(AZTEK_BIN)
+    add_test(NAME mfnnurbssurface COMMAND "${AZTEK_BIN}" --batch
+      --command "loadPlugin \"$<TARGET_FILE:mfnnurbssurface>\";")
+  endif()
   add_executable(mpxtransform_test ../tests/mpxtransform.cpp)
   target_link_libraries(mpxtransform_test PRIVATE AztekDevkit::api)
   add_test(NAME mpxtransform COMMAND mpxtransform_test)

@@ -186,6 +186,11 @@ public:
     int numKnotsInV(MStatus* status = 0) const;
     MStatus getKnotsInU(MDoubleArray& out) const;
     MStatus getKnotsInV(MDoubleArray& out) const;
+    // Read a knot by index, or check whether a parameter in the domain is a knot.
+    double knotInU(unsigned int index, MStatus* status = 0) const;
+    double knotInV(unsigned int index, MStatus* status = 0) const;
+    bool isKnotU(double param, MStatus* status = 0) const;
+    bool isKnotV(double param, MStatus* status = 0) const;
     MStatus getKnotDomain(double& startU, double& endU, double& startV, double& endV) const;
     bool isTrimmedSurface(MStatus* status = 0) const;
     MStatus getCVs(MPointArray& out, MSpace::Space space = MSpace::kObject) const;
