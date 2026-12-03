@@ -10883,9 +10883,9 @@ performPolyAverageNormalSetup		string $parent, int $forceFactorySettings	perform
 performPolyAverageVertex	string	int $option	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
 performPolyAverageVertexCallback		string $parent, int $doIt	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
 performPolyAverageVertexSetup		string $parent, int $forceFactorySettings	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
-performPolyBevel	string	int $option	performPolyBevel.mel	missing	
-performPolyBevelCallback		string $parent, int $doIt	performPolyBevel.mel	missing	
-performPolyBevelSetup		string $parent, int $forceFactorySettings	performPolyBevel.mel	missing	
+performPolyBevel	string	int $option	performPolyBevel.mel	done	scripts/others/performPolyBevel.mel
+performPolyBevelCallback		string $parent, int $doIt	performPolyBevel.mel	done	scripts/others/performPolyBevel.mel
+performPolyBevelSetup		string $parent, int $forceFactorySettings	performPolyBevel.mel	done	scripts/others/performPolyBevel.mel
 performPolyBoolean	string	int $option	performPolyBoolean.mel	missing	
 performPolyBooleanCallback		string $parent, int $doIt	performPolyBoolean.mel	missing	
 performPolyBooleanSetup		string $parent, int $forceFactorySettings	performPolyBoolean.mel	missing	
@@ -10926,9 +10926,9 @@ performPolyDeleteElements			performPolyDeleteElements.mel	done	scripts/others/pe
 performPolyDisc	string	int $action	performPolyDisc.mel	missing	
 performPolyDistributeShells	string	int $action	performPolyDistributeShells.mel	missing	
 performPolyDistributeUVs	string	int $action	performPolyDistributeUVs.mel	missing	
-performPolyDuplicateEdge	string	int $option	performPolyDuplicateEdge.mel	missing	
-performPolyDuplicateEdgeCallback		string $parent, int $doIt	performPolyDuplicateEdge.mel	missing	
-performPolyDuplicateEdgeSetup		string $parent, int $forceFactorySettings	performPolyDuplicateEdge.mel	missing	
+performPolyDuplicateEdge	string	int $option	performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
+performPolyDuplicateEdgeCallback		string $parent, int $doIt	performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
+performPolyDuplicateEdgeSetup		string $parent, int $forceFactorySettings	performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
 performPolyEditEdgeFlow	string	int $option	performPolyEditEdgeFlow.mel	done	scripts/others/performPolyEditEdgeFlow.mel
 performPolyEditEdgeFlowCallback		string $parent, int $doIt	performPolyEditEdgeFlow.mel	done	scripts/others/performPolyEditEdgeFlow.mel
 performPolyEditEdgeFlowSetup		string $parent, int $forceFactorySettings	performPolyEditEdgeFlow.mel	done	scripts/others/performPolyEditEdgeFlow.mel
@@ -10988,9 +10988,9 @@ performPolyProjection	string	string $primitive, int $option	performPolyProjectio
 performPolyProjectionArgList	string	string $version, string $args[], string $uvSetName	performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
 performPolyProjectionCallback		string $primitive, string $args[], string $uvSetName, string $parent, int $doIt	performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
 performPolyProjectionSetup		string $primitive, string $parent, int $forceFactorySettings	performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
-performPolyQuadrangulate	string	int $option	performPolyQuadrangulate.mel	missing	
-performPolyQuadrangulateCallback		string $parent, int $doIt	performPolyQuadrangulate.mel	missing	
-performPolyQuadrangulateSetup		string $parent, int $forceFactorySettings	performPolyQuadrangulate.mel	missing	
+performPolyQuadrangulate	string	int $option	performPolyQuadrangulate.mel	done	scripts/others/performPolyQuadrangulate.mel
+performPolyQuadrangulateCallback		string $parent, int $doIt	performPolyQuadrangulate.mel	done	scripts/others/performPolyQuadrangulate.mel
+performPolyQuadrangulateSetup		string $parent, int $forceFactorySettings	performPolyQuadrangulate.mel	done	scripts/others/performPolyQuadrangulate.mel
 performPolyReduce	string	int $option	performPolyReduce.mel	missing	
 performPolyReduceCallback		string $parent, int $doIt	performPolyReduce.mel	missing	
 performPolyReduceSetup		string $parent, int $forceFactorySettings	performPolyReduce.mel	missing	
@@ -15173,7 +15173,7 @@ updateDisplayLayerNumber		string $parent, string $id	AEdisplayLayerNoScroll.mel	
 updateDormantIndexColor		string $colorName	colorPrefWnd.mel	missing	
 updateDropDownMenu		string $dropDown, int $isOptionMenuGrp	initMainMenuBar.mel	missing	
 updateDropDownMenu2		string $dropDown, int $isOptionMenuGrp, int $addCustomize	initMainMenuBar.mel	missing	
-updateDuplicateEdgeToolUI			performPolyDuplicateEdge.mel	missing	
+updateDuplicateEdgeToolUI			performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
 updateDynamicAttributeOptionVar		string $name	dynApplyCallback.mel	missing	
 updateEditMetadataWindow			editMetadataWindow.mel	missing	
 updateEditorFeedbackAnimLayers		string $toolName	layerEditor.mel	missing	

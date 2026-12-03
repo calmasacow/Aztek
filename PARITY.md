@@ -5119,3 +5119,6 @@ scenes: the same picture but for line edges.
   performMaxInfluences, performSnapshot with snapshotEnabling, and performPathAnimation with pathAnimEnabling. The
   optionVar names and defaults are Aztek's own, not checked against the reference; the option boxes are not checked
   in a running window.
+- 03/12/2026: performPolyQuadrangulate, performPolyBevel (polyBevel3) and performPolyDuplicateEdge (Offset Edge Loop)
+  with updateDuplicateEdgeToolUI, each with its option box. The optionVar names and defaults are Aztek's own, not
+  checked against the reference; the option boxes are not checked in a running window.
