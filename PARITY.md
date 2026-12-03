@@ -5238,3 +5238,9 @@ scenes: the same picture but for line edges.
   forward and backward, the optionVar names and the option box layouts are Aztek's own, not checked against the
   reference; the option boxes are not checked in a running window. Wedge's perform procedure is not done: Aztek's
   selection holds one component type at a time, so faces and a hinge edge can't be selected together.
+- 03/12/2026: performDuplicateCurve, performOffsetCurve, performCloseCurve, performRevolve and performPlanarTrim with
+  their option boxes, onto duplicateCurve, offsetCurve, closeCurve, revolve and planarSrf; action 3 opens the option
+  box for a tool and its Apply enters that tool. The option boxes are plain fields, not the reference's layouts; the
+  optionVar names and defaults are Aztek's own, not checked against the reference, and the option boxes are not
+  checked in a running window. performSmoothCurve is not done: Aztek's smoothCurve takes whole curves only and reads
+  -smoothness as a step size, where the reference's takes CVs and a factor such as 10.
