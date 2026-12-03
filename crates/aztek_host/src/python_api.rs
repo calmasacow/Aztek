@@ -1,7 +1,7 @@
 //! The native queries the Python API (aztek.api.OpenAztek) is built on: nodes by id, plug descriptions, matrices, bulk
 //! mesh data, ray hits and closest points. Everything else it does goes through the commands.
 
-use aztek_geo::normals::{corner_normals, point_normals, CornerNormalOptions, NormalWeight};
+use aztek_geo::normals::{corner_normals, corner_tangents, point_normals, CornerNormalOptions, NormalWeight};
 use aztek_geo::{Index, Mesh, INVALID};
 use aztek_scene::graph::Graph;
 use aztek_scene::mesh_nodes::MeshNode;
@@ -334,6 +334,62 @@ pub fn query(core: &mut Core, op: &str, a: &Value) -> Result<Value, String> {
                 return Ok(Value::Null);
             }
             json!([best.1.x, best.1.y, best.1.z, best.2])
+        }
+        "mesh.colors" => {
+            // A colour set's per-corner values in face order, plus the set names and the current one.
+            let id = id_of(a)?;
+            let (_, m) = out_mesh(g, id)?;
+            let Some(m) = m else { return Ok(json!({"sets": [], "current": "", "set": "", "values": []})) };
+            let sets = aztek_geo::colors::sets(&m);
+            let current = aztek_geo::colors::current(&m);
+            let asked = a.get("set").and_then(Value::as_str).unwrap_or("");
+            let set = if asked.is_empty() { current.clone() } else { asked.to_string() };
+            let values = aztek_geo::colors::values(&m, &set);
+            let mut flat = Vec::new();
+            if !values.is_empty() {
+                for f in 0..m.face_capacity() {
+                    if !m.face_valid(f) {
+                        continue;
+                    }
+                    for c in m.face_corners(f) {
+                        let v = values.get(c as usize).copied().unwrap_or([0.0; 4]);
+                        flat.extend([v[0] as f64, v[1] as f64, v[2] as f64, v[3] as f64]);
+                    }
+                }
+            }
+            json!({
+                "sets": sets,
+                "current": current,
+                "set": if values.is_empty() { String::new() } else { set },
+                "values": flat,
+            })
+        }
+        "mesh.tangents" => {
+            // MikkTSpace tangents for one UV set, per corner in face order (xyz and the bitangent sign).
+            let id = id_of(a)?;
+            let (_, m) = out_mesh(g, id)?;
+            let Some(m) = m else { return Ok(json!({"uvSet": "", "tangents": []})) };
+            let asked = a.get("set").and_then(Value::as_str).unwrap_or("");
+            let set = if asked.is_empty() { aztek_scene::uv_sets::current(&m) } else { asked.to_string() };
+            let Some(layer) = aztek_scene::uv_sets::layer(&m, &set) else {
+                return Err(format!("(kInvalidParameter): No UV set named {set}"));
+            };
+            let normals = corner_normals(&m, &CornerNormalOptions::default());
+            let tris = aztek_geo::triangulate::triangulate(&m, &Default::default());
+            let t = corner_tangents(&m, &tris, &normals, &layer, true);
+            let mut flat = Vec::new();
+            if !t.is_empty() {
+                for f in 0..m.face_capacity() {
+                    if !m.face_valid(f) {
+                        continue;
+                    }
+                    for c in m.face_corners(f) {
+                        let v = t[c as usize];
+                        flat.extend([v[0] as f64, v[1] as f64, v[2] as f64, v[3] as f64]);
+                    }
+                }
+            }
+            json!({"uvSet": set, "tangents": flat})
         }
         "curve.data" => {
             let id = id_of(a)?;

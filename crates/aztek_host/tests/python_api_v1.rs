@@ -392,6 +392,46 @@ print(sa.indexOf("b"), sa.indexOf("missing"), sa.index("a"))
     );
 }
 
+fn face_vertex_tangents_and_colours() {
+    fresh();
+    // MItMeshFaceVertex: tangents and binormals from the UV set, tangent ids, and colour indices.
+    expect(
+        r#"
+cmds.polyPlane(n="pl", sx=2, sy=2)
+sel = om.MSelectionList(); sel.add("pl"); dp = om.MDagPath(); sel.getDagPath(0, dp); dp.extendToShape()
+it = om.MItMeshFaceVertex(dp)
+t = it.getTangent(); b = it.getBinormal(); n = om.MVector(); it.getNormal(n)
+print(round(t.length(), 4), round(b.length(), 4), round(t * b, 4), round(t * n, 4))
+print(it.tangentId() >= 0, it.tangentId() == it.tangentId())
+print(round(it.getTangent(om.MSpace.kWorld).length(), 4), round(it.getBinormal(om.MSpace.kWorld).length(), 4))
+ids = []
+while not it.isDone():
+    ids.append(it.tangentId()); it.next()
+print(len(ids), min(ids) >= 0, len(set(ids)) <= len(ids))
+p = om.MScriptUtil(); p.createFromInt(-99); ip = p.asIntPtr()
+it.reset(); print(it.getColorIndex(ip) is None, om.MScriptUtil.getInt(ip))
+cmds.polyColorSet("pl", create=True, colorSet="paint")
+cmds.polyColorPerVertex("pl.vtx[*]", rgb=(1.0, 0.0, 0.0))
+it.reset()
+print(it.hasColor(), round(it.getColor().r, 4), round(it.getColor().g, 4))
+ok = it.getColorIndex(ip, "paint")
+print(ok is None, om.MScriptUtil.getInt(ip) == it.faceId() * 4 + it.faceVertId())
+q = om.MScriptUtil(); q.createFromInt(-99); iq = q.asIntPtr()
+print(it.getColorIndex(iq, "missing") is None, om.MScriptUtil.getInt(iq))
+"#,
+        &[
+            "1.0 1.0 0.0 0.0",
+            "True True",
+            "1.0 1.0",
+            "16 True True",
+            "True -1",
+            "True 1.0 0.0",
+            "True True",
+            "True -1",
+        ],
+    );
+}
+
 fn wrapper_aliases() {
     fresh();
     // MFnNurbsSurface: the 1.0 CV getters fill caller storage and fail as RuntimeError.
@@ -562,6 +602,7 @@ fn python_api_v1() {
     plugs_and_commands();
     curves_and_skins();
     name_aliases();
+    face_vertex_tangents_and_colours();
     wrapper_aliases();
     plugins();
 }

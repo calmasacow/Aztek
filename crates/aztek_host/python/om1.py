@@ -1638,6 +1638,15 @@ def _ifv_face_vert_id(self):
     return _om2.MItMeshFaceVertex.faceVertexId(self)
 
 
+def _ifv_color_index(self, index=None, colorSetName=None):
+    """1.0 getColorIndex fills the int it is given and returns nothing; -1 when the corner has no colour."""
+    v = _om2.MItMeshFaceVertex.getColorIndex(self, colorSetName)
+    if index is None:
+        return v
+    _put(index, v)
+    return None
+
+
 MItMeshFaceVertex = _v1(
     _om2.MItMeshFaceVertex,
     {
@@ -1645,6 +1654,7 @@ MItMeshFaceVertex = _v1(
         "getUV": _ifv_uv,
         "vertId": _ifv_vert_id,
         "faceVertId": _ifv_face_vert_id,
+        "getColorIndex": _ifv_color_index,
     },
 )
 
