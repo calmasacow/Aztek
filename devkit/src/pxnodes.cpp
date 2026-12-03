@@ -317,8 +317,8 @@ BUILTIN(MPxSurfaceShape, nodeBoundingBoxMax, "boundingBoxMax")
 BUILTIN(MPxSurfaceShape, nodeBoundingBoxSize, "boundingBoxSize")
 #undef BUILTIN
 
-MPxTransform::MPxTransform() : baseTransformationMatrix(0) {}
-MPxTransform::MPxTransform(MPxTransformationMatrix* tm) : baseTransformationMatrix(tm) {}
+MPxTransform::MPxTransform() : baseTransformationMatrix(0), limitEnabled_(), limitValues_() {}
+MPxTransform::MPxTransform(MPxTransformationMatrix* tm) : baseTransformationMatrix(tm), limitEnabled_(), limitValues_() {}
 MPxTransform::~MPxTransform() { delete baseTransformationMatrix; }
 MPxNode::Type MPxTransform::type() const { return kTransformNode; }
 void MPxTransform::postConstructor() {}
@@ -373,6 +373,201 @@ MPxTransformationMatrix* MPxTransform::transformationMatrixPtr() const {
     return baseTransformationMatrix;
 }
 const MPxTransformationMatrix& MPxTransform::transformationMatrix() const { return *transformationMatrixPtr(); }
+
+MVector MPxTransform::azClampTranslation(const MVector& v) const {
+    MVector r = v;
+    if (limitEnabled_[MFnTransform::kTranslateMinX] && r.x < limitValues_[MFnTransform::kTranslateMinX])
+        r.x = limitValues_[MFnTransform::kTranslateMinX];
+    if (limitEnabled_[MFnTransform::kTranslateMaxX] && r.x > limitValues_[MFnTransform::kTranslateMaxX])
+        r.x = limitValues_[MFnTransform::kTranslateMaxX];
+    if (limitEnabled_[MFnTransform::kTranslateMinY] && r.y < limitValues_[MFnTransform::kTranslateMinY])
+        r.y = limitValues_[MFnTransform::kTranslateMinY];
+    if (limitEnabled_[MFnTransform::kTranslateMaxY] && r.y > limitValues_[MFnTransform::kTranslateMaxY])
+        r.y = limitValues_[MFnTransform::kTranslateMaxY];
+    if (limitEnabled_[MFnTransform::kTranslateMinZ] && r.z < limitValues_[MFnTransform::kTranslateMinZ])
+        r.z = limitValues_[MFnTransform::kTranslateMinZ];
+    if (limitEnabled_[MFnTransform::kTranslateMaxZ] && r.z > limitValues_[MFnTransform::kTranslateMaxZ])
+        r.z = limitValues_[MFnTransform::kTranslateMaxZ];
+    return r;
+}
+MVector MPxTransform::azClampScale(const MVector& v) const {
+    MVector r = v;
+    if (limitEnabled_[MFnTransform::kScaleMinX] && r.x < limitValues_[MFnTransform::kScaleMinX])
+        r.x = limitValues_[MFnTransform::kScaleMinX];
+    if (limitEnabled_[MFnTransform::kScaleMaxX] && r.x > limitValues_[MFnTransform::kScaleMaxX])
+        r.x = limitValues_[MFnTransform::kScaleMaxX];
+    if (limitEnabled_[MFnTransform::kScaleMinY] && r.y < limitValues_[MFnTransform::kScaleMinY])
+        r.y = limitValues_[MFnTransform::kScaleMinY];
+    if (limitEnabled_[MFnTransform::kScaleMaxY] && r.y > limitValues_[MFnTransform::kScaleMaxY])
+        r.y = limitValues_[MFnTransform::kScaleMaxY];
+    if (limitEnabled_[MFnTransform::kScaleMinZ] && r.z < limitValues_[MFnTransform::kScaleMinZ])
+        r.z = limitValues_[MFnTransform::kScaleMinZ];
+    if (limitEnabled_[MFnTransform::kScaleMaxZ] && r.z > limitValues_[MFnTransform::kScaleMaxZ])
+        r.z = limitValues_[MFnTransform::kScaleMaxZ];
+    return r;
+}
+MVector MPxTransform::azClampShear(const MVector& v) const {
+    MVector r = v;
+    if (limitEnabled_[MFnTransform::kShearMinXY] && r.x < limitValues_[MFnTransform::kShearMinXY])
+        r.x = limitValues_[MFnTransform::kShearMinXY];
+    if (limitEnabled_[MFnTransform::kShearMaxXY] && r.x > limitValues_[MFnTransform::kShearMaxXY])
+        r.x = limitValues_[MFnTransform::kShearMaxXY];
+    if (limitEnabled_[MFnTransform::kShearMinXZ] && r.y < limitValues_[MFnTransform::kShearMinXZ])
+        r.y = limitValues_[MFnTransform::kShearMinXZ];
+    if (limitEnabled_[MFnTransform::kShearMaxXZ] && r.y > limitValues_[MFnTransform::kShearMaxXZ])
+        r.y = limitValues_[MFnTransform::kShearMaxXZ];
+    if (limitEnabled_[MFnTransform::kShearMinYZ] && r.z < limitValues_[MFnTransform::kShearMinYZ])
+        r.z = limitValues_[MFnTransform::kShearMinYZ];
+    if (limitEnabled_[MFnTransform::kShearMaxYZ] && r.z > limitValues_[MFnTransform::kShearMaxYZ])
+        r.z = limitValues_[MFnTransform::kShearMaxYZ];
+    return r;
+}
+MEulerRotation MPxTransform::azClampRotation(const MEulerRotation& e) const {
+    MEulerRotation r = e;
+    if (limitEnabled_[MFnTransform::kRotateMinX] && r.x < limitValues_[MFnTransform::kRotateMinX])
+        r.x = limitValues_[MFnTransform::kRotateMinX];
+    if (limitEnabled_[MFnTransform::kRotateMaxX] && r.x > limitValues_[MFnTransform::kRotateMaxX])
+        r.x = limitValues_[MFnTransform::kRotateMaxX];
+    if (limitEnabled_[MFnTransform::kRotateMinY] && r.y < limitValues_[MFnTransform::kRotateMinY])
+        r.y = limitValues_[MFnTransform::kRotateMinY];
+    if (limitEnabled_[MFnTransform::kRotateMaxY] && r.y > limitValues_[MFnTransform::kRotateMaxY])
+        r.y = limitValues_[MFnTransform::kRotateMaxY];
+    if (limitEnabled_[MFnTransform::kRotateMinZ] && r.z < limitValues_[MFnTransform::kRotateMinZ])
+        r.z = limitValues_[MFnTransform::kRotateMinZ];
+    if (limitEnabled_[MFnTransform::kRotateMaxZ] && r.z > limitValues_[MFnTransform::kRotateMaxZ])
+        r.z = limitValues_[MFnTransform::kRotateMaxZ];
+    return r;
+}
+
+MVector MPxTransform::getTranslation(MSpace::Space space, MStatus* st) { return transformationMatrixPtr()->translation(space, st); }
+MStatus MPxTransform::translateTo(const MVector& v, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    return tm ? tm->translateTo(azClampTranslation(v), space) : MS::kFailure;
+}
+MStatus MPxTransform::translateBy(const MVector& v, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    return tm ? tm->translateTo(azClampTranslation(tm->translation(space) + v), space) : MS::kFailure;
+}
+MQuaternion MPxTransform::getRotation(MSpace::Space, MStatus* st) { return transformationMatrixPtr()->rotation(st); }
+MEulerRotation MPxTransform::getEulerRotation(MSpace::Space, MStatus* st) { return transformationMatrixPtr()->eulerRotation(st); }
+MStatus MPxTransform::rotateTo(const MQuaternion& q, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    if (!tm) return MS::kFailure;
+    MEulerRotation e = MEulerRotation::decompose(q.asMatrix(), tm->eulerRotation().order);
+    return tm->rotateTo(azClampRotation(e), space);
+}
+MStatus MPxTransform::rotateBy(const MQuaternion& q, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    if (!tm) return MS::kFailure;
+    MQuaternion target = tm->rotation() * q;
+    MEulerRotation e = MEulerRotation::decompose(target.asMatrix(), tm->eulerRotation().order);
+    return tm->rotateTo(azClampRotation(e), space);
+}
+MStatus MPxTransform::rotateTo(const MEulerRotation& e, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    return tm ? tm->rotateTo(azClampRotation(e), space) : MS::kFailure;
+}
+MStatus MPxTransform::rotateBy(const MEulerRotation& e, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    if (!tm) return MS::kFailure;
+    return rotateBy(e.asQuaternion(), space);
+}
+MVector MPxTransform::getScale(MSpace::Space space, MStatus* st) { return transformationMatrixPtr()->scale(space, st); }
+MStatus MPxTransform::scaleTo(const MVector& v, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    return tm ? tm->scaleTo(azClampScale(v), space) : MS::kFailure;
+}
+MStatus MPxTransform::scaleBy(const MVector& v, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    if (!tm) return MS::kFailure;
+    return tm->scaleTo(azClampScale(MVector(tm->scale(space).x * v.x, tm->scale(space).y * v.y, tm->scale(space).z * v.z)), space);
+}
+MVector MPxTransform::getShear(MSpace::Space space, MStatus* st) { return transformationMatrixPtr()->shear(space, st); }
+MStatus MPxTransform::shearTo(const MVector& v, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    return tm ? tm->shearTo(azClampShear(v), space) : MS::kFailure;
+}
+MStatus MPxTransform::shearBy(const MVector& v, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    if (!tm) return MS::kFailure;
+    MVector s = tm->shear(space);
+    return tm->shearTo(azClampShear(MVector(s.x * v.x, s.y * v.y, s.z * v.z)), space);
+}
+MPoint MPxTransform::getScalePivot(MSpace::Space space, MStatus* st) { return transformationMatrixPtr()->scalePivot(space, st); }
+MPoint MPxTransform::getRotatePivot(MSpace::Space space, MStatus* st) { return transformationMatrixPtr()->rotatePivot(space, st); }
+MVector MPxTransform::getScalePivotTranslation(MSpace::Space space, MStatus* st) { return transformationMatrixPtr()->scalePivotTranslation(space, st); }
+MVector MPxTransform::getRotatePivotTranslation(MSpace::Space space, MStatus* st) { return transformationMatrixPtr()->rotatePivotTranslation(space, st); }
+MStatus MPxTransform::setScalePivot(const MPoint& p, MSpace::Space space, bool balance) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    return tm ? tm->setScalePivot(p, space, balance) : MS::kFailure;
+}
+MStatus MPxTransform::setScalePivotTranslation(const MVector& v, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    return tm ? tm->setScalePivotTranslation(v, space) : MS::kFailure;
+}
+MStatus MPxTransform::setRotatePivot(const MPoint& p, MSpace::Space space, bool balance) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    return tm ? tm->setRotatePivot(p, space, balance) : MS::kFailure;
+}
+MStatus MPxTransform::setRotatePivotTranslation(const MVector& v, MSpace::Space space) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    return tm ? tm->setRotatePivotTranslation(v, space) : MS::kFailure;
+}
+MTransformationMatrix::RotationOrder MPxTransform::getRotationOrder() {
+    return (MTransformationMatrix::RotationOrder)transformationMatrixPtr()->rotationOrder();
+}
+MStatus MPxTransform::setRotationOrder(MTransformationMatrix::RotationOrder ro, bool reorder) {
+    if (ro <= MTransformationMatrix::kInvalid || ro >= MTransformationMatrix::kLast) return MS::kInvalidParameter;
+    return transformationMatrixPtr()->setRotationOrder((MPxTransformationMatrix::RotationOrder)ro, reorder);
+}
+MQuaternion MPxTransform::getRotateOrientation(MSpace::Space apiSpace, MStatus* st) {
+    return transformationMatrixPtr()->rotateOrientation(apiSpace, st);
+}
+MStatus MPxTransform::setRotateOrientation(const MQuaternion& q, MSpace::Space apiSpace, bool balance) {
+    MPxTransformationMatrix* tm = transformationMatrixPtr();
+    return tm ? tm->setRotateOrientation(q, apiSpace, balance) : MS::kFailure;
+}
+MStatus MPxTransform::clearLimits() {
+    for (int i = 0; i < 24; ++i) {
+        limitEnabled_[i] = false;
+        limitValues_[i] = 0.0;
+    }
+    return MS::kSuccess;
+}
+static int limitIndex(MFnTransform::LimitType type) {
+    int i = (int)type;
+    return i >= 0 && i < 24 ? i : -1;
+}
+bool MPxTransform::isLimited(MFnTransform::LimitType type, MStatus* st) const {
+    int i = limitIndex(type);
+    if (i < 0) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    return limitEnabled_[i];
+}
+double MPxTransform::limitValue(MFnTransform::LimitType type, MStatus* st) const {
+    int i = limitIndex(type);
+    if (i < 0) {
+        if (st) *st = MS::kInvalidParameter;
+        return 0.0;
+    }
+    if (st) *st = MS::kSuccess;
+    return limitValues_[i];
+}
+MStatus MPxTransform::setLimit(MFnTransform::LimitType type, double value) {
+    int i = limitIndex(type);
+    if (i < 0) return MS::kInvalidParameter;
+    limitValues_[i] = value;
+    return MS::kSuccess;
+}
+MStatus MPxTransform::enableLimit(MFnTransform::LimitType type, bool flag) {
+    int i = limitIndex(type);
+    if (i < 0) return MS::kInvalidParameter;
+    limitEnabled_[i] = flag;
+    return MS::kSuccess;
+}
 
 namespace {
 struct MatrixCall {
