@@ -233,6 +233,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/isValidUiName.mel", include_str!("../../../../scripts/others/isValidUiName.mel")),
     ("others/jointOrientUtils.mel", include_str!("../../../../scripts/others/jointOrientUtils.mel")),
     ("others/layerEditor.mel", include_str!("../../../../scripts/others/layerEditor.mel")),
+    ("others/libraryUI.mel", include_str!("../../../../scripts/others/libraryUI.mel")),
     ("others/loadAnimMenuLibrary.mel", include_str!("../../../../scripts/others/loadAnimMenuLibrary.mel")),
     ("others/loadRelatedReference.mel", include_str!("../../../../scripts/others/loadRelatedReference.mel")),
     ("others/loadRelatedReferences.mel", include_str!("../../../../scripts/others/loadRelatedReferences.mel")),
