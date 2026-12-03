@@ -5778,3 +5778,8 @@ scenes: the same picture but for line edges.
   menus, node/path helpers and tear-off windows are in MEL. The native editor builds the real templates, tabs, buttons
   and attribute dialogs, so the template and dialog procedures are MEL stand-ins and are marked partial. Unchecked
   against the reference.
+- 03/12/2026: HyperGraphEdMenu (58 procedures): the Hypergraph editor menus. The edit, view, show, layout, navigate,
+  options, rendering, container, filter, update and transitions menus, the main and shift popups, the layout-style and
+  orientation submenus, the image window, the display callbacks, filters, heat map and timer helpers are built and keep
+  their state. The host has no hyperGraph editor command, so the state is in optionVars and each editor call is made
+  only when the command exists. Unchecked against the reference.
