@@ -11125,9 +11125,9 @@ performReverse	string	int $action, string $goToTool	performReverse.mel	done	scri
 performRevolve	string	int $action, string $goToTool	performRevolve.mel	done	scripts/others/performRevolve.mel
 performRotationInterpolation		string $mode, string $selectionConnection	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 performScaleConstraint	string	int $action	performScaleConstraint.mel	done	scripts/others/performScaleConstraint.mel
-performScaleCurvature	string	int $action	performScaleCurvature.mel	missing	
-performScaleCurvatureCallback		string $parent, int $doIt	performScaleCurvature.mel	missing	
-performScaleCurvatureSetup		string $parent, int $forceFactorySettings	performScaleCurvature.mel	missing	
+performScaleCurvature	string	int $action	performScaleCurvature.mel	done	scripts/others/performScaleCurvature.mel
+performScaleCurvatureCallback		string $parent, int $doIt	performScaleCurvature.mel	done	scripts/others/performScaleCurvature.mel
+performScaleCurvatureSetup		string $parent, int $forceFactorySettings	performScaleCurvature.mel	done	scripts/others/performScaleCurvature.mel
 performScaleKey	string	int $action, string $selectionConnection	performScaleKey.mel	done	scripts/others/performScaleKey.mel
 performScaleKeyArgList	string	string $version, string $args[]	performScaleKeyArgList.mel	done	scripts/others/performScaleKeyArgList.mel
 performSculpt	string	int $action	performSculpt.mel	done	scripts/others/performSculpt.mel
@@ -11197,9 +11197,9 @@ performSquareSrf	string	int $action, string $goToTool	performSquareSrf.mel	done	
 performStackedCurves	string	int $action, string $graphEd	performStackedCurves.mel	missing	
 performStackSimilarShells	string	int $action	performStackSimilarShells.mel	done	scripts/others/performStackSimilarShells.mel
 performStitchSurfacePoints	string	int $action	performStitchSurfacePoints.mel	done	scripts/others/performStitchSurfacePoints.mel
-performStraighten	string	int $action	performStraighten.mel	missing	
-performStraightenCallback		string $parent, int $doIt	performStraighten.mel	missing	
-performStraightenSetup		string $parent, int $forceFactorySettings	performStraighten.mel	missing	
+performStraighten	string	int $action	performStraighten.mel	done	scripts/others/performStraighten.mel
+performStraightenCallback		string $parent, int $doIt	performStraighten.mel	done	scripts/others/performStraighten.mel
+performStraightenSetup		string $parent, int $forceFactorySettings	performStraighten.mel	done	scripts/others/performStraighten.mel
 performSubdAutoProj	string	int $option	performSubdAutoProj.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 performSubdAutoProjCallback		string $parent, int $doIt	performSubdAutoProj.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 performSubdAutoProjSetup		string $parent, int $forceFactorySettings	performSubdAutoProj.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
