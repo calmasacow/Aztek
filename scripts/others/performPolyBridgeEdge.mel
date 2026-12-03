@@ -1,0 +1,93 @@
+// performPolyBridgeEdge: Edit Mesh > Bridge: polyBridgeEdge joins two selected border edge runs (or two border face
+// sets) with new faces, straight, blended or along a curve, with the divisions, twist and taper of the option box.
+// The settings are kept in optionVars.
+
+proc performPolyBridgeEdge_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Edit Mesh.Bridge"
+        -iv polyBridgeEdgeCurveType 0
+        -iv polyBridgeEdgeDivisions 5
+        -iv polyBridgeEdgeTwist 0
+        -fv polyBridgeEdgeTaper 1.0
+        -fv polyBridgeEdgeSmoothingAngle 30.0
+        -iv polyBridgeEdgeBridgeOffset 0;
+}
+
+proc string performPolyBridgeEdge_command()
+{
+    performPolyBridgeEdge_options(0);
+    return "polyBridgeEdge -constructionHistory 1"
+        + " -curveType " + `optionVar -query polyBridgeEdgeCurveType`
+        + " -divisions " + `optionVar -query polyBridgeEdgeDivisions`
+        + " -twist " + `optionVar -query polyBridgeEdgeTwist`
+        + " -taper " + `optionVar -query polyBridgeEdgeTaper`
+        + " -smoothingAngle " + `optionVar -query polyBridgeEdgeSmoothingAngle`
+        + " -bridgeOffset " + `optionVar -query polyBridgeEdgeBridgeOffset`;
+}
+
+global proc performPolyBridgeEdgeSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyBridgeEdge_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query polyBridgeEdgeCurveType` + 1) polyBridgeEdgeTypeRadio;
+    intSliderGrp -edit -value `optionVar -query polyBridgeEdgeDivisions` polyBridgeEdgeDivisionsSlider;
+    intSliderGrp -edit -value `optionVar -query polyBridgeEdgeTwist` polyBridgeEdgeTwistSlider;
+    floatSliderGrp -edit -value `optionVar -query polyBridgeEdgeTaper` polyBridgeEdgeTaperSlider;
+    floatSliderGrp -edit -value `optionVar -query polyBridgeEdgeSmoothingAngle` polyBridgeEdgeAngleSlider;
+    intSliderGrp -edit -value `optionVar -query polyBridgeEdgeBridgeOffset` polyBridgeEdgeOffsetSlider;
+}
+
+global proc performPolyBridgeEdgeCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyBridgeEdgeCurveType (`radioButtonGrp -query -select polyBridgeEdgeTypeRadio` - 1);
+    optionVar -intValue polyBridgeEdgeDivisions `intSliderGrp -query -value polyBridgeEdgeDivisionsSlider`;
+    optionVar -intValue polyBridgeEdgeTwist `intSliderGrp -query -value polyBridgeEdgeTwistSlider`;
+    optionVar -floatValue polyBridgeEdgeTaper `floatSliderGrp -query -value polyBridgeEdgeTaperSlider`;
+    optionVar -floatValue polyBridgeEdgeSmoothingAngle `floatSliderGrp -query -value polyBridgeEdgeAngleSlider`;
+    optionVar -intValue polyBridgeEdgeBridgeOffset `intSliderGrp -query -value polyBridgeEdgeOffsetSlider`;
+    if ($doIt) {
+        performPolyBridgeEdge 0;
+        addToRecentCommandQueue "performPolyBridgeEdge 0" "Bridge";
+    }
+}
+
+proc performPolyBridgeEdge_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyBridgeEdgeOptions`;
+    radioButtonGrp -label "Bridge type:" -numberOfRadioButtons 3 -labelArray3 "Linear path" "Smooth path" "Smooth path + curve"
+        polyBridgeEdgeTypeRadio;
+    intSliderGrp -label "Divisions:" -field true -minValue 0 -maxValue 50 polyBridgeEdgeDivisionsSlider;
+    intSliderGrp -label "Twist:" -field true -minValue -10 -maxValue 10 polyBridgeEdgeTwistSlider;
+    floatSliderGrp -label "Taper:" -field true -minValue 0 -maxValue 5 polyBridgeEdgeTaperSlider;
+    floatSliderGrp -label "Smoothing angle:" -field true -minValue 0 -maxValue 180 polyBridgeEdgeAngleSlider;
+    intSliderGrp -label "Bridge offset:" -field true -minValue -10 -maxValue 10 polyBridgeEdgeOffsetSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Bridge" -command ("performPolyBridgeEdgeCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyBridgeEdgeCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyBridgeEdgeSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Bridge Options");
+    setOptionBoxHelpTag("BridgeEdge");
+    performPolyBridgeEdgeSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 bridges the selected edges and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performPolyBridgeEdge(int $option)
+{
+    if ($option == 1) {
+        performPolyBridgeEdge_optionBox();
+        return "";
+    }
+    string $cmd = performPolyBridgeEdge_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "e", 0);
+    return $cmd;
+}

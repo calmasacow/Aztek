@@ -5183,3 +5183,9 @@ scenes: the same picture but for line edges.
 - 03/12/2026: performPolyAutoProj (UV > Automatic) with its option box. polyAutoSpacingPresets, the map size presets
   for the spacing, is not there. The optionVar names and defaults are Aztek's own, not checked against the reference;
   the option box is not checked in a running window.
+- 03/12/2026: performPolySmooth, performPolyUnsmooth, performPolyReduce, performPolyBridgeEdge, performPolyMirror,
+  performPolyLayoutUV and performPolyChipOff (Extract as operation 0, Duplicate as 1, then polySeparate when Separate
+  is on), each with its option box, onto the existing commands. Which operation number is Extract is not checked
+  against the reference. performPolyWedgeFace is left out: Aztek's selection holds one component type at a time, so
+  the faces and the hinge edge can't be picked together. The optionVar names and defaults are Aztek's own, not checked
+  against the reference; the option boxes are not checked in a running window.

@@ -1,0 +1,147 @@
+// performPolySmooth: Mesh > Smooth: polySmooth subdivides the selected meshes or faces, exponentially (the whole face
+// split per level) or linearly (a set number of cuts per edge), with the borders, hard edges and UVs it is told to
+// keep. The settings are kept in optionVars.
+
+proc performPolySmooth_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Smooth"
+        -iv polySmoothMethod 0
+        -iv polySmoothSubdivisionType 2
+        -iv polySmoothDivisions 1
+        -fv polySmoothContinuity 1.0
+        -iv polySmoothDivisionsPerEdge 1
+        -fv polySmoothPushStrength 0.1
+        -fv polySmoothRoundness 1.0
+        -iv polySmoothUVs 1
+        -iv polySmoothKeepBorder 1
+        -iv polySmoothKeepSelectionBorder 1
+        -iv polySmoothKeepHardEdge 0
+        -iv polySmoothKeepMapBorders 1
+        -iv polySmoothPropagateEdgeHardness 0;
+}
+
+proc string performPolySmooth_command()
+{
+    performPolySmooth_options(0);
+    string $cmd = "polySmooth -method " + `optionVar -query polySmoothMethod`
+        + " -subdivisionType " + `optionVar -query polySmoothSubdivisionType`;
+    if (`optionVar -query polySmoothMethod` == 0) {
+        $cmd += " -divisions " + `optionVar -query polySmoothDivisions`
+            + " -continuity " + `optionVar -query polySmoothContinuity`;
+    } else {
+        $cmd += " -divisionsPerEdge " + `optionVar -query polySmoothDivisionsPerEdge`
+            + " -pushStrength " + `optionVar -query polySmoothPushStrength`
+            + " -roundness " + `optionVar -query polySmoothRoundness`;
+    }
+    $cmd += " -smoothUVs " + `optionVar -query polySmoothUVs`
+        + " -keepBorder " + `optionVar -query polySmoothKeepBorder`
+        + " -keepSelectionBorder " + `optionVar -query polySmoothKeepSelectionBorder`
+        + " -keepHardEdge " + `optionVar -query polySmoothKeepHardEdge`
+        + " -keepMapBorders " + `optionVar -query polySmoothKeepMapBorders`
+        + " -propagateEdgeHardness " + `optionVar -query polySmoothPropagateEdgeHardness`;
+    return $cmd;
+}
+
+// The exponential and linear controls are only live for their own method.
+proc performPolySmooth_enable()
+{
+    int $linear = `radioButtonGrp -query -select polySmoothMethodRadio` == 2;
+    intSliderGrp -edit -enable (!$linear) polySmoothDivisionsSlider;
+    floatSliderGrp -edit -enable (!$linear) polySmoothContinuitySlider;
+    intSliderGrp -edit -enable $linear polySmoothDivisionsPerEdgeSlider;
+    floatSliderGrp -edit -enable $linear polySmoothPushStrengthSlider;
+    floatSliderGrp -edit -enable $linear polySmoothRoundnessSlider;
+}
+
+global proc performPolySmoothSetup(string $parent, int $forceFactorySettings)
+{
+    performPolySmooth_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query polySmoothMethod` + 1) polySmoothMethodRadio;
+    radioButtonGrp -edit -select (`optionVar -query polySmoothSubdivisionType` == 2 ? 1 : 2) polySmoothTypeRadio;
+    intSliderGrp -edit -value `optionVar -query polySmoothDivisions` polySmoothDivisionsSlider;
+    floatSliderGrp -edit -value `optionVar -query polySmoothContinuity` polySmoothContinuitySlider;
+    intSliderGrp -edit -value `optionVar -query polySmoothDivisionsPerEdge` polySmoothDivisionsPerEdgeSlider;
+    floatSliderGrp -edit -value `optionVar -query polySmoothPushStrength` polySmoothPushStrengthSlider;
+    floatSliderGrp -edit -value `optionVar -query polySmoothRoundness` polySmoothRoundnessSlider;
+    checkBoxGrp -edit
+        -value1 `optionVar -query polySmoothUVs`
+        -value2 `optionVar -query polySmoothPropagateEdgeHardness`
+        polySmoothSmoothBoxes;
+    checkBoxGrp -edit
+        -value1 `optionVar -query polySmoothKeepBorder`
+        -value2 `optionVar -query polySmoothKeepSelectionBorder`
+        -value3 `optionVar -query polySmoothKeepHardEdge`
+        -value4 `optionVar -query polySmoothKeepMapBorders`
+        polySmoothKeepBoxes;
+    performPolySmooth_enable();
+}
+
+global proc performPolySmoothCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polySmoothMethod (`radioButtonGrp -query -select polySmoothMethodRadio` - 1);
+    optionVar -intValue polySmoothSubdivisionType (`radioButtonGrp -query -select polySmoothTypeRadio` == 1 ? 2 : 0);
+    optionVar -intValue polySmoothDivisions `intSliderGrp -query -value polySmoothDivisionsSlider`;
+    optionVar -floatValue polySmoothContinuity `floatSliderGrp -query -value polySmoothContinuitySlider`;
+    optionVar -intValue polySmoothDivisionsPerEdge `intSliderGrp -query -value polySmoothDivisionsPerEdgeSlider`;
+    optionVar -floatValue polySmoothPushStrength `floatSliderGrp -query -value polySmoothPushStrengthSlider`;
+    optionVar -floatValue polySmoothRoundness `floatSliderGrp -query -value polySmoothRoundnessSlider`;
+    optionVar -intValue polySmoothUVs `checkBoxGrp -query -value1 polySmoothSmoothBoxes`;
+    optionVar -intValue polySmoothPropagateEdgeHardness `checkBoxGrp -query -value2 polySmoothSmoothBoxes`;
+    optionVar -intValue polySmoothKeepBorder `checkBoxGrp -query -value1 polySmoothKeepBoxes`;
+    optionVar -intValue polySmoothKeepSelectionBorder `checkBoxGrp -query -value2 polySmoothKeepBoxes`;
+    optionVar -intValue polySmoothKeepHardEdge `checkBoxGrp -query -value3 polySmoothKeepBoxes`;
+    optionVar -intValue polySmoothKeepMapBorders `checkBoxGrp -query -value4 polySmoothKeepBoxes`;
+    if ($doIt) {
+        performPolySmooth 0;
+        addToRecentCommandQueue "performPolySmooth 0" "Smooth";
+    }
+}
+
+proc performPolySmooth_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polySmoothOptions`;
+    radioButtonGrp -label "Add divisions:" -numberOfRadioButtons 2 -labelArray2 "Exponentially" "Linearly"
+        -changeCommand ("performPolySmoothCallback " + $parent + " 0; performPolySmoothSetup " + $parent + " 0")
+        polySmoothMethodRadio;
+    radioButtonGrp -label "Subdivision type:" -numberOfRadioButtons 2 -labelArray2 "OpenSubdiv Catmull-Clark" "Catmull-Clark"
+        polySmoothTypeRadio;
+    intSliderGrp -label "Division levels:" -field true -minValue 0 -maxValue 4 polySmoothDivisionsSlider;
+    floatSliderGrp -label "Continuity:" -field true -minValue 0 -maxValue 1 polySmoothContinuitySlider;
+    intSliderGrp -label "Divisions per face:" -field true -minValue 1 -maxValue 10 polySmoothDivisionsPerEdgeSlider;
+    floatSliderGrp -label "Push strength:" -field true -minValue 0 -maxValue 1 polySmoothPushStrengthSlider;
+    floatSliderGrp -label "Roundness:" -field true -minValue 0 -maxValue 10 polySmoothRoundnessSlider;
+    checkBoxGrp -label "Smooth:" -numberOfCheckBoxes 2 -vertical
+        -labelArray2 "UVs" "Propagate edge hardness" polySmoothSmoothBoxes;
+    checkBoxGrp -label "Keep:" -numberOfCheckBoxes 4 -vertical
+        -labelArray4 "Geometry borders" "Selection border" "Hard edges" "Map borders" polySmoothKeepBoxes;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Smooth" -command ("performPolySmoothCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolySmoothCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolySmoothSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Smooth Options");
+    setOptionBoxHelpTag("SmoothPolygon");
+    performPolySmoothSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 smooths the selection and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performPolySmooth(int $option)
+{
+    if ($option == 1) {
+        performPolySmooth_optionBox();
+        return "";
+    }
+    string $cmd = performPolySmooth_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "f", 0);
+    return $cmd;
+}

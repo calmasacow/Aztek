@@ -1,0 +1,131 @@
+// performPolyChipOff: Edit Mesh > Extract ($operation 0) and Edit Mesh > Duplicate ($operation 1). polyChipOff cuts
+// the selected faces loose from their mesh (Extract) or copies them off it (Duplicate), moved out by the offset, kept
+// together or one by one, and with Separate on the loose pieces become objects of their own. Each operation keeps its
+// settings in optionVars of its own.
+
+proc string performPolyChipOff_prefix(int $operation)
+{
+    return $operation == 1 ? "polyDuplicateFace" : "polyExtractFace";
+}
+
+proc performPolyChipOff_options(int $operation, int $force)
+{
+    string $p = performPolyChipOff_prefix($operation);
+    optionVar -init $force -category ($operation == 1 ? "Modeling.Edit Mesh.Duplicate" : "Modeling.Edit Mesh.Extract")
+        -iv ($p + "KeepFacesTogether") 1
+        -iv ($p + "Separate") ($operation == 1 ? 0 : 1)
+        -fv ($p + "Offset") 0.0;
+}
+
+proc string performPolyChipOff_command(int $operation)
+{
+    performPolyChipOff_options($operation, 0);
+    string $p = performPolyChipOff_prefix($operation);
+    return "polyChipOff -constructionHistory 1"
+        + " -keepFacesTogether " + `optionVar -query ($p + "KeepFacesTogether")`
+        + " -offset " + `optionVar -query ($p + "Offset")`
+        + " -duplicate " + ($operation == 1 ? 1 : 0);
+}
+
+// Runs $cmd on the selected faces of each mesh in turn, then splits each mesh into its pieces when asked to. Returns
+// the objects made or left selected.
+proc string[] performPolyChipOff_run(int $operation, string $cmd)
+{
+    string $faces[] = `filterExpand -selectionMask 34 -expand 1`;
+    if (!size($faces))
+        error "Select the faces to extract or duplicate.";
+    string $objects[];
+    for ($f in $faces) {
+        string $object = `match "^[^.]*" $f`;
+        if (!stringArrayContains($object, $objects))
+            $objects[size($objects)] = $object;
+    }
+    int $separate = `optionVar -query (performPolyChipOff_prefix($operation) + "Separate")`;
+    string $result[];
+    for ($object in $objects) {
+        string $own[];
+        clear $own;
+        for ($f in $faces) {
+            if (`match "^[^.]*" $f` == $object)
+                $own[size($own)] = $f;
+        }
+        evalEcho ($cmd + " " + stringArrayToString($own, " "));
+        if ($separate) {
+            string $pieces[] = eval("polySeparate -constructionHistory 1 " + $object);
+            for ($piece in $pieces) {
+                if (`nodeType $piece` == "transform")
+                    $result[size($result)] = $piece;
+            }
+        } else {
+            $result[size($result)] = $object;
+        }
+    }
+    if (size($result))
+        select -replace $result;
+    return $result;
+}
+
+global proc performPolyChipOffSetup(int $operation, string $parent, int $forceFactorySettings)
+{
+    performPolyChipOff_options($operation, $forceFactorySettings);
+    setParent $parent;
+    string $p = performPolyChipOff_prefix($operation);
+    checkBoxGrp -edit
+        -value1 `optionVar -query ($p + "Separate")`
+        -value2 `optionVar -query ($p + "KeepFacesTogether")`
+        polyChipOffBoxes;
+    floatSliderGrp -edit -value `optionVar -query ($p + "Offset")` polyChipOffOffsetSlider;
+}
+
+global proc performPolyChipOffCallback(int $operation, string $parent, int $doIt)
+{
+    setParent $parent;
+    string $p = performPolyChipOff_prefix($operation);
+    optionVar -intValue ($p + "Separate") `checkBoxGrp -query -value1 polyChipOffBoxes`;
+    optionVar -intValue ($p + "KeepFacesTogether") `checkBoxGrp -query -value2 polyChipOffBoxes`;
+    optionVar -floatValue ($p + "Offset") `floatSliderGrp -query -value polyChipOffOffsetSlider`;
+    if ($doIt) {
+        performPolyChipOff 0 $operation;
+        addToRecentCommandQueue ("performPolyChipOff 0 " + $operation) ($operation == 1 ? "DuplicateFace" : "ExtractFace");
+    }
+}
+
+proc performPolyChipOff_optionBox(int $operation)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyChipOffOptions`;
+    checkBoxGrp -label "" -numberOfCheckBoxes 2 -vertical
+        -labelArray2 "Separate extracted faces" "Keep faces together" polyChipOffBoxes;
+    floatSliderGrp -label "Offset:" -field true -minValue -1 -maxValue 1 polyChipOffOffsetSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $label = $operation == 1 ? "Duplicate" : "Extract";
+    button -edit -label $label -command ("performPolyChipOffCallback " + $operation + " " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyChipOffCallback " + $operation + " " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyChipOffSetup " + $operation + " " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle($operation == 1 ? "Duplicate Face Options" : "Extract Options");
+    setOptionBoxHelpTag($operation == 1 ? "DuplicateFace" : "ExtractFace");
+    performPolyChipOffSetup($operation, $parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 extracts or duplicates the selected faces and returns the command, 1 opens the option box, 2 only returns
+// the command (without the faces it is run on). $operation: 0 Extract, 1 Duplicate.
+global proc string performPolyChipOff(int $option, int $operation)
+{
+    if ($option == 1) {
+        performPolyChipOff_optionBox($operation);
+        return "";
+    }
+    string $cmd = performPolyChipOff_command($operation);
+    if ($option == 0)
+        performPolyChipOff_run($operation, $cmd);
+    return $cmd;
+}
