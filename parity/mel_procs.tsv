@@ -11239,8 +11239,8 @@ performTargetShapeAdd	string	int $action	performTargetShapeAdd.mel	missing
 performTargetShapeAddSelection	string	int $action	performTargetShapeAddSelection.mel	missing	
 performTargetShapeFlip	string	int $action	performTargetShapeFlip.mel	missing	
 performTargetShapeMirror	string	int $action	performTargetShapeMirror.mel	missing	
-performTEExport	string	int $action	performTEExport.mel	missing	
-performTEExportFbxAll			performTEExport.mel	missing	
+performTEExport	string	int $action	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+performTEExportFbxAll			performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
 performTessellationSetup	string	int $action	performTessellationSetup.mel	missing	
 performtextCurves	string	int $action	performtextCurves.mel	missing	
 performTextureDeformer	string	int $action	performTextureDeformer.mel	missing	
@@ -14311,7 +14311,7 @@ teDeleteExprConnectedToLayerAttribute		string $attrPlug	teClipEditFunctions.mel	
 teDeleteRelocator		int $id	teClipEditFunctions.mel	missing	
 teDeleteSelectedTracks		string $trackNodeName, int $trackIndex	teTrackFunctions.mel	missing	
 teDeleteSpeedCurve		int $id	teClipEditFunctions.mel	missing	
-teDoClipExport		string $startPath, string $startFileFilter	performTEExport.mel	missing	
+teDoClipExport		string $startPath, string $startFileFilter	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
 teEditCrossfadeCurve		int $clipId1, int $clipId2	teClipEditFunctions.mel	missing	
 teEditGhostFlagOnClips		int $clipIdList[], string $flag, int $enabled	teGhostFunctions.mel	missing	
 teEditGhostFlagOnSelectedClips		int $clipId, string $flag, int $enabled	teGhostFunctions.mel	missing	
@@ -14325,21 +14325,21 @@ teEndSetToAnimEnd			teCreateContainer.mel	missing
 teEndSetToCurrent			teCreateContainer.mel	missing	
 teEndSetToSceneEnd			teCreateContainer.mel	missing	
 teExplodeSelectedGroup		int $id	teClipEditFunctions.mel	missing	
-teExportCallback		string $parent, int $doIt	performTEExport.mel	missing	
-teExportCapturePlayblastButtonClick			performTEExport.mel	missing	
-teExportDeletePlayblastButtonClick			performTEExport.mel	missing	
-teExportFileFormatChanged		string $parent, string $newFormat	performTEExport.mel	missing	
-teExportFileOptionsCancel			performTEExport.mel	missing	
-teExportFileOptionsUIInit		string $parent, string $filterType	performTEExport.mel	missing	
-teExportOptions			performTEExport.mel	missing	
-teExportOptionsUI	string	string $parent, int $showFormatOption	performTEExport.mel	missing	
-teExportRestoreSoloState			performTEExport.mel	missing	
-teExportSaveOptionsFromUI		string $parent	performTEExport.mel	missing	
-teExportSavePlayblastCheckboxClick			performTEExport.mel	missing	
-teExportSetOptionVars		int $forceFactorySettings	performTEExport.mel	missing	
-teExportSetup		string $parent, int $forceFactorySettings	performTEExport.mel	missing	
-teExportSoloClip		int $targetClipId	performTEExport.mel	missing	
-teFbxExportClips		string $path	performTEExport.mel	missing	
+teExportCallback		string $parent, int $doIt	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportCapturePlayblastButtonClick			performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportDeletePlayblastButtonClick			performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportFileFormatChanged		string $parent, string $newFormat	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportFileOptionsCancel			performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportFileOptionsUIInit		string $parent, string $filterType	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportOptions			performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportOptionsUI	string	string $parent, int $showFormatOption	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportRestoreSoloState			performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportSaveOptionsFromUI		string $parent	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportSavePlayblastCheckboxClick			performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportSetOptionVars		int $forceFactorySettings	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportSetup		string $parent, int $forceFactorySettings	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teExportSoloClip		int $targetClipId	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teFbxExportClips		string $path	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
 teFbxImportOneFile	int[]	float $startTime, int $rootClipId, string $file, string $trackString	teImportOptions.mel	missing	
 teFramePlaybackRange		string $cteEd	teEditorPanel.mel	missing	
 teGenerateFbxImportArguments	string		teImportOptions.mel	missing	
@@ -14384,12 +14384,12 @@ teMakeAnimSourceUnique		int $id	teClipEditFunctions.mel	missing
 teMatchAction		int $srcClip, int $calledFromUI	teRootOffsetOptions.mel	missing	
 teMatchPoseResetOptionVars			teRootOffsetOptions.mel	missing	
 teMatchPoseSaveOptionVars			teRootOffsetOptions.mel	missing	
-teMayaExportClip		int $clipId, string $path	performTEExport.mel	missing	
-teMayaExportMultipleClips		int $clipIds[], string $folderPath, string $fileType	performTEExport.mel	missing	
+teMayaExportClip		int $clipId, string $path	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teMayaExportMultipleClips		int $clipIds[], string $folderPath, string $fileType	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
 teMoveSelectedTracks		int $dir	teTrackFunctions.mel	missing	
 templateLayer		string $state, int $setting	templateLayer.mel	missing	
-teMultiExportFileCommit		string $parent	performTEExport.mel	missing	
-teMultiExportFileOptionsUICreate		string $parent	performTEExport.mel	missing	
+teMultiExportFileCommit		string $parent	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teMultiExportFileOptionsUICreate		string $parent	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
 teMuteUnmuteSelectedTracks		int $mute, string $trackNodeName, int $trackIndex	teTrackFunctions.mel	missing	
 teOpenContentBrowser			teCreateContainer.mel	missing	
 teOriginalTimeAndDurationCB			teCreateContainer.mel	missing	
@@ -14444,7 +14444,7 @@ teRootOffsetOptions		int $action, int $id	teRootOffsetOptions.mel	missing
 teRootOffsetOptionsBox		int $clipSrcId	teRootOffsetOptions.mel	missing	
 teRosterMappingWindow		string $animSource, int $clipId, string $continueCmd, string $remapNS	teRosterMappingWindow.mel	missing	
 teSaveClipExportsDir		string $fileDir	teClipExportsDir.mel	missing	
-teSavePlayblastThumbnail		string $fileName, int $saveClipTypeIdentFile	performTEExport.mel	missing	
+teSavePlayblastThumbnail		string $fileName, int $saveClipTypeIdentFile	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
 teSelectClipsById		int $clipIdList[], string $selectFlags	teGhostFunctions.mel	missing	
 teSelectDrivenObjects		int $id	teClipEditFunctions.mel	missing	
 teSelectRelocator		int $id	teClipEditFunctions.mel	missing	
@@ -14454,8 +14454,8 @@ teSetKeyFrameOnActiveLayerOrClip	int	int $zeroKey	teKeyingFunctions.mel	missing
 teSetKeyingTarget		string $keyingTarget	teKeyingFunctions.mel	missing	
 teSetKeyingTargetWithId		int $clipId, int $layerId	teKeyingFunctions.mel	missing	
 teShowOptionsOnEveryAddCB		int $useStartTime, int $poseOnly	teCreateContainer.mel	missing	
-teSingleExportFileCommit		string $parent, string $selectedFile	performTEExport.mel	missing	
-teSingleExportFileOptionsUICreate		string $parent	performTEExport.mel	missing	
+teSingleExportFileCommit		string $parent, string $selectedFile	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
+teSingleExportFileOptionsUICreate		string $parent	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor and its clip export
 teSoloUnsoloSelectedTracks		int $add, int $solo, string $trackNodeName, int $trackIndex	teTrackFunctions.mel	missing	
 tessellationCount		string $nodeName, int $numTri	renderChecker.mel	missing	
 tessellationSetup		int $surfacesOption, int $typeOption, int $framesOption, int $cameraOption, int $curvatureOption, float $uDivisionOption, float $vDivisionOption, int $uModeOption, int $uNumberOption, int $vModeOption, int $vNumberOption, int $useChordHeightOption, float $chordHeightOption, int $useChordHeightRatioOption, float $chordHeightRatioOption, int $useMinScreenOption, float $minScreenOption, int $useSmoothEdgeOption, float $smoothEdgeOption, int $edgeSwapOption	tessellationSetup.mel	missing	
