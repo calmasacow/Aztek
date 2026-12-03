@@ -1,0 +1,89 @@
+// performPolyQuadrangulate: Mesh > Quadrangulate: polyQuad pairs up the triangles of the selected faces (or meshes)
+// whose shared edge is flatter than the option box's angle, keeping the borders and hard edges it is told to. The
+// settings are kept in optionVars.
+
+proc performPolyQuadrangulate_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Quadrangulate"
+        -fv polyQuadAngle 30.0
+        -iv polyQuadKeepGroupBorder 1
+        -iv polyQuadKeepTextureBorders 1
+        -iv polyQuadKeepHardEdges 1
+        -iv polyQuadWorldSpace 1;
+}
+
+proc string performPolyQuadrangulate_command()
+{
+    performPolyQuadrangulate_options(0);
+    return "polyQuad -angle " + `optionVar -query polyQuadAngle`
+        + " -keepGroupBorder " + `optionVar -query polyQuadKeepGroupBorder`
+        + " -keepTextureBorders " + `optionVar -query polyQuadKeepTextureBorders`
+        + " -keepHardEdges " + `optionVar -query polyQuadKeepHardEdges`
+        + " -worldSpace " + `optionVar -query polyQuadWorldSpace`;
+}
+
+global proc performPolyQuadrangulateSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyQuadrangulate_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polyQuadAngle` polyQuadAngleSlider;
+    checkBoxGrp -edit
+        -value1 `optionVar -query polyQuadKeepGroupBorder`
+        -value2 `optionVar -query polyQuadKeepTextureBorders`
+        -value3 `optionVar -query polyQuadKeepHardEdges`
+        polyQuadKeepBoxes;
+    radioButtonGrp -edit -select (`optionVar -query polyQuadWorldSpace` ? 2 : 1) polyQuadSpace;
+}
+
+global proc performPolyQuadrangulateCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyQuadAngle `floatSliderGrp -query -value polyQuadAngleSlider`;
+    optionVar -intValue polyQuadKeepGroupBorder `checkBoxGrp -query -value1 polyQuadKeepBoxes`;
+    optionVar -intValue polyQuadKeepTextureBorders `checkBoxGrp -query -value2 polyQuadKeepBoxes`;
+    optionVar -intValue polyQuadKeepHardEdges `checkBoxGrp -query -value3 polyQuadKeepBoxes`;
+    optionVar -intValue polyQuadWorldSpace (`radioButtonGrp -query -select polyQuadSpace` == 2);
+    if ($doIt) {
+        performPolyQuadrangulate 0;
+        addToRecentCommandQueue "performPolyQuadrangulate 0" "Quadrangulate";
+    }
+}
+
+proc performPolyQuadrangulate_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyQuadOptions`;
+    floatSliderGrp -label "Angle threshold:" -field true -minValue 0 -maxValue 180 polyQuadAngleSlider;
+    checkBoxGrp -label "Keep:" -numberOfCheckBoxes 3 -vertical
+        -labelArray3 "Face set borders" "Texture borders" "Hard edges" polyQuadKeepBoxes;
+    radioButtonGrp -label "Space:" -numberOfRadioButtons 2 -labelArray2 "Local" "World" polyQuadSpace;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Quadrangulate" -command ("performPolyQuadrangulateCallback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyQuadrangulateCallback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyQuadrangulateSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Quadrangulate Options");
+    setOptionBoxHelpTag("Quadrangulate");
+    performPolyQuadrangulateSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 quadrangulates the selection and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performPolyQuadrangulate(int $option)
+{
+    if ($option == 1) {
+        performPolyQuadrangulate_optionBox();
+        return "";
+    }
+    string $cmd = performPolyQuadrangulate_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "f", 0);
+    return $cmd;
+}

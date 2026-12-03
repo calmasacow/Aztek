@@ -1,0 +1,62 @@
+// performAssumePrefAngle: Skeleton > Assume Preferred Angle: joint -assumePreferredAngles on the selected joints,
+// which turns them back to their preferred angles. Its option box says whether the joints below the selected ones are
+// included (prefAngleTabBasic keeps that).
+
+// The shared controls and their optionVar.
+source "prefAngleTabBasic.mel";
+
+proc string performAssumePrefAngle_command()
+{
+    prefAngleSetOptionVars(0);
+    string $cmd = "joint -edit -assumePreferredAngles";
+    if (`optionVar -query prefAngleHierarchy`)
+        $cmd += " -children";
+    return $cmd;
+}
+
+// Keeps what the option box under $parent shows, and runs the command when $doIt.
+global proc prefAngleAssumeCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue prefAngleHierarchy (`radioButtonGrp -query -select prefAngleSpan` == 2);
+    if ($doIt) {
+        performAssumePrefAngle 0;
+        addToRecentCommandQueue "performAssumePrefAngle 0" "AssumePreferredAngle";
+    }
+}
+
+proc performAssumePrefAngle_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = prefAngleTabBasic($box);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Assume" -command ("prefAngleAssumeCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("prefAngleAssumeCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("prefAngleSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Assume Preferred Angle Options");
+    setOptionBoxHelpTag("AssumePreferredAngle");
+    prefAngleSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 runs the command on the selected joints and returns it, 1 opens the option box, 2 only returns it.
+global proc string performAssumePrefAngle(int $action)
+{
+    if ($action == 1) {
+        performAssumePrefAngle_optionBox();
+        return "";
+    }
+    string $cmd = performAssumePrefAngle_command();
+    if ($action == 0) {
+        if (!size(`ls -selection -type joint`))
+            error "Select one or more joints.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}
