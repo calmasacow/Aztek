@@ -1,0 +1,71 @@
+// performPolyMergeVertex: Edit Mesh > Merge Vertices: polyMergeVertex on the selected vertices with the threshold and
+// the two-vertex rule of its option box. It shares its optionVars with performPolyMerge's vertex settings.
+
+proc performPolyMergeVertex_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Edit Mesh.Merge Vertices"
+        -fv polyMergeVertexDistance 0.0100
+        -iv polyMergeVertexAlwaysMergeTwoVertices 1;
+}
+
+proc string performPolyMergeVertex_command()
+{
+    performPolyMergeVertex_options(0);
+    return "polyMergeVertex -d " + `optionVar -query polyMergeVertexDistance`
+        + " -am " + `optionVar -query polyMergeVertexAlwaysMergeTwoVertices`;
+}
+
+global proc performPolyMergeVertexSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyMergeVertex_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polyMergeVertexDistance` polyMergeVertexThreshold;
+    checkBoxGrp -edit -value1 `optionVar -query polyMergeVertexAlwaysMergeTwoVertices` polyMergeVertexMergeTwo;
+}
+
+global proc performPolyMergeVertexCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyMergeVertexDistance `floatSliderGrp -query -value polyMergeVertexThreshold`;
+    optionVar -intValue polyMergeVertexAlwaysMergeTwoVertices `checkBoxGrp -query -value1 polyMergeVertexMergeTwo`;
+    if ($doIt) {
+        performPolyMergeVertex 0;
+        addToRecentCommandQueue "performPolyMergeVertex 0" "MergeVertices";
+    }
+}
+
+proc performPolyMergeVertex_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyMergeVertexOptions`;
+    floatSliderGrp -label "Threshold:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 100000 -precision 4
+        polyMergeVertexThreshold;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Always merge for two vertices" polyMergeVertexMergeTwo;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Merge" -command ("performPolyMergeVertexCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyMergeVertexCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyMergeVertexSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Merge Vertices Options");
+    setOptionBoxHelpTag("MergeVertices");
+    performPolyMergeVertexSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 merges the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performPolyMergeVertex(int $option)
+{
+    if ($option == 1) {
+        performPolyMergeVertex_optionBox();
+        return "";
+    }
+    string $cmd = performPolyMergeVertex_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "v", 0);
+    return $cmd;
+}

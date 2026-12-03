@@ -1,0 +1,282 @@
+// photoShopPaintTex: helpers for PSD textures. The window is elsewhere; this file finds the shape a PSD can sit on,
+// the material on its shading engine, the texture behind a channel and the sourceimages path, and keeps the size and
+// file name fields in order.
+
+global string $gSelectedShape = ""; // the shape a PSD network is being made for
+global string $gEditShadingEng[]; // shading engines of that shape
+global string $psdFileNameTextField = ""; // the window field holding the file name
+
+global proc buildPhotoshopPaintTexContextHelpItems(string $nameRoot, string $menuParent)
+{
+    string $page = "showHelp CreatePSDNetwork";
+    menuItem -label "PSD Network Options..." -enableCommandRepeat false -command $page;
+}
+
+// Round a size to the closest power of two; an exact tie goes up.
+global proc int psdMakePowerOfTwo(int $sz)
+{
+    int $step = 1;
+    int $below = 0;
+    while ($step < $sz) {
+        $below = $step;
+        $step *= 2;
+    }
+    int $up = $step - $sz;
+    int $down = $sz - $below;
+    if ($down < $up) {
+        return $below;
+    }
+    return $step;
+}
+
+global proc string psdGetProperPath(string $tempPath)
+{
+    string $directories[];
+    tokenize($tempPath, "/", $directories);
+    if (size($directories) > 1) {
+        return ($tempPath);
+    }
+
+    string $folder = `workspace -query -fileRuleEntry "sourceImages"`;
+    if ($folder != "") {
+        return (`workspace -expandName $folder` + "/" + $tempPath);
+    }
+
+    string $root = `workspace -query -rootDirectory`;
+    string $made = $root + "sourceimages";
+    if (!`filetest -d $made`) {
+        `sysFile -makeDir $made`;
+    }
+    return ($made + "/" + $tempPath);
+}
+
+// The shading engines that reach a shape, each once.
+proc string[] psdEnginesOf(string $shape)
+{
+    string $found[] = `listConnections -d true -t "shadingEngine" $shape`;
+    string $unique[];
+    int $next = 0;
+    for ($engine in $found) {
+        int $seen = 0;
+        for ($known in $unique) {
+            if ($known == $engine) {
+                $seen = 1;
+            }
+        }
+        if (!$seen) {
+            $unique[$next] = $engine;
+            $next++;
+        }
+    }
+    return $unique;
+}
+
+global proc string[] psdGetMaterialsGivenShape(string $psdShape)
+{
+    global string $gEditShadingEng[]; // shading engines of that shape
+    $gEditShadingEng = psdEnginesOf($psdShape);
+
+    string $material[];
+    int $next = 0;
+    int $at = 0;
+    while ($at < size($gEditShadingEng)) {
+        string $linked[] = `listConnections ($gEditShadingEng[$at] + ".surfaceShader")`;
+        for ($one in $linked) {
+            int $seen = 0;
+            int $scan = 0;
+            while ($scan < $next) {
+                if ($material[$scan] == $one) {
+                    $seen = 1;
+                }
+                $scan++;
+            }
+            if (!$seen) {
+                $material[$next] = $one;
+                $next++;
+            }
+        }
+        $at++;
+    }
+    return $material;
+}
+
+// Only a NURBS surface, a mesh or a subdivision surface can hold a PSD texture.
+global proc string psdIsSelectedObjectProper(string $sList[])
+{
+    global string $gSelectedShape; // current shape
+    string $offered[] = `listRelatives -shapes $sList[0]`;
+    string $candidate = size($offered) > 0 ? $offered[0] : $sList[0];
+    string $kind = `nodeType $candidate`;
+
+    if ($kind != "nurbsSurface" && $kind != "mesh" && $kind != "subdiv") {
+        error "Choose a NURBS surface, a mesh or a subdivision surface.";
+    }
+    $gSelectedShape = $candidate;
+    return $candidate;
+}
+
+// The channel asked about. A bump channel is the shader's normalCamera in the connection graph.
+proc string psdChannelOf(string $plug)
+{
+    string $pieces[];
+    int $count = `tokenize $plug "." $pieces`;
+    if ($count > 0 && $pieces[$count - 1] == "bump") {
+        string $stem = `substring $plug 1 (size($plug) - 4)`;
+        return ($stem + "normalCamera");
+    }
+    return $plug;
+}
+
+// The slot of a shape in a shading switch, or -1.
+proc int psdSwitchSlot(string $shape, string $switchNode)
+{
+    int $slot = -1;
+    string $meshKind = `nodeType $shape`;
+    if ($meshKind != "mesh" && $meshKind != "nurbsSurface" && $meshKind != "subdiv") {
+        return (0 - 1);
+    }
+    string $shapes[] = `listConnections -shapes true -type $meshKind ($switchNode + ".input")`;
+    int $at = 0;
+    while ($at < size($shapes)) {
+        if ($shapes[$at] == $shape) {
+            $slot = $at;
+        }
+        $at++;
+    }
+    return $slot;
+}
+
+// Walk a channel through bump or displacement and a switch to a texture of the wanted type.
+proc string psdTextureBehind(string $plug, string $wanted)
+{
+    global string $gSelectedShape; // current shape
+    string $here = psdChannelOf($plug);
+    string $sources[] = `listConnections $here`;
+    if (size($sources) == 0) {
+        return ("");
+    }
+
+    string $node = $sources[0];
+    string $kind = `nodeType $node`;
+    int $guard = 0;
+    while ($guard < 4) {
+        $guard++;
+        if ($kind == "bump2d" || $kind == "bump3d" || $kind == "displacementShader") {
+            string $feed = ($kind == "displacementShader") ? ".displacement" : ".bumpValue";
+            string $next[] = `listConnections ($node + $feed)`;
+            if (size($next) == 0) {
+                return ("");
+            }
+            $node = $next[0];
+            $kind = `nodeType $node`;
+        } else if ($kind == "tripleShadingSwitch" || $kind == "singleShadingSwitch") {
+            string $list = ($kind == "tripleShadingSwitch") ? "inTriple" : "inSingle";
+            int $slot = psdSwitchSlot($gSelectedShape, $node);
+            if ($slot < 0) {
+                return ("");
+            }
+            string $next[] = `listConnections ($node + ".input[" + $slot + "]." + $list)`;
+            if (size($next) == 0) {
+                return ("");
+            }
+            $node = $next[0];
+            $kind = `nodeType $node`;
+        } else {
+            $guard = 99;
+        }
+    }
+
+    if ($kind == $wanted) {
+        return $node;
+    }
+    return ("");
+}
+
+global proc int psdIsConnectedToFileNode(string $item)
+{
+    if (psdTextureBehind($item, "file") == "") {
+        return false;
+    }
+    return true;
+}
+
+global proc int psdIsConnectedToPsdFileNode(string $item)
+{
+    if (psdTextureBehind($item, "psdFileTex") == "") {
+        return false;
+    }
+    return true;
+}
+
+// The source plug of a channel, with a bump or displacement node stepped through.
+proc string psdChannelSource(string $plug)
+{
+    string $sources[] = `listConnections -destination false -source true $plug`;
+    if (size($sources) == 0) {
+        return ("");
+    }
+    string $node = $sources[0];
+    string $kind = `nodeType $node`;
+    if ($kind == "bump2d" || $kind == "bump3d") {
+        string $next[] = `listConnections -destination false -source true ($node + ".bumpValue")`;
+        return size($next) > 0 ? $next[0] : "";
+    }
+    if ($kind == "displacementShader") {
+        string $next[] = `listConnections -destination false -source true ($node + ".displacement")`;
+        return size($next) > 0 ? $next[0] : "";
+    }
+    return $node;
+}
+
+global proc string psdCheckConnectionsForChannel(string $connectedChannel)
+{
+    string $pieces[];
+    `tokenize $connectedChannel "." $pieces`;
+    string $tail = $pieces[size($pieces) - 1];
+
+    if ($tail == "bump") {
+        $connectedChannel = $pieces[0] + ".normalCamera";
+    } else if ($tail == "displacement") {
+        string $colour = $pieces[0] + ".outColor";
+        string $engines[] = `listConnections -destination true -source false $colour`;
+        string $engine = "";
+        int $scan = 0;
+        while ($scan < size($engines) && $engine == "") {
+            if (`nodeType $engines[$scan]` == "shadingEngine") {
+                $engine = $engines[$scan];
+            }
+            $scan++;
+        }
+        if ($engine == "") {
+            return ("");
+        }
+        $connectedChannel = $engine + ".displacementShader";
+    }
+
+    string $node = psdChannelSource($connectedChannel);
+    if ($node == "") {
+        return ("");
+    }
+    string $kind = `nodeType $node`;
+    if ($kind == "transform") {
+        string $shapes[] = `listRelatives -shapes $node`;
+        if (size($shapes) > 0) {
+            $node = $shapes[0];
+            $kind = `nodeType $node`;
+        }
+    }
+    if ($kind == "file") {
+        if (`getAttr ($node + ".fileTextureName")` == "") {
+            warning ("The texture " + $node + " has no image file.");
+        }
+    }
+    return ("out_" + $kind + ".png");
+}
+
+global proc int psdUpdateFileName(string $filename, string $fileType)
+{
+    global string $psdFileNameTextField; // file name field
+    string $shown = `workspace -projectPath $filename`;
+    textFieldGrp -edit -fileName $shown $psdFileNameTextField;
+    return true;
+}
