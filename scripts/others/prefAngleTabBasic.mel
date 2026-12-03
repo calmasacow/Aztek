@@ -1,0 +1,28 @@
+// prefAngleTabBasic: the controls the Set Preferred Angle and Assume Preferred Angle option boxes share, and the
+// optionVar they keep: whether the command reaches the joints below the selected ones too.
+
+// Makes the optionVar when it is missing; forced, puts it back to its default (the whole hierarchy).
+global proc prefAngleSetOptionVars(int $forceSettings)
+{
+    optionVar -init $forceSettings -category "Skeleton.Preferred Angle"
+        -iv prefAngleHierarchy 1;
+}
+
+// Shows the saved setting in the controls under $parent.
+global proc prefAngleSetup(string $parent, int $forceSettings)
+{
+    prefAngleSetOptionVars($forceSettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query prefAngleHierarchy` ? 2 : 1) prefAngleSpan;
+}
+
+// Builds the controls under $parent and returns their layout.
+global proc string prefAngleTabBasic(string $parent)
+{
+    setParent $parent;
+    string $layout = `columnLayout -adjustableColumn true prefAngleBasicLayout`;
+    radioButtonGrp -label "Apply to:" -numberOfRadioButtons 2 -labelArray2 "Selected joints" "Joint hierarchy"
+        prefAngleSpan;
+    setParent ..;
+    return $layout;
+}

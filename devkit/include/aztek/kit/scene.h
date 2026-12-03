@@ -428,6 +428,10 @@ protected:
 
 class MFnTransform : public MFnDagNode {
 public:
+    enum LimitType { kScaleMinX, kScaleMaxX, kScaleMinY, kScaleMaxY, kScaleMinZ, kScaleMaxZ, kShearMinXY, kShearMaxXY,
+                     kShearMinXZ, kShearMaxXZ, kShearMinYZ, kShearMaxYZ, kRotateMinX, kRotateMaxX, kRotateMinY,
+                     kRotateMaxY, kRotateMinZ, kRotateMaxZ, kTranslateMinX, kTranslateMaxX, kTranslateMinY,
+                     kTranslateMaxY, kTranslateMinZ, kTranslateMaxZ };
     MFnTransform();
     MFnTransform(const MObject& o, MStatus* status = 0);
     MFnTransform(const MDagPath& path, MStatus* status = 0);

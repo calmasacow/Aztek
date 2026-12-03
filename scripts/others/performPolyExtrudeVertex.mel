@@ -1,0 +1,80 @@
+// performPolyExtrudeVertex: Edit Mesh > Extrude (on vertices): polyExtrudeVertex on the selected vertices with the
+// width, length and divisions of its option box, kept in optionVars.
+
+proc performPolyExtrudeVertex_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Edit Mesh.Extrude Vertex"
+        -fv polyExtrudeVertexWidth 0.5
+        -fv polyExtrudeVertexLength 0.0
+        -iv polyExtrudeVertexDivisions 1;
+}
+
+proc string performPolyExtrudeVertex_command()
+{
+    performPolyExtrudeVertex_options(0);
+    return "polyExtrudeVertex -w " + `optionVar -query polyExtrudeVertexWidth`
+        + " -l " + `optionVar -query polyExtrudeVertexLength`
+        + " -d " + `optionVar -query polyExtrudeVertexDivisions`;
+}
+
+global proc performPolyExtrudeVertexSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyExtrudeVertex_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polyExtrudeVertexWidth` polyExtrudeVertexWidthSlider;
+    floatSliderGrp -edit -value `optionVar -query polyExtrudeVertexLength` polyExtrudeVertexLengthSlider;
+    intSliderGrp -edit -value `optionVar -query polyExtrudeVertexDivisions` polyExtrudeVertexDivisionsSlider;
+}
+
+global proc performPolyExtrudeVertexCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyExtrudeVertexWidth `floatSliderGrp -query -value polyExtrudeVertexWidthSlider`;
+    optionVar -floatValue polyExtrudeVertexLength `floatSliderGrp -query -value polyExtrudeVertexLengthSlider`;
+    optionVar -intValue polyExtrudeVertexDivisions `intSliderGrp -query -value polyExtrudeVertexDivisionsSlider`;
+    if ($doIt) {
+        performPolyExtrudeVertex 0;
+        addToRecentCommandQueue "performPolyExtrudeVertex 0" "ExtrudeVertex";
+    }
+}
+
+proc performPolyExtrudeVertex_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyExtrudeVertexOptions`;
+    floatSliderGrp -label "Width:" -field true -minValue 0 -maxValue 10 -fieldMaxValue 100000
+        polyExtrudeVertexWidthSlider;
+    floatSliderGrp -label "Length:" -field true -minValue -10 -maxValue 10 -fieldMinValue -100000
+        -fieldMaxValue 100000 polyExtrudeVertexLengthSlider;
+    intSliderGrp -label "Divisions:" -field true -minValue 1 -maxValue 10 -fieldMaxValue 1000
+        polyExtrudeVertexDivisionsSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Extrude" -command ("performPolyExtrudeVertexCallback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyExtrudeVertexCallback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyExtrudeVertexSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Extrude Vertex Options");
+    setOptionBoxHelpTag("ExtrudeVertex");
+    performPolyExtrudeVertexSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 extrudes the selected vertices and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performPolyExtrudeVertex(int $option)
+{
+    if ($option == 1) {
+        performPolyExtrudeVertex_optionBox();
+        return "";
+    }
+    string $cmd = performPolyExtrudeVertex_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "v", 0);
+    return $cmd;
+}

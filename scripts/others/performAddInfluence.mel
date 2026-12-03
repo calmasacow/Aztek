@@ -1,0 +1,104 @@
+// performAddInfluence: Skin > Add Influence: doAddInfluenceArgList on the selection with the settings of its option
+// box, kept in optionVars.
+
+proc performAddInfluence_options(int $force)
+{
+    optionVar -init $force -category "Skin.Add Influence"
+        -iv addInfluenceUseGeometry 0
+        -fv addInfluenceDropoff 4.0
+        -fv addInfluencePolySmoothness 0.0
+        -iv addInfluenceNurbsSamples 10
+        -iv addInfluenceLockWeights 0
+        -fv addInfluenceDefaultWeight 0.0;
+}
+
+proc string performAddInfluence_command()
+{
+    performAddInfluence_options(0);
+    return "doAddInfluenceArgList 1 { \"" + `optionVar -query addInfluenceUseGeometry`
+        + "\",\"" + `optionVar -query addInfluenceDropoff`
+        + "\",\"" + `optionVar -query addInfluencePolySmoothness`
+        + "\",\"" + `optionVar -query addInfluenceNurbsSamples`
+        + "\",\"" + `optionVar -query addInfluenceLockWeights`
+        + "\",\"" + `optionVar -query addInfluenceDefaultWeight` + "\" }";
+}
+
+// The geometry settings only count when the influence's geometry is used.
+proc performAddInfluence_enable()
+{
+    int $geometry = `checkBoxGrp -query -value1 addInfluenceGeometryBox`;
+    floatSliderGrp -edit -enable $geometry addInfluenceSmoothnessSlider;
+    intSliderGrp -edit -enable $geometry addInfluenceSamplesSlider;
+}
+
+global proc addInfluenceSetup(string $parent, int $forceFactorySettings)
+{
+    performAddInfluence_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query addInfluenceUseGeometry` addInfluenceGeometryBox;
+    floatSliderGrp -edit -value `optionVar -query addInfluenceDropoff` addInfluenceDropoffSlider;
+    floatSliderGrp -edit -value `optionVar -query addInfluencePolySmoothness` addInfluenceSmoothnessSlider;
+    intSliderGrp -edit -value `optionVar -query addInfluenceNurbsSamples` addInfluenceSamplesSlider;
+    checkBoxGrp -edit -value1 `optionVar -query addInfluenceLockWeights` addInfluenceLockBox;
+    floatSliderGrp -edit -value `optionVar -query addInfluenceDefaultWeight` addInfluenceWeightSlider;
+    performAddInfluence_enable();
+}
+
+global proc addInfluenceCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue addInfluenceUseGeometry `checkBoxGrp -query -value1 addInfluenceGeometryBox`;
+    optionVar -floatValue addInfluenceDropoff `floatSliderGrp -query -value addInfluenceDropoffSlider`;
+    optionVar -floatValue addInfluencePolySmoothness `floatSliderGrp -query -value addInfluenceSmoothnessSlider`;
+    optionVar -intValue addInfluenceNurbsSamples `intSliderGrp -query -value addInfluenceSamplesSlider`;
+    optionVar -intValue addInfluenceLockWeights `checkBoxGrp -query -value1 addInfluenceLockBox`;
+    optionVar -floatValue addInfluenceDefaultWeight `floatSliderGrp -query -value addInfluenceWeightSlider`;
+    if ($doIt) {
+        performAddInfluence 0;
+        addToRecentCommandQueue "performAddInfluence 0" "AddInfluence";
+    }
+}
+
+// Builds and shows the Add Influence option box.
+global proc addInfluenceOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true addInfluenceOptionsLayout`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use geometry"
+        -changeCommand ("addInfluenceCallback " + $parent + " 0; addInfluenceSetup " + $parent + " 0")
+        addInfluenceGeometryBox;
+    floatSliderGrp -label "Dropoff:" -field true -minValue 0.1 -maxValue 10 -fieldMaxValue 100
+        addInfluenceDropoffSlider;
+    floatSliderGrp -label "Polygon smoothness:" -field true -minValue 0 -maxValue 50 addInfluenceSmoothnessSlider;
+    intSliderGrp -label "NURBS samples:" -field true -minValue 1 -maxValue 50 -fieldMaxValue 1000
+        addInfluenceSamplesSlider;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Weight locking" addInfluenceLockBox;
+    floatSliderGrp -label "Default weight:" -field true -minValue 0 -maxValue 1 addInfluenceWeightSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Add" -command ("addInfluenceCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("addInfluenceCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("addInfluenceSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Add Influence Options");
+    setOptionBoxHelpTag("AddInfluence");
+    addInfluenceSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 adds the selected influences and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performAddInfluence(int $action)
+{
+    if ($action == 1) {
+        addInfluenceOptions();
+        return "";
+    }
+    string $cmd = performAddInfluence_command();
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}
