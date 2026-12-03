@@ -1,0 +1,23 @@
+// currentTimeUnitToDisplayFPSString: the scene's time unit as the interface shows a rate: "24 fps" for film, "29.97 fps"
+// for 29.97fps.
+
+global proc string currentTimeUnitToDisplayFPSString()
+{
+    return internalTimeUnitStringToDisplayFPSString(`currentUnit -query -time`);
+}
+
+// internalTimeUnitStringToDisplayFPSString: a time unit's name as the interface shows its rate: film "24 fps", ntsc
+// "30 fps", a rate given in fps ("48fps", "29.97df") as its number and "fps". The units of clock time (hour, min, sec,
+// millisec) and names that aren't units come back as they are.
+global proc string internalTimeUnitStringToDisplayFPSString(string $unit)
+{
+    string $names[] = {"game", "film", "pal", "ntsc", "show", "palf", "ntscf"};
+    string $rates[] = {"15", "24", "25", "30", "48", "50", "60"};
+    for ($i = 0; $i < size($names); $i++)
+        if ($unit == $names[$i])
+            return $rates[$i] + " fps";
+    string $number = match("^[0-9]+([.][0-9]+)?", $unit);
+    if ($number != "" && (endsWith($unit, "fps") || endsWith($unit, "df")))
+        return $number + " fps";
+    return $unit;
+}

@@ -1,0 +1,21 @@
+// texSortUVsByValue: the UVs of $uvList in order of their U ($axis "u") or V ($axis "v") coordinate, lowest first.
+
+global proc string[] texSortUVsByValue(string $uvList[], string $axis)
+{
+    int $k = (tolower($axis) == "v") ? 1 : 0;
+    string $out[];
+    float $keys[];
+    for ($uv in `ls -flatten $uvList`) {
+        float $at[] = `polyEditUV -query $uv`;
+        float $value = $at[$k];
+        int $i = size($out);
+        while ($i > 0 && $keys[$i - 1] > $value) {
+            $out[$i] = $out[$i - 1];
+            $keys[$i] = $keys[$i - 1];
+            $i--;
+        }
+        $out[$i] = $uv;
+        $keys[$i] = $value;
+    }
+    return $out;
+}

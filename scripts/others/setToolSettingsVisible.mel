@@ -1,0 +1,17 @@
+// setToolSettingsVisible: shows or hides the docked Tool Settings. isToolSettingsRaised says whether they are showing
+// in front of what they share their dock with, raiseToolSettings shows them there.
+
+global proc setToolSettingsVisible(int $visible)
+{
+    setUIComponentVisibility("Tool Settings", $visible);
+}
+
+global proc int isToolSettingsRaised()
+{
+    return isUIComponentRaised("Tool Settings");
+}
+
+global proc raiseToolSettings()
+{
+    setUIComponentVisibility("Tool Settings", 1);
+}

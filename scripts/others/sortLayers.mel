@@ -1,0 +1,25 @@
+// sortLayers: the display layers of $layerArray in their display order, as the layer editor lists them. Names that
+// aren't display layers go last, in the order given.
+
+global proc string[] sortLayers(string $layerArray[])
+{
+    string $layers[];
+    int $orders[];
+    string $others[];
+    for ($l in $layerArray) {
+        if (`objExists $l` && `nodeType $l` == "displayLayer") {
+            int $o = `getAttr ($l + ".displayOrder")`;
+            int $at = size($layers);
+            while ($at > 0 && $orders[$at - 1] > $o) {
+                $layers[$at] = $layers[$at - 1];
+                $orders[$at] = $orders[$at - 1];
+                $at--;
+            }
+            $layers[$at] = $l;
+            $orders[$at] = $o;
+        } else {
+            $others[size($others)] = $l;
+        }
+    }
+    return stringArrayCatenate($layers, $others);
+}

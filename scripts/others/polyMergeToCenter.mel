@@ -1,0 +1,49 @@
+// polyMergeToCenter: merges the selected vertices (or those of the selected edges and faces) of each mesh into one
+// vertex at their centre. getPolyVertsCenter gives the centre of $vertices in world space.
+
+global proc float[] getPolyVertsCenter(string $vertices[])
+{
+    float $sum[] = {0.0, 0.0, 0.0};
+    string $flat[] = `ls -flatten $vertices`;
+    if (!size($flat))
+        return $sum;
+    for ($v in $flat) {
+        float $p[] = `pointPosition -world $v`;
+        $sum[0] += $p[0];
+        $sum[1] += $p[1];
+        $sum[2] += $p[2];
+    }
+    int $n = size($flat);
+    return {$sum[0] / $n, $sum[1] / $n, $sum[2] / $n};
+}
+
+global proc polyMergeToCenter()
+{
+    string $sel[] = `ls -selection`;
+    string $verts[];
+    if (size($sel)) {
+        string $converted[] = `polyListComponentConversion -toVertex $sel`;
+        $verts = `ls -flatten $converted`;
+    }
+    if (size($verts) < 2)
+        error "Select two or more vertices to merge.";
+    // One merge per mesh: vertices of different meshes stay apart.
+    string $meshes[];
+    for ($v in $verts) {
+        string $m = `match "^[^.]*" $v`;
+        if (!stringArrayContains($m, $meshes))
+            $meshes[size($meshes)] = $m;
+    }
+    for ($m in $meshes) {
+        string $own[];
+        clear $own;
+        for ($v in $verts)
+            if (startsWith($v, $m + "."))
+                $own[size($own)] = $v;
+        if (size($own) < 2)
+            continue;
+        float $c[] = getPolyVertsCenter($own);
+        evalEcho ("move -absolute -worldSpace " + $c[0] + " " + $c[1] + " " + $c[2] + " " + stringArrayToString($own, " "));
+        evalEcho ("polyMergeVertex -distance 0.0001 " + stringArrayToString($own, " "));
+    }
+}

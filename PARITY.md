@@ -5404,3 +5404,24 @@ scenes: the same picture but for line edges.
   pointCurveConstraintSetOptionVars, which the perform procedures now use; nurbsRatioConvert, plugMultiAttrs, and
   nurbsToPolyVisibility, which switches the NURBS to Polygons option box's pages. Not checked against the reference:
   nurbsRatioConvert's direction of $isCalcRatio, and the merge tolerance nurbsToPolyPreset uses.
+- 03/12/2026: stringArrayAddOrRemoveItem, stringArrayMoveItem, stripPrefixFromName, spiral (a cubic curve round Y,
+  eight points a turn), reversePreset, revolvePreset ($partialCrvRange taken and not used), reverseSetOptionVars,
+  revolveSetOptionVars and textCurvesSetOptionVars (which performRevolve and performtextCurves now use),
+  textCurvesPreset, skinClusterChain, setLayerTo, renameSelectionList, sortLayers (by display order), truncateUV,
+  texCalculateAngle, texSortUVsByValue and texGetFurthestPoints. Not checked against the reference: which values of
+  stringArrayAddOrRemoveItem's $addOrRemove and stringArrayMoveItem's $direction mean which, and how spiral samples its
+  turns.
+- 03/12/2026: deleteShadingGroups and resetDefaultShadingGroup (in deleteShadingGroupsAndMaterials.mel), bsTargetIndex
+  and getIndexForBlendShapeTarget (by weight name, or the target object's short name), currentProjectParentDir and
+  getParentDir, currentTimeUnitToDisplayFPSString and internalTimeUnitStringToDisplayFPSString ("24 fps"; units of
+  clock time come back as they are), and computePolysetVolume with triangleArea and quadArea. Not checked against the
+  reference: the display strings for rates and clock time units, and whether computePolysetVolume works in world or
+  object space (world here).
+- 03/12/2026: isChannelBoxRaised and raiseChannelBox (in setChannelBoxVisible.mel), setToolSettingsVisible,
+  isToolSettingsRaised and raiseToolSettings, polyMergeToCenter and getPolyVertsCenter (one merged vertex per mesh at
+  the world-space centre), smoothingDisplayToggle (smooth preview on or off), and getIKFKJointRotations and
+  setIKFKJointRotations (in updateIKFKState.mel: the chain from the start joint to the effector's joint, three
+  rotations a joint). changeSubdivDisplay is n/a with the old subdivision surfaces. Not done: updateIKFKState and
+  changeSmoothProxyDisplay.
+- 03/12/2026: createEmptyColorSet, createEmptyColorSetSetup and createEmptyColorSetCallback, onto performCreateColorSet
+  and its option box.

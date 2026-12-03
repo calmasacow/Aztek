@@ -1,0 +1,19 @@
+// createEmptyColorSet: Color Sets > Create Empty Color Set by its older procedures, which hand on to
+// performCreateColorSet: $action 0 adds the empty colour set to the selected meshes, 1 opens the option box, 2 only
+// gives the command. The Setup and Callback procedures fill and read that option box.
+
+global proc createEmptyColorSet(int $action)
+{
+    performCreateColorSet("1", {(string)$action}, "");
+}
+
+global proc createEmptyColorSetSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateColorSetSetup($parent, $forceFactorySettings);
+}
+
+// Keeps what the option box shows and adds the colour set.
+global proc createEmptyColorSetCallback(string $parent)
+{
+    performCreateColorSetCallback($parent, 1, "");
+}

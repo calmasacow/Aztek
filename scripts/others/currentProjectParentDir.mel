@@ -1,0 +1,17 @@
+// currentProjectParentDir: the folder the current project's folder is in, ending in "/".
+
+global proc string currentProjectParentDir()
+{
+    return getParentDir(`workspace -query -rootDirectory`);
+}
+
+// getParentDir: the folder $directory is in, ending in "/": "/a/b/c/" and "/a/b/c" both give "/a/b/". "" when there is
+// none.
+global proc string getParentDir(string $directory)
+{
+    string $dir = fromNativePath($directory);
+    while (size($dir) > 1 && endsWith($dir, "/"))
+        $dir = `substring $dir 1 (size($dir) - 1)`;
+    string $parent = `match "^.*/" $dir`;
+    return $parent;
+}
