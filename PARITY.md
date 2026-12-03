@@ -5746,3 +5746,8 @@ scenes: the same picture but for line edges.
   HIKControlSetNode with session FK/IK maps. State building and the Connect procedures connect matching HIK attributes
   when they exist and keep a session map otherwise; auxiliary effectors/pivots and the SK offsets are locators and
   session records, as the host has no FBX auxiliary slots or offset store. Unchecked against the reference.
+- 03/12/2026: sequencerUtils (59 procedures): the Camera Sequencer helpers. Shots, their cameras, image planes, ranges,
+  groups, active/locked/muted/favourite state, track states, the shot list order and overlap isolation, camera choices,
+  image-plane alignment and expressions, playblast folder, the shift/trim steps and custom animation layers are here.
+  The host has no shot, sequenceManager or shotTrack command, so a shot is a transform with its own attributes, a group
+  is a marked transform, and the commands are called only when they exist. Unchecked against the reference.
