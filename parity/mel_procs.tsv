@@ -5476,7 +5476,7 @@ curveEPValues		string $toolName	curveEPValues.mel	missing
 curveFitCheckpointsControls		string $nodeName	AEsquareSrfTemplate.mel	missing	
 curveProperties		string $type, string $ctxCmd	curveProperties.mel	missing	
 curveSketchProperties			curveSketchProperties.mel	missing	
-curveSketchToolScript	string	int $setToTool	curveSketchToolScript.mel	missing	
+curveSketchToolScript	string	int $setToTool	curveSketchToolScript.mel	done	scripts/others/curveSketchToolScript.mel
 curveSketchValues		string $toolName	curveSketchValues.mel	missing	
 curveValues		string $toolName, string $type, string $ctxCmd	curveValues.mel	missing	
 CurveWarpCheckControls		string $nodeName	AEcurveWarpTemplate.mel	missing	
@@ -6042,7 +6042,7 @@ doPlayblastArgList	string	int $version, string $cameraSetups[], string $cameraId
 doPlayblastCutViewArgList	string	int $version, string $args[]	doPlayblastCutViewArgList.mel	missing	
 doPlayblastSequenceArgList		int $version, string $args[]	doPlayblastSequenceArgList.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 doPlayblastShotArgList		string $version, string $args[], string $shots	doPlayblastShotArgList.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-doProjectCurveOnMesh		int $doHistory, int $whichDir, int $edgesOnly, int $auto, int $samples, float $tolerance	performProjectCurveOnMesh.mel	missing	
+doProjectCurveOnMesh		int $doHistory, int $whichDir, int $edgesOnly, int $auto, int $samples, float $tolerance	performProjectCurveOnMesh.mel	done	scripts/others/performProjectCurveOnMesh.mel
 doPruneSkinClusterWeightsArgList		int $version, string $args[]	doPruneSkinClusterWeightsArgList.mel	done	scripts/others/doPruneSkinClusterWeightsArgList.mel
 doPsdToIffConversion	string	string $node, int $isExport	doPsdToIffConversion.mel	missing	
 doPublishAttribute		int $version, string $args[]	doPublishAttribute.mel	missing	
@@ -11069,9 +11069,9 @@ performPrelight	string	int $option	performPrelight.mel	missing
 performPrelightCallback		string $parent, int $doIt	performPrelight.mel	missing	
 performPrelightSetup		string $parent, int $forceFactorySettings	performPrelight.mel	missing	
 performProjectCurve	string	int $action, string $goToTool	performProjectCurve.mel	done	scripts/others/performProjectCurve.mel
-performProjectCurveOnMesh	string	int $operation	performProjectCurveOnMesh.mel	missing	
-performProjectCurveOnMeshCallback		string $parent, int $doIt	performProjectCurveOnMesh.mel	missing	
-performProjectCurveOnMeshSetup		string $parent, int $forceFactorySettings	performProjectCurveOnMesh.mel	missing	
+performProjectCurveOnMesh	string	int $operation	performProjectCurveOnMesh.mel	done	scripts/others/performProjectCurveOnMesh.mel
+performProjectCurveOnMeshCallback		string $parent, int $doIt	performProjectCurveOnMesh.mel	done	scripts/others/performProjectCurveOnMesh.mel
+performProjectCurveOnMeshSetup		string $parent, int $forceFactorySettings	performProjectCurveOnMesh.mel	done	scripts/others/performProjectCurveOnMesh.mel
 performProjectTangent	string	int $action, string $goToTool	performProjectTangent.mel	done	scripts/others/performProjectTangent.mel
 performPruneWeights	string	int $action	performPruneWeights.mel	done	scripts/others/performPruneWeights.mel
 performPsdConvertSolidBackModeCB			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -11125,9 +11125,9 @@ performReverse	string	int $action, string $goToTool	performReverse.mel	done	scri
 performRevolve	string	int $action, string $goToTool	performRevolve.mel	done	scripts/others/performRevolve.mel
 performRotationInterpolation		string $mode, string $selectionConnection	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 performScaleConstraint	string	int $action	performScaleConstraint.mel	done	scripts/others/performScaleConstraint.mel
-performScaleCurvature	string	int $action	performScaleCurvature.mel	missing	
-performScaleCurvatureCallback		string $parent, int $doIt	performScaleCurvature.mel	missing	
-performScaleCurvatureSetup		string $parent, int $forceFactorySettings	performScaleCurvature.mel	missing	
+performScaleCurvature	string	int $action	performScaleCurvature.mel	done	scripts/others/performScaleCurvature.mel
+performScaleCurvatureCallback		string $parent, int $doIt	performScaleCurvature.mel	done	scripts/others/performScaleCurvature.mel
+performScaleCurvatureSetup		string $parent, int $forceFactorySettings	performScaleCurvature.mel	done	scripts/others/performScaleCurvature.mel
 performScaleKey	string	int $action, string $selectionConnection	performScaleKey.mel	done	scripts/others/performScaleKey.mel
 performScaleKeyArgList	string	string $version, string $args[]	performScaleKeyArgList.mel	done	scripts/others/performScaleKeyArgList.mel
 performSculpt	string	int $action	performSculpt.mel	done	scripts/others/performSculpt.mel
@@ -11188,18 +11188,18 @@ performSnapshot	string	int $action	performSnapshot.mel	done	scripts/others/perfo
 performSoftMod	string[]	int $action, int $tryToReuse, int $useSuppliedCenter, float $suppliedCenter[]	performSoftMod.mel	done	scripts/others/performSoftMod.mel
 performSound		int $showOptionBox, string $node	performSound.mel	missing	
 performSplitClip	string	int $action, string $editor	performSplitClip.mel	missing	
-performSplitMeshWithProjectedCurve	string	int $operation	performSplitMeshWithProjectedCurve.mel	missing	
-performSplitMeshWithProjectedCurveCallback		string $parent, int $doIt	performSplitMeshWithProjectedCurve.mel	missing	
-performSplitMeshWithProjectedCurveSetup		string $parent, int $forceFactorySettings	performSplitMeshWithProjectedCurve.mel	missing	
+performSplitMeshWithProjectedCurve	string	int $operation	performSplitMeshWithProjectedCurve.mel	done	scripts/others/performSplitMeshWithProjectedCurve.mel
+performSplitMeshWithProjectedCurveCallback		string $parent, int $doIt	performSplitMeshWithProjectedCurve.mel	done	scripts/others/performSplitMeshWithProjectedCurve.mel
+performSplitMeshWithProjectedCurveSetup		string $parent, int $forceFactorySettings	performSplitMeshWithProjectedCurve.mel	done	scripts/others/performSplitMeshWithProjectedCurve.mel
 performSplitShot	string	int $action, string $shots	performSplitShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 performSpotLight	string	int $action	performSpotLight.mel	done	scripts/others/performSpotLight.mel
 performSquareSrf	string	int $action, string $goToTool	performSquareSrf.mel	done	scripts/others/performSquareSrf.mel
 performStackedCurves	string	int $action, string $graphEd	performStackedCurves.mel	missing	
 performStackSimilarShells	string	int $action	performStackSimilarShells.mel	done	scripts/others/performStackSimilarShells.mel
 performStitchSurfacePoints	string	int $action	performStitchSurfacePoints.mel	done	scripts/others/performStitchSurfacePoints.mel
-performStraighten	string	int $action	performStraighten.mel	missing	
-performStraightenCallback		string $parent, int $doIt	performStraighten.mel	missing	
-performStraightenSetup		string $parent, int $forceFactorySettings	performStraighten.mel	missing	
+performStraighten	string	int $action	performStraighten.mel	done	scripts/others/performStraighten.mel
+performStraightenCallback		string $parent, int $doIt	performStraighten.mel	done	scripts/others/performStraighten.mel
+performStraightenSetup		string $parent, int $forceFactorySettings	performStraighten.mel	done	scripts/others/performStraighten.mel
 performSubdAutoProj	string	int $option	performSubdAutoProj.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 performSubdAutoProjCallback		string $parent, int $doIt	performSubdAutoProj.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 performSubdAutoProjSetup		string $parent, int $forceFactorySettings	performSubdAutoProj.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
@@ -13900,7 +13900,7 @@ spiralSurface	string	float $ht, float $radius, float $numRounds, float $tubeRadi
 splitClipCallback		string $parent, int $doIt	performSplitClip.mel	missing	
 splitClipOptions			performSplitClip.mel	missing	
 splitClipSetup		string $parent, int $forceFactorySettings	performSplitClip.mel	missing	
-splitMeshWithProjectedCurveOptions			performSplitMeshWithProjectedCurve.mel	missing	
+splitMeshWithProjectedCurveOptions			performSplitMeshWithProjectedCurve.mel	done	scripts/others/performSplitMeshWithProjectedCurve.mel
 splitShard	int	string $shard, string $booleanTool[], float $extrudeValue, string $extrusion[], string $pieceName1[], string $pieceName2[], int $debugId	solidShatter.mel	missing	
 splitShotCallback		string $parent, int $doIt, string $shots	performSplitShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 splitShotOptions		string $shots	performSplitShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -14736,7 +14736,7 @@ TGquantizeReplace		string $attr	AEtextureToGeomTemplate.mel	missing
 thingsUseImageFile	string[]	string $things[]	imageFileFilter.mel	missing	
 thingUsesImageFile	int	string $thing	imageFileFilter.mel	missing	
 threePointArcProperties			threePointArcProperties.mel	missing	
-threePointArcToolScript	string	int $setToTool	threePointArcToolScript.mel	missing	
+threePointArcToolScript	string	int $setToTool	threePointArcToolScript.mel	done	scripts/others/threePointArcToolScript.mel
 threePointArcValues		string $toolName	threePointArcValues.mel	missing	
 timeDragger			timeDragger.mel	missing	
 TimeEditorEditRelocatorRootsOptions		int $clipId	teContextMenus.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -14959,7 +14959,7 @@ tvTextureBordersSetup		string $parent, int $forceFactorySettings	performTextureV
 twistControlDimUI		string $nodeName	AEikHandleTemplate.mel	missing	
 twistValueTypeDimUI		string $nodeName	AEikHandleTemplate.mel	missing	
 twoPointArcProperties			twoPointArcProperties.mel	missing	
-twoPointArcToolScript	string	int $setToTool	twoPointArcToolScript.mel	missing	
+twoPointArcToolScript	string	int $setToTool	twoPointArcToolScript.mel	done	scripts/others/twoPointArcToolScript.mel
 twoPointArcValues		string $toolName	twoPointArcValues.mel	missing	
 txSmoothToolCallback		string $parent, int $doIt	performTextureSmoothOptions.mel	missing	
 txSmoothToolRefresh		string $parent	performTextureSmoothOptions.mel	missing	

@@ -1,0 +1,14 @@
+// twoPointArcToolScript: the Create > Curve Tools > Two Point Arc tool: two clicks place an arc's ends, a third its
+// bulge. Makes the tool's context, twoPointArcContext, the first time and enters it; $setToTool 3 also opens the tool's
+// settings. Gives back the context's name.
+
+global proc string twoPointArcToolScript(int $setToTool)
+{
+    string $context = "twoPointArcContext";
+    if (!`twoPointArcCtx -exists $context`)
+        twoPointArcCtx $context;
+    setToolTo $context;
+    if ($setToTool == 3)
+        toolPropertyWindow;
+    return $context;
+}
