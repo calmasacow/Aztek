@@ -5751,6 +5751,12 @@ scenes: the same picture but for line edges.
   tab keeps its state in optionVars and calls a registry command only when it exists. Tests are
   `crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs` and the batch script
   `crates/aztek_host/tests/batch/render_pass_tab.mel`. Unchecked against the reference.
+- 03/12/2026: the Time Editor's create-container options: selection refresh, the add-animation options UI, start and
+  end modes, container and pose actions, audio containers, clip and source imports, isolate and restore, the empty
+  track answer, the content browser and the attribute, duration and selection refreshes. The Time Editor is out of
+  scope, so the options and selection state are kept in optionVars and its commands are called only when they exist.
+  Tests are `crates/aztek_host/tests/procs_te_create_container.rs` and the batch script
+  `crates/aztek_host/tests/batch/te_create_container.mel`. Unchecked against the reference.
 - 03/12/2026: sequenceEditorPanel (50 procedures): the Camera Sequencer panel. Shots are session records over
   sequenceManager1 with a name, start, end, track and camera; create, move, swap, snap, expand/compress, the shot
   queries, playback and time stepping, the panel window, toolbars, shot menu and scroll/time callbacks are here. The
