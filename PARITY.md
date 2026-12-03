@@ -5831,3 +5831,9 @@ scenes: the same picture but for line edges.
   polySelectBorderShell selects the UV shells of the selected components, or with 1 their border UVs. Whether the
   reference's polySelectBorderShell also works on edges and faces in the viewport, rather than on UVs, is unchecked.
   Test: `crates/aztek_host/tests/procs_03_12_select_shell.rs`.
+- 03/12/2026: blindDataEditor (85 procedures): the Blind Data Editor. Templates, descriptors, apply and query are kept in
+  session arrays over blindDataType, polyBlindData and polyQueryBlindData; the editor window, template/descriptor/query/
+  view-selected lists, presets, masks and context help are MEL. The host stores numeric blind data only and has no
+  false-colour blind-data shader, ranged attribute, paint tool or reference preset/template file format, so the apply,
+  query/colour, preset and query-colour rows are partial with optionVars, MEL lists and text export standing in.
+  Unchecked against the reference.
