@@ -1,0 +1,11 @@
+// filterButterworthTool: makes the Graph Editor's Butterworth filter the current tool, with a context of that name the
+// first time, and gives the context.
+
+global proc string filterButterworthTool()
+{
+    string $ctx = "filterButterworthContext";
+    if (!`filterButterworthCtx -exists $ctx`)
+        filterButterworthCtx $ctx;
+    setToolTo $ctx;
+    return $ctx;
+}

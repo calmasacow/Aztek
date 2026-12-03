@@ -5595,3 +5595,6 @@ scenes: the same picture but for line edges.
   -restoreDefaults), tried in order with Default (sRGB) last; a new rule goes first. Kept for the session, not in the
   preferences, and file textures don't take their colour space from them yet. colorManagementConvert -toDisplaySpace
   puts a colour through the view transform. Unchecked against the reference.
+- 03/12/2026: filterButterworthTool and filterKeyReducerTool (the filter contexts made once and set as the tool),
+  destinationNodeNameFromConnection, and editAttrLimits (transform limits for translate, rotate and scale channels,
+  the attribute's minimum and maximum otherwise). Unchecked against the reference.

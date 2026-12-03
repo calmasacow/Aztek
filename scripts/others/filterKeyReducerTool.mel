@@ -1,0 +1,11 @@
+// filterKeyReducerTool: makes the Graph Editor's key reducer the current tool, with a context of that name the first
+// time, and gives the context.
+
+global proc string filterKeyReducerTool()
+{
+    string $ctx = "filterKeyReducerContext";
+    if (!`filterKeyReducerCtx -exists $ctx`)
+        filterKeyReducerCtx $ctx;
+    setToolTo $ctx;
+    return $ctx;
+}
