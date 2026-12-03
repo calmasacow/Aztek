@@ -1,0 +1,394 @@
+// teCreateContainer: the Time Editor's Add Animation / Create Container options. It keeps the chosen objects, tracks,
+// start time, pose-only and isolate state in optionVars and builds the small options UI. The Time Editor and its clip
+// commands are out of scope in Aztek, so an action calls one only when it exists and otherwise warns; no Time Editor
+// clip or container is invented.
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc int teOptExists(string $name)
+{
+    return `optionVar -exists $name`;
+}
+
+proc int teGetInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -intValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc float teGetFloat(string $name, float $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -floatValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc string teGetString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -stringValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc string[] teSelected()
+{
+    string $selected[] = `ls -selection`;
+    return $selected;
+}
+
+proc string teSelectedList()
+{
+    return stringArrayToString(teSelected(), "|");
+}
+
+proc int teHas(string $command)
+{
+    return (`exists $command` || `runTimeCommand -exists $command`);
+}
+
+proc teEnable(string $control, int $on)
+{
+    if (`control -exists $control`)
+        catchQuiet(`control -edit -enable $on $control`);
+}
+
+proc teSetText(string $control, string $value)
+{
+    if (!`control -exists $control`)
+        return;
+    string $type = "";
+    catchQuiet($type = `objectTypeUI $control`);
+    if ($type == "textField")
+        textField -edit -text $value $control;
+    else if ($type == "textFieldGrp" || $type == "rowGroupLayout")
+        textFieldGrp -edit -text $value $control;
+    else if ($type == "text")
+        text -edit -label $value $control;
+}
+
+proc string teText(string $control)
+{
+    if (!`control -exists $control`)
+        return "";
+    string $type = "";
+    catchQuiet($type = `objectTypeUI $control`);
+    if ($type == "textField")
+        return `textField -query -text $control`;
+    if ($type == "textFieldGrp" || $type == "rowGroupLayout")
+        return `textFieldGrp -query -text $control`;
+    return "";
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Selection and options
+
+global proc selectionChangedCB()
+{
+    selectionChangedCBBase(0);
+}
+
+global proc selectionChangedCBBase(int $poseOnly)
+{
+    optionVar -stringValue teCreateSelectedObjects (teSelectedList());
+    optionVar -intValue teCreatePoseOnly $poseOnly;
+    if (`textScrollList -exists teCreateObjectList`) {
+        textScrollList -edit -removeAll teCreateObjectList;
+        for ($object in teSelected())
+            textScrollList -edit -append $object teCreateObjectList;
+    }
+    if (`text -exists teCreateSelectionLabel`)
+        text -edit -label ("Selected: " + (size(teSelected()) ? teSelectedList() : "none")) teCreateSelectionLabel;
+}
+
+global proc selectionChangedCBPose()
+{
+    selectionChangedCBBase(1);
+}
+
+global proc teCreateContainerOptionVars(int $reset_default, int $action)
+{
+    if ($reset_default) {
+        optionVar -intValue teCreateAction $action;
+        optionVar -intValue teCreateUseStartTime 1;
+        optionVar -floatValue teCreateStartTime 1.0;
+        optionVar -intValue teCreateNewTrack 0;
+        optionVar -stringValue teCreateTrackNode "";
+        optionVar -stringValue teCreateObjectToAdd "";
+        optionVar -intValue teCreatePoseOnly 0;
+        optionVar -intValue teCreateShowOptions 1;
+        optionVar -intValue teCreateDuration 0;
+        optionVar -intValue teCreateStartMode 0;
+        optionVar -intValue teCreateEndMode 0;
+    }
+}
+
+global proc teCreateContainerResetOptions(int $action, string $objectToAdd, int $useStartTime, float $startTime, int $poseOnly)
+{
+    teCreateContainerOptionVars(1, $action);
+    optionVar -stringValue teCreateObjectToAdd $objectToAdd;
+    optionVar -intValue teCreateUseStartTime $useStartTime;
+    optionVar -floatValue teCreateStartTime $startTime;
+    optionVar -intValue teCreatePoseOnly $poseOnly;
+    teRefreshOptionsUI($action, $objectToAdd, $useStartTime, $startTime, $poseOnly);
+}
+
+global proc teCreateContainerSaveOptions(int $poseOnly)
+{
+    if (`textFieldGrp -exists teCreateStartTimeField`)
+        optionVar -floatValue teCreateStartTime `textFieldGrp -query -text teCreateStartTimeField`;
+    if (`checkBoxGrp -exists teCreateUseStartTimeCheck`)
+        optionVar -intValue teCreateUseStartTime `checkBoxGrp -query -value1 teCreateUseStartTimeCheck`;
+    if (`checkBoxGrp -exists teCreateNewTrackCheck`)
+        optionVar -intValue teCreateNewTrack `checkBoxGrp -query -value1 teCreateNewTrackCheck`;
+    if (`textFieldGrp -exists teCreateTrackField`)
+        optionVar -stringValue teCreateTrackNode `textFieldGrp -query -text teCreateTrackField`;
+    optionVar -intValue teCreatePoseOnly $poseOnly;
+}
+
+global proc teShowOptionsOnEveryAddCB(int $useStartTime, int $poseOnly)
+{
+    optionVar -intValue teCreateShowOptions (`checkBoxGrp -exists teCreateShowOptionsCheck`
+        ? `checkBoxGrp -query -value1 teCreateShowOptionsCheck` : 1);
+    optionVar -intValue teCreateUseStartTime $useStartTime;
+    optionVar -intValue teCreatePoseOnly $poseOnly;
+}
+
+global proc teStartSetToAnimStart()
+{
+    optionVar -intValue teCreateStartMode 1;
+    optionVar -floatValue teCreateStartTime 1.0;
+}
+
+global proc teStartSetToCurrent()
+{
+    optionVar -intValue teCreateStartMode 2;
+    optionVar -floatValue teCreateStartTime `currentTime -query`;
+}
+
+global proc teStartSetToSceneStart()
+{
+    optionVar -intValue teCreateStartMode 0;
+    optionVar -floatValue teCreateStartTime `playbackOptions -query -min`;
+}
+
+global proc teEndSetToAnimEnd()
+{
+    optionVar -intValue teCreateEndMode 1;
+}
+
+global proc teEndSetToCurrent()
+{
+    optionVar -intValue teCreateEndMode 2;
+    optionVar -floatValue teCreateEndTime `currentTime -query`;
+}
+
+global proc teEndSetToSceneEnd()
+{
+    optionVar -intValue teCreateEndMode 0;
+    optionVar -floatValue teCreateEndTime `playbackOptions -query -max`;
+}
+
+global proc teUpdateDurationCB()
+{
+    if (`textFieldGrp -exists teCreateDurationField`)
+        optionVar -floatValue teCreateDuration `textFieldGrp -query -text teCreateDurationField`;
+}
+
+global proc teOriginalTimeAndDurationCB()
+{
+    optionVar -floatValue teCreateOriginalTime (teGetFloat("teCreateStartTime", 1.0));
+    optionVar -floatValue teCreateOriginalDuration (teGetFloat("teCreateDuration", 0.0));
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The options UI
+
+global proc teCreateAddAnimOptionsUI(string $parent, int $action, int $useStartTime, float $startTime, int $createNewTrack, string $trackNode, string $objectToAdd, int $poseOnly)
+{
+    if ($parent != "" && `control -exists $parent`)
+        setParent $parent;
+    optionVar -intValue teCreateAction $action;
+    optionVar -intValue teCreateUseStartTime $useStartTime;
+    optionVar -floatValue teCreateStartTime $startTime;
+    optionVar -intValue teCreateNewTrack $createNewTrack;
+    optionVar -stringValue teCreateTrackNode $trackNode;
+    optionVar -stringValue teCreateObjectToAdd $objectToAdd;
+    optionVar -intValue teCreatePoseOnly $poseOnly;
+
+    if (`checkBoxGrp -exists teCreateUseStartTimeCheck`)
+        checkBoxGrp -edit -value1 $useStartTime teCreateUseStartTimeCheck;
+    if (`textFieldGrp -exists teCreateStartTimeField`)
+        textFieldGrp -edit -text $startTime teCreateStartTimeField;
+    if (`checkBoxGrp -exists teCreateNewTrackCheck`)
+        checkBoxGrp -edit -value1 $createNewTrack teCreateNewTrackCheck;
+    if (`textFieldGrp -exists teCreateTrackField`)
+        textFieldGrp -edit -text $trackNode teCreateTrackField;
+    if (`textScrollList -exists teCreateObjectList`) {
+        textScrollList -edit -removeAll teCreateObjectList;
+        string $objects[];
+        if ($objectToAdd != "")
+            tokenize $objectToAdd "|" $objects;
+        for ($object in $objects)
+            textScrollList -edit -append $object teCreateObjectList;
+    }
+}
+
+global proc teCreateAnimSourceOnlyCB(int $poseOnly)
+{
+    optionVar -intValue teCreatePoseOnly $poseOnly;
+    optionVar -intValue teCreateAnimSourceOnly 1;
+    if (`checkBoxGrp -exists teCreatePoseOnlyCheck`)
+        checkBoxGrp -edit -value1 $poseOnly teCreatePoseOnlyCheck;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Creating
+
+global proc teCreateContainerAction(int $useStartTime, float $startTime, int $createNewTrack, string $trackNode, string $objectToAdd, int $poseOnly)
+{
+    optionVar -intValue teCreateUseStartTime $useStartTime;
+    optionVar -floatValue teCreateStartTime $startTime;
+    optionVar -intValue teCreateNewTrack $createNewTrack;
+    optionVar -stringValue teCreateTrackNode $trackNode;
+    optionVar -stringValue teCreateObjectToAdd $objectToAdd;
+    optionVar -intValue teCreatePoseOnly $poseOnly;
+
+    if (`exists timeEditor`) {
+        string $objects = $objectToAdd;
+        if ($objects == "")
+            $objects = stringArrayToString(teSelected(), " ");
+        string $cmd = "timeEditor -createContainer";
+        if ($trackNode != "")
+            $cmd += " -track \"" + `encodeString $trackNode` + "\"";
+        if ($poseOnly)
+            $cmd += " -pose";
+        catchQuiet(eval($cmd));
+    } else
+        warning "Creating a Time Editor container needs the Time Editor, which is not in this build.";
+}
+
+global proc int teCreateContainerAt(int $action, float $startTime, int $createNewTrack, string $trackNode, string $objectToAdd)
+{
+    teCreateContainerAction(1, $startTime, $createNewTrack, $trackNode, $objectToAdd, 0);
+    return 1;
+}
+
+global proc int teCreateContainer(int $action, int $createNewTrack, string $trackNode)
+{
+    teCreateContainerOptionVars(0, $action);
+    string $objects = stringArrayToString(teSelected(), " ");
+    teCreateContainerAction(teGetInt("teCreateUseStartTime", 1), teGetFloat("teCreateStartTime", 1.0),
+        $createNewTrack, $trackNode, $objects, teGetInt("teCreatePoseOnly", 0));
+    return 1;
+}
+
+global proc string teCreateAudioContainer(string $trackNode)
+{
+    optionVar -stringValue teCreateTrackNode $trackNode;
+    if (`exists timeEditor`)
+        catchQuiet(`timeEditor -createContainer -audio`);
+    else
+        warning "An audio container needs the Time Editor, which is not in this build.";
+    return $trackNode;
+}
+
+global proc int teCreatePoseClip(int $action, string $trackNode)
+{
+    optionVar -intValue teCreateAction $action;
+    optionVar -stringValue teCreateTrackNode $trackNode;
+    optionVar -intValue teCreatePoseOnly 1;
+    if (`exists timeEditorClip`)
+        catchQuiet(`timeEditorClip -create -pose`);
+    else
+        warning "A pose clip needs the Time Editor clip commands, which are not in this build.";
+    return 1;
+}
+
+global proc int teLastEmptyAnimationTrack(int $trackType)
+{
+    int $count = teGetInt("teCreateTrackCount", 0);
+    return ($count > 0 ? $count - 1 : -1);
+}
+
+global proc teOpenContentBrowser()
+{
+    if (`exists contentBrowser`)
+        catchQuiet(`contentBrowser`);
+    else
+        warning "The content browser is not in this build.";
+}
+
+global proc teImportAnimationClip(string $trackString)
+{
+    optionVar -stringValue teCreateTrackNode $trackString;
+    if (`exists timeEditorClip`)
+        catchQuiet(`timeEditorClip -import`);
+    else
+        warning "Importing a Time Editor clip needs the Time Editor clip commands, which are not in this build.";
+}
+
+global proc teImportAnimationSource()
+{
+    teOpenContentBrowser();
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Selection and refresh
+
+global proc teIsolateSelection(string $initSelection[], int $allClipIds[], int $mutedState[])
+{
+    optionVar -stringValue teCreateIsolateSelection (stringArrayToString($initSelection, "|"));
+    optionVar -stringValue teCreateIsolateClipIds (stringArrayToString($allClipIds, "|"));
+    optionVar -stringValue teCreateIsolateMuted (stringArrayToString($mutedState, "|"));
+    if (size($initSelection))
+        catchQuiet(`select -replace $initSelection`);
+}
+
+global proc teRestoreSelection(string $initSelection[], int $allClipIds[], int $mutedState[])
+{
+    if (size($initSelection))
+        catchQuiet(`select -replace $initSelection`);
+    optionVar -stringValue teCreateIsolateSelection "";
+    optionVar -stringValue teCreateIsolateClipIds "";
+    optionVar -stringValue teCreateIsolateMuted "";
+}
+
+global proc teRefreshOptionsUI(int $action, string $objectToAdd, int $useStartTime, float $startTime, int $poseOnly)
+{
+    optionVar -intValue teCreateAction $action;
+    optionVar -stringValue teCreateObjectToAdd $objectToAdd;
+    optionVar -intValue teCreateUseStartTime $useStartTime;
+    optionVar -floatValue teCreateStartTime $startTime;
+    optionVar -intValue teCreatePoseOnly $poseOnly;
+    teCreateAddAnimOptionsUI("", $action, $useStartTime, $startTime, teGetInt("teCreateNewTrack", 0),
+        teGetString("teCreateTrackNode", ""), $objectToAdd, $poseOnly);
+}
+
+global proc teRefreshAttributesOptions(string $object, int $useStartTime, float $startTime, int $poseOnly)
+{
+    teRefreshOptionsUI(teGetInt("teCreateAction", 0), $object, $useStartTime, $startTime, $poseOnly);
+}
+
+global proc teRefreshCreateContainerNumAttr(string $object, int $poseClip)
+{
+    string $attrs[];
+    if ($object != "" && `objExists $object`)
+        catchQuiet($attrs = `listAttr -keyable $object`);
+    optionVar -intValue teCreateNumAttrs (size($attrs));
+    optionVar -intValue teCreatePoseClip $poseClip;
+    if (`text -exists teCreateAttrCountLabel`)
+        text -edit -label (size($attrs) + " attributes") teCreateAttrCountLabel;
+}
+
+global proc teRefreshSetSelectionOption(int $refreshNumAttr, string $object, int $poseClip)
+{
+    if ($refreshNumAttr)
+        teRefreshCreateContainerNumAttr($object, $poseClip);
+    if (`checkBoxGrp -exists teCreatePoseOnlyCheck`)
+        checkBoxGrp -edit -value1 $poseClip teCreatePoseOnlyCheck;
+}
+
+// Defaults before the UI reads them.
+teCreateContainerOptionVars(0, 0);
