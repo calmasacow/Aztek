@@ -1,0 +1,658 @@
+// performAlembicExport: the Alembic export option box and its callbacks. It keeps the file, range, sampling,
+// attribute and pre-roll choices in optionVars, builds the AbcExport job from them and runs it. The cache time range
+// list is kept as string entries so a scene's export settings can be captured and restored.
+
+global string $gAlembicExportParent = "";
+global string $gAlembicExportCategory = "File.Export.Alembic";
+global string $gAlembicExportAttrList[] = {};
+global string $gAlembicExportAttrPrefixList[] = {};
+global string $gAlembicExportCacheRanges[] = {};
+
+proc int alembicGetInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc float alembicGetFloat(string $name, float $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string alembicGetString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc int alembicCheck(string $control, string $name, int $fallback)
+{
+    if (`control -exists $control`) {
+        return `checkBoxGrp -query -v1 $control`;
+    }
+    return alembicGetInt($name, $fallback);
+}
+
+proc int alembicFieldInt(string $control, string $name, int $fallback)
+{
+    if (`control -exists $control`) {
+        int $value = `intFieldGrp -query -value $control`;
+        return $value;
+    }
+    return alembicGetInt($name, $fallback);
+}
+
+proc float alembicFieldFloat(string $control, string $name, float $fallback)
+{
+    if (`control -exists $control`) {
+        float $value = `floatFieldGrp -query -value $control`;
+        return $value;
+    }
+    return alembicGetFloat($name, $fallback);
+}
+
+proc string alembicFieldText(string $control, string $name, string $fallback)
+{
+    if (`control -exists $control`) {
+        return `textFieldGrp -query -text $control`;
+    }
+    return alembicGetString($name, $fallback);
+}
+
+proc alembicPutCheck(string $control, string $name, int $value)
+{
+    optionVar -intValue $name $value;
+    if (`control -exists $control`) {
+        checkBoxGrp -edit -v1 ($value != 0) $control;
+    }
+}
+
+proc alembicPutInt(string $control, string $name, int $value)
+{
+    optionVar -intValue $name $value;
+    if (`control -exists $control`) {
+        intFieldGrp -edit -value $value $control;
+    }
+}
+
+proc alembicPutFloat(string $control, string $name, float $value)
+{
+    optionVar -floatValue $name $value;
+    if (`control -exists $control`) {
+        floatFieldGrp -edit -value $value $control;
+    }
+}
+
+proc alembicPutText(string $control, string $name, string $value)
+{
+    optionVar -stringValue $name $value;
+    if (`control -exists $control`) {
+        textFieldGrp -edit -text $value $control;
+    }
+}
+
+// The defaults for the export options.
+global proc Alembic_exportSetup(string $parent, int $forceFactorySettings)
+{
+    global string $gAlembicExportParent, $gAlembicExportCategory, $gAlembicExportAttrList[], $gAlembicExportAttrPrefixList[], $gAlembicExportCacheRanges[];
+    $gAlembicExportParent = $parent;
+    optionVar -init $forceFactorySettings -category $gAlembicExportCategory
+        -sv alembicExportFileName ""
+        -sv alembicExportDirectory ""
+        -sv alembicExportRoot ""
+        -iv alembicExportUseSelection 1
+        -iv alembicExportStartFrame 1
+        -iv alembicExportEndFrame 10
+        -iv alembicExportStep 1
+        -iv alembicExportUVWrite 0
+        -iv alembicExportWorldSpace 0
+        -iv alembicExportWriteVisibility 0
+        -iv alembicExportStripNamespaces 0
+        -iv alembicExportNoNormals 0
+        -iv alembicExportRenderableOnly 0
+        -iv alembicExportWriteColorSets 0
+        -iv alembicExportWriteFaceSets 0
+        -iv alembicExportWriteUVSets 0
+        -iv alembicExportEnablePreRoll 0
+        -iv alembicExportPreRollStart 1
+        -fv alembicExportPreRollStep 1
+        -iv alembicExportEnableFrameRelativeSample 0
+        -fv alembicExportFrameRelativeSample 0
+        -iv alembicExportEvaluateEvery 1
+        -iv alembicExportActiveCacheRange 1;
+    if (!`optionVar -exists alembicExportAttrList`) {
+        optionVar -stringArray alembicExportAttrList;
+    }
+    if (!`optionVar -exists alembicExportAttrPrefixList`) {
+        optionVar -stringArray alembicExportAttrPrefixList;
+    }
+    if (!`optionVar -exists alembicExportCacheRanges`) {
+        optionVar -stringArray alembicExportCacheRanges;
+    }
+    $gAlembicExportAttrList = {};
+    $gAlembicExportAttrPrefixList = {};
+    $gAlembicExportCacheRanges = {};
+}
+
+// The option box's controls.
+global proc Alembic_exportFileOptionsUICreate(string $parent)
+{
+    global string $gAlembicExportParent;
+    $gAlembicExportParent = $parent;
+    if (`control -exists alembicExportLayout`) {
+        return;
+    }
+    setParent $parent;
+    columnLayout -adjustableColumn true alembicExportLayout;
+    textFieldGrp -label "Directory" alembicExportDirectoryField;
+    textFieldGrp -label "File Name" alembicExportFileNameField;
+    textFieldGrp -label "Root" alembicExportRootField;
+    checkBoxGrp -label "Use Selection" -v1 1 -cc ("Alembic_exportSelectionFileOptionsUICommit \"" + $parent + "\"") alembicExportUseSelectionChk;
+    intFieldGrp -label "Start Frame" -value 1 alembicExportStartField;
+    intFieldGrp -label "End Frame" -value 10 alembicExportEndField;
+    intFieldGrp -label "Step" -value 1 alembicExportStepField;
+    checkBoxGrp -label "UV Write" -v1 0 alembicExportUVWriteChk;
+    checkBoxGrp -label "World Space" -v1 0 alembicExportWorldSpaceChk;
+    checkBoxGrp -label "Write Visibility" -v1 0 alembicExportWriteVisibilityChk;
+    checkBoxGrp -label "Strip Namespaces" -v1 0 alembicExportStripNamespacesChk;
+    checkBoxGrp -label "No Normals" -v1 0 alembicExportNoNormalsChk;
+    checkBoxGrp -label "Renderable Only" -v1 0 alembicExportRenderableOnlyChk;
+    checkBoxGrp -label "Write Color Sets" -v1 0 alembicExportWriteColorSetsChk;
+    checkBoxGrp -label "Write Face Sets" -v1 0 alembicExportWriteFaceSetsChk;
+    checkBoxGrp -label "Write UV Sets" -v1 0 alembicExportWriteUVSetsChk;
+    checkBoxGrp -label "Enable Pre-Roll" -v1 0 -cc ("Alembic_exportEnablePreRollChanged \"" + $parent + "\"") alembicExportPreRollChk;
+    intFieldGrp -label "Pre-Roll Start" -value 1 alembicExportPreRollStartField;
+    floatFieldGrp -label "Pre-Roll Step" -value 1 alembicExportPreRollStepField;
+    checkBoxGrp -label "Frame Relative Sample" -v1 0 -cc ("Alembic_exportEnableFrameRelativeSampleChanged \"" + $parent + "\"") alembicExportFrameRelativeSampleChk;
+    floatFieldGrp -label "Sample" -value 0 alembicExportFrameRelativeSampleField;
+    intFieldGrp -label "Evaluate Every" -value 1 -cc ("Alembic_exportEvaluateEveryChanged \"" + $parent + "\"") alembicExportEvaluateEveryField;
+    optionMenuGrp -label "Active Cache Range" -select 1 -cc ("Alembic_activeCacheTimeRangeChanged \"" + $parent + "\" 1") alembicExportActiveCacheRangeMenu;
+    menuItem -label "All";
+    menuItem -label "Custom";
+    textScrollList -height 80 alembicExportCacheRangeList;
+    textFieldGrp -label "Range" alembicExportCacheRangeField;
+    button -label "Add Range" -command ("Alembic_exportCacheTimeFramesChanged \"" + $parent + "\"") alembicExportAddRangeButton;
+    optionMenuGrp -label "Attribute Channel" -select 1 alembicExportAttrChannelMenu;
+    menuItem -label "all";
+    menuItem -label "colorSet";
+    menuItem -label "faceSet";
+    textFieldGrp -label "Attribute" alembicExportAttrField;
+    textScrollList -height 60 alembicExportAttrList;
+    button -label "Add Attribute" -command ("Alembic_exportAttrAddRemove 0 \"" + $parent + "\"") alembicExportAttrAddButton;
+    button -label "Remove Attribute" -command ("Alembic_exportAttrAddRemove 1 \"" + $parent + "\"") alembicExportAttrRemoveButton;
+    textFieldGrp -label "Attribute Prefix" alembicExportAttrPrefixField;
+    textScrollList -height 60 alembicExportAttrPrefixList;
+    button -label "Add Prefix" -command ("Alembic_exportAttrPrefixAddRemove 0 \"" + $parent + "\"") alembicExportAttrPrefixAddButton;
+    button -label "Remove Prefix" -command ("Alembic_exportAttrPrefixAddRemove 1 \"" + $parent + "\"") alembicExportAttrPrefixRemoveButton;
+    button -label "Export" -command ("Alembic_exportCallback \"" + $parent + "\" 0 1") alembicExportDoButton;
+    button -label "Close" -command "Alembic_createRangeDialogDismiss 0 \"closed\"" alembicExportCloseButton;
+    setParent ..;
+}
+
+// Fill the controls from their option vars.
+global proc Alembic_exportFileOptionsUIInit(string $parent, string $filter)
+{
+    alembicPutText("alembicExportDirectoryField", "alembicExportDirectory", alembicGetString("alembicExportDirectory", ""));
+    alembicPutText("alembicExportFileNameField", "alembicExportFileName", alembicGetString("alembicExportFileName", ""));
+    alembicPutText("alembicExportRootField", "alembicExportRoot", alembicGetString("alembicExportRoot", ""));
+    alembicPutCheck("alembicExportUseSelectionChk", "alembicExportUseSelection", alembicGetInt("alembicExportUseSelection", 1));
+    alembicPutInt("alembicExportStartField", "alembicExportStartFrame", alembicGetInt("alembicExportStartFrame", 1));
+    alembicPutInt("alembicExportEndField", "alembicExportEndFrame", alembicGetInt("alembicExportEndFrame", 10));
+    alembicPutInt("alembicExportStepField", "alembicExportStep", alembicGetInt("alembicExportStep", 1));
+    alembicPutCheck("alembicExportUVWriteChk", "alembicExportUVWrite", alembicGetInt("alembicExportUVWrite", 0));
+    alembicPutCheck("alembicExportWorldSpaceChk", "alembicExportWorldSpace", alembicGetInt("alembicExportWorldSpace", 0));
+    alembicPutCheck("alembicExportWriteVisibilityChk", "alembicExportWriteVisibility", alembicGetInt("alembicExportWriteVisibility", 0));
+    alembicPutCheck("alembicExportStripNamespacesChk", "alembicExportStripNamespaces", alembicGetInt("alembicExportStripNamespaces", 0));
+    alembicPutCheck("alembicExportNoNormalsChk", "alembicExportNoNormals", alembicGetInt("alembicExportNoNormals", 0));
+    alembicPutCheck("alembicExportRenderableOnlyChk", "alembicExportRenderableOnly", alembicGetInt("alembicExportRenderableOnly", 0));
+    alembicPutCheck("alembicExportWriteColorSetsChk", "alembicExportWriteColorSets", alembicGetInt("alembicExportWriteColorSets", 0));
+    alembicPutCheck("alembicExportWriteFaceSetsChk", "alembicExportWriteFaceSets", alembicGetInt("alembicExportWriteFaceSets", 0));
+    alembicPutCheck("alembicExportWriteUVSetsChk", "alembicExportWriteUVSets", alembicGetInt("alembicExportWriteUVSets", 0));
+    alembicPutCheck("alembicExportPreRollChk", "alembicExportEnablePreRoll", alembicGetInt("alembicExportEnablePreRoll", 0));
+    alembicPutInt("alembicExportPreRollStartField", "alembicExportPreRollStart", alembicGetInt("alembicExportPreRollStart", 1));
+    alembicPutFloat("alembicExportPreRollStepField", "alembicExportPreRollStep", alembicGetFloat("alembicExportPreRollStep", 1));
+    alembicPutCheck("alembicExportFrameRelativeSampleChk", "alembicExportEnableFrameRelativeSample", alembicGetInt("alembicExportEnableFrameRelativeSample", 0));
+    alembicPutFloat("alembicExportFrameRelativeSampleField", "alembicExportFrameRelativeSample", alembicGetFloat("alembicExportFrameRelativeSample", 0));
+    alembicPutInt("alembicExportEvaluateEveryField", "alembicExportEvaluateEvery", alembicGetInt("alembicExportEvaluateEvery", 1));
+    Alembic_exportEnablePreRollChanged($parent);
+    Alembic_exportEnableFrameRelativeSampleChanged($parent);
+    Alembic_setupRowForPreRoll($parent);
+}
+
+// Read every control into its option var.
+global proc Alembic_exportAllFileOptionsUICommit(string $parent)
+{
+    global string $gAlembicExportAttrList[], $gAlembicExportAttrPrefixList[];
+    optionVar -stringValue alembicExportDirectory (alembicFieldText("alembicExportDirectoryField", "alembicExportDirectory", ""));
+    optionVar -stringValue alembicExportFileName (alembicFieldText("alembicExportFileNameField", "alembicExportFileName", ""));
+    optionVar -stringValue alembicExportRoot (alembicFieldText("alembicExportRootField", "alembicExportRoot", ""));
+    optionVar -intValue alembicExportUseSelection (alembicCheck("alembicExportUseSelectionChk", "alembicExportUseSelection", 1));
+    optionVar -intValue alembicExportStartFrame (alembicFieldInt("alembicExportStartField", "alembicExportStartFrame", 1));
+    optionVar -intValue alembicExportEndFrame (alembicFieldInt("alembicExportEndField", "alembicExportEndFrame", 10));
+    optionVar -intValue alembicExportStep (alembicFieldInt("alembicExportStepField", "alembicExportStep", 1));
+    optionVar -intValue alembicExportUVWrite (alembicCheck("alembicExportUVWriteChk", "alembicExportUVWrite", 0));
+    optionVar -intValue alembicExportWorldSpace (alembicCheck("alembicExportWorldSpaceChk", "alembicExportWorldSpace", 0));
+    optionVar -intValue alembicExportWriteVisibility (alembicCheck("alembicExportWriteVisibilityChk", "alembicExportWriteVisibility", 0));
+    optionVar -intValue alembicExportStripNamespaces (alembicCheck("alembicExportStripNamespacesChk", "alembicExportStripNamespaces", 0));
+    optionVar -intValue alembicExportNoNormals (alembicCheck("alembicExportNoNormalsChk", "alembicExportNoNormals", 0));
+    optionVar -intValue alembicExportRenderableOnly (alembicCheck("alembicExportRenderableOnlyChk", "alembicExportRenderableOnly", 0));
+    optionVar -intValue alembicExportWriteColorSets (alembicCheck("alembicExportWriteColorSetsChk", "alembicExportWriteColorSets", 0));
+    optionVar -intValue alembicExportWriteFaceSets (alembicCheck("alembicExportWriteFaceSetsChk", "alembicExportWriteFaceSets", 0));
+    optionVar -intValue alembicExportWriteUVSets (alembicCheck("alembicExportWriteUVSetsChk", "alembicExportWriteUVSets", 0));
+    optionVar -intValue alembicExportEnablePreRoll (alembicCheck("alembicExportPreRollChk", "alembicExportEnablePreRoll", 0));
+    optionVar -intValue alembicExportPreRollStart (alembicFieldInt("alembicExportPreRollStartField", "alembicExportPreRollStart", 1));
+    optionVar -floatValue alembicExportPreRollStep (alembicFieldFloat("alembicExportPreRollStepField", "alembicExportPreRollStep", 1));
+    optionVar -intValue alembicExportEnableFrameRelativeSample (alembicCheck("alembicExportFrameRelativeSampleChk", "alembicExportEnableFrameRelativeSample", 0));
+    optionVar -floatValue alembicExportFrameRelativeSample (alembicFieldFloat("alembicExportFrameRelativeSampleField", "alembicExportFrameRelativeSample", 0));
+    optionVar -intValue alembicExportEvaluateEvery (alembicFieldInt("alembicExportEvaluateEveryField", "alembicExportEvaluateEvery", 1));
+    Alembic_exportEnablePreRollChanged($parent);
+    Alembic_exportEnableFrameRelativeSampleChanged($parent);
+}
+
+global proc Alembic_exportSelectionFileOptionsUICommit(string $parent)
+{
+    optionVar -intValue alembicExportUseSelection (alembicCheck("alembicExportUseSelectionChk", "alembicExportUseSelection", 1));
+    Alembic_exportAllFileOptionsUICommit($parent);
+}
+
+// A job string built from the options.
+proc string alembicExportJob()
+{
+    string $directory = alembicGetString("alembicExportDirectory", "");
+    string $file = alembicGetString("alembicExportFileName", "");
+    string $path = $file;
+    if ($directory != "" && $file != "") {
+        $path = $directory + "/" + $file;
+    }
+    string $job = "-file \"" + $path + "\"";
+    $job += " -frameRange " + alembicGetInt("alembicExportStartFrame", 1) + " " + alembicGetInt("alembicExportEndFrame", 10);
+    $job += " -step " + alembicGetInt("alembicExportStep", 1);
+    if (alembicGetInt("alembicExportUVWrite", 0)) {
+        $job += " -uvWrite";
+    }
+    if (alembicGetInt("alembicExportWorldSpace", 0)) {
+        $job += " -worldSpace";
+    }
+    if (alembicGetInt("alembicExportWriteVisibility", 0)) {
+        $job += " -writeVisibility";
+    }
+    if (alembicGetInt("alembicExportStripNamespaces", 0)) {
+        $job += " -stripNamespaces";
+    }
+    if (alembicGetInt("alembicExportNoNormals", 0)) {
+        $job += " -noNormals";
+    }
+    if (alembicGetInt("alembicExportRenderableOnly", 0)) {
+        $job += " -renderableOnly";
+    }
+    if (alembicGetInt("alembicExportWriteColorSets", 0)) {
+        $job += " -writeColorSets";
+    }
+    if (alembicGetInt("alembicExportWriteFaceSets", 0)) {
+        $job += " -writeFaceSets";
+    }
+    if (alembicGetInt("alembicExportWriteUVSets", 0)) {
+        $job += " -writeUVSets";
+    }
+    if (!alembicGetInt("alembicExportUseSelection", 1)) {
+        string $root = alembicGetString("alembicExportRoot", "");
+        if ($root != "") {
+            $job += " -root \"" + $root + "\"";
+        }
+    }
+    return $job;
+}
+
+// Run the export, or open the option box when the action is 1.
+global proc int performAlembicExport(int $action, int $exportAll)
+{
+    if ($action == 1) {
+        global string $gAlembicExportParent;
+        Alembic_exportSetup($gAlembicExportParent, 0);
+        Alembic_exportFileOptionsUICreate($gAlembicExportParent);
+        Alembic_exportFileOptionsUIInit($gAlembicExportParent, "*.abc");
+        return 0;
+    }
+    if (`optionVar -exists alembicExportFileName`) {
+        string $file = alembicGetString("alembicExportFileName", "");
+        if ($file != "") {
+            string $job = alembicExportJob();
+            string $result[] = `AbcExport -j $job`;
+            return size($result);
+        }
+    }
+    error "Alembic export: set a file name first.";
+    return 0;
+}
+
+global proc Alembic_exportCallback(string $parent, int $exportAll, int $doIt)
+{
+    Alembic_exportAllFileOptionsUICommit($parent);
+    if (!$doIt) {
+        Alembic_exportFileOptionsUIInit($parent, "*.abc");
+        return;
+    }
+    optionVar -intValue alembicExportUseSelection (!$exportAll);
+    performAlembicExport(0, $exportAll);
+}
+
+// Store the export settings as name=value strings.
+global proc string[] captureAlembicExportOptionVars(int $version, int $exportAll)
+{
+    string $names[] = {
+        "alembicExportFileName", "alembicExportDirectory", "alembicExportRoot", "alembicExportUseSelection",
+        "alembicExportStartFrame", "alembicExportEndFrame", "alembicExportStep", "alembicExportUVWrite",
+        "alembicExportWorldSpace", "alembicExportWriteVisibility", "alembicExportStripNamespaces",
+        "alembicExportNoNormals", "alembicExportRenderableOnly", "alembicExportWriteColorSets",
+        "alembicExportWriteFaceSets", "alembicExportWriteUVSets", "alembicExportEnablePreRoll",
+        "alembicExportPreRollStart", "alembicExportPreRollStep", "alembicExportEnableFrameRelativeSample",
+        "alembicExportFrameRelativeSample", "alembicExportEvaluateEvery"
+    };
+    string $values[];
+    for ($name in $names) {
+        $values[size($values)] = $name + "=" + `optionVar -query $name`;
+    }
+    return $values;
+}
+
+// The frames a mode asks for: time slider, animation range, current frame or the custom range.
+global proc float[] Alembic_getStartEndFrames(int $mode)
+{
+    if ($mode == 2) {
+        float $now = `currentTime -query`;
+        return { $now, $now };
+    }
+    if ($mode == 3) {
+        return { alembicGetFloat("alembicExportCustomStart", 1), alembicGetFloat("alembicExportCustomEnd", 10) };
+    }
+    float $start = `playbackOptions -query -min`;
+    float $end = `playbackOptions -query -max`;
+    return { $start, $end };
+}
+
+global proc float Alembic_getPrerollEndFrame(float $startFrame, float $cacheStartFrame, float $prerollStep)
+{
+    if ($prerollStep < 0) {
+        $prerollStep = 0 - $prerollStep;
+    }
+    return $cacheStartFrame - $prerollStep;
+}
+
+global proc Alembic_exportEnablePreRollChanged(string $parent)
+{
+    int $on = alembicCheck("alembicExportPreRollChk", "alembicExportEnablePreRoll", 0);
+    optionVar -intValue alembicExportEnablePreRoll $on;
+    if (`control -exists alembicExportPreRollStartField`) {
+        control -edit -enable ($on != 0) alembicExportPreRollStartField;
+        control -edit -enable ($on != 0) alembicExportPreRollStepField;
+    }
+}
+
+global proc Alembic_exportEnableFrameRelativeSampleChanged(string $parent)
+{
+    int $on = alembicCheck("alembicExportFrameRelativeSampleChk", "alembicExportEnableFrameRelativeSample", 0);
+    optionVar -intValue alembicExportEnableFrameRelativeSample $on;
+    if (`control -exists alembicExportFrameRelativeSampleField`) {
+        control -edit -enable ($on != 0) alembicExportFrameRelativeSampleField;
+    }
+}
+
+global proc Alembic_exportEvaluateEveryChanged(string $parent)
+{
+    int $every = alembicFieldInt("alembicExportEvaluateEveryField", "alembicExportEvaluateEvery", 1);
+    if ($every < 1) {
+        $every = 1;
+    }
+    alembicPutInt("alembicExportEvaluateEveryField", "alembicExportEvaluateEvery", $every);
+}
+
+global proc Alembic_frameRelativeSampleChanged(string $parent)
+{
+    float $sample = alembicFieldFloat("alembicExportFrameRelativeSampleField", "alembicExportFrameRelativeSample", 0);
+    optionVar -floatValue alembicExportFrameRelativeSample $sample;
+}
+
+global proc Alembic_setupRowForPreRoll(string $parent)
+{
+    int $on = alembicCheck("alembicExportPreRollChk", "alembicExportEnablePreRoll", 0);
+    if (`control -exists alembicExportPreRollStartField`) {
+        control -edit -enable ($on != 0) alembicExportPreRollStartField;
+        control -edit -enable ($on != 0) alembicExportPreRollStepField;
+    }
+}
+
+global proc Alembic_exportCacheTimeFramesChanged(string $parent)
+{
+    int $start = alembicFieldInt("alembicExportStartField", "alembicExportStartFrame", 1);
+    int $end = alembicFieldInt("alembicExportEndField", "alembicExportEndFrame", 10);
+    Alembic_exportCacheTimeRangeChanged($parent, 0);
+}
+
+global proc Alembic_exportCacheTimeRangeChanged(string $parent, int $checkOveralpping)
+{
+    int $start = alembicFieldInt("alembicExportStartField", "alembicExportStartFrame", 1);
+    int $end = alembicFieldInt("alembicExportEndField", "alembicExportEndFrame", 10);
+    if ($end < $start) {
+        $end = $start;
+    }
+    optionVar -intValue alembicExportStartFrame $start;
+    optionVar -intValue alembicExportEndFrame $end;
+    string $entry = $start + "-" + $end;
+    if (`control -exists alembicExportCacheRangeList`) {
+        textScrollList -edit -append $entry alembicExportCacheRangeList;
+    }
+}
+
+global proc int Alembic_cacheTimeCellChanged(int $row, int $column, string $value)
+{
+    if ($row < 0 || $column < 0 || $value == "") {
+        return 0;
+    }
+    return 1;
+}
+
+global proc Alembic_cacheTimeAfterCellChanged(int $row, int $column, string $value)
+{
+    global string $gAlembicExportCacheRanges[];
+    if (!Alembic_cacheTimeCellChanged($row, $column, $value)) {
+        return;
+    }
+    string $entry = $row + "-" + $column + "-" + $value;
+    $gAlembicExportCacheRanges[size($gAlembicExportCacheRanges)] = $entry;
+    optionVar -stringArray alembicExportCacheRanges $gAlembicExportCacheRanges;
+}
+
+global proc int Alembic_cacheTimeRangeToBeRemoved(int $rows[])
+{
+    return size($rows);
+}
+
+global proc Alembic_cacheTimeRangeRemoved(int $rows[])
+{
+    global string $gAlembicExportCacheRanges[];
+    int $at = size($gAlembicExportCacheRanges) - 1;
+    while ($at >= 0 && size($rows) > 0) {
+        int $index = $rows[0];
+        if ($index >= 0 && $index < size($gAlembicExportCacheRanges)) {
+            string $kept[];
+            int $k = 0;
+            int $scan = 0;
+            while ($scan < size($gAlembicExportCacheRanges)) {
+                if ($scan != $index) {
+                    $kept[$k] = $gAlembicExportCacheRanges[$scan];
+                    $k++;
+                }
+                $scan++;
+            }
+            $gAlembicExportCacheRanges = $kept;
+        }
+        break;
+    }
+    optionVar -stringArray alembicExportCacheRanges $gAlembicExportCacheRanges;
+}
+
+global proc Alembic_cacheTimeSelectionChanged()
+{
+    if (`control -exists alembicExportCacheRangeList`) {
+        string $selected[] = `textScrollList -query -selectItem alembicExportCacheRangeList`;
+        optionVar -stringArray alembicCacheTimeSelection $selected;
+    }
+}
+
+global proc Alembic_activeCacheTimeRangeChanged(string $parent, int $mode)
+{
+    optionVar -intValue alembicExportActiveCacheRange $mode;
+}
+
+global proc Alembic_createRangeAdjustedDialog()
+{
+    confirmDialog -title "Alembic Cache Range" -message "The cache range was adjusted to the scene's frame range."
+        -button "OK" -defaultButton "OK";
+}
+
+global proc int Alembic_createRangeDialogDismiss(int $noMore, string $status)
+{
+    if ($status == "closed") {
+        return $noMore;
+    }
+    return $noMore;
+}
+
+// The attribute channel chosen in the menu, or its option var.
+global proc string Alembic_exportAttrGetChannels(string $parent)
+{
+    if (`control -exists alembicExportAttrChannelMenu`) {
+        int $selected = `optionMenuGrp -query -select alembicExportAttrChannelMenu`;
+        if ($selected == 2) {
+            return "colorSet";
+        }
+        if ($selected == 3) {
+            return "faceSet";
+        }
+        return "all";
+    }
+    return alembicGetString("alembicExportAttrChannel", "all");
+}
+
+global proc Alembic_exportAttrAddRemove(int $remove, string $parent)
+{
+    global string $gAlembicExportAttrList[];
+    if (!$remove) {
+        string $value = alembicFieldText("alembicExportAttrField", "alembicExportAttr", "");
+        if ($value != "") {
+            $gAlembicExportAttrList[size($gAlembicExportAttrList)] = $value;
+            if (`control -exists alembicExportAttrList`) {
+                textScrollList -edit -append $value alembicExportAttrList;
+            }
+        }
+    } else if (`control -exists alembicExportAttrList`) {
+        string $selected[] = `textScrollList -query -selectItem alembicExportAttrList`;
+        string $kept[];
+        int $at = 0;
+        while ($at < size($gAlembicExportAttrList)) {
+            int $drop = 0;
+            int $scan = 0;
+            while ($scan < size($selected)) {
+                if ($selected[$scan] == $gAlembicExportAttrList[$at]) {
+                    $drop = 1;
+                }
+                $scan++;
+            }
+            if (!$drop) {
+                $kept[size($kept)] = $gAlembicExportAttrList[$at];
+            }
+            $at++;
+        }
+        $gAlembicExportAttrList = $kept;
+        textScrollList -edit -removeAll alembicExportAttrList;
+        for ($item in $gAlembicExportAttrList) {
+            textScrollList -edit -append $item alembicExportAttrList;
+        }
+    }
+    optionVar -stringArray alembicExportAttrList $gAlembicExportAttrList;
+}
+
+global proc int Alembic_exportAttrRemove(int $removeAll, string $parent)
+{
+    global string $gAlembicExportAttrList[];
+    int $count = size($gAlembicExportAttrList);
+    if ($removeAll) {
+        $gAlembicExportAttrList = {};
+    } else if ($count > 0) {
+        string $kept[];
+        int $at = 0;
+        while ($at < $count - 1) {
+            $kept[$at] = $gAlembicExportAttrList[$at];
+            $at++;
+        }
+        $gAlembicExportAttrList = $kept;
+        $count = 1;
+    }
+    optionVar -stringArray alembicExportAttrList $gAlembicExportAttrList;
+    return $count;
+}
+
+global proc Alembic_exportAttrPrefixAddRemove(int $remove, string $parent)
+{
+    global string $gAlembicExportAttrPrefixList[];
+    if (!$remove) {
+        string $value = alembicFieldText("alembicExportAttrPrefixField", "alembicExportAttrPrefix", "");
+        if ($value != "") {
+            $gAlembicExportAttrPrefixList[size($gAlembicExportAttrPrefixList)] = $value;
+            if (`control -exists alembicExportAttrPrefixList`) {
+                textScrollList -edit -append $value alembicExportAttrPrefixList;
+            }
+        }
+    } else if (`control -exists alembicExportAttrPrefixList`) {
+        string $selected[] = `textScrollList -query -selectItem alembicExportAttrPrefixList`;
+        string $kept[];
+        int $at = 0;
+        while ($at < size($gAlembicExportAttrPrefixList)) {
+            int $drop = 0;
+            int $scan = 0;
+            while ($scan < size($selected)) {
+                if ($selected[$scan] == $gAlembicExportAttrPrefixList[$at]) {
+                    $drop = 1;
+                }
+                $scan++;
+            }
+            if (!$drop) {
+                $kept[size($kept)] = $gAlembicExportAttrPrefixList[$at];
+            }
+            $at++;
+        }
+        $gAlembicExportAttrPrefixList = $kept;
+        textScrollList -edit -removeAll alembicExportAttrPrefixList;
+        for ($item in $gAlembicExportAttrPrefixList) {
+            textScrollList -edit -append $item alembicExportAttrPrefixList;
+        }
+    }
+    optionVar -stringArray alembicExportAttrPrefixList $gAlembicExportAttrPrefixList;
+}
+
+global proc int Alembic_exportAttrPrefixRemove(int $removeAll, string $parent)
+{
+    global string $gAlembicExportAttrPrefixList[];
+    int $count = size($gAlembicExportAttrPrefixList);
+    if ($removeAll) {
+        $gAlembicExportAttrPrefixList = {};
+    } else if ($count > 0) {
+        string $kept[];
+        int $at = 0;
+        while ($at < $count - 1) {
+            $kept[$at] = $gAlembicExportAttrPrefixList[$at];
+            $at++;
+        }
+        $gAlembicExportAttrPrefixList = $kept;
+        $count = 1;
+    }
+    optionVar -stringArray alembicExportAttrPrefixList $gAlembicExportAttrPrefixList;
+    return $count;
+}
