@@ -3714,7 +3714,7 @@ buildPanelPopupMenu		string $panelName	buildPanelPopupMenu.mel	missing
 buildParticleCollisionEventsContextHelpItem		string $nameRoot, string $menuParent	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 buildPerCameraVisibilitySubmenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 buildPerspLookthruMenu		string $parent, string $panel	buildPerspLookthruMenu.mel	missing	
-buildPhotoshopEditTextureContextHelpItems		string $nameRoot, string $menuParent	photoshopEditTexture.mel	missing	
+buildPhotoshopEditTextureContextHelpItems		string $nameRoot, string $menuParent	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
 buildPhotoshopPaintTexContextHelpItems		string $nameRoot, string $menuParent	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 buildPixmapFileFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildPlugInFileFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
@@ -12025,7 +12025,7 @@ psdCreateNodeNetwork	int	int $closeFlag	photoShopPaintTex.mel	missing
 psdDetlShrtListCmd			photoShopPaintTex.mel	missing	
 psdEditApplyCmd			photoshopEditTexture.mel	missing	
 psdEditAssignShaderChangeScriptJobs		string $shape	photoshopEditTexture.mel	missing	
-psdEditCheckBump	string[]		photoshopEditTexture.mel	missing	
+psdEditCheckBump	string[]		photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
 psdEditCloseCmd			photoshopEditTexture.mel	missing	
 psdEditCmd			photoshopEditTexture.mel	missing	
 psdEditConnectedWinApplyCmd			photoshopEditTexture.mel	missing	
@@ -12034,11 +12034,11 @@ psdEditConvertSolidOptCmd			photoshopEditTexture.mel	missing
 psdEditDetailedListCmd			photoshopEditTexture.mel	missing	
 psdEditEnableDisableUVSnapControl		string $psdShape	photoshopEditTexture.mel	missing	
 psdEditFileNameChangeCmd			photoshopEditTexture.mel	missing	
-psdEditGetMaterialsForGivenFileAndShape	string[]	string $psdShape, string $file, string $materialList[]	photoshopEditTexture.mel	missing	
+psdEditGetMaterialsForGivenFileAndShape	string[]	string $psdShape, string $file, string $materialList[]	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
 psdEditHandleDeletedChannels			photoshopEditTexture.mel	missing	
 psdEditIncludeUVSnapShotCmd		int $switchFlag	photoshopEditTexture.mel	missing	
-psdEditIsSelectedObjectProper	string	string $sList[]	photoshopEditTexture.mel	missing	
-psdEditIsSelectedShapeProper	string		photoshopEditTexture.mel	missing	
+psdEditIsSelectedObjectProper	string	string $sList[]	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
+psdEditIsSelectedShapeProper	string		photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
 psdEditKillShaderChangeScriptJobs			photoshopEditTexture.mel	missing	
 psdEditLeftButtonCmd			photoshopEditTexture.mel	missing	
 psdEditProcessAddedAndDeletedChannels	int		photoshopEditTexture.mel	missing	
@@ -12064,7 +12064,7 @@ psdLeftButtonCmd			photoShopPaintTex.mel	missing
 psdMakeNodeConnections		string $psdFileName, string $snapShotName, int $closeFlag, int $uvSnapPositionTop	photoShopPaintTex.mel	missing	
 psdMakePowerOfTwo	int	int $sz	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdProcessConnectProcedurals	string	string $connectedChannel	photoShopPaintTex.mel	missing	
-psdProcessImageFileNamesConnectedToShape		string $shapeObject	photoshopEditTexture.mel	missing	
+psdProcessImageFileNamesConnectedToShape		string $shapeObject	photoshopEditTexture.mel	done	scripts/others/photoshopEditTexture.mel; crates/aztek_host/tests/procs_photoshop_edit.rs
 psdProcessNodeConnections		string $psdFileName, string $snapShotName, int $uvSnapPositionTop, string $controlName, int $xRes, int $yRes, int $isCreate	photoShopPaintTex.mel	missing	
 psdRetainConnections		string $connectList[]	photoShopPaintTex.mel	missing	
 psdRightButtonCmd			photoShopPaintTex.mel	missing	

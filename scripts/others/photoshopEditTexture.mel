@@ -1,0 +1,209 @@
+// photoshopEditTexture: the checks and file lookups behind the PSD edit window. It finds the shape being edited, the
+// materials and image files tied to a PSD file, and the bump channels a short list shows. The window and its node
+// network code are elsewhere.
+
+global string $gSelectedShape = ""; // shape a PSD edit may sit on
+global string $gEditPsdShape = ""; // the shape last edited
+global string $gEditAddedChannels[]; // channels added to the short list
+global string $gImageFileNames[]; // PSD files of the shape
+
+global proc buildPhotoshopEditTextureContextHelpItems(string $nameRoot, string $menuParent)
+{
+    string $page = "showHelp photoshopEditTexture";
+    menuItem -label "Editing PSD Networks..." -enableCommandRepeat false -command $page;
+}
+
+// The shape a PSD file can be edited on: a NURBS surface, a mesh or a subdivision surface.
+global proc string psdEditIsSelectedObjectProper(string $sList[])
+{
+    global string $gSelectedShape; // current shape
+    string $offered[] = `listRelatives -shapes $sList[0]`;
+    string $candidate = size($offered) > 0 ? $offered[0] : $sList[0];
+    string $kind = `nodeType $candidate`;
+    if ($kind == "nurbsSurface" || $kind == "mesh" || $kind == "subdiv") {
+        $gSelectedShape = $candidate;
+        return $candidate;
+    }
+    if ($gSelectedShape != "") {
+        return ($gSelectedShape);
+    }
+    error "Choose a NURBS surface, a mesh or a subdivision surface.";
+    return ("");
+}
+
+// The one selected shape, or the one remembered from before.
+global proc string psdEditIsSelectedShapeProper()
+{
+    global string $gEditPsdShape; // remembered shape
+    string $selection[] = `ls -sl`;
+    if (size($selection) > 1) {
+        error "Select one shape only.";
+        return ("");
+    }
+    if (size($selection) == 0) {
+        if ($gEditPsdShape != "") {
+            return ($gEditPsdShape);
+        }
+        error "Select a shape first.";
+        return ("");
+    }
+    return psdEditIsSelectedObjectProper($selection);
+}
+
+// The added channels with bump changed to the shader's normalCamera.
+global proc string[] psdEditCheckBump()
+{
+    global string $gEditAddedChannels[]; // channels added to the short list
+    string $changed[];
+    int $at = 0;
+    while ($at < size($gEditAddedChannels)) {
+        string $channel = $gEditAddedChannels[$at];
+        string $parts[];
+        int $count = `tokenize $channel "." $parts`;
+        if ($count > 0 && $parts[$count - 1] == "bump") {
+            string $stem = `substring $channel 1 (size($channel) - 4)`;
+            $changed[$at] = $stem + "normalCamera";
+        } else {
+            $changed[$at] = $channel;
+        }
+        $at++;
+    }
+    return $changed;
+}
+
+// The PSD file a texture node reads, when it matches the one asked about.
+proc int psdEditFileMatches(string $node, string $file)
+{
+    if (`nodeType $node` != "psdFileTex" || !`attributeExists "fileTextureName" $node`) {
+        return (0);
+    }
+    return `getAttr ($node + ".fileTextureName")` == $file;
+}
+
+// Whether a material reads the PSD file, directly or through a bump or displacement node.
+proc int psdEditMaterialReadsFile(string $material, string $file)
+{
+    string $textures[] = `listConnections -source true -destination false -type "psdFileTex" $material`;
+    int $at = 0;
+    while ($at < size($textures)) {
+        if (psdEditFileMatches($textures[$at], $file)) {
+            return (1);
+        }
+        $at++;
+    }
+
+    string $bumps[] = `listConnections -source true -destination false -type "bump2d" $material`;
+    $at = 0;
+    while ($at < size($bumps)) {
+        string $under[] = `listConnections -source true -destination false -type "psdFileTex" ($bumps[$at] + ".bumpValue")`;
+        int $u = 0;
+        while ($u < size($under)) {
+            if (psdEditFileMatches($under[$u], $file)) {
+                return (1);
+            }
+            $u++;
+        }
+        $at++;
+    }
+
+    string $engines[] = `listConnections -source false -destination true -type "shadingEngine" $material`;
+    $at = 0;
+    while ($at < size($engines)) {
+        string $displacements[] = `listConnections -source true -destination false -type "displacementShader" $engines[$at]`;
+        int $d = 0;
+        while ($d < size($displacements)) {
+            string $under[] = `listConnections -source true -destination false -type "psdFileTex" ($displacements[$d] + ".displacement")`;
+            int $u = 0;
+            while ($u < size($under)) {
+                if (psdEditFileMatches($under[$u], $file)) {
+                    return (1);
+                }
+                $u++;
+            }
+            $d++;
+        }
+        $at++;
+    }
+    return (0);
+}
+
+global proc string[] psdEditGetMaterialsForGivenFileAndShape(string $psdShape, string $file, string $materialList[])
+{
+    string $materials[];
+    int $mat = 0;
+    while ($mat < size($materialList)) {
+        if (psdEditMaterialReadsFile($materialList[$mat], $file)) {
+            $materials[size($materials)] = $materialList[$mat];
+        }
+        $mat++;
+    }
+    return $materials;
+}
+
+// Every PSD image file a shape's materials read, directly, through a bump or through a displacement.
+global proc psdProcessImageFileNamesConnectedToShape(string $shapeObject)
+{
+    global string $gImageFileNames[]; // PSD files of the shape
+    $gImageFileNames = {};
+
+    string $engines[] = `listConnections -source false -destination true -type "shadingEngine" $shapeObject`;
+    int $e = 0;
+    while ($e < size($engines)) {
+        string $shaders[] = `listConnections -source true -destination false ($engines[$e] + ".surfaceShader")`;
+        int $s = 0;
+        while ($s < size($shaders)) {
+            string $direct[] = `listConnections -source true -destination false -type "psdFileTex" $shaders[$s]`;
+            int $d = 0;
+            while ($d < size($direct)) {
+                $gImageFileNames[size($gImageFileNames)] = `workspace -projectPath (`getAttr ($direct[$d] + ".fileTextureName")`)`;
+                $d++;
+            }
+
+            string $bumps[] = `listConnections -source true -destination false -type "bump2d" $shaders[$s]`;
+            int $b = 0;
+            while ($b < size($bumps)) {
+                string $under[] = `listConnections -source true -destination false -type "psdFileTex" $bumps[$b]`;
+                int $u = 0;
+                while ($u < size($under)) {
+                    $gImageFileNames[size($gImageFileNames)] = `workspace -projectPath (`getAttr ($under[$u] + ".fileTextureName")`)`;
+                    $u++;
+                }
+                $b++;
+            }
+            $s++;
+        }
+
+        string $displacements[] = `listConnections -source true -destination false ($engines[$e] + ".displacementShader")`;
+        int $d = 0;
+        while ($d < size($displacements)) {
+            string $under[] = `listConnections -source true -destination false -type "psdFileTex" $displacements[$d]`;
+            int $u = 0;
+            while ($u < size($under)) {
+                $gImageFileNames[size($gImageFileNames)] = `workspace -projectPath (`getAttr ($under[$u] + ".fileTextureName")`)`;
+                $u++;
+            }
+            $d++;
+        }
+        $e++;
+    }
+
+    string $unique[];
+    int $at = 0;
+    int $next = 0;
+    while ($at < size($gImageFileNames)) {
+        int $seen = 0;
+        int $check = 0;
+        while ($check < $next) {
+            if ($unique[$check] == $gImageFileNames[$at]) {
+                $seen = 1;
+            }
+            $check++;
+        }
+        if (!$seen) {
+            $unique[$next] = $gImageFileNames[$at];
+            $next++;
+        }
+        $at++;
+    }
+    $gImageFileNames = $unique;
+}
