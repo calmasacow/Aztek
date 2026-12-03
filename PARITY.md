@@ -5729,3 +5729,9 @@ scenes: the same picture but for line edges.
   a missing command only after warning; no shot data is invented. Tests are
   `crates/aztek_host/tests/procs_sequence_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/sequence_ed_menu.mel`. Unchecked against the reference.
+- 03/12/2026: expressionEdCallbacks: the Expression Editor's callbacks: list and filter selection, the scene add,
+  remove and rename hooks, the particle expression hooks, Apply, Delete, Clear, New, Restore and Reset, the function
+  menus, the editor and execution-rule options and unit conversion. Apply creates or edits through expression and
+  dynExpression; the callbacks touch a control only when it exists and skip the listener for a node that has gone.
+  Tests are `crates/aztek_host/tests/procs_expression_ed_callbacks.rs` and the batch script
+  `crates/aztek_host/tests/batch/expression_ed_callbacks.mel`. Unchecked against the reference.
