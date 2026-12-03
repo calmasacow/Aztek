@@ -1,0 +1,8 @@
+// Retargeter mapping type lookup. Mapping and rig operations still need the custom rig retargeter.
+global proc string RetargeterTypeEnumToString(int $i)
+{
+    string $channels[] = {"T", "R"};
+    if ($i >= 0 && $i < size($channels))
+        return $channels[$i];
+    error "The retargeter mapping type must be 0 (translate) or 1 (rotate).";
+}

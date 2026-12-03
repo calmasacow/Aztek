@@ -749,3 +749,15 @@ fn python_from_mel() {
 fn python_absent() {
     assert!(failure(r#"python("1");"#).contains("no Python"));
 }
+
+#[test]
+fn retargeter_mapping_type_names() {
+    let mut core = Core::new();
+    core.mel_checked(r#"source "retargeter.mel";"#).unwrap();
+    assert_eq!(core.mel_checked("RetargeterTypeEnumToString(0);").unwrap(), json!("T"));
+    assert_eq!(core.mel_checked("RetargeterTypeEnumToString(1);").unwrap(), json!("R"));
+    for invalid in [-1, 2] {
+        let error = core.mel_checked(&format!("RetargeterTypeEnumToString({invalid});")).unwrap_err();
+        assert!(error.contains("The retargeter mapping type"), "{error}");
+    }
+}

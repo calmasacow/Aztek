@@ -534,6 +534,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/renderSequenceOptionsWindow.mel", include_str!("../../../../scripts/others/renderSequenceOptionsWindow.mel")),
     ("others/renderWindowPanel.mel", include_str!("../../../../scripts/others/renderWindowPanel.mel")),
     ("others/resetUnitsToDefault.mel", include_str!("../../../../scripts/others/resetUnitsToDefault.mel")),
+    ("others/retargeter.mel", include_str!("../../../../scripts/others/retargeter.mel")),
     ("others/retainWorkingDirectory.mel", include_str!("../../../../scripts/others/retainWorkingDirectory.mel")),
     ("others/reverseCurveToolScript.mel", include_str!("../../../../scripts/others/reverseCurveToolScript.mel")),
     ("others/reversePreset.mel", include_str!("../../../../scripts/others/reversePreset.mel")),
