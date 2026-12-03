@@ -749,3 +749,41 @@ fn python_from_mel() {
 fn python_absent() {
     assert!(failure(r#"python("1");"#).contains("no Python"));
 }
+
+#[test]
+fn dynamics_clip_effect_checks() {
+    let mut core = Core::new();
+    core.mel_checked(r#"source "performDynamicsClipEffects.mel";"#).unwrap();
+    let source = core.mel_checked(r#"whatIs "isValidClipEffect";"#).unwrap();
+    assert!(source.as_str().unwrap().ends_with("performDynamicsClipEffects.mel"));
+    assert_eq!(core.mel_checked(r#"exists "selectionListOk";"#).unwrap(), json!(1));
+
+    let cases = [
+        ("Smoke", 1, [1, 1, 0]),
+        ("Fire", 1, [1, 1, 1]),
+        ("Fireworks", 1, [1, 1, 1]),
+        ("Melt", 1, [1, 1, 1]),
+        ("Lightning", 1, [0, 0, 1]),
+        ("SurfaceFlow", 1, [0, 1, 1]),
+        ("DeleteSurfaceFlow", 1, [1, 1, 1]),
+        ("Flow", 1, [0, 1, 1]),
+        ("Shatter", 1, [0, 1, 1]),
+        ("smoke", 0, [1, 1, 1]),
+        ("unknown", 0, [1, 1, 1]),
+    ];
+    for (effect, known, _) in cases {
+        assert_eq!(core.mel_checked(&format!(r#"isValidClipEffect("{effect}");"#)).unwrap(), json!(known), "{effect}");
+    }
+
+    core.mel_checked("createNode transform -name clipA; createNode transform -name clipB;").unwrap();
+    for (count, select) in ["select -clear;", "select clipA;", "select clipA clipB;"].into_iter().enumerate() {
+        core.mel_checked(select).unwrap();
+        for (effect, _, allowed) in cases {
+            assert_eq!(
+                core.mel_checked(&format!(r#"selectionListOk("{effect}");"#)).unwrap(),
+                json!(allowed[count]),
+                "{effect}, {count} selected"
+            );
+        }
+    }
+}

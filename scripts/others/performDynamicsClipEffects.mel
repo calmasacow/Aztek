@@ -1,0 +1,31 @@
+// Check effect names and selection counts before an effect runs.
+global proc int isValidClipEffect(string $clipEffect)
+{
+    string $supported[] = {
+        "DeleteSurfaceFlow", "Fire", "Fireworks", "Flow", "Lightning",
+        "Melt", "Shatter", "Smoke", "SurfaceFlow"
+    };
+    int $known = stringArrayContains($clipEffect, $supported);
+    if (!$known)
+        warning("Unknown dynamics clip effect: " + $clipEffect);
+    return $known;
+}
+
+global proc int selectionListOk(string $clipEffect)
+{
+    string $selected[] = `ls -selection`;
+    int $count = size($selected);
+    string $reason = "";
+
+    if ($clipEffect == "Smoke" && $count > 1)
+        $reason = "Select at most one object for Smoke.";
+    else if ($clipEffect == "Lightning" && $count < 2)
+        $reason = "Select at least two objects for Lightning.";
+    else if ($count == 0 && ($clipEffect == "Flow" || $clipEffect == "SurfaceFlow" || $clipEffect == "Shatter"))
+        $reason = "Select an object for " + $clipEffect + ".";
+
+    int $allowed = ($reason == "");
+    if (!$allowed)
+        warning($reason);
+    return $allowed;
+}

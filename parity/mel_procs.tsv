@@ -9195,7 +9195,7 @@ isValidAttribute	int	string $nodeName, string $attrName	AEspringEditComponent.me
 isValidAttrPresetNodeType	int	string $t	isValidAttrPresetNodeType.mel	missing	
 isValidBinName	int	string $binName	isValidBinName.mel	missing	
 isValidBoatObject	int	string $obj	isValidBoatObject.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-isValidClipEffect	int	string $clipEffect	performDynamicsClipEffects.mel	missing	
+isValidClipEffect	int	string $clipEffect	performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel
 isValidFileNamePrefix	int	string $prefix	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 isValidInstancedObject	int	string $objectName	performDynamics.mel	done	scripts/others/performDynamics.mel
 isValidObjectName	int	string $name	isValidObjectName.mel	done	native command
@@ -12947,7 +12947,7 @@ selectionChangedCB			teCreateContainer.mel	n/a	out of scope (decided 02/12/2026)
 selectionChangedCBBase		int $poseOnly	teCreateContainer.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 selectionChangedCBPose			teCreateContainer.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 selectionCmd		string $assetInfo, int $mode, int $isSelected, int $isFromTemplate, string $row	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-selectionListOk	int	string $clipEffect	performDynamicsClipEffects.mel	missing	
+selectionListOk	int	string $clipEffect	performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel
 selectionMaskReset			selectionMaskStackInit.mel	missing	
 selectionMaskResetAll			selectionMaskStackInit.mel	missing	
 selectionMaskRestoreOnce			selectionMaskStackInit.mel	missing	
