@@ -5107,3 +5107,20 @@ scenes: the same picture but for line edges.
   and assemblies (the container command's missing flags too).
 - 02/12/2026: shotPlaylistPanel's row format, cell lookup and its empty extension and panel hooks. The shot field
   setters, the playlist build and the camera menu wait on the shot and sequence commands, which are out of scope.
+- 03/12/2026: polygon perform procedures with their option boxes: performPolyPoke, performPolyMergeVertex and
+  performPolySewEdge (sharing performPolyMerge's optionVars), performPolySoftEdge, performPolySetToFaceNormal,
+  performPolyAverageNormal with replaceNormalChanged, performPolyNormal, performPolyExtrudeVertex,
+  performPolyEditEdgeFlow, performPolyMergeUV, performPolyMapSewMove, performPolyRemesh with remeshUpdateCustomField,
+  and performPolyCircularize with polyCircularizeSetup and polyCircularizeCallback. The optionVar names and defaults
+  are Aztek's own, not checked against the reference; the option boxes are not checked in a running window.
+  performPolyWedgeFace is left out: Aztek's selection holds one component type at a time, so faces and their axis
+  edge cannot be selected together.
+- 03/12/2026: Skeleton, Skin and animation perform procedures with their option boxes: performSetPrefAngle and
+  performAssumePrefAngle over prefAngleTabBasic (prefAngleSetOptionVars, prefAngleSetup), performAddInfluence and
+  doAddInfluenceArgList, performRemoveInfluence and doRemoveInfluenceArgList (onto skinClusterInfluence),
+  performMaxInfluences, performSnapshot with snapshotEnabling, and performPathAnimation with pathAnimEnabling. The
+  optionVar names and defaults are Aztek's own, not checked against the reference; the option boxes are not checked
+  in a running window.
+- 03/12/2026: performPolyQuadrangulate, performPolyBevel (polyBevel3) and performPolyDuplicateEdge (Offset Edge Loop)
+  with updateDuplicateEdgeToolUI, each with its option box. The optionVar names and defaults are Aztek's own, not
+  checked against the reference; the option boxes are not checked in a running window.

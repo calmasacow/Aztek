@@ -1,0 +1,216 @@
+// performPathAnimation: Constrain > Motion Paths > Attach to Motion Path: pathAnimation puts the selected objects on
+// the curve selected last, over the time slider's range, from a start time, or between start and end times. The
+// option box's settings (range, parametric length, follow, axes, world up, inversion and banking) are kept in
+// optionVars.
+
+proc performPathAnimation_options(int $force)
+{
+    optionVar -init $force -category "Animation.Constrain.Attach to Motion Path"
+        -iv pathAnimTimeRange 1
+        -fv pathAnimStartTime 1.0
+        -fv pathAnimEndTime 10.0
+        -iv pathAnimParametric 1
+        -iv pathAnimFollow 1
+        -iv pathAnimFrontAxis 1
+        -iv pathAnimUpAxis 2
+        -iv pathAnimWorldUpType 2
+        -fv pathAnimWorldUpX 0.0
+        -fv pathAnimWorldUpY 1.0
+        -fv pathAnimWorldUpZ 0.0
+        -sv pathAnimWorldUpObject ""
+        -iv pathAnimInverseUp 0
+        -iv pathAnimInverseFront 0
+        -iv pathAnimBank 0
+        -fv pathAnimBankScale 1.0
+        -fv pathAnimBankLimit 90.0;
+}
+
+proc string performPathAnimation_bool(string $var)
+{
+    return `optionVar -query $var` ? "true" : "false";
+}
+
+proc string performPathAnimation_command()
+{
+    performPathAnimation_options(0);
+    string $axes[] = { "x", "y", "z" };
+    // The buttons run scene up, object up, vector, object rotation up, normal.
+    string $upTypes[] = { "scene", "object", "vector", "objectrotation", "normal" };
+    int $front = `optionVar -query pathAnimFrontAxis`;
+    int $up = `optionVar -query pathAnimUpAxis`;
+    int $upType = `optionVar -query pathAnimWorldUpType`;
+    if ($front < 1 || $front > 3)
+        $front = 1;
+    if ($up < 1 || $up > 3)
+        $up = 2;
+    if ($upType < 0 || $upType > 4)
+        $upType = 2;
+
+    string $cmd = "pathAnimation -fractionMode " + (`optionVar -query pathAnimParametric` ? "false" : "true")
+        + " -follow " + performPathAnimation_bool("pathAnimFollow");
+    if (`optionVar -query pathAnimFollow`) {
+        $cmd += " -followAxis " + $axes[$front - 1] + " -upAxis " + $axes[$up - 1]
+            + " -worldUpType \"" + $upTypes[$upType] + "\"";
+        if ($upType == 2 || $upType == 3)
+            $cmd += " -worldUpVector " + `optionVar -query pathAnimWorldUpX` + " "
+                + `optionVar -query pathAnimWorldUpY` + " " + `optionVar -query pathAnimWorldUpZ`;
+        string $upObject = `optionVar -query pathAnimWorldUpObject`;
+        if (($upType == 1 || $upType == 3) && $upObject != "")
+            $cmd += " -worldUpObject " + $upObject;
+        $cmd += " -inverseUp " + performPathAnimation_bool("pathAnimInverseUp")
+            + " -inverseFront " + performPathAnimation_bool("pathAnimInverseFront")
+            + " -bank " + performPathAnimation_bool("pathAnimBank");
+        if (`optionVar -query pathAnimBank`)
+            $cmd += " -bankScale " + `optionVar -query pathAnimBankScale`
+                + " -bankThreshold " + `optionVar -query pathAnimBankLimit`;
+    }
+
+    // 1 time slider, 2 start, 3 start and end.
+    int $range = `optionVar -query pathAnimTimeRange`;
+    if ($range == 2) {
+        $cmd += " -startTimeU " + `optionVar -query pathAnimStartTime`;
+    } else if ($range == 3) {
+        $cmd += " -startTimeU " + `optionVar -query pathAnimStartTime`
+            + " -endTimeU " + `optionVar -query pathAnimEndTime`;
+    } else {
+        $cmd += " -startTimeU " + `playbackOptions -query -minTime`
+            + " -endTimeU " + `playbackOptions -query -maxTime`;
+    }
+    return $cmd;
+}
+
+// Turns the controls that depend on others on or off. $widget names the control that changed (1 the range,
+// 2 follow, 3 world up type, 4 bank); every dependent control is brought up to date whichever it was.
+global proc pathAnimEnabling(string $parent, int $widget)
+{
+    setParent $parent;
+    int $range = `radioButtonGrp -query -select pathAnimRangeButtons`;
+    floatFieldGrp -edit -enable ($range >= 2) pathAnimStartField;
+    floatFieldGrp -edit -enable ($range == 3) pathAnimEndField;
+
+    int $follow = `checkBoxGrp -query -value1 pathAnimFollowBox`;
+    int $upType = `optionMenuGrp -query -select pathAnimUpTypeMenu` - 1;
+    int $bank = `checkBoxGrp -query -value1 pathAnimBankBox`;
+    radioButtonGrp -edit -enable $follow pathAnimFrontButtons;
+    radioButtonGrp -edit -enable $follow pathAnimUpButtons;
+    optionMenuGrp -edit -enable $follow pathAnimUpTypeMenu;
+    floatFieldGrp -edit -enable ($follow && ($upType == 2 || $upType == 3)) pathAnimUpVectorField;
+    textFieldGrp -edit -enable ($follow && ($upType == 1 || $upType == 3)) pathAnimUpObjectField;
+    checkBoxGrp -edit -enable $follow pathAnimInverseBox;
+    checkBoxGrp -edit -enable $follow pathAnimBankBox;
+    floatSliderGrp -edit -enable ($follow && $bank) pathAnimBankScaleSlider;
+    floatSliderGrp -edit -enable ($follow && $bank) pathAnimBankLimitSlider;
+}
+
+global proc pathAnimationSetup(string $parent, int $forceFactorySettings)
+{
+    performPathAnimation_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query pathAnimTimeRange` pathAnimRangeButtons;
+    floatFieldGrp -edit -value1 `optionVar -query pathAnimStartTime` pathAnimStartField;
+    floatFieldGrp -edit -value1 `optionVar -query pathAnimEndTime` pathAnimEndField;
+    checkBoxGrp -edit -value1 `optionVar -query pathAnimParametric` pathAnimParametricBox;
+    checkBoxGrp -edit -value1 `optionVar -query pathAnimFollow` pathAnimFollowBox;
+    radioButtonGrp -edit -select `optionVar -query pathAnimFrontAxis` pathAnimFrontButtons;
+    radioButtonGrp -edit -select `optionVar -query pathAnimUpAxis` pathAnimUpButtons;
+    optionMenuGrp -edit -select (`optionVar -query pathAnimWorldUpType` + 1) pathAnimUpTypeMenu;
+    floatFieldGrp -edit
+        -value1 `optionVar -query pathAnimWorldUpX`
+        -value2 `optionVar -query pathAnimWorldUpY`
+        -value3 `optionVar -query pathAnimWorldUpZ`
+        pathAnimUpVectorField;
+    textFieldGrp -edit -text `optionVar -query pathAnimWorldUpObject` pathAnimUpObjectField;
+    checkBoxGrp -edit
+        -value1 `optionVar -query pathAnimInverseUp`
+        -value2 `optionVar -query pathAnimInverseFront`
+        pathAnimInverseBox;
+    checkBoxGrp -edit -value1 `optionVar -query pathAnimBank` pathAnimBankBox;
+    floatSliderGrp -edit -value `optionVar -query pathAnimBankScale` pathAnimBankScaleSlider;
+    floatSliderGrp -edit -value `optionVar -query pathAnimBankLimit` pathAnimBankLimitSlider;
+    pathAnimEnabling($parent, 0);
+}
+
+global proc pathAnimationCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue pathAnimTimeRange `radioButtonGrp -query -select pathAnimRangeButtons`;
+    optionVar -floatValue pathAnimStartTime `floatFieldGrp -query -value1 pathAnimStartField`;
+    optionVar -floatValue pathAnimEndTime `floatFieldGrp -query -value1 pathAnimEndField`;
+    optionVar -intValue pathAnimParametric `checkBoxGrp -query -value1 pathAnimParametricBox`;
+    optionVar -intValue pathAnimFollow `checkBoxGrp -query -value1 pathAnimFollowBox`;
+    optionVar -intValue pathAnimFrontAxis `radioButtonGrp -query -select pathAnimFrontButtons`;
+    optionVar -intValue pathAnimUpAxis `radioButtonGrp -query -select pathAnimUpButtons`;
+    optionVar -intValue pathAnimWorldUpType (`optionMenuGrp -query -select pathAnimUpTypeMenu` - 1);
+    optionVar -floatValue pathAnimWorldUpX `floatFieldGrp -query -value1 pathAnimUpVectorField`;
+    optionVar -floatValue pathAnimWorldUpY `floatFieldGrp -query -value2 pathAnimUpVectorField`;
+    optionVar -floatValue pathAnimWorldUpZ `floatFieldGrp -query -value3 pathAnimUpVectorField`;
+    optionVar -stringValue pathAnimWorldUpObject `textFieldGrp -query -text pathAnimUpObjectField`;
+    optionVar -intValue pathAnimInverseUp `checkBoxGrp -query -value1 pathAnimInverseBox`;
+    optionVar -intValue pathAnimInverseFront `checkBoxGrp -query -value2 pathAnimInverseBox`;
+    optionVar -intValue pathAnimBank `checkBoxGrp -query -value1 pathAnimBankBox`;
+    optionVar -floatValue pathAnimBankScale `floatSliderGrp -query -value pathAnimBankScaleSlider`;
+    optionVar -floatValue pathAnimBankLimit `floatSliderGrp -query -value pathAnimBankLimitSlider`;
+    if ($doIt) {
+        performPathAnimation 0;
+        addToRecentCommandQueue "performPathAnimation 0" "AttachToPath";
+    }
+}
+
+proc performPathAnimation_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true pathAnimationOptions`;
+    string $refresh = "pathAnimEnabling " + $parent + " ";
+    radioButtonGrp -label "Time range:" -numberOfRadioButtons 3 -labelArray3 "Time slider" "Start" "Start/End"
+        -changeCommand ($refresh + "1") pathAnimRangeButtons;
+    floatFieldGrp -label "Start time:" -numberOfFields 1 pathAnimStartField;
+    floatFieldGrp -label "End time:" -numberOfFields 1 pathAnimEndField;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Parametric length" pathAnimParametricBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Follow" -changeCommand ($refresh + "2") pathAnimFollowBox;
+    radioButtonGrp -label "Front axis:" -numberOfRadioButtons 3 -labelArray3 "X" "Y" "Z" pathAnimFrontButtons;
+    radioButtonGrp -label "Up axis:" -numberOfRadioButtons 3 -labelArray3 "X" "Y" "Z" pathAnimUpButtons;
+    optionMenuGrp -label "World up type:" -changeCommand ($refresh + "3") pathAnimUpTypeMenu;
+        menuItem -label "Scene up";
+        menuItem -label "Object up";
+        menuItem -label "Vector";
+        menuItem -label "Object rotation up";
+        menuItem -label "Normal";
+    floatFieldGrp -label "World up vector:" -numberOfFields 3 pathAnimUpVectorField;
+    textFieldGrp -label "World up object:" pathAnimUpObjectField;
+    checkBoxGrp -numberOfCheckBoxes 2 -labelArray2 "Inverse up" "Inverse front" pathAnimInverseBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Bank" -changeCommand ($refresh + "4") pathAnimBankBox;
+    floatSliderGrp -label "Bank scale:" -field true -minValue -10 -maxValue 10 -fieldMinValue -1000
+        -fieldMaxValue 1000 pathAnimBankScaleSlider;
+    floatSliderGrp -label "Bank limit:" -field true -minValue 0 -maxValue 180 pathAnimBankLimitSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Attach" -command ("pathAnimationCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("pathAnimationCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("pathAnimationSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Attach to Motion Path Options");
+    setOptionBoxHelpTag("AttachToMotionPath");
+    pathAnimationSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 attaches the selected objects to the curve selected last and returns the command, 1 opens the option
+// box, 2 only returns the command.
+global proc string performPathAnimation(int $action)
+{
+    if ($action == 1) {
+        performPathAnimation_optionBox();
+        return "";
+    }
+    string $cmd = performPathAnimation_command();
+    if ($action == 0) {
+        if (size(`ls -selection`) < 2)
+            error "Select the objects to animate, then the curve to attach them to.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}
