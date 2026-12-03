@@ -1,0 +1,5 @@
+// Reports whether an FK slot has rotation channels only.
+global proc int hikIsRotateOnlyFK(int $nodeId)
+{
+    return $nodeId != 0 && $nodeId != 1 && $nodeId != 49;
+}
