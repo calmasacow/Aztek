@@ -1,0 +1,82 @@
+// performSplitMeshWithProjectedCurve: Mesh Tools > Split Mesh with Projected Curve: polySplit cuts the selected mesh
+// along the selected curves laid on it (Project Curve on Mesh's), splitting its faces, or detaching them along the cut
+// too, as its option box keeps in an optionVar. $operation is 0 to split and return the command, 1 for the option box,
+// 2 to only return the command.
+
+proc performSplitMeshWithProjectedCurve_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh Tools.Split Mesh with Projected Curve"
+        -iv splitMeshWithProjectedCurveDetach 0;
+}
+
+proc string performSplitMeshWithProjectedCurve_command()
+{
+    performSplitMeshWithProjectedCurve_options(0);
+    return "polySplit -constructionHistory " + `constructionHistory`
+        + " -detachEdges " + `optionVar -query splitMeshWithProjectedCurveDetach`;
+}
+
+global proc performSplitMeshWithProjectedCurveSetup(string $parent, int $forceFactorySettings)
+{
+    performSplitMeshWithProjectedCurve_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query splitMeshWithProjectedCurveDetach` + 1)
+        splitMeshWithProjectedCurveControl;
+}
+
+// Keeps what the option box shows; with $doIt, also splits.
+global proc performSplitMeshWithProjectedCurveCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue splitMeshWithProjectedCurveDetach
+        (`radioButtonGrp -query -select splitMeshWithProjectedCurveControl` - 1);
+    if ($doIt) {
+        performSplitMeshWithProjectedCurve 0;
+        addToRecentCommandQueue "performSplitMeshWithProjectedCurve 0" "SplitMeshWithProjectedCurve";
+    }
+}
+
+// The option box: split, or split and detach.
+global proc splitMeshWithProjectedCurveOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true splitMeshWithProjectedCurveOptionsLayout`;
+    radioButtonGrp -label "Split:" -numberOfRadioButtons 2 -labelArray2 "Split edges" "Split and detach edges"
+        splitMeshWithProjectedCurveControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Split" -command ("performSplitMeshWithProjectedCurveCallback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performSplitMeshWithProjectedCurveCallback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performSplitMeshWithProjectedCurveSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Split Mesh with Projected Curve Options");
+    setOptionBoxHelpTag("SplitMeshWithProjectedCurve");
+    performSplitMeshWithProjectedCurveSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performSplitMeshWithProjectedCurve(int $operation)
+{
+    if ($operation == 1) {
+        splitMeshWithProjectedCurveOptions();
+        return "";
+    }
+    string $cmd = performSplitMeshWithProjectedCurve_command();
+    if ($operation == 0) {
+        string $meshes[] = `filterExpand -selectionMask 12 -expand 1`;
+        string $curves[] = `filterExpand -selectionMask 9 -expand 1`;
+        if (!size($meshes) || !size($curves))
+            error "Select the mesh and the curves projected onto it.";
+        string $args = "";
+        for ($c in $curves)
+            $args += " -projectedCurve " + $c;
+        evalEcho ($cmd + $args + " " + $meshes[0]);
+    }
+    return $cmd;
+}

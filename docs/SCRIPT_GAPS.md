@@ -173,7 +173,6 @@ the script uses it.
 - setNamedPanelLayout: setNamedPanelLayout: needs $gMainPane (Aztek's window has none, so layouts go to SingleViewLayout for one-panel configurations and the single-view labels, FourViewLayout for the rest); built-in panelConfigurations for the reference's layout labels (getPanel -allConfigs is empty at start)
 - setNamedPanelLayout: setNamedPanelLayout: needs panelHistory (mainPanelHistory suspend), updateToolbox, hideHypershadeWindow, the stereo camera Python module, paneLayout -q -numberOfVisiblePanes/-pane<n> that answer once panels are parented (queries that fail count as a change), panelConfiguration -replacePanel (the five -replace* flags are used instead)
 - switchPanes: switchPanes: needs doSwitchPanes (falls back to setNamedPanelLayout; "goBack" returns from one view to four; -pointer/-focus choice not passed on)
-- performNormalizeSkinWeights: performNormalizeSkinWeights, normalizeSkinWeightsOptions, normalizeSkinWeightsSetup, normalizeSkinWeightsCallback: needs doNormalizeWeightsArgList (warns instead of running), setSkinClusterOptionVars
 - performPolyCopyPaste: performPolyCopyPaste: needs DisplaySmoothShaded in MEL (falls back to modelEditor -displayAppearance smoothShaded on the focused model panel)
 - workspaceHelperProcs: saveCurrentWorkspaceLayoutAs, applyWorkspaceChanges: needs workspaceLayoutManager -saveAs (warns)
 - workspaceHelperProcs: deleteCurrentWorkspaceLayout: needs workspaceLayoutManager -delete (warns)
@@ -228,8 +227,8 @@ the script uses it.
 - buildDisplayMenu: hideShowDeformingGeom, hideShow: needs listAllStrokeCurves
 - fileOptions.mel: thumbnail section: needs thumbnailCaptureComponent
 - unifiedRenderGlobalsWindow: needs copyNode (attributes copied from a fresh node), mayaHasRenderSetup and the render setup Python modules, getRenderSettingPresetArgs (presets saved with no extra flags per node), callbacks; Harold registers no Render Settings tabs or logo, so only renderers that add them get tabs
-- performBevel: performBevel/bevelSetup/bevelCallback: needs bevelSetOptionVars, bevelPreset (action 0 warns), nurbsToSubdivCallback (skipped when missing)
-- performExtrude: performExtrude/extrudeSetup/extrudeCallback: needs extrudeSetOptionVars, performSweepPreset (action 0 warns), nurbsToSubdivCallback (skipped when missing)
+- performBevel: performBevel/bevelSetup/bevelCallback: needs nurbsToSubdivCallback (skipped when missing)
+- performExtrude: performExtrude/extrudeSetup/extrudeCallback: needs nurbsToSubdivCallback (skipped when missing)
 - addRecentFile: addRecentFile: needs crashInfo (no crash file assumed), savePrefs (recents not written), melCallbackAddRecentFile (called only when defined)
 - proxyTags: proxyUsedTags/proxyTags: needs proxyMsg on reference nodes and the proxyManager node type (no proxy sets, so only a reference's own tag is found)
 - renderWindowPanel: Harold registers no IPR, region or render procedures (hrender and mayaRenderRegion used for it); needs iprEngine, isIprFileLoaded, stopIprRendering (uses hrender -ipr stop), mayaPreviewRender (uses hrender -async), getRenderTasks/render targets dependency render, editRenderLayerGlobals, defaultRenderGlobals.renderAll/.useRenderRegion/.createIprFile attributes, frameBufferName, showEditor; Save Image needs saveImageOptBox (no options UI)
@@ -261,7 +260,7 @@ the script uses it.
 - artisanCallback: artisanBrushCallback, artisanAttrMapCallback, artisanDisplayCallback: needs isOpacityAccumulationRequired, isSurfaceConformedBrushAvailable, isExportPanelUsed, isArtColorPerVertexCtx, isArtColorFeedbackCtx, isArtSkinCtx, toggleAutoShowColorPerVertex and artisanToolConfigurations.mel (missing ones answer no)
 - skinClusterList: skinClusterListRefresh, skinClusterListSelectCopySource: needs textScrollList to query all unique tags (read off the item text instead) and to enable/disable single items (the excluded tag is only skipped when selecting)
 - skinClusterList: skinClusterList: needs textScrollList's empty-list label (left out)
-- skinClusterList: skinClusterListRefresh: needs skinClusterChain (stand-in from listHistory), canFilterCopySkinWeights/doCopySkinWeightsArgList.mel (filtering taken as allowed), artSkinFindSkinClusterNodesFiltered/artAttrSkinJointMenu.mel (paint list left empty), setSkinClusterOptionVars (skipped)
+- skinClusterList: skinClusterListRefresh: needs skinClusterChain (stand-in from listHistory), canFilterCopySkinWeights/doCopySkinWeightsArgList.mel (filtering taken as allowed), artSkinFindSkinClusterNodesFiltered/artAttrSkinJointMenu.mel (paint list left empty)
 - skinClusterList: skinClusterListRefresh: needs objectType -isAType controlPoint to be true for shapes (any shape from ls -shapes is taken instead), skinCluster's .ptt attribute, and skinCluster nodes reachable with listConnections -destination -type skinCluster from the deformed object
 - namespaceTreeView: all procs: needs the treeView control (namespaceTreeView, _update, _rename, _select, _getSelectedItems fail or report an invalid tree without it)
 - namespaceTreeView: namespaceTreeView_update, namespaceTreeView_rename: needs namespaceInfo -absoluteName with -listOnlyNamespaces (returns ":") and with -parent (returns the current namespace); relative results are made absolute instead
@@ -274,8 +273,6 @@ the script uses it.
 - texturePanelCommon: txtWndUpdateEditor, textureWindowFindActiveShaderTexture, textureWindowIsTextureBorderDisplay: needs textureWindow -relatedFaces, -imageToTextureNumber and -displayTextureBorder (falls back to -textureBorder); -displayStyle and -useFaceGroup return nothing until set
 - convertHairSelection: convertHairSelection: needs getSelectedHairCurves, getSelectedHairSystems, hairCurvesFromSystem, sourceNodeNameFromConnection, destinationNodeNameFromConnection (small stand-ins used), displayHairCurves (skipped), pfxHair and hairConstraint node types
 - convertHairSelection: convertHairSelection: needs getAttr -size on a curve's .controlPoints (returns 0, so no end CV is found)
-- birailToolScript: birailToolScript: needs performBirail (warns)
-- nurbsBooleanToolScript: nurbsBooleanToolScript: needs performBoolean (warns)
 - polygonConstraint: polygonConstraint, polygonConstraintVtx, polygonConstraintMap, polygonConstraintUpdate: needs polySelectConstraint short flag -or (only the long -order is accepted; the script sends -order)
 - polygonConstraint: polygonConstraint: needs polySelectConstraintMonitor (-changeCommand) and scriptJob event selectionConstraintsChanged (both skipped, so the panel doesn't refresh when the constraint changes elsewhere)
 - polygonConstraint: distance/orientation/visibility point and axis sliders: needs polySelectConstraint to keep -distpoint/-distaxis/-orientaxis/-visibilitypoint between calls (any call without them resets them to 0 0 0)

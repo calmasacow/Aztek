@@ -1,0 +1,140 @@
+// performBirail: Surfaces > Birail 1, Birail 2 and Birail 3+: a surface swept along two rail curves from one profile
+// (singleProfileBirailSurface), two (doubleProfileBirailSurface) or three or more (multiProfileBirailSurface), picked
+// profiles first, then the two rails. The settings of its option box are kept in optionVars shared by the three.
+// $whichOne is 1, 2, or anything else for 3+. $action is 0 to run on the selection and return the command, 1 for the
+// option box, 2 to only return the command, 3 for the option box of the tool named $goToTool.
+
+proc performBirail_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Birail"
+        -iv birailTransformMode 0
+        -iv birailTangentContinuityProfile1 0
+        -iv birailTangentContinuityProfile2 0
+        -fv birailBlendFactor 0.5
+        -iv birailPolygon 0;
+}
+
+proc int performBirail_which(int $whichOne)
+{
+    return ($whichOne == 1 || $whichOne == 2) ? $whichOne : 3;
+}
+
+proc string performBirail_command(int $which)
+{
+    performBirail_options(0);
+    string $cmd;
+    if ($which == 1)
+        $cmd = "singleProfileBirailSurface";
+    else if ($which == 2)
+        $cmd = "doubleProfileBirailSurface";
+    else
+        $cmd = "multiProfileBirailSurface";
+    $cmd += " -constructionHistory " + `constructionHistory`
+        + " -polygon " + `optionVar -query birailPolygon`
+        + " -transformMode " + `optionVar -query birailTransformMode`
+        + " -tangentContinuityProfile1 " + `optionVar -query birailTangentContinuityProfile1`;
+    if ($which != 1)
+        $cmd += " -tangentContinuityProfile2 " + `optionVar -query birailTangentContinuityProfile2`;
+    if ($which == 2)
+        $cmd += " -blendFactor " + `optionVar -query birailBlendFactor`;
+    return $cmd;
+}
+
+// Shows only what the kind of birail uses: the last profile's continuity with two or more, the blend with two.
+global proc birailVisibility(string $parent, int $whichOne, int $showRebuild)
+{
+    setParent $parent;
+    int $which = performBirail_which($whichOne);
+    checkBoxGrp -edit -enable2 ($which != 1) birailContinuityControl;
+    floatSliderGrp -edit -enable ($which == 2) birailBlendFactorControl;
+}
+
+global proc birailSetup(string $parent, int $forceFactorySettings, int $whichOne, string $goToTool)
+{
+    performBirail_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query birailTransformMode` + 1) birailTransformControl;
+    checkBoxGrp -edit
+        -value1 `optionVar -query birailTangentContinuityProfile1`
+        -value2 `optionVar -query birailTangentContinuityProfile2`
+        birailContinuityControl;
+    floatSliderGrp -edit -value `optionVar -query birailBlendFactor` birailBlendFactorControl;
+    radioButtonGrp -edit -select (`optionVar -query birailPolygon` + 1) birailOutputControl;
+    birailVisibility($parent, $whichOne, 0);
+}
+
+// Keeps what the option box shows. $doIt 1 then makes the surface, 3 enters the tool $goToTool, 0 only keeps.
+global proc birailCallback(string $parent, int $doIt, int $whichOne, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue birailTransformMode (`radioButtonGrp -query -select birailTransformControl` - 1);
+    optionVar -intValue birailTangentContinuityProfile1 `checkBoxGrp -query -value1 birailContinuityControl`;
+    optionVar -intValue birailTangentContinuityProfile2 `checkBoxGrp -query -value2 birailContinuityControl`;
+    optionVar -floatValue birailBlendFactor `floatSliderGrp -query -value birailBlendFactorControl`;
+    optionVar -intValue birailPolygon (`radioButtonGrp -query -select birailOutputControl` - 1);
+    if ($doIt == 1) {
+        performBirail(0, $whichOne, $goToTool);
+        addToRecentCommandQueue("performBirail 0 " + $whichOne + " \"" + $goToTool + "\"", "Birail");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performBirail_optionBox(int $which, int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true birailOptions`;
+    radioButtonGrp -label "Transform control:" -numberOfRadioButtons 2 -labelArray2 "Non proportional" "Proportional"
+        birailTransformControl;
+    checkBoxGrp -label "Continuity:" -numberOfCheckBoxes 2 -labelArray2 "Profile 1" "Profile 2"
+        birailContinuityControl;
+    floatSliderGrp -label "Blend factor:" -field true -minValue 0 -maxValue 1 birailBlendFactorControl;
+    radioButtonGrp -label "Output geometry:" -numberOfRadioButtons 2 -labelArray2 "NURBS" "Polygons"
+        birailOutputControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $tail = " " + $which + " \"" + $goToTool + "\"";
+    string $name = ($which == 3) ? "Birail 3+" : ("Birail " + $which);
+    if ($inTool)
+        button -edit -label ($name + " Tool") -command ("birailCallback " + $parent + " 3" + $tail)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label $name -command ("birailCallback " + $parent + " 1" + $tail) (getOptionBoxApplyBtn());
+    button -edit -command ("birailCallback " + $parent + " 0" + $tail + "; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("birailSetup " + $parent + " 1" + $tail) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? ($name + " Tool Options") : ($name + " Options"));
+    setOptionBoxHelpTag("Birail" + $which);
+    birailSetup($parent, 0, $which, $goToTool);
+    showOptionBox();
+}
+
+global proc string performBirail(int $action, int $whichOne, string $goToTool)
+{
+    int $which = performBirail_which($whichOne);
+    if ($action == 1 || $action == 3) {
+        performBirail_optionBox($which, $action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performBirail_command($which);
+    if ($action == 0) {
+        string $picked[] = `ls -selection`;
+        int $need = ($which == 3) ? 5 : $which + 2;
+        if (($which == 3 && size($picked) < $need) || ($which != 3 && size($picked) != $need)) {
+            if ($which == 1)
+                error "Select the profile, then the two rails.";
+            else if ($which == 2)
+                error "Select the two profiles, then the two rails.";
+            else
+                error "Select three or more profiles, then the two rails.";
+        }
+        string $made[] = `evalEcho ($cmd + " " + stringArrayToString($picked, " "))`;
+        if (size($made))
+            select -replace $made[0];
+    }
+    return $cmd;
+}

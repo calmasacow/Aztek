@@ -1,0 +1,15 @@
+// stitchSurfacePointsPreset: stitches the selected surface CVs or edit points together (stitchSurfacePoints) with
+// history, replacing the originals, equal weights and cascading as the arguments say, whatever the Stitch Surface
+// Points option box holds.
+
+global proc stitchSurfacePointsPreset(int $doHistory, int $replaceOriginal, int $assignEqualWt, int $cascade)
+{
+    string $points[];
+    for ($item in `ls -selection -flatten`)
+        if (gmatch($item, "*.cv\\[*") || gmatch($item, "*.ep\\[*"))
+            $points[size($points)] = $item;
+    if (size($points) < 2)
+        error "Select two or more surface CVs or edit points to stitch.";
+    evalEcho ("stitchSurfacePoints -constructionHistory " + $doHistory + " -replaceOriginal " + $replaceOriginal
+        + " -equalWeight " + $assignEqualWt + " -cascade " + $cascade + " " + stringArrayToString($points, " "));
+}

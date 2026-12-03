@@ -1,0 +1,14 @@
+// curveSketchToolScript: the Create > Curve Tools > Pencil Curve tool: a curve drawn freehand. Makes the tool's
+// context, curveSketchContext, the first time and enters it; $setToTool 3 also opens the tool's settings. Gives back
+// the context's name.
+
+global proc string curveSketchToolScript(int $setToTool)
+{
+    string $context = "curveSketchContext";
+    if (!`curveSketchCtx -exists $context`)
+        curveSketchCtx $context;
+    setToolTo $context;
+    if ($setToTool == 3)
+        toolPropertyWindow;
+    return $context;
+}

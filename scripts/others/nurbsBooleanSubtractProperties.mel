@@ -1,0 +1,6 @@
+// nurbsBooleanSubtractProperties: the tool settings sheet asks for the controls of the Boolean Difference Tool.
+
+global proc nurbsBooleanSubtractProperties()
+{
+    scriptCtxCommonProperties();
+}

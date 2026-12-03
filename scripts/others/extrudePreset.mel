@@ -1,0 +1,9 @@
+// extrudePreset: extrudes the selection with the settings given, whatever Extrude's option box holds: performSweepPreset
+// with no rotation or scale along the path and a linear surface along a distance.
+
+global proc extrudePreset(int $doHistory, int $curvePartial, int $asPolygons, int $extrudeType, int $pivotType,
+    int $pathFixed, int $profileNormal, float $dirX, float $dirY, float $dirZ, float $distance)
+{
+    performSweepPreset($doHistory, $curvePartial, $asPolygons, $extrudeType, $pivotType, $pathFixed, $profileNormal,
+        $dirX, $dirY, $dirZ, $distance, 0.0, 1.0, 1);
+}

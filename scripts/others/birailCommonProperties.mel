@@ -1,0 +1,10 @@
+// birailCommonProperties: builds the tool settings controls a birail tool shares with the other script tools.
+// $parent, $numberOfProfiles and $ctxCmdName are taken for the reference's callers; the controls go where the tool
+// settings sheet is.
+
+global proc birailCommonProperties(string $parent, string $numberOfProfiles, string $ctxCmdName)
+{
+    if ($parent != "")
+        setParent $parent;
+    scriptCtxCommonProperties();
+}

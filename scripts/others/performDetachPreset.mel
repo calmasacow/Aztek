@@ -1,0 +1,41 @@
+// performDetachPreset: cuts the selected curves at their selected parameter points (detachCurve), or the selected
+// surfaces at their selected isoparms (detachSurface), with history and replacing the originals as the arguments say,
+// whatever Detach's option boxes hold. One command per object and direction takes all of its picked parameters.
+
+global proc performDetachPreset(int $history, int $rpo)
+{
+    string $keys[];
+    string $params[];
+    for ($item in `ls -selection`) {
+        string $object = match("^[^.]+", $item);
+        string $rest = substring($item, size($object) + 1, size($item));
+        string $dir = match("^\\.[uv]\\[", $rest);
+        if ($dir == "")
+            continue;
+        string $key = $object + " " + substring($dir, 2, 2);
+        string $value = match("[-0-9.eE+]+", substring($rest, 4, size($rest)));
+        int $at = -1;
+        for ($i = 0; $i < size($keys); $i++)
+            if ($keys[$i] == $key)
+                $at = $i;
+        if ($at < 0) {
+            $at = size($keys);
+            $keys[$at] = $key;
+            $params[$at] = "";
+        }
+        $params[$at] += " -parameter " + $value;
+    }
+    if (!size($keys))
+        error "Select parameter points on curves or isoparms on surfaces.";
+    for ($i = 0; $i < size($keys); $i++) {
+        string $parts[];
+        tokenize $keys[$i] " " $parts;
+        string $shapes[] = `listRelatives -shapes -noIntermediate -fullPath $parts[0]`;
+        string $type = size($shapes) ? `nodeType $shapes[0]` : `nodeType $parts[0]`;
+        string $cmd = ($type == "nurbsSurface")
+            ? ("detachSurface -direction " + ($parts[1] == "u" ? 0 : 1))
+            : "detachCurve";
+        evalEcho ($cmd + " -constructionHistory " + $history + " -replaceOriginal " + $rpo + " -keep 1" + $params[$i]
+            + " " + $parts[0]);
+    }
+}

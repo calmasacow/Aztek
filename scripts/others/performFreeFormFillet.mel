@@ -5,13 +5,7 @@
 
 proc performFreeFormFillet_options(int $force)
 {
-    optionVar -init $force -category "Modeling.Surfaces.Surface Fillet.Freeform Fillet"
-        -fv freeFormFilletBias 0.0
-        -fv freeFormFilletDepth 0.5
-        -iv freeFormFilletPolygon 0
-        -iv freeFormFilletUseGlobalTol 1
-        -fv freeFormFilletPositionTolerance 0.1
-        -fv freeFormFilletTangentTolerance 0.1;
+    freeFormFilletSetOptionVars($force);
 }
 
 // The global tolerance named $global when the option box says to use it (and it is set), else the option box's own.

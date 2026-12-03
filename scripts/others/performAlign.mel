@@ -1,0 +1,231 @@
+// performAlign: Curves > Align and Surfaces > Align: alignCurve or alignSurface makes the end of the first selected
+// curve or surface meet the second's, with position, tangent or curvature continuity, and can attach them, with the
+// settings of its option box kept in optionVars shared by both. $objectType is "curve" or "surface". $action is 0 to run
+// on the selection and return the command, 1 for the option box, 2 to only return the command, 3 for the option box of
+// the tool named $goToTool.
+
+proc performAlign_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Align"
+        -iv alignAttach 0
+        -iv alignKeepMultipleKnots 1
+        -iv alignContinuity 2
+        -iv alignModifyPosition 1
+        -iv alignModifyBoundary 0
+        -iv alignModifyTangent 1
+        -fv alignTangentScale1 1.0
+        -fv alignTangentScale2 1.0
+        -fv alignCurvatureScale1 0.0
+        -fv alignCurvatureScale2 0.0
+        -iv alignKeepOriginal 0;
+}
+
+// "curve" or "surface" from what the caller gave; anything else is taken from the selection.
+proc string performAlign_type(string $objectType)
+{
+    string $t = tolower($objectType);
+    if ($t == "curve" || $t == "surface")
+        return $t;
+    if (size(`filterExpand -selectionMask 10 -selectionMask 45 -expand 0`))
+        return "surface";
+    return "curve";
+}
+
+proc string performAlign_command(string $type)
+{
+    performAlign_options(0);
+    int $continuity = `optionVar -query alignContinuity`;
+    int $position = `optionVar -query alignModifyPosition`;
+    if ($position < 1 || $position > 3)
+        $position = 1;
+    if (`optionVar -query alignModifyBoundary`)
+        $position += 3;
+    string $cmd = ($type == "surface") ? "alignSurface" : "alignCurve";
+    return $cmd + " -constructionHistory " + `constructionHistory`
+        + " -replaceOriginal " + (!`optionVar -query alignKeepOriginal`)
+        + " -attach " + `optionVar -query alignAttach`
+        + " -keepMultipleKnots " + `optionVar -query alignKeepMultipleKnots`
+        + " -positionalContinuity 1"
+        + " -positionalContinuityType " + $position
+        + " -tangentContinuity " + ($continuity >= 2)
+        + " -tangentContinuityType " + `optionVar -query alignModifyTangent`
+        + " -curvatureContinuity " + ($continuity == 3)
+        + " -tangentScale1 " + `optionVar -query alignTangentScale1`
+        + " -tangentScale2 " + `optionVar -query alignTangentScale2`
+        + " -curvatureScale1 " + `optionVar -query alignCurvatureScale1`
+        + " -curvatureScale2 " + `optionVar -query alignCurvatureScale2`;
+}
+
+// The objects to align, in the order picked: curves (or curves on surface), or surfaces and the surfaces of picked
+// isoparms.
+proc string[] performAlign_targets(string $type)
+{
+    string $out[];
+    string $picked[];
+    if ($type == "surface")
+        $picked = `filterExpand -selectionMask 10 -selectionMask 45 -expand 1`;
+    else
+        $picked = `filterExpand -selectionMask 9 -selectionMask 11 -expand 1`;
+    for ($p in $picked) {
+        string $parts[];
+        tokenize $p "." $parts;
+        if (stringArrayCount($parts[0], $out) == 0)
+            $out[size($out)] = $parts[0];
+    }
+    return $out;
+}
+
+// Turns the controls that only matter for some settings on and off: the knots with Attach, the tangent controls with
+// tangent or curvature continuity, the curvature scales with curvature.
+global proc alignControlsEnable(string $parent)
+{
+    setParent $parent;
+    int $attach = `checkBoxGrp -query -value1 alignAttachControl`;
+    int $continuity = `radioButtonGrp -query -select alignContinuityControl`;
+    radioButtonGrp -edit -enable $attach alignKnotsControl;
+    radioButtonGrp -edit -enable ($continuity >= 2) alignModifyTangentControl;
+    floatFieldGrp -edit -enable ($continuity >= 2) alignTangentScaleControl;
+    floatFieldGrp -edit -enable ($continuity == 3) alignCurvatureScaleControl;
+}
+
+global proc alignSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performAlign_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query alignAttach` alignAttachControl;
+    radioButtonGrp -edit -select (`optionVar -query alignKeepMultipleKnots` ? 1 : 2) alignKnotsControl;
+    radioButtonGrp -edit -select `optionVar -query alignContinuity` alignContinuityControl;
+    radioButtonGrp -edit -select `optionVar -query alignModifyPosition` alignModifyPositionControl;
+    checkBoxGrp -edit -value1 `optionVar -query alignModifyBoundary` alignModifyBoundaryControl;
+    radioButtonGrp -edit -select `optionVar -query alignModifyTangent` alignModifyTangentControl;
+    floatFieldGrp -edit
+        -value1 `optionVar -query alignTangentScale1`
+        -value2 `optionVar -query alignTangentScale2`
+        alignTangentScaleControl;
+    floatFieldGrp -edit
+        -value1 `optionVar -query alignCurvatureScale1`
+        -value2 `optionVar -query alignCurvatureScale2`
+        alignCurvatureScaleControl;
+    checkBoxGrp -edit -value1 `optionVar -query alignKeepOriginal` alignKeepOriginalControl;
+    alignControlsEnable($parent);
+}
+
+global proc alignCurveSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    alignSetup($parent, $forceFactorySettings, $goToTool);
+}
+
+global proc alignSurfaceSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    alignSetup($parent, $forceFactorySettings, $goToTool);
+}
+
+// Saves the option box's settings into the optionVars.
+proc performAlign_save(string $parent)
+{
+    setParent $parent;
+    optionVar -intValue alignAttach `checkBoxGrp -query -value1 alignAttachControl`;
+    optionVar -intValue alignKeepMultipleKnots (`radioButtonGrp -query -select alignKnotsControl` == 1);
+    optionVar -intValue alignContinuity `radioButtonGrp -query -select alignContinuityControl`;
+    optionVar -intValue alignModifyPosition `radioButtonGrp -query -select alignModifyPositionControl`;
+    optionVar -intValue alignModifyBoundary `checkBoxGrp -query -value1 alignModifyBoundaryControl`;
+    optionVar -intValue alignModifyTangent `radioButtonGrp -query -select alignModifyTangentControl`;
+    optionVar -floatValue alignTangentScale1 `floatFieldGrp -query -value1 alignTangentScaleControl`;
+    optionVar -floatValue alignTangentScale2 `floatFieldGrp -query -value2 alignTangentScaleControl`;
+    optionVar -floatValue alignCurvatureScale1 `floatFieldGrp -query -value1 alignCurvatureScaleControl`;
+    optionVar -floatValue alignCurvatureScale2 `floatFieldGrp -query -value2 alignCurvatureScaleControl`;
+    optionVar -intValue alignKeepOriginal `checkBoxGrp -query -value1 alignKeepOriginalControl`;
+}
+
+// Saves the settings; $doIt 1 then runs on the kind of object the selection holds, 3 enters the tool $goToTool, 0 only
+// saves.
+global proc alignCallback(string $parent, int $doIt, string $goToTool)
+{
+    performAlign_save($parent);
+    if ($doIt == 1) {
+        string $type = performAlign_type("");
+        performAlign(0, $type, $goToTool);
+        addToRecentCommandQueue("performAlign(0, \"" + $type + "\", \"" + $goToTool + "\")", "Align");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+global proc alignCurveCallback(string $parent, int $doIt, string $goToTool)
+{
+    performAlign_save($parent);
+    if ($doIt == 1) {
+        performAlign(0, "curve", $goToTool);
+        addToRecentCommandQueue("performAlign(0, \"curve\", \"" + $goToTool + "\")", "AlignCurve");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+global proc alignSurfaceCallback(string $parent, int $doIt, string $goToTool)
+{
+    performAlign_save($parent);
+    if ($doIt == 1) {
+        performAlign(0, "surface", $goToTool);
+        addToRecentCommandQueue("performAlign(0, \"surface\", \"" + $goToTool + "\")", "AlignSurface");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performAlign_optionBox(string $type, int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true alignOptions`;
+    string $enable = "alignControlsEnable " + $parent;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Attach" -changeCommand $enable alignAttachControl;
+    radioButtonGrp -label "Multiple knots:" -numberOfRadioButtons 2 -labelArray2 "Keep" "Remove" alignKnotsControl;
+    radioButtonGrp -label "Continuity:" -numberOfRadioButtons 3 -labelArray3 "Position" "Tangent" "Curvature"
+        -changeCommand $enable alignContinuityControl;
+    radioButtonGrp -label "Modify position:" -numberOfRadioButtons 3 -labelArray3 "First" "Second" "Both"
+        alignModifyPositionControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Modify boundary" alignModifyBoundaryControl;
+    radioButtonGrp -label "Modify tangent:" -numberOfRadioButtons 2 -labelArray2 "First" "Second"
+        alignModifyTangentControl;
+    floatFieldGrp -label "Tangent scale first/second:" -numberOfFields 2 alignTangentScaleControl;
+    floatFieldGrp -label "Curvature scale first/second:" -numberOfFields 2 alignCurvatureScaleControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep originals" alignKeepOriginalControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $callback = ($type == "surface") ? "alignSurfaceCallback" : "alignCurveCallback";
+    string $setup = ($type == "surface") ? "alignSurfaceSetup" : "alignCurveSetup";
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Align Tool" -command ($callback + " " + $parent + " 3 " + $quoted) (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Align" -command ($callback + " " + $parent + " 1 " + $quoted) (getOptionBoxApplyBtn());
+    button -edit -command ($callback + " " + $parent + " 0 " + $quoted + "; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ($setup + " " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    string $what = ($type == "surface") ? "Surfaces" : "Curves";
+    setOptionBoxTitle($inTool ? ("Align " + $what + " Tool Options") : ("Align " + $what + " Options"));
+    setOptionBoxHelpTag(($type == "surface") ? "AlignSurfaces" : "AlignCurves");
+    eval ($setup + " " + $parent + " 0 " + $quoted);
+    showOptionBox();
+}
+
+global proc string performAlign(int $action, string $objectType, string $goToTool)
+{
+    string $type = performAlign_type($objectType);
+    if ($action == 1 || $action == 3) {
+        performAlign_optionBox($type, $action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performAlign_command($type);
+    if ($action == 0) {
+        string $targets[] = performAlign_targets($type);
+        if (size($targets) != 2)
+            error ("Select two " + $type + "s to align.");
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}
