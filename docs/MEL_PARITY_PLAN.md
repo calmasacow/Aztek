@@ -591,7 +591,10 @@ small amount, the overall figure. The welcome screen's parity bar reads the same
 **Clean-room.** The reference software's scripts are the specification, not a source to copy. Procedures are written
 from a description of what they do, their arguments and results, and their observable behaviour. No reference code,
 comments or prose goes into Aztek. This analysis used only names, counts, signatures and file names from the ledgers.
-A contributor who cannot describe a procedure without copying it should stop and ask.
+A contributor who cannot describe a procedure without copying it should stop and ask. Every script is reviewed against
+the reference software's file with a line-by-line diff and a longest-common-substring comparison; an identical body
+line, comment or string beyond the `global proc` signature line rejects the file. The rule and the check are section 3
+of `docs/MEL_PARITY_ORCHESTRATION.md`.
 
 **Version drift.** The installation is the 2026 release, cut 29/10/2025. Parts of the project target the 2027 platform:
 Qt 6.8.3, Python 3.13 and PySide6 in `tools/bundle/versions.sh`. A 2027 installation will add, remove and rename

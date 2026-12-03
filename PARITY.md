@@ -5106,3 +5106,6 @@ scenes: the same picture but for line edges.
   isRadialPositionUsed, motionTrailToggleBreakdown and motionTrailLockTangents, toggleBoundingBoxDisplay and
   objectHandlesUvSets and objectHandlesColorSets. The spring component mode waits on springComponent selectType
   support; the menu builders, the metadata and stream lists, the isolation helpers and dagMenuProc itself remain.
+- Out of scope, decided 02/12/2026 and n/a in the ledger with their flags: the old subdivision surfaces (subdiv and
+  the subd commands), input devices and takes, the Time Editor, shots and the sequencer, blue pencil, and containers
+  and assemblies (the container command's missing flags too).
