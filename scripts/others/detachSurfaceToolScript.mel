@@ -1,0 +1,71 @@
+// detachSurfaceToolScript: Surfaces > Detach as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolDetachSurface
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// Surfaces > Detach by its own perform procedure: the shared one for curves and surfaces with the kind filled in.
+global proc string performDetachSurface(int $action, string $goToTool)
+{
+    return performDetach($action, "surface", $goToTool);
+}
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc detachSurfaceToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Detach"
+        -intValue detachSurfaceEuc 0
+        -intValue detachSurfaceLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query detachSurfaceEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query detachSurfaceLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc detachSurfaceValues(string $toolName)
+{
+    performDetachSurface(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc detachSurfaceProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc detachSurfaceToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    detachSurfaceToolSetup(0, "");
+    scriptCtx
+        -title "Detach Surfaces Tool"
+        -baseClassName "detachSurface"
+        -exitUponCompletion `optionVar -query detachSurfaceEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "detachSurfaceToolScript 0"
+        -setNoSelectionPrompt "Select isoparms to detach the surfaces along."
+        -setSelectionPrompt "Select more isoparms, or press Enter to detach."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query detachSurfaceLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -isoparm true
+        $toolName;
+}
+
+global proc string detachSurfaceToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolDetachSurface`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "detachSurfaceContext";
+            detachSurfaceToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performDetachSurface", $setToTool, $toolName);
+}

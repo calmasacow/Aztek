@@ -1,0 +1,72 @@
+// insertSurfaceToolScript: Surfaces > Insert Isoparms as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolInsertSurface
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// Surfaces > Insert Isoparms by its own perform procedure: the shared one for curves and surfaces with the kind filled in.
+global proc string performInsertKnotSrf(int $action, string $goToTool)
+{
+    return performInsertKnot($action, "surface", $goToTool);
+}
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc insertSurfaceToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Insert Isoparms"
+        -intValue insertSurfaceEuc 0
+        -intValue insertSurfaceLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query insertSurfaceEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query insertSurfaceLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc insertSurfaceValues(string $toolName)
+{
+    performInsertKnotSrf(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc insertSurfaceProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc insertSurfaceToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    insertSurfaceToolSetup(0, "");
+    scriptCtx
+        -title "Insert Isoparms Tool"
+        -baseClassName "insertSurface"
+        -exitUponCompletion `optionVar -query insertSurfaceEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "insertSurfaceToolScript 0"
+        -setNoSelectionPrompt "Select isoparms to insert."
+        -setSelectionPrompt "Select more isoparms, or press Enter to insert."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query insertSurfaceLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -isoparm true
+        -surfaceParameterPoint true
+        $toolName;
+}
+
+global proc string insertSurfaceToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolInsertSurface`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "insertSurfaceContext";
+            insertSurfaceToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performInsertKnotSrf", $setToTool, $toolName);
+}

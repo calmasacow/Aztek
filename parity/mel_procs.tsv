@@ -3155,17 +3155,17 @@ attachBlendSurface	string		attachBlendSurface.mel	missing
 attachCrvCallback		string $parent, int $doIt, string $goToTool	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
 attachCrvPreset		int $history, int $replaceOriginal, int $keepMultKnots	attachCrvPreset.mel	done	scripts/others/attachCrvPreset.mel
 attachCrvSetup		string $parent, int $forceFactorySettings, string $goToTool	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
-attachCrvToolScript	string	int $setToTool	attachCrvToolScript.mel	missing	
-attachCrvToolSetup		int $forceFactorySettings, string $goToTool	attachCrvToolScript.mel	missing	
+attachCrvToolScript	string	int $setToTool	attachCrvToolScript.mel	done	scripts/others/attachCrvToolScript.mel
+attachCrvToolSetup		int $forceFactorySettings, string $goToTool	attachCrvToolScript.mel	done	scripts/others/attachCrvToolScript.mel
 attachCrvVisibility		string $parent, int $method, int $insert	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
 attachCurveBlendKnotInsertionControls		string $nodeName	AEattachCurveTemplate.mel	missing	
 attachCurveLine	string	int $doAttach	attachCurveLine.mel	missing	
 attachCurveMethodControls		string $nodeName	AEattachCurveTemplate.mel	missing	
 attachCurveMidPoint	string[]	int $doAttach	attachCurveMidPoint.mel	missing	
-attachCurveProperties			attachCrvToolScript.mel	missing	
+attachCurveProperties			attachCrvToolScript.mel	done	scripts/others/attachCrvToolScript.mel
 attachCurvesToHairSystem		string $hsys, string $curves[], int $lockEnds	attachCurvesToHairSystem.mel	missing	
 attachCurveTangent	string	int $doAttach	attachCurveTangent.mel	missing	
-attachCurveValues		string $toolName	attachCrvToolScript.mel	missing	
+attachCurveValues		string $toolName	attachCrvToolScript.mel	done	scripts/others/attachCrvToolScript.mel
 attachFolliclesToHairSystem		string $hsys, string $follicles[]	attachFolliclesToHairSystem.mel	missing	
 attachNObjectToHair		string $hsys, string $mesh, int $collide	attachNObjectToHair.mel	missing	
 attachOptionsChanged			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
@@ -3173,13 +3173,13 @@ attachOutlinerToForm			initOutliner.mel	done	scripts/startup/initOutliner.mel
 attachSrfCallback		string $parent, int $doIt, string $goToTool	performAttachSrf.mel	done	scripts/others/performAttachSrf.mel
 attachSrfPreset		int $history, int $replaceOriginal, int $keepMultKnots	attachSrfPreset.mel	done	scripts/others/attachSrfPreset.mel
 attachSrfSetup		string $parent, int $forceFactorySettings, string $goToTool	performAttachSrf.mel	done	scripts/others/performAttachSrf.mel
-attachSrfToolScript	string	int $setToTool	attachSrfToolScript.mel	missing	
-attachSrfToolSetup		int $forceFactorySettings, string $goToTool	attachSrfToolScript.mel	missing	
+attachSrfToolScript	string	int $setToTool	attachSrfToolScript.mel	done	scripts/others/attachSrfToolScript.mel
+attachSrfToolSetup		int $forceFactorySettings, string $goToTool	attachSrfToolScript.mel	done	scripts/others/attachSrfToolScript.mel
 attachSrfVisibility		string $parent, int $method, int $insert	performAttachSrf.mel	done	scripts/others/performAttachSrf.mel
 attachSurfaceBlendKnotInsertionControls		string $nodeName	AEattachSurfaceTemplate.mel	missing	
 attachSurfaceMethodControls		string $nodeName	AEattachSurfaceTemplate.mel	missing	
-attachSurfaceProperties			attachSrfToolScript.mel	missing	
-attachSurfaceValues		string $toolName	attachSrfToolScript.mel	missing	
+attachSurfaceProperties			attachSrfToolScript.mel	done	scripts/others/attachSrfToolScript.mel
+attachSurfaceValues		string $toolName	attachSrfToolScript.mel	done	scripts/others/attachSrfToolScript.mel
 attachToSurfaceDimControl			performMakeCurvesDynamic.mel	missing	
 attachTypeExtrudeShader		string $typeExtrudeNode, string $typeRegion, string $shader	mash_createTypeExtrudeShader.mel	missing	
 attachWithoutMoving			attachWithoutMoving.mel	missing	
@@ -4250,10 +4250,10 @@ checkUseRayTraceShadows2		string $nodeName	AEdirectionalLightTemplate.mel	missin
 checkViewType		string $nodeName	AEcameraViewTemplate.mel	missing	
 checkVTNoiseType		string $nodeName	checkVTNoiseType.mel	missing	
 checkWhichClipPlanes		string $nodeName	AEenvFogTemplate.mel	missing	
-circFilletProperties			circFilletToolScript.mel	missing	
-circFilletToolScript	string	int $setToTool	circFilletToolScript.mel	missing	
-circFilletToolSetup		int $forceFactorySettings, string $goToTool	circFilletToolScript.mel	missing	
-circFilletValues		string $toolName	circFilletToolScript.mel	missing	
+circFilletProperties			circFilletToolScript.mel	done	scripts/others/circFilletToolScript.mel
+circFilletToolScript	string	int $setToTool	circFilletToolScript.mel	done	scripts/others/circFilletToolScript.mel
+circFilletToolSetup		int $forceFactorySettings, string $goToTool	circFilletToolScript.mel	done	scripts/others/circFilletToolScript.mel
+circFilletValues		string $toolName	circFilletToolScript.mel	done	scripts/others/circFilletToolScript.mel
 circleUseTolControls		string $nodeName	AEmakeNurbCircleTemplate.mel	missing	
 circularFilletCallback		string $parent, int $doIt, string $goToTool	performCircularFillet.mel	done	scripts/others/performCircularFillet.mel
 circularFilletPreset		int $doHistory, int $asPolygons, float $pr, int $revPrimary, int $revSecondary, float $c0tol, float $g1tol, int $genCos	circularFilletPreset.mel	missing	
@@ -4336,11 +4336,11 @@ closeAllNodeEditors			nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.
 closeCurveBlendKnotInsertionControls		string $nodeName	AEcloseCurveTemplate.mel	missing	
 closeCurveCallback		string $parent, int $doIt, string $goToTool	performCloseCurve.mel	done	scripts/others/performCloseCurve.mel
 closeCurveMethodControls		string $nodeName	AEcloseCurveTemplate.mel	missing	
-closeCurveProperties			closeCurveToolScript.mel	missing	
+closeCurveProperties			closeCurveToolScript.mel	done	scripts/others/closeCurveToolScript.mel
 closeCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performCloseCurve.mel	done	scripts/others/performCloseCurve.mel
-closeCurveToolScript	string	int $setToTool	closeCurveToolScript.mel	missing	
-closeCurveToolSetup		int $forceFactorySettings, string $goToTool	closeCurveToolScript.mel	missing	
-closeCurveValues		string $toolName	closeCurveToolScript.mel	missing	
+closeCurveToolScript	string	int $setToTool	closeCurveToolScript.mel	done	scripts/others/closeCurveToolScript.mel
+closeCurveToolSetup		int $forceFactorySettings, string $goToTool	closeCurveToolScript.mel	done	scripts/others/closeCurveToolScript.mel
+closeCurveValues		string $toolName	closeCurveToolScript.mel	done	scripts/others/closeCurveToolScript.mel
 closeCurveVisibility		string $parent, int $method, int $insert	performCloseCurve.mel	done	scripts/others/performCloseCurve.mel
 closeFrontWindow			closeFrontWindow.mel	missing	
 closeHypershade			hyperShadePanel.mel	missing	
@@ -4352,11 +4352,11 @@ closestPointOnSetup		string $parent, int $forceFactorySettings	performClosestPoi
 closeSurfaceBlendKnotInsertionControls		string $nodeName	AEcloseSurfaceTemplate.mel	missing	
 closeSurfaceCallback		string $parent, int $doIt, string $goToTool	performSurfaceClose.mel	done	scripts/others/performSurfaceClose.mel
 closeSurfaceMethodControls		string $nodeName	AEcloseSurfaceTemplate.mel	missing	
-closeSurfaceProperties			closeSurfaceToolScript.mel	missing	
+closeSurfaceProperties			closeSurfaceToolScript.mel	done	scripts/others/closeSurfaceToolScript.mel
 closeSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performSurfaceClose.mel	done	scripts/others/performSurfaceClose.mel
-closeSurfaceToolScript	string	int $setToTool	closeSurfaceToolScript.mel	missing	
-closeSurfaceToolSetup		int $forceFactorySettings, string $goToTool	closeSurfaceToolScript.mel	missing	
-closeSurfaceValues		string $toolName	closeSurfaceToolScript.mel	missing	
+closeSurfaceToolScript	string	int $setToTool	closeSurfaceToolScript.mel	done	scripts/others/closeSurfaceToolScript.mel
+closeSurfaceToolSetup		int $forceFactorySettings, string $goToTool	closeSurfaceToolScript.mel	done	scripts/others/closeSurfaceToolScript.mel
+closeSurfaceValues		string $toolName	closeSurfaceToolScript.mel	done	scripts/others/closeSurfaceToolScript.mel
 closeSurfaceVisibility		string $parent, int $method, int $insert	performSurfaceClose.mel	done	scripts/others/performSurfaceClose.mel
 clusterCurve			clusterCurve.mel	done	scripts/others/clusterCurve.mel
 clusterSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
@@ -5717,11 +5717,11 @@ destroySTRSMarkingMenu		string $toolCmd	destroySTRSMarkingMenu.mel	missing
 detachCallback		string $parent, int $doIt, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
 detachCStoFD		string $furDescription, string $curveSystem	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 detachCurveCallback		string $parent, int $doIt, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
-detachCurveProperties			detachCurveToolScript.mel	missing	
+detachCurveProperties			detachCurveToolScript.mel	done	scripts/others/detachCurveToolScript.mel
 detachCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
-detachCurveToolScript	string	int $setToTool	detachCurveToolScript.mel	missing	
-detachCurveToolSetup		int $forceFactorySettings, string $goToTool	detachCurveToolScript.mel	missing	
-detachCurveValues		string $toolName	detachCurveToolScript.mel	missing	
+detachCurveToolScript	string	int $setToTool	detachCurveToolScript.mel	done	scripts/others/detachCurveToolScript.mel
+detachCurveToolSetup		int $forceFactorySettings, string $goToTool	detachCurveToolScript.mel	done	scripts/others/detachCurveToolScript.mel
+detachCurveValues		string $toolName	detachCurveToolScript.mel	done	scripts/others/detachCurveToolScript.mel
 detachHistoryTable		string $object, int $future, string $futureString, string $all	detachHistoryTable.mel	missing	
 detachHStoFD		string $furDescription, string $hairSystem	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 detachSetup		string $parent, int $forceFactorySettings, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
@@ -5730,11 +5730,11 @@ detachSkinOptions			performDetachSkin.mel	partial	scripts/others/performDetachSk
 detachSkinSetup		string $parent, int $forceFactorySettings	performDetachSkin.mel	partial	scripts/others/performDetachSkin.mel; the option box is not checked in a running window
 detachSkinValuesChangedCallback			performDetachSkin.mel	missing	
 detachSurfaceCallback		string $parent, int $doIt, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
-detachSurfaceProperties			detachSurfaceToolScript.mel	missing	
+detachSurfaceProperties			detachSurfaceToolScript.mel	done	scripts/others/detachSurfaceToolScript.mel
 detachSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
-detachSurfaceToolScript	string	int $setToTool	detachSurfaceToolScript.mel	missing	
-detachSurfaceToolSetup		int $forceFactorySettings, string $goToTool	detachSurfaceToolScript.mel	missing	
-detachSurfaceValues		string $toolName	detachSurfaceToolScript.mel	missing	
+detachSurfaceToolScript	string	int $setToTool	detachSurfaceToolScript.mel	done	scripts/others/detachSurfaceToolScript.mel
+detachSurfaceToolSetup		int $forceFactorySettings, string $goToTool	detachSurfaceToolScript.mel	done	scripts/others/detachSurfaceToolScript.mel
+detachSurfaceValues		string $toolName	detachSurfaceToolScript.mel	done	scripts/others/detachSurfaceToolScript.mel
 deviceEditorOnSelect	int	string $item, int $itemSelected	deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 deviceEditorUI			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 DeviceEdMenu		string $theDeviceEditor	DeviceEdMenu.mel	n/a	out of scope (decided 02/12/2026): input devices
@@ -6293,11 +6293,11 @@ duplicateClipSetup		string $parent, int $forceFactorySettings	performDuplicateCl
 duplicateCurveCallback		string $parent, int $doIt, string $goToTool	performDuplicateCurve.mel	done	scripts/others/performDuplicateCurve.mel
 duplicateCurvePreset		int $doHistory, int $curvePartial, int $local	duplicateCurvePreset.mel	missing	
 duplicateCurvePresetArgList		string $version, string $args[]	duplicateCurvePresetArgList.mel	missing	
-duplicateCurveProperties			duplicateCurveToolScript.mel	missing	
+duplicateCurveProperties			duplicateCurveToolScript.mel	done	scripts/others/duplicateCurveToolScript.mel
 duplicateCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performDuplicateCurve.mel	done	scripts/others/performDuplicateCurve.mel
-duplicateCurveToolScript	string	int $setToTool	duplicateCurveToolScript.mel	missing	
-duplicateCurveToolSetup		int $forceFactorySettings, string $goToTool	duplicateCurveToolScript.mel	missing	
-duplicateCurveValues		string $toolName	duplicateCurveToolScript.mel	missing	
+duplicateCurveToolScript	string	int $setToTool	duplicateCurveToolScript.mel	done	scripts/others/duplicateCurveToolScript.mel
+duplicateCurveToolSetup		int $forceFactorySettings, string $goToTool	duplicateCurveToolScript.mel	done	scripts/others/duplicateCurveToolScript.mel
+duplicateCurveValues		string $toolName	duplicateCurveToolScript.mel	done	scripts/others/duplicateCurveToolScript.mel
 duplicatePreset		int $count, int $copy, int $group, int $smart, int $upstream, int $inputConn, int $renameChild, int $instanceLeaf, float $transX, float $transY, float $transZ, float $rotatX, float $rotatY, float $rotatZ, float $scaleX, float $scaleY, float $scaleZ	duplicatePreset.mel	done	scripts/others/duplicatePreset.mel
 duplicateReference		int $fromReferenceEditor, string $sceneEditor	duplicateReference.mel	missing	
 duplicateReferences			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
@@ -6307,11 +6307,11 @@ duplicateSpecialOptionsUpdateEnableState		string $parent	performDuplicateSpecial
 duplicateSpecialSetup		string $parent, int $forceFactorySettings	performDuplicateSpecial.mel	done	scripts/others/performDuplicateSpecial.mel
 duplicateSurfaceCallback		string $parent, int $doIt, string $goToTool	performDuplicateSurface.mel	done	scripts/others/performDuplicateSurface.mel
 duplicateSurfacePresetArgList		string $version, string $args[]	duplicateSurfacePresetArgList.mel	missing	
-duplicateSurfaceProperties			duplicateSurfaceToolScript.mel	missing	
+duplicateSurfaceProperties			duplicateSurfaceToolScript.mel	done	scripts/others/duplicateSurfaceToolScript.mel
 duplicateSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performDuplicateSurface.mel	done	scripts/others/performDuplicateSurface.mel
-duplicateSurfaceToolScript	string	int $setToTool	duplicateSurfaceToolScript.mel	missing	
-duplicateSurfaceToolSetup		int $forceFactorySettings, string $goToTool	duplicateSurfaceToolScript.mel	missing	
-duplicateSurfaceValues		string $toolName	duplicateSurfaceToolScript.mel	missing	
+duplicateSurfaceToolScript	string	int $setToTool	duplicateSurfaceToolScript.mel	done	scripts/others/duplicateSurfaceToolScript.mel
+duplicateSurfaceToolSetup		int $forceFactorySettings, string $goToTool	duplicateSurfaceToolScript.mel	done	scripts/others/duplicateSurfaceToolScript.mel
+duplicateSurfaceValues		string $toolName	duplicateSurfaceToolScript.mel	done	scripts/others/duplicateSurfaceToolScript.mel
 DXFShowUIOptionsExport	int	string $parent, string $action, string $settings, string $callback	DXFShowUIOptionsExport.mel	missing	
 DXFShowUIOptionsImport	int	string $parent, string $action, string $settings, string $callback	DXFShowUIOptionsImport.mel	missing	
 dynAddAttrWin	int	string $objects[]	dynAddAttrWin.mel	missing	
@@ -6723,21 +6723,21 @@ extendCurveJoinControls		string $nodeName	AEextendCurveTemplate.mel	missing
 extendCurveMethodControls		string $nodeName	AEextendCurveTemplate.mel	missing	
 extendCurvePreset		int $history, int $method, int $extendType, float $distance, float $toPointX, float $toPointY, float $toPointZ, int $start, int $join, int $removeMultKnots, int $replaceOriginal	extendCurvePreset.mel	done	scripts/others/extendCurvePreset.mel
 extendCurvePresetArgList		string $version, string $args[]	extendCurvePresetArgList.mel	missing	
-extendCurveProperties			extendCurveToolScript.mel	missing	
+extendCurveProperties			extendCurveToolScript.mel	done	scripts/others/extendCurveToolScript.mel
 extendCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performExtendCurve.mel	done	scripts/others/performExtendCurve.mel
-extendCurveToolScript	string	int $setToTool	extendCurveToolScript.mel	missing	
-extendCurveToolSetup		int $forceFactorySettings, string $goToTool	extendCurveToolScript.mel	missing	
-extendCurveValues		string $toolName	extendCurveToolScript.mel	missing	
+extendCurveToolScript	string	int $setToTool	extendCurveToolScript.mel	done	scripts/others/extendCurveToolScript.mel
+extendCurveToolSetup		int $forceFactorySettings, string $goToTool	extendCurveToolScript.mel	done	scripts/others/extendCurveToolScript.mel
+extendCurveValues		string $toolName	extendCurveToolScript.mel	done	scripts/others/extendCurveToolScript.mel
 extendFluidCmdString	string		performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 extendSurfaceCallback		string $parent, int $doIt, string $goToTool	performExtendSurface.mel	done	scripts/others/performExtendSurface.mel
 extendSurfaceEnableBoth		string $joinWidget, string $directionWidget, string $endWidget, string $originalsWidget, int $priorityEnd	performExtendSurface.mel	done	scripts/others/performExtendSurface.mel
 extendSurfaceJoinControls		string $nodeName	AEextendSurfaceTemplate.mel	missing	
 extendSurfaceMethodControls		string $nodeName	AEextendSurfaceTemplate.mel	missing	
-extendSurfaceProperties			extendSurfaceToolScript.mel	missing	
+extendSurfaceProperties			extendSurfaceToolScript.mel	done	scripts/others/extendSurfaceToolScript.mel
 extendSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performExtendSurface.mel	done	scripts/others/performExtendSurface.mel
-extendSurfaceToolScript	string	int $setToTool	extendSurfaceToolScript.mel	missing	
-extendSurfaceToolSetup		int $forceFactorySettings, string $goToTool	extendSurfaceToolScript.mel	missing	
-extendSurfaceValues		string $toolName	extendSurfaceToolScript.mel	missing	
+extendSurfaceToolScript	string	int $setToTool	extendSurfaceToolScript.mel	done	scripts/others/extendSurfaceToolScript.mel
+extendSurfaceToolSetup		int $forceFactorySettings, string $goToTool	extendSurfaceToolScript.mel	done	scripts/others/extendSurfaceToolScript.mel
+extendSurfaceValues		string $toolName	extendSurfaceToolScript.mel	done	scripts/others/extendSurfaceToolScript.mel
 extractShards		string $object, int $shardIndexList[], int $verbose	includeShatterEffectsGlobals.mel	missing	
 extrudeCallback		string $parent, int $doIt, string $goToTool	performExtrude.mel	done	scripts/others/performExtrude.mel
 extrudePreset		int $doHistory, int $curvePartial, int $asPolygons, int $extrudeType, int $pivotType, int $pathFixed, int $profileNormal, // valid only if extrudeType is distance. float $dirX, float $dirY, float $dirZ, float $distance	extrudePreset.mel	missing	
@@ -6798,11 +6798,11 @@ fileTypeToFilterDescription	string	string $type	fileDialogFilterTypes.mel	done	s
 fillEmptyPanes			fillEmptyPanes.mel	missing	
 filletCurveCallback		string $parent, int $doIt, string $goToTool	performFilletCurve.mel	done	scripts/others/performFilletCurve.mel
 filletCurvePreset		int $history, int $replaceOriginal, int $trim, int $join, int $isCircular, float $radius, int $freeformStyle, int $blendControl, float $depth, float $bias	filletCurvePreset.mel	done	scripts/others/filletCurvePreset.mel
-filletCurveProperties			filletCurveToolScript.mel	missing	
+filletCurveProperties			filletCurveToolScript.mel	done	scripts/others/filletCurveToolScript.mel
 filletCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performFilletCurve.mel	done	scripts/others/performFilletCurve.mel
-filletCurveToolScript	string	int $setToTool	filletCurveToolScript.mel	missing	
-filletCurveToolSetup		int $forceFactorySettings, string $goToTool	filletCurveToolScript.mel	missing	
-filletCurveValues		string $toolName	filletCurveToolScript.mel	missing	
+filletCurveToolScript	string	int $setToTool	filletCurveToolScript.mel	done	scripts/others/filletCurveToolScript.mel
+filletCurveToolSetup		int $forceFactorySettings, string $goToTool	filletCurveToolScript.mel	done	scripts/others/filletCurveToolScript.mel
+filletCurveValues		string $toolName	filletCurveToolScript.mel	done	scripts/others/filletCurveToolScript.mel
 fillPartitionList			performBindSkin.mel	missing	
 fillSelectedTabForCurrentRenderer			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 fillSelectedTabForMasterLayerTabLayout			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
@@ -6946,11 +6946,11 @@ firstParentOf	string	string $dagObject	firstParentOf.mel	done	scripts/others/fir
 fitAllPanels		string $fitType	fitAllPanels.mel	done	scripts/others/fitAllPanels.mel
 fitBsplineCallback		string $parent, int $doIt, string $goToTool	performFitBspline.mel	done	scripts/others/performFitBspline.mel
 fitBsplinePreset		int $doHistory, float $globalTol, int $crvUseGlobalTol, float $crvLocalTol	fitBsplinePreset.mel	done	scripts/others/fitBsplinePreset.mel
-fitBsplineProperties			fitBsplineToolScript.mel	missing	
+fitBsplineProperties			fitBsplineToolScript.mel	done	scripts/others/fitBsplineToolScript.mel
 fitBsplineSetup		string $parent, int $forceFactorySettings, string $goToTool	performFitBspline.mel	done	scripts/others/performFitBspline.mel
-fitBsplineToolScript	string	int $setToTool	fitBsplineToolScript.mel	missing	
-fitBsplineToolSetup		int $forceFactorySettings, string $goToTool	fitBsplineToolScript.mel	missing	
-fitBsplineValues		string $toolName	fitBsplineToolScript.mel	missing	
+fitBsplineToolScript	string	int $setToTool	fitBsplineToolScript.mel	done	scripts/others/fitBsplineToolScript.mel
+fitBsplineToolSetup		int $forceFactorySettings, string $goToTool	fitBsplineToolScript.mel	done	scripts/others/fitBsplineToolScript.mel
+fitBsplineValues		string $toolName	fitBsplineToolScript.mel	done	scripts/others/fitBsplineToolScript.mel
 fitBsplineVisibility		string $parent, int $useGlobalTol	performFitBspline.mel	done	scripts/others/performFitBspline.mel
 fitFluidToDensity		string $fluid, float $densityThreshold	fitFluidToDensity.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 fitPanel		string $fitType	fitPanel.mel	done	scripts/others/fitPanel.mel
@@ -7128,10 +7128,10 @@ frameBufferTypeOptions_AttrToUI	string	int $attrVal	AErenderPassTemplate.mel	mis
 frameBufferTypeOptions_UIToAttr	int	string $ui	AErenderPassTemplate.mel	missing	
 frameSequenceRange		string $editor	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 frameTimelineRange		string $editor	ClipEdMenu.mel	missing	
-freeFilletProperties			freeFilletToolScript.mel	missing	
-freeFilletToolScript	string	int $setToTool	freeFilletToolScript.mel	missing	
-freeFilletToolSetup		int $forceFactorySettings, string $goToTool	freeFilletToolScript.mel	missing	
-freeFilletValues		string $toolName	freeFilletToolScript.mel	missing	
+freeFilletProperties			freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
+freeFilletToolScript	string	int $setToTool	freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
+freeFilletToolSetup		int $forceFactorySettings, string $goToTool	freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
+freeFilletValues		string $toolName	freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
 freeFormFilletCallback		string $parent, int $doIt, string $goToTool	performFreeFormFillet.mel	done	scripts/others/performFreeFormFillet.mel
 freeFormFilletPreset		int $doHistory, int $asPolygons, float $depth, float $bias, float $posTol, float $tanTol	freeFormFilletPreset.mel	missing	
 freeFormFilletSetOptionVars		int $forceFactorySettings	freeFormFilletSetOptionVars.mel	missing	
@@ -7600,12 +7600,12 @@ globalDiskCacheControl			globalDiskCacheControl.mel	missing
 globalSmoothDrawTypeChanged_CB			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 globalStitchCallback		string $parent, int $doIt, string $goToTool	performGlobalStitch.mel	done	scripts/others/performGlobalStitch.mel
 globalStitchPreset		int $history, int $replaceOriginal, int $stitchCorners, int $stitchEdges, int $stitchSmoothness, int $stitchInteriors, float $maxSeparaion, float $modificationResistance, int $sampling	globalStitchPreset.mel	done	scripts/others/globalStitchPreset.mel
-globalStitchProperties			globalStitchToolScript.mel	missing	
+globalStitchProperties			globalStitchToolScript.mel	done	scripts/others/globalStitchToolScript.mel
 globalStitchSetOptionVars		int $forceFactorySettings	globalStitchSetOptionVars.mel	missing	
 globalStitchSetup		string $parent, int $forceFactorySettings, string $goToTool	performGlobalStitch.mel	done	scripts/others/performGlobalStitch.mel
-globalStitchToolScript	string	int $setToTool	globalStitchToolScript.mel	missing	
-globalStitchToolSetup		int $forceFactorySettings, string $goToTool	globalStitchToolScript.mel	missing	
-globalStitchValues		string $toolName	globalStitchToolScript.mel	missing	
+globalStitchToolScript	string	int $setToTool	globalStitchToolScript.mel	done	scripts/others/globalStitchToolScript.mel
+globalStitchToolSetup		int $forceFactorySettings, string $goToTool	globalStitchToolScript.mel	done	scripts/others/globalStitchToolScript.mel
+globalStitchValues		string $toolName	globalStitchToolScript.mel	done	scripts/others/globalStitchToolScript.mel
 GlRenderEdMenu		string $panelName	GlRenderEdMenu.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 glRenderWin	int		glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 glResizePort		int $width, int $height	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -8977,10 +8977,10 @@ inManuallySelectSetting	int		namespaceEditor.mel	missing
 inRenderLayers	string[]	string $objects[]	loadRenderLayerFilters.mel	missing	
 inSelected			hyperUserInit.mel	missing	
 inSelectedRenderLayers	string[]	string $objects[]	loadRenderLayerFilters.mel	missing	
-insertCurveProperties			insertCurveToolScript.mel	missing	
-insertCurveToolScript	string	int $setToTool	insertCurveToolScript.mel	missing	
-insertCurveToolSetup		int $forceFactorySettings, string $goToTool	insertCurveToolScript.mel	missing	
-insertCurveValues		string $toolName	insertCurveToolScript.mel	missing	
+insertCurveProperties			insertCurveToolScript.mel	done	scripts/others/insertCurveToolScript.mel
+insertCurveToolScript	string	int $setToTool	insertCurveToolScript.mel	done	scripts/others/insertCurveToolScript.mel
+insertCurveToolSetup		int $forceFactorySettings, string $goToTool	insertCurveToolScript.mel	done	scripts/others/insertCurveToolScript.mel
+insertCurveValues		string $toolName	insertCurveToolScript.mel	done	scripts/others/insertCurveToolScript.mel
 insertIntArray		int $array[], int $value	AErenderPassTemplate.mel	missing	
 insertKey			defaultRunTimeCommands.mel	missing	
 insertKeyProperties			insertKeyProperties.mel	missing	
@@ -8995,10 +8995,10 @@ insertKnotSetup		string $parent, int $forceFactorySettings, string $goToTool	per
 insertKnotSurfaceCallback		string $parent, int $doIt, string $goToTool	performInsertKnot.mel	done	scripts/others/performInsertKnot.mel
 insertKnotSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performInsertKnot.mel	done	scripts/others/performInsertKnot.mel
 insertPipelineSubMenu		string $subMenu, string $label, string $postMenuCommand	insertPipelineSubMenu.mel	missing	
-insertSurfaceProperties			insertSurfaceToolScript.mel	missing	
-insertSurfaceToolScript	string	int $setToTool	insertSurfaceToolScript.mel	missing	
-insertSurfaceToolSetup		int $forceFactorySettings, string $goToTool	insertSurfaceToolScript.mel	missing	
-insertSurfaceValues		string $toolName	insertSurfaceToolScript.mel	missing	
+insertSurfaceProperties			insertSurfaceToolScript.mel	done	scripts/others/insertSurfaceToolScript.mel
+insertSurfaceToolScript	string	int $setToTool	insertSurfaceToolScript.mel	done	scripts/others/insertSurfaceToolScript.mel
+insertSurfaceToolSetup		int $forceFactorySettings, string $goToTool	insertSurfaceToolScript.mel	done	scripts/others/insertSurfaceToolScript.mel
+insertSurfaceValues		string $toolName	insertSurfaceToolScript.mel	done	scripts/others/insertSurfaceToolScript.mel
 insertTokenKeywordMenuCallback		string $token	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 instancerAE_addItemsFromSelectionList		string $listName, string $node, string $window	AEinstancerNew.mel	missing	
 instancerAE_moveSelectedItemsDown		string $listName, string $node, string $window	AEinstancerNew.mel	missing	
@@ -9025,18 +9025,18 @@ interpolatorAddCallback		string $parent, int $doIt	performInterpolatorAdd.mel	mi
 interpolatorAddSetup		string $parent, int $forceFactorySettings	performInterpolatorAdd.mel	missing	
 intersectCallback		string $parent, int $doIt, string $goToTool	performIntersect.mel	done	scripts/others/performIntersect.mel
 intersectCrvPreset		int $history, float $tol, int $useDirection, // 0 - off, 1 - on, 2 - use current view direction // 3 - x axis, 4 - y axis, 5 - z axis // 6 - smart mode: use view vector in ortho view // but NO direction in persp view. float $dirX, float $dirY, float $dirZ, int $intersectAllCurveOrWithLast	intersectCrvPreset.mel	missing	
-intersectCurveProperties			intersectCurveToolScript.mel	missing	
-intersectCurveToolScript	string	int $setToTool	intersectCurveToolScript.mel	missing	
-intersectCurveToolSetup		int $forceFactorySettings, string $goToTool	intersectCurveToolScript.mel	missing	
-intersectCurveValues		string $toolName	intersectCurveToolScript.mel	missing	
+intersectCurveProperties			intersectCurveToolScript.mel	done	scripts/others/intersectCurveToolScript.mel
+intersectCurveToolScript	string	int $setToTool	intersectCurveToolScript.mel	done	scripts/others/intersectCurveToolScript.mel
+intersectCurveToolSetup		int $forceFactorySettings, string $goToTool	intersectCurveToolScript.mel	done	scripts/others/intersectCurveToolScript.mel
+intersectCurveValues		string $toolName	intersectCurveToolScript.mel	done	scripts/others/intersectCurveToolScript.mel
 intersectPreset		int $cosOnlyOnFirstSurface, int $cosAs2D, int $history, float $tol	intersectPreset.mel	done	scripts/others/intersectPreset.mel
-intersectProperties			intersectToolScript.mel	missing	
+intersectProperties			intersectToolScript.mel	done	scripts/others/intersectToolScript.mel
 intersectSetOptionVars		int $forceFactorySettings	intersectSetOptionVars.mel	missing	
 intersectSets	string[]	string $set1[], string $set2[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 intersectSetup		string $parent, int $forceFactorySettings, string $goToTool	performIntersect.mel	done	scripts/others/performIntersect.mel
-intersectToolScript	string	int $setToTool	intersectToolScript.mel	missing	
-intersectToolSetup		int $forceFactorySettings, string $goToTool	intersectToolScript.mel	missing	
-intersectValues		string $toolName	intersectToolScript.mel	missing	
+intersectToolScript	string	int $setToTool	intersectToolScript.mel	done	scripts/others/intersectToolScript.mel
+intersectToolSetup		int $forceFactorySettings, string $goToTool	intersectToolScript.mel	done	scripts/others/intersectToolScript.mel
+intersectValues		string $toolName	intersectToolScript.mel	done	scripts/others/intersectToolScript.mel
 interToUI	string	string $input	interToUI.mel	done	native command
 invalidNodePresetNameDialog		string $name	saveNodePresetDialog.mel	done	scripts/others/saveNodePresetDialog.mel
 InvertJointSymmetryAxis		string $which, string $item	axisOfSymmetryOptionsPopup.mel	missing	
@@ -10207,20 +10207,20 @@ offsetCosToolSetup		int $forceFactorySettings, string $goToTool	offsetCosToolScr
 offsetCosValues		string $toolName	offsetCosToolScript.mel	missing	
 offsetCurveCallback		string $parent, int $doIt, string $goToTool	performOffsetCurve.mel	done	scripts/others/performOffsetCurve.mel
 offsetCurvePreset		int $history, int $curvePartial, int $connectBreaks, int $stitch, int $cutLoop, float $cutRadius, float $distance, float $tolerance, int $subdivisionDensity, int $normal	offsetCurvePreset.mel	done	scripts/others/offsetCurvePreset.mel
-offsetCurveProperties			offsetCurveToolScript.mel	missing	
+offsetCurveProperties			offsetCurveToolScript.mel	done	scripts/others/offsetCurveToolScript.mel
 offsetCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performOffsetCurve.mel	done	scripts/others/performOffsetCurve.mel
-offsetCurveToolScript	string	int $setToTool	offsetCurveToolScript.mel	missing	
-offsetCurveToolSetup		int $forceFactorySettings, string $goToTool	offsetCurveToolScript.mel	missing	
-offsetCurveValues		string $toolName	offsetCurveToolScript.mel	missing	
+offsetCurveToolScript	string	int $setToTool	offsetCurveToolScript.mel	done	scripts/others/offsetCurveToolScript.mel
+offsetCurveToolSetup		int $forceFactorySettings, string $goToTool	offsetCurveToolScript.mel	done	scripts/others/offsetCurveToolScript.mel
+offsetCurveValues		string $toolName	offsetCurveToolScript.mel	done	scripts/others/offsetCurveToolScript.mel
 offsetNormalControls		string $nodeName	AEoffsetCurveTemplate.mel	missing	
 offsetSurfaceCallback		string $parent, int $doIt, string $goToTool	performOffsetSurface.mel	done	scripts/others/performOffsetSurface.mel
 offsetSurfacePreset		int $history, int $method, float $distance	offsetSurfacePreset.mel	done	scripts/others/offsetSurfacePreset.mel
-offsetSurfaceProperties			offsetSurfaceToolScript.mel	missing	
+offsetSurfaceProperties			offsetSurfaceToolScript.mel	done	scripts/others/offsetSurfaceToolScript.mel
 offsetSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performOffsetSurface.mel	done	scripts/others/performOffsetSurface.mel
-offsetSurfaceToolScript	string	int $setToTool	offsetSurfaceToolScript.mel	missing	
-offsetSurfaceToolSetup		int $forceFactorySettings, string $goToTool	offsetSurfaceToolScript.mel	missing	
+offsetSurfaceToolScript	string	int $setToTool	offsetSurfaceToolScript.mel	done	scripts/others/offsetSurfaceToolScript.mel
+offsetSurfaceToolSetup		int $forceFactorySettings, string $goToTool	offsetSurfaceToolScript.mel	done	scripts/others/offsetSurfaceToolScript.mel
 offsetSurfaceUsingLoft		float $distance, int $samplesPerSpan	offsetSurfaceUsingLoft.mel	missing	
-offsetSurfaceValues		string $toolName	offsetSurfaceToolScript.mel	missing	
+offsetSurfaceValues		string $toolName	offsetSurfaceToolScript.mel	done	scripts/others/offsetSurfaceToolScript.mel
 OffUICallback		int $id	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 okayAMW		string $win, string $rowLyt	ArrayMapperWnd.mel	missing	
 okayDAA			dynAddAttrWin.mel	missing	
@@ -10674,11 +10674,11 @@ performDeleteNClothHistory	string	int $action	performDeleteNClothHistory.mel	mis
 performDeleteStaticChannels	string	int $action	performDeleteStaticChannels.mel	done	scripts/others/performDeleteStaticChannels.mel
 performDetach	string	int $action, string $objectType, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
 performDetachComponents			performDetachComponents.mel	done	scripts/others/performDetachComponents.mel
-performDetachCurve	string	int $action, string $goToTool	detachCurveToolScript.mel	missing	
+performDetachCurve	string	int $action, string $goToTool	detachCurveToolScript.mel	done	scripts/others/detachCurveToolScript.mel
 performDetachEdges			performDetachEdges.mel	done	scripts/others/performDetachEdges.mel
 performDetachPreset		int $history, int $rpo	performDetachPreset.mel	missing	
 performDetachSkin	string	int $action	performDetachSkin.mel	done	scripts/others/performDetachSkin.mel
-performDetachSurface	string	int $action, string $goToTool	detachSurfaceToolScript.mel	missing	
+performDetachSurface	string	int $action, string $goToTool	detachSurfaceToolScript.mel	done	scripts/others/detachSurfaceToolScript.mel
 performDetachVertices			performDetachVertices.mel	done	scripts/others/performDetachVertices.mel
 performDirectionalLight	string	int $action	performDirectionalLight.mel	done	scripts/others/performDirectionalLight.mel
 performDiskCache	string	int $isCreation, int $showOptionBox, string $cacheType	performDiskCache.mel	missing	
@@ -10758,8 +10758,8 @@ performImportSkinMap	string	int $action	performImportSkinMap.mel	missing
 performInBetweenTargetShapeAdd	string	int $action	performInBetweenTargetShapeAdd.mel	missing	
 performInitialStates	string	int $action	performInitialStates.mel	missing	
 performInsertKnot	string	int $action, string $objectType, string $goToTool	performInsertKnot.mel	done	scripts/others/performInsertKnot.mel
-performInsertKnotCrv	string	int $action, string $goToTool	insertCurveToolScript.mel	missing	
-performInsertKnotSrf	string	int $action, string $goToTool	insertSurfaceToolScript.mel	missing	
+performInsertKnotCrv	string	int $action, string $goToTool	insertCurveToolScript.mel	done	scripts/others/insertCurveToolScript.mel
+performInsertKnotSrf	string	int $action, string $goToTool	insertSurfaceToolScript.mel	done	scripts/others/insertSurfaceToolScript.mel
 performInterpolatorAdd	string	int $action	performInterpolatorAdd.mel	missing	
 performInterpolatorAttributes	int		performInterpolatorAttributes.mel	missing	
 performInterpolatorCreateGroup		string $tplsAndTplGroups[]	performInterpolatorCreateGroup.mel	missing	
@@ -11335,12 +11335,12 @@ pixelSnapOptionsRefresh		string $parent	performPixelSnapOptions.mel	missing
 pixelSnapOptionsSetup		string $parent, int $doIt	performPixelSnapOptions.mel	missing	
 placementMenuChanged			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 placeOnGround	vector	vector $position, string $upAxis, float $boundingBox[], int $centerIt	createPrimitiveTool.mel	missing	
-planarProperties			planarToolScript.mel	missing	
-planarToolScript	string	int $setToTool	planarToolScript.mel	missing	
-planarToolSetup		int $forceFactorySettings, string $goToTool	planarToolScript.mel	missing	
+planarProperties			planarToolScript.mel	done	scripts/others/planarToolScript.mel
+planarToolScript	string	int $setToTool	planarToolScript.mel	done	scripts/others/planarToolScript.mel
+planarToolSetup		int $forceFactorySettings, string $goToTool	planarToolScript.mel	done	scripts/others/planarToolScript.mel
 planarTrimCallback		string $parent, int $doIt, string $goToTool	performPlanarTrim.mel	done	scripts/others/performPlanarTrim.mel
 planarTrimSetup		string $parent, int $forceFactorySettings, string $goToTool	performPlanarTrim.mel	done	scripts/others/performPlanarTrim.mel
-planarValues		string $toolName	planarToolScript.mel	missing	
+planarValues		string $toolName	planarToolScript.mel	done	scripts/others/planarToolScript.mel
 platonicSolidIcon	string	int $type	createPolyPlatonicSolidValues.mel	missing	
 playbackRangeVisibilityStateChange	int	int $newState, string $layout	playbackRange.mel	missing	
 playbackRW		string $win, int $mode	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -11943,18 +11943,18 @@ projectCurveCallback		string $parent, int $doIt, string $goToTool	performProject
 projectCurvePreset		int $doHistory, int $curvePartial, int $viewDir, float $tol	projectCurvePreset.mel	missing	
 projectCurveSetOptionVars		int $forceFactorySettings	projectCurveSetOptionVars.mel	done	scripts/others/projectCurveSetOptionVars.mel
 projectCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performProjectCurve.mel	done	scripts/others/performProjectCurve.mel
-projectProperties			projectToolScript.mel	missing	
+projectProperties			projectToolScript.mel	done	scripts/others/projectToolScript.mel
 projectTangentCallback		string $parent, int $doIt, string $goToTool	performProjectTangent.mel	done	scripts/others/performProjectTangent.mel
 projectTangentPreset		int $doHistory, int $keepOriginal, int $keepCurvature, int $revTangent, int $tanAlignDir, float $tanScale, float $curScale, float $rotAngle, int $ignoreEdges	projectTangentPreset.mel	done	scripts/others/projectTangentPreset.mel
-projectTangentProperties			projectTangentToolScript.mel	missing	
+projectTangentProperties			projectTangentToolScript.mel	done	scripts/others/projectTangentToolScript.mel
 projectTangentSetOptionVars		int $forceFactorySettings	projectTangentSetOptionVars.mel	done	scripts/others/projectTangentSetOptionVars.mel
 projectTangentSetup		string $parent, int $forceFactorySettings, string $goToTool	performProjectTangent.mel	done	scripts/others/performProjectTangent.mel
-projectTangentToolScript	string	int $setToTool	projectTangentToolScript.mel	missing	
-projectTangentToolSetup		int $forceFactorySettings, string $goToTool	projectTangentToolScript.mel	missing	
-projectTangentValues		string $toolName	projectTangentToolScript.mel	missing	
-projectToolScript	string	int $setToTool	projectToolScript.mel	missing	
-projectToolSetup		int $forceFactorySettings, string $goToTool	projectToolScript.mel	missing	
-projectValues		string $toolName	projectToolScript.mel	missing	
+projectTangentToolScript	string	int $setToTool	projectTangentToolScript.mel	done	scripts/others/projectTangentToolScript.mel
+projectTangentToolSetup		int $forceFactorySettings, string $goToTool	projectTangentToolScript.mel	done	scripts/others/projectTangentToolScript.mel
+projectTangentValues		string $toolName	projectTangentToolScript.mel	done	scripts/others/projectTangentToolScript.mel
+projectToolScript	string	int $setToTool	projectToolScript.mel	done	scripts/others/projectToolScript.mel
+projectToolSetup		int $forceFactorySettings, string $goToTool	projectToolScript.mel	done	scripts/others/projectToolScript.mel
+projectValues		string $toolName	projectToolScript.mel	done	scripts/others/projectToolScript.mel
 projectViewer	int	string $startUpAction	projectViewer.mel	done	scripts/others/projectViewer.mel
 projectViewerInitSelectedFileName	int	string $startUpAction, string $selectedFileName, int $calledFromCaptureTool	projectViewer.mel	done	scripts/others/projectViewer.mel
 projectWindow			projectWindow.mel	missing	
@@ -12134,14 +12134,14 @@ rebuildCopiedAEWindow	string	string $parent, string $node	showEditor.mel	missing
 rebuildCurveAddOptions		string $parent, int $needKeepOriginal	rebuildCurveAddOptions.mel	done	scripts/others/rebuildCurveAddOptions.mel
 rebuildCurveCallback		string $parent, int $doIt, string $goToTool	rebuildCurveCallback.mel	done	scripts/others/rebuildCurveCallback.mel
 rebuildCurveKeepCVControls		string $nodeName	AErebuildCurveTemplate.mel	missing	
-rebuildCurveProperties			rebuildCurveToolScript.mel	missing	
+rebuildCurveProperties			rebuildCurveToolScript.mel	done	scripts/others/rebuildCurveToolScript.mel
 rebuildCurveSetOptionVars		int $forceFactorySettings	rebuildCurveSetOptionVars.mel	done	scripts/others/rebuildCurveSetOptionVars.mel
 rebuildCurveSetup		string $parent, int $forceFactorySettings	rebuildCurveSetup.mel	done	scripts/others/rebuildCurveSetup.mel
 rebuildCurveSetupLocal		string $parent, int $forceFactorySettings, string $goToTool	performRebuildCurve.mel	done	scripts/others/performRebuildCurve.mel
-rebuildCurveToolScript	string	int $setToTool	rebuildCurveToolScript.mel	missing	
-rebuildCurveToolSetup		int $forceFactorySettings, string $goToTool	rebuildCurveToolScript.mel	missing	
+rebuildCurveToolScript	string	int $setToTool	rebuildCurveToolScript.mel	done	scripts/others/rebuildCurveToolScript.mel
+rebuildCurveToolSetup		int $forceFactorySettings, string $goToTool	rebuildCurveToolScript.mel	done	scripts/others/rebuildCurveToolScript.mel
 rebuildCurveTypeControls		string $nodeName	AErebuildCurveTemplate.mel	missing	
-rebuildCurveValues		string $toolName	rebuildCurveToolScript.mel	missing	
+rebuildCurveValues		string $toolName	rebuildCurveToolScript.mel	done	scripts/others/rebuildCurveToolScript.mel
 rebuildCurveVisibility		string $parent, int $useGlobalTol, int $rebuildType, int $keepCVs, int $keepNumSpans	rebuildCurveVisibility.mel	done	scripts/others/rebuildCurveVisibility.mel
 rebuildDisplayLayerList		string $parent, string $attr	AEdisplayLayerManagerNoScroll.mel	missing	
 rebuildFluidInitialStateCmd	string	string $cmd, string $optionVar	rebuildFluidInitialStateCmd.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -12154,13 +12154,13 @@ rebuildShotPlaylist		string $panel	shotPlaylistPanel.mel	n/a	out of scope (decid
 rebuildShowMenu			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 rebuildSurfaceCallback		string $parent, int $doIt, string $goToTool	performRebuildSurface.mel	done	scripts/others/performRebuildSurface.mel
 rebuildSurfaceKeepCVControls		string $nodeName	AErebuildSurfaceTemplate.mel	missing	
-rebuildSurfaceProperties			rebuildSurfaceToolScript.mel	missing	
+rebuildSurfaceProperties			rebuildSurfaceToolScript.mel	done	scripts/others/rebuildSurfaceToolScript.mel
 rebuildSurfaceSetOptionVars		int $forceFactorySettings	rebuildSurfaceSetOptionVars.mel	done	scripts/others/rebuildSurfaceSetOptionVars.mel
 rebuildSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performRebuildSurface.mel	done	scripts/others/performRebuildSurface.mel
-rebuildSurfaceToolScript	string	int $setToTool	rebuildSurfaceToolScript.mel	missing	
-rebuildSurfaceToolSetup		int $forceFactorySettings, string $goToTool	rebuildSurfaceToolScript.mel	missing	
+rebuildSurfaceToolScript	string	int $setToTool	rebuildSurfaceToolScript.mel	done	scripts/others/rebuildSurfaceToolScript.mel
+rebuildSurfaceToolSetup		int $forceFactorySettings, string $goToTool	rebuildSurfaceToolScript.mel	done	scripts/others/rebuildSurfaceToolScript.mel
 rebuildSurfaceTypeControls		string $nodeName	AErebuildSurfaceTemplate.mel	missing	
-rebuildSurfaceValues		string $toolName	rebuildSurfaceToolScript.mel	missing	
+rebuildSurfaceValues		string $toolName	rebuildSurfaceToolScript.mel	done	scripts/others/rebuildSurfaceToolScript.mel
 rebuildSurfaceVisibility		string $parent, int $useGlobalTol, int $rebuildType, int $keepCVs, int $keepNumSpans	performRebuildSurface.mel	done	scripts/others/performRebuildSurface.mel
 rebuildViewportFilterMenu		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
 rebuildWorkspaceActionsList		string $parent, int $addLockItem, int $shorterWidth	buildViewMenu.mel	missing	
@@ -12703,12 +12703,12 @@ revertToFactoryPrefs			preferencesWnd.mel	missing
 revertToSavedPrefs			preferencesWnd.mel	missing	
 revolveCallback		string $parent, int $doIt, string $goToTool	performRevolve.mel	done	scripts/others/performRevolve.mel
 revolvePreset		int $doHistory, int $outputPolys, int $partialCrvRange, float $startSweep, float $endSweep, int $useTol, float $tol, int $degree, int $numSegments, int $useLocalPivot, float $axisX, float $axisY, float $axisZ, float $pivotX, float $pivotY, float $pivotZ	revolvePreset.mel	done	scripts/others/revolvePreset.mel
-revolveProperties			revolveToolScript.mel	missing	
+revolveProperties			revolveToolScript.mel	done	scripts/others/revolveToolScript.mel
 revolveSetOptionVars		int $forceFactorySettings	revolveSetOptionVars.mel	done	scripts/others/revolveSetOptionVars.mel
 revolveSetup		string $parent, int $forceFactorySettings, string $goToTool	performRevolve.mel	done	scripts/others/performRevolve.mel
-revolveToolScript	string	int $setToTool	revolveToolScript.mel	missing	
-revolveToolSetup		int $forceFactorySettings, string $goToTool	revolveToolScript.mel	missing	
-revolveValues		string $toolName	revolveToolScript.mel	missing	
+revolveToolScript	string	int $setToTool	revolveToolScript.mel	done	scripts/others/revolveToolScript.mel
+revolveToolSetup		int $forceFactorySettings, string $goToTool	revolveToolScript.mel	done	scripts/others/revolveToolScript.mel
+revolveValues		string $toolName	revolveToolScript.mel	done	scripts/others/revolveToolScript.mel
 revPrimUseTolControls		string $nodeName	AErevolvedPrimitiveCommon.mel	missing	
 RGsetDefaultQuality			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 RGsetShadowLinking			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -15067,12 +15067,12 @@ UnstackShellsSetup		string $parent, int $forceFactorySettings	performUnstackShel
 untitledFileName	string		untitledFileName.mel	done	scripts/others/untitledFileName.mel
 untrimCallback		string $parent, int $doIt, string $goToTool	performUntrim.mel	done	scripts/others/performUntrim.mel
 untrimPreset		int $doHistory, int $replaceOrig, int $doChanges, int $doAsScript	untrimPreset.mel	missing	
-untrimProperties			untrimToolScript.mel	missing	
+untrimProperties			untrimToolScript.mel	done	scripts/others/untrimToolScript.mel
 untrimSetOptionVars		int $forceFactorySettings	untrimSetOptionVars.mel	missing	
 untrimSetup		string $parent, int $forceFactorySettings, string $goToTool	performUntrim.mel	done	scripts/others/performUntrim.mel
-untrimToolScript	string	int $setToTool	untrimToolScript.mel	missing	
-untrimToolSetup		int $forceFactorySettings, string $goToTool	untrimToolScript.mel	missing	
-untrimValues		string $toolName	untrimToolScript.mel	missing	
+untrimToolScript	string	int $setToTool	untrimToolScript.mel	done	scripts/others/untrimToolScript.mel
+untrimToolSetup		int $forceFactorySettings, string $goToTool	untrimToolScript.mel	done	scripts/others/untrimToolScript.mel
+untrimValues		string $toolName	untrimToolScript.mel	done	scripts/others/untrimToolScript.mel
 unusedBlendShapeDirectoryIndex	int		blendShapeCreateBlendShapeGroup.mel	missing	
 unusedBlendShapeDirectoryName	string	string $parentIndex	blendShapeCreateBlendShapeGroup.mel	missing	
 unusedClips	string[]		unusedClips.mel	missing	

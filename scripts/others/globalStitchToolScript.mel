@@ -1,0 +1,65 @@
+// globalStitchToolScript: Surfaces > Stitch > Global Stitch as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolGlobalStitch
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc globalStitchToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Stitch.Global Stitch"
+        -intValue globalStitchEuc 0
+        -intValue globalStitchLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query globalStitchEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query globalStitchLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc globalStitchValues(string $toolName)
+{
+    performGlobalStitch(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc globalStitchProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc globalStitchToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    globalStitchToolSetup(0, "");
+    scriptCtx
+        -title "Global Stitch Tool"
+        -baseClassName "globalStitch"
+        -exitUponCompletion `optionVar -query globalStitchEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "globalStitchToolScript 0"
+        -setNoSelectionPrompt "Select surfaces to stitch."
+        -setSelectionPrompt "Select more surfaces, or press Enter to stitch them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query globalStitchLac`
+        -setAllowExcessCount true
+        -setSelectionCount 2
+        -nurbsSurface true
+        $toolName;
+}
+
+global proc string globalStitchToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolGlobalStitch`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "globalStitchContext";
+            globalStitchToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performGlobalStitch", $setToTool, $toolName);
+}

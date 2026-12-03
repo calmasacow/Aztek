@@ -5440,3 +5440,11 @@ scenes: the same picture but for line edges.
   procedures createImagePlane, cameraImagePlaneUpdate, importImagePlane and importMovieImagePlane with their
   createImported callbacks. `imagePlane -e -camera` now moves a plane onto a camera (off the one it was on). The
   texture deformer box has no Advanced tab yet.
+- 03/12/2026: the NURBS commands' tool scripts, each with its ToolSetup, Values and Properties: attach curves and
+  surfaces, open/close curves and surfaces, detach curves and surfaces, duplicate surface curves and NURBS patches,
+  extend curves and surfaces, curve fillet, fit B-spline, freeform and circular fillet, global stitch, insert knot and
+  isoparms, intersect surfaces and curves, offset curves and surfaces, planar, project curve, project tangent, rebuild
+  curves and surfaces, revolve and untrim. Each runs its command, hands it back, or with its modelWithTool preference
+  on makes and enters a script tool that runs it on what is picked. performDetachCurve, performDetachSurface,
+  performInsertKnotCrv and performInsertKnotSrf hand on to the shared procedures. What each tool lets be picked is
+  Aztek's own choice; unchecked against the reference.

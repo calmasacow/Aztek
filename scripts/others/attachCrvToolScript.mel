@@ -1,0 +1,65 @@
+// attachCrvToolScript: Curves > Attach as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolAttachCurve
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc attachCrvToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Attach"
+        -intValue attachCurveEuc 0
+        -intValue attachCurveLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query attachCurveEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query attachCurveLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc attachCurveValues(string $toolName)
+{
+    performAttachCrv(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc attachCurveProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc attachCrvToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    attachCrvToolSetup(0, "");
+    scriptCtx
+        -title "Attach Curves Tool"
+        -baseClassName "attachCurve"
+        -exitUponCompletion `optionVar -query attachCurveEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "attachCrvToolScript 0"
+        -setNoSelectionPrompt "Select two curves to attach."
+        -setSelectionPrompt "Select another curve."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query attachCurveLac`
+        -setAllowExcessCount false
+        -setSelectionCount 2
+        -nurbsCurve true
+        $toolName;
+}
+
+global proc string attachCrvToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolAttachCurve`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "attachCrvContext";
+            attachCrvToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performAttachCrv", $setToTool, $toolName);
+}

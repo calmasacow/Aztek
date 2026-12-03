@@ -1,0 +1,71 @@
+// insertCurveToolScript: Curves > Insert Knot as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolInsertCurve
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// Curves > Insert Knot by its own perform procedure: the shared one for curves and surfaces with the kind filled in.
+global proc string performInsertKnotCrv(int $action, string $goToTool)
+{
+    return performInsertKnot($action, "curve", $goToTool);
+}
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc insertCurveToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Insert Knot"
+        -intValue insertCurveEuc 0
+        -intValue insertCurveLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query insertCurveEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query insertCurveLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc insertCurveValues(string $toolName)
+{
+    performInsertKnotCrv(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc insertCurveProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc insertCurveToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    insertCurveToolSetup(0, "");
+    scriptCtx
+        -title "Insert Knot Tool"
+        -baseClassName "insertCurve"
+        -exitUponCompletion `optionVar -query insertCurveEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "insertCurveToolScript 0"
+        -setNoSelectionPrompt "Select points on curves to insert knots at."
+        -setSelectionPrompt "Select more points, or press Enter to insert."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query insertCurveLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -curveParameterPoint true
+        $toolName;
+}
+
+global proc string insertCurveToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolInsertCurve`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "insertCurveContext";
+            insertCurveToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performInsertKnotCrv", $setToTool, $toolName);
+}

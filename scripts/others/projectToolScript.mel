@@ -1,0 +1,66 @@
+// projectToolScript: Surfaces > Project Curve on Surface as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolProject
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc projectToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Project Curve on Surface"
+        -intValue projectEuc 0
+        -intValue projectLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query projectEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query projectLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc projectValues(string $toolName)
+{
+    performProjectCurve(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc projectProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc projectToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    projectToolSetup(0, "");
+    scriptCtx
+        -title "Project Curve on Surface Tool"
+        -baseClassName "project"
+        -exitUponCompletion `optionVar -query projectEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "projectToolScript 0"
+        -setNoSelectionPrompt "Select the curves, then the surface to project onto."
+        -setSelectionPrompt "Select more, or press Enter to project."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query projectLac`
+        -setAllowExcessCount true
+        -setSelectionCount 2
+        -nurbsCurve true
+        -nurbsSurface true
+        $toolName;
+}
+
+global proc string projectToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolProject`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "projectContext";
+            projectToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performProjectCurve", $setToTool, $toolName);
+}

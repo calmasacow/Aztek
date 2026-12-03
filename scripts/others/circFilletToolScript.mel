@@ -1,0 +1,65 @@
+// circFilletToolScript: Surfaces > Surface Fillet > Circular Fillet as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolCircFillet
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc circFilletToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Surface Fillet.Circular Fillet"
+        -intValue circFilletEuc 0
+        -intValue circFilletLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query circFilletEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query circFilletLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc circFilletValues(string $toolName)
+{
+    performCircularFillet(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc circFilletProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc circFilletToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    circFilletToolSetup(0, "");
+    scriptCtx
+        -title "Circular Fillet Tool"
+        -baseClassName "circFillet"
+        -exitUponCompletion `optionVar -query circFilletEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "circFilletToolScript 0"
+        -setNoSelectionPrompt "Select the first surface to fillet."
+        -setSelectionPrompt "Select the second surface."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query circFilletLac`
+        -setAllowExcessCount false
+        -setSelectionCount 2
+        -nurbsSurface true
+        $toolName;
+}
+
+global proc string circFilletToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolCircFillet`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "circFilletContext";
+            circFilletToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performCircularFillet", $setToTool, $toolName);
+}

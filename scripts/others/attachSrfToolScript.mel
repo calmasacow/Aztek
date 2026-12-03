@@ -1,0 +1,66 @@
+// attachSrfToolScript: Surfaces > Attach as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolAttachSurface
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc attachSrfToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Attach"
+        -intValue attachSurfaceEuc 0
+        -intValue attachSurfaceLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query attachSurfaceEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query attachSurfaceLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc attachSurfaceValues(string $toolName)
+{
+    performAttachSrf(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc attachSurfaceProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc attachSrfToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    attachSrfToolSetup(0, "");
+    scriptCtx
+        -title "Attach Surfaces Tool"
+        -baseClassName "attachSurface"
+        -exitUponCompletion `optionVar -query attachSurfaceEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "attachSrfToolScript 0"
+        -setNoSelectionPrompt "Select two surfaces to attach."
+        -setSelectionPrompt "Select another surface."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query attachSurfaceLac`
+        -setAllowExcessCount false
+        -setSelectionCount 2
+        -nurbsSurface true
+        -isoparm true
+        $toolName;
+}
+
+global proc string attachSrfToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolAttachSurface`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "attachSrfContext";
+            attachSrfToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performAttachSrf", $setToTool, $toolName);
+}

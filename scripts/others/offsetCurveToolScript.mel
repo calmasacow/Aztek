@@ -1,0 +1,65 @@
+// offsetCurveToolScript: Curves > Offset > Offset Curve as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolOffsetCurve
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc offsetCurveToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Offset.Offset Curve"
+        -intValue offsetCurveEuc 0
+        -intValue offsetCurveLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query offsetCurveEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query offsetCurveLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc offsetCurveValues(string $toolName)
+{
+    performOffsetCurve(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc offsetCurveProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc offsetCurveToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    offsetCurveToolSetup(0, "");
+    scriptCtx
+        -title "Offset Curves Tool"
+        -baseClassName "offsetCurve"
+        -exitUponCompletion `optionVar -query offsetCurveEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "offsetCurveToolScript 0"
+        -setNoSelectionPrompt "Select curves to offset."
+        -setSelectionPrompt "Select more curves, or press Enter to offset them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query offsetCurveLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -nurbsCurve true
+        $toolName;
+}
+
+global proc string offsetCurveToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolOffsetCurve`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "offsetCurveContext";
+            offsetCurveToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performOffsetCurve", $setToTool, $toolName);
+}

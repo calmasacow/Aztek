@@ -1,0 +1,73 @@
+// detachCurveToolScript: Curves > Detach as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolDetachCurve
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// Curves > Detach by its own perform procedure: the shared one for curves and surfaces with the kind filled in.
+global proc string performDetachCurve(int $action, string $goToTool)
+{
+    return performDetach($action, "curve", $goToTool);
+}
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc detachCurveToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Detach"
+        -intValue detachCurveEuc 0
+        -intValue detachCurveLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query detachCurveEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query detachCurveLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc detachCurveValues(string $toolName)
+{
+    performDetachCurve(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc detachCurveProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc detachCurveToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    detachCurveToolSetup(0, "");
+    scriptCtx
+        -title "Detach Curves Tool"
+        -baseClassName "detachCurve"
+        -exitUponCompletion `optionVar -query detachCurveEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "detachCurveToolScript 0"
+        -setNoSelectionPrompt "Select points on curves to detach at."
+        -setSelectionPrompt "Select more points, or press Enter to detach."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query detachCurveLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -curveParameterPoint true
+        -editPoint true
+        -curveKnot true
+        $toolName;
+}
+
+global proc string detachCurveToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolDetachCurve`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "detachCurveContext";
+            detachCurveToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performDetachCurve", $setToTool, $toolName);
+}

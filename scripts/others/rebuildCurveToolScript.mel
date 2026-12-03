@@ -1,0 +1,65 @@
+// rebuildCurveToolScript: Curves > Rebuild as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolRebuildCurve
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc rebuildCurveToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Rebuild"
+        -intValue rebuildCurveEuc 0
+        -intValue rebuildCurveLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query rebuildCurveEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query rebuildCurveLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc rebuildCurveValues(string $toolName)
+{
+    performRebuildCurve(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc rebuildCurveProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc rebuildCurveToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    rebuildCurveToolSetup(0, "");
+    scriptCtx
+        -title "Rebuild Curves Tool"
+        -baseClassName "rebuildCurve"
+        -exitUponCompletion `optionVar -query rebuildCurveEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "rebuildCurveToolScript 0"
+        -setNoSelectionPrompt "Select curves to rebuild."
+        -setSelectionPrompt "Select more curves, or press Enter to rebuild them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query rebuildCurveLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -nurbsCurve true
+        $toolName;
+}
+
+global proc string rebuildCurveToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolRebuildCurve`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "rebuildCurveContext";
+            rebuildCurveToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performRebuildCurve", $setToTool, $toolName);
+}
