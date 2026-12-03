@@ -5574,3 +5574,7 @@ scenes: the same picture but for line edges.
   -itemRenamedCommand). Not there: drag and drop between items (-dragAndDropCommand is kept, not run), -contextMenuCommand,
   ornaments drawn. -attachButtonRight puts the buttons after the label when not 0. New items start collapsed. The
   shell's drawing was compile-checked, not looked at; the rest unchecked against the reference.
+- 03/12/2026: shapeEditor and shapePanel put the Shape Editor in a script's layout, as blendShapeEditor and
+  blendShapePanel do (-clearSelection and -lowestSelection are held). ctxTraverse -up, -down, -left, -right walks the
+  selection as pickWalk does; tools that walk otherwise are not told. polyCutUVCtx makes contexts for the 3D Cut and
+  Sew UV tool, its settings held. Unchecked against the reference.

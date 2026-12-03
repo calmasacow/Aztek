@@ -154,6 +154,7 @@ fn tool_of(kind: &str) -> Option<&'static str> {
         "texSelectContext" => "uv:select",
         "texMoveUVShellContext" => "uv:shell",
         "texCutContext" => "uv:cut",
+        "polyCutUVCtx" => "cutSewUv",
         "texSmoothContext" => "uv:smooth",
         "texTweakUVContext" => "uv:tweak",
         "texSelectShortestPathCtx" => "uv:path",
@@ -361,6 +362,8 @@ const TYPES: &[(&str, &str)] = &[
     ("texMoveUVShellContext", "iterations:it:a mask:m:a position:p:b shellBorder:sb:a tolerance:to:a"),
     ("texCutContext", "adjustSize:as:b displayShellBorders:dsb:b edgeSelectSensitive:ess:a mode:m:a moveRatio:mr:a showTextureBorders:stb:b size:sz:a steadyStroke:ss:b steadyStrokeDistance:ssd:a touchToSew:tts:b"),
     ("texSmoothContext", ""),
+    // The 3D Cut and Sew UV tool's.
+    ("polyCutUVCtx", "loopSpeed:ls:a mapBordersColor:mbc:a showCheckerMap:scm:b showTextureBorders:stb:b showUVShellColoring:ssc:b steadyStroke:ss:b steadyStrokeDistance:ssd:a symmetry:sym:a"),
     ("texSmudgeUVContext", "dragSlider:ds:a effectType:et:a functionType:ft:a pressure:prs:a radius:r:a smudgeIsMiddle:sim:b"),
     ("texTweakUVContext", "position:p:b tolerance:to:a"),
     ("texLatticeDeformContext", "envelope:ev:a height:h:a width:w:a latticeColumns:lc:a latticeRows:lr:a snapPixelMode:spm:b useBoundingRect:ubr:b showMoveManipulator:smm:b"),
@@ -1148,6 +1151,18 @@ pub fn register(s: &mut Session) {
         Cmd::new("panZoom", "panZoom [camera]: pans and zooms the camera's 2D film (its horizontalPan, verticalPan and zoom, panZoomEnabled on): -l -r -u -d in inches, -z the zoom ratio; relative unless -abs.", |s, a| pan_zoom(s, a)).positional("[camera]"),
         "leftDistance:l:a rightDistance:r:a upDistance:u:a downDistance:d:a zoomRatio:z:a absolute:abs:b relative:rel:b",
     ));
+    s.register(
+        Cmd::new("ctxTraverse", "Walks from what is selected, as the arrow keys do in the selection tools: -up the parent, -down the first child, -left and -right the siblings.", |s, a| {
+            let dir = ["up", "down", "left", "right"].into_iter().find(|d| a.bool(d)).unwrap_or("down");
+            s.run("pickWalk", json!({"direction": dir}))?;
+            Ok(Value::Null)
+        })
+        .flag(f("up", "up", ArgType::Bool))
+        .flag(f("down", "d", ArgType::Bool))
+        .flag(f("left", "l", ArgType::Bool))
+        .flag(f("right", "r", ArgType::Bool))
+        .undoable(true),
+    );
     s.register(
         Cmd::new("ctxCompletion", "Tells the current tool to finish, as Enter does.", |_s, _a| {
             with_ctx(|c| c.completing = true);
