@@ -113,7 +113,7 @@ addSubstitution			fileOptions.mel	done	scripts/others/fileOptions.mel
 addTextureToShaderLayered		string $shader, string $thisTexture, int $blendMode, int $killColorLayer, int $connectAlpha	addTextureToShaderLayered.mel	missing	
 addTextureWindow		string $whichPanel	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 addTimeEditor		string $whichPanel	teEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-addToAEcustomFileTemplateParentLayoutList	int	string $layout	AEfileTemplate.mel	missing	
+addToAEcustomFileTemplateParentLayoutList	int	string $layout	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 addToContainerCallback		string $parent, int $doIt	performAddToContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 addToContainerSetup		string $parent, int $forceFactorySettings	performAddToContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 addToCustomSet		string $set, string $itemsToAdd	customChannelSets.mel	done	scripts/others/customChannelSets.mel
@@ -280,7 +280,7 @@ AEassignDiskCB	int	string $fileAttribute, string $filename, string $fileType	AEd
 AEassignEqualMapCB	int	string $dummy, string $fileAttribute, string $filename, string $fileType	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 AEassignImageCB	int	string $type, string $fileAttribute, string $filename, string $fileType	AEimagePlaneTemplate.mel	missing	
 AEassignScriptFileCB		string $fileAttr, string $filename, string $fileType	AEilrLUANodeTemplate.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
-AEassignTextureCB	int	string $fileAttribute, string $filename, string $fileType	AEfileTemplate.mel	missing	
+AEassignTextureCB	int	string $fileAttribute, string $filename, string $fileType	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 AEassRefAssemblyDefinitionNew		string $attrName	AEassemblyReferenceTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 AEassRefAssemblyDefinitionReplace		string $attrName	AEassemblyReferenceTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 AEassRefAssemblyRepresentationsNew		string $attrName	AEassemblyReferenceTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -850,28 +850,28 @@ AEfieldTemplate		string $nodeName	AEfieldTemplate.mel	missing
 AEfieldVolume		string $nodeName	AEfieldVolume.mel	missing	
 AEfileCameraPrecompTempBrowser		string $cmd	AEcameraTemplateCommon.mel	missing	
 AEfilenameAttrCB	int	string $fileAttribute, string $filename, string $fileType	showEditor.mel	done	scripts/others/showEditor.mel
-AEfileTemplate		string $nodeName	AEfileTemplate.mel	missing	
-AEfileTextureBrowser		string $cmd, string $nodeName, string $fileType	AEfileTemplate.mel	missing	
-AEfileTextureCheckUseUvTilesUI		string $nodeName, string $parent	AEfileTemplate.mel	missing	
-AEfileTextureEditCmd		string $ftn	AEfileTemplate.mel	missing	
-AEfileTextureEllipticalFilterNew		string $useFilter, string $type	AEfileTemplate.mel	missing	
-AEfileTextureEllipticalFilterReplace		string $useFilter, string $type	AEfileTemplate.mel	missing	
-AEfileTextureFileTextureNameChanged		string $nodeName, string $parent, int $updateUvTiling	AEfileTemplate.mel	missing	
-AEfileTextureFileTextureNameUIChanged		string $nodeName	AEfileTemplate.mel	missing	
-AEfileTextureFrameExtensionChanged		string $parent, string $fileType, string $nodeName	AEfileTemplate.mel	missing	
-AEfileTextureNameChanged		string $fileNode	AEfileTemplate.mel	missing	
-AEfileTextureNameNew		string $fileAttribute	AEfileTemplate.mel	missing	
-AEfileTextureNameReplace		string $fileAttribute	AEfileTemplate.mel	missing	
-AEfileTextureReload		string $ftn	AEfileTemplate.mel	missing	
-AEfileTextureReloadCmd		string $ftn	AEfileTemplate.mel	missing	
-AEfileTextureReloadReplace		string $ftn	AEfileTemplate.mel	missing	
-AEfileTextureUseFrameExtensionChanged		string $parent, string $fileType, string $nodeName	AEfileTemplate.mel	missing	
-AEfileTextureUvTileAssignTextureCB	int	string $explicitNameAttr, string $fileName, string $fileType	AEfileTemplate.mel	missing	
-AEfileTextureUvTileBrowser		string $parentLayoutName, string $explicitNameAttr	AEfileTemplate.mel	missing	
-AEfileTextureUvTilesNew		string $uvTilingMode, string $explicitUvTiles, string $uvTileProxyQuality	AEfileTemplate.mel	missing	
-AEfileTextureUvTilesReplace		string $uvTilingMode, string $explicitUvTiles, string $uvTileProxyQuality	AEfileTemplate.mel	missing	
-AEfileTextureUvTilingModeChanged		string $nodeName, string $parent	AEfileTemplate.mel	missing	
-AEfileTextureViewCmd		string $ftn	AEfileTemplate.mel	missing	
+AEfileTemplate		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureBrowser		string $cmd, string $nodeName, string $fileType	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureCheckUseUvTilesUI		string $nodeName, string $parent	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
+AEfileTextureEditCmd		string $ftn	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureEllipticalFilterNew		string $useFilter, string $type	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureEllipticalFilterReplace		string $useFilter, string $type	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureFileTextureNameChanged		string $nodeName, string $parent, int $updateUvTiling	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureFileTextureNameUIChanged		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureFrameExtensionChanged		string $parent, string $fileType, string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureNameChanged		string $fileNode	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureNameNew		string $fileAttribute	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureNameReplace		string $fileAttribute	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureReload		string $ftn	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureReloadCmd		string $ftn	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureReloadReplace		string $ftn	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureUseFrameExtensionChanged		string $parent, string $fileType, string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+AEfileTextureUvTileAssignTextureCB	int	string $explicitNameAttr, string $fileName, string $fileType	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
+AEfileTextureUvTileBrowser		string $parentLayoutName, string $explicitNameAttr	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
+AEfileTextureUvTilesNew		string $uvTilingMode, string $explicitUvTiles, string $uvTileProxyQuality	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
+AEfileTextureUvTilesReplace		string $uvTilingMode, string $explicitUvTiles, string $uvTileProxyQuality	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
+AEfileTextureUvTilingModeChanged		string $nodeName, string $parent	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
+AEfileTextureViewCmd		string $ftn	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 AEfilletCurveTemplate		string $nodeName	AEfilletCurveTemplate.mel	missing	
 AEfilterClosestSampleTemplate		string $nodeName	AEfilterClosestSampleTemplate.mel	missing	
 AEfilterCommon		string $nodeName	AEfilterCommon.mel	missing	
@@ -4093,7 +4093,7 @@ checkAspectLock2		string $nodeName	AEresolutionTemplate.mel	missing
 checkAspectLockHeight2		string $nodeName	AEresolutionTemplate.mel	missing	
 checkAspectLockWidth2		string $nodeName	AEresolutionTemplate.mel	missing	
 checkAttachmentParams	int	string $deviceName, string $axisName, string $nodeName, string $attrName	deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
-checkAutoConvert		string $nodeName	AEfileTemplate.mel	missing	
+checkAutoConvert		string $nodeName	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
 checkBarnDoors		string $nodeName	AEspotLightTemplate.mel	missing	
 checkblindDataTemplateEnable		string $nodeName	AEblindDataTemplateTemplate.mel	missing	
 checkBranches		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -4112,14 +4112,14 @@ checkDrawEnabled		string $enabledName, string $displayTypeName, string $levelOfD
 checkDynamicAttributes		string $nodeName	AEparticleLayout.mel	missing	
 checkEdgeClip		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkEdgeColorSetting			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
-checkEllipticalFilter		string $nodeName	AEfileTemplate.mel	missing	
+checkEllipticalFilter		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 checkEnableSpread		string $nodeName	AEairFieldTemplate.mel	missing	
 checkFakeShadow		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkFieldExtControl		string $nodeName	AErenderGlobalsTemplate.mel	missing	
 checkFieldUseMaxDistance		string $nodeName	AEfieldDistance.mel	missing	
 checkFilterEulerEnableInitialRotation		string $nodeName	AEfilterEulerTemplate.mel	missing	
 checkFilterEulerSmooth		string $nodeName	AEfilterEulerTemplate.mel	missing	
-checkFilterType		string $nodeName	AEfileTemplate.mel	missing	
+checkFilterType		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 checkFlowers		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkFlowerUseBranchTex		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkFLTDecayRateBox		string $nodeName	AEfltLightPointShapeTemplate.mel	missing	
@@ -4143,7 +4143,7 @@ checkGeomShadingSamplesOverride		string $nodeName	AEgeometryShapeTemplate.mel	mi
 checkGeomVolumeSamplesOverride		string $nodeName	AEgeometryShapeTemplate.mel	missing	
 checkHasMaterialAssigner	int		buildShaderMenus.mel	missing	
 checkHasSelectedComponents	int		buildShaderMenus.mel	missing	
-checkHDRMapping		string $nodeName	AEfileTemplate.mel	missing	
+checkHDRMapping		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 checkHelpLanguageMismatch	int		initHelp.mel	done	scripts/startup/initHelp.mel
 checkHelpPrefs			initHelp.mel	done	scripts/startup/initHelp.mel
 checkHGControls		string $editor	checkHGControls.mel	missing	
@@ -4204,12 +4204,12 @@ checkPolyCircularizeDivisions		string $nodeName	AEpolyCircularizeTemplate.mel	mi
 checkPolyMirrorMergeMode		string $nodeName	AEpolyMirrorTemplate.mel	missing	
 checkPoseEditorAdvancedLayoutSet	int		checkPoseEditorAdvancedLayoutSet.mel	missing	
 checkPoseEditorShowFullPoseName	int		checkPoseEditorShowFullPoseName.mel	missing	
-checkPreFilter		string $nodeName	AEfileTemplate.mel	missing	
+checkPreFilter		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 checkPresetBlend			buildCreatorMenu.mel	missing	
 checkProjectTangentCurvature		string $nodeName	AEprojectTangentTemplate.mel	missing	
 checkProjectTangentTangentDirection		string $nodeName	AEprojectTangentTemplate.mel	missing	
 checkProjType		string $nodeName	AEprojectionTemplate.mel	missing	
-checkPtexFilterType		string $nodeName	AEfileTemplate.mel	missing	
+checkPtexFilterType		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 checkPuppetPartOther		string $nodeName	jointTemplateUtils.mel	missing	
 checkRenderAllMenu		string $renderAll, string $AErenderObjMenu	AErenderGlobalsTemplate.mel	missing	
 checkRenderGlobalsAnimation		string $nodeName	AErenderGlobalsTemplate.mel	missing	
@@ -4242,7 +4242,7 @@ checkUseDepthMapShadows		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.me
 checkUseDirection		string $nodeName	AEdragFieldTemplate.mel	missing	
 checkUseFrameExtension		string $nodeName	checkUseFrameExtension.mel	missing	
 checkUseFrameExtensionNoConnect		string $nodeName	checkUseFrameExtensionNoConnect.mel	missing	
-checkUseHardwareTextureCycling		string $nodeName	AEfileTemplate.mel	missing	
+checkUseHardwareTextureCycling		string $nodeName	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
 checkUseHeight		string $nodeName	AEenvFogTemplate.mel	missing	
 checkUseLayer		string $nodeName	AEenvFogTemplate.mel	missing	
 checkUseRayTraceShadows		string $nodeName	AElightCommon.mel	missing	
@@ -6615,7 +6615,7 @@ EMT_Pinned_FromCustomControlsUI		string $nodeName	AEmotionTrailShapeTemplate.mel
 enableAddEmitterControls		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 enableAdjustUVVector			artPuttyProperties.mel	missing	
 enableAllListed		string $all	historyPopupFill.mel	missing	
-enableAutoConvertForElliptical		string $nodeName	AEfileTemplate.mel	missing	
+enableAutoConvertForElliptical		string $nodeName	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
 enableBtnsDDA			dynDeleteAttrWin.mel	missing	
 enableColorMgtControls		string $cmControls[]	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 enableColorMgtPrefsWidgets			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
@@ -6784,7 +6784,7 @@ fileOptionsSaveAndClose		string $parent, string $action	fileOptions.mel	done	scr
 fileOptionsSelectionChanged		string $parent, string $action, string $file	fileOptions.mel	done	scripts/others/fileOptions.mel
 fileOptionsSetup		string $parent, string $action, int $forceFactorySettings, string $chosenFileType	fileOptions.mel	done	scripts/others/fileOptions.mel
 fileOptionsTabPage	string	string $action, string $tabLayout, int $addFileTypeMenu	fileOptions.mel	done	scripts/others/fileOptions.mel
-fileOrMovieTemplate		string $nodeName, string $fileType	AEfileTemplate.mel	missing	
+fileOrMovieTemplate		string $nodeName, string $fileType	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 filePathAutoResolveWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
 filePathEditorWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
 filePathRepathWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
@@ -11689,10 +11689,10 @@ PPinvertViewNameUsedControl		string $plug, string $label, string $annot	colorSpa
 PPmirrorU		string $plug, string $attr, string $label	AEplace2dTextureTemplate.mel	missing	
 PPmirrorV		string $plug, string $attr, string $label	AEplace2dTextureTemplate.mel	missing	
 PPpresetButton		string $node, string $parent	propertyPanel.mel	missing	
-PPRefreshUvTilesUI		string $node	AEfileTemplate.mel	missing	
+PPRefreshUvTilesUI		string $node	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
 PPstagger		string $plug, string $attr, string $label	AEplace2dTextureTemplate.mel	missing	
-PPtextureName		string $plug, string $attr, string $label	AEfileTemplate.mel	missing	
-PPtileMode		string $plug, string $annot, string $label	AEfileTemplate.mel	missing	
+PPtextureName		string $plug, string $attr, string $label	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
+PPtileMode		string $plug, string $annot, string $label	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
 PPwrapU		string $plug, string $attr, string $label	AEplace2dTextureTemplate.mel	missing	
 PPwrapV		string $plug, string $attr, string $label	AEplace2dTextureTemplate.mel	missing	
 pr_assembleCmd	string	string $prefix	polyReduceUtils.mel	missing	
@@ -12327,7 +12327,7 @@ removeDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing
 removeEmptyTracks		string $clipEditor	removeEmptyTracks.mel	missing	
 removeExecuterTab		int $tabIdx, int $force	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 removeFrameRenderCallback		string $beforeOrAfter, string $commandString	addFrameRenderCallback.mel	missing	
-removeFromAEcustomFileTemplateParentLayoutList		string $layout	AEfileTemplate.mel	missing	
+removeFromAEcustomFileTemplateParentLayoutList		string $layout	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 removeFromCharacter		string $character, string $items[]	removeFromCharacter.mel	done	scripts/others/removeFromCharacter.mel
 removeFromCharacterSummary		string $clipList[]	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 removeFromContainerCallback		string $parent, int $doIt	performRemoveFromContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers

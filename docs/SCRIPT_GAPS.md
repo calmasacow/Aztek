@@ -427,3 +427,4 @@ the script uses it.
 - includeSurfaceFlowGlobals: main_flowAlongSurface, main_flowAlongSurfaces: the host has no surfaceFlow command or surfaceFlow node; a flow is a transform with its own attributes, using host particles, a surf emitter, curves, a loft, a ramp and nurbs planes for the pieces
 - includeSurfaceFlowGlobals: main_surfaceFlowGoal: the host has no goal command; a locator stands in for the goal object
 - includeSurfaceFlowGlobals: main_surfaceFlowManips: the host has no surfaceFlow manipulator objects; locators stand in for them
+- AEfileTemplate: the UV tile procedures and the hardware-cycling/auto-convert checks: the file node has uvTilingMode, filterType and colorSpace, but no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attribute, so the tile and conversion state is kept in optionVars and the tile controls are UI only. The file name, colour space, filter, frame extension and placement controls use the node attributes
