@@ -9390,34 +9390,34 @@ layoutUpdatePackingRegion			performPolyLayoutUV.mel	missing
 LayoutUVDirectionalCallback		string $parent, int $doIt	performPolyLayoutUVDirectional.mel	missing	
 LayoutUVDirectionalSetup		string $parent, int $forceFactorySettings	performPolyLayoutUVDirectional.mel	missing	
 legalizeShotName	string	string $shot, string $camera, string $template	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-libraryUI	string	string $parentFormLayout, string $directoriesVisorName, string $filesVisorName	libraryUI.mel	missing	
-libraryUICurrentDirectory	string	string $libraryUI	libraryUI.mel	missing	
-libraryUICurrentlySelectedFiles	string[]	string $libraryUI	libraryUI.mel	missing	
-libraryUIDelete		string $libraryUI, int $alsoDeleteVisors	libraryUI.mel	missing	
-libraryUIDirectoriesPopupMenuScript	string	string $libraryUI	libraryUI.mel	missing	
-libraryUIDirectoriesShown	int	string $libraryUI	libraryUI.mel	missing	
-libraryUIDirectoriesVisor	string	string $libraryUI	libraryUI.mel	missing	
-libraryUIDirectoryPressed		string $libraryUI, string $oldCurrentDirectoryName, string $editor, string $dummy	libraryUI.mel	missing	
-libraryUIFilePressScript	string	string $libraryUI	libraryUI.mel	missing	
-libraryUIFilesPopupMenuScript	string	string $libraryUI	libraryUI.mel	missing	
-libraryUIFilesShown	int	string $libraryUI	libraryUI.mel	missing	
-libraryUIFilesVisor	string	string $libraryUI	libraryUI.mel	missing	
-libraryUIIsManaged	int	string $libraryUI	libraryUI.mel	missing	
-libraryUIManage		string $libraryUI, int $manage	libraryUI.mel	missing	
-libraryUIRefreshAllSwatches		string $libraryUI	libraryUI.mel	missing	
-libraryUIRefreshFileListing		string $libraryUI	libraryUI.mel	missing	
-libraryUIRefreshSelectedSwatches		string $libraryUI	libraryUI.mel	missing	
-libraryUIRootDirectory	string	string $libraryUI	libraryUI.mel	missing	
-libraryUISaveSwatchesToDisk		string $libraryUI	libraryUI.mel	missing	
-libraryUISetCurrentDirectory		string $libraryUI, string $directoryName	libraryUI.mel	missing	
-libraryUISetDirectoriesPopupMenuScript		string $libraryUI, string $scriptName	libraryUI.mel	missing	
-libraryUISetFilePressScript		string $libraryUI, string $script	libraryUI.mel	missing	
-libraryUISetFilesPopupMenuScript		string $libraryUI, string $scriptName	libraryUI.mel	missing	
-libraryUISetRootDirectory		string $libraryUI, string $directoryName	libraryUI.mel	missing	
-libraryUIShowDirectoriesAndFiles		string $libraryUI	libraryUI.mel	missing	
-libraryUIShowDirectoriesOnly		string $libraryUI	libraryUI.mel	missing	
-libraryUIShowFilesOnly		string $libraryUI	libraryUI.mel	missing	
-libraryUIUseForPaintEffects		string $libraryUI	libraryUI.mel	missing	
+libraryUI	string	string $parentFormLayout, string $directoriesVisorName, string $filesVisorName	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUICurrentDirectory	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUICurrentlySelectedFiles	string[]	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIDelete		string $libraryUI, int $alsoDeleteVisors	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIDirectoriesPopupMenuScript	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIDirectoriesShown	int	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIDirectoriesVisor	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIDirectoryPressed		string $libraryUI, string $oldCurrentDirectoryName, string $editor, string $dummy	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIFilePressScript	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIFilesPopupMenuScript	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIFilesShown	int	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIFilesVisor	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIIsManaged	int	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIManage		string $libraryUI, int $manage	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIRefreshAllSwatches		string $libraryUI	libraryUI.mel	partial	scripts/others/libraryUI.mel; refreshes the file listing, but Aztek has no Visor swatch renderer to redraw
+libraryUIRefreshFileListing		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIRefreshSelectedSwatches		string $libraryUI	libraryUI.mel	partial	scripts/others/libraryUI.mel; reselects the files after a refresh, but Aztek has no Visor swatch renderer to redraw
+libraryUIRootDirectory	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUISaveSwatchesToDisk		string $libraryUI	libraryUI.mel	partial	scripts/others/libraryUI.mel; refreshes the listing, but Aztek has no Visor swatch renderer to write swatch images
+libraryUISetCurrentDirectory		string $libraryUI, string $directoryName	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUISetDirectoriesPopupMenuScript		string $libraryUI, string $scriptName	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUISetFilePressScript		string $libraryUI, string $script	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUISetFilesPopupMenuScript		string $libraryUI, string $scriptName	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUISetRootDirectory		string $libraryUI, string $directoryName	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIShowDirectoriesAndFiles		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIShowDirectoriesOnly		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIShowFilesOnly		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIUseForPaintEffects		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
 lightLinkingEditor			relationshipEditor.mel	missing	
 lightManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
 lightning	string[]	string $name, int $grouping, int $createOption, int $segmentCount, float $thickness, float $maxSpread, float $start, float $end, float $glowIntensity	lightning.mel	missing	

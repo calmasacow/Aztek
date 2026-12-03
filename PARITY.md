@@ -5604,3 +5604,9 @@ scenes: the same picture but for line edges.
 - 03/12/2026: filterButterworthTool and filterKeyReducerTool (the filter contexts made once and set as the tool),
   destinationNodeNameFromConnection, and editAttrLimits (transform limits for translate, rotate and scale channels,
   the attribute's minimum and maximum otherwise). Unchecked against the reference.
+- 03/12/2026: libraryUI (28 procedures): a library browser over a root directory, with the current directory, the
+  directory and file listings, the selected files, the directory-press callback, the per-library file-press and popup
+  scripts, the managed flag, the three visibility modes and a Paint Effects mode that keeps the project's paintEffects
+  brushes. The browser is a text list and an icon list rather than two Visor controls, which Aztek does not have;
+  libraryUIRefreshAllSwatches, libraryUIRefreshSelectedSwatches and libraryUISaveSwatchesToDisk refresh and keep the
+  listing but write or redraw no swatch image. Unchecked against the reference.
