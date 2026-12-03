@@ -5451,3 +5451,7 @@ scenes: the same picture but for line edges.
 - 03/12/2026: curveCVToolScript, curveEPToolScript, curveAddPtToolScript, curveEditorToolScript, artSelectToolScript,
   artSetPaintToolScript and artUserPaintToolScript: each makes its tool's context the first time and enters it, 3 also
   opening the tool settings.
+- 03/12/2026: performSearchReplaceNames (Modify > Search and Replace Names: search, replace, hierarchy, selected or
+  all, onto searchReplaceNames) and performSubstituteGeometry (Skin > Substitute Geometry: new geometry then the
+  skinned one, onto substituteGeometry), each with its option box. Their optionVar names and defaults are Aztek's
+  own; unchecked against the reference.

@@ -1,0 +1,73 @@
+// performSearchReplaceNames: Modify > Search and Replace Names. searchReplaceNames renames the nodes whose names hold
+// the option box's search text, in the selected objects, them and their hierarchies, or all the scene. The settings
+// are kept in optionVars. $action 0 renames, 1 opens the option box.
+
+proc performSearchReplaceNames_options(int $force)
+{
+    optionVar -init $force -category "Modify.Search and Replace Names"
+        -sv searchReplaceNamesSearch ""
+        -sv searchReplaceNamesReplace ""
+        -iv searchReplaceNamesOperation 1;
+}
+
+global proc searchReplaceNamesSetup(string $parent, int $forceFactorySettings)
+{
+    performSearchReplaceNames_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query searchReplaceNamesSearch` searchReplaceNamesSearchField;
+    textFieldGrp -edit -text `optionVar -query searchReplaceNamesReplace` searchReplaceNamesReplaceField;
+    radioButtonGrp -edit -select `optionVar -query searchReplaceNamesOperation` searchReplaceNamesOperationGrp;
+}
+
+global proc searchReplaceNamesCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue searchReplaceNamesSearch `textFieldGrp -query -text searchReplaceNamesSearchField`;
+    optionVar -stringValue searchReplaceNamesReplace `textFieldGrp -query -text searchReplaceNamesReplaceField`;
+    optionVar -intValue searchReplaceNamesOperation `radioButtonGrp -query -select searchReplaceNamesOperationGrp`;
+    if ($doIt) {
+        performSearchReplaceNames 0;
+        addToRecentCommandQueue "performSearchReplaceNames 0" "Search and Replace Names";
+    }
+}
+
+proc performSearchReplaceNames_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true searchReplaceNamesOptions`;
+    textFieldGrp -label "Search for:" searchReplaceNamesSearchField;
+    textFieldGrp -label "Replace with:" searchReplaceNamesReplaceField;
+    radioButtonGrp -label "Operation:" -numberOfRadioButtons 3 -labelArray3 "Hierarchy" "Selected" "All"
+        searchReplaceNamesOperationGrp;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Replace" -command ("searchReplaceNamesCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("searchReplaceNamesCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("searchReplaceNamesSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Search Replace Options");
+    setOptionBoxHelpTag("SearchReplaceNames");
+    searchReplaceNamesSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc performSearchReplaceNames(int $action)
+{
+    if ($action == 1) {
+        performSearchReplaceNames_optionBox();
+        return;
+    }
+    performSearchReplaceNames_options(0);
+    string $search = `optionVar -query searchReplaceNamesSearch`;
+    if ($search == "")
+        error "Give the text to search for in the Search and Replace Names options.";
+    string $scopes[] = {"hierarchy", "selected", "all"};
+    int $op = `optionVar -query searchReplaceNamesOperation`;
+    $op = ($op >= 1 && $op <= 3) ? $op : 1;
+    evalEcho ("searchReplaceNames \"" + encodeString($search) + "\" \""
+        + encodeString(`optionVar -query searchReplaceNamesReplace`) + "\" \"" + $scopes[$op - 1] + "\"");
+}

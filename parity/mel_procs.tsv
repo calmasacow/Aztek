@@ -11131,7 +11131,7 @@ performScaleCurvatureSetup		string $parent, int $forceFactorySettings	performSca
 performScaleKey	string	int $action, string $selectionConnection	performScaleKey.mel	done	scripts/others/performScaleKey.mel
 performScaleKeyArgList	string	string $version, string $args[]	performScaleKeyArgList.mel	done	scripts/others/performScaleKeyArgList.mel
 performSculpt	string	int $action	performSculpt.mel	done	scripts/others/performSculpt.mel
-performSearchReplaceNames	string	int $action	performSearchReplaceNames.mel	missing	
+performSearchReplaceNames	string	int $action	performSearchReplaceNames.mel	done	scripts/others/performSearchReplaceNames.mel
 performSelContiguousEdges	string	int $option	performSelContiguousEdges.mel	missing	
 performSelContiguousEdgesCallback		string $parent, int $doIt	performSelContiguousEdges.mel	missing	
 performSelContiguousEdgesSetup		string $parent, int $forceFactorySettings	performSelContiguousEdges.mel	missing	
@@ -11225,9 +11225,9 @@ performSubdProjectionArgList	string	string $version, string $args[], string $uvS
 performSubdProjectionCallback		string $primitive, string $args[], string $uvSetName, string $parent, int $doIt	performSubdProjectionArgList.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 performSubdProjectionSetup		string $primitive, string $parent, int $forceFactorySettings	performSubdProjectionArgList.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 performSubdToNurbs	string	int $action	performSubdToNurbs.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
-performSubstituteGeomCallback		string $parent, int $doIt	performSubstituteGeometry.mel	missing	
-performSubstituteGeometry	string	int $action	performSubstituteGeometry.mel	missing	
-performSubstituteGeomSetup		string $parent, int $forceFactorySettings	performSubstituteGeometry.mel	missing	
+performSubstituteGeomCallback		string $parent, int $doIt	performSubstituteGeometry.mel	done	scripts/others/performSubstituteGeometry.mel
+performSubstituteGeometry	string	int $action	performSubstituteGeometry.mel	done	scripts/others/performSubstituteGeometry.mel
+performSubstituteGeomSetup		string $parent, int $forceFactorySettings	performSubstituteGeometry.mel	done	scripts/others/performSubstituteGeometry.mel
 performSurfaceClose	string	int $action, string $goToTool	performSurfaceClose.mel	done	scripts/others/performSurfaceClose.mel
 performSurfaceReverse	string	int $action, string $goToTool	performSurfaceReverse.mel	done	scripts/others/performSurfaceReverse.mel
 performSurfaceSampling		int $action	performSurfaceSampling.mel	missing	
@@ -12903,8 +12903,8 @@ searchAndSelectToolbarPopupUpdate			scriptEditorPanel.mel	done	scripts/startup/s
 searchOneMenu	int	string $rootMenu, string $thisMenu, string $searchString, string $path	findMenuItem.mel	missing	
 searchPathArray	string	string $name, string $pathArray[]	searchPathArray.mel	done	scripts/others/searchPathArray.mel
 searchReplaceNames		string $searchString, string $replaceString, string $onString	searchReplaceNames.mel	done	native command
-searchReplaceNamesCallback		string $parent, int $doIt	performSearchReplaceNames.mel	missing	
-searchReplaceNamesSetup		string $parent, int $forceFactorySettings	performSearchReplaceNames.mel	missing	
+searchReplaceNamesCallback		string $parent, int $doIt	performSearchReplaceNames.mel	done	scripts/others/performSearchReplaceNames.mel
+searchReplaceNamesSetup		string $parent, int $forceFactorySettings	performSearchReplaceNames.mel	done	scripts/others/performSearchReplaceNames.mel
 sEditCompAttrNameCB		string $attrName	AEspringEditComponent.mel	missing	
 sEditCompGetAttrCB		string $nodeName, string $attrName	AEspringEditComponent.mel	missing	
 sEditCompObjNameCB		string $nodeName	AEspringEditComponent.mel	missing	
