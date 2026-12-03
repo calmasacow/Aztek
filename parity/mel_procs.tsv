@@ -3631,7 +3631,7 @@ BuildFKIKSyncFromState	string[]	string $StateObj, string $pControlSet	fbxWrapper
 buildFrameExtensionExpr		string $shot, string $newIP	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildGlRenderMenuNow		string $panelName	GlRenderEdMenu.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 buildGpuCacheExportConfirmDialogUI		string $file	doGpuCacheExportArgList.mel	missing	
-buildGpuCacheMenu		string $parent	gpuCacheCreateUI.mel	missing	
+buildGpuCacheMenu		string $parent	gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 buildGraphEditorContextHelpItems		string $nameRoot, string $menuParent	graphEditorPanel.mel	missing	
 buildGraphEditorCurvesMenu		string $editor, string $animEditor, string $parentMenu, string $options, string $buildMenuCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildGraphEditorPopupMenu		string $whichPanel, string $widgetList[], string $popup	graphEditorPanel.mel	missing	
@@ -7639,28 +7639,28 @@ gpuCache_importFileOptionsUICommit		string $parent	performGpuCacheImport.mel	mis
 gpuCache_importFileOptionsUICreate		string $parent	performGpuCacheImport.mel	missing	
 gpuCache_importFileOptionsUIInit		string $parent, string $filter	performGpuCacheImport.mel	missing	
 gpuCache_importSetup		string $parent, int $forceFactorySettings	performGpuCacheImport.mel	missing	
-gpuCacheAllAutomaticChanged			gpuCacheCreateUI.mel	missing	
-gpuCacheBackgroundReadingAutoChanged			gpuCacheCreateUI.mel	missing	
-gpuCacheBackgroundReadingRefreshAutoChanged			gpuCacheCreateUI.mel	missing	
-gpuCacheCreateUI			gpuCacheCreateUI.mel	missing	
-gpuCacheDeleteUI			gpuCacheCreateUI.mel	missing	
-gpuCacheDisableVertexArraysAutoChanged			gpuCacheCreateUI.mel	missing	
-gpuCacheGlSelectionModeAutoChanged			gpuCacheCreateUI.mel	missing	
+gpuCacheAllAutomaticChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheBackgroundReadingAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheBackgroundReadingRefreshAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheCreateUI			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheDeleteUI			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheDisableVertexArraysAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheGlSelectionModeAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 gpuCacheInitStrings			gpuCacheInitStrings.mel	missing	
-gpuCacheIntFieldsChanged			gpuCacheCreateUI.mel	missing	
+gpuCacheIntFieldsChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 gpuCacheListModelEditorPanels	string[]		gpuCacheListModelEditorPanels.mel	missing	
-gpuCacheLowVRamOperationAutoChanged			gpuCacheCreateUI.mel	missing	
-gpuCacheManyShapesDialog		int $optimizationThreshold	gpuCacheCreateUI.mel	missing	
-gpuCacheMaxNumOfBuffersAutoChanged			gpuCacheCreateUI.mel	missing	
-gpuCacheMaxVramAutoChanged			gpuCacheCreateUI.mel	missing	
-gpuCacheMinVerticesPerShapeAutoChanged			gpuCacheCreateUI.mel	missing	
+gpuCacheLowVRamOperationAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheManyShapesDialog		int $optimizationThreshold	gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheMaxNumOfBuffersAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheMaxVramAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheMinVerticesPerShapeAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 gpuCacheOptions	string	string $message, string $parameter	gpuCacheOptions.mel	missing	
-gpuCacheRefreshValueCtrls			gpuCacheCreateUI.mel	missing	
-gpuCacheSelectionSurfaceThresholdAutoChanged			gpuCacheCreateUI.mel	missing	
-gpuCacheSelectionWireThresholdAutoChanged			gpuCacheCreateUI.mel	missing	
-gpuCacheSyncSettingsWithPlugin			gpuCacheCreateUI.mel	missing	
-gpuCacheTwoSidedLightingAutoChanged			gpuCacheCreateUI.mel	missing	
-gpuCacheUvCoordinatesAutoChanged			gpuCacheCreateUI.mel	missing	
+gpuCacheRefreshValueCtrls			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheSelectionSurfaceThresholdAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheSelectionWireThresholdAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheSyncSettingsWithPlugin			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheTwoSidedLightingAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
+gpuCacheUvCoordinatesAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 grabAColor			performApplyColor.mel	missing	
 grabSelectedColor			performApplyColor.mel	missing	
 graphEditorCreateClassicToolbar		string $whichPanel	graphEditorPanel.mel	missing	
@@ -11768,7 +11768,7 @@ prefsCreateFileIO			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel
 prefsCreateFileReferences			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefsCreateFonts			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefsCreateGLSLShader			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
-prefsCreateGpuCache			gpuCacheCreateUI.mel	missing	
+prefsCreateGpuCache			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 prefsCreateHypershade			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefsCreateHypershadeSync			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefsCreateKeys			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
@@ -11808,13 +11808,13 @@ prefSetProjectVars		int $which	createPrefWndUI.mel	done	scripts/startup/createPr
 prefSetSwatchGenSize			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefsExternalApplications			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefsFrameLayoutCreateGLSLShader			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
-prefsFrameLayoutCreateGpuCache			gpuCacheCreateUI.mel	missing	
+prefsFrameLayoutCreateGpuCache			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 prefsHoldCurrentState		string $mode	prefsHoldCurrentState.mel	missing	
 prefsHoldCurrentStateGLSLShader		string $mode	GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
-prefsHoldCurrentStateGpuCache		string $mode	gpuCacheCreateUI.mel	missing	
+prefsHoldCurrentStateGpuCache		string $mode	gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 prefsHoldOptionVars		string $vars[], string $mode	prefsHoldOptionVars.mel	missing	
 prefsSetOptVarToDefaultGLSLShader			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
-prefsSetOptVarToDefaultGpuCache			gpuCacheCreateUI.mel	missing	
+prefsSetOptVarToDefaultGpuCache			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 prefsSwitchUILanguageMode			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefsSyncAdvanced		string $mode	syncPreferencesOptVars.mel	missing	
 prefsSyncAnim		string $mode	syncPreferencesOptVars.mel	missing	
@@ -11864,7 +11864,7 @@ prefsUpdateExternalApps			updatePrefWndUI.mel	missing
 prefsUpdateFileIO			updatePrefWndUI.mel	missing	
 prefsUpdateFileReferences			updatePrefWndUI.mel	missing	
 prefsUpdateFonts			updatePrefWndUI.mel	missing	
-prefsUpdateGpuCache			gpuCacheCreateUI.mel	missing	
+prefsUpdateGpuCache			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 prefsUpdateHypershade			updatePrefWndUI.mel	missing	
 prefsUpdateKeys			updatePrefWndUI.mel	missing	
 prefsUpdateKin			updatePrefWndUI.mel	missing	
