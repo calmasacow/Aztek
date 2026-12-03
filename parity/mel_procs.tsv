@@ -11164,7 +11164,7 @@ performShowBufferCurves	string	int $action, string $graphEd	performShowBufferCur
 performShowHideClipGhost		string $clips[], int $show	performShowHideClipGhost.mel	missing	
 performShowResults	string	int $action, string $graphEd	performShowResults.mel	missing	
 performSimplify	string	int $action, string $selectionConnection	performSimplify.mel	done	scripts/others/performSimplify.mel
-performSmoothCurve	string	int $action, string $goToTool	performSmoothCurve.mel	missing	
+performSmoothCurve	string	int $action, string $goToTool	performSmoothCurve.mel	done	scripts/others/performSmoothCurve.mel
 performSmoothCurvePreset		int $h, int $rpo, float $s	performSmoothCurvePreset.mel	done	scripts/others/performSmoothCurvePreset.mel
 performSmoothHairCurves	string	int $action	performSmoothHairCurves.mel	missing	
 performSmoothHairCurvesCallback		string $parent, int $doIt	performSmoothHairCurves.mel	missing	
@@ -11196,7 +11196,7 @@ performSpotLight	string	int $action	performSpotLight.mel	done	scripts/others/per
 performSquareSrf	string	int $action, string $goToTool	performSquareSrf.mel	done	scripts/others/performSquareSrf.mel
 performStackedCurves	string	int $action, string $graphEd	performStackedCurves.mel	missing	
 performStackSimilarShells	string	int $action	performStackSimilarShells.mel	done	scripts/others/performStackSimilarShells.mel
-performStitchSurfacePoints	string	int $action	performStitchSurfacePoints.mel	missing	
+performStitchSurfacePoints	string	int $action	performStitchSurfacePoints.mel	done	scripts/others/performStitchSurfacePoints.mel
 performStraighten	string	int $action	performStraighten.mel	missing	
 performStraightenCallback		string $parent, int $doIt	performStraighten.mel	missing	
 performStraightenSetup		string $parent, int $forceFactorySettings	performStraighten.mel	missing	
@@ -13795,9 +13795,9 @@ smartDupEnableGeoType		string $parent	smartDupValues.mel	missing
 smartDupProperties		int $collapsed	smartDupProperties.mel	missing	
 smartDupReset			smartDupReset.mel	missing	
 smartDupValues		string $parent	smartDupValues.mel	missing	
-smoothCurveCallback		string $parent, int $doIt, string $goToTool	performSmoothCurve.mel	missing	
+smoothCurveCallback		string $parent, int $doIt, string $goToTool	performSmoothCurve.mel	done	scripts/others/performSmoothCurve.mel
 smoothCurveProperties			smoothCurveToolScript.mel	missing	
-smoothCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performSmoothCurve.mel	missing	
+smoothCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performSmoothCurve.mel	done	scripts/others/performSmoothCurve.mel
 smoothCurveToolScript	string	int $setToTool	smoothCurveToolScript.mel	missing	
 smoothCurveToolSetup		int $forceFactorySettings, string $goToTool	smoothCurveToolScript.mel	missing	
 smoothCurveValues		string $toolName	smoothCurveToolScript.mel	missing	
@@ -13990,10 +13990,10 @@ stitchSrfHistoryReset	string	string $parent, string $node, string $widget	stitch
 stitchSrfProperties			stitchSrfProperties.mel	missing	
 stitchSrfToolScript	string	int $setToTool	stitchSrfToolScript.mel	missing	
 stitchSrfValues		string $toolName	stitchSrfValues.mel	missing	
-stitchSurfacePointsCallback		string $parent, int $doIt	performStitchSurfacePoints.mel	missing	
+stitchSurfacePointsCallback		string $parent, int $doIt	performStitchSurfacePoints.mel	done	scripts/others/performStitchSurfacePoints.mel
 stitchSurfacePointsPreset		int $doHistory, int $replaceOriginal, int $assignEqualWt, int $cascade	stitchSurfacePointsPreset.mel	done	scripts/others/stitchSurfacePointsPreset.mel
 stitchSurfacePointsSetOptionVars		int $forceFactorySettings	stitchSurfacePointsSetOptionVars.mel	missing	
-stitchSurfacePointsSetup		string $parent, int $forceFactorySettings	performStitchSurfacePoints.mel	missing	
+stitchSurfacePointsSetup		string $parent, int $forceFactorySettings	performStitchSurfacePoints.mel	done	scripts/others/performStitchSurfacePoints.mel
 stlExportOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	stlExportOptions.mel	missing	
 stlImportInitStrings			stlImportInitStrings.mel	missing	
 stlImportOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	stlImportOptions.mel	missing	

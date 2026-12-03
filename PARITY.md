@@ -5488,3 +5488,6 @@ scenes: the same picture but for line edges.
   Inputs in its option box) and the tool sheets nurbsBooleanUnionValues, nurbsBooleanSubtractValues,
   nurbsBooleanIntersectValues and their Properties. The option's name and default are Aztek's own; unchecked against
   the reference. Aztek's nurbsBoolean gives polygons.
+- 03/12/2026: performSmoothCurve (Curves > Smooth: smoothness, keep original; whole curves, as Aztek's smoothCurve
+  works) and performStitchSurfacePoints (equal weights, cascade, keep originals), each with its option box. Their
+  optionVar names and defaults are Aztek's own; unchecked against the reference.
