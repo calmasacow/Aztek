@@ -107,6 +107,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/createAndAssignShader.mel", include_str!("../../../../scripts/others/createAndAssignShader.mel")),
     ("others/createEmptyColorSet.mel", include_str!("../../../../scripts/others/createEmptyColorSet.mel")),
     ("others/createImagePlane.mel", include_str!("../../../../scripts/others/createImagePlane.mel")),
+    ("others/createMayaRenderPassTab.mel", include_str!("../../../../scripts/others/createMayaRenderPassTab.mel")),
     ("others/createMeshNode.mel", include_str!("../../../../scripts/others/createMeshNode.mel")),
     ("others/createMeshNodeUnder.mel", include_str!("../../../../scripts/others/createMeshNodeUnder.mel")),
     ("others/createModelPanelMenu.mel", include_str!("../../../../scripts/others/createModelPanelMenu.mel")),

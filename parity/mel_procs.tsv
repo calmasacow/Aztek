@@ -5132,7 +5132,7 @@ createMayaHardware2GlobalsTab			createMayaHardware2GlobalsTab.mel	n/a	out of sco
 createMayaHardwareGlobalsTab			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMayaImageFormatControl	string		createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMayaNodesTreeLister_Content		string $renderNodeTreeLister, string $postCommand, string $filterClasses[]	renderCreateBarUI.mel	missing	
-createMayaRenderPassTab			createMayaRenderPassTab.mel	missing	
+createMayaRenderPassTab			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 createMayaSoftwareCommonGlobalsTab			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMayaSoftwareGlobalsTab			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMeltLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
@@ -5160,7 +5160,7 @@ createnEmitterLayout		string $parent	dynCreateLayout.mel	missing
 createNewLayer			createNewLayer.mel	missing	
 createNewMenuSet			menuSetEditor.mel	missing	
 createNewOverride	int	string $dest, int $force	createNewOverride.mel	missing	
-createNewPassContMap			createMayaRenderPassTab.mel	missing	
+createNewPassContMap			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 createNewShelf	int		createNewShelf.mel	missing	
 createNewtonLayout		string $parent	dynCreateLayout.mel	missing	
 createNoConnectionLocalHelpAvailablePrompt		string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
@@ -5611,7 +5611,7 @@ deleteChannelsWidgetsEnable			performDeleteChannels.mel	missing
 deleteCharacter		string $pCharacter	fbxWrapper.mel	missing	
 deleteClipEditorPanel		string $whichPanel	clipEditorPanel.mel	missing	
 deleteControlRig	int	string $pCharacter	fbxWrapper.mel	missing	
-deleteCurrentPassContMap			createMayaRenderPassTab.mel	missing	
+deleteCurrentPassContMap			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 deleteCurrentViewportFilter		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
 deleteCurrentWorkspaceLayout			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 deleteCustomAnimLayer		string $currentShot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -10274,7 +10274,7 @@ onFloatingPointRenderTargetEnabledCheckboxChangeCM			createPrefWndUI.mel	done	sc
 onIgnoreColorSpaceAttrChange		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
 onIgnoreColorSpaceAttrEnable		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
 onInvertViewNameUsedWhenColorSpaceAttrChange		string $colorSpaceAttr, string $viewNameUsedAttr, string $menu	colorSpaceProcedures.mel	missing	
-onPassContributionMapChange			createMayaRenderPassTab.mel	missing	
+onPassContributionMapChange			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 onPlaybackSpeedChanged		string $framerateListWidget	playbackRange.mel	missing	
 onPreferredRendererChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onRVColorMgtEnableChange			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
@@ -10406,19 +10406,19 @@ particleSetAddCheckboxes		string $windowName, string $objName, string $perObject
 particleSpriteFileTexture	string	string $particle	spriteWizard.mel	missing	
 particleToPoly			particleToPoly.mel	missing	
 partitionEditor			relationshipEditor.mel	missing	
-passesTabCreateFullRenderPassesControls			createMayaRenderPassTab.mel	missing	
-passesTabCreatePrecompControls			createMayaRenderPassTab.mel	missing	
-passesTabOptionsDefaultLayerTemplate			createMayaRenderPassTab.mel	missing	
-passesTabOptionsDefaultLayerTemplateCheckBoxCallBack		int $default	createMayaRenderPassTab.mel	missing	
-passesTabSetDefaultPrecomp			createMayaRenderPassTab.mel	missing	
-passesTabUpdateDefaultPrecompControls			createMayaRenderPassTab.mel	missing	
-passesTabUpdateFullRenderPassesControls			createMayaRenderPassTab.mel	missing	
-passesTabUpdatePassAssociationButtonState			createMayaRenderPassTab.mel	missing	
-passesTabUpdatePassContributionControls			createMayaRenderPassTab.mel	missing	
-passesTabUpdatePassContributionMenu			createMayaRenderPassTab.mel	missing	
-passesTabUpdatePassLayerControls			createMayaRenderPassTab.mel	missing	
-passesTabUpdatePrecompControls			createMayaRenderPassTab.mel	missing	
-passesTabUpdateScenePassesButtons			createMayaRenderPassTab.mel	missing	
+passesTabCreateFullRenderPassesControls			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabCreatePrecompControls			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabOptionsDefaultLayerTemplate			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabOptionsDefaultLayerTemplateCheckBoxCallBack		int $default	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabSetDefaultPrecomp			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabUpdateDefaultPrecompControls			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabUpdateFullRenderPassesControls			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabUpdatePassAssociationButtonState			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabUpdatePassContributionControls			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabUpdatePassContributionMenu			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabUpdatePassLayerControls			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabUpdatePrecompControls			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+passesTabUpdateScenePassesButtons			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 pasteClipCallback		string $parent, int $doIt	performPasteClip.mel	missing	
 pasteClipOptions			performPasteClip.mel	missing	
 pasteClipSetup		string $parent, int $forceFactorySettings	performPasteClip.mel	missing	
@@ -12482,20 +12482,20 @@ renderLayerSystem_PreferenceFromLabel	int	string $label	createPrefWndUI.mel	done
 renderLayerUnparent	int	string $parent, string $child	renderLayerUnparent.mel	missing	
 renderOptions			renderOptions.mel	missing	
 renderPassDefaultName	string	string $ui, string $passID	getRenderPassPresets.mel	missing	
-renderPassesAdjustLayerConnection		int $assign, string $type	createMayaRenderPassTab.mel	missing	
-renderPassesAdjustMapConnection		int $assign, string $type	createMayaRenderPassTab.mel	missing	
-renderPassesCreateRenderPassDialog			createMayaRenderPassTab.mel	missing	
-renderPassesCreateRenderPassDialogCreateButtonCallback		string $prefixControl, string $suffixControl, string $passSetCheckBoxControl, string $passSetNameControl	createMayaRenderPassTab.mel	missing	
-renderPassesCreateRenderPassDialogDim		string $parent	createMayaRenderPassTab.mel	missing	
-renderPassesCreateRenderPassNode		int $isSet	createMayaRenderPassTab.mel	missing	
-renderPassesDeleteSelected		string $type	createMayaRenderPassTab.mel	missing	
-renderPassesFilterPassesInLayer	int	string $node	createMayaRenderPassTab.mel	missing	
-renderPassesFilterPassesNotInLayer	int	string $node	createMayaRenderPassTab.mel	missing	
-renderPassesFilterPassesNotInMap	int	string $node	createMayaRenderPassTab.mel	missing	
-renderPassesPrecompFileBrowser		string $cmd	createMayaRenderPassTab.mel	missing	
-renderPassesPrecompFileBrowserCB	int	string $attr, string $fileName, string $fileType	createMayaRenderPassTab.mel	missing	
-renderPassesSetRenderable		int $renderable, int $override, string $type	createMayaRenderPassTab.mel	missing	
-renderPassesUpdatePresetTextScrollListControl		string $selectItem	createMayaRenderPassTab.mel	missing	
+renderPassesAdjustLayerConnection		int $assign, string $type	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesAdjustMapConnection		int $assign, string $type	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesCreateRenderPassDialog			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesCreateRenderPassDialogCreateButtonCallback		string $prefixControl, string $suffixControl, string $passSetCheckBoxControl, string $passSetNameControl	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesCreateRenderPassDialogDim		string $parent	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesCreateRenderPassNode		int $isSet	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesDeleteSelected		string $type	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesFilterPassesInLayer	int	string $node	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesFilterPassesNotInLayer	int	string $node	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesFilterPassesNotInMap	int	string $node	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesPrecompFileBrowser		string $cmd	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesPrecompFileBrowserCB	int	string $attr, string $fileName, string $fileType	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesSetRenderable		int $renderable, int $override, string $type	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+renderPassesUpdatePresetTextScrollListControl		string $selectItem	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 renderPassSetEditor			relationshipEditor.mel	missing	
 renderSequence			renderSequence.mel	done	scripts/others/renderSequence.mel
 renderSequenceAlternateOutputFileLocationChanged			renderSequenceOptionsWindow.mel	done	scripts/others/renderSequenceOptionsWindow.mel
@@ -12917,8 +12917,8 @@ selectAllCurveKnots		string $curveList[], int $div, string $pointList[], int $po
 selectAllInputOutput	string	int $future	selectAllInputOutput.mel	missing	
 selectAllLayer			selectAllLayer.mel	missing	
 selectAllSetMembers		string $outliner	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
-selectAndDisplayPassContMap			createMayaRenderPassTab.mel	missing	
-selectAndDisplayRenderPass		string $type	createMayaRenderPassTab.mel	missing	
+selectAndDisplayPassContMap			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+selectAndDisplayRenderPass		string $type	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 selectBaseMeshBSD			createShapePanelMenu.mel	missing	
 selectBrushesWhoseNameContains			selectBrushesWhoseNameContains.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 selectCacheGeometry		string $clipName	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; there are no geometry cache clips; a gpuCache node is selected when one exists
@@ -13327,7 +13327,7 @@ setOutlinerVisible		int $visible	initOutliner.mel	done	scripts/startup/initOutli
 setParentToCommonTab			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setParentToHardware2Tab			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setParentToHardwareTab			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-setParentToPassesTab			createMayaRenderPassTab.mel	missing	
+setParentToPassesTab			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 setParentToSoftwareTab			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setParticleCountVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setParticleInstancerCmdString	string		performDynamics.mel	done	scripts/others/performDynamics.mel
@@ -15182,7 +15182,7 @@ updateEditorRenderLayer		string $toolName	layerEditor.mel	missing
 updateEditorToggleCheckboxes			UIComponents.mel	done	scripts/startup/UIComponents.mel
 updateEditPivot			uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the edit flag is kept, but there is no UV manipulator pivot to edit
 updateEmitterAttr		string $name, string $context	emitterPaint.mel	missing	
-updateEnablePassContributionControls			createMayaRenderPassTab.mel	missing	
+updateEnablePassContributionControls			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 updateEnableTextureIblMaxRes			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateEnableTextureMaxRes			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateFieldOptions			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -15273,7 +15273,7 @@ updateMayaHardwareObjectCulling			createMayaHardwareGlobalsTab.mel	n/a	out of sc
 updateMayaImageFormatControl			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMayaMelCallbacks			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMayaRenderMenu		string $parent	mayaRenderMenu.mel	missing	
-updateMayaRenderPassTab			createMayaRenderPassTab.mel	missing	
+updateMayaRenderPassTab			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 updateMayaSoftwareCameraControl			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMayaSoftwareCommonGlobalsTab			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMayaSoftwareCustomExtensionControl			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -15339,7 +15339,7 @@ updateParticleAttr		string $name, string $context	emitterPaint.mel	missing
 updateParticleHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updatePartitionCallback			performBindSkin.mel	missing	
 updatePartitionNameWidget			updatePartitionNameWidget.mel	missing	
-updatePassTabScriptJobs			createMayaRenderPassTab.mel	missing	
+updatePassTabScriptJobs			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 updatePasteOptionsEnable			performPasteKeyArgList.mel	done	scripts/others/performPasteKeyArgList.mel
 updatePerformPolyCutOffset			performPolyCut.mel	missing	
 updatePerformPolyCutTRS			performPolyCut.mel	missing	
@@ -15396,9 +15396,9 @@ updateRenderLayerOptionsUI		string $renderer	createRenderLayerOptionsUI.mel	miss
 updateRenderLayerPassEnableUI		string $renderer	createRenderLayerOptionsUI.mel	missing	
 updateRenderLayerSystem			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateRenderOverride			updateRenderOverride.mel	missing	
-updateRenderPassesList		string $type, string $filterFunction	createMayaRenderPassTab.mel	missing	
-updateRenderPassesListMenu		string $type, string $menuName	createMayaRenderPassTab.mel	missing	
-updateRenderPassesRenderableState			createMayaRenderPassTab.mel	missing	
+updateRenderPassesList		string $type, string $filterFunction	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+updateRenderPassesListMenu		string $type, string $menuName	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
+updateRenderPassesRenderableState			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 updateRenderPassTypesMenus		string $menu, string $passIDAttr	AErenderPassTemplate.mel	missing	
 updateRenderQuality			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateRenderSequenceOptionsWindow			renderSequenceOptionsWindow.mel	done	scripts/others/renderSequenceOptionsWindow.mel
