@@ -108,6 +108,9 @@ class _MeshData:
         self._ve = None
         self._ef = None
         self._nid = None
+        self._tangents = {}
+        self._tid = {}
+        self._colors = {}
 
     def compact(self, fn, ids):
         at = {MFn.kMeshVertComponent: self.point_at, MFn.kMeshEdgeComponent: self.edge_at, MFn.kMeshPolygonComponent: self.face_at}.get(fn)
@@ -244,6 +247,56 @@ class _MeshData:
     def uv_of_corner(self, c):
         m = self.corner_maps[c]
         return self.map_uvs[m * 2], self.map_uvs[m * 2 + 1]
+
+    def uv_set(self):
+        return (_cmds.polyUVSet(self.shape, q=True, currentUVSet=True) or ["map1"])[0]
+
+    def tangents(self, uv_set=None):
+        """Four numbers per corner: the tangent xyz and the bitangent sign, for one UV set."""
+        name = uv_set or self.uv_set()
+        if name not in self._tangents:
+            try:
+                self._tangents[name] = _api("mesh.tangents", id=self.shape, set=name)["tangents"]
+            except RuntimeError:
+                self._tangents[name] = []
+        return self._tangents[name]
+
+    def tangent_at(self, c, uv_set=None):
+        t = self.tangents(uv_set)
+        if not t:
+            return None
+        return t[c * 4], t[c * 4 + 1], t[c * 4 + 2], t[c * 4 + 3]
+
+    def tangent_ids(self, uv_set=None):
+        """Per corner the id of its tangent: corners of a point with the same tangent share one."""
+        name = uv_set or self.uv_set()
+        if name not in self._tid:
+            t = self.tangents(name)
+            ids = [-1] * self.num_corners
+            seen = {}
+            if t:
+                for c in range(self.num_corners):
+                    key = (self.connects[c], round(t[c * 4], 5), round(t[c * 4 + 1], 5), round(t[c * 4 + 2], 5), round(t[c * 4 + 3], 5))
+                    i = seen.get(key)
+                    if i is None:
+                        i = seen[key] = len(seen)
+                    ids[c] = i
+            self._tid[name] = ids
+        return self._tid[name]
+
+    def colors(self, color_set=None):
+        """A colour set's names, current name, and four numbers per corner in face order."""
+        key = color_set or ""
+        if key not in self._colors:
+            self._colors[key] = _api("mesh.colors", id=self.shape, set=color_set or "")
+        return self._colors[key]
+
+    def color_at(self, c, color_set=None):
+        d = self.colors(color_set)
+        v = d["values"]
+        if not v:
+            return None
+        return v[c * 4], v[c * 4 + 1], v[c * 4 + 2], v[c * 4 + 3]
 
 
 def _mesh_data(shape):

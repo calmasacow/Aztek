@@ -204,7 +204,7 @@ createSubdivRegion	n/a	out of scope (decided 02/12/2026): the old subdivision su
 ctxAbort	done	auto
 ctxCompletion	done	auto
 ctxEditMode	done	auto
-ctxTraverse	missing	
+ctxTraverse	done	auto
 currentCtx	done	auto
 currentTime	done	auto
 currentTimeCtx	done	auto
@@ -306,7 +306,7 @@ editMetadata	done	auto
 editRenderLayerAdjustment	missing	
 editRenderLayerGlobals	missing	
 editRenderLayerMembers	missing	
-editor	missing	
+editor	done	auto
 editorTemplate	done	auto
 effector	done	auto
 emit	done	auto
@@ -723,7 +723,7 @@ polyCreateFacetCtx	done	auto
 polyCube	done	auto
 polyCut	done	auto
 polyCutCtx	done	auto
-polyCutUVCtx	missing	
+polyCutUVCtx	done	auto
 polyCylinder	done	auto
 polyCylindricalProjection	done	auto
 polyDelEdge	done	auto
@@ -990,8 +990,8 @@ shadingLightRelCtx	missing
 shadingNetworkCompare	done	auto
 shadingNode	done	auto
 shapeCompare	done	auto
-shapeEditor	missing	
-shapePanel	missing	
+shapeEditor	done	auto
+shapePanel	done	auto
 shelfButton	done	auto
 shelfLayout	done	auto
 shelfTabLayout	done	auto

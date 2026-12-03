@@ -1656,6 +1656,15 @@ def _ifv_face_vert_id(self):
     return _om2.MItMeshFaceVertex.faceVertexId(self)
 
 
+def _ifv_color_index(self, index=None, colorSetName=None):
+    """1.0 getColorIndex fills the int it is given and returns nothing; -1 when the corner has no colour."""
+    v = _om2.MItMeshFaceVertex.getColorIndex(self, colorSetName)
+    if index is None:
+        return v
+    _put(index, v)
+    return None
+
+
 def _ifv_geom_changed(self):
     # Keep the current corner, but reread the mesh and its count on the next query.
     _om2._mesh_cache.pop(self._shape, None)
@@ -1666,8 +1675,6 @@ def _ifv_update_surface(self):
     _om2._flush_points()
 
 
-# The mesh API has no tangent table or indexed colour palette for getTangent, getBinormal,
-# tangentId and getColorIndex.
 MItMeshFaceVertex = _v1(
     _om2.MItMeshFaceVertex,
     {
@@ -1675,6 +1682,7 @@ MItMeshFaceVertex = _v1(
         "getUV": _ifv_uv,
         "vertId": _ifv_vert_id,
         "faceVertId": _ifv_face_vert_id,
+        "getColorIndex": _ifv_color_index,
         "geomChanged": _ifv_geom_changed,
         "updateSurface": _ifv_update_surface,
     },

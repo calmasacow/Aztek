@@ -2647,7 +2647,7 @@ void ScriptUi::build_control(Item* it, const QJsonObject& props) {
         g->setMinimumSize(200, 120);
         g->refresh();
         it->w = g;
-    } else if (k == "blendShapeEditor") {
+    } else if (k == "blendShapeEditor" || k == "shapeEditor") {
         auto* b = new ShapeEditor();
         b->setMinimumSize(160, 80);
         it->w = b;
