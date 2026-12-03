@@ -1,0 +1,432 @@
+// AEparticleLayout: the Attribute Editor page for a particle shape: the render attributes, the per-particle colour and
+// opacity, the lifespan, the soft-body and geometry sections, the dynamic attributes and the add-attribute window.
+// Aztek's Attribute Editor is native, so the template records the same sections and custom controls through
+// editorTemplate; per-particle values use the particle command and the states the host lacks are in optionVars.
+
+global string $gAEParticleNode = "";
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc string pLeaf(string $node)
+{
+    string $parts[];
+    tokenize $node "|" $parts;
+    return (size($parts) > 0) ? $parts[size($parts) - 1] : $node;
+}
+
+proc string pNode(string $nodeName)
+{
+    global string $gAEParticleNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAEParticleNode;
+    if ($name == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected) > 0)
+            $name = $selected[0];
+    }
+    $gAEParticleNode = $name;
+    return $name;
+}
+
+proc string pKey(string $nodeName, string $name)
+{
+    return ("AEParticle_" + pLeaf($nodeName) + "_" + $name);
+}
+
+proc string pGet(string $nodeName, string $name, string $fallback)
+{
+    string $key = pKey($nodeName, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc int pGetInt(string $nodeName, string $name, int $fallback)
+{
+    string $key = pKey($nodeName, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc pSet(string $nodeName, string $name, string $value)
+{
+    optionVar -stringValue (pKey($nodeName, $name)) $value;
+}
+
+proc pSetInt(string $nodeName, string $name, int $value)
+{
+    optionVar -intValue (pKey($nodeName, $name)) $value;
+}
+
+proc string pShape(string $nodeName)
+{
+    string $node = pNode($nodeName);
+    if ($node == "" || !`objExists $node`)
+        return "";
+    string $type = "";
+    catchQuiet($type = `nodeType $node`);
+    if ($type == "particles")
+        return $node;
+    string $shapes[];
+    catchQuiet($shapes = `listRelatives -shapes $node`);
+    for ($shape in $shapes) {
+        string $shapeType = "";
+        catchQuiet($shapeType = `nodeType $shape`);
+        if ($shapeType == "particles")
+            return $shape;
+    }
+    return $node;
+}
+
+proc int pHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc int pAttrInt(string $node, string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (pHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc string pAttrString(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (pHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc pEnable(string $control, int $on)
+{
+    if (`control -exists $control`)
+        catchQuiet(`control -edit -enable ($on != 0) $control`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Per-particle colour and opacity
+
+proc pSetColor(string $shape, float $r, float $g, float $b)
+{
+    if ($shape != "" && `objExists $shape`)
+        catchQuiet(`setParticleAttr -at rgbPP -vectorValue $r $g $b $shape`);
+}
+
+proc pSetOpacity(string $shape, float $a)
+{
+    if ($shape != "" && `objExists $shape`)
+        catchQuiet(`setParticleAttr -at opacityPP -floatValue $a $shape`);
+}
+
+global proc addParticleColorCB(string $nodeName)
+{
+    string $shape = pShape($nodeName);
+    pSetInt($shape, "addedColor", 1);
+    pSetColor($shape, 1, 1, 1);
+}
+
+global proc addParticleOpacityCB(string $nodeName)
+{
+    string $shape = pShape($nodeName);
+    pSetInt($shape, "addedOpacity", 1);
+    pSetOpacity($shape, 1);
+}
+
+global proc particleColorAddAttrCB(string $nodeName)
+{
+    string $shape = pShape($nodeName);
+    float $r = 1;
+    float $g = 1;
+    float $b = 1;
+    if (`floatField -exists AEparticleColorR`)
+        catchQuiet($r = `floatField -query -value AEparticleColorR`);
+    if (`floatField -exists AEparticleColorG`)
+        catchQuiet($g = `floatField -query -value AEparticleColorG`);
+    if (`floatField -exists AEparticleColorB`)
+        catchQuiet($b = `floatField -query -value AEparticleColorB`);
+    pSetColor($shape, $r, $g, $b);
+    pSetInt($shape, "addedColor", 1);
+}
+
+global proc particleOpacityAddAttrCB(string $nodeName)
+{
+    string $shape = pShape($nodeName);
+    float $alpha = 1;
+    if (`floatField -exists AEparticleOpacity`)
+        catchQuiet($alpha = `floatField -query -value AEparticleOpacity`);
+    pSetOpacity($shape, $alpha);
+    pSetInt($shape, "addedOpacity", 1);
+}
+
+global proc particleSelColorAttrCB()
+{
+    string $shape = pShape("");
+    if ($shape != "" && `objExists $shape`)
+        select -replace $shape;
+    pSetInt($shape, "colorAttrSelected", 1);
+}
+
+global proc particleSelColorShaderCB()
+{
+    string $shape = pShape("");
+    string $shader = "";
+    catchQuiet($shader = `hyperShade -shaderNetworksSelectMaterialNodes`);
+    pSet($shape, "colorShader", $shader);
+}
+
+global proc particleExpressionEditor(string $inAttrName)
+{
+    pSet(pNode(""), "expressionAttr", $inAttrName);
+    if (`exists expressionEditor`)
+        catchQuiet(`expressionEditor`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Dynamic and render attributes
+
+global proc int checkDynamicAttributes(string $nodeName)
+{
+    string $shape = pShape($nodeName);
+    if ($shape == "" || !`objExists $shape`)
+        return 0;
+    string $dynamic[];
+    catchQuiet($dynamic = `particle -query -dynamicAttrList $shape`);
+    return (size($dynamic) > 0) ? 1 : 0;
+}
+
+global proc int checkAddDynamicAttrButtonStatus(string $nodeName)
+{
+    string $shape = pShape($nodeName);
+    return ($shape != "" && `objExists $shape`) ? 1 : 0;
+}
+
+global proc AEparticleAddDynamicRenderAttr(string $nodeName)
+{
+    string $shape = pShape($nodeName);
+    if ($shape == "" || !`objExists $shape`)
+        return;
+    pSetInt($shape, "addedColor", 1);
+    pSetInt($shape, "addedOpacity", 1);
+    pSetColor($shape, 1, 1, 1);
+    pSetOpacity($shape, 1);
+}
+
+global proc AEparticleAddDynamicAttrWnd(string $nodeName)
+{
+    string $shape = pShape($nodeName);
+    string $win = "AEparticleAddDynamicAttrWindow";
+    if (!`window -exists $win`) {
+        window -title "Add Dynamic Attributes" -widthHeight 380 260 $win;
+        columnLayout;
+        textScrollList -height 140 AEparticleDynamicList;
+        checkBox -label "Per Object" AEparticlePerObject;
+        checkBox -label "Per Particle" AEparticlePerParticle;
+        button -label "Add" -command ("AEparticleAddDynamicRenderAttr \"" + $shape + "\"") AEparticleAddButton;
+        showWindow $win;
+    } else {
+        catchQuiet(`showWindow $win`);
+    }
+    if (`textScrollList -exists AEparticleDynamicList`) {
+        textScrollList -edit -removeAll AEparticleDynamicList;
+        textScrollList -edit -append "rgbPP" AEparticleDynamicList;
+        textScrollList -edit -append "opacityPP" AEparticleDynamicList;
+        textScrollList -edit -append "lifespanPP" AEparticleDynamicList;
+    }
+    particleSetAddCheckboxes($win, $shape, "AEparticlePerObject", "AEparticlePerParticle", "AEparticleAddButton", "AEparticleAddButton");
+    resetParticleAddButton("AEparticlePerObject", "AEparticlePerParticle", "AEparticleAddButton", $shape);
+}
+
+global proc AEaddDynamicAttrNew(string $count)
+{
+    if (!`intField -exists AEparticleDynamicCount`) {
+        intField -value 1 -changeCommand "AEaddDynamicAttrReplace" AEparticleDynamicCount;
+        setParent("..");
+    }
+    AEaddDynamicAttrReplace($count);
+}
+
+global proc AEaddDynamicAttrReplace(string $count)
+{
+    if (`intField -exists AEparticleDynamicCount`)
+        catchQuiet(`intField -edit -value (pGetInt(pNode(""), "dynamicCount", 1)) AEparticleDynamicCount`);
+}
+
+global proc AEparticleAddAttrNew(string $renderType)
+{
+    if (!`checkBox -exists AEparticleAddColor`) {
+        checkBox -label "Add Color" -value 0 -changeCommand ("addParticleColorCB") AEparticleAddColor;
+        checkBox -label "Add Opacity" -value 0 -changeCommand ("addParticleOpacityCB") AEparticleAddOpacity;
+        setParent("..");
+    }
+    AEparticleAddAttrReplace($renderType);
+}
+
+global proc AEparticleAddAttrReplace(string $renderType)
+{
+    string $shape = pShape("");
+    if (`checkBox -exists AEparticleAddColor`)
+        catchQuiet(`checkBox -edit -value (pGetInt($shape, "addedColor", 0) != 0) AEparticleAddColor`);
+    if (`checkBox -exists AEparticleAddOpacity`)
+        catchQuiet(`checkBox -edit -value (pGetInt($shape, "addedOpacity", 0) != 0) AEparticleAddOpacity`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Geometry space and deform position
+
+global proc AEinputGeometrySpaceNew(string $attrName)
+{
+    if (!`optionMenu -exists AEparticleInputGeometrySpace`) {
+        optionMenu -changeCommand ("AEinputGeometrySpaceReplace \"" + $attrName + "\"") AEparticleInputGeometrySpace;
+        menuItem -label "World";
+        menuItem -label "Object";
+        setParent("..");
+    }
+    AEinputGeometrySpaceReplace($attrName);
+}
+
+global proc AEinputGeometrySpaceReplace(string $attrName)
+{
+    string $shape = pShape("");
+    string $value = pAttrString($shape, $attrName, pGet($shape, $attrName, "World"));
+    if (`optionMenu -exists AEparticleInputGeometrySpace`) {
+        int $select = 1;
+        catchQuiet($select = `optionMenu -query -select AEparticleInputGeometrySpace`);
+        $value = ($select == 2) ? "Object" : "World";
+        catchQuiet(`optionMenu -edit -select $select AEparticleInputGeometrySpace`);
+    }
+    pSet($shape, $attrName, $value);
+}
+
+global proc AEtargetGeometrySpaceNew(string $attrName)
+{
+    if (!`optionMenu -exists AEparticleTargetGeometrySpace`) {
+        optionMenu -changeCommand ("AEtargetGeometrySpaceReplace \"" + $attrName + "\"") AEparticleTargetGeometrySpace;
+        menuItem -label "World";
+        menuItem -label "Object";
+        setParent("..");
+    }
+    AEtargetGeometrySpaceReplace($attrName);
+}
+
+global proc AEtargetGeometrySpaceReplace(string $attrName)
+{
+    string $shape = pShape("");
+    string $value = pAttrString($shape, $attrName, pGet($shape, $attrName, "World"));
+    if (`optionMenu -exists AEparticleTargetGeometrySpace`) {
+        int $select = 1;
+        catchQuiet($select = `optionMenu -query -select AEparticleTargetGeometrySpace`);
+        $value = ($select == 2) ? "Object" : "World";
+        catchQuiet(`optionMenu -edit -select $select AEparticleTargetGeometrySpace`);
+    }
+    pSet($shape, $attrName, $value);
+}
+
+global proc AEdeformPosReplace(string $attrName)
+{
+    string $shape = pShape("");
+    string $value = pGet($shape, $attrName, "0 0 0");
+    if (`floatField -exists AEparticleDeformPos`)
+        catchQuiet(`floatField -edit -value (pAttrInt($shape, $attrName, 0)) AEparticleDeformPos`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Lifespan and soft body
+
+global proc int checkParticleUseLifespanPP(string $nodeName)
+{
+    string $shape = pShape($nodeName);
+    int $mode = pAttrInt($shape, "lifespanMode", pGetInt($shape, "lifespanMode", 0));
+    if (pHas($shape, "lifespanMode"))
+        catchQuiet($mode = `getAttr ($shape + ".lifespanMode")`);
+    return ($mode == 3) ? 1 : 0;
+}
+
+global proc dimLifespanControls(string $nodeName)
+{
+    string $shape = pShape($nodeName);
+    int $mode = pAttrInt($shape, "lifespanMode", 0);
+    int $animated = pAttrInt($shape, "animation", 0);
+    pEnable("AElifespan", ($mode != 0));
+    pEnable("AElifespanRandom", ($mode == 2));
+    pEnable("AElifespanPP", $animated);
+}
+
+global proc int checkForSoftBody(string $nodeName)
+{
+    string $shape = pShape($nodeName);
+    return pGetInt($shape, "softBody", pAttrInt($shape, "isDynamic", 0));
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Add-attribute window helpers
+
+global proc particleSetAddCheckboxes(string $windowName, string $objName, string $perObject, string $perParticle, string $boxName, string $boxNamePP)
+{
+    int $object = pGetInt($objName, "perObject", 0);
+    int $particle = pGetInt($objName, "perParticle", 1);
+    if (`checkBox -exists $perObject`)
+        catchQuiet(`checkBox -edit -value ($object != 0) $perObject`);
+    if (`checkBox -exists $perParticle`)
+        catchQuiet(`checkBox -edit -value ($particle != 0) $perParticle`);
+    pEnable($perParticle, !$object);
+    pEnable($boxNamePP, !$object);
+}
+
+global proc resetParticleAddButton(string $perObject, string $perParticle, string $buttonName, string $nodeName)
+{
+    int $object = 0;
+    int $particle = 0;
+    if (`checkBox -exists $perObject`)
+        catchQuiet($object = `checkBox -query -value $perObject`);
+    if (`checkBox -exists $perParticle`)
+        catchQuiet($particle = `checkBox -query -value $perParticle`);
+    pEnable($buttonName, ($object || $particle));
+    pSetInt($nodeName, "perObject", $object);
+    pSetInt($nodeName, "perParticle", $particle);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Template
+
+global proc AEparticleLayout(string $nodeName)
+{
+    global string $gAEParticleNode;
+    $gAEParticleNode = pNode($nodeName);
+    string $shape = pShape($gAEParticleNode);
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Render Attributes" -collapse 0;
+    editorTemplate -addControl "particleRenderType";
+    editorTemplate -addControl "pointSize";
+    editorTemplate -addControl "radius";
+    editorTemplate -callCustom "AEparticleAddAttrNew" "AEparticleAddAttrReplace" "particleRenderType";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Per Particle Attributes" -collapse 0;
+    editorTemplate -callCustom "AEaddDynamicAttrNew" "AEaddDynamicAttrReplace" "dynamicCount";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Lifespan" -collapse 0;
+    editorTemplate -addControl "lifespanMode";
+    editorTemplate -addControl "lifespan";
+    editorTemplate -addControl "lifespanRandom";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Soft Body" -collapse 1;
+    editorTemplate -addControl "isDynamic";
+    editorTemplate -addControl "goal";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Geometry" -collapse 1;
+    editorTemplate -callCustom "AEinputGeometrySpaceNew" "AEinputGeometrySpaceReplace" "inputGeometrySpace";
+    editorTemplate -callCustom "AEtargetGeometrySpaceNew" "AEtargetGeometrySpaceReplace" "targetGeometrySpace";
+    editorTemplate -callCustom "AEdeformPosReplace" "AEdeformPosReplace" "deformPosition";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    dimLifespanControls($shape);
+}
