@@ -5003,7 +5003,7 @@ createCreate3DFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of sc
 createCreateShotMenu		string $editor, string $parent	sequenceEditorPanel.mel	missing	
 createCurveField			createCurveField.mel	missing	
 createCustomAnimLayer	string	string $shot	sequencerUtils.mel	missing	
-createCustomPlaylistUI		string $parentForm	shotPlaylistPanel.mel	missing	
+createCustomPlaylistUI		string $parentForm	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 createCustomSet			customChannelSets.mel	done	scripts/others/customChannelSets.mel
 createCustomSetFromPanel		string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 createCustomSetsSubMenu		string $sets[], string $selectedAttributes[], int $add	customChannelSets.mel	done	scripts/others/customChannelSets.mel
@@ -5234,10 +5234,10 @@ CreatePinningNode	string		fbxWrapper.mel	missing
 createPlayblastCutViewKeywordMenu		string $parent	performPlayblastCutView.mel	missing	
 createPlayblastCutViewMenu		string $menu	cutView.mel	missing	
 createPlayblastShotKeywordMenu		string $parent	performPlayblastShot.mel	missing	
-createPlaylistCell		string $shot, string $key, string $parent	shotPlaylistPanel.mel	missing	
-createPlaylistColumnHeader		string $key, string $parent	shotPlaylistPanel.mel	missing	
-createPlaylistMenus		string $parent	shotPlaylistPanel.mel	missing	
-createPlaylistToolbar		string $parentForm	shotPlaylistPanel.mel	missing	
+createPlaylistCell		string $shot, string $key, string $parent	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
+createPlaylistColumnHeader		string $key, string $parent	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
+createPlaylistMenus		string $parent	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
+createPlaylistToolbar		string $parentForm	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 createPointLightTabUI		string $tabLayout	performPointLight.mel	missing	
 createPolyConeProperties			createPolyConeProperties.mel	missing	
 createPolyConeValues		string $toolName	createPolyConeValues.mel	missing	
@@ -5340,7 +5340,7 @@ createShatterLayout		string $parent	dynCreateClipEffectsLayout.mel	missing
 createShotCallback		string $parent, int $doIt	performCreateShot.mel	missing	
 createShotMethod		string $method	updateSequenceEditorPanelBar.mel	missing	
 createShotOptions			performCreateShot.mel	missing	
-createShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	missing	
+createShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 createShotPromptForImageFilename			performCreateShot.mel	missing	
 createShotSetup		string $parent, int $forceFactorySettings	performCreateShot.mel	missing	
 createShotViaTimelineSelection			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
@@ -5681,7 +5681,7 @@ deleteSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	missing
 deleteShadingGroups		string $sets[]	deleteShadingGroupsAndMaterials.mel	missing	
 deleteShadingGroupsAndMaterials			deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 deleteShelfTab	int	string $shelfName	deleteShelfTab.mel	missing	
-deleteShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	missing	
+deleteShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 deleteStaticChannelsCallback		string $parent, int $doIt	performDeleteStaticChannels.mel	partial	scripts/others/performDeleteStaticChannels.mel; the option box is not checked in a running window
 deleteStaticChannelsSetup		string $parent, int $forceFactorySettings	performDeleteStaticChannels.mel	partial	scripts/others/performDeleteStaticChannels.mel; the option box is not checked in a running window
 deleteStaticChannelsWidgetsEnable			performDeleteStaticChannels.mel	missing	
@@ -7469,9 +7469,9 @@ getParticleSeedAttributes	string[]	string $nodeAttr	AEparticleSeedNew.mel	missin
 getParticleSeedEmitters	string[]	string $nodeName, string $seedAttrs[]	AEparticleSeedNew.mel	missing	
 getParticleShape	string	string $object	performDynamics.mel	done	scripts/others/performDynamics.mel
 getPlatonicSolidType			createPolyPlatonicSolidValues.mel	missing	
-getPlaylistCellWidget	string	string $shot, string $key	shotPlaylistPanel.mel	missing	
-getPlaylistCellWidgets	string[]	string $key	shotPlaylistPanel.mel	missing	
-getPlaylistRowFormat	string[]		shotPlaylistPanel.mel	missing	
+getPlaylistCellWidget	string	string $shot, string $key	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
+getPlaylistCellWidgets	string[]	string $key	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
+getPlaylistRowFormat	string[]		shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 getPlaylistShotList	string[]		shotPlaylistPanel.mel	missing	
 getPluginResource	string	string $pluginId, string $stringId	getPluginResource.mel	missing	
 getPolyFacetTopoValue			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
@@ -12378,7 +12378,7 @@ removeShaderInstances		string $shader	removeShaderInstances.mel	missing
 removeSharedOutlinerEditor	string	string $outliner	removeSharedOutlinerEditor.mel	missing	
 removeShot			sequencerUtils.mel	missing	
 removeShotByName		string $shot	sequencerUtils.mel	missing	
-removeShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	missing	
+removeShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 removeSingleObjectShaderInstances		string $object	removeObjectShaderInstances.mel	missing	
 removeStartAndEndWhiteSpace	string	string $in	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 removeSubstitution			fileOptions.mel	done	scripts/others/fileOptions.mel
@@ -12786,7 +12786,7 @@ saveStateRelationshipPanel	string	string $panel	relationshipEditor.mel	missing
 saveStateRendRelPanel	string	string $whichPanel	rendRelPanel.mel	missing	
 saveStateScriptEditorPanel	string	string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 saveStateSequenceEditorPanel	string	string $whichPanel	sequenceEditorPanel.mel	missing	
-saveStateShotPlaylistPanel	string	string $panel	shotPlaylistPanel.mel	missing	
+saveStateShotPlaylistPanel	string	string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 saveStateTimeEditor	string	string $whichPanel	teEditorPanel.mel	missing	
 saveStateVisorPanel	string	string $panel	visorPanel.mel	missing	
 saveStateWebBrowserPanel	string	string $whichPanel	webBrowserPanel.mel	missing	

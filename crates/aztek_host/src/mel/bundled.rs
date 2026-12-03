@@ -338,6 +338,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/setXformConstraintAlongNormal.mel", include_str!("../../../../scripts/others/setXformConstraintAlongNormal.mel")),
     ("others/setupNewMesh.mel", include_str!("../../../../scripts/others/setupNewMesh.mel")),
     ("others/shelfEditorDialog.mel", include_str!("../../../../scripts/others/shelfEditorDialog.mel")),
+    ("others/shotPlaylistPanel.mel", include_str!("../../../../scripts/others/shotPlaylistPanel.mel")),
     ("others/showAttributeEditor.mel", include_str!("../../../../scripts/others/showAttributeEditor.mel")),
     ("others/showChannelBox.mel", include_str!("../../../../scripts/others/showChannelBox.mel")),
     ("others/skinClusterInfluence.mel", include_str!("../../../../scripts/others/skinClusterInfluence.mel")),
