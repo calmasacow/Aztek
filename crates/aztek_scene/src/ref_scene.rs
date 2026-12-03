@@ -335,10 +335,21 @@ fn delete_cmd(s: &mut Session, a: &Args, prev: &aztek_ops::RunFn<Session>) -> Cm
             targets.extend(s.graph.descendants(id));
         }
     }
+    // With a kind of input named, -shape takes in the shapes' inputs too rather than deleting the shapes.
+    let kinds = ["channels", "expressions", "constraints", "staticChannels", "timeAnimationCurves", "unitlessAnimationCurves"].iter().any(|k| a.bool(k));
+    let shapes_too = kinds && a.bool("shape");
+    if shapes_too {
+        let extra: Vec<NodeId> = targets.iter().flat_map(|&t| crate::dag::shapes(&s.graph, t, false)).collect();
+        for sh in extra {
+            if !targets.contains(&sh) {
+                targets.push(sh);
+            }
+        }
+    }
     let attrs = type_list(a, "attribute");
     let g = &mut s.graph;
     for id in targets {
-        if a.bool("shape") {
+        if a.bool("shape") && !kinds {
             for sh in crate::dag::shapes(g, id, true) {
                 g.delete_node(sh)?;
             }
@@ -360,12 +371,16 @@ fn delete_cmd(s: &mut Session, a: &Args, prev: &aztek_ops::RunFn<Session>) -> Cm
             let t = src.ty();
             let curve = is_anim_curve(t);
             let driven_key = t.name.starts_with("animCurveU");
+            // With -channels or -staticChannels, -timeAnimationCurves false and -unitlessAnimationCurves false keep
+            // the curves of that kind.
+            let modified = a.bool("channels") || a.bool("staticChannels");
+            let kept = curve && ((driven_key && a.has("unitlessAnimationCurves") && !a.bool("unitlessAnimationCurves")) || (!driven_key && a.has("timeAnimationCurves") && !a.bool("timeAnimationCurves")));
             let hit = (a.bool("expressions") && t.name == "expression")
                 || (a.bool("constraints") && is_constraint(t))
-                || (a.bool("channels") && (curve || t.name == "expression"))
-                || (a.bool("timeAnimationCurves") && curve && !driven_key)
-                || (a.bool("unitlessAnimationCurves") && driven_key)
-                || (a.bool("staticChannels") && curve && crate::anim::keys_of(g, sp.node).keys.windows(2).all(|w| (w[0].v - w[1].v).abs() < 1e-9))
+                || (a.bool("channels") && ((curve && !kept) || t.name == "expression"))
+                || (!modified && a.bool("timeAnimationCurves") && curve && !driven_key)
+                || (!modified && a.bool("unitlessAnimationCurves") && driven_key)
+                || (a.bool("staticChannels") && curve && !kept && crate::anim::keys_of(g, sp.node).keys.windows(2).all(|w| (w[0].v - w[1].v).abs() < 1e-9))
                 || a.bool("inputConnectionsAndNodes")
                 || (a.has("attribute") && !a.bool("channels") && !a.bool("expressions") && !a.bool("constraints"));
             if hit && !doomed.contains(&sp.node) {
@@ -2354,7 +2369,7 @@ pub fn register(c: &mut Commands<Session>) {
         let mut v = Vec::new();
         for (name, short, ty, doc) in [
             ("channels", "c", B, "Animation curves and expressions on the channels."), ("expressions", "e", B, "Expressions on the channels."), ("constraints", "cn", B, "Constraints on the object."),
-            ("hierarchy", "hi", S, "below or both: the objects under it too."), ("shape", "s", B, "Only the shapes."), ("staticChannels", "sc", B, "Curves whose keys all hold one value."),
+            ("hierarchy", "hi", S, "below or both: the objects under it too."), ("shape", "s", B, "Only the shapes; with a kind of input named, the shapes' inputs too."), ("staticChannels", "sc", B, "Curves whose keys all hold one value."),
             ("timeAnimationCurves", "tac", B, "Curves over time."), ("unitlessAnimationCurves", "uac", B, "Driven key curves."), ("attribute", "at", A, "Only on these attributes."), ("inputConnectionsAndNodes", "icn", B, "Everything feeding the channels."),
             ("controlPoints", "cp", B, "Accepted for existing scripts."), ("motionPaths", "mp", B, "Accepted for existing scripts."),
             ("all", "all", B, "Every object in the scene, for the kind the other flags name: delete -all -c, delete -all -e, delete -all -cn."),

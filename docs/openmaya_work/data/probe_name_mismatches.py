@@ -5,10 +5,10 @@ Purpose
     controls still resolve. This is a quick manual check for an implementation agent, not the full reference audit.
 
 Scope
-    Required names are the 18 confirmed mismatches. Probable names are the 6 rows that still need a signature check.
-    Controls are the 2.0 names that must keep working while a 1.0 alias is added. The probe does not check method
-    signatures, argument order, return values or behaviour. The full missing-method and missing-constant records are in
-    ``python_class_gaps.tsv`` and ``enum_gaps.tsv``; the full name search is ``name_candidates.tsv``.
+    Required names are the 24 confirmed mismatches. No probable names remain. Controls are the 2.0 names that must
+    keep working while a 1.0 alias is added. The probe does not check method signatures, argument order, return values
+    or behaviour. The full missing-method and missing-constant records are in ``python_class_gaps.tsv`` and
+    ``enum_gaps.tsv``; the full name search is ``name_candidates.tsv``.
 
 Run
     From the repository root, with a built app:
@@ -61,8 +61,7 @@ checks = {
     ),
     "MFnNurbsSurface": names(
         om.MFnNurbsSurface(),
-        required=["degreeU", "degreeV", "getDerivativesAtParm"],
-        probable=["getCVs", "getCV"],
+        required=["degreeU", "degreeV", "getCVs", "getCV", "getDerivativesAtParm"],
         controls=["degreeInU", "degreeInV", "getDerivativesAtParam", "cvPositions", "cvPosition"],
     ),
     "MFnDagNode": names(
@@ -100,7 +99,7 @@ checks["MItMeshPolygon"] = names(
 )
 checks["MPxCommand"] = names(
     mpx.MPxCommand,
-    probable=["currentIntResult", "currentDoubleResult", "currentStringResult", "getCurrentResult"],
+    required=["currentIntResult", "currentDoubleResult", "currentStringResult", "getCurrentResult"],
     controls=["currentResult"],
 )
 

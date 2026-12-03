@@ -1,0 +1,11 @@
+// Skin > Go to Bind Pose: doGotoBindPoseArgList on the selection.
+
+// $action: 0 puts the selected skeletons back in their bind pose and returns the command, 2 only returns the command.
+// Action 1 runs it too: there is nothing to set.
+global proc string performGotoBindPose(int $action)
+{
+    string $cmd = "doGotoBindPoseArgList 1 { }";
+    if ($action != 2)
+        evalEcho $cmd;
+    return $cmd;
+}

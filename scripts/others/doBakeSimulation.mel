@@ -1,0 +1,33 @@
+// doBakeSimulation: Key > Bake Simulation on the selected objects: bakeResults -simulation, keying each frame what
+// the dynamics, constraints and expressions give. $useTS takes the time slider's playback range, otherwise $start to
+// $end; $by is the step; $below takes the objects under the selection too; $cp and $shapes take the control points and
+// the shapes' channels; $imp turns off the implicit control (IK, constraints) the baked channels had; $useCB keys only
+// the channels selected in the channel box, or all of them when none is. Returns 1 when something was baked.
+
+global proc int doBakeSimulation(int $useTS, float $start, float $end, float $by, int $below, int $cp, int $shapes,
+    int $imp, int $useCB)
+{
+    string $sel[] = `ls -selection`;
+    if (!size($sel)) {
+        warning "Select the objects to bake.";
+        return 0;
+    }
+    if ($useTS) {
+        $start = `playbackOptions -query -minTime`;
+        $end = `playbackOptions -query -maxTime`;
+    }
+    string $cmd = "bakeResults -simulation true -time \"" + $start + ":" + $end + "\" -sampleBy " + $by;
+    $cmd += " -hierarchy " + ($below ? "below" : "none");
+    $cmd += " -controlPoints " + ($cp ? "true" : "false");
+    $cmd += " -shape " + ($shapes ? "true" : "false");
+    $cmd += " -disableImplicitControl " + ($imp ? "true" : "false");
+    if ($useCB && `channelBox -exists mainChannelBox`) {
+        string $attrs[] = `channelBox -query -selectedMainAttributes mainChannelBox`;
+        for ($a in $attrs)
+            $cmd += " -attribute " + $a;
+    }
+    for ($s in $sel)
+        $cmd += " " + $s;
+    evalEcho $cmd;
+    return 1;
+}

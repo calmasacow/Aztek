@@ -1,0 +1,100 @@
+// Create > NURBS Primitives > Square: nurbsSquare makes a square of four curves with what the option box keeps in optionVars,
+// all named nurbsSquare<setting>, as are the option box controls showing them. The axis is X, Y or Z (1, 2, 3).
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performNurbsSquare_options(int $force)
+{
+    optionVar -init $force -category "Create.NURBS Primitives.Square"
+        -iv nurbsSquareAxis 2
+        -fv nurbsSquareSideLength1 1.0
+        -fv nurbsSquareSideLength2 1.0
+        -iv nurbsSquareSpansPerSide 1
+        -iv nurbsSquareDegree 2;
+}
+
+proc string performNurbsSquare_command()
+{
+    performNurbsSquare_options(0);
+    string $axes[] = {"1 0 0", "0 1 0", "0 0 1"};
+    int $axis = `optionVar -query nurbsSquareAxis`;
+    if ($axis < 1 || $axis > 3)
+        $axis = 2;
+    string $cmd = "nurbsSquare -nr " + $axes[$axis - 1];
+    $cmd += " -sl1 " + `optionVar -query nurbsSquareSideLength1`;
+    $cmd += " -sl2 " + `optionVar -query nurbsSquareSideLength2`;
+    $cmd += " -sps " + `optionVar -query nurbsSquareSpansPerSide`;
+    $cmd += " -d " + (`optionVar -query nurbsSquareDegree` == 1 ? 1 : 3);
+    return $cmd + " -ch 1";
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc nurbsSquareSetup(string $parent, int $forceFactorySettings)
+{
+    performNurbsSquare_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query nurbsSquareAxis` nurbsSquareAxis;
+    floatSliderGrp -edit -value `optionVar -query nurbsSquareSideLength1` nurbsSquareSideLength1;
+    floatSliderGrp -edit -value `optionVar -query nurbsSquareSideLength2` nurbsSquareSideLength2;
+    intSliderGrp -edit -value `optionVar -query nurbsSquareSpansPerSide` nurbsSquareSpansPerSide;
+    radioButtonGrp -edit -select `optionVar -query nurbsSquareDegree` nurbsSquareDegree;
+}
+
+// Keeps what the option box under $parent shows, and makes the primitive when $doIt.
+global proc nurbsSquareCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue nurbsSquareAxis `radioButtonGrp -query -select nurbsSquareAxis`;
+    optionVar -floatValue nurbsSquareSideLength1 `floatSliderGrp -query -value nurbsSquareSideLength1`;
+    optionVar -floatValue nurbsSquareSideLength2 `floatSliderGrp -query -value nurbsSquareSideLength2`;
+    optionVar -intValue nurbsSquareSpansPerSide `intSliderGrp -query -value nurbsSquareSpansPerSide`;
+    optionVar -intValue nurbsSquareDegree `radioButtonGrp -query -select nurbsSquareDegree`;
+    if ($doIt) {
+        performNurbsSquare 0;
+        addToRecentCommandQueue "performNurbsSquare 0" "NURBS Square";
+    }
+}
+
+proc performNurbsSquare_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true nurbsSquareOptions`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Normal axis:" -labelArray3 "X" "Y" "Z" nurbsSquareAxis;
+    floatSliderGrp -label "Side length 1:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsSquareSideLength1;
+    floatSliderGrp -label "Side length 2:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsSquareSideLength2;
+    intSliderGrp -label "Spans per side:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsSquareSpansPerSide;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Curve degree:" -labelArray2 "Linear" "Cubic" nurbsSquareDegree;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("nurbsSquareCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("nurbsSquareCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("nurbsSquareSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("NURBS Square Options");
+    setOptionBoxHelpTag("NURBSSquare");
+
+    nurbsSquareSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 makes the primitive, selected, and returns the command, 1 opens the option box, 2 only returns the
+// command.
+global proc string performNurbsSquare(int $action)
+{
+    if ($action == 1) {
+        performNurbsSquare_optionBox();
+        return "";
+    }
+    string $cmd = performNurbsSquare_command();
+    if ($action == 0) {
+        string $made[] = `evalEcho $cmd`;
+        if (size($made))
+            select -replace $made[0];
+    }
+    return $cmd;
+}

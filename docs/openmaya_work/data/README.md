@@ -20,8 +20,7 @@ still resolve. It is a quick check for an agent working on one alias. It is not 
 
 Scope:
 
-- 18 required names, the confirmed mismatches.
-- 6 probable names, the rows that still need a signature check.
+- 24 required names, the confirmed mismatches: 18 plain aliases and six wrappers.
 - 2.0 control names that must keep working while an alias is added.
 - It does not check signatures, argument order, return values or behaviour.
 - It does not cover the other 961 missing names or the missing classes. Those are in `python_class_gaps.tsv`.
@@ -33,8 +32,8 @@ build/Aztek/AppRun --batch --script docs/openmaya_work/data/probe_name_mismatche
 ```
 
 Output: one `Class.name=YES` or `Class.name=NO (kind)` line per check, then a summary. Exit status is 0 when every
-required name resolves, 1 when any required name is still missing. Probable and control failures are printed but do
-not fail the run.
+required name resolves, 1 when any required name is still missing. Control failures are printed but do not fail the
+run.
 
 Side effects: creates a sphere named `probeSphere` in the batch scene. The batch process exits without saving, so no
 file or scene outside the process is changed.

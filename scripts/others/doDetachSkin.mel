@@ -1,0 +1,50 @@
+// doDetachSkin: Skin > Unbind Skin on the selected geometry (or skin clusters). $args[0] says what happens to the
+// history: "1" deletes the skin cluster and puts the bind pose back, "2" keeps it in the history with the bind pose
+// shape, "3" bakes the skin's pose into the geometry. $args[1] "1" also takes the colours off the joints that were
+// bound. $version is the argument layout's version, 1 or later. Returns 1 when something was unbound.
+
+// The skin clusters on the selected objects, and the selected skin clusters themselves.
+proc string[] doDetachSkin_skins()
+{
+    string $skins[];
+    string $sel[] = `ls -selection -objectsOnly`;
+    for ($s in $sel) {
+        string $found[];
+        if (`nodeType $s` == "skinCluster")
+            $found = {$s};
+        else
+            $found = `ls -type skinCluster (listHistory($s))`;
+        for ($f in $found)
+            if (stringArrayCount($f, $skins) == 0)
+                $skins[size($skins)] = $f;
+    }
+    return $skins;
+}
+
+global proc int doDetachSkin(int $version, string $args[])
+{
+    string $mode = size($args) > 0 ? $args[0] : "1";
+    int $uncolor = size($args) > 1 ? (int)$args[1] : 0;
+    string $skins[] = doDetachSkin_skins();
+    if (!size($skins)) {
+        warning "Select the bound geometry to unbind.";
+        return 0;
+    }
+    for ($skin in $skins) {
+        string $joints[] = `skinCluster -query -influence $skin`;
+        string $geometry[] = `skinCluster -query -geometry $skin`;
+        if ($mode == "3") {
+            for ($g in $geometry)
+                evalEcho ("delete -constructionHistory " + $g);
+        } else if ($mode == "2") {
+            evalEcho ("skinCluster -edit -unbindKeepHistory " + $skin);
+        } else {
+            evalEcho ("skinCluster -edit -unbind " + $skin);
+        }
+        if ($uncolor)
+            for ($j in $joints)
+                if (`objExists $j` && `attributeQuery -node $j -exists useObjectColor`)
+                    setAttr ($j + ".useObjectColor") 0;
+    }
+    return 1;
+}

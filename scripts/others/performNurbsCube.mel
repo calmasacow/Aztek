@@ -1,0 +1,110 @@
+// Create > NURBS Primitives > Cube: nurbsCube makes a cube of six surfaces with what the option box keeps in optionVars,
+// all named nurbsCube<setting>, as are the option box controls showing them. The axis is X, Y or Z (1, 2, 3).
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performNurbsCube_options(int $force)
+{
+    optionVar -init $force -category "Create.NURBS Primitives.Cube"
+        -iv nurbsCubeAxis 2
+        -fv nurbsCubeWidth 1.0
+        -fv nurbsCubeLengthRatio 1.0
+        -fv nurbsCubeHeightRatio 1.0
+        -iv nurbsCubeDegree 2
+        -iv nurbsCubePatchesU 1
+        -iv nurbsCubePatchesV 1;
+}
+
+proc string performNurbsCube_command()
+{
+    performNurbsCube_options(0);
+    string $axes[] = {"1 0 0", "0 1 0", "0 0 1"};
+    int $axis = `optionVar -query nurbsCubeAxis`;
+    if ($axis < 1 || $axis > 3)
+        $axis = 2;
+    string $cmd = "nurbsCube -ax " + $axes[$axis - 1];
+    $cmd += " -w " + `optionVar -query nurbsCubeWidth`;
+    $cmd += " -lr " + `optionVar -query nurbsCubeLengthRatio`;
+    $cmd += " -hr " + `optionVar -query nurbsCubeHeightRatio`;
+    $cmd += " -d " + (`optionVar -query nurbsCubeDegree` == 1 ? 1 : 3);
+    $cmd += " -u " + `optionVar -query nurbsCubePatchesU`;
+    $cmd += " -v " + `optionVar -query nurbsCubePatchesV`;
+    return $cmd + " -ch 1";
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc nurbsCubeSetup(string $parent, int $forceFactorySettings)
+{
+    performNurbsCube_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query nurbsCubeAxis` nurbsCubeAxis;
+    floatSliderGrp -edit -value `optionVar -query nurbsCubeWidth` nurbsCubeWidth;
+    floatSliderGrp -edit -value `optionVar -query nurbsCubeLengthRatio` nurbsCubeLengthRatio;
+    floatSliderGrp -edit -value `optionVar -query nurbsCubeHeightRatio` nurbsCubeHeightRatio;
+    radioButtonGrp -edit -select `optionVar -query nurbsCubeDegree` nurbsCubeDegree;
+    intSliderGrp -edit -value `optionVar -query nurbsCubePatchesU` nurbsCubePatchesU;
+    intSliderGrp -edit -value `optionVar -query nurbsCubePatchesV` nurbsCubePatchesV;
+}
+
+// Keeps what the option box under $parent shows, and makes the primitive when $doIt.
+global proc nurbsCubeCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue nurbsCubeAxis `radioButtonGrp -query -select nurbsCubeAxis`;
+    optionVar -floatValue nurbsCubeWidth `floatSliderGrp -query -value nurbsCubeWidth`;
+    optionVar -floatValue nurbsCubeLengthRatio `floatSliderGrp -query -value nurbsCubeLengthRatio`;
+    optionVar -floatValue nurbsCubeHeightRatio `floatSliderGrp -query -value nurbsCubeHeightRatio`;
+    optionVar -intValue nurbsCubeDegree `radioButtonGrp -query -select nurbsCubeDegree`;
+    optionVar -intValue nurbsCubePatchesU `intSliderGrp -query -value nurbsCubePatchesU`;
+    optionVar -intValue nurbsCubePatchesV `intSliderGrp -query -value nurbsCubePatchesV`;
+    if ($doIt) {
+        performNurbsCube 0;
+        addToRecentCommandQueue "performNurbsCube 0" "NURBS Cube";
+    }
+}
+
+proc performNurbsCube_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true nurbsCubeOptions`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Axis:" -labelArray3 "X" "Y" "Z" nurbsCubeAxis;
+    floatSliderGrp -label "Width:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCubeWidth;
+    floatSliderGrp -label "Length ratio:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCubeLengthRatio;
+    floatSliderGrp -label "Height ratio:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsCubeHeightRatio;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Surface degree:" -labelArray2 "Linear" "Cubic" nurbsCubeDegree;
+    intSliderGrp -label "U patches:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsCubePatchesU;
+    intSliderGrp -label "V patches:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsCubePatchesV;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("nurbsCubeCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("nurbsCubeCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("nurbsCubeSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("NURBS Cube Options");
+    setOptionBoxHelpTag("NURBSCube");
+
+    nurbsCubeSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 makes the primitive, selected, and returns the command, 1 opens the option box, 2 only returns the
+// command.
+global proc string performNurbsCube(int $action)
+{
+    if ($action == 1) {
+        performNurbsCube_optionBox();
+        return "";
+    }
+    string $cmd = performNurbsCube_command();
+    if ($action == 0) {
+        string $made[] = `evalEcho $cmd`;
+        if (size($made))
+            select -replace $made[0];
+    }
+    return $cmd;
+}

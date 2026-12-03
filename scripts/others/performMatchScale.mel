@@ -1,0 +1,90 @@
+// Modify > Match Transformations > Scaling: matchTransform from the first selected objects to the last one,
+// with what is matched as the option box keeps it in optionVars of Aztek's own names.
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performMatchScale_options(int $force)
+{
+    optionVar -init $force -category "Modify.Match Transformations.Scaling"
+        -iv matchScaleX 1
+        -iv matchScaleY 1
+        -iv matchScaleZ 1;
+}
+
+proc string performMatchScale_command()
+{
+    performMatchScale_options(0);
+    if (`optionVar -query matchScaleX` && `optionVar -query matchScaleY` && `optionVar -query matchScaleZ`)
+        return "matchTransform -scale";
+    string $flags;
+    if (`optionVar -query matchScaleX`)
+        $flags += " -scaleX";
+    if (`optionVar -query matchScaleY`)
+        $flags += " -scaleY";
+    if (`optionVar -query matchScaleZ`)
+        $flags += " -scaleZ";
+    return "matchTransform" + $flags;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc performMatchScaleSetup(string $parent, int $forceFactorySettings)
+{
+    performMatchScale_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query matchScaleX` -value2 `optionVar -query matchScaleY` -value3 `optionVar -query matchScaleZ` matchScaleChecks;
+}
+
+// Keeps what the option box under $parent shows, and matches when $doIt.
+global proc performMatchScaleCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue matchScaleX `checkBoxGrp -query -value1 matchScaleChecks`;
+    optionVar -intValue matchScaleY `checkBoxGrp -query -value2 matchScaleChecks`;
+    optionVar -intValue matchScaleZ `checkBoxGrp -query -value3 matchScaleChecks`;
+    if ($doIt) {
+        performMatchScale 0;
+        addToRecentCommandQueue "performMatchScale 0" "Match Scaling";
+    }
+}
+
+proc performMatchScale_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true matchScaleOptions`;
+    checkBoxGrp -numberOfCheckBoxes 3 -label "Scale axes:" -labelArray3 "X" "Y" "Z" matchScaleChecks;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Match" -command ("performMatchScaleCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performMatchScaleCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performMatchScaleSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Match Scaling Options");
+    setOptionBoxHelpTag("MatchScaling");
+
+    performMatchScaleSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 matches the first selected objects to the last one and returns the command, 1 opens the option box, 2
+// only returns the command.
+global proc string performMatchScale(int $action)
+{
+    if ($action == 1) {
+        performMatchScale_optionBox();
+        return "";
+    }
+    string $cmd = performMatchScale_command();
+    if ($action == 0) {
+        string $sel[] = `ls -selection -transforms`;
+        if (size($sel) < 2)
+            warning "Select the objects to move, then the one to match.";
+        else if ($cmd != "matchTransform")
+            evalEcho $cmd;
+    }
+    return $cmd;
+}

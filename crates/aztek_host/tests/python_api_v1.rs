@@ -299,6 +299,167 @@ print(w0.length())
     );
 }
 
+fn name_aliases() {
+    fresh();
+    // MArgParser: the 1.0 names keep the M prefix; the values are the same as the 2.0 calls.
+    expect(
+        r#"
+syntax = om.MSyntax()
+syntax.addFlag("-a", "-angle", om.MSyntax.kAngle)
+syntax.addFlag("-d", "-distance", om.MSyntax.kDistance)
+syntax.addFlag("-t", "-time", om.MSyntax.kTime)
+syntax.addArg(om.MSyntax.kAngle)
+syntax.addArg(om.MSyntax.kDistance)
+syntax.addArg(om.MSyntax.kTime)
+args = om.MArgList(["45", "2", "5", "-a", "30", "-d", "3", "-t", "6"])
+p = om.MArgParser(syntax, args)
+print(round(p.commandArgumentMAngle(0).asDegrees(), 4), round(p.commandArgumentMDistance(1).asCentimeters(), 4), round(p.commandArgumentMTime(2).value, 4))
+print(round(p.flagArgumentMAngle("angle", 0).asDegrees(), 4), round(p.flagArgumentMDistance("distance", 0).asCentimeters(), 4), round(p.flagArgumentMTime("time", 0).value, 4))
+"#,
+        &["45.0 2.0 5.0", "30.0 3.0 6.0"],
+    );
+    // MFnDagNode: the 1.0 setter is not the generated setIsIntermediateObject alias.
+    expect(
+        r#"
+cmds.polyCube(n="box")
+sel = om.MSelectionList(); sel.add("box"); dp = om.MDagPath(); sel.getDagPath(0, dp); dp.extendToShape()
+fn = om.MFnDagNode(dp)
+print(fn.setIntermediateObject(True) is None, cmds.getAttr("boxShape.intermediateObject"))
+print(fn.setIntermediateObject(False) is None, cmds.getAttr("boxShape.intermediateObject"))
+"#,
+        &["True True", "True False"],
+    );
+    // MFnNurbsSurface: degree and the Parm spelling, with its point and vector out arguments.
+    expect(
+        r#"
+cmds.nurbsPlane(n="surf", u=2, v=2, degree=3)
+sel = om.MSelectionList(); sel.add("surf"); dp = om.MDagPath(); sel.getDagPath(0, dp); dp.extendToShape()
+fn = om.MFnNurbsSurface(dp)
+print(fn.degreeU(), fn.degreeV(), fn.degreeU() == fn.degreeInU(), fn.degreeV() == fn.degreeInV())
+pos = om.MPoint(); du = om.MVector(); dv = om.MVector()
+r = fn.getDerivativesAtParm(0.5, 0.5, pos, du, dv, om.MSpace.kWorld)
+print(r is None, isinstance(pos, om.MPoint), du.length() > 0.0, dv.length() > 0.0)
+"#,
+        &["3 3 True True", "True True True True"],
+    );
+    // MItMeshFaceVertex: the reported vertId and the matching faceVertId.
+    expect(
+        r#"
+cmds.polyPlane(n="pl", sx=2, sy=2)
+sel = om.MSelectionList(); sel.add("pl"); dp = om.MDagPath(); sel.getDagPath(0, dp)
+it = om.MItMeshFaceVertex(dp)
+print(it.vertId() == it.vertexId(), it.faceVertId() == it.faceVertexId(), 0 <= it.faceVertId() < 4)
+"#,
+        &["True True True"],
+    );
+    // MItMeshPolygon: the 1.0 predicates answer for one index; the 2.0 names still return the lists.
+    expect(
+        r#"
+cmds.polyPlane(n="pl", sx=2, sy=2)
+sel = om.MSelectionList(); sel.add("pl"); dp = om.MDagPath(); sel.getDagPath(0, dp)
+it = om.MItMeshPolygon(dp)
+e = it.connectedEdges()[0]
+f = it.connectedFaces()[0]
+v = it.connectedVertices()[0]
+print(it.isConnectedToEdge(e), it.isConnectedToEdge(-1))
+print(it.isConnectedToFace(f), it.isConnectedToFace(-1))
+print(it.isConnectedToVertex(v), it.isConnectedToVertex(-1))
+"#,
+        &["True False", "True False", "True False"],
+    );
+    // MQuaternion: the 1.0 getter fills the axis and the angle; the setter turns the quaternion.
+    expect(
+        r#"
+import math
+q = om.MQuaternion()
+print(q.setAxisAngle(om.MVector(0, 0, 1), math.pi / 2) is None)
+axis = om.MVector()
+t = om.MScriptUtil(); t.createFromDouble(0.0); tp = t.asDoublePtr()
+ok = q.getAxisAngle(axis, tp)
+print(ok, round(axis.x, 4), round(axis.y, 4), round(axis.z, 4), round(om.MScriptUtil.getDouble(tp), 4))
+print(round(q.w, 4), round(q.z, 4))
+"#,
+        &["True", "True 0.0 0.0 1.0 1.5708", "0.7071 0.7071"],
+    );
+    // MStringArray: indexOf returns -1 where the list's index raises.
+    expect(
+        r#"
+sa = om.MStringArray()
+sa.append("a"); sa.append("b")
+print(sa.indexOf("b"), sa.indexOf("missing"), sa.index("a"))
+"#,
+        &["1 -1 0"],
+    );
+}
+
+fn wrapper_aliases() {
+    fresh();
+    // MFnNurbsSurface: the 1.0 CV getters fill caller storage and fail as RuntimeError.
+    expect(
+        r#"
+cmds.nurbsPlane(n="surf", u=2, v=2, degree=3)
+sel = om.MSelectionList(); sel.add("surf"); dp = om.MDagPath(); sel.getDagPath(0, dp); dp.extendToShape()
+fn = om.MFnNurbsSurface(dp)
+def raises(f):
+    try:
+        f()
+        return False
+    except RuntimeError:
+        return True
+cvs = om.MPointArray()
+r = fn.getCVs(cvs)
+pt = om.MPoint()
+r2 = fn.getCV(1, 1, pt)
+idx = 1 * fn.numCVsInV() + 1
+print(r is None, r2 is None, cvs.length() > 0, isinstance(cvs[0], om.MPoint))
+print(round(pt.x, 4) == round(cvs[idx].x, 4), round(pt.y, 4) == round(cvs[idx].y, 4), round(pt.z, 4) == round(cvs[idx].z, 4))
+print(raises(lambda: fn.getCV(999, 0, om.MPoint())), raises(lambda: fn.getCVs(om.MIntArray())))
+"#,
+        &["True True True True", "True True True", "True True"],
+    );
+    // MPxCommand: typed getters check the stored result type; getCurrentResult checks the out array.
+    expect(
+        r#"
+import maya.OpenMayaMPx as mpx
+def raises(f):
+    try:
+        f()
+        return False
+    except RuntimeError:
+        return True
+mpx.MPxCommand.clearResult()
+mpx.MPxCommand.setResult(7)
+print(mpx.MPxCommand.currentIntResult())
+print(raises(mpx.MPxCommand.currentDoubleResult), raises(mpx.MPxCommand.currentStringResult), raises(lambda: mpx.MPxCommand.getCurrentResult(om.MIntArray())))
+mpx.MPxCommand.setResult(2.5)
+print(mpx.MPxCommand.currentDoubleResult(), raises(mpx.MPxCommand.currentIntResult))
+mpx.MPxCommand.setResult("hello")
+print(mpx.MPxCommand.currentStringResult(), raises(mpx.MPxCommand.currentIntResult))
+mpx.MPxCommand.setResult([1, 2, 3])
+ints = om.MIntArray()
+print(mpx.MPxCommand.getCurrentResult(ints) is None, list(ints), raises(mpx.MPxCommand.currentIntResult))
+doubles = om.MDoubleArray([9.0])
+print(raises(lambda: mpx.MPxCommand.getCurrentResult(doubles)), list(doubles))
+mpx.MPxCommand.setResult([1.5, 2.5])
+d2 = om.MDoubleArray()
+print(mpx.MPxCommand.getCurrentResult(d2) is None, list(d2))
+mpx.MPxCommand.setResult(["a", "b"])
+sa = om.MStringArray()
+print(mpx.MPxCommand.getCurrentResult(sa) is None, list(sa), raises(mpx.MPxCommand.currentStringResult))
+"#,
+        &[
+            "7",
+            "True True True",
+            "2.5 True",
+            "hello True",
+            "True [1, 2, 3] True",
+            "True [9.0]",
+            "True [1.5, 2.5]",
+            "True ['a', 'b'] True",
+        ],
+    );
+}
+
 fn plugins() {
     let dir = std::env::temp_dir().join(format!("aztek_om1_test_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -400,5 +561,7 @@ fn python_api_v1() {
     iterators();
     plugs_and_commands();
     curves_and_skins();
+    name_aliases();
+    wrapper_aliases();
     plugins();
 }

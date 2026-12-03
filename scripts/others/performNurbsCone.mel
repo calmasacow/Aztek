@@ -1,0 +1,115 @@
+// Create > NURBS Primitives > Cone: cone makes a cone with what the option box keeps in optionVars,
+// all named nurbsCone<setting>, as are the option box controls showing them. The axis is X, Y or Z (1, 2, 3).
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performNurbsCone_options(int $force)
+{
+    optionVar -init $force -category "Create.NURBS Primitives.Cone"
+        -iv nurbsConeAxis 2
+        -fv nurbsConeStartSweep 0.0
+        -fv nurbsConeEndSweep 360.0
+        -fv nurbsConeRadius 1.0
+        -fv nurbsConeHeightRatio 2.0
+        -iv nurbsConeDegree 2
+        -iv nurbsConeSections 8
+        -iv nurbsConeSpans 1;
+}
+
+proc string performNurbsCone_command()
+{
+    performNurbsCone_options(0);
+    string $axes[] = {"1 0 0", "0 1 0", "0 0 1"};
+    int $axis = `optionVar -query nurbsConeAxis`;
+    if ($axis < 1 || $axis > 3)
+        $axis = 2;
+    string $cmd = "cone -ax " + $axes[$axis - 1];
+    $cmd += " -ssw " + `optionVar -query nurbsConeStartSweep`;
+    $cmd += " -esw " + `optionVar -query nurbsConeEndSweep`;
+    $cmd += " -r " + `optionVar -query nurbsConeRadius`;
+    $cmd += " -hr " + `optionVar -query nurbsConeHeightRatio`;
+    $cmd += " -d " + (`optionVar -query nurbsConeDegree` == 1 ? 1 : 3);
+    $cmd += " -s " + `optionVar -query nurbsConeSections`;
+    $cmd += " -nsp " + `optionVar -query nurbsConeSpans`;
+    return $cmd + " -ch 1";
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc nurbsConeSetup(string $parent, int $forceFactorySettings)
+{
+    performNurbsCone_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query nurbsConeAxis` nurbsConeAxis;
+    floatSliderGrp -edit -value `optionVar -query nurbsConeStartSweep` nurbsConeStartSweep;
+    floatSliderGrp -edit -value `optionVar -query nurbsConeEndSweep` nurbsConeEndSweep;
+    floatSliderGrp -edit -value `optionVar -query nurbsConeRadius` nurbsConeRadius;
+    floatSliderGrp -edit -value `optionVar -query nurbsConeHeightRatio` nurbsConeHeightRatio;
+    radioButtonGrp -edit -select `optionVar -query nurbsConeDegree` nurbsConeDegree;
+    intSliderGrp -edit -value `optionVar -query nurbsConeSections` nurbsConeSections;
+    intSliderGrp -edit -value `optionVar -query nurbsConeSpans` nurbsConeSpans;
+}
+
+// Keeps what the option box under $parent shows, and makes the primitive when $doIt.
+global proc nurbsConeCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue nurbsConeAxis `radioButtonGrp -query -select nurbsConeAxis`;
+    optionVar -floatValue nurbsConeStartSweep `floatSliderGrp -query -value nurbsConeStartSweep`;
+    optionVar -floatValue nurbsConeEndSweep `floatSliderGrp -query -value nurbsConeEndSweep`;
+    optionVar -floatValue nurbsConeRadius `floatSliderGrp -query -value nurbsConeRadius`;
+    optionVar -floatValue nurbsConeHeightRatio `floatSliderGrp -query -value nurbsConeHeightRatio`;
+    optionVar -intValue nurbsConeDegree `radioButtonGrp -query -select nurbsConeDegree`;
+    optionVar -intValue nurbsConeSections `intSliderGrp -query -value nurbsConeSections`;
+    optionVar -intValue nurbsConeSpans `intSliderGrp -query -value nurbsConeSpans`;
+    if ($doIt) {
+        performNurbsCone 0;
+        addToRecentCommandQueue "performNurbsCone 0" "NURBS Cone";
+    }
+}
+
+proc performNurbsCone_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true nurbsConeOptions`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Axis:" -labelArray3 "X" "Y" "Z" nurbsConeAxis;
+    floatSliderGrp -label "Start sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsConeStartSweep;
+    floatSliderGrp -label "End sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsConeEndSweep;
+    floatSliderGrp -label "Radius:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsConeRadius;
+    floatSliderGrp -label "Height ratio:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsConeHeightRatio;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Surface degree:" -labelArray2 "Linear" "Cubic" nurbsConeDegree;
+    intSliderGrp -label "Number of sections:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsConeSections;
+    intSliderGrp -label "Number of spans:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsConeSpans;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("nurbsConeCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("nurbsConeCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("nurbsConeSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("NURBS Cone Options");
+    setOptionBoxHelpTag("NURBSCone");
+
+    nurbsConeSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 makes the primitive, selected, and returns the command, 1 opens the option box, 2 only returns the
+// command.
+global proc string performNurbsCone(int $action)
+{
+    if ($action == 1) {
+        performNurbsCone_optionBox();
+        return "";
+    }
+    string $cmd = performNurbsCone_command();
+    if ($action == 0) {
+        string $made[] = `evalEcho $cmd`;
+        if (size($made))
+            select -replace $made[0];
+    }
+    return $cmd;
+}
