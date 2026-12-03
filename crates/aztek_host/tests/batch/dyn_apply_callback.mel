@@ -1,0 +1,48 @@
+// dynApplyCallback through the bundled script, with no display: the controls feed optionVars, the callbacks create,
+// and the cache path checks work on a temporary folder.
+
+source dynApplyCallback;
+
+window -title "Dynamics" batchDynWindow;
+columnLayout batchDynLayout;
+floatField -value 7 airMagnitude;
+checkBox -value true airEnableSpread;
+applyAirCallback "batchDynLayout" 1;
+if (`optionVar -q airMagnitude` != 7 || `optionVar -q airEnableSpread` != 1)
+    error "applyAirCallback did not write the controls into its optionVars.";
+if (!`objExists airField1`)
+    error "applyAirCallback did not create the air field.";
+
+string $root = "/tmp/aztek_dyn_apply_batch";
+catchQuiet(`sysFile -delete ($root + "/cache/old.iff")`);
+catchQuiet(`sysFile -removeEmptyDir ($root + "/cache")`);
+catchQuiet(`sysFile -removeEmptyDir $root`);
+sysFile -makeDir ($root + "/cache");
+string $file = `fopen ($root + "/cache/old.iff") "w"`;
+fprint $file "old";
+fclose $file;
+
+if (`dynVerifyPath ($root + "/made")` != 1 || !`filetest -d ($root + "/made")`)
+    error "dynVerifyPath did not make the folder.";
+if (`dynCheckOverwriteCacheDirectory ($root + "/cache")` != 1)
+    error "dynCheckOverwriteCacheDirectory refused a cache folder with files.";
+dynCleanCacheDirectory ($root + "/cache");
+if (`size(`getFileList -folder ($root + "/cache")`)` != 0)
+    error "dynCleanCacheDirectory did not clean the folder.";
+
+optionMenuGrp batchPIpositionOM;
+menuItem -label "None";
+menuItem -label "Position";
+optionMenuGrp -e -select 2 batchPIpositionOM;
+updateDynamicAttributeOptionVar "batchPIpositionOM";
+if (`optionVar -q batchPIpositionOM` != "Position")
+    error "updateDynamicAttributeOptionVar did not keep the menu's value.";
+
+doDynEmitCallback "" 1 0;
+if (`size(`ls -type emitter`)` < 1)
+    error "doDynEmitCallback did not make an emitter.";
+
+sysFile -delete ($root + "/cache/old.iff");
+sysFile -removeEmptyDir ($root + "/cache");
+sysFile -removeEmptyDir ($root + "/made");
+sysFile -removeEmptyDir $root;

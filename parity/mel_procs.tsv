@@ -2687,20 +2687,20 @@ applicationName	string		applicationName.mel	done	scripts/others/applicationName.
 apply2DFluidAndEmitterCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 apply3DFluidAndEmitterCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyActionLegacyBooleanOpChange		int $useLegacy	polyPerformAction.mel	done	scripts/others/polyPerformAction.mel
-applyAirCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyAirCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyAndCloseMetadataEditWindow		string $componentArguments	editMetadataWindow.mel	missing	
 applyAttrPreset		string $node, string $presetName, float $blend	applyAttrPreset.mel	done	native command
 applyCaddyAttribPreset		string $node	applyCaddyAttribPreset.mel	missing	
-applyCollisionCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyCollisionCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyColorProfileToSelection		string $colorProfileNode	colorProfileProcedures.mel	missing	
-applyConstrainCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyConstrainCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyCrackShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	missing	
 applyCreate2DFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyCreate3DFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyDeleteSurfaceFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
-applyDragCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyDragCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyEffect	string[]	string $effect	getEffectsAssets.mel	missing	
-applyEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; creates the emitter form; the option box add-to-object form is not told apart without dynCreateLayout
 applyExtendFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyFireCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applyFireworksCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
@@ -2710,39 +2710,39 @@ applyFluidDiskCacheOptions		int $uiSettings[], string $oboxName, string $addButt
 applyFluidEmitFromObjectCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyFluidEmitterCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyFurPreset		string $preset	applyFurPreset.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
-applyGoalCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyGravityCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyGoalCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyGravityCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyHypergraphSettings		string $thePanel	applyHypergraphSettings.mel	missing	
 applyLightningCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applyMakeCollideFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyMeltCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applyMetadataInEditWindow		string $componentArguments	editMetadataWindow.mel	missing	
 applyNamedPanelLayout			panelEditor.mel	missing	
-applynEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyNewtonCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyNSoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applynEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; creates the nParticle emitter form; the add-to-object form is not told apart without dynCreateLayout
+applyNewtonCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyNSoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyOnCameras		string $attr, string $val	applyOnCameras.mel	missing	
-applyParticleInstancerCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyParticleRenderCacheCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyParticleInstancerCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyParticleRenderCacheCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyPresetToNode		string $node, string $createNodeProc, string $deleteNodeProc, string $presetName, float $blend	presetMenuForDir.mel	missing	
 applyPresetToSelectedNodes		string $node, string $createNodeProc, string $deleteNodeProc, string $presetName, float $blend	presetMenuForDir.mel	missing	
-applyRadialCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyRadialCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyResampleFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-applyRigidCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyRigidCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyShatterCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applySmokeCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
-applySoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applySoftOptionVars		string $parent	dynApplyCallback.mel	missing	
+applySoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applySoftOptionVars		string $parent	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applySolidShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	missing	
-applySpringCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applySpringCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applySpriteWizard	int	string $particleShape, string $imageName, int $startImage, int $endImage, int $animationOption, int $imageSelection, int $cycle, float $cycleLength, int $invert	applySpriteWizard.mel	missing	
 applySurfaceFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applySurfaceShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	missing	
 applyTheme		string $graphEd, string $themeName	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
-applyTurbulenceCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyUniformCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyVolumeAxisCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
-applyVortexCallback		string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+applyTurbulenceCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyUniformCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyVolumeAxisCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+applyVortexCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyWireframeColors		string $object	objectColorPaletteForObject.mel	missing	
 applyWorkspaceChanges			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 arc3Pt	float	float $p1[], float $p2[], float $p3[], // the 3 pts the arc will pass thru float $center[], float $normal[]	arc3Pt.mel	done	scripts/others/arc3Pt.mel
@@ -3573,7 +3573,7 @@ buildAssignShaderMenu		string $parent, string $item, string $RMBItem	buildShader
 buildAssignTemplateMenu		string $parent, string $item	buildShaderMenus.mel	missing	
 buildBlendShapeContextHelpItems		string $nameRoot, string $menuParent	createBlendShapePanelMenu.mel	missing	
 buildBlindDataEditorContextHelpItems		string $nameRoot, string $menuParent	blindDataEditor.mel	missing	
-buildCacheClipMenuItems		string $editor, string $menu, string $clip	ClipEdMenu.mel	missing	
+buildCacheClipMenuItems		string $editor, string $menu, string $clip	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; cache clips and cacheFileTrack are not in Aztek, so the cache items warn
 buildCameraBookmarkMenu		string $parent, string $panel	buildCameraBookmarkMenu.mel	missing	
 buildCameraSetChooseCameraSet		string $cameraSet, string $panel	buildCameraSetLookthruMenu.mel	missing	
 buildCameraSetLookthruMenu		string $parent, string $panel	buildCameraSetLookthruMenu.mel	missing	
@@ -3582,16 +3582,16 @@ buildCartoonMenu		string $parent	buildCartoonMenu.mel	n/a	out of scope (CLAUDE.m
 buildChannelBoxOptionMenu		string $parent	generateChannelMenu.mel	missing	
 buildChannelControlContextHelpItems		string $nameRoot, string $menuParent	lockingKeyableWnd.mel	missing	
 buildChannelObjectMenu		string $parent	initChannelBox.mel	missing	
-buildClipEditorClipMenu		string $editor, string $parent	ClipEdMenu.mel	missing	
-buildClipEditorCreateMenu		string $editor, string $parent	ClipEdMenu.mel	missing	
-buildClipEditorEditMenu		string $editor, string $parent	ClipEdMenu.mel	missing	
-buildClipEditorFileMenu		string $editor, string $parent	ClipEdMenu.mel	missing	
-buildClipEditorLibraryMenu		string $editor, string $parent	ClipEdMenu.mel	missing	
-buildClipEditorMenu		string $editor, string $parent, string $collectionName	ClipEdMenu.mel	missing	
-buildClipEditorMenuItems		string $editor, string $menu, string $collectionName	ClipEdMenu.mel	missing	
-buildClipEditorViewMenu		string $editor, string $parent	ClipEdMenu.mel	missing	
-buildClipMainPopupMenuItems		string $editor, string $menuName, string $collectionName	ClipEdMenu.mel	missing	
-buildClipMenuItems		string $editor, string $menu, string $clip	ClipEdMenu.mel	missing	
+buildClipEditorClipMenu		string $editor, string $parent	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
+buildClipEditorCreateMenu		string $editor, string $parent	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
+buildClipEditorEditMenu		string $editor, string $parent	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
+buildClipEditorFileMenu		string $editor, string $parent	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
+buildClipEditorLibraryMenu		string $editor, string $parent	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
+buildClipEditorMenu		string $editor, string $parent, string $collectionName	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
+buildClipEditorMenuItems		string $editor, string $menu, string $collectionName	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
+buildClipEditorViewMenu		string $editor, string $parent	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
+buildClipMainPopupMenuItems		string $editor, string $menuName, string $collectionName	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
+buildClipMenuItems		string $editor, string $menu, string $clip	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 buildColorSetEditorContextHelpItems		string $nameRoot, string $menuParent	colorSetEditor.mel	missing	
 buildCompEdContextHelpItems		string $nameRoot, string $menuParent	componentEditorWindow.mel	missing	
 buildCompEdMenus		string $compEdName, string $tabLayout	componentEditorWindow.mel	missing	
@@ -3836,7 +3836,7 @@ buildTexSelConstMenu		string $theMenu	buildTexSelConstMenu.mel	missing
 buildTexTranConstMenu		string $theMenu	buildTexTranConstMenu.mel	missing	
 buildTextureViewContextHelpItems		string $nameRoot, string $menuParent	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 buildToolOptionsMM		string $parent	buildToolOptionsMM.mel	missing	
-buildTrackMenuItems		string $editor, string $menu, string $menuContext[]	ClipEdMenu.mel	missing	
+buildTrackMenuItems		string $editor, string $menu, string $menuContext[]	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 buildTranslateMM			buildTranslateMM.mel	missing	
 buildTraxContextHelpItems		string $nameRoot, string $menuParent	clipEditorPanel.mel	missing	
 buildUvLinkingEdMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
@@ -4322,14 +4322,14 @@ clipEditorImportClip	int	string $fileName, string $fileType	doImportClipArgList.
 clipEditorNameFromPanel	string	string $panel	clipEditorNameFromPanel.mel	done	scripts/others/clipEditorNameFromPanel.mel
 clipEditorPanel		string $panelName	clipEditorPanel.mel	missing	
 clipEditorRegisterActions		string $editor	clipEditorRegisterActions.mel	missing	
-ClipEdMenu		string $editor	ClipEdMenu.mel	missing	
+ClipEdMenu		string $editor	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 clipGraphEditor		string $editor	clipGraphEditor.mel	missing	
 clipInstanceMenuCommand		string $source	clipMenuCommands.mel	missing	
 clipPropertiesWindow		string $clipEditor	clipPropertiesWindow.mel	missing	
 clipsAreGhosted	int	string $clips[]	clipsAreGhosted.mel	missing	
 clipTrimAfter		string $sch, int $clipIndex	clipTrimAfter.mel	missing	
 clipTrimBefore		string $sch, int $clipIndex	clipTrimBefore.mel	missing	
-clipUpdatePivots		string $clip	ClipEdMenu.mel	missing	
+clipUpdatePivots		string $clip	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; clips keep no separate pivot, so the schedule start is rewritten
 clipWeightGraph		string $clipN[]	clipWeightGraph.mel	missing	
 closeAllDirectoryGroups		int $collapse	pluginWin.mel	done	scripts/others/pluginWin.mel
 closeAllNodeEditors			nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
@@ -4869,7 +4869,7 @@ copyAttrValuesMain		string $objList[], string $attrList[]	copyAttrValues.mel	mis
 copyBrush		string $srcBrush, string $targetBrush	copyBrush.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 copyBrushToSelected		string $fileName	buildHypergraphBrushPopupMenuItems.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 copyCachedClipData		string $cache[], string $destChar	copyCachedClipData.mel	missing	
-copyClipChannelOffsets			ClipEdMenu.mel	missing	
+copyClipChannelOffsets			ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; clips keep no channel offsets to copy
 copyConvertSolidTx		int $antiAlias, int $backMode, int $backColorR, int $backColorG, int $backColorB, int $fillTextureSeams, int $bakeLighting, int $samplePlane, int $bakeShadow, int $bakeAlpha, int $doubleSided, int $compRange, int $uvRange, float $umin, float $vmin, float $umax, float $vmax, int $resX, int $resY, string $fileName, string $format	copyConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 copyKeyCallback		string $parent, int $doIt, string $selectionConnection, int $fromGraphEditor, int $performAction	performCopyKeyArgList.mel	done	scripts/others/performCopyKeyArgList.mel
 copyKeyDoSelectionChanged		string $selectionConnection	performCopyKeyArgList.mel	done	scripts/others/performCopyKeyArgList.mel
@@ -4960,15 +4960,15 @@ createChannelsLayers		string $parent	initChannelsLayers.mel	missing
 createCharacterCallback		string $parent, int $doIt	performCreateCharacter.mel	done	scripts/others/performCreateCharacter.mel
 createCharacterMenu		string $parent	buildEditMenu.mel	missing	
 createCharacterOptions			performCreateCharacter.mel	done	scripts/others/performCreateCharacter.mel
-createCharacterQuickSelect			ClipEdMenu.mel	missing	
+createCharacterQuickSelect			ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; a Quick Select Set of clips is kept by name only, as clips are not objects
 createCharacterSetup		string $parent, int $forceFactorySettings	performCreateCharacter.mel	done	scripts/others/performCreateCharacter.mel
-createCharacterSummary		string $clipList[]	ClipEdMenu.mel	missing	
+createCharacterSummary		string $clipList[]	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 createCheckUVResultWindow			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 createCleanUpSceneTabUI		string $tabLayout	cleanUpScene.mel	missing	
 createClipCallback		string $parent, int $doIt	performCreateClip.mel	missing	
 createClipEditorPanel		string $whichPanel	clipEditorPanel.mel	missing	
 createClipEffectsOptions	int	string $clipEffect	performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-createClipLibraryMenu		string $type, string $parent	ClipEdMenu.mel	missing	
+createClipLibraryMenu		string $type, string $parent	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 createClipOptions			performCreateClip.mel	missing	
 createClipSetup		string $parent, int $forceFactorySettings	performCreateClip.mel	missing	
 createClipTimeWarpCallback		string $parent, int $doIt, string $clipEd	performCreateClipTimeWarp.mel	missing	
@@ -5285,7 +5285,7 @@ createPrimitiveToolWithIcon		string $op, string $icon	createPrimitiveToolWithIco
 createPropertyPanel	string	string $parent, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
 createPropertyPanelToolbarFormContent		string $parent, string $propertyPanelRoot, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
 createPropertyPanelWindow		string $parentWindow, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
-createQuickClipMenu		string $parent	ClipEdMenu.mel	missing	
+createQuickClipMenu		string $parent	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the menu lists the kept Quick Select Set names; clips are not objects
 createRadialLayout		string $parent	dynCreateLayout.mel	missing	
 createRampFromSurface	string	string $surface, int $width, int $height, int $hideRamps	createRampFromSurface.mel	missing	
 createRangeControlPopupMenu		string $parent	playbackRange.mel	missing	
@@ -5926,7 +5926,7 @@ doDeleteNClothHistory		string $version, string $args[]	doDeleteNClothHistory.mel
 doDetachSkin	int	int $version, string $args[]	doDetachSkin.mel	done	scripts/others/doDetachSkin.mel
 doDisconnectJoint			doDisconnectJoint.mel	missing	
 doDuplicateClipArgList	string	string $version, string $args[]	doDuplicateClipArgList.mel	missing	
-doDynEmitCallback		string $parent, int $executeCmd, int $createNParticle	dynApplyCallback.mel	missing	
+doDynEmitCallback		string $parent, int $executeCmd, int $createNParticle	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; creates an emitter and its particles; the add-to-object form is not told apart without dynCreateLayout
 doEditCharacterArgList		string $version, string $args[]	doEditCharacterArgList.mel	missing	
 doEditDefaultTangent		int $outTangent, string $tanType	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doEnableClipArgList		string $version, string $args[]	doEnableClipArgList.mel	missing	
@@ -6321,10 +6321,10 @@ dynAirPresetsCB		int $whichPreset	dynCreateLayout.mel	missing
 dynamicAttrbPaint		string $context	dynamicAttrbPaint.mel	missing	
 dynamicConstraintMembership		string $cmd	dynamicConstraintMembership.mel	missing	
 dynamicsLoaded			dynamicsLoaded.mel	missing	
-dynApplyCallback		string $theCmd, string $parent, int $executeCmd	dynApplyCallback.mel	missing	
+dynApplyCallback		string $theCmd, string $parent, int $executeCmd	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; reads controls and runs every type; the emitter add-to-object form is not told apart without dynCreateLayout
 dynApplyClipEffectsCallback		string $theClipEffect, string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
-dynCheckOverwriteCacheDirectory	int	string $path	dynApplyCallback.mel	missing	
-dynCleanCacheDirectory		string $dir	dynApplyCallback.mel	missing	
+dynCheckOverwriteCacheDirectory	int	string $path	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
+dynCleanCacheDirectory		string $dir	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 dynClipEffectsEmitterOptionChoice		string $parent	dynCreateClipEffectsLayout.mel	missing	
 dynClipEffectsPostOperationCB		string $parent	dynCreateClipEffectsLayout.mel	missing	
 dynClipEffectsShatterTabCB		string $parent	dynCreateClipEffectsLayout.mel	missing	
@@ -6457,7 +6457,7 @@ dynStrokeRefreshMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out o
 dynUpdateAttrWin			dynUpdateAttrWin.mel	missing	
 dynUpdateDeleteAttrWin			dynUpdateDeleteAttrWin.mel	missing	
 dynUpdateRenameAttrWin			dynUpdateRenameAttrWin.mel	missing	
-dynVerifyPath	int	string $path	dynApplyCallback.mel	missing	
+dynVerifyPath	int	string $path	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 dynVolumeFieldShapeOptionChoice		string $parent, string $field	dynCreateLayout.mel	missing	
 edgeDblClickCallback		string $editor, string $edge	hyperUserInit.mel	missing	
 edgeDimmedDblClickCallback		string $editor, string $edge	hyperUserInit.mel	missing	
@@ -7122,12 +7122,12 @@ FPEselectUnresolvedCB			filePathEditorWin.mel	missing
 FPEShowMenuCB		string $item	filePathEditorWin.mel	missing	
 FPETreeItemSelectCB	int	string $item, int $state	filePathEditorWin.mel	missing	
 FPEupdateTreeView		int $listType	filePathEditorWin.mel	missing	
-frameAllSceneClips		string $editor	ClipEdMenu.mel	missing	
+frameAllSceneClips		string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the frame range is sent to clipEditor, which opens the Dope Sheet stand-in
 frameBufferOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	missing	
 frameBufferTypeOptions_AttrToUI	string	int $attrVal	AErenderPassTemplate.mel	missing	
 frameBufferTypeOptions_UIToAttr	int	string $ui	AErenderPassTemplate.mel	missing	
 frameSequenceRange		string $editor	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-frameTimelineRange		string $editor	ClipEdMenu.mel	missing	
+frameTimelineRange		string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the frame range is sent to clipEditor, which opens the Dope Sheet stand-in
 freeFilletProperties			freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
 freeFilletToolScript	string	int $setToTool	freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
 freeFilletToolSetup		int $forceFactorySettings, string $goToTool	freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
@@ -12329,7 +12329,7 @@ removeExecuterTab		int $tabIdx, int $force	scriptEditorPanel.mel	done	scripts/st
 removeFrameRenderCallback		string $beforeOrAfter, string $commandString	addFrameRenderCallback.mel	missing	
 removeFromAEcustomFileTemplateParentLayoutList		string $layout	AEfileTemplate.mel	missing	
 removeFromCharacter		string $character, string $items[]	removeFromCharacter.mel	done	scripts/others/removeFromCharacter.mel
-removeFromCharacterSummary		string $clipList[]	ClipEdMenu.mel	missing	
+removeFromCharacterSummary		string $clipList[]	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 removeFromContainerCallback		string $parent, int $doIt	performRemoveFromContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 removeFromContainerSetup		string $parent, int $forceFactorySettings	performRemoveFromContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 removeGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
@@ -12921,7 +12921,7 @@ selectAndDisplayPassContMap			createMayaRenderPassTab.mel	missing
 selectAndDisplayRenderPass		string $type	createMayaRenderPassTab.mel	missing	
 selectBaseMeshBSD			createShapePanelMenu.mel	missing	
 selectBrushesWhoseNameContains			selectBrushesWhoseNameContains.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-selectCacheGeometry		string $clipName	ClipEdMenu.mel	missing	
+selectCacheGeometry		string $clipName	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; there are no geometry cache clips; a gpuCache node is selected when one exists
 selectCallback			fileListViewer.mel	missing	
 selectCB		string $assetInfo, int $mode	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 selectContainerContents			selectContainerContents.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -12979,12 +12979,12 @@ selectSimilarCallback		string $parent, int $doIt	performSelectSimilar.mel	missin
 selectSimilarSetup		string $parent, int $forceFactorySettings	performSelectSimilar.mel	missing	
 selectSolidType			performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 selectSolverItem			AEikSystemTemplate.mel	missing	
-selectSourceClip		string $selectedClips[]	ClipEdMenu.mel	missing	
+selectSourceClip		string $selectedClips[]	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; source clips are not objects, so the owning character is selected
 selectTextureToGeomFaces	string[]	string $textureToGeom, int $index	textureToGeomApplyColor.mel	missing	
 selectToolOptionsPopup			selectToolOptionsPopup.mel	missing	
 selectToolProperties			selectToolProperties.mel	missing	
 selectToolValues		string $toolName	selectToolValues.mel	missing	
-selectTraxCharacter		string $clipN[]	ClipEdMenu.mel	missing	
+selectTraxCharacter		string $clipN[]	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 selectUnassignedNodes		string $gridLayout	hyperShadeMultiBinOperationMenu.mel	missing	
 selectUnmappedFaces			selectUnmappedFaces.mel	missing	
 selectUVBorderComponents	string[]	string $polys[], string $type, int $doSelect	selectUVBorderComponents.mel	missing	
@@ -13083,7 +13083,7 @@ setChannelsVisible		int $visible	initChannels.mel	missing
 setChannelsWidth		int $size	initChannels.mel	missing	
 setCharacterObject		string $mayaNode, string $hikCharacterNode, int $pNodeCount, int $deletingBone	hikDefinitionUtils.mel	done	native command
 setClipChannelOffsets		int $toWhat, string $clipName, string $charName	AEanimClipTemplate.mel	missing	
-setClipEdTrackHeight		int $height	ClipEdMenu.mel	missing	
+setClipEdTrackHeight		int $height	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 setCollisionControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
 setCollisionOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setColorProfileTypeAttrCB		string $menu, string $colorProfileTypeAttr	colorProfileProcedures.mel	missing	
@@ -13112,7 +13112,7 @@ setCreate3DFluidControls		string $parent, int $setFactorySettings	dynSetFluidOpt
 setCreate3DFluidOptionVars		int $setFactorySettings	dynSetFluidOptionVars.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setCreateNurbsPrimitiveAsTool		int $state	initNurbsUI.mel	missing	
 setCreatePolyPrimitiveAsTool		int $state	initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
-setCurrentCharacterList		string $editor, int $state	ClipEdMenu.mel	missing	
+setCurrentCharacterList		string $editor, int $state	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the state is kept and sent to clipEditor, which has no character list
 setCurrentCharacters		string $characters[]	setCurrentCharacters.mel	done	scripts/others/setCurrentCharacters.mel
 setCurrentContainerVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setCurrentFileTypeOption		string $action, string $parent, string $newType	fileOptions.mel	done	scripts/others/fileOptions.mel
@@ -14785,7 +14785,7 @@ toggleContainerHierarchyRadio		int $state	performAddToContainer.mel	n/a	out of s
 toggleCopyAttrInConnRadio		int $state	performTransferContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 toggleCreateNurbsPrimitiveAsTool			initNurbsUI.mel	missing	
 toggleCreatePolyPrimitiveAsTool			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
-toggleCurrentCharacterList		string $curMenuItem, string $editor	ClipEdMenu.mel	missing	
+toggleCurrentCharacterList		string $curMenuItem, string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the state and the menu item toggle; clipEditor has no character list
 toggleDeformConn		string $editor	HyperGraphEdMenu.mel	missing	
 toggleDisplayPolyCount			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 toggleDynPaintToolbar		string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -14913,7 +14913,7 @@ transformNameButtonCB		string $textFieldName	doBlendShapeAddTargetPostDeformer.m
 translateFilterScript	int	string $nodeName, string $attribute	translateFilterScript.mel	missing	
 translateMarkingMenuImpl			translateMarkingMenuImpl.mel	missing	
 transplantHair		int $method, int $doCopy	transplantHair.mel	missing	
-traxTrim		int $which, string $selected[]	ClipEdMenu.mel	missing	
+traxTrim		int $which, string $selected[]	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 treeViewChangeSelectCallback			namespaceEditor.mel	missing	
 triangleArea	float	float $v1[], float $v2[], float $v3[]	computePolysetVolume.mel	done	scripts/others/computePolysetVolume.mel
 trimHistoryAttributes		string $parent, string $node	trimHistoryAttributes.mel	missing	
@@ -15091,7 +15091,7 @@ updateAENotesStatus		string $nodeName, string $longAttrName	updateAE.mel	missing
 updateAEshowAllButton			updateAEshowAllButton.mel	missing	
 updateAicLiveEditButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updateAlignMode		string $value	performAlignObjects.mel	done	scripts/others/performAlignObjects.mel
-updateAllDynamicAttributeOptionVar			dynApplyCallback.mel	missing	
+updateAllDynamicAttributeOptionVar			dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 updateAllMenusMenuItems			menuSetEditor.mel	missing	
 updateAllModelEditorsToShadingSetting		string $menu, string $ed	createModelPanelMenu.mel	missing	
 updateAnchorTextField		string $widgetLabel, string $container, string $publishName, string $publishNodeType	AEcontainerTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -15174,7 +15174,7 @@ updateDormantIndexColor		string $colorName	colorPrefWnd.mel	missing
 updateDropDownMenu		string $dropDown, int $isOptionMenuGrp	initMainMenuBar.mel	missing	
 updateDropDownMenu2		string $dropDown, int $isOptionMenuGrp, int $addCustomize	initMainMenuBar.mel	missing	
 updateDuplicateEdgeToolUI			performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
-updateDynamicAttributeOptionVar		string $name	dynApplyCallback.mel	missing	
+updateDynamicAttributeOptionVar		string $name	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 updateEditMetadataWindow			editMetadataWindow.mel	missing	
 updateEditorFeedbackAnimLayers		string $toolName	layerEditor.mel	missing	
 updateEditorFeedbackRenderLayer		string $toolName, string $layer	layerEditor.mel	missing	
