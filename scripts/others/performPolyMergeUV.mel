@@ -1,0 +1,66 @@
+// performPolyMergeUV: UV > Merge: polyMergeUV on the selected UVs (or every UV of the selected meshes). UVs closer
+// than the option box's distance become one, kept in an optionVar.
+
+proc performPolyMergeUV_options(int $force)
+{
+    optionVar -init $force -category "Modeling.UV.Merge"
+        -fv polyMergeUVDistance 0.01;
+}
+
+proc string performPolyMergeUV_command()
+{
+    performPolyMergeUV_options(0);
+    return "polyMergeUV -d " + `optionVar -query polyMergeUVDistance`;
+}
+
+global proc performPolyMergeUVSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyMergeUV_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polyMergeUVDistance` polyMergeUVDistanceSlider;
+}
+
+global proc performPolyMergeUVCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyMergeUVDistance `floatSliderGrp -query -value polyMergeUVDistanceSlider`;
+    if ($doIt) {
+        performPolyMergeUV 0;
+        addToRecentCommandQueue "performPolyMergeUV 0" "MergeUVs";
+    }
+}
+
+proc performPolyMergeUV_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyMergeUVOptions`;
+    floatSliderGrp -label "Distance:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 100000 -precision 4
+        polyMergeUVDistanceSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Merge" -command ("performPolyMergeUVCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyMergeUVCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyMergeUVSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Merge UVs Options");
+    setOptionBoxHelpTag("MergeUVs");
+    performPolyMergeUVSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 merges the selected UVs and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performPolyMergeUV(int $option)
+{
+    if ($option == 1) {
+        performPolyMergeUV_optionBox();
+        return "";
+    }
+    string $cmd = performPolyMergeUV_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "t", 0);
+    return $cmd;
+}

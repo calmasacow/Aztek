@@ -1,0 +1,105 @@
+// performPolyRemesh: Mesh > Remesh: polyRemesh on the selected faces (or meshes). Edges longer than the refine
+// threshold are split and shorter ones than the reduce threshold collapsed, then the result is smoothed. The option
+// box keeps its settings in optionVars; with relative values the thresholds are percentages of the mean edge length.
+
+proc performPolyRemesh_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Remesh"
+        -fv polyRemeshMaxEdgeLength 1.0
+        -iv polyRemeshUseRelativeValues 1
+        -fv polyRemeshCollapseThreshold 20.0
+        -fv polyRemeshSmoothStrength 0.0
+        -iv polyRemeshTessellateBorders 1
+        -iv polyRemeshInterpolationType 2;
+}
+
+proc string performPolyRemesh_command()
+{
+    performPolyRemesh_options(0);
+    return "polyRemesh -maxEdgeLength " + `optionVar -query polyRemeshMaxEdgeLength`
+        + " -useRelativeValues " + `optionVar -query polyRemeshUseRelativeValues`
+        + " -collapseThreshold " + `optionVar -query polyRemeshCollapseThreshold`
+        + " -smoothStrength " + `optionVar -query polyRemeshSmoothStrength`
+        + " -tessellateBorders " + `optionVar -query polyRemeshTessellateBorders`
+        + " -interpolationType " + `optionVar -query polyRemeshInterpolationType`;
+}
+
+// The refine threshold's label says what its number means.
+global proc remeshUpdateCustomField()
+{
+    if (!`checkBoxGrp -exists polyRemeshRelativeBox`)
+        return;
+    int $relative = `checkBoxGrp -query -value1 polyRemeshRelativeBox`;
+    floatSliderGrp -edit -label ($relative ? "Refine threshold (relative):" : "Refine threshold (length):")
+        polyRemeshRefineSlider;
+}
+
+global proc performPolyRemeshSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyRemesh_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polyRemeshMaxEdgeLength` polyRemeshRefineSlider;
+    checkBoxGrp -edit -value1 `optionVar -query polyRemeshUseRelativeValues` polyRemeshRelativeBox;
+    floatSliderGrp -edit -value `optionVar -query polyRemeshCollapseThreshold` polyRemeshReduceSlider;
+    floatSliderGrp -edit -value `optionVar -query polyRemeshSmoothStrength` polyRemeshSmoothSlider;
+    checkBoxGrp -edit -value1 `optionVar -query polyRemeshTessellateBorders` polyRemeshBordersBox;
+    radioButtonGrp -edit -select (`optionVar -query polyRemeshInterpolationType` + 1) polyRemeshInterpolation;
+    remeshUpdateCustomField();
+}
+
+global proc performPolyRemeshCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyRemeshMaxEdgeLength `floatSliderGrp -query -value polyRemeshRefineSlider`;
+    optionVar -intValue polyRemeshUseRelativeValues `checkBoxGrp -query -value1 polyRemeshRelativeBox`;
+    optionVar -floatValue polyRemeshCollapseThreshold `floatSliderGrp -query -value polyRemeshReduceSlider`;
+    optionVar -floatValue polyRemeshSmoothStrength `floatSliderGrp -query -value polyRemeshSmoothSlider`;
+    optionVar -intValue polyRemeshTessellateBorders `checkBoxGrp -query -value1 polyRemeshBordersBox`;
+    optionVar -intValue polyRemeshInterpolationType (`radioButtonGrp -query -select polyRemeshInterpolation` - 1);
+    if ($doIt) {
+        performPolyRemesh 0;
+        addToRecentCommandQueue "performPolyRemesh 0" "Remesh";
+    }
+}
+
+proc performPolyRemesh_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyRemeshOptions`;
+    floatSliderGrp -label "Refine threshold:" -field true -minValue 0.01 -maxValue 10 -fieldMaxValue 100000
+        polyRemeshRefineSlider;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use relative values" -changeCommand "remeshUpdateCustomField"
+        polyRemeshRelativeBox;
+    floatSliderGrp -label "Reduce threshold:" -field true -minValue 0 -maxValue 100 polyRemeshReduceSlider;
+    floatSliderGrp -label "Smooth strength:" -field true -minValue 0 -maxValue 100 polyRemeshSmoothSlider;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Tessellate borders" polyRemeshBordersBox;
+    radioButtonGrp -label "Interpolation:" -numberOfRadioButtons 3 -labelArray3 "Linear" "Cubic" "Smooth"
+        polyRemeshInterpolation;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Remesh" -command ("performPolyRemeshCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyRemeshCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyRemeshSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Remesh Options");
+    setOptionBoxHelpTag("Remesh");
+    performPolyRemeshSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 remeshes the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performPolyRemesh(int $option)
+{
+    if ($option == 1) {
+        performPolyRemesh_optionBox();
+        return "";
+    }
+    string $cmd = performPolyRemesh_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "f", 0);
+    return $cmd;
+}
