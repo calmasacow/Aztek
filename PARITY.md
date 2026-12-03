@@ -5800,6 +5800,13 @@ scenes: the same picture but for line edges.
   key of their driven-key curves), and setDrivenKeyWindow, which opens the Set Driven Key window but does not load its
   node and attributes into it (partial). The action names of alignUV and how advanceToNextDrivenKey reads an empty
   attribute are unchecked against the reference. Test: `crates/aztek_host/tests/procs_03_12_uv_driven.rs`.
+- 03/12/2026: drInit (161 procedures): the transform-tool initialization, context and pivot state, HUD, numerical
+  input, step snap, selection modes and constraints, camera-based selection, symmetry, slide/relax, cut/bevel/extrude
+  prompts and bridge, the marking menus and the Modeling Toolkit/NEX panel and shelf hooks. Rotate, move and scale
+  read the host contexts and manipulate the selected transform; polyCut, polyConnectComponents, polyBridgeEdge,
+  scale/rotate/translate and polySelectConstraint do the scene work. The host has no custom transform HUD, camera
+  selection, slide/relax, symmetrize, step-snap or NEX plug-in, so those rows are partial with optionVars, MEL menus
+  and a MEL toolkit window standing in. Unchecked against the reference.
 - 03/12/2026: sequencerUtils (59 procedures): the Camera Sequencer helpers. Shots, their cameras, image planes, ranges,
   groups, active/locked/muted/favourite state, track states, the shot list order and overlap isolation, camera choices,
   image-plane alignment and expressions, playblast folder, the shift/trim steps and custom animation layers are here.

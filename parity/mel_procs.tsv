@@ -6126,143 +6126,143 @@ DPCustomControlsNew		string $showDisplacements	AEmeshTemplate.mel	missing
 DPCustomControlsReplace		string $showDisplacements	AEmeshTemplate.mel	missing	
 DPCustomControlsUIFromAttrs		string $nodeName	AEmeshTemplate.mel	missing	
 DPSetCustomControlsEnableState		string $nodeName	AEmeshTemplate.mel	missing	
-dR_addModeBtn	string	string $modeBtn	drInit.mel	missing	
-dR_addRepeatManip		string $manipType	drInit.mel	missing	
-dR_adjustColorSliderOpt		string $colorSlider, string $optName	drInit.mel	missing	
-dR_adjustPivotPress			drInit.mel	missing	
-dR_adjustPivotRelease			drInit.mel	missing	
-dR_adjustPivotToggle			drInit.mel	missing	
-dR_bevelPrompt		string $bevelNode, string $bevelNodesStr	drInit.mel	missing	
-dR_brushResizeKeysCB			drInit.mel	missing	
-dR_buildCameraBasedSelectionMenu		string $menu	drInit.mel	missing	
-dR_buildExtendMenu		string $theMenu	drInit.mel	missing	
-dR_buildManipCoordSpaceMenu		string $theMenu	drInit.mel	missing	
-dR_buildRelaxAffectsMenu		string $theMenu	drInit.mel	missing	
-dR_buildRightMM	int	string $parentName	drInit.mel	missing	
-dR_buildSelConstMenu		string $theMenu	drInit.mel	missing	
-dR_buildSlideMenu		string $menu	drInit.mel	missing	
-dR_buildStepSnapMenu		string $menu	drInit.mel	missing	
-dR_buildSymMenu		string $menu	drInit.mel	missing	
-dR_buildTransformMM		string $useMode	drInit.mel	missing	
-dR_buildTransformModeMenu		string $menu	drInit.mel	missing	
-dR_conformToLiveSurface			drInit.mel	missing	
-dR_contextPanel			drInit.mel	missing	
-dR_convertSelection	string[]	string $newSelectionMode	drInit.mel	missing	
-dR_createHUDElements	int		drInit.mel	missing	
-dR_createNEXDockControl			drInit.mel	missing	
-dR_ctxHelp			drInit.mel	missing	
-dR_disableTweakMarquee			drInit.mel	missing	
-dR_doMeshConnect			drInit.mel	missing	
-dR_doToggleSymmetry			drInit.mel	missing	
-dR_enableTweakMarquee			drInit.mel	missing	
-dR_enterForSnap			drInit.mel	missing	
-dR_execObjStrings	string[]	string $objStrings[], string $cmd, string $extraCmd	drInit.mel	missing	
-dR_exitForSnap			drInit.mel	missing	
-dR_exitNex			drInit.mel	missing	
-dR_extrudePrompt		string $extrudeNode, string $extrudeNodesStr	drInit.mel	missing	
-dR_getActiveHandle	int		drInit.mel	missing	
-dR_getAxisStates	int[]	int $activeHandle	drInit.mel	missing	
-dR_getCameraBasedSelection	string		drInit.mel	missing	
-dR_getComponentSelType	string		drInit.mel	missing	
-dR_getHandleFromAxisStates	int	int $axis[], string $manipType, int $axisChange	drInit.mel	missing	
-dR_getParent	string	string $child	drInit.mel	missing	
-dR_getSelCurve	string		drInit.mel	missing	
-dR_getSelType	string		drInit.mel	missing	
-dR_getSymmetryLabel	string		drInit.mel	missing	
-dR_getSymmetryMode	string		drInit.mel	missing	
-dR_getTransformMode	string		drInit.mel	missing	
-dR_getTransformOptionsLabel	string		drInit.mel	missing	
-dR_getTransformValues	float[]		drInit.mel	missing	
-dR_haveSelectedComponents	int		drInit.mel	missing	
-dR_init			drInit.mel	missing	
-dR_isAxisActive	int	int $axis	drInit.mel	missing	
-dR_isCtrlHeld	int		drInit.mel	missing	
-dR_isEditingPivot	int		drInit.mel	missing	
-dR_isMoveCtx	int		drInit.mel	missing	
-dR_isPanelVisible	int		drInit.mel	missing	
-dR_isRotateCtx	int		drInit.mel	missing	
-dR_isScaleCtx	int		drInit.mel	missing	
-dR_isSelCtx	int		drInit.mel	missing	
-dR_isShiftHeld	int		drInit.mel	missing	
-dR_isTexturePanelVisible	int		drInit.mel	missing	
-dR_isTransformAxisActive	int	int $axis	drInit.mel	missing	
-dR_isTransformCtx	int		drInit.mel	missing	
-dR_isTransformManipVisible	int		drInit.mel	missing	
-dR_liveSurfaceActive	int		drInit.mel	missing	
-dR_manipEntered			drInit.mel	missing	
-dR_manipSizeOptionCB			drInit.mel	missing	
-dR_matchManipSize			drInit.mel	missing	
-dR_multiCutManipBaseAndSmooth			drInit.mel	missing	
-dR_multiCutManipForceBaseAndSmoothToggle		int $newValue	drInit.mel	missing	
-dR_noMeshDeformerWarning			drInit.mel	missing	
-dR_numericalInputChangeCommand		string $mode	drInit.mel	missing	
-dR_performBridge			drInit.mel	missing	
-dR_performSymmetrize			drInit.mel	missing	
-dR_performSymmetryFlip			drInit.mel	missing	
-dr_polyCut		int $idx	drInit.mel	missing	
-dR_refreshHUD			drInit.mel	missing	
-dR_releaseAllStickies			drInit.mel	missing	
-dR_reloadTexture		string $ftn	drInit.mel	missing	
-dR_repeatManip		string $manipType	drInit.mel	missing	
-dR_resetCutColorSliders			drInit.mel	missing	
-dR_RotateToolMarkingMenuPopDown			drInit.mel	missing	
-dR_ScaleToolMarkingMenuPopDown			drInit.mel	missing	
-dR_SelectToolMarkingMenuPopDown			drInit.mel	missing	
-dR_selPrefChanged			drInit.mel	missing	
-dR_selTransformKeysCB			drInit.mel	missing	
-dR_selTypeChanged		string $mask	drInit.mel	missing	
-dR_setActiveAxis		int $axisChange	drInit.mel	missing	
-dR_setActiveHandle		int $newAxis	drInit.mel	missing	
-dR_setActiveHandleRunCmd		int $handleNum	drInit.mel	missing	
-dR_setActiveTransformAxis		int $axisChange	drInit.mel	missing	
-dR_setCameraBasedSelection		string $mode	drInit.mel	missing	
-dR_setExtend		int $extendType	drInit.mel	missing	
-dR_setModelEditorTypes			drInit.mel	missing	
-dR_setQuadDrawMeshAlpha			drInit.mel	missing	
-dR_setQuadDrawMeshColorOverride			drInit.mel	missing	
-dR_setQuadDrawSnapToBackfaces			drInit.mel	missing	
-dR_setRelaxAffects		int $relaxAffects	drInit.mel	missing	
-dR_setSelConst		string $selType	drInit.mel	missing	
-dR_setSelConstAngle		float $angle	drInit.mel	missing	
-dR_setSelType		string $newSelectionMode	drInit.mel	missing	
-dR_setSliceMode		string $mode, int $enable	drInit.mel	missing	
-dR_setSlideType		string $slideType	drInit.mel	missing	
-dR_setSymMesh			drInit.mel	missing	
-dR_setSymmetryMode		string $mode	drInit.mel	missing	
-dR_setTransformStepSnapMode		int $mode	drInit.mel	missing	
-dR_setTransformStepSnapStep		float $value	drInit.mel	missing	
-dR_setTransformValue		int $index, float $newValue	drInit.mel	missing	
-dR_shouldAllowSymmetry	int		drInit.mel	missing	
-dR_snapOptionCB			drInit.mel	missing	
-dR_symmetryEnabled	int		drInit.mel	missing	
-dR_tglSafeFrame			drInit.mel	missing	
-dR_toggleCameraBasedSelection			drInit.mel	missing	
-dR_ToggleCommandPanel			drInit.mel	missing	
-dR_toggleSelConst			drInit.mel	missing	
-dR_toggleSelectionMode	int	string $newSelMode, int $convertSelection, int $allowToggle	drInit.mel	missing	
-dR_toggleSlide			drInit.mel	missing	
-dR_toggleSym			drInit.mel	missing	
-dR_toggleTransformModeMenu		string $menu	drInit.mel	missing	
-dR_toggleTransformStepSnapMode			drInit.mel	missing	
-dR_toolEditKeysCB			drInit.mel	missing	
-dR_transformFloat		string $axis, float $newVal	drInit.mel	missing	
-dR_transformStepSnapMode	int		drInit.mel	missing	
-dR_transformStepSnapStep	float		drInit.mel	missing	
-dR_TranslateToolMarkingMenuPopDown			drInit.mel	missing	
-dR_updateCameraBasedSelectionField			drInit.mel	missing	
-dR_updateCommandPanel			drInit.mel	missing	
-dR_updateCounter			drInit.mel	missing	
-dR_updateExtendField			drInit.mel	missing	
-dR_updateHUD			drInit.mel	missing	
-dR_updateRelaxAffectsField			drInit.mel	missing	
-dR_updateSelConstAngle			drInit.mel	missing	
-dR_updateSelConstField			drInit.mel	missing	
-dR_updateSlideField			drInit.mel	missing	
-dR_updateToolSettings			drInit.mel	missing	
-dR_validateSymMesh			drInit.mel	missing	
-dR_validSymmetrySelection	int		drInit.mel	missing	
-dR_vertExtrudePrompt		string $extrudeNode, string $extrudeNodesStr	drInit.mel	missing	
-dR_xpmToPng	string	string $xpmFileStr	drInit.mel	missing	
+dR_addModeBtn	string	string $modeBtn	drInit.mel	done	scripts/startup/drInit.mel
+dR_addRepeatManip		string $manipType	drInit.mel	done	scripts/startup/drInit.mel
+dR_adjustColorSliderOpt		string $colorSlider, string $optName	drInit.mel	done	scripts/startup/drInit.mel
+dR_adjustPivotPress			drInit.mel	partial	scripts/startup/drInit.mel; the press state is kept, but the manipulator pivot is the host context's
+dR_adjustPivotRelease			drInit.mel	partial	scripts/startup/drInit.mel; the press state is kept, but the manipulator pivot is the host context's
+dR_adjustPivotToggle			drInit.mel	partial	scripts/startup/drInit.mel; the toggle state is kept, but the manipulator pivot is the host context's
+dR_bevelPrompt		string $bevelNode, string $bevelNodesStr	drInit.mel	done	scripts/startup/drInit.mel
+dR_brushResizeKeysCB			drInit.mel	partial	scripts/startup/drInit.mel; the key preference is kept; the host has no brush resize key binding
+dR_buildCameraBasedSelectionMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
+dR_buildExtendMenu		string $theMenu	drInit.mel	done	scripts/startup/drInit.mel
+dR_buildManipCoordSpaceMenu		string $theMenu	drInit.mel	done	scripts/startup/drInit.mel
+dR_buildRelaxAffectsMenu		string $theMenu	drInit.mel	done	scripts/startup/drInit.mel
+dR_buildRightMM	int	string $parentName	drInit.mel	done	scripts/startup/drInit.mel
+dR_buildSelConstMenu		string $theMenu	drInit.mel	done	scripts/startup/drInit.mel
+dR_buildSlideMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
+dR_buildStepSnapMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
+dR_buildSymMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
+dR_buildTransformMM		string $useMode	drInit.mel	done	scripts/startup/drInit.mel
+dR_buildTransformModeMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
+dR_conformToLiveSurface			drInit.mel	done	scripts/startup/drInit.mel
+dR_contextPanel			drInit.mel	partial	scripts/startup/drInit.mel; the panel state is kept; the host has no transform context panel
+dR_convertSelection	string[]	string $newSelectionMode	drInit.mel	partial	scripts/startup/drInit.mel; polyListComponentConversion does the conversion
+dR_createHUDElements	int		drInit.mel	partial	scripts/startup/drInit.mel; uses inViewMessage and optionVars; the host has no custom transform HUD block
+dR_createNEXDockControl			drInit.mel	partial	scripts/startup/drInit.mel; workspaceControl NEXDockControl when the host allows it, else the MEL window
+dR_ctxHelp			drInit.mel	done	scripts/startup/drInit.mel
+dR_disableTweakMarquee			drInit.mel	done	scripts/startup/drInit.mel
+dR_doMeshConnect			drInit.mel	done	scripts/startup/drInit.mel
+dR_doToggleSymmetry			drInit.mel	done	scripts/startup/drInit.mel
+dR_enableTweakMarquee			drInit.mel	done	scripts/startup/drInit.mel
+dR_enterForSnap			drInit.mel	partial	scripts/startup/drInit.mel; keeps the snapping flag; the host has no snap-entry mode
+dR_execObjStrings	string[]	string $objStrings[], string $cmd, string $extraCmd	drInit.mel	done	scripts/startup/drInit.mel
+dR_exitForSnap			drInit.mel	partial	scripts/startup/drInit.mel; clears the snapping flag
+dR_exitNex			drInit.mel	partial	scripts/startup/drInit.mel; removes NEXDockControl or the MEL window
+dR_extrudePrompt		string $extrudeNode, string $extrudeNodesStr	drInit.mel	done	scripts/startup/drInit.mel
+dR_getActiveHandle	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_getAxisStates	int[]	int $activeHandle	drInit.mel	partial	scripts/startup/drInit.mel; derives three axis flags from the active handle
+dR_getCameraBasedSelection	string		drInit.mel	done	scripts/startup/drInit.mel
+dR_getComponentSelType	string		drInit.mel	done	scripts/startup/drInit.mel
+dR_getHandleFromAxisStates	int	int $axis[], string $manipType, int $axisChange	drInit.mel	partial	scripts/startup/drInit.mel; picks the active or single axis; the host has no multi-axis handle state
+dR_getParent	string	string $child	drInit.mel	done	scripts/startup/drInit.mel
+dR_getSelCurve	string		drInit.mel	partial	scripts/startup/drInit.mel; returns the first animCurve in the scene, not the selected curve
+dR_getSelType	string		drInit.mel	done	scripts/startup/drInit.mel
+dR_getSymmetryLabel	string		drInit.mel	done	scripts/startup/drInit.mel
+dR_getSymmetryMode	string		drInit.mel	done	scripts/startup/drInit.mel
+dR_getTransformMode	string		drInit.mel	done	scripts/startup/drInit.mel
+dR_getTransformOptionsLabel	string		drInit.mel	done	scripts/startup/drInit.mel
+dR_getTransformValues	float[]		drInit.mel	partial	scripts/startup/drInit.mel; reads the first selected transform with xform, not the manipulator's own values
+dR_haveSelectedComponents	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_init			drInit.mel	done	scripts/startup/drInit.mel
+dR_isAxisActive	int	int $axis	drInit.mel	done	scripts/startup/drInit.mel
+dR_isCtrlHeld	int		drInit.mel	partial	scripts/startup/drInit.mel; returns the kept key state; the host has no modifier query
+dR_isEditingPivot	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_isMoveCtx	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_isPanelVisible	int		drInit.mel	partial	scripts/startup/drInit.mel; asks the MEL Modeling Toolkit window
+dR_isRotateCtx	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_isScaleCtx	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_isSelCtx	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_isShiftHeld	int		drInit.mel	partial	scripts/startup/drInit.mel; returns the kept key state; the host has no modifier query
+dR_isTexturePanelVisible	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_isTransformAxisActive	int	int $axis	drInit.mel	done	scripts/startup/drInit.mel
+dR_isTransformCtx	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_isTransformManipVisible	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_liveSurfaceActive	int		drInit.mel	partial	scripts/startup/drInit.mel; keeps the live-surface flag
+dR_manipEntered			drInit.mel	done	scripts/startup/drInit.mel
+dR_manipSizeOptionCB			drInit.mel	partial	scripts/startup/drInit.mel; keeps the size-match option
+dR_matchManipSize			drInit.mel	partial	scripts/startup/drInit.mel; keeps the size option; the host contexts have no size match
+dR_multiCutManipBaseAndSmooth			drInit.mel	partial	scripts/startup/drInit.mel; the option is kept; the host Multi-Cut has no forced cage and smooth mode
+dR_multiCutManipForceBaseAndSmoothToggle		int $newValue	drInit.mel	partial	scripts/startup/drInit.mel; the option is kept; the host Multi-Cut has no forced cage and smooth mode
+dR_noMeshDeformerWarning			drInit.mel	done	scripts/startup/drInit.mel
+dR_numericalInputChangeCommand		string $mode	drInit.mel	partial	scripts/startup/drInit.mel; applies x, y and z as translations only
+dR_performBridge			drInit.mel	done	scripts/startup/drInit.mel
+dR_performSymmetrize			drInit.mel	partial	scripts/startup/drInit.mel; warns, as the host has no symmetrize command
+dR_performSymmetryFlip			drInit.mel	partial	scripts/startup/drInit.mel; warns, as the host has no symmetry flip command
+dr_polyCut		int $idx	drInit.mel	partial	scripts/startup/drInit.mel; runs polyCut; the cut index is not used
+dR_refreshHUD			drInit.mel	done	scripts/startup/drInit.mel
+dR_releaseAllStickies			drInit.mel	done	scripts/startup/drInit.mel
+dR_reloadTexture		string $ftn	drInit.mel	partial	scripts/startup/drInit.mel; asks the texture window to reload; not a full image reload
+dR_repeatManip		string $manipType	drInit.mel	done	scripts/startup/drInit.mel
+dR_resetCutColorSliders			drInit.mel	done	scripts/startup/drInit.mel
+dR_RotateToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
+dR_ScaleToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
+dR_SelectToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
+dR_selPrefChanged			drInit.mel	partial	scripts/startup/drInit.mel; sets a state flag; the host selection preferences update themselves
+dR_selTransformKeysCB			drInit.mel	partial	scripts/startup/drInit.mel; the preference is kept; no transform-key selection mode is in the host
+dR_selTypeChanged		string $mask	drInit.mel	done	scripts/startup/drInit.mel
+dR_setActiveAxis		int $axisChange	drInit.mel	done	scripts/startup/drInit.mel
+dR_setActiveHandle		int $newAxis	drInit.mel	done	scripts/startup/drInit.mel
+dR_setActiveHandleRunCmd		int $handleNum	drInit.mel	done	scripts/startup/drInit.mel
+dR_setActiveTransformAxis		int $axisChange	drInit.mel	done	scripts/startup/drInit.mel
+dR_setCameraBasedSelection		string $mode	drInit.mel	partial	scripts/startup/drInit.mel; the mode is kept; the host has no camera-based selection solver
+dR_setExtend		int $extendType	drInit.mel	done	scripts/startup/drInit.mel
+dR_setModelEditorTypes			drInit.mel	done	scripts/startup/drInit.mel
+dR_setQuadDrawMeshAlpha			drInit.mel	partial	scripts/startup/drInit.mel; keeps the alpha; the host has no Quad Draw mesh shader
+dR_setQuadDrawMeshColorOverride			drInit.mel	partial	scripts/startup/drInit.mel; keeps the override flag; the host has no Quad Draw shader
+dR_setQuadDrawSnapToBackfaces			drInit.mel	partial	scripts/startup/drInit.mel; keeps the snap flag; the host has no Quad Draw backface snap
+dR_setRelaxAffects		int $relaxAffects	drInit.mel	partial	scripts/startup/drInit.mel; the affect mode is kept; the host has no relax tool context
+dR_setSelConst		string $selType	drInit.mel	partial	scripts/startup/drInit.mel; maps shell, border and contiguous to polySelectConstraint modes
+dR_setSelConstAngle		float $angle	drInit.mel	partial	scripts/startup/drInit.mel; the angle is kept in an optionVar; polySelectConstraint has no angle
+dR_setSelType		string $newSelectionMode	drInit.mel	done	scripts/startup/drInit.mel
+dR_setSliceMode		string $mode, int $enable	drInit.mel	partial	scripts/startup/drInit.mel; the slice mode is kept; the host cut context has no slice switch
+dR_setSlideType		string $slideType	drInit.mel	partial	scripts/startup/drInit.mel; the type is kept; the host has no slide tool context
+dR_setSymMesh			drInit.mel	partial	scripts/startup/drInit.mel; keeps the node name; the host has no symmetry mesh setup
+dR_setSymmetryMode		string $mode	drInit.mel	done	scripts/startup/drInit.mel
+dR_setTransformStepSnapMode		int $mode	drInit.mel	partial	scripts/startup/drInit.mel; the mode is kept; the host contexts do not step-snap
+dR_setTransformStepSnapStep		float $value	drInit.mel	partial	scripts/startup/drInit.mel; the step is kept; the host contexts do not step-snap
+dR_setTransformValue		int $index, float $newValue	drInit.mel	partial	scripts/startup/drInit.mel; sets the first selected transform's translate, rotate or scale
+dR_shouldAllowSymmetry	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_snapOptionCB			drInit.mel	partial	scripts/startup/drInit.mel; toggles the snap option
+dR_symmetryEnabled	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_tglSafeFrame			drInit.mel	done	scripts/startup/drInit.mel
+dR_toggleCameraBasedSelection			drInit.mel	done	scripts/startup/drInit.mel
+dR_ToggleCommandPanel			drInit.mel	partial	scripts/startup/drInit.mel; toggles the MEL Modeling Toolkit window
+dR_toggleSelConst			drInit.mel	done	scripts/startup/drInit.mel
+dR_toggleSelectionMode	int	string $newSelMode, int $convertSelection, int $allowToggle	drInit.mel	done	scripts/startup/drInit.mel
+dR_toggleSlide			drInit.mel	done	scripts/startup/drInit.mel
+dR_toggleSym			drInit.mel	done	scripts/startup/drInit.mel
+dR_toggleTransformModeMenu		string $menu	drInit.mel	done	scripts/startup/drInit.mel
+dR_toggleTransformStepSnapMode			drInit.mel	partial	scripts/startup/drInit.mel; the mode is kept; the host contexts do not step-snap
+dR_toolEditKeysCB			drInit.mel	partial	scripts/startup/drInit.mel; the key preference is kept; the host has no tool-edit key binding
+dR_transformFloat		string $axis, float $newVal	drInit.mel	partial	scripts/startup/drInit.mel; sets the first selected transform's translation
+dR_transformStepSnapMode	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_transformStepSnapStep	float		drInit.mel	done	scripts/startup/drInit.mel
+dR_TranslateToolMarkingMenuPopDown			drInit.mel	done	scripts/startup/drInit.mel
+dR_updateCameraBasedSelectionField			drInit.mel	partial	scripts/startup/drInit.mel; updates the control from the kept mode
+dR_updateCommandPanel			drInit.mel	partial	scripts/startup/drInit.mel; reopens the MEL Modeling Toolkit window
+dR_updateCounter			drInit.mel	done	scripts/startup/drInit.mel
+dR_updateExtendField			drInit.mel	done	scripts/startup/drInit.mel
+dR_updateHUD			drInit.mel	done	scripts/startup/drInit.mel
+dR_updateRelaxAffectsField			drInit.mel	done	scripts/startup/drInit.mel
+dR_updateSelConstAngle			drInit.mel	done	scripts/startup/drInit.mel
+dR_updateSelConstField			drInit.mel	done	scripts/startup/drInit.mel
+dR_updateSlideField			drInit.mel	done	scripts/startup/drInit.mel
+dR_updateToolSettings			drInit.mel	partial	scripts/startup/drInit.mel; shows the tool settings window when the host has one
+dR_validateSymMesh			drInit.mel	partial	scripts/startup/drInit.mel; checks selected components; the host has no symmetry mesh validator
+dR_validSymmetrySelection	int		drInit.mel	done	scripts/startup/drInit.mel
+dR_vertExtrudePrompt		string $extrudeNode, string $extrudeNodesStr	drInit.mel	done	scripts/startup/drInit.mel
+dR_xpmToPng	string	string $xpmFileStr	drInit.mel	partial	scripts/startup/drInit.mel; changes the extension; no image conversion
 dragDeformersReorder	string[]	string $dragged, int $x, int $y, int $mods	dragDeformersReorder.mel	missing	
 drawInfoObjColorNew		string $layerColorAttr	AEdrawInfo.mel	missing	
 drawInfoObjColorReplace		string $layerColorAttr	AEdrawInfo.mel	missing	
@@ -6273,18 +6273,18 @@ drawInfoObjRGBAlphaReplace		string $alphaAttr	AEdrawInfo.mel	missing
 drawInfoObjRGBColorNew		string $layerColorAttr	AEdrawInfo.mel	missing	
 drawInfoObjRGBColorReplace		string $layerColorAttr	AEdrawInfo.mel	missing	
 drawPolyExtrudeOptions		int $operation, string $optionBox	performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
-drBuildCustomMenus			drInit.mel	missing	
-DRBuildMenus			drInit.mel	missing	
+drBuildCustomMenus			drInit.mel	done	scripts/startup/drInit.mel
+DRBuildMenus			drInit.mel	done	scripts/startup/drInit.mel
 dropDeformersReorder		string $dragged, string $drop, string $msgs[], int $x, int $y, int $type	dropDeformersReorder.mel	missing	
 dropDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
 dropoffLocatorCallback		string $parent, int $doIt	performDropoffLocator.mel	missing	
 dropoffLocatorSetup		string $parent, int $forceFactorySettings	performDropoffLocator.mel	missing	
-DRRebuildHotboxMenus			drInit.mel	missing	
-dRRestoreShelves			drInit.mel	missing	
-dRSaveShelves			drInit.mel	missing	
-dRSetSoftSelFalloffType		int $type	drInit.mel	missing	
-dRShelfSizeChanged		string $parent	drInit.mel	missing	
-DRUseModelingToolkitMM	int	string $parentName	drInit.mel	missing	
+DRRebuildHotboxMenus			drInit.mel	done	scripts/startup/drInit.mel
+dRRestoreShelves			drInit.mel	partial	scripts/startup/drInit.mel; reads the stored shelf names; the host shelf files are not rewritten
+dRSaveShelves			drInit.mel	partial	scripts/startup/drInit.mel; stores the shelf layout names; the host shelf files are not rewritten
+dRSetSoftSelFalloffType		int $type	drInit.mel	done	scripts/startup/drInit.mel
+dRShelfSizeChanged		string $parent	drInit.mel	partial	scripts/startup/drInit.mel; keeps a state flag; the host shelf size is its own
+DRUseModelingToolkitMM	int	string $parentName	drInit.mel	done	scripts/startup/drInit.mel
 duplicateAttr			duplicateAttr.mel	missing	
 duplicateAttrMain		string $objList[], string $attrList[]	duplicateAttr.mel	missing	
 duplicateClipCallback		string $parent, int $doIt	performDuplicateClip.mel	done	scripts/others/performDuplicateClip.mel
@@ -7186,7 +7186,7 @@ gameVertexUnrealCreateUI			gameVertexUnrealCreateUI.mel	missing
 gameVertexUnrealDeleteUI			gameVertexUnrealCreateUI.mel	missing	
 gameVertexUnrealInitOptVars		int $forceFactorySettings	gameVertexUnrealCreateUI.mel	missing	
 gameVertexUnrealSetup			gameVertexUnrealCreateUI.mel	missing	
-gbl_float_round	float	float $f, int $n	drInit.mel	missing	
+gbl_float_round	float	float $f, int $n	drInit.mel	done	scripts/startup/drInit.mel
 geDoKeyTangent		string $commandOptions	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 geDoKeyTangentNoOptions		string $commandOptions	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 generateAllUvTilePreviews			generateUvTilePreview.mel	missing	
@@ -9821,8 +9821,8 @@ ModelingGenerateMenu		string $parent	ModelingGenerateMenu.mel	missing
 ModelingMeshDisplayMenu		string $parent	ModelingMeshDisplayMenu.mel	missing	
 ModelingSurfacesMenu		string $parent	ModelingSurfacesMenu.mel	missing	
 modelingTookitActive	int		modelingTookitActive.mel	missing	
-modelingToolkit_melToUI	string	string $mel, string $controlLabel	drInit.mel	missing	
-modelingToolkit_uiToMel	string	string $ui, string $controlLabel, string $additionalOperation	drInit.mel	missing	
+modelingToolkit_melToUI	string	string $mel, string $controlLabel	drInit.mel	done	scripts/startup/drInit.mel
+modelingToolkit_uiToMel	string	string $ui, string $controlLabel, string $additionalOperation	drInit.mel	done	scripts/startup/drInit.mel
 modelingToolkitLoadCallbackProc		string $pluginName	PolygonsBuildMenu.mel	missing	
 modelingToolkitPluginInitStrings			modelingToolkitPluginInitStrings.mel	missing	
 modelingToolkitProperties			modelingToolkitProperties.mel	missing	
@@ -9885,16 +9885,16 @@ mpBirailProperties			mpBirailProperties.mel	missing
 mpBirailValues		string $toolName	mpBirailValues.mel	missing	
 MSAAchanged			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 mSkinCluster	string[]	string $args	mSkinCluster.mel	missing	
-MTcbButtonOff		string $parent, string $self	drInit.mel	missing	
-MTcbButtonOn		string $parent, string $self	drInit.mel	missing	
+MTcbButtonOff		string $parent, string $self	drInit.mel	done	scripts/startup/drInit.mel
+MTcbButtonOn		string $parent, string $self	drInit.mel	done	scripts/startup/drInit.mel
 MTcreateCameraFromView			MTprocs.mel	done	scripts/others/MTprocs.mel
 MTcycleCustomCams			MTprocs.mel	done	scripts/others/MTprocs.mel
 MTgetNextCustomCam	string	string $thisCamera	MTprocs.mel	done	scripts/others/MTprocs.mel
 MTisWindowVis	int	string $window	MTprocs.mel	done	scripts/others/MTprocs.mel
 mtk_initToolOptions		int $forceFactorySettings, string $tool	mtk_initToolOptions.mel	missing	
 mtk_saveToolOptions			mtk_saveToolOptions.mel	missing	
-mtkBtnCmd		string $cmd	drInit.mel	missing	
-mtkBtnCmd2		string $cmd, string $optCmd	drInit.mel	missing	
+mtkBtnCmd		string $cmd	drInit.mel	done	scripts/startup/drInit.mel
+mtkBtnCmd2		string $cmd, string $optCmd	drInit.mel	done	scripts/startup/drInit.mel
 MTKTool_ColorChanged		string $tool, int $opt	modelingToolkitProperties.mel	missing	
 MTloadRecentFile		int $fileOffset	MTprocs.mel	done	scripts/others/MTprocs.mel
 MTselAll			MTprocs.mel	done	scripts/others/MTprocs.mel
@@ -9972,10 +9972,10 @@ newTextureCB	int	string $filename, string $fileType	dynPaintMenus.mel	n/a	out of
 newToOldRotateOrder	int	int $input	newToOldRotateOrder.mel	missing	
 newType			typeToolCreateUI.mel	missing	
 newTypeOptions			typeToolCreateUI.mel	missing	
-nexBuildDockMenu		string $dockMenu	drInit.mel	missing	
-nexBuildLiveSurfaceFrame	string	string $parent, string $suffix	drInit.mel	missing	
-nexBuildPanel		string $parentForm	drInit.mel	missing	
-nexDockPanel		int $doDock	drInit.mel	missing	
+nexBuildDockMenu		string $dockMenu	drInit.mel	done	scripts/startup/drInit.mel
+nexBuildLiveSurfaceFrame	string	string $parent, string $suffix	drInit.mel	partial	scripts/startup/drInit.mel; a MEL frame, not the NEX live-surface frame
+nexBuildPanel		string $parentForm	drInit.mel	partial	scripts/startup/drInit.mel; a MEL panel, not the NEX plug-in panel
+nexDockPanel		int $doDock	drInit.mel	partial	scripts/startup/drInit.mel; tries workspaceControl NEXDockControl, else leaves the MEL window
 nextDrivenAdvance		string $advanceFlag, string $animCrv	advanceToNextDrivenKey.mel	done	scripts/others/advanceToNextDrivenKey.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
 nextOrPreviousFrame		string $advanceFlag	nextOrPreviousFrame.mel	done	scripts/others/nextOrPreviousFrame.mel
 nodeAttrJoin	string	string $node, string $attr	nodeAttrJoin.mel	done	native command
@@ -10104,8 +10104,8 @@ np_useDefaultForSecondaryProjectLocations			projectWindow.mel	missing
 np_useDefaultForTranslatorDataLocations			projectWindow.mel	missing	
 np_validateFileRuleAndVariableName	int	string $name	projectWindow.mel	missing	
 NParticlesCreateOptions		string $parent	DynParticlesMenu.mel	missing	
-nPerformPolyBridgeEdge	string[]		drInit.mel	missing	
-nPolyBridgeFaces	string[]		drInit.mel	missing	
+nPerformPolyBridgeEdge	string[]		drInit.mel	done	scripts/startup/drInit.mel
+nPolyBridgeFaces	string[]		drInit.mel	done	scripts/startup/drInit.mel
 NucleusCacheMenu		string $parent	NucleusCacheMenu.mel	missing	
 NucleusConstraintMenu		string $parent	NucleusConstraintMenu.mel	missing	
 nucleusSolverButton	string	string $name	nucleusSolverButton.mel	missing	
@@ -12298,8 +12298,8 @@ relativeToControls		string $nodeName	AErigidConstraintTemplate.mel	missing
 relaxInitialState		int $numSteps, float $damp, int $ignoreGravity	relaxInitialState.mel	missing	
 relaxInitialStateWithStopButton		int $numSteps	relaxInitialState.mel	missing	
 reloadEditedTemplate		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-reloadNex			drInit.mel	missing	
-reloadNexPanel			drInit.mel	missing	
+reloadNex			drInit.mel	partial	scripts/startup/drInit.mel; rebuilds the MEL toolkit window
+reloadNexPanel			drInit.mel	partial	scripts/startup/drInit.mel; rebuilds the MEL toolkit window
 rememberPolySelectConstraint			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 rememberViewportSettings	string	string $viewLabel, string $camera	rememberViewportSettings.mel	missing	
 remeshUpdateCustomField			performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
@@ -13726,7 +13726,7 @@ showManipOptionsPopup			showManipOptionsPopup.mel	missing
 showManipProperties			showManipProperties.mel	missing	
 showManipValues		string $toolName	showManipValues.mel	missing	
 showMinorNodes		int $show	showMinorNodes.mel	missing	
-showModelingToolkit			drInit.mel	missing	
+showModelingToolkit			drInit.mel	partial	scripts/startup/drInit.mel; a MEL window with the toolkit controls, not the NEX plug-in
 showNewHyperGraphPanel		string $panelName, string $type	buildPanelHypergraphSubMenu.mel	missing	
 showOnlyLoaded		int $onlyLoaded	pluginWin.mel	done	scripts/others/pluginWin.mel
 showOptionBox			getOptionBox.mel	done	scripts/others/getOptionBox.mel
