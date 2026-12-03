@@ -5522,3 +5522,8 @@ scenes: the same picture but for line edges.
   setStartupMessage, setMenuMode (onto menuSet -currentMenuSet) and dynPref (the dynamics preferences, kept in
   optionVars). mouse, multiTouch and outputWindow keep their settings without changing how the interface behaves;
   hardware's no-flag answer and the defaults are Aztek's own. Unchecked against the reference.
+- 03/12/2026: attribute patterns: createAttrPatterns (JSON, from a file or text), listAttrPatterns (-verbose lists the
+  attributes), deleteAttrPattern and applyAttrPattern (onto addExtension for a -nodeType, addAttr for the selected
+  nodes). The JSON keys read are Aztek's reading of the documented format (name, attributeType, shortName, niceName,
+  defaultValue, min, max, softMin, softMax, enumNames, keyable, hidden, storable, readable, writable, children);
+  unchecked against the reference's files.

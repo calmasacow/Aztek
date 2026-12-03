@@ -116,6 +116,7 @@ impl Core {
         crate::sys_more::register(&mut c.s);
         crate::sys_info::register(&mut c.s);
         crate::sys_small::register(&mut c.s);
+        crate::attr_patterns::register(&mut c.s);
         crate::about::register(&mut c.s);
         crate::attr_menus::register(&mut c.s);
         crate::sys_prefs::register(&mut c.s);

@@ -846,10 +846,10 @@ appHome	updateRecentFiles	done	auto
 appHome	urf	done	auto
 appHome	v	done	auto
 appHome	visible	done	auto
-applyAttrPattern	nodeType	missing	
-applyAttrPattern	nt	missing	
-applyAttrPattern	patternName	missing	
-applyAttrPattern	pn	missing	
+applyAttrPattern	nodeType	done	auto
+applyAttrPattern	nt	done	auto
+applyAttrPattern	patternName	done	auto
+applyAttrPattern	pn	done	auto
 applyMetadata	fmt	missing	
 applyMetadata	format	missing	
 applyMetadata	scene	missing	
@@ -8526,12 +8526,12 @@ crashInfo	q	done	auto
 crashInfo	query	done	auto
 crashInfo	savedBeforeCrash	done	auto
 crashInfo	sbc	done	auto
-createAttrPatterns	patternDefinition	missing	
-createAttrPatterns	patternFile	missing	
-createAttrPatterns	patternType	missing	
-createAttrPatterns	pd	missing	
-createAttrPatterns	pf	missing	
-createAttrPatterns	pt	missing	
+createAttrPatterns	patternDefinition	done	auto
+createAttrPatterns	patternFile	done	auto
+createAttrPatterns	patternType	done	auto
+createAttrPatterns	pd	done	auto
+createAttrPatterns	pf	done	auto
+createAttrPatterns	pt	done	auto
 createDisplayLayer	e	done	auto
 createDisplayLayer	empty	done	auto
 createDisplayLayer	makeCurrent	done	auto
@@ -9340,12 +9340,12 @@ delete	uac	done	auto
 delete	unitlessAnimationCurves	done	auto
 deleteAttr	at	done	auto
 deleteAttr	attribute	done	auto
-deleteAttrPattern	all	missing	
-deleteAttrPattern	allPatterns	missing	
-deleteAttrPattern	patternName	missing	
-deleteAttrPattern	patternType	missing	
-deleteAttrPattern	pn	missing	
-deleteAttrPattern	pt	missing	
+deleteAttrPattern	all	done	auto
+deleteAttrPattern	allPatterns	done	auto
+deleteAttrPattern	patternName	done	auto
+deleteAttrPattern	patternType	done	auto
+deleteAttrPattern	pn	done	auto
+deleteAttrPattern	pt	done	auto
 deleteExtension	at	done	auto
 deleteExtension	attribute	done	auto
 deleteExtension	fd	done	auto
@@ -18183,10 +18183,10 @@ listAttr	v	done	auto
 listAttr	visible	done	auto
 listAttr	w	done	auto
 listAttr	write	done	auto
-listAttrPatterns	patternType	missing	
-listAttrPatterns	pt	missing	
-listAttrPatterns	v	missing	
-listAttrPatterns	verbose	missing	
+listAttrPatterns	patternType	done	auto
+listAttrPatterns	pt	done	auto
+listAttrPatterns	v	done	auto
+listAttrPatterns	verbose	done	auto
 listCameras	o	done	auto
 listCameras	orthographic	done	auto
 listCameras	p	done	auto

@@ -24,7 +24,7 @@ animLayer	done	auto
 animView	missing	
 annotate	done	auto
 appHome	done	auto
-applyAttrPattern	missing	
+applyAttrPattern	done	auto
 applyMetadata	missing	
 applyTake	n/a	out of scope (decided 02/12/2026): input devices
 arcLenDimContext	missing	
@@ -194,7 +194,7 @@ copyFlexor	done	auto
 copyKey	done	auto
 copySkinWeights	done	auto
 crashInfo	done	auto
-createAttrPatterns	missing	
+createAttrPatterns	done	auto
 createDisplayLayer	done	auto
 createEditor	missing	
 createLayeredPsdFile	missing	
@@ -241,7 +241,7 @@ deformerEvaluator	done	auto
 deformerWeights	done	auto
 delete	done	auto
 deleteAttr	done	auto
-deleteAttrPattern	missing	
+deleteAttrPattern	done	auto
 deleteExtension	done	auto
 deleteUI	done	auto
 deltaMush	done	auto
@@ -512,7 +512,7 @@ lightlink	done	auto
 linearPrecision	done	auto
 listAnimatable	done	auto
 listAttr	done	auto
-listAttrPatterns	missing	
+listAttrPatterns	done	auto
 listCameras	done	auto
 listConnections	done	auto
 listDeviceAttachments	n/a	out of scope (decided 02/12/2026): input devices
