@@ -1,0 +1,249 @@
+// hikSkeletonUtils: unit conversion, roll bone names and the character offset and joint helpers that do not need a
+// skeleton generator node. Only the pieces that can be checked without one are here.
+
+// A number with the unit suffix taken off, as convertUnit returns it.
+proc float hikNumberWithoutUnit(string $text, string $unit)
+{
+    string $bare = $text;
+    if (endsWith($text, $unit))
+        $bare = `substitute $unit $text ""`;
+    return (float)$bare;
+}
+
+// Centimetres to the scene's linear unit.
+global proc float[] HikConvertXformTranslateToUIUnits(float $translate[])
+{
+    string $unit = `currentUnit -query -linear`;
+    if ($unit == "cm") {
+        return ($translate);
+    }
+    float $converted[];
+    int $at = 0;
+    while ($at < size($translate)) {
+        string $one = `convertUnit -fromUnit "cm" -toUnit $unit $translate[$at]`;
+        $converted[$at] = hikNumberWithoutUnit($one, $unit);
+        $at += 1;
+    }
+    return $converted;
+}
+
+// Degrees to the scene's angle unit.
+global proc float[] HikConvertDegreesToUIUnits(float $rotate[])
+{
+    string $unit = `currentUnit -query -angle`;
+    if ($unit == "deg") {
+        return ($rotate);
+    }
+    float $converted[];
+    int $at = 0;
+    while ($at < size($rotate)) {
+        string $one = `convertUnit -fromUnit "deg" -toUnit $unit $rotate[$at]`;
+        $converted[$at] = hikNumberWithoutUnit($one, $unit);
+        $at += 1;
+    }
+    return $converted;
+}
+
+// A roll bone's name has ArmRoll or LegRoll and then a digit.
+proc int hikNameIsRollBone(string $name)
+{
+    string $arm = `match "ArmRoll[1-5]*$" $name`;
+    string $leg = `match "LegRoll[1-5]*$" $name`;
+    if ($arm == "" && $leg == "") {
+        return (0);
+    }
+    return 1;
+}
+
+global proc int isLeafRollBone(string $name)
+{
+    if (!hikNameIsRollBone($name)) {
+        return (0);
+    }
+    return `match "^Leaf" $name` != "";
+}
+
+global proc int isOldRollBone(string $name)
+{
+    if (!hikNameIsRollBone($name)) {
+        return (0);
+    }
+    if (isLeafRollBone($name)) {
+        return (0);
+    }
+    return 1;
+}
+
+// One of a character slot's T, R or S triples.
+proc hikWriteCharacterTriple(string $char, int $id, string $which, float $a, float $b, float $c)
+{
+    string $slot = `GetHIKNodeName $id`;
+    setAttr ($char + "." + $slot + $which) $a $b $c;
+}
+
+global proc hikSetSkTOffsetOnCharacter(string $pCharacter, int $pNodeId, float $Tx, float $Ty, float $Tz)
+{
+    hikWriteCharacterTriple($pCharacter, $pNodeId, "T", $Tx, $Ty, $Tz);
+}
+
+global proc hikSetSkROffsetOnCharacter(string $pCharacter, int $pNodeId, float $Rx, float $Ry, float $Rz)
+{
+    hikWriteCharacterTriple($pCharacter, $pNodeId, "R", $Rx, $Ry, $Rz);
+}
+
+global proc hikSetSkSOffsetOnCharacter(string $pCharacter, int $pNodeId, float $Sx, float $Sy, float $Sz)
+{
+    hikWriteCharacterTriple($pCharacter, $pNodeId, "S", $Sx, $Sy, $Sz);
+}
+
+// A generator node keeps each slot's triple as <slot>Tx, <slot>Ty and so on.
+proc hikWriteGeneratorTriple(string $node, string $slot, string $which, float $a, float $b, float $c)
+{
+    string $base = $node + "." + $slot + $which;
+    setAttr ($base + "x") $a;
+    setAttr ($base + "y") $b;
+    setAttr ($base + "z") $c;
+}
+
+global proc hikSetSkTOffsetOnSkeletonGeneratorNode(string $skeletonGeneratorNode, string $nodeName, float $tx, float $ty, float $tz)
+{
+    hikWriteGeneratorTriple($skeletonGeneratorNode, $nodeName, "T", $tx, $ty, $tz);
+}
+
+global proc hikSetSkROffsetOnSkeletonGeneratorNode(string $skeletonGeneratorNode, string $nodeName, float $rx, float $ry, float $rz)
+{
+    hikWriteGeneratorTriple($skeletonGeneratorNode, $nodeName, "R", $rx, $ry, $rz);
+}
+
+global proc hikSetSkSOffsetOnSkeletonGeneratorNode(string $skeletonGeneratorNode, string $nodeName, float $sx, float $sy, float $sz)
+{
+    hikWriteGeneratorTriple($skeletonGeneratorNode, $nodeName, "S", $sx, $sy, $sz);
+}
+
+// The head to hips height over 65 gives the radius scale.
+global proc float hikGetCharacterScale(string $pCharacter)
+{
+    if (!`objExists $pCharacter`) {
+        return 1.0;
+    }
+    float $head[] = `getAttr ($pCharacter + ".HeadT")`;
+    float $hips[] = `getAttr ($pCharacter + ".HipsT")`;
+    return ($head[1] - $hips[1]) / 65.0;
+}
+
+// The joint in a slot, or an empty string.
+proc string hikJointInSlot(string $char, int $slot)
+{
+    if (!`objExists $char`) {
+        return ("");
+    }
+    return `hikGetSkNode $char $slot`;
+}
+
+global proc int hikIsSkeletonVisible(string $pCharacter)
+{
+    string $joint = hikJointInSlot($pCharacter, 1);
+    if ($joint == "") {
+        return (0);
+    }
+    if (`attributeExists "drawStyle" $joint`) {
+        int $style = `getAttr ($joint + ".drawStyle")`;
+        return $style != 2;
+    }
+    return `getAttr ($joint + ".visibility")`;
+}
+
+global proc int hikIsSkeletonLabelVisible(string $character)
+{
+    string $joint = hikJointInSlot($character, 1);
+    if ($joint == "" || !`attributeExists "drawLabel" $joint`) {
+        return (0);
+    }
+    return `getAttr ($joint + ".drawLabel")`;
+}
+
+global proc hikSelectSkeletonNodes(string $character)
+{
+    int $slots = `hikGetNodeCount`;
+    int $slot = 0;
+    while ($slot < $slots) {
+        string $joint = hikJointInSlot($character, $slot);
+        if ($joint != "") {
+            select -add $joint;
+        }
+        $slot += 1;
+    }
+}
+
+global proc int hikValidateSkeleton(string $pCharacter)
+{
+    int $needed = 15;
+    int $slot = 1;
+    while ($slot <= $needed) {
+        if (hikJointInSlot($pCharacter, $slot) == "") {
+            return (0);
+        }
+        $slot += 1;
+    }
+    return 1;
+}
+
+global proc hikUnparentCharNodes(string $pCharacter)
+{
+    int $slots = `hikGetNodeCount`;
+    int $slot = 0;
+    while ($slot < $slots) {
+        string $joint = hikJointInSlot($pCharacter, $slot);
+        if ($joint != "" && firstParentOf($joint) != "") {
+            string $result[] = `parent -world -relative $joint`;
+            if (size($result) > 0) {
+                string $feed[] = `listConnections -source true -destination false -plugs true ($result[0] + ".inverseScale")`;
+                if (size($feed) == 1) {
+                    disconnectAttr $feed[0] ($result[0] + ".inverseScale");
+                }
+            }
+        }
+        $slot += 1;
+    }
+}
+
+global proc hikSetSkeletonGlobalTRS(string $pCharacter)
+{
+    int $slots = `hikGetNodeCount`;
+    int $slot = 0;
+    while ($slot < $slots) {
+        string $joint = hikJointInSlot($pCharacter, $slot);
+        if ($joint != "") {
+            string $name = `GetHIKNodeName $slot`;
+            float $t[] = `getAttr ($pCharacter + "." + $name + "T")`;
+            float $r[] = `getAttr ($pCharacter + "." + $name + "R")`;
+            float $s[] = `getAttr ($pCharacter + "." + $name + "S")`;
+            setAttr ($joint + ".translate") $t[0] $t[1] $t[2];
+            setAttr ($joint + ".rotate") $r[0] $r[1] $r[2];
+            setAttr ($joint + ".scale") $s[0] $s[1] $s[2];
+        }
+        $slot += 1;
+    }
+}
+
+global proc hikSetSkeletonRadius(string $pCharacter)
+{
+    int $bigTo = `hikGetNodeIdFromName "RightForeArmRoll"`;
+    int $extremityFrom = `hikGetNodeIdFromName "LeftShoulderExtra"`;
+    float $scale = hikGetCharacterScale($pCharacter);
+    int $slots = `hikGetNodeCount`;
+    int $slot = 1;
+    while ($slot < $slots) {
+        string $joint = hikJointInSlot($pCharacter, $slot);
+        if ($joint != "") {
+            string $name = `GetHIKNodeName $slot`;
+            float $factor = 1.5;
+            if (hikNameIsRollBone($name)) {
+                $factor = 3.0;
+            }
+            float $radius = ($slot <= $bigTo || $slot >= $extremityFrom) ? ($factor * $scale) : $scale;
+            setAttr ($joint + ".radius") $radius;
+        }
+        $slot += 1;
+    }
+}

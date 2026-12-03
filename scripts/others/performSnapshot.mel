@@ -1,0 +1,111 @@
+// performSnapshot: Visualize > Create Animation Snapshot: snapshot copies of the selected objects at steps through
+// a time range, the time slider's or the option box's own, updating as its update setting says. The settings are
+// kept in optionVars.
+
+proc performSnapshot_options(int $force)
+{
+    optionVar -init $force -category "Animation.Visualize.Create Animation Snapshot"
+        -iv snapshotTimeRange 1
+        -fv snapshotStartTime 1.0
+        -fv snapshotEndTime 10.0
+        -fv snapshotIncrement 1.0
+        -iv snapshotUpdate 1;
+}
+
+proc string performSnapshot_command()
+{
+    performSnapshot_options(0);
+    float $start = `optionVar -query snapshotStartTime`;
+    float $end = `optionVar -query snapshotEndTime`;
+    if (`optionVar -query snapshotTimeRange` == 1) {
+        $start = `playbackOptions -query -minTime`;
+        $end = `playbackOptions -query -maxTime`;
+    }
+    // 1 always, 2 when keys change, 3 on demand.
+    string $updates[] = { "always", "animCurve", "demand" };
+    int $update = `optionVar -query snapshotUpdate`;
+    if ($update < 1 || $update > 3)
+        $update = 1;
+    return "snapshot -constructionHistory 1 -startTime " + $start + " -endTime " + $end
+        + " -increment " + `optionVar -query snapshotIncrement` + " -update " + $updates[$update - 1];
+}
+
+// The start and end fields only count for the option box's own range; $state is the range button (1 time slider,
+// 2 start/end).
+global proc snapshotEnabling(string $parent, int $state)
+{
+    setParent $parent;
+    floatFieldGrp -edit -enable ($state == 2) snapshotStartField;
+    floatFieldGrp -edit -enable ($state == 2) snapshotEndField;
+}
+
+global proc snapshotSetup(string $parent, int $forceFactorySettings)
+{
+    performSnapshot_options($forceFactorySettings);
+    setParent $parent;
+    int $range = `optionVar -query snapshotTimeRange`;
+    radioButtonGrp -edit -select ($range == 1 ? 1 : 2) snapshotRangeButtons;
+    floatFieldGrp -edit -value1 `optionVar -query snapshotStartTime` snapshotStartField;
+    floatFieldGrp -edit -value1 `optionVar -query snapshotEndTime` snapshotEndField;
+    floatFieldGrp -edit -value1 `optionVar -query snapshotIncrement` snapshotIncrementField;
+    radioButtonGrp -edit -select `optionVar -query snapshotUpdate` snapshotUpdateButtons;
+    snapshotEnabling($parent, ($range == 1 ? 1 : 2));
+}
+
+global proc snapshotCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue snapshotTimeRange (`radioButtonGrp -query -select snapshotRangeButtons` == 1 ? 1 : 2);
+    optionVar -floatValue snapshotStartTime `floatFieldGrp -query -value1 snapshotStartField`;
+    optionVar -floatValue snapshotEndTime `floatFieldGrp -query -value1 snapshotEndField`;
+    optionVar -floatValue snapshotIncrement `floatFieldGrp -query -value1 snapshotIncrementField`;
+    optionVar -intValue snapshotUpdate `radioButtonGrp -query -select snapshotUpdateButtons`;
+    if ($doIt) {
+        performSnapshot 0;
+        addToRecentCommandQueue "performSnapshot 0" "AnimationSnapshot";
+    }
+}
+
+proc performSnapshot_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true snapshotOptions`;
+    radioButtonGrp -label "Time range:" -numberOfRadioButtons 2 -labelArray2 "Time slider" "Start/End"
+        -onCommand1 ("snapshotEnabling " + $parent + " 1") -onCommand2 ("snapshotEnabling " + $parent + " 2")
+        snapshotRangeButtons;
+    floatFieldGrp -label "Start time:" -numberOfFields 1 snapshotStartField;
+    floatFieldGrp -label "End time:" -numberOfFields 1 snapshotEndField;
+    floatFieldGrp -label "Increment:" -numberOfFields 1 snapshotIncrementField;
+    radioButtonGrp -label "Update:" -numberOfRadioButtons 3 -labelArray3 "Always" "Key frames only" "On demand"
+        snapshotUpdateButtons;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Snapshot" -command ("snapshotCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("snapshotCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("snapshotSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Animation Snapshot Options");
+    setOptionBoxHelpTag("AnimationSnapshot");
+    snapshotSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 snapshots the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performSnapshot(int $action)
+{
+    if ($action == 1) {
+        performSnapshot_optionBox();
+        return "";
+    }
+    string $cmd = performSnapshot_command();
+    if ($action == 0) {
+        if (!size(`ls -selection`))
+            error "Select the animated objects to snapshot.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}

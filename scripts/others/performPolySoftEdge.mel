@@ -1,0 +1,66 @@
+// performPolySoftEdge: Mesh Display > Soften/Harden Edges: polySoftEdge on the selected edges (or every edge of the
+// selected meshes). Edges whose faces meet at less than the option box's angle come out soft, the rest hard.
+
+proc performPolySoftEdge_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh Display.Soften/Harden Edges"
+        -fv polySoftEdgeAngle 30.0;
+}
+
+proc string performPolySoftEdge_command()
+{
+    performPolySoftEdge_options(0);
+    return "polySoftEdge -a " + `optionVar -query polySoftEdgeAngle`;
+}
+
+global proc performPolySoftEdgeSetup(string $parent, int $forceFactorySettings)
+{
+    performPolySoftEdge_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polySoftEdgeAngle` polySoftEdgeAngleSlider;
+}
+
+global proc performPolySoftEdgeCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polySoftEdgeAngle `floatSliderGrp -query -value polySoftEdgeAngleSlider`;
+    if ($doIt) {
+        performPolySoftEdge 0;
+        addToRecentCommandQueue "performPolySoftEdge 0" "SoftenHardenEdges";
+    }
+}
+
+proc performPolySoftEdge_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polySoftEdgeOptions`;
+    floatSliderGrp -label "Angle:" -field true -minValue 0 -maxValue 180 polySoftEdgeAngleSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Soften/Harden" -command ("performPolySoftEdgeCallback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performPolySoftEdgeCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolySoftEdgeSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Soften/Harden Edges Options");
+    setOptionBoxHelpTag("SoftenHardenEdges");
+    performPolySoftEdgeSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 sets the selected edges and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performPolySoftEdge(int $option)
+{
+    if ($option == 1) {
+        performPolySoftEdge_optionBox();
+        return "";
+    }
+    string $cmd = performPolySoftEdge_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "e", 0);
+    return $cmd;
+}

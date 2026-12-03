@@ -1,0 +1,122 @@
+// performPolyBevel: Edit Mesh > Bevel: polyBevel3 on the selected edges (or faces, vertices or meshes), with the
+// width, segments, depth, chamfering, mitering and smoothing of its option box, kept in optionVars.
+
+proc performPolyBevel_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Edit Mesh.Bevel"
+        -iv polyBevelOffsetAsFraction 1
+        -fv polyBevelFraction 0.5
+        -fv polyBevelOffset 0.5
+        -iv polyBevelSegments 1
+        -fv polyBevelDepth 1.0
+        -iv polyBevelChamfer 1
+        -iv polyBevelMitering 0
+        -iv polyBevelMiterAlong 0
+        -fv polyBevelSmoothingAngle 30.0
+        -iv polyBevelWorldSpace 1;
+}
+
+proc string performPolyBevel_command()
+{
+    performPolyBevel_options(0);
+    int $fraction = `optionVar -query polyBevelOffsetAsFraction`;
+    float $width = $fraction ? `optionVar -query polyBevelFraction` : `optionVar -query polyBevelOffset`;
+    return "polyBevel3 -offsetAsFraction " + $fraction + " -offset " + $width
+        + " -segments " + `optionVar -query polyBevelSegments`
+        + " -depth " + `optionVar -query polyBevelDepth`
+        + " -chamfer " + `optionVar -query polyBevelChamfer`
+        + " -mitering " + `optionVar -query polyBevelMitering`
+        + " -miterAlong " + `optionVar -query polyBevelMiterAlong`
+        + " -smoothingAngle " + `optionVar -query polyBevelSmoothingAngle`
+        + " -worldSpace " + `optionVar -query polyBevelWorldSpace`;
+}
+
+global proc performPolyBevelSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyBevel_options($forceFactorySettings);
+    setParent $parent;
+    int $fraction = `optionVar -query polyBevelOffsetAsFraction`;
+    radioButtonGrp -edit -select ($fraction ? 1 : 2) polyBevelWidthType;
+    floatSliderGrp -edit -value `optionVar -query polyBevelFraction` -enable $fraction polyBevelFractionSlider;
+    floatSliderGrp -edit -value `optionVar -query polyBevelOffset` -enable (!$fraction) polyBevelOffsetSlider;
+    intSliderGrp -edit -value `optionVar -query polyBevelSegments` polyBevelSegmentsSlider;
+    floatSliderGrp -edit -value `optionVar -query polyBevelDepth` polyBevelDepthSlider;
+    checkBoxGrp -edit -value1 `optionVar -query polyBevelChamfer` polyBevelChamferBox;
+    optionMenuGrp -edit -select (`optionVar -query polyBevelMitering` + 1) polyBevelMiteringMenu;
+    optionMenuGrp -edit -select (`optionVar -query polyBevelMiterAlong` + 1) polyBevelMiterAlongMenu;
+    floatSliderGrp -edit -value `optionVar -query polyBevelSmoothingAngle` polyBevelAngleSlider;
+    radioButtonGrp -edit -select (`optionVar -query polyBevelWorldSpace` ? 2 : 1) polyBevelSpace;
+}
+
+global proc performPolyBevelCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyBevelOffsetAsFraction (`radioButtonGrp -query -select polyBevelWidthType` == 1);
+    optionVar -floatValue polyBevelFraction `floatSliderGrp -query -value polyBevelFractionSlider`;
+    optionVar -floatValue polyBevelOffset `floatSliderGrp -query -value polyBevelOffsetSlider`;
+    optionVar -intValue polyBevelSegments `intSliderGrp -query -value polyBevelSegmentsSlider`;
+    optionVar -floatValue polyBevelDepth `floatSliderGrp -query -value polyBevelDepthSlider`;
+    optionVar -intValue polyBevelChamfer `checkBoxGrp -query -value1 polyBevelChamferBox`;
+    optionVar -intValue polyBevelMitering (`optionMenuGrp -query -select polyBevelMiteringMenu` - 1);
+    optionVar -intValue polyBevelMiterAlong (`optionMenuGrp -query -select polyBevelMiterAlongMenu` - 1);
+    optionVar -floatValue polyBevelSmoothingAngle `floatSliderGrp -query -value polyBevelAngleSlider`;
+    optionVar -intValue polyBevelWorldSpace (`radioButtonGrp -query -select polyBevelSpace` == 2);
+    if ($doIt) {
+        performPolyBevel 0;
+        addToRecentCommandQueue "performPolyBevel 0" "Bevel";
+    }
+}
+
+proc performPolyBevel_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyBevelOptions`;
+    string $refresh = "performPolyBevelCallback " + $parent + " 0; performPolyBevelSetup " + $parent + " 0";
+    radioButtonGrp -label "Width type:" -numberOfRadioButtons 2 -labelArray2 "Fractional" "Distance"
+        -changeCommand $refresh polyBevelWidthType;
+    floatSliderGrp -label "Fraction:" -field true -minValue 0 -maxValue 1 polyBevelFractionSlider;
+    floatSliderGrp -label "Width:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 100000 polyBevelOffsetSlider;
+    intSliderGrp -label "Segments:" -field true -minValue 1 -maxValue 12 -fieldMaxValue 1000 polyBevelSegmentsSlider;
+    floatSliderGrp -label "Depth:" -field true -minValue -1 -maxValue 1 polyBevelDepthSlider;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Chamfer" polyBevelChamferBox;
+    optionMenuGrp -label "Mitering:" polyBevelMiteringMenu;
+        menuItem -label "Auto";
+        menuItem -label "Uniform";
+        menuItem -label "Patch";
+        menuItem -label "Radial";
+        menuItem -label "None";
+    optionMenuGrp -label "Miter along:" polyBevelMiterAlongMenu;
+        menuItem -label "Auto";
+        menuItem -label "Center";
+        menuItem -label "Edge";
+        menuItem -label "Hard edge";
+    floatSliderGrp -label "Smoothing angle:" -field true -minValue 0 -maxValue 180 polyBevelAngleSlider;
+    radioButtonGrp -label "Space:" -numberOfRadioButtons 2 -labelArray2 "Local" "World" polyBevelSpace;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Bevel" -command ("performPolyBevelCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyBevelCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyBevelSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Bevel Options");
+    setOptionBoxHelpTag("BevelPolygon");
+    performPolyBevelSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 bevels the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performPolyBevel(int $option)
+{
+    if ($option == 1) {
+        performPolyBevel_optionBox();
+        return "";
+    }
+    string $cmd = performPolyBevel_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "e", 0);
+    return $cmd;
+}
