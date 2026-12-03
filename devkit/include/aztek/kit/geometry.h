@@ -5,9 +5,15 @@
 struct AzCurve;
 
 namespace az {
-// A curve a compute holds: the host's handle, released with the last object that points at it.
+// A curve a compute holds: the host's handle, released with the last object that points at it. A curve made or copied
+// in the kit keeps its own CVs and knots instead.
 struct CurveData {
     AzCurve* handle = 0;
+    bool owned = false;
+    int degree = 0;
+    int form = 0;
+    std::vector<double> knots;
+    std::vector<MPoint> cvs;
     ~CurveData();
 };
 MObject curveObject(AzCurve* handle);
@@ -29,14 +35,6 @@ public:
     MFnNurbsCurve(const MObject& o, MStatus* status = 0);
     virtual MFn::Type type() const;
     static const char* className() { return "MFnNurbsCurve"; }
-    int numCVs(MStatus* status = 0) const;
-    int degree(MStatus* status = 0) const;
-    int numSpans(MStatus* status = 0) const;
-    int numKnots(MStatus* status = 0) const;
-    Form form(MStatus* status = 0) const;
-    MStatus getKnotDomain(double& start, double& end) const;
-    MStatus getCVs(MPointArray& out, MSpace::Space space = MSpace::kObject) const;
-    MStatus getCV(unsigned int index, MPoint& out, MSpace::Space space = MSpace::kObject) const;
     MStatus getPointAtParam(double param, MPoint& out, MSpace::Space space = MSpace::kObject) const;
     MVector tangent(double param, MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
     MVector normal(double param, MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
@@ -48,8 +46,62 @@ public:
     MStatus getParamAtPoint(const MPoint& at, double& param, MSpace::Space space = MSpace::kObject) const;
     MStatus getParamAtPoint(const MPoint& at, double& param, double tolerance, MSpace::Space space = MSpace::kObject) const;
 
+    // A curve made here keeps its own CVs and knots, so its knots can be read and edited; a curve the host handed over
+    // answers only what the host can: its knots are not available.
+    MObject create(const MPointArray& controlVertices, const MDoubleArray& knotSequences, unsigned int degree, Form agForm,
+                   bool create2D, bool createRational, const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    // Interpolates the edit points, chord length or uniform by uniformParam.
+    MObject createWithEditPoints(const MPointArray& editPoints, unsigned int degree, Form agForm, bool create2D,
+                                 bool createRational, bool uniformParam, const MObject& parentOrOwner = MObject::kNullObj,
+                                 MStatus* status = 0);
+    // From source curves: the kit copies the first, as the host has no loft.
+    MObject create(const MObjectArray& sources, const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    // A copy; a host curve's knots are assumed uniform between its ends.
+    MObject copy(const MObject& source, const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    // Reverses the CVs and the knot vector.
+    MStatus reverse(bool constructionHistory = false);
+    // Gives the first and last knots the multiplicity degree + 1.
+    MStatus makeMultipleEndKnots();
+    // The CV as a component object, as the reference returns one.
+    MObject cv(unsigned int index, MStatus* status = 0) const;
+    MStatus getCV(unsigned int index, MPoint& pt, MSpace::Space space = MSpace::kObject) const;
+    MStatus setCV(unsigned int index, const MPoint& pt, MSpace::Space space = MSpace::kObject);
+    Form form(MStatus* status = 0) const;
+    int degree(MStatus* status = 0) const;
+    int numCVs(MStatus* status = 0) const;
+    int numSpans(MStatus* status = 0) const;
+    int numKnots(MStatus* status = 0) const;
+    MStatus getKnotDomain(double& start, double& end) const;
+    MStatus getKnots(MDoubleArray& array) const;
+    MStatus setKnots(const MDoubleArray& array, unsigned int startIndex, unsigned int endIndex);
+    MStatus setKnot(unsigned int index, double param);
+    // The CVs in the range as one component object.
+    MObject cvs(unsigned int startIndex, unsigned int endIndex, MStatus* status = 0) const;
+    MStatus getCVs(MPointArray& array, MSpace::Space space = MSpace::kObject) const;
+    MStatus setCVs(const MPointArray& array, MSpace::Space space = MSpace::kObject);
+    double knot(unsigned int index, MStatus* status = 0) const;
+    // Removes the knot at the parameter, and with it one CV; the shape is not refitted.
+    MStatus removeKnot(double atThisParam, bool removeAll = false);
+    bool isPointOnCurve(const MPoint& point, double tolerance = 1.0e-3, MSpace::Space space = MSpace::kObject,
+                        MStatus* status = 0) const;
+    bool isParamOnCurve(double param, MStatus* status = 0) const;
+    // Position, first and optional second derivative at the parameter.
+    MStatus getDerivativesAtParm(double param, MPoint& pos, MVector& dU, MSpace::Space space,
+                                 MVector* dUU = 0) const;
+    bool isPlanar(MVector* planeNormal = 0, MStatus* status = 0) const;
+    double distanceToPoint(const MPoint& pt, MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
+    // The area a closed curve encloses; zero for an open one.
+    double area(double tolerance = 1.0e-3, MStatus* status = 0) const;
+    bool hasHistoryOnCreate(MStatus* status = 0) const;
+    MStatus updateCurve();
+    // Samples the curve into the requested spans; the endpoints stay put, the shape between them is approximate.
+    MObject rebuild(unsigned int spans, unsigned int degree = 3, unsigned int keepRange = 1, unsigned int endKnots = 0,
+                    bool keepEndPoints = true, bool keepTangents = true, bool keepControlPoints = false,
+                    float tolerance = 0.01f, MStatus* status = 0) const;
+
 private:
     AzCurve* azCurve(MStatus* status = 0) const;
+    az::CurveData* azLocal() const;
 };
 
 // What the reference takes to speed up ray casts; Aztek's are not tuned by it.
