@@ -5173,3 +5173,6 @@ scenes: the same picture but for line edges.
   performLoft with loftSetup and loftCallback, loftToolScript with its ToolSetup, Values and Properties. The tools sit
   behind the modelWithToolReverseSurface and modelWithToolLoft optionVars (Aztek's names). Loft's partial curve range
   is not offered. Not checked in a running window.
+- 03/12/2026: performAlignObjects (onto align, the mode as a menu since a radio row holds at most four buttons),
+  performCreateSet and performCreatePartition, each with its option box. The optionVar names and defaults are Aztek's
+  own, not checked against the reference; the option boxes are not checked in a running window.

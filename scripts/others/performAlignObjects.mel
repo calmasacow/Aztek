@@ -1,0 +1,112 @@
+// performAlignObjects: Modify > Align Objects: align lines the selected objects up by their bounding boxes along the
+// world axes the option box picks: to their minimum, middle or maximum, spread out evenly, or stacked end to end,
+// against the selection's average or the last object selected. The settings are kept in optionVars.
+
+proc performAlignObjects_options(int $force)
+{
+    optionVar -init $force -category "Modify.Align Objects"
+        -iv alignObjectsMode 1
+        -iv alignObjectsX 1
+        -iv alignObjectsY 0
+        -iv alignObjectsZ 0
+        -iv alignObjectsTo 1;
+}
+
+proc string performAlignObjects_command()
+{
+    performAlignObjects_options(0);
+    // The mode menu runs Min, Mid, Max, Dist, Stack.
+    string $modes[] = { "min", "mid", "max", "dist", "stack" };
+    int $mode = `optionVar -query alignObjectsMode`;
+    if ($mode < 1 || $mode > 5)
+        $mode = 1;
+    string $cmd = "align";
+    if (`optionVar -query alignObjectsX`)
+        $cmd += " -x " + $modes[$mode - 1];
+    if (`optionVar -query alignObjectsY`)
+        $cmd += " -y " + $modes[$mode - 1];
+    if (`optionVar -query alignObjectsZ`)
+        $cmd += " -z " + $modes[$mode - 1];
+    // Aligning to the last object selected, the lead.
+    if (`optionVar -query alignObjectsTo` == 2 && $mode <= 3)
+        $cmd += " -alignToLead true";
+    return $cmd;
+}
+
+global proc performAlignObjectsSetup(string $parent, int $forceFactSettings)
+{
+    performAlignObjects_options($forceFactSettings);
+    setParent $parent;
+    optionMenuGrp -edit -select `optionVar -query alignObjectsMode` alignObjectsModeMenu;
+    checkBoxGrp -edit
+        -value1 `optionVar -query alignObjectsX`
+        -value2 `optionVar -query alignObjectsY`
+        -value3 `optionVar -query alignObjectsZ`
+        alignObjectsAxisBoxes;
+    radioButtonGrp -edit -select `optionVar -query alignObjectsTo` alignObjectsToButtons;
+}
+
+global proc performAlignObjectsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue alignObjectsMode `optionMenuGrp -query -select alignObjectsModeMenu`;
+    optionVar -intValue alignObjectsX `checkBoxGrp -query -value1 alignObjectsAxisBoxes`;
+    optionVar -intValue alignObjectsY `checkBoxGrp -query -value2 alignObjectsAxisBoxes`;
+    optionVar -intValue alignObjectsZ `checkBoxGrp -query -value3 alignObjectsAxisBoxes`;
+    optionVar -intValue alignObjectsTo `radioButtonGrp -query -select alignObjectsToButtons`;
+    if ($doIt) {
+        performAlignObjects 0;
+        addToRecentCommandQueue "performAlignObjects 0" "AlignObjects";
+    }
+}
+
+proc performAlignObjects_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true alignObjectsOptions`;
+    optionMenuGrp -label "Align mode:" alignObjectsModeMenu;
+        menuItem -label "Min";
+        menuItem -label "Mid";
+        menuItem -label "Max";
+        menuItem -label "Dist";
+        menuItem -label "Stack";
+    checkBoxGrp -label "Align in:" -numberOfCheckBoxes 3 -labelArray3 "World X" "World Y" "World Z"
+        alignObjectsAxisBoxes;
+    radioButtonGrp -label "Align to:" -numberOfRadioButtons 2 -labelArray2 "Selection average" "Last selected object"
+        alignObjectsToButtons;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Align" -command ("performAlignObjectsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performAlignObjectsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performAlignObjectsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Align Objects Options");
+    setOptionBoxHelpTag("AlignObjects");
+    performAlignObjectsSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 aligns the selected objects and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performAlignObjects(int $option)
+{
+    if ($option == 1) {
+        performAlignObjects_optionBox();
+        return "";
+    }
+    string $cmd = performAlignObjects_command();
+    if ($option == 0) {
+        string $objects[] = `ls -selection -transforms`;
+        if (size($objects) < 2)
+            error "Select two or more objects to align.";
+        // align takes the last object it is given as the lead.
+        string $run = $cmd;
+        for ($o in $objects)
+            $run += " " + $o;
+        evalEcho $run;
+    }
+    return $cmd;
+}

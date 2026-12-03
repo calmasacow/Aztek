@@ -1,5 +1,6 @@
-//! Surfaces > Reverse Direction and Surfaces > Loft as actions and as tools: performSurfaceReverse with
-//! reverseSurfaceToolScript, and performLoft with loftToolScript.
+//! Surfaces > Reverse Direction and Surfaces > Loft as actions and as tools (performSurfaceReverse with
+//! reverseSurfaceToolScript, performLoft with loftToolScript), Modify > Align Objects (performAlignObjects), and
+//! performCreateSet and performCreatePartition.
 
 use aztek_host::Core;
 use serde_json::json;
@@ -62,4 +63,42 @@ fn loft_procedures() {
     assert_eq!(ok(&mut c, "scriptCtx -q -fcs loftContext;"), json!("loftToolScript 0"));
     assert!(c.mel_checked("select -cl; performLoft 0 \"\";").is_err());
     remove(&mut c, LOFT);
+}
+
+const ALIGN: &[&str] = &["alignObjectsMode", "alignObjectsX", "alignObjectsY", "alignObjectsZ", "alignObjectsTo"];
+
+#[test]
+fn align_objects_procedure() {
+    let mut c = Core::new();
+    remove(&mut c, ALIGN);
+    assert_eq!(ok(&mut c, "performAlignObjects 2;"), json!("align -x min"));
+    ok(&mut c, "polyCube -n alA; move 0 0 0 alA; polyCube -n alB; move 4 2 0 alB; select -r alA alB; performAlignObjects 0;");
+    assert_eq!(ok(&mut c, "getAttr alB.tx;"), json!(2.0));
+    assert_eq!(ok(&mut c, "getAttr alA.tx;"), json!(2.0));
+
+    ok(&mut c, "performAlignObjects 1; optionMenuGrp -e -sl 3 alignObjectsModeMenu; checkBoxGrp -e -v1 0 -v2 1 alignObjectsAxisBoxes; radioButtonGrp -e -sl 2 alignObjectsToButtons;");
+    ok(&mut c, "performAlignObjectsCallback alignObjectsOptions 0;");
+    assert_eq!(ok(&mut c, "performAlignObjects 2;"), json!("align -y max -alignToLead true"));
+    ok(&mut c, "select -r alA alB; performAlignObjects 0;");
+    assert_eq!(ok(&mut c, "getAttr alA.ty;"), json!(2.0));
+    assert_eq!(ok(&mut c, "getAttr alB.ty;"), json!(2.0));
+    ok(&mut c, "performAlignObjectsSetup alignObjectsOptions 1;");
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -sl alignObjectsModeMenu;"), json!(1));
+    assert!(c.mel_checked("select -r alA; performAlignObjects 0;").is_err());
+    remove(&mut c, ALIGN);
+}
+
+#[test]
+fn create_set_and_partition_procedures() {
+    let mut c = Core::new();
+    remove(&mut c, &["createSetName", "createPartitionName"]);
+    assert_eq!(ok(&mut c, "performCreateSet 2;"), json!("sets -name \"set\""));
+    assert_eq!(ok(&mut c, "performCreatePartition 2;"), json!("partition -name \"partition\""));
+    ok(&mut c, "polyCube -n csA; select -r csA; performCreateSet 1; textFieldGrp -e -tx \"mySet\" createSetNameField; createSetCallback createSetOptions 1;");
+    assert_eq!(ok(&mut c, "sets -q mySet;"), json!(["csA"]));
+    ok(&mut c, "select -r -ne mySet; performCreatePartition 0;");
+    assert_eq!(ok(&mut c, "partition -q partition;"), json!(["mySet"]));
+    ok(&mut c, "createSetSetup createSetOptions 1;");
+    assert_eq!(ok(&mut c, "textFieldGrp -q -tx createSetNameField;"), json!("set"));
+    remove(&mut c, &["createSetName", "createPartitionName"]);
 }
