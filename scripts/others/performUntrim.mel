@@ -1,0 +1,90 @@
+// performUntrim: Surfaces > Untrim: untrim takes the trims off the selected trimmed surfaces, the last trim or all of
+// them, with the settings of its option box kept in optionVars. $action is 0 to run on the selection and return the
+// command, 1 for the option box, 2 to only return the command, 3 for the option box of the tool named $goToTool.
+
+proc performUntrim_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Untrim"
+        -iv untrimAll 1
+        -iv untrimKeepOriginal 0;
+}
+
+proc string performUntrim_command()
+{
+    performUntrim_options(0);
+    return "untrim -constructionHistory " + `constructionHistory` + " -curveOnSurface 0"
+        + " -untrimAll " + `optionVar -query untrimAll`
+        + " -replaceOriginal " + (!`optionVar -query untrimKeepOriginal`);
+}
+
+proc string[] performUntrim_targets()
+{
+    return `ls -selection`;
+}
+
+global proc untrimSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performUntrim_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query untrimAll` untrimAllControl;
+    checkBoxGrp -edit -value1 `optionVar -query untrimKeepOriginal` untrimKeepOriginalControl;
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc untrimCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue untrimAll `checkBoxGrp -query -value1 untrimAllControl`;
+    optionVar -intValue untrimKeepOriginal `checkBoxGrp -query -value1 untrimKeepOriginalControl`;
+    if ($doIt == 1) {
+        performUntrim(0, $goToTool);
+        addToRecentCommandQueue("performUntrim(0, \"" + $goToTool + "\")", "Untrim");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performUntrim_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true untrimOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Untrim all" untrimAllControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep original" untrimKeepOriginalControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Untrim Tool" -command ("untrimCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Untrim" -command ("untrimCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("untrimCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("untrimSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Untrim Surfaces Tool Options" : "Untrim Surfaces Options");
+    setOptionBoxHelpTag("Untrim");
+    untrimSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performUntrim(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performUntrim_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performUntrim_command();
+    if ($action == 0) {
+        string $targets[] = performUntrim_targets();
+        if (!size($targets))
+            error "Select the trimmed surfaces to untrim.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

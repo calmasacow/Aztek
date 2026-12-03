@@ -5265,3 +5265,9 @@ scenes: the same picture but for line edges.
   set given the procedure names the current set as -uvSetNameInput, which Aztek's polyCopyUV needs. Which values
   $comp takes, the optionVar names and defaults are Aztek's own, not checked against the reference; the option boxes
   are not checked in a running window.
+- 03/12/2026: performUntrim, performSurfaceClose (with closeSurfaceVisibility), performTransferAttributes and
+  performTransferShadingSets with their option boxes and the transfer option boxes' GenerateCmd, Refresh and
+  optionVar and interface procedures, onto untrim, closeSurface, transferAttributes and transferShadingSets. Transfer
+  Shading Sets' search method is 0 or 1, as Aztek's transferShadingSets takes it. The option box layouts, optionVar
+  names and defaults are Aztek's own, not checked against the reference; the option boxes are not checked in a
+  running window.

@@ -4350,14 +4350,14 @@ closestPointOn		int $doSpaceLocator, int $doObjLocator	closestPointOn.mel	missin
 closestPointOnCallback		string $parent, int $doIt	performClosestPointOn.mel	missing	
 closestPointOnSetup		string $parent, int $forceFactorySettings	performClosestPointOn.mel	missing	
 closeSurfaceBlendKnotInsertionControls		string $nodeName	AEcloseSurfaceTemplate.mel	missing	
-closeSurfaceCallback		string $parent, int $doIt, string $goToTool	performSurfaceClose.mel	missing	
+closeSurfaceCallback		string $parent, int $doIt, string $goToTool	performSurfaceClose.mel	done	scripts/others/performSurfaceClose.mel
 closeSurfaceMethodControls		string $nodeName	AEcloseSurfaceTemplate.mel	missing	
 closeSurfaceProperties			closeSurfaceToolScript.mel	missing	
-closeSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performSurfaceClose.mel	missing	
+closeSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performSurfaceClose.mel	done	scripts/others/performSurfaceClose.mel
 closeSurfaceToolScript	string	int $setToTool	closeSurfaceToolScript.mel	missing	
 closeSurfaceToolSetup		int $forceFactorySettings, string $goToTool	closeSurfaceToolScript.mel	missing	
 closeSurfaceValues		string $toolName	closeSurfaceToolScript.mel	missing	
-closeSurfaceVisibility		string $parent, int $method, int $insert	performSurfaceClose.mel	missing	
+closeSurfaceVisibility		string $parent, int $method, int $insert	performSurfaceClose.mel	done	scripts/others/performSurfaceClose.mel
 clusterCurve			clusterCurve.mel	done	scripts/others/clusterCurve.mel
 clusterSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
 cM_checkForInvalidMuscleObjects			cMuscle.mel	n/a	out of scope (CLAUDE.md): muscle system
@@ -11228,7 +11228,7 @@ performSubdToNurbs	string	int $action	performSubdToNurbs.mel	missing
 performSubstituteGeomCallback		string $parent, int $doIt	performSubstituteGeometry.mel	missing	
 performSubstituteGeometry	string	int $action	performSubstituteGeometry.mel	missing	
 performSubstituteGeomSetup		string $parent, int $forceFactorySettings	performSubstituteGeometry.mel	missing	
-performSurfaceClose	string	int $action, string $goToTool	performSurfaceClose.mel	missing	
+performSurfaceClose	string	int $action, string $goToTool	performSurfaceClose.mel	done	scripts/others/performSurfaceClose.mel
 performSurfaceReverse	string	int $action, string $goToTool	performSurfaceReverse.mel	done	scripts/others/performSurfaceReverse.mel
 performSurfaceSampling		int $action	performSurfaceSampling.mel	missing	
 performSweep	string	int $action	performSweep.mel	missing	
@@ -11258,9 +11258,9 @@ performTextureViewImageRangeOptions	string	int $action	performTextureViewImageRa
 performTextureViewRandomizeShellsOptions	string	int $action	performTextureViewRandomizeShellsOptions.mel	missing	
 performTextureViewTextureBordersOptions	string	int $action	performTextureViewTextureBordersOptions.mel	missing	
 performTextureViewUVStatisticsHUDOptions	string	int $action	performTextureViewUVStatisticsHUDOptions.mel	missing	
-performTransferAttributes		int $action	performTransferAttributes.mel	missing	
+performTransferAttributes		int $action	performTransferAttributes.mel	done	scripts/others/performTransferAttributes.mel
 performTransferContainer	string	int $action	performTransferContainer.mel	missing	
-performTransferShadingSets		int $action	performTransferShadingSets.mel	missing	
+performTransferShadingSets		int $action	performTransferShadingSets.mel	done	scripts/others/performTransferShadingSets.mel
 performTransferVertexOrder	int		performTransferVertexOrder.mel	missing	
 performTransplantHair	string	int $action	performTransplantHair.mel	missing	
 performTransplantHairCallback		string $parent, int $doIt	performTransplantHair.mel	missing	
@@ -11275,7 +11275,7 @@ performUnmirrorSmoothProxyCallback		string $parent, int $doIt	performUnmirrorSmo
 performUnmirrorSmoothProxySetup		string $parent, int $forceFactorySettings	performUnmirrorSmoothProxy.mel	missing	
 performUnparent	string	int $action	performUnparent.mel	done	scripts/others/performUnparent.mel
 performUnstackShells	string	int $action	performUnstackShells.mel	missing	
-performUntrim	string	int $action, string $goToTool	performUntrim.mel	missing	
+performUntrim	string	int $action, string $goToTool	performUntrim.mel	done	scripts/others/performUntrim.mel
 performUpdateBindingSet	string	int $action	performUpdateBindingSet.mel	missing	
 performUpdatePoseShape		string $tpl, string $poseName, string $blendShape	performUpdatePoseShape.mel	missing	
 performUVDistortionOptions	string	int $action	performUVDistortionOptions.mel	missing	
@@ -14893,17 +14893,17 @@ touchSensorAssociationEditor			relationshipEditor.mel	missing
 trackProperties			trackProperties.mel	missing	
 trackRenameWindow		int $track, string $title, string $userTitle, int $isAudio	SequenceEdMenu.mel	missing	
 trackValues		string $toolName	trackValues.mel	missing	
-transferAttributesCallback		string $parent, int $doIt	performTransferAttributes.mel	missing	
-transferAttributesGenerateCmd	string		performTransferAttributes.mel	missing	
-transferAttributesRefresh			performTransferAttributes.mel	missing	
-transferAttributesSetOptionVarsFromUI		string $parent	performTransferAttributes.mel	missing	
-transferAttributesSetUIFromOptionVars		string $parent, int $forceFactorySettings	performTransferAttributes.mel	missing	
+transferAttributesCallback		string $parent, int $doIt	performTransferAttributes.mel	done	scripts/others/performTransferAttributes.mel
+transferAttributesGenerateCmd	string		performTransferAttributes.mel	done	scripts/others/performTransferAttributes.mel
+transferAttributesRefresh			performTransferAttributes.mel	done	scripts/others/performTransferAttributes.mel
+transferAttributesSetOptionVarsFromUI		string $parent	performTransferAttributes.mel	done	scripts/others/performTransferAttributes.mel
+transferAttributesSetUIFromOptionVars		string $parent, int $forceFactorySettings	performTransferAttributes.mel	done	scripts/others/performTransferAttributes.mel
 transferNodesToContainer		string $nodes[], string $container	containerOperations.mel	missing	
-transferShadingSetsCallback		string $parent, int $doIt	performTransferShadingSets.mel	missing	
-transferShadingSetsGenerateCmd	string		performTransferShadingSets.mel	missing	
-transferShadingSetsRefresh			performTransferShadingSets.mel	missing	
-transferShadingSetsSetOptionVarsFromUI		string $parent	performTransferShadingSets.mel	missing	
-transferShadingSetsSetUIFromOptionVars		string $parent, int $forceFactorySettings	performTransferShadingSets.mel	missing	
+transferShadingSetsCallback		string $parent, int $doIt	performTransferShadingSets.mel	done	scripts/others/performTransferShadingSets.mel
+transferShadingSetsGenerateCmd	string		performTransferShadingSets.mel	done	scripts/others/performTransferShadingSets.mel
+transferShadingSetsRefresh			performTransferShadingSets.mel	done	scripts/others/performTransferShadingSets.mel
+transferShadingSetsSetOptionVarsFromUI		string $parent	performTransferShadingSets.mel	done	scripts/others/performTransferShadingSets.mel
+transferShadingSetsSetUIFromOptionVars		string $parent, int $forceFactorySettings	performTransferShadingSets.mel	done	scripts/others/performTransferShadingSets.mel
 transferToLayer			transferToLayer.mel	missing	
 transferValuesCallback		string $parent, int $doIt	performTransferContainer.mel	missing	
 transferValuesSetup		string $parent, int $forceFactorySettings	performTransferContainer.mel	missing	
@@ -15065,11 +15065,11 @@ unstackShellsOptionsUI	string		performUnstackShells.mel	missing
 unstackShellsSetOptionVars		int $forceFactorySettings	performUnstackShells.mel	missing	
 UnstackShellsSetup		string $parent, int $forceFactorySettings	performUnstackShells.mel	missing	
 untitledFileName	string		untitledFileName.mel	done	scripts/others/untitledFileName.mel
-untrimCallback		string $parent, int $doIt, string $goToTool	performUntrim.mel	missing	
+untrimCallback		string $parent, int $doIt, string $goToTool	performUntrim.mel	done	scripts/others/performUntrim.mel
 untrimPreset		int $doHistory, int $replaceOrig, int $doChanges, int $doAsScript	untrimPreset.mel	missing	
 untrimProperties			untrimToolScript.mel	missing	
 untrimSetOptionVars		int $forceFactorySettings	untrimSetOptionVars.mel	missing	
-untrimSetup		string $parent, int $forceFactorySettings, string $goToTool	performUntrim.mel	missing	
+untrimSetup		string $parent, int $forceFactorySettings, string $goToTool	performUntrim.mel	done	scripts/others/performUntrim.mel
 untrimToolScript	string	int $setToTool	untrimToolScript.mel	missing	
 untrimToolSetup		int $forceFactorySettings, string $goToTool	untrimToolScript.mel	missing	
 untrimValues		string $toolName	untrimToolScript.mel	missing	
