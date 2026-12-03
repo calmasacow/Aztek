@@ -24,18 +24,90 @@ proc int prefOpen(string $column) {
     if (!`control -exists $column`)
         columnLayout -adjustableColumn true $column;
     if (`columnLayout -query -numberOfChildren $column` > 0)
-        return;
+        return 0;
     setParent $column;
-    if (!`uiTemplate -exists prefsTemplate`)
-        uiTemplate prefsTemplate;
-    setUITemplate -pushTemplate prefsTemplate;
-    separator -style "none" -height 1;
+    prefPushTemplate();
+    separator -st "none" -h 1;
     return 1;
 }
 
 proc prefClose(string $column) {
     setParent $column;
-    setUITemplate -popTemplate;
+    prefPopTemplate();
+}
+
+proc prefPushTemplate() {
+    if (!`uiTemplate -exists prefsTemplate`)
+        uiTemplate prefsTemplate;
+    setUITemplate -pst "prefsTemplate";
+}
+
+proc prefPopTemplate() {
+    setUITemplate -ppt;
+}
+
+
+// Small doors onto the procedures above, so the page code says what it wants rather than repeating the call.
+proc prefColourMenuRefresh() {
+    if (`exists updateColorMgtPrefsOptionMenus`)
+        updateColorMgtPrefsOptionMenus();
+}
+
+proc prefCadenceRefresh() {
+    eval("updateCadenceLineWorkingUnit()");
+}
+
+proc prefQuadDrawSync() {
+    eval("changeQuadDrawOM()");
+}
+
+proc prefColourWidgetState() {
+    eval("enableColorMgtPrefsWidgets()");
+}
+
+proc prefSpeedLabels() {
+    eval("prefWndAnimOptionChanged 0");
+}
+
+proc prefCadenceMenuSync() {
+    eval("prefAnimEdCadenceLineChanged()");
+}
+
+proc prefRangesToWholeFrames() {
+    eval("RoundCurrentTimeAndPlaybackAnimationRanges()");
+}
+
+proc prefRangeFields() {
+    eval("UpdatePlaybackAndAnimationRanges()");
+}
+
+proc prefDpiNotice() {
+    eval("printDpiSettingChangeWarning()");
+}
+
+proc prefSaveHelpPath() {
+    eval("prefWndHelpLocationValueUpdate()");
+}
+
+proc prefColourEnabled() {
+    eval("onColorMgtEnabledChanged()");
+}
+
+proc prefFpFormatSync() {
+    eval("floatingPointRenderTargetFormatChangedCM()");
+}
+
+proc prefTransformMenuSettings(string $flag, string $type) {
+    eval("createColorUserTransformSettings \"" + $flag + "\" \"" + $type + "\"");
+}
+
+proc prefSpeedHUD() {
+    if (`exists updatePlaybackSpeedHUD`)
+        updatePlaybackSpeedHUD();
+}
+
+proc int prefPolygonsExist() {
+    return `isTrue "PolygonsExists"`;
 }
 
 // Run the page's update procedure when this build has one.
@@ -93,14 +165,14 @@ proc string prefSelectionToLabel(string $type) {
     return $type;
 }
 
-proc string prefSelectionFromLabel(string $label) {
+proc string prefSelectionFromLabel(string $uiName) {
     string $types[] = prefSelectionTypes();
     string $labels[] = prefSelectionLabels();
     int $i = 0;
     for ($i = 0; $i < size($labels); $i++)
-        if ($labels[$i] == $label)
+        if ($labels[$i] == $uiName)
             return $types[$i];
-    return $label;
+    return $uiName;
 }
 
 // The time units the reference offers, in the order its menu shows them, and their labels.
@@ -198,18 +270,18 @@ proc prefComponent(string $name, int $state) {
 
 global proc prefWndToggleShowPlaneHandles (int $on) {
     if (prefHasControl("manipPHO"))
-        intSliderGrp -edit -enable $on manipPHO;
+        intSliderGrp -e -en $on manipPHO;
     if (`exists manipOptions`)
-        manipOptions -showPlaneHandles $on;
+        eval("manipOptions -showPlaneHandles " + $on);
     else
         optionVar -intValue prefManipShowPlaneHandles $on;
 }
 
 global proc prefWndToggleShowPivotManipHandle (int $on) {
     if (prefHasControl("manipPRO"))
-        intSliderGrp -edit -enable $on manipPRO;
+        intSliderGrp -e -en $on manipPRO;
     if (`exists manipOptions`)
-        manipOptions -showPivotRotateHandle $on;
+        eval("manipOptions -showPivotRotateHandle " + $on);
     else
         optionVar -intValue prefManipShowPivotHandle $on;
 }
@@ -232,23 +304,23 @@ global proc setUpAxis(string $axis) {
 
 global proc toggleMenuBarsInPanels( int $state ) {
     global int $gUseMenusInPanels;
-    $gUseMenusInPanels = $state;
+    $gUseMenusInPanels = 0 + $state;
     if (!`exists getPanel`) {
         optionVar -intValue prefMenusInPanels $state;
         return;
     }
-    string $panels[] = `getPanel -allPanels`;
-    string $panel;
-    for ($panel in $panels) {
-        string $type = `getPanel -typeOf $panel`;
+    string $panelNames[] = `getPanel -allPanels`;
+    string $panelName;
+    for ($panelName in $panelNames) {
+        string $type = `getPanel -typeOf $panelName`;
         if ($type == "scriptedPanel") {
             if (`exists scriptedPanel`) {
-                string $kind = `scriptedPanel -query -type $panel`;
+                string $kind = `scriptedPanel -query -type $panelName`;
                 if ($kind == "shaderBallPanel")
                     continue;
             }
         }
-        `panel -edit -menuBarVisible $state $panel`;
+        `panel -edit -menuBarVisible $state $panelName`;
     }
 }
 
@@ -357,7 +429,7 @@ global proc RoundCurrentTimeAndPlaybackAnimationRanges() {
     int $end = prefRoundFrame(`playbackOptions -query -animationEndTime`);
     currentTime -edit $now;
     playbackOptions -edit -minTime $min -maxTime $max -animationStartTime $start -animationEndTime $end;
-    UpdatePlaybackAndAnimationRanges();
+    prefRangeFields();
 }
 
 global proc prefWndTimeUnitsChanged(string $callerWidget) {
@@ -367,10 +439,10 @@ global proc prefWndTimeUnitsChanged(string $callerWidget) {
     int $keepKeys = !`optionVar -query keepKeysAtCurrentFrame`;
     currentUnit -time (prefTimeUnitAt($which)) -updateAnimation $keepKeys;
     if (`optionVar -query roundRangesToWholeValue`)
-        RoundCurrentTimeAndPlaybackAnimationRanges();
+        prefRangesToWholeFrames();
     optionVar -floatValue playbackMin `playbackOptions -query -minTime` -floatValue playbackMax `playbackOptions -query -maxTime`;
     if (`optionVar -query animEdCadenceLineType` == 1)
-        updateCadenceLineWorkingUnit();
+        prefCadenceRefresh();
 }
 
 global proc dynPrefSetRunup( int $state ) {
@@ -400,23 +472,23 @@ global proc prefWndAnimOptionChanged( int $setSpeed ) {
     else if ($which == 4) $speed = 2.0;
     else if ($which == 5) $speed = $other;
 
-    float $maxSpeed = 0.0;
+    float $topSpeed = 0.0;
     int $maxWhich = `optionMenuGrp -query -select maxSpeedOpts`;
-    if ($maxWhich == 2) $maxSpeed = 1.0;
-    else if ($maxWhich == 3) $maxSpeed = 0.5;
-    else if ($maxWhich == 4) $maxSpeed = 2.0;
+    if ($maxWhich == 2) $topSpeed = 1.0;
+    else if ($maxWhich == 3) $topSpeed = 0.5;
+    else if ($maxWhich == 4) $topSpeed = 2.0;
 
     if ($setSpeed) {
-        playbackOptions -playbackSpeed $speed;
+        playbackOptions -ps $speed;
         if (prefHasControl("playbackSpeedT"))
-            text -edit -enable ($which == 5) playbackSpeedT;
+            text -e -en ($which == 5) playbackSpeedT;
         if (prefHasControl("playbackSpeedFF"))
-            floatField -edit -enable ($which == 5) playbackSpeedFF;
+            floatField -e -en ($which == 5) playbackSpeedFF;
         if (prefHasControl("playbackByRow"))
             rowLayout -edit -enable $byFrames playbackByRow;
         optionMenuGrp -edit -enable $byFrames maxSpeedOpts;
         if ($byFrames)
-            playbackOptions -maxPlaybackSpeed $maxSpeed;
+            playbackOptions -mps $topSpeed;
     }
 
     string $fpsText = prefFPSLabel();
@@ -440,7 +512,7 @@ global proc prefWndAnimOptionChanged( int $setSpeed ) {
     if (prefHasControl("maxPlaybackSpeedHalf")) menuItem -edit -label $half maxPlaybackSpeedHalf;
     if (prefHasControl("maxPlaybackSpeedTwice")) menuItem -edit -label $twice maxPlaybackSpeedTwice;
     if (`exists updatePlaybackSpeedHUD`)
-        updatePlaybackSpeedHUD();
+        prefSpeedHUD();
 }
 
 global proc updatePlaybackLoopingRadioButton() {
@@ -482,7 +554,7 @@ global proc prefSelectPriorListChanged() {
     if (!prefHasControl("priorList") || !prefHasControl("priorVal"))
         return;
     string $selected[] = `textScrollList -query -selectItem priorList`;
-    if (size($selected) == 0)
+    if (size($selected) < 1)
         return;
     string $type = prefSelectionFromLabel($selected[0]);
     int $value = eval("selectPriority -query -" + $type);
@@ -503,10 +575,10 @@ global proc prefSelectPriorValChanged() {
         string $type = prefSelectionFromLabel($selected[$i]);
         eval("selectPriority -" + $type + " " + $value);
         if ($savingCustom) {
-            int $j;
-            for ($j = 0; $j < size($gSelItems); $j++) {
-                if ($gSelItems[$j] == $type) {
-                    $gCustomSelPriority[$j] = $value;
+            int $slot = 0;
+            for ($slot = 0; $slot < size($gSelItems); $slot++) {
+                if ($gSelItems[$slot] == $type) {
+                    $gCustomSelPriority[$slot] = $value;
                     break;
                 }
             }
@@ -546,7 +618,7 @@ global proc prefsChangeOutputType(int $mode) {
     if ($current == -1)
         $go = `confirmDialog -title "Information" -messageAlign "left" -message "Some objects are mixed. Change them all to one type?" -button "OK" -button "Cancel" -defaultButton "Cancel" -cancelButton "Cancel"`;
     if ($go == "OK") {
-        modelWithType($mode);
+        eval("modelWithType " + $mode);
         if (prefHasControl("modelWithType5"))
             radioButtonGrp -edit -enable 0 modelWithType5;
     }
@@ -565,7 +637,7 @@ global proc prefWndIntScaleChanged () {
     $value = `substitute "\\%" $value ""`;
     float $scale = ((int) $value) / 100.0;
     optionVar -floatValue interfaceScalingValue $scale;
-    printDpiSettingChangeWarning();
+    prefDpiNotice();
 }
 
 global proc defaultVertexNormalMethodChanged_CB () {
@@ -605,7 +677,7 @@ global proc prefsChangeToolType(int $mode) {
     if ($current == -1)
         $go = `confirmDialog -title "Information" -messageAlign "left" -message "Some tools are mixed. Change them all to one mode?" -button "OK" -button "Cancel" -defaultButton "Cancel" -cancelButton "Cancel"`;
     if ($go == "OK") {
-        modelWithToolsAll($mode);
+        eval("modelWithToolsAll " + $mode);
         if (prefHasControl("modelWithTools3"))
             radioButtonGrp -edit -enable 0 modelWithTools3;
     }
@@ -615,7 +687,7 @@ global proc prefsChangeToolType(int $mode) {
 
 global proc prefsChangeNodeNameScheme(int $mode) {
     if (`exists modelNodeNameScheme`)
-        modelNodeNameScheme($mode);
+        eval("modelNodeNameScheme " + $mode);
     else
         optionVar -intValue prefNodeNameScheme $mode;
 }
@@ -694,10 +766,10 @@ global proc prefWndHelpLanguageChanged() {
     $gHelpLanguage = "en_US";
     if (prefHasControl("helpLanguagePopup")) {
         string $selected = `optionMenu -query -value helpLanguagePopup`;
-        string $language;
-        for ($language in $gAvailableLanguages) {
+        string $languageEntry;
+        for ($languageEntry in $gAvailableLanguages) {
             string $parts[];
-            tokenize $language ":" $parts;
+            tokenize $languageEntry ":" $parts;
             if (size($parts) > 1 && $selected == $parts[1]) {
                 $gHelpLanguage = $parts[0];
                 break;
@@ -706,7 +778,7 @@ global proc prefWndHelpLanguageChanged() {
     }
     optionVar -stringValue helpLanguage $gHelpLanguage;
     if ($original != $gHelpLanguage)
-        optionVar -remove helpLanguageMismatchConfirm;
+        optionVar -rm ("helpLanguage" + "MismatchConfirm");
 }
 
 global proc prefWndHelpLocationModeUpdate() {
@@ -732,7 +804,7 @@ global proc prefWndHelpLocationValueUpdate() {
 global proc int prefWndHelpLocationBrowserCallBack(string $dirName, string $fileType) {
     if (prefHasControl("helpDirectoryField"))
         textField -edit -fileName $dirName helpDirectoryField;
-    prefWndHelpLocationValueUpdate();
+    prefSaveHelpPath();
     return 1;
 }
 
@@ -772,7 +844,7 @@ global proc prefWndViewOpacityChanged() {
     string $text = `optionMenuGrp -query -value ViewCubeOpacityMenu`;
     $text = `substitute "\\%" $text ""`;
     float $opacity = ((float) $text) / 100.0;
-    viewManip -minOpacity $opacity;
+    eval("viewManip -minOpacity " + $opacity);
 }
 
 global proc prefInteractionModeChanged() {
@@ -814,7 +886,7 @@ global proc saveInteractionModePrefChanges() {
         ? "The interaction mode change also applies to the suite." : "The interaction mode change applies to this copy only.";
     string $confirm = `confirmDialog -title "Interaction Mode" -message $message -button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel" -dismissString "Cancel"`;
     if ($confirm == "OK") {
-        suitePrefs -applyToSuite $gSuitesInteractionModeChange;
+        eval("suitePrefs -applyToSuite \"" + $gSuitesInteractionModeChange + "\"");
         $gSuitesInteractionMode = $gSuitesInteractionModeChange;
     }
     $gSuitesInteractionModeChange = "none";
@@ -826,8 +898,8 @@ global proc saveInteractionModePrefChanges() {
 
 global proc prefsCreateAppearance() {
     global string $gModeOptionsMenu;
-    string $parent = "prefAppearCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefAppearPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "Startup";
@@ -836,7 +908,7 @@ global proc prefsCreateAppearance() {
             -changeCommand "optionVar -intValue showHomeScreenOnStartup #1" ShowHomeScreenOnStartupChk;
         checkBoxGrp -numberOfCheckBoxes 1 -label " " -label1 "Show the home screen icon in the menu bar"
             -changeCommand "optionVar -intValue showHomeMenubarIcon #1" ShowHomeMenubarIconChk;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Interface";
@@ -867,7 +939,7 @@ global proc prefsCreateAppearance() {
             menuItem -label "Expression Editor";
             menuItem -label "Text Editor";
             menuItem -label "Other";
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "What's New";
@@ -875,7 +947,7 @@ global proc prefsCreateAppearance() {
         checkBoxGrp -numberOfCheckBoxes 1 -label " " -label1 "Highlight What's New"
             -changeCommand1 "optionVar -intValue whatsNewHighlighting #1" highlightWhatsNewChk;
         colorSliderGrp -label "Highlight Color" -changeCommand "optionVar -floatValue3 whatsNewHighlightColor 1 1 1" whatsNewHighlightColorSlider;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Devices";
@@ -885,7 +957,7 @@ global proc prefsCreateAppearance() {
         if (`exists about` && `about -mac`)
             radioButtonGrp -numberOfRadioButtons 3 -label "Mouse Tracking" -labelArray3 "One Button" "Two Button" "Three Button"
                 -on1 "if (`exists mouse`) mouse -mouseButtonTracking 1" -on2 "if (`exists mouse`) mouse -mouseButtonTracking 2" -on3 "if (`exists mouse`) mouse -mouseButtonTracking 3" mouseTracking;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Interface Scale";
@@ -900,15 +972,15 @@ global proc prefsCreateAppearance() {
             menuItem -label "100%"; menuItem -label "125%"; menuItem -label "150%"; menuItem -label "200%";
         radioButtonGrp -numberOfRadioButtons 1 -vertical true -label "" -label1 "No Scale"
             -on1 "optionMenuGrp -edit -enable false customScaleOpt; optionVar -intValue interfaceScalingMode 2; printDpiSettingChangeWarning" -shareCollection dpiSettingOpt dpiSettingOpt2;
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateAppearance");
 }
 
 global proc prefsCreateElements() {
-    string $parent = "prefElementsCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefElementsPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "Visible UI Elements";
@@ -920,7 +992,7 @@ global proc prefsCreateElements() {
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Command Line" -changeCommand "prefComponent(\"CommandLine\", #1)" commandLineCheckBox;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Help Line" -changeCommand "prefComponent(\"HelpLine\", #1)" helpLineCheckBox;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Tool Box" -changeCommand "prefComponent(\"Toolbox\", #1)" toolboxCheckBox;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Editor in Main Window";
@@ -934,7 +1006,7 @@ global proc prefsCreateElements() {
         separator -style "single";
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Separate Channel Box and Layer Editor"
             -changeCommand1 "optionVar -intValue channelsLayersSeparate #1" channelsLayersSeparatePrefChk;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Panel Configurations" sConfig;
@@ -946,9 +1018,9 @@ global proc prefsCreateElements() {
         optionMenuGrp -label "" -changeCommand "optionVar -stringValue newSceneLayout #1" configOpts;
             menuItem -label "Four View"; menuItem -label "Perspective"; menuItem -label "Outliner and Perspective";
         checkBoxGrp -numberOfCheckBoxes 1 -label "On New Scene" -label1 "Reset model view settings" -changeCommand1 "optionVar -intValue resetModelViewsOnNewScene #1" ResetModelViewsOnNewScene;
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateElements");
 }
 
@@ -972,12 +1044,12 @@ global proc string internationalizedLanguageLabel(string $locale) {
 }
 
 global proc prefsSwitchUILanguageMode() {
-    string $parent = "prefLanguageCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefLanguagePage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "Language";
-        formLayout languageSettingLayout;
+        formLayout prefLanguageForm;
         string $info = "Choose the language the interface uses after a restart.";
         if (disablePrefsUILanguageForEnv())
             $info = "The interface language is set by the environment and cannot be changed here.";
@@ -986,10 +1058,10 @@ global proc prefsSwitchUILanguageMode() {
         string $menu = `optionMenu -width 220 -changeCommand "prefUILanguageChanged" UILanguageOptionMenu`;
         if (`exists about` && `about -languageResources`) {
             string $languages[] = `about -languageResources`;
-            string $language;
-            for ($language in $languages) {
+            string $languageEntry;
+            for ($languageEntry in $languages) {
                 string $parts[];
-                tokenize $language ":" $parts;
+                tokenize $languageEntry ":" $parts;
                 if (size($parts) > 0)
                     menuItem -enable (enableLanguageItem($parts[0])) -label (internationalizedLanguageLabel($parts[0])) $menu;
             }
@@ -1000,10 +1072,10 @@ global proc prefsSwitchUILanguageMode() {
         formLayout -edit -attachForm $infoCtl "top" 10 -attachForm $infoCtl "left" 40
             -attachControl $labelCtl "top" 8 $infoCtl -attachForm $labelCtl "left" 23
             -attachControl $menu "top" 8 $infoCtl -attachControl $menu "left" 10 $labelCtl -attachForm $menu "bottom" 10
-            languageSettingLayout;
-    setParent($parent);
+            prefLanguageForm;
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
 }
 
 global proc prefUILanguageChanged() {
@@ -1026,8 +1098,8 @@ global proc prefsCreateWindows() {
     global int $gUseNewScenePanelConfig;
     global int $gUseScenePanelConfig;
     global int $gUseSaveScenePanelConfig;
-    string $parent = "prefWindowsCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefWindowsPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "In View Messages";
@@ -1045,19 +1117,19 @@ global proc prefsCreateWindows() {
         setParent("..");
         intSliderGrp -label "Font Size" -field 12 -min 6 -max 32 -changeCommand "optionVar -intValue inViewMessageFontSize #1" prefsInViewMessageFontSize;
         intSliderGrp -label "Opacity" -field 75 -min 0 -max 100 -changeCommand "optionVar -intValue inViewMessageOpacity #1" prefsInViewMessageOpacity;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Popup Help";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "Tool Clips" -changeCommand "optionVar -intValue popupHelpMode #1" popupHelpMode;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Simple tool clips" -changeCommand "optionVar -intValue popupSimpleHelpMode #1" popupSimpleHelpMode;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Help Location";
-        columnLayout -adjustableColumn true helpLocationColumnLayout;
-        rowLayout;
+        columnLayout -adjustableColumn true prefHelpLocationBox;
+        rowLayout -numberOfColumns 1;
             optionMenu -label "Language" -changeCommand "prefWndHelpLanguageChanged" helpLanguagePopup;
             if (size($gHelpLanguage) == 0)
                 $gHelpLanguage = "en_US";
@@ -1065,20 +1137,20 @@ global proc prefsCreateWindows() {
             menuItem -label "Japanese" "Japanese";
         setParent("..");
         separator -style "single";
-        radioCollection;
+        radioCollection prefHelpModeRadios;
         radioButton -label "Local Help" -onCommand "prefWndHelpLocationModeUpdate" adskWebSiteBtn;
         separator -style "single";
         radioButton -label "Custom Path" -onCommand "prefWndHelpLocationModeUpdate" customPathBtn;
-        setParent helpLocationColumnLayout;
+        setParent prefHelpLocationBox;
         separator -style "single";
         rowLayout -nc 2;
             textField -text `optionVar -query ("customPathHelpUrl" + $gMayaVersionYear)` -width 365
                 -changeCommand "if (`optionVar -exists helpModeHold`) prefWndHelpLocationValueUpdate" helpDirectoryField;
             symbolButton -image "navButtonBrowse.png" -command "prefWndHelpLocationBrowser" browseBtn;
-        setParent helpLocationColumnLayout;
+        setParent prefHelpLocationBox;
     setParent("..");
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateWindows");
 }
 
@@ -1109,8 +1181,8 @@ global proc string getDefaultLocalHelpLocationFromTextFile() {
 global proc prefsCreateDisplay() {
     global string $gMaxTexResSliderStr;
     global string $gLineWidthSliderStr;
-    string $parent = "prefDisplayCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefDisplayPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "Performance";
@@ -1126,7 +1198,7 @@ global proc prefsCreateDisplay() {
             menuItem -label "Immediate"; menuItem -label "Deferred"; menuItem -label "Parallel";
         checkBoxGrp -numberOfCheckBoxes 1 -label " " -label1 "Generate UV previews" -changeCommand1 "optionVar -intValue generateUVTilePreviewsOnSceneLoad #1" generateUvTilePreviewCBG;
         checkBoxGrp -numberOfCheckBoxes 1 -label " " -label1 "Start the viewport paused" -changeCommand1 "optionVar -intValue vp2PauseState #1" startVp2PausedCBG;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "View";
@@ -1145,7 +1217,7 @@ global proc prefsCreateDisplay() {
         radioButtonGrp -numberOfRadioButtons 2 -label "Display Gradient" -labelArray2 "On" "Off"
             -on1 "displayPref -displayGradient true" -on2 "displayPref -displayGradient false" displayGradientRBG;
         $gLineWidthSliderStr = `floatSliderGrp -label "Line Width" -field true -min 1 -max 10 -precision 1 -changeCommand "updateLineWidth #1" lineWidthSlider`;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Viewport";
@@ -1156,9 +1228,9 @@ global proc prefsCreateDisplay() {
             optionMenuGrp -label "Viewport Renderer" -changeCommand "optionVar -intValue viewportRenderer `optionMenuGrp -query -select viewportRendererMenu`" viewportRendererMenu;
                 menuItem -label "Default Quality Rendering"; menuItem -label "OpenGL";
         }
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateDisplay");
 }
 
@@ -1192,15 +1264,15 @@ global proc prefSetSwatchGenSize() {
         return;
     string $items[] = `optionMenuGrp -query -itemListShort swatchGenSizeMenu`;
     int $selected = `optionMenuGrp -query -select swatchGenSizeMenu` - 1;
-    int $data = 0;
+    int $chosenSize = 0;
     if ($selected < size($items) - 1) {
-        intFieldGrp -edit -enable false swatchGenSizeField;
-        $data = `menuItem -query -data $items[$selected]`;
+        intFieldGrp -e -en 0 swatchGenSizeField;
+        $chosenSize = `menuItem -query -data $items[$selected]`;
     } else {
-        intFieldGrp -edit -enable true swatchGenSizeField;
-        $data = `intFieldGrp -query -value1 swatchGenSizeField`;
+        intFieldGrp -e -en 1 swatchGenSizeField;
+        $chosenSize = `intFieldGrp -query -value1 swatchGenSizeField`;
     }
-    optionVar -intValue maxImageSizeForSwatchGen $data;
+    optionVar -iv maxImageSizeForSwatchGen $chosenSize;
 }
 
 global proc prefSetMaterialLoadingMode() {
@@ -1214,10 +1286,10 @@ global proc prefSetMaterialLoadingMode() {
 }
 
 global proc updateCadenceLineWorkingUnit() {
-    float $fps = getCadenceLineWorkingUnitInFPS();
-    optionVar -floatValue animEdCadenceLineFreq $fps;
+    float $rate = getCadenceLineWorkingUnitInFPS();
+    optionVar -floatValue animEdCadenceLineFreq $rate;
     if (prefHasControl("animEdCadenceLineFreq"))
-        floatField -edit -value $fps animEdCadenceLineFreq;
+        floatField -e -v $rate animEdCadenceLineFreq;
 }
 
 global proc prefAnimEdCadenceLineChanged() {
@@ -1228,13 +1300,11 @@ global proc prefAnimEdCadenceLineChanged() {
     if ($menu == 2) $value = 1;
     else if ($menu == 3) $value = 2;
     optionVar -intValue animEdCadenceLineType $value;
-    int $enableFreq = 0;
+    int $customRate = ($value == 2);
     if ($value == 1)
-        updateCadenceLineWorkingUnit();
-    else if ($value == 2)
-        $enableFreq = 1;
+        prefCadenceRefresh();
     if (prefHasControl("animEdCadenceLineFreq"))
-        floatField -edit -enable $enableFreq animEdCadenceLineFreq;
+        floatField -e -en $customRate animEdCadenceLineFreq;
 }
 
 global proc prefGraphEdValueLineDisplayChanged() {
@@ -1291,8 +1361,8 @@ global proc updateMaxTextureResolution( int $sz ) {
 // ---------------------------------------------------------------------------------------------------------------------
 
 global proc prefsCreateNURBS() {
-    string $parent = "prefNURBSCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefNURBSPage";
+    if (!prefOpen($page))
         return;
     int $surfaces = `isTrue SurfaceUIExists`;
 
@@ -1312,18 +1382,18 @@ global proc prefsCreateNURBS() {
             intSliderGrp -field true -label "Shaded Divisions" -min 1 -max 16 -changeCommand "displaySmoothness -displayCount -patchShaded #1" nurbsDivS;
         radioButtonGrp -numberOfRadioButtons 2 -label "Surface Precision" -label1 "Standard" -label2 "High"
             -on1 "toggle -highPrecisionNurbs -state 0" -on2 "toggle -highPrecisionNurbs -state 1" highPrecisionNurbsRadio;
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateNURBS");
 }
 
 global proc prefsCreatePolys() {
-    string $parent = "prefPolysCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefPolysPage";
+    if (!prefOpen($page))
         return;
-    if (!`isTrue "PolygonsExists"`) {
-        prefClose($parent);
+    if (!prefPolygonsExist()) {
+        prefClose($page);
         return;
     }
 
@@ -1365,28 +1435,28 @@ global proc prefsCreatePolys() {
             menuItem -label "Off"; menuItem -label "On"; menuItem -label "Keep Wire"; menuItem -label "Keep Hard Edges";
         optionMenuGrp -label "Default Smooth Draw Type" -changeCommand "defaultSmoothDrawTypeChanged_CB" polyDefaultSmoothDrawType_OMG;
             menuItem -label "Catmull-Clark"; menuItem -label "OpenSubdiv Uniform"; menuItem -label "OpenSubdiv Adaptive";
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdatePolys");
 }
 
 global proc prefsCreateSubdivs() {
-    string $parent = "prefSubdivsCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefSubdivsPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Subdivision Display";
         columnLayout -adjustableColumn 1;
         radioButtonGrp -numberOfRadioButtons 2 -label "Component Display" -labelArray2 "Points" "Numbers"
             -on1 "if (`exists subdDisplayMode`) subdDisplayMode -showComponentsAsNumerals 0" -on2 "if (`exists subdDisplayMode`) subdDisplayMode -showComponentsAsNumerals 1" subdivDisplayRBG;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateSubdivs");
 }
 
 global proc prefsCreateFonts() {
-    string $parent = "prefFontsCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefFontsPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Fonts";
         columnLayout -adjustableColumn 1;
@@ -1395,8 +1465,8 @@ global proc prefsCreateFonts() {
         radioButtonGrp -numberOfRadioButtons 1 -shareCollection defaultFontOpt -label "" -label1 "Custom Font" -on1 "optionVar -intValue fontSetOpt 2; displayPref -fontSettingMode 2" customFontOpt;
         intSliderGrp -label "Small Font Size" -field true -min 9 -max 12 -changeCommand "displayPref -smallFontSize #1" SmallFontsSizeSlider;
         intSliderGrp -label "Default Font Size" -field true -min 9 -max 24 -changeCommand "displayPref -defaultFontSize #1" DefaultFontsSizeSlider;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateFonts");
 }
 
@@ -1416,8 +1486,8 @@ global proc prefSetBPGlobalPressureCurveInterpolation() {
 }
 
 global proc prefsCreateBluePencil() {
-    string $parent = "prefBluePencilCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefBluePencilPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Blue Pencil Options";
         columnLayout -adjustableColumn 1;
@@ -1432,14 +1502,14 @@ global proc prefsCreateBluePencil() {
             button -label "Reset Global Pressure Curve" -command "optionVar -stringValue bluePencilGlobalPressureCurve `optionVar -default -query bluePencilGlobalPressureCurve`" prefsBluePencilResetGlobalPressureCurve;
             setParent("..");
         setParent("..");
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateBluePencil");
 }
 
 global proc prefsCreateManips() {
-    string $parent = "prefManipsCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefManipsPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "Manipulator Sizes";
@@ -1449,7 +1519,7 @@ global proc prefsCreateManips() {
         intSliderGrp -field true -label "Line Size" -min 1 -max 10 -step 1 -changeCommand "manipOptions -lineSize #1" manipLS;
         floatSliderGrp -field true -label "Line Pick Size" -min 1 -max 15 -precision 2 -step 1.0 -changeCommand "manipOptions -linePickSize #1" manipLP;
         floatSliderGrp -field true -label "Previous State Size" -min 1 -max 10 -precision 2 -step 0.01 -changeCommand "manipOptions -previousStateSize #1" manipPS;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Show Manipulator";
@@ -1465,45 +1535,45 @@ global proc prefsCreateManips() {
         radioButtonGrp -numberOfRadioButtons 2 -vertical true -label "Selection Change" -label1 "Reset to View Plane" -label2 "Remember Active Handle"
             -on1 "manipOptions -rememberActiveHandle 0" -on2 "manipOptions -rememberActiveHandle 1" manipHandleSelectionChange;
         intSliderGrp -field true -label "Pick Range" -min 1 -max 100 -step 1 -changeCommand "selectPref -manipClickBoxSize #1" manipPickRange;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Manipulator Plane Handles";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Plane Handle" -changeCommand "prefWndToggleShowPlaneHandles #1" manipSPH;
         intSliderGrp -field true -label "Plane Handle Offset" -min 0 -max 100 -step 1 -changeCommand "manipOptions -planeHandleOffset #1" manipPHO;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Pivot Manipulator";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Pivot Manip Rotation Handle" -changeCommand "prefWndToggleShowPivotManipHandle #1" manipSPR;
         intSliderGrp -field true -label "Pivot Manip Rotation Size" -min 30 -max 100 -step 1 -changeCommand "manipOptions -pivotRotateSize #1" manipPRO;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Light Manipulator";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Show penumbra and decay regions" -changeCommand "optionVar -intValue manipShowPenumbraDecayRegions #1" penumbraDecayRegions;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Channel Box Manipulator Settings";
         columnLayout -adjustableColumn 1;
         radioButtonGrp -numberOfRadioButtons 3 -vertical true -label "Initial Setting" -label1 "None" -label2 "Invisible" -label3 "Standard"
             -on1 "optionVar -intValue channelBoxInitialManipulator 0" -on2 "optionVar -intValue channelBoxInitialManipulator 1" -on3 "optionVar -intValue channelBoxInitialManipulator 2" channelBoxManipSettings_rbg;
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateManips");
 }
 
 global proc prefsCreateSettings() {
-    string $parent = "prefSettingsCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefSettingsPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "World Coordinate System";
         columnLayout -adjustableColumn 1;
         radioButtonGrp -numberOfRadioButtons 2 -label "Up Axis" -labelArray2 "Y" "Z"
             -on1 "setUpAxis \"y\"" -on2 "setUpAxis \"z\"" upAxisRBG;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Working Units";
@@ -1513,16 +1583,16 @@ global proc prefsCreateSettings() {
         separator -style "single";
         optionMenuGrp -label "Angular" -changeCommand "prefWndUnitsChanged \"angular\"" angularOpts;
             menuItem -label "Degrees"; menuItem -label "Radians";
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Tolerance";
         columnLayout -adjustableColumn 1;
         floatSliderGrp -field true -label "Positional" -min 0.0001 -max 0.1 -precision 5 -step 0.05 -changeCommand "tolerance -linear #1" posTolFloatSliderGrp;
         floatSliderGrp -field true -label "Tangential" -min 0.0001 -max 1.0 -precision 5 -step 0.05 -changeCommand "tolerance -angular #1" tanTolFloatSliderGrp;
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateSettings");
 }
 
@@ -1587,7 +1657,7 @@ global proc changeQuadDrawPresetOM() {
     if (prefHasControl("MT_ctrlPlusShiftPlusLMBOM")) optionMenu -edit -select 4 MT_ctrlPlusShiftPlusLMBOM;
     prefNexSet("qdTabModifierKeys", 5);
     if (prefHasControl("MT_tabPlusLMBOM")) optionMenu -edit -select 5 MT_tabPlusLMBOM;
-    changeQuadDrawOM();
+    prefQuadDrawSync();
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1596,8 +1666,8 @@ global proc changeQuadDrawPresetOM() {
 
 global proc prefsCreateAnim() {
     global string $gPlayBackSlider;
-    string $parent = "prefAnimCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefAnimPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "Time Slider";
@@ -1629,7 +1699,7 @@ global proc prefsCreateAnim() {
             -onCommand "optionVar -intValue timeSliderShowUpstreamKeys 1" -offCommand "optionVar -intValue timeSliderShowUpstreamKeys 0" timeSliderShowUpstreamKeys;
         rowLayout -nc 2;
             text -label "Key Tick Size";
-            radioCollection keyTickSizeRadioButton;
+            radioCollection prefKeyTickSizes;
                 radioButton -label "1x" -onCommand "timeControl -edit -tickSize 1 $gPlayBackSlider";
                 radioButton -label "2x" -onCommand "timeControl -edit -tickSize 2 $gPlayBackSlider";
                 radioButton -label "3x" -onCommand "timeControl -edit -tickSize 3 $gPlayBackSlider";
@@ -1643,7 +1713,7 @@ global proc prefsCreateAnim() {
         checkBoxGrp -numberOfCheckBoxes 1 -label "Options" -label1 "Snapping" -changeCommand1 "timeControl -edit -snap #1 $gPlayBackSlider" timeLine;
         checkBoxGrp -numberOfCheckBoxes 1 -label "Auto Snap Keys" -label1 "" -changeCommand1 "optionVar -intValue scaleKeyAutoSnap #1" snapToWholeFrame;
         intFieldGrp -label "Tick Span" -changeCommand "timeControl -edit -tickSpacing `intFieldGrp -query -value1 timeLabelSpacing` $gPlayBackSlider" timeLabelSpacing;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Playback";
@@ -1669,16 +1739,16 @@ global proc prefsCreateAnim() {
             -onCommand "playbackOptions -stepLoop 1" -offCommand "playbackOptions -stepLoop 0" timeSliderStepFrameLoop;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Step loop keys"
             -onCommand "playbackOptions -stepKeyLoop 1" -offCommand "playbackOptions -stepKeyLoop 0" timeSliderStepKeyLoop;
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
-    prefWndAnimOptionChanged 0;
+    prefClose($page);
+    prefSpeedLabels();
     prefRefresh("prefsUpdateAnim");
 }
 
 global proc prefsCreateModeling() {
-    string $parent = "prefModelingCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefModelingPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "Output Geometry Type";
@@ -1690,7 +1760,7 @@ global proc prefsCreateModeling() {
             radioButtonGrp -numberOfRadioButtons 1 -shareCollection modelWithType1 -label " " -label1 "Subdivision Surfaces" -on1 "prefsChangeOutputType 2" modelWithType4;
             radioButtonGrp -numberOfRadioButtons 1 -shareCollection modelWithType1 -label " " -label1 "Mixed" -on1 "optionVar -intValue prefOutputGeometryType -1" modelWithType5;
         }
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "NURBS Interaction";
@@ -1698,7 +1768,7 @@ global proc prefsCreateModeling() {
         radioButtonGrp -numberOfRadioButtons 1 -label "Interaction Mode" -label1 "Everything is a Tool" -on1 "prefsChangeToolType 1" modelWithTools1;
         radioButtonGrp -numberOfRadioButtons 1 -shareCollection modelWithTools1 -label " " -label1 "Everything is an Action" -on1 "prefsChangeToolType 0" modelWithTools2;
         radioButtonGrp -numberOfRadioButtons 1 -shareCollection modelWithTools1 -label " " -label1 "Mixed" -on1 "optionVar -intValue prefNurbsInteractionMode -1" modelWithTools3;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Polygons";
@@ -1712,7 +1782,7 @@ global proc prefsCreateModeling() {
             menuItem -label "Unweighted"; menuItem -label "Angle Weighted"; menuItem -label "Area Weighted"; menuItem -label "Angle and Area Weighted";
         optionMenuGrp -label "Global Smooth Draw Type" -changeCommand "globalSmoothDrawTypeChanged_CB" polyGlobalSmoothDrawType_OMG;
             menuItem -label "Catmull-Clark"; menuItem -label "OpenSubdiv Uniform"; menuItem -label "OpenSubdiv Adaptive";
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Polygon Tangent Space";
@@ -1724,7 +1794,7 @@ global proc prefsCreateModeling() {
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Use tangent space normals" -changeCommand1 "optionVar -intValue polyDefaultTangentSpaceNormals #1" polyDefaultTangentSpaceNormals;
         floatSliderGrp -field true -label "Tangent Space Smoothing" -min 0 -max 180 -changeCommand "optionVar -floatValue polyDefaultTangentSmoothingAngle #1" polyDefaultTangentSmoothingAngle;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Use Mikktspace tangents" -changeCommand1 "optionVar -intValue polyUseMikktspaceTangents #1" polyUseMikktspaceTangents;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Quad Draw Key Mapping";
@@ -1760,17 +1830,17 @@ global proc prefsCreateModeling() {
             else if ($i == 3) optionMenu -edit -select (prefNexGet("qdControlShiftModifierKeys")) MT_ctrlPlusShiftPlusLMBOM;
             else optionMenu -edit -select (prefNexGet("qdTabModifierKeys")) MT_tabPlusLMBOM;
         }
-    setParent($parent);
+    setParent($page);
 
-    changeQuadDrawOM();
+    prefQuadDrawSync();
 
     separator -style "single";
     frameLayout -label "3D Paint";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Rename textures" -changeCommand1 "optionVar -intValue disableRenaming3dPaintTextures (!#1)" threeDeePaintRenameTextures;
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateModeling");
 }
 
@@ -1788,8 +1858,8 @@ global proc prefsCreateNodeEditorSync() {
 }
 
 global proc prefsCreateNodeEditor() {
-    string $parent = "prefNodeEditorCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefNodeEditorPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "Display";
@@ -1807,7 +1877,7 @@ global proc prefsCreateNodeEditor() {
         radioButtonGrp -numberOfRadioButtons 2 -label "Node Swatch Mode" -labelArray2 "Small" "Large" -changeCommand "prefsCreateNodeEditorSync" nodeEdPrefSwatchModeRBG;
         separator -style "single";
         radioButtonGrp -numberOfRadioButtons 3 -vertical true -label "Shapes" -labelArray3 "All Shapes" "All Except Shading Group Members" "No Shapes" -changeCommand "prefsCreateNodeEditorSync" nodeEdPrefShapesOMG;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Options";
         columnLayout -adjustableColumn 1;
@@ -1820,9 +1890,9 @@ global proc prefsCreateNodeEditor() {
             -onCommand "intSliderGrp -edit -enable 0 nodeEdPrefTraversalDepth; optionVar -intValue nodeEdTraversalDepthLimit -1"
             -offCommand1 "intSliderGrp -edit -enable 1 nodeEdPrefTraversalDepth; optionVar -intValue nodeEdTraversalDepthLimit `intSliderGrp -query -value nodeEdPrefTraversalDepth`" nodeEdPrefTraversalUnlimited;
         intSliderGrp -field true -label "" -min 0 -max 10 -en ($depth >= 0) -value ($depth > 0 ? $depth : 0) -changeCommand "optionVar -intValue nodeEdTraversalDepthLimit #1" nodeEdPrefTraversalDepth;
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateNodeEditor");
 }
 
@@ -1834,8 +1904,8 @@ global proc prefsCreateHypershadeSync() {
 }
 
 global proc prefsCreateHypershade() {
-    string $parent = "prefHypershadeCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefHypershadePage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Display";
         columnLayout -adjustableColumn 1;
@@ -1844,8 +1914,8 @@ global proc prefsCreateHypershade() {
         separator -style "single";
         radioButtonGrp -numberOfRadioButtons 4 -label "Node View Mode" -labelArray4 "Simple" "Connected" "Full" "Custom" -changeCommand "prefsCreateHypershadeSync" hypershadePrefViewModeRBG;
         radioButtonGrp -numberOfRadioButtons 2 -label "Node Swatch Mode" -labelArray2 "Small" "Large" -changeCommand "prefsCreateHypershadeSync" hypershadePrefSwatchModeRBG;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateHypershade");
 }
 
@@ -1871,10 +1941,10 @@ global proc changeUseComponentTagsPrefsCallback() {
 }
 
 global proc weightsColorChanged( string $colorVar, string $flag ) {
-    string $widget = $colorVar + "Clr";
-    if (!prefHasControl($widget))
+    string $slider = ($colorVar + "Clr");
+    if (!prefHasControl($slider))
         return;
-    float $rgb[] = `colorSliderGrp -query -rgbValue $widget`;
+    float $rgb[] = `colorSliderGrp -query -rgbValue $slider`;
     optionVar -floatValue3 $colorVar $rgb[0] $rgb[1] $rgb[2];
     if (`exists weightsColor`)
         weightsColor ("-" + $flag) $rgb[0] $rgb[1] $rgb[2];
@@ -1922,8 +1992,8 @@ global proc weightsColorPreset(int $preset) {
 
 global proc prefsCreateKeys() {
     global string $gPlayBackSlider;
-    string $parent = "prefKeysCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefKeysPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "Evaluation";
@@ -1932,14 +2002,14 @@ global proc prefsCreateKeys() {
             menuItem -label "DG"; menuItem -label "Serial"; menuItem -label "Parallel";
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "GPU Override" -changeCommand1 "optionVar -intValue gpuOverride #1" gpuOverrideChkBx;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Controller Pre-populate" -changeCommand1 "optionVar -intValue prepopulateController #1" controllerPrePopCbx;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Auto Key";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Auto Key" -changeCommand1 "autoKeyframe -state #1; optionMenuGrp -edit -enable #1 autoKeyCharacter" autoKey;
         optionMenuGrp -label "On Character Sets" -changeCommand "prefAutoKeyCharacterChanged" autoKeyCharacter;
             menuItem -label "Key Modified Attributes"; menuItem -label "Key All Attributes";
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Rotation Interpolation";
         columnLayout -adjustableColumn 1;
@@ -1947,7 +2017,7 @@ global proc prefsCreateKeys() {
             menuItem -label "Independent Euler"; menuItem -label "Synchronized Euler"; menuItem -label "Quaternion Slerp"; menuItem -label "Quaternion Squad"; menuItem -label "Quaternion Tangent Dependent";
         optionMenuGrp -label "New Human IK Curve Default" -changeCommand "optionVar -intValue hikRotationInterpolationDefault `optionMenuGrp -query -select hikRotationInterpolationDefaultOptions`" hikRotationInterpolationDefaultOptions;
             menuItem -label "Independent Euler"; menuItem -label "Synchronized Euler"; menuItem -label "Quaternion Slerp"; menuItem -label "Quaternion Squad"; menuItem -label "Quaternion Tangent Dependent";
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Tangents";
         columnLayout -adjustableColumn 1;
@@ -1957,7 +2027,7 @@ global proc prefsCreateKeys() {
             menuItem -label "Spline"; menuItem -label "Linear"; menuItem -label "Clamped"; menuItem -label "Flat"; menuItem -label "Plateau"; menuItem -label "Auto"; menuItem -label "Auto Ease"; menuItem -label "Auto Mix"; menuItem -label "Auto Custom";
         optionMenuGrp -label "Default Out Tangent" -changeCommand "prefAnimTangentsChanged 1" outTangentType;
             menuItem -label "Spline"; menuItem -label "Linear"; menuItem -label "Clamped"; menuItem -label "Flat"; menuItem -label "Stepped"; menuItem -label "Plateau"; menuItem -label "Auto"; menuItem -label "Auto Ease"; menuItem -label "Auto Mix"; menuItem -label "Auto Custom";
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Animation Blending";
         columnLayout -adjustableColumn 1;
@@ -1966,7 +2036,7 @@ global proc prefsCreateKeys() {
         radioButtonGrp -numberOfRadioButtons 1 -shareCollection alwaysBlendOpt -label "" -label1 "Never Blend" -on1 "optionVar -intValue animBlendingOpt 0" neverBlendOpt;
         radioButtonGrp -numberOfRadioButtons 1 -label "Anim Blend Broken Input" -label1 "Blend to Current Value" -on1 "optionVar -intValue animBlendBrokenInputOpt 1" animBlendToCurrentValueOpt;
         radioButtonGrp -numberOfRadioButtons 1 -shareCollection animBlendToCurrentValueOpt -label "" -label1 "Blend to Identity" -on1 "optionVar -intValue animBlendBrokenInputOpt 2" animBlendToIdentityOpt;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Graph Editor";
         columnLayout -adjustableColumn 1;
@@ -1984,12 +2054,12 @@ global proc prefsCreateKeys() {
         floatSliderGrp -field true -label "Tangent Line Thickness" -min 0.1 -max 10.0 -precision 3 -step 0.1 -value 1.0 -changeCommand "optionVar -floatValue graphEditorTangentLineThickness #1" graphEdTangentLineThickness;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Hide time marker during playback" -changeCommand1 "optionVar -intValue animEdHideTimeMarkerDuringPlayback #1" graphEdPlaybackHideTimeMarkerChk;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Zoom on cursor" -changeCommand1 "optionVar -intValue graphEditorZoomOnCursor #1" graphEdZoomOnCursorChk;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Dope Sheet";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Zoom on cursor" -changeCommand1 "optionVar -intValue dopeSheetZoomOnCursor #1" dopeSheetZoomOnCursorChk;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Time Editor";
         columnLayout -adjustableColumn 1;
@@ -2009,7 +2079,7 @@ global proc prefsCreateKeys() {
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Allow constraints override" -changeCommand1 "optionVar -intValue timeEditorAllowConstraintsOverride #1" timeEditorAllowConstraintsOverrideChk;
         optionMenuGrp -label "Input Audio Rate" -changeCommand "prefTimeEditorInputAudioRateChanged" timeEditorInputAudioRate;
             menuItem -label "8 kHz"; menuItem -label "11 kHz"; menuItem -label "16 kHz"; menuItem -label "22 kHz"; menuItem -label "32 kHz"; menuItem -label "44 kHz"; menuItem -label "48 kHz";
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Guide Lines";
         columnLayout -adjustableColumn 1;
@@ -2028,26 +2098,26 @@ global proc prefsCreateKeys() {
             menuItem -label "On"; menuItem -label "Off";
         floatFieldGrp -label "Value Line Interval" -precision 1 -changeCommand "prefGraphEdValueLineIntervalChanged(#1)" graphEdValueLineInterval;
         intFieldGrp -label "Value Line Minimum" -changeCommand "prefGraphEdValueMinLinesChanged(#1)" graphEdValueMinLines;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Rigging";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "Component Tags" -label1 "Use component tags" -changeCommand "optionVar -intValue deformationUseComponentTags #1; changeUseComponentTagsPrefsCallback" rigDeformationUseComponentTagsChk;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Selection component tags" -changeCommand1 "optionVar -intValue deformationSelectionComponentTags #1" rigDeformationSelectionComponentTagsChk;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Weights Color" -collapsable true -collapse false;
         columnLayout -adjustableColumn 1;
         colorSliderGrp -label "Out of Range" -changeCommand "weightsColorChanged weightsColorOutOfRange orc" weightsColorOutOfRangeClr;
         checkBoxGrp -numberOfCheckBoxes 1 -label "Use Max and Min" -label1 "Use the ramp minimum and maximum"
             -changeCommand "optionVar -intValue weightsColorUseMaxMin #1; if (`exists weightsColor`) weightsColor -useMaxMin #1" weightsColorUseMaxMinChk;
-        columnLayout weightsColorMaxMinLayout;
+        columnLayout prefWeightsMinMaxColumn;
             colorSliderGrp -label "Ramp Minimum" -changeCommand "weightsColorChanged weightsColorRampMin rmc" weightsColorRampMinClr;
             colorSliderGrp -label "Ramp Maximum" -changeCommand "weightsColorChanged weightsColorRampMax rxc" weightsColorRampMaxClr;
         setParent("..");
         checkBoxGrp -numberOfCheckBoxes 1 -label "Use Ramp" -label1 "Use a colour ramp"
             -changeCommand "optionVar -intValue weightsColorUseRamp #1; if (`exists weightsColor`) weightsColor -useColorRamp #1" weightsColorUseRampChk;
-        columnLayout weightsColorRampLayout;
+        columnLayout prefWeightsRampColumn;
             rowColumnLayout -numberOfColumns 2;
                 text -align "right" -label "Ramp";
                 gradientControlNoAttr -height 60 -rampAsColor true -changeCommand "weightsColorRampChanged" -currentKeyChanged "weightsColorRampKeyChanged" weightsColorRampGrad;
@@ -2055,14 +2125,14 @@ global proc prefsCreateKeys() {
             colorSliderGrp -label "Ramp Color" -changeCommand "weightsColorSetRampKey" weightsColorRampSlider;
             rowColumnLayout -numberOfColumns 2;
                 text -align "right" -label "Presets";
-                gridLayout -numberOfColumns 3 -cellWidthHeight 23 23 akinBindColorPresetsGrid;
+                gridLayout -nc 3 -cwh 23 23 prefWeightsPresetGrid;
                     iconTextButton -image "colorPresetBlackRedYellow.png" -command "weightsColorPreset 1";
                     iconTextButton -image "colorPresetSpectrum.png" -command "weightsColorPreset 2";
                     iconTextButton -image "colorPresetGrayscale.png" -command "weightsColorPreset 3";
                 setParent("..");
             setParent("..");
         setParent("..");
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Sequencer";
         columnLayout -adjustableColumn 1;
@@ -2076,48 +2146,48 @@ global proc prefsCreateKeys() {
         radioButtonGrp -numberOfRadioButtons 1 -label "" -label1 "Set the time range from the shot" -on1 "optionVar -intValue seqDoubleClickSetTimeRange 1" sequenceTRShotOpt;
         radioButtonGrp -numberOfRadioButtons 1 -shareCollection sequenceTRShotOpt -label "" -label1 "Set the time range from the sequencer" -on1 "optionVar -intValue seqDoubleClickSetTimeRange 2" sequenceTRSeqOpt;
         radioButtonGrp -numberOfRadioButtons 1 -shareCollection sequenceTRShotOpt -label "" -label1 "Do nothing" -on1 "optionVar -intValue seqDoubleClickSetTimeRange 3" sequenceTRDoNothningOpt;
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateKeys");
-    prefAnimEdCadenceLineChanged();
+    prefCadenceMenuSync();
 }
 
 global proc prefsCreateFileReferences() {
-    string $parent = "prefFileReferencesCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefFileReferencesPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "File References";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Reference animation curves are editable" -changeCommand1 "animDisplay -edit -refAnimCurvesEditable #1" refAnimCurvesEditableChk;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Lock referenced attributes" -changeCommand1 "optionVar -intValue refLockEditable #1" refLockEditableChk;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateFileReferences");
 }
 
 global proc prefsCreateSearch() {
-    string $parent = "prefSearchCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefSearchPage";
+    if (!prefOpen($page))
         return;
     columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Auto-fill the last command" -changeCommand1 "optionVar -intValue autoFillLastCommand #1" autoFillLastCmdChk;
-    setParent($parent);
+    setParent($page);
     separator -style "none" -height 10;
     frameLayout -label "Search Mode Preferences";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Show history when the field is empty" -changeCommand1 "optionVar -intValue showHistoryOnEmptySearchField #1" showHistoryOnEmptySFChk;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Include commands in the search" -changeCommand1 "optionVar -intValue includeCommandsInSearch #1" includeCmdsInSearchChk;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Include keywords in the result" -changeCommand1 "optionVar -intValue includeKeywordsInResult #1" includeKeywordsInResultChk;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateSearch");
 }
 
 global proc prefsCreateSelect() {
     global string $gSelItems[];
-    string $parent = "prefSelectCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefSelectPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -label "Modifiers";
@@ -2145,20 +2215,20 @@ global proc prefsCreateSelect() {
         separator -style "single";
         optionMenuGrp -label "Selection Child Highlighting" -changeCommand "prefSelChildHighlightModeChanged" prefSelChildHighlightMode;
             menuItem -label "Always Highlight"; menuItem -label "Never Highlight"; menuItem -label "Use Object Highlight";
-    setParent($parent);
+    setParent($page);
 
-    if (`isTrue "PolygonsExists"`) {
+    if (prefPolygonsExist()) {
         separator -style "single";
         frameLayout -label "Polygon Selection";
             columnLayout -adjustableColumn 1;
             radioButtonGrp -numberOfRadioButtons 2 -label "Select Faces With" -label1 "Center" -label2 "Whole Face"
                 -on1 "polySelectConstraint -wholeSensitive off" -on2 "polySelectConstraint -wholeSensitive on" polyFaceSensitiveRadio;
-        setParent($parent);
+        setParent($page);
     }
 
     separator -style "single";
     frameLayout -label "Priority";
-        formLayout priorForm;
+        formLayout prefPriorityForm;
         textScrollList -height 130 -width 180 -allowMultiSelection true -selectCommand "prefSelectPriorListChanged" priorList;
         string $sorted[] = `sort $gSelItems`;
         int $i = 0;
@@ -2168,39 +2238,39 @@ global proc prefsCreateSelect() {
         optionMenuGrp -label "Presets" -changeCommand "prefSelectPriorModeChanged" presetOpts;
             menuItem -label "Custom"; menuItem -label "Animation"; menuItem -label "NURBS"; menuItem -label "Rendering"; menuItem -label "Dynamics";
         intFieldGrp -label "Priority" -changeCommand "prefSelectPriorValChanged" priorVal;
-        setParent($parent);
-    setParent($parent);
+        setParent($page);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateSelect");
 }
 
 global proc prefsCreateSnap() {
-    string $parent = "prefSnapCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefSnapPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Snapping";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Use snap tolerance" -changeCommand1 "snapMode -useTolerance #1" useSnapCBG1;
         intSliderGrp -field true -label "Snap Tolerance" -min 0 -max 100 -changeCommand "snapMode -tolerance #1" snapToleranceSG;
-    setParent($parent);
+    setParent($page);
     frameLayout -label "UV Texture Editor Snapping";
         columnLayout -adjustableColumn 1;
         intSliderGrp -field true -label "UV Snap Tolerance" -min 0 -max 100 -changeCommand "snapMode -uvTolerance #1" snapUVToleranceSG;
-    setParent($parent);
+    setParent($page);
     frameLayout -label "Edge Snapping";
         columnLayout -adjustableColumn 1;
         intSliderGrp -field true -label "Snap Magnets" -min 0 -max 10 -changeCommand "snapMode -edgeMagnet #1" snapMagnetSG;
         floatSliderGrp -field true -label "Magnet Tolerance" -min 0.0 -max 10.0 -changeCommand "snapMode -edgeMagnetTolerance #1" snapMagnetToleranceSG;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateSnap");
 }
 
 global proc prefsCreateSound() {
     global string $gPlayBackSlider;
-    string $parent = "prefSoundCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefSoundPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Sound";
         columnLayout -adjustableColumn 1;
@@ -2211,13 +2281,13 @@ global proc prefsCreateSound() {
         checkBoxGrp -numberOfCheckBoxes 1 -label "Repeat on Hold" -label1 "" -changeCommand1 "timeControl -edit -repeatOnHold #1 $gPlayBackSlider" soundRepeat;
         rowLayout -numberOfColumns 2 soundRepeatChunkLayout;
             text -label "Repeat Size";
-            radioCollection soundRepeatChunkCollection;
+            radioCollection prefSoundChunks;
                 radioButton -label "1" -onCommand "timeControl -edit -repeatChunkSize 1 $gPlayBackSlider" soundRepeatChunk1;
                 radioButton -label "2" -onCommand "timeControl -edit -repeatChunkSize 2 $gPlayBackSlider" soundRepeatChunk2;
                 radioButton -label "3" -onCommand "timeControl -edit -repeatChunkSize 3 $gPlayBackSlider" soundRepeatChunk3;
         setParent("..");
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateSound");
 }
 
@@ -2253,8 +2323,8 @@ proc prefCMHistory(string $entry) {
     optionVar -stringValue ColorManagementConfigPathHistoryValue $entry;
     if (!prefHasControl("colorManagementConfigPathHistoryPopup"))
         return;
-    string $parent = `control -query -parent colorManagementConfigPathHistoryPopup`;
-    string $menu = $parent + "|colorManagementConfigPathHistoryPopup";
+    string $page = `control -query -parent colorManagementConfigPathHistoryPopup`;
+    string $menu = $page + "|colorManagementConfigPathHistoryPopup";
     int $count = `popupMenu -query -numberOfItems $menu`;
     string $old[] = `popupMenu -query -itemArray $menu`;
     int $i = 0;
@@ -2263,15 +2333,15 @@ proc prefCMHistory(string $entry) {
     menuItem -label $entry -parent $menu -command ("prefCMEdit configFilePath \"" + $entry + "\"");
 }
 
-proc prefCMHistoryMenu(int $enable, string $parent) {
+proc prefCMHistoryMenu(int $enable, string $page) {
     string $button = `symbolButton -enable $enable -image "popupMenuIcon.png" colorManagementConfigPathHistory`;
     popupMenu -button 1 -parent $button colorManagementConfigPathHistoryPopup;
         menuItem -label "Browse" -command "onColorMgtConfigPathBrowse";
         menuItem -label "Reset to Default" -command "prefCMEdit configFilePath \"\"";
         menuItem -label "Reset to Legacy" -command "prefCMEdit configFilePath \"legacy\"";
         if (`optionVar -exists ColorManagementConfigPathHistoryValue`) {
-            string $value = `optionVar -query ColorManagementConfigPathHistoryValue`;
-            menuItem -label $value -command ("prefCMEdit configFilePath \"" + $value + "\"");
+            string $storedPath = `optionVar -query ColorManagementConfigPathHistoryValue`;
+            menuItem -label $storedPath -command ("prefCMEdit configFilePath \"" + $storedPath + "\"");
         }
 }
 
@@ -2279,7 +2349,7 @@ proc prefCMChanged() {
     if (prefHasControl("colorManagementEnableConfigurationFileCheckBox"))
         checkBoxGrp -edit -enable (prefCMInt("cmEnabled", 1)) colorManagementEnableConfigurationFileCheckBox;
     if (`exists colorManagementPrefs`)
-        updateColorMgtPrefsOptionMenus();
+        prefColourMenuRefresh();
 }
 
 global proc onColorMgtEnabledCheckBoxChange() {
@@ -2338,18 +2408,18 @@ global proc onColorMgtUserTransformPathBrowse() {
 global proc onColorMgtTransformOptionMenuChange(string $menu, string $type, string $cancelProc, string $flag) {
     if (!prefHasControl($menu))
         return;
-    int $count = `optionMenuGrp -query -numberOfItems $menu`;
-    int $selection = `optionMenuGrp -query -select $menu`;
-    if ($selection == $count) {
+    int $itemCount = `optionMenuGrp -query -ni $menu`;
+    int $picked = `optionMenuGrp -query -sl $menu`;
+    if ($picked == $itemCount) {
         if (`exists python`)
             catchQuiet(python("import maya"));
         eval($cancelProc);
         return;
     }
-    string $name = `optionMenuGrp -query -value $menu`;
+    string $pickedName = `optionMenuGrp -query -v $menu`;
     if (`exists colorManagementPrefs`)
-        catchQuiet(eval("colorManagementPrefs -edit -popupOnError true -" + $flag + " \"" + $name + "\""));
-    optionVar -stringValue ("prefCM" + $flag) $name;
+        catchQuiet(eval("colorManagementPrefs -edit -popupOnError true -" + $flag + " \"" + $pickedName + "\""));
+    optionVar -stringValue ("prefCM" + $flag) $pickedName;
 }
 
 global proc onColorMgtRenderingSpaceOptionMenuChange() {
@@ -2363,7 +2433,7 @@ global proc onColorMgtPrefsViewOptionMenuChange() {
 global proc onColorMgtPrefsDisplayOptionMenuChange() {
     onColorMgtTransformOptionMenuChange("colorManagementDisplayOptionMenu", "view", "onColorMgtPrefsViewTransformChanged", "displayName");
     if (`exists updateColorMgtPrefsOptionMenus`)
-        updateColorMgtPrefsOptionMenus();
+        prefColourMenuRefresh();
 }
 
 global proc onColorMgtPrefsViewTransformOptionMenuChange() {
@@ -2377,11 +2447,11 @@ global proc colorMgtRemoveTransform(string $transformName, string $type) {
             return;
     }
     if (`exists colorManagementCatalog`)
-        colorManagementCatalog -removeTransform $transformName -type $type;
+        eval("colorManagementCatalog -removeTransform \"" + $transformName + "\" -type \"" + $type + "\"");
     else
         optionVar -remove ("prefCMTransform" + $type);
     if (`exists colorManagementPrefsHoldCurrentState`)
-        colorManagementPrefsHoldCurrentState("save");
+        eval("colorManagementPrefsHoldCurrentState \"save\"");
     if (`exists colorManagementPrefs`) {
         string $file = `colorManagementPrefs -query -policyFileName`;
         if (size($file))
@@ -2414,12 +2484,12 @@ global proc enableColorMgtPrefsWidgets() {
     int $locked = 0;
     if (`exists colorManagementPolicyLocked`)
         $locked = `colorManagementPolicyLocked`;
-    string $control;
-    for ($control in $controls) {
-        if (!prefHasControl($control))
+    string $widgetName;
+    for ($widgetName in $controls) {
+        if (!prefHasControl($widgetName))
             continue;
-        if ($locked) layout -edit -enable 0 $control;
-        else layout -edit -enable 1 $control;
+        if ($locked) layout -edit -enable 0 $widgetName;
+        else layout -edit -enable 1 $widgetName;
     }
     if ($locked && prefHasControl("colorManagementEnableConfigurationFileCheckBox"))
         checkBoxGrp -edit -editable 0 colorManagementEnableConfigurationFileCheckBox;
@@ -2433,11 +2503,11 @@ global proc enableColorMgtPrefsWidgets() {
         control -edit -enable $supported colorManagementOutputEnableCheckBox;
     }
     if (`exists updateColorMgtPrefsOptionMenus`)
-        updateColorMgtPrefsOptionMenus();
+        prefColourMenuRefresh();
 }
 
 global proc onColorMgtEnabledChanged() {
-    enableColorMgtPrefsWidgets();
+    prefColourWidgetState();
 }
 
 global proc onColorMgtChanged() {
@@ -2445,7 +2515,7 @@ global proc onColorMgtChanged() {
         checkBoxGrp -edit -value1 (prefCMInt("cmConfigFileEnabled", 0)) colorManagementEnableConfigurationFileCheckBox;
     if (prefHasControl("colorManagementConfigPathTextField"))
         textField -edit -text (prefCMString("configFilePath", "")) colorManagementConfigPathTextField;
-    onColorMgtEnabledChanged();
+    prefColourEnabled();
     if (prefHasControl("colorManagementOutputEnableCheckBox"))
         checkBoxGrp -edit -value1 (prefCMInt("outputTransformEnabled", 0)) colorManagementOutputEnableCheckBox;
     if (prefHasControl("colorManagementUserTransformPathTextField"))
@@ -2548,22 +2618,22 @@ global proc onColorMgtPolicyFileTextFieldChanged() {
 global proc createColorUserTransformSettings(string $flag, string $type) {
     int $native = !prefCMInt("cmConfigFileEnabled", 0);
     symbolButton -enable $native -image "colorTransformSettings.png" transformSettings;
-    popupMenu -button 1 -parent transformSettings;
+    popupMenu -b 1 -parent transformSettings;
     menuItem -label "Remove Transform" -command ("onColorMgtRemoveTransform " + $flag + " \"" + $type + "\"");
-    setParent -menu ..;
+    setParent -menu "..";
 }
 
 global proc changeFloatingPointRenderTargetFormatCM() {
     if (!prefHasControl("floatingPointRenderTargetMenuInTabCM"))
         return;
-    string $value = `optionMenuGrp -query -value floatingPointRenderTargetMenuInTabCM`;
-    int $enum = 1;
-    if ($value == "R32G32B32_FLOAT") $enum = 2;
-    else if ($value == "R16G16B16A16_FLOAT") $enum = 3;
+    string $label = `optionMenuGrp -query -v floatingPointRenderTargetMenuInTabCM`;
+    int $formatCode = 3;
+    if ($label == "R32G32B32A32_FLOAT") $formatCode = 1;
+    else if ($label == "R32G32B32_FLOAT") $formatCode = 2;
     if (`objExists hardwareRenderingGlobals`)
-        setAttr hardwareRenderingGlobals.floatingPointRTFormat $enum;
+        eval("setAttr hardwareRenderingGlobals.floatingPointRTFormat " + $formatCode);
     else
-        optionVar -intValue prefFloatingPointRTFormat $enum;
+        optionVar -iv prefFloatingPointRTFormat $formatCode;
 }
 
 global proc floatingPointRenderTargetFormatChangedCM() {
@@ -2606,7 +2676,7 @@ global proc updateFloatingPointRenderTargetCM(int $enabled) {
     string $items[] = `optionMenuGrp -query -itemListShort floatingPointRenderTargetMenuInTabCM`;
     string $item;
     for ($item in $items)
-        deleteUI -menuItem $item;
+        deleteUI -mi $item;
     string $formats[] = {};
     if (`exists ogsRender`)
         $formats = `ogsRender -query -availableFloatingPointTargetFormat`;
@@ -2618,8 +2688,8 @@ global proc updateFloatingPointRenderTargetCM(int $enabled) {
     string $format;
     for ($format in $formats)
         menuItem -collection "floatingPointRenderTargetMenuInTabCM" -label $format;
-    setParent -menu ..;
-    floatingPointRenderTargetFormatChangedCM();
+    setParent -menu "..";
+    prefFpFormatSync();
 }
 
 proc prefCMTransformMenu(string $menu, string $label, string $command, string $names[], string $current, string $flag, string $type, int $custom) {
@@ -2635,13 +2705,13 @@ proc prefCMTransformMenu(string $menu, string $label, string $command, string $n
     if ($custom)
         menuItem -label "Add Custom Transform";
     optionMenuGrp -edit -select $selected $menu;
-    createColorUserTransformSettings($flag, $type);
+    prefTransformMenuSettings($flag, $type);
     setParent("..");
 }
 
 global proc prefsCreateColorManagement() {
-    string $parent = "prefColorManagementCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefColorManagementPage";
+    if (!prefOpen($page))
         return;
     int $enabled = prefCMInt("cmEnabled", 1);
     int $ocio2 = prefCMInt("ociov2Enabled", 0);
@@ -2726,10 +2796,10 @@ global proc prefsCreateColorManagement() {
                 setParent("..");
             setParent("..");
         }
-    setParent($parent);
+    setParent($page);
 
-    enableColorMgtPrefsWidgets();
-    prefClose($parent);
+    prefColourWidgetState();
+    prefClose($page);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -2737,8 +2807,8 @@ global proc prefsCreateColorManagement() {
 // ---------------------------------------------------------------------------------------------------------------------
 
 global proc prefsCreateKin() {
-    string $parent = "prefKinCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefKinPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Inverse Kinematics";
         columnLayout -adjustableColumn 1;
@@ -2747,14 +2817,14 @@ global proc prefsCreateKin() {
         floatSliderGrp -label "IK Handle Size" -field 1 -min 0.01 -max 5.0 -precision 2 -changeCommand "ikHandleDisplayScale #1" hdsPrefWidget;
         radioButtonGrp -numberOfRadioButtons 4 -label "IK Blending Display" -labelArray4 "None" "IK" "FK" "Both"
             -on1 "ikfkDisplayMethod -display none" -on2 "ikfkDisplayMethod -display ik" -on3 "ikfkDisplayMethod -display fk" -on4 "ikfkDisplayMethod -display ikfk" ikfkDisplay;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateKin");
 }
 
 global proc prefsCreateAssets() {
-    string $parent = "prefAssetsCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefAssetsPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Containers";
         columnLayout -adjustableColumn 1;
@@ -2762,20 +2832,20 @@ global proc prefsCreateAssets() {
         intFieldGrp -label "Channel Box" -extraLabel "Maximum attributes with a template" -changeCommand "optionVar -intValue containerChanBoxMaxWithTemplate #1" containerMaxWithTemplate;
         intFieldGrp -label "" -extraLabel "Maximum attributes without a template" -changeCommand "optionVar -intValue containerChanBoxMaxNoTemplate #1" containerMaxWithoutTemplate;
         intFieldGrp -label "Attribute Editor" -extraLabel "Maximum published attributes with no view" -changeCommand "optionVar -intValue containerFlatViewCap #1" containerAeGroupSize;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateAssets");
 }
 
 global proc prefsCreateCamera() {
-    string $parent = "prefCameraCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefCameraPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Default Cameras";
         columnLayout -adjustableColumn 1;
         floatSliderGrp -label "Near Clip" -field true -min 0.001 -max 1000 -precision 3 -step 0.001 -value 0.1 -changeCommand "optionVar -floatValue defaultCameraNearClipValue #1" DefaultCameraNearClipValue;
         floatSliderGrp -label "Far Clip" -field true -min 0.001 -max 10000 -precision 3 -step 10 -changeCommand "optionVar -floatValue defaultCameraFarClipValue #1" DefaultCameraFarClipValue;
-    setParent($parent);
+    setParent($page);
     frameLayout -label "Animate Camera Transitions";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Fit View" -changeCommand "optionVar -intValue animateRoll #1" animatedCameraFitViewCheckBox;
@@ -2783,19 +2853,19 @@ global proc prefsCreateCamera() {
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Go To Bookmark" -changeCommand "optionVar -intValue animateRollGotoBookmark #1" animatedCameraBookmarksCheckBox;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Next Camera View" -changeCommand "optionVar -intValue animateRollNextLastCameraView #1" animatedCameraNextLastCameraViewCheckBox;
         floatSliderGrp -label "Total Time" -field true -min 0.1 -max 5.0 -precision 1 -step 0.1 -changeCommand "optionVar -floatValue totalAnimateRollTime #1" animatedCameraTotalAnimateTimeFloatField;
-    setParent($parent);
+    setParent($page);
     frameLayout -label "View Fit";
         columnLayout -adjustableColumn 1;
         floatSliderGrp -label "Fit Factor" -field true -min 0.01 -max 1.00 -precision 2 -step 0.01 -changeCommand "optionVar -floatValue defaultFitFactor #1" viewFitDefaultFactorFloatField;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Fit Clip Planes" -changeCommand "optionVar -intValue fitClipPlanes #1" viewFitClipPlanesCheckBox;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateCamera");
 }
 
 global proc prefsCreateViewCube() {
-    string $parent = "prefViewCubeCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefViewCubePage";
+    if (!prefOpen($page))
         return;
     checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Show ViewCube"
         -onCommand "viewManip -visible on; optionVar -intValue viewCubeShowCube 1" -offCommand "viewManip -visible off; optionVar -intValue viewCubeShowCube 0" viewCubeShow;
@@ -2807,34 +2877,34 @@ global proc prefsCreateViewCube() {
             menuItem -label "Small"; menuItem -label "Normal"; menuItem -label "Large";
         optionMenuGrp -label "ViewCube Opacity" -changeCommand "prefWndViewOpacityChanged" ViewCubeOpacityMenu;
             menuItem -label "0%"; menuItem -label "25%"; menuItem -label "50%"; menuItem -label "75%"; menuItem -label "100%";
-    setParent($parent);
+    setParent($page);
     frameLayout -label "Dragging on the ViewCube";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Snap to the closest view"
             -onCommand "viewManip -dragSnap on; optionVar -intValue viewCubeSnapToClosest 1" -offCommand "viewManip -dragSnap off; optionVar -intValue viewCubeSnapToClosest 0" viewCubeSnapToClosestLabel;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Preserve the scene's up"
             -onCommand "viewManip -preserveSceneUp on; optionVar -intValue viewCubePreserveSceneUp 1" -offCommand "viewManip -preserveSceneUp off; optionVar -intValue viewCubePreserveSceneUp 0" viewCubePreserveSceneUp;
-    setParent($parent);
+    setParent($page);
     frameLayout -label "Clicking on the ViewCube";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Fit to view on view change"
             -onCommand "viewManip -zoomToFitScene on; optionVar -intValue viewCubeFitToView 1" -offCommand "viewManip -zoomToFitScene off; optionVar -intValue viewCubeFitToView 0" viewCubeFitToView;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Animate transitions"
             -onCommand "optionVar -intValue animateRollViewCompass 1" -offCommand "optionVar -intValue animateRollViewCompass 0" viewCubeAnimatedTransitions;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateViewCube");
 }
 
 global proc prefsCreateSteeringWheel() {
-    string $parent = "prefSteeringWheelCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefSteeringWheelPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Big Wheels";
         columnLayout -adjustableColumn 1;
         floatSliderGrp -label "Size" -min 1 -max 3 -changeCommand "if (`exists steeringWheel`) steeringWheel -bigWheelSize #1; optionVar -floatValue steeringWheelBigSize #1" steeringWheelBigSize;
         intSliderGrp -label "Opacity" -min 25 -max 90 -changeCommand "if (`exists steeringWheel`) steeringWheel -bigWheelOpacity #1; optionVar -intValue steeringWheelBigOpacity #1" steeringWheelBigOpacity;
-    setParent($parent);
+    setParent($page);
     frameLayout -label "Mini Wheels";
         columnLayout -adjustableColumn 1;
         floatSliderGrp -label "Size" -min 1 -max 4 -changeCommand "if (`exists steeringWheel`) steeringWheel -miniWheelSize #1; optionVar -floatValue steeringWheelMiniSize #1" steeringWheelMiniSize;
@@ -2845,38 +2915,38 @@ global proc prefsCreateSteeringWheel() {
             -onCommand "if (`exists steeringWheel`) steeringWheel -showToolTips on; optionVar -intValue steeringWheelShowToolTips 1" -offCommand "if (`exists steeringWheel`) steeringWheel -showToolTips off; optionVar -intValue steeringWheelShowToolTips 0" steeringWheelShowToolTips;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Show the pinned wheel at startup"
             -onCommand "if (`exists steeringWheel`) steeringWheel -pinned on; optionVar -intValue steeringWheelShowPinnedOnStartup 1" -offCommand "if (`exists steeringWheel`) steeringWheel -pinned off; optionVar -intValue steeringWheelShowPinnedOnStartup 0" steeringWheelShowPinnedWheel;
-    setParent($parent);
+    setParent($page);
     frameLayout -label "Look Tool";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Invert the vertical axis"
             -onCommand "if (`exists steeringWheel`) steeringWheel -invertLookAxis on; optionVar -intValue steeringWheelInvertLookAxis 1" -offCommand "if (`exists steeringWheel`) steeringWheel -invertLookAxis off; optionVar -intValue steeringWheelInvertLookAxis 0" steeringWheelInvertLookAxis;
-    setParent($parent);
+    setParent($page);
     frameLayout -label "Walk Tool";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Constrain walk to the ground"
             -onCommand "if (`exists steeringWheel`) steeringWheel -constrainWalk on; optionVar -intValue steeringWheelConstrainWalkToGround 1" -offCommand "if (`exists steeringWheel`) steeringWheel -constrainWalk off; optionVar -intValue steeringWheelConstrainWalkToGround 0" steeringWheelConstrainWalk;
         floatSliderGrp -label "Speed Factor" -min 0.1 -max 10.0 -field true -changeCommand "if (`exists steeringWheel`) steeringWheel -walkSpeed #1; optionVar -floatValue steeringWheelWalkSpeedFactor #1" steeringWheelWalkSpeedFactor;
-    setParent($parent);
+    setParent($page);
     frameLayout -label "Zoom Tool";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Enable incremental zoom"
             -onCommand "if (`exists steeringWheel`) steeringWheel -incrementalZoom on; optionVar -intValue steeringWheelIncrementalZoom 1" -offCommand "if (`exists steeringWheel`) steeringWheel -incrementalZoom off; optionVar -intValue steeringWheelIncrementalZoom 0" steeringWheelIncrementalZoom;
-    setParent($parent);
+    setParent($page);
     frameLayout -label "Orbit Tool";
-        formLayout steeringWheelOrbitForm;
+        formLayout prefOrbitForm;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Keep the scene upright"
             -onCommand "if (`exists steeringWheel`) steeringWheel -keepSceneUpright on; optionVar -intValue steeringWheelKeepSceneUpright 1" -offCommand "if (`exists steeringWheel`) steeringWheel -keepSceneUpright off; optionVar -intValue steeringWheelKeepSceneUpright 0" steeringWheelKeepSceneUpright;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Selection sensitivity"
             -onCommand "if (`exists steeringWheel`) steeringWheel -selectionSensitivity on; optionVar -intValue steeringWheelSelectionSensitivity 1" -offCommand "if (`exists steeringWheel`) steeringWheel -selectionSensitivity off; optionVar -intValue steeringWheelSelectionSensitivity 0" steeringWheelSelectionSensitivity;
-        setParent($parent);
-    setParent($parent);
-    prefClose($parent);
+        setParent($page);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateSteeringWheel");
 }
 
 global proc prefsCreateDyn() {
-    string $parent = "prefDynCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefDynPage";
+    if (!prefOpen($page))
         return;
     int $enabled = `isTrue "DynamicsExists"`;
     int $rigid = $enabled && `getenv "MAYA_ENABLE_LEGACY_RIGID"` != "0";
@@ -2893,8 +2963,8 @@ global proc prefsCreateDyn() {
             -onCommand "if (`exists dynPref`) dynPref -saveRuntimeState 1" -offCommand "if (`exists dynPref`) dynPref -saveRuntimeState 0" -enable $enabled dynSaveRuntimeState;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Echo collisions"
             -onCommand "if (`exists dynPref`) dynPref -echoCollision 1" -offCommand "if (`exists dynPref`) dynPref -echoCollision 0" -enable $enabled dynEchoCollisionState;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateDyn");
 }
 
@@ -2909,8 +2979,8 @@ global proc setTimeChangeUndoConsolidation(int $value) {
 }
 
 global proc prefsCreateAdvanced() {
-    string $parent = "prefAdvancedCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefAdvancedPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Undo";
         columnLayout -adjustableColumn 1;
@@ -2922,8 +2992,8 @@ global proc prefsCreateAdvanced() {
         intFieldGrp -label "Queue Size" -changeCommand "undoInfo -length #1" queueSizeIFG;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Consolidate time change undo"
             -changeCommand1 "setTimeChangeUndoConsolidation #1" timeChangeUndoConsolidationCB;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateAdvanced");
 }
 
@@ -2938,39 +3008,40 @@ global proc onPreferredRendererChange() {
 }
 
 global proc prefsCreateRendering() {
-    string $parent = "prefRenderingCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefRenderingPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Rendering";
         columnLayout -adjustableColumn 1;
-        string $renderers[] = {};
+        string $rendererNames[] = {};
         if (`exists renderer` && `exists rendererUIName`) {
-            $renderers = `renderer -query -namesOfAvailableRenderers`;
+            $rendererNames = `renderer -query -namesOfAvailableRenderers`;
             optionMenuGrp -label "Preferred Renderer" -changeCommand "updatePreferredRendererSel" prefRendererOptionMenu;
-            int $i = 0;
-            for ($i = 0; $i < size($renderers); $i++)
-                menuItem -label (`renderer -query -rendererUIName $renderers[$i]`) ("prefRendererOptionMenuItem" + $i);
+            int $slot = 0;
+            for ($rendererName in $rendererNames) {
+                menuItem -label (`renderer -query -rendererUIName $rendererName`) ("prefRendererOptionMenuItem" + $slot);
+                $slot++;
+            }
         }
         optionMenuGrp -label "Preferred Render Layer System" -changeCommand "updateRenderLayerSystem" preferredRenderLayerSystemMenu;
             menuItem -label "Render Setup"; menuItem -label "Legacy Render Layers";
         checkBoxGrp -numberOfCheckBoxes 1 -label "Material Templates" -label1 "Use material templates" -changeCommand1 "optionVar -intValue assignUseMaterialTemplates #1" renderAssignUseMaterialTemplatesChk;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
+    string $renderHook = "addMayaRenderingPreferences";
     if (`exists callbacks`)
-        callbacks -executeCallbacks -hook "addMayaRenderingPreferences";
+        callbacks -executeCallbacks -hook $renderHook;
     prefRefresh("prefsUpdateRendering");
 }
 
 global proc updatePreferredRendererSel() {
     if (!prefHasControl("prefRendererOptionMenu") || !`exists renderer` || !`exists rendererUIName`)
         return;
-    string $chosen = `optionMenuGrp -query -value prefRendererOptionMenu`;
-    string $renderers[] = `renderer -query -namesOfAvailableRenderers`;
-    int $i = 0;
-    for ($i = 0; $i < size($renderers); $i++) {
-        string $name = `renderer -query -rendererUIName $renderers[$i]`;
-        if ($chosen == $name) {
-            optionVar -stringValue preferredRenderer $renderers[$i];
+    string $wanted = `optionMenuGrp -query -v prefRendererOptionMenu`;
+    string $available[] = `renderer -query -namesOfAvailableRenderers`;
+    for ($rendererId in $available) {
+        if ($wanted == `renderer -query -rendererUIName $rendererId`) {
+            optionVar -stringValue preferredRenderer $rendererId;
             return;
         }
     }
@@ -2980,12 +3051,12 @@ global proc updatePreferredRendererSel() {
 global proc updateRenderLayerSystem() {
     if (!prefHasControl("preferredRenderLayerSystemMenu"))
         return;
-    string $label = `optionMenuGrp -query -value preferredRenderLayerSystemMenu`;
-    int $preference = renderLayerSystem_PreferenceFromLabel($label);
+    string $menuText = `optionMenuGrp -query -v preferredRenderLayerSystemMenu`;
+    int $systemCode = renderLayerSystem_PreferenceFromLabel($menuText);
     if (`exists setRenderLayerSystemInModalPanel`)
-        setRenderLayerSystemInModalPanel($preference);
+        setRenderLayerSystemInModalPanel($systemCode);
     else
-        optionVar -intValue renderLayerSystem $preference;
+        optionVar -iv renderLayerSystem $systemCode;
 }
 
 global proc int renderLayerSystem_PreferenceFromLabel(string $label) {
@@ -3049,8 +3120,8 @@ global proc prefBrowseForFolder( int $which ) {
 }
 
 global proc prefsCreateFileIO() {
-    string $parent = "prefFileIOCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefFileIOPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Project Settings";
         columnLayout -adjustableColumn 1;
@@ -3064,7 +3135,7 @@ global proc prefsCreateFileIO() {
             textField -changeCommand "prefSetProjectVars 0" initialProject;
             symbolButton -image "navButtonBrowse.png" -command "prefBrowseForFolder 0" initialProjectBrowser;
         setParent("..");
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Recent History Size";
@@ -3072,7 +3143,7 @@ global proc prefsCreateFileIO() {
         intSliderGrp -field true -label "Files" -min 1 -max 20 -step 1 -changeCommand "optionVar -intValue RecentFilesMaxSize #1" RecentFilesMaxSize;
         intSliderGrp -field true -label "Increments" -min 1 -max 20 -step 1 -changeCommand "optionVar -intValue RecentBackupsMaxSize #1" RecentBackupsMaxSize;
         intSliderGrp -field true -label "Projects" -min 1 -max 20 -step 1 -changeCommand "optionVar -intValue RecentProjectsMaxSize #1" RecentProjectsMaxSize;
-    setParent($parent);
+    setParent($page);
 
     separator -style "single";
     frameLayout -label "Auto Save";
@@ -3091,25 +3162,25 @@ global proc prefsCreateFileIO() {
                 symbolButton -image "navButtonBrowse.png" -command "prefBrowseForFolder 2" autoSaveFolderBrowser;
             setParent("..");
         setParent("..");
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Crash Information";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Display crash information" -changeCommand "optionVar -intValue displayCrashInfo #1" -value1 `optionVar -query displayCrashInfo` crashDisplayInfoCBG;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "ASCII File Compression";
         columnLayout -adjustableColumn 1;
         radioButtonGrp -numberOfRadioButtons 3 -label "On File Save" -labelArray3 "Compressed" "Uncompressed" "As Is"
             -on1 "if (`exists translator`) translator -compression \"compressed\"" -on2 "if (`exists translator`) translator -compression \"uncompressed\"" -on3 "if (`exists translator`) translator -compression \"asCompressed\"" compressionRBG;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "File Dialog";
         columnLayout -adjustableColumn 1;
         radioButtonGrp -numberOfRadioButtons 2 -label "File Dialog Type" -labelArray2 "OS Native" "Internal File Dialog"
             -on1 "optionVar -intValue FileDialogStyle 1" -on2 "optionVar -intValue FileDialogStyle 2" fileDialogPrefsRBG;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Hide extensions" -changeCommand "optionVar -intValue FileDialogHideExtension #1" fileDialogHideExtensionsCBG;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Suppress File Errors";
         columnLayout -adjustableColumn 1;
@@ -3117,44 +3188,44 @@ global proc prefsCreateFileIO() {
             -changeCommand "optionVar -intValue suppressGlobalTranslatorUIPrompts #1; checkBoxGrp -edit -enable (!#1) fileSuppressErrorDialogCBG" -value1 `optionVar -query suppressGlobalTranslatorUIPrompts` globalTranslatorUIPromptsCBG;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Suppress unknown file errors"
             -changeCommand "optionVar -intValue canSuppressFileOpenErrorDialog #1" -value1 `optionVar -query canSuppressFileOpenErrorDialog` fileSuppressErrorDialogCBG;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Display Layer";
         columnLayout -adjustableColumn 1;
         radioButtonGrp -numberOfRadioButtons 3 -label "File Import Merge" -labelArray3 "None" "By Number" "By Name"
             -on1 "optionVar -intValue displayLayerMerge 0" -on2 "optionVar -intValue displayLayerMerge 1" -on3 "optionVar -intValue displayLayerMerge 2" layerMerge;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Render Layer";
         columnLayout -adjustableColumn 1;
         radioButtonGrp -numberOfRadioButtons 3 -label "File Import Merge" -labelArray3 "None" "By Number" "By Name"
             -on1 "if (`exists editRenderLayerGlobals`) editRenderLayerGlobals -mergeType 0" -on2 "if (`exists editRenderLayerGlobals`) editRenderLayerGlobals -mergeType 1" -on3 "if (`exists editRenderLayerGlobals`) editRenderLayerGlobals -mergeType 2" renderLayerMerge;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "File Version";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Ignore version" -changeCommand "optionVar -intValue fileIgnoreVersion #1" -value1 `optionVar -query fileIgnoreVersion` fileIgnoreVersionCBG;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Image Files";
         columnLayout -adjustableColumn 1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Auto-load textures" -changeCommand "prefNexSet autoloadTextures #1" MT_autoloadTexturesCBG;
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Script Editor File Options";
         columnLayout -adjustableColumn 1;
         optionMenuGrp -label "Python Encoding" -changeCommand "optionVar -intValue scriptEditorEncodingUtf8 (`optionMenuGrp -query -select encodingSePythonOptions` - 1)" encodingSePythonOptions;
             menuItem -label "System Encoding"; menuItem -label "UTF-8";
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Add the PEP 263 header" -changeCommand "optionVar -intValue scriptEditorAddPep263Header #1" -value1 `optionVar -query scriptEditorAddPep263Header` encodingSePep263HeaderCBG;
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateFileIO");
 }
 
 global proc prefsCreateModules() {
-    string $parent = "prefModulesCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefModulesPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Load on Startup";
         columnLayout -adjustableColumn 1;
@@ -3162,16 +3233,16 @@ global proc prefsCreateModules() {
             -onCommand "optionVar -intValue loadDynamics 1" -offCommand "optionVar -intValue loadDynamics 0" packCBG1;
         checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Paint Effects"
             -onCommand "optionVar -intValue loadPaintEffects 1" -offCommand "optionVar -intValue loadPaintEffects 0" packCBG8;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateModules");
 }
 
 global proc prefsCreateOpenMaya() {
-    string $parent = "prefOpenMayaCol";
+    string $page = "aztekPrefOpenMayaPage";
     if (`exists about` && `about -nt`)
         return;
-    if (!prefOpen($parent))
+    if (!prefOpen($page))
         return;
     frameLayout -label "OpenMaya";
         columnLayout -adjustableColumn 1;
@@ -3179,18 +3250,18 @@ global proc prefsCreateOpenMaya() {
             -on1 "optionVar -intValue apiPrefLazyLoading 1" -on2 "optionVar -intValue apiPrefLazyLoading 0" lazyLoadingCheck;
         radioButtonGrp -numberOfRadioButtons 2 -label "Old Plugin Warning" -labelArray2 "Enabled" "Disabled" -select (`optionVar -query apiPrefOldPluginWarning` ? 1 : 2)
             -on1 "optionVar -intValue apiPrefOldPluginWarning 1" -on2 "optionVar -intValue apiPrefOldPluginWarning 0" oldPluginWarningCheck;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateOpenMaya");
 }
 
 global proc int validFontMenuOptionItem(string $item, string $optionMenu) {
     if (!prefHasControl($optionMenu))
         return 0;
-    string $items[] = `optionMenuGrp -query -itemListLong $optionMenu`;
+    string $labels[] = `optionMenuGrp -query -ill $optionMenu`;
     int $i = 0;
-    for ($i = 0; $i < size($items); $i++)
-        if ($item == `menuItem -query -label $items[$i]`)
+    for ($i = 0; $i < size($labels); $i++)
+        if ($item == `menuItem -query -label $labels[$i]`)
             return 1;
     return 0;
 }
@@ -3208,10 +3279,10 @@ global proc onTrustCenterPathAddButton() {
     string $picked[] = `fileDialog2 -fileMode 3 -caption "Select plugin location" -startingDirectory $start`;
     if (size($picked) == 0 || size($picked[0]) == 0)
         return;
-    string $paths[] = `optionVar -query "SafeModeAllowedlistPaths"`;
-    string $path;
-    for ($path in $paths)
-        if ($path == $picked[0]) {
+    string $allowed[] = `optionVar -query "SafeModeAllowedlistPaths"`;
+    string $allowedPath;
+    for ($allowedPath in $allowed)
+        if ($allowedPath == $picked[0]) {
             warning -n "That path is already allowed.";
             return;
         }
@@ -3224,15 +3295,15 @@ global proc onTrustCenterPathRemoveButton() {
     if (!prefHasControl("TrustCenterPathTextScrollCmdsList"))
         return;
     string $selected[] = `textScrollList -query -selectItem TrustCenterPathTextScrollCmdsList`;
-    if (size($selected) == 0)
+    if (size($selected) < 1)
         return;
-    string $path;
-    for ($path in $selected) {
-        textScrollList -edit -removeItem $path TrustCenterPathTextScrollCmdsList;
-        string $values[] = `optionVar -query "SafeModeAllowedlistPaths"`;
+    string $removedPath;
+    for ($removedPath in $selected) {
+        textScrollList -edit -removeItem $removedPath TrustCenterPathTextScrollCmdsList;
+        string $listed[] = `optionVar -query "SafeModeAllowedlistPaths"`;
         int $i = 0;
-        for ($i = 0; $i < size($values); $i++)
-            if ($values[$i] == $path) {
+        for ($i = 0; $i < size($listed); $i++)
+            if ($listed[$i] == $removedPath) {
                 optionVar -removeFromArray "SafeModeAllowedlistPaths" $i;
                 break;
             }
@@ -3261,24 +3332,24 @@ global proc onTrustCenterCmdRemoveButton(string $optionName, string $optionContr
     if (!prefHasControl($optionControl))
         return;
     string $selected[] = `textScrollList -query -selectItem $optionControl`;
-    if (size($selected) == 0)
+    if (size($selected) < 1)
         return;
-    string $command;
-    for ($command in $selected) {
-        string $names[] = `optionVar -query $optionName`;
+    string $entryName;
+    for ($entryName in $selected) {
+        string $listed[] = `optionVar -query $optionName`;
         int $i = 0;
-        for ($i = 0; $i < size($names); $i++)
-            if ($names[$i] == $command) {
+        for ($i = 0; $i < size($listed); $i++)
+            if ($listed[$i] == $entryName) {
                 optionVar -removeFromArray $optionName $i;
-                textScrollList -edit -removeItem $command $optionControl;
+                textScrollList -edit -removeItem $entryName $optionControl;
                 break;
             }
     }
 }
 
 global proc prefsCreateSafeModeMELSecPrefs() {
-    string $parent = "prefSfMdMELSecPrefs";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefSfMdMELSecPrefsPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "MEL Security";
         columnLayout -adjustableColumn true SfMdMELColumnLayout;
@@ -3301,7 +3372,7 @@ global proc prefsCreateSafeModeMELSecPrefs() {
             radioButtonGrp -numberOfRadioButtons 2 -label1 "Ask" -label2 "Deny"
                 -on1 "optionVar -intValue SafeModeDefaultCommandsAction 1" -on2 "optionVar -intValue SafeModeDefaultCommandsAction 2" TrustCenterDefaultActionRB;
         setParent("..");
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Safe Mode MEL Options";
         columnLayout -adjustableColumn true SfMdMelOptionsColumnLayout;
@@ -3311,16 +3382,16 @@ global proc prefsCreateSafeModeMELSecPrefs() {
             checkBox -label "" -value `optionVar -query SafeModeAllowGlobalProc`
                 -onCommand "optionVar -intValue SafeModeAllowGlobalProc 1" -offCommand "optionVar -intValue SafeModeAllowGlobalProc 0" SafeModeAllowGlobalProcCheckbox;
         setParent("..");
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     if (`exists sfmdMELCmdsUpdate`) sfmdMELCmdsUpdate;
     prefRefresh("prefsUpdateTrustCenter");
 }
 
 global proc prefsCreateSafeModePythonSecPrefs() {
-    string $parent = "prefSfMdPythonSecPrefs";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefSfMdPythonSecPrefsPage";
+    if (!prefOpen($page))
         return;
     columnLayout -adjustableColumn true SfMdPythonColumnLayout;
         text -height 25 -label "Choose what Python code from an untrusted file may do.";
@@ -3371,15 +3442,15 @@ global proc prefsCreateSafeModePythonSecPrefs() {
                     -on1 "optionVar -intValue SafeModeDefaultImportAction 1" -on2 "optionVar -intValue SafeModeDefaultImportAction 2" SfMdDefaultActionRBimportMod;
             setParent("..");
         setParent("..");
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     if (`exists sfmdPythonUpdate`) sfmdPythonUpdate;
     prefRefresh("prefsUpdateTrustCenter");
 }
 
 global proc prefsCreateSafeModePlugSecPrefs() {
-    string $parent = "prefSfMdPluginsSecPrefs";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefSfMdPluginsSecPrefsPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Plugin Security";
         columnLayout -adjustableColumn true SfMdPathmainColumnLayout;
@@ -3402,15 +3473,15 @@ global proc prefsCreateSafeModePlugSecPrefs() {
             radioButtonGrp -numberOfRadioButtons 2 -label1 "Ask" -label2 "Deny"
                 -on1 "optionVar -intValue TrustCenterPathAction 1" -on2 "optionVar -intValue TrustCenterPathAction 2" TrustCenterPathDefaultActionRB;
         setParent("..");
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     if (`exists sfmdPlugUpdate`) sfmdPlugUpdate;
     prefRefresh("prefsUpdateTrustCenter");
 }
 
 global proc prefsCreateTrustCenter() {
-    string $parent = "prefTrustCenterCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefTrustCenterPage";
+    if (!prefOpen($page))
         return;
     columnLayout -adjustableColumn true SfMdGeneralColumnLayout;
         text -height 50 -label "The Trust Center decides what untrusted scripts and plug-ins may do.";
@@ -3420,7 +3491,7 @@ global proc prefsCreateTrustCenter() {
             radioButtonGrp -numberOfRadioButtons 3 -labelArray3 "Off" "Ask" "Custom"
                 -on1 "optionVar -intValue SafeModeGlobal 1" -on2 "optionVar -intValue SafeModeGlobal 2" -on3 "optionVar -intValue SafeModeGlobal 0" -enable3 false SfMdRBGeneralModSwitch;
         setParent("..");
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Safe Mode Startup Script Permission";
         columnLayout -adjustableColumn true SafeModeStartupScrPermColumnLayout;
@@ -3435,7 +3506,7 @@ global proc prefsCreateTrustCenter() {
             checkBox -label "" -value `optionVar -query SafeModeUserSetupHashOption`
                 -onCommand "optionVar -intValue SafeModeUserSetupHashOption 1" -offCommand "optionVar -intValue SafeModeUserSetupHashOption 0" SafeModeStartupHashCheckbox;
         setParent("..");
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "Security Logging";
         columnLayout -adjustableColumn true SafeModeLoggingLayout;
@@ -3455,25 +3526,25 @@ global proc prefsCreateTrustCenter() {
             textField -changeCommand "prefSetProjectVars 3" safemodeLogDir;
             symbolButton -image "navButtonBrowse.png" -command "prefBrowseForFolder 3" safemodeLogDirBrowser;
         setParent("..");
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateTrustCenter");
 }
 
 global proc prefsCreateSaveActions() {
-    string $parent = "prefSaveActionsCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefSaveActionsPage";
+    if (!prefOpen($page))
         return;
     frameLayout -label "Preferences and Settings";
         columnLayout -adjustableColumn 1;
         checkBox -label "Save all preferences" -changeCommand "optionVar -intValue saveActionsPreferences #1" saveActionsPreferencesOption;
-    setParent($parent);
+    setParent($page);
     frameLayout -label "Script Editor Input";
         columnLayout -adjustableColumn 1;
         checkBox -label "Save script editor input" -changeCommand "optionVar -intValue saveActionsScriptEditor #1" saveActionsScriptEditorOption;
-    setParent($parent);
-    prefClose($parent);
+    setParent($page);
+    prefClose($page);
     prefRefresh("prefsUpdateSaveActions");
 }
 
@@ -3521,8 +3592,8 @@ global proc prefBrowseCmdPath( string $identifier ) {
 }
 
 global proc prefsExternalApplications() {
-    string $parent = "prefExternalAppCol";
-    if (!prefOpen($parent))
+    string $page = "aztekPrefExternalAppPage";
+    if (!prefOpen($page))
         return;
 
     frameLayout -collapsable true -label "Path for Image Viewing Applications";
@@ -3536,7 +3607,7 @@ global proc prefsExternalApplications() {
             symbolButton -image "navButtonBrowse.png" -command "prefBrowseCmdPath viewimage" viewImageBrowser;
             textField -changeCommand "prefSetCmdPath viewImageCmdFormat" viewImageCmdFmt;
         setParent("..");
-    setParent($parent);
+    setParent($page);
 
     frameLayout -collapsable true -label "Path for Image Editing Applications";
         columnLayout -adjustableColumn 1;
@@ -3556,7 +3627,7 @@ global proc prefsExternalApplications() {
             textField -changeCommand "prefSetCmdPath editimage" editimageDir;
             symbolButton -image "navButtonBrowse.png" -command "prefBrowseCmdPath editimage" editimageBrowser;
         setParent("..");
-    setParent($parent);
+    setParent($page);
 
     frameLayout -collapsable true -label "Path for Sequences";
         columnLayout -adjustableColumn 1;
@@ -3588,7 +3659,7 @@ global proc prefsExternalApplications() {
                 textField -changeCommand ("prefSetCmdPath " + $idfmt[$i]) $formats[$i];
             setParent("..");
         }
-    setParent($parent);
+    setParent($page);
 
     frameLayout -label "External Communication";
         columnLayout -adjustableColumn 1;
@@ -3597,28 +3668,27 @@ global proc prefsExternalApplications() {
             -changeCommand "optionVar -intValue commandportOpenByDefault #1" commandportOpenByDefaultCheckBox;
         textFieldGrp -label "Name" -text (`optionVar -query commandportDefaultName`)
             -changeCommand "optionVar -stringValue commandportDefaultName `textFieldGrp -query -text commandportDefaultNameTextField`" commandportDefaultNameTextField;
-    setParent($parent);
+    setParent($page);
 
-    prefClose($parent);
+    prefClose($page);
     prefRefresh("prefsUpdateExternalApps");
     prefRefresh("prefsUpdateCommandPortDefaults");
 }
 
 global proc updateLineWidth(float $w) {
     global string $gLineWidthSliderStr;
-    float $width = $w;
     if (size($gLineWidthSliderStr) && prefHasControl($gLineWidthSliderStr))
-        floatSliderGrp -edit -value $width $gLineWidthSliderStr;
-    displayPref -lineWidth $width;
+        floatSliderGrp -e -v $w $gLineWidthSliderStr;
+    displayPref -lineWidth $w;
 }
 
 global proc string renderingEngine_LabelFromPreference(string $preference) {
-    if (`exists about` && `about -mac` && $preference == "OpenGLCoreProfileCompat")
-        $preference = "OpenGLCoreProfile";
-    if ($preference == "OpenGLCoreProfile")
-        return "OpenGL Core Profile";
-    if ($preference == "OpenGLCoreProfileCompat")
+    int $macCompat = (`exists about` && `about -mac` && $preference == "OpenGLCoreProfileCompat");
+    string $name = $macCompat ? "OpenGLCoreProfile" : $preference;
+    if ($name == "OpenGLCoreProfileCompat")
         return "OpenGL Core Profile Compat";
+    if ($name == "OpenGLCoreProfile")
+        return "OpenGL Core Profile";
     return "OpenGL";
 }
 
@@ -3631,47 +3701,46 @@ global proc string renderingEngine_PreferenceFromLabel(string $label) {
 }
 
 global proc string[] getPreferredRenderingEngineAndOverrideFlag() {
-    string $engine = "";
-    int $override = 0;
     string $device = `getenv "MAYA_VP2_DEVICE_OVERRIDE"`;
     global string $gDeviceDirectX11;
     global string $gDeviceOpenGLCoreProfile;
     global string $gDeviceOpenGLLegacy;
+    string $resolved = "OpenGLCoreProfile";
+    int $fromOverride = 0;
     if (size($gDeviceOpenGLCoreProfile) && $device == $gDeviceOpenGLCoreProfile) {
-        $engine = "OpenGLCoreProfile";
-        $override = 1;
+        $fromOverride = 1;
     }
     else if (size($gDeviceOpenGLLegacy) && $device == $gDeviceOpenGLLegacy) {
-        $engine = "OpenGL";
-        $override = 1;
+        $resolved = "OpenGL";
+        $fromOverride = 1;
     }
-    if (size($engine) == 0) {
-        $engine = "OpenGLCoreProfile";
-        if (`optionVar -exists vp2RenderingEngine`)
-            $engine = `optionVar -query vp2RenderingEngine`;
+    else if (`optionVar -exists vp2RenderingEngine`) {
+        $resolved = `optionVar -query vp2RenderingEngine`;
     }
-    string $values[2];
-    $values[0] = $engine;
-    $values[1] = $override ? "true" : "false";
-    return $values;
+    return {$resolved, ($fromOverride ? "true" : "false")};
 }
 
 global proc string getPreferredRenderingEngine() {
-    string $values[] = getPreferredRenderingEngineAndOverrideFlag();
-    return $values[0];
+    string $both[] = getPreferredRenderingEngineAndOverrideFlag();
+    return $both[0];
+}
+
+proc prefUpgradeEnginePreference() {
+    if (!`optionVar -exists vp2RenderingEngine`)
+        return;
+    string $old = `optionVar -query vp2RenderingEngine`;
+    if (size($old) != 1)
+        return;
+    int $index = (int) $old;
+    string $fixed = "OpenGL";
+    if ($index == 2)
+        $fixed = "OpenGLCoreProfile";
+    optionVar -stringValue vp2RenderingEngine $fixed;
 }
 
 global proc fixOldVp2RenderingEnginePreference() {
-    if (!`optionVar -exists vp2RenderingEngine`)
-        return;
-    string $engine = `optionVar -query vp2RenderingEngine`;
-    if (size($engine) != 1)
-        return;
-    int $index = (int) $engine;
-    string $value = "OpenGL";
-    if ($index == 2)
-        $value = "OpenGLCoreProfile";
-    optionVar -stringValue vp2RenderingEngine $value;
+    prefUpgradeEnginePreference();
 }
 
-fixOldVp2RenderingEnginePreference();
+prefUpgradeEnginePreference();
+
