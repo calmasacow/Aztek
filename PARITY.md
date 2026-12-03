@@ -5393,3 +5393,8 @@ scenes: the same picture but for line edges.
   (pixels/inch and pixels/cm), createMeshNode, createMeshNodeUnder and closePreset (closeCurve and closeSurface with the
   settings given). Not checked against the reference: the unit names it accepts beyond these, and the colours
   colorizeSkeleton picks.
+- 03/12/2026: extendCurvePreset, fitBsplinePreset, globalStitchPreset (its stitchInteriors argument is taken and not
+  used), intersectPreset and filletCurvePreset (freeformStyle taken and not used), which run the command on the
+  selection with the settings given; findAnimCurves (the curves on a selection connection's objects),
+  getConnectedShaders and getComponentShader. Not checked against the reference: what getConnectedShaders' parseFull
+  does (taken here as counting face assignments too).

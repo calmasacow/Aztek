@@ -6721,7 +6721,7 @@ extendCurveCallback		string $parent, int $doIt, string $goToTool	performExtendCu
 extendCurveEnableBoth		string $joinWidget, string $methodWidget, string $endWidget, string $knotsWidget, string $originalsWidget, int $priorityEnd	performExtendCurve.mel	done	scripts/others/performExtendCurve.mel
 extendCurveJoinControls		string $nodeName	AEextendCurveTemplate.mel	missing	
 extendCurveMethodControls		string $nodeName	AEextendCurveTemplate.mel	missing	
-extendCurvePreset		int $history, int $method, int $extendType, float $distance, float $toPointX, float $toPointY, float $toPointZ, int $start, int $join, int $removeMultKnots, int $replaceOriginal	extendCurvePreset.mel	missing	
+extendCurvePreset		int $history, int $method, int $extendType, float $distance, float $toPointX, float $toPointY, float $toPointZ, int $start, int $join, int $removeMultKnots, int $replaceOriginal	extendCurvePreset.mel	done	scripts/others/extendCurvePreset.mel
 extendCurvePresetArgList		string $version, string $args[]	extendCurvePresetArgList.mel	missing	
 extendCurveProperties			extendCurveToolScript.mel	missing	
 extendCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performExtendCurve.mel	done	scripts/others/performExtendCurve.mel
@@ -6797,7 +6797,7 @@ fileTexturePlacementConnectNoEcho		string $node, string $place2d	fileTexturePlac
 fileTypeToFilterDescription	string	string $type	fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 fillEmptyPanes			fillEmptyPanes.mel	missing	
 filletCurveCallback		string $parent, int $doIt, string $goToTool	performFilletCurve.mel	done	scripts/others/performFilletCurve.mel
-filletCurvePreset		int $history, int $replaceOriginal, int $trim, int $join, int $isCircular, float $radius, int $freeformStyle, int $blendControl, float $depth, float $bias	filletCurvePreset.mel	missing	
+filletCurvePreset		int $history, int $replaceOriginal, int $trim, int $join, int $isCircular, float $radius, int $freeformStyle, int $blendControl, float $depth, float $bias	filletCurvePreset.mel	done	scripts/others/filletCurvePreset.mel
 filletCurveProperties			filletCurveToolScript.mel	missing	
 filletCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performFilletCurve.mel	done	scripts/others/performFilletCurve.mel
 filletCurveToolScript	string	int $setToTool	filletCurveToolScript.mel	missing	
@@ -6884,7 +6884,7 @@ findActiveAnimCurves	string[]	string $editor	loadAnimMenuLibrary.mel	done	script
 findAllDescendentJointsAndEffectors		string $root, string $joints[], string $effectors[]	loadFullBodyIKFunctions.mel	missing	
 findAllIntersections	string[]	string $crvs[], int $numCrvsToIntersect, int $useDir, float $dirX, float $dirY, float $dirZ, float $tolerance, int $sorted, int $history, string $intersectNodes[]	findAllIntersections.mel	missing	
 findAllNodesOfType	string[]	string $type, string $exclude[]	removeDuplicateNetworksUtils.mel	missing	
-findAnimCurves	string[]	string $selectionConnection	findAnimCurves.mel	missing	
+findAnimCurves	string[]	string $selectionConnection	findAnimCurves.mel	done	scripts/others/findAnimCurves.mel
 findBlendShapeConn	int	string $blendShapeNode, string $lp1[]	doBlendShape.mel	missing	
 findBodyPartsToKey	int	string $joint, string $bodyPartJoints[], string $bodyPartEffectors[]	loadFullBodyIKFunctions.mel	missing	
 findBrowserWin			doBrowserHelp.mel	missing	
@@ -6945,7 +6945,7 @@ fireworks	string	string $fireworksName, int $numRocketTrailsColors, int $numSpar
 firstParentOf	string	string $dagObject	firstParentOf.mel	done	scripts/others/firstParentOf.mel
 fitAllPanels		string $fitType	fitAllPanels.mel	done	scripts/others/fitAllPanels.mel
 fitBsplineCallback		string $parent, int $doIt, string $goToTool	performFitBspline.mel	done	scripts/others/performFitBspline.mel
-fitBsplinePreset		int $doHistory, float $globalTol, int $crvUseGlobalTol, float $crvLocalTol	fitBsplinePreset.mel	missing	
+fitBsplinePreset		int $doHistory, float $globalTol, int $crvUseGlobalTol, float $crvLocalTol	fitBsplinePreset.mel	done	scripts/others/fitBsplinePreset.mel
 fitBsplineProperties			fitBsplineToolScript.mel	missing	
 fitBsplineSetup		string $parent, int $forceFactorySettings, string $goToTool	performFitBspline.mel	done	scripts/others/performFitBspline.mel
 fitBsplineToolScript	string	int $setToTool	fitBsplineToolScript.mel	missing	
@@ -7279,10 +7279,10 @@ getCollisionActiveObjects	string[]	string $particle	getCollisionActiveObjects.me
 getCollisionObjectPath	string	string $particle, int $objectIndex, int $activeCollision	getCollisionObjects.mel	missing	
 getCollisionObjects	string[]	string $particle	getCollisionObjects.mel	missing	
 getComponentMask	string		getComponentMask.mel	missing	
-getComponentShader	string	string $component	getComponentShader.mel	missing	
+getComponentShader	string	string $component	getComponentShader.mel	done	scripts/others/getComponentShader.mel
 getConePaintValue	float	int $slot, int $index	conePaint.mel	missing	
 getConnectedFrameRange	string[]	string $fileName	spriteWizard.mel	missing	
-getConnectedShaders	string[]	string $object, int $parseFull	getConnectedShaders.mel	missing	
+getConnectedShaders	string[]	string $object, int $parseFull	getConnectedShaders.mel	done	scripts/others/getConnectedShaders.mel
 GetControlSetForCharacter	string	string $pCharacter	fbxWrapper.mel	missing	
 getCopyAnimCurveCommands	string[]	string $animCurve	getCopyAnimCurveCommands.mel	missing	
 getCurrentCamera	string		imageWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
@@ -7599,7 +7599,7 @@ glImageSizeWin	int		glImageSizeWin.mel	missing
 globalDiskCacheControl			globalDiskCacheControl.mel	missing	
 globalSmoothDrawTypeChanged_CB			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 globalStitchCallback		string $parent, int $doIt, string $goToTool	performGlobalStitch.mel	done	scripts/others/performGlobalStitch.mel
-globalStitchPreset		int $history, int $replaceOriginal, int $stitchCorners, int $stitchEdges, int $stitchSmoothness, int $stitchInteriors, float $maxSeparaion, float $modificationResistance, int $sampling	globalStitchPreset.mel	missing	
+globalStitchPreset		int $history, int $replaceOriginal, int $stitchCorners, int $stitchEdges, int $stitchSmoothness, int $stitchInteriors, float $maxSeparaion, float $modificationResistance, int $sampling	globalStitchPreset.mel	done	scripts/others/globalStitchPreset.mel
 globalStitchProperties			globalStitchToolScript.mel	missing	
 globalStitchSetOptionVars		int $forceFactorySettings	globalStitchSetOptionVars.mel	missing	
 globalStitchSetup		string $parent, int $forceFactorySettings, string $goToTool	performGlobalStitch.mel	done	scripts/others/performGlobalStitch.mel
@@ -9029,7 +9029,7 @@ intersectCurveProperties			intersectCurveToolScript.mel	missing
 intersectCurveToolScript	string	int $setToTool	intersectCurveToolScript.mel	missing	
 intersectCurveToolSetup		int $forceFactorySettings, string $goToTool	intersectCurveToolScript.mel	missing	
 intersectCurveValues		string $toolName	intersectCurveToolScript.mel	missing	
-intersectPreset		int $cosOnlyOnFirstSurface, int $cosAs2D, int $history, float $tol	intersectPreset.mel	missing	
+intersectPreset		int $cosOnlyOnFirstSurface, int $cosAs2D, int $history, float $tol	intersectPreset.mel	done	scripts/others/intersectPreset.mel
 intersectProperties			intersectToolScript.mel	missing	
 intersectSetOptionVars		int $forceFactorySettings	intersectSetOptionVars.mel	missing	
 intersectSets	string[]	string $set1[], string $set2[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
