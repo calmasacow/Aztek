@@ -1,0 +1,99 @@
+// performPolyDuplicateEdge: Edit Mesh > Offset Edge Loop: polyDuplicateEdge puts a new loop either side of the
+// selected edges, at the option box's offset, optionally removing the edges it started from or following the
+// surface's flow. The settings are kept in optionVars.
+
+proc performPolyDuplicateEdge_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Edit Mesh.Offset Edge Loop"
+        -fv polyDuplicateEdgeOffset 0.5
+        -iv polyDuplicateEdgeDeleteEdge 1
+        -fv polyDuplicateEdgeSmoothingAngle 30.0
+        -iv polyDuplicateEdgeInsertWithEdgeFlow 0
+        -fv polyDuplicateEdgeAdjustEdgeFlow 1.0;
+}
+
+proc string performPolyDuplicateEdge_command()
+{
+    performPolyDuplicateEdge_options(0);
+    return "polyDuplicateEdge -offset " + `optionVar -query polyDuplicateEdgeOffset`
+        + " -deleteEdge " + `optionVar -query polyDuplicateEdgeDeleteEdge`
+        + " -smoothingAngle " + `optionVar -query polyDuplicateEdgeSmoothingAngle`
+        + " -insertWithEdgeFlow " + `optionVar -query polyDuplicateEdgeInsertWithEdgeFlow`
+        + " -adjustEdgeFlow " + `optionVar -query polyDuplicateEdgeAdjustEdgeFlow`;
+}
+
+// The edge flow adjustment only counts while the loops follow the edge flow.
+global proc updateDuplicateEdgeToolUI()
+{
+    if (!`checkBoxGrp -exists polyDuplicateEdgeFlowBox`)
+        return;
+    floatSliderGrp -edit -enable `checkBoxGrp -query -value1 polyDuplicateEdgeFlowBox` polyDuplicateEdgeAdjustSlider;
+}
+
+global proc performPolyDuplicateEdgeSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyDuplicateEdge_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polyDuplicateEdgeOffset` polyDuplicateEdgeOffsetSlider;
+    checkBoxGrp -edit -value1 `optionVar -query polyDuplicateEdgeDeleteEdge` polyDuplicateEdgeDeleteBox;
+    floatSliderGrp -edit -value `optionVar -query polyDuplicateEdgeSmoothingAngle` polyDuplicateEdgeAngleSlider;
+    checkBoxGrp -edit -value1 `optionVar -query polyDuplicateEdgeInsertWithEdgeFlow` polyDuplicateEdgeFlowBox;
+    floatSliderGrp -edit -value `optionVar -query polyDuplicateEdgeAdjustEdgeFlow` polyDuplicateEdgeAdjustSlider;
+    updateDuplicateEdgeToolUI();
+}
+
+global proc performPolyDuplicateEdgeCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyDuplicateEdgeOffset `floatSliderGrp -query -value polyDuplicateEdgeOffsetSlider`;
+    optionVar -intValue polyDuplicateEdgeDeleteEdge `checkBoxGrp -query -value1 polyDuplicateEdgeDeleteBox`;
+    optionVar -floatValue polyDuplicateEdgeSmoothingAngle `floatSliderGrp -query -value polyDuplicateEdgeAngleSlider`;
+    optionVar -intValue polyDuplicateEdgeInsertWithEdgeFlow `checkBoxGrp -query -value1 polyDuplicateEdgeFlowBox`;
+    optionVar -floatValue polyDuplicateEdgeAdjustEdgeFlow
+        `floatSliderGrp -query -value polyDuplicateEdgeAdjustSlider`;
+    if ($doIt) {
+        performPolyDuplicateEdge 0;
+        addToRecentCommandQueue "performPolyDuplicateEdge 0" "OffsetEdgeLoop";
+    }
+}
+
+proc performPolyDuplicateEdge_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyDuplicateEdgeOptions`;
+    floatSliderGrp -label "Offset:" -field true -minValue 0 -maxValue 1 polyDuplicateEdgeOffsetSlider;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Delete edge" polyDuplicateEdgeDeleteBox;
+    floatSliderGrp -label "Smoothing angle:" -field true -minValue 0 -maxValue 180 polyDuplicateEdgeAngleSlider;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Insert with edge flow" -changeCommand "updateDuplicateEdgeToolUI"
+        polyDuplicateEdgeFlowBox;
+    floatSliderGrp -label "Adjust edge flow:" -field true -minValue -5 -maxValue 5 polyDuplicateEdgeAdjustSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Offset" -command ("performPolyDuplicateEdgeCallback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyDuplicateEdgeCallback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyDuplicateEdgeSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Offset Edge Loop Options");
+    setOptionBoxHelpTag("OffsetEdgeLoop");
+    performPolyDuplicateEdgeSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 offsets the selected edge loops and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performPolyDuplicateEdge(int $option)
+{
+    if ($option == 1) {
+        performPolyDuplicateEdge_optionBox();
+        return "";
+    }
+    string $cmd = performPolyDuplicateEdge_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "e", 0);
+    return $cmd;
+}

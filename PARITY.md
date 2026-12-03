@@ -5106,6 +5106,28 @@ scenes: the same picture but for line edges.
   search envelope link, surfaceSamplingField, surfaceSamplingBoundingRadius, surfaceSamplingMakePowerOfTwo and the
   width, height and aspect-lock callbacks. The sampling window, its option variables, the map output settings and
   surfaceSamplingGenerateCmd, postSurfaceSampling and performSurfaceSampling remain.
+- 02/12/2026: photoShopPaintTex's PSD texture helpers: buildPhotoshopPaintTexContextHelpItems, psdMakePowerOfTwo,
+  psdGetProperPath, psdUpdateFileName, psdIsSelectedObjectProper, psdGetMaterialsGivenShape, psdIsConnectedToFileNode,
+  psdIsConnectedToPsdFileNode and psdCheckConnectionsForChannel. The channel checks follow bump, bump3d, displacement
+  and shading-switch nodes to the file or psdFileTex. The PSD window and its outliner callbacks, the node-network and
+  connect-procedural procedures remain.
 - Out of scope, decided 02/12/2026 and n/a in the ledger with their flags: the old subdivision surfaces (subdiv and
   the subd commands), input devices and takes, the Time Editor, shots and the sequencer, blue pencil, and containers
   and assemblies (the container command's missing flags too).
+- 03/12/2026: polygon perform procedures with their option boxes: performPolyPoke, performPolyMergeVertex and
+  performPolySewEdge (sharing performPolyMerge's optionVars), performPolySoftEdge, performPolySetToFaceNormal,
+  performPolyAverageNormal with replaceNormalChanged, performPolyNormal, performPolyExtrudeVertex,
+  performPolyEditEdgeFlow, performPolyMergeUV, performPolyMapSewMove, performPolyRemesh with remeshUpdateCustomField,
+  and performPolyCircularize with polyCircularizeSetup and polyCircularizeCallback. The optionVar names and defaults
+  are Aztek's own, not checked against the reference; the option boxes are not checked in a running window.
+  performPolyWedgeFace is left out: Aztek's selection holds one component type at a time, so faces and their axis
+  edge cannot be selected together.
+- 03/12/2026: Skeleton, Skin and animation perform procedures with their option boxes: performSetPrefAngle and
+  performAssumePrefAngle over prefAngleTabBasic (prefAngleSetOptionVars, prefAngleSetup), performAddInfluence and
+  doAddInfluenceArgList, performRemoveInfluence and doRemoveInfluenceArgList (onto skinClusterInfluence),
+  performMaxInfluences, performSnapshot with snapshotEnabling, and performPathAnimation with pathAnimEnabling. The
+  optionVar names and defaults are Aztek's own, not checked against the reference; the option boxes are not checked
+  in a running window.
+- 03/12/2026: performPolyQuadrangulate, performPolyBevel (polyBevel3) and performPolyDuplicateEdge (Offset Edge Loop)
+  with updateDuplicateEdgeToolUI, each with its option box. The optionVar names and defaults are Aztek's own, not
+  checked against the reference; the option boxes are not checked in a running window.

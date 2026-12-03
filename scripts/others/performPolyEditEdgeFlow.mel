@@ -1,0 +1,75 @@
+// performPolyEditEdgeFlow: Edit Mesh > Edit Edge Flow: polyEditEdgeFlow on the selected edges, either following the
+// surrounding curvature by the option box's adjustment or flattened between the neighbouring loops, kept in optionVars.
+
+proc performPolyEditEdgeFlow_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Edit Mesh.Edit Edge Flow"
+        -iv polyEditEdgeFlowEdgeFlow 1
+        -fv polyEditEdgeFlowAdjust 1.0;
+}
+
+proc string performPolyEditEdgeFlow_command()
+{
+    performPolyEditEdgeFlow_options(0);
+    return "polyEditEdgeFlow -edgeFlow " + `optionVar -query polyEditEdgeFlowEdgeFlow`
+        + " -adjustEdgeFlow " + `optionVar -query polyEditEdgeFlowAdjust`;
+}
+
+global proc performPolyEditEdgeFlowSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyEditEdgeFlow_options($forceFactorySettings);
+    setParent $parent;
+    int $flow = `optionVar -query polyEditEdgeFlowEdgeFlow`;
+    checkBoxGrp -edit -value1 $flow polyEditEdgeFlowBox;
+    floatSliderGrp -edit -value `optionVar -query polyEditEdgeFlowAdjust` -enable $flow polyEditEdgeFlowAdjustSlider;
+}
+
+global proc performPolyEditEdgeFlowCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyEditEdgeFlowEdgeFlow `checkBoxGrp -query -value1 polyEditEdgeFlowBox`;
+    optionVar -floatValue polyEditEdgeFlowAdjust `floatSliderGrp -query -value polyEditEdgeFlowAdjustSlider`;
+    if ($doIt) {
+        performPolyEditEdgeFlow 0;
+        addToRecentCommandQueue "performPolyEditEdgeFlow 0" "EditEdgeFlow";
+    }
+}
+
+proc performPolyEditEdgeFlow_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyEditEdgeFlowOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Edge flow"
+        -changeCommand "floatSliderGrp -edit -enable `checkBoxGrp -query -value1 polyEditEdgeFlowBox` polyEditEdgeFlowAdjustSlider"
+        polyEditEdgeFlowBox;
+    floatSliderGrp -label "Adjust edge flow:" -field true -minValue -5 -maxValue 5 -fieldMinValue -100
+        -fieldMaxValue 100 polyEditEdgeFlowAdjustSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Edit" -command ("performPolyEditEdgeFlowCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyEditEdgeFlowCallback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyEditEdgeFlowSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Edit Edge Flow Options");
+    setOptionBoxHelpTag("EditEdgeFlow");
+    performPolyEditEdgeFlowSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 edits the selected edges and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performPolyEditEdgeFlow(int $option)
+{
+    if ($option == 1) {
+        performPolyEditEdgeFlow_optionBox();
+        return "";
+    }
+    string $cmd = performPolyEditEdgeFlow_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "e", 0);
+    return $cmd;
+}
