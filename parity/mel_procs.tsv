@@ -2700,7 +2700,7 @@ applyCreate3DFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.me
 applyDeleteSurfaceFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applyDragCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyEffect	string[]	string $effect	getEffectsAssets.mel	missing	
-applyEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; creates the emitter form; the option box add-to-object form is not told apart without dynCreateLayout
+applyEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel; crates/aztek_host/tests/procs_03_12_dyn_apply_callback.rs
 applyExtendFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 applyFireCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applyFireworksCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
@@ -2718,7 +2718,7 @@ applyMakeCollideFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks
 applyMeltCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applyMetadataInEditWindow		string $componentArguments	editMetadataWindow.mel	missing	
 applyNamedPanelLayout			panelEditor.mel	missing	
-applynEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; creates the nParticle emitter form; the add-to-object form is not told apart without dynCreateLayout
+applynEmitterCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel; crates/aztek_host/tests/procs_03_12_dyn_apply_callback.rs
 applyNewtonCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyNSoftCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyOnCameras		string $attr, string $val	applyOnCameras.mel	missing	
@@ -5926,7 +5926,7 @@ doDeleteNClothHistory		string $version, string $args[]	doDeleteNClothHistory.mel
 doDetachSkin	int	int $version, string $args[]	doDetachSkin.mel	done	scripts/others/doDetachSkin.mel
 doDisconnectJoint			doDisconnectJoint.mel	missing	
 doDuplicateClipArgList	string	string $version, string $args[]	doDuplicateClipArgList.mel	missing	
-doDynEmitCallback		string $parent, int $executeCmd, int $createNParticle	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; creates an emitter and its particles; the add-to-object form is not told apart without dynCreateLayout
+doDynEmitCallback		string $parent, int $executeCmd, int $createNParticle	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel; crates/aztek_host/tests/procs_03_12_dyn_apply_callback.rs
 doEditCharacterArgList		string $version, string $args[]	doEditCharacterArgList.mel	missing	
 doEditDefaultTangent		int $outTangent, string $tanType	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doEnableClipArgList		string $version, string $args[]	doEnableClipArgList.mel	missing	
@@ -6321,7 +6321,7 @@ dynAirPresetsCB		int $whichPreset	dynCreateLayout.mel	done	scripts/others/dynCre
 dynamicAttrbPaint		string $context	dynamicAttrbPaint.mel	missing	
 dynamicConstraintMembership		string $cmd	dynamicConstraintMembership.mel	missing	
 dynamicsLoaded			dynamicsLoaded.mel	missing	
-dynApplyCallback		string $theCmd, string $parent, int $executeCmd	dynApplyCallback.mel	partial	scripts/others/dynApplyCallback.mel; reads controls and runs every type; the emitter add-to-object form is not told apart without dynCreateLayout
+dynApplyCallback		string $theCmd, string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel; crates/aztek_host/tests/procs_03_12_dyn_apply_callback.rs
 dynApplyClipEffectsCallback		string $theClipEffect, string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 dynCheckOverwriteCacheDirectory	int	string $path	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 dynCleanCacheDirectory		string $dir	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel

@@ -5838,3 +5838,6 @@ scenes: the same picture but for line edges.
   performDynamics reads, and no dynamics command is invented. Tests are
   `crates/aztek_host/tests/procs_dyn_create_layout.rs` and the batch script
   `crates/aztek_host/tests/batch/dyn_create_layout.mel`. Unchecked against the reference.
+- 03/12/2026: dynApplyCallback's emitter callbacks now tell the Create form from the Emit from Object form: the
+  option-box layout records the flag it was built with, and doDynEmitCallback passes it to performDynamics. The four
+  rows that were partial for this reason are done. This follows #428 without reopening it.
