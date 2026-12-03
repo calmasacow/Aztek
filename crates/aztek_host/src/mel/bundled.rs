@@ -726,6 +726,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/uvSetEditCmd.mel", include_str!("../../../../scripts/others/uvSetEditCmd.mel")),
     ("others/uvSetEditor.mel", include_str!("../../../../scripts/others/uvSetEditor.mel")),
     ("others/uvTkBuildTransformOptions.mel", include_str!("../../../../scripts/others/uvTkBuildTransformOptions.mel")),
+    ("others/visorPanel.mel", include_str!("../../../../scripts/others/visorPanel.mel")),
     ("others/workspaceHelperProcs.mel", include_str!("../../../../scripts/others/workspaceHelperProcs.mel")),
     ("startup/ChaSkeletonsMenu.mel", include_str!("../../../../scripts/startup/ChaSkeletonsMenu.mel")),
     ("startup/ContextHelp.mel", include_str!("../../../../scripts/startup/ContextHelp.mel")),
