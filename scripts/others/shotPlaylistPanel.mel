@@ -1,0 +1,161 @@
+// shotPlaylistPanel: the parts of the shot playlist that do not need the shot commands. It gives the row layout, finds
+// a shot's cell widgets in the playlist row layout, and holds the extension hooks users can replace. The shot field
+// procedures and the panel build wait on the shot and sequence commands, which are out of scope here.
+
+global string $gShotPlaylistShots[]; // shots in the list
+global string $gShotPlaylistShotWidgets; // the row layout holding their cells
+
+// Pairs of column keyword and width, as the playlist lays them out.
+global proc string[] getPlaylistRowFormat()
+{
+    string $format[];
+    $format[size($format)] = "SHOTNAME";
+    $format[size($format)] = "150";
+    $format[size($format)] = "SEPARATOR";
+    $format[size($format)] = "2";
+    $format[size($format)] = "START";
+    $format[size($format)] = "60";
+    $format[size($format)] = "END";
+    $format[size($format)] = "60";
+    $format[size($format)] = "SEPARATOR";
+    $format[size($format)] = "2";
+    $format[size($format)] = "SEQSTART";
+    $format[size($format)] = "80";
+    $format[size($format)] = "SEQEND";
+    $format[size($format)] = "80";
+    $format[size($format)] = "SEPARATOR";
+    $format[size($format)] = "2";
+    $format[size($format)] = "CAMERA";
+    $format[size($format)] = "200";
+    $format[size($format)] = "SEPARATOR";
+    $format[size($format)] = "2";
+    $format[size($format)] = "CLIP";
+    $format[size($format)] = "250";
+    return $format;
+}
+
+// The column a keyword names, or -1.
+proc int shotPlaylistColumn(string $key)
+{
+    string $format[] = getPlaylistRowFormat();
+    int $pairs = size($format) / 2;
+    int $at = 0;
+    while ($at < $pairs) {
+        if ($format[$at * 2] == $key) {
+            return $at;
+        }
+        $at++;
+    }
+    return (-1);
+}
+
+// The row a shot name names, or -1.
+proc int shotPlaylistRow(string $shot)
+{
+    global string $gShotPlaylistShots[]; // shots in the list
+    int $at = 0;
+    while ($at < size($gShotPlaylistShots)) {
+        if ($gShotPlaylistShots[$at] == $shot) {
+            return $at;
+        }
+        $at++;
+    }
+    return (-1);
+}
+
+global proc string getPlaylistCellWidget(string $shot, string $key)
+{
+    global string $gShotPlaylistShotWidgets; // the row layout holding their cells
+    if ($gShotPlaylistShotWidgets == "" || !`control -exists $gShotPlaylistShotWidgets` || $key == "SEPARATOR") {
+        return ("");
+    }
+
+    int $column = shotPlaylistColumn($key);
+    int $row = shotPlaylistRow($shot);
+    if ($column < 0 || $row < 0) {
+        return ("");
+    }
+
+    int $pairs = size(getPlaylistRowFormat()) / 2;
+    string $cells[] = `rowColumnLayout -query -childArray $gShotPlaylistShotWidgets`;
+    int $cell = $row * $pairs + $column;
+    if ($cell >= size($cells)) {
+        return ("");
+    }
+    return $cells[$cell];
+}
+
+global proc string[] getPlaylistCellWidgets(string $key)
+{
+    global string $gShotPlaylistShots[]; // shots in the list
+    global string $gShotPlaylistShotWidgets; // the row layout holding their cells
+    string $found[];
+
+    if ($gShotPlaylistShotWidgets == "" || !`control -exists $gShotPlaylistShotWidgets` || $key == "SEPARATOR") {
+        return ($found);
+    }
+
+    int $column = shotPlaylistColumn($key);
+    if ($column < 0) {
+        return ($found);
+    }
+
+    int $pairs = size(getPlaylistRowFormat()) / 2;
+    string $cells[] = `rowColumnLayout -query -childArray $gShotPlaylistShotWidgets`;
+    int $row = 0;
+    while ($row < size($gShotPlaylistShots)) {
+        int $cell = $row * $pairs + $column;
+        if ($cell < size($cells)) {
+            $found[$row] = $cells[$cell];
+        }
+        $row++;
+    }
+    return ($found);
+}
+
+// Hooks a user can replace to add menus, a toolbar, extra UI, cells or headers.
+global proc createPlaylistMenus(string $parent)
+{
+    // Nothing by default.
+}
+
+global proc createPlaylistToolbar(string $parentForm)
+{
+    // Nothing by default.
+}
+
+global proc createCustomPlaylistUI(string $parentForm)
+{
+    // Nothing by default.
+}
+
+global proc createPlaylistCell(string $shot, string $key, string $parent)
+{
+    // Nothing by default.
+}
+
+global proc createPlaylistColumnHeader(string $key, string $parent)
+{
+    // Nothing by default.
+}
+
+global proc createShotPlaylistPanel(string $panel)
+{
+    // The panel keeps no separate resources here.
+}
+
+global proc removeShotPlaylistPanel(string $panel)
+{
+    // Nothing to take away when the panel is reparented.
+}
+
+global proc deleteShotPlaylistPanel(string $panel)
+{
+    // Nothing to free when the panel goes.
+}
+
+global proc string saveStateShotPlaylistPanel(string $panel)
+{
+    // No panel state to carry across a scene change.
+    return ("");
+}
