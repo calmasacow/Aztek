@@ -31,6 +31,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/artAttrCallback.mel", include_str!("../../../../scripts/others/artAttrCallback.mel")),
     ("others/artAttrFilterLabel.mel", include_str!("../../../../scripts/others/artAttrFilterLabel.mel")),
     ("others/artAttrInitPaintableAttr.mel", include_str!("../../../../scripts/others/artAttrInitPaintableAttr.mel")),
+    ("others/artAttrSkinCallback.mel", include_str!("../../../../scripts/others/artAttrSkinCallback.mel")),
     ("others/artAttrSkinToolScript.mel", include_str!("../../../../scripts/others/artAttrSkinToolScript.mel")),
     ("others/artAttrToolScript.mel", include_str!("../../../../scripts/others/artAttrToolScript.mel")),
     ("others/artPuttyToolScript.mel", include_str!("../../../../scripts/others/artPuttyToolScript.mel")),

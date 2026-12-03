@@ -5674,3 +5674,7 @@ scenes: the same picture but for line edges.
   direction, falloff, layer, mirror, paint, stamp and list control, plus stamp import, pick, clear, rotate, refresh and
   view. Implemented from the procedure names, signatures and the sculptMeshCacheCtx public flags; the reference script
   was not opened, held or compared against.
+- 03/12/2026: artAttrSkinCallback in full: the paint skin weights callbacks, influence move, selection, collapse,
+  reveal, lock and unlock, vertex selection and weight setting, the tool's controls and the component mode helper.
+  Implemented from the procedure names, signatures, artAttrSkinPaintCtx and skinPercent public flags; the reference
+  script was not opened, held or compared against.
