@@ -117,6 +117,7 @@ impl Session {
         crate::modifiers::register(&mut s.commands);
         crate::modifiers::register_stack_commands(&mut s.commands);
         crate::instancing::register(&mut s.commands);
+        crate::prop_move::register(&mut s.commands);
         crate::mesh_nodes::register(&mut s.commands);
         crate::component_query::register(&mut s.commands);
         crate::mesh_edit::register(&mut s.commands);

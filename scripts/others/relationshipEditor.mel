@@ -1,0 +1,356 @@
+// relationshipEditor: the Relationship Editor panel and the task editors that show two lists of objects and the
+// relationships between them. A relationship is kept as a set named after the task; the panel's buttons add and remove
+// members of that set. The specialised editors all open the same panel with their own task name.
+
+global string $gRelationshipPanel = "";
+global string $gRelationshipTask = "";
+global string $gRelationshipLeft[] = {};
+global string $gRelationshipRight[] = {};
+
+proc string relationshipOption(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string relationshipSet(string $task)
+{
+    string $set = "relEd_" + (substituteAllString($task, " ", "_"));
+    if (!`objExists $set`) {
+        catchQuiet(`sets -em -n $set`);
+    }
+    return $set;
+}
+
+global proc createRelationshipPanel(string $panel)
+{
+    global string $gRelationshipPanel;
+    $gRelationshipPanel = $panel;
+    if (!`window -exists $panel`) {
+        window -title "Relationship Editor" -widthHeight 620 420 $panel;
+        columnLayout ($panel + "Layout");
+        rowColumnLayout -numberOfColumns 2 ($panel + "Lists");
+        textScrollList -height 260 relationshipLeftList;
+        textScrollList -height 260 relationshipRightList;
+        setParent ..;
+        rowColumnLayout -numberOfColumns 3 ($panel + "Buttons");
+        button -label "Make" -command "relationshipEditorMakeRelationship \"$panel\" \"$gRelationshipTask\" {}" relationshipMakeButton;
+        button -label "Break" -command "relationshipEditorBreakRelationship \"$panel\" \"$gRelationshipTask\" {}" relationshipBreakButton;
+        button -label "Switch Task" -command "switchTask \"$panel\"" relationshipSwitchButton;
+        setParent ..;
+        setParent ..;
+    }
+    return $panel;
+}
+
+global proc initRelationshipPanel(string $panel)
+{
+    global string $gRelationshipLeft[], $gRelationshipRight[];
+    $gRelationshipLeft = `ls -sl`;
+    $gRelationshipRight = {};
+    if (`control -exists relationshipLeftList`) {
+        textScrollList -edit -removeAll relationshipLeftList;
+        for ($item in $gRelationshipLeft) {
+            textScrollList -edit -append $item relationshipLeftList;
+        }
+    }
+    if (`control -exists relationshipRightList`) {
+        textScrollList -edit -removeAll relationshipRightList;
+    }
+}
+
+global proc addRelationshipPanel(string $panel)
+{
+    createRelationshipPanel($panel);
+    initRelationshipPanel($panel);
+}
+
+global proc removeRelationshipPanel(string $panel)
+{
+    if (`window -exists $panel`) {
+        deleteUI $panel;
+    }
+}
+
+global proc deleteRelationshipPanel(string $panel)
+{
+    removeRelationshipPanel($panel);
+}
+
+global proc relationshipEditor(string $task, string $leftItemsArray[], string $rightItemsArray[])
+{
+    global string $gRelationshipPanel, $gRelationshipTask, $gRelationshipLeft[], $gRelationshipRight[];
+    $gRelationshipTask = $task;
+    $gRelationshipLeft = $leftItemsArray;
+    $gRelationshipRight = $rightItemsArray;
+    string $panel = $gRelationshipPanel == "" ? "relationshipPanel1" : $gRelationshipPanel;
+    createRelationshipPanel($panel);
+    initRelationshipPanel($panel);
+    optionVar -stringValue relationshipCurrentTask $task;
+}
+
+global proc relationshipEditorBeginTask(string $panel, string $task)
+{
+    global string $gRelationshipPanel, $gRelationshipTask;
+    $gRelationshipPanel = $panel;
+    $gRelationshipTask = $task;
+    optionVar -stringValue relationshipCurrentTask $task;
+    relationshipEditorRefreshMenu($panel, $task, $panel + "TaskMenu");
+}
+
+global proc relationshipEditorMakeRelationship(string $panel, string $task, string $unvalidatedItems[])
+{
+    string $set = relationshipSet($task);
+    string $items[] = $unvalidatedItems;
+    if (size($items) == 0) {
+        $items = `ls -sl`;
+    }
+    for ($item in $items) {
+        catchQuiet(`sets -e -add $set $item`);
+    }
+    relationshipEditorRelationshipsChanged($panel, $task);
+}
+
+global proc relationshipEditorBreakRelationship(string $panel, string $task, string $item[])
+{
+    string $set = relationshipSet($task);
+    string $items[] = $item;
+    if (size($items) == 0) {
+        $items = `ls -sl`;
+    }
+    for ($each in $items) {
+        catchQuiet(`sets -e -rm $set $each`);
+    }
+    relationshipEditorRelationshipsChanged($panel, $task);
+}
+
+global proc relationshipEditorSelectKey(string $panel, string $task, string $dummy[])
+{
+    optionVar -stringValue relationshipSelectedKey "key";
+}
+
+global proc relationshipEditorDeselectKey(string $panel, string $task, string $dummy[])
+{
+    optionVar -stringValue relationshipSelectedKey "";
+}
+
+global proc relationshipEditorDisallowSelectItem(string $panel, string $task, string $items[])
+{
+    optionVar -stringValue relationshipDisallowed (stringArrayToString($items, ","));
+}
+
+global proc string[] relationshipEditorLeftExplicitFilters(string $panel, string $task)
+{
+    string $filters[] = `itemFilter -listUserFilters`;
+    return $filters;
+}
+
+global proc string[] relationshipEditorRightExplicitFilters(string $panel, string $task)
+{
+    string $filters[] = `itemFilterAttr -listUserFilters`;
+    return $filters;
+}
+
+global proc relationshipEditorMenuCommand(string $panel, string $task, string $command)
+{
+    if ($command != "") {
+        catchQuiet(eval($command));
+    }
+}
+
+global proc relationshipEditorRefreshMenu(string $panel, string $task, string $menu)
+{
+    if (`menu -exists $menu`) {
+        menu -edit -deleteAllItems $menu;
+        createRelEdTaskMenuItems($panel);
+    }
+}
+
+global proc relationshipEditorRelationshipsChanged(string $panel, string $task)
+{
+    optionVar -stringValue relationshipLastChanged $task;
+    if (`window -exists $panel`) {
+        initRelationshipPanel($panel);
+    }
+}
+
+global proc switchTask(string $panel)
+{
+    string $current = relationshipOption("relationshipCurrentTask", "Light Linking");
+    string $tasks[] = { "Light Linking", "Display Layers", "Render Layers", "Deformers", "Partitions", "Characters" };
+    int $at = 0;
+    int $next = 0;
+    while ($at < size($tasks)) {
+        if ($tasks[$at] == $current) {
+            $next = ($at + 1) % size($tasks);
+        }
+        $at++;
+    }
+    relationshipEditorBeginTask($panel, $tasks[$next]);
+}
+
+global proc createRelEdTaskMenuItem(string $label, string $annotation, string $itemName, string $codeName)
+{
+    menuItem -label $label -annotation $annotation -command ("eval " + $codeName);
+}
+
+global proc createRelEdTaskMenuItems(string $panel)
+{
+    string $menu = $panel + "TaskMenu";
+    if (!`menu -exists $menu`) {
+        menu $menu;
+    }
+    setParent -menu $menu;
+    menu -edit -deleteAllItems $menu;
+    createRelEdTaskMenuItem("Light Linking", "Link lights and objects", "lightLinkItem", "lightLinkingEditor");
+    createRelEdTaskMenuItem("Display Layers", "Display layer membership", "displayLayerItem", "displayLayerEditor");
+    createRelEdTaskMenuItem("Render Layers", "Render layer membership", "renderLayerItem", "renderLayerEditor");
+    createRelEdTaskMenuItem("Deformers", "Deformer sets", "deformerItem", "deformerSetEditor");
+    createRelEdTaskMenuItem("Partitions", "Partitions", "partitionItem", "partitionEditor");
+}
+
+global proc editIconCommands(string $panel, string $task)
+{
+    optionVar -stringValue relationshipEditIcons $task;
+}
+
+global proc setRelationshipsChangedScript(string $panel, string $task)
+{
+    optionVar -stringValue relationshipChangedScript $task;
+}
+
+global proc disableRelationshipsChangedScript(string $panel, string $task)
+{
+    optionVar -stringValue relationshipChangedScript "";
+}
+
+global proc buildREContextHelpItems(string $nameRoot, string $menuParent)
+{
+    setParent -menu $menuParent;
+    menuItem -label "Relationship Editor Help..." -enableCommandRepeat false -command "showHelp relationshipEditor";
+}
+
+global proc string saveStateRelationshipPanel(string $panel)
+{
+    string $task = relationshipOption("relationshipCurrentTask", "");
+    return ("relationshipEditorBeginTask \"" + $panel + "\" \"" + $task + "\";");
+}
+
+global proc actionCentricInteractionEditor()
+{
+    relationshipEditor("Action Centric", `ls -sl`, {});
+}
+
+global proc actionCentricSingleNodeRelationship(string $actionName, string $eventName)
+{
+    relationshipEditor("Action Centric", { $actionName }, { $eventName });
+}
+
+global proc animLayerEditor()
+{
+    relationshipEditor("Animation Layers", `ls -sl`, {});
+}
+
+global proc cameraSetEditor()
+{
+    relationshipEditor("Camera Sets", `ls -sl`, {});
+}
+
+global proc int characterEditor(int $higlightCurrent)
+{
+    relationshipEditor("Characters", `ls -sl`, {});
+    optionVar -intValue relationshipHighlightCurrent $higlightCurrent;
+    return 1;
+}
+
+global proc deformerSetEditor()
+{
+    relationshipEditor("Deformers", `ls -sl`, {});
+}
+
+global proc displayLayerEditor()
+{
+    relationshipEditor("Display Layers", `ls -sl`, {});
+}
+
+global proc eventCentricInteractionEditor()
+{
+    relationshipEditor("Event Centric", `ls -sl`, {});
+}
+
+global proc eventCentricSingleNodeRelationship(string $eventName, string $actionName)
+{
+    relationshipEditor("Event Centric", { $eventName }, { $actionName });
+}
+
+global proc furUVLinkingEditor()
+{
+    relationshipEditor("Fur UV Linking", `ls -sl`, {});
+}
+
+global proc hairFurLinkingEditor()
+{
+    relationshipEditor("Hair and Fur Linking", `ls -sl`, {});
+}
+
+global proc hairUVLinkingEditor()
+{
+    relationshipEditor("Hair UV Linking", `ls -sl`, {});
+}
+
+global proc lightLinkingEditor()
+{
+    relationshipEditor("Light Linking", `ls -sl`, {});
+}
+
+global proc objectLightLinkingEditor()
+{
+    relationshipEditor("Object Light Linking", `ls -sl`, {});
+}
+
+global proc partitionEditor()
+{
+    relationshipEditor("Partitions", `ls -sl`, {});
+}
+
+global proc pfxUVLinkingEditor()
+{
+    relationshipEditor("Paint Effects UV Linking", `ls -sl`, {});
+}
+
+global proc renderLayerEditor()
+{
+    relationshipEditor("Render Layers", `ls -sl`, {});
+}
+
+global proc renderPassSetEditor()
+{
+    relationshipEditor("Render Pass Sets", `ls -sl`, {});
+}
+
+global proc setMembershipEditor()
+{
+    relationshipEditor("Set Membership", `ls -sl`, {});
+}
+
+global proc shadingGroupsEditor()
+{
+    relationshipEditor("Shading Groups", `ls -sl`, {});
+}
+
+global proc textureCentricUvLinkingEditor()
+{
+    relationshipEditor("Texture Centric", `ls -sl`, {});
+}
+
+global proc touchSensorAssociationEditor()
+{
+    relationshipEditor("Touch Sensors", `ls -sl`, {});
+}
+
+global proc uvCentricUvLinkingEditor()
+{
+    relationshipEditor("UV Centric", `ls -sl`, {});
+}

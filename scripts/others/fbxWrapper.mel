@@ -1,0 +1,465 @@
+// fbxWrapper: the FBX/Humanoid IK wrapper procedures. Characters, slots and states use the host's HIK commands and
+// node types; control sets and keying groups are kept as session maps over HIKControlSetNode and object sets. The
+// missing FBX commands and full state graph are named in SCRIPT_GAPS.md.
+
+global string $gFbxControlSetForCharacter[];
+global string $gFbxControlSets[];
+global string $gFbxFkEntries[];
+global string $gFbxIkEntries[];
+global string $gFbxConnections[];
+global string $gFbxSkOffsets[];
+global string $gFbxDisabled[];
+global int $gFbxKeyingMode = 0;
+
+proc int _fbxIndexOf(string $list[], string $value)
+{
+    for ($i = 0; $i < size($list); $i++)
+        if ($list[$i] == $value)
+            return $i;
+    return -1;
+}
+
+proc string _fbxUniqueNode(string $type, string $base)
+{
+    int $n = 1;
+    while (`objExists ($base + $n)` && `nodeType ($base + $n)` != $type)
+        $n++;
+    if (!`objExists ($base + $n)`)
+        return `createNode $type -n ($base + $n)`;
+    return $base + $n;
+}
+
+proc string _fbxControlSetOf(string $character)
+{
+    global string $gFbxControlSetForCharacter[];
+    int $i = `_fbxIndexOf($gFbxControlSetForCharacter, $character)`;
+    if ($i >= 0) {
+        global string $gFbxControlSets[];
+        return $gFbxControlSets[$i];
+    }
+    string $all[] = `ls -type HIKControlSetNode`;
+    return (size($all) > 0) ? $all[0] : "";
+}
+
+proc string _fbxSetFor(string $character, int $create)
+{
+    string $set = `_fbxControlSetOf($character)`;
+    if ($set != "" || !$create)
+        return $set;
+    $set = `CreateControlSet`;
+    global string $gFbxControlSetForCharacter[];
+    global string $gFbxControlSets[];
+    $gFbxControlSetForCharacter[size($gFbxControlSetForCharacter)] = $character;
+    $gFbxControlSets[size($gFbxControlSets)] = $set;
+    return $set;
+}
+
+proc _fbxConnect(string $out, string $in, string $outAttr, string $inAttr)
+{
+    global string $gFbxConnections[];
+    if (`objExists $out` && `objExists $in` && `attributeQuery -node $out -exists $outAttr`
+        && `attributeQuery -node $in -exists $inAttr`) {
+        catchQuiet(`connectAttr -force ($out + "." + $outAttr) ($in + "." + $inAttr)`);
+        if (`isConnected ($out + "." + $outAttr) ($in + "." + $inAttr)`)
+            return;
+    }
+    $gFbxConnections[size($gFbxConnections)] = $out + " -> " + $in;
+}
+
+// ---- Characters and control sets ----
+
+global proc string CreateHIKCharacter()
+{
+    string $name = `_fbxUniqueNode("HIKCharacterNode", "HIKCharacter")`;
+    if (`nodeType $name` == "HIKCharacterNode")
+        return $name;
+    if (`exists hikCreateCharacter`)
+        catchQuiet($name = `hikCreateCharacter -n "HIKCharacter1"`);
+    if (`objExists $name`)
+        return $name;
+    return `createNode HIKCharacterNode -n "HIKCharacter1"`;
+}
+
+global proc string GetCharacterDef(string $pObject)
+{
+    if (`objExists $pObject` && `nodeType $pObject` == "HIKCharacterNode")
+        return $pObject;
+    string $characters[] = `ls -type HIKCharacterNode`;
+    for ($character in $characters) {
+        if (`objExists $pObject`) {
+            string $slots[] = {};
+            catchQuiet($slots = `hikGetSkNode $character`);
+            for ($i = 0; $i + 1 < size($slots); $i += 2) {
+                if ($slots[$i + 1] == $pObject || `gmatch $slots[$i + 1] ("*|" + $pObject)`)
+                    return $character;
+            }
+        }
+    }
+    if (size($characters) > 0)
+        return $characters[0];
+    return "";
+}
+
+global proc string CreateControlSet()
+{
+    string $name = `_fbxUniqueNode("HIKControlSetNode", "HIKControlSet")`;
+    return $name;
+}
+
+global proc string GetControlSetForCharacter(string $pCharacter)
+{
+    return `_fbxControlSetOf($pCharacter)`;
+}
+
+global proc AddSkToCharacter(string $pCharacter, string $pNode, int $pNodeId, int $doSelect)
+{
+    if (!`objExists $pCharacter` || !`objExists $pNode`)
+        return;
+    catchQuiet(`setCharacterObject $pNode $pCharacter $pNodeId 0`);
+    if ($doSelect)
+        select -replace $pNode;
+}
+
+global proc AddFkToControlSet(string $pControlSet, string $pFkNode, int $pNodeId)
+{
+    global string $gFbxFkEntries[];
+    if ($pControlSet == "" || $pFkNode == "")
+        return;
+    $gFbxFkEntries[size($gFbxFkEntries)] = $pControlSet + "|" + $pNodeId + "|" + $pFkNode;
+    if (`objExists $pControlSet && objExists $pFkNode`) {
+        string $attr = "fk" + $pNodeId;
+        if (!`attributeQuery -node $pControlSet -exists $attr`) {
+            catchQuiet(`addAttr -longName $attr -attributeType message $pControlSet`);
+        }
+        if (`attributeQuery -node $pControlSet -exists $attr`)
+            catchQuiet(`connectAttr -force ($pFkNode + ".message") ($pControlSet + "." + $attr)`);
+    }
+}
+
+global proc AddIkToControlSet(string $pControlSet, string $pIkEffector, int $pEffectorId, int $pEffectorSetId)
+{
+    global string $gFbxIkEntries[];
+    if ($pControlSet == "" || $pIkEffector == "")
+        return;
+    $gFbxIkEntries[size($gFbxIkEntries)] = $pControlSet + "|" + $pEffectorId + "|" + $pEffectorSetId + "|" + $pIkEffector;
+    if (`objExists $pControlSet && objExists $pIkEffector`) {
+        string $attr = "ik" + $pEffectorId + "_" + $pEffectorSetId;
+        if (!`attributeQuery -node $pControlSet -exists $attr`)
+            catchQuiet(`addAttr -longName $attr -attributeType message $pControlSet`);
+        if (`attributeQuery -node $pControlSet -exists $attr`)
+            catchQuiet(`connectAttr -force ($pIkEffector + ".message") ($pControlSet + "." + $attr)`);
+    }
+}
+
+global proc string[] getFkNodesFromControlSet(string $controlSet)
+{
+    global string $gFbxFkEntries[];
+    string $out[];
+    for ($entry in $gFbxFkEntries) {
+        string $parts[];
+        tokenize $entry "|" $parts;
+        if (size($parts) >= 3 && $parts[0] == $controlSet && !stringArrayContains($parts[2], $out))
+            $out[size($out)] = $parts[2];
+    }
+    return $out;
+}
+
+global proc string[] getIkNodesFromControlSet(string $controlSet, int $includeAux)
+{
+    global string $gFbxIkEntries[];
+    string $out[];
+    for ($entry in $gFbxIkEntries) {
+        string $parts[];
+        tokenize $entry "|" $parts;
+        if (size($parts) >= 4 && $parts[0] == $controlSet && !stringArrayContains($parts[3], $out))
+            $out[size($out)] = $parts[3];
+    }
+    return $out;
+}
+
+global proc string[] getRigFkNodes(string $pCharacter, int $includeRefNode)
+{
+    string $set = `_fbxControlSetOf($pCharacter)`;
+    string $out[] = `getFkNodesFromControlSet($set)`;
+    if ($includeRefNode && `objExists $pCharacter`)
+        $out[size($out)] = $pCharacter;
+    return $out;
+}
+
+global proc string[] getSkeletonNodesFromCharacter(string $character)
+{
+    string $out[];
+    catchQuiet($out = `hikGetSkeletonNodes $character`);
+    return $out;
+}
+
+global proc string[] getSolverFromCharacter(string $pCharacter)
+{
+    string $out[];
+    catchQuiet($out = `ls -type HIKSolverNode`);
+    return $out;
+}
+
+global proc string getProperty2StateFromCharacter(string $pCharacter)
+{
+    string $out[];
+    catchQuiet($out = `listConnections -type HIKProperty2State $pCharacter`);
+    if (size($out) > 0)
+        return $out[0];
+    string $all[] = `ls -type HIKProperty2State`;
+    return (size($all) > 0) ? $all[0] : "";
+}
+
+global proc string[] getEffectorFromCharacterStateFromCharacter(string $pCharacter)
+{
+    string $set = `_fbxControlSetOf($pCharacter)`;
+    if ($set == "")
+        return {};
+    return `getIkNodesFromControlSet($set, 1)`;
+}
+
+global proc string[] BuildFKIKSyncFromState(string $StateObj, string $pControlSet)
+{
+    string $made[];
+    string $fk = `_fbxUniqueNode("HIKState2FK", "HIKState2FK")`;
+    string $ik = `_fbxUniqueNode("HIKState2Effector", "HIKState2Effector")`;
+    if (`objExists $fk`) $made[size($made)] = $fk;
+    if (`objExists $ik`) $made[size($made)] = $ik;
+    if (`objExists $StateObj`) {
+        if (size($made) > 0)
+            `_fbxConnect($StateObj, $made[0], "outputCharacterState", "InputCharacterState")`;
+    }
+    return $made;
+}
+
+global proc string BuildStateFromFK(string $pControlSet)
+{
+    string $state = `_fbxUniqueNode("HIKState2FK", "HIKState2FK")`;
+    if (`objExists $state` && $pControlSet != "")
+        `_fbxConnect($pControlSet, $state, "message", "InputControlSet")`;
+    return $state;
+}
+
+global proc string BuildStateFromEffector(string $pControlSet)
+{
+    string $state = `_fbxUniqueNode("HIKState2Effector", "HIKState2Effector")`;
+    if (`objExists $state` && $pControlSet != "")
+        `_fbxConnect($pControlSet, $state, "message", "InputControlSet")`;
+    return $state;
+}
+
+global proc string CreatePinningNode()
+{
+    return `_fbxUniqueNode("HIKPinning2State", "HIKPinning2State")`;
+}
+
+// ---- Connections ----
+
+global proc ConnectCharacterDef(string $pOutput, string $pInput)
+{
+    `_fbxConnect($pOutput, $pInput, "characterDefinition", "InputCharacterDefinition")`;
+}
+
+global proc ConnectCharacterStateObject(string $pOutput, string $pInput)
+{
+    `_fbxConnect($pOutput, $pInput, "outputCharacterState", "InputCharacterState")`;
+}
+
+global proc ConnectEffectorStateObject(string $pOutput, string $pInput)
+{
+    `_fbxConnect($pOutput, $pInput, "outputEffectorState", "InputEffectorState")`;
+}
+
+global proc ConnectEffectorsToPinningState(string $pPinningState, string $pControlSet)
+{
+    `_fbxConnect($pControlSet, $pPinningState, "message", "InputControlSet")`;
+}
+
+global proc ConnectPropState(string $pOutput, string $pInput)
+{
+    `_fbxConnect($pOutput, $pInput, "outputPropertyState", "InputPropertySetState")`;
+}
+
+global proc bindEffectors2PropState(string $pControlSet, string $pPropState)
+{
+    `_fbxConnect($pControlSet, $pPropState, "message", "InputControlSet")`;
+}
+
+// ---- Keying groups ----
+
+global proc createHIKKeyingGroups(string $pCharacter, string $keyingGroups[])
+{
+    for ($group in $keyingGroups) {
+        string $name = $pCharacter + "_" + $group;
+        if (!`objExists $name`)
+            catchQuiet(`sets -empty -name $name`);
+    }
+}
+
+global proc addToKeyingGroups(string $node, int $isIkEffector, string $keyingGroups[])
+{
+    for ($group in $keyingGroups) {
+        if (!`objExists $group`)
+            continue;
+        catchQuiet(`sets -add $group $node`);
+    }
+}
+
+global proc setKeyingMode()
+{
+    global int $gFbxKeyingMode;
+    $gFbxKeyingMode = !$gFbxKeyingMode;
+    optionVar -intValue fbxKeyingMode $gFbxKeyingMode;
+}
+
+// ---- Auxiliary effectors and pivots ----
+
+global proc createAuxEffectorFromNode(string $character, int $effId, string $aux)
+{
+    string $node = $aux;
+    if (!`objExists $node`) {
+        string $made[] = `spaceLocator -name $aux`;
+        $node = (size($made) > 0) ? $made[0] : $aux;
+    }
+    global string $gFbxFkEntries[];
+    $gFbxFkEntries[size($gFbxFkEntries)] = "aux|" + $effId + "|" + (($node == "" ) ? $aux : $node);
+}
+
+global proc createAuxPivotFromNode(string $character, int $effId, string $auxPivot)
+{
+    string $node = $auxPivot;
+    if (!`objExists $node`) {
+        string $made[] = `spaceLocator -name $auxPivot`;
+        $node = (size($made) > 0) ? $made[0] : $auxPivot;
+    }
+    global string $gFbxFkEntries[];
+    $gFbxFkEntries[size($gFbxFkEntries)] = "auxPivot|" + $effId + "|" + (($node == "" ) ? $auxPivot : $node);
+}
+
+// ---- Slot ids ----
+
+global proc int GetHIKEffectorIdFromName(string $name)
+{
+    int $id = -1;
+    catchQuiet($id = `hikGetNodeIdFromName $name`);
+    return $id;
+}
+
+global proc int GetHIKNodeIdFromName(string $name)
+{
+    int $id = -1;
+    catchQuiet($id = `hikGetNodeIdFromName $name`);
+    return $id;
+}
+
+global proc int GetHIKNodeCount()
+{
+    int $count = 0;
+    catchQuiet($count = `hikGetNodeCount`);
+    return $count;
+}
+
+// ---- Character state and HIK wrappers ----
+
+global proc string mayaHIKgetCharacterInput(string $pCharacter)
+{
+    string $input = "";
+    catchQuiet($input = `hikGetCharacterInputString $pCharacter`);
+    return $input;
+}
+
+global proc mayaHIKsetInactiveStanceInput(string $pCharacter)
+{
+    catchQuiet(`mayaHIKsetCharacterInput $pCharacter "None"`);
+}
+
+global proc mayaHIKsetRigInput(string $pCharacter)
+{
+    catchQuiet(`mayaHIKsetCharacterInput $pCharacter "Control Rig"`);
+}
+
+global proc mayaHIKsetStanceInput(string $pCharacter)
+{
+    catchQuiet(`mayaHIKsetCharacterInput $pCharacter "Stance"`);
+}
+
+global proc mayaHIKcharacterLock(string $pCharacter, int $pLock, int $pValidateAndSaveStance)
+{
+    catchQuiet(`hikCharacterLock $pCharacter $pLock $pValidateAndSaveStance`);
+}
+
+global proc int mayaHIKisCharacterLocked(string $character)
+{
+    int $locked = 0;
+    catchQuiet($locked = `hikIsDefinitionLocked $character`);
+    return $locked;
+}
+
+global proc mayaHIKenableCharacter(string $pCharacter, int $activateAndDirtyFlags)
+{
+    global string $gFbxDisabled[];
+    catchQuiet(`hikEnableCharacter $pCharacter $activateAndDirtyFlags`);
+    if ($activateAndDirtyFlags)
+        $gFbxDisabled = stringArrayRemove($pCharacter, $gFbxDisabled);
+    else
+        $gFbxDisabled[size($gFbxDisabled)] = $pCharacter;
+}
+
+global proc int mayaHIKisCharacterEnabled(string $pCharacter)
+{
+    global string $gFbxDisabled[];
+    return !stringArrayContains($pCharacter, $gFbxDisabled);
+}
+
+global proc deleteCharacter(string $pCharacter)
+{
+    if (`objExists $pCharacter`)
+        catchQuiet(`delete $pCharacter`);
+}
+
+global proc int deleteControlRig(string $pCharacter)
+{
+    if (!`objExists $pCharacter`)
+        return 0;
+    catchQuiet(`hikDeleteControlRig $pCharacter`);
+    return 1;
+}
+
+global proc SetSkROffsetOnCharacter(string $pCharacter, int $pNodeId, float $Rx, float $Ry, float $Rz)
+{
+    global string $gFbxSkOffsets[];
+    $gFbxSkOffsets[size($gFbxSkOffsets)] = $pCharacter + "|" + $pNodeId + "|r|" + $Rx + "|" + $Ry + "|" + $Rz;
+}
+
+global proc SetSkSOffsetOnCharacter(string $pCharacter, int $pNodeId, float $Sx, float $Sy, float $Sz)
+{
+    global string $gFbxSkOffsets[];
+    $gFbxSkOffsets[size($gFbxSkOffsets)] = $pCharacter + "|" + $pNodeId + "|s|" + $Sx + "|" + $Sy + "|" + $Sz;
+}
+
+global proc SetSkTOffsetOnCharacter(string $pCharacter, int $pNodeId, float $Tx, float $Ty, float $Tz)
+{
+    global string $gFbxSkOffsets[];
+    $gFbxSkOffsets[size($gFbxSkOffsets)] = $pCharacter + "|" + $pNodeId + "|t|" + $Tx + "|" + $Ty + "|" + $Tz;
+}
+
+global proc showHideHIKCharacterToolFK(int $show)
+{
+    optionVar -intValue fbxShowHIKCharacterToolFK ($show != 0);
+}
+
+global proc showHideHIKCharacterToolIK(int $show)
+{
+    optionVar -intValue fbxShowHIKCharacterToolIK ($show != 0);
+}
+
+global proc updateHIKCharacterToolCharacterList()
+{
+    string $characters[] = `ls -type HIKCharacterNode`;
+    optionVar -stringValue fbxHIKCharacterList (stringArrayToString($characters, ";"));
+}
+
+global proc refreshAllCharacterLists()
+{
+    updateHIKCharacterToolCharacterList;
+}
