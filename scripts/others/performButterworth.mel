@@ -1,0 +1,122 @@
+// performButterworth: Graph Editor > Curves > Butterworth Filter: filterCurve -filter butterworth smooths the curves,
+// taking out changes faster than the cutoff frequency. It works on the picked keys' curves when keys are picked, else
+// on the objects of the selection connection (or the selection). The settings are kept in optionVars. $action is 0 to
+// run and return the command, 1 for the option box and 2 to only return the command.
+
+proc performButterworth_options(int $force)
+{
+    optionVar -init $force -category "Animation.Graph Editor.Butterworth Filter"
+        -fv butterworthCutoffFrequency 7.0
+        -fv butterworthSamplingRate 30.0;
+}
+
+// True when keys are picked in an editor.
+proc int performButterworth_picked()
+{
+    int $n = 0;
+    if (catchQuiet($n = `keyframe -animation keys -query -keyframeCount`))
+        return 0;
+    return $n > 0;
+}
+
+proc string performButterworth_targets(string $connection)
+{
+    string $items[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($items = `selectionConnection -query -object $connection`);
+    if (!size($items))
+        $items = `ls -selection`;
+    string $out = "";
+    for ($i in $items)
+        $out += " \"" + $i + "\"";
+    return $out;
+}
+
+proc string performButterworth_settings()
+{
+    performButterworth_options(0);
+    string $out = "";
+    $out += " -cutoffFrequency " + `optionVar -query butterworthCutoffFrequency`;
+    $out += " -samplingRate " + `optionVar -query butterworthSamplingRate`;
+    return $out;
+}
+
+proc string performButterworth_command(string $connection)
+{
+    string $cmd = "filterCurve -filter butterworth" + performButterworth_settings();
+    if (performButterworth_picked()) {
+        string $curves[] = `keyframe -animation keys -query -name`;
+        return $cmd + " -selectedKeys 1 " + stringArrayToString($curves, " ");
+    }
+    return $cmd + performButterworth_targets($connection);
+}
+
+global proc butterworthWidgetsEnable(string $selectionConnection)
+{
+    if (!`floatFieldGrp -exists butterworthSamplingRateField`)
+        return;
+    // The fields act on whatever is picked; there is nothing to turn off.
+    floatFieldGrp -edit -enable 1 butterworthSamplingRateField;
+}
+
+global proc butterworthDoSelectionChanged(string $selectionConnection)
+{
+    butterworthWidgetsEnable($selectionConnection);
+}
+
+global proc butterworthSetup(string $parent, string $selectionConnection, int $forceFactorySettings)
+{
+    performButterworth_options($forceFactorySettings);
+    setParent $parent;
+    floatFieldGrp -edit -value1 `optionVar -query butterworthCutoffFrequency` butterworthCutoffFrequencyField;
+    floatFieldGrp -edit -value1 `optionVar -query butterworthSamplingRate` butterworthSamplingRateField;
+    butterworthWidgetsEnable($selectionConnection);
+}
+
+global proc butterworthCallback(string $parent, int $doIt, string $selectionConnection, int $performAction)
+{
+    setParent $parent;
+    optionVar -floatValue butterworthCutoffFrequency `floatFieldGrp -query -value1 butterworthCutoffFrequencyField`;
+    optionVar -floatValue butterworthSamplingRate `floatFieldGrp -query -value1 butterworthSamplingRateField`;
+    if ($doIt && $performAction)
+        performButterworth(0, $selectionConnection);
+}
+
+proc performButterworth_optionBox(string $connection)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    setOptionBoxCommandName("filterCurve");
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true butterworthOptions`;
+    floatFieldGrp -label "Cutoff frequency (Hz):" -numberOfFields 1 butterworthCutoffFrequencyField;
+    floatFieldGrp -label "Sampling rate:" -numberOfFields 1 butterworthSamplingRateField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $args = "\"" + $parent + "\" ";
+    string $quoted = "\"" + $connection + "\"";
+    button -edit -label "Apply" -command ("butterworthCallback " + $args + "1 " + $quoted + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("butterworthCallback " + $args + "0 " + $quoted + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("butterworthSetup " + $args + $quoted + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Butterworth Filter Options");
+    setOptionBoxHelpTag("Butterworth");
+    butterworthSetup($parent, $connection, 0);
+    showOptionBox();
+}
+
+global proc string performButterworth(int $action, string $selectionConnection)
+{
+    if ($action == 1) {
+        performButterworth_optionBox($selectionConnection);
+        return "";
+    }
+    string $cmd = performButterworth_command($selectionConnection);
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

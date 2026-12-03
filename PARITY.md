@@ -5297,3 +5297,10 @@ scenes: the same picture but for line edges.
 - 03/12/2026: performSquareSrf (Surfaces > Square) with its option box, squareSurfaceSetup, squareSurfaceCallback and
   squareSrfVisibility, onto squareSurface. One "rebuild curves" choice sets all four -rebuildCurve flags. Not checked
   against the reference: the optionVar names, defaults and layout; the option box is not checked in a running window.
+- 03/12/2026: the Graph Editor's curve filters performButterworth, performPeakRemover, performKeyReducer (with
+  keyReducerPrecisionModeChanged), performResample and performSimplify with their option boxes, Setup, Callback,
+  WidgetsEnable and DoSelectionChanged procedures, onto filterCurve and simplify; on the picked keys' curves when
+  keys are picked. currentTimeUnitToFPS. Resample's step is in frames, turned into seconds for -period. Not done: the
+  filters' live preview procedures (the Preview Init, Enable, Disable, Update and ToolActive ones). Not checked
+  against the reference: the optionVar names, defaults (peak remover threshold 0.5) and layouts; the option boxes are
+  not checked in a running window.

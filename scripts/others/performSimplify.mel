@@ -1,0 +1,138 @@
+// performSimplify: Graph Editor > Curves > Simplify Curve: simplify removes keys the curves can do without, within a
+// time and a value tolerance, over all the keys or a range. It works on the picked keys' curves when keys are picked,
+// else on the objects of the selection connection (or the selection). The settings are kept in optionVars. $action is 0
+// to run and return the command, 1 for the option box and 2 to only return the command.
+
+proc performSimplify_options(int $force)
+{
+    optionVar -init $force -category "Animation.Graph Editor.Simplify Curve"
+        -iv simplifyTimeRange 1
+        -fv simplifyStartTime 0.0
+        -fv simplifyEndTime 10.0
+        -fv simplifyTimeTolerance 0.05
+        -fv simplifyValueTolerance 0.01;
+}
+
+// True when keys are picked in an editor.
+proc int performSimplify_picked()
+{
+    int $n = 0;
+    if (catchQuiet($n = `keyframe -animation keys -query -keyframeCount`))
+        return 0;
+    return $n > 0;
+}
+
+proc string performSimplify_targets(string $connection)
+{
+    string $items[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($items = `selectionConnection -query -object $connection`);
+    if (!size($items))
+        $items = `ls -selection`;
+    string $out = "";
+    for ($i in $items)
+        $out += " \"" + $i + "\"";
+    return $out;
+}
+
+proc string performSimplify_settings()
+{
+    performSimplify_options(0);
+    string $out = "";
+    $out += " -timeTolerance " + `optionVar -query simplifyTimeTolerance`;
+    $out += " -valueTolerance " + `optionVar -query simplifyValueTolerance`;
+    int $range = `optionVar -query simplifyTimeRange`;
+    if ($range == 2)
+        $out += " -time \"" + `optionVar -query simplifyStartTime` + ":" + `optionVar -query simplifyEndTime` + "\"";
+    else if ($range == 3)
+        $out += " -time \"" + `playbackOptions -query -minTime` + ":" + `playbackOptions -query -maxTime` + "\"";
+    return $out;
+}
+
+proc string performSimplify_command(string $connection)
+{
+    string $cmd = "simplify" + performSimplify_settings();
+    if (performSimplify_picked()) {
+        return $cmd + " -animation keys";
+    }
+    return $cmd + performSimplify_targets($connection);
+}
+
+global proc simplifyWidgetsEnable(string $selectionConnection)
+{
+    if (!`radioButtonGrp -exists simplifyTimeRangeRadio`)
+        return;
+    int $byRange = `radioButtonGrp -query -select simplifyTimeRangeRadio` == 2;
+    floatFieldGrp -edit -enable $byRange simplifyRangeFields;
+}
+
+global proc simplifyDoSelectionChanged(string $selectionConnection)
+{
+    simplifyWidgetsEnable($selectionConnection);
+}
+
+global proc simplifySetup(string $parent, string $selectionConnection, int $forceFactorySettings)
+{
+    performSimplify_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query simplifyTimeRange` simplifyTimeRangeRadio;
+    floatFieldGrp -edit -value1 `optionVar -query simplifyStartTime` -value2 `optionVar -query simplifyEndTime`
+        simplifyRangeFields;
+    floatFieldGrp -edit -value1 `optionVar -query simplifyTimeTolerance` simplifyTimeToleranceField;
+    floatFieldGrp -edit -value1 `optionVar -query simplifyValueTolerance` simplifyValueToleranceField;
+    simplifyWidgetsEnable($selectionConnection);
+}
+
+global proc simplifyCallback(string $parent, int $doIt, string $selectionConnection, int $performAction)
+{
+    setParent $parent;
+    optionVar -intValue simplifyTimeRange `radioButtonGrp -query -select simplifyTimeRangeRadio`;
+    optionVar -floatValue simplifyStartTime `floatFieldGrp -query -value1 simplifyRangeFields`;
+    optionVar -floatValue simplifyEndTime `floatFieldGrp -query -value2 simplifyRangeFields`;
+    optionVar -floatValue simplifyTimeTolerance `floatFieldGrp -query -value1 simplifyTimeToleranceField`;
+    optionVar -floatValue simplifyValueTolerance `floatFieldGrp -query -value1 simplifyValueToleranceField`;
+    if ($doIt && $performAction)
+        performSimplify(0, $selectionConnection);
+}
+
+proc performSimplify_optionBox(string $connection)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    setOptionBoxCommandName("simplify");
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true simplifyOptions`;
+    radioButtonGrp -label "Time range:" -numberOfRadioButtons 3 -labelArray3 "All" "Start/End" "Time slider"
+        -changeCommand ("simplifyWidgetsEnable \"" + $connection + "\"") simplifyTimeRangeRadio;
+    floatFieldGrp -label "Start/End:" -numberOfFields 2 simplifyRangeFields;
+    floatFieldGrp -label "Time tolerance:" -numberOfFields 1 simplifyTimeToleranceField;
+    floatFieldGrp -label "Value tolerance:" -numberOfFields 1 simplifyValueToleranceField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $args = "\"" + $parent + "\" ";
+    string $quoted = "\"" + $connection + "\"";
+    button -edit -label "Apply" -command ("simplifyCallback " + $args + "1 " + $quoted + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("simplifyCallback " + $args + "0 " + $quoted + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("simplifySetup " + $args + $quoted + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Simplify Curve Options");
+    setOptionBoxHelpTag("Simplify");
+    simplifySetup($parent, $connection, 0);
+    showOptionBox();
+}
+
+global proc string performSimplify(int $action, string $selectionConnection)
+{
+    if ($action == 1) {
+        performSimplify_optionBox($selectionConnection);
+        return "";
+    }
+    string $cmd = performSimplify_command($selectionConnection);
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}
