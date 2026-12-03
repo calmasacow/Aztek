@@ -5735,3 +5735,8 @@ scenes: the same picture but for line edges.
   dynExpression; the callbacks touch a control only when it exists and skip the listener for a node that has gone.
   Tests are `crates/aztek_host/tests/procs_expression_ed_callbacks.rs` and the batch script
   `crates/aztek_host/tests/batch/expression_ed_callbacks.mel`. Unchecked against the reference.
+- 03/12/2026: relationshipEditor in full: the panel and its two lists, task menu and buttons, set-backed make and
+  break relationships, key selection, disallowed items, explicit filters, menu commands and refresh, state save, and
+  every specialised task editor from action/event centric through layers, deformers, partitions, characters, light,
+  hair/fur and UV linking. Implemented from the procedure names, signatures, the sets command and panel conventions;
+  the reference script was not opened, held or compared against.
