@@ -3,7 +3,7 @@ MAddRemoveAttrEdit	missing class	6	0	6	(whole class)		6	6
 MAngle	present	20	17	3	internalToUI; uiToInternal; setInternalUnit	as(ref 2/kit 1); asUnits(ref 2/kit 1)	22	7
 MArgDatabase	present	6	32	0			23	1
 MArgList	present	21	23	1	get		42	14
-MArgParser	present	27	29	3	commandArgumentMDistance; commandArgumentMAngle; commandArgumentMTime		41	4
+MArgParser	present	27	32	0			41	4
 MArrayDataBuilder	present	12	13	2	addLastArray; addElementArray		14	3
 MArrayDataHandle	present	16	23	0			17	1
 MAtomic	missing class	8	0	8	(whole class)		8	8
