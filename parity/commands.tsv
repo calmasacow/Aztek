@@ -987,7 +987,7 @@ sets	done	auto
 shadingConnection	missing	
 shadingGeometryRelCtx	missing	
 shadingLightRelCtx	missing	
-shadingNetworkCompare	missing	
+shadingNetworkCompare	done	auto
 shadingNode	done	auto
 shapeCompare	done	auto
 shapeEditor	missing	

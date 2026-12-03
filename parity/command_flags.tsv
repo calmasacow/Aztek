@@ -32664,21 +32664,21 @@ shadingLightRelCtx	q	missing
 shadingLightRelCtx	query	missing	
 shadingLightRelCtx	s	missing	
 shadingLightRelCtx	shadingCentric	missing	
-shadingNetworkCompare	byName	missing	
-shadingNetworkCompare	byValue	missing	
-shadingNetworkCompare	delete	missing	
-shadingNetworkCompare	eq	missing	
-shadingNetworkCompare	equivalent	missing	
-shadingNetworkCompare	n1	missing	
-shadingNetworkCompare	n2	missing	
-shadingNetworkCompare	nam	missing	
-shadingNetworkCompare	network1	missing	
-shadingNetworkCompare	network2	missing	
-shadingNetworkCompare	q	missing	
-shadingNetworkCompare	query	missing	
-shadingNetworkCompare	up	missing	
-shadingNetworkCompare	upstreamOnly	missing	
-shadingNetworkCompare	val	missing	
+shadingNetworkCompare	byName	done	auto
+shadingNetworkCompare	byValue	done	auto
+shadingNetworkCompare	delete	done	auto
+shadingNetworkCompare	eq	done	auto
+shadingNetworkCompare	equivalent	done	auto
+shadingNetworkCompare	n1	done	auto
+shadingNetworkCompare	n2	done	auto
+shadingNetworkCompare	nam	done	auto
+shadingNetworkCompare	network1	done	auto
+shadingNetworkCompare	network2	done	auto
+shadingNetworkCompare	q	done	auto
+shadingNetworkCompare	query	done	auto
+shadingNetworkCompare	up	done	auto
+shadingNetworkCompare	upstreamOnly	done	auto
+shadingNetworkCompare	val	done	auto
 shadingNode	al	done	auto
 shadingNode	app	done	auto
 shadingNode	ar	done	auto
