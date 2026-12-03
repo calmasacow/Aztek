@@ -1,0 +1,75 @@
+// libraryUI through the bundled script, with no display: the directory and file lists, the current directory and the
+// per-library scripts.
+
+source libraryUI;
+
+string $root = "/tmp/aztek_library_ui_batch";
+catchQuiet(`sysFile -delete ($root + "/sub/b.txt")`);
+catchQuiet(`sysFile -delete ($root + "/a.txt")`);
+catchQuiet(`sysFile -delete ($root + "/brush.mel")`);
+catchQuiet(`sysFile -removeEmptyDir ($root + "/sub")`);
+catchQuiet(`sysFile -removeEmptyDir $root`);
+sysFile -makeDir ($root + "/sub");
+string $file = `fopen ($root + "/a.txt") "w"`;
+fprint $file "a";
+fclose $file;
+$file = `fopen ($root + "/sub/b.txt") "w"`;
+fprint $file "b";
+fclose $file;
+$file = `fopen ($root + "/brush.mel") "w"`;
+fprint $file "// brush";
+fclose $file;
+
+window -title "Library" batchLibraryWindow;
+formLayout batchLibraryForm;
+string $ui = `libraryUI "batchLibraryForm" "" ""`;
+libraryUISetRootDirectory $ui $root;
+if (`libraryUIRootDirectory $ui` != $root)
+    error "libraryUISetRootDirectory did not take the root.";
+if (`textScrollList -q -numberOfItems batchLibraryFormDirectories` != 1)
+    error "The root's directories did not list.";
+if (`iconTextScrollList -q -numberOfItems batchLibraryFormFiles` != 2)
+    error "The root's files did not list.";
+
+libraryUISetCurrentDirectory $ui "sub";
+if (`libraryUICurrentDirectory $ui` != ($root + "/sub"))
+    error "libraryUISetCurrentDirectory did not take the subdirectory.";
+iconTextScrollList -e -selectItem "b.txt" batchLibraryFormFiles;
+string $picked[] = `libraryUICurrentlySelectedFiles $ui`;
+if (size($picked) != 1 || $picked[0] != ($root + "/sub/b.txt"))
+    error "libraryUICurrentlySelectedFiles did not answer the full path.";
+
+textScrollList -e -selectItem ".." batchLibraryFormDirectories;
+libraryUIDirectoryPressed $ui "" "" 0;
+if (`libraryUICurrentDirectory $ui` != $root)
+    error "libraryUIDirectoryPressed did not climb to the root.";
+
+libraryUIShowFilesOnly $ui;
+if (`libraryUIFilesShown $ui` != 1 || `libraryUIDirectoriesShown $ui` != 0)
+    error "libraryUIShowFilesOnly did not hide the directories.";
+libraryUIShowDirectoriesOnly $ui;
+if (`libraryUIFilesShown $ui` != 0 || `libraryUIDirectoriesShown $ui` != 1)
+    error "libraryUIShowDirectoriesOnly did not hide the files.";
+libraryUIShowDirectoriesAndFiles $ui;
+
+libraryUISetFilePressScript $ui "pressed";
+if (`libraryUIFilePressScript $ui` != "pressed")
+    error "libraryUISetFilePressScript did not keep its script.";
+
+libraryUIManage $ui 1;
+if (`libraryUIIsManaged $ui` != 1)
+    error "libraryUIManage did not manage the library.";
+
+libraryUIRefreshAllSwatches $ui;
+libraryUIRefreshFileListing $ui;
+libraryUISaveSwatchesToDisk $ui;
+
+libraryUIDelete $ui 1;
+if (`libraryUICurrentDirectory $ui` != "")
+    error "libraryUIDelete did not forget the library.";
+
+sysFile -delete ($root + "/sub/b.txt");
+sysFile -delete ($root + "/a.txt");
+sysFile -delete ($root + "/brush.mel");
+sysFile -removeEmptyDir ($root + "/sub");
+sysFile -removeEmptyDir $root;

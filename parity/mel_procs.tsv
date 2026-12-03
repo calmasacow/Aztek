@@ -6889,9 +6889,9 @@ findBlendShapeConn	int	string $blendShapeNode, string $lp1[]	doBlendShape.mel	mi
 findBodyPartsToKey	int	string $joint, string $bodyPartJoints[], string $bodyPartEffectors[]	loadFullBodyIKFunctions.mel	missing	
 findBrowserWin			doBrowserHelp.mel	missing	
 findClosestVertex	int	string $object, vector $position	crackShatter.mel	missing	
-findConnectedPose	string	string $plugName	shapeEditorUtil.mel	missing	
-findConnectedPoseInterpolator	string	string $plugName	shapeEditorUtil.mel	missing	
-findConnectedPoseInterpolatorShape	string	string $plugName	shapeEditorUtil.mel	missing	
+findConnectedPose	string	string $plugName	shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
+findConnectedPoseInterpolator	string	string $plugName	shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
+findConnectedPoseInterpolatorShape	string	string $plugName	shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 findCustomInsertSlot	int	string $currCmd	falloffUtility.mel	missing	
 findDeformerSet	string[]		findDeformerSet.mel	missing	
 findDispatcherPath	int		distributedRenderSession.mel	missing	
@@ -6917,7 +6917,7 @@ findNumberPart	string	string $str	launchFcheckCmd.mel	missing
 findOneBinUI	string	string $binName, string $gridLayout	hyperShadeBinsUI.mel	missing	
 findPanelInConfiguration	int	string $panelConfiguration, string $panelType	findPanelInConfiguration.mel	missing	
 findPanelPopupParent	string		findPanelPopupParent.mel	missing	
-findPoseInterpolatorDrivers	string[]	string $poseInterpolator	shapeEditorUtil.mel	missing	
+findPoseInterpolatorDrivers	string[]	string $poseInterpolator	shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 findRefNodeForExpEdits	string		performFileAction.mel	missing	
 findRelatedDeformer	string[]	string $obj	findRelatedDeformer.mel	done	native command
 findRelatedSkinCluster	string	string $obj	findRelatedSkinCluster.mel	done	native command
@@ -7383,8 +7383,8 @@ getIndexOfLargestEligibleShard	int	string $shardList[], string $badShardList[]	i
 getInputColorSpaceNames	string[]		colorSpaceProcedures.mel	missing	
 getInternalValence2Verts	string[]	string $inPoly	getInternalValence2Verts.mel	done	scripts/others/getInternalValence2Verts.mel
 getInterpolatorConnectedShapes	string[]	string $tpl	getInterpolatorConnectedShapes.mel	missing	
-getLastSelectedComboShape	string		shapeEditorUtil.mel	missing	
-getLastSelectedTargetIndex	int		shapeEditorUtil.mel	missing	
+getLastSelectedComboShape	string		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
+getLastSelectedTargetIndex	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 getLayerRenderer	string	string $layer	renderLayerBuiltinPreset.mel	missing	
 getLayerValuePlug	string	string $layer, string $scenePlug	renderLayerBuiltinPreset.mel	missing	
 getLeadSelectionItem	string		detachHistoryTable.mel	missing	
@@ -9050,12 +9050,12 @@ iprUpdateOptionsSubMenu		string $menu, string $editor	renderWindowPanel.mel	done
 iprUpdateRenderSubMenu		string $subMenu, string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 isActiveProxy	int	string $refNode	proxyUtils.mel	done	scripts/others/proxyUtils.mel
 isActiveViewViewport20	int		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
-isAddInBetweenTargetEnabled	int		shapeEditorUtil.mel	missing	
-isAddSelectionAsCombinationTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	missing	
-isAddSelectionAsInBetweenTargetEnabled	int		shapeEditorUtil.mel	missing	
-isAddSelectionAsTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	missing	
-isAddTargetsAsDriversEnabled	int		shapeEditorUtil.mel	missing	
-isAddTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	missing	
+isAddInBetweenTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
+isAddSelectionAsCombinationTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
+isAddSelectionAsInBetweenTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
+isAddSelectionAsTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
+isAddTargetsAsDriversEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
+isAddTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isADefaultRenderLayerFilter	int	string $filterName	filterUI.mel	missing	
 isAffectedLayer	int	string $layer, string $affectedLayers[], int $recursive	layerEditor.mel	missing	
 isAnimCurve	int	string $object	isAnimCurve.mel	done	scripts/others/isAnimCurve.mel
@@ -9078,17 +9078,17 @@ isChannelsRaised	int		initChannels.mel	missing
 isClassified	int	string $node, string $as	isClassified.mel	done	scripts/others/isClassified.mel
 isCollapsedCB		string $nodeName	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 isCommandLineVisible	int		isCommandLineVisible.mel	missing	
-isCreateCombinationTargetEnalbed	int	int $createNewTarget	shapeEditorUtil.mel	missing	
+isCreateCombinationTargetEnalbed	int	int $createNewTarget	shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 IsCreateReferenceOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isCurve	string	string $itemName	doWireEdit.mel	missing	
 isCustomSet	int	string $obj	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 isCutViewVisible	int		isCutViewVisible.mel	missing	
 isCutViewZoomedInCurrentShot	int		cutViewToggleCurrentShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-isDeleteSelectedBSDAndGroupEnabled	int		shapeEditorUtil.mel	missing	
-isDeleteSelectedInBetweenTargetEnabled	int		shapeEditorUtil.mel	missing	
-isDeleteSelectedTargetAndGroupEnabled	int		shapeEditorUtil.mel	missing	
+isDeleteSelectedBSDAndGroupEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
+isDeleteSelectedInBetweenTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
+isDeleteSelectedTargetAndGroupEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isDisplayingAllRendererTabs	int		unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
-isDuplicateTargetEnabled	int		shapeEditorUtil.mel	missing	
+isDuplicateTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isDynPaint	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 isEvalModeDG	int		hyperGraphPanel.mel	missing	
 isEvaluatorActive	int	string $evaluatorName	initHUDScriptsEvaluationManager.mel	missing	
@@ -9099,20 +9099,20 @@ IsExportOfflineFileFromRefEdOperationMode	int		projectViewer.mel	done	scripts/ot
 IsExportOfflineFileOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isExportPanelUsed	int		artisanToolConfigurations.mel	missing	
 IsExportSelectionAsReferenceOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
-isExportShapesEnabled	int		shapeEditorUtil.mel	missing	
+isExportShapesEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isFeedbackLineVisible	int		isFeedbackLineVisible.mel	missing	
-isFlipTargetShapeEnabled	int		shapeEditorUtil.mel	missing	
+isFlipTargetShapeEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isFullBodyIKObject	int	string $object, int $checkForFK	loadFullBodyIKFunctions.mel	missing	
 isFullPathToScriptFile	int	string $f, string $test	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-isGroupTargetShapeEnabled	int		shapeEditorUtil.mel	missing	
+isGroupTargetShapeEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isHelpLineVisible	int		isHelpLineVisible.mel	missing	
 isHotBoxMenuDefined	int	string $region, int $button	menuEditorSetup.mel	missing	
 IsImportOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
-isImportShapesEnabled	int		shapeEditorUtil.mel	missing	
+isImportShapesEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isInternalNamespace	int	string $namespace	namespaceTreeView.mel	done	scripts/others/namespaceTreeView.mel
 isIprFileLoaded	int		isIprFileLoaded.mel	missing	
 isIprRunning	int		isIprRunning.mel	missing	
-isKeyOrResetTargetEnabled	int		shapeEditorUtil.mel	missing	
+isKeyOrResetTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isLastMenuInAllMenuSets	int	string $curMenuSet	menuSetEditor.mel	missing	
 isLayerBarVisible	int		isLayerBarVisible.mel	missing	
 isLayersRaised	int		initLayers.mel	missing	
@@ -9122,7 +9122,7 @@ isLegacyViewportEnabled	int		isLegacyViewportEnabled.mel	missing
 isLightningGroup	int	string $object	lightning.mel	missing	
 islookingThroughCamera	int	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 isMenuRegisteredWithMenuEditor	int	string $annotation	menuEditorSetup.mel	missing	
-isMergeTargetEnabled	int		shapeEditorUtil.mel	missing	
+isMergeTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isMotionTrailSelected	int	string $points[], string $transforms[], string $shapes[]	buildKeyframeTangentMM.mel	missing	
 isNConstraint			nConstraintMembershipTool.mel	missing	
 isNodeConnectedToContMap	int	string $obj, string $map, string $attr	layerEditor.mel	missing	
@@ -9162,17 +9162,17 @@ isPoseEditorPoseRefItemSelected	int		getPoseEditorTreeviewSelection.mel	missing
 isPoseEditorUpdatePosesEnabled	int		poseEditorUtil.mel	missing	
 IsProxyOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isRadialPositionUsed	int	string $radialPositionUsed[], string $position	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
-isRebuildTargetShapeEnabled	int		shapeEditorUtil.mel	missing	
+isRebuildTargetShapeEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 IsReferenceOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
-isRemoveKeyMenuEnabled	int		shapeEditorUtil.mel	missing	
-isRemoveTargetsFromDriversEnabled	int		shapeEditorUtil.mel	missing	
+isRemoveKeyMenuEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
+isRemoveTargetsFromDriversEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 IsReplaceReferenceOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isRunningIpr	int		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 isSameObject	int	string $objectA, string $objectB	isSameObject.mel	done	scripts/others/isSameObject.mel
 IsSaveAsOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 IsSaveOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isSculptBeingPainted	int	string $node	AEsculptTemplate.mel	missing	
-isSelectMeshEnabled	int		shapeEditorUtil.mel	missing	
+isSelectMeshEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isSequencerControllingPlayback	int		sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 isShapeEditorRefItemSelected	int		getShapeEditorTreeviewSelection.mel	missing	
 isShelfVisible	int		isShelfVisible.mel	missing	
@@ -9390,34 +9390,34 @@ layoutUpdatePackingRegion			performPolyLayoutUV.mel	missing
 LayoutUVDirectionalCallback		string $parent, int $doIt	performPolyLayoutUVDirectional.mel	missing	
 LayoutUVDirectionalSetup		string $parent, int $forceFactorySettings	performPolyLayoutUVDirectional.mel	missing	
 legalizeShotName	string	string $shot, string $camera, string $template	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-libraryUI	string	string $parentFormLayout, string $directoriesVisorName, string $filesVisorName	libraryUI.mel	missing	
-libraryUICurrentDirectory	string	string $libraryUI	libraryUI.mel	missing	
-libraryUICurrentlySelectedFiles	string[]	string $libraryUI	libraryUI.mel	missing	
-libraryUIDelete		string $libraryUI, int $alsoDeleteVisors	libraryUI.mel	missing	
-libraryUIDirectoriesPopupMenuScript	string	string $libraryUI	libraryUI.mel	missing	
-libraryUIDirectoriesShown	int	string $libraryUI	libraryUI.mel	missing	
-libraryUIDirectoriesVisor	string	string $libraryUI	libraryUI.mel	missing	
-libraryUIDirectoryPressed		string $libraryUI, string $oldCurrentDirectoryName, string $editor, string $dummy	libraryUI.mel	missing	
-libraryUIFilePressScript	string	string $libraryUI	libraryUI.mel	missing	
-libraryUIFilesPopupMenuScript	string	string $libraryUI	libraryUI.mel	missing	
-libraryUIFilesShown	int	string $libraryUI	libraryUI.mel	missing	
-libraryUIFilesVisor	string	string $libraryUI	libraryUI.mel	missing	
-libraryUIIsManaged	int	string $libraryUI	libraryUI.mel	missing	
-libraryUIManage		string $libraryUI, int $manage	libraryUI.mel	missing	
-libraryUIRefreshAllSwatches		string $libraryUI	libraryUI.mel	missing	
-libraryUIRefreshFileListing		string $libraryUI	libraryUI.mel	missing	
-libraryUIRefreshSelectedSwatches		string $libraryUI	libraryUI.mel	missing	
-libraryUIRootDirectory	string	string $libraryUI	libraryUI.mel	missing	
-libraryUISaveSwatchesToDisk		string $libraryUI	libraryUI.mel	missing	
-libraryUISetCurrentDirectory		string $libraryUI, string $directoryName	libraryUI.mel	missing	
-libraryUISetDirectoriesPopupMenuScript		string $libraryUI, string $scriptName	libraryUI.mel	missing	
-libraryUISetFilePressScript		string $libraryUI, string $script	libraryUI.mel	missing	
-libraryUISetFilesPopupMenuScript		string $libraryUI, string $scriptName	libraryUI.mel	missing	
-libraryUISetRootDirectory		string $libraryUI, string $directoryName	libraryUI.mel	missing	
-libraryUIShowDirectoriesAndFiles		string $libraryUI	libraryUI.mel	missing	
-libraryUIShowDirectoriesOnly		string $libraryUI	libraryUI.mel	missing	
-libraryUIShowFilesOnly		string $libraryUI	libraryUI.mel	missing	
-libraryUIUseForPaintEffects		string $libraryUI	libraryUI.mel	missing	
+libraryUI	string	string $parentFormLayout, string $directoriesVisorName, string $filesVisorName	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUICurrentDirectory	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUICurrentlySelectedFiles	string[]	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIDelete		string $libraryUI, int $alsoDeleteVisors	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIDirectoriesPopupMenuScript	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIDirectoriesShown	int	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIDirectoriesVisor	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIDirectoryPressed		string $libraryUI, string $oldCurrentDirectoryName, string $editor, string $dummy	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIFilePressScript	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIFilesPopupMenuScript	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIFilesShown	int	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIFilesVisor	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIIsManaged	int	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIManage		string $libraryUI, int $manage	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIRefreshAllSwatches		string $libraryUI	libraryUI.mel	partial	scripts/others/libraryUI.mel; refreshes the file listing, but Aztek has no Visor swatch renderer to redraw
+libraryUIRefreshFileListing		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIRefreshSelectedSwatches		string $libraryUI	libraryUI.mel	partial	scripts/others/libraryUI.mel; reselects the files after a refresh, but Aztek has no Visor swatch renderer to redraw
+libraryUIRootDirectory	string	string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUISaveSwatchesToDisk		string $libraryUI	libraryUI.mel	partial	scripts/others/libraryUI.mel; refreshes the listing, but Aztek has no Visor swatch renderer to write swatch images
+libraryUISetCurrentDirectory		string $libraryUI, string $directoryName	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUISetDirectoriesPopupMenuScript		string $libraryUI, string $scriptName	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUISetFilePressScript		string $libraryUI, string $script	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUISetFilesPopupMenuScript		string $libraryUI, string $scriptName	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUISetRootDirectory		string $libraryUI, string $directoryName	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIShowDirectoriesAndFiles		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIShowDirectoriesOnly		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIShowFilesOnly		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
+libraryUIUseForPaintEffects		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
 lightLinkingEditor			relationshipEditor.mel	missing	
 lightManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
 lightning	string[]	string $name, int $grouping, int $createOption, int $segmentCount, float $thickness, float $maxSpread, float $start, float $end, float $glowIntensity	lightning.mel	missing	
