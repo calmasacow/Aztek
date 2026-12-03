@@ -11847,46 +11847,46 @@ prefsSyncSteeringWheel		string $mode	syncPreferencesOptVars.mel	done	scripts/sta
 prefsSyncSubdivs		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
 prefsSyncViewCube		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
 prefsSyncWindows		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
-prefsUpdate			updatePrefWndUI.mel	missing	
-prefsUpdateAdvanced			updatePrefWndUI.mel	missing	
-prefsUpdateAnim			updatePrefWndUI.mel	missing	
-prefsUpdateAppearance			updatePrefWndUI.mel	missing	
-prefsUpdateAssets			updatePrefWndUI.mel	missing	
-prefsUpdateBluePencil			updatePrefWndUI.mel	missing	
-prefsUpdateCamera			updatePrefWndUI.mel	missing	
-prefsUpdateColorManagement			updatePrefWndUI.mel	missing	
-prefsUpdateCommandPortDefaults			updatePrefWndUI.mel	missing	
-prefsUpdateDisplay			updatePrefWndUI.mel	missing	
-prefsUpdateDyn			updatePrefWndUI.mel	missing	
-prefsUpdateElements			updatePrefWndUI.mel	missing	
-prefsUpdateElementsEditors			updatePrefWndUI.mel	missing	
-prefsUpdateExternalApps			updatePrefWndUI.mel	missing	
-prefsUpdateFileIO			updatePrefWndUI.mel	missing	
-prefsUpdateFileReferences			updatePrefWndUI.mel	missing	
-prefsUpdateFonts			updatePrefWndUI.mel	missing	
+prefsUpdate			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateAdvanced			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateAnim			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateAppearance			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateAssets			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateBluePencil			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateCamera			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateColorManagement			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateCommandPortDefaults			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateDisplay			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateDyn			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateElements			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateElementsEditors			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateExternalApps			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateFileIO			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateFileReferences			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateFonts			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
 prefsUpdateGpuCache			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
-prefsUpdateHypershade			updatePrefWndUI.mel	missing	
-prefsUpdateKeys			updatePrefWndUI.mel	missing	
-prefsUpdateKin			updatePrefWndUI.mel	missing	
-prefsUpdateManips			updatePrefWndUI.mel	missing	
-prefsUpdateModeling			updatePrefWndUI.mel	missing	
-prefsUpdateModules			updatePrefWndUI.mel	missing	
-prefsUpdateNodeEditor			updatePrefWndUI.mel	missing	
-prefsUpdateNURBS			updatePrefWndUI.mel	missing	
-prefsUpdateOpenMaya			updatePrefWndUI.mel	missing	
-prefsUpdatePolys			updatePrefWndUI.mel	missing	
-prefsUpdateRendering			updatePrefWndUI.mel	missing	
-prefsUpdateSaveActions			updatePrefWndUI.mel	missing	
-prefsUpdateSearch			updatePrefWndUI.mel	missing	
-prefsUpdateSelect			updatePrefWndUI.mel	missing	
-prefsUpdateSettings			updatePrefWndUI.mel	missing	
-prefsUpdateSnap			updatePrefWndUI.mel	missing	
-prefsUpdateSound			updatePrefWndUI.mel	missing	
-prefsUpdateSteeringWheel			updatePrefWndUI.mel	missing	
-prefsUpdateSubdivs			updatePrefWndUI.mel	missing	
-prefsUpdateTrustCenter			updatePrefWndUI.mel	missing	
-prefsUpdateViewCube			updatePrefWndUI.mel	missing	
-prefsUpdateWindows			updatePrefWndUI.mel	missing	
+prefsUpdateHypershade			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateKeys			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateKin			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateManips			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateModeling			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateModules			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateNodeEditor			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateNURBS			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateOpenMaya			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdatePolys			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateRendering			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateSaveActions			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateSearch			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateSelect			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateSettings			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateSnap			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateSound			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateSteeringWheel			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateSubdivs			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateTrustCenter			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateViewCube			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+prefsUpdateWindows			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
 prefTimeEditorGranularityChanged		int $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefTimeEditorInputAudioRateChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefTimeEditorMinimumClipWidthChanged		int $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
@@ -12735,7 +12735,7 @@ runFlipbookRW		int $fs, int $fe, int $fi, string $rate, string $filename	glRende
 runMovie		string $fileName	runMovie.mel	missing	
 runupTessellation		string $camera, float $start, float $end, float $by, string $surfaces[]	runupTessellation.mel	missing	
 safeDelete		string $node	AEsculptTemplate.mel	missing	
-safeModeEnableControls		string $controlId, int $iOn	updatePrefWndUI.mel	missing	
+safeModeEnableControls		string $controlId, int $iOn	updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
 saveAEFilterPreset			saveAEFilterPreset.mel	missing	
 saveAsCB		string $assetInfo, string $fileName, string $baseName	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 saveAsTemplate		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -13568,10 +13568,10 @@ setWorkingDirectory	string	string $workspace, string $fileFormat, string $object
 setXformConstraint		string $value	setXformConstraint.mel	done	scripts/others/setXformConstraint.mel
 setXformConstraintAlongNormal		int $value	setXformConstraintAlongNormal.mel	done	scripts/others/setXformConstraintAlongNormal.mel
 setXrayOption		int $val, string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
-sfmdGlobalOptUpdate		int $iOn	updatePrefWndUI.mel	missing	
-sfmdMELCmdsUpdate			updatePrefWndUI.mel	missing	
-sfmdPlugUpdate			updatePrefWndUI.mel	missing	
-sfmdPythonUpdate			updatePrefWndUI.mel	missing	
+sfmdGlobalOptUpdate		int $iOn	updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+sfmdMELCmdsUpdate			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+sfmdPlugUpdate			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
+sfmdPythonUpdate			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
 shaderballEnvironmentCancelCB			hyperShadePanel.mel	missing	
 shaderballEnvironmentDeleteCB		string $scrollList, string $imageField	hyperShadePanel.mel	missing	
 shaderballEnvironmentMenuChanged		string $optionMenu	hyperShadePanel.mel	missing	
@@ -15489,7 +15489,7 @@ updateUvSetEditor			uvSetEditor.mel	done	scripts/others/uvSetEditor.mel
 updateUVSetMenuWithCopyUVsCmd		string $menuName, string $prefix, string $whichPanel	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 updateViewMenu		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 updateViewportFilterMenuStates		string $menu, string $editor	viewportShowMenuPresets.mel	missing	
-updateViewportRendererMenu		string $renderingEngine	updatePrefWndUI.mel	missing	
+updateViewportRendererMenu		string $renderingEngine	updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
 updateVP2Preset		string $vp2PresetValue	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 updateVP2RenderingEngine			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateWinRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold

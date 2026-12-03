@@ -5690,3 +5690,7 @@ scenes: the same picture but for line edges.
   menus, all toolbar groups and buttons, view mode, snapping, buffer curves, constrained drag, outliner pane size,
   retiming, sculpt-key button state and view state save. Implemented from the procedure names, signatures and the
   animCurveEditor/outlinerEditor public flags; the reference script was not opened, held or compared against.
+- 03/12/2026: updatePrefWndUI in full: every Preferences page refresh, the generic control refresh from saved
+  optionVars, safety-mode control enabling, the MEL, plug-in and Python safety updates and the viewport renderer menu.
+  Implemented from the procedure names, signatures and the createPrefWndUI controls and optionVars; the reference script
+  was not opened, held or compared against.

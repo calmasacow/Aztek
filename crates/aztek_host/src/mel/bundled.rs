@@ -706,6 +706,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/untitledFileName.mel", include_str!("../../../../scripts/others/untitledFileName.mel")),
     ("others/untrimToolScript.mel", include_str!("../../../../scripts/others/untrimToolScript.mel")),
     ("others/updateIKFKState.mel", include_str!("../../../../scripts/others/updateIKFKState.mel")),
+    ("others/updatePrefWndUI.mel", include_str!("../../../../scripts/others/updatePrefWndUI.mel")),
     ("others/useRenderRegion.mel", include_str!("../../../../scripts/others/useRenderRegion.mel")),
     ("others/uvSetEditCmd.mel", include_str!("../../../../scripts/others/uvSetEditCmd.mel")),
     ("others/uvSetEditor.mel", include_str!("../../../../scripts/others/uvSetEditor.mel")),
