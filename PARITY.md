@@ -5898,3 +5898,11 @@ scenes: the same picture but for line edges.
   has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute, so those controls keep
   their state in optionVars. Tests are `crates/aztek_host/tests/procs_ae_camera_template_common.rs` and the batch
   script `crates/aztek_host/tests/batch/ae_camera_template_common.mel`. Unchecked against the reference.
+- 03/12/2026: AEimagePlaneTemplate (28 procedures): the image plane Attribute Editor page. The source type and image
+  name, the frame extension, display mode, display-only-if-current, colour balance, placement and fit controls, the
+  size fields and film/resolution gate fitting, the free plane's width and height with the aspect ratio, the camera
+  menu, the depth controls and the view callbacks are here. 20 procedures are done. Eight are partial for host reasons
+  recorded in docs/SCRIPT_GAPS.md: the image plane node has no texture, depthName, separateDepth, wantDepth or
+  shadingSamplesOverride attribute, so the texture source, depth file and depth switches are kept in optionVars and
+  the shading-samples check reads 0. Tests are `crates/aztek_host/tests/procs_ae_image_plane_template.rs` and the
+  batch script `crates/aztek_host/tests/batch/ae_image_plane_template.mel`. Unchecked against the reference.
