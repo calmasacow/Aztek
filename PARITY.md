@@ -5684,6 +5684,14 @@ scenes: the same picture but for line edges.
   reveal, lock and unlock, vertex selection and weight setting, the tool's controls and the component mode helper.
   Implemented from the procedure names, signatures, artAttrSkinPaintCtx and skinPercent public flags; the reference
   script was not opened, held or compared against.
+- 03/12/2026: texturePanel in full: the UV Editor window create, add and remove, every display switch and toggle,
+  checker map actions, image and texture selection, auto-load, shader/related face modes, tool contexts and hotkeys,
+  the UV HUDs, reset-to-default, texture update and UV set menu. Implemented from the procedure names, signatures and
+  the textureWindow public flags; the reference script was not opened, held or compared against.
+- 03/12/2026: colorPrefWnd in full: the Colour Settings window and tabs, every active, dormant and general palette
+  page, the colour-index and RGB updates, saved colours, defaults, the cut slider pipeline dialog and the cached
+  playback and graph editor pages. Implemented from the procedure names, signatures and the colorIndex command's
+  public flags; the reference script was not opened, held or compared against.
 - 03/12/2026: graphEditorPanel in full: the panel, curve editor and outliner, themes, popup and select/view/key
   menus, all toolbar groups and buttons, view mode, snapping, buffer curves, constrained drag, outliner pane size,
   retiming, sculpt-key button state and view state save. Implemented from the procedure names, signatures and the
