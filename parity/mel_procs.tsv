@@ -7206,8 +7206,8 @@ geomCacheCallback		string $parent, int $doIt, string $action	performCreateGeomet
 geomCacheNameChanged			performCreateGeometryCache.mel	done	scripts/others/performCreateGeometryCache.mel
 geomCacheSetup		string $parent, int $forceFactorySettings	performCreateGeometryCache.mel	done	scripts/others/performCreateGeometryCache.mel
 geomDistributionChanged			performCreateGeometryCache.mel	done	scripts/others/performCreateGeometryCache.mel
-geometryConstraintCallback		string $parent, int $doIt	performGeometryConstraint.mel	missing	
-geometryConstraintSetup		string $parent, int $forceFactorySettings	performGeometryConstraint.mel	missing	
+geometryConstraintCallback		string $parent, int $doIt	performGeometryConstraint.mel	done	scripts/others/performGeometryConstraint.mel
+geometryConstraintSetup		string $parent, int $forceFactorySettings	performGeometryConstraint.mel	done	scripts/others/performGeometryConstraint.mel
 geometryPaint		string $context	geometryPaint.mel	missing	
 geometryPaintAlignToSrfCB		int $align	geometryPaint.mel	missing	
 geomFormatChanged			performCreateGeometryCache.mel	done	scripts/others/performCreateGeometryCache.mel
@@ -7618,9 +7618,9 @@ GLSLShaderInitStrings			GLSLShaderInitStrings.mel	missing
 GLSLShaderRefreshValueCtrls			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 goBack			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 gotoBindPose			gotoBindPose.mel	done	native command
-gotoBindPoseCallback		string $parent, int $doIt	performGotoBindPose.mel	missing	
-gotoBindPoseOptions			performGotoBindPose.mel	missing	
-gotoBindPoseSetup		string $parent, int $forceFactorySettings	performGotoBindPose.mel	missing	
+gotoBindPoseCallback		string $parent, int $doIt	performGotoBindPose.mel	done	scripts/others/performGotoBindPose.mel
+gotoBindPoseOptions			performGotoBindPose.mel	done	scripts/others/performGotoBindPose.mel
+gotoBindPoseSetup		string $parent, int $forceFactorySettings	performGotoBindPose.mel	done	scripts/others/performGotoBindPose.mel
 goToDrivenKeyCallback		string $advanceFlag	setDrivenKeyWindow.mel	missing	
 gotoHikStancePose			gotoHikStancePose.mel	missing	
 gotoLine		string $line	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -10318,8 +10318,8 @@ OptionMenuSelectionChangeCB		string $autoNormOptionBoxName, string $componentEdi
 optionsPopupFile	string	string $nodeName	optionsPopupFile.mel	missing	
 orbitProperties			orbitProperties.mel	missing	
 orbitValues		string $toolName	orbitValues.mel	missing	
-orientConstraintCallback		string $parent, int $doIt	performOrientConstraint.mel	missing	
-orientConstraintSetup		string $parent, int $forceFactorySettings	performOrientConstraint.mel	missing	
+orientConstraintCallback		string $parent, int $doIt	performOrientConstraint.mel	done	scripts/others/performOrientConstraint.mel
+orientConstraintSetup		string $parent, int $forceFactorySettings	performOrientConstraint.mel	done	scripts/others/performOrientConstraint.mel
 originAxesMenuUpdate			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 otherDeformerSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
 outlinerEdAnimMenu		string $outlineEd, string $animSource	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
@@ -10391,8 +10391,8 @@ panePopAt		int $x, int $y	panePopAt.mel	missing
 paneSizeAttrEd			showEditor.mel	missing	
 panZoomProperties			panZoomProperties.mel	missing	
 panZoomValues		string $toolName	panZoomValues.mel	missing	
-parentConstraintCallback		string $parent, int $doIt	performParentConstraint.mel	missing	
-parentConstraintSetup		string $parent, int $forceFactorySettings	performParentConstraint.mel	missing	
+parentConstraintCallback		string $parent, int $doIt	performParentConstraint.mel	done	scripts/others/performParentConstraint.mel
+parentConstraintSetup		string $parent, int $forceFactorySettings	performParentConstraint.mel	done	scripts/others/performParentConstraint.mel
 parentConstraintTargetIndex	int	string $parentConstraint, string $target	AEparentConstraintTemplate.mel	missing	
 parentPreset		int $add, int $preserve	parentPreset.mel	done	scripts/others/parentPreset.mel
 parseLayerContMapIdent	string[]	string $ident	layerEditor.mel	missing	
@@ -11393,8 +11393,8 @@ plugMultiAttrs	string[]	string $plug	plugMultiAttrs.mel	missing
 plugMultiIndex	int	string $plug	displayInterObjects.mel	missing	
 plugNode	string	string $plug	plugNode.mel	done	scripts/others/plugNode.mel
 plugNodeStripped	string	string $plug	plugNodeStripped.mel	done	scripts/others/plugNodeStripped.mel
-pointConstraintCallback		string $parent, int $doIt	performPointConstraint.mel	missing	
-pointConstraintSetup		string $parent, int $forceFactorySettings	performPointConstraint.mel	missing	
+pointConstraintCallback		string $parent, int $doIt	performPointConstraint.mel	done	scripts/others/performPointConstraint.mel
+pointConstraintSetup		string $parent, int $forceFactorySettings	performPointConstraint.mel	done	scripts/others/performPointConstraint.mel
 pointCurveConstraintCallback		string $parent, int $doIt	performPointCurveConstraint.mel	done	scripts/others/performPointCurveConstraint.mel
 pointCurveConstraintPreset		int $history, int $keepOriginal, float $wt	pointCurveConstraintPreset.mel	missing	
 pointCurveConstraintSetOptionVars		int $forceFactorySettings	pointCurveConstraintSetOptionVars.mel	missing	
@@ -11405,8 +11405,8 @@ pointMatrixMult	float[]	float $point[], float $matrix[]	pointMatrixMult.mel	done
 pointOnPolyConstraintCallback		string $parent, int $doIt	performPointOnPolyConstraint.mel	done	scripts/others/performPointOnPolyConstraint.mel
 pointOnPolyConstraintSetup		string $parent, int $forceFactorySettings	performPointOnPolyConstraint.mel	done	scripts/others/performPointOnPolyConstraint.mel
 PointOnSubdFace	string		FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
-poleVectorConstraintCallback		string $parent, int $doIt	performPoleVectorConstraint.mel	missing	
-poleVectorConstraintSetup		string $parent, int $forceFactorySettings	performPoleVectorConstraint.mel	missing	
+poleVectorConstraintCallback		string $parent, int $doIt	performPoleVectorConstraint.mel	done	scripts/others/performPoleVectorConstraint.mel
+poleVectorConstraintSetup		string $parent, int $forceFactorySettings	performPoleVectorConstraint.mel	done	scripts/others/performPoleVectorConstraint.mel
 policyMismatch	int		colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 polyAppendOptionsPopup			polyAppendOptionsPopup.mel	missing	
 polyAppendProperties			polyAppendProperties.mel	missing	
@@ -11607,7 +11607,7 @@ polySmoothProxyControls		string $nodeName	AEpolySmoothProxyTemplate.mel	missing
 polySmoothProxySetupNode	int	int $mth, int $sdt, int $ovb, int $ofb, int $ofc, int $ost, int $ocr, int $dv, int $peh, int $bndry, float $cont, int $kb, int $ksb, int $khe, int $suv, int $kmb, int $kt, int $niter, int $ediv, float $volume, float $roundness, // cage attributes int $base, float $transparency, int $smoothLayerDisplay, int $loresInLayer, int $hiresInLayer, int $mirror, int $mirrorAxis, float $mergeTolerance, int $shareTransform, int $renderable, int $toggleProxies	performSmoothProxy.mel	missing	
 polySmoothProxyVisibility			performSmoothProxy.mel	missing	
 polySmoothSubdivisionTypeChanged			performPolySmooth.mel	missing	
-polySmoothVisibility			performPolySmooth.mel	missing	
+polySmoothVisibility			performPolySmooth.mel	done	scripts/others/performPolySmooth.mel
 polySoftEdgeReset			polySoftEdgeWin.mel	missing	
 polySoftEdgeWin			polySoftEdgeWin.mel	missing	
 polySplit2OptionsPopup			polySplit2OptionsPopup.mel	missing	
@@ -12390,9 +12390,9 @@ removeToolIcon		string $toolContext	removeToolIcon.mel	missing
 removeUIComponentBar		string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
 removeUnusedForSkin	int	string $skinCluster, int $verbose	removeUnusedForSkin.mel	done	scripts/others/removeUnusedForSkin.mel
 removeUnusedInfluences	int		removeUnusedInfluences.mel	done	native command
-removeUnusedInfluencesCallback		string $parent, int $doIt	performRemoveUnusedInfluences.mel	missing	
-removeUnusedInfluencesOptions			performRemoveUnusedInfluences.mel	missing	
-removeUnusedInfluencesSetup		string $parent, int $forceFactorySettings	performRemoveUnusedInfluences.mel	missing	
+removeUnusedInfluencesCallback		string $parent, int $doIt	performRemoveUnusedInfluences.mel	done	scripts/others/performRemoveUnusedInfluences.mel
+removeUnusedInfluencesOptions			performRemoveUnusedInfluences.mel	done	scripts/others/performRemoveUnusedInfluences.mel
+removeUnusedInfluencesSetup		string $parent, int $forceFactorySettings	performRemoveUnusedInfluences.mel	done	scripts/others/performRemoveUnusedInfluences.mel
 removeVisorPanel		string $panel	visorPanel.mel	missing	
 removeWebBrowserPanel		string $whichPanel	webBrowserPanel.mel	missing	
 removeWrapMapAnchors			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
@@ -12798,8 +12798,8 @@ sc_setSelectionToInputCompnents		string $attr	AEsetComponentsTemplate.mel	missin
 scaleBrushBrightness		float $scaleFac, int $template	scaleBrushBrightness.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 scaleBrushBrightnessParameters		string $sel, float $scaleFac	scaleBrushBrightness.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 scaleBufMenuRW		string $win, int $scale	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-scaleConstraintCallback		string $parent, int $doIt	performScaleConstraint.mel	missing	
-scaleConstraintSetup		string $parent, int $forceFactorySettings	performScaleConstraint.mel	missing	
+scaleConstraintCallback		string $parent, int $doIt	performScaleConstraint.mel	done	scripts/others/performScaleConstraint.mel
+scaleConstraintSetup		string $parent, int $forceFactorySettings	performScaleConstraint.mel	done	scripts/others/performScaleConstraint.mel
 scaleFilterScript	int	string $nodeName, string $attribute	scaleFilterScript.mel	missing	
 scaleHairContextDrag			scaleHairCtx.mel	missing	
 scaleHairContextPress			scaleHairCtx.mel	missing	
@@ -15090,7 +15090,7 @@ updateAENotes		string $fullNodeName, string $longAttrName	updateAE.mel	missing
 updateAENotesStatus		string $nodeName, string $longAttrName	updateAE.mel	missing	
 updateAEshowAllButton			updateAEshowAllButton.mel	missing	
 updateAicLiveEditButton		string $button	cutView.mel	missing	
-updateAlignMode		string $value	performAlignObjects.mel	missing	
+updateAlignMode		string $value	performAlignObjects.mel	done	scripts/others/performAlignObjects.mel
 updateAllDynamicAttributeOptionVar			dynApplyCallback.mel	missing	
 updateAllMenusMenuItems			menuSetEditor.mel	missing	
 updateAllModelEditorsToShadingSetting		string $menu, string $ed	createModelPanelMenu.mel	missing	
@@ -15468,7 +15468,7 @@ updateTearOffTitle		string $windowName, string $edLayout	showEditor.mel	missing
 updateTemplateMenu		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 updateTextureWindow		int $reason	texturePanel.mel	missing	
 updateTextureWindowGridColors		string $colorType	performTextureViewGridOptions.mel	missing	
-updateThreshold			performPolyMirror.mel	missing	
+updateThreshold			performPolyMirror.mel	done	scripts/others/performPolyMirror.mel
 updateThresholdType		string $plug, int $usePercentage, int $rebuildUI	AElodGroupTemplate.mel	missing	
 updateTimecodeData			performSetTimecode.mel	missing	
 updateTimeSliderMenu		string $parent	TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel

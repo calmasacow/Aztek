@@ -43,7 +43,7 @@ proc string performPolySmooth_command()
 }
 
 // The exponential and linear controls are only live for their own method.
-proc performPolySmooth_enable()
+global proc polySmoothVisibility()
 {
     int $linear = `radioButtonGrp -query -select polySmoothMethodRadio` == 2;
     intSliderGrp -edit -enable (!$linear) polySmoothDivisionsSlider;
@@ -74,7 +74,7 @@ global proc performPolySmoothSetup(string $parent, int $forceFactorySettings)
         -value3 `optionVar -query polySmoothKeepHardEdge`
         -value4 `optionVar -query polySmoothKeepMapBorders`
         polySmoothKeepBoxes;
-    performPolySmooth_enable();
+    polySmoothVisibility();
 }
 
 global proc performPolySmoothCallback(string $parent, int $doIt)
@@ -108,8 +108,7 @@ proc performPolySmooth_optionBox()
         setUITemplate -pushTemplate OptionBoxTemplate;
     string $parent = `columnLayout -adjustableColumn true polySmoothOptions`;
     radioButtonGrp -label "Add divisions:" -numberOfRadioButtons 2 -labelArray2 "Exponentially" "Linearly"
-        -changeCommand ("performPolySmoothCallback " + $parent + " 0; performPolySmoothSetup " + $parent + " 0")
-        polySmoothMethodRadio;
+        -changeCommand "polySmoothVisibility" polySmoothMethodRadio;
     radioButtonGrp -label "Subdivision type:" -numberOfRadioButtons 2 -labelArray2 "OpenSubdiv Catmull-Clark" "Catmull-Clark"
         polySmoothTypeRadio;
     intSliderGrp -label "Division levels:" -field true -minValue 0 -maxValue 4 polySmoothDivisionsSlider;

@@ -1,11 +1,46 @@
-// Skin > Remove Unused Influences: doRemoveUnusedInfluencesArgList on the selection. It has no settings.
+// Skin > Remove Unused Influences: doRemoveUnusedInfluencesArgList on the selection. It has no settings, so its option
+// box only says so.
 
-// $action: 0 removes the influences that weigh no point and returns the command, 1 does the same (there is nothing to
-// set), 2 only returns the command.
+global proc removeUnusedInfluencesSetup(string $parent, int $forceFactorySettings)
+{
+    setParent $parent;
+}
+
+global proc removeUnusedInfluencesCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    if ($doIt) {
+        performRemoveUnusedInfluences 0;
+        addToRecentCommandQueue "performRemoveUnusedInfluences 0" "RemoveUnusedInfluences";
+    }
+}
+
+// Builds the option box, which only says there is nothing to set, and shows it.
+global proc removeUnusedInfluencesOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    string $parent = `columnLayout -adjustableColumn true removeUnusedInfluencesOptionsLayout`;
+    text -label "There are no options to set.";
+    button -edit -label "Remove" -command ("removeUnusedInfluencesCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("removeUnusedInfluencesCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("removeUnusedInfluencesSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Remove Unused Influences Options");
+    setOptionBoxHelpTag("RemoveUnusedInfluences");
+    removeUnusedInfluencesSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 removes the influences that weigh no point and returns the command, 1 opens the option box, 2 only
+// returns the command.
 global proc string performRemoveUnusedInfluences(int $action)
 {
+    if ($action == 1) {
+        removeUnusedInfluencesOptions();
+        return "";
+    }
     string $cmd = "doRemoveUnusedInfluencesArgList 1 { }";
-    if ($action != 2)
+    if ($action == 0)
         eval $cmd;
     return $cmd;
 }

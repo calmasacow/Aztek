@@ -5372,3 +5372,10 @@ scenes: the same picture but for line edges.
   object, or a transform over one) and blendShapeUniqueWeighName (in blendShapeRenameTargetAlias.mel, as in the
   reference). The rest of the blend shape editor's procedures wait on target groups, which Aztek's blendShape doesn't
   have.
+- 03/12/2026: the constraint option boxes' Setup and Callback procedures under the reference's names
+  (pointConstraintSetup, pointConstraintCallback and the same for orient, parent, scale, geometry and pole vector),
+  updateAlignMode ("Align to" only for Min, Mid and Max), updateThreshold (Mirror's merge threshold only when merging
+  border vertices), polySmoothVisibility, and option boxes for Go to Bind Pose and Remove Unused Influences
+  (gotoBindPoseOptions, removeUnusedInfluencesOptions, with Setup and Callback) that only say there is nothing to set:
+  whether the reference's hold settings is not checked. Not done: updateGeoType, updateMirrorAxis,
+  polySmoothSubdivisionTypeChanged.

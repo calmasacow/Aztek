@@ -31,7 +31,7 @@ proc string performParentConstraint_command()
 }
 
 // Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
-proc performParentConstraint_setup(string $parent, int $forceFactorySettings)
+global proc parentConstraintSetup(string $parent, int $forceFactorySettings)
 {
     performParentConstraint_options($forceFactorySettings);
     setParent $parent;
@@ -52,7 +52,7 @@ proc performParentConstraint_setup(string $parent, int $forceFactorySettings)
 }
 
 // Keeps what the option box under $parent shows, and constrains when $doIt.
-global proc performParentConstraint_callback(string $parent, int $doIt)
+global proc parentConstraintCallback(string $parent, int $doIt)
 {
     setParent $parent;
     optionVar -intValue parentConstraintMaintainOffset `checkBoxGrp -query -value1 parentConstraintMaintainOffset`;
@@ -96,15 +96,15 @@ proc performParentConstraint_optionBox()
     if ($template)
         setUITemplate -popTemplate;
 
-    button -edit -label "Add" -command ("performParentConstraint_callback " + $parent + " 1")
+    button -edit -label "Add" -command ("parentConstraintCallback " + $parent + " 1")
         (getOptionBoxApplyBtn());
-    button -edit -command ("performParentConstraint_callback " + $parent + " 0; hideOptionBox")
+    button -edit -command ("parentConstraintCallback " + $parent + " 0; hideOptionBox")
         (getOptionBoxSaveBtn());
     button -edit -command ("performParentConstraint 3") (getOptionBoxResetBtn());
     setOptionBoxTitle("Parent Constraint Options");
     setOptionBoxHelpTag("ParentConstraint");
 
-    performParentConstraint_setup($parent, 0);
+    parentConstraintSetup($parent, 0);
     showOptionBox();
 }
 
@@ -118,7 +118,7 @@ global proc string performParentConstraint(int $action)
     }
     if ($action == 3) {
         if (`columnLayout -exists parentConstraintOptions`)
-            performParentConstraint_setup("parentConstraintOptions", 1);
+            parentConstraintSetup("parentConstraintOptions", 1);
         return "";
     }
     string $cmd = performParentConstraint_command();
