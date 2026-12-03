@@ -117,6 +117,7 @@ impl Core {
         crate::sys_info::register(&mut c.s);
         crate::sys_small::register(&mut c.s);
         crate::ui_small::register(&mut c.s);
+        crate::color_prefs::register(&mut c.s);
         crate::attr_patterns::register(&mut c.s);
         crate::dyn_small::register(&mut c.s);
         crate::shade_compare::register(&mut c.s);

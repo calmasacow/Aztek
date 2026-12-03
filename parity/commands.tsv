@@ -150,9 +150,9 @@ colorIndex	done	auto
 colorIndexSliderGrp	done	auto
 colorInputWidgetGrp	done	auto
 colorManagementCatalog	missing	
-colorManagementConvert	missing	
-colorManagementFileRules	missing	
-colorManagementPrefs	missing	
+colorManagementConvert	done	auto
+colorManagementFileRules	done	auto
+colorManagementPrefs	done	auto
 colorSliderButtonGrp	done	auto
 colorSliderGrp	done	auto
 columnLayout	done	auto

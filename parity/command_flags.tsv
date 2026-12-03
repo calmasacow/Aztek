@@ -7069,136 +7069,136 @@ colorManagementCatalog	tcn	missing
 colorManagementCatalog	transformConnection	missing	
 colorManagementCatalog	typ	missing	
 colorManagementCatalog	type	missing	
-colorManagementConvert	tds	missing	
-colorManagementConvert	toDisplaySpace	missing	
-colorManagementFileRules	add	missing	
-colorManagementFileRules	addRule	missing	
-colorManagementFileRules	colorSpace	missing	
-colorManagementFileRules	colorSpaceDescription	missing	
-colorManagementFileRules	colorSpaceFamilies	missing	
-colorManagementFileRules	colorSpaceNames	missing	
-colorManagementFileRules	cs	missing	
-colorManagementFileRules	csd	missing	
-colorManagementFileRules	csf	missing	
-colorManagementFileRules	csn	missing	
-colorManagementFileRules	down	missing	
-colorManagementFileRules	dwn	missing	
-colorManagementFileRules	e	missing	
-colorManagementFileRules	edit	missing	
-colorManagementFileRules	ena	missing	
-colorManagementFileRules	enabled	missing	
-colorManagementFileRules	ev	missing	
-colorManagementFileRules	evaluate	missing	
-colorManagementFileRules	ext	missing	
-colorManagementFileRules	extension	missing	
-colorManagementFileRules	ld	missing	
-colorManagementFileRules	listRules	missing	
-colorManagementFileRules	load	missing	
-colorManagementFileRules	lsr	missing	
-colorManagementFileRules	moveUp	missing	
-colorManagementFileRules	pat	missing	
-colorManagementFileRules	pattern	missing	
-colorManagementFileRules	q	missing	
-colorManagementFileRules	query	missing	
-colorManagementFileRules	rde	missing	
-colorManagementFileRules	remove	missing	
-colorManagementFileRules	restoreDefaults	missing	
-colorManagementFileRules	rm	missing	
-colorManagementFileRules	sav	missing	
-colorManagementFileRules	save	missing	
-colorManagementFileRules	up	missing	
-colorManagementPrefs	cfe	missing	
-colorManagementPrefs	cfp	missing	
-colorManagementPrefs	cfv	missing	
-colorManagementPrefs	cmConfigFileEnabled	missing	
-colorManagementPrefs	cmEnabled	missing	
-colorManagementPrefs	cma	missing	
-colorManagementPrefs	cme	missing	
-colorManagementPrefs	cmn	missing	
-colorManagementPrefs	cmp	missing	
-colorManagementPrefs	cmv	missing	
-colorManagementPrefs	colorManageAllNodes	missing	
-colorManagementPrefs	colorManagePots	missing	
-colorManagementPrefs	colorManagedNodes	missing	
-colorManagementPrefs	colorManagementSDKVersion	missing	
-colorManagementPrefs	configFilePath	missing	
-colorManagementPrefs	configFileVersion	missing	
-colorManagementPrefs	defaultInputSpaceName	missing	
-colorManagementPrefs	din	missing	
-colorManagementPrefs	displayName	missing	
-colorManagementPrefs	displayNames	missing	
-colorManagementPrefs	dn	missing	
-colorManagementPrefs	dns	missing	
-colorManagementPrefs	e	missing	
-colorManagementPrefs	edit	missing	
-colorManagementPrefs	epy	missing	
-colorManagementPrefs	equalsToPolicyFile	missing	
-colorManagementPrefs	etp	missing	
-colorManagementPrefs	exportPolicy	missing	
-colorManagementPrefs	ie	missing	
-colorManagementPrefs	inhibitEvents	missing	
-colorManagementPrefs	inputSpaceDescription	missing	
-colorManagementPrefs	inputSpaceFamilies	missing	
-colorManagementPrefs	inputSpaceNames	missing	
-colorManagementPrefs	isd	missing	
-colorManagementPrefs	isf	missing	
-colorManagementPrefs	iss	missing	
-colorManagementPrefs	ld	missing	
-colorManagementPrefs	ldn	missing	
-colorManagementPrefs	loadPolicy	missing	
-colorManagementPrefs	loadedDefaultInputSpaceName	missing	
-colorManagementPrefs	loadedDisplayName	missing	
-colorManagementPrefs	loadedOutputTransformName	missing	
-colorManagementPrefs	loadedRenderingSpaceName	missing	
-colorManagementPrefs	loadedViewName	missing	
-colorManagementPrefs	loadedViewTransformName	missing	
-colorManagementPrefs	lon	missing	
-colorManagementPrefs	lpy	missing	
-colorManagementPrefs	lrn	missing	
-colorManagementPrefs	lv	missing	
-colorManagementPrefs	lvn	missing	
-colorManagementPrefs	mcn	missing	
-colorManagementPrefs	missingColorSpaceNodes	missing	
-colorManagementPrefs	oci	missing	
-colorManagementPrefs	ocioRulesEnabled	missing	
-colorManagementPrefs	ociov2Enabled	missing	
-colorManagementPrefs	ore	missing	
-colorManagementPrefs	otc	missing	
-colorManagementPrefs	ote	missing	
-colorManagementPrefs	otn	missing	
-colorManagementPrefs	ots	missing	
-colorManagementPrefs	ott	missing	
-colorManagementPrefs	outputTarget	missing	
-colorManagementPrefs	outputTransformEnabled	missing	
-colorManagementPrefs	outputTransformName	missing	
-colorManagementPrefs	outputTransformNames	missing	
-colorManagementPrefs	outputTransformUseColorConversion	missing	
-colorManagementPrefs	outputUseViewTransform	missing	
-colorManagementPrefs	ovt	missing	
-colorManagementPrefs	pfn	missing	
-colorManagementPrefs	poe	missing	
-colorManagementPrefs	policyFileName	missing	
-colorManagementPrefs	popupOnError	missing	
-colorManagementPrefs	q	missing	
-colorManagementPrefs	query	missing	
-colorManagementPrefs	rde	missing	
-colorManagementPrefs	refresh	missing	
-colorManagementPrefs	renderingSpaceName	missing	
-colorManagementPrefs	renderingSpaceNames	missing	
-colorManagementPrefs	restoreDefaults	missing	
-colorManagementPrefs	rfr	missing	
-colorManagementPrefs	rsn	missing	
-colorManagementPrefs	rss	missing	
-colorManagementPrefs	vds	missing	
-colorManagementPrefs	viewDisplayNames	missing	
-colorManagementPrefs	viewName	missing	
-colorManagementPrefs	viewNames	missing	
-colorManagementPrefs	viewTransformName	missing	
-colorManagementPrefs	viewTransformNames	missing	
-colorManagementPrefs	vn	missing	
-colorManagementPrefs	vns	missing	
-colorManagementPrefs	vtn	missing	
-colorManagementPrefs	vts	missing	
+colorManagementConvert	tds	done	auto
+colorManagementConvert	toDisplaySpace	done	auto
+colorManagementFileRules	add	done	auto
+colorManagementFileRules	addRule	done	auto
+colorManagementFileRules	colorSpace	done	auto
+colorManagementFileRules	colorSpaceDescription	done	auto
+colorManagementFileRules	colorSpaceFamilies	done	auto
+colorManagementFileRules	colorSpaceNames	done	auto
+colorManagementFileRules	cs	done	auto
+colorManagementFileRules	csd	done	auto
+colorManagementFileRules	csf	done	auto
+colorManagementFileRules	csn	done	auto
+colorManagementFileRules	down	done	auto
+colorManagementFileRules	dwn	done	auto
+colorManagementFileRules	e	done	auto
+colorManagementFileRules	edit	done	auto
+colorManagementFileRules	ena	done	auto
+colorManagementFileRules	enabled	done	auto
+colorManagementFileRules	ev	done	auto
+colorManagementFileRules	evaluate	done	auto
+colorManagementFileRules	ext	done	auto
+colorManagementFileRules	extension	done	auto
+colorManagementFileRules	ld	done	auto
+colorManagementFileRules	listRules	done	auto
+colorManagementFileRules	load	done	auto
+colorManagementFileRules	lsr	done	auto
+colorManagementFileRules	moveUp	done	auto
+colorManagementFileRules	pat	done	auto
+colorManagementFileRules	pattern	done	auto
+colorManagementFileRules	q	done	auto
+colorManagementFileRules	query	done	auto
+colorManagementFileRules	rde	done	auto
+colorManagementFileRules	remove	done	auto
+colorManagementFileRules	restoreDefaults	done	auto
+colorManagementFileRules	rm	done	auto
+colorManagementFileRules	sav	done	auto
+colorManagementFileRules	save	done	auto
+colorManagementFileRules	up	done	auto
+colorManagementPrefs	cfe	done	auto
+colorManagementPrefs	cfp	done	auto
+colorManagementPrefs	cfv	done	auto
+colorManagementPrefs	cmConfigFileEnabled	done	auto
+colorManagementPrefs	cmEnabled	done	auto
+colorManagementPrefs	cma	done	auto
+colorManagementPrefs	cme	done	auto
+colorManagementPrefs	cmn	done	auto
+colorManagementPrefs	cmp	done	auto
+colorManagementPrefs	cmv	done	auto
+colorManagementPrefs	colorManageAllNodes	done	auto
+colorManagementPrefs	colorManagePots	done	auto
+colorManagementPrefs	colorManagedNodes	done	auto
+colorManagementPrefs	colorManagementSDKVersion	done	auto
+colorManagementPrefs	configFilePath	done	auto
+colorManagementPrefs	configFileVersion	done	auto
+colorManagementPrefs	defaultInputSpaceName	done	auto
+colorManagementPrefs	din	done	auto
+colorManagementPrefs	displayName	done	auto
+colorManagementPrefs	displayNames	done	auto
+colorManagementPrefs	dn	done	auto
+colorManagementPrefs	dns	done	auto
+colorManagementPrefs	e	done	auto
+colorManagementPrefs	edit	done	auto
+colorManagementPrefs	epy	done	auto
+colorManagementPrefs	equalsToPolicyFile	done	auto
+colorManagementPrefs	etp	done	auto
+colorManagementPrefs	exportPolicy	done	auto
+colorManagementPrefs	ie	done	auto
+colorManagementPrefs	inhibitEvents	done	auto
+colorManagementPrefs	inputSpaceDescription	done	auto
+colorManagementPrefs	inputSpaceFamilies	done	auto
+colorManagementPrefs	inputSpaceNames	done	auto
+colorManagementPrefs	isd	done	auto
+colorManagementPrefs	isf	done	auto
+colorManagementPrefs	iss	done	auto
+colorManagementPrefs	ld	done	auto
+colorManagementPrefs	ldn	done	auto
+colorManagementPrefs	loadPolicy	done	auto
+colorManagementPrefs	loadedDefaultInputSpaceName	done	auto
+colorManagementPrefs	loadedDisplayName	done	auto
+colorManagementPrefs	loadedOutputTransformName	done	auto
+colorManagementPrefs	loadedRenderingSpaceName	done	auto
+colorManagementPrefs	loadedViewName	done	auto
+colorManagementPrefs	loadedViewTransformName	done	auto
+colorManagementPrefs	lon	done	auto
+colorManagementPrefs	lpy	done	auto
+colorManagementPrefs	lrn	done	auto
+colorManagementPrefs	lv	done	auto
+colorManagementPrefs	lvn	done	auto
+colorManagementPrefs	mcn	done	auto
+colorManagementPrefs	missingColorSpaceNodes	done	auto
+colorManagementPrefs	oci	done	auto
+colorManagementPrefs	ocioRulesEnabled	done	auto
+colorManagementPrefs	ociov2Enabled	done	auto
+colorManagementPrefs	ore	done	auto
+colorManagementPrefs	otc	done	auto
+colorManagementPrefs	ote	done	auto
+colorManagementPrefs	otn	done	auto
+colorManagementPrefs	ots	done	auto
+colorManagementPrefs	ott	done	auto
+colorManagementPrefs	outputTarget	done	auto
+colorManagementPrefs	outputTransformEnabled	done	auto
+colorManagementPrefs	outputTransformName	done	auto
+colorManagementPrefs	outputTransformNames	done	auto
+colorManagementPrefs	outputTransformUseColorConversion	done	auto
+colorManagementPrefs	outputUseViewTransform	done	auto
+colorManagementPrefs	ovt	done	auto
+colorManagementPrefs	pfn	done	auto
+colorManagementPrefs	poe	done	auto
+colorManagementPrefs	policyFileName	done	auto
+colorManagementPrefs	popupOnError	done	auto
+colorManagementPrefs	q	done	auto
+colorManagementPrefs	query	done	auto
+colorManagementPrefs	rde	done	auto
+colorManagementPrefs	refresh	done	auto
+colorManagementPrefs	renderingSpaceName	done	auto
+colorManagementPrefs	renderingSpaceNames	done	auto
+colorManagementPrefs	restoreDefaults	done	auto
+colorManagementPrefs	rfr	done	auto
+colorManagementPrefs	rsn	done	auto
+colorManagementPrefs	rss	done	auto
+colorManagementPrefs	vds	done	auto
+colorManagementPrefs	viewDisplayNames	done	auto
+colorManagementPrefs	viewName	done	auto
+colorManagementPrefs	viewNames	done	auto
+colorManagementPrefs	viewTransformName	done	auto
+colorManagementPrefs	viewTransformNames	done	auto
+colorManagementPrefs	vn	done	auto
+colorManagementPrefs	vns	done	auto
+colorManagementPrefs	vtn	done	auto
+colorManagementPrefs	vts	done	auto
 colorSliderButtonGrp	ad2	done	auto
 colorSliderButtonGrp	ad3	done	auto
 colorSliderButtonGrp	ad4	done	auto
