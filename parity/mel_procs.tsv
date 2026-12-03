@@ -3250,10 +3250,10 @@ bakeResultsDoSelectionChanged			performBakeResults.mel	missing
 bakeResultsSetup		string $parent, int $forceFactorySettings	performBakeResults.mel	missing	
 bakeSetTypesSuitableFor	string[]	string $item	bakeSetTypesSuitableFor.mel	missing	
 bakeSetTypeSuitableForItem	int	string $type, string $item	bakeSetTypeSuitableForItem.mel	missing	
-bakeSimulationCallback		string $parent, int $doIt, string $selectionConnection, string $preBakeCmd, string $postBakeCmd	performBakeSimulationArgList.mel	missing	
-bakeSimulationSetup		string $parent, string $selectionConnection, int $forceFactorySettings, string $startOverride, string $endOverride	performBakeSimulationArgList.mel	missing	
-bakeSimulationSmartWidgetsEnable			performBakeSimulationArgList.mel	missing	
-bakeSimulationWidgetsEnable		string $selectionConnection	performBakeSimulationArgList.mel	missing	
+bakeSimulationCallback		string $parent, int $doIt, string $selectionConnection, string $preBakeCmd, string $postBakeCmd	performBakeSimulationArgList.mel	done	scripts/others/performBakeSimulationArgList.mel
+bakeSimulationSetup		string $parent, string $selectionConnection, int $forceFactorySettings, string $startOverride, string $endOverride	performBakeSimulationArgList.mel	done	scripts/others/performBakeSimulationArgList.mel
+bakeSimulationSmartWidgetsEnable			performBakeSimulationArgList.mel	done	scripts/others/performBakeSimulationArgList.mel
+bakeSimulationWidgetsEnable		string $selectionConnection	performBakeSimulationArgList.mel	done	scripts/others/performBakeSimulationArgList.mel
 basename	string	string $path, string $suffix	basename.mel	done	native command
 basenameEx	string	string $path	basenameEx.mel	done	native command
 batchRenderOptions			batchRenderOptions.mel	missing	
@@ -5855,7 +5855,7 @@ doAutobindContainer		int $version, string $args[]	doAutobindContainer.mel	missin
 doBakeNonDefHistory		string $version, string $args[]	doBakeNonDefHistory.mel	done	scripts/others/doBakeNonDefHistory.mel
 doBakeResultsArgList	int	int $version, string $args[]	doBakeResultsArgList.mel	missing	
 doBakeSimulation		int $useTS, float $start, float $end, float $by, int $below, int $cp, int $shapes, int $imp, int $useCB	doBakeSimulation.mel	done	scripts/others/doBakeSimulation.mel
-doBakeSimulationArgList		string $version, string $args[]	doBakeSimulationArgList.mel	missing	
+doBakeSimulationArgList		string $version, string $args[]	doBakeSimulationArgList.mel	done	scripts/others/doBakeSimulationArgList.mel
 doBlendClip		string $clipEd, int $weightCurve, int $rotInterp	doBlendClip.mel	missing	
 doBlendShape		int $mode, int $tween, int $top, int $bsp, string $bsn, int $bstp, string $bstn, float $bstw, int $deltgt	doBlendShape.mel	missing	
 doBlendShapeAddInBetweenTarget		string $bsNodeName, int $checkTopo, int $heroTargetIndex, float $inBetweenWeight, int $inBetweenType, string $targetShapes[]	doBlendShapeAddInBetweenTarget.mel	missing	
@@ -10547,8 +10547,8 @@ performBakeCustomToolPivotSetup		string $parent, int $forceFactorySettings	perfo
 performBakeDeformer	string	int $action	performBakeDeformer.mel	missing	
 performBakeNonDefHistory	string	int $action	performBakeNonDefHistory.mel	done	scripts/others/performBakeNonDefHistory.mel
 performBakeResults	string	int $action, string $commandOptions	performBakeResults.mel	missing	
-performBakeSimulation	string	int $action	performBakeSimulation.mel	missing	
-performBakeSimulationArgList	string	string $version, string $args[]	performBakeSimulationArgList.mel	missing	
+performBakeSimulation	string	int $action	performBakeSimulation.mel	done	scripts/others/performBakeSimulation.mel
+performBakeSimulationArgList	string	string $version, string $args[]	performBakeSimulationArgList.mel	done	scripts/others/performBakeSimulationArgList.mel
 performBendCurves	string	int $action	performBendCurves.mel	missing	
 performBendCurvesCallback		string $parent, int $doIt	performBendCurves.mel	missing	
 performBendCurvesSetup		string $parent, int $forceFactorySettings	performBendCurves.mel	missing	
