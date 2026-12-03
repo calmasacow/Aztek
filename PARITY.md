@@ -5294,3 +5294,6 @@ scenes: the same picture but for line edges.
   filterExpand -sm 10 now finds NURBS surfaces. Not checked against the reference: which controls each rebuild type
   turns on, the optionVar names and defaults and the option box layouts; the option boxes are not checked in a running
   window. The rebuild tools themselves (rebuildCurveToolScript and the surface one) are not done.
+- 03/12/2026: performSquareSrf (Surfaces > Square) with its option box, squareSurfaceSetup, squareSurfaceCallback and
+  squareSrfVisibility, onto squareSurface. One "rebuild curves" choice sets all four -rebuildCurve flags. Not checked
+  against the reference: the optionVar names, defaults and layout; the option box is not checked in a running window.

@@ -11193,7 +11193,7 @@ performSplitMeshWithProjectedCurveCallback		string $parent, int $doIt	performSpl
 performSplitMeshWithProjectedCurveSetup		string $parent, int $forceFactorySettings	performSplitMeshWithProjectedCurve.mel	missing	
 performSplitShot	string	int $action, string $shots	performSplitShot.mel	missing	
 performSpotLight	string	int $action	performSpotLight.mel	done	scripts/others/performSpotLight.mel
-performSquareSrf	string	int $action, string $goToTool	performSquareSrf.mel	missing	
+performSquareSrf	string	int $action, string $goToTool	performSquareSrf.mel	done	scripts/others/performSquareSrf.mel
 performStackedCurves	string	int $action, string $graphEd	performStackedCurves.mel	missing	
 performStackSimilarShells	string	int $action	performStackSimilarShells.mel	missing	
 performStitchSurfacePoints	string	int $action	performStitchSurfacePoints.mel	missing	
@@ -13929,9 +13929,9 @@ squareSrfProperties			squareSrfToolScript.mel	missing
 squareSrfToolScript	string	int $setToTool	squareSrfToolScript.mel	missing	
 squareSrfToolSetup		int $forceFactorySettings, string $goToTool	squareSrfToolScript.mel	missing	
 squareSrfValues		string $toolName	squareSrfToolScript.mel	missing	
-squareSrfVisibility		string $parent, int $useGlobal, string $goToTool	performSquareSrf.mel	missing	
-squareSurfaceCallback		string $parent, int $doIt, string $goToTool	performSquareSrf.mel	missing	
-squareSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performSquareSrf.mel	missing	
+squareSrfVisibility		string $parent, int $useGlobal, string $goToTool	performSquareSrf.mel	done	scripts/others/performSquareSrf.mel
+squareSurfaceCallback		string $parent, int $doIt, string $goToTool	performSquareSrf.mel	done	scripts/others/performSquareSrf.mel
+squareSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performSquareSrf.mel	done	scripts/others/performSquareSrf.mel
 SSEFilterFieldCB		string $edName, string $filterField	SpreadSheetWindow.mel	missing	
 SSELockUpdates			SpreadSheetWindow.mel	missing	
 SSERemember		string $spreadSheetName, string $tabName, string $itemName	SpreadSheetWindow.mel	missing	

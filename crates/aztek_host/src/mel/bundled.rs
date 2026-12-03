@@ -339,6 +339,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performSnapKeyArgList.mel", include_str!("../../../../scripts/others/performSnapKeyArgList.mel")),
     ("others/performSnapshot.mel", include_str!("../../../../scripts/others/performSnapshot.mel")),
     ("others/performSpotLight.mel", include_str!("../../../../scripts/others/performSpotLight.mel")),
+    ("others/performSquareSrf.mel", include_str!("../../../../scripts/others/performSquareSrf.mel")),
     ("others/performSurfaceClose.mel", include_str!("../../../../scripts/others/performSurfaceClose.mel")),
     ("others/performSurfaceReverse.mel", include_str!("../../../../scripts/others/performSurfaceReverse.mel")),
     ("others/performSurfaceSampling.mel", include_str!("../../../../scripts/others/performSurfaceSampling.mel")),
