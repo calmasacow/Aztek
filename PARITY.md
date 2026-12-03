@@ -5102,3 +5102,6 @@ scenes: the same picture but for line edges.
   checked in a running window.
 - 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
   procedures (gotoBindPoseOptions, Setup, Callback) are not there.
+- Out of scope, decided 02/12/2026 and n/a in the ledger with their flags: the old subdivision surfaces (subdiv and
+  the subd commands), input devices and takes, the Time Editor, shots and the sequencer, blue pencil, and containers
+  and assemblies (the container command's missing flags too).
