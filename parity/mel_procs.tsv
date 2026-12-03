@@ -3549,7 +3549,7 @@ brushStartSetup		string $brushNode, int $persp	brushStartSetup.mel	n/a	out of sc
 brushToolSettings			brushToolSettings.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 bsMultiIndexForTarget	int	string $bsn, int $wc	bsMultiIndexForTarget.mel	missing	
 bsplineToBezier	string[]		bsplineToBezier.mel	missing	
-bsTargetIndex	int	string $plug	bsTargetIndex.mel	missing	
+bsTargetIndex	int	string $plug	bsTargetIndex.mel	done	scripts/others/bsTargetIndex.mel
 bufferCurvesCallback		string $parent, int $doIt, string $graphEd	performShowBufferCurves.mel	missing	
 bufferCurvesSetup		string $parent, int $forceFactorySettings	performShowBufferCurves.mel	missing	
 buildAEdeformersSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	missing	
@@ -4722,7 +4722,7 @@ compositeSetup		string $parent, int $forceFactorySettings	performComposite.mel	m
 compositeTest		int $width, int $height	compositeTest.mel	missing	
 compositeTestCallback		string $parent, int $doIt	performCompositeTest.mel	missing	
 compositeTestSetup		string $parent, int $forceFactorySettings	performCompositeTest.mel	missing	
-computePolysetVolume	float		computePolysetVolume.mel	missing	
+computePolysetVolume	float		computePolysetVolume.mel	done	scripts/others/computePolysetVolume.mel
 conePaint		string $context	conePaint.mel	missing	
 configUpdateNoContextLayout		string $arg	cutView.mel	missing	
 confirmClear		string $editor	HyperGraphEdMenu.mel	missing	
@@ -5441,12 +5441,12 @@ currentCharacterPoses	string[]		currentCharacterPoses.mel	missing
 currentCharacters	string[]		currentCharacters.mel	done	native command
 currentFileDialogSelection	string		fileOptions.mel	done	scripts/others/fileOptions.mel
 currentOperationMode	string		projectViewer.mel	done	scripts/others/projectViewer.mel
-currentProjectParentDir	string		currentProjectParentDir.mel	missing	
+currentProjectParentDir	string		currentProjectParentDir.mel	done	scripts/others/currentProjectParentDir.mel
 currentRenderer	string		supportRenderers.mel	done	scripts/others/supportRenderers.mel
 currentRenderLayerLabel	string		currentRenderLayerLabel.mel	missing	
 currentSelectionMask	string		selectionMaskStackInit.mel	missing	
 currentTimeProperties			currentTimeProperties.mel	missing	
-currentTimeUnitToDisplayFPSString	string		currentTimeUnitToDisplayFPSString.mel	missing	
+currentTimeUnitToDisplayFPSString	string		currentTimeUnitToDisplayFPSString.mel	done	scripts/others/currentTimeUnitToDisplayFPSString.mel
 currentTimeUnitToFPS	float		currentTimeUnitToFPS.mel	done	scripts/others/currentTimeUnitToFPS.mel
 currentTimeValues		string $toolName	currentTimeValues.mel	missing	
 currentToolClass	string		currentToolClass.mel	missing	
@@ -5678,7 +5678,7 @@ deleteSelectedAttrPresets			attrPresetEditWin.mel	missing
 deleteSelectRigidBodies			buildEditMenu.mel	missing	
 deleteSelectTypeItem		string $maskGroup, string $selTypeName	deleteSelectTypeItem.mel	missing	
 deleteSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-deleteShadingGroups		string $sets[]	deleteShadingGroupsAndMaterials.mel	missing	
+deleteShadingGroups		string $sets[]	deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 deleteShadingGroupsAndMaterials			deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 deleteShelfTab	int	string $shelfName	deleteShelfTab.mel	missing	
 deleteShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
@@ -7377,7 +7377,7 @@ getImageWindowPanelFormLayout	string		imageWindowPanel.mel	missing
 getImfImageExt	string		getImfImageExt.mel	missing	
 getImfImageType	string		getImfImageType.mel	missing	
 getIndex	int	string $indexString	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-getIndexForBlendShapeTarget	int	string $target, string $blendShape	bsTargetIndex.mel	missing	
+getIndexForBlendShapeTarget	int	string $target, string $blendShape	bsTargetIndex.mel	done	scripts/others/bsTargetIndex.mel
 getIndexFromCurrentUnitCmdValue	int	string $timeUnit	workingTimeUtil.mel	missing	
 getIndexOfLargestEligibleShard	int	string $shardList[], string $badShardList[]	includeShatterEffectsGlobals.mel	missing	
 getInputColorSpaceNames	string[]		colorSpaceProcedures.mel	missing	
@@ -7461,7 +7461,7 @@ getOverrideAttrValuePlug	string	string $layerName, string $plug	performExportToP
 getPanelCamera	string[]	string $modelPanel	getPanelCamera.mel	missing	
 getPanelCurrentCamera	string	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 getParentCameraRig	string	string $camera	getMultiCameraRenderList.mel	missing	
-getParentDir	string	string $directory	currentProjectParentDir.mel	missing	
+getParentDir	string	string $directory	currentProjectParentDir.mel	done	scripts/others/currentProjectParentDir.mel
 getParentsForFKJoints	string[]	string $fkJoints[]	loadFullBodyIKFunctions.mel	missing	
 getParticleCount	string		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 getParticlesAttr	float	int $slot, int $index	emitterPaint.mel	missing	
@@ -9019,7 +9019,7 @@ intArrayRemoveAtIndex	int	int $index, int $list[]	intArrayRemoveAtIndex.mel	done
 intArrayToString	string	int $array[], string $separationString	intArrayToString.mel	done	native command
 interactiveShadingOptions		string $editorVal	interactiveShadingOptions.mel	missing	
 interiorBlendingControls		string $nodeName	AEalignCommon.mel	missing	
-internalTimeUnitStringToDisplayFPSString	string	string $unit	currentTimeUnitToDisplayFPSString.mel	missing	
+internalTimeUnitStringToDisplayFPSString	string	string $unit	currentTimeUnitToDisplayFPSString.mel	done	scripts/others/currentTimeUnitToDisplayFPSString.mel
 internationalizedLanguageLabel	string	string $locale	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 interpolatorAddCallback		string $parent, int $doIt	performInterpolatorAdd.mel	missing	
 interpolatorAddSetup		string $parent, int $forceFactorySettings	performInterpolatorAdd.mel	missing	
@@ -12107,7 +12107,7 @@ pv_goDirectory	int	string $dirPath	fileBrowser.mel	done	scripts/others/fileBrows
 pv_performAction	int	string $theFile, string $fileType	pv_performAction.mel	done	scripts/others/pv_performAction.mel
 pythonRunTimeCommand	int	string $nodeType, int $openDialog	pythonRunTimeCommand.mel	done	scripts/others/pythonRunTimeCommand.mel
 pythonRunTimeCommandWithArgs	int	string $nodeType, int $openDialog, string $commandArgs	pythonRunTimeCommand.mel	done	scripts/others/pythonRunTimeCommand.mel
-quadArea	float	float $v1[], float $v2[], float $v3[], float $v4[]	computePolysetVolume.mel	missing	
+quadArea	float	float $v1[], float $v2[], float $v3[], float $v4[]	computePolysetVolume.mel	done	scripts/others/computePolysetVolume.mel
 quadDrawClearDots	int		initAfter.mel	done	scripts/startup/initAfter.mel
 quatBinaryTemplate			AEquatNodesCommonTemplate.mel	missing	
 quatNodesInitStrings			quatNodesInitStrings.mel	missing	
@@ -12589,7 +12589,7 @@ resetCurve		string $currCmd, string $currContext	falloffUtility.mel	missing
 resetDAA			dynAddAttrWin.mel	missing	
 resetData		string $melProcSheet	melProfilerWindow.mel	missing	
 resetDDA			dynDeleteAttrWin.mel	missing	
-resetDefaultShadingGroup		string $geometry	deleteShadingGroupsAndMaterials.mel	missing	
+resetDefaultShadingGroup		string $geometry	deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 resetDefaultWeightsCallback		string $parent, int $doIt	performResetToDefault.mel	missing	
 resetDefaultWeightsOptions			performResetToDefault.mel	missing	
 resetDefaultWeightsSetup		string $parent, int $forceFactorySettings	performResetToDefault.mel	missing	
@@ -14915,7 +14915,7 @@ translateMarkingMenuImpl			translateMarkingMenuImpl.mel	missing
 transplantHair		int $method, int $doCopy	transplantHair.mel	missing	
 traxTrim		int $which, string $selected[]	ClipEdMenu.mel	missing	
 treeViewChangeSelectCallback			namespaceEditor.mel	missing	
-triangleArea	float	float $v1[], float $v2[], float $v3[]	computePolysetVolume.mel	missing	
+triangleArea	float	float $v1[], float $v2[], float $v3[]	computePolysetVolume.mel	done	scripts/others/computePolysetVolume.mel
 trimHistoryAttributes		string $parent, string $node	trimHistoryAttributes.mel	missing	
 trimHistoryLink		string $parent, string $node	trimProperties.mel	missing	
 trimHistoryReset	string	string $parent, string $node, string $widget	trimHistoryReset.mel	missing	

@@ -5411,3 +5411,9 @@ scenes: the same picture but for line edges.
   texCalculateAngle, texSortUVsByValue and texGetFurthestPoints. Not checked against the reference: which values of
   stringArrayAddOrRemoveItem's $addOrRemove and stringArrayMoveItem's $direction mean which, and how spiral samples its
   turns.
+- 03/12/2026: deleteShadingGroups and resetDefaultShadingGroup (in deleteShadingGroupsAndMaterials.mel), bsTargetIndex
+  and getIndexForBlendShapeTarget (by weight name, or the target object's short name), currentProjectParentDir and
+  getParentDir, currentTimeUnitToDisplayFPSString and internalTimeUnitStringToDisplayFPSString ("24 fps"; units of
+  clock time come back as they are), and computePolysetVolume with triangleArea and quadArea. Not checked against the
+  reference: the display strings for rates and clock time units, and whether computePolysetVolume works in world or
+  object space (world here).
