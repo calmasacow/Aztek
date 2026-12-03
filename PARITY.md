@@ -5640,3 +5640,9 @@ scenes: the same picture but for line edges.
   integer clamping and refresh, defaults, save/restore of the preferences state, plugin sync and the many-shape
   confirmation. Implemented from the procedure names, signatures and the gpuCache command's public flags; the
   reference script was not opened, held or compared against.
+- 03/12/2026: ClipEdMenu (29 procedures): the Clip Editor menus and their actions. The File, Edit, View, Create and
+  Library menus build on a popup menu; the Edit menu trims a scheduled clip before or after the current time through
+  clipSchedule, the View menu sends the scene or playback range to clipEditor, the Library menu schedules a character's
+  source clips, and the clip, track, summary and cache menus build their items. Clip update pivots, channel offsets,
+  Quick Select Sets and source clip selection keep the nearest state Aztek has, since clips are data and not objects;
+  the cache and clip-editor frame items are the ones that still warn. Unchecked against the reference.

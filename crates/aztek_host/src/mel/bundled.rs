@@ -6,6 +6,7 @@ use std::path::PathBuf;
 /// Path under scripts/, and the text.
 const SCRIPTS: &[(&str, &str)] = &[
     ("others/AWNumberOfOccurrencesInStringArray.mel", include_str!("../../../../scripts/others/AWNumberOfOccurrencesInStringArray.mel")),
+    ("others/ClipEdMenu.mel", include_str!("../../../../scripts/others/ClipEdMenu.mel")),
     ("others/MTprocs.mel", include_str!("../../../../scripts/others/MTprocs.mel")),
     ("others/OutlinerEdMenu.mel", include_str!("../../../../scripts/others/OutlinerEdMenu.mel")),
     ("others/PolySelectConvert.mel", include_str!("../../../../scripts/others/PolySelectConvert.mel")),
