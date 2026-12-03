@@ -5508,3 +5508,8 @@ scenes: the same picture but for line edges.
   bevelPlusPreset (each selected curve on its own; the tessellation settings are taken but Aztek's bevelPlus
   tessellates its own way), bevelPlusSetOptionVars and bevelPlusToolScript; smoothCurveToolScript. The optionVar names
   and defaults are Aztek's own; unchecked against the reference.
+- 03/12/2026: performProjectCurveOnMesh with doProjectCurveOnMesh (onto polyProjectCurve, along the current view or
+  an axis; the edges-only, automatic and sample settings are taken but not used) and
+  performSplitMeshWithProjectedCurve (onto polySplit -projectedCurve, splitting or detaching), each with its option
+  box; threePointArcToolScript, twoPointArcToolScript and curveSketchToolScript enter their tools. The optionVar names,
+  defaults and $whichDir's values are Aztek's own; unchecked against the reference.

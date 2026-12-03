@@ -33,3 +33,19 @@ fn boundary_and_square_tool_scripts() {
     ok(&mut c, "select -r q1 q2 q3 q4; boundaryToolScript 0;");
     assert_eq!(ok(&mut c, "ls -type boundary;").as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn arc_and_pencil_tool_scripts() {
+    let mut c = Core::new();
+    for (script, ctx_cmd, ctx) in [
+        ("threePointArcToolScript", "threePointArcCtx", "threePointArcContext"),
+        ("twoPointArcToolScript", "twoPointArcCtx", "twoPointArcContext"),
+        ("curveSketchToolScript", "curveSketchCtx", "curveSketchContext"),
+    ] {
+        assert_eq!(ok(&mut c, &format!("{script} 4;")), json!(ctx));
+        assert_eq!(ok(&mut c, "currentCtx;"), json!(ctx));
+        assert_eq!(ok(&mut c, &format!("{ctx_cmd} -exists {ctx};")), json!(true));
+        // A second time the context is reused.
+        assert_eq!(ok(&mut c, &format!("{script} 4;")), json!(ctx));
+    }
+}
