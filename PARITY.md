@@ -5735,6 +5735,12 @@ scenes: the same picture but for line edges.
   dynExpression; the callbacks touch a control only when it exists and skip the listener for a node that has gone.
   Tests are `crates/aztek_host/tests/procs_expression_ed_callbacks.rs` and the batch script
   `crates/aztek_host/tests/batch/expression_ed_callbacks.mel`. Unchecked against the reference.
+- 03/12/2026: sequenceEditorPanel (50 procedures): the Camera Sequencer panel. Shots are session records over
+  sequenceManager1 with a name, start, end, track and camera; create, move, swap, snap, expand/compress, the shot
+  queries, playback and time stepping, the panel window, toolbars, shot menu and scroll/time callbacks are here. The
+  host has no shot command or sequencer track view, so the panel is a window with a shot list, the scrollbar work is
+  kept in optionVars or an existing scroll field, and expand/compress act on the session records. Unchecked against
+  the reference.
 - 03/12/2026: fbxWrapper (49 procedures): the FBX/Humanoid IK wrapper. Characters, slot ids, states, source inputs,
   locking/enabling, keying groups and the HIK wrappers use the host's HIK commands and node types; control sets use
   HIKControlSetNode with session FK/IK maps. State building and the Connect procedures connect matching HIK attributes

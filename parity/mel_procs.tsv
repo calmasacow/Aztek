@@ -100,7 +100,7 @@ addSelectedToEditor		string $editor	addSelectedToEditor.mel	done	scripts/others/
 addSelectedToEditorWithOptions		string $options, string $editor	addSelectedToEditorWithOptions.mel	missing	
 addSelectedToIsolation			dagMenuProc.mel	missing	
 addSelectTypeItem		string $maskGroup, string $selTypeName, string $menuLabel	addSelectTypeItem.mel	missing	
-addSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+addSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 addSharedOutlinerEditor	string	string $parent, string $outliner	addSharedOutlinerEditor.mel	missing	
 addShelfSeparator			shelf.mel	missing	
 addShot			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -3783,7 +3783,7 @@ buildSelectShotSubMenu		string $shot, string $parent	SequenceEdMenu.mel	n/a	out 
 buildSendToAppMenu		string $app	buildSendToSubMenus.mel	missing	
 buildSendToSubMenus			buildSendToSubMenus.mel	missing	
 buildSequenceAudioMenuItems		string $editor, string $menu, string $audio	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-buildSequenceContextHelpItems		string $nameRoot, string $menuParent	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+buildSequenceContextHelpItems		string $nameRoot, string $menuParent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 buildSequenceEditorCameraMenu		string $editor, string $parent, string $shot, int $startItem	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceEditorCreateMenu		string $editor, string $parent	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceEditorEditMenu		string $editor, string $parent	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -3793,9 +3793,9 @@ buildSequenceEditorMenu		string $editor, string $parent, string $collectionName	
 buildSequenceEditorMenuItems		string $editor, string $menu, string $collectionName	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceEditorPlayblastMenu		string $editor, string $parent	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceEditorShotMenu		string $editor, string $parent	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-buildSequenceEditorToolbar		string $parent, string $editor	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+buildSequenceEditorToolbar		string $parent, string $editor	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 buildSequenceEditorViewMenu		string $editor, string $parent	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-buildSequenceEditorVTRToolbar		string $parent, string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+buildSequenceEditorVTRToolbar		string $parent, string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 buildSequenceMainPopupMenuItems		string $editor, string $menuName, string $collectionName	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceShotMenuItems		string $editor, string $menu, string $shot	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceTimePopupMenuItems		string $editor, string $menuName, string $collectionName	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -3812,7 +3812,7 @@ buildShapeContextHelpItems		string $nameRoot, string $menuParent	createShapePane
 buildShelfMenu		string $parent	shelf.mel	missing	
 buildShelves			shelf.mel	missing	
 buildShiftPopupMenuItems		string $editor, string $menuName	HyperGraphEdMenu.mel	missing	
-buildShotList		string $shots[], int $mode, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+buildShotList		string $shots[], int $mode, int $track	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 buildShowSubmenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 buildSolverPriorityList			AEikSystemTemplate.mel	missing	
 buildSoundPopupMenu		string $parent	initMainMenuBar.mel	missing	
@@ -5000,7 +5000,7 @@ createCracks	string[]	string $object, int $crackCount, int $crackLength, float $
 createCrackShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	missing	
 createCreate2DFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createCreate3DFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-createCreateShotMenu		string $editor, string $parent	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+createCreateShotMenu		string $editor, string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 createCurveField			createCurveField.mel	missing	
 createCustomAnimLayer	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 createCustomPlaylistUI		string $parentForm	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
@@ -5329,7 +5329,7 @@ createSelectCharNodesMenu		string $parent	AniKeyMenu.mel	missing
 createSelectCreaseSetsMenu		string $parent	PolygonsBuildMenu.mel	missing	
 createSelectMenuItems		string $parent, string $item, int $defaultItem	dagMenuProc.mel	missing	
 createSelectMeshOrFacesWindow			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
-createSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+createSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 createSetCallback		string $parent, int $doIt	performCreateSet.mel	done	scripts/others/performCreateSet.mel
 createSets	string[]	string $object, int $shardIndexList[], int $verbose	includeShatterEffectsGlobals.mel	missing	
 createSetSetup		string $parent, int $forceFactorySettings	performCreateSet.mel	done	scripts/others/performCreateSet.mel
@@ -5677,7 +5677,7 @@ deleteSculptVisualizerByName		string $visualizer	AEsculptTemplate.mel	missing
 deleteSelectedAttrPresets			attrPresetEditWin.mel	missing	
 deleteSelectRigidBodies			buildEditMenu.mel	missing	
 deleteSelectTypeItem		string $maskGroup, string $selTypeName	deleteSelectTypeItem.mel	missing	
-deleteSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+deleteSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 deleteShadingGroups		string $sets[]	deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 deleteShadingGroupsAndMaterials			deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 deleteShelfTab	int	string $shelfName	deleteShelfTab.mel	missing	
@@ -7126,7 +7126,7 @@ frameAllSceneClips		string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdM
 frameBufferOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	missing	
 frameBufferTypeOptions_AttrToUI	string	int $attrVal	AErenderPassTemplate.mel	missing	
 frameBufferTypeOptions_UIToAttr	int	string $ui	AErenderPassTemplate.mel	missing	
-frameSequenceRange		string $editor	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+frameSequenceRange		string $editor	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 frameTimelineRange		string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the frame range is sent to clipEditor, which opens the Dope Sheet stand-in
 freeFilletProperties			freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
 freeFilletToolScript	string	int $setToTool	freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
@@ -7523,8 +7523,8 @@ getSelectedToons	string[]		getSelectedToons.mel	n/a	out of scope (CLAUDE.md): pa
 getSelectMode	string		getSelectMode.mel	missing	
 getSendToCommandForApp	string	string $command, string $app	buildSendToSubMenus.mel	missing	
 getSequenceManager	string		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getSequencerNode	string		sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getSequencerViewCamera	string		sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getSequencerNode	string		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+getSequencerViewCamera	string		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 getSequenceTime	float		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShapeEditorTreeviewSelection	string[]	int $scope	getShapeEditorTreeviewSelection.mel	missing	
 getShapeFromObject	string	string $object, int $whichShape, int $includeIntermediates	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -7537,14 +7537,14 @@ getShelfStyle	string	string $shelfTab	getShelfStyle.mel	missing
 getShotCameraName	string	string $camera	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShotCurrentCamera	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShotFlagColors	float[]	int $flag	getShotFlagColors.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotsAfterSeqTime	string[]	string $shots[], int $time, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotsAtSeqTime	string[]	string $shots[], int $time, int $track, string $exclude	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotsBeforeSeqTime	string[]	string $shots[], int $time, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getShotsAfterSeqTime	string[]	string $shots[], int $time, int $track	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+getShotsAtSeqTime	string[]	string $shots[], int $time, int $track, string $exclude	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+getShotsBeforeSeqTime	string[]	string $shots[], int $time, int $track	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 getShotsCamera	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShotsClip	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShotsGroup	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShotsImagePlane	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotsOnTrack	string[]	int $inTrack	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getShotsOnTrack	string[]	int $inTrack	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 getSkeletonNodesFromCharacter	string[]	string $character	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 getSkinningShapes	string[]		createSkinCluster.mel	missing	
 GetSmoothDrawType	int	string $nodeName	AEmeshTemplate.mel	missing	
@@ -8338,7 +8338,7 @@ historyPlug	string	string $node, string $plug	displayInterObjects.mel	missing
 historyPopupFill	string	string $nameItem, int $future, int $doTheMenu	historyPopupFill.mel	missing	
 historyTableDropRectCB	int[]	string $dropControl, int $x, int $y	detachHistoryTable.mel	missing	
 hookShaderOverride		string $layer, string $type, string $shader	layerEditor.mel	missing	
-horizontalScrollCB		string $sequenceEditor, string $scrollbar	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+horizontalScrollCB		string $sequenceEditor, string $scrollbar	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; Aztek has no scrollbar command, so the scroll field is read only when one exists
 HotboxCenterMenu		string $parent	HotboxCenterMenu.mel	missing	
 HotboxEastMenu		string $parent	HotboxEastMenu.mel	missing	
 HotboxNorthMenu		string $parent	HotboxNorthMenu.mel	missing	
@@ -9173,7 +9173,7 @@ IsSaveAsOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.m
 IsSaveOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isSculptBeingPainted	int	string $node	AEsculptTemplate.mel	missing	
 isSelectMeshEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
-isSequencerControllingPlayback	int		sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+isSequencerControllingPlayback	int		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 isShapeEditorRefItemSelected	int		getShapeEditorTreeviewSelection.mel	missing	
 isShelfVisible	int		isShelfVisible.mel	missing	
 isShotActive	int	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -9871,8 +9871,8 @@ moveNurbsCurveSeam			moveNurbsCurveSeam.mel	missing
 moveNurbsSurfaceSeam			moveNurbsSurfaceSeam.mel	missing	
 moveOrientAxesChanged		int $i, float $value	manipMoveProperties.mel	missing	
 moveSetsPostCache		string $shape	moveSetsPostCache.mel	missing	
-moveShot		string $shot, int $delta	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-moveShotsBySequenceTime		string $shots[], int $delta	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+moveShot		string $shot, int $delta	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+moveShotsBySequenceTime		string $shots[], int $delta	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 moveToCallback			fileListViewer.mel	missing	
 movFileOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	movFileOptions.mel	missing	
 movFileOptionsAdd		int $remove	movFileOptions.mel	missing	
@@ -12373,7 +12373,7 @@ removeScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/s
 removeSelectedFromEditor		string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 removeSelectedMenuSet			menuSetEditor.mel	missing	
 removeSelectedObjectFromThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
-removeSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+removeSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 removeShaderInstances		string $shader	removeShaderInstances.mel	missing	
 removeSharedOutlinerEditor	string	string $outliner	removeSharedOutlinerEditor.mel	missing	
 removeShot			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -12785,7 +12785,7 @@ saveStateHyperShadePanel	string	string $panel	hyperShadePanel.mel	missing
 saveStateRelationshipPanel	string	string $panel	relationshipEditor.mel	missing	
 saveStateRendRelPanel	string	string $whichPanel	rendRelPanel.mel	missing	
 saveStateScriptEditorPanel	string	string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-saveStateSequenceEditorPanel	string	string $whichPanel	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+saveStateSequenceEditorPanel	string	string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 saveStateShotPlaylistPanel	string	string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 saveStateTimeEditor	string	string $whichPanel	teEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 saveStateVisorPanel	string	string $panel	visorPanel.mel	missing	
@@ -13003,35 +13003,35 @@ seqDeleteGroupAndContents		string $selected	sequencerUtils.mel	n/a	out of scope 
 seqDisconnectImagePlane		string $imagePlane, string $camera	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 seqLockGroup		string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 seqMuteGroup		string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-seqPlayStoppedUpdateCallback	int		sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+seqPlayStoppedUpdateCallback	int		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 seqRestoreImagePlane		string $oldIP, string $camera, string $oldImage, float $oldVisibility, int $oldType	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 sequenceEditorDeleteCmd		string $editor	sequenceEditorRegisterActions.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequenceEditorIgnoreGapsCheckBoxCallback			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequenceEditorIgnoreGapsCheckBoxCallback			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequenceEditorNameFromPanel	string	string $panel	sequenceEditorNameFromPanel.mel	done	scripts/others/sequenceEditorNameFromPanel.mel
-sequenceEditorPanel		string $panelName	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequenceEditorPanel		string $panelName	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequenceEditorRegisterActions		string $editor	sequenceEditorRegisterActions.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 sequenceEditorToggleRippleMode		string $editor	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 SequenceEdMenu		string $editor	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerControllingPlayback		int $mode	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerCreateShot		float $startTime, float $stopTime	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequencerControllingPlayback		int $mode	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerCreateShot		float $startTime, float $stopTime	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerEnableOpacityForImage			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerGotoEnd			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerGotoShot		int $direction	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerGotoStart			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequencerGotoEnd			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerGotoShot		int $direction	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerGotoStart			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerPanelBarSection1Callback		string $btnName, string $editor, string $parent	updateSequenceEditorPanelBar.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 sequencerPanelBarSection2Callback		string $btnName, string $editor, string $parent	updateSequenceEditorPanelBar.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 sequencerPanelBarSection3Callback		string $btnName, string $editor, string $parent	updateSequenceEditorPanelBar.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 sequencerPanelBarSection4Callback		string $btnName, string $editor, string $parent	updateSequenceEditorPanelBar.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerPlaybackStateChanged			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerPlayBackward			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerPlayForward			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerPlayStop			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerRangeChangedCB		string $parent, string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequencerPlaybackStateChanged			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerPlayBackward			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerPlayForward			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerPlayStop			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerRangeChangedCB		string $parent, string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerShiftShotByOne		int $dir	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerStepOneFrame		int $step	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerTimeChanged			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerTimeChangedCB		string $parent	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerTimeRangeChanged		string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequencerStepOneFrame		int $step	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerTimeChanged			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerTimeChangedCB		string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerTimeRangeChanged		string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerTrimShotByOne			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 seqUngroup		string $selected	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 seqUnlockGroup		string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -13648,12 +13648,12 @@ ShiftClickSmartDupe		int $dupType	ShiftClickSmartDupe.mel	missing
 shortNameOf	string	string $object	shortNameOf.mel	done	native command
 shortNameProxy	string	string $proxyName	proxyUtils.mel	done	scripts/others/proxyUtils.mel
 shortObjectName	string	string $longObjectName	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-shotCompress		int $mode, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-shotCustomizations		int $state	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+shotCompress		int $mode, int $track	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; the shot records are rounded, not trimmed against a real sequencer timeline
+shotCustomizations		int $state	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 shotDurationValueChangedCB			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotEndValueChangedCB			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-shotExpand		int $mode, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-shotExpandAndCompress		int $mode, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+shotExpand		int $mode, int $track	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; close gaps in the session shot records are filled, not against a real sequencer timeline
+shotExpandAndCompress		int $mode, int $track	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; the session shot records are expanded and rounded, not against a real sequencer timeline
 shotImagePlane		string $shot	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotImagePlaneCB	int	string $shot, string $filename, string $fileType	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotModeChangedCB			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -13667,7 +13667,7 @@ shotPlaylistSetSeqEndField		string $shot, string $floatField	shotPlaylistPanel.m
 shotPlaylistSetSeqLenField		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotPlaylistSetSeqStartField		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotPlaylistSetStartField		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-shotSnap		int $currentTrackOnly, int $next	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+shotSnap		int $currentTrackOnly, int $next	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 shotStartValueChangedCB			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotTrim		int $which, string $selected[]	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotTrimAfter		string $clipName, float $time	clipTrimAfter.mel	missing	
@@ -14152,9 +14152,9 @@ surfaceShatter	string[]	string $name, int $shradCount, int $exactCount, int $smo
 svgCreateTool			svgCreateTool.mel	missing	
 swapBlendShapeTargets	int	int $bsp, string $blendShapeNode, string $target1, string $target2	doBlendShape.mel	missing	
 swApplyContinueCallback			spriteWizard.mel	missing	
-swapShotLeft		string $shot	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-swapShotRight		string $shot	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-swapShots		string $shot1, string $shot2	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+swapShotLeft		string $shot	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+swapShotRight		string $shot	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+swapShots		string $shot1, string $shot2	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 swBackCallback			spriteWizard.mel	missing	
 swBgImage_AddAttrs			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 swBgImage_AttrsExist	int		createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -15134,7 +15134,7 @@ updateCapsLockHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updateChannels		string $list, string $channelListLong, string $channelListUI	setDrivenKeyWindow.mel	missing	
 updateChannelsLayers			initChannelsLayers.mel	missing	
 updateCharWidgetsCB			performCreateCharacter.mel	done	scripts/others/performCreateCharacter.mel
-updateClipEditorAndScrollbar		float $clipEditorRangeStart, float $clipEditorRangeEnd, float $scrollMin, float $scrollMax, float $scrollVal, int $largeStep, string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+updateClipEditorAndScrollbar		float $clipEditorRangeStart, float $clipEditorRangeEnd, float $scrollMin, float $scrollMax, float $scrollVal, int $largeStep, string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; no scrollbar command; the range is kept in optionVars and a scroll field when one exists
 updateColorIndexColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateColorMgtPrefsOptionMenus			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 updateColorPerVertexAlphaValueControls			artAttrColorPerVertexCallback.mel	missing	
@@ -15147,8 +15147,8 @@ updateCommonColorProfile			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of sco
 updateComponentEditorSliderRange		string $slider, string $minField, string $maxField	componentEditorWindow.mel	missing	
 updateComponentSelectionMasks			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 updateConstructionHistory			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
-updateCreateShotButton		string $selectedMethod	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-updateCreateShotPopupMenu		string $editor, string $parent	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+updateCreateShotButton		string $selectedMethod	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+updateCreateShotPopupMenu		string $editor, string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 updateCreatorMenu		string $parent	buildCreatorMenu.mel	missing	
 updateCullingOptions			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updateCurrentCharacterField		string $parent, string $delta[]	playbackRange.mel	missing	
@@ -15423,7 +15423,7 @@ updateRGBOptionVar		string $varName	colorPrefWnd.mel	done	scripts/others/colorPr
 updateSaveAttrPresetWin			saveAttrPresetWin.mel	missing	
 updateSceneAssemblyMenu			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 updateSceneRepresentationAEProc		string $parent	assemblyDefinitionUtil.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-updateScrollbarRange		string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+updateScrollbarRange		string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; no scrollbar command; a scroll field is updated when one exists
 updateSculptTexture		string $sculpt	AEsculptTemplate.mel	missing	
 updateSearchOptions		string $executer	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 updateSelConstField			commonSelectProperties.mel	missing	
