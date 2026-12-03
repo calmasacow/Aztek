@@ -1,0 +1,53 @@
+// blindDataEditor through the bundled script, with no display: a template, apply, query, presets and the editor.
+
+source blindDataEditor;
+clear $gBdeIds; clear $gBdeNames; clear $gBdeAssocs; clear $gBdeData; clear $gBdePresets; clear $gBdeQuery; clear $gBdeView; $gBdeCurrent = -1;
+window -title "BDE" bdeBatchWin;
+columnLayout bdeBatchCol;
+
+bdeNewTemplate 0; $gBdeIds[0] = "9300";
+$gBdeNames[0] = "heat";
+$gBdeAssocs[0] = "face";
+$gBdeData[0] = "heat:heat:double:2.5";
+bdeSaveTemplate;
+if (`blindDataType -q -id 9300` == "")
+    error "bdeSaveTemplate did not make the blind data type.";
+
+polyPlane -n p -sx 1 -sy 1;
+select -r p.f[0] p.f[1];
+bdeApplyData;
+float $values[] = `polyQueryBlindData -id 9300 -at "face" -ldn "heat" p.f[0]`;
+if (size($values) != 1 || $values[0] != 2.5)
+    error "bdeApplyData did not store the blind data.";
+
+bdeQuery;
+if (size($gBdeView) < 1)
+    error "bdeQuery did not fill the view.";
+
+blindDataEditor;
+if (!`window -exists blindDataEditorWindow`)
+    error "blindDataEditor did not make its window.";
+if (!`control -exists bdeTemplateList`)
+    error "blindDataEditor did not make its template list.";
+
+bdeNewDescriptor;
+bdeTBuildDescriptor 0;
+bdeTNewPreset;
+bdeNewQcRow;
+bdeAddQcPopup "bdeBatchQc";
+bdeChangedQcPopup "bdeBatchQc" 0;
+bdeQcSetValue "" 0 "7";
+bdeRebuild;
+
+popupMenu bdeBatchHelp;
+buildBlindDataEditorContextHelpItems "bde" "bdeBatchHelp";
+if (`menu -q -numberOfItems bdeBatchHelp` != 1)
+    error "buildBlindDataEditorContextHelpItems did not build its item.";
+
+bdeRefreshViewSelected;
+bdeClearViewSelected;
+bdeStartViewSelectedSJ;
+bdeKillViewSelectedSJ;
+bdeFacetMask;
+bdeVertexMask;
+bdeClosedWindow;
