@@ -1,4 +1,4 @@
-//! The UV Editor's meni: the menu bar, the popup and radial menus, the texture and UV set lists, the help items and
+//! The UV Editor's menus: the menu bar, the popup and radial menus, the texture and UV set lists, the help items and
 //! the toolkit toggle, as texturePanelMenus.mel builds them.
 
 use aztek_host::Core;
