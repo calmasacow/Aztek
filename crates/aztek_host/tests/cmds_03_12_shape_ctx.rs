@@ -45,3 +45,16 @@ fn cut_uv_context() {
     ok(&mut c, "setToolTo cutUv1;");
     assert_eq!(ok(&mut c, "currentCtx;"), json!("cutUv1"));
 }
+
+#[test]
+fn any_editor_by_name() {
+    let mut c = Core::new();
+    ok(&mut c, "window edWin; paneLayout edPane; shapeEditor shapesEd; setParent edPane; outlinerEditor -showShapes true outEd;");
+    assert_eq!(ok(&mut c, "editor -ex shapesEd;"), json!(true));
+    assert_eq!(ok(&mut c, "editor -ex edPane;"), json!(false));
+    assert_eq!(ok(&mut c, "editor -ex noSuchEditor;"), json!(false));
+    ok(&mut c, "editor -e -mainListConnection \"activeList\" outEd;");
+    assert_eq!(ok(&mut c, "editor -q -mainListConnection outEd;"), ok(&mut c, "outlinerEditor -q -mainListConnection outEd;"));
+    assert_eq!(ok(&mut c, "outlinerEditor -q -mainListConnection outEd;"), json!("activeList"));
+    assert!(c.mel_checked("editor -q -panel noSuchEditor;").is_err());
+}

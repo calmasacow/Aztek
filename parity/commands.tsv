@@ -306,7 +306,7 @@ editMetadata	done	auto
 editRenderLayerAdjustment	missing	
 editRenderLayerGlobals	missing	
 editRenderLayerMembers	missing	
-editor	missing	
+editor	done	auto
 editorTemplate	done	auto
 effector	done	auto
 emit	done	auto

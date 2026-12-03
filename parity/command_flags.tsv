@@ -10667,44 +10667,44 @@ editRenderLayerMembers	q	missing
 editRenderLayerMembers	query	missing	
 editRenderLayerMembers	r	missing	
 editRenderLayerMembers	remove	missing	
-editor	control	missing	
-editor	ctl	missing	
-editor	defineTemplate	missing	
-editor	docTag	missing	
-editor	dt	missing	
-editor	dtg	missing	
-editor	e	missing	
-editor	edit	missing	
-editor	ex	missing	
-editor	exists	missing	
-editor	f	missing	
-editor	filter	missing	
-editor	fmc	missing	
-editor	forceMainConnection	missing	
-editor	highlightConnection	missing	
-editor	hlc	missing	
-editor	lck	missing	
-editor	lockMainConnection	missing	
-editor	mainListConnection	missing	
-editor	mlc	missing	
-editor	p	missing	
-editor	panel	missing	
-editor	parent	missing	
-editor	pnl	missing	
-editor	q	missing	
-editor	query	missing	
-editor	selectionConnection	missing	
-editor	slc	missing	
-editor	stateString	missing	
-editor	sts	missing	
-editor	ulk	missing	
-editor	unParent	missing	
-editor	unlockMainConnection	missing	
-editor	up	missing	
-editor	upd	missing	
-editor	updateMainConnection	missing	
-editor	useTemplate	missing	
-editor	ut	missing	
+editor	control	done	auto
+editor	ctl	done	auto
+editor	defineTemplate	done	auto
+editor	docTag	done	auto
+editor	dt	done	auto
+editor	dtg	done	auto
+editor	e	done	auto
+editor	edit	done	auto
+editor	ex	done	auto
+editor	exists	done	auto
+editor	f	done	auto
+editor	filter	done	auto
+editor	fmc	done	auto
+editor	forceMainConnection	done	auto
+editor	highlightConnection	done	auto
+editor	hlc	done	auto
+editor	lck	done	auto
+editor	lockMainConnection	done	auto
+editor	mainListConnection	done	auto
+editor	mlc	done	auto
+editor	p	done	auto
+editor	panel	done	auto
+editor	parent	done	auto
+editor	pnl	done	auto
+editor	q	done	auto
+editor	query	done	auto
+editor	selectionConnection	done	auto
+editor	slc	done	auto
+editor	stateString	done	auto
+editor	sts	done	auto
+editor	ulk	done	auto
+editor	unParent	done	auto
+editor	unlockMainConnection	done	auto
+editor	up	done	auto
+editor	upd	done	auto
+editor	updateMainConnection	done	auto
+editor	useTemplate	done	auto
+editor	ut	done	auto
 editorTemplate	aac	done	auto
 editorTemplate	ac	done	auto
 editorTemplate	acp	done	auto
