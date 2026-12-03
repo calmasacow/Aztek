@@ -109,6 +109,7 @@ pub mod ref_cmds;
 pub mod ref_attrs;
 pub mod ref_core;
 pub mod ref_scene;
+pub mod prop_move;
 pub mod ref_xforms;
 pub mod harold;
 pub mod harold_nodes;
