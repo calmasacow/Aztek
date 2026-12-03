@@ -6828,58 +6828,58 @@ filterSelectedAttributesAndCustomSets	string[]	string $selection[]	customChannel
 filterSingleBSD	string[]	string $items[]	getShapeEditorTreeviewSelection.mel	missing	
 filterUIAddDefaultAttributeFilters	int	string $filters[]	filterUIUpdateDefaultFilters.mel	missing	
 filterUIAddDefaultObjectFilters	int	string $filters[]	filterUIUpdateDefaultFilters.mel	missing	
-filterUIAttachField	int	string $view, string $textField	filterUI.mel	missing	
-filterUIAttachFilterStatusControl	int	string $view, string $statusControl	filterUI.mel	missing	
+filterUIAttachField	int	string $view, string $textField	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIAttachFilterStatusControl	int	string $view, string $statusControl	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 filterUIClearAllViews			filterUIUpdateDefaultFilters.mel	missing	
 filterUIClearDefaultFilters	int		filterUIUpdateDefaultFilters.mel	missing	
-filterUIClearField	int	string $view	filterUI.mel	missing	
-filterUIClearFilter	int	string $view	filterUI.mel	missing	
-filterUIClearFilterStatusControl	int	string $view	filterUI.mel	missing	
-filterUIClearMenu	int	string $view	filterUI.mel	missing	
-filterUIClearNonMenuFilter	int	string $view	filterUI.mel	missing	
+filterUIClearField	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIClearFilter	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIClearFilterStatusControl	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIClearMenu	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIClearNonMenuFilter	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 filterUIClearNonMenuFilters			filterUIUpdateDefaultFilters.mel	missing	
-filterUIClearPopupMenu	int	string $view	filterUI.mel	missing	
-filterUICreateField	string	string $view, string $parent	filterUI.mel	missing	
-filterUICreateMenu	string	string $view, string $parent	filterUI.mel	missing	
-filterUICreateMenuSub	string	string $view, string $parent, int $subMenu, int $attributesMenuOnly	filterUI.mel	missing	
+filterUIClearPopupMenu	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUICreateField	string	string $view, string $parent	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUICreateMenu	string	string $view, string $parent	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUICreateMenuSub	string	string $view, string $parent, int $subMenu, int $attributesMenuOnly	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 filterUICustomFiltersLoaded	int		filterUICustomFiltersLoaded.mel	missing	
-filterUIDeleteFilter	int	string $filterTabs, string $objectFilterList, string $attributeFilterList	filterUI.mel	missing	
-filterUIDeleteFilterMenu			filterUI.mel	missing	
-filterUIFilterSelection	int	string $view, string $saveFilterMenuItem	filterUI.mel	missing	
-filterUIGetMenu	string	string $view	filterUI.mel	missing	
-filterUIGetObjectMenu	string	string $menu	filterUI.mel	missing	
-filterUIGetPopupMenu	string	string $view	filterUI.mel	missing	
-filterUIHandleAttributeFilterMenuItem	int	string $view, string $attributeMenu, string $menuItem, string $selectedFilter	filterUI.mel	missing	
-filterUIHandleField	int	string $view, string $textField	filterUI.mel	missing	
-filterUIHandleObjectFilterMenuItem	int	string $view, string $objectMenu, string $menuItem, string $selectedFilter	filterUI.mel	missing	
-filterUIHandleSelectAllAttributeFilters	int	string $view, string $attributeMenu, string $menuItem, int $select	filterUI.mel	missing	
-filterUIHandleSelectAllObjectFilters	int	string $view, string $objectMenu, string $menuItem, int $select	filterUI.mel	missing	
-filterUIInvertFilter	int	string $view, string $menuItem	filterUI.mel	missing	
-filterUIOnDeleteCB	int	string $filterToDelete	filterUI.mel	missing	
-filterUIRefreshView	int	string $view	filterUI.mel	missing	
-filterUIRemoveView	int	string $view	filterUI.mel	missing	
-filterUIRestoreAllSavedSettings			filterUI.mel	missing	
-filterUIRestoreSavedSettings		string $view, string $menu	filterUI.mel	missing	
-filterUISaveFilter	int	string $view, string $window, string $saveButton, string $objectSaveCheckBox, string $objectNameField, string $attributeSaveCheckBox, string $attributeNameField	filterUI.mel	missing	
-filterUISelectAttributes		string $view	filterUI.mel	missing	
-filterUISelectAttributesCheckbox		string $attr, int $state, string $view	filterUI.mel	missing	
-filterUISetDefaultOptions		string $view, string $menu, string $options[]	filterUI.mel	missing	
-filterUISetImplicitFilter	int	string $view, string $filter	filterUI.mel	missing	
-filterUISetImplicitFilterNoApply	int	string $view, string $filter	filterUI.mel	missing	
-filterUISetRelatedAttrFiltersProcedure	int	string $view, string $procName	filterUI.mel	missing	
-filterUISetRelatedFiltersProcedure	int	string $view, string $procName	filterUI.mel	missing	
-filterUIShowAttributeFilterMenu	int	string $view, string $menu	filterUI.mel	missing	
-filterUIShowDeleteFilterWindow	int	string $deleteFilterMenuItem	filterUI.mel	missing	
-filterUIShowFilterMenu	int	string $view, string $menu	filterUI.mel	missing	
-filterUIShowObjectFilterMenu	int	string $view, string $menu	filterUI.mel	missing	
-filterUIShowSaveFilterWindow	int	string $view, string $saveFilterMenuItem	filterUI.mel	missing	
+filterUIDeleteFilter	int	string $filterTabs, string $objectFilterList, string $attributeFilterList	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIDeleteFilterMenu			filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIFilterSelection	int	string $view, string $saveFilterMenuItem	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIGetMenu	string	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIGetObjectMenu	string	string $menu	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIGetPopupMenu	string	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIHandleAttributeFilterMenuItem	int	string $view, string $attributeMenu, string $menuItem, string $selectedFilter	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIHandleField	int	string $view, string $textField	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIHandleObjectFilterMenuItem	int	string $view, string $objectMenu, string $menuItem, string $selectedFilter	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIHandleSelectAllAttributeFilters	int	string $view, string $attributeMenu, string $menuItem, int $select	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIHandleSelectAllObjectFilters	int	string $view, string $objectMenu, string $menuItem, int $select	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIInvertFilter	int	string $view, string $menuItem	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIOnDeleteCB	int	string $filterToDelete	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIRefreshView	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIRemoveView	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIRestoreAllSavedSettings			filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIRestoreSavedSettings		string $view, string $menu	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISaveFilter	int	string $view, string $window, string $saveButton, string $objectSaveCheckBox, string $objectNameField, string $attributeSaveCheckBox, string $attributeNameField	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISelectAttributes		string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISelectAttributesCheckbox		string $attr, int $state, string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISetDefaultOptions		string $view, string $menu, string $options[]	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISetImplicitFilter	int	string $view, string $filter	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISetImplicitFilterNoApply	int	string $view, string $filter	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISetRelatedAttrFiltersProcedure	int	string $view, string $procName	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISetRelatedFiltersProcedure	int	string $view, string $procName	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIShowAttributeFilterMenu	int	string $view, string $menu	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIShowDeleteFilterWindow	int	string $deleteFilterMenuItem	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIShowFilterMenu	int	string $view, string $menu	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIShowObjectFilterMenu	int	string $view, string $menu	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIShowSaveFilterWindow	int	string $view, string $saveFilterMenuItem	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 filterUIUpdateCustomFilters	int		filterUIUpdateDefaultFilters.mel	missing	
 filterUIUpdateDefaultFilters	int		filterUIUpdateDefaultFilters.mel	missing	
-filterUIUpdateDeleteFilterWindow	int	string $deleteButton, string $filterTabs, string $objectFilterList, string $attributeFilterList	filterUI.mel	missing	
-filterUIUpdateFilterSelection		string $view, string $objects[], string $attributes[]	filterUI.mel	missing	
-filterUIUpdateFilterStatus	int	string $view, int $status	filterUI.mel	missing	
-filterUIUpdateSaveFilterWindow	int	string $saveButton, string $objectSaveCheckBox, string $objectNameField, string $attributeSaveCheckBox, string $attributeNameField	filterUI.mel	missing	
-filterUIUpdateSelectAttributesCheckboxes		string $view	filterUI.mel	missing	
+filterUIUpdateDeleteFilterWindow	int	string $deleteButton, string $filterTabs, string $objectFilterList, string $attributeFilterList	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIUpdateFilterSelection		string $view, string $objects[], string $attributes[]	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIUpdateFilterStatus	int	string $view, int $status	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIUpdateSaveFilterWindow	int	string $saveButton, string $objectSaveCheckBox, string $objectNameField, string $attributeSaveCheckBox, string $attributeNameField	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIUpdateSelectAttributesCheckboxes		string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 findActiveAnimCurves	string[]	string $editor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 findAllDescendentJointsAndEffectors		string $root, string $joints[], string $effectors[]	loadFullBodyIKFunctions.mel	missing	
 findAllIntersections	string[]	string $crvs[], int $numCrvsToIntersect, int $useDir, float $dirX, float $dirY, float $dirZ, float $tolerance, int $sorted, int $history, string $intersectNodes[]	findAllIntersections.mel	missing	
@@ -9056,7 +9056,7 @@ isAddSelectionAsInBetweenTargetEnabled	int		shapeEditorUtil.mel	done	scripts/oth
 isAddSelectionAsTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isAddTargetsAsDriversEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isAddTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
-isADefaultRenderLayerFilter	int	string $filterName	filterUI.mel	missing	
+isADefaultRenderLayerFilter	int	string $filterName	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 isAffectedLayer	int	string $layer, string $affectedLayers[], int $recursive	layerEditor.mel	missing	
 isAnimCurve	int	string $object	isAnimCurve.mel	done	scripts/others/isAnimCurve.mel
 IsApplyOfflineFileFromRefEdOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
@@ -12240,7 +12240,7 @@ refreshFilterList			filterActionWindow.mel	missing
 refreshHeadsUpDisplayMenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 refreshHyperShadeAfterIconSizeChange		string $iconSizeName	hyperShadePanel.mel	missing	
 refreshHyperShadeBinsUI		string $parentForm, int $forceRebuild	refreshHyperShadeBinsUI.mel	missing	
-refreshHyperShadePaneFrontTab		string $tabLayout, int $frameGraph	filterUI.mel	missing	
+refreshHyperShadePaneFrontTab		string $tabLayout, int $frameGraph	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 refreshIprImage			refreshIprImage.mel	missing	
 refreshIprRelatedUI		string $panel	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 refreshLightsItem			ModCreateMenu.mel	missing	

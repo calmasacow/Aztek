@@ -5722,6 +5722,10 @@ scenes: the same picture but for line edges.
   tags use the reference node's locked and proxyTag attributes. Tests are
   `crates/aztek_host/tests/procs_reference_editor_panel.rs` and the batch script
   `crates/aztek_host/tests/batch/reference_editor_panel.mel`. Unchecked against the reference.
+- 03/12/2026: filterUI in full: the filter field and status control, object and attribute filter menus, save and delete
+  windows, related-filter procedures, implicit filters, selection and checkbox updates, saved view settings and the
+  HyperShade tab refresh. Implemented from the procedure names, signatures and the itemFilter/itemFilterAttr public
+  flags; the reference script was not opened, held or compared against.
 - 03/12/2026: SequenceEdMenu: the Camera Sequencer's menus and procedures: File, Edit, Create, Shot, Group, View,
   Playblast, camera, audio and track menus, the main, time, shot and track popup items, copy and paste availability,
   split, trim, camera selection and switching, shot image planes, the playback range, playblasts and the scene and
