@@ -1,0 +1,139 @@
+// performAnimLayerMerge: Layers > Merge Layers of the animation layer editor: animLayerMerge bakes the selected
+// animation layers into the top or bottom one of them, with or without their children, as an additive or override
+// layer or whichever the layers were, sampling every few frames or keeping keys only where needed, and deleting the
+// layers it merged when asked. The settings are kept in optionVars.
+
+proc performAnimLayerMerge_options(int $force)
+{
+    optionVar -init $force -category "Animation.Layers.Merge Layers"
+        -iv animLayerMergeTo 2
+        -iv animLayerMergeIncludeChildren 1
+        -iv animLayerMergeResultMode 1
+        -iv animLayerMergeDeleteBaked 1
+        -iv animLayerMergeSmart 0
+        -fv animLayerMergeSampleBy 1.0
+        -fv animLayerMergeFidelity 0.01;
+}
+
+// The selected animation layers, in the scene's order.
+proc string[] performAnimLayerMerge_selected()
+{
+    string $chosen[];
+    for ($layer in `ls -type animLayer`) {
+        if (`animLayer -query -selected $layer`)
+            $chosen[size($chosen)] = $layer;
+    }
+    return $chosen;
+}
+
+proc string performAnimLayerMerge_command()
+{
+    performAnimLayerMerge_options(0);
+    string $modes[] = {"automatic", "additive", "override"};
+    int $mode = `optionVar -query animLayerMergeResultMode`;
+    if ($mode < 1 || $mode > 3)
+        $mode = 1;
+    string $cmd = "animLayerMerge"
+        + " -mergeTo " + (`optionVar -query animLayerMergeTo` == 1 ? "top" : "bottom")
+        + " -includeChildren " + `optionVar -query animLayerMergeIncludeChildren`
+        + " -resultLayerMode " + $modes[$mode - 1]
+        + " -deleteBaked " + `optionVar -query animLayerMergeDeleteBaked`
+        + " -sampleBy " + `optionVar -query animLayerMergeSampleBy`;
+    if (`optionVar -query animLayerMergeSmart`)
+        $cmd += " -smart 1 -fidelity " + `optionVar -query animLayerMergeFidelity`;
+    return $cmd;
+}
+
+global proc animLayerMergeRefreshStates()
+{
+    if (!`radioButtonGrp -exists animLayerMergeSamplingRadio`)
+        return;
+    int $smart = `radioButtonGrp -query -select animLayerMergeSamplingRadio` == 2;
+    floatFieldGrp -edit -enable (!$smart) animLayerMergeSampleField;
+    floatFieldGrp -edit -enable $smart animLayerMergeFidelityField;
+}
+
+global proc animLayerMergeSetup(string $parent, int $forceFactorySettings)
+{
+    performAnimLayerMerge_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query animLayerMergeTo` animLayerMergeToRadio;
+    radioButtonGrp -edit -select (`optionVar -query animLayerMergeIncludeChildren` ? 2 : 1) animLayerMergeHierarchyRadio;
+    radioButtonGrp -edit -select `optionVar -query animLayerMergeResultMode` animLayerMergeModeRadio;
+    checkBoxGrp -edit -value1 `optionVar -query animLayerMergeDeleteBaked` animLayerMergeDeleteBox;
+    radioButtonGrp -edit -select (`optionVar -query animLayerMergeSmart` ? 2 : 1) animLayerMergeSamplingRadio;
+    floatFieldGrp -edit -value1 `optionVar -query animLayerMergeSampleBy` animLayerMergeSampleField;
+    floatFieldGrp -edit -value1 `optionVar -query animLayerMergeFidelity` animLayerMergeFidelityField;
+    animLayerMergeRefreshStates();
+}
+
+global proc animLayerMergeCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue animLayerMergeTo `radioButtonGrp -query -select animLayerMergeToRadio`;
+    optionVar -intValue animLayerMergeIncludeChildren (`radioButtonGrp -query -select animLayerMergeHierarchyRadio` == 2);
+    optionVar -intValue animLayerMergeResultMode `radioButtonGrp -query -select animLayerMergeModeRadio`;
+    optionVar -intValue animLayerMergeDeleteBaked `checkBoxGrp -query -value1 animLayerMergeDeleteBox`;
+    optionVar -intValue animLayerMergeSmart (`radioButtonGrp -query -select animLayerMergeSamplingRadio` == 2);
+    optionVar -floatValue animLayerMergeSampleBy `floatFieldGrp -query -value1 animLayerMergeSampleField`;
+    optionVar -floatValue animLayerMergeFidelity `floatFieldGrp -query -value1 animLayerMergeFidelityField`;
+    if ($doIt) {
+        performAnimLayerMerge 0;
+        addToRecentCommandQueue "performAnimLayerMerge 0" "MergeAnimLayers";
+    }
+}
+
+global proc animLayerMergeOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true animLayerMergeOptionsLayout`;
+    radioButtonGrp -label "Merge to:" -numberOfRadioButtons 2 -labelArray2 "Top selected layer" "Bottom selected layer"
+        animLayerMergeToRadio;
+    radioButtonGrp -label "Layer hierarchy:" -numberOfRadioButtons 2 -labelArray2 "Selected" "Selected and children"
+        animLayerMergeHierarchyRadio;
+    radioButtonGrp -label "Result layer mode:" -numberOfRadioButtons 3 -labelArray3 "Automatic" "Additive" "Override"
+        animLayerMergeModeRadio;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Delete original layers" animLayerMergeDeleteBox;
+    radioButtonGrp -label "Sampling:" -numberOfRadioButtons 2 -labelArray2 "Sample by" "Smart bake"
+        -changeCommand "animLayerMergeRefreshStates" animLayerMergeSamplingRadio;
+    floatFieldGrp -label "Sample by:" -numberOfFields 1 animLayerMergeSampleField;
+    floatFieldGrp -label "Fidelity:" -numberOfFields 1 animLayerMergeFidelityField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Merge" -command ("animLayerMergeCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("animLayerMergeCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("animLayerMergeSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Merge Layers Options");
+    setOptionBoxHelpTag("MergeAnimLayers");
+    animLayerMergeSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 merges the selected layers and returns the command, 1 opens the option box, 2 only returns the command
+// (without the layers it is run on).
+global proc string performAnimLayerMerge(int $action)
+{
+    if ($action == 1) {
+        animLayerMergeOptions();
+        return "";
+    }
+    string $cmd = performAnimLayerMerge_command();
+    if ($action == 0) {
+        string $layers[] = performAnimLayerMerge_selected();
+        if (!size($layers))
+            error "Select the animation layers to merge.";
+        // One layer on its own merges down into the base layer.
+        if (size($layers) == 1) {
+            string $root = `animLayer -query -root`;
+            if ($root != "" && $root != $layers[0])
+                $layers = {$root, $layers[0]};
+        }
+        evalEcho ($cmd + " " + stringArrayToString($layers, " "));
+    }
+    return $cmd;
+}

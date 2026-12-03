@@ -5201,3 +5201,8 @@ scenes: the same picture but for line edges.
   and performPolyUnpinSelectionUV. polyCleanupArgList now reads its list when MEL passes it, where it read nothing
   before. The optionVar names and defaults are Aztek's own, not checked against the reference; the option boxes are
   not checked in a running window.
+- 03/12/2026: performAnimLayerMerge with animLayerMergeOptions, animLayerMergeSetup, animLayerMergeCallback and
+  animLayerMergeRefreshStates (onto animLayerMerge; one selected layer merges down into the base),
+  performAnimLayerAddObjects and performAnimLayerRemoveObjects, and performCreateDisplayLayer with its option box. The
+  merged layer's name option is not there, as animLayerMerge has no flag for it. The optionVar names and defaults are
+  Aztek's own, not checked against the reference; the option boxes are not checked in a running window.

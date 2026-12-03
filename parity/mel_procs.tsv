@@ -2628,10 +2628,10 @@ animLayerIntegrityTest		int $fix	animLayerIntegrityTest.mel	missing
 animLayerIsBlendNodeLooped	int	string $blendNode	animLayerIntegrityTest.mel	missing	
 animLayerLockCallBack		string $item, int $buttonState	layerEditor.mel	missing	
 animLayerMerge		string $layers[]	performAnimLayerMerge.mel	done	native command
-animLayerMergeCallback		string $parent, int $doIt	performAnimLayerMerge.mel	missing	
-animLayerMergeOptions			performAnimLayerMerge.mel	missing	
-animLayerMergeRefreshStates			performAnimLayerMerge.mel	missing	
-animLayerMergeSetup		string $parent, int $forceFactorySettings	performAnimLayerMerge.mel	missing	
+animLayerMergeCallback		string $parent, int $doIt	performAnimLayerMerge.mel	done	scripts/others/performAnimLayerMerge.mel
+animLayerMergeOptions			performAnimLayerMerge.mel	done	scripts/others/performAnimLayerMerge.mel
+animLayerMergeRefreshStates			performAnimLayerMerge.mel	done	scripts/others/performAnimLayerMerge.mel
+animLayerMergeSetup		string $parent, int $forceFactorySettings	performAnimLayerMerge.mel	done	scripts/others/performAnimLayerMerge.mel
 animLayerMuteCallBack		string $item, int $buttonState	layerEditor.mel	missing	
 animLayerRemoveObjectsAllKeyableOffCB			performAnimLayerRemoveObjects.mel	missing	
 animLayerRemoveObjectsAllKeyableOnCB			performAnimLayerRemoveObjects.mel	missing	
@@ -5018,8 +5018,8 @@ createDirectionalLightTabUI		string $tabLayout	performDirectionalLight.mel	missi
 createDiskCacheCallback		string $parent	performDiskCache.mel	missing	
 createDiskCachemcjCallback		string $parent	performDiskCache.mel	missing	
 createDiskCacheSetup		string $parent, int $forceFactorySettings	performDiskCache.mel	missing	
-createDisplayLayerCallback		string $parent, int $doIt	performCreateDisplayLayer.mel	missing	
-createDisplayLayerSetup		string $parent, int $forceFactorySettings	performCreateDisplayLayer.mel	missing	
+createDisplayLayerCallback		string $parent, int $doIt	performCreateDisplayLayer.mel	done	scripts/others/performCreateDisplayLayer.mel
+createDisplayLayerSetup		string $parent, int $forceFactorySettings	performCreateDisplayLayer.mel	done	scripts/others/performCreateDisplayLayer.mel
 createDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing	
 createDormantAnimationColorsUI		string $parent	colorPrefWnd.mel	missing	
 createDormantComponentColorsUI		string $parent	colorPrefWnd.mel	missing	
@@ -10515,9 +10515,9 @@ performanceSettingsMenuCallback		string $widget, string $flag	performanceSetting
 performanceSettingsRadioCallback		string $widget, string $flag	performanceSettingsWin.mel	missing	
 performanceSettingsWin			performanceSettingsWin.mel	missing	
 performanceSettingsWinUpdate		string $parent	performanceSettingsWin.mel	missing	
-performAnimLayerAddObjects	string	int $action	performAnimLayerAddObjects.mel	missing	
-performAnimLayerMerge	string	int $action	performAnimLayerMerge.mel	missing	
-performAnimLayerRemoveObjects	string	int $action	performAnimLayerRemoveObjects.mel	missing	
+performAnimLayerAddObjects	string	int $action	performAnimLayerAddObjects.mel	done	scripts/others/performAnimLayerAddObjects.mel
+performAnimLayerMerge	string	int $action	performAnimLayerMerge.mel	done	scripts/others/performAnimLayerMerge.mel
+performAnimLayerRemoveObjects	string	int $action	performAnimLayerRemoveObjects.mel	done	scripts/others/performAnimLayerRemoveObjects.mel
 performAnimSweep	string	int $action	performAnimSweep.mel	missing	
 performAnimTurntable	string	int $option	performAnimTurntable.mel	missing	
 performAppendCache	string	int $action	performAppendCache.mel	missing	
@@ -10617,7 +10617,7 @@ performCreateConstraintClip	string	int $action	performCreateConstraintClip.mel	m
 performCreateConstructionPlane	string	int $action	performCreateConstructionPlane.mel	missing	
 performCreateContainer	string	int $action	performCreateContainer.mel	missing	
 performCreateDagContainer	string	int $action	performCreateDagContainer.mel	missing	
-performCreateDisplayLayer	string	int $action	performCreateDisplayLayer.mel	missing	
+performCreateDisplayLayer	string	int $action	performCreateDisplayLayer.mel	done	scripts/others/performCreateDisplayLayer.mel
 performCreateDynamicConstraint	string	int $action, string $type	performCreateDynamicConstraint.mel	done	scripts/others/performCreateDynamicConstraint.mel
 performCreateDynamicConstraintCallback		string $parent, int $doIt, string $type	performCreateDynamicConstraint.mel	done	scripts/others/performCreateDynamicConstraint.mel
 performCreateDynamicConstraintSetup		string $parent, int $forceFactorySettings	performCreateDynamicConstraint.mel	done	scripts/others/performCreateDynamicConstraint.mel

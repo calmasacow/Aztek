@@ -1,0 +1,19 @@
+// performAnimLayerRemoveObjects: Layers > Remove Selected Objects of the animation layer editor: takes the selected
+// objects off every selected animation layer. Returns the command; $action 2 only returns it.
+
+global proc string performAnimLayerRemoveObjects(int $action)
+{
+    string $cmd = "animLayer -edit -removeSelectedObjects";
+    if ($action != 0)
+        return $cmd;
+    string $layers[];
+    for ($layer in `ls -type animLayer`) {
+        if (`animLayer -query -selected $layer`)
+            $layers[size($layers)] = $layer;
+    }
+    if (!size($layers))
+        error "Select an animation layer first.";
+    for ($layer in $layers)
+        evalEcho ($cmd + " " + $layer);
+    return $cmd;
+}
