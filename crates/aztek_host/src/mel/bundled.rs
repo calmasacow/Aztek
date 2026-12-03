@@ -744,6 +744,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/createPrefWndUI.mel", include_str!("../../../../scripts/startup/createPrefWndUI.mel")),
     ("startup/doEnableNodeItems.mel", include_str!("../../../../scripts/startup/doEnableNodeItems.mel")),
     ("startup/doHelpMenu.mel", include_str!("../../../../scripts/startup/doHelpMenu.mel")),
+    ("startup/drInit.mel", include_str!("../../../../scripts/startup/drInit.mel")),
     ("startup/hotkeyEditorWindow.mel", include_str!("../../../../scripts/startup/hotkeyEditorWindow.mel")),
     ("startup/incrementAndSaveScene.mel", include_str!("../../../../scripts/startup/incrementAndSaveScene.mel")),
     ("startup/initAfter.mel", include_str!("../../../../scripts/startup/initAfter.mel")),

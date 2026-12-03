@@ -1,0 +1,88 @@
+// drInit through the bundled script, with no display: transform state, selection modes, menus, prompts and the panel.
+
+source drInit;
+
+if (`gbl_float_round(1.2345, 2)` != 1.23)
+    error "gbl_float_round did not round.";
+if (`modelingToolkit_melToUI(0.5, "Percent")` != "50%")
+    error "modelingToolkit_melToUI did not make a percent.";
+if (`modelingToolkit_uiToMel("50%", "Percent", "percent")` != "0.5")
+    error "modelingToolkit_uiToMel did not read a percent.";
+
+polyCube -n box;
+select -r box;
+setToolTo Move;
+if (`dR_isMoveCtx` != 1 || `dR_isTransformCtx` != 1)
+    error "The Move context was not recognised.";
+if (`dR_getTransformMode` != "Move")
+    error "dR_getTransformMode did not answer.";
+dR_setTransformValue 0 5;
+dR_transformFloat "y" 2;
+if (`getAttr box.tx` != 5 || `getAttr box.ty` != 2)
+    error "The transform value setters did not move the box.";
+dR_setTransformStepSnapMode 1;
+dR_setTransformStepSnapStep 0.5;
+if (`dR_transformStepSnapMode` != 1 || `dR_transformStepSnapStep` != 0.5)
+    error "The step-snap state did not keep.";
+dR_toggleTransformStepSnapMode;
+
+polyPlane -n plane -sx 1 -sy 1;
+select -r plane.map[0] plane.map[1];
+if (`dR_haveSelectedComponents` != 1)
+    error "dR_haveSelectedComponents did not see the UVs.";
+dR_convertSelection "vertex";
+dR_setSelType "vertex";
+dR_setSelConst "shell";
+dR_toggleSelConst;
+dR_setCameraBasedSelection "camera";
+dR_toggleCameraBasedSelection;
+dR_setSymmetryMode "object";
+dR_toggleSym;
+dR_setSlideType "surface";
+dR_setRelaxAffects 1;
+dR_setModelEditorTypes;
+
+window -title "DR" drBatchWin;
+columnLayout drBatchCol;
+button drBatchButton;
+popupMenu drBatchMenu;
+dR_buildTransformModeMenu "drBatchMenu";
+if (`menu -q -numberOfItems drBatchMenu` != 4)
+    error "dR_buildTransformModeMenu did not build four modes.";
+popupMenu drBatchRight;
+dR_buildRightMM "drBatchRight";
+popupMenu drBatchMain;
+DRBuildMenus;
+if (!`popupMenu -exists dRModeMenu`)
+    error "DRBuildMenus did not build the mode menu.";
+
+dR_bevelPrompt "bevel1" "a,b";
+if (!`gmatch `optionVar -q dRBevelPrompt` "*bevel1*"`)
+    error "dR_bevelPrompt did not keep its prompt.";
+dR_extrudePrompt "extrude1" "a";
+dR_vertExtrudePrompt "extrude2" "b";
+dR_multiCutManipBaseAndSmooth;
+dR_setSliceMode "quad" 1;
+dR_resetCutColorSliders;
+
+MTcbButtonOn "drBatchCol" "drBatchButton";
+nexBuildLiveSurfaceFrame "drBatchCol" "1";
+nexBuildPanel "drBatchCol";
+showModelingToolkit;
+if (!`window -exists modelingToolkitWindow`)
+    error "showModelingToolkit did not make its window.";
+reloadNex;
+reloadNexPanel;
+dR_createNEXDockControl;
+dR_exitNex;
+
+popupMenu drBatchDock;
+nexBuildDockMenu "drBatchDock";
+if (`menu -q -numberOfItems drBatchDock` != 2)
+    error "nexBuildDockMenu did not build its two items.";
+dRSaveShelves;
+dRRestoreShelves;
+dRSetSoftSelFalloffType 2;
+dR_conformToLiveSurface;
+if (`dR_liveSurfaceActive` != 1)
+    error "dR_conformToLiveSurface did not set the live surface state.";
