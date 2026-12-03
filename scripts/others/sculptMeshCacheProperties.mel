@@ -1,0 +1,380 @@
+// sculptMeshCacheProperties: the sculpt tool's property sheet. It builds the controls for brush space, cloning,
+// constraints, stamp images and the brush's direction and falloff, and keeps their optionVars in step with the
+// sculptMeshCacheCtx tool. The sculpting itself is in the built-in tool.
+
+global string $gSculptMeshCacheStampImage = "";
+global float $gSculptMeshCacheStampRotation = 0;
+global int $gSculptMeshCacheMirrorValue = 1;
+
+proc int sculptMeshGetInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string sculptMeshGetString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc int sculptMeshMenuValue(string $control, string $name, int $fallback)
+{
+    if (`control -exists $control`) {
+        return `optionMenuGrp -query -select $control`;
+    }
+    return sculptMeshGetInt($name, $fallback);
+}
+
+proc sculptMeshPutMenu(string $control, string $name, int $value)
+{
+    optionVar -intValue $name $value;
+    if (`control -exists $control`) {
+        optionMenuGrp -edit -select $value $control;
+    }
+}
+
+proc sculptMeshPutInt(string $control, string $name, int $value)
+{
+    optionVar -intValue $name $value;
+    if (`control -exists $control`) {
+        checkBoxGrp -edit -v1 ($value != 0) $control;
+    }
+}
+
+// The brush space: object, tangent or world.
+global proc sculptMeshCacheSetBrushSpace(string $tool)
+{
+    sculptMeshPutMenu("sculptMeshCacheBrushSpaceMenu", "sculptMeshCacheBrushSpace", sculptMeshMenuValue("sculptMeshCacheBrushSpaceMenu", "sculptMeshCacheBrushSpace", 1));
+}
+
+global proc sculptMeshCacheSetCloneMethod(string $tool)
+{
+    sculptMeshPutMenu("sculptMeshCacheCloneMethodMenu", "sculptMeshCacheCloneMethod", sculptMeshMenuValue("sculptMeshCacheCloneMethodMenu", "sculptMeshCacheCloneMethod", 0));
+    sculptMeshCacheUpdateCloneSourceControls($tool);
+}
+
+global proc sculptMeshCacheSetCloneShapeSource(string $tool, int $pickTarget)
+{
+    string $source = "";
+    if ($pickTarget) {
+        string $selected[] = `ls -sl`;
+        if (size($selected) > 0) {
+            $source = $selected[0];
+        }
+    } else if (`control -exists sculptMeshCacheCloneShapeField`) {
+        $source = `textFieldGrp -query -text sculptMeshCacheCloneShapeField`;
+    } else {
+        $source = sculptMeshGetString("sculptMeshCacheCloneShapeSource", "");
+    }
+    optionVar -stringValue sculptMeshCacheCloneShapeSource $source;
+    if (`control -exists sculptMeshCacheCloneShapeField`) {
+        textFieldGrp -edit -text $source sculptMeshCacheCloneShapeField;
+    }
+}
+
+global proc sculptMeshCacheSetCloneTargetSource(string $tool)
+{
+    string $source = "";
+    if (`control -exists sculptMeshCacheCloneTargetField`) {
+        $source = `textFieldGrp -query -text sculptMeshCacheCloneTargetField`;
+    } else {
+        $source = sculptMeshGetString("sculptMeshCacheCloneTargetSource", "");
+    }
+    optionVar -stringValue sculptMeshCacheCloneTargetSource $source;
+}
+
+global proc sculptMeshCacheSetConstraint(string $mode)
+{
+    int $value = 0;
+    if ($mode == "on" || $mode == "1") {
+        $value = 1;
+    } else if ($mode == "surface") {
+        $value = 2;
+    } else if ($mode == "normal") {
+        $value = 3;
+    }
+    optionVar -intValue sculptMeshCacheConstraintMode $value;
+    if (`control -exists sculptMeshCacheConstraintMenu`) {
+        optionMenuGrp -edit -select ($value + 1) sculptMeshCacheConstraintMenu;
+    }
+}
+
+global proc sculptMeshCacheSetDirection(string $tool)
+{
+    sculptMeshPutMenu("sculptMeshCacheDirectionMenu", "sculptMeshCacheDirection", sculptMeshMenuValue("sculptMeshCacheDirectionMenu", "sculptMeshCacheDirection", 1));
+}
+
+global proc sculptMeshCacheSetFalloffType(string $tool)
+{
+    sculptMeshPutMenu("sculptMeshCacheFalloffMenu", "sculptMeshCacheFalloffType", sculptMeshMenuValue("sculptMeshCacheFalloffMenu", "sculptMeshCacheFalloffType", 1));
+}
+
+global proc sculptMeshCacheSetGrabDirection(string $tool)
+{
+    sculptMeshPutMenu("sculptMeshCacheGrabDirectionMenu", "sculptMeshCacheGrabDirection", sculptMeshMenuValue("sculptMeshCacheGrabDirectionMenu", "sculptMeshCacheGrabDirection", 1));
+}
+
+global proc sculptMeshCacheSetLayerMethod(string $tool)
+{
+    sculptMeshPutMenu("sculptMeshCacheLayerMenu", "sculptMeshCacheLayerMethod", sculptMeshMenuValue("sculptMeshCacheLayerMenu", "sculptMeshCacheLayerMethod", 1));
+}
+
+global proc sculptMeshCacheSetMirrorMode(string $tool)
+{
+    sculptMeshPutMenu("sculptMeshCacheMirrorMenu", "sculptMeshCacheMirrorMode", sculptMeshMenuValue("sculptMeshCacheMirrorMenu", "sculptMeshCacheMirrorMode", 0));
+}
+
+global proc sculptMeshCacheSetPaintMethod(string $tool)
+{
+    sculptMeshPutMenu("sculptMeshCachePaintMenu", "sculptMeshCachePaintMethod", sculptMeshMenuValue("sculptMeshCachePaintMenu", "sculptMeshCachePaintMethod", 1));
+}
+
+global proc sculptMeshCacheSetStampPlacement(string $tool)
+{
+    sculptMeshPutMenu("sculptMeshCacheStampPlacementMenu", "sculptMeshCacheStampPlacement", sculptMeshMenuValue("sculptMeshCacheStampPlacementMenu", "sculptMeshCacheStampPlacement", 1));
+}
+
+global proc sculptMeshCacheSetUseStampImage(string $tool, int $use)
+{
+    sculptMeshPutInt("sculptMeshCacheUseStampImageChk", "sculptMeshCacheUseStampImage", $use);
+}
+
+global proc sculptMeshCacheSetUseStampSpacing(string $tool, int $use)
+{
+    sculptMeshPutInt("sculptMeshCacheUseStampSpacingChk", "sculptMeshCacheUseStampSpacing", $use);
+}
+
+// Turn the constraint on or off and show it in the menu.
+global proc sculptMeshCacheToggleConstraint()
+{
+    int $on = sculptMeshGetInt("sculptMeshCacheConstraintEnabled", 0);
+    $on = !$on;
+    optionVar -intValue sculptMeshCacheConstraintEnabled $on;
+    if (`control -exists sculptMeshCacheConstraintMenu`) {
+        optionMenuGrp -edit -select (($on ? sculptMeshGetInt("sculptMeshCacheConstraintMode", 0) : 0) + 1) sculptMeshCacheConstraintMenu;
+    }
+}
+
+// Fill the blend shape list from the scene.
+global proc sculptMeshCacheUpdateBlendShapeLists(string $tool)
+{
+    if (!`control -exists sculptMeshCacheBlendShapeList`) {
+        return;
+    }
+    textScrollList -edit -removeAll sculptMeshCacheBlendShapeList;
+    string $shapes[] = `ls -type blendShape`;
+    int $at = 0;
+    while ($at < size($shapes)) {
+        textScrollList -edit -append $shapes[$at] sculptMeshCacheBlendShapeList;
+        $at++;
+    }
+}
+
+// The clone source fields are usable only when a clone method is chosen.
+global proc sculptMeshCacheUpdateCloneSourceControls(string $tool)
+{
+    int $method = sculptMeshMenuValue("sculptMeshCacheCloneMethodMenu", "sculptMeshCacheCloneMethod", 0);
+    if (`control -exists sculptMeshCacheCloneShapeField`) {
+        textFieldGrp -edit -enable ($method != 0) sculptMeshCacheCloneShapeField;
+        textFieldGrp -edit -text (sculptMeshGetString("sculptMeshCacheCloneShapeSource", "")) sculptMeshCacheCloneShapeField;
+    }
+    if (`control -exists sculptMeshCacheCloneTargetField`) {
+        textFieldGrp -edit -enable ($method != 0) sculptMeshCacheCloneTargetField;
+        textFieldGrp -edit -text (sculptMeshGetString("sculptMeshCacheCloneTargetSource", "")) sculptMeshCacheCloneTargetField;
+    }
+}
+
+// A stamp image from the selected texture node, or the selected object's name.
+global proc sculptMeshCachePickStamp()
+{
+    string $selected[] = `ls -sl`;
+    if (size($selected) == 0) {
+        return;
+    }
+    string $image = $selected[0];
+    if (`attributeExists "fileTextureName" $selected[0]`) {
+        $image = `getAttr ($selected[0] + ".fileTextureName")`;
+    }
+    sculptMeshCacheImportStampCB($image, "image");
+}
+
+global proc sculptMeshCacheImportStampCB(string $fileName, string $fileType)
+{
+    optionVar -stringValue sculptMeshCacheStampImage $fileName;
+    if (`control -exists sculptMeshCacheStampImageField`) {
+        textFieldGrp -edit -text $fileName sculptMeshCacheStampImageField;
+    }
+    sculptMeshCacheRefreshImage();
+}
+
+global proc sculptMeshCacheImportStamp()
+{
+    string $picked[] = `fileDialog2 -caption "Import Stamp Image" -fileMode 1 -startingDirectory (sculptMeshGetString("sculptMeshCacheStampDirectory", ""))`;
+    if (size($picked) > 0) {
+        sculptMeshCacheImportStampCB($picked[0], "image");
+    }
+}
+
+global proc sculptMeshCacheClearStamp()
+{
+    optionVar -stringValue sculptMeshCacheStampImage "";
+    if (`control -exists sculptMeshCacheStampImageField`) {
+        textFieldGrp -edit -text "" sculptMeshCacheStampImageField;
+    }
+    if (`control -exists sculptMeshCacheImage`) {
+        picture -edit -image "" sculptMeshCacheImage;
+    }
+}
+
+global proc sculptMeshCacheRefreshImage()
+{
+    string $image = sculptMeshGetString("sculptMeshCacheStampImage", "");
+    if (`control -exists sculptMeshCacheImage`) {
+        picture -edit -image $image sculptMeshCacheImage;
+    }
+}
+
+// Rotate the stamp in quarter turns.
+global proc sculptMeshCacheRotateStamp()
+{
+    float $rotation = sculptMeshGetInt("sculptMeshCacheStampRotation", 0) + 90;
+    if ($rotation >= 360) {
+        $rotation = $rotation - 360;
+    }
+    optionVar -intValue sculptMeshCacheStampRotation $rotation;
+    if (`control -exists sculptMeshCacheStampRotationField`) {
+        floatFieldGrp -edit -value $rotation sculptMeshCacheStampRotationField;
+    }
+}
+
+// Mirror the current value between the two sides.
+global proc sculptMeshCacheMirrorValue()
+{
+    int $value = sculptMeshGetInt("sculptMeshCacheMirrorValue", 1);
+    $value = -$value;
+    optionVar -intValue sculptMeshCacheMirrorValue $value;
+    if (`control -exists sculptMeshCacheMirrorValueField`) {
+        intFieldGrp -edit -value $value sculptMeshCacheMirrorValueField;
+    }
+}
+
+// A custom falloff curve is kept as the command that made it.
+global proc saveCustomCurve(string $currCmd)
+{
+    optionVar -stringValue sculptMeshCacheCustomCurve $currCmd;
+}
+
+global proc sculptMeshCacheViewImage()
+{
+    if (`window -exists sculptMeshCacheStampWindow`) {
+        showWindow sculptMeshCacheStampWindow;
+        return;
+    }
+    window -title "Stamp Image" -widthHeight 320 320 sculptMeshCacheStampWindow;
+    columnLayout;
+    picture -image (sculptMeshGetString("sculptMeshCacheStampImage", "")) sculptMeshCacheImage;
+    setParent ..;
+}
+
+global proc sculptMeshCacheBuildConstraintMenu(string $menu)
+{
+    setParent -menu $menu;
+    menu -edit -deleteAllItems $menu;
+    menuItem -label "Off" -command "sculptMeshCacheSetConstraint \"off\"";
+    menuItem -label "On" -command "sculptMeshCacheSetConstraint \"on\"";
+    menuItem -label "Surface" -command "sculptMeshCacheSetConstraint \"surface\"";
+    menuItem -label "Normal" -command "sculptMeshCacheSetConstraint \"normal\"";
+}
+
+// The properties window, with one control for each setting.
+global proc sculptMeshCacheProperties()
+{
+    if (`window -exists sculptMeshCachePropertiesWindow`) {
+        showWindow sculptMeshCachePropertiesWindow;
+        return;
+    }
+    window -title "Sculpt Mesh Cache Properties" -widthHeight 420 620 sculptMeshCachePropertiesWindow;
+    columnLayout sculptMeshCachePropertiesLayout;
+
+    optionMenuGrp -label "Brush Space" -select (sculptMeshGetInt("sculptMeshCacheBrushSpace", 1) + 1) -cc "sculptMeshCacheSetBrushSpace \"sculptMeshCacheContext\"" sculptMeshCacheBrushSpaceMenu;
+    menuItem -label "Object";
+    menuItem -label "Tangent";
+    menuItem -label "World";
+
+    optionMenuGrp -label "Clone Method" -select (sculptMeshGetInt("sculptMeshCacheCloneMethod", 0) + 1) -cc "sculptMeshCacheSetCloneMethod \"sculptMeshCacheContext\"" sculptMeshCacheCloneMethodMenu;
+    menuItem -label "None";
+    menuItem -label "Shape";
+    menuItem -label "Target";
+    textFieldGrp -label "Clone Shape" -text (sculptMeshGetString("sculptMeshCacheCloneShapeSource", "")) sculptMeshCacheCloneShapeField;
+    textFieldGrp -label "Clone Target" -text (sculptMeshGetString("sculptMeshCacheCloneTargetSource", "")) sculptMeshCacheCloneTargetField;
+
+    optionMenuGrp -label "Constraint" -select (sculptMeshGetInt("sculptMeshCacheConstraintMode", 0) + 1) -cc "sculptMeshCacheSetConstraint \"surface\"" sculptMeshCacheConstraintMenu;
+    menuItem -label "Off";
+    menuItem -label "On";
+    menuItem -label "Surface";
+    menuItem -label "Normal";
+    button -label "Toggle Constraint" -command "sculptMeshCacheToggleConstraint" sculptMeshCacheConstraintButton;
+
+    optionMenuGrp -label "Direction" -select (sculptMeshGetInt("sculptMeshCacheDirection", 1)) -cc "sculptMeshCacheSetDirection \"sculptMeshCacheContext\"" sculptMeshCacheDirectionMenu;
+    menuItem -label "Normal";
+    menuItem -label "View";
+    menuItem -label "X";
+    menuItem -label "Y";
+    menuItem -label "Z";
+
+    optionMenuGrp -label "Falloff" -select (sculptMeshGetInt("sculptMeshCacheFalloffType", 1)) -cc "sculptMeshCacheSetFalloffType \"sculptMeshCacheContext\"" sculptMeshCacheFalloffMenu;
+    menuItem -label "Linear";
+    menuItem -label "Smooth";
+    menuItem -label "Spike";
+    menuItem -label "Sphere";
+
+    optionMenuGrp -label "Grab Direction" -select (sculptMeshGetInt("sculptMeshCacheGrabDirection", 1)) -cc "sculptMeshCacheSetGrabDirection \"sculptMeshCacheContext\"" sculptMeshCacheGrabDirectionMenu;
+    menuItem -label "Normal";
+    menuItem -label "View";
+    menuItem -label "X";
+    menuItem -label "Y";
+    menuItem -label "Z";
+
+    optionMenuGrp -label "Layer Method" -select (sculptMeshGetInt("sculptMeshCacheLayerMethod", 1)) -cc "sculptMeshCacheSetLayerMethod \"sculptMeshCacheContext\"" sculptMeshCacheLayerMenu;
+    menuItem -label "Add";
+    menuItem -label "Subtract";
+
+    optionMenuGrp -label "Mirror" -select (sculptMeshGetInt("sculptMeshCacheMirrorMode", 0) + 1) -cc "sculptMeshCacheSetMirrorMode \"sculptMeshCacheContext\"" sculptMeshCacheMirrorMenu;
+    menuItem -label "Off";
+    menuItem -label "X";
+    menuItem -label "Y";
+    menuItem -label "Z";
+    intFieldGrp -label "Mirror Value" -value (sculptMeshGetInt("sculptMeshCacheMirrorValue", 1)) sculptMeshCacheMirrorValueField;
+
+    optionMenuGrp -label "Paint Method" -select (sculptMeshGetInt("sculptMeshCachePaintMethod", 1)) -cc "sculptMeshCacheSetPaintMethod \"sculptMeshCacheContext\"" sculptMeshCachePaintMenu;
+    menuItem -label "Paint";
+    menuItem -label "Erase";
+
+    optionMenuGrp -label "Stamp Placement" -select (sculptMeshGetInt("sculptMeshCacheStampPlacement", 1)) -cc "sculptMeshCacheSetStampPlacement \"sculptMeshCacheContext\"" sculptMeshCacheStampPlacementMenu;
+    menuItem -label "Center";
+    menuItem -label "Cursor";
+    menuItem -label "Random";
+
+    checkBoxGrp -label "Use Stamp Image" -v1 (sculptMeshGetInt("sculptMeshCacheUseStampImage", 1) != 0) -cc "sculptMeshCacheSetUseStampImage \"sculptMeshCacheContext\" 1" sculptMeshCacheUseStampImageChk;
+    checkBoxGrp -label "Use Stamp Spacing" -v1 (sculptMeshGetInt("sculptMeshCacheUseStampSpacing", 1) != 0) -cc "sculptMeshCacheSetUseStampSpacing \"sculptMeshCacheContext\" 1" sculptMeshCacheUseStampSpacingChk;
+    floatFieldGrp -label "Stamp Rotation" -value (sculptMeshGetInt("sculptMeshCacheStampRotation", 0)) sculptMeshCacheStampRotationField;
+    textFieldGrp -label "Stamp Image" -text (sculptMeshGetString("sculptMeshCacheStampImage", "")) sculptMeshCacheStampImageField;
+    picture -image (sculptMeshGetString("sculptMeshCacheStampImage", "")) sculptMeshCacheImage;
+    button -label "Pick Stamp" -command "sculptMeshCachePickStamp" sculptMeshCachePickButton;
+    button -label "Import Stamp" -command "sculptMeshCacheImportStamp" sculptMeshCacheImportButton;
+    button -label "Clear Stamp" -command "sculptMeshCacheClearStamp" sculptMeshCacheClearButton;
+    button -label "Rotate Stamp" -command "sculptMeshCacheRotateStamp" sculptMeshCacheRotateButton;
+    button -label "View Image" -command "sculptMeshCacheViewImage" sculptMeshCacheViewButton;
+    textScrollList -height 80 sculptMeshCacheBlendShapeList;
+    textScrollList -height 80 sculptMeshCacheCloneSourceList;
+    setParent ..;
+
+    sculptMeshCacheUpdateBlendShapeLists("sculptMeshCacheContext");
+    sculptMeshCacheUpdateCloneSourceControls("sculptMeshCacheContext");
+    sculptMeshCacheRefreshImage();
+}
