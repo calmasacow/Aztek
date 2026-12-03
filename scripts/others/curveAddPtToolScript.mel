@@ -1,0 +1,14 @@
+// curveAddPtToolScript: the Curves > Add Points Tool: clicks add points to the end of the selected curve. Makes the
+// tool's context, curveAddPtContext, the first time and enters it; $setToTool 3 also opens the tool's settings. Gives
+// back the context's name.
+
+global proc string curveAddPtToolScript(int $setToTool)
+{
+    string $context = "curveAddPtContext";
+    if (!`curveAddPtCtx -exists $context`)
+        curveAddPtCtx $context;
+    setToolTo $context;
+    if ($setToTool == 3)
+        toolPropertyWindow;
+    return $context;
+}

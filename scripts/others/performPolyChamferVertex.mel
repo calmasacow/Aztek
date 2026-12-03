@@ -1,0 +1,66 @@
+// performPolyChamferVertex: Edit Mesh > Chamfer Vertex. polyChamferVtx cuts the selected vertices off, each leaving a
+// face whose corners sit the option box's width along the edges that met there. The width is kept in an optionVar.
+
+proc performPolyChamferVertex_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Edit Mesh.Chamfer Vertex"
+        -fv polyChamferVertexWidth 0.25;
+}
+
+proc string performPolyChamferVertex_command()
+{
+    performPolyChamferVertex_options(0);
+    return "polyChamferVtx -constructionHistory 1 -width " + `optionVar -query polyChamferVertexWidth`;
+}
+
+global proc performPolyChamferVertexSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyChamferVertex_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polyChamferVertexWidth` polyChamferVertexWidth;
+}
+
+global proc performPolyChamferVertexCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyChamferVertexWidth `floatSliderGrp -query -value polyChamferVertexWidth`;
+    if ($doIt) {
+        performPolyChamferVertex 0;
+        addToRecentCommandQueue "performPolyChamferVertex 0" "Chamfer Vertex";
+    }
+}
+
+proc performPolyChamferVertex_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyChamferVertexOptions`;
+    floatSliderGrp -label "Width:" -field true -minValue 0 -maxValue 1 -fieldMinValue 0 -fieldMaxValue 1 polyChamferVertexWidth;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Chamfer" -command ("performPolyChamferVertexCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyChamferVertexCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyChamferVertexSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Chamfer Vertex Options");
+    setOptionBoxHelpTag("ChamferVertex");
+    performPolyChamferVertexSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 chamfers the selected vertices and returns the command, 1 opens the option box, 2 only returns the
+// command.
+global proc string performPolyChamferVertex(int $option)
+{
+    if ($option == 1) {
+        performPolyChamferVertex_optionBox();
+        return "";
+    }
+    string $cmd = performPolyChamferVertex_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "v", 0);
+    return $cmd;
+}

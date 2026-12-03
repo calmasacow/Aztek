@@ -1,0 +1,9 @@
+// PolySelectTraverse: Select > Grow and Shrink and their kin, on the selected polygon components: 1 grows the
+// selection by its neighbours, 2 shrinks it to what is not on its rim, 3 keeps only its rim, 5 grows selected edges
+// along their loops. polySelectConstraint's propagation does the work and is turned off again after.
+
+global proc PolySelectTraverse(int $traversal)
+{
+    polySelectConstraint -propagate $traversal;
+    polySelectConstraint -propagate 0;
+}

@@ -5425,3 +5425,36 @@ scenes: the same picture but for line edges.
   changeSmoothProxyDisplay.
 - 03/12/2026: createEmptyColorSet, createEmptyColorSetSetup and createEmptyColorSetCallback, onto performCreateColorSet
   and its option box.
+- 03/12/2026: performCreateCharacter and performCreateSubcharacter with their option boxes (name, selected or below,
+  all keyable, from the Channel Box or all keyable except translate, rotate, scale or visibility; the new set becomes
+  current, a subcharacter goes under the current set), performCreatePose with its box, setCurrentCharacters onto
+  currentCharacters. The animation layer editor's Add and Remove Selected Objects gain their option boxes (same
+  choices, onto animLayer's exclude and attribute flags). Not done: the character set box's redirection controls.
+- 03/12/2026: performPolyChamferVertex, performPolyToCurve and performPolyWedgeFace with their option boxes,
+  performCreateShrinkWrap with its box (projection, casting, offset, inflation, axes), performSetTimecode onto
+  timeCode, and PolySelectTraverse onto polySelectConstraint's propagation. Wedge is partial: Aztek's selection holds
+  one kind of component, so faces and their hinge edge can't be selected together. Option box optionVar names are
+  Aztek's own; unchecked against the reference.
+- 03/12/2026: performTextureDeformer with its option box (strength, offset, direction, point space and, for a
+  vector direction, its space, strength and offset; switchDirection greys the vector settings), and the image plane
+  procedures createImagePlane, cameraImagePlaneUpdate, importImagePlane and importMovieImagePlane with their
+  createImported callbacks. `imagePlane -e -camera` now moves a plane onto a camera (off the one it was on). The
+  texture deformer box has no Advanced tab yet.
+- 03/12/2026: the NURBS commands' tool scripts, each with its ToolSetup, Values and Properties: attach curves and
+  surfaces, open/close curves and surfaces, detach curves and surfaces, duplicate surface curves and NURBS patches,
+  extend curves and surfaces, curve fillet, fit B-spline, freeform and circular fillet, global stitch, insert knot and
+  isoparms, intersect surfaces and curves, offset curves and surfaces, planar, project curve, project tangent, rebuild
+  curves and surfaces, revolve and untrim. Each runs its command, hands it back, or with its modelWithTool preference
+  on makes and enters a script tool that runs it on what is picked. performDetachCurve, performDetachSurface,
+  performInsertKnotCrv and performInsertKnotSrf hand on to the shared procedures. What each tool lets be picked is
+  Aztek's own choice; unchecked against the reference.
+- 03/12/2026: curveCVToolScript, curveEPToolScript, curveAddPtToolScript, curveEditorToolScript, artSelectToolScript,
+  artSetPaintToolScript and artUserPaintToolScript: each makes its tool's context the first time and enters it, 3 also
+  opening the tool settings.
+- 03/12/2026: performSearchReplaceNames (Modify > Search and Replace Names: search, replace, hierarchy, selected or
+  all, onto searchReplaceNames) and performSubstituteGeometry (Skin > Substitute Geometry: new geometry then the
+  skinned one, onto substituteGeometry), each with its option box. Their optionVar names and defaults are Aztek's
+  own; unchecked against the reference.
+- 03/12/2026: performOffsetCos (Offset Curve On Surface, onto offsetCurveOnSurface) and performhardenPointCurve (CV
+  Hardness: full or off, keep original, onto hardenPointCurve), each with its option box and tool script
+  (offsetCosToolScript, cvHardnessToolScript).

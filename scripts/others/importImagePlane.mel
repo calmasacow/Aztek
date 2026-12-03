@@ -1,0 +1,25 @@
+// importImagePlane: View > Image Plane > Import Image. Asks for an image and puts an image plane showing it on each
+// camera in $cameraList. Nothing happens when no file is picked.
+
+// Makes the image planes for the picked file; $type is the file type the browser gave. Returns 1 when any was made.
+global proc int createImportedImagePlane(string $cameraList[], string $imageName, string $type)
+{
+    if ($imageName == "")
+        return 0;
+    int $made = 0;
+    for ($camera in $cameraList) {
+        if (!`objExists $camera`)
+            continue;
+        evalEcho ("imagePlane -camera " + $camera + " -fileName \"" + $imageName + "\"");
+        $made = 1;
+    }
+    return $made;
+}
+
+global proc importImagePlane(string $cameraList[])
+{
+    string $files[] = `fileDialog2 -fileMode 1 -caption "Import Image" -okCaption "Open"`;
+    if (!size($files) || $files[0] == "")
+        return;
+    createImportedImagePlane($cameraList, $files[0], "image");
+}
