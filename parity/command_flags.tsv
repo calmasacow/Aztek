@@ -30265,16 +30265,16 @@ runTimeCommand	tags	done	auto
 runTimeCommand	uca	done	auto
 runTimeCommand	url	done	auto
 runTimeCommand	userCommandArray	done	auto
-runup	cache	missing	
-runup	cch	missing	
-runup	fpf	missing	
-runup	fromPreviousFrame	missing	
-runup	fromStartFrame	missing	
-runup	fsf	missing	
-runup	maxFrame	missing	
-runup	mxf	missing	
-runup	st	missing	
-runup	state	missing	
+runup	cache	done	auto
+runup	cch	done	auto
+runup	fpf	done	auto
+runup	fromPreviousFrame	done	auto
+runup	fromStartFrame	done	auto
+runup	fsf	done	auto
+runup	maxFrame	done	auto
+runup	mxf	done	auto
+runup	st	done	auto
+runup	state	done	auto
 sampleImage	f	missing	
 sampleImage	fastSample	missing	
 sampleImage	r	missing	
@@ -32357,16 +32357,16 @@ setDrivenKeyframe	s	done	auto
 setDrivenKeyframe	shape	done	auto
 setDrivenKeyframe	v	done	auto
 setDrivenKeyframe	value	done	auto
-setDynamic	all	missing	
-setDynamic	allOnWhenRun	missing	
-setDynamic	awr	missing	
-setDynamic	disableAllOnWhenRun	missing	
-setDynamic	dwr	missing	
-setDynamic	off	missing	
-setDynamic	on	missing	
-setDynamic	setAll	missing	
-setDynamic	setOff	missing	
-setDynamic	setOn	missing	
+setDynamic	all	done	auto
+setDynamic	allOnWhenRun	done	auto
+setDynamic	awr	done	auto
+setDynamic	disableAllOnWhenRun	done	auto
+setDynamic	dwr	done	auto
+setDynamic	off	done	auto
+setDynamic	on	done	auto
+setDynamic	setAll	done	auto
+setDynamic	setOff	done	auto
+setDynamic	setOn	done	auto
 setEditCtx	ch	done	auto
 setEditCtx	e	done	auto
 setEditCtx	edit	done	auto

@@ -5530,3 +5530,6 @@ scenes: the same picture but for line edges.
 - 03/12/2026: hasMetadata: whether each object, or the scene, holds metadata of the stream, channel, member and indices
   given (-asList the objects that do; -ignoreDefault counts only values other than zero or empty). Unchecked against
   the reference.
+- 03/12/2026: runup (solves frame by frame up to -maxFrame, from the start frame with -fromStartFrame; -state warns, as
+  there is no initial state to keep) and setDynamic (-on and -off set particle objects' isDynamic, -setAll all of
+  them; -allOnWhenRun is kept in an optionVar of Aztek's naming). Unchecked against the reference.

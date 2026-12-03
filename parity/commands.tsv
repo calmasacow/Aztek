@@ -912,7 +912,7 @@ roundConstantRadius	done	auto
 rowColumnLayout	done	auto
 rowLayout	done	auto
 runTimeCommand	done	auto
-runup	missing	
+runup	done	auto
 sampleImage	missing	
 saveAllShelves	done	auto
 saveFluid	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -964,7 +964,7 @@ setAttr	done	auto
 setAttrMapping	done	auto
 setDefaultShadingGroup	missing	
 setDrivenKeyframe	done	auto
-setDynamic	missing	
+setDynamic	done	auto
 setEditCtx	done	auto
 setFluidAttr	n/a	out of scope (CLAUDE.md): fluids and oceans
 setFocus	done	auto

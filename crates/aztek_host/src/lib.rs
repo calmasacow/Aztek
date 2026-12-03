@@ -57,6 +57,7 @@ pub mod profiler;
 pub mod sys_info;
 pub mod sys_small;
 pub mod attr_patterns;
+pub mod dyn_small;
 pub mod about;
 pub mod channel_box;
 pub mod cmd_fields;
