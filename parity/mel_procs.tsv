@@ -2509,33 +2509,33 @@ aiffFO_FileChange		string $file	aiffFileOptions.mel	done	scripts/others/aiffFile
 aimConstraintCallback		string $parent, int $doIt	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
 aimConstraintEnabling		string $parent	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
 aimConstraintSetup		string $parent, int $forceFactorySettings	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
-Alembic_activeCacheTimeRangeChanged		string $parent, int $mode	performAlembicExport.mel	missing	
-Alembic_cacheTimeAfterCellChanged		int $row, int $column, string $value	performAlembicExport.mel	missing	
-Alembic_cacheTimeCellChanged	int	int $row, int $column, string $value	performAlembicExport.mel	missing	
-Alembic_cacheTimeRangeRemoved		int $rows[]	performAlembicExport.mel	missing	
-Alembic_cacheTimeRangeToBeRemoved	int	int $rows[]	performAlembicExport.mel	missing	
-Alembic_cacheTimeSelectionChanged			performAlembicExport.mel	missing	
-Alembic_createRangeAdjustedDialog			performAlembicExport.mel	missing	
-Alembic_createRangeDialogDismiss		int $noMore, string $status	performAlembicExport.mel	missing	
-Alembic_exportAllFileOptionsUICommit		string $parent	performAlembicExport.mel	missing	
-Alembic_exportAttrAddRemove		int $remove, string $parent	performAlembicExport.mel	missing	
-Alembic_exportAttrGetChannels		string $parent	performAlembicExport.mel	missing	
-Alembic_exportAttrPrefixAddRemove		int $remove, string $parent	performAlembicExport.mel	missing	
-Alembic_exportAttrPrefixRemove		int $removeAll, string $parent	performAlembicExport.mel	missing	
-Alembic_exportAttrRemove		int $removeAll, string $parent	performAlembicExport.mel	missing	
-Alembic_exportCacheTimeFramesChanged		string $parent	performAlembicExport.mel	missing	
-Alembic_exportCacheTimeRangeChanged		string $parent, int $checkOveralpping	performAlembicExport.mel	missing	
-Alembic_exportCallback		string $parent, int $exportAll, int $doIt	performAlembicExport.mel	missing	
-Alembic_exportEnableFrameRelativeSampleChanged		string $parent	performAlembicExport.mel	missing	
-Alembic_exportEnablePreRollChanged		string $parent	performAlembicExport.mel	missing	
-Alembic_exportEvaluateEveryChanged		string $parent	performAlembicExport.mel	missing	
-Alembic_exportFileOptionsUICreate		string $parent	performAlembicExport.mel	missing	
-Alembic_exportFileOptionsUIInit		string $parent, string $filter	performAlembicExport.mel	missing	
-Alembic_exportSelectionFileOptionsUICommit		string $parent	performAlembicExport.mel	missing	
-Alembic_exportSetup		string $parent, int $forceFactorySettings	performAlembicExport.mel	missing	
-Alembic_frameRelativeSampleChanged		string $parent	performAlembicExport.mel	missing	
-Alembic_getPrerollEndFrame	float	float $startFrame, float $cacheStartFrame, float $prerollStep	performAlembicExport.mel	missing	
-Alembic_getStartEndFrames	float[]	int $mode	performAlembicExport.mel	missing	
+Alembic_activeCacheTimeRangeChanged		string $parent, int $mode	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_cacheTimeAfterCellChanged		int $row, int $column, string $value	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_cacheTimeCellChanged	int	int $row, int $column, string $value	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_cacheTimeRangeRemoved		int $rows[]	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_cacheTimeRangeToBeRemoved	int	int $rows[]	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_cacheTimeSelectionChanged			performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_createRangeAdjustedDialog			performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_createRangeDialogDismiss		int $noMore, string $status	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAllFileOptionsUICommit		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAttrAddRemove		int $remove, string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAttrGetChannels		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAttrPrefixAddRemove		int $remove, string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAttrPrefixRemove		int $removeAll, string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAttrRemove		int $removeAll, string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportCacheTimeFramesChanged		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportCacheTimeRangeChanged		string $parent, int $checkOveralpping	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportCallback		string $parent, int $exportAll, int $doIt	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportEnableFrameRelativeSampleChanged		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportEnablePreRollChanged		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportEvaluateEveryChanged		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportFileOptionsUICreate		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportFileOptionsUIInit		string $parent, string $filter	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportSelectionFileOptionsUICommit		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportSetup		string $parent, int $forceFactorySettings	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_frameRelativeSampleChanged		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_getPrerollEndFrame	float	float $startFrame, float $cacheStartFrame, float $prerollStep	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_getStartEndFrames	float[]	int $mode	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
 Alembic_importAddMergeSelectionChanged		string $parent	performAlembicImport.mel	missing	
 Alembic_importCallback		string $parent, int $doIt	performAlembicImport.mel	missing	
 Alembic_importFileContentChanged		string $parent	performAlembicImport.mel	missing	
@@ -2543,7 +2543,7 @@ Alembic_importFileOptionsUICommit		string $parent	performAlembicImport.mel	missi
 Alembic_importFileOptionsUICreate		string $parent	performAlembicImport.mel	missing	
 Alembic_importFileOptionsUIInit		string $parent, string $filter	performAlembicImport.mel	missing	
 Alembic_importSetup		string $parent, int $forceFactorySettings	performAlembicImport.mel	missing	
-Alembic_setupRowForPreRoll		string $parent	performAlembicExport.mel	missing	
+Alembic_setupRowForPreRoll		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
 AlembicCreateUI			AlembicCreateUI.mel	missing	
 AlembicDeleteUI			AlembicCreateUI.mel	missing	
 alignCallback		string $parent, int $doIt, string $goToTool	performAlign.mel	done	scripts/others/performAlign.mel
@@ -3936,7 +3936,7 @@ canMakeLive	int	string $obj	dagMenuProc.mel	missing
 canSavePrefsChanges	int		preferencesWnd.mel	missing	
 capitalizeString	string	string $s	capitalizeString.mel	done	native command
 capNurbsPrimitive			capNurbsPrimitive.mel	missing	
-captureAlembicExportOptionVars	string[]	int $version, int $exportAll	performAlembicExport.mel	missing	
+captureAlembicExportOptionVars	string[]	int $version, int $exportAll	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
 captureAlembicImportOptionVars	string[]	int $version, int $mode	performAlembicImport.mel	missing	
 captureGpuCacheExportOptionVars	string[]	int $version, int $exportAll	performGpuCacheExport.mel	missing	
 captureGpuCacheImportOptionVars	string[]	int $version	performGpuCacheImport.mel	missing	
@@ -10499,7 +10499,7 @@ performAddInfluence	string	int $action	performAddInfluence.mel	done	scripts/othe
 performAddMissingEffectors	string	int $action	performAddMissingEffectors.mel	missing	
 performAddToContainer	string	int $action	performAddToContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 performAimConstraint	string	int $action	performAimConstraint.mel	done	scripts/others/performAimConstraint.mel
-performAlembicExport	string	int $action, int $exportAll	performAlembicExport.mel	missing	
+performAlembicExport	string	int $action, int $exportAll	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
 performAlembicHelp			AlembicCreateUI.mel	missing	
 performAlembicImport	string	int $action, int $mode	performAlembicImport.mel	missing	
 performAlign	string	int $action, string $objectType, string $goToTool	performAlign.mel	done	scripts/others/performAlign.mel
