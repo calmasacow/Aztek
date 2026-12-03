@@ -5722,6 +5722,10 @@ scenes: the same picture but for line edges.
   tags use the reference node's locked and proxyTag attributes. Tests are
   `crates/aztek_host/tests/procs_reference_editor_panel.rs` and the batch script
   `crates/aztek_host/tests/batch/reference_editor_panel.mel`. Unchecked against the reference.
+- 03/12/2026: filterUI in full: the filter field and status control, object and attribute filter menus, save and delete
+  windows, related-filter procedures, implicit filters, selection and checkbox updates, saved view settings and the
+  HyperShade tab refresh. Implemented from the procedure names, signatures and the itemFilter/itemFilterAttr public
+  flags; the reference script was not opened, held or compared against.
 - 03/12/2026: SequenceEdMenu: the Camera Sequencer's menus and procedures: File, Edit, Create, Shot, Group, View,
   Playblast, camera, audio and track menus, the main, time, shot and track popup items, copy and paste availability,
   split, trim, camera selection and switching, shot image planes, the playback range, playblasts and the scene and
@@ -5735,6 +5739,18 @@ scenes: the same picture but for line edges.
   dynExpression; the callbacks touch a control only when it exists and skip the listener for a node that has gone.
   Tests are `crates/aztek_host/tests/procs_expression_ed_callbacks.rs` and the batch script
   `crates/aztek_host/tests/batch/expression_ed_callbacks.mel`. Unchecked against the reference.
+- 03/12/2026: relationshipEditor in full: the panel and its two lists, task menu and buttons, set-backed make and
+  break relationships, key selection, disallowed items, explicit filters, menu commands and refresh, state save, and
+  every specialised task editor from action/event centric through layers, deformers, partitions, characters, light,
+  hair/fur and UV linking. Implemented from the procedure names, signatures, the sets command and panel conventions;
+  the reference script was not opened, held or compared against.
+- 03/12/2026: the Render Settings Passes tab: the render pass list and contribution map list, create and delete dialogs,
+  pass creation and deletion, layer and map associations, precomp file browsing, renderable and override flags,
+  preset list selection, the default-layer-template option, the association and contribution button states, the script
+  job refresh and the full tab refresh. The render pass registry commands and pass node types are not in Aztek, so the
+  tab keeps its state in optionVars and calls a registry command only when it exists. Tests are
+  `crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs` and the batch script
+  `crates/aztek_host/tests/batch/render_pass_tab.mel`. Unchecked against the reference.
 - 03/12/2026: the Time Editor's create-container options: selection refresh, the add-animation options UI, start and
   end modes, container and pose actions, audio containers, clip and source imports, isolate and restore, the empty
   track answer, the content browser and the attribute, duration and selection refreshes. The Time Editor is out of

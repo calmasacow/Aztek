@@ -1,0 +1,563 @@
+// createMayaRenderPassTab: the Render Settings Passes tab. It lists the render passes and contribution maps, adds and
+// deletes them, shows and edits the precomp files and the layer and map associations, and keeps the renderable and
+// default-layer-template choices. The render pass registry commands are not in Aztek, so the tab keeps its passes in
+// optionVars, calls a registry command only when it exists, and never invents a pass node.
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc int rpHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc string[] rpSplit(string $value)
+{
+    string $items[];
+    if ($value != "")
+        tokenize $value "|" $items;
+    return $items;
+}
+
+proc string rpVar(string $name)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -stringValue $name "";
+    return `optionVar -query $name`;
+}
+
+proc string[] rpPasses()
+{
+    return rpSplit(rpVar("renderPassTabPasses"));
+}
+
+proc rpSetPasses(string $passes[])
+{
+    optionVar -stringValue renderPassTabPasses (stringArrayToString($passes, "|"));
+}
+
+proc string rpSelectedPass()
+{
+    string $selected = rpVar("renderPassTabSelected");
+    if ($selected == "" && size(rpPasses()) > 0)
+        $selected = rpPasses()[0];
+    return $selected;
+}
+
+proc string[] rpContMaps()
+{
+    return rpSplit(rpVar("renderPassTabContMaps"));
+}
+
+proc rpSetContMaps(string $maps[])
+{
+    optionVar -stringValue renderPassTabContMaps (stringArrayToString($maps, "|"));
+}
+
+proc string rpListSelected(string $list)
+{
+    if (!rpHas($list))
+        return "";
+    string $items[] = `textScrollList -query -selectItem $list`;
+    return size($items) ? $items[0] : "";
+}
+
+proc rpRefreshPasses(string $type, string $filterFunction)
+{
+    string $list = "renderPassesList";
+    if (!`textScrollList -exists $list`)
+        return;
+    textScrollList -edit -removeAll $list;
+    for ($pass in rpPasses()) {
+        int $keep = 1;
+        if ($filterFunction != "" && `exists $filterFunction`)
+            catchQuiet($keep = `eval($filterFunction + " \"" + `encodeString $pass` + "\"")`);
+        if ($keep)
+            textScrollList -edit -append $pass $list;
+    }
+    string $selected = rpSelectedPass();
+    if ($selected != "")
+        catchQuiet(`textScrollList -edit -selectItem $selected $list`);
+}
+
+proc rpRefreshContMaps()
+{
+    if (!`textScrollList -exists passContributionMapList`)
+        return;
+    textScrollList -edit -removeAll passContributionMapList;
+    for ($map in rpContMaps())
+        textScrollList -edit -append $map passContributionMapList;
+    string $selected = rpVar("renderPassTabSelectedContMap");
+    if ($selected != "")
+        catchQuiet(`textScrollList -edit -selectItem $selected passContributionMapList`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The tab
+
+global proc setParentToPassesTab()
+{
+    if (`columnLayout -exists renderPassTabLayout`)
+        setParent renderPassTabLayout;
+    else if (`control -exists renderPassTabLayout`)
+        setParent renderPassTabLayout;
+}
+
+global proc passesTabCreateFullRenderPassesControls()
+{
+    setParentToPassesTab();
+    if (`textScrollList -exists renderPassesList`)
+        return;
+    frameLayout -label "Render Passes" -collapsable false;
+    columnLayout -adjustableColumn true;
+    textScrollList -height 150 -allowMultiSelection false
+        -selectCommand "selectAndDisplayRenderPass \"renderPass\"" renderPassesList;
+    rowLayout -numberOfColumns 4 -columnWidth4 90 90 90 90;
+    button -label "Create..." -command "renderPassesCreateRenderPassDialog";
+    button -label "Delete" -command "renderPassesDeleteSelected \"renderPass\"";
+    button -label "Associate Layer" -command "renderPassesAdjustLayerConnection 1 \"renderPass\"";
+    button -label "Disassociate Layer" -command "renderPassesAdjustLayerConnection 0 \"renderPass\"";
+    setParent ..;
+    rowLayout -numberOfColumns 2 -columnWidth2 120 250;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Renderable"
+        -changeCommand "renderPassesSetRenderable #1 0 \"renderPass\"" renderPassesRenderableCheck;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Override"
+        -changeCommand "renderPassesSetRenderable 1 #1 \"renderPass\"" renderPassesRenderableOverride;
+    setParent ..;
+    setParent ..;
+}
+
+global proc passesTabCreatePrecompControls()
+{
+    setParentToPassesTab();
+    if (`textField -exists renderPassesPrecompField`)
+        return;
+    frameLayout -label "Precomp" -collapsable true;
+    columnLayout -adjustableColumn true;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Use Precomp"
+        -changeCommand "passesTabSetDefaultPrecomp" passesTabUsePrecompCheck;
+    rowLayout -numberOfColumns 3 -columnWidth3 80 250 90;
+    text -label "File";
+    textField -width 250 renderPassesPrecompField;
+    button -label "Browse..." -command "renderPassesPrecompFileBrowser \"renderPassesPrecompField\"";
+    setParent ..;
+    setParent ..;
+}
+
+global proc passesTabCreateDefaultPassContributionControls()
+{
+    setParentToPassesTab();
+    if (`textScrollList -exists passContributionMapList`)
+        return;
+    frameLayout -label "Pass Contribution Maps" -collapsable true;
+    columnLayout -adjustableColumn true;
+    textScrollList -height 100 -allowMultiSelection false
+        -selectCommand "onPassContributionMapChange" passContributionMapList;
+    rowLayout -numberOfColumns 2 -columnWidth2 120 120;
+    button -label "New Map" -command "createNewPassContMap";
+    button -label "Delete Map" -command "deleteCurrentPassContMap";
+    setParent ..;
+    setParent ..;
+}
+
+global proc passesTabOptionsDefaultLayerTemplate()
+{
+    setParentToPassesTab();
+    if (`checkBoxGrp -exists passesTabDefaultLayerTemplateCheck`)
+        return;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Use Default Layer Template"
+        -value1 (`optionVar -query renderPassTabDefaultLayerTemplate`)
+        -changeCommand "passesTabOptionsDefaultLayerTemplateCheckBoxCallBack #1" passesTabDefaultLayerTemplateCheck;
+}
+
+global proc passesTabOptionsDefaultLayerTemplateCheckBoxCallBack(int $default)
+{
+    optionVar -intValue renderPassTabDefaultLayerTemplate $default;
+}
+
+global proc passesTabSetDefaultPrecomp()
+{
+    int $on = 0;
+    if (`checkBoxGrp -exists passesTabUsePrecompCheck`)
+        $on = `checkBoxGrp -query -value1 passesTabUsePrecompCheck`;
+    optionVar -intValue renderPassTabUsePrecomp $on;
+}
+
+global proc passesTabUpdateDefaultPrecompControls()
+{
+    if (`checkBoxGrp -exists passesTabUsePrecompCheck`)
+        checkBoxGrp -edit -value1 (`optionVar -query renderPassTabUsePrecomp`) passesTabUsePrecompCheck;
+    if (`textField -exists renderPassesPrecompField`)
+        textField -edit -text (rpVar("renderPassTabPrecomp")) renderPassesPrecompField;
+}
+
+global proc passesTabUpdateFullRenderPassesControls()
+{
+    rpRefreshPasses("renderPass", "");
+    updateRenderPassesRenderableState();
+    updateEnablePassContributionControls();
+}
+
+global proc passesTabUpdatePassAssociationButtonState()
+{
+    string $pass = rpSelectedPass();
+    int $has = ($pass != "");
+    if (`button -exists renderPassesAssociateButton`)
+        button -edit -enable $has renderPassesAssociateButton;
+}
+
+global proc passesTabUpdatePassContributionControls()
+{
+    rpRefreshContMaps();
+    updateEnablePassContributionControls();
+}
+
+global proc passesTabUpdatePassContributionMenu()
+{
+    string $menu = "renderPassesContributionMenu";
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    if (!`menu -exists $menu`)
+        return;
+    setParent -menu $menu;
+    for ($map in rpContMaps())
+        menuItem -label $map;
+}
+
+global proc passesTabUpdatePassLayerControls()
+{
+    string $pass = rpSelectedPass();
+    string $layer = "";
+    if ($pass != "")
+        $layer = rpVar("renderPassTabLayer_" + $pass);
+    if (`text -exists passesTabLayerLabel`)
+        text -edit -label ("Layer: " + $layer) passesTabLayerLabel;
+}
+
+global proc passesTabUpdatePrecompControls()
+{
+    passesTabUpdateDefaultPrecompControls();
+}
+
+global proc passesTabUpdateScenePassesButtons()
+{
+    int $has = (size(rpPasses()) > 0);
+    if (`button -exists renderPassesDeleteButton`)
+        button -edit -enable $has renderPassesDeleteButton;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Passes
+
+global proc renderPassesCreateRenderPassDialog()
+{
+    string $window = "renderPassCreateWindow";
+    if (`window -exists $window`)
+        deleteUI -window $window;
+    window -title "Create Render Pass" -widthHeight 400 210 $window;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "Prefix" -text "" renderPassPrefixField;
+    textFieldGrp -label "Suffix" -text "" renderPassSuffixField;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Make a pass set" renderPassPassSetCheck;
+    textFieldGrp -label "Pass Set" -text "" renderPassPassSetNameField;
+    button -label "Create" -command
+        "renderPassesCreateRenderPassDialogCreateButtonCallback \"renderPassPrefixField\" \"renderPassSuffixField\" \"renderPassPassSetCheck\" \"renderPassPassSetNameField\";";
+    button -label "Cancel" -command ("deleteUI -window " + $window + ";");
+    showWindow $window;
+}
+
+global proc renderPassesCreateRenderPassDialogDim(string $parent)
+{
+    if ($parent == "")
+        return;
+    if (`columnLayout -exists $parent` || `control -exists $parent`)
+        setParent $parent;
+}
+
+global proc renderPassesCreateRenderPassDialogCreateButtonCallback(string $prefixControl, string $suffixControl, string $passSetCheckBoxControl, string $passSetNameControl)
+{
+    string $prefix = "";
+    string $suffix = "";
+    if (`textFieldGrp -exists $prefixControl`) $prefix = `textFieldGrp -query -text $prefixControl`;
+    if (`textFieldGrp -exists $suffixControl`) $suffix = `textFieldGrp -query -text $suffixControl`;
+    string $name = $prefix + "renderPass" + $suffix;
+    string $passes[] = rpPasses();
+    int $n = size($passes) + 1;
+    while (stringArrayContains($name, $passes))
+        $n++;
+    $passes[size($passes)] = $name;
+    rpSetPasses($passes);
+    optionVar -stringValue renderPassTabSelected $name;
+    int $set = 0;
+    if (`checkBoxGrp -exists $passSetCheckBoxControl`) $set = `checkBoxGrp -query -value1 $passSetCheckBoxControl`;
+    if ($set) {
+        string $setName = "";
+        if (`textFieldGrp -exists $passSetNameControl`) $setName = `textFieldGrp -query -text $passSetNameControl`;
+        if ($setName != "")
+            optionVar -stringValue ("renderPassTabSet_" + $name) $setName;
+    }
+    if (`window -exists renderPassCreateWindow`)
+        deleteUI -window renderPassCreateWindow;
+    updateMayaRenderPassTab();
+}
+
+global proc int renderPassesCreateRenderPassNode(int $isSet)
+{
+    int $created = 0;
+    if (`exists renderPassRegistry`) {
+        catchQuiet($created = `renderPassRegistry -create`);
+    }
+    if (!$created) {
+        string $passes[] = rpPasses();
+        string $name = "renderPass" + (size($passes) + 1);
+        $passes[size($passes)] = $name;
+        rpSetPasses($passes);
+        optionVar -stringValue renderPassTabSelected $name;
+        $created = 1;
+    }
+    updateMayaRenderPassTab();
+    return $created;
+}
+
+global proc renderPassesDeleteSelected(string $type)
+{
+    string $pass = rpSelectedPass();
+    if ($pass == "") {
+        warning "Pick a render pass first.";
+        return;
+    }
+    string $kept[];
+    for ($p in rpPasses())
+        if ($p != $pass)
+            $kept[size($kept)] = $p;
+    rpSetPasses($kept);
+    optionVar -stringValue renderPassTabSelected "";
+    updateMayaRenderPassTab();
+}
+
+global proc int renderPassesFilterPassesInLayer(string $node)
+{
+    string $layer = rpVar("renderPassTabLayer_" + $node);
+    return ($layer != "" && $layer == rpVar("renderPassTabCurrentLayer"));
+}
+
+global proc int renderPassesFilterPassesNotInLayer(string $node)
+{
+    string $layer = rpVar("renderPassTabLayer_" + $node);
+    return ($layer == "" || $layer != rpVar("renderPassTabCurrentLayer"));
+}
+
+global proc int renderPassesFilterPassesNotInMap(string $node)
+{
+    return (rpVar("renderPassTabMap_" + $node) == "");
+}
+
+global proc renderPassesAdjustLayerConnection(int $assign, string $type)
+{
+    string $pass = rpSelectedPass();
+    if ($pass == "") {
+        warning "Pick a render pass first.";
+        return;
+    }
+    string $layer = "";
+    if ($assign)
+        $layer = rpVar("renderPassTabCurrentLayer");
+    optionVar -stringValue ("renderPassTabLayer_" + $pass) $layer;
+    updateMayaRenderPassTab();
+}
+
+global proc renderPassesAdjustMapConnection(int $assign, string $type)
+{
+    string $pass = rpSelectedPass();
+    if ($pass == "") {
+        warning "Pick a render pass first.";
+        return;
+    }
+    string $map = "";
+    if ($assign)
+        $map = rpVar("renderPassTabSelectedContMap");
+    optionVar -stringValue ("renderPassTabMap_" + $pass) $map;
+    updateMayaRenderPassTab();
+}
+
+global proc renderPassesSetRenderable(int $renderable, int $override, string $type)
+{
+    string $pass = rpSelectedPass();
+    if ($pass == "")
+        return;
+    optionVar -intValue ("renderPassTabRenderable_" + $pass) $renderable;
+    optionVar -intValue ("renderPassTabOverride_" + $pass) $override;
+    updateRenderPassesRenderableState();
+}
+
+global proc string renderPassesPrecompFileBrowser(string $cmd)
+{
+    string $file = rpVar("renderPassTabPrecomp");
+    if ($file == "" && `exists fileDialog2`)
+        catchQuiet($file = `fileDialog2 -fileMode 0 -caption "Choose Precomp"`);
+    if ($file != "")
+        renderPassesPrecompFileBrowserCB("renderPassTabPrecomp", $file, "");
+    return $file;
+}
+
+global proc int renderPassesPrecompFileBrowserCB(string $attr, string $fileName, string $fileType)
+{
+    if ($attr == "" || $fileName == "")
+        return 0;
+    optionVar -stringValue $attr $fileName;
+    passesTabUpdatePrecompControls();
+    return 1;
+}
+
+global proc renderPassesUpdatePresetTextScrollListControl(string $selectItem)
+{
+    string $list = "renderPassesPresetList";
+    if (!`textScrollList -exists $list`)
+        return;
+    textScrollList -edit -removeAll $list;
+    for ($item in rpSplit(rpVar("renderPassTabPresets")))
+        textScrollList -edit -append $item $list;
+    if ($selectItem != "")
+        catchQuiet(`textScrollList -edit -selectItem $selectItem $list`);
+}
+
+global proc selectAndDisplayRenderPass(string $type)
+{
+    string $pass = rpListSelected("renderPassesList");
+    if ($pass == "")
+        $pass = rpSelectedPass();
+    optionVar -stringValue renderPassTabSelected $pass;
+    updateRenderPassesRenderableState();
+    passesTabUpdatePassLayerControls();
+    passesTabUpdatePassAssociationButtonState();
+}
+
+global proc selectAndDisplayPassContMap()
+{
+    string $map = rpListSelected("passContributionMapList");
+    optionVar -stringValue renderPassTabSelectedContMap $map;
+    updateEnablePassContributionControls();
+}
+
+global proc onPassContributionMapChange()
+{
+    selectAndDisplayPassContMap();
+}
+
+global proc createNewPassContMap()
+{
+    string $maps[] = rpContMaps();
+    string $name = "passContributionMap" + (size($maps) + 1);
+    $maps[size($maps)] = $name;
+    rpSetContMaps($maps);
+    optionVar -stringValue renderPassTabSelectedContMap $name;
+    passesTabUpdatePassContributionControls();
+}
+
+global proc deleteCurrentPassContMap()
+{
+    string $selected = rpVar("renderPassTabSelectedContMap");
+    if ($selected == "") {
+        warning "Pick a pass contribution map first.";
+        return;
+    }
+    string $kept[];
+    for ($map in rpContMaps())
+        if ($map != $selected)
+            $kept[size($kept)] = $map;
+    rpSetContMaps($kept);
+    optionVar -stringValue renderPassTabSelectedContMap "";
+    passesTabUpdatePassContributionControls();
+}
+
+global proc updateEnablePassContributionControls()
+{
+    int $has = (rpVar("renderPassTabSelectedContMap") != "");
+    if (`button -exists renderPassesDeleteContMapButton`)
+        button -edit -enable $has renderPassesDeleteContMapButton;
+    if (`textScrollList -exists passContributionMapList`)
+        textScrollList -edit -enable 1 passContributionMapList;
+}
+
+global proc updateRenderPassesList(string $type, string $filterFunction)
+{
+    rpRefreshPasses($type, $filterFunction);
+}
+
+global proc updateRenderPassesListMenu(string $type, string $menuName)
+{
+    if (!`menu -exists $menuName`)
+        return;
+    catchQuiet(`menu -edit -deleteAllItems $menuName`);
+    setParent -menu $menuName;
+    for ($pass in rpPasses())
+        menuItem -label $pass -command ("selectAndDisplayRenderPass \"" + `encodeString $type` + "\";");
+}
+
+global proc updateRenderPassesRenderableState()
+{
+    string $pass = rpSelectedPass();
+    if ($pass == "")
+        return;
+    if (`checkBoxGrp -exists renderPassesRenderableCheck`)
+        checkBoxGrp -edit -value1 (`optionVar -query ("renderPassTabRenderable_" + $pass)`) renderPassesRenderableCheck;
+    if (`checkBoxGrp -exists renderPassesRenderableOverride`)
+        checkBoxGrp -edit -value1 (`optionVar -query ("renderPassTabOverride_" + $pass)`) renderPassesRenderableOverride;
+}
+
+global proc updatePassTabScriptJobs()
+{
+    if (`exists scriptJob`) {
+        string $job = "";
+        if (`optionVar -exists renderPassTabScriptJob`)
+            $job = `optionVar -query renderPassTabScriptJob`;
+        if ($job != "")
+            catchQuiet(`scriptJob -kill $job`);
+        string $made = "";
+        catchQuiet($made = `scriptJob -event "SelectionChanged" "updateMayaRenderPassTab"`);
+        if ($made != "")
+            optionVar -stringValue renderPassTabScriptJob $made;
+    }
+}
+
+global proc updateMayaRenderPassTab()
+{
+    passesTabUpdateFullRenderPassesControls();
+    passesTabUpdatePrecompControls();
+    passesTabUpdatePassContributionControls();
+    passesTabUpdatePassLayerControls();
+    passesTabUpdateScenePassesButtons();
+}
+
+global proc createMayaRenderPassTab()
+{
+    if (`control -exists renderPassTabLayout` || `columnLayout -exists renderPassTabLayout`) {
+        updateMayaRenderPassTab();
+        return;
+    }
+    string $parent = "";
+    if (`window -exists renderPassTabWindow`)
+        $parent = "renderPassTabWindow";
+    else {
+        window -title "Render Settings: Passes" -widthHeight 520 620 renderPassTabWindow;
+        $parent = "renderPassTabWindow";
+    }
+    setParent $parent;
+    columnLayout -adjustableColumn true renderPassTabLayout;
+    passesTabCreateFullRenderPassesControls();
+    passesTabCreatePrecompControls();
+    passesTabCreateDefaultPassContributionControls();
+    passesTabOptionsDefaultLayerTemplate();
+    passesTabUpdatePassAssociationButtonState();
+    passesTabUpdatePassContributionMenu();
+    updatePassTabScriptJobs();
+    updateMayaRenderPassTab();
+}
+
+// The optionVars the tab reads have defaults even before it is built.
+if (!`optionVar -exists renderPassTabPasses`) optionVar -stringValue renderPassTabPasses "";
+if (!`optionVar -exists renderPassTabContMaps`) optionVar -stringValue renderPassTabContMaps "";
+if (!`optionVar -exists renderPassTabSelected`) optionVar -stringValue renderPassTabSelected "";
+if (!`optionVar -exists renderPassTabDefaultLayerTemplate`) optionVar -intValue renderPassTabDefaultLayerTemplate 1;
+if (!`optionVar -exists renderPassTabUsePrecomp`) optionVar -intValue renderPassTabUsePrecomp 0;
+if (!`optionVar -exists renderPassTabPrecomp`) optionVar -stringValue renderPassTabPrecomp "";

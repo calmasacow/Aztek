@@ -112,6 +112,7 @@ the script uses it.
 - renderSequence: renderSequence: needs renderSequenceDefaultAlternateOutputFileLocation (uses renderSettings -fullPathTemp)
 - renderSequenceOptionsWindow: renderSequenceOptionsWindow: opens RenderSequenceOptions when it exists; scriptJob event RenderViewCameraChanged not in Aztek
 - unifiedRenderGlobalsWindow: unifiedRenderGlobalsWindow: opens RenderGlobalsWindow when it exists; otherwise builds the reference's workspace control
+- createMayaRenderPassTab: all procedures: the render pass registry (renderPassRegistry, setRenderPassType) and the render pass node types are not in Aztek, so the Passes tab keeps its passes, contribution maps, layer and map associations, precomp files and renderable flags in optionVars; a registry command is called only when it exists and no pass node is invented
 - getOptionBox: getOptionBox/showOptionBox: needs menu -helpMenu and menuItem -enableCommandRepeat (Help is a plain last menu), the dimWhen command (nothing to clear)
 - getOptionBox: saveOptionBoxSize: needs mayaDpiSetting -realScaleValue (sizes stored unscaled); scriptJob -uiDeleted doesn't fire headless (run_mel), so sizes are only saved there when a box is reused
 - getOptionBox: setOptionBoxHelpTag: needs showHelp (the Help item's command calls it)
