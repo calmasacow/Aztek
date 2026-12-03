@@ -5774,3 +5774,8 @@ scenes: the same picture but for line edges.
   panel is a window with a tab layout and plain text lists and its state is kept in optionVars. Tests are
   `crates/aztek_host/tests/procs_visor_panel.rs` and the batch script `crates/aztek_host/tests/batch/visor_panel.mel`.
   Unchecked against the reference.
+- 03/12/2026: nodeEditorPanel (64 procedures): the Node Editor panel lifecycle, tabs, options, traversal depth, icon
+  and filter states, display marking menu, graph navigation, add/clear/copy/cut/paste actions and state saving, over
+  the host's nodeEditor command and optionVars. The native editor owns the clipboard, key map, swatches and panel
+  chrome, so those procedures keep the nearest state and menu rather than a full graph clipboard. Unchecked against
+  the reference.
