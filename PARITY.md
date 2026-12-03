@@ -5674,6 +5674,12 @@ scenes: the same picture but for line edges.
   direction, falloff, layer, mirror, paint, stamp and list control, plus stamp import, pick, clear, rotate, refresh and
   view. Implemented from the procedure names, signatures and the sculptMeshCacheCtx public flags; the reference script
   was not opened, held or compared against.
+- 03/12/2026: connectWindow: the Connect window's two node lists and their connectable attributes, Make and Break,
+  add, replace, remove, clear, swap and fill from the selection, the configuration and popup menus, the propagate
+  commands, the modal input and output outliners and the shared sort and display-name settings. Aztek has no
+  nodeOutliner control, so the lists are textScrollList controls of the same names; the connections themselves go
+  through connectAttr and disconnectAttr. Tests are `crates/aztek_host/tests/procs_connect_window.rs` and the batch
+  script `crates/aztek_host/tests/batch/connect_window.mel`. Unchecked against the reference.
 - 03/12/2026: artAttrSkinCallback in full: the paint skin weights callbacks, influence move, selection, collapse,
   reveal, lock and unlock, vertex selection and weight setting, the tool's controls and the component mode helper.
   Implemented from the procedure names, signatures, artAttrSkinPaintCtx and skinPercent public flags; the reference
@@ -5694,3 +5700,9 @@ scenes: the same picture but for line edges.
   optionVars, safety-mode control enabling, the MEL, plug-in and Python safety updates and the viewport renderer menu.
   Implemented from the procedure names, signatures and the createPrefWndUI controls and optionVars; the reference script
   was not opened, held or compared against.
+- 03/12/2026: referenceEditorPanel: the Reference Editor's list and its file, reference and proxy menus, load, unload,
+  load and unload related, remove, import, clean up, lock and unlock, namespace editing, rename, replace, select, save,
+  export as reference and proxy tags. The list comes from file -query -reference and referenceQuery; lock and proxy
+  tags use the reference node's locked and proxyTag attributes. Tests are
+  `crates/aztek_host/tests/procs_reference_editor_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/reference_editor_panel.mel`. Unchecked against the reference.
