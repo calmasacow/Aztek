@@ -144,7 +144,7 @@ cmdShell	done	auto
 coarsenSubdivSelectionList	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 collision	missing	
 color	done	auto
-colorAtPoint	missing	
+colorAtPoint	done	auto
 colorEditor	done	auto
 colorIndex	done	auto
 colorIndexSliderGrp	done	auto

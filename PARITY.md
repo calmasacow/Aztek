@@ -5536,3 +5536,6 @@ scenes: the same picture but for line edges.
 - 03/12/2026: binMembership (bins kept in each node's binMembership, joined by ';'), imfPlugins (the image formats
   Aztek reads and writes: EXR, PNG, TIFF, JPEG and TGA, and BMP and HDR read only), mayaHasRenderSetup (always false:
   Aztek has no render setup) and whatsNewHighlight (kept for the session). Unchecked against the reference.
+- 03/12/2026: colorAtPoint: a texture (or any node Harold's networks shade) evaluated at UV points, -o A, RGB or RGBA,
+  at -u/-v pairs or over a -su by -sv grid between -mu, -mv and -xu, -xv. Points are shaded flat, facing +Z at
+  (u, v, 0), so 3D textures see that point; unchecked against the reference.

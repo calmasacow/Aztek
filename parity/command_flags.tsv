@@ -6741,24 +6741,24 @@ color	rgb	done	auto
 color	rgbColor	done	auto
 color	ud	done	auto
 color	userDefined	done	auto
-colorAtPoint	coordU	missing	
-colorAtPoint	coordV	missing	
-colorAtPoint	maxU	missing	
-colorAtPoint	maxV	missing	
-colorAtPoint	minU	missing	
-colorAtPoint	minV	missing	
-colorAtPoint	mu	missing	
-colorAtPoint	mv	missing	
-colorAtPoint	o	missing	
-colorAtPoint	output	missing	
-colorAtPoint	samplesU	missing	
-colorAtPoint	samplesV	missing	
-colorAtPoint	su	missing	
-colorAtPoint	sv	missing	
-colorAtPoint	u	missing	
-colorAtPoint	v	missing	
-colorAtPoint	xu	missing	
-colorAtPoint	xv	missing	
+colorAtPoint	coordU	done	auto
+colorAtPoint	coordV	done	auto
+colorAtPoint	maxU	done	auto
+colorAtPoint	maxV	done	auto
+colorAtPoint	minU	done	auto
+colorAtPoint	minV	done	auto
+colorAtPoint	mu	done	auto
+colorAtPoint	mv	done	auto
+colorAtPoint	o	done	auto
+colorAtPoint	output	done	auto
+colorAtPoint	samplesU	done	auto
+colorAtPoint	samplesV	done	auto
+colorAtPoint	su	done	auto
+colorAtPoint	sv	done	auto
+colorAtPoint	u	done	auto
+colorAtPoint	v	done	auto
+colorAtPoint	xu	done	auto
+colorAtPoint	xv	done	auto
 colorEditor	a	done	auto
 colorEditor	alpha	done	auto
 colorEditor	hsv	done	auto
