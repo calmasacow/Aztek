@@ -1,0 +1,22 @@
+// extrudeSetOptionVars: makes Extrude's optionVars that are missing, or puts them all back to their defaults with
+// $forceFactorySettings. extrudeStyle is 0 distance, 1 flat, 2 tube; extrudeDirectionType 0 to 2 an axis, 3 the vector
+// in extrudeDirectionX/Y/Z; extrudeOutputPolygons 0 NURBS, 1 polygons.
+
+global proc extrudeSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Extrude"
+        -iv extrudeStyle 2
+        -iv extrudePathFixed 1
+        -iv extrudeCurveRangePartial 0
+        -iv extrudeOutputPolygons 0
+        -iv extrudeUseComponentPivot 0
+        -iv extrudeUseProfileNormal 1
+        -iv extrudeDirectionType 1
+        -fv extrudeDirectionX 0.0
+        -fv extrudeDirectionY 1.0
+        -fv extrudeDirectionZ 0.0
+        -fv extrudeLength 1.0
+        -fv extrudeRotation 0.0
+        -fv extrudeScale 1.0
+        -iv extrudeDegreeAlongLength 1;
+}

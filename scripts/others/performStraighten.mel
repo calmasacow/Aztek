@@ -1,0 +1,134 @@
+// performStraighten: Curves > Straighten: pulls the CVs of the selected curves (or the curves of the selected CVs)
+// toward the line from each curve's first CV to its last, by the straightness its option box keeps in an optionVar: 0
+// leaves the curve as it is, 1 makes it straight. With Preserve Length the straightened curve is then stretched along
+// that line, about its first CV, back to its length before. $action is 0 to straighten, 1 for the option box, 2 to
+// only return the command.
+
+proc performStraighten_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Straighten"
+        -fv straightenCurvesStraightness 1.0
+        -iv straightenCurvesPreserveLength 0;
+}
+
+// The selected curves, once each, whether picked whole or by their CVs.
+proc string[] performStraighten_curves()
+{
+    string $out[];
+    string $picked[] = `filterExpand -selectionMask 9 -selectionMask 28 -expand 0`;
+    for ($p in $picked) {
+        string $curve = match("^[^.]+", $p);
+        if (stringArrayCount($curve, $out) == 0)
+            $out[size($out)] = $curve;
+    }
+    return $out;
+}
+
+proc performStraighten_curve(string $curve, float $straightness, int $preserve)
+{
+    float $before = `arclen $curve`;
+    string $cvs[] = `ls -flatten ($curve + ".cv[*]")`;
+    int $n = size($cvs);
+    if ($n < 3)
+        return;
+    vector $p[];
+    for ($i = 0; $i < $n; $i++) {
+        float $at[] = `pointPosition -world $cvs[$i]`;
+        $p[$i] = <<$at[0], $at[1], $at[2]>>;
+    }
+    // Where along the line each CV goes: its share of the way along the hull.
+    float $total = 0;
+    float $run[];
+    $run[0] = 0;
+    for ($i = 1; $i < $n; $i++) {
+        $total += mag($p[$i] - $p[$i - 1]);
+        $run[$i] = $total;
+    }
+    if ($total <= 0)
+        return;
+    vector $start = $p[0];
+    vector $chord = $p[$n - 1] - $start;
+    for ($i = 1; $i < $n - 1; $i++) {
+        vector $target = $start + $chord * ($run[$i] / $total);
+        vector $to = $p[$i] + ($target - $p[$i]) * $straightness;
+        move -absolute -worldSpace ($to.x) ($to.y) ($to.z) $cvs[$i];
+    }
+    if ($preserve) {
+        float $after = `arclen $curve`;
+        if ($after > 0) {
+            float $k = $before / $after;
+            vector $dir = unit($chord);
+            for ($i = 1; $i < $n; $i++) {
+                float $at[] = `pointPosition -world $cvs[$i]`;
+                vector $q = <<$at[0], $at[1], $at[2]>>;
+                float $along = dot($q - $start, $dir);
+                vector $to = $q + $dir * ($along * ($k - 1));
+                move -absolute -worldSpace ($to.x) ($to.y) ($to.z) $cvs[$i];
+            }
+        }
+    }
+}
+
+global proc performStraightenSetup(string $parent, int $forceFactorySettings)
+{
+    performStraighten_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query straightenCurvesStraightness` straightenCurvesStraightnessControl;
+    checkBoxGrp -edit -value1 `optionVar -query straightenCurvesPreserveLength` straightenCurvesPreserveControl;
+}
+
+// Keeps what the option box shows; with $doIt, also straightens.
+global proc performStraightenCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue straightenCurvesStraightness
+        `floatSliderGrp -query -value straightenCurvesStraightnessControl`;
+    optionVar -intValue straightenCurvesPreserveLength `checkBoxGrp -query -value1 straightenCurvesPreserveControl`;
+    if ($doIt) {
+        performStraighten 0;
+        addToRecentCommandQueue "performStraighten 0" "StraightenCurves";
+    }
+}
+
+proc performStraighten_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true straightenCurvesOptions`;
+    floatSliderGrp -label "Straightness:" -field true -minValue 0 -maxValue 1 straightenCurvesStraightnessControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Preserve length" straightenCurvesPreserveControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Straighten" -command ("performStraightenCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performStraightenCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performStraightenSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Straighten Curves Options");
+    setOptionBoxHelpTag("StraightenCurves");
+    performStraightenSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performStraighten(int $action)
+{
+    if ($action == 1) {
+        performStraighten_optionBox();
+        return "";
+    }
+    performStraighten_options(0);
+    float $s = `optionVar -query straightenCurvesStraightness`;
+    int $preserve = `optionVar -query straightenCurvesPreserveLength`;
+    string $cmd = "performStraighten 0";
+    if ($action == 0) {
+        string $curves[] = performStraighten_curves();
+        if (!size($curves))
+            error "Select the curves to straighten.";
+        for ($c in $curves)
+            performStraighten_curve($c, $s, $preserve);
+        select -replace $curves;
+    }
+    return $cmd;
+}

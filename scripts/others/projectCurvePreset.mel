@@ -1,0 +1,23 @@
+// projectCurvePreset: projects the selected curves onto the selected surface (projectCurve) with the settings given,
+// whatever Project Curve on Surface's option box holds. $viewDir 1 projects along the direction the current view looks
+// in (down -Z with no view), 0 along the surface's normals.
+
+global proc projectCurvePreset(int $doHistory, int $curvePartial, int $viewDir, float $tol)
+{
+    string $targets[] = `ls -selection`;
+    if (size($targets) < 2)
+        error "Select the curves to project, then the surface.";
+    string $dir = " -useNormal 1";
+    if ($viewDir) {
+        float $d[] = {0.0, 0.0, -1.0};
+        string $panel = `getPanel -withFocus`;
+        if ($panel != "" && `getPanel -typeOf $panel` == "modelPanel") {
+            string $camera = `modelPanel -query -camera $panel`;
+            if ($camera != "")
+                $d = `camera -query -viewDirection -worldSpace $camera`;
+        }
+        $dir = " -useNormal 0 -directionX " + $d[0] + " -directionY " + $d[1] + " -directionZ " + $d[2];
+    }
+    evalEcho ("projectCurve -constructionHistory " + $doHistory + " -range " + $curvePartial + $dir
+        + " -tolerance " + $tol + " " + stringArrayToString($targets, " "));
+}

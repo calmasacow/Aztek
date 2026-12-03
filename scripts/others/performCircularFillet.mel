@@ -5,12 +5,7 @@
 
 proc performCircularFillet_options(int $force)
 {
-    optionVar -init $force -category "Modeling.Surfaces.Surface Fillet.Circular Fillet"
-        -iv circularFilletCurveOnSurface 0
-        -fv circularFilletRadius 1.0
-        -iv circularFilletUseGlobalTol 1
-        -fv circularFilletPositionTolerance 0.1
-        -fv circularFilletTangentTolerance 0.1;
+    circularFilletSetOptionVars($force);
 }
 
 // The global tolerance named $global when the option box says to use it (and it is set), else the option box's own.

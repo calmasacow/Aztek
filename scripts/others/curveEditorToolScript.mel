@@ -1,0 +1,14 @@
+// curveEditorToolScript: the Curves > Curve Editing Tool: a manipulator on the selected curve to move points along it.
+// Makes the tool's context, curveEditorContext, the first time and enters it; $setToTool 3 also opens the tool's
+// settings. Gives back the context's name.
+
+global proc string curveEditorToolScript(int $setToTool)
+{
+    string $context = "curveEditorContext";
+    if (!`curveEditorCtx -exists $context`)
+        curveEditorCtx $context;
+    setToolTo $context;
+    if ($setToTool == 3)
+        toolPropertyWindow;
+    return $context;
+}

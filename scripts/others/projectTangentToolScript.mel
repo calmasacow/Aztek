@@ -1,0 +1,68 @@
+// projectTangentToolScript: Curves > Project Tangent as an action or as a tool. Its argument says what to do: 0 run it,
+// 1 show its option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolProjectTangent preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc projectTangentToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Project Tangent"
+        -intValue projectTangentEuc 0
+        -intValue projectTangentLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query projectTangentEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query projectTangentLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc projectTangentValues(string $toolName)
+{
+    performProjectTangent(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc projectTangentProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc projectTangentToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    projectTangentToolSetup(0, "");
+    scriptCtx
+        -title "Project Tangent Tool"
+        -baseClassName "projectTangent"
+        -exitUponCompletion `optionVar -query projectTangentEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "projectTangentToolScript 0"
+        -setNoSelectionPrompt "Select the curve to change."
+        -setSelectionPrompt "Select the curve or surface to be tangent to."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query projectTangentLac`
+        -setAllowExcessCount false
+        -setSelectionCount 2
+        -nurbsCurve true
+        -nurbsSurface true
+        -isoparm true
+        -curveOnSurface true
+        $toolName;
+}
+
+global proc string projectTangentToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolProjectTangent`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "projectTangentContext";
+            projectTangentToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performProjectTangent", $setToTool, $toolName);
+}

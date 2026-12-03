@@ -145,7 +145,8 @@ fn tool_of(kind: &str) -> Option<&'static str> {
         "selectKeyCtx" | "graphSelectContext" | "keyframeRegionSelectKeyCtx" => "key:select",
         "graphDollyCtx" | "keyframeRegionDollyCtx" => "key:dolly",
         "graphTrackCtx" | "keyframeRegionTrackCtx" => "key:track",
-        "currentTimeCtx" | "keyframeRegionCurrentTimeCtx" => "key:time",
+        "currentTimeCtx" | "keyframeRegionCurrentTimeCtx" | "clipEditorCurrentTimeCtx" => "key:time",
+        "selectKeyframeRegionCtx" => "key:select",
         // The UV Editor's.
         "texMoveContext" => "uv:move",
         "texRotateContext" => "uv:rotate",
@@ -153,6 +154,7 @@ fn tool_of(kind: &str) -> Option<&'static str> {
         "texSelectContext" => "uv:select",
         "texMoveUVShellContext" => "uv:shell",
         "texCutContext" => "uv:cut",
+        "polyCutUVCtx" => "cutSewUv",
         "texSmoothContext" => "uv:smooth",
         "texTweakUVContext" => "uv:tweak",
         "texSelectShortestPathCtx" => "uv:path",
@@ -346,6 +348,13 @@ const TYPES: &[(&str, &str)] = &[
     ("keyframeRegionDollyCtx", "scale:s:a"),
     ("keyframeRegionTrackCtx", "scale:s:a"),
     ("keyframeRegionCurrentTimeCtx", ""),
+    ("clipEditorCurrentTimeCtx", ""),
+    ("selectKeyframeRegionCtx", ""),
+    // The Graph Editor's filters: settings held, -apply runs filterCurve with them. endTime has no short name of its
+    // own here, -e being edit.
+    ("filterButterworthCtx", "apply:a:b cutoffFrequency:cof:a samplingRate:sr:a keepKeysOnFrame:kof:b selectedKeys:sk:b startTime:s:a endTime::a"),
+    ("filterGaussianCtx", "apply:a:b width:w:a sampleCount:sc:a useQuaternion:uq:b selectedKeys:sk:b startTime:s:a endTime::a"),
+    ("filterKeyReducerCtx", "apply:a:b precision:pre:a precisionMode:pm:a preserveKeyTangent:pkt:m keySync:ks:b selectedKeys:sk:b startTime:s:a endTime::a"),
     ("texMoveContext", "snap:s:b snapValue:sv:a snapComponentsRelative:scr:b position:p:b editPivotMode:epm:b editPivotPosition:epp:a tweakMode:twk:b"),
     ("texRotateContext", "snap:s:b snapValue:sv:a snapComponentsRelative:scr:b position:p:b editPivotMode:epm:b editPivotPosition:epp:a tweakMode:twk:b"),
     ("texScaleContext", "snap:s:b snapValue:sv:a snapComponentsRelative:scr:b position:p:b editPivotMode:epm:b editPivotPosition:epp:a tweakMode:twk:b"),
@@ -353,6 +362,8 @@ const TYPES: &[(&str, &str)] = &[
     ("texMoveUVShellContext", "iterations:it:a mask:m:a position:p:b shellBorder:sb:a tolerance:to:a"),
     ("texCutContext", "adjustSize:as:b displayShellBorders:dsb:b edgeSelectSensitive:ess:a mode:m:a moveRatio:mr:a showTextureBorders:stb:b size:sz:a steadyStroke:ss:b steadyStrokeDistance:ssd:a touchToSew:tts:b"),
     ("texSmoothContext", ""),
+    // The 3D Cut and Sew UV tool's.
+    ("polyCutUVCtx", "loopSpeed:ls:a mapBordersColor:mbc:a showCheckerMap:scm:b showTextureBorders:stb:b showUVShellColoring:ssc:b steadyStroke:ss:b steadyStrokeDistance:ssd:a symmetry:sym:a"),
     ("texSmudgeUVContext", "dragSlider:ds:a effectType:et:a functionType:ft:a pressure:prs:a radius:r:a smudgeIsMiddle:sim:b"),
     ("texTweakUVContext", "position:p:b tolerance:to:a"),
     ("texLatticeDeformContext", "envelope:ev:a height:h:a width:w:a latticeColumns:lc:a latticeRows:lr:a snapPixelMode:spm:b useBoundingRect:ubr:b showMoveManipulator:smm:b"),
@@ -578,6 +589,15 @@ fn default_prop(kind: &str, key: &str) -> Value {
         ("draggerContext", "undoMode") => json!("step"),
         ("draggerContext", "stepsCount") => json!(1),
         ("draggerContext", "currentStep") => json!(0),
+        ("filterButterworthCtx", "cutoffFrequency") => json!(7.0),
+        ("filterButterworthCtx" | "filterGaussianCtx", "samplingRate") => json!(aztek_scene::anim::fps()),
+        ("filterGaussianCtx", "width") => json!(1.0),
+        ("filterGaussianCtx", "sampleCount") => json!(0),
+        ("filterKeyReducerCtx", "precision") => json!(5.0),
+        ("filterKeyReducerCtx", "precisionMode") => json!(1),
+        ("filterKeyReducerCtx", "preserveKeyTangent") => json!([]),
+        ("filterButterworthCtx" | "filterGaussianCtx" | "filterKeyReducerCtx", "apply" | "keepKeysOnFrame" | "selectedKeys" | "useQuaternion" | "keySync") => json!(false),
+        ("filterButterworthCtx" | "filterGaussianCtx" | "filterKeyReducerCtx", "startTime" | "endTime") => json!(0.0),
         (_, "activeHandle") => json!(3),
         (_, "position") => json!([0.0, 0.0, 0.0]),
         (_, "degree") => json!(3),
@@ -648,6 +668,9 @@ fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
         })
         .map_err(CommandError::new)?;
         apply_to_views(s, &k, &flags);
+        if flags.get("apply").is_some_and(truthy) {
+            filter_apply(s, &k, &n)?;
+        }
         return Ok(json!(n));
     }
     let n = with_ctx(|c| -> Result<String, String> {
@@ -673,7 +696,48 @@ fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
         Ok(n)
     })
     .map_err(CommandError::new)?;
+    if flags.get("apply").is_some_and(truthy) {
+        filter_apply(s, kind, &n)?;
+    }
     Ok(json!(n))
+}
+
+/// A Graph Editor filter context's -apply: filterCurve with the context's settings, on the curves of the selected keys,
+/// or on the selection's curves when no key is selected. Only the settings given to the context are passed on, so the
+/// rest take filterCurve's defaults.
+fn filter_apply(s: &mut Session, kind: &str, name: &str) -> CmdResult {
+    let filter = match kind {
+        "filterButterworthCtx" => "butterworth",
+        "filterGaussianCtx" => "gaussian",
+        "filterKeyReducerCtx" => "keyReducer",
+        _ => return Ok(Value::Null),
+    };
+    // -apply is an action, not a setting: it isn't kept.
+    let props = with_ctx(|c| c.all.get_mut(name).map(|x| {
+        x.props.remove("apply");
+        x.props.clone()
+    }))
+    .unwrap_or_default();
+    let mut call = json!({"filter": filter});
+    for key in ["cutoffFrequency", "samplingRate", "keepKeysOnFrame", "selectedKeys", "startTime", "endTime", "width", "sampleCount", "useQuaternion", "precision", "precisionMode", "keySync"] {
+        if let Some(v) = props.get(key).filter(|v| !v.is_null()) {
+            call[key] = match key {
+                "keepKeysOnFrame" | "selectedKeys" | "useQuaternion" | "keySync" => json!(truthy(v)),
+                _ => v.clone(),
+            };
+        }
+    }
+    if let Some(v) = props.get("preserveKeyTangent") {
+        let first = v.as_array().and_then(|a| a.first()).cloned().unwrap_or_else(|| v.clone());
+        if first.is_string() {
+            call["preserveKeyTangent"] = first;
+        }
+    }
+    let curves = s.run("keyframe", json!({"query": true, "selected": true, "name": true})).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default();
+    if !curves.is_empty() {
+        call["args"] = Value::Array(curves);
+    }
+    s.run("filterCurve", call)
 }
 
 /// The manipulator's position: the middle of what is selected.
@@ -1087,6 +1151,18 @@ pub fn register(s: &mut Session) {
         Cmd::new("panZoom", "panZoom [camera]: pans and zooms the camera's 2D film (its horizontalPan, verticalPan and zoom, panZoomEnabled on): -l -r -u -d in inches, -z the zoom ratio; relative unless -abs.", |s, a| pan_zoom(s, a)).positional("[camera]"),
         "leftDistance:l:a rightDistance:r:a upDistance:u:a downDistance:d:a zoomRatio:z:a absolute:abs:b relative:rel:b",
     ));
+    s.register(
+        Cmd::new("ctxTraverse", "Walks from what is selected, as the arrow keys do in the selection tools: -up the parent, -down the first child, -left and -right the siblings.", |s, a| {
+            let dir = ["up", "down", "left", "right"].into_iter().find(|d| a.bool(d)).unwrap_or("down");
+            s.run("pickWalk", json!({"direction": dir}))?;
+            Ok(Value::Null)
+        })
+        .flag(f("up", "up", ArgType::Bool))
+        .flag(f("down", "d", ArgType::Bool))
+        .flag(f("left", "l", ArgType::Bool))
+        .flag(f("right", "r", ArgType::Bool))
+        .undoable(true),
+    );
     s.register(
         Cmd::new("ctxCompletion", "Tells the current tool to finish, as Enter does.", |_s, _a| {
             with_ctx(|c| c.completing = true);

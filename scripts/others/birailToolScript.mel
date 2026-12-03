@@ -122,10 +122,6 @@ global proc string birailToolScript(int $action, int $which)
         return "";
     }
 
-    if (!`exists performBirail`) {
-        warning "Birail isn't available: performBirail is missing.";
-        return "";
-    }
     string $result = `eval ("performBirail " + $action + " " + $which + " \"" + $ctx + "\"")`;
     return $result;
 }

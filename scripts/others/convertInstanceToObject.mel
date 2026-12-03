@@ -1,0 +1,27 @@
+// convertInstanceToObject: Modify > Convert > Instance to Object. Each selected object whose shape is shared with
+// others gets a shape of its own: a copy that keeps its name, parent and place, and the shared shape stays with the
+// other instances. The new objects are left selected.
+
+global proc convertInstanceToObject()
+{
+    string $result[];
+    string $picked[] = `ls -selection -long -transforms`;
+    for ($obj in $picked) {
+        string $shapes[] = `listRelatives -shapes -fullPath $obj`;
+        int $shared = 0;
+        for ($s in $shapes)
+            if (size(`listRelatives -allParents $s`) > 1)
+                $shared = 1;
+        if (!$shared) {
+            $result[size($result)] = $obj;
+            continue;
+        }
+        string $name = match("[^|]+$", $obj);
+        string $made[] = `duplicate -returnRootsOnly $obj`;
+        delete $obj;
+        string $renamed = `rename $made[0] $name`;
+        $result[size($result)] = $renamed;
+    }
+    if (size($result))
+        select -replace $result;
+}

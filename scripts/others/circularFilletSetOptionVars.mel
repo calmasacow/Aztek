@@ -1,0 +1,12 @@
+// circularFilletSetOptionVars: makes Circular Fillet's optionVars that are missing, or puts them all back to their
+// defaults with $forceFactorySettings.
+
+global proc circularFilletSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Surface Fillet.Circular Fillet"
+        -iv circularFilletCurveOnSurface 0
+        -fv circularFilletRadius 1.0
+        -iv circularFilletUseGlobalTol 1
+        -fv circularFilletPositionTolerance 0.1
+        -fv circularFilletTangentTolerance 0.1;
+}

@@ -30,12 +30,10 @@ proc string pnswTitle(int $mode)
     return "Normalize Weights Options";
 }
 
-// The shared skin cluster list's procedures. Aztek doesn't have them yet; without them the option box has no list and
-// the settings stay as they are.
+// The shared skin cluster list's settings.
 proc pnswOptionVars(int $force)
 {
-    if (`exists setSkinClusterOptionVars`)
-        eval("setSkinClusterOptionVars \"normalize\" " + $force);
+    setSkinClusterOptionVars("normalize", $force);
 }
 
 // The list procedures live in skinClusterList.mel, found by that name.
@@ -78,10 +76,7 @@ global proc string performNormalizeSkinWeights(int $mode, int $action)
 {
     if ($action == 0) {
         string $cmd = pnswCommand($mode);
-        if (`exists doNormalizeWeightsArgList`)
-            evalEcho($cmd);
-        else
-            warning "Normalizing skin weights isn't available yet: doNormalizeWeightsArgList was not found.";
+        evalEcho($cmd);
         return $cmd;
     }
     if ($action == 1) {

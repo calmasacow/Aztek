@@ -1,0 +1,229 @@
+// performBevelPlus: Surfaces > Bevel Plus: a curve's outline bevelled and extruded into a solid with caps, run with the
+// saved settings, or its command handed back, or its option box (as an action, or as the Bevel Plus Tool's settings).
+// The settings live in the bevelPlus* optionVars, which bevelPlusSetOptionVars creates; bevelPlusPreset does the work.
+
+proc string bevelPlusCommand()
+{
+    bevelPlusSetOptionVars(0);
+    int $inner = `optionVar -query bevelPlusSameStyle` ? `optionVar -query bevelPlusOuterStyle`
+        : `optionVar -query bevelPlusInnerStyle`;
+    return "bevelPlusPreset(" + `constructionHistory`
+        + "," + `optionVar -query bevelPlusOutputPolygons`
+        + "," + `optionVar -query bevelPlusAttach`
+        + "," + `optionVar -query bevelPlusTolerance`
+        + "," + `optionVar -query bevelPlusSides`
+        + "," + `optionVar -query bevelPlusWidth`
+        + "," + `optionVar -query bevelPlusDepth`
+        + "," + `optionVar -query bevelPlusExtrudeDepth`
+        + "," + `optionVar -query bevelPlusCaps`
+        + "," + `optionVar -query bevelPlusInsideCurves`
+        + "," + `optionVar -query bevelPlusOuterStyle`
+        + "," + $inner
+        + "," + `optionVar -query bevelPlusPolyFormat`
+        + "," + `optionVar -query bevelPlusPolyCount`
+        + "," + `optionVar -query bevelPlusPolyTypeU`
+        + "," + `optionVar -query bevelPlusPolyNumberU`
+        + "," + `optionVar -query bevelPlusPolyTypeV`
+        + "," + `optionVar -query bevelPlusPolyNumberV` + ")";
+}
+
+// Which sides are bevelled, 1 to 4, from the two At Start and At End boxes.
+proc int bevelPlusSidesFromUI()
+{
+    int $start = `checkBoxGrp -query -value1 bevelPlusSidesControl`;
+    int $end = `checkBoxGrp -query -value2 bevelPlusSidesControl`;
+    return 1 + $start + 2 * $end;
+}
+
+proc int bevelPlusCapsFromUI()
+{
+    int $start = `checkBoxGrp -query -value1 bevelPlusCapsControl`;
+    int $end = `checkBoxGrp -query -value2 bevelPlusCapsControl`;
+    return 1 + $start + 2 * $end;
+}
+
+// With no side bevelled, the bevel's width and depth grey out.
+global proc bevelPlusVisibility()
+{
+    int $on = bevelPlusSidesFromUI() != 1;
+    floatSliderGrp -edit -enable $on bevelPlusWidthControl;
+    floatSliderGrp -edit -enable $on bevelPlusDepthControl;
+    intFieldGrp -edit -enable $on bevelPlusOuterStyleControl;
+    intFieldGrp -edit -enable ($on && !`checkBoxGrp -query -value1 bevelPlusSameStyleControl`)
+        bevelPlusInnerStyleControl;
+}
+
+// The At Start and At End boxes changed.
+global proc BevelSideCheckBoxChange()
+{
+    bevelPlusVisibility();
+}
+
+// The inner style box: the same as the outer, or its own.
+global proc BevelInnerStyleCheckBoxChange()
+{
+    bevelPlusVisibility();
+}
+
+// The polygon settings only matter for polygon output; the count only with the count format (0), the U and V settings
+// with the general format (2).
+global proc bevelPlusPolyVisibility(string $parent, int $format)
+{
+    setParent $parent;
+    int $poly = `radioButtonGrp -query -select bevelPlusOutputControl` == 2;
+    radioButtonGrp -edit -enable $poly bevelPlusPolyFormatControl;
+    intFieldGrp -edit -enable ($poly && $format == 0) bevelPlusPolyCountControl;
+    intFieldGrp -edit -enable ($poly && $format == 2) bevelPlusPolyUControl;
+    intFieldGrp -edit -enable ($poly && $format == 2) bevelPlusPolyVControl;
+}
+
+// Builds the bevel's own controls under the current layout.
+global proc createBevelBasicOptions()
+{
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Attach surfaces" bevelPlusAttachControl;
+    checkBoxGrp -label "Create bevel:" -numberOfCheckBoxes 2 -labelArray2 "At start" "At end"
+        -changeCommand "BevelSideCheckBoxChange" bevelPlusSidesControl;
+    floatSliderGrp -label "Bevel width:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 10000
+        bevelPlusWidthControl;
+    floatSliderGrp -label "Bevel depth:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 10000
+        bevelPlusDepthControl;
+    floatSliderGrp -label "Extrude distance:" -field true -minValue 0 -maxValue 10 -fieldMaxValue 10000
+        bevelPlusExtrudeDepthControl;
+    checkBoxGrp -label "Create cap:" -numberOfCheckBoxes 2 -labelArray2 "At start" "At end" bevelPlusCapsControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Bevel inside curves" bevelPlusInsideControl;
+    intFieldGrp -label "Outer bevel style:" -numberOfFields 1 bevelPlusOuterStyleControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Inner style same as outer"
+        -changeCommand "BevelInnerStyleCheckBoxChange" bevelPlusSameStyleControl;
+    intFieldGrp -label "Inner bevel style:" -numberOfFields 1 bevelPlusInnerStyleControl;
+}
+
+// Builds the output controls (NURBS or polygons, and how polygons are made) under $parent; returns their layout.
+global proc string createBevelOutputOptions(string $parent, int $inTheTool, string $goToTool)
+{
+    setParent $parent;
+    string $layout = `columnLayout -adjustableColumn true bevelPlusOutputLayout`;
+    string $vis = "bevelPlusPolyVisibility " + $parent
+        + " (`radioButtonGrp -query -select bevelPlusPolyFormatControl` - 1)";
+    radioButtonGrp -label "Output geometry:" -numberOfRadioButtons 2 -labelArray2 "NURBS" "Polygons"
+        -changeCommand $vis bevelPlusOutputControl;
+    radioButtonGrp -label "Tessellation:" -numberOfRadioButtons 4 -labelArray4 "Count" "Standard fit" "General"
+        "Control points" -changeCommand $vis bevelPlusPolyFormatControl;
+    intFieldGrp -label "Count:" -numberOfFields 1 bevelPlusPolyCountControl;
+    intFieldGrp -label "U type and number:" -numberOfFields 2 bevelPlusPolyUControl;
+    intFieldGrp -label "V type and number:" -numberOfFields 2 bevelPlusPolyVControl;
+    setParent ..;
+    return $layout;
+}
+
+// Shows the saved bevel settings under $parent; forced, puts the defaults back first.
+global proc bevelPlusBasicSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    bevelPlusSetOptionVars($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query bevelPlusAttach` bevelPlusAttachControl;
+    int $sides = `optionVar -query bevelPlusSides`;
+    checkBoxGrp -edit -value1 ($sides == 2 || $sides == 4) -value2 ($sides == 3 || $sides == 4) bevelPlusSidesControl;
+    floatSliderGrp -edit -value `optionVar -query bevelPlusWidth` bevelPlusWidthControl;
+    floatSliderGrp -edit -value `optionVar -query bevelPlusDepth` bevelPlusDepthControl;
+    floatSliderGrp -edit -value `optionVar -query bevelPlusExtrudeDepth` bevelPlusExtrudeDepthControl;
+    int $caps = `optionVar -query bevelPlusCaps`;
+    checkBoxGrp -edit -value1 ($caps == 2 || $caps == 4) -value2 ($caps == 3 || $caps == 4) bevelPlusCapsControl;
+    checkBoxGrp -edit -value1 `optionVar -query bevelPlusInsideCurves` bevelPlusInsideControl;
+    intFieldGrp -edit -value1 `optionVar -query bevelPlusOuterStyle` bevelPlusOuterStyleControl;
+    checkBoxGrp -edit -value1 `optionVar -query bevelPlusSameStyle` bevelPlusSameStyleControl;
+    intFieldGrp -edit -value1 `optionVar -query bevelPlusInnerStyle` bevelPlusInnerStyleControl;
+    bevelPlusVisibility();
+}
+
+// Shows the saved output settings under $parent.
+global proc bevelPlusPolySetup(string $parent, string $goToTool)
+{
+    bevelPlusSetOptionVars(0);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query bevelPlusOutputPolygons` + 1) bevelPlusOutputControl;
+    int $format = `optionVar -query bevelPlusPolyFormat`;
+    radioButtonGrp -edit -select ($format + 1) bevelPlusPolyFormatControl;
+    intFieldGrp -edit -value1 `optionVar -query bevelPlusPolyCount` bevelPlusPolyCountControl;
+    intFieldGrp -edit -value1 `optionVar -query bevelPlusPolyTypeU` -value2 `optionVar -query bevelPlusPolyNumberU`
+        bevelPlusPolyUControl;
+    intFieldGrp -edit -value1 `optionVar -query bevelPlusPolyTypeV` -value2 `optionVar -query bevelPlusPolyNumberV`
+        bevelPlusPolyVControl;
+    bevelPlusPolyVisibility($parent, $format);
+}
+
+global proc bevelPlusSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    bevelPlusBasicSetup($parent, $forceFactorySettings, $goToTool);
+    bevelPlusPolySetup($parent, $goToTool);
+}
+
+// Saves the option box's settings; $doIt 1 then bevels, 3 enters the tool $goToTool, 0 only saves.
+global proc bevelPlusCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue bevelPlusAttach `checkBoxGrp -query -value1 bevelPlusAttachControl`;
+    optionVar -intValue bevelPlusSides (bevelPlusSidesFromUI());
+    optionVar -floatValue bevelPlusWidth `floatSliderGrp -query -value bevelPlusWidthControl`;
+    optionVar -floatValue bevelPlusDepth `floatSliderGrp -query -value bevelPlusDepthControl`;
+    optionVar -floatValue bevelPlusExtrudeDepth `floatSliderGrp -query -value bevelPlusExtrudeDepthControl`;
+    optionVar -intValue bevelPlusCaps (bevelPlusCapsFromUI());
+    optionVar -intValue bevelPlusInsideCurves `checkBoxGrp -query -value1 bevelPlusInsideControl`;
+    optionVar -intValue bevelPlusOuterStyle `intFieldGrp -query -value1 bevelPlusOuterStyleControl`;
+    optionVar -intValue bevelPlusSameStyle `checkBoxGrp -query -value1 bevelPlusSameStyleControl`;
+    optionVar -intValue bevelPlusInnerStyle `intFieldGrp -query -value1 bevelPlusInnerStyleControl`;
+    optionVar -intValue bevelPlusOutputPolygons (`radioButtonGrp -query -select bevelPlusOutputControl` - 1);
+    optionVar -intValue bevelPlusPolyFormat (`radioButtonGrp -query -select bevelPlusPolyFormatControl` - 1);
+    optionVar -intValue bevelPlusPolyCount `intFieldGrp -query -value1 bevelPlusPolyCountControl`;
+    optionVar -intValue bevelPlusPolyTypeU `intFieldGrp -query -value1 bevelPlusPolyUControl`;
+    optionVar -intValue bevelPlusPolyNumberU `intFieldGrp -query -value2 bevelPlusPolyUControl`;
+    optionVar -intValue bevelPlusPolyTypeV `intFieldGrp -query -value1 bevelPlusPolyVControl`;
+    optionVar -intValue bevelPlusPolyNumberV `intFieldGrp -query -value2 bevelPlusPolyVControl`;
+    if ($doIt == 1) {
+        performBevelPlus(0, $goToTool);
+        addToRecentCommandQueue("performBevelPlus(0, \"" + $goToTool + "\")", "BevelPlus");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc bevelPlusOptionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true bevelPlusOptions`;
+    createBevelBasicOptions();
+    createBevelOutputOptions($parent, $inTool, $goToTool);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Bevel Plus Tool" -command ("bevelPlusCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Bevel" -command ("bevelPlusCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("bevelPlusCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("bevelPlusSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Bevel Plus Tool Options" : "Bevel Plus Options");
+    setOptionBoxHelpTag("BevelPlus");
+    bevelPlusSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+// $action: 0 bevel (returns the command), 1 option box, 2 the command only, 3 the tool's option box.
+global proc string performBevelPlus(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        bevelPlusOptionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = bevelPlusCommand();
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

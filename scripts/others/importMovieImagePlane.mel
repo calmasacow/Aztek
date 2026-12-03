@@ -1,0 +1,27 @@
+// importMovieImagePlane: View > Image Plane > Import Movie. Asks for a movie file and puts an image plane playing it on
+// each camera in $cameraList. Nothing happens when no file is picked.
+
+// Makes the image planes for the picked movie; $type is the file type the browser gave. Returns 1 when any was made.
+global proc int createImportedMovieImagePlane(string $cameraList[], string $imageName, string $type)
+{
+    if ($imageName == "")
+        return 0;
+    int $made = 0;
+    for ($camera in $cameraList) {
+        if (!`objExists $camera`)
+            continue;
+        string $planes[] = `imagePlane -camera $camera -fileName $imageName`;
+        if (size($planes) > 1 && `attributeQuery -node $planes[1] -exists "type"`)
+            setAttr ($planes[1] + ".type") 2;
+        $made = 1;
+    }
+    return $made;
+}
+
+global proc importMovieImagePlane(string $cameraList[])
+{
+    string $files[] = `fileDialog2 -fileMode 1 -caption "Import Movie" -okCaption "Open"`;
+    if (!size($files) || $files[0] == "")
+        return;
+    createImportedMovieImagePlane($cameraList, $files[0], "movie");
+}

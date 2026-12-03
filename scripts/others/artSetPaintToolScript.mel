@@ -1,0 +1,14 @@
+// artSetPaintToolScript: the Paint Set Membership Tool: brush strokes put components in sets or take them out. Makes
+// the tool's context, artSetPaintContext, the first time and enters it; $setToTool 3 also opens the tool's settings.
+// Gives back the context's name.
+
+global proc string artSetPaintToolScript(int $setToTool)
+{
+    string $context = "artSetPaintContext";
+    if (!`artSetPaintCtx -exists $context`)
+        artSetPaintCtx $context;
+    setToolTo $context;
+    if ($setToTool == 3)
+        toolPropertyWindow;
+    return $context;
+}

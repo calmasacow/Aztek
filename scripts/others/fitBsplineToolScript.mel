@@ -1,0 +1,65 @@
+// fitBsplineToolScript: Curves > Cubic (fit B-spline) as an action or as a tool. Its argument says what to do: 0 run
+// it, 1 show its option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolFitBspline preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc fitBsplineToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Cubic"
+        -intValue fitBsplineEuc 0
+        -intValue fitBsplineLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query fitBsplineEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query fitBsplineLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc fitBsplineValues(string $toolName)
+{
+    performFitBspline(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc fitBsplineProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc fitBsplineToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    fitBsplineToolSetup(0, "");
+    scriptCtx
+        -title "Fit B-spline Tool"
+        -baseClassName "fitBspline"
+        -exitUponCompletion `optionVar -query fitBsplineEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "fitBsplineToolScript 0"
+        -setNoSelectionPrompt "Select curves to fit."
+        -setSelectionPrompt "Select more curves, or press Enter to fit them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query fitBsplineLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -nurbsCurve true
+        $toolName;
+}
+
+global proc string fitBsplineToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolFitBspline`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "fitBsplineContext";
+            fitBsplineToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performFitBspline", $setToTool, $toolName);
+}

@@ -1,0 +1,64 @@
+// performSetTimecode: Set Timecode in the time slider's menu. Opens a box giving the scene frame where the production
+// timecode starts and that timecode as hours, minutes, seconds and frames; Apply sets them with timeCode. The values
+// live in the scene's timeCode node, not in optionVars.
+
+// Fills the box from the scene's timecode.
+global proc updateTimecodeData()
+{
+    if (!`floatFieldGrp -exists setTimecodeSceneFrame`)
+        return;
+    floatFieldGrp -edit -value1 `timeCode -query -mayaStartFrame` setTimecodeSceneFrame;
+    intFieldGrp -edit
+        -value1 `timeCode -query -productionStartHour`
+        -value2 `timeCode -query -productionStartMinute`
+        -value3 `timeCode -query -productionStartSecond`
+        -value4 `timeCode -query -productionStartFrame`
+        setTimecodeProduction;
+}
+
+// Shows the scene's timecode; forced, the timecode goes back to starting at 00:00:00:00 on frame 0 first.
+global proc setTimecodeSetup(string $parent, int $forceFactorySettings)
+{
+    setParent $parent;
+    if ($forceFactorySettings) {
+        floatFieldGrp -edit -value1 0 setTimecodeSceneFrame;
+        intFieldGrp -edit -value1 0 -value2 0 -value3 0 -value4 0 setTimecodeProduction;
+        return;
+    }
+    updateTimecodeData();
+}
+
+// Sets the scene's timecode from the box.
+global proc setTimecodeCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    if (!$doIt)
+        return;
+    evalEcho ("timeCode -edit -mayaStartFrame " + `floatFieldGrp -query -value1 setTimecodeSceneFrame`
+        + " -productionStartHour " + `intFieldGrp -query -value1 setTimecodeProduction`
+        + " -productionStartMinute " + `intFieldGrp -query -value2 setTimecodeProduction`
+        + " -productionStartSecond " + `intFieldGrp -query -value3 setTimecodeProduction`
+        + " -productionStartFrame " + `intFieldGrp -query -value4 setTimecodeProduction`);
+}
+
+global proc performSetTimecode()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true setTimecodeOptions`;
+    floatFieldGrp -label "Scene frame:" -numberOfFields 1 -precision 0 setTimecodeSceneFrame;
+    intFieldGrp -label "Timecode (hh:mm:ss:ff):" -numberOfFields 4 setTimecodeProduction;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Apply" -command ("setTimecodeCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("setTimecodeCallback " + $parent + " 1; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("setTimecodeSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Set Timecode");
+    setOptionBoxHelpTag("SetTimecode");
+    setTimecodeSetup($parent, 0);
+    showOptionBox();
+}

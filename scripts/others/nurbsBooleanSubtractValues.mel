@@ -1,0 +1,7 @@
+// nurbsBooleanSubtractValues: the tool settings sheet asks for the values the Boolean Difference Tool shows.
+
+global proc nurbsBooleanSubtractValues(string $toolName)
+{
+    performBoolean(3, 1, {" ", " "}, $toolName);
+    scriptCtxCommonValues($toolName);
+}

@@ -265,6 +265,83 @@ pub fn bake(s: &mut Session, src: &PlugRef, shapes: &[(NodeId, Option<Vec<Index>
     Ok(rgba)
 }
 
+/// colorAtPoint node: what a texture (or any node a network shades) gives at UV points, as a flat list of floats: -o A
+/// its alpha (the default), RGB its colour, RGBA both. The points are -coordU and -coordV (-u, -v) pairs, or else
+/// a grid of -samplesU by -samplesV over -minU..-maxU and -minV..-maxV (one sample at the minimum by default).
+fn color_at_point(s: &mut Session, a: &Args) -> CmdResult {
+    let names = a.named();
+    let Some(node_name) = names.first().cloned() else { fail!("colorAtPoint: name the texture") };
+    let Some(node) = s.graph.find(&node_name)? else { fail!("colorAtPoint: no object named {node_name}") };
+    let output = a.string("output", "A").to_ascii_uppercase();
+    if !matches!(output.as_str(), "A" | "RGB" | "RGBA") {
+        fail!("colorAtPoint: -output is A, RGB or RGBA, not {output}");
+    }
+    let nums = |k: &str| -> Vec<f64> {
+        fn walk(v: &Value, out: &mut Vec<f64>) {
+            match v {
+                Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
+                o => out.extend(o.as_f64()),
+            }
+        }
+        let mut out = Vec::new();
+        if let Some(v) = a.get(k) {
+            walk(v, &mut out);
+        }
+        out
+    };
+    let us = nums("coordU");
+    let vs = nums("coordV");
+    let points: Vec<(f64, f64)> = if !us.is_empty() || !vs.is_empty() {
+        if us.len() != vs.len() {
+            fail!("colorAtPoint: give as many U coordinates as V ones");
+        }
+        us.into_iter().zip(vs).collect()
+    } else {
+        let (nu, nv) = (a.int("samplesU", 1).max(1), a.int("samplesV", 1).max(1));
+        let (u0, u1, v0, v1) = (a.float("minU", 0.0), a.float("maxU", 1.0), a.float("minV", 0.0), a.float("maxV", 1.0));
+        let at = |lo: f64, hi: f64, i: i64, n: i64| if n > 1 { lo + (hi - lo) * i as f64 / (n - 1) as f64 } else { lo };
+        let mut out = Vec::new();
+        for j in 0..nv {
+            for i in 0..nu {
+                out.push((at(u0, u1, i, nu), at(v0, v1, j, nv)));
+            }
+        }
+        out
+    };
+    let ty = s.graph.node(node).map(|n| n.ty().clone()).ok_or_else(|| CommandError::new("colorAtPoint: no such node"))?;
+    let colour = ty.attr_index("outColor").map(|i| PlugRef::new(node, i as i32));
+    let alpha = ty.attr_index("outAlpha").map(|i| PlugRef::new(node, i as i32));
+    if colour.is_none() && alpha.is_none() {
+        fail!("colorAtPoint: {node_name} has no outColor or outAlpha to sample");
+    }
+    let project = crate::shading::project_dir(s);
+    let scene = s.scene_path.clone();
+    let g = &mut s.graph;
+    let tex = super::swatch::textures();
+    let mut net = Network::default();
+    let (c_in, a_in) = {
+        let mut nb = NetBuilder { g, net: &mut net, built: HashMap::new(), warnings: Vec::new(), scene_path: scene, project, ignore_textures: false, textures: tex.clone() };
+        let c_in = colour.and_then(|p| input_of(&mut nb, &p));
+        let a_in = alpha.and_then(|p| input_of(&mut nb, &p));
+        (c_in, a_in)
+    };
+    let mut out = Vec::new();
+    for (u, v) in points {
+        let uv = Vec2::new(u as f32, v as f32);
+        let p = Vec3::new(u as f32, v as f32, 0.0);
+        let ctx = ShadeCtx { p, p_obj: p, n: Vec3::Z, ng: Vec3::Z, uv, wo: Vec3::Z, footprint: 1e-3, ..Default::default() };
+        let c = c_in.map(|i| net.eval(i, &ctx, &tex)).unwrap_or(Vec3::ONE);
+        let al = a_in.map(|i| net.eval(i, &ctx, &tex).x).unwrap_or(1.0);
+        if output.starts_with("RGB") {
+            out.extend([c.x as f64, c.y as f64, c.z as f64]);
+        }
+        if output.ends_with('A') {
+            out.push(al as f64);
+        }
+    }
+    Ok(json!(out))
+}
+
 /// The UV edges drawn white on nothing, as a layer goes over a PSD's channels.
 pub fn uv_lines(g: &mut Graph, shapes: &[NodeId], w: u32, h: u32) -> Vec<u8> {
     let (w, h) = (w.max(1) as usize, h.max(1) as usize);
@@ -792,6 +869,20 @@ fn f(name: &str, short: &str, ty: ArgType, doc: &str) -> FlagDef {
 }
 
 pub fn register(c: &mut Commands<Session>) {
+    c.register(
+        Cmd::new("colorAtPoint", "What a texture gives at UV points: -o A (alpha, the default), RGB or RGBA, at the -u and -v pairs, or over a grid of -su by -sv samples from -mu, -mv to -xu, -xv. Returns the values one after another.", color_at_point)
+            .undoable(false)
+            .positional("texture")
+            .flag(f("output", "o", ArgType::String, "A, RGB or RGBA."))
+            .flag(f("coordU", "u", ArgType::Any, "A point's U; repeat with -v for more points.").multi(1))
+            .flag(f("coordV", "v", ArgType::Any, "A point's V.").multi(1))
+            .flag(f("minU", "mu", ArgType::Float, "The grid's first U (0)."))
+            .flag(f("maxU", "xu", ArgType::Float, "The grid's last U (1)."))
+            .flag(f("minV", "mv", ArgType::Float, "The grid's first V (0)."))
+            .flag(f("maxV", "xv", ArgType::Float, "The grid's last V (1)."))
+            .flag(f("samplesU", "su", ArgType::Int, "Samples across U (1)."))
+            .flag(f("samplesV", "sv", ArgType::Int, "Samples across V (1).")),
+    );
     c.register(
         Cmd::new("convertSolidTx", "Bake an attribute's colour (a material's color, a texture's outColor, anything a network gives) over the objects' UVs into an image, as the reference's: -rx -ry its size (256), -fin the file (a name in the project's sourceimages without it), -bc r g b behind the faces, -fts grows the faces out at the seams (on), -aa four samples a texel, -al leaves what no face covers transparent, -uvr u0 u1 v0 v1 the part of UV space. Makes a file node reading it and returns it; -noFileNode only writes the image and returns its path.", convert_solid_tx)
             .positional("attribute, then objects or faces (the selection when none)")
