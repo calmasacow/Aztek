@@ -5127,3 +5127,8 @@ scenes: the same picture but for line edges.
 - 03/12/2026: performPolyQuadrangulate, performPolyBevel (polyBevel3) and performPolyDuplicateEdge (Offset Edge Loop)
   with updateDuplicateEdgeToolUI, each with its option box. The optionVar names and defaults are Aztek's own, not
   checked against the reference; the option boxes are not checked in a running window.
+- 03/12/2026: Curves > Reverse Direction as an action and as a tool: performReverse with reverseCurveSetup and
+  reverseCurveCallback, and reverseCurveToolScript with reverseCurveToolSetup, reverseCurveValues and
+  reverseCurveProperties (a scriptCtx tool behind the modelWithToolReverseCurve optionVar, Aztek's name). Not checked
+  in a running window. Smooth Curve's procedures wait on smoothCurve: Aztek's -smoothness is a blend amount per pass
+  where the reference's is a strength around 10, and it takes whole curves rather than CVs.

@@ -11121,7 +11121,7 @@ performResetTransformationsSetup		string $parent, int $forceFactorySettings	perf
 performResolveInterpenetration	string	int $action	performResolveInterpenetration.mel	missing	
 performResolveInterpenetrationCallback		string $parent, int $doIt	performResolveInterpenetration.mel	missing	
 performResolveInterpenetrationSetup		string $parent, int $forceFactorySettings	performResolveInterpenetration.mel	missing	
-performReverse	string	int $action, string $goToTool	performReverse.mel	missing	
+performReverse	string	int $action, string $goToTool	performReverse.mel	done	scripts/others/performReverse.mel
 performRevolve	string	int $action, string $goToTool	performRevolve.mel	missing	
 performRotationInterpolation		string $mode, string $selectionConnection	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 performScaleConstraint	string	int $action	performScaleConstraint.mel	done	scripts/others/performScaleConstraint.mel
@@ -12681,12 +12681,12 @@ retimeMoveByFrame		int $moveBy	graphEditorPanel.mel	missing
 retopoPreCmdInspectInput		int $errors[]	doPerformPolyRetopo.mel	missing	
 retopoPreCmdInspectInputEnforceManifold		int $errors[]	doPerformPolyRetopo.mel	missing	
 returnsTrue	int		loadRenderLayerFilters.mel	missing	
-reverseCurveCallback		string $parent, int $doIt, string $goToTool	performReverse.mel	missing	
-reverseCurveProperties			reverseCurveToolScript.mel	missing	
-reverseCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performReverse.mel	missing	
-reverseCurveToolScript	string	int $setToTool	reverseCurveToolScript.mel	missing	
-reverseCurveToolSetup		int $forceFactorySettings, string $goToTool	reverseCurveToolScript.mel	missing	
-reverseCurveValues		string $toolName	reverseCurveToolScript.mel	missing	
+reverseCurveCallback		string $parent, int $doIt, string $goToTool	performReverse.mel	done	scripts/others/performReverse.mel
+reverseCurveProperties			reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
+reverseCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performReverse.mel	done	scripts/others/performReverse.mel
+reverseCurveToolScript	string	int $setToTool	reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
+reverseCurveToolSetup		int $forceFactorySettings, string $goToTool	reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
+reverseCurveValues		string $toolName	reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
 reversePreset		int $doHistory, int $replaceOriginal, int $reverseSurfaceDirection	reversePreset.mel	missing	
 reverseSetOptionVars		int $forceFactorySettings	reverseSetOptionVars.mel	missing	
 reverseSurfaceCallback		string $parent, int $doIt, string $goToTool	performSurfaceReverse.mel	missing	
