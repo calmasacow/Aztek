@@ -31,6 +31,11 @@ MObject curveObject(AzCurve* handle) {
 MFnNurbsCurveData::MFnNurbsCurveData() {}
 MFnNurbsCurveData::MFnNurbsCurveData(const MObject& o, MStatus* st) { obj_ = o; if (st) *st = MS::kSuccess; }
 MFn::Type MFnNurbsCurveData::type() const { return MFn::kNurbsCurveData; }
+MObject MFnNurbsCurveData::create(MStatus* st) {
+    obj_ = az::curveObject(0);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
 
 static bool localCurveValid(const az::CurveData* d) {
     return d && d->owned && d->degree >= 1 && d->cvs.size() > (size_t)d->degree &&
@@ -231,8 +236,8 @@ bool solveLinear(std::vector<std::vector<double> > a, std::vector<MPoint>& b) {
 MFnNurbsCurve::MFnNurbsCurve() {}
 MFnNurbsCurve::MFnNurbsCurve(const MObject& o, MStatus* st) {
     obj_ = o;
-    if (st) *st = localCurveValid(curveDataOf(o)) ? MS::kSuccess
-                  : (o.azData() && o.azData()->curve && o.azData()->curve->handle) ? MS::kSuccess : MS::kInvalidParameter;
+    // A kit-owned curve is valid by its data; empty curve data is still curve data, and its curve is written by a compute.
+    if (st) *st = (localCurveValid(curveDataOf(o)) || (o.azData() && o.azData()->curve)) ? MS::kSuccess : MS::kInvalidParameter;
 }
 MFn::Type MFnNurbsCurve::type() const { return MFn::kNurbsCurve; }
 
