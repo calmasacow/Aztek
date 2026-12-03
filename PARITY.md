@@ -5746,3 +5746,8 @@ scenes: the same picture but for line edges.
   host has no shot command or sequencer track view, so the panel is a window with a shot list, the scrollbar work is
   kept in optionVars or an existing scroll field, and expand/compress act on the session records. Unchecked against
   the reference.
+- 03/12/2026: fbxWrapper (49 procedures): the FBX/Humanoid IK wrapper. Characters, slot ids, states, source inputs,
+  locking/enabling, keying groups and the HIK wrappers use the host's HIK commands and node types; control sets use
+  HIKControlSetNode with session FK/IK maps. State building and the Connect procedures connect matching HIK attributes
+  when they exist and keep a session map otherwise; auxiliary effectors/pivots and the SK offsets are locators and
+  session records, as the host has no FBX auxiliary slots or offset store. Unchecked against the reference.

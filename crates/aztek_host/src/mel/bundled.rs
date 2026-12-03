@@ -175,6 +175,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/extrudePreset.mel", include_str!("../../../../scripts/others/extrudePreset.mel")),
     ("others/extrudeSetOptionVars.mel", include_str!("../../../../scripts/others/extrudeSetOptionVars.mel")),
     ("others/extrudeToolScript.mel", include_str!("../../../../scripts/others/extrudeToolScript.mel")),
+    ("others/fbxWrapper.mel", include_str!("../../../../scripts/others/fbxWrapper.mel")),
     ("others/fileBrowser.mel", include_str!("../../../../scripts/others/fileBrowser.mel")),
     ("others/fileDialogFilterTypes.mel", include_str!("../../../../scripts/others/fileDialogFilterTypes.mel")),
     ("others/fileOptions.mel", include_str!("../../../../scripts/others/fileOptions.mel")),
