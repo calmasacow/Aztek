@@ -55,9 +55,9 @@ addHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing
 addHyperShadePanel		string $panel	hyperShadePanel.mel	missing	
 AddIkToControlSet		string $pControlSet, string $pIkEffector, int $pEffectorId, int $pEffectorSetId	fbxWrapper.mel	missing	
 addImageWindowPanel		string $whichPanel	imageWindowPanel.mel	missing	
-addInfluenceCallback		string $parent, int $doIt	performAddInfluence.mel	missing	
-addInfluenceOptions			performAddInfluence.mel	missing	
-addInfluenceSetup		string $parent, int $forceFactorySettings	performAddInfluence.mel	missing	
+addInfluenceCallback		string $parent, int $doIt	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
+addInfluenceOptions			performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
+addInfluenceSetup		string $parent, int $forceFactorySettings	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
 addJointAndEffector		string $joint, string $jointsArray[], string $effectorsArray[]	loadFullBodyIKFunctions.mel	missing	
 addMakeLiveEntries		string $menu, string $list[], int $slotId, int $addCmd	statusLine.mel	missing	
 addMapUIFrame		int $type	performSurfaceSampling.mel	missing	
@@ -3566,7 +3566,7 @@ buildAnimEditSnapMenuItems		int $performBase, string $selectionConnection, int $
 buildAnimEditUndoRedoMenuItems			loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildAnimLayerArray	string[]		layerEditor.mel	done	scripts/others/layerEditor.mel
 buildAnimLayerArrayRecursive		string $layer, string $layerArray[]	layerEditor.mel	done	scripts/others/layerEditor.mel
-buildAssetContextHelpItems		string $nameRoot, string $menuParent	assetWindow.mel	missing	
+buildAssetContextHelpItems		string $nameRoot, string $menuParent	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 buildAssetsMenu		string $assetInfo, string $parent	buildAssetsMenu.mel	missing	
 buildAssignFavouriteMenu		string $parent, string $item	buildShaderMenus.mel	missing	
 buildAssignShaderMenu		string $parent, string $item, string $RMBItem	buildShaderMenus.mel	missing	
@@ -3715,7 +3715,7 @@ buildParticleCollisionEventsContextHelpItem		string $nameRoot, string $menuParen
 buildPerCameraVisibilitySubmenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 buildPerspLookthruMenu		string $parent, string $panel	buildPerspLookthruMenu.mel	missing	
 buildPhotoshopEditTextureContextHelpItems		string $nameRoot, string $menuParent	photoshopEditTexture.mel	missing	
-buildPhotoshopPaintTexContextHelpItems		string $nameRoot, string $menuParent	photoShopPaintTex.mel	missing	
+buildPhotoshopPaintTexContextHelpItems		string $nameRoot, string $menuParent	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 buildPixmapFileFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildPlugInFileFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildPolyConstraintContextHelpItems		string $nameRoot, string $menuParent	polySelConstraintPanel.mel	done	scripts/others/polySelConstraintPanel.mel
@@ -5836,7 +5836,7 @@ doActivateClipArgList		string $version, string $args[]	doActivateClipArgList.mel
 doActivateFBIKPivot			doActivateFBIKPivot.mel	missing	
 doAddAnimationOffsetArgList	string	string $version, string $args[]	doAddAnimationOffsetArgList.mel	missing	
 doAddFBIKAuxEffectorToBodyPart			doAddFBIKAuxEffectorToBodyPart.mel	missing	
-doAddInfluenceArgList		int $version, string $args[]	doAddInfluenceArgList.mel	missing	
+doAddInfluenceArgList		int $version, string $args[]	doAddInfluenceArgList.mel	done	scripts/others/doAddInfluenceArgList.mel
 doAddMissingEffectors		string $typeFlag	doAddMissingEffectors.mel	missing	
 doAddToContainer		int $version, string $args[]	doAddToContainer.mel	missing	
 doAlembicExportArgList		string $version, string $args[]	doAlembicExportArgList.mel	missing	
@@ -6057,7 +6057,7 @@ doRemoveClipArgList		string $version, string $args[]	doRemoveClipArgList.mel	mis
 doRemoveConstraintTarget		string $version, string $args[]	doRemoveConstraintTarget.mel	missing	
 doRemoveDuplicateShadingNetworks	int	string $toRemove[], string $toKeep[]	removeDuplicateNetworksUtils.mel	missing	
 doRemoveFromContainer		int $version, string $args[]	doRemoveFromContainer.mel	missing	
-doRemoveInfluenceArgList		int $version, string $args[]	doRemoveInfluenceArgList.mel	missing	
+doRemoveInfluenceArgList		int $version, string $args[]	doRemoveInfluenceArgList.mel	done	scripts/others/doRemoveInfluenceArgList.mel
 doRemoveJoint			doRemoveJoint.mel	missing	
 doRemoveShotArgList		string $version, string $args[]	doRemoveShotArgList.mel	missing	
 doRemoveUnusedInfluencesArgList	int	int $version, string $args[]	doRemoveUnusedInfluencesArgList.mel	done	scripts/others/doRemoveUnusedInfluencesArgList.mel
@@ -7325,7 +7325,7 @@ getEdges	string[]		getEdges.mel	done	scripts/others/getEdges.mel
 getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-getEditedContainer	string	string $assetInfo	assetWindow.mel	missing	
+getEditedContainer	string	string $assetInfo	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 getEditorViewVars			doPlayblastArgList.mel	missing	
 getEffectorFromCharacterStateFromCharacter	string[]	string $pCharacter	fbxWrapper.mel	missing	
 getEffectorRotatePinState	int	string $obj	loadFullBodyIKFunctions.mel	missing	
@@ -9117,7 +9117,7 @@ isLastMenuInAllMenuSets	int	string $curMenuSet	menuSetEditor.mel	missing
 isLayerBarVisible	int		isLayerBarVisible.mel	missing	
 isLayersRaised	int		initLayers.mel	missing	
 isLeafRollBone	int	string $name	hikSkeletonUtils.mel	missing	
-isLeftWinSelection	int	string $assetInfo, string $plug	assetWindow.mel	missing	
+isLeftWinSelection	int	string $assetInfo, string $plug	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 isLegacyViewportEnabled	int		isLegacyViewportEnabled.mel	missing	
 isLightningGroup	int	string $object	lightning.mel	missing	
 islookingThroughCamera	int	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
@@ -9686,9 +9686,9 @@ materialTemplateOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	m
 materialTemplateOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	missing	
 materialTemplatesEnabled	int		materialTemplatesEnabled.mel	missing	
 matrixNodesInitStrings			matrixNodesInitStrings.mel	missing	
-maxInfluencesCallback		string $parent, int $doIt	performMaxInfluences.mel	missing	
-maxInfluencesOptions			performMaxInfluences.mel	missing	
-maxInfluencesSetup		string $parent, int $forceFactorySettings	performMaxInfluences.mel	missing	
+maxInfluencesCallback		string $parent, int $doIt	performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
+maxInfluencesOptions			performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
+maxInfluencesSetup		string $parent, int $forceFactorySettings	performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
 maya1_0_bugs_diagnostic			renderChecker.mel	missing	
 mayaBatchRender			mayaBatchRender.mel	missing	
 mayaBatchRenderProcedure		int $isInteractiveBatch, // interactive batch or command line rendering string $sceneName, // the original scene name before export string $layer, // render specific layer string $renderer, // use specific renderer is not empty string. string $option // optional arg to the render command	mayaBatchRenderProcedure.mel	missing	
@@ -10432,9 +10432,9 @@ pasteShotsAvailable	int		SequenceEdMenu.mel	missing
 pasteVertexWeightsCallback		string $parent, int $doIt	performPasteVertexWeights.mel	missing	
 pasteVertexWeightsOptions			performPasteVertexWeights.mel	missing	
 pasteVertexWeightsSetup		string $parent, int $forceFactorySettings	performPasteVertexWeights.mel	missing	
-pathAnimationCallback		string $parent, int $doIt	performPathAnimation.mel	missing	
-pathAnimationSetup		string $parent, int $forceFactorySettings	performPathAnimation.mel	missing	
-pathAnimEnabling		string $parent, int $widget	performPathAnimation.mel	missing	
+pathAnimationCallback		string $parent, int $doIt	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
+pathAnimationSetup		string $parent, int $forceFactorySettings	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
+pathAnimEnabling		string $parent, int $widget	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
 pathsBrowser		string $whichPath, // e.g. furFilesPath string $pathName, // e.g. FurFiles string $dirRule	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 pb3dPaint		int $mode	polyBrushControl.mel	missing	
 pbColorPaint		int $mode	polyBrushControl.mel	missing	
@@ -10495,7 +10495,7 @@ performActionLegacyBooleanOpChange			polyPerformAction.mel	done	scripts/others/p
 performAddAnimationOffset	string	int $action	performAddAnimationOffset.mel	missing	
 performAddCombinationShape	string	int $action	performAddCombinationShape.mel	missing	
 performAddFullBodyIk	string	int $action	performAddFullBodyIk.mel	missing	
-performAddInfluence	string	int $action	performAddInfluence.mel	missing	
+performAddInfluence	string	int $action	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
 performAddMissingEffectors	string	int $action	performAddMissingEffectors.mel	missing	
 performAddToContainer	string	int $action	performAddToContainer.mel	missing	
 performAimConstraint	string	int $action	performAimConstraint.mel	done	scripts/others/performAimConstraint.mel
@@ -10534,7 +10534,7 @@ performAreaLight	string	int $action	performAreaLight.mel	missing
 performAssignHairConstraint	string	int $action	performAssignHairConstraint.mel	missing	
 performAssignHairConstraintCallback		string $parent, int $doIt	performAssignHairConstraint.mel	missing	
 performAssignHairConstraintSetup		string $parent, int $forceFactorySettings	performAssignHairConstraint.mel	missing	
-performAssumePrefAngle	string	int $action	performAssumePrefAngle.mel	missing	
+performAssumePrefAngle	string	int $action	performAssumePrefAngle.mel	done	scripts/others/performAssumePrefAngle.mel
 performAttachCrv	string	int $action, string $goToTool	performAttachCrv.mel	missing	
 performAttachSrf	string	int $action, string $goToTool	performAttachSrf.mel	missing	
 performAutobindContainer	string	int $action	performAutobindContainer.mel	missing	
@@ -10802,7 +10802,7 @@ performMatchTransformSetup		string $parent, int $forceFactorySettings	performMat
 performMatchTranslate	string	int $action	performMatchTranslate.mel	done	scripts/others/performMatchTranslate.mel
 performMatchTranslateCallback		string $parent, int $doIt	performMatchTranslate.mel	partial	scripts/others/performMatchTranslate.mel; the option box is not checked in a running window
 performMatchTranslateSetup		string $parent, int $forceFactorySettings	performMatchTranslate.mel	partial	scripts/others/performMatchTranslate.mel; the option box is not checked in a running window
-performMaxInfluences	string	int $action	performMaxInfluences.mel	missing	
+performMaxInfluences	string	int $action	performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
 performMergeCacheClip	string	int $action, string $clipEd	performMergeCacheClip.mel	missing	
 performMirrorDeformerWeights	string	int $action	performMirrorDeformerWeights.mel	missing	
 performMirrorJoint	string	int $action	performMirrorJoint.mel	done	scripts/others/performMirrorJoint.mel
@@ -10852,7 +10852,7 @@ performPasteClip	string	int $action	performPasteClip.mel	missing
 performPasteKey	string	int $action, string $selectionConnection	performPasteKey.mel	missing	
 performPasteKeyArgList	string	string $version, string $args[]	performPasteKeyArgList.mel	missing	
 performPasteVertexWeights	string	int $action	performPasteVertexWeights.mel	missing	
-performPathAnimation	string	int $action	performPathAnimation.mel	missing	
+performPathAnimation	string	int $action	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
 performPeakRemover	string	int $action, string $selectionConnection	performPeakRemover.mel	missing	
 performPivotCycle		string $position	uvTkBuildTransformOptions.mel	missing	
 performPixelSnapOptions	string	int $action	performPixelSnapOptions.mel	missing	
@@ -10877,15 +10877,15 @@ performPolyAutoSeamUVSetup		string $parent, int $forceFactorySettings	performPol
 performPolyAutoUnwrap	string	int $option	performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 performPolyAutoUnwrapCallback		string $parent, int $doIt	performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 performPolyAutoUnwrapSetup		string $parent, int $forceFactorySettings	performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
-performPolyAverageNormal	string	int $option	performPolyAverageNormal.mel	missing	
-performPolyAverageNormalCallback		string $parent, int $doIt	performPolyAverageNormal.mel	missing	
-performPolyAverageNormalSetup		string $parent, int $forceFactorySettings	performPolyAverageNormal.mel	missing	
+performPolyAverageNormal	string	int $option	performPolyAverageNormal.mel	done	scripts/others/performPolyAverageNormal.mel
+performPolyAverageNormalCallback		string $parent, int $doIt	performPolyAverageNormal.mel	done	scripts/others/performPolyAverageNormal.mel
+performPolyAverageNormalSetup		string $parent, int $forceFactorySettings	performPolyAverageNormal.mel	done	scripts/others/performPolyAverageNormal.mel
 performPolyAverageVertex	string	int $option	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
 performPolyAverageVertexCallback		string $parent, int $doIt	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
 performPolyAverageVertexSetup		string $parent, int $forceFactorySettings	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
-performPolyBevel	string	int $option	performPolyBevel.mel	missing	
-performPolyBevelCallback		string $parent, int $doIt	performPolyBevel.mel	missing	
-performPolyBevelSetup		string $parent, int $forceFactorySettings	performPolyBevel.mel	missing	
+performPolyBevel	string	int $option	performPolyBevel.mel	done	scripts/others/performPolyBevel.mel
+performPolyBevelCallback		string $parent, int $doIt	performPolyBevel.mel	done	scripts/others/performPolyBevel.mel
+performPolyBevelSetup		string $parent, int $forceFactorySettings	performPolyBevel.mel	done	scripts/others/performPolyBevel.mel
 performPolyBoolean	string	int $option	performPolyBoolean.mel	missing	
 performPolyBooleanCallback		string $parent, int $doIt	performPolyBoolean.mel	missing	
 performPolyBooleanSetup		string $parent, int $forceFactorySettings	performPolyBoolean.mel	missing	
@@ -10898,7 +10898,7 @@ performPolyChamferVertexSetup		string $parent, int $forceFactorySettings	perform
 performPolyChipOff	string	int $option, int $operation	performPolyChipOff.mel	missing	
 performPolyChipOffCallback		int $operation, string $parent, int $doIt	performPolyChipOff.mel	missing	
 performPolyChipOffSetup		int $operation, string $parent, int $forceFactorySettings	performPolyChipOff.mel	missing	
-performPolyCircularize	string	int $option	performPolyCircularize.mel	missing	
+performPolyCircularize	string	int $option	performPolyCircularize.mel	done	scripts/others/performPolyCircularize.mel
 performPolyCleanup	string	int $option	performPolyCleanup.mel	missing	
 performPolyCleanupCallback		string $parent, int $doIt	performPolyCleanup.mel	missing	
 performPolyCleanupSetup		string $parent, int $forceFactorySettings	performPolyCleanup.mel	missing	
@@ -10926,16 +10926,16 @@ performPolyDeleteElements			performPolyDeleteElements.mel	done	scripts/others/pe
 performPolyDisc	string	int $action	performPolyDisc.mel	missing	
 performPolyDistributeShells	string	int $action	performPolyDistributeShells.mel	missing	
 performPolyDistributeUVs	string	int $action	performPolyDistributeUVs.mel	missing	
-performPolyDuplicateEdge	string	int $option	performPolyDuplicateEdge.mel	missing	
-performPolyDuplicateEdgeCallback		string $parent, int $doIt	performPolyDuplicateEdge.mel	missing	
-performPolyDuplicateEdgeSetup		string $parent, int $forceFactorySettings	performPolyDuplicateEdge.mel	missing	
-performPolyEditEdgeFlow	string	int $option	performPolyEditEdgeFlow.mel	missing	
-performPolyEditEdgeFlowCallback		string $parent, int $doIt	performPolyEditEdgeFlow.mel	missing	
-performPolyEditEdgeFlowSetup		string $parent, int $forceFactorySettings	performPolyEditEdgeFlow.mel	missing	
+performPolyDuplicateEdge	string	int $option	performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
+performPolyDuplicateEdgeCallback		string $parent, int $doIt	performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
+performPolyDuplicateEdgeSetup		string $parent, int $forceFactorySettings	performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
+performPolyEditEdgeFlow	string	int $option	performPolyEditEdgeFlow.mel	done	scripts/others/performPolyEditEdgeFlow.mel
+performPolyEditEdgeFlowCallback		string $parent, int $doIt	performPolyEditEdgeFlow.mel	done	scripts/others/performPolyEditEdgeFlow.mel
+performPolyEditEdgeFlowSetup		string $parent, int $forceFactorySettings	performPolyEditEdgeFlow.mel	done	scripts/others/performPolyEditEdgeFlow.mel
 performPolyExtrude	string	int $option	performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
-performPolyExtrudeVertex	string	int $option	performPolyExtrudeVertex.mel	missing	
-performPolyExtrudeVertexCallback		string $parent, int $doIt	performPolyExtrudeVertex.mel	missing	
-performPolyExtrudeVertexSetup		string $parent, int $forceFactorySettings	performPolyExtrudeVertex.mel	missing	
+performPolyExtrudeVertex	string	int $option	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
+performPolyExtrudeVertexCallback		string $parent, int $doIt	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
+performPolyExtrudeVertexSetup		string $parent, int $forceFactorySettings	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
 performPolyFlipUV		int $flipType	textureWindowCreateToolBar.mel	missing	
 performPolyForceUV	string	string $function, int $action	performPolyForceUV.mel	missing	
 performPolyForceUVArgList	string	string $version, string $args[], string $uvSetName	performPolyForceUVArgList.mel	done	scripts/others/performPolyForceUVArgList.mel
@@ -10950,19 +10950,19 @@ performPolyLayoutUVSetup		string $parent, int $forceFactorySettings	performPolyL
 performPolyMapBorderCallback		string $parent, int $doIt	performPolyUntangleUV.mel	missing	
 performPolyMapBorderSetup		string $parent, int $forceFactorySettings	performPolyUntangleUV.mel	missing	
 performPolyMapSew			performPolyMapSew.mel	missing	
-performPolyMapSewMove	string	int $option	performPolyMapSewMove.mel	missing	
-performPolyMapSewMoveCallback		string $parent, int $doIt	performPolyMapSewMove.mel	missing	
-performPolyMapSewMoveSetup		string $parent, int $forceFactorySettings	performPolyMapSewMove.mel	missing	
+performPolyMapSewMove	string	int $option	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
+performPolyMapSewMoveCallback		string $parent, int $doIt	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
+performPolyMapSewMoveSetup		string $parent, int $forceFactorySettings	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
 performPolyMatchUVs	string	int $action	performPolyMatchUVs.mel	missing	
 performPolyMerge	string	int $option	performPolyMerge.mel	done	scripts/others/performPolyMerge.mel
 performPolyMergeCallback		string $parent, int $doIt, int $mergeType	performPolyMerge.mel	done	scripts/others/performPolyMerge.mel
 performPolyMergeSetup		string $parent, int $forceFactorySettings, int $mergeType	performPolyMerge.mel	done	scripts/others/performPolyMerge.mel
-performPolyMergeUV	string	int $option	performPolyMergeUV.mel	missing	
-performPolyMergeUVCallback		string $parent, int $doIt	performPolyMergeUV.mel	missing	
-performPolyMergeUVSetup		string $parent, int $forceFactorySettings	performPolyMergeUV.mel	missing	
-performPolyMergeVertex	string	int $option	performPolyMergeVertex.mel	missing	
-performPolyMergeVertexCallback		string $parent, int $doIt	performPolyMergeVertex.mel	missing	
-performPolyMergeVertexSetup		string $parent, int $forceFactorySettings	performPolyMergeVertex.mel	missing	
+performPolyMergeUV	string	int $option	performPolyMergeUV.mel	done	scripts/others/performPolyMergeUV.mel
+performPolyMergeUVCallback		string $parent, int $doIt	performPolyMergeUV.mel	done	scripts/others/performPolyMergeUV.mel
+performPolyMergeUVSetup		string $parent, int $forceFactorySettings	performPolyMergeUV.mel	done	scripts/others/performPolyMergeUV.mel
+performPolyMergeVertex	string	int $option	performPolyMergeVertex.mel	done	scripts/others/performPolyMergeVertex.mel
+performPolyMergeVertexCallback		string $parent, int $doIt	performPolyMergeVertex.mel	done	scripts/others/performPolyMergeVertex.mel
+performPolyMergeVertexSetup		string $parent, int $forceFactorySettings	performPolyMergeVertex.mel	done	scripts/others/performPolyMergeVertex.mel
 performPolyMirror	string	int $option	performPolyMirror.mel	missing	
 performPolyMirrorCallback		string $parent, int $doIt	performPolyMirror.mel	missing	
 performPolyMirrorCut	string	int $option	performPolyMirrorCut.mel	missing	
@@ -10971,16 +10971,16 @@ performPolyMove	string	string $comp, int $option	performPolyMove.mel	missing
 performPolyMoveCallback		string $comp, string $parent, int $doIt	performPolyMove.mel	missing	
 performPolyMoveSetup		string $comp, string $parent, int $forceFactorySettings	performPolyMove.mel	missing	
 performPolyMultiLayoutUV	string	int $option	performPolyLayoutUV.mel	missing	
-performPolyNormal	string	int $option, int $mode, int $ret	performPolyNormal.mel	missing	
-performPolyNormalCallback		string $parent, int $doIt	performPolyNormal.mel	missing	
-performPolyNormalSetup		string $parent, int $forceFactorySettings	performPolyNormal.mel	missing	
+performPolyNormal	string	int $option, int $mode, int $ret	performPolyNormal.mel	done	scripts/others/performPolyNormal.mel
+performPolyNormalCallback		string $parent, int $doIt	performPolyNormal.mel	done	scripts/others/performPolyNormal.mel
+performPolyNormalSetup		string $parent, int $forceFactorySettings	performPolyNormal.mel	done	scripts/others/performPolyNormal.mel
 performPolyNudgeUVs		string $dir	performPolyNudgeUVs.mel	missing	
 performPolyOptimizeUV	string	int $action	performPolyOptimizeUV.mel	missing	
 performPolyPinSelectionUVOptions	string	int $option	performPolyPinSelectionUVOptions.mel	missing	
 performPolyPlatonic	string	int $action	performPolyPlatonic.mel	missing	
-performPolyPoke	string	int $option	performPolyPoke.mel	missing	
-performPolyPokeCallback		string $parent, int $doIt	performPolyPoke.mel	missing	
-performPolyPokeSetup		string $parent, int $forceFactorySettings	performPolyPoke.mel	missing	
+performPolyPoke	string	int $option	performPolyPoke.mel	done	scripts/others/performPolyPoke.mel
+performPolyPokeCallback		string $parent, int $doIt	performPolyPoke.mel	done	scripts/others/performPolyPoke.mel
+performPolyPokeSetup		string $parent, int $forceFactorySettings	performPolyPoke.mel	done	scripts/others/performPolyPoke.mel
 performPolyPrimitive	string	string $operation, int $option	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 performPolyPrimitiveCallback		string $op, string $parent, int $doIt	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 performPolyPrimitiveSetup		string $op, string $parent, int $forceFactorySettings	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
@@ -10988,17 +10988,17 @@ performPolyProjection	string	string $primitive, int $option	performPolyProjectio
 performPolyProjectionArgList	string	string $version, string $args[], string $uvSetName	performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
 performPolyProjectionCallback		string $primitive, string $args[], string $uvSetName, string $parent, int $doIt	performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
 performPolyProjectionSetup		string $primitive, string $parent, int $forceFactorySettings	performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
-performPolyQuadrangulate	string	int $option	performPolyQuadrangulate.mel	missing	
-performPolyQuadrangulateCallback		string $parent, int $doIt	performPolyQuadrangulate.mel	missing	
-performPolyQuadrangulateSetup		string $parent, int $forceFactorySettings	performPolyQuadrangulate.mel	missing	
+performPolyQuadrangulate	string	int $option	performPolyQuadrangulate.mel	done	scripts/others/performPolyQuadrangulate.mel
+performPolyQuadrangulateCallback		string $parent, int $doIt	performPolyQuadrangulate.mel	done	scripts/others/performPolyQuadrangulate.mel
+performPolyQuadrangulateSetup		string $parent, int $forceFactorySettings	performPolyQuadrangulate.mel	done	scripts/others/performPolyQuadrangulate.mel
 performPolyReduce	string	int $option	performPolyReduce.mel	missing	
 performPolyReduceCallback		string $parent, int $doIt	performPolyReduce.mel	missing	
 performPolyReduceSetup		string $parent, int $forceFactorySettings	performPolyReduce.mel	missing	
 performPolyRelaxUVCallback		string $parent, int $doIt	performPolyUntangleUV.mel	missing	
 performPolyRelaxUVSetup		string $parent, int $forceFactorySettings	performPolyUntangleUV.mel	missing	
-performPolyRemesh	string	int $option	performPolyRemesh.mel	missing	
-performPolyRemeshCallback		string $parent, int $doIt	performPolyRemesh.mel	missing	
-performPolyRemeshSetup		string $parent, int $forceFactorySettings	performPolyRemesh.mel	missing	
+performPolyRemesh	string	int $option	performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
+performPolyRemeshCallback		string $parent, int $doIt	performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
+performPolyRemeshSetup		string $parent, int $forceFactorySettings	performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
 performPolyReorderVertex	int		performPolyReorderVertex.mel	missing	
 performPolyRetopo	string	int $option	performPolyRetopo.mel	missing	
 performPolyRetopoCallback		string $parent, int $doIt	performPolyRetopo.mel	missing	
@@ -11015,12 +11015,12 @@ performPolyRotateUVsSetup		string $parent, int $forceFactorySettings	performPoly
 performPolySetNormal	string	int $option	performPolySetNormal.mel	missing	
 performPolySetNormalCallback		string $parent, int $doIt	performPolySetNormal.mel	missing	
 performPolySetNormalSetup		string $parent, int $forceFactorySettings	performPolySetNormal.mel	missing	
-performPolySetToFaceNormal	string	int $option	performPolySetToFaceNormal.mel	missing	
-performPolySetToFaceNormalCallback		string $parent, int $doIt	performPolySetToFaceNormal.mel	missing	
-performPolySetToFaceNormalSetup		string $parent, int $forceFactorySettings	performPolySetToFaceNormal.mel	missing	
-performPolySewEdge	string	int $option	performPolySewEdge.mel	missing	
-performPolySewEdgeCallback		string $parent, int $doIt	performPolySewEdge.mel	missing	
-performPolySewEdgeSetup		string $parent, int $forceFactorySettings	performPolySewEdge.mel	missing	
+performPolySetToFaceNormal	string	int $option	performPolySetToFaceNormal.mel	done	scripts/others/performPolySetToFaceNormal.mel
+performPolySetToFaceNormalCallback		string $parent, int $doIt	performPolySetToFaceNormal.mel	done	scripts/others/performPolySetToFaceNormal.mel
+performPolySetToFaceNormalSetup		string $parent, int $forceFactorySettings	performPolySetToFaceNormal.mel	done	scripts/others/performPolySetToFaceNormal.mel
+performPolySewEdge	string	int $option	performPolySewEdge.mel	done	scripts/others/performPolySewEdge.mel
+performPolySewEdgeCallback		string $parent, int $doIt	performPolySewEdge.mel	done	scripts/others/performPolySewEdge.mel
+performPolySewEdgeSetup		string $parent, int $forceFactorySettings	performPolySewEdge.mel	done	scripts/others/performPolySewEdge.mel
 performPolyShellSeparate			performPolyShellSeparate.mel	missing	
 performPolySmartBevel	string	int $option	performPolySmartBevel.mel	missing	
 performPolySmartBevelCallback		string $parent, int $doIt	performPolySmartBevel.mel	missing	
@@ -11029,10 +11029,10 @@ performPolySmartExtrude	string	int $option	performPolySmartExtrude.mel	missing
 performPolySmooth	string	int $option	performPolySmooth.mel	missing	
 performPolySmoothCallback		string $parent, int $doIt	performPolySmooth.mel	missing	
 performPolySmoothSetup		string $parent, int $forceFactorySettings	performPolySmooth.mel	missing	
-performPolySoftEdge	string	int $option	performPolySoftEdge.mel	missing	
-performPolySoftEdgeCallback		string $parent, int $doIt	performPolySoftEdge.mel	missing	
+performPolySoftEdge	string	int $option	performPolySoftEdge.mel	done	scripts/others/performPolySoftEdge.mel
+performPolySoftEdgeCallback		string $parent, int $doIt	performPolySoftEdge.mel	done	scripts/others/performPolySoftEdge.mel
 performPolySoftEdgeMethodToggle			performPolySoftEdge.mel	missing	
-performPolySoftEdgeSetup		string $parent, int $forceFactorySettings	performPolySoftEdge.mel	missing	
+performPolySoftEdgeSetup		string $parent, int $forceFactorySettings	performPolySoftEdge.mel	done	scripts/others/performPolySoftEdge.mel
 performPolySpinEdge		int $op	performPolySpinEdge.mel	missing	
 performPolyStraightenUV	string	int $option	performPolyStraightenUV.mel	missing	
 performPolyStraightenUVCallback		string $parent, int $doIt	performPolyStraightenUV.mel	missing	
@@ -11097,7 +11097,7 @@ performRelaxInitialStateSetup		string $parent, int $forceFactorySettings	perform
 performRemoveConstraintTarget	string	int $action	performRemoveConstraintTarget.mel	missing	
 performRemoveDynamicConstraint	string	int $flag, string $scope	performRemoveDynamicConstraint.mel	missing	
 performRemoveFromContainer	string	int $action	performRemoveFromContainer.mel	missing	
-performRemoveInfluence	string	int $action	performRemoveInfluence.mel	missing	
+performRemoveInfluence	string	int $action	performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
 performRemoveNCloth	string	int $flag, string $scope	performRemoveNCloth.mel	missing	
 performRemoveUnusedInfluences	string	int $action	performRemoveUnusedInfluences.mel	done	scripts/others/performRemoveUnusedInfluences.mel
 performRenameCurrentUVSet	string	int $option	performRenameCurrentUVSet.mel	missing	
@@ -11121,7 +11121,7 @@ performResetTransformationsSetup		string $parent, int $forceFactorySettings	perf
 performResolveInterpenetration	string	int $action	performResolveInterpenetration.mel	missing	
 performResolveInterpenetrationCallback		string $parent, int $doIt	performResolveInterpenetration.mel	missing	
 performResolveInterpenetrationSetup		string $parent, int $forceFactorySettings	performResolveInterpenetration.mel	missing	
-performReverse	string	int $action, string $goToTool	performReverse.mel	missing	
+performReverse	string	int $action, string $goToTool	performReverse.mel	done	scripts/others/performReverse.mel
 performRevolve	string	int $action, string $goToTool	performRevolve.mel	missing	
 performRotationInterpolation		string $mode, string $selectionConnection	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 performScaleConstraint	string	int $action	performScaleConstraint.mel	done	scripts/others/performScaleConstraint.mel
@@ -11154,7 +11154,7 @@ performSetKeyframe	string	int $action	performSetKeyframe.mel	missing
 performSetKeyframeArgList	string	string $version, string $args[]	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
 performSetNClothStartState		int $setStartState	performSetNClothStartState.mel	missing	
 performSetOffsetObject			performSetOffsetObject.mel	missing	
-performSetPrefAngle	string	int $action	performSetPrefAngle.mel	missing	
+performSetPrefAngle	string	int $action	performSetPrefAngle.mel	done	scripts/others/performSetPrefAngle.mel
 performSetTangent	string	int $action	performSetTangent.mel	missing	
 performSetTimecode			performSetTimecode.mel	missing	
 performSetupLod	string	int $action	performSetupLod.mel	missing	
@@ -11184,7 +11184,7 @@ performSnapKeyArgList	string	int $version, string $args[]	performSnapKeyArgList.
 performSnapPtToPt	string	int $action	performSnapPtToPt.mel	missing	
 performSnapPtToPtCallback		string $parent, int $doIt	performSnapPtToPt.mel	missing	
 performSnapPtToPtSetup		string $parent, int $forceFactorySettings	performSnapPtToPt.mel	missing	
-performSnapshot	string	int $action	performSnapshot.mel	missing	
+performSnapshot	string	int $action	performSnapshot.mel	done	scripts/others/performSnapshot.mel
 performSoftMod	string[]	int $action, int $tryToReuse, int $useSuppliedCenter, float $suppliedCenter[]	performSoftMod.mel	missing	
 performSound		int $showOptionBox, string $node	performSound.mel	missing	
 performSplitClip	string	int $action, string $editor	performSplitClip.mel	missing	
@@ -11441,8 +11441,8 @@ polyChamferVtx	string	int $doHistory, float $width, int $deleteFace	polyChamferV
 polyChangeColorMatChannel		int $opt	initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 polyChangeMaterialBlend		int $opt	initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 polyCheckSelection	string[]	string $fun, string $funtype, int $expandInstances	polyCheckSelection.mel	done	scripts/others/polyCheckSelection.mel
-polyCircularizeCallback		string $parent, int $doIt	performPolyCircularize.mel	missing	
-polyCircularizeSetup		string $parent, int $forceFactorySettings	performPolyCircularize.mel	missing	
+polyCircularizeCallback		string $parent, int $doIt	performPolyCircularize.mel	done	scripts/others/performPolyCircularize.mel
+polyCircularizeSetup		string $parent, int $forceFactorySettings	performPolyCircularize.mel	done	scripts/others/performPolyCircularize.mel
 polyCleanup	string[]	int $allMeshes, int $selectOnly, int $historyOn, int $quads, int $nsided, int $concave, int $holed, int $nonplanar, int $zeroGeom, float $zeroGeomTol, int $zeroEdge, float $zeroEdgeTol, int $zeroMap, float $zeroMapTol	polyCleanup.mel	done	native command
 polyCleanupArgList	string[]	string $version, string $args[]	polyCleanupArgList.mel	done	native command
 polyCleanupOperationChanged		string $parent	performPolyCleanup.mel	missing	
@@ -11723,11 +11723,11 @@ precompExportTreeViewRenderLayerButtonClickCommand		string $toolName, string $it
 precompExportTreeViewRenderPassButtonClickCommand		string $toolName, string $item, int $onoff	performPrecompExport.mel	missing	
 precompExportUpdatePermanentScriptJob		string $toolName, string $tabLayout	performPrecompExport.mel	missing	
 preCutCopyScene		string $operation	cutCopyPaste.mel	missing	
-prefAngleAssumeCallback		string $parent, int $doIt	performAssumePrefAngle.mel	missing	
-prefAngleSetCallback		string $parent, int $doIt	performSetPrefAngle.mel	missing	
-prefAngleSetOptionVars		int $forceSettings	prefAngleTabBasic.mel	missing	
-prefAngleSetup		string $parent, int $forceSettings	prefAngleTabBasic.mel	missing	
-prefAngleTabBasic	string	string $parent	prefAngleTabBasic.mel	missing	
+prefAngleAssumeCallback		string $parent, int $doIt	performAssumePrefAngle.mel	done	scripts/others/performAssumePrefAngle.mel
+prefAngleSetCallback		string $parent, int $doIt	performSetPrefAngle.mel	done	scripts/others/performSetPrefAngle.mel
+prefAngleSetOptionVars		int $forceSettings	prefAngleTabBasic.mel	done	scripts/others/prefAngleTabBasic.mel
+prefAngleSetup		string $parent, int $forceSettings	prefAngleTabBasic.mel	done	scripts/others/prefAngleTabBasic.mel
+prefAngleTabBasic	string	string $parent	prefAngleTabBasic.mel	done	scripts/others/prefAngleTabBasic.mel
 prefAnimDefaultTangentWeightChanged			createPrefWndUI.mel	missing	
 prefAnimEdCadenceLineChanged			createPrefWndUI.mel	missing	
 prefAnimTangentsChanged		int $outTangent	createPrefWndUI.mel	missing	
@@ -12009,7 +12009,7 @@ psdChangeXResolutionDragCmd		int $sz	photoShopPaintTex.mel	missing
 psdChangeYResolutionChCmd		int $sz	photoShopPaintTex.mel	missing	
 psdChangeYResolutionDragCmd		int $sz	photoShopPaintTex.mel	missing	
 psdChannelSelectCmd			psdConvertSolidTxPanel.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-psdCheckConnectionsForChannel	string	string $connectedChannel	photoShopPaintTex.mel	missing	
+psdCheckConnectionsForChannel	string	string $connectedChannel	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdCloseCmd			photoShopPaintTex.mel	missing	
 psdConnectedWinApplyCmd			photoShopPaintTex.mel	missing	
 psdConnectedWinCloseCmd			photoShopPaintTex.mel	missing	
@@ -12053,16 +12053,16 @@ psdEditUpdateWithSelectionChange			photoshopEditTexture.mel	missing
 psdEditWindowResetSettingsCmd			photoshopEditTexture.mel	missing	
 psdEditWindowSaveSettingsCmd			photoshopEditTexture.mel	missing	
 psdEnableDisableUVSnapControl		string $psdShape	photoShopPaintTex.mel	missing	
-psdGetMaterialsGivenShape	string[]	string $psdShape	photoShopPaintTex.mel	missing	
-psdGetProperPath	string	string $tempPath	photoShopPaintTex.mel	missing	
+psdGetMaterialsGivenShape	string[]	string $psdShape	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdGetProperPath	string	string $tempPath	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdIncludeUVSnapShotCmd		int $switchFlag	photoShopPaintTex.mel	missing	
-psdIsConnectedToFileNode	int	string $item	photoShopPaintTex.mel	missing	
-psdIsConnectedToPsdFileNode	int	string $item	photoShopPaintTex.mel	missing	
-psdIsSelectedObjectProper	string	string $sList[]	photoShopPaintTex.mel	missing	
+psdIsConnectedToFileNode	int	string $item	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdIsConnectedToPsdFileNode	int	string $item	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
+psdIsSelectedObjectProper	string	string $sList[]	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdKeepAspectRatioCmd		int $aspect	photoShopPaintTex.mel	missing	
 psdLeftButtonCmd			photoShopPaintTex.mel	missing	
 psdMakeNodeConnections		string $psdFileName, string $snapShotName, int $closeFlag, int $uvSnapPositionTop	photoShopPaintTex.mel	missing	
-psdMakePowerOfTwo	int	int $sz	photoShopPaintTex.mel	missing	
+psdMakePowerOfTwo	int	int $sz	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdProcessConnectProcedurals	string	string $connectedChannel	photoShopPaintTex.mel	missing	
 psdProcessImageFileNamesConnectedToShape		string $shapeObject	photoshopEditTexture.mel	missing	
 psdProcessNodeConnections		string $psdFileName, string $snapShotName, int $uvSnapPositionTop, string $controlName, int $xRes, int $yRes, int $isCreate	photoShopPaintTex.mel	missing	
@@ -12071,7 +12071,7 @@ psdRightButtonCmd			photoShopPaintTex.mel	missing
 psdSaveFile			photoShopPaintTex.mel	missing	
 psdSetFactorySettings		int $factorySettings	photoShopPaintTex.mel	missing	
 psdShowConnectedList	string	string $itemList[], int $closeFlag	photoShopPaintTex.mel	missing	
-psdUpdateFileName	int	string $filename, string $fileType	photoShopPaintTex.mel	missing	
+psdUpdateFileName	int	string $filename, string $fileType	photoShopPaintTex.mel	done	scripts/others/photoShopPaintTex.mel; crates/aztek_host/tests/procs_photo_tex.rs
 psdUpdateTextures			psdUpdateTextures.mel	missing	
 psdUpdateTextureWithNewScene			photoShopPaintTex.mel	missing	
 psdUpdateTextureWithSelectionChanged			photoShopPaintTex.mel	missing	
@@ -12225,7 +12225,7 @@ refObjFeature			refObjFeature.mel	missing
 refreshAE			refreshAE.mel	missing	
 refreshAllCharacterLists			fbxWrapper.mel	missing	
 refreshAssetEditor		string $assetInfo	assetWindow.mel	missing	
-refreshAssetWindows		string $triggerInfo, string $container	assetWindow.mel	missing	
+refreshAssetWindows		string $triggerInfo, string $container	assetWindow.mel	partial	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs; drops dead editors, the rebuild of a matching editor waits on rebuildRightWin
 refreshAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	missing	
 refreshCaptureOptionsFromFileType		string $type	fileOptions.mel	done	scripts/others/fileOptions.mel
 refreshChannelsSDK			setDrivenKeyWindow.mel	missing	
@@ -12302,7 +12302,7 @@ reloadNex			drInit.mel	missing
 reloadNexPanel			drInit.mel	missing	
 rememberPolySelectConstraint			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 rememberViewportSettings	string	string $viewLabel, string $camera	rememberViewportSettings.mel	missing	
-remeshUpdateCustomField			performPolyRemesh.mel	missing	
+remeshUpdateCustomField			performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
 removeActiveTab		string $panel	visorPanel.mel	missing	
 removeAEFilter		string $nodeType	removeAEFilter.mel	missing	
 removeAllNonClickedExecuterTabs		int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -12338,9 +12338,9 @@ removeHyperShadePanel		string $panel	hyperShadePanel.mel	missing
 removeIllegalCharacters	string	string $name	sequencerUtils.mel	missing	
 removeImageplane		string $shot	sequencerUtils.mel	missing	
 removeImageWindowPanel		string $whichPanel	imageWindowPanel.mel	missing	
-removeInfluenceCallback		string $parent, int $doIt	performRemoveInfluence.mel	missing	
-removeInfluenceOptions			performRemoveInfluence.mel	missing	
-removeInfluenceSetup		string $parent, int $forceFactorySettings	performRemoveInfluence.mel	missing	
+removeInfluenceCallback		string $parent, int $doIt	performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
+removeInfluenceOptions			performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
+removeInfluenceSetup		string $parent, int $forceFactorySettings	performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
 removeMaterialSoloing			removeMaterialSoloing.mel	missing	
 removeMenuItems		string $removeItemsAfter, string $removeItemsUpTo	removeMenuItems.mel	missing	
 removeMenuItemSafe		string $mainMenu, string $globVarName	addMenuItemSafe.mel	missing	
@@ -12561,7 +12561,7 @@ replaceNclothCacheFramesCallback		string $parent, int $doIt	performReplaceNcloth
 replaceNclothCacheFramesEnabling			performReplaceNclothCacheFrames.mel	missing	
 replaceNclothCacheFramesSetup		string $parent, int $forceFactorySettings	performReplaceNclothCacheFrames.mel	missing	
 replaceNode		string $originalNode, string $replaceNode	replaceNode.mel	missing	
-replaceNormalChanged		int $changed	performPolyAverageNormal.mel	missing	
+replaceNormalChanged		int $changed	performPolyAverageNormal.mel	done	scripts/others/performPolyAverageNormal.mel
 replaceObjects		int $rot, int $scale, int $inst, int $keepOriginal	replaceObjects.mel	missing	
 replaceObjectsCallback		string $parent, int $doIt	performReplaceObjects.mel	missing	
 replaceObjectsSetup		string $parent, int $forceFactorySettings	performReplaceObjects.mel	missing	
@@ -12681,12 +12681,12 @@ retimeMoveByFrame		int $moveBy	graphEditorPanel.mel	missing
 retopoPreCmdInspectInput		int $errors[]	doPerformPolyRetopo.mel	missing	
 retopoPreCmdInspectInputEnforceManifold		int $errors[]	doPerformPolyRetopo.mel	missing	
 returnsTrue	int		loadRenderLayerFilters.mel	missing	
-reverseCurveCallback		string $parent, int $doIt, string $goToTool	performReverse.mel	missing	
-reverseCurveProperties			reverseCurveToolScript.mel	missing	
-reverseCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performReverse.mel	missing	
-reverseCurveToolScript	string	int $setToTool	reverseCurveToolScript.mel	missing	
-reverseCurveToolSetup		int $forceFactorySettings, string $goToTool	reverseCurveToolScript.mel	missing	
-reverseCurveValues		string $toolName	reverseCurveToolScript.mel	missing	
+reverseCurveCallback		string $parent, int $doIt, string $goToTool	performReverse.mel	done	scripts/others/performReverse.mel
+reverseCurveProperties			reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
+reverseCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performReverse.mel	done	scripts/others/performReverse.mel
+reverseCurveToolScript	string	int $setToTool	reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
+reverseCurveToolSetup		int $forceFactorySettings, string $goToTool	reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
+reverseCurveValues		string $toolName	reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
 reversePreset		int $doHistory, int $replaceOriginal, int $reverseSurfaceDirection	reversePreset.mel	missing	
 reverseSetOptionVars		int $forceFactorySettings	reverseSetOptionVars.mel	missing	
 reverseSurfaceCallback		string $parent, int $doIt, string $goToTool	performSurfaceReverse.mel	missing	
@@ -13841,9 +13841,9 @@ snappingEditorUpdate			snappingEditorUpdate.mel	missing
 snappingEditorWin			snappingEditorWin.mel	missing	
 snapPointToPoint		int $moveParent	snapPointToPoint.mel	missing	
 snapPointToPointGiven		string $objectList[], int $moveParent	snapPointToPointGiven.mel	missing	
-snapshotCallback		string $parent, int $doIt	performSnapshot.mel	missing	
-snapshotEnabling		string $parent, int $state	performSnapshot.mel	missing	
-snapshotSetup		string $parent, int $forceFactorySettings	performSnapshot.mel	missing	
+snapshotCallback		string $parent, int $doIt	performSnapshot.mel	done	scripts/others/performSnapshot.mel
+snapshotEnabling		string $parent, int $state	performSnapshot.mel	done	scripts/others/performSnapshot.mel
+snapshotSetup		string $parent, int $forceFactorySettings	performSnapshot.mel	done	scripts/others/performSnapshot.mel
 snapTogetherToolProperties			snapTogetherToolProperties.mel	missing	
 snapTogetherToolValues		string $toolName	snapTogetherToolValues.mel	missing	
 snapToGridChanged		int $bsnap, string $falloffName	falloffUtility.mel	missing	
@@ -14122,27 +14122,27 @@ surfaceFlowTag	string	string $object	includeSurfaceFlowGlobals.mel	missing
 surfaceSamplerFileDialogCB		int $index, int $usesMentalRay, string $filename, string $fileType	performSurfaceSampling.mel	missing	
 surfaceSamplerFileFormatChangeCB		int $index, int $usesMentalRay, int $updateFilename	performSurfaceSampling.mel	missing	
 surfaceSamplerFileNameCB		int $index, int $usesMentalRay, string $filename	performSurfaceSampling.mel	missing	
-surfaceSamplingAddSource		string $path, int $checkForDuplicates	performSurfaceSampling.mel	missing	
+surfaceSamplingAddSource		string $path, int $checkForDuplicates	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingAddTargetRayCastOptions		int $target	performSurfaceSampling.mel	missing	
-surfaceSamplingAddTargets		string $path, int $checkForDuplicates	performSurfaceSampling.mel	missing	
-surfaceSamplingBoundingRadius	float	string $path	performSurfaceSampling.mel	missing	
+surfaceSamplingAddTargets		string $path, int $checkForDuplicates	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingBoundingRadius	float	string $path	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingBuildUVDropdown		string $path, string $menuName	performSurfaceSampling.mel	missing	
 surfaceSamplingCallback		string $parent, int $doIt	performSurfaceSampling.mel	missing	
-surfaceSamplingChangeXResolutionChCmd		int $sz, int $i	performSurfaceSampling.mel	missing	
-surfaceSamplingChangeXResolutionDragCmd		int $sz, int $i	performSurfaceSampling.mel	missing	
-surfaceSamplingChangeYResolutionChCmd		int $sz, int $i	performSurfaceSampling.mel	missing	
-surfaceSamplingChangeYResolutionDragCmd		int $sz, int $i	performSurfaceSampling.mel	missing	
+surfaceSamplingChangeXResolutionChCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingChangeXResolutionDragCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingChangeYResolutionChCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingChangeYResolutionDragCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingDeleteAndShiftMapOptionVars		int $index	performSurfaceSampling.mel	missing	
-surfaceSamplingField	string	int $index, string $field	performSurfaceSampling.mel	missing	
+surfaceSamplingField	string	int $index, string $field	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingGenerateCmd	string		performSurfaceSampling.mel	missing	
 surfaceSamplingGetCage	string	int $target, int $createIfMissing	performSurfaceSampling.mel	missing	
-surfaceSamplingLockAspectRatioCmd		int $aspect, int $i	performSurfaceSampling.mel	missing	
-surfaceSamplingMakePowerOfTwo	int	int $sz	performSurfaceSampling.mel	missing	
-surfaceSamplingRemoveSource		int $index	performSurfaceSampling.mel	missing	
-surfaceSamplingRemoveSourceByPath		string $path	performSurfaceSampling.mel	missing	
-surfaceSamplingRemoveTarget		int $index	performSurfaceSampling.mel	missing	
-surfaceSamplingRemoveTargetByPath		string $path	performSurfaceSampling.mel	missing	
-surfaceSamplingSetEnvelopeFromSelection		int $target	performSurfaceSampling.mel	missing	
+surfaceSamplingLockAspectRatioCmd		int $aspect, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingMakePowerOfTwo	int	int $sz	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingRemoveSource		int $index	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingRemoveSourceByPath		string $path	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingRemoveTarget		int $index	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingRemoveTargetByPath		string $path	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingSetEnvelopeFromSelection		int $target	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingSetOptionVarsFromUI		string $parent	performSurfaceSampling.mel	missing	
 surfaceSamplingSetSearchSpace		int $space	performSurfaceSampling.mel	missing	
 surfaceSamplingSetTargetDisplay		int $target	performSurfaceSampling.mel	missing	
@@ -14228,7 +14228,7 @@ targetIdToTargetName	string	string $targetId	createShapePanelMenu.mel	missing
 targetWeldContextOptionsPopup			targetWeldContextOptionsPopup.mel	missing	
 targetWeldContextProperties			targetWeldContextProperties.mel	missing	
 targetWeldContextValues		string $toolName	targetWeldContextValues.mel	missing	
-teAddEditExpressionToLayerAttribute		string $attrPlug, int $add	teClipEditFunctions.mel	missing	
+teAddEditExpressionToLayerAttribute		string $attrPlug, int $add	teClipEditFunctions.mel	done	scripts/others/teClipEditFunctions.mel; crates/aztek_host/tests/procs_te_clip.rs
 teAddSelectionToLayer		int $clipId, int $layerId	teCreateClipLayer.mel	missing	
 teAnimImportAction		float $startTime, int $rootClipId, string $files[], string $trackString	teImportOptions.mel	missing	
 teAnimSourceChangeNamespace			teAnimSourceNamespace.mel	missing	
@@ -14307,7 +14307,7 @@ teCreateToolBar		string $toolBarLayout, int $iconSize	teEditorPanel.mel	missing
 teCreateTrackAtEnd		int $trackType	teTrackFunctions.mel	missing	
 teCutClip		int $clipId	teClipEditFunctions.mel	missing	
 teDeleteClip		int $clipId	teClipEditFunctions.mel	missing	
-teDeleteExprConnectedToLayerAttribute		string $attrPlug	teClipEditFunctions.mel	missing	
+teDeleteExprConnectedToLayerAttribute		string $attrPlug	teClipEditFunctions.mel	done	scripts/others/teClipEditFunctions.mel; crates/aztek_host/tests/procs_te_clip.rs
 teDeleteRelocator		int $id	teClipEditFunctions.mel	missing	
 teDeleteSelectedTracks		string $trackNodeName, int $trackIndex	teTrackFunctions.mel	missing	
 teDeleteSpeedCurve		int $id	teClipEditFunctions.mel	missing	
@@ -14356,7 +14356,7 @@ teGetKeepTransitionsMode	int		teEditorPanel.mel	missing
 teGetNamespaceFromName	string	string $name	teAnimSourceNamespace.mel	missing	
 teGetRippleStatus	int		teEditorPanel.mel	missing	
 teGetRootClipId	int		teEditorPanel.mel	missing	
-teGetSelectedAttributes	string[]		teClipEditFunctions.mel	missing	
+teGetSelectedAttributes	string[]		teClipEditFunctions.mel	done	scripts/others/teClipEditFunctions.mel; crates/aztek_host/tests/procs_te_clip.rs
 teGetSelectedKeyingTarget	string		teKeyingFunctions.mel	missing	
 teGetTrackForClipCreation	string	int $autoCreate, int $trackType	teTrackFunctions.mel	missing	
 teGetTrackIndex	int	string $trackInfo	teTrackFunctions.mel	missing	
@@ -14372,7 +14372,7 @@ teInsertTrackInGroup	string	int $id, int $index, int $type	teClipEditFunctions.m
 teInvalidateActiveClipAndLayerDisplayName			teKeyingFunctions.mel	missing	
 teIsClipSelected	int	int $id	teGhostFunctions.mel	missing	
 teIseRealTimeRefreshing	int		teEditorPanel.mel	missing	
-teIsLayerAttributeConnectedToExpr	int	string $attrPlug	teClipEditFunctions.mel	missing	
+teIsLayerAttributeConnectedToExpr	int	string $attrPlug	teClipEditFunctions.mel	done	scripts/others/teClipEditFunctions.mel; crates/aztek_host/tests/procs_te_clip.rs
 teIsolateSelection		string $initSelection[], int $allClipIds[], int $mutedState[]	teCreateContainer.mel	missing	
 teIsSelectedTracksMuted	int	string $trackNodeName, int $trackIndex	teTrackFunctions.mel	missing	
 teIsSelectedTracksSoloed	int	string $trackNodeName, int $trackIndex	teTrackFunctions.mel	missing	
@@ -14422,7 +14422,7 @@ teRemapToNamespace		string $animSource, string $targetNameSpace, int $startTime,
 teRemoveSelectionFromLayer		int $clipId, int $layerId	teCreateClipLayer.mel	missing	
 teRenameClip		int $id	teClipEditFunctions.mel	missing	
 teRenameClipLayer		int $clipId, int $layerId	teClipEditFunctions.mel	missing	
-teRenamePromptBox	int	string $oldName, string $newString[]	teClipEditFunctions.mel	missing	
+teRenamePromptBox	int	string $oldName, string $newString[]	teClipEditFunctions.mel	partial	scripts/others/teClipEditFunctions.mel; crates/aztek_host/tests/procs_te_clip.rs; the batch test covers an unchanged name, the renamed answer is not exercised
 teResetRelocator		int $id	teClipEditFunctions.mel	missing	
 teRestoreSelection		string $initSelection[], int $allClipIds[], int $mutedState[]	teCreateContainer.mel	missing	
 teRMclearMapWindow			teRosterMappingWindow.mel	missing	
@@ -15173,7 +15173,7 @@ updateDisplayLayerNumber		string $parent, string $id	AEdisplayLayerNoScroll.mel	
 updateDormantIndexColor		string $colorName	colorPrefWnd.mel	missing	
 updateDropDownMenu		string $dropDown, int $isOptionMenuGrp	initMainMenuBar.mel	missing	
 updateDropDownMenu2		string $dropDown, int $isOptionMenuGrp, int $addCustomize	initMainMenuBar.mel	missing	
-updateDuplicateEdgeToolUI			performPolyDuplicateEdge.mel	missing	
+updateDuplicateEdgeToolUI			performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
 updateDynamicAttributeOptionVar		string $name	dynApplyCallback.mel	missing	
 updateEditMetadataWindow			editMetadataWindow.mel	missing	
 updateEditorFeedbackAnimLayers		string $toolName	layerEditor.mel	missing	

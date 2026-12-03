@@ -1,0 +1,100 @@
+// assetWindow: the field lookups the asset editor shares, its Help item, the test for a plug in the left window's
+// selection and the refresh sweep over open editors. The editor's layouts and publishing commands live elsewhere.
+
+global string $gAssetInfos[]; // the open asset editors
+global int $gNumAssetInfos = 0; // how many of those are open
+
+// A child of the asset editor's form by position.
+proc string assetChildAt(string $form, int $position)
+{
+    string $children[] = `formLayout -query -childArray $form`;
+    if ($position < 0 || $position >= size($children)) {
+        error "The asset editor field is not there.";
+    }
+    return $children[$position];
+}
+
+// The text a label control shows; some platforms report an empty label as one space.
+proc string assetCaption(string $control)
+{
+    string $caption = `text -query -label $control`;
+    if ($caption == " ") {
+        return ("");
+    }
+    return $caption;
+}
+
+// An asset editor field: the first three are layout names under the form, the rest are text controls.
+proc string assetFieldText(string $form, int $position)
+{
+    string $child = assetChildAt($form, $position);
+    if ($position < 3) {
+        return ($form + "|" + $child);
+    }
+    if (!`text -exists $child`) {
+        error "The asset editor field is not there.";
+    }
+    return assetCaption($child);
+}
+
+global proc string getEditedContainer(string $assetInfo)
+{
+    return assetFieldText($assetInfo, 6);
+}
+
+// The outliner on the editor's left side.
+proc string assetLeftOutliner(string $form)
+{
+    return assetFieldText($form, 11);
+}
+
+// The plugs selected in the left outliner's own selection connection.
+proc string[] assetLeftPicks(string $form)
+{
+    string $outliner = assetLeftOutliner($form);
+    string $connection = `outlinerEditor -query -selectionConnection $outliner`;
+    if ($connection == "") {
+        return {};
+    }
+    return `selectionConnection -query -object $connection`;
+}
+
+global proc int isLeftWinSelection(string $assetInfo, string $plug)
+{
+    string $picks[] = assetLeftPicks($assetInfo);
+    int $at = 0;
+    while ($at < size($picks)) {
+        if ($picks[$at] == $plug) {
+            return true;
+        }
+        $at++;
+    }
+    return false;
+}
+
+global proc buildAssetContextHelpItems(string $nameRoot, string $menuParent)
+{
+    string $page = "showHelp AssetEditor";
+    menuItem -label "Asset Editor Help..." -enableCommandRepeat false -command $page;
+}
+
+global proc refreshAssetWindows(string $triggerInfo, string $container)
+{
+    global string $gAssetInfos[]; // the open asset editors // the open asset editors
+    global int $gNumAssetInfos; // how many of those are open
+
+    int $from = 0;
+    int $keep = 0;
+    while ($from < $gNumAssetInfos) {
+        string $form = $gAssetInfos[$from];
+        if (`formLayout -exists $form`) {
+            if ($form != $triggerInfo && getEditedContainer($form) == $container) {
+                rebuildRightWin($form);
+            }
+            $gAssetInfos[$keep] = $form;
+            $keep++;
+        }
+        $from++;
+    }
+    $gNumAssetInfos = $keep;
+}
