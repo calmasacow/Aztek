@@ -5768,3 +5768,9 @@ scenes: the same picture but for line edges.
   HIKControlSetNode with session FK/IK maps. State building and the Connect procedures connect matching HIK attributes
   when they exist and keep a session map otherwise; auxiliary effectors/pivots and the SK offsets are locators and
   session records, as the host has no FBX auxiliary slots or offset store. Unchecked against the reference.
+- 03/12/2026: teEditorPanel: the Time Editor's panel state and toolbar: add, create, remove and delete the panel,
+  mute, ripple, snapping, keep-transitions, real-time refresh and the clip edit mode, the toolbar buttons, playback
+  framing, the root clip id, the panel state and the Help item. The Time Editor is out of scope, so the state is kept
+  in optionVars and the Time Editor is called only when it exists. Tests are
+  `crates/aztek_host/tests/procs_te_editor_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/te_editor_panel.mel`. Unchecked against the reference.
