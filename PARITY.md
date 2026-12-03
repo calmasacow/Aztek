@@ -5838,6 +5838,9 @@ scenes: the same picture but for line edges.
   performDynamics reads, and no dynamics command is invented. Tests are
   `crates/aztek_host/tests/procs_dyn_create_layout.rs` and the batch script
   `crates/aztek_host/tests/batch/dyn_create_layout.mel`. Unchecked against the reference.
+- 03/12/2026: dynApplyCallback's emitter callbacks now tell the Create form from the Emit from Object form: the
+  option-box layout records the flag it was built with, and doDynEmitCallback passes it to performDynamics. The four
+  rows that were partial for this reason are done. This follows #428 without reopening it.
 - 03/12/2026: blindDataEditor (85 procedures): the Blind Data Editor. Templates, descriptors, apply and query are kept in
   session arrays over blindDataType, polyBlindData and polyQueryBlindData; the editor window, template/descriptor/query/
   view-selected lists, presets, masks and context help are MEL. The host stores numeric blind data only and has no
