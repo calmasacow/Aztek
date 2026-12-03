@@ -3834,7 +3834,7 @@ buildTangentTypeMenuItems		int $applyOptions, string $selectionConnection, strin
 buildTemplateAssignMenu		string $assetInfo, string $assignMenu	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 buildTexSelConstMenu		string $theMenu	buildTexSelConstMenu.mel	missing	
 buildTexTranConstMenu		string $theMenu	buildTexTranConstMenu.mel	missing	
-buildTextureViewContextHelpItems		string $nameRoot, string $menuParent	texturePanelMenus.mel	missing	
+buildTextureViewContextHelpItems		string $nameRoot, string $menuParent	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 buildToolOptionsMM		string $parent	buildToolOptionsMM.mel	missing	
 buildTrackMenuItems		string $editor, string $menu, string $menuContext[]	ClipEdMenu.mel	missing	
 buildTranslateMM			buildTranslateMM.mel	missing	
@@ -9190,7 +9190,7 @@ isToolSettingsRaised	int		setToolSettingsVisible.mel	done	scripts/others/setTool
 isUIComponentRaised	int	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
 isUIComponentVisible	int	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
 isUniqueNode	int	string $node	removeDuplicateNetworksUtils.mel	missing	
-isUVToolkitReady	int		texturePanelMenus.mel	missing	
+isUVToolkitReady	int		texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 isValidAttribute	int	string $nodeName, string $attrName	AEspringEditComponent.mel	missing	
 isValidAttrPresetNodeType	int	string $t	isValidAttrPresetNodeType.mel	missing	
 isValidBinName	int	string $binName	isValidBinName.mel	missing	
@@ -9758,7 +9758,7 @@ menuEditorCreateSubMenu		string $theMenuEditor, string $radialPosition, int $ove
 menuEditorSaveEditInfo		string $window, string $theMenuEditor, string $radialPosition, int $overflowRow, string $labelField, string $iconField, string $commandField, string $checkOrRadio, string $optionBoxCheckBox, string $optBoxCmdField, string $isLanguageMel, int $isSubmenuItem	menuEditorWnd.mel	missing	
 menuEditorWnd			menuEditorWnd.mel	missing	
 menuItemToShelf		string $itemName	menuItemToShelf.mel	missing	
-menuItemToUVShelf		string $itemName	texturePanelMenus.mel	missing	
+menuItemToUVShelf		string $itemName	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 MenuSelect		string $commandStr, string $selection, string $parent, string $window	lockingKeyableWnd.mel	missing	
 menuSetEditor			menuSetEditor.mel	missing	
 menuSetEditorDropCB		string $dragControl, string $dropControl, string $messages[], int $x, int $y, int $dragType	menuSetEditor.mel	missing	
@@ -14632,24 +14632,24 @@ textureViewUVStatisticsHUDSetOptionVars		int $forceFactorySettings	performTextur
 TextureViewUVStatisticsHUDSetup		string $parent, int $forceFactorySettings	performTextureViewUVStatisticsHUDOptions.mel	missing	
 textureWindowAutoLoadTextures		string $uvSetName, string $object	texturePanel.mel	missing	
 textureWindowBakeEditorImage			textureWindowBakeEditorImage.mel	missing	
-textureWindowBuildCreateMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowBuildCutSewMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowBuildEditMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowBuildEditNurbsMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowBuildEditSubdivMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowBuildImageMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowBuildModifyMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowBuildSelectMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowBuildTexturesMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowBuildToolsMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowBuildUVSetsMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowBuildViewMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowChangeSelectTypeString	string	int $toType	texturePanelMenus.mel	missing	
+textureWindowBuildCreateMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowBuildCutSewMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowBuildEditMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowBuildEditNurbsMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowBuildEditSubdivMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowBuildImageMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowBuildModifyMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowBuildSelectMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowBuildTexturesMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowBuildToolsMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowBuildUVSetsMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowBuildViewMenu		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowChangeSelectTypeString	string	int $toType	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 textureWindowColorChannel	string	int $setValue, string $newValue	texturePanel.mel	missing	
-textureWindowCreateMenubar		string $editor, string $editorCmd	texturePanelMenus.mel	missing	
-textureWindowCreatePopupConvertMenu		string $parent, string $editor, string $editorCmd	texturePanelMenus.mel	missing	
-textureWindowCreatePopupMenubar		string $editor, string $editorCmd	texturePanelMenus.mel	missing	
-textureWindowCreatePopupRadialMenu		string $editor, string $editorCmd, int $popupType	texturePanelMenus.mel	missing	
+textureWindowCreateMenubar		string $editor, string $editorCmd	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowCreatePopupConvertMenu		string $parent, string $editor, string $editorCmd	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowCreatePopupMenubar		string $editor, string $editorCmd	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowCreatePopupRadialMenu		string $editor, string $editorCmd, int $popupType	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 textureWindowCreateToolBar		string $toolBar, string $editor, string $editorCmd	textureWindowCreateToolBar.mel	missing	
 textureWindowCreateToolBar_copyPasteMode		int $mode	textureWindowCreateToolBar.mel	missing	
 textureWindowCreateToolBar_isUVTransformed	int		textureWindowCreateToolBar.mel	missing	
@@ -14657,7 +14657,7 @@ textureWindowCreateToolBar_toggleIcons		int $arg, string $iconLayout, string $co
 textureWindowCreateToolbar_toggleIcons		int $arg, string $iconLayout, string $collapsedLayout, string $statusVariable	textureWindowToolbar.mel	missing	
 textureWindowCreateToolBar_uvCopy			textureWindowCreateToolBar.mel	missing	
 textureWindowCreateToolBar_uvPaste		int $u, int $v	textureWindowCreateToolBar.mel	missing	
-textureWindowDeletePopupRadialMenu		string $editor	texturePanelMenus.mel	missing	
+textureWindowDeletePopupRadialMenu		string $editor	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 textureWindowDisplayCheckered	int	int $setValue, int $newValue	texturePanel.mel	missing	
 textureWindowDisplayGrid	int	int $setValue, int $newValue	texturePanel.mel	missing	
 textureWindowDistortion	int	int $setValue, int $newValue	texturePanel.mel	missing	
@@ -14702,9 +14702,9 @@ textureWindowToggleUVDistortion		string $editor, string $editorCmd	texturePanel.
 textureWindowToolbar		string $toolBar, string $editor, string $editorCmd	textureWindowToolbar.mel	missing	
 textureWindowTurnOffDisplayCheckerMap			texturePanel.mel	missing	
 textureWindowTurnOnDisplayCheckerMap			texturePanel.mel	missing	
-textureWindowUpdatePopup		string $popupMenu, string $editor, string $editorCmd	texturePanelMenus.mel	missing	
-textureWindowUpdateTextures		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	missing	
-textureWindowUpdateUVSets		string $parent, string $editor, int $menuBar	texturePanelMenus.mel	missing	
+textureWindowUpdatePopup		string $popupMenu, string $editor, string $editorCmd	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowUpdateTextures		string $parent, string $editor, string $editorCmd, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
+textureWindowUpdateUVSets		string $parent, string $editor, int $menuBar	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 textureWindowUVEditorDisplayUVStatisticsHUD	int	int $setValue, int $newValue	texturePanel.mel	missing	
 textureWindowUVEditorIsolateSelectHUD	int	int $setValue, int $newValue	texturePanel.mel	missing	
 textureWindowUVEditorUVPositionHUD	int	int $setValue, int $newValue	texturePanel.mel	missing	
@@ -14861,7 +14861,7 @@ toggleUIComponentVisibility	int	string $name	UIComponents.mel	done	scripts/start
 toggleUseMikktspaceTangents			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 toggleUsePressure		string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 toggleUseTangentSpaceNormalsByDefault			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
-toggleUVToolkit			texturePanelMenus.mel	missing	
+toggleUVToolkit			texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 toggleViewLabels		int $showViewLabels	showEditor.mel	missing	
 toggleVisibilityAndKeepSelection		int $behaviour	toggleVisibilityAndKeepSelection.mel	missing	
 toggleVisibilityAndKeepSelectionCallback		string $parent, int $doIt	toggleVisibilityAndKeepSelectionOptions.mel	missing	
