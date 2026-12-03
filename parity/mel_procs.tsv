@@ -9,8 +9,8 @@ __INST_OBJ_LIST_setItemList		string $list[]	dynCreateLayout.mel	missing
 _setVis		string $node, string $attr, int $state	AEhairSystemTemplate.mel	missing	
 _setVisible		string $node, string $attr, int $state	AEfluidAttrTemplate.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 AbcImportInitStrings			AbcImportInitStrings.mel	missing	
-actionCentricInteractionEditor			relationshipEditor.mel	missing	
-actionCentricSingleNodeRelationship		string $actionName, string $eventName	relationshipEditor.mel	missing	
+actionCentricInteractionEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+actionCentricSingleNodeRelationship		string $actionName, string $eventName	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 activateCallback			fileListViewer.mel	missing	
 activateCorrespondingTabLayout		string $collectionUI	hyperShadePanel.mel	missing	
 activatePanZoom			activatePanZoom.mel	missing	
@@ -88,7 +88,7 @@ addRefEdPanel		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/r
 addRefEdPanelImp		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 addRelatedAEFilter			addRelatedAEFilter.mel	missing	
 addRelationshipEdPluginItems		string $popup	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
-addRelationshipPanel		string $panel	relationshipEditor.mel	missing	
+addRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 addRendererTabsToGlobalsWindow		string $renderer	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 addRenderWindowPanel		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 addRendRelPanel		string $whichPanel	rendRelPanel.mel	missing	
@@ -2615,7 +2615,7 @@ animLayerAddObjectsOptions			performAnimLayerAddObjects.mel	done	scripts/others/
 animLayerAddObjectsSetup		string $parent, int $forceFactorySettings	performAnimLayerAddObjects.mel	done	scripts/others/performAnimLayerAddObjects.mel
 animLayerDragAndDropCallback		string $dropItems[], string $oldParents[], int $oldIndexes[], string $newParent, int $newIndex[], string $newItemPrev, string $newItemNext	layerEditor.mel	missing	
 animLayerEditLabelCallback	string	string $item, string $newLabel	layerEditor.mel	missing	
-animLayerEditor			relationshipEditor.mel	missing	
+animLayerEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 animLayerEditorDoNothingSJ			layerEditor.mel	missing	
 animLayerEditorOnSelect	int	string $item, int $itemSelected	layerEditor.mel	missing	
 animLayerEditorUpdateWeightSJ		string $pTool, string $pWeightAttribute	layerEditor.mel	missing	
@@ -3734,7 +3734,7 @@ buildQualityDisplayMM_release			buildQualityDisplayMM.mel	missing
 buildReadableFileFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildRecentFileMenu		string $parentMenu	FileMenu.mel	done	scripts/startup/FileMenu.mel
 buildRecentProjectsMenu			FileMenu.mel	done	scripts/startup/FileMenu.mel
-buildREContextHelpItems		string $nameRoot, string $menuParent	relationshipEditor.mel	missing	
+buildREContextHelpItems		string $nameRoot, string $menuParent	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 buildReferenceContextHelpItems		string $nameRoot, string $menuParent	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 buildReferenceEdRecentMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 buildReferenceFileMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
@@ -3920,7 +3920,7 @@ cameraMaskChange		string $ui, string $camera, string $mask_name	createMayaSoftwa
 cameraMatrixCB		string $plugCameraMatrix, string $menu	AElodGroupTemplate.mel	missing	
 cameraNew		string $cameraAttr	AErenderTargetTemplate.mel	missing	
 cameraReplace		string $cameraAttr	AErenderTargetTemplate.mel	missing	
-cameraSetEditor			relationshipEditor.mel	missing	
+cameraSetEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 cameraSetExtraProperties		int $version, string $values[]	cameraSetExtraProperties.mel	missing	
 cameraSetLocation		string $camera, string $cameraView, string $selection[]	cameraSetLocation.mel	missing	
 cameraSetNotes		string $camera, string $note	cameraSetNotes.mel	done	scripts/others/cameraSetNotes.mel
@@ -4065,7 +4065,7 @@ channelNameSDK	string	string $node, string $attr	setDrivenKeyWindow.mel	missing
 channelSetsMenuVersion	string	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 channelsLayersPaneSizeChanged		string $parent	initChannelsLayers.mel	missing	
 channelsLayersPrefChange		int $separate	initChannelsLayers.mel	missing	
-characterEditor		int $higlightCurrent	relationshipEditor.mel	missing	
+characterEditor		int $higlightCurrent	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 characterFind		string $listItem, string $editor	characterFind.mel	missing	
 characterizationInvertBone		int $nodeId, int $invertedState	hikDefinitionUtils.mel	missing	
 characterizationToolUICmdInitStrings			characterizationToolUICmdInitStrings.mel	missing	
@@ -5293,9 +5293,9 @@ createRayTraceQuality		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out o
 createRecentPlayblastMenu			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 createRefEdPanel		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 createReference			fileListViewer.mel	missing	
-createRelationshipPanel		string $panel	relationshipEditor.mel	missing	
-createRelEdTaskMenuItem		string $label, string $annotation, string $itemName, string $codeName	relationshipEditor.mel	missing	
-createRelEdTaskMenuItems		string $panel	relationshipEditor.mel	missing	
+createRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+createRelEdTaskMenuItem		string $label, string $annotation, string $itemName, string $codeName	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+createRelEdTaskMenuItems		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 createRemoveDividerPopupMenu		string $parent	textureWindowShelf.mel	missing	
 createRenderLayerCallback		string $parent, int $doIt	performCreateRenderLayer.mel	missing	
 createRenderLayerEditor		string $parentLayout, string $toolName	layerEditor.mel	missing	
@@ -5589,7 +5589,7 @@ deformerAfterObjectSetMod		string $origShape, string $newShape	deformerAfterObje
 deformerCommonUICallback		string $parent	deformerOptionsTemplate.mel	missing	
 deformerCommonUISetup		string $parent, int $forceFactorySettings, int $tabIndex	deformerOptionsTemplate.mel	missing	
 deformerOptions		string $deformerName	deformerOptionsTemplate.mel	missing	
-deformerSetEditor			relationshipEditor.mel	missing	
+deformerSetEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 deformerSetOptionVars		string $deformerName, int $forceFactorySettings	deformerOptionsTemplate.mel	missing	
 deformerSetsFilterScript	int	string $name	initDefaultFilters.mel	missing	
 deformerUICallback		string $deformerName, string $parent, int $doIt	deformerOptionsTemplate.mel	missing	
@@ -5669,7 +5669,7 @@ deletePipelineSubMenu		string $subMenu	insertPipelineSubMenu.mel	missing
 deletePopupMenu			artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 deletePoseInterpolatorGroup		string $directoryIndex	performInterpolatorDelete.mel	missing	
 deleteReferenceObject			deleteReferenceObject.mel	missing	
-deleteRelationshipPanel		string $panel	relationshipEditor.mel	missing	
+deleteRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 deleteRendRelPanel		string $whichPanel	rendRelPanel.mel	missing	
 deleteScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 deleteSculptVisualizer		string $sculpt	AEsculptTemplate.mel	missing	
@@ -5777,7 +5777,7 @@ disableOffsetForNonParticles		string $nodeName	AEgeoConnectorTemplate.mel	missin
 disableOfSelected		int $future, int $disable	disableOfSelected.mel	missing	
 disablePerformPolyCutOffset			performPolyCut.mel	missing	
 disablePrefsUILanguageForEnv	int		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-disableRelationshipsChangedScript		string $panel, string $task	relationshipEditor.mel	missing	
+disableRelationshipsChangedScript		string $panel, string $task	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 disableRenderabilityAttrs		string $shapeName	disableRenderabilityAttrs.mel	missing	
 disableStackedCurves		string $graphEd	disableStackedCurves.mel	missing	
 disableTab		int $whichTab	preferencesWnd.mel	missing	
@@ -5800,7 +5800,7 @@ displayInterObjects		int $state	displayInterObjects.mel	missing
 displayJointLabels		int $display	displayJointLabels.mel	done	scripts/others/displayJointLabels.mel
 displayLabel	string	int $showNamespace, string $layer	layerEditor.mel	missing	
 displayLabelRenderLayer	string	int $showNamespace, string $layer	layerEditor.mel	missing	
-displayLayerEditor			relationshipEditor.mel	missing	
+displayLayerEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 displayLayerNumberNew		string $id	AEdisplayLayerNoScroll.mel	missing	
 displayLayerNumberReplace		string $id	AEdisplayLayerNoScroll.mel	missing	
 displayLineWidthOptionBox		string $panel	createModelPanelMenu.mel	missing	
@@ -6469,7 +6469,7 @@ editAttributeColor		string $attr	editAttributeColor.mel	missing
 editAttrLimits		string $objectAttr, float $min, float $max	editAttrLimits.mel	done	scripts/others/editAttrLimits.mel
 editBookmark		string $bookmark	editBookmark.mel	missing	
 editCurrentCharAttrs			editCurrentCharAttrs.mel	missing	
-editIconCommands		string $panel, string $task	relationshipEditor.mel	missing	
+editIconCommands		string $panel, string $task	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 editLayerName			editLayerName.mel	missing	
 editMenuUpdate		string $parent	buildEditMenu.mel	missing	
 editMetadataWindowLayout			editMetadataWindow.mel	missing	
@@ -6647,8 +6647,8 @@ equivalentTol	int	float $a, float $b, float $tol	equivalentTol.mel	done	native c
 errAttrLocked		string $attrName	AEcameraTemplateCommon.mel	missing	
 errorNotFlowObject		string $object	includeSurfaceFlowGlobals.mel	missing	
 escapeCurrentTool			escapeCurrentTool.mel	missing	
-eventCentricInteractionEditor			relationshipEditor.mel	missing	
-eventCentricSingleNodeRelationship		string $eventName, string $actionName	relationshipEditor.mel	missing	
+eventCentricInteractionEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+eventCentricSingleNodeRelationship		string $eventName, string $actionName	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 eventEdWin			eventEdWin.mel	missing	
 execFlexorCommand			createFlexorWin.mel	missing	
 executeCallbacks		int $layoutID	AEstandardSurfaceTemplate.mel	missing	
@@ -6828,58 +6828,58 @@ filterSelectedAttributesAndCustomSets	string[]	string $selection[]	customChannel
 filterSingleBSD	string[]	string $items[]	getShapeEditorTreeviewSelection.mel	missing	
 filterUIAddDefaultAttributeFilters	int	string $filters[]	filterUIUpdateDefaultFilters.mel	missing	
 filterUIAddDefaultObjectFilters	int	string $filters[]	filterUIUpdateDefaultFilters.mel	missing	
-filterUIAttachField	int	string $view, string $textField	filterUI.mel	missing	
-filterUIAttachFilterStatusControl	int	string $view, string $statusControl	filterUI.mel	missing	
+filterUIAttachField	int	string $view, string $textField	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIAttachFilterStatusControl	int	string $view, string $statusControl	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 filterUIClearAllViews			filterUIUpdateDefaultFilters.mel	missing	
 filterUIClearDefaultFilters	int		filterUIUpdateDefaultFilters.mel	missing	
-filterUIClearField	int	string $view	filterUI.mel	missing	
-filterUIClearFilter	int	string $view	filterUI.mel	missing	
-filterUIClearFilterStatusControl	int	string $view	filterUI.mel	missing	
-filterUIClearMenu	int	string $view	filterUI.mel	missing	
-filterUIClearNonMenuFilter	int	string $view	filterUI.mel	missing	
+filterUIClearField	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIClearFilter	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIClearFilterStatusControl	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIClearMenu	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIClearNonMenuFilter	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 filterUIClearNonMenuFilters			filterUIUpdateDefaultFilters.mel	missing	
-filterUIClearPopupMenu	int	string $view	filterUI.mel	missing	
-filterUICreateField	string	string $view, string $parent	filterUI.mel	missing	
-filterUICreateMenu	string	string $view, string $parent	filterUI.mel	missing	
-filterUICreateMenuSub	string	string $view, string $parent, int $subMenu, int $attributesMenuOnly	filterUI.mel	missing	
+filterUIClearPopupMenu	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUICreateField	string	string $view, string $parent	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUICreateMenu	string	string $view, string $parent	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUICreateMenuSub	string	string $view, string $parent, int $subMenu, int $attributesMenuOnly	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 filterUICustomFiltersLoaded	int		filterUICustomFiltersLoaded.mel	missing	
-filterUIDeleteFilter	int	string $filterTabs, string $objectFilterList, string $attributeFilterList	filterUI.mel	missing	
-filterUIDeleteFilterMenu			filterUI.mel	missing	
-filterUIFilterSelection	int	string $view, string $saveFilterMenuItem	filterUI.mel	missing	
-filterUIGetMenu	string	string $view	filterUI.mel	missing	
-filterUIGetObjectMenu	string	string $menu	filterUI.mel	missing	
-filterUIGetPopupMenu	string	string $view	filterUI.mel	missing	
-filterUIHandleAttributeFilterMenuItem	int	string $view, string $attributeMenu, string $menuItem, string $selectedFilter	filterUI.mel	missing	
-filterUIHandleField	int	string $view, string $textField	filterUI.mel	missing	
-filterUIHandleObjectFilterMenuItem	int	string $view, string $objectMenu, string $menuItem, string $selectedFilter	filterUI.mel	missing	
-filterUIHandleSelectAllAttributeFilters	int	string $view, string $attributeMenu, string $menuItem, int $select	filterUI.mel	missing	
-filterUIHandleSelectAllObjectFilters	int	string $view, string $objectMenu, string $menuItem, int $select	filterUI.mel	missing	
-filterUIInvertFilter	int	string $view, string $menuItem	filterUI.mel	missing	
-filterUIOnDeleteCB	int	string $filterToDelete	filterUI.mel	missing	
-filterUIRefreshView	int	string $view	filterUI.mel	missing	
-filterUIRemoveView	int	string $view	filterUI.mel	missing	
-filterUIRestoreAllSavedSettings			filterUI.mel	missing	
-filterUIRestoreSavedSettings		string $view, string $menu	filterUI.mel	missing	
-filterUISaveFilter	int	string $view, string $window, string $saveButton, string $objectSaveCheckBox, string $objectNameField, string $attributeSaveCheckBox, string $attributeNameField	filterUI.mel	missing	
-filterUISelectAttributes		string $view	filterUI.mel	missing	
-filterUISelectAttributesCheckbox		string $attr, int $state, string $view	filterUI.mel	missing	
-filterUISetDefaultOptions		string $view, string $menu, string $options[]	filterUI.mel	missing	
-filterUISetImplicitFilter	int	string $view, string $filter	filterUI.mel	missing	
-filterUISetImplicitFilterNoApply	int	string $view, string $filter	filterUI.mel	missing	
-filterUISetRelatedAttrFiltersProcedure	int	string $view, string $procName	filterUI.mel	missing	
-filterUISetRelatedFiltersProcedure	int	string $view, string $procName	filterUI.mel	missing	
-filterUIShowAttributeFilterMenu	int	string $view, string $menu	filterUI.mel	missing	
-filterUIShowDeleteFilterWindow	int	string $deleteFilterMenuItem	filterUI.mel	missing	
-filterUIShowFilterMenu	int	string $view, string $menu	filterUI.mel	missing	
-filterUIShowObjectFilterMenu	int	string $view, string $menu	filterUI.mel	missing	
-filterUIShowSaveFilterWindow	int	string $view, string $saveFilterMenuItem	filterUI.mel	missing	
+filterUIDeleteFilter	int	string $filterTabs, string $objectFilterList, string $attributeFilterList	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIDeleteFilterMenu			filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIFilterSelection	int	string $view, string $saveFilterMenuItem	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIGetMenu	string	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIGetObjectMenu	string	string $menu	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIGetPopupMenu	string	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIHandleAttributeFilterMenuItem	int	string $view, string $attributeMenu, string $menuItem, string $selectedFilter	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIHandleField	int	string $view, string $textField	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIHandleObjectFilterMenuItem	int	string $view, string $objectMenu, string $menuItem, string $selectedFilter	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIHandleSelectAllAttributeFilters	int	string $view, string $attributeMenu, string $menuItem, int $select	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIHandleSelectAllObjectFilters	int	string $view, string $objectMenu, string $menuItem, int $select	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIInvertFilter	int	string $view, string $menuItem	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIOnDeleteCB	int	string $filterToDelete	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIRefreshView	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIRemoveView	int	string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIRestoreAllSavedSettings			filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIRestoreSavedSettings		string $view, string $menu	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISaveFilter	int	string $view, string $window, string $saveButton, string $objectSaveCheckBox, string $objectNameField, string $attributeSaveCheckBox, string $attributeNameField	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISelectAttributes		string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISelectAttributesCheckbox		string $attr, int $state, string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISetDefaultOptions		string $view, string $menu, string $options[]	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISetImplicitFilter	int	string $view, string $filter	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISetImplicitFilterNoApply	int	string $view, string $filter	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISetRelatedAttrFiltersProcedure	int	string $view, string $procName	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUISetRelatedFiltersProcedure	int	string $view, string $procName	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIShowAttributeFilterMenu	int	string $view, string $menu	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIShowDeleteFilterWindow	int	string $deleteFilterMenuItem	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIShowFilterMenu	int	string $view, string $menu	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIShowObjectFilterMenu	int	string $view, string $menu	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIShowSaveFilterWindow	int	string $view, string $saveFilterMenuItem	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 filterUIUpdateCustomFilters	int		filterUIUpdateDefaultFilters.mel	missing	
 filterUIUpdateDefaultFilters	int		filterUIUpdateDefaultFilters.mel	missing	
-filterUIUpdateDeleteFilterWindow	int	string $deleteButton, string $filterTabs, string $objectFilterList, string $attributeFilterList	filterUI.mel	missing	
-filterUIUpdateFilterSelection		string $view, string $objects[], string $attributes[]	filterUI.mel	missing	
-filterUIUpdateFilterStatus	int	string $view, int $status	filterUI.mel	missing	
-filterUIUpdateSaveFilterWindow	int	string $saveButton, string $objectSaveCheckBox, string $objectNameField, string $attributeSaveCheckBox, string $attributeNameField	filterUI.mel	missing	
-filterUIUpdateSelectAttributesCheckboxes		string $view	filterUI.mel	missing	
+filterUIUpdateDeleteFilterWindow	int	string $deleteButton, string $filterTabs, string $objectFilterList, string $attributeFilterList	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIUpdateFilterSelection		string $view, string $objects[], string $attributes[]	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIUpdateFilterStatus	int	string $view, int $status	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIUpdateSaveFilterWindow	int	string $saveButton, string $objectSaveCheckBox, string $objectNameField, string $attributeSaveCheckBox, string $attributeNameField	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
+filterUIUpdateSelectAttributesCheckboxes		string $view	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 findActiveAnimCurves	string[]	string $editor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 findAllDescendentJointsAndEffectors		string $root, string $joints[], string $effectors[]	loadFullBodyIKFunctions.mel	missing	
 findAllIntersections	string[]	string $crvs[], int $numCrvsToIntersect, int $useDir, float $dirX, float $dirY, float $dirZ, float $tolerance, int $sorted, int $history, string $intersectNodes[]	findAllIntersections.mel	missing	
@@ -7145,7 +7145,7 @@ furLoadPlugin	int		applyFurPreset.mel	n/a	out of scope (CLAUDE.md): the older fu
 FurPluginInitStrings			FurPluginInitStrings.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 FurPluginMayaState		int $state, // 0 - interactive, 1 - batch, -1 - Everything else int $editLicense	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 FurPluginPath		string $pluginPath, string $pluginName	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
-furUVLinkingEditor			relationshipEditor.mel	missing	
+furUVLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 futurePlug	string	string $node, string $plug	displayInterObjects.mel	missing	
 fwSetRocketAttributes		string $fireworks, float $maxBurstSpeed, int $sparksColorSpread	fireworks.mel	missing	
 fwSetSparksAttributes		string $fireworks, int $minSparksCount, int $maxSparksCount, float $minTailSize, float $maxTailSize, float $glow, float $incandescence	fireworks.mel	missing	
@@ -7724,7 +7724,7 @@ hairDiskCacheCallback		string $parent	performHairDiskCache.mel	missing
 hairDiskCacheSetup		string $parent, int $forceFactorySettings	performHairDiskCache.mel	missing	
 hairDiskCacheUICallback		string $parent	performHairDiskCache.mel	missing	
 HairDisplayMenu		string $parent	DynCreateHairMenu.mel	missing	
-hairFurLinkingEditor			relationshipEditor.mel	missing	
+hairFurLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 hairGetAllHairSystems	string[]	string $polyObj	hairGetAllHairSystems.mel	missing	
 hairGetUVSetOfHairSystem	string	string $hairSys, string $shapeObj	hairGetUVSetOfHairSystem.mel	missing	
 hairPhysicalShaderInitStrings			hairPhysicalShaderInitStrings.mel	missing	
@@ -7734,7 +7734,7 @@ hairPlaybackCaches_enable		string $cachesToEnable[]	hairPlaybackCaches.mel	missi
 HairRestPositionMenu		string $parent	DynCreateHairMenu.mel	missing	
 HairStartPositionMenu		string $parent	DynCreateHairMenu.mel	missing	
 hairUpdateUVSets		string $polyObj, string $uvSetName	hairUpdateUVSets.mel	missing	
-hairUVLinkingEditor			relationshipEditor.mel	missing	
+hairUVLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 hammerWeightsCallback		string $parent, int $doIt	performHammerWeights.mel	done	scripts/others/performHammerWeights.mel
 hammerWeightsOptions			performHammerWeights.mel	done	scripts/others/performHammerWeights.mel
 hammerWeightsSetup		string $parent, int $forceFactorySettings	performHammerWeights.mel	done	scripts/others/performHammerWeights.mel
@@ -8959,7 +8959,7 @@ initOpenWorkspace	int	string $workspaceRoot, int $requireWorkspaceExists	initOpe
 initOutlinerPanel			initOutliner.mel	done	scripts/startup/initOutliner.mel
 initPlayblastDisplaySettings			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 initRecentFilesTypeList		string $recentFiles[]	initRecentFilesTypeList.mel	done	scripts/others/initRecentFilesTypeList.mel
-initRelationshipPanel		string $panel	relationshipEditor.mel	missing	
+initRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 initRenderSequence			initRenderSequence.mel	missing	
 initRenderSettingsWindow			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 initResources		string $file	initResources.mel	missing	
@@ -9056,7 +9056,7 @@ isAddSelectionAsInBetweenTargetEnabled	int		shapeEditorUtil.mel	done	scripts/oth
 isAddSelectionAsTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isAddTargetsAsDriversEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isAddTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
-isADefaultRenderLayerFilter	int	string $filterName	filterUI.mel	missing	
+isADefaultRenderLayerFilter	int	string $filterName	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 isAffectedLayer	int	string $layer, string $affectedLayers[], int $recursive	layerEditor.mel	missing	
 isAnimCurve	int	string $object	isAnimCurve.mel	done	scripts/others/isAnimCurve.mel
 IsApplyOfflineFileFromRefEdOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
@@ -9418,7 +9418,7 @@ libraryUIShowDirectoriesAndFiles		string $libraryUI	libraryUI.mel	done	scripts/o
 libraryUIShowDirectoriesOnly		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
 libraryUIShowFilesOnly		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
 libraryUIUseForPaintEffects		string $libraryUI	libraryUI.mel	done	scripts/others/libraryUI.mel
-lightLinkingEditor			relationshipEditor.mel	missing	
+lightLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 lightManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
 lightning	string[]	string $name, int $grouping, int $createOption, int $segmentCount, float $thickness, float $maxSpread, float $start, float $end, float $glowIntensity	lightning.mel	missing	
 lightPointsUpdateType		string $node	performLightPoints.mel	missing	
@@ -10173,7 +10173,7 @@ objectHandlesColorSets	string	string $item	dagMenuProc.mel	done	scripts/others/d
 objectHandlesUvSets	string	string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 objectIsEmpty	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 objectLayer	string	string $object	objectLayer.mel	done	scripts/others/objectLayer.mel
-objectLightLinkingEditor			relationshipEditor.mel	missing	
+objectLightLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 objectListCommand			filterActionWindow.mel	missing	
 ObjectMaskPopup		string $parent	ObjectMaskPopup.mel	missing	
 objectMaskSave			SelectMenu.mel	missing	
@@ -10405,7 +10405,7 @@ particleSelColorShaderCB			AEparticleLayout.mel	missing
 particleSetAddCheckboxes		string $windowName, string $objName, string $perObject, string $perParticle, string $boxName, string $boxNamePP	AEparticleLayout.mel	missing	
 particleSpriteFileTexture	string	string $particle	spriteWizard.mel	missing	
 particleToPoly			particleToPoly.mel	missing	
-partitionEditor			relationshipEditor.mel	missing	
+partitionEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 passesTabCreateFullRenderPassesControls			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 passesTabCreatePrecompControls			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 passesTabOptionsDefaultLayerTemplate			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
@@ -11305,7 +11305,7 @@ pfxGetUVNameOfStroke	string	string $strokeObj, string $polyShapeObj	getStrokes.m
 pfxTessKillScriptJobs			paintEffectsMeshQuality.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 pfxTessSelectionChanged			paintEffectsMeshQuality.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 pfxTessSomethingSelected			paintEffectsMeshQuality.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-pfxUVLinkingEditor			relationshipEditor.mel	missing	
+pfxUVLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 photoshopEditTexture			photoshopEditTexture.mel	missing	
 photoShopPaintTex			photoShopPaintTex.mel	missing	
 pickNewToolboxIcon			toolbox.mel	missing	
@@ -12240,7 +12240,7 @@ refreshFilterList			filterActionWindow.mel	missing
 refreshHeadsUpDisplayMenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 refreshHyperShadeAfterIconSizeChange		string $iconSizeName	hyperShadePanel.mel	missing	
 refreshHyperShadeBinsUI		string $parentForm, int $forceRebuild	refreshHyperShadeBinsUI.mel	missing	
-refreshHyperShadePaneFrontTab		string $tabLayout, int $frameGraph	filterUI.mel	missing	
+refreshHyperShadePaneFrontTab		string $tabLayout, int $frameGraph	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
 refreshIprImage			refreshIprImage.mel	missing	
 refreshIprRelatedUI		string $panel	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 refreshLightsItem			ModCreateMenu.mel	missing	
@@ -12280,19 +12280,19 @@ registerUpdateRendererUIProc		string $procName	supportRenderers.mel	done	scripts
 registerViewOption		string $collectionUI, string $viewOption	collectionUI.mel	missing	
 registerVisorContentCallback		string $tab, string $visorContentCallback	visorPanel.mel	missing	
 relationshipDisplayCallback		string $editor, string $parent	HyperGraphEdMenu.mel	missing	
-relationshipEditor		string $task, string $leftItemsArray[], string $rightItemsArray[]	relationshipEditor.mel	missing	
-relationshipEditorBeginTask		string $panel, string $task	relationshipEditor.mel	missing	
-relationshipEditorBreakRelationship		string $panel, string $task, string $item[]	relationshipEditor.mel	missing	
-relationshipEditorDeselectKey		string $panel, string $task, string $dummy[]	relationshipEditor.mel	missing	
-relationshipEditorDisallowSelectItem		string $panel, string $task, string $items[]	relationshipEditor.mel	missing	
-relationshipEditorLeftExplicitFilters	string[]	string $panel, string $task	relationshipEditor.mel	missing	
-relationshipEditorMakeRelationship		string $panel, string $task, string $unvalidatedItems[]	relationshipEditor.mel	missing	
-relationshipEditorMenuCommand		string $panel, string $task, string $command	relationshipEditor.mel	missing	
-relationshipEditorRefreshMenu		string $panel, string $task, string $menu	relationshipEditor.mel	missing	
+relationshipEditor		string $task, string $leftItemsArray[], string $rightItemsArray[]	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+relationshipEditorBeginTask		string $panel, string $task	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+relationshipEditorBreakRelationship		string $panel, string $task, string $item[]	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+relationshipEditorDeselectKey		string $panel, string $task, string $dummy[]	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+relationshipEditorDisallowSelectItem		string $panel, string $task, string $items[]	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+relationshipEditorLeftExplicitFilters	string[]	string $panel, string $task	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+relationshipEditorMakeRelationship		string $panel, string $task, string $unvalidatedItems[]	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+relationshipEditorMenuCommand		string $panel, string $task, string $command	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+relationshipEditorRefreshMenu		string $panel, string $task, string $menu	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 relationshipEditorRegisterTask	int	string $registerCB, string $unregisterCB	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
-relationshipEditorRelationshipsChanged		string $panel, string $task	relationshipEditor.mel	missing	
-relationshipEditorRightExplicitFilters	string[]	string $panel, string $task	relationshipEditor.mel	missing	
-relationshipEditorSelectKey		string $panel, string $task, string $dummy[]	relationshipEditor.mel	missing	
+relationshipEditorRelationshipsChanged		string $panel, string $task	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+relationshipEditorRightExplicitFilters	string[]	string $panel, string $task	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
+relationshipEditorSelectKey		string $panel, string $task, string $dummy[]	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 relationshipEditorUnregisterTask		int $taskId	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 relativeToControls		string $nodeName	AErigidConstraintTemplate.mel	missing	
 relaxInitialState		int $numSteps, float $damp, int $ignoreGravity	relaxInitialState.mel	missing	
@@ -12363,7 +12363,7 @@ removePreferredHardwareRenderingGlobalsPresets			createViewport20OptionsUI.mel	m
 removePreloadRefEdPanel		string $dialogName	preloadReferenceEditorPanel.mel	missing	
 removeRefEdPanel		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 removeRefFile			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
-removeRelationshipPanel		string $panel	relationshipEditor.mel	missing	
+removeRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 removeRenderLayerAdjustmentAndUnlock		string $plug	removeRenderLayerAdjustmentAndUnlock.mel	missing	
 removeRenderSequenceAlternateOutputFileLocation			initRenderSequence.mel	missing	
 removeRenderSetupPreferredPresets			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
@@ -12441,7 +12441,7 @@ renderIntoNewWindow		string $renderMode	renderWindowPanel.mel	done	scripts/other
 renderLayerBuiltinPreset		string $name, string $node	renderLayerBuiltinPreset.mel	missing	
 renderLayerCleanup			renderLayerCleanup.mel	missing	
 renderLayerDisplayName	string	string $layerName	renderLayerDisplayName.mel	missing	
-renderLayerEditor			relationshipEditor.mel	missing	
+renderLayerEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 renderLayerEditorAddObjects		string $toolName, string $inLayer	layerEditor.mel	missing	
 renderLayerEditorAlterObjectsInContMap		string $toolName, string $layer, string $inMap, int $addObjects	layerEditor.mel	missing	
 renderLayerEditorAssocContMap		string $toolName, string $layers[], string $map	layerEditor.mel	missing	
@@ -12496,7 +12496,7 @@ renderPassesPrecompFileBrowser		string $cmd	createMayaRenderPassTab.mel	done	scr
 renderPassesPrecompFileBrowserCB	int	string $attr, string $fileName, string $fileType	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 renderPassesSetRenderable		int $renderable, int $override, string $type	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 renderPassesUpdatePresetTextScrollListControl		string $selectItem	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
-renderPassSetEditor			relationshipEditor.mel	missing	
+renderPassSetEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 renderSequence			renderSequence.mel	done	scripts/others/renderSequence.mel
 renderSequenceAlternateOutputFileLocationChanged			renderSequenceOptionsWindow.mel	done	scripts/others/renderSequenceOptionsWindow.mel
 renderSequenceCurrentCameraChanged			renderSequenceOptionsWindow.mel	done	scripts/others/renderSequenceOptionsWindow.mel
@@ -12782,7 +12782,7 @@ saveStateDopeSheetPanel	string	string $whichPanel	dopeSheetPanel.mel	missing
 saveStateGraphEditor	string	string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 saveStateHyperGraphPanel	string	string $whichPanel	hyperGraphPanel.mel	missing	
 saveStateHyperShadePanel	string	string $panel	hyperShadePanel.mel	missing	
-saveStateRelationshipPanel	string	string $panel	relationshipEditor.mel	missing	
+saveStateRelationshipPanel	string	string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 saveStateRendRelPanel	string	string $whichPanel	rendRelPanel.mel	missing	
 saveStateScriptEditorPanel	string	string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 saveStateSequenceEditorPanel	string	string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
@@ -13283,7 +13283,7 @@ setMayaSoftwareRegion		int $left, int $right, int $bottom, int $top	setMayaSoftw
 setMeltCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
 setMeltControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
 setMeltOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
-setMembershipEditor			relationshipEditor.mel	missing	
+setMembershipEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 setMeshSculptTool		string $brush	setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 setMeshSculptToolOptVars		string $tool, int $forceSet	setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 setMinMaxModeDAA		int $buttonId	dynAddAttrWin.mel	missing	
@@ -13386,7 +13386,7 @@ setRadiusCallback		float $value	performPolyPrimitive.mel	done	scripts/others/per
 setRampAttributeFromOptionVar		string $node, string $rampAttr, string $optionVar	setRampAttributeFromOptionVar.mel	missing	
 setRampMaxColorCallback		string $currContext	artisanRampCallback.mel	missing	
 setRampMinColorCallback		string $currContext	artisanRampCallback.mel	missing	
-setRelationshipsChangedScript		string $panel, string $task	relationshipEditor.mel	missing	
+setRelationshipsChangedScript		string $panel, string $task	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 setRelativeNamespaceFromUI		string $checkBoxMenuItem	namespaceEditor.mel	missing	
 setRemoteRenderMachine			batchRenderWindow.mel	missing	
 setRenderAllLayersMode		string $parent	switchRenderAllLayersOptBox.mel	missing	
@@ -13599,7 +13599,7 @@ shaderPaintTool		string $shader	shaderPaintTool.mel	missing
 shadersUsedByObjects	string[]	string $objList[]	removeObjectShaderInstances.mel	missing	
 shadingGeometryRelProperties			shadingGeometryRelProperties.mel	missing	
 shadingGeometryRelValues		string $toolName	shadingGeometryRelValues.mel	missing	
-shadingGroupsEditor			relationshipEditor.mel	missing	
+shadingGroupsEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 shadingGroupUnused	int	string $shadingGroup	MLdeleteUnused.mel	missing	
 shadingLightRelProperties			shadingLightRelProperties.mel	missing	
 shadingLightRelValues		string $toolName	shadingLightRelValues.mel	missing	
@@ -14193,7 +14193,7 @@ switchShadowsVar		string $editor	renderWindowPanel.mel	done	scripts/others/rende
 switchShotCamera		string $shot, string $camera	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 switchStream		int $resetOption	performVisualizeMetadataOptions.mel	missing	
 switchStreamInEditMetadataWindow			editMetadataWindow.mel	missing	
-switchTask		string $panel	relationshipEditor.mel	missing	
+switchTask		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 switchTextureDeformerVectorModeUI		string $nodeName	AEtextureDeformerTemplate.mel	missing	
 switchToStereoPanel		string $panel	buildStereoLookthruMenu.mel	missing	
 switchVisualMethod			performVisualizeMetadataOptions.mel	missing	
@@ -14584,7 +14584,7 @@ texTranConstToggle			texTranConstToggle.mel	missing
 texTranConstUpdate		string $textField	texTranConstUpdate.mel	missing	
 textToShelf		string $label, string $script	textToShelf.mel	done	scripts/others/textToShelf.mel
 textureBakeAlphaChanged		string $nodeName	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-textureCentricUvLinkingEditor			relationshipEditor.mel	missing	
+textureCentricUvLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 textureDeformerCallback		string $parent, int $doIt	performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
 textureDeformerOptionBoxHelpTag			performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
 textureDeformerOptionBoxTitle			performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
@@ -14889,7 +14889,7 @@ ToonAssignFillShaderMenu		string $parent	buildCartoonMenu.mel	n/a	out of scope (
 ToonCreateBackgroundColorMenu		string $parent	buildCartoonMenu.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 ToonCreatePfxOutlineMenu		string $parent	buildCartoonMenu.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 topoSymmetryEnabled	int	string $objects[]	blendShapePickTopoSymmetryEdges.mel	missing	
-touchSensorAssociationEditor			relationshipEditor.mel	missing	
+touchSensorAssociationEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 trackProperties			trackProperties.mel	missing	
 trackRenameWindow		int $track, string $title, string $userTitle, int $isAudio	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 trackValues		string $toolName	trackValues.mel	missing	
@@ -15524,7 +15524,7 @@ useSameBrush	string		useSameBrush.mel	n/a	out of scope (CLAUDE.md): paint effect
 useSelectedStamp		string $path	visorPanel.mel	missing	
 useSelectedStampForMode		string $path, string $mode	visorPanel.mel	missing	
 useTextureAlphasForTransparency			useTextureAlphasForTransparency.mel	missing	
-uvCentricUvLinkingEditor			relationshipEditor.mel	missing	
+uvCentricUvLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 uvControlUtils			uvControlUtils.mel	missing	
 uvDimingControl		string $nodeName	AEparticleSamplerInfoTemplate.mel	missing	
 uvDistortionOptionsCallback		string $parent, int $doIt	performUVDistortionOptions.mel	missing	
