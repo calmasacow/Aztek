@@ -176,6 +176,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/fileBrowser.mel", include_str!("../../../../scripts/others/fileBrowser.mel")),
     ("others/fileDialogFilterTypes.mel", include_str!("../../../../scripts/others/fileDialogFilterTypes.mel")),
     ("others/fileOptions.mel", include_str!("../../../../scripts/others/fileOptions.mel")),
+    ("others/filePathEditorWin.mel", include_str!("../../../../scripts/others/filePathEditorWin.mel")),
     ("others/filletCurvePreset.mel", include_str!("../../../../scripts/others/filletCurvePreset.mel")),
     ("others/filletCurveToolScript.mel", include_str!("../../../../scripts/others/filletCurveToolScript.mel")),
     ("others/filterButterworthTool.mel", include_str!("../../../../scripts/others/filterButterworthTool.mel")),
