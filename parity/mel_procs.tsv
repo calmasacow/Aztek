@@ -7597,13 +7597,8 @@ ghostAppendedClip		string $scheduler, string $newClips[], int $option	ghostAppen
 ghostReorderConnections		string $scheduler	ghostReorderConnections.mel	missing	
 glImageSizeWin	int		glImageSizeWin.mel	missing	
 globalDiskCacheControl			globalDiskCacheControl.mel	missing	
-<<<<<<< HEAD				missing	
 globalSmoothDrawTypeChanged_CB			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-globalStitchCallback		string $parent, int $doIt, string $goToTool	performGlobalStitch.mel	missing	
-=======				missing	
-globalSmoothDrawTypeChanged_CB			createPrefWndUI.mel	missing	
 globalStitchCallback		string $parent, int $doIt, string $goToTool	performGlobalStitch.mel	done	scripts/others/performGlobalStitch.mel
->>>>>>> origin/main				missing	
 globalStitchPreset		int $history, int $replaceOriginal, int $stitchCorners, int $stitchEdges, int $stitchSmoothness, int $stitchInteriors, float $maxSeparaion, float $modificationResistance, int $sampling	globalStitchPreset.mel	missing	
 globalStitchProperties			globalStitchToolScript.mel	missing	
 globalStitchSetOptionVars		int $forceFactorySettings	globalStitchSetOptionVars.mel	missing	
