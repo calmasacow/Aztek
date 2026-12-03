@@ -3599,7 +3599,7 @@ buildComponentEditorContextHelpItems		string $nameRoot, string $menuParent	compo
 buildComponentEditorControls	string	string $whichPanel	componentEditorWindow.mel	missing	
 buildComponentEditorTab		string $tabLayout, int $idx, string $label	componentEditorWindow.mel	missing	
 buildConfigurationPopupMenu		string $menu	toolbox.mel	missing	
-buildConnectContextHelpItems		string $nameRoot, string $menuParent	connectWindow.mel	missing	
+buildConnectContextHelpItems		string $nameRoot, string $menuParent	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 buildContainerMenu		string $parentMenu	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 buildContainerTemplateFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildControlsForSelectedTab		string $rootLayout, string $activeNodeCallback, int $newPanel	propertyPanel.mel	missing	
@@ -3608,7 +3608,7 @@ buildCopyUVsToUVSetMenu		string $parentMenu, string $prefix, int $hasStaticItems
 buildCreateSubMenu		string $classification, string $callback	hyperShadePanel.mel	missing	
 buildCreatorMenu		string $parent	buildCreatorMenu.mel	missing	
 buildCustomRigSchematicWidget			hikCustomRigUI.mel	missing	
-buildCWConfigureMenu		string $menu, string $outLinerName, string $idString	connectWindow.mel	missing	
+buildCWConfigureMenu		string $menu, string $outLinerName, string $idString	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 buildDefaultHotBoxMenu		string $region, string $parent	HotboxMenus.mel	missing	
 buildDefaultMayaOpenFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildDefaultMayaSaveFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
@@ -3967,7 +3967,7 @@ changeAEVisibility		int $newState	showEditor.mel	missing
 changeAnimCurveColorCallback		string $parent, int $doIt, string $editor	performChangeAnimCurveColor.mel	missing	
 changeAnimCurveColorSetup		string $parent, int $forceFactorySettings	performChangeAnimCurveColor.mel	missing	
 changeCameraLockStatus		string $panel	createModelPanelMenu.mel	missing	
-changeColorIndex		string $widgetID	colorPrefWnd.mel	missing	
+changeColorIndex		string $widgetID	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 changeColorMgtPrefsConfigFileEnable		int $configFileEnabled	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 changeColorMgtPrefsConfigFilePath		string $configPath	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 changeColorMgtPrefsUserTransformPath		string $userTransformPath	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
@@ -4655,13 +4655,13 @@ colorManagementPolicyMismatchAction	int		colorManagementUtilities.mel	done	scrip
 colorManagementPrefsHoldCurrentState		string $mode	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 colorMgtRemoveTransform		string $transformName, string $type	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 colorModeChanged		string $nodeName	AEbakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-colorPrefCreateTabs			colorPrefWnd.mel	missing	
-colorPrefOpenToFrame		string $whichFrame	colorPrefWnd.mel	missing	
-colorPrefResetToDefaultOptionVars			colorPrefWnd.mel	missing	
-colorPrefResetToSavedOptionVars			colorPrefWnd.mel	missing	
-colorPrefSaveOptionVars			colorPrefWnd.mel	missing	
-colorPrefUpdateGeneral		string $parent	colorPrefWnd.mel	missing	
-colorPrefWnd			colorPrefWnd.mel	missing	
+colorPrefCreateTabs			colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+colorPrefOpenToFrame		string $whichFrame	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+colorPrefResetToDefaultOptionVars			colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+colorPrefResetToSavedOptionVars			colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+colorPrefSaveOptionVars			colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+colorPrefUpdateGeneral		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+colorPrefWnd			colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 colorProfileBuiltInInputMenuItemList	string[]		colorProfileProcedures.mel	missing	
 colorProfileBuiltInInputProfileSettingsMenuItemList	string[]		colorProfileProcedures.mel	missing	
 colorProfileBuiltInOutputMenuItemList	string[]		colorProfileProcedures.mel	missing	
@@ -4749,23 +4749,23 @@ ConnectPropState		string $pOutput, string $pInput	fbxWrapper.mel	missing
 connectToExistingWindow	string		connectToExistingWindow.mel	missing	
 connectToIKFK	int		connectToIKFK.mel	missing	
 connectToShader		string $file, string $plug, string $shaderAttr, string $channel	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
-connectWindow		int $selectOutput, string $outputPlug, string $command	connectWindow.mel	missing	
-connectWindowAddToLeft		string $nodeName	connectWindow.mel	missing	
-connectWindowAddToRight		string $nodeName	connectWindow.mel	missing	
-connectWindowBreakCmd			connectWindow.mel	missing	
-connectWindowClearCmd			connectWindow.mel	missing	
-connectWindowFillFromActiveList		int $side	connectWindow.mel	missing	
-connectWindowMakeCmd			connectWindow.mel	missing	
-connectWindowMenuCmd		string $itemName	connectWindow.mel	missing	
-connectWindowRemoveCmd			connectWindow.mel	missing	
-connectWindowReplaceLeft		string $nodeName	connectWindow.mel	missing	
-connectWindowReplaceRight		string $nodeName	connectWindow.mel	missing	
-connectWindowSetLeftLabel		string $label	connectWindow.mel	missing	
-connectWindowSetRightLabel		string $label	connectWindow.mel	missing	
-connectWindowSwitchCmd		string $controlName	connectWindow.mel	missing	
-connectWindowValues		string $windowName	connectWindow.mel	missing	
+connectWindow		int $selectOutput, string $outputPlug, string $command	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowAddToLeft		string $nodeName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowAddToRight		string $nodeName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowBreakCmd			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowClearCmd			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowFillFromActiveList		int $side	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowMakeCmd			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowMenuCmd		string $itemName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowRemoveCmd			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowReplaceLeft		string $nodeName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowReplaceRight		string $nodeName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowSetLeftLabel		string $label	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowSetRightLabel		string $label	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowSwitchCmd		string $controlName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+connectWindowValues		string $windowName	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 connectWindowWith		string $fromNode, string $toNode	connectWindowWith.mel	missing	
-connectWinModalCmd		string $topWindow	connectWindow.mel	missing	
+connectWinModalCmd		string $topWindow	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 constraintTypeControls		string $nodeName	AErigidConstraintTemplate.mel	missing	
 constrClipCallback		string $parent, int $doIt	performCreateConstraintClip.mel	missing	
 constrClipOptions			performCreateConstraintClip.mel	missing	
@@ -4898,14 +4898,14 @@ create2DFluidAndEmitterLayout		string $parent	dynCreateFluidLayout.mel	n/a	out o
 create3DFluid	string	int $resW, int $resH, int $resD, float $dimW, float $dimH, float $dimD	create3DFluid.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 create3DFluidAndEmitterLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createActionsMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
-createActiveAnimationColorsUI		string $parent	colorPrefWnd.mel	missing	
-createActiveArtisanColorsUI		string $parent	colorPrefWnd.mel	missing	
-createActiveComponentColorsUI		string $parent	colorPrefWnd.mel	missing	
-createActiveDeformerColorsUI		string $parent	colorPrefWnd.mel	missing	
-createActiveGeneralColorsUI		string $parent	colorPrefWnd.mel	missing	
-createActiveManipulatorColorsUI		string $parent	colorPrefWnd.mel	missing	
-createActiveObjectColorsUI		string $parent	colorPrefWnd.mel	missing	
-createActiveSMPColorsUI		string $parent	colorPrefWnd.mel	missing	
+createActiveAnimationColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createActiveArtisanColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createActiveComponentColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createActiveDeformerColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createActiveGeneralColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createActiveManipulatorColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createActiveObjectColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createActiveSMPColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createAddAnchorsWindow			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 createAETabInWindow		string $tab, string $windowName	showEditor.mel	missing	
 createAEWindow		string $node, string $listType	showEditor.mel	missing	
@@ -4976,8 +4976,8 @@ createClipTimeWarpOptions		string $clipEd	performCreateClipTimeWarp.mel	missing
 createClipTimeWarpSetup		string $parent, int $forceFactorySettings	performCreateClipTimeWarp.mel	missing	
 createCollisionLayout		string $parent	dynCreateLayout.mel	missing	
 createColorManagementSection	string[]	string $modelEditor, string $parent, string $prefix	createColorManagementSection.mel	missing	
-createColorPrefFrame_general_cachedPlayback		string $parent	colorPrefWnd.mel	missing	
-createColorPrefFrame_general_graphEditor		string $parent	colorPrefWnd.mel	missing	
+createColorPrefFrame_general_cachedPlayback		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createColorPrefFrame_general_graphEditor		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createColorProfileCB		string $colorProfileTypeAttr	colorProfileProcedures.mel	missing	
 createColorSetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	missing	
 createColorUserTransformSettings		string $flag, string $type	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
@@ -5021,13 +5021,13 @@ createDiskCacheSetup		string $parent, int $forceFactorySettings	performDiskCache
 createDisplayLayerCallback		string $parent, int $doIt	performCreateDisplayLayer.mel	done	scripts/others/performCreateDisplayLayer.mel
 createDisplayLayerSetup		string $parent, int $forceFactorySettings	performCreateDisplayLayer.mel	done	scripts/others/performCreateDisplayLayer.mel
 createDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing	
-createDormantAnimationColorsUI		string $parent	colorPrefWnd.mel	missing	
-createDormantComponentColorsUI		string $parent	colorPrefWnd.mel	missing	
-createDormantDeformerColorsUI		string $parent	colorPrefWnd.mel	missing	
-createDormantGeneralColorsUI		string $parent	colorPrefWnd.mel	missing	
-createDormantModelingColorsUI		string $parent	colorPrefWnd.mel	missing	
-createDormantObjectColorsUI		string $parent	colorPrefWnd.mel	missing	
-createDormantSMPColorsUI		string $parent	colorPrefWnd.mel	missing	
+createDormantAnimationColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createDormantComponentColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createDormantDeformerColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createDormantGeneralColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createDormantModelingColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createDormantObjectColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createDormantSMPColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createDragLayout		string $parent	dynCreateLayout.mel	missing	
 createDropoffLocator		float $env, float $perc, string $wire	createDropoffLocator.mel	missing	
 createDynamicsOptions		string $type, int $createFlag	performDynamics.mel	done	scripts/others/performDynamics.mel
@@ -5064,21 +5064,21 @@ createFluidsOptions		string $type, int $createFlag	performFluids.mel	n/a	out of 
 createFontPopup		string $popupArgs, string $command, string $extraArg, string $layout	createFontPopup.mel	missing	
 createFutureMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
 createFuturePopup			createFuturePopup.mel	missing	
-createGeneral3dViewsColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralAnimationColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralAnimationEditorColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralCutSliderColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralDopeSheetColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralHypergraphColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralNodeEditorColorsAttributeTypesUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralNodeEditorColorsNodeTypesUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralNodeEditorColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralOutlinerColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralRetimeToolColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralScriptEditorColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralTimeEditorColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralTimeSliderColorsUI		string $parent	colorPrefWnd.mel	missing	
-createGeneralUserDefinedColorsUI		string $parent	colorPrefWnd.mel	missing	
+createGeneral3dViewsColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralAnimationColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralAnimationEditorColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralCutSliderColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralDopeSheetColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralHypergraphColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralNodeEditorColorsAttributeTypesUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralNodeEditorColorsNodeTypesUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralNodeEditorColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralOutlinerColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralRetimeToolColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralScriptEditorColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralTimeEditorColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralTimeSliderColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+createGeneralUserDefinedColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createGlobalOptVars			createGlobalOptVars.mel	missing	
 createGoalLayout		string $parent	dynCreateLayout.mel	missing	
 createGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
@@ -5091,7 +5091,7 @@ createHairOptionsDimControl			performCreateHair.mel	missing
 createHairOutputDimControl			performCreateHair.mel	missing	
 createHardwareQualityPresetMenu			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createHardwareRenderQuality		string $parent	createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-createHeadsUpDisplayColorsUI		string $parent	colorPrefWnd.mel	missing	
+createHeadsUpDisplayColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 CreateHIKCharacter	string		fbxWrapper.mel	missing	
 createHIKKeyingGroups		string $pCharacter, string $keyingGroups[]	fbxWrapper.mel	missing	
 createHistoryMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
@@ -5099,7 +5099,7 @@ createHistoryPopup			createHistoryPopup.mel	missing
 createHistorySwitch	string	string $shape, int $wantTweakNode	createHistorySwitch.mel	missing	
 createHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
 createHyperShadePanel		string $panel	hyperShadePanel.mel	missing	
-createIKFKBlendingColorsUI		string $parent	colorPrefWnd.mel	missing	
+createIKFKBlendingColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createIllegalNameDialog			illegalNameDialog.mel	missing	
 createImageFormats			createImageFormats.mel	missing	
 createImagePlane	string[]	string $camera	createImagePlane.mel	done	scripts/others/createImagePlane.mel
@@ -5147,7 +5147,7 @@ createModelEditorMenu		string $panel, string $editor, string $subset[], string $
 createModelPanelBar		string $parent, string $modelEditor	createModelPanelBar.mel	missing	
 createModelPanelMenu		string $panel	createModelPanelMenu.mel	missing	
 createModelPanelMenuDoIt		string $panel, string $ed, string $subset[], string $extra[], string $extraCmd[]	createModelPanelMenu.mel	missing	
-createMomaEditorColorsUI		string $parent	colorPrefWnd.mel	missing	
+createMomaEditorColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createMotionBlur		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMotionField			createMotionField.mel	missing	
 createMotionFieldExpression			createMotionFieldExpression.mel	missing	
@@ -5312,7 +5312,7 @@ createRenderQuality		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of 
 createRenderSequenceOptionVars			renderSequenceOptionsWindow.mel	done	scripts/others/renderSequenceOptionsWindow.mel
 createRenderSettingsWindow			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 createRenderVersionKeywordMenu		string $parent	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-createRenderViewColorsUI		string $parent	colorPrefWnd.mel	missing	
+createRenderViewColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createRenderWindowPanel		string $whichPanel	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 createRendRelPanel		string $whichPanel	rendRelPanel.mel	missing	
 createResampleFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -5516,8 +5516,8 @@ cutKeyHelpPictures			performCutKeyArgList.mel	done	scripts/others/performCutKeyA
 cutKeySetup		string $parent, string $selectionConnection, int $forceFactorySettings	performCutKeyArgList.mel	done	scripts/others/performCutKeyArgList.mel
 cutKeyWidgetsEnable		string $selectionConnection	performCutKeyArgList.mel	done	scripts/others/performCutKeyArgList.mel
 cutLoopControls		string $nodeName	AEoffsetCurveTemplate.mel	missing	
-cutSliderPipelineStepsDialog		string $colorName	colorPrefWnd.mel	missing	
-cutSliderPipelineStepsDialogUI			colorPrefWnd.mel	missing	
+cutSliderPipelineStepsDialog		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+cutSliderPipelineStepsDialogUI			colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 cutUVToolDoCutUVs			polyCutUVOptionsPopup.mel	missing	
 cutUVToolDoSewUVs			polyCutUVOptionsPopup.mel	missing	
 cutUVToolDoUnfoldLayoutUVs			polyCutUVOptionsPopup.mel	missing	
@@ -5538,10 +5538,10 @@ cvHardnessToolScript	string	int $setToTool	cvHardnessToolScript.mel	done	scripts
 cvHardnessToolSetup		int $forceFactorySettings, string $goToTool	cvHardnessToolScript.mel	done	scripts/others/cvHardnessToolScript.mel
 cvHardnessValues		string $toolName	cvHardnessToolScript.mel	done	scripts/others/cvHardnessToolScript.mel
 cvSel	string[]		tangentCVWin.mel	missing	
-CWpopupMenuCB		string $nodeOutliner	connectWindow.mel	missing	
-CWpropagateButtonCB		string $type, string $menu, string $otherMenu	connectWindow.mel	missing	
-CWpropagateMenu		string $side, string $menu, string $otherMenu	connectWindow.mel	missing	
-CWpropagateMenuCB		string $side, string $nodes, string $menu1, string $menu2	connectWindow.mel	missing	
+CWpopupMenuCB		string $nodeOutliner	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+CWpropagateButtonCB		string $type, string $menu, string $otherMenu	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+CWpropagateMenu		string $side, string $menu, string $otherMenu	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+CWpropagateMenuCB		string $side, string $nodes, string $menu1, string $menu2	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 cycleAnim		float $startTime, float $endTime, int $copies	cycleAnim.mel	missing	
 cycleBackgroundColor			cycleBackgroundColor.mel	done	scripts/others/cycleBackgroundColor.mel
 cycleIntermediateObjectSibling		int $modifySelection	cycleIntermediateObjectSibling.mel	missing	
@@ -9804,9 +9804,9 @@ missingReferenceDialog	string	string $filename	missingReferenceDialog.mel	missin
 missingReferenceDialogDismissCmd		string $baseString	missingReferenceDialog.mel	missing	
 mlDeformerInitStrings			mlDeformerInitStrings.mel	missing	
 MLdeleteUnused	int		MLdeleteUnused.mel	done	native command
-modalNodeOutlinerDeleteWindow		string $win	connectWindow.mel	missing	
-modalNodeOutlinerInputsCmd		string $inWin	connectWindow.mel	missing	
-modalNodeOutlinerOutputsCmd		string $outWin	connectWindow.mel	missing	
+modalNodeOutlinerDeleteWindow		string $win	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+modalNodeOutlinerInputsCmd		string $inWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+modalNodeOutlinerOutputsCmd		string $outWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 ModCameraSubMenuItem		string $parent	ModCreateMenu.mel	missing	
 ModCreateMenu		string $parent	ModCreateMenu.mel	missing	
 ModCreateSurfacesMenu		string $parent	ModCreateSurfacesMenu.mel	missing	
@@ -10047,8 +10047,8 @@ nodeEdTraversalDepthLimit		string $ned, string $action, string $arg	nodeEditorPa
 nodeEdUpdateUIByTab		string $ned, string $showMenu	nodeEditorPanel.mel	missing	
 nodeEdWindowAddCallback		string $whichPanel	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
 nodeEdWindowRemoveCallback		string $whichPanel	nodeEditorWindow.mel	done	scripts/others/nodeEditorWindow.mel
-nodeOutlinerInputsCmd		string $outWin, string $inWin	connectWindow.mel	missing	
-nodeOutlinerOutputsCmd		string $outWin, string $inWin	connectWindow.mel	missing	
+nodeOutlinerInputsCmd		string $outWin, string $inWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+nodeOutlinerOutputsCmd		string $outWin, string $inWin	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 nodePresetConfirmDeleteDialog		string $argv[]	nodePresetConfirmDeleteDialog.mel	done	scripts/others/nodePresetConfirmDeleteDialog.mel
 nodePressCallback		string $editor, string $node	hyperUserInit.mel	missing	
 nodeReleaseCallback		string $editor, string $node, string $mod	hyperUserInit.mel	missing	
@@ -11651,7 +11651,7 @@ pondLocator		string $pond, float $px, float $py	pondLocator.mel	n/a	out of scope
 pondLocatorCallback		string $parent, int $doIt, int $type	performPondLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 pondLocatorSetup		string $parent, int $forceFactorySettings, string $name	performPondLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 popFix			popFix.mel	missing	
-populateConnectWindow			connectWindow.mel	missing	
+populateConnectWindow			connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 populateMMForPaintSkinWeights		string $item, string $radialPositionUsed[]	dagMenuProc.mel	missing	
 populateRenderTargetMenu			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 portableString	string	string $str	portableString.mel	missing	
@@ -13305,8 +13305,8 @@ setNewtonOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing
 setNodeDefaultsForOldPresets		string $node	setNodeDefaultsForOldPresets.mel	missing	
 setNodeKeysDAA		string $attr, string $object	dynAddAttrWin.mel	missing	
 setNodeNiceNameResource		string $nodeType, string $str	setNodeNiceNameResource.mel	missing	
-setNodeOutlinerAttrAlphaOrder		int $force, string $state	connectWindow.mel	missing	
-setNodeOutlinerDisplayNames		int $force, int $state	connectWindow.mel	missing	
+setNodeOutlinerAttrAlphaOrder		int $force, string $state	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
+setNodeOutlinerDisplayNames		int $force, int $state	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 setNodeTypeFilter		string $dgProfileSheet	dgProfiler.mel	missing	
 setNormalSize			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setNormalsSize		float $val	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
@@ -15082,7 +15082,7 @@ unusedPoseInterpolatorId	int		unusedPoseInterpolatorId.mel	missing
 unusedPoses	string[]		unusedPoses.mel	missing	
 unusedTargetDirectoryName	string	string $bsdName, string $parentIndex	blendShapeCreateTargetGroup.mel	missing	
 updateActiveAnimLayerField		string $parent, string $delta[]	playbackRange.mel	missing	
-updateActiveIndexColor		string $colorName	colorPrefWnd.mel	missing	
+updateActiveIndexColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateAddButtons			layerEditor.mel	missing	
 updateAE		string $node	updateAE.mel	missing	
 updateAEButtons		string $aeDockControl	showEditor.mel	missing	
@@ -15135,11 +15135,11 @@ updateChannels		string $list, string $channelListLong, string $channelListUI	set
 updateChannelsLayers			initChannelsLayers.mel	missing	
 updateCharWidgetsCB			performCreateCharacter.mel	done	scripts/others/performCreateCharacter.mel
 updateClipEditorAndScrollbar		float $clipEditorRangeStart, float $clipEditorRangeEnd, float $scrollMin, float $scrollMax, float $scrollVal, int $largeStep, string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-updateColorIndexColor		string $colorName	colorPrefWnd.mel	missing	
+updateColorIndexColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateColorMgtPrefsOptionMenus			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 updateColorPerVertexAlphaValueControls			artAttrColorPerVertexCallback.mel	missing	
 updateColorPerVertexToolControls		string $paintChannel	artAttrColorPerVertexValues.mel	missing	
-updateColorPrefUI			colorPrefWnd.mel	missing	
+updateColorPrefUI			colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateColorProfileMenu		string $menu, string $colorProfileTypeAttr	colorProfileProcedures.mel	missing	
 updateColorSetEditor			colorSetEditor.mel	missing	
 updateColorSpaceFromMenuPopup		string $menu, string $warningText, string $selection, string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
@@ -15170,7 +15170,7 @@ updateDefaultRenderGlobalsEncodingFromIndex			createMayaSoftwareCommonGlobalsTab
 updateDefaultTraversalSetMenu			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateDirections			performPolyBridgeEdge.mel	missing	
 updateDisplayLayerNumber		string $parent, string $id	AEdisplayLayerNoScroll.mel	missing	
-updateDormantIndexColor		string $colorName	colorPrefWnd.mel	missing	
+updateDormantIndexColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateDropDownMenu		string $dropDown, int $isOptionMenuGrp	initMainMenuBar.mel	missing	
 updateDropDownMenu2		string $dropDown, int $isOptionMenuGrp, int $addCustomize	initMainMenuBar.mel	missing	
 updateDuplicateEdgeToolUI			performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
@@ -15326,7 +15326,7 @@ updateObjColorsVisibility		string $layerColorAttr	AEdrawInfo.mel	missing
 updateObjectSelectionMasks			statusLine.mel	missing	
 updateObjLayerColorType		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	missing	
 updateObjTypeFilterToCheckBox			createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
-updateOPACITYColor		string $colorName	colorPrefWnd.mel	missing	
+updateOPACITYColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateOptionMenu		string $menuName, string $values[], string $selection, int $customMenu	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 updateOptionsAndUiBasedOnFileSettings		string $optionList[]	importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 updateOptionsState		string $editor	updateOptionsState.mel	missing	
@@ -15418,8 +15418,8 @@ updateRenderViewTransformSelMenu			colorManagementUtilities.mel	done	scripts/sta
 updateRenderWindowPanelRendererSpecificUI			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 updateReRenderMenu		string $parent	RenRenderMenu.mel	missing	
 updateReuseDmapMenu		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
-updateRGBColor		string $colorName	colorPrefWnd.mel	missing	
-updateRGBOptionVar		string $varName	colorPrefWnd.mel	missing	
+updateRGBColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
+updateRGBOptionVar		string $varName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateSaveAttrPresetWin			saveAttrPresetWin.mel	missing	
 updateSceneAssemblyMenu			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 updateSceneRepresentationAEProc		string $parent	assemblyDefinitionUtil.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
