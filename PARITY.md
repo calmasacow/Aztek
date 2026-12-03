@@ -5800,3 +5800,8 @@ scenes: the same picture but for line edges.
   key of their driven-key curves), and setDrivenKeyWindow, which opens the Set Driven Key window but does not load its
   node and attributes into it (partial). The action names of alignUV and how advanceToNextDrivenKey reads an empty
   attribute are unchecked against the reference. Test: `crates/aztek_host/tests/procs_03_12_uv_driven.rs`.
+- 03/12/2026: sequencerUtils (59 procedures): the Camera Sequencer helpers. Shots, their cameras, image planes, ranges,
+  groups, active/locked/muted/favourite state, track states, the shot list order and overlap isolation, camera choices,
+  image-plane alignment and expressions, playblast folder, the shift/trim steps and custom animation layers are here.
+  The host has no shot, sequenceManager or shotTrack command, so a shot is a transform with its own attributes, a group
+  is a marked transform, and the commands are called only when they exist. Unchecked against the reference.

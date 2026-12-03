@@ -647,6 +647,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/selectedChannelBoxPlugs.mel", include_str!("../../../../scripts/others/selectedChannelBoxPlugs.mel")),
     ("others/sequenceEditorNameFromPanel.mel", include_str!("../../../../scripts/others/sequenceEditorNameFromPanel.mel")),
     ("others/sequenceEditorPanel.mel", include_str!("../../../../scripts/others/sequenceEditorPanel.mel")),
+    ("others/sequencerUtils.mel", include_str!("../../../../scripts/others/sequencerUtils.mel")),
     ("others/setArtAttrFilterLabel.mel", include_str!("../../../../scripts/others/setArtAttrFilterLabel.mel")),
     ("others/setAttributeEditorVisible.mel", include_str!("../../../../scripts/others/setAttributeEditorVisible.mel")),
     ("others/setChannelBoxVisible.mel", include_str!("../../../../scripts/others/setChannelBoxVisible.mel")),
