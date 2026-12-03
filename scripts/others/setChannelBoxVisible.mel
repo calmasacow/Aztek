@@ -4,3 +4,15 @@ global proc setChannelBoxVisible(int $visible)
 {
     setUIComponentVisibility("Channel Box", $visible);
 }
+
+// isChannelBoxRaised: whether the Channel Box is showing in front of what it shares its dock with.
+global proc int isChannelBoxRaised()
+{
+    return isUIComponentRaised("Channel Box");
+}
+
+// raiseChannelBox: shows the Channel Box and brings it to the front of its dock.
+global proc raiseChannelBox()
+{
+    setUIComponentVisibility("Channel Box", 1);
+}

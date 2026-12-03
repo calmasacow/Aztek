@@ -5417,3 +5417,9 @@ scenes: the same picture but for line edges.
   clock time come back as they are), and computePolysetVolume with triangleArea and quadArea. Not checked against the
   reference: the display strings for rates and clock time units, and whether computePolysetVolume works in world or
   object space (world here).
+- 03/12/2026: isChannelBoxRaised and raiseChannelBox (in setChannelBoxVisible.mel), setToolSettingsVisible,
+  isToolSettingsRaised and raiseToolSettings, polyMergeToCenter and getPolyVertsCenter (one merged vertex per mesh at
+  the world-space centre), smoothingDisplayToggle (smooth preview on or off), and getIKFKJointRotations and
+  setIKFKJointRotations (in updateIKFKState.mel: the chain from the start joint to the effector's joint, three
+  rotations a joint). changeSubdivDisplay is n/a with the old subdivision surfaces. Not done: updateIKFKState and
+  changeSmoothProxyDisplay.

@@ -1,0 +1,9 @@
+// smoothingDisplayToggle: shows the selected meshes with smooth preview ($toggle 1) or plainly ($toggle 0), as the 3 and
+// 1 keys do.
+
+global proc smoothingDisplayToggle(int $toggle)
+{
+    string $meshes[] = `ls -selection -dag -type mesh -noIntermediate`;
+    for ($m in $meshes)
+        setAttr ($m + ".displaySmoothMesh") ($toggle ? 2 : 0);
+}

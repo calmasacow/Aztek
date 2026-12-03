@@ -4047,7 +4047,7 @@ changeSoccerBallRadiusCallBack		string $toolName, float $val	createPolySoccerBal
 changeSoccerBallUVSettings		string $toolName	createPolySoccerBallValues.mel	missing	
 changeSphereAxisSetting		string $toolName	createPolySphereValues.mel	missing	
 changeSphereUVSettings		string $toolName	createPolySphereValues.mel	missing	
-changeSubdivDisplay		int $toggle, string $object, string $toSubdiv	smoothingDisplayToggle.mel	missing	
+changeSubdivDisplay		int $toggle, string $object, string $toSubdiv	smoothingDisplayToggle.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 changeToolIcon			changeToolIcon.mel	missing	
 changeTorusAxisSetting		string $toolName	createPolyTorusValues.mel	missing	
 changeTorusUVSettings		string $toolName	createPolyTorusValues.mel	missing	
@@ -7370,7 +7370,7 @@ GetHIKNodeCount	int		fbxWrapper.mel	missing
 GetHIKNodeIdFromName	int	string $name	fbxWrapper.mel	missing	
 getHyperGraphPanel	string	string $type	getHyperGraphPanel.mel	missing	
 getHypershadeNodeEditor	string		defaultRunTimeCommands.mel	missing	
-getIKFKJointRotations	float[]	string $handle	updateIKFKState.mel	missing	
+getIKFKJointRotations	float[]	string $handle	updateIKFKState.mel	done	scripts/others/updateIKFKState.mel
 getIkNodesFromControlSet	string[]	string $controlSet, int $includeAux	fbxWrapper.mel	missing	
 getImageWindowPanel	string		imageWindowPanel.mel	missing	
 getImageWindowPanelFormLayout	string		imageWindowPanel.mel	missing	
@@ -7475,7 +7475,7 @@ getPlaylistRowFormat	string[]		shotPlaylistPanel.mel	done	scripts/others/shotPla
 getPlaylistShotList	string[]		shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getPluginResource	string	string $pluginId, string $stringId	getPluginResource.mel	missing	
 getPolyFacetTopoValue			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
-getPolyVertsCenter	float[]	string $vertices[]	polyMergeToCenter.mel	missing	
+getPolyVertsCenter	float[]	string $vertices[]	polyMergeToCenter.mel	done	scripts/others/polyMergeToCenter.mel
 getPoseEditorTreeviewSelection	string[]	int $scope	getPoseEditorTreeviewSelection.mel	missing	
 getPreferredRenderingEngine	string		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 getPreferredRenderingEngineAndOverrideFlag	string[]		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
@@ -9070,7 +9070,7 @@ isAttributeEditorRaised	int		setAttributeEditorVisible.mel	done	scripts/others/i
 isAttributeEditorVisible	int		isAttributeEditorVisible.mel	done	scripts/others/isAttributeEditorVisible.mel
 isAutoLoad	int	string $editor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 isCameraLocked	int	string $panel	createModelPanelMenu.mel	missing	
-isChannelBoxRaised	int		setChannelBoxVisible.mel	missing	
+isChannelBoxRaised	int		setChannelBoxVisible.mel	done	scripts/others/setChannelBoxVisible.mel
 isChannelBoxVisible	int		isChannelBoxVisible.mel	done	scripts/others/isChannelBoxVisible.mel
 isChannelFromClip	int	string $channel	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 isChannelsLayersRaised	int		initChannelsLayers.mel	missing	
@@ -9186,7 +9186,7 @@ isSurfaceConformedBrushAvailable	int		artisanToolConfigurations.mel	missing
 isSurfaceFlow	int	string $object	isSurfaceFlow.mel	missing	
 isTexturedSculptEnabled	int		AEsculptTemplate.mel	missing	
 isTimeSliderVisible	int		isTimeSliderVisible.mel	missing	
-isToolSettingsRaised	int		setToolSettingsVisible.mel	missing	
+isToolSettingsRaised	int		setToolSettingsVisible.mel	done	scripts/others/setToolSettingsVisible.mel
 isUIComponentRaised	int	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
 isUIComponentVisible	int	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
 isUniqueNode	int	string $node	removeDuplicateNetworksUtils.mel	missing	
@@ -11550,7 +11550,7 @@ polyMergeEdgeValues		string $toolName	polyMergeEdgeValues.mel	missing
 polyMergeFacetProperties			polyMergeFacetProperties.mel	missing	
 polyMergeFacetValues		string $toolName	polyMergeFacetValues.mel	missing	
 polyMergeProperties		string $type, string $ctxCmd	polyMergeProperties.mel	missing	
-polyMergeToCenter			polyMergeToCenter.mel	missing	
+polyMergeToCenter			polyMergeToCenter.mel	done	scripts/others/polyMergeToCenter.mel
 polyMirror		int $x, int $y, int $z, int $stitch	polyMirror.mel	done	native command
 polyMirrorCut		int $axis, int $combine, float $mergeVertexTolerance	polyMirrorCut.mel	missing	
 polyMirrorCutCallback		string $parent, int $doIt	performPolyMirrorCut.mel	missing	
@@ -12118,13 +12118,13 @@ quickWildcardSelect			statusLine.mel	missing
 quoteUfeStringIfNotQuoted	string	string $str	portableString.mel	missing	
 raiseAllWindows			raiseAllWindows.mel	missing	
 raiseAttributeEditor			setAttributeEditorVisible.mel	done	scripts/others/raiseAttributeEditor.mel
-raiseChannelBox			setChannelBoxVisible.mel	missing	
+raiseChannelBox			setChannelBoxVisible.mel	done	scripts/others/setChannelBoxVisible.mel
 raiseChannels			initChannels.mel	missing	
 raiseChannelsLayers			initChannelsLayers.mel	missing	
 raiseDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
 raiseImageViewWindow	int		imageWindowPanel.mel	missing	
 raiseLayers			initLayers.mel	missing	
-raiseToolSettings			setToolSettingsVisible.mel	missing	
+raiseToolSettings			setToolSettingsVisible.mel	done	scripts/others/setToolSettingsVisible.mel
 rampLight			rampLight.mel	missing	
 randomizeFollicles		float $range	randomizeFollicles.mel	missing	
 readAnimationScriptNode			readAnimationScriptNode.mel	missing	
@@ -13238,7 +13238,7 @@ setHUDBlendShapeEdit		int $visible, string $name	initHUDScripts.mel	done	scripts
 setHyperGraphOpenMode		string $parent, string $type	hyperGraphOptions.mel	missing	
 setHyperShadePaneSizes		string $panel, string $workAreaPane	hyperShadePanel.mel	missing	
 setIgnoreColorSpaceAttrCB		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
-setIKFKJointRotations		string $handle, float $rot[]	updateIKFKState.mel	missing	
+setIKFKJointRotations		string $handle, float $rot[]	updateIKFKState.mel	done	scripts/others/updateIKFKState.mel
 setImageFormat			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setImageOptionVars			imageWindowPanel.mel	missing	
 setImageSizePercent		float $percent	setImageSizePercent.mel	missing	
@@ -13502,7 +13502,7 @@ setTimeSliderVisible		int $visible	setTimeSliderVisible.mel	missing
 settingsSnapshot			settingsSnapshot.mel	missing	
 setTokenKeywordMenuCallback		string $token	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setToolboxVisible		int $visible	setToolboxVisible.mel	missing	
-setToolSettingsVisible		int $visible	setToolSettingsVisible.mel	missing	
+setToolSettingsVisible		int $visible	setToolSettingsVisible.mel	done	scripts/others/setToolSettingsVisible.mel
 setToolToLastTool		string $editor	texSculptCacheContextMM.mel	missing	
 setTransformCoordMT		string $x, string $y, string $z	numericalInputChangeCommand.mel	missing	
 setTRSBakePivotOri		int $enable	setTRSBakePivotOri.mel	done	scripts/others/setTRSBakePivotOri.mel
@@ -13802,7 +13802,7 @@ smoothCurveToolScript	string	int $setToTool	smoothCurveToolScript.mel	missing
 smoothCurveToolSetup		int $forceFactorySettings, string $goToTool	smoothCurveToolScript.mel	missing	
 smoothCurveValues		string $toolName	smoothCurveToolScript.mel	missing	
 SmoothDrawTypeCallback		string $nodeName	AEmeshTemplate.mel	missing	
-smoothingDisplayToggle		int $toggle	smoothingDisplayToggle.mel	missing	
+smoothingDisplayToggle		int $toggle	smoothingDisplayToggle.mel	done	scripts/others/smoothingDisplayToggle.mel
 smoothParamSurface		int $ch, int $samplesPerSpan	smoothParamSurface.mel	missing	
 smoothSkinWeightsCallback		string $parent, int $doIt	performSmoothSkinWeights.mel	partial	scripts/others/performSmoothSkinWeights.mel; the option box is not checked in a running window
 smoothSkinWeightsOptions			performSmoothSkinWeights.mel	partial	scripts/others/performSmoothSkinWeights.mel; the option box is not checked in a running window
