@@ -10910,9 +10910,9 @@ performPolyConformSetup		string $parent, int $forceFactorySettings	performPolyCo
 performPolyCopyPaste	string	int $option, int $action	performPolyCopyPaste.mel	done	scripts/others/performPolyCopyPaste.mel
 performPolyCopyPasteCallback		string $parent, int $doIt	performPolyCopyPaste.mel	done	scripts/others/performPolyCopyPaste.mel
 performPolyCopyPasteSetup		string $parent, int $forceFactorySettings	performPolyCopyPaste.mel	done	scripts/others/performPolyCopyPaste.mel
-performPolyCopyUV	string	int $option	performPolyCopyUV.mel	missing	
-performPolyCopyUVCallback		string $parent, int $doIt	performPolyCopyUV.mel	missing	
-performPolyCopyUVSetup		string $parent, int $forceFactorySettings	performPolyCopyUV.mel	missing	
+performPolyCopyUV	string	int $option	performPolyCopyUV.mel	done	scripts/others/performPolyCopyUV.mel
+performPolyCopyUVCallback		string $parent, int $doIt	performPolyCopyUV.mel	done	scripts/others/performPolyCopyUV.mel
+performPolyCopyUVSetup		string $parent, int $forceFactorySettings	performPolyCopyUV.mel	done	scripts/others/performPolyCopyUV.mel
 performPolyCopyUVsToUVset	int	string $inputUVset, string $toUVset	performPolyCopyUVsToUVset.mel	missing	
 performPolyCopyUVsToUVsetArgList	int	string $version, string $args[]	performPolyCopyUVsToUVsetArgList.mel	missing	
 performPolyCountOptions	string	int $action	performPolyCountOptions.mel	missing	
@@ -10967,9 +10967,9 @@ performPolyMirror	string	int $option	performPolyMirror.mel	done	scripts/others/p
 performPolyMirrorCallback		string $parent, int $doIt	performPolyMirror.mel	done	scripts/others/performPolyMirror.mel
 performPolyMirrorCut	string	int $option	performPolyMirrorCut.mel	missing	
 performPolyMirrorSetup		string $parent, int $forceFactorySettings	performPolyMirror.mel	done	scripts/others/performPolyMirror.mel
-performPolyMove	string	string $comp, int $option	performPolyMove.mel	missing	
-performPolyMoveCallback		string $comp, string $parent, int $doIt	performPolyMove.mel	missing	
-performPolyMoveSetup		string $comp, string $parent, int $forceFactorySettings	performPolyMove.mel	missing	
+performPolyMove	string	string $comp, int $option	performPolyMove.mel	done	scripts/others/performPolyMove.mel
+performPolyMoveCallback		string $comp, string $parent, int $doIt	performPolyMove.mel	done	scripts/others/performPolyMove.mel
+performPolyMoveSetup		string $comp, string $parent, int $forceFactorySettings	performPolyMove.mel	done	scripts/others/performPolyMove.mel
 performPolyMultiLayoutUV	string	int $option	performPolyLayoutUV.mel	missing	
 performPolyNormal	string	int $option, int $mode, int $ret	performPolyNormal.mel	done	scripts/others/performPolyNormal.mel
 performPolyNormalCallback		string $parent, int $doIt	performPolyNormal.mel	done	scripts/others/performPolyNormal.mel

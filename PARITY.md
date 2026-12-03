@@ -5259,3 +5259,9 @@ scenes: the same picture but for line edges.
   them, so the procedures read them from the selection and pass -parameter and -direction, one command per object and
   direction. The optionVar names, defaults and option box layouts are Aztek's own, not checked against the
   reference; the option boxes are not checked in a running window.
+- 03/12/2026: performPolyCopyUV (UV Sets > Copy UVs to UV Set) and performPolyMove (Edit Mesh > Transform, for
+  "Facet", "Edge" or "Vertex", each keeping its own settings) with their option boxes. polyCopyUV now copies into the
+  set -uvSetName names, made with -createNewMap when missing, where it always wrote the current set. With no source
+  set given the procedure names the current set as -uvSetNameInput, which Aztek's polyCopyUV needs. Which values
+  $comp takes, the optionVar names and defaults are Aztek's own, not checked against the reference; the option boxes
+  are not checked in a running window.

@@ -1,0 +1,81 @@
+// performPolyCopyUV: UV Sets > Copy UVs to UV Set: polyCopyUV copies the UVs of the selected faces or meshes from one
+// UV set into another, made if it isn't there. The set names are kept in optionVars; an empty source means the
+// current set. $option: 0 copies and returns the command, 1 opens the option box, 2 only returns the command.
+
+proc performPolyCopyUV_options(int $force)
+{
+    optionVar -init $force -category "UV.UV Sets.Copy UVs to UV Set"
+        -sv polyCopyUVSource ""
+        -sv polyCopyUVTarget "uvSet1";
+}
+
+global proc performPolyCopyUVSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyCopyUV_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query polyCopyUVSource` polyCopyUVSourceField;
+    textFieldGrp -edit -text `optionVar -query polyCopyUVTarget` polyCopyUVTargetField;
+}
+
+global proc performPolyCopyUVCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue polyCopyUVSource `textFieldGrp -query -text polyCopyUVSourceField`;
+    optionVar -stringValue polyCopyUVTarget `textFieldGrp -query -text polyCopyUVTargetField`;
+    if ($doIt) {
+        performPolyCopyUV 0;
+        addToRecentCommandQueue "performPolyCopyUV 0" "CopyUVsToUVSet";
+    }
+}
+
+proc performPolyCopyUV_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyCopyUVOptions`;
+    textFieldGrp -label "Copy from UV set:" polyCopyUVSourceField;
+    textFieldGrp -label "Copy to UV set:" polyCopyUVTargetField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Copy" -command ("performPolyCopyUVCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyCopyUVCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyCopyUVSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Copy UVs to UV Set Options");
+    setOptionBoxHelpTag("CopyUVsToUVSet");
+    performPolyCopyUVSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performPolyCopyUV(int $option)
+{
+    if ($option == 1) {
+        performPolyCopyUV_optionBox();
+        return "";
+    }
+    performPolyCopyUV_options(0);
+    string $source = `optionVar -query polyCopyUVSource`;
+    string $cmd = "polyCopyUV -constructionHistory 1 -createNewMap 1 -uvSetName \"" + `optionVar -query polyCopyUVTarget`
+        + "\"";
+    if ($source != "")
+        $cmd += " -uvSetNameInput \"" + $source + "\"";
+    if ($option == 0) {
+        string $items[] = `filterExpand -selectionMask 34 -expand 0`;
+        if (!size($items))
+            $items = `ls -selection -objectsOnly -dag -type mesh -noIntermediate`;
+        if (!size($items))
+            error "Select the faces or meshes whose UVs to copy.";
+        if ($source == "") {
+            // Without a source the copy is from the current set, named for the command.
+            string $mesh[] = `ls -objectsOnly $items[0]`;
+            string $current[] = `polyUVSet -query -currentUVSet $mesh[0]`;
+            evalEcho ($cmd + " -uvSetNameInput \"" + $current[0] + "\" " + stringArrayToString($items, " "));
+        } else {
+            evalEcho ($cmd + " " + stringArrayToString($items, " "));
+        }
+    }
+    return $cmd;
+}
