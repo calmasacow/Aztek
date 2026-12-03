@@ -5281,24 +5281,24 @@ cameraSet	order	missing
 cameraSet	os	missing	
 cameraSet	q	missing	
 cameraSet	query	missing	
-cameraView	ab	missing	
-cameraView	addBookmark	missing	
-cameraView	an	missing	
-cameraView	animate	missing	
-cameraView	bookmarkType	missing	
-cameraView	c	missing	
-cameraView	camera	missing	
-cameraView	e	missing	
-cameraView	edit	missing	
-cameraView	n	missing	
-cameraView	name	missing	
-cameraView	rb	missing	
-cameraView	removeBookmark	missing	
-cameraView	sc	missing	
-cameraView	setCamera	missing	
-cameraView	setView	missing	
-cameraView	sv	missing	
-cameraView	typ	missing	
+cameraView	ab	done	auto
+cameraView	addBookmark	done	auto
+cameraView	an	partial	crates/aztek_host/src/cam_view.rs; taken, the camera moves at once rather than over time
+cameraView	animate	partial	crates/aztek_host/src/cam_view.rs; taken, the camera moves at once rather than over time
+cameraView	bookmarkType	done	auto
+cameraView	c	done	auto
+cameraView	camera	done	auto
+cameraView	e	done	auto
+cameraView	edit	done	auto
+cameraView	n	done	auto
+cameraView	name	done	auto
+cameraView	rb	done	auto
+cameraView	removeBookmark	done	auto
+cameraView	sc	done	auto
+cameraView	setCamera	done	auto
+cameraView	setView	done	auto
+cameraView	sv	done	auto
+cameraView	typ	done	auto
 canvas	ann	done	auto
 canvas	annotation	done	auto
 canvas	backgroundColor	done	auto

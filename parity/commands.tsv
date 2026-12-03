@@ -111,7 +111,7 @@ cacheFileTrack	missing
 callbacks	done	auto
 camera	done	auto
 cameraSet	missing	
-cameraView	missing	
+cameraView	done	auto
 canCreateCaddyManip	missing	
 canCreateManip	missing	
 canvas	done	auto
