@@ -5606,6 +5606,19 @@ scenes: the same picture but for line edges.
 - 03/12/2026: filterButterworthTool and filterKeyReducerTool (the filter contexts made once and set as the tool),
   destinationNodeNameFromConnection, and editAttrLimits (transform limits for translate, rotate and scale channels,
   the attribute's minimum and maximum otherwise). Unchecked against the reference.
+- 03/12/2026: syncPreferencesOptVars: every Preferences page's sync procedure, saving its controls into optionVars and
+  loading them back. The direct bindings are read from createPrefWndUI's controls and skipped when a page is not on
+  screen; radio groups carry their value maps, and Settings, Sound and Snap use upAxis, tolerance, timeControl and
+  snapMode instead of optionVars. The entry order and optionVar names are Aztek's own reading of the pages. Tests are
+  `crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs` and the batch script
+  `crates/aztek_host/tests/batch/sync_preferences_opt_vars.mel`. Unchecked against the reference.
+- 03/12/2026: cutView: the Cut View's state and windows by script: pipeline clip, step, track and version, the shot start
+  time, shot handles, live edit and mute AIC, the loaded context, the clip, load and recent playblast menus, the AIC
+  button refreshes, the playblast view, the version chooser and the demo dialog. The Time Editor and the shot commands
+  are out of scope, so the state is kept in cutView* optionVars and a shot command is called only when it exists. A
+  playblast image is drawn in the view; a movie is named and opened by the system. Tests are
+  `crates/aztek_host/tests/procs_cut_view.rs` and the batch script `crates/aztek_host/tests/batch/cut_view.mel`.
+  Unchecked against the reference.
 - 03/12/2026: libraryUI (28 procedures): a library browser over a root directory, with the current directory, the
   directory and file listings, the selected files, the directory-press callback, the per-library file-press and popup
   scripts, the managed flag, the three visibility modes and a Paint Effects mode that keeps the project's paintEffects
@@ -5642,3 +5655,181 @@ scenes: the same picture but for line edges.
   integer clamping and refresh, defaults, save/restore of the preferences state, plugin sync and the many-shape
   confirmation. Implemented from the procedure names, signatures and the gpuCache command's public flags; the
   reference script was not opened, held or compared against.
+- 03/12/2026: dynApplyCallback (28 procedures): the Dynamics option box callbacks. The shared callback reads the
+  controls under the option box by their optionVar names (fields, sliders, check boxes, menus and groups), writes them
+  with optionVar, then runs performDynamics for the matching type; Rigid picks ActiveRigid or PassiveRigid from
+  rigidCollisionType, and the emitter entry points make the classic or nParticle form. The cache helpers verify, ask
+  before overwriting and clean a folder, and updateDynamicAttributeOptionVar stores the instancer attribute menus'
+  values. The emitter add-to-object form is not told apart from the create form until dynCreateLayout names it.
+  Unchecked against the reference.
+- 03/12/2026: ClipEdMenu (29 procedures): the Clip Editor menus and their actions. The File, Edit, View, Create and
+  Library menus build on a popup menu; the Edit menu trims a scheduled clip before or after the current time through
+  clipSchedule, the View menu sends the scene or playback range to clipEditor, the Library menu schedules a character's
+  source clips, and the clip, track, summary and cache menus build their items. Clip update pivots, channel offsets,
+  Quick Select Sets and source clip selection keep the nearest state Aztek has, since clips are data and not objects;
+  the cache and clip-editor frame items are the ones that still warn. Unchecked against the reference.
+- 03/12/2026: performAlembicExport in full: the option box, file and range fields, sampling and pre-roll callbacks,
+  cache range callbacks, attribute and prefix lists, option capture and the AbcExport job runner. Implemented from the
+  procedure names, signatures and the AbcExport public job flags; the reference script was not opened, held or compared
+  against.
+- 03/12/2026: sculptMeshCacheProperties in full: the properties window, every brush space, clone, constraint,
+  direction, falloff, layer, mirror, paint, stamp and list control, plus stamp import, pick, clear, rotate, refresh and
+  view. Implemented from the procedure names, signatures and the sculptMeshCacheCtx public flags; the reference script
+  was not opened, held or compared against.
+- 03/12/2026: connectWindow: the Connect window's two node lists and their connectable attributes, Make and Break,
+  add, replace, remove, clear, swap and fill from the selection, the configuration and popup menus, the propagate
+  commands, the modal input and output outliners and the shared sort and display-name settings. Aztek has no
+  nodeOutliner control, so the lists are textScrollList controls of the same names; the connections themselves go
+  through connectAttr and disconnectAttr. Tests are `crates/aztek_host/tests/procs_connect_window.rs` and the batch
+  script `crates/aztek_host/tests/batch/connect_window.mel`. Unchecked against the reference.
+- 03/12/2026: artAttrSkinCallback in full: the paint skin weights callbacks, influence move, selection, collapse,
+  reveal, lock and unlock, vertex selection and weight setting, the tool's controls and the component mode helper.
+  Implemented from the procedure names, signatures, artAttrSkinPaintCtx and skinPercent public flags; the reference
+  script was not opened, held or compared against.
+- 03/12/2026: texturePanel in full: the UV Editor window create, add and remove, every display switch and toggle,
+  checker map actions, image and texture selection, auto-load, shader/related face modes, tool contexts and hotkeys,
+  the UV HUDs, reset-to-default, texture update and UV set menu. Implemented from the procedure names, signatures and
+  the textureWindow public flags; the reference script was not opened, held or compared against.
+- 03/12/2026: colorPrefWnd in full: the Colour Settings window and tabs, every active, dormant and general palette
+  page, the colour-index and RGB updates, saved colours, defaults, the cut slider pipeline dialog and the cached
+  playback and graph editor pages. Implemented from the procedure names, signatures and the colorIndex command's
+  public flags; the reference script was not opened, held or compared against.
+- 03/12/2026: graphEditorPanel in full: the panel, curve editor and outliner, themes, popup and select/view/key
+  menus, all toolbar groups and buttons, view mode, snapping, buffer curves, constrained drag, outliner pane size,
+  retiming, sculpt-key button state and view state save. Implemented from the procedure names, signatures and the
+  animCurveEditor/outlinerEditor public flags; the reference script was not opened, held or compared against.
+- 03/12/2026: statusLine in full: the close button, make-live entries and menu, mask popup, workspace and layout
+  selection, quick rename and wildcard select, selection modes, edit mode, every icon toggle, mask refreshes, renderer
+  and workspace updates and the working menu set. changeSelectMode keeps its existing implementation in its own file.
+  Implemented from the procedure names, signatures and the makeLive/selectMode public flags; the reference script was
+  not opened, held or compared against.
+- 03/12/2026: updatePrefWndUI in full: every Preferences page refresh, the generic control refresh from saved
+  optionVars, safety-mode control enabling, the MEL, plug-in and Python safety updates and the viewport renderer menu.
+  Implemented from the procedure names, signatures and the createPrefWndUI controls and optionVars; the reference script
+  was not opened, held or compared against.
+- 03/12/2026: uvTkBuildTransformOptions (32 procedures): the UV Toolkit's Transform section. Rotate, scale and flip
+  use polyEditUV and polyFlipUV about the kept pivot; Get and Set use texGetTexelDensity and texSetTexelDensity with the
+  map-size optionVar; the rotate, scale, nudge and texel fields, saved-value menus, scale direction, relative nudge and
+  step-snap state are kept in optionVars and the built controls. The pivot is optionVar state rather than a UV editor
+  manipulator, and distributing UVs has no host command, so that action warns. Unchecked against the reference.
+- 03/12/2026: filePathEditorWin (41 procedures): the File Path Editor window, its tree, selection, popup menus, and the
+  Repath, Replace String and Auto Resolve windows and previews. Paths come from file and psdFileTex textures, image
+  planes, audio nodes, Alembic nodes and the files the scene uses, and are written with setAttr; the recursive search
+  and replace scope (pathOnly, nameOnly, fullPath) are local. The tree groups the paths under one Files item rather
+  than by directory, references are listed but not rewritten, and the previews are text summaries. Unchecked against
+  the reference.
+- 03/12/2026: referenceEditorPanel: the Reference Editor's list and its file, reference and proxy menus, load, unload,
+  load and unload related, remove, import, clean up, lock and unlock, namespace editing, rename, replace, select, save,
+  export as reference and proxy tags. The list comes from file -query -reference and referenceQuery; lock and proxy
+  tags use the reference node's locked and proxyTag attributes. Tests are
+  `crates/aztek_host/tests/procs_reference_editor_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/reference_editor_panel.mel`. Unchecked against the reference.
+- 03/12/2026: filterUI in full: the filter field and status control, object and attribute filter menus, save and delete
+  windows, related-filter procedures, implicit filters, selection and checkbox updates, saved view settings and the
+  HyperShade tab refresh. Implemented from the procedure names, signatures and the itemFilter/itemFilterAttr public
+  flags; the reference script was not opened, held or compared against.
+- 03/12/2026: SequenceEdMenu: the Camera Sequencer's menus and procedures: File, Edit, Create, Shot, Group, View,
+  Playblast, camera, audio and track menus, the main, time, shot and track popup items, copy and paste availability,
+  split, trim, camera selection and switching, shot image planes, the playback range, playblasts and the scene and
+  audio imports. The sequencer and shot commands are out of scope, so the menus and state work and an operation calls
+  a missing command only after warning; no shot data is invented. Tests are
+  `crates/aztek_host/tests/procs_sequence_ed_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/sequence_ed_menu.mel`. Unchecked against the reference.
+- 03/12/2026: expressionEdCallbacks: the Expression Editor's callbacks: list and filter selection, the scene add,
+  remove and rename hooks, the particle expression hooks, Apply, Delete, Clear, New, Restore and Reset, the function
+  menus, the editor and execution-rule options and unit conversion. Apply creates or edits through expression and
+  dynExpression; the callbacks touch a control only when it exists and skip the listener for a node that has gone.
+  Tests are `crates/aztek_host/tests/procs_expression_ed_callbacks.rs` and the batch script
+  `crates/aztek_host/tests/batch/expression_ed_callbacks.mel`. Unchecked against the reference.
+- 03/12/2026: relationshipEditor in full: the panel and its two lists, task menu and buttons, set-backed make and
+  break relationships, key selection, disallowed items, explicit filters, menu commands and refresh, state save, and
+  every specialised task editor from action/event centric through layers, deformers, partitions, characters, light,
+  hair/fur and UV linking. Implemented from the procedure names, signatures, the sets command and panel conventions;
+  the reference script was not opened, held or compared against.
+- 03/12/2026: the Render Settings Passes tab: the render pass list and contribution map list, create and delete dialogs,
+  pass creation and deletion, layer and map associations, precomp file browsing, renderable and override flags,
+  preset list selection, the default-layer-template option, the association and contribution button states, the script
+  job refresh and the full tab refresh. The render pass registry commands and pass node types are not in Aztek, so the
+  tab keeps its state in optionVars and calls a registry command only when it exists. Tests are
+  `crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs` and the batch script
+  `crates/aztek_host/tests/batch/render_pass_tab.mel`. Unchecked against the reference.
+- 03/12/2026: the Time Editor's create-container options: selection refresh, the add-animation options UI, start and
+  end modes, container and pose actions, audio containers, clip and source imports, isolate and restore, the empty
+  track answer, the content browser and the attribute, duration and selection refreshes. The Time Editor is out of
+  scope, so the options and selection state are kept in optionVars and its commands are called only when they exist.
+  Tests are `crates/aztek_host/tests/procs_te_create_container.rs` and the batch script
+  `crates/aztek_host/tests/batch/te_create_container.mel`. Unchecked against the reference.
+- 03/12/2026: sequenceEditorPanel (50 procedures): the Camera Sequencer panel. Shots are session records over
+  sequenceManager1 with a name, start, end, track and camera; create, move, swap, snap, expand/compress, the shot
+  queries, playback and time stepping, the panel window, toolbars, shot menu and scroll/time callbacks are here. The
+  host has no shot command or sequencer track view, so the panel is a window with a shot list, the scrollbar work is
+  kept in optionVars or an existing scroll field, and expand/compress act on the session records. Unchecked against
+  the reference.
+- 03/12/2026: fbxWrapper (49 procedures): the FBX/Humanoid IK wrapper. Characters, slot ids, states, source inputs,
+  locking/enabling, keying groups and the HIK wrappers use the host's HIK commands and node types; control sets use
+  HIKControlSetNode with session FK/IK maps. State building and the Connect procedures connect matching HIK attributes
+  when they exist and keep a session map otherwise; auxiliary effectors/pivots and the SK offsets are locators and
+  session records, as the host has no FBX auxiliary slots or offset store. Unchecked against the reference.
+- 03/12/2026: visorPanel: the Visor browser panel's tabs and active tab, content callback registry, disk root folder
+  and browse field, tab create and rename, tab options and the disk, Paint Effects, scene and Sculpt Stamps popups,
+  the stamp selection hooks, framing, saving the panel state and the Help item. Aztek has no Visor control, so the
+  panel is a window with a tab layout and plain text lists and its state is kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_visor_panel.rs` and the batch script `crates/aztek_host/tests/batch/visor_panel.mel`.
+  Unchecked against the reference.
+- 03/12/2026: teEditorPanel: the Time Editor's panel state and toolbar: add, create, remove and delete the panel,
+  mute, ripple, snapping, keep-transitions, real-time refresh and the clip edit mode, the toolbar buttons, playback
+  framing, the root clip id, the panel state and the Help item. The Time Editor is out of scope, so the state is kept
+  in optionVars and the Time Editor is called only when it exists. Tests are
+  `crates/aztek_host/tests/procs_te_editor_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/te_editor_panel.mel`. Unchecked against the reference.
+- 03/12/2026: nodeEditorPanel (64 procedures): the Node Editor panel lifecycle, tabs, options, traversal depth, icon
+  and filter states, display marking menu, graph navigation, add/clear/copy/cut/paste actions and state saving, over
+  the host's nodeEditor command and optionVars. The native editor owns the clipboard, key map, swatches and panel
+  chrome, so those procedures keep the nearest state and menu rather than a full graph clipboard. Unchecked against
+  the reference.
+- 03/12/2026: showEditor (63 procedures): the Attribute Editor surface. showEditor and its exact/history forms select
+  the node and open the host's native Attribute Editor; views, menus, tab markers, notes, display-empty state, preset
+  menus, node/path helpers and tear-off windows are in MEL. The native editor builds the real templates, tabs, buttons
+  and attribute dialogs, so the template and dialog procedures are MEL stand-ins and are marked partial. Unchecked
+  against the reference.
+- 03/12/2026: propMove: a translate, rotate or scale each object or component named takes a share of, by the n-th
+  `-percent` (or `-percentX`, `-percentY`, `-percentZ`), with rotation and scale about `-pivot` in world space. An item
+  past the last share given takes all of it, and `-worldSpace` changes nothing; both unchecked against the reference,
+  as is the order scale, rotate, translate when several are given. Components are tested on mesh vertices only. Test:
+  `crates/aztek_host/tests/cmds_03_12_propmove.rs`.
+- 03/12/2026: alignUV (minU, midU, avgU, maxU and the V ones, as one polyEditUV scale), clampUVToBounds (one polyEditUV
+  per UV moved), advanceToNextDrivenKey with getAnimCurve and nextDrivenAdvance (drivers step to the next or previous
+  key of their driven-key curves), and setDrivenKeyWindow, which opens the Set Driven Key window but does not load its
+  node and attributes into it (partial). The action names of alignUV and how advanceToNextDrivenKey reads an empty
+  attribute are unchecked against the reference. Test: `crates/aztek_host/tests/procs_03_12_uv_driven.rs`.
+- 03/12/2026: drInit (161 procedures): the transform-tool initialization, context and pivot state, HUD, numerical
+  input, step snap, selection modes and constraints, camera-based selection, symmetry, slide/relax, cut/bevel/extrude
+  prompts and bridge, the marking menus and the Modeling Toolkit/NEX panel and shelf hooks. Rotate, move and scale
+  read the host contexts and manipulate the selected transform; polyCut, polyConnectComponents, polyBridgeEdge,
+  scale/rotate/translate and polySelectConstraint do the scene work. The host has no custom transform HUD, camera
+  selection, slide/relax, symmetrize, step-snap or NEX plug-in, so those rows are partial with optionVars, MEL menus
+  and a MEL toolkit window standing in. Unchecked against the reference.
+- 03/12/2026: sequencerUtils (59 procedures): the Camera Sequencer helpers. Shots, their cameras, image planes, ranges,
+  groups, active/locked/muted/favourite state, track states, the shot list order and overlap isolation, camera choices,
+  image-plane alignment and expressions, playblast folder, the shift/trim steps and custom animation layers are here.
+  The host has no shot, sequenceManager or shotTrack command, so a shot is a transform with its own attributes, a group
+  is a marked transform, and the commands are called only when they exist. Unchecked against the reference.
+- 03/12/2026: HyperGraphEdMenu (58 procedures): the Hypergraph editor menus. The edit, view, show, layout, navigate,
+  options, rendering, container, filter, update and transitions menus, the main and shift popups, the layout-style and
+  orientation submenus, the image window, the display callbacks, filters, heat map and timer helpers are built and keep
+  their state. The host has no hyperGraph editor command, so the state is in optionVars and each editor call is made
+  only when the command exists. Unchecked against the reference.
+- 03/12/2026: layerEditor in full: the display layer buttons, members and labels; the animation layer editor's
+  selection, copy, merge, extract, move, weight and key actions, its menus, refresh and floating and quick-edit
+  windows; the render layer editor, its lists, menus, renderable and copy state; the contribution map helpers; and the
+  editor's shared defaults, drag and drop and script-job callbacks. Animation layers use animLayer, animLayerMerge and
+  the layerEditor* commands. The host has no render layer or contribution-map commands, so those procedures keep
+  members, associations and contribution maps in optionVars and use renderLayer nodes for renderable and order state;
+  46 of the 164 ledger rows are partial for that reason, the rest done. Tests are
+  `crates/aztek_host/tests/procs_layer_editor.rs` and the batch script
+  `crates/aztek_host/tests/batch/layer_editor.mel`. Unchecked against the reference.
+- 03/12/2026: polyListComponentConversion `-uvShell` with `-toUV` now gives the whole UV shells (it was accepted and
+  ignored), and `-border` with `-toUV` keeps only UVs on a UV border (a seam, a split or the mesh's edge). On it,
+  polySelectBorderShell selects the UV shells of the selected components, or with 1 their border UVs. Whether the
+  reference's polySelectBorderShell also works on edges and faces in the viewport, rather than on UVs, is unchecked.
+  Test: `crates/aztek_host/tests/procs_03_12_select_shell.rs`.

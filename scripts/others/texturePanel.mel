@@ -1,0 +1,434 @@
+// texturePanel: the UV Editor's panel procedures. They keep the editor's display switches in optionVars and send them
+// to the textureWindow control, add and remove the window, and set up the UV tool contexts and their hotkeys.
+
+proc int texGetInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string texGetString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string texPanel(string $whichPanel)
+{
+    if ($whichPanel != "") {
+        return $whichPanel;
+    }
+    string $panels[] = `getPanel -scriptType "polyTexturePlacementPanel"`;
+    if (size($panels) > 0) {
+        return $panels[0];
+    }
+    return "";
+}
+
+proc int texWindowExists(string $panel)
+{
+    if ($panel == "") {
+        return 0;
+    }
+    return `textureWindow -query -exists $panel`;
+}
+
+proc texApply(string $panel, string $flag, string $value)
+{
+    if (texWindowExists($panel)) {
+        eval ("textureWindow -edit -" + $flag + " " + $value + " " + $panel);
+    }
+}
+
+proc int texToggle(string $name, int $setValue, int $newValue)
+{
+    int $value = texGetInt($name, 0);
+    if ($setValue) {
+        $value = $newValue;
+    } else {
+        $value = $value == 0 ? 1 : 0;
+    }
+    optionVar -intValue $name $value;
+    return $value;
+}
+
+proc texToggleAndApply(string $name, int $setValue, int $newValue, string $flag)
+{
+    int $value = texToggle($name, $setValue, $newValue);
+    texApply(texPanel(""), $flag, $value);
+    return $value;
+}
+
+global proc texturePanel(string $panelName)
+{
+    if (!`window -exists $panelName`) {
+        window -title "UV Editor" -widthHeight 640 480 $panelName;
+        columnLayout ($panelName + "Layout");
+        createTextureWindow($panelName + "Layout");
+    } else {
+        showWindow $panelName;
+    }
+}
+
+global proc createTextureWindow(string $whichPanel)
+{
+    if (texWindowExists($whichPanel)) {
+        return;
+    }
+    setParent $whichPanel;
+    textureWindow -width 640 -height 420 $whichPanel;
+}
+
+global proc addTextureWindow(string $whichPanel)
+{
+    createTextureWindow($whichPanel);
+    updateTextureWindow(1);
+}
+
+global proc removeTextureWindow(string $whichPanel)
+{
+    if (texWindowExists($whichPanel)) {
+        deleteUI $whichPanel;
+    }
+}
+
+global proc initSymmetrizeUVContext()
+{
+    optionVar -intValue symmUVContextReady 1;
+    if (`exists symmUVContext`) {
+        setToolTo symmUVContext;
+    }
+}
+
+global proc initUnfold3DContext()
+{
+    optionVar -intValue unfold3DContextReady 1;
+    if (`exists unfold3DContext`) {
+        setToolTo unfold3DContext;
+    }
+}
+
+global proc setupHotkeyForSymmetrizeUVContext()
+{
+    optionVar -intValue symmUVHotkey 1;
+}
+
+global proc setupHotkeyForUnfold3DContext()
+{
+    optionVar -intValue unfold3DHotkey 1;
+}
+
+global proc teardownHotkeyForSymmetrizeUVContext()
+{
+    optionVar -intValue symmUVHotkey 0;
+}
+
+global proc teardownHotkeyForUnfold3DContext()
+{
+    optionVar -intValue unfold3DHotkey 0;
+}
+
+global proc Unfold3DContextHotkeyScriptJob()
+{
+    optionVar -intValue unfold3DContextHotkeyJob 1;
+}
+
+global proc int snapModePixelSnap(int $setValue, int $newValue)
+{
+    return texToggleAndApply("textureWindowImagePixelSnap", $setValue, $newValue, "imagePixelSnap");
+}
+
+global proc resetUVEditorUIToDefault()
+{
+    string $names[] = {
+        "textureWindowTextureImage", "textureWindowImageDimming", "textureWindowDisplayCheckered",
+        "textureWindowImageUnfiltered", "textureWindowImageRatio", "textureWindowDisplayGrid",
+        "textureWindowSolidMap", "textureWindowDistortion", "textureWindowTexBorder",
+        "textureWindowUVEditorUVPositionHUD", "textureWindowUVEditorIsolateSelectHUD",
+        "textureWindowUVEditorDisplayUVStatisticsHUD", "textureWindowTileLabels"
+    };
+    for ($name in $names) {
+        optionVar -intValue $name 1;
+    }
+    optionVar -intValue textureWindowImageDimming 0;
+    updateTextureWindow(2);
+}
+
+global proc SetLastUVBrushTool()
+{
+    optionVar -stringValue textureWindowLastUVBrushTool (texGetString("lastUVBrushTool", "move"));
+}
+
+global proc textureWindowAutoLoadTextures(string $uvSetName, string $object)
+{
+    optionVar -stringValue textureWindowAutoLoadUVSet $uvSetName;
+    optionVar -stringValue textureWindowAutoLoadObject $object;
+}
+
+global proc int textureWindowColorChannel(int $setValue, string $newValue)
+{
+    string $channel = texGetString("textureWindowColorChannel", "rgb");
+    if ($setValue) {
+        $channel = $newValue;
+    } else {
+        $channel = $channel == "rgb" ? "rgba" : "rgb";
+    }
+    optionVar -stringValue textureWindowColorChannel $channel;
+    return $channel == "rgb" ? 1 : 0;
+}
+
+global proc int textureWindowDisplayCheckered(int $setValue, int $newValue)
+{
+    return texToggleAndApply("textureWindowDisplayCheckered", $setValue, $newValue, "displayCheckered");
+}
+
+global proc int textureWindowDisplayGrid(int $setValue, int $newValue)
+{
+    return texToggleAndApply("textureWindowDisplayGrid", $setValue, $newValue, "displayGridLines");
+}
+
+global proc int textureWindowDistortion(int $setValue, int $newValue)
+{
+    return texToggleAndApply("textureWindowDistortion", $setValue, $newValue, "displayDistortion");
+}
+
+global proc int textureWindowImageDimming(int $setValue, int $newValue)
+{
+    return texToggleAndApply("textureWindowImageDimming", $setValue, $newValue, "imageDim");
+}
+
+global proc int textureWindowImageRatio(int $setValue, int $newValue)
+{
+    return texToggleAndApply("textureWindowImageRatio", $setValue, $newValue, "imageRatio");
+}
+
+global proc int textureWindowImageUnfiltered(int $setValue, int $newValue)
+{
+    return texToggleAndApply("textureWindowImageUnfiltered", $setValue, $newValue, "imageUnfiltered");
+}
+
+global proc int textureWindowIsDisplayCheckerMap()
+{
+    return texGetInt("textureWindowDisplayCheckerMap", 0);
+}
+
+global proc int textureWindowIsUVEditorOpen()
+{
+    string $panels[] = `getPanel -scriptType "polyTexturePlacementPanel"`;
+    return size($panels) > 0;
+}
+
+global proc textureWindowSelectConvert(int $toType)
+{
+    optionVar -intValue textureWindowSelectConvert $toType;
+}
+
+global proc textureWindowSelectImage(int $i, string $whichPanel)
+{
+    texApply(texPanel($whichPanel), "imageNumber", $i);
+}
+
+global proc textureWindowSelectTexture(int $t, string $whichPanel)
+{
+    texApply(texPanel($whichPanel), "textureNumber", $t);
+}
+
+global proc textureWindowSetAutoLoadTextures(int $value)
+{
+    optionVar -intValue textureWindowAutoLoadTextures $value;
+}
+
+global proc textureWindowToggleAutoLoadTextures(int $toggle)
+{
+    int $value = texToggle("textureWindowAutoLoadTextures", 1, $toggle);
+    optionVar -intValue textureWindowAutoLoadTextures $value;
+}
+
+global proc textureWindowSetCheckerMapApplyOptionsUpdateTexEditor(int $display)
+{
+    optionVar -intValue textureWindowDisplayCheckerMap $display;
+    texApply(texPanel(""), "displayCheckered", $display);
+}
+
+global proc textureWindowShaderFacesMode(string $editor, string $editorCmd, int $isolate)
+{
+    optionVar -intValue textureWindowShaderFacesMode $isolate;
+    if (texWindowExists(texPanel($editor))) {
+        textureWindow -edit -internalFaces ($isolate == 1) -selectRelated ($isolate == 2) $editor;
+    }
+}
+
+global proc int textureWindowSolidMap(int $setValue, int $newValue)
+{
+    return texToggleAndApply("textureWindowSolidMap", $setValue, $newValue, "displaySolidMap");
+}
+
+global proc int textureWindowTexBorder(int $setValue, int $newValue)
+{
+    return texToggleAndApply("textureWindowTexBorder", $setValue, $newValue, "textureBorder");
+}
+
+global proc int textureWindowTextureImage(int $setValue, int $newValue)
+{
+    return texToggleAndApply("textureWindowTextureImage", $setValue, $newValue, "displayImage");
+}
+
+global proc textureWindowTurnOnDisplayCheckerMap()
+{
+    optionVar -intValue textureWindowDisplayCheckerMap 1;
+    texApply(texPanel(""), "displayCheckered", 1);
+}
+
+global proc textureWindowTurnOffDisplayCheckerMap()
+{
+    optionVar -intValue textureWindowDisplayCheckerMap 0;
+    texApply(texPanel(""), "displayCheckered", 0);
+}
+
+global proc textureWindowToggleCheckerMap(string $editor, string $editorCmd)
+{
+    int $value = texToggle("textureWindowDisplayCheckerMap", 0, 0);
+    texApply(texPanel($editor), "displayCheckered", $value);
+}
+
+global proc textureWindowToggleCustomShelf()
+{
+    int $value = texToggle("textureWindowCustomShelf", 0, 0);
+    if (`control -exists textureWindowCustomShelfLayout`) {
+        control -edit -visible ($value != 0) textureWindowCustomShelfLayout;
+    }
+}
+
+global proc textureWindowToggleGrid(string $editor, string $editorCmd)
+{
+    int $value = texToggle("textureWindowDisplayGrid", 0, 0);
+    texApply(texPanel($editor), "displayGridLines", $value);
+}
+
+global proc textureWindowToggleImageDimming(string $editor, string $editorCmd)
+{
+    int $value = texToggle("textureWindowImageDimming", 0, 0);
+    texApply(texPanel($editor), "imageDim", $value);
+}
+
+global proc textureWindowToggleMapOverlay(string $editor, string $editorCmd)
+{
+    int $value = texToggle("textureWindowMapOverlay", 0, 0);
+    texApply(texPanel($editor), "displaySolidMap", $value);
+}
+
+global proc textureWindowToggleRatio(string $editor, string $editorCmd)
+{
+    int $value = texToggle("textureWindowImageRatio", 0, 0);
+    texApply(texPanel($editor), "imageRatio", $value);
+}
+
+global proc textureWindowToggleSnap(string $editor, string $editorCmd)
+{
+    int $value = texToggle("textureWindowImagePixelSnap", 0, 0);
+    texApply(texPanel($editor), "imagePixelSnap", $value);
+}
+
+global proc textureWindowToggleTextureImage(string $editor, string $editorCmd)
+{
+    int $value = texToggle("textureWindowTextureImage", 0, 0);
+    texApply(texPanel($editor), "displayImage", $value);
+}
+
+global proc textureWindowToggleTextureImageOff(string $editor, string $editorCmd)
+{
+    optionVar -intValue textureWindowTextureImage 0;
+    texApply(texPanel($editor), "displayImage", 0);
+}
+
+global proc textureWindowToggleTextureImageOn(string $editor, string $editorCmd)
+{
+    optionVar -intValue textureWindowTextureImage 1;
+    texApply(texPanel($editor), "displayImage", 1);
+}
+
+global proc textureWindowToggleTileLabels(string $editor, string $editorCmd)
+{
+    int $value = texToggle("textureWindowTileLabels", 0, 0);
+    texApply(texPanel($editor), "tileLabels", $value);
+}
+
+global proc textureWindowToggleToolbar()
+{
+    int $value = texToggle("textureWindowToolbar", 0, 0);
+    if (`control -exists textureWindowToolbarLayout`) {
+        control -edit -visible ($value != 0) textureWindowToolbarLayout;
+    }
+}
+
+global proc textureWindowToggleUnfiltered(string $editor, string $editorCmd)
+{
+    int $value = texToggle("textureWindowImageUnfiltered", 0, 0);
+    texApply(texPanel($editor), "imageUnfiltered", $value);
+}
+
+global proc textureWindowToggleUVDistortion(string $editor, string $editorCmd)
+{
+    int $value = texToggle("textureWindowDistortion", 0, 0);
+    texApply(texPanel($editor), "displayDistortion", $value);
+}
+
+global proc int textureWindowUVEditorDisplayUVStatisticsHUD(int $setValue, int $newValue)
+{
+    return texToggle("textureWindowUVEditorDisplayUVStatisticsHUD", $setValue, $newValue);
+}
+
+global proc int textureWindowUVEditorIsolateSelectHUD(int $setValue, int $newValue)
+{
+    return texToggle("textureWindowUVEditorIsolateSelectHUD", $setValue, $newValue);
+}
+
+global proc int textureWindowUVEditorUVPositionHUD(int $setValue, int $newValue)
+{
+    return texToggle("textureWindowUVEditorUVPositionHUD", $setValue, $newValue);
+}
+
+global proc txtWndRelFacesMode(string $editor, string $editorCmd, int $internal)
+{
+    optionVar -intValue textureWindowRelatedFaces $internal;
+    if (texWindowExists(texPanel($editor))) {
+        textureWindow -edit -internalFaces ($internal == 1) -selectRelated ($internal == 2) $editor;
+    }
+}
+
+global proc updateNurbsEditUVModeMenuItem(string $menuitem)
+{
+    if (`menuItem -exists $menuitem`) {
+        menuItem -edit -checkBox (texGetInt("textureWindowNurbsEditUVMode", 0) != 0) $menuitem;
+    }
+}
+
+global proc updateTextureWindow(int $reason)
+{
+    string $panel = texPanel("");
+    if ($panel != "" && texWindowExists($panel)) {
+        textureWindow -edit -refresh $panel;
+    }
+    optionVar -intValue textureWindowLastUpdateReason $reason;
+}
+
+global proc updateUVSetMenuWithCopyUVsCmd(string $menuName, string $prefix, string $whichPanel)
+{
+    if (`menu -exists $menuName`) {
+        menu -edit -deleteAllItems $menuName;
+        string $selected[] = `ls -sl`;
+        if (size($selected) > 0) {
+            string $shapes[] = `listRelatives -shapes $selected[0]`;
+            if (size($shapes) > 0) {
+                string $sets[] = `polyUVSet -query -allUVSets $shapes[0]`;
+                for ($set in $sets) {
+                    menuItem -label ($prefix + $set) -command ("polyUVSet -uvSet \"" + $set + "\" " + $shapes[0]);
+                }
+            }
+        }
+    }
+}

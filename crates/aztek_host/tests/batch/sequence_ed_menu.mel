@@ -1,0 +1,67 @@
+// SequenceEdMenu through the bundled script, with no display: the menus, the shot operations without the sequencer,
+// the ripple mode and a scene export and import.
+
+source SequenceEdMenu;
+
+window seqBatchWin;
+columnLayout seqBatchLayout;
+menu seqBatchFile;
+menu seqBatchEdit;
+menu seqBatchShot;
+menu seqBatchPlayblast;
+menu seqBatchEditor;
+menu seqBatchPopup;
+buildSequenceEditorFileMenu("seqEd", "seqBatchFile");
+buildSequenceEditorEditMenu("seqEd", "seqBatchEdit");
+buildSequenceEditorShotMenu("seqEd", "seqBatchShot");
+buildSequenceEditorPlayblastMenu("seqEd", "seqBatchPlayblast");
+buildSequenceEditorMenu("seqEd", "seqBatchEditor", "");
+if (`menu -query -numberOfItems seqBatchFile` < 5)
+    error "The sequence File menu is empty.";
+if (`menu -query -numberOfItems seqBatchEditor` < 7)
+    error "The sequence menu bar is empty.";
+
+select -cl;
+if (`copyShotsAvailable()`)
+    error "Copy says there are shots with nothing selected.";
+if (`pasteShotsAvailable()`)
+    error "Paste says there is a shot clipboard before anything was copied.";
+copyShots();
+splitShots(0);
+shotTrim(0, {});
+selectShotsCam("shot1");
+switchShotCamera("shot1", "");
+shotImagePlane("shot1");
+snapToMovie("shot1");
+showHideAllImagePlanes(1);
+showHideSelectedImagePlanes(0);
+setPlaybackRange(0, "");
+playblastAllShots(0);
+playblastSelectedShots(0);
+playblastShotsOnTrack(0, 0);
+replayblastSelectedShot(0);
+
+sequenceEditorToggleRippleMode("seqEd");
+if (`optionVar -query sequenceEdRippleMode` != 1)
+    error "Ripple mode did not turn on.";
+sequenceEditorToggleRippleMode("seqEd");
+if (`optionVar -query sequenceEdRippleMode` != 0)
+    error "Ripple mode did not turn off.";
+
+$scene = "/tmp/aztek_sequence_batch.ma";
+polyCube -name seqBatchCube;
+if (`doExportSequencerScene($scene, "mayaAscii")` != 1)
+    error "The sequence scene was not exported.";
+file -new -force;
+if (`doImportSequencerScene($scene, "mayaAscii")` != 1)
+    error "The sequence scene was not imported.";
+
+trackRenameWindow(1, "Rename Track", "Track 1", 0);
+if (!`window -exists sequenceTrackRenameWindow`)
+    error "The track rename window was not made.";
+deleteUI -window sequenceTrackRenameWindow;
+
+SequenceEdMenu("");
+if (!`popupMenu -exists sequenceEditorPopup`)
+    error "The sequence popup was not made.";
+deleteUI -window seqBatchWin;

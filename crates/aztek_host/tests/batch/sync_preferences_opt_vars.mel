@@ -1,0 +1,67 @@
+// syncPreferencesOptVars through the bundled script, with no display: a few page controls load from optionVars and
+// save back, and every page procedure runs in both directions.
+
+source syncPreferencesOptVars;
+
+window syncBatchWin;
+columnLayout syncBatchLayout;
+checkBoxGrp -numberOfCheckBoxes 1 -label "" ShowHomeScreenOnStartupChk;
+colorSliderGrp -label "" whatsNewHighlightColorSlider;
+radioButtonGrp -numberOfRadioButtons 2 -label "" -labelArray2 "Keep" "Specified" newConfig1;
+optionMenuGrp -label "" configOpts;
+    menuItem -label "Four View";
+    menuItem -label "Perspective";
+floatFieldGrp -label "" prefsInViewMessageDisplayTime;
+intFieldGrp -label "" -numberOfFields 1 autoSaveInterval;
+checkBoxGrp -numberOfCheckBoxes 1 -label "" autoSaveEnable;
+textFieldGrp -label "" commandportDefaultNameTextField;
+
+optionVar -intValue showHomeScreenOnStartup 1;
+optionVar -floatValue3 whatsNewHighlightColor 0.2 0.3 0.4;
+optionVar -intValue useNewSceneLayout 1;
+optionVar -stringValue newSceneLayout "Perspective";
+optionVar -floatValue inViewMessageDisplayTime 2.5;
+optionVar -intValue autoSaveInterval 12;
+optionVar -intValue autoSaveEnable 1;
+optionVar -stringValue commandportDefaultName "portA";
+
+prefsSyncAppearance("load");
+if (!`checkBoxGrp -query -value1 ShowHomeScreenOnStartupChk`)
+    error "The appearance check did not load.";
+prefsSyncElements("load");
+if (`optionMenuGrp -query -value configOpts` != "Perspective")
+    error "The scene layout menu did not load.";
+prefsSyncWindows("load");
+if (`floatFieldGrp -query -value1 prefsInViewMessageDisplayTime` != 2.5)
+    error "The in-view display time did not load.";
+prefsSyncFileIO("load");
+if (`intFieldGrp -query -value1 autoSaveInterval` != 12)
+    error "The autosave interval did not load.";
+prefsSyncCommandPortDefault("load");
+if (`textFieldGrp -query -text commandportDefaultNameTextField` != "portA")
+    error "The command port name did not load.";
+
+checkBoxGrp -edit -value1 0 ShowHomeScreenOnStartupChk;
+optionMenuGrp -edit -value "Four View" configOpts;
+floatFieldGrp -edit -value1 5.5 prefsInViewMessageDisplayTime;
+intFieldGrp -edit -value1 9 autoSaveInterval;
+checkBoxGrp -edit -value1 0 autoSaveEnable;
+textFieldGrp -edit -text "portB" commandportDefaultNameTextField;
+
+prefsSyncAppearance("save");
+prefsSyncElements("save");
+prefsSyncWindows("save");
+prefsSyncFileIO("save");
+prefsSyncCommandPortDefault("save");
+if (`optionVar -query showHomeScreenOnStartup` != 0)
+    error "The appearance check did not save.";
+if (`optionVar -query newSceneLayout` != "Four View")
+    error "The scene layout menu did not save.";
+if (`optionVar -query autoSaveInterval` != 9)
+    error "The autosave interval did not save.";
+if (`optionVar -query commandportDefaultName` != "portB")
+    error "The command port name did not save.";
+
+syncPreferencesOptVars("load");
+syncPreferencesOptVars("save");
+deleteUI -window syncBatchWin;

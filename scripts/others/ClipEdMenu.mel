@@ -1,0 +1,635 @@
+// ClipEdMenu: the Clip Editor (Trax) menus and the actions behind them. A menu is built on the clip data Aztek keeps:
+// a character's source clips and its scheduler's scheduled clips. Commands the host has no stand-in for are left as
+// menu items that warn when run; SCRIPT_GAPS.md names them.
+
+global string $gClipEdSummary[];
+global string $gClipEdQuickSelects[];
+
+// ---- Local helpers ----
+
+proc string _clipEdLeaf(string $path)
+{
+    string $prefix = `match ".*\\|" $path`;
+    if ($prefix != "")
+        return `substring $path (size($prefix) + 1) (size($path))`;
+    return $path;
+}
+
+proc string _clipEdEnsureMenu(string $menu)
+{
+    if (`menu -exists $menu` || `popupMenu -exists $menu` || `menuItem -exists $menu`)
+        return $menu;
+    return `popupMenu $menu`;
+}
+
+proc string _clipEdSubMenu(string $parent, string $label, string $name)
+{
+    setParent -menu $parent;
+    return `menuItem -subMenu true -label $label $name`;
+}
+
+proc string _clipEdItem(string $label, string $command)
+{
+    return `menuItem -label $label -command $command`;
+}
+
+proc string _clipEdUnavailable(string $what)
+{
+    return "warning \"The Clip Editor's " + $what + " isn't available in Aztek yet.\";";
+}
+
+proc _clipEdUnavailableItem(string $label, string $what)
+{
+    string $command = `_clipEdUnavailable($what)`;
+    `_clipEdItem($label, $command)`;
+}
+
+proc string[] _clipEdCharacters()
+{
+    string $all[] = `ls -type character`;
+    string $out[];
+    for ($character in $all) {
+        if (!stringArrayContains($character, $out))
+            $out[size($out)] = $character;
+    }
+    return $out;
+}
+
+proc string _clipEdScheduler(string $character)
+{
+    string $scheduler = "";
+    catchQuiet($scheduler = `character -q -scheduler $character`);
+    if ($scheduler == "")
+        $scheduler = $character + "Scheduler";
+    return $scheduler;
+}
+
+// One line of clipSchedule -q, split into its fields.
+proc string[] _clipEdInfo(string $clip)
+{
+    if ($clip == "")
+        return {};
+    string $chars[] = `_clipEdCharacters`;
+    for ($character in $chars) {
+        string $scheduler = `_clipEdScheduler($character)`;
+        string $lines[];
+        catchQuiet($lines = `clipSchedule -q $scheduler`);
+        for ($line in $lines) {
+            string $fields[];
+            tokenize $line "," $fields;
+            if (size($fields) > 0 && $fields[0] == $clip)
+                return $fields;
+        }
+    }
+    return {};
+}
+
+proc string _clipEdCharacterOf(string $clip)
+{
+    string $chars[] = `_clipEdCharacters`;
+    for ($character in $chars) {
+        string $scheduler = `_clipEdScheduler($character)`;
+        string $lines[];
+        catchQuiet($lines = `clipSchedule -q $scheduler`);
+        for ($line in $lines) {
+            string $fields[];
+            tokenize $line "," $fields;
+            if (size($fields) > 0 && $fields[0] == $clip)
+                return $character;
+        }
+    }
+    return "";
+}
+
+proc string[] _clipEdScheduled()
+{
+    string $out[];
+    string $chars[] = `_clipEdCharacters`;
+    for ($character in $chars) {
+        string $scheduler = `_clipEdScheduler($character)`;
+        string $lines[];
+        catchQuiet($lines = `clipSchedule -q $scheduler`);
+        for ($line in $lines) {
+            string $fields[];
+            tokenize $line "," $fields;
+            if (size($fields) > 0 && !stringArrayContains($fields[0], $out))
+                $out[size($out)] = $fields[0];
+        }
+    }
+    return $out;
+}
+
+proc string[] _clipEdSourceClips(string $character)
+{
+    string $found[];
+    catchQuiet($found = `clip -q -asc $character`);
+    return $found;
+}
+
+// The clip's start and end on the timeline.
+proc float _clipEdStart(string $clip)
+{
+    string $info[] = `_clipEdInfo($clip)`;
+    if (size($info) < 5)
+        return 0;
+    return (float)$info[2];
+}
+
+proc float _clipEdEnd(string $clip)
+{
+    string $info[] = `_clipEdInfo($clip)`;
+    if (size($info) < 6)
+        return 0;
+    float $start = (float)$info[2];
+    float $span = (float)$info[4] - (float)$info[3];
+    float $scale = (float)$info[5];
+    if ($scale == 0)
+        $scale = 1;
+    return $start + $span * $scale;
+}
+
+// ---- Menu builders ----
+
+global proc buildClipEditorFileMenu(string $editor, string $parent)
+{
+    string $menu = `_clipEdEnsureMenu($parent)`;
+    string $file = `_clipEdSubMenu($menu, "File", ($menu + "FileMenu"))`;
+    setParent -menu $file;
+    `_clipEdItem("Import Animation Clip", "file -import;")`;
+    `_clipEdItem("Import Animation Clip to Characters", "file -import;")`;
+    `_clipEdItem("Import Audio", "file -import;")`;
+    `_clipEdItem("Import Cache", "file -import;")`;
+    `_clipEdItem("Export Animation Clip", "file -export;")`;
+    _clipEdUnavailableItem("Character Mapper", "Character Mapper");
+    `_clipEdItem("Export Character Map", "file -exportAll;")`;
+    `_clipEdItem("Visor", "if (`exists visor`) visor; else if (`exists showEditor`) showEditor visor; else warning \"No Visor here.\";")`;
+}
+
+global proc buildClipEditorEditMenu(string $editor, string $parent)
+{
+    string $menu = `_clipEdEnsureMenu($parent)`;
+    string $edit = `_clipEdSubMenu($menu, "Edit", ($menu + "EditMenu"))`;
+    setParent -menu $edit;
+    `_clipEdItem("Undo", "undo;")`;
+    `_clipEdItem("Redo", "redo;")`;
+    `_clipEdItem("Cut", "cutKey;")`;
+    `_clipEdItem("Copy", "copyKey;")`;
+    `_clipEdItem("Paste", "pasteKey;")`;
+    _clipEdUnavailableItem("Split", "Split Clip");
+    _clipEdUnavailableItem("Merge", "Merge Clips");
+    `_clipEdItem("Trim Before", "traxTrim 0 (`ls -sl`);")`;
+    `_clipEdItem("Trim After", "traxTrim 1 (`ls -sl`);")`;
+    `_clipEdItem("Duplicate", "performDuplicateClip 0 \"\";")`;
+    `_clipEdItem("Copy Channel Offsets", "copyClipChannelOffsets;")`;
+    _clipEdUnavailableItem("Quick Select Sets", "Quick Select Sets");
+    `_clipEdItem("Group", "group;")`;
+    `_clipEdItem("Ungroup", "ungroup;")`;
+}
+
+global proc buildClipEditorViewMenu(string $editor, string $parent)
+{
+    string $menu = `_clipEdEnsureMenu($parent)`;
+    string $view = `_clipEdSubMenu($menu, "View", ($menu + "ViewMenu"))`;
+    setParent -menu $view;
+    `_clipEdItem("Frame All", ("frameAllSceneClips \"" + $editor + "\";"))`;
+    `_clipEdItem("Frame Selection", ("frameTimelineRange \"" + $editor + "\";"))`;
+    `_clipEdItem("Frame Playback Range", ("frameTimelineRange \"" + $editor + "\";"))`;
+    _clipEdUnavailableItem("Center Current Time", "Center Current Time");
+    `_clipEdItem("Frame All Scene Clips", ("frameAllSceneClips \"" + $editor + "\";"))`;
+    `_clipEdItem("Graph Anim Curves", "if (`exists graphEditor`) graphEditor; else warning \"No Graph Editor here.\";")`;
+}
+
+global proc buildClipEditorCreateMenu(string $editor, string $parent)
+{
+    string $menu = `_clipEdEnsureMenu($parent)`;
+    string $create = `_clipEdSubMenu($menu, "Create", ($menu + "CreateMenu"))`;
+    setParent -menu $create;
+    `_clipEdItem("Animation Clip", "clip;")`;
+    _clipEdUnavailableItem("Constraint Clip", "Constraint Clip");
+    _clipEdUnavailableItem("Expression Clip", "Expression Clip");
+    `_clipEdItem("Pose", "pose;")`;
+    _clipEdUnavailableItem("Blend", "Blend Clip");
+    `_clipEdItem("Character Set", "character;")`;
+    _clipEdUnavailableItem("Time Warp", "Time Warp");
+    `_clipEdItem("Quick Select Set", "createCharacterQuickSelect;")`;
+    _clipEdUnavailableItem("Geometry Cache", "Geometry Cache Clip");
+}
+
+global proc buildClipEditorLibraryMenu(string $editor, string $parent)
+{
+    string $menu = `_clipEdEnsureMenu($parent)`;
+    string $library = `_clipEdSubMenu($menu, "Library", ($menu + "LibraryMenu"))`;
+    createClipLibraryMenu "characters" $library;
+}
+
+global proc buildClipEditorClipMenu(string $editor, string $parent)
+{
+    string $menu = `_clipEdEnsureMenu($parent)`;
+    string $clipMenu = `_clipEdSubMenu($menu, "Clip", ($menu + "ClipMenu"))`;
+    string $clip = "";
+    string $selection[] = `ls -sl`;
+    if (size($selection) > 0)
+        $clip = $selection[0];
+    buildClipMenuItems $editor $clipMenu $clip;
+}
+
+global proc buildClipEditorMenu(string $editor, string $parent, string $collectionName)
+{
+    string $menu = `_clipEdEnsureMenu($parent)`;
+    if ($collectionName == "file") {
+        buildClipEditorMenuItems $editor $menu "file";
+        return;
+    }
+    if ($collectionName == "edit") {
+        buildClipEditorMenuItems $editor $menu "edit";
+        return;
+    }
+    if ($collectionName == "view") {
+        buildClipEditorMenuItems $editor $menu "view";
+        return;
+    }
+    if ($collectionName == "create") {
+        buildClipEditorMenuItems $editor $menu "create";
+        return;
+    }
+    if ($collectionName == "library") {
+        buildClipEditorMenuItems $editor $menu "library";
+        return;
+    }
+    buildClipEditorFileMenu $editor $menu;
+    buildClipEditorEditMenu $editor $menu;
+    buildClipEditorViewMenu $editor $menu;
+    buildClipEditorCreateMenu $editor $menu;
+    buildClipEditorLibraryMenu $editor $menu;
+}
+
+global proc buildClipEditorMenuItems(string $editor, string $menu, string $collectionName)
+{
+    setParent -menu $menu;
+    if ($collectionName == "file") {
+        `_clipEdItem("Import Animation Clip", "file -import;")`;
+        `_clipEdItem("Import Animation Clip to Characters", "file -import;")`;
+        `_clipEdItem("Import Audio", "file -import;")`;
+        `_clipEdItem("Import Cache", "file -import;")`;
+        `_clipEdItem("Export Animation Clip", "file -export;")`;
+        _clipEdUnavailableItem("Character Mapper", "Character Mapper");
+        `_clipEdItem("Export Character Map", "file -exportAll;")`;
+        `_clipEdItem("Visor", "if (`exists visor`) visor; else warning \"No Visor here.\";")`;
+        return;
+    }
+    if ($collectionName == "edit") {
+        `_clipEdItem("Undo", "undo;")`;
+        `_clipEdItem("Redo", "redo;")`;
+        `_clipEdItem("Cut", "cutKey;")`;
+        `_clipEdItem("Copy", "copyKey;")`;
+        `_clipEdItem("Paste", "pasteKey;")`;
+        _clipEdUnavailableItem("Split", "Split Clip");
+        _clipEdUnavailableItem("Merge", "Merge Clips");
+        `_clipEdItem("Trim Before", "traxTrim 0 (`ls -sl`);")`;
+        `_clipEdItem("Trim After", "traxTrim 1 (`ls -sl`);")`;
+        `_clipEdItem("Duplicate", "performDuplicateClip 0 \"\";")`;
+        `_clipEdItem("Copy Channel Offsets", "copyClipChannelOffsets;")`;
+        `_clipEdItem("Group", "group;")`;
+        `_clipEdItem("Ungroup", "ungroup;")`;
+        return;
+    }
+    if ($collectionName == "view") {
+        `_clipEdItem("Frame All", ("frameAllSceneClips \"" + $editor + "\";"))`;
+        `_clipEdItem("Frame Selection", ("frameTimelineRange \"" + $editor + "\";"))`;
+        `_clipEdItem("Frame Playback Range", ("frameTimelineRange \"" + $editor + "\";"))`;
+        `_clipEdItem("Frame All Scene Clips", ("frameAllSceneClips \"" + $editor + "\";"))`;
+        `_clipEdItem("Graph Anim Curves", "if (`exists graphEditor`) graphEditor; else warning \"No Graph Editor here.\";")`;
+        return;
+    }
+    if ($collectionName == "create") {
+        `_clipEdItem("Animation Clip", "clip;")`;
+        _clipEdUnavailableItem("Constraint Clip", "Constraint Clip");
+        _clipEdUnavailableItem("Expression Clip", "Expression Clip");
+        `_clipEdItem("Pose", "pose;")`;
+        _clipEdUnavailableItem("Blend", "Blend Clip");
+        `_clipEdItem("Character Set", "character;")`;
+        _clipEdUnavailableItem("Time Warp", "Time Warp");
+        `_clipEdItem("Quick Select Set", "createCharacterQuickSelect;")`;
+        _clipEdUnavailableItem("Geometry Cache", "Geometry Cache Clip");
+        return;
+    }
+    if ($collectionName == "library") {
+        createClipLibraryMenu "characters" $menu;
+        return;
+    }
+    `_clipEdItem("Create Clip", "clip;")`;
+    `_clipEdItem("Create Pose", "pose;")`;
+    `_clipEdItem("Frame All Scene Clips", ("frameAllSceneClips \"" + $editor + "\";"))`;
+    `_clipEdItem("Frame Timeline Range", ("frameTimelineRange \"" + $editor + "\";"))`;
+}
+
+global proc buildClipMainPopupMenuItems(string $editor, string $menuName, string $collectionName)
+{
+    string $menu = `_clipEdEnsureMenu($menuName)`;
+    setParent -menu $menu;
+    `_clipEdItem("Paste Clip", "pasteKey;")`;
+    `_clipEdItem("Import Clip to Character", "file -import;")`;
+    `_clipEdItem("Create Clip", "clip;")`;
+    `_clipEdItem("Create Pose", "pose;")`;
+    `_clipEdItem("Insert Track Above", "clipSchedule -e -insertTrack 1;")`;
+    `_clipEdItem("Insert Track Below", "clipSchedule -e -insertTrack 0;")`;
+    `_clipEdItem("Remove Empty Tracks", "clipSchedule -e -removeEmptyTracks true;")`;
+    if ($collectionName != "")
+        `_clipEdItem("Frame All Scene Clips", ("frameAllSceneClips \"" + $editor + "\";"))`;
+}
+
+global proc buildClipMenuItems(string $editor, string $menu, string $clip)
+{
+    string $menuName = `_clipEdEnsureMenu($menu)`;
+    setParent -menu $menuName;
+    string $quoted = "\"" + $clip + "\"";
+    `_clipEdItem("Key", ("setKeyframe " + $quoted + ";"))`;
+    `_clipEdItem("Reset", ("clipSchedule -e -n " + $quoted + ";"))`;
+    _clipEdUnavailableItem("Split", "Split Clip");
+    `_clipEdItem("Trim Before", ("traxTrim 0 {\"" + $clip + "\"}"))`;
+    `_clipEdItem("Trim After", ("traxTrim 1 {\"" + $clip + "\"}"))`;
+    `_clipEdItem("Duplicate", ("performDuplicateClip 0 " + $quoted + ";"))`;
+    `_clipEdItem("Enable", ("clipSchedule -e -n " + $quoted + " -en true;"))`;
+    `_clipEdItem("Disable", ("clipSchedule -e -n " + $quoted + " -en false;"))`;
+    _clipEdUnavailableItem("Activate Keys", "Activate Keys");
+    _clipEdUnavailableItem("Deactivate Keys", "Deactivate Keys");
+    _clipEdUnavailableItem("Match Clips", "Match Clips");
+    _clipEdUnavailableItem("Set Offset Object", "Set Offset Object");
+    _clipEdUnavailableItem("Set Clip Ghost Root", "Set Clip Ghost Root");
+    `_clipEdItem("Copy Channel Offsets", "copyClipChannelOffsets;")`;
+    `_clipEdItem("Select Source Clip", ("selectSourceClip {\"" + $clip + "\"}"))`;
+    `_clipEdItem("Select Cache Geometry", ("selectCacheGeometry \"" + $clip + "\";"))`;
+    `_clipEdItem("Delete", ("clipSchedule -e -n " + $quoted + " -rm true;"))`;
+}
+
+global proc buildCacheClipMenuItems(string $editor, string $menu, string $clip)
+{
+    string $menuName = `_clipEdEnsureMenu($menu)`;
+    setParent -menu $menuName;
+    `_clipEdItem("Enable", ("cacheFileTrack -e -en true \"" + $clip + "\";"))`;
+    `_clipEdItem("Disable", ("cacheFileTrack -e -en false \"" + $clip + "\";"))`;
+    `_clipEdItem("Select Cache Geometry", ("selectCacheGeometry \"" + $clip + "\";"))`;
+    `_clipEdItem("Delete", ("delete `ls -type cacheFile \"" + $clip + "\"`;"))`;
+}
+
+global proc buildTrackMenuItems(string $editor, string $menu, string $menuContext[])
+{
+    string $menuName = `_clipEdEnsureMenu($menu)`;
+    setParent -menu $menuName;
+    string $character = (size($menuContext) > 0) ? $menuContext[0] : "";
+    string $track = (size($menuContext) > 1) ? $menuContext[1] : "0";
+    `_clipEdItem("Paste Clip", "pasteKey;")`;
+    `_clipEdItem("Import Clip to Character", "file -import;")`;
+    `_clipEdItem("Insert Track Above", ("clipSchedule -e -insertTrack " + ((int)$track + 1) + " \"" + $character + "\";"))`;
+    `_clipEdItem("Insert Track Below", ("clipSchedule -e -insertTrack " + $track + " \"" + $character + "\";"))`;
+    `_clipEdItem("Remove Track", ("clipSchedule -e -removeTrack " + $track + " \"" + $character + "\";"))`;
+}
+
+// The menu the Clip Editor shows for its panel, as a popup menu beside the panel.
+global proc ClipEdMenu(string $editor)
+{
+    string $menu = $editor + "Menu";
+    if (!`popupMenu -exists $menu`)
+        popupMenu $menu;
+    buildClipEditorMenu $editor $menu "";
+}
+
+// ---- Actions ----
+
+global proc string[] createCharacterSummary(string $clipList[])
+{
+    global string $gClipEdSummary[];
+    string $chars[];
+    for ($clip in $clipList) {
+        string $character = `_clipEdCharacterOf($clip)`;
+        if ($character == "")
+            continue;
+        if (!stringArrayContains($character, $chars))
+            $chars[size($chars)] = $character;
+    }
+    clear $gClipEdSummary;
+    for ($character in $chars)
+        $gClipEdSummary[size($gClipEdSummary)] = $character;
+    return $gClipEdSummary;
+}
+
+global proc removeFromCharacterSummary(string $clipList[])
+{
+    global string $gClipEdSummary[];
+    string $keep[];
+    for ($character in $gClipEdSummary) {
+        int $drop = 0;
+        for ($clip in $clipList) {
+            if (`_clipEdCharacterOf($clip)` == $character)
+                $drop = 1;
+        }
+        if (!$drop)
+            $keep[size($keep)] = $character;
+    }
+    $gClipEdSummary = $keep;
+}
+
+global proc selectTraxCharacter(string $clipN[])
+{
+    string $chars[];
+    for ($clip in $clipN) {
+        string $character = `_clipEdCharacterOf($clip)`;
+        if ($character != "" && !stringArrayContains($character, $chars))
+            $chars[size($chars)] = $character;
+    }
+    if (size($chars) > 0)
+        select -replace $chars;
+}
+
+global proc selectSourceClip(string $selectedClips[])
+{
+    // A source clip is data in the character's library, not an object to select. Selecting the owning character is
+    // the nearest thing Aztek has.
+    selectTraxCharacter $selectedClips;
+}
+
+global proc selectCacheGeometry(string $clipName)
+{
+    string $caches[] = `ls -type gpuCache`;
+    if (size($caches) == 0) {
+        warning ("Aztek has no geometry cache clip named \"" + $clipName + "\" to select.");
+        return;
+    }
+    select -replace $caches;
+}
+
+global proc clipUpdatePivots(string $clip)
+{
+    string $info[] = `_clipEdInfo($clip)`;
+    if (size($info) == 0) {
+        warning ("No scheduled clip named \"" + $clip + "\".");
+        return;
+    }
+    // Aztek's clips have no separate pivot; rewriting the schedule's start is the nearest update.
+    float $start = (float)$info[2];
+    string $character = `_clipEdCharacterOf($clip)`;
+    string $scheduler = `_clipEdScheduler($character)`;
+    clipSchedule -e -n $clip -s $start $scheduler;
+}
+
+global proc copyClipChannelOffsets()
+{
+    string $selection[] = `ls -sl`;
+    if (size($selection) < 2) {
+        warning "Select the source and destination clips.";
+        return;
+    }
+    warning "Aztek's clips do not keep channel offsets to copy.";
+}
+
+global proc createCharacterQuickSelect()
+{
+    global string $gClipEdQuickSelects[];
+    string $selected[] = `ls -sl`;
+    if (size($selected) == 0) {
+        warning "Select the clips to put in the Quick Select Set.";
+        return;
+    }
+    string $name = "clipQuickSelect" + (size($gClipEdQuickSelects) + 1);
+    $gClipEdQuickSelects[size($gClipEdQuickSelects)] = $name;
+    warning ("Quick Select Sets of clips are kept as names only; " + $name + " was not made in Aztek.");
+}
+
+global proc createClipLibraryMenu(string $type, string $parent)
+{
+    string $menu = `_clipEdEnsureMenu($parent)`;
+    string $chars[] = `_clipEdCharacters`;
+    for ($character in $chars) {
+        string $sources[] = `_clipEdSourceClips($character)`;
+        if (size($sources) == 0)
+            continue;
+        string $sub = `_clipEdSubMenu($menu, $character, ($menu + "Library" + $character))`;
+        setParent -menu $sub;
+        string $scheduler = `_clipEdScheduler($character)`;
+        for ($source in $sources) {
+            string $command = "clipSchedule -ins \"" + $source + "\" \"" + $scheduler + "\";";
+            `_clipEdItem($source, $command)`;
+        }
+    }
+}
+
+global proc createQuickClipMenu(string $parent)
+{
+    global string $gClipEdQuickSelects[];
+    string $menu = `_clipEdEnsureMenu($parent)`;
+    setParent -menu $menu;
+    if (size($gClipEdQuickSelects) == 0) {
+        menuItem -label "No Quick Select Sets" -enable false;
+        return;
+    }
+    for ($name in $gClipEdQuickSelects)
+        `_clipEdItem($name, ("sets -q \"" + $name + "\";"))`;
+}
+
+global proc string frameAllSceneClips(string $editor)
+{
+    string $clips[] = `_clipEdScheduled`;
+    float $min = 0;
+    float $max = 0;
+    int $first = 1;
+    for ($clip in $clips) {
+        float $start = `_clipEdStart($clip)`;
+        float $end = `_clipEdEnd($clip)`;
+        if ($first) {
+            $min = $start;
+            $max = $end;
+            $first = 0;
+        } else {
+            if ($start < $min)
+                $min = $start;
+            if ($end > $max)
+                $max = $end;
+        }
+    }
+    if ($first) {
+        $min = `playbackOptions -q -min`;
+        $max = `playbackOptions -q -max`;
+    }
+    string $command = "clipEditor -e -frameRange " + $min + " " + $max + " \"" + $editor + "\";";
+    eval $command;
+    return $command;
+}
+
+global proc string frameTimelineRange(string $editor)
+{
+    float $min = `playbackOptions -q -min`;
+    float $max = `playbackOptions -q -max`;
+    string $command = "clipEditor -e -frameRange " + $min + " " + $max + " \"" + $editor + "\";";
+    eval $command;
+    return $command;
+}
+
+global proc int setClipEdTrackHeight(int $height)
+{
+    if ($height < 1)
+        return 0;
+    optionVar -intValue clipEdTrackHeight $height;
+    return 1;
+}
+
+global proc string setCurrentCharacterList(string $editor, int $state)
+{
+    optionVar -intValue clipEdShowCurrentCharacters ($state != 0);
+    clipEditor -e -listCurrentCharacters ($state != 0) $editor;
+    return (($state != 0) ? "1" : "0");
+}
+
+global proc string toggleCurrentCharacterList(string $curMenuItem, string $editor)
+{
+    int $state = `optionVar -exists clipEdShowCurrentCharacters` ? `optionVar -q clipEdShowCurrentCharacters` : 0;
+    $state = !$state;
+    optionVar -intValue clipEdShowCurrentCharacters $state;
+    if ($curMenuItem != "" && `menuItem -exists $curMenuItem`)
+        menuItem -edit -checkBox $state $curMenuItem;
+    clipEditor -e -listCurrentCharacters $state $editor;
+    return (($state != 0) ? "1" : "0");
+}
+
+global proc int traxTrim(int $which, string $selected[])
+{
+    string $clips[] = $selected;
+    if (size($clips) == 0)
+        $clips = `ls -sl`;
+    if (size($clips) == 0) {
+        warning "Select the clips to trim.";
+        return 0;
+    }
+    float $now = `currentTime -q`;
+    int $did = 0;
+    for ($clip in $clips) {
+        string $info[] = `_clipEdInfo($clip)`;
+        if (size($info) < 6)
+            continue;
+        float $start = (float)$info[2];
+        float $sourceStart = (float)$info[3];
+        float $sourceEnd = (float)$info[4];
+        float $scale = (float)$info[5];
+        if ($scale == 0)
+            $scale = 1;
+        float $end = $start + ($sourceEnd - $sourceStart) * $scale;
+        string $character = `_clipEdCharacterOf($clip)`;
+        if ($character == "")
+            continue;
+        string $scheduler = `_clipEdScheduler($character)`;
+        if ($which == 0) {
+            if ($now <= $start || $now >= $end)
+                continue;
+            float $newStart = $now;
+            float $newSourceStart = $sourceStart + ($now - $start) / $scale;
+            clipSchedule -e -n $clip -s $newStart -ss $newSourceStart $scheduler;
+            $did = 1;
+        } else {
+            if ($now <= $start || $now >= $end)
+                continue;
+            float $newSourceEnd = $sourceStart + ($now - $start) / $scale;
+            clipSchedule -e -n $clip -se $newSourceEnd $scheduler;
+            $did = 1;
+        }
+    }
+    return $did;
+}
