@@ -5503,3 +5503,8 @@ scenes: the same picture but for line edges.
 - 03/12/2026: boundaryToolScript and squareSrfToolScript (Surfaces > Boundary and Square as actions or script tools,
   with their tool settings, boundary4curves and squareSrf4curves for three or four curves, and the AutoComplete
   procedures). The optionVar names are Aztek's own; unchecked against the reference.
+- 03/12/2026: Surfaces > Bevel Plus runs: performBevelPlus with its option box (attach, bevel at start and end, width,
+  depth, extrude distance, caps, inside curves, styles, output and tessellation settings) and its parts,
+  bevelPlusPreset (each selected curve on its own; the tessellation settings are taken but Aztek's bevelPlus
+  tessellates its own way), bevelPlusSetOptionVars and bevelPlusToolScript; smoothCurveToolScript. The optionVar names
+  and defaults are Aztek's own; unchecked against the reference.

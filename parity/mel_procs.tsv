@@ -3345,24 +3345,24 @@ beginManuallySetSelect			namespaceEditor.mel	missing
 bestPlaneTexturingProperties			bestPlaneTexturingProperties.mel	missing	
 bestPlaneTexturingValues		string $toolName	bestPlaneTexturingValues.mel	missing	
 bevelCallback		string $parent, int $doIt, string $goToTool	performBevel.mel	done	scripts/others/performBevel.mel
-BevelInnerStyleCheckBoxChange			performBevelPlus.mel	missing	
-bevelPlusBasicSetup		string $parent, int $forceFactorySettings, string $goToTool	performBevelPlus.mel	missing	
-bevelPlusCallback		string $parent, int $doIt, string $goToTool	performBevelPlus.mel	missing	
-bevelPlusPolySetup		string $parent, string $goToTool	performBevelPlus.mel	missing	
-bevelPlusPolyVisibility		string $parent, int $format	performBevelPlus.mel	missing	
-bevelPlusPreset		int $doHistory, int $asPolygons, int $attach, float $tolerance, int $bevelSidesNumber, float $bevelWidth, float $bevelDepth, float $bevelExtrudeDepth, int $caps, int $bevelInsideCurves, int $outerStyleCurve, int $innerStyleCurve, // Poly conversion options: int $pFormat, int $pCount, int $pTypeU, int $pNumberU, int $pTypeV, int $pNumberV	bevelPlusPreset.mel	missing	
-bevelPlusProperties			bevelPlusToolScript.mel	missing	
-bevelPlusSetOptionVars		int $forceFactorySettings	bevelPlusSetOptionVars.mel	missing	
-bevelPlusSetup		string $parent, int $forceFactorySettings, string $goToTool	performBevelPlus.mel	missing	
-bevelPlusToolScript	string	int $setToTool	bevelPlusToolScript.mel	missing	
-bevelPlusToolSetup		int $forceFactorySettings, string $goToTool	bevelPlusToolScript.mel	missing	
-bevelPlusValues		string $toolName	bevelPlusToolScript.mel	missing	
-bevelPlusVisibility			performBevelPlus.mel	missing	
+BevelInnerStyleCheckBoxChange			performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
+bevelPlusBasicSetup		string $parent, int $forceFactorySettings, string $goToTool	performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
+bevelPlusCallback		string $parent, int $doIt, string $goToTool	performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
+bevelPlusPolySetup		string $parent, string $goToTool	performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
+bevelPlusPolyVisibility		string $parent, int $format	performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
+bevelPlusPreset		int $doHistory, int $asPolygons, int $attach, float $tolerance, int $bevelSidesNumber, float $bevelWidth, float $bevelDepth, float $bevelExtrudeDepth, int $caps, int $bevelInsideCurves, int $outerStyleCurve, int $innerStyleCurve, // Poly conversion options: int $pFormat, int $pCount, int $pTypeU, int $pNumberU, int $pTypeV, int $pNumberV	bevelPlusPreset.mel	done	scripts/others/bevelPlusPreset.mel
+bevelPlusProperties			bevelPlusToolScript.mel	done	scripts/others/bevelPlusToolScript.mel
+bevelPlusSetOptionVars		int $forceFactorySettings	bevelPlusSetOptionVars.mel	done	scripts/others/bevelPlusSetOptionVars.mel
+bevelPlusSetup		string $parent, int $forceFactorySettings, string $goToTool	performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
+bevelPlusToolScript	string	int $setToTool	bevelPlusToolScript.mel	done	scripts/others/bevelPlusToolScript.mel
+bevelPlusToolSetup		int $forceFactorySettings, string $goToTool	bevelPlusToolScript.mel	done	scripts/others/bevelPlusToolScript.mel
+bevelPlusValues		string $toolName	bevelPlusToolScript.mel	done	scripts/others/bevelPlusToolScript.mel
+bevelPlusVisibility			performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
 bevelPreset		int $doHistory, int $curvePartial, int $asPolygons, float $tolerance, int $bevelSidesNumber, int $attach, float $bevelWidth, float $bevelDepth, float $bevelExtrudeDepth, int $bevelCornerType, int $bevelShapeType	bevelPreset.mel	done	scripts/others/bevelPreset.mel
 bevelProperties			bevelToolScript.mel	done	scripts/others/bevelToolScript.mel
 bevelSetOptionVars		int $forceFactorySettings	bevelSetOptionVars.mel	done	scripts/others/bevelSetOptionVars.mel
 bevelSetup		string $parent, int $forceFactorySettings, string $goToTool	performBevel.mel	done	scripts/others/performBevel.mel
-BevelSideCheckBoxChange			performBevelPlus.mel	missing	
+BevelSideCheckBoxChange			performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
 bevelToolScript	string	int $setToTool	bevelToolScript.mel	done	scripts/others/bevelToolScript.mel
 bevelToolSetup		int $forceFactorySettings, string $goToTool	bevelToolScript.mel	done	scripts/others/bevelToolScript.mel
 bevelValues		string $toolName	bevelToolScript.mel	done	scripts/others/bevelToolScript.mel
@@ -4933,8 +4933,8 @@ createAuxPivotFromNode		string $character, int $effId, string $auxPivot	fbxWrapp
 createBakeSet	string	string $name, string $type	createBakeSet.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createBakeSetExactName	string	string $name, string $type	PolygonsColorMenu.mel	missing	
 createBatchRenderOptionsLayout			createBatchRenderOptionsLayout.mel	missing	
-createBevelBasicOptions			performBevelPlus.mel	missing	
-createBevelOutputOptions	string	string $parent, int $inTheTool, string $goToTool	performBevelPlus.mel	missing	
+createBevelBasicOptions			performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
+createBevelOutputOptions	string	string $parent, int $inTheTool, string $goToTool	performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
 createBinFromSelectedObject		string $gridLayout	hyperShadeMultiBinOperationMenu.mel	missing	
 createBlendShapePanelMenu		string $panel	createBlendShapePanelMenu.mel	missing	
 createBlendShapeTabUI		string $tabLayout	performBlendShape.mel	done	scripts/others/performBlendShape.mel
@@ -10555,7 +10555,7 @@ performBendCurvesSetup		string $parent, int $forceFactorySettings	performBendCur
 performBestPlaneTexturing		string $map[], string $plane[]	performBestPlaneTexturing.mel	missing	
 performBevel	string	int $action, string $goToTool	performBevel.mel	done	scripts/others/performBevel.mel
 performBevelOrChamfer			performBevelOrChamfer.mel	missing	
-performBevelPlus	string	int $action, string $goToTool	performBevelPlus.mel	missing	
+performBevelPlus	string	int $action, string $goToTool	performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
 performBindSkin	string	int $action	performBindSkin.mel	done	scripts/others/performBindSkin.mel
 performBirail	string	int $action, int $whichOne, string $goToTool	performBirail.mel	done	scripts/others/performBirail.mel
 performBlend	string	int $action, string $goToTool	performBlend.mel	missing	
@@ -13796,11 +13796,11 @@ smartDupProperties		int $collapsed	smartDupProperties.mel	missing
 smartDupReset			smartDupReset.mel	missing	
 smartDupValues		string $parent	smartDupValues.mel	missing	
 smoothCurveCallback		string $parent, int $doIt, string $goToTool	performSmoothCurve.mel	done	scripts/others/performSmoothCurve.mel
-smoothCurveProperties			smoothCurveToolScript.mel	missing	
+smoothCurveProperties			smoothCurveToolScript.mel	done	scripts/others/smoothCurveToolScript.mel
 smoothCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performSmoothCurve.mel	done	scripts/others/performSmoothCurve.mel
-smoothCurveToolScript	string	int $setToTool	smoothCurveToolScript.mel	missing	
-smoothCurveToolSetup		int $forceFactorySettings, string $goToTool	smoothCurveToolScript.mel	missing	
-smoothCurveValues		string $toolName	smoothCurveToolScript.mel	missing	
+smoothCurveToolScript	string	int $setToTool	smoothCurveToolScript.mel	done	scripts/others/smoothCurveToolScript.mel
+smoothCurveToolSetup		int $forceFactorySettings, string $goToTool	smoothCurveToolScript.mel	done	scripts/others/smoothCurveToolScript.mel
+smoothCurveValues		string $toolName	smoothCurveToolScript.mel	done	scripts/others/smoothCurveToolScript.mel
 SmoothDrawTypeCallback		string $nodeName	AEmeshTemplate.mel	missing	
 smoothingDisplayToggle		int $toggle	smoothingDisplayToggle.mel	done	scripts/others/smoothingDisplayToggle.mel
 smoothParamSurface		int $ch, int $samplesPerSpan	smoothParamSurface.mel	missing	
