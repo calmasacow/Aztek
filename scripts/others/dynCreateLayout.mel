@@ -1,0 +1,718 @@
+// dynCreateLayout: the controls inside the Dynamics option boxes. Each field, emitter, collision, rigid body, soft body,
+// constraint, spring, instancer and particle cache form builds its controls here; the optionVars they write are the
+// names performDynamics reads. Callbacks only touch controls that exist and keep their state in those optionVars.
+//
+// The layout code is Aztek's own. The control names are the optionVar names performDynamics uses, so a form built here
+// is read by dynApplyCallback and by the Create command without another mapping.
+
+// --------------------------------------------------------------------------------------------------------------------
+// Small field helpers.
+
+proc int dynLayoutHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc int dynLayoutInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -intValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc float dynLayoutFloat(string $name, float $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -floatValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc string dynLayoutString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -stringValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc dynLayoutFloatField(string $parent, string $label, string $name, float $fallback)
+{
+    float $value = dynLayoutFloat($name, $fallback);
+    setParent $parent;
+    floatFieldGrp -label $label -value1 $value -changeCommand ("optionVar -floatValue " + $name + " #1") $name;
+}
+
+proc dynLayoutIntField(string $parent, string $label, string $name, int $fallback)
+{
+    int $value = dynLayoutInt($name, $fallback);
+    setParent $parent;
+    intFieldGrp -label $label -value1 $value -changeCommand ("optionVar -intValue " + $name + " #1") $name;
+}
+
+proc dynLayoutFloat3(string $parent, string $label, string $x, string $y, string $z)
+{
+    setParent $parent;
+    floatFieldGrp -label $label -numberOfFields 3
+        -value1 (dynLayoutFloat($x, 0.0)) -value2 (dynLayoutFloat($y, 0.0)) -value3 (dynLayoutFloat($z, 0.0))
+        -changeCommand3 ("optionVar -floatValue3 " + $x + " " + $y + " " + $z + " #1 #2 #3") ($x + "_group");
+}
+
+proc dynLayoutCheck(string $parent, string $label, string $name, int $fallback, string $callback)
+{
+    setParent $parent;
+    int $value = dynLayoutInt($name, $fallback);
+    if ($callback == "")
+        checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 $label -value1 $value
+            -changeCommand ("optionVar -intValue " + $name + " #1") $name;
+    else
+        checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 $label -value1 $value
+            -changeCommand ($callback + " " + $name + " #1") $name;
+}
+
+proc dynLayoutOptionMenu(string $parent, string $label, string $name, string $items[], int $fallback)
+{
+    setParent $parent;
+    optionMenuGrp -label $label -changeCommand ("optionVar -intValue " + $name + " `optionMenuGrp -query -select " + $name + "`") $name;
+    for ($item in $items)
+        menuItem -label $item;
+    optionMenuGrp -edit -select (dynLayoutInt($name, $fallback)) $name;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Fields.
+
+global proc createAirLayout(string $parent)
+{
+    dynLayoutFloatField($parent, "Magnitude", "airMagnitude", 1.0);
+    dynLayoutFloatField($parent, "Attenuation", "airAttenuation", 0.0);
+    dynLayoutFloat3($parent, "Direction", "airDirectionX", "airDirectionY", "airDirectionZ");
+    dynLayoutFloatField($parent, "Speed", "airSpeed", 0.0);
+    dynLayoutCheck($parent, "Inherit Velocity", "airInheritVelocity", 1, "");
+    dynLayoutCheck($parent, "Inherit Rotation", "airInheritRotation", 1, "");
+    dynLayoutCheck($parent, "Component", "airComponent", 0, "");
+    dynLayoutCheck($parent, "Enable Spread", "airEnableSpread", 0, "dynAirEnableSpreadCB");
+    dynLayoutFloatField($parent, "Spread", "airSpread", 0.5);
+    dynLayoutOptionMenu($parent, "Presets", "airPresetsOM", {"Custom", "Wind", "Breeze", "Gale", "Storm"}, 0);
+}
+
+global proc createDragLayout(string $parent)
+{
+    dynLayoutFloatField($parent, "Magnitude", "dragMagnitude", 1.0);
+    dynLayoutFloatField($parent, "Attenuation", "dragAttenuation", 0.0);
+    dynLayoutFloat3($parent, "Direction", "dragDirectionX", "dragDirectionY", "dragDirectionZ");
+    dynLayoutCheck($parent, "Use Direction", "dragUseDirection", 0, "");
+}
+
+global proc createGravityLayout(string $parent)
+{
+    dynLayoutFloatField($parent, "Magnitude", "gravityMagnitude", 9.8);
+    dynLayoutFloatField($parent, "Attenuation", "gravityAttenuation", 0.0);
+    dynLayoutFloat3($parent, "Direction", "gravityDirectionX", "gravityDirectionY", "gravityDirectionZ");
+}
+
+global proc createNewtonLayout(string $parent)
+{
+    dynLayoutFloatField($parent, "Magnitude", "newtonMagnitude", 1.0);
+    dynLayoutFloatField($parent, "Attenuation", "newtonAttenuation", 0.0);
+    dynLayoutFloatField($parent, "Min Distance", "newtonMinDistance", 0.0);
+}
+
+global proc createRadialLayout(string $parent)
+{
+    dynLayoutFloatField($parent, "Magnitude", "radialMagnitude", 1.0);
+    dynLayoutFloatField($parent, "Attenuation", "radialAttenuation", 0.0);
+    dynLayoutOptionMenu($parent, "Type", "radialTypeOM", {"Force", "Vortex"}, 0);
+}
+
+global proc createTurbulenceLayout(string $parent)
+{
+    dynLayoutFloatField($parent, "Magnitude", "turbulenceMagnitude", 1.0);
+    dynLayoutFloatField($parent, "Attenuation", "turbulenceAttenuation", 0.0);
+    dynLayoutFloatField($parent, "Frequency", "turbulenceFrequency", 1.0);
+    dynLayoutFloat3($parent, "Phase", "turbulencePhaseX", "turbulencePhaseY", "turbulencePhaseZ");
+    dynLayoutFloatField($parent, "Noise Level", "turbulenceNoiseLevel", 1.0);
+    dynLayoutFloatField($parent, "Noise Ratio", "turbulenceNoiseRatio", 1.0);
+}
+
+global proc createUniformLayout(string $parent)
+{
+    dynLayoutFloatField($parent, "Magnitude", "uniformMagnitude", 1.0);
+    dynLayoutFloatField($parent, "Attenuation", "uniformAttenuation", 0.0);
+    dynLayoutFloat3($parent, "Direction", "uniformDirectionX", "uniformDirectionY", "uniformDirectionZ");
+}
+
+global proc createVortexLayout(string $parent)
+{
+    dynLayoutFloatField($parent, "Magnitude", "vortexMagnitude", 1.0);
+    dynLayoutFloatField($parent, "Attenuation", "vortexAttenuation", 0.0);
+    dynLayoutFloat3($parent, "Axis", "vortexAxisX", "vortexAxisY", "vortexAxisZ");
+}
+
+global proc createVolumeAxisLayout(string $parent)
+{
+    dynLayoutFloatField($parent, "Magnitude", "volumeAxisMagnitude", 1.0);
+    dynLayoutFloatField($parent, "Attenuation", "volumeAxisAttenuation", 0.0);
+    dynLayoutFloatField($parent, "Directional Speed", "volumeAxisDirectionalSpeed", 0.0);
+    dynLayoutFloat3($parent, "Direction", "volumeAxisDirectionX", "volumeAxisDirectionY", "volumeAxisDirectionZ");
+    dynLayoutFloatField($parent, "Turbulence", "volumeAxisTurbulence", 0.0);
+    dynLayoutFloatField($parent, "Turbulence Speed", "volumeAxisTurbulenceSpeed", 1.0);
+    dynLayoutCheck($parent, "Away From Center", "volumeAxisAwayFromCenter", 0, "");
+    dynLayoutCheck($parent, "Away From Axis", "volumeAxisAwayFromAxis", 0, "");
+    dynLayoutCheck($parent, "Around Axis", "volumeAxisAroundAxis", 0, "");
+    dynLayoutCheck($parent, "Along Axis", "volumeAxisAlongAxis", 1, "");
+}
+
+global proc createCollisionLayout(string $parent)
+{
+    dynLayoutFloatField($parent, "Friction", "collisionFriction", 0.0);
+    dynLayoutFloatField($parent, "Offset", "collisionOffset", 0.0);
+    dynLayoutFloatField($parent, "Resilience", "collisionResilience", 0.0);
+}
+
+global proc createGoalLayout(string $parent)
+{
+    dynLayoutFloatField($parent, "Goal Weight", "goalWeight", 1.0);
+    dynLayoutCheck($parent, "Use Goal", "goalUse", 1, "softGoalCB");
+}
+
+global proc createEmitterLayout(string $parent)
+{
+    dynLayoutOptionMenu($parent, "Emitter Type", "emitterTypesOM",
+        {"Omni", "Directional", "Surface", "Curve", "Volume"}, 0);
+    dynLayoutFloatField($parent, "Rate", "emitterRate", 100.0);
+    dynLayoutOptionMenu($parent, "Cycle", "emitterCycleOM", {"None", "Frame"}, 0);
+    dynLayoutFloatField($parent, "Cycle Interval", "emitterCycleInterval", 1.0);
+    dynLayoutFloatField($parent, "Speed", "emitterSpeed", 1.0);
+    dynLayoutFloatField($parent, "Speed Random", "emitterSpeedRandomRange", 0.0);
+    dynLayoutFloatField($parent, "Normal Speed", "emitterNormalSpeed", 0.0);
+    dynLayoutFloatField($parent, "Tangent Speed", "emitterTangentSpeed", 0.0);
+    dynLayoutFloatField($parent, "Max Distance", "emitterMaxDistance", 0.0);
+    dynLayoutFloatField($parent, "Min Distance", "emitterMinDistance", 0.0);
+    dynLayoutFloat3($parent, "Direction", "emitterDirectionX", "emitterDirectionY", "emitterDirectionZ");
+    dynLayoutFloatField($parent, "Spread", "emitterSpread", 0.5);
+    dynLayoutCheck($parent, "Scale Rate by Object Size", "emitterScaleRateByObjectSize", 0, "");
+    dynLayoutCheck($parent, "Need Parent UV", "emitterNeedParentUV", 0, "");
+    dynLayoutOptionMenu($parent, "Volume Shape", "emitterVolumeShapeOM",
+        {"Cube", "Sphere", "Cylinder", "Cone", "Torus"}, 0);
+    setDimmingForVolumeEmitterAttributes($parent);
+}
+
+global proc createnEmitterLayout(string $parent)
+{
+    createEmitterLayout($parent);
+}
+
+global proc createRigidLayout(string $parent)
+{
+    dynLayoutCheck($parent, "Active Body", "rigidActiveBody", 1, "");
+    dynLayoutFloatField($parent, "Mass", "rigidMass", 1.0);
+    dynLayoutFloatField($parent, "Damping", "rigidDamping", 0.0);
+    dynLayoutFloatField($parent, "Static Friction", "rigidStatFriction", 0.2);
+    dynLayoutFloatField($parent, "Dynamic Friction", "rigidDynFriction", 0.2);
+    dynLayoutFloatField($parent, "Bounciness", "rigidBounciness", 0.0);
+    dynLayoutFloatField($parent, "Layer", "rigidLayer", 1.0);
+    dynLayoutFloat3($parent, "Initial Velocity", "rigidInitVelocityX", "rigidInitVelocityY", "rigidInitVelocityZ");
+    dynLayoutFloat3($parent, "Angular Velocity", "rigidAngVelocityX", "rigidAngVelocityY", "rigidAngVelocityZ");
+    dynLayoutCheck($parent, "Initial Position", "rigidPosCBox", 0, "dynRigidPositionCB");
+    dynLayoutFloat3($parent, "Position", "rigidPosX", "rigidPosY", "rigidPosZ");
+    dynLayoutCheck($parent, "Initial Orientation", "rigidOrCBox", 0, "dynRigidOrientCB");
+    dynLayoutFloat3($parent, "Orientation", "rigidOrX", "rigidOrY", "rigidOrZ");
+    dynLayoutCheck($parent, "Center of Mass", "rigidComCBox", 0, "dynRigidComCB");
+    dynLayoutFloat3($parent, "Center of Mass", "rigidComX", "rigidComY", "rigidComZ");
+    dynLayoutCheck($parent, "Cache", "rigidCacheCBox", 0, "");
+    dynLayoutCheck($parent, "Collide", "rigidCollide", 1, "");
+    dynLayoutFloat3($parent, "Impulse", "rigidImpulseX", "rigidImpulseY", "rigidImpulseZ");
+    dynLayoutFloat3($parent, "Impulse Position", "rigidImpulsePosX", "rigidImpulsePosY", "rigidImpulsePosZ");
+    dynLayoutFloat3($parent, "Spin Impulse", "rigidSpinImpulseX", "rigidSpinImpulseY", "rigidSpinImpulseZ");
+    dynLayoutOptionMenu($parent, "Stand In", "rigidStandInType", {"None", "Cube", "Sphere"}, 0);
+}
+
+global proc createSoftLayout(string $parent)
+{
+    dynLayoutOptionMenu($parent, "Creation", "softCreationOption", {"Lattice", "Wire", "Goal"}, 0);
+    dynLayoutCheck($parent, "Goal", "softGoal", 0, "softGoalCB");
+    dynLayoutCheck($parent, "Hide", "softHide", 0, "softCBoxCB");
+    dynLayoutCheck($parent, "History", "softHistory", 0, "");
+    dynLayoutFloatField($parent, "Goal Weight", "softGoalWeight", 0.5);
+}
+
+global proc createNSoftLayout(string $parent)
+{
+    createSoftLayout($parent);
+}
+
+global proc createConstrainLayout(string $parent)
+{
+    dynLayoutOptionMenu($parent, "Constraint Type", "constrainTypesOM",
+        {"Nail", "Pin", "Hinge", "Spring", "Barrier"}, 0);
+    dynLayoutCheck($parent, "Position", "constrainPosCBox", 0, "dynConstraintPositionCB");
+    dynLayoutFloat3($parent, "Position", "constrainPosX", "constrainPosY", "constrainPosZ");
+    dynLayoutCheck($parent, "Orientation", "constrainOrCBox", 0, "dynConstraintOrientationCB");
+    dynLayoutFloat3($parent, "Orientation", "constrainOrX", "constrainOrY", "constrainOrZ");
+    dynLayoutFloatField($parent, "Spring Stiffness", "constrainSpringStiffness", 1.0);
+    dynLayoutFloatField($parent, "Spring Damping", "constrainSpringDamping", 0.1);
+    dynLayoutCheck($parent, "Spring Rest Length", "constrainSpringRestLengthCBox", 0, "dynConstrainSpringRestLengthCB");
+    dynLayoutFloatField($parent, "Rest Length", "constrainSpringRestLength", 1.0);
+    dynLayoutCheck($parent, "Interpenetrate", "constrainInterCB", 0, "dynConstraintEnableInterpenetrate");
+    dynConstraintTypeCB();
+}
+
+global proc createSpringLayout(string $parent)
+{
+    dynLayoutCheck($parent, "Add", "springAdd", 0, "springAddCB");
+    dynLayoutOptionMenu($parent, "Method", "springMethodsOM", {"Min/Max", "All", "Wireframe"}, 0);
+    dynLayoutFloatField($parent, "Min Distance", "springMinDistance", 0.0);
+    dynLayoutFloatField($parent, "Max Distance", "springMaxDistance", 0.0);
+    dynLayoutFloatField($parent, "Wire Walk Length", "springWireWalkLength", 0.0);
+    dynLayoutCheck($parent, "Use Rest Length", "springUseRestLengthPS", 1, "springUseRestLengthPSCB");
+    dynLayoutFloatField($parent, "Rest Length", "springRestLength", 1.0);
+    dynLayoutCheck($parent, "Use Stiffness", "springUseStiffnessPS", 0, "springUseStiffnessPSCB");
+    dynLayoutFloatField($parent, "Stiffness", "springStiffness", 1.0);
+    dynLayoutCheck($parent, "Use Damping", "springUseDampingPS", 1, "springUseDampingPSCB");
+    dynLayoutFloatField($parent, "Damping", "springDamp", 0.1);
+    dynLayoutFloatField($parent, "Start Force Weight", "springStartForceWeight", 0.0);
+    dynLayoutFloatField($parent, "End Force Weight", "springEndForceWeight", 0.0);
+    dynLayoutCheck($parent, "No Duplicate", "springNoDuplicate", 0, "");
+    dynLayoutCheck($parent, "Exclusive", "springExclusive", 0, "");
+}
+
+global proc createParticleRenderCacheLayout(string $parent)
+{
+    dynLayoutString("cacheDirectory", "");
+    string $dir = dynLayoutString("cacheDirectory", "");
+    setParent $parent;
+    textFieldGrp -label "Cache Directory" -text $dir
+        -changeCommand ("optionVar -stringValue cacheDirectory #1") cacheDirectoryField;
+    dynLayoutCheck($parent, "Use Render Range", "cacheForRenderGlobalsRange", 0, "");
+    dynLayoutCheck($parent, "Only Update", "onlyUpdateParticles", 0, "");
+    dynLayoutCheck($parent, "All Particle Systems", "cacheAllParticleSystems", 1, "");
+}
+
+global proc string getSelectedParticle()
+{
+    string $sel[] = `ls -selection -type particle`;
+    if (size($sel) == 0)
+        $sel = `ls -selection -type nParticle`;
+    if (size($sel) == 0)
+        return "";
+    return $sel[0];
+}
+
+global proc string instancerOptionsValues_melToUI(string $mel)
+{
+    string $values[] = {"Position", "Rotation", "Scale", "Shear", "Aim Direction", "Aim Position", "Aim Axis",
+        "Aim World Up", "Rotation Type", "Object Index", "Cycle Start Object", "Age", "Visibility"};
+    if ($mel == "none")
+        return "None";
+    return $mel;
+}
+
+global proc string instancerOptionsValues_uiToMel(string $ui)
+{
+    if ($ui == "None")
+        return "none";
+    return $ui;
+}
+
+global proc int PIcreateParticleObjectList()
+{
+    if (`textScrollList -exists PIselectObjectList`)
+        return 1;
+    textScrollList -height 120 -allowMultiSelection true PIselectObjectList;
+    return 1;
+}
+
+global proc PIcreateSelectedObjectList()
+{
+    if (!`textScrollList -exists PIselectObjectList`)
+        PIcreateParticleObjectList();
+    textScrollList -edit -removeAll PIselectObjectList;
+    for ($obj in `ls -selection`)
+        textScrollList -edit -append $obj PIselectObjectList;
+}
+
+global proc PIcreateDynamicMenuItem(string $list[], string $attrName, string $default)
+{
+    string $value = "";
+    if (`optionVar -exists $attrName`)
+        $value = `optionVar -query $attrName`;
+    if ($value == "")
+        $value = $default;
+    if (`optionMenu -exists $attrName`)
+        return $value;
+    optionMenu -label $attrName -changeCommand ("PIupdateDynamicAttributeOptionVar \"" + `encodeString $attrName` + "\"") $attrName;
+    for ($item in $list)
+        menuItem -label $item;
+    optionMenu -edit -value $value $attrName;
+    return $value;
+}
+
+global proc PIcreateDynamicAttrOptionMenus()
+{
+    string $items[] = {"None", "Position", "Rotation", "Scale", "Shear", "Aim Direction", "Aim Position",
+        "Aim Axis", "Aim World Up", "Rotation Type", "Object Index", "Cycle Start Object", "Age", "Visibility"};
+    string $attrs[] = {"positionOM", "rotationOM", "scaleOM", "shearOM", "aimDirectionOM", "aimPositionOM",
+        "aimAxisOM", "aimWorldUpOM", "rotationTypeOM", "objectIndexOM", "cycleStartObjectOM", "ageOM", "visibilityOM"};
+    for ($attr in $attrs)
+        PIcreateDynamicMenuItem($items, $attr, "None");
+}
+
+global proc PIeditDynamicMenuItem(string $list[], string $attrName, int $validHeadSize)
+{
+    if (!`optionMenu -exists $attrName`)
+        PIcreateDynamicMenuItem($list, $attrName, "None");
+}
+
+global proc PIeditDynamicAttrOptionMenus()
+{
+    string $items[] = {"None", "Position", "Rotation", "Scale", "Shear", "Aim Direction", "Aim Position",
+        "Aim Axis", "Aim World Up", "Rotation Type", "Object Index", "Cycle Start Object", "Age", "Visibility"};
+    string $attrs[] = {"positionOM", "rotationOM", "scaleOM", "shearOM", "aimDirectionOM", "aimPositionOM",
+        "aimAxisOM", "aimWorldUpOM", "rotationTypeOM", "objectIndexOM", "cycleStartObjectOM", "ageOM", "visibilityOM"};
+    for ($attr in $attrs)
+        PIeditDynamicMenuItem($items, $attr, 1);
+}
+
+global proc PIupdateDynamicAttributeOptionVar(string $name)
+{
+    if ($name == "")
+        return;
+    if (`optionMenu -exists $name`)
+        optionVar -stringValue $name `optionMenu -query -value $name`;
+    else if (`optionMenuGrp -exists $name`)
+        optionVar -stringValue $name `optionMenuGrp -query -value $name`;
+}
+
+global proc PIwatchCycleOption()
+{
+    if (`optionMenu -exists PIautoCycleOM`)
+        optionVar -intValue PIautoCycleOM `optionMenu -query -select PIautoCycleOM`;
+}
+
+global proc PIparticleOptionChanged(string $parent)
+{
+    if (`optionMenu -exists PIparticleObjectOM`)
+        optionVar -stringValue PIparticleObject `optionMenu -query -value PIparticleObjectOM`;
+    PIcreateSelectedObjectList();
+}
+
+global proc createParticleInstancerLayout(string $parent)
+{
+    setParent $parent;
+    optionMenuGrp -label "Particle Object" -changeCommand ("PIparticleOptionChanged \"" + `encodeString $parent` + "\"") PIparticleObjectOM;
+    string $particles[] = `ls -type particle`;
+    string $np[] = `ls -type nParticle`;
+    appendStringArray($particles, $np, size($np));
+    if (size($particles) == 0)
+        menuItem -label "No particle shapes found";
+    else
+        for ($particle in $particles)
+            menuItem -label $particle;
+    optionMenuGrp -label "Auto Cycle" -changeCommand "PIwatchCycleOption" PIautoCycleOM;
+    menuItem -label "None";
+    menuItem -label "Frame";
+    PIcreateParticleObjectList();
+    PIcreateSelectedObjectList();
+    intFieldGrp -label "Cycle Step" -value1 (dynLayoutInt("PIautoCycleStepSize", 1))
+        -changeCommand "optionVar -intValue PIautoCycleStepSize #1" PIautoCycleStepSize;
+    PIcreateDynamicAttrOptionMenus();
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Callbacks.
+
+global proc dynAirEnableSpreadCB(int $isSpreadOn)
+{
+    optionVar -intValue airEnableSpread $isSpreadOn;
+    if (`floatFieldGrp -exists airSpread`)
+        floatFieldGrp -edit -enable $isSpreadOn airSpread;
+}
+
+global proc dynAirPresetsCB(int $whichPreset)
+{
+    optionVar -intValue airPresetsOM $whichPreset;
+    float $speeds[] = {0.0, 10.0, 3.0, 20.0, 35.0};
+    if ($whichPreset >= 1 && $whichPreset < size($speeds))
+        optionVar -floatValue airSpeed $speeds[$whichPreset];
+}
+
+global proc dynConstrainSpringRestLengthCB(int $isOn)
+{
+    optionVar -intValue constrainSpringRestLengthCBox $isOn;
+    if (`floatFieldGrp -exists constrainSpringRestLength`)
+        floatFieldGrp -edit -enable $isOn constrainSpringRestLength;
+}
+
+global proc dynConstraintEnableSpring(int $enable)
+{
+    optionVar -intValue constrainSpringEnabled $enable;
+}
+
+global proc dynConstraintEnableInterpenetrate(int $enable)
+{
+    optionVar -intValue constrainInterCB $enable;
+}
+
+global proc dynConstraintOrientationCB(int $isOn)
+{
+    optionVar -intValue constrainOrCBox $isOn;
+}
+
+global proc dynConstraintPositionCB(int $isOn)
+{
+    optionVar -intValue constrainPosCBox $isOn;
+}
+
+global proc dynConstraintTypeCB()
+{
+    if (!`optionMenuGrp -exists constrainTypesOM`)
+        return;
+    int $kind = `optionMenuGrp -query -select constrainTypesOM`;
+    if (`floatFieldGrp -exists constrainSpringStiffness`)
+        floatFieldGrp -edit -enable ($kind == 4) constrainSpringStiffness;
+}
+
+global proc dynRigidComCB(int $isOn)
+{
+    optionVar -intValue rigidComCBox $isOn;
+}
+
+global proc dynRigidOrientCB(int $isOn)
+{
+    optionVar -intValue rigidOrCBox $isOn;
+}
+
+global proc dynRigidPositionCB(int $isOn)
+{
+    optionVar -intValue rigidPosCBox $isOn;
+}
+
+global proc dynEmitterOptionChoice(string $parent)
+{
+    if (`optionMenuGrp -exists emitterTypesOM`)
+        optionVar -intValue emitterTypesOM `optionMenuGrp -query -select emitterTypesOM`;
+    setDimmingForVolumeEmitterAttributes($parent);
+}
+
+global proc dynEmitterCycleOptionChoice(string $parent)
+{
+    if (`optionMenuGrp -exists emitterCycleOM`)
+        optionVar -intValue emitterCycleOM `optionMenuGrp -query -select emitterCycleOM`;
+}
+
+global proc dynSpringOptionChoiceCB(string $parent)
+{
+    if (`optionMenuGrp -exists springMethodsOM`)
+        optionVar -intValue springMethodsOM `optionMenuGrp -query -select springMethodsOM`;
+}
+
+global proc dynVolumeFieldShapeOptionChoice(string $parent, string $field)
+{
+    if (`optionMenuGrp -exists emitterVolumeShapeOM`)
+        optionVar -intValue emitterVolumeShapeOM `optionMenuGrp -query -select emitterVolumeShapeOM`;
+}
+
+global proc emitterMaxDistCB()
+{
+    if (`floatFieldGrp -exists emitterMaxDistance`)
+        optionVar -floatValue emitterMaxDistance `floatFieldGrp -query -value1 emitterMaxDistance`;
+}
+
+global proc emitterMinDistCB()
+{
+    if (`floatFieldGrp -exists emitterMinDistance`)
+        optionVar -floatValue emitterMinDistance `floatFieldGrp -query -value1 emitterMinDistance`;
+}
+
+global proc softCBoxCB()
+{
+    int $value = 0;
+    if (`checkBoxGrp -exists softHide`)
+        $value = `checkBoxGrp -query -value1 softHide`;
+    optionVar -intValue softHide $value;
+}
+
+global proc softGoalCB(int $isOn)
+{
+    optionVar -intValue softGoal $isOn;
+}
+
+global proc springAddCB(int $isOn)
+{
+    optionVar -intValue springAdd $isOn;
+}
+
+global proc springMaxDistCB()
+{
+    optionVar -floatValue springMaxDistance `floatFieldGrp -query -value1 springMaxDistance`;
+}
+
+global proc springMinDistCB()
+{
+    optionVar -floatValue springMinDistance `floatFieldGrp -query -value1 springMinDistance`;
+}
+
+global proc springUseDampingPSCB(int $isOn)
+{
+    optionVar -intValue springUseDampingPS $isOn;
+}
+
+global proc springUseRestLengthPSCB(int $isOn)
+{
+    optionVar -intValue springUseRestLengthPS $isOn;
+}
+
+global proc springUseStiffnessPSCB(int $isOn)
+{
+    optionVar -intValue springUseStiffnessPS $isOn;
+}
+
+global proc setDimmingForVolumeEmitterAttributes(string $parent)
+{
+    int $volume = 0;
+    if (`optionMenuGrp -exists emitterTypesOM`)
+        $volume = (`optionMenuGrp -query -select emitterTypesOM` == 5);
+    if (`optionMenuGrp -exists emitterVolumeShapeOM`)
+        optionMenuGrp -edit -enable $volume emitterVolumeShapeOM;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The entry point.
+
+global proc dynCreateLayout(string $parent, string $theCmd, int $isCreate)
+{
+    optionVar -intValue dynCreateLayoutCreateFlag $isCreate;
+    optionVar -stringValue dynCreateLayoutType $theCmd;
+    string $type = $theCmd;
+    if ($type == "ActiveRigid" || $type == "PassiveRigid")
+        $type = "Rigid";
+    if ($type == "nEmitter")
+        $type = "Emitter";
+    if ($type == "Air") createAirLayout($parent);
+    else if ($type == "Collision") createCollisionLayout($parent);
+    else if ($type == "Constrain") createConstrainLayout($parent);
+    else if ($type == "Drag") createDragLayout($parent);
+    else if ($type == "Emitter") {
+        if ($isCreate) createEmitterLayout($parent);
+        else createnEmitterLayout($parent);
+    }
+    else if ($type == "Goal") createGoalLayout($parent);
+    else if ($type == "Gravity") createGravityLayout($parent);
+    else if ($type == "Newton") createNewtonLayout($parent);
+    else if ($type == "NSoft") createNSoftLayout($parent);
+    else if ($type == "ParticleInstancer") createParticleInstancerLayout($parent);
+    else if ($type == "ParticleRenderCache") createParticleRenderCacheLayout($parent);
+    else if ($type == "Radial") createRadialLayout($parent);
+    else if ($type == "Rigid") createRigidLayout($parent);
+    else if ($type == "Soft") createSoftLayout($parent);
+    else if ($type == "Spring") createSpringLayout($parent);
+    else if ($type == "Turbulence") createTurbulenceLayout($parent);
+    else if ($type == "Uniform") createUniformLayout($parent);
+    else if ($type == "VolumeAxis") createVolumeAxisLayout($parent);
+    else if ($type == "Vortex") createVortexLayout($parent);
+}
+
+// The instancer's object list helpers.
+global proc __INST_OBJ_LIST_setItemList(string $list[])
+{
+    optionVar -stringValue PIselectObjectListItems (stringArrayToString($list, "|"));
+    if (`textScrollList -exists PIselectObjectList`) {
+        textScrollList -edit -removeAll PIselectObjectList;
+        for ($item in $list)
+            textScrollList -edit -append $item PIselectObjectList;
+    }
+}
+
+global proc __INST_OBJ_LIST_addItemsFromList(string $list[])
+{
+    string $items[];
+    if (`optionVar -exists PIselectObjectListItems`) {
+        string $text = `optionVar -query PIselectObjectListItems`;
+        if ($text != "")
+            tokenize $text "|" $items;
+    }
+    for ($item in $list)
+        if (!stringArrayContains($item, $items))
+            $items[size($items)] = $item;
+    __INST_OBJ_LIST_setItemList($items);
+}
+
+global proc __INST_OBJ_LIST_addItemsFromSelectionList()
+{
+    __INST_OBJ_LIST_addItemsFromList(`ls -selection`);
+}
+
+global proc __INST_OBJ_LIST_fillItemList()
+{
+    if (!`textScrollList -exists PIselectObjectList`)
+        return;
+    textScrollList -edit -removeAll PIselectObjectList;
+    string $items[];
+    if (`optionVar -exists PIselectObjectListItems`) {
+        string $text = `optionVar -query PIselectObjectListItems`;
+        if ($text != "")
+            tokenize $text "|" $items;
+    }
+    for ($item in $items)
+        textScrollList -edit -append $item PIselectObjectList;
+}
+
+global proc __INST_OBJ_LIST_moveSelectedItemsUp()
+{
+    string $items[];
+    if (`optionVar -exists PIselectObjectListItems`) {
+        string $text = `optionVar -query PIselectObjectListItems`;
+        if ($text != "")
+            tokenize $text "|" $items;
+    }
+    string $selected = "";
+    string $picked[] = `textScrollList -query -selectItem PIselectObjectList`;
+    if (size($picked))
+        $selected = $picked[0];
+    int $at = stringArrayFind($selected, 0, $items);
+    if ($at > 0) {
+        string $tmp = $items[$at - 1];
+        $items[$at - 1] = $items[$at];
+        $items[$at] = $tmp;
+    }
+    __INST_OBJ_LIST_setItemList($items);
+}
+
+global proc __INST_OBJ_LIST_moveSelectedItemsDown()
+{
+    string $items[];
+    if (`optionVar -exists PIselectObjectListItems`) {
+        string $text = `optionVar -query PIselectObjectListItems`;
+        if ($text != "")
+            tokenize $text "|" $items;
+    }
+    string $selected = "";
+    string $picked[] = `textScrollList -query -selectItem PIselectObjectList`;
+    if (size($picked))
+        $selected = $picked[0];
+    int $at = stringArrayFind($selected, 0, $items);
+    if ($at >= 0 && $at + 1 < size($items)) {
+        string $tmp = $items[$at + 1];
+        $items[$at + 1] = $items[$at];
+        $items[$at] = $tmp;
+    }
+    __INST_OBJ_LIST_setItemList($items);
+}
+
+global proc __INST_OBJ_LIST_removeSelectedItems()
+{
+    string $items[];
+    if (`optionVar -exists PIselectObjectListItems`) {
+        string $text = `optionVar -query PIselectObjectListItems`;
+        if ($text != "")
+            tokenize $text "|" $items;
+    }
+    string $selected = "";
+    string $picked[] = `textScrollList -query -selectItem PIselectObjectList`;
+    if (size($picked))
+        $selected = $picked[0];
+    string $kept[];
+    for ($item in $items)
+        if ($item != $selected)
+            $kept[size($kept)] = $item;
+    __INST_OBJ_LIST_setItemList($kept);
+}
