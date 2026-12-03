@@ -26,7 +26,7 @@ annotate	done	auto
 appHome	done	auto
 applyAttrPattern	missing	
 applyMetadata	missing	
-applyTake	missing	
+applyTake	n/a	out of scope (decided 02/12/2026): input devices
 arcLenDimContext	missing	
 arcLengthDimension	done	auto
 arclen	done	auto
@@ -43,12 +43,12 @@ artSelectCtx	done	auto
 artSetPaintCtx	done	auto
 artUserPaintCtx	done	auto
 arubaNurbsToPoly	done	auto
-assembly	missing	
+assembly	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 assignCommand	partial	ui_cmds.rs: name commands numbered in name order, not creation order; dividers accepted but not kept
-assignInputDevice	missing	
+assignInputDevice	n/a	out of scope (decided 02/12/2026): input devices
 assignViewportFactories	missing	
 attachCurve	done	auto
-attachDeviceAttr	missing	
+attachDeviceAttr	n/a	out of scope (decided 02/12/2026): input devices
 attachSurface	done	auto
 attrColorSliderGrp	done	auto
 attrControlGrp	done	auto
@@ -61,7 +61,7 @@ attributeInfo	done	auto
 attributeMenu	done	auto
 attributeName	done	auto
 attributeQuery	done	auto
-audioTrack	missing	
+audioTrack	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 autoKeyframe	done	auto
 autoPlace	done	auto
 autoSave	done	auto
@@ -88,12 +88,12 @@ blendShapeEditor	done	auto
 blendShapePanel	done	auto
 blendTwoAttr	done	auto
 blindDataType	done	auto
-bluePencilDrawCtx	missing	
-bluePencilFrame	missing	
-bluePencilLayer	missing	
-bluePencilNode	missing	
-bluePencilStroke	missing	
-bluePencilUtil	missing	
+bluePencilDrawCtx	n/a	out of scope (decided 02/12/2026): blue pencil and containers
+bluePencilFrame	n/a	out of scope (decided 02/12/2026): blue pencil and containers
+bluePencilLayer	n/a	out of scope (decided 02/12/2026): blue pencil and containers
+bluePencilNode	n/a	out of scope (decided 02/12/2026): blue pencil and containers
+bluePencilStroke	n/a	out of scope (decided 02/12/2026): blue pencil and containers
+bluePencilUtil	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 boneLattice	done	auto
 boundary	done	auto
 boxDollyCtx	done	auto
@@ -115,8 +115,8 @@ cameraView	missing
 canCreateCaddyManip	missing	
 canCreateManip	missing	
 canvas	done	auto
-changeSubdivComponentDisplayLevel	missing	
-changeSubdivRegion	missing	
+changeSubdivComponentDisplayLevel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+changeSubdivRegion	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 channelBox	done	auto
 character	done	auto
 characterMap	done	auto
@@ -141,7 +141,7 @@ cmdFileOutput	done	auto
 cmdScrollFieldExecuter	done	auto
 cmdScrollFieldReporter	done	auto
 cmdShell	done	auto
-coarsenSubdivSelectionList	missing	
+coarsenSubdivSelectionList	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 collision	missing	
 color	done	auto
 colorAtPoint	missing	
@@ -175,11 +175,11 @@ connectionInfo	done	auto
 constrain	missing	
 constructionHistory	done	auto
 container	done	auto
-containerBind	missing	
-containerProxy	missing	
-containerPublish	missing	
-containerTemplate	missing	
-containerView	missing	
+containerBind	n/a	out of scope (decided 02/12/2026): blue pencil and containers
+containerProxy	n/a	out of scope (decided 02/12/2026): blue pencil and containers
+containerPublish	n/a	out of scope (decided 02/12/2026): blue pencil and containers
+containerTemplate	n/a	out of scope (decided 02/12/2026): blue pencil and containers
+containerView	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 contentBrowser	missing	
 contextInfo	done	auto
 control	done	auto
@@ -200,7 +200,7 @@ createEditor	missing
 createLayeredPsdFile	missing	
 createNode	done	auto
 createRenderLayer	missing	
-createSubdivRegion	missing	
+createSubdivRegion	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 ctxAbort	done	auto
 ctxCompletion	done	auto
 ctxEditMode	done	auto
@@ -234,7 +234,7 @@ dbtrace	done	auto
 defaultLightListCheckBox	missing	
 defaultNavigation	done	auto
 defineDataServer	done	auto
-defineVirtualDevice	missing	
+defineVirtualDevice	n/a	out of scope (decided 02/12/2026): input devices
 deformableShape	done	auto
 deformer	done	auto
 deformerEvaluator	done	auto
@@ -246,11 +246,11 @@ deleteExtension	done	auto
 deleteUI	done	auto
 deltaMush	done	auto
 detachCurve	done	auto
-detachDeviceAttr	missing	
+detachDeviceAttr	n/a	out of scope (decided 02/12/2026): input devices
 detachSurface	done	auto
-deviceEditor	missing	
-deviceManager	missing	
-devicePanel	missing	
+deviceEditor	n/a	out of scope (decided 02/12/2026): input devices
+deviceManager	n/a	out of scope (decided 02/12/2026): input devices
+devicePanel	n/a	out of scope (decided 02/12/2026): input devices
 dgInfo	done	auto
 dgValidateCurve	done	auto
 dgdirty	done	auto
@@ -311,7 +311,7 @@ editorTemplate	done	auto
 effector	done	auto
 emit	done	auto
 emitter	done	auto
-enableDevice	missing	
+enableDevice	n/a	out of scope (decided 02/12/2026): input devices
 encodeString	done	auto
 error	done	auto
 evalDeferred	done	auto
@@ -382,7 +382,7 @@ getClassification	done	auto
 getDefaultBrush	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getFileList	done	auto
 getFluidAttr	n/a	out of scope (CLAUDE.md): fluids and oceans
-getInputDeviceRange	missing	
+getInputDeviceRange	n/a	out of scope (decided 02/12/2026): input devices
 getMetadata	done	auto
 getModifiers	done	auto
 getModulePath	done	auto
@@ -515,11 +515,11 @@ listAttr	done	auto
 listAttrPatterns	missing	
 listCameras	done	auto
 listConnections	done	auto
-listDeviceAttachments	missing	
+listDeviceAttachments	n/a	out of scope (decided 02/12/2026): input devices
 listHistory	done	auto
-listInputDeviceAxes	missing	
-listInputDeviceButtons	missing	
-listInputDevices	missing	
+listInputDeviceAxes	n/a	out of scope (decided 02/12/2026): input devices
+listInputDeviceButtons	n/a	out of scope (decided 02/12/2026): input devices
+listInputDevices	n/a	out of scope (decided 02/12/2026): input devices
 listNodeTypes	done	auto
 listNodesWithIncorrectNames	done	auto
 listRelatives	done	auto
@@ -608,8 +608,8 @@ nurbsSelect	done	auto
 nurbsSquare	done	auto
 nurbsToPoly	done	auto
 nurbsToPolygonsPref	done	auto
-nurbsToSubdiv	missing	
-nurbsToSubdivPref	missing	
+nurbsToSubdiv	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+nurbsToSubdivPref	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 nurbsUVSet	done	auto
 objExists	done	auto
 objectCenter	done	auto
@@ -811,7 +811,7 @@ polySplitVertex	done	auto
 polyStraightenUVBorder	done	auto
 polySubdivideEdge	done	auto
 polySubdivideFacet	done	auto
-polyToSubdiv	missing	
+polyToSubdiv	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 polyTorus	done	auto
 polyTransfer	done	auto
 polyTriangulate	done	auto
@@ -847,7 +847,7 @@ psdChannelOutliner	missing
 psdEditTextureFile	missing	
 psdExport	done	auto
 psdTextureFile	done	auto
-querySubdiv	missing	
+querySubdiv	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 quit	done	auto
 radial	done	auto
 radioButton	done	auto
@@ -856,15 +856,15 @@ radioCollection	done	auto
 radioMenuItemCollection	done	auto
 rampColorPort	missing	
 rangeControl	done	auto
-readTake	missing	
+readTake	n/a	out of scope (decided 02/12/2026): input devices
 rebuildCurve	done	auto
 rebuildSurface	done	auto
 recordAttr	done	auto
-recordDevice	missing	
+recordDevice	n/a	out of scope (decided 02/12/2026): input devices
 redo	done	auto
 referenceEdit	done	auto
 referenceQuery	done	auto
-refineSubdivSelectionList	missing	
+refineSubdivSelectionList	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 refresh	done	auto
 refreshEditorTemplates	missing	
 regionSelectKeyCtx	missing	
@@ -890,7 +890,7 @@ renderWindowEditor	done	auto
 renderWindowSelectContext	missing	
 renderer	done	auto
 reorder	done	auto
-reorderContainer	missing	
+reorderContainer	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 reorderDeformers	done	auto
 requires	done	auto
 reroot	done	auto
@@ -959,7 +959,7 @@ selectPriority	done	auto
 selectType	done	auto
 selectionConnection	done	auto
 separator	done	auto
-sequenceManager	missing	
+sequenceManager	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 setAttr	done	auto
 setAttrMapping	done	auto
 setDefaultShadingGroup	missing	
@@ -969,7 +969,7 @@ setEditCtx	done	auto
 setFluidAttr	n/a	out of scope (CLAUDE.md): fluids and oceans
 setFocus	done	auto
 setInfinity	done	auto
-setInputDeviceMapping	missing	
+setInputDeviceMapping	n/a	out of scope (decided 02/12/2026): input devices
 setKeyCtx	done	auto
 setKeyPath	done	auto
 setKeyframe	done	auto
@@ -995,9 +995,9 @@ shapePanel	missing
 shelfButton	done	auto
 shelfLayout	done	auto
 shelfTabLayout	done	auto
-shot	missing	
-shotRipple	missing	
-shotTrack	missing	
+shot	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+shotRipple	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+shotTrack	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 showHelp	done	auto
 showHidden	done	auto
 showManipCtx	done	auto
@@ -1042,24 +1042,24 @@ stitchSurface	done	auto
 stitchSurfacePoints	done	auto
 stringArrayIntersector	done	auto
 stroke	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-subdAutoProjection	missing	
-subdCleanTopology	missing	
-subdCollapse	missing	
-subdDuplicateAndConnect	missing	
-subdEditUV	missing	
-subdLayoutUV	missing	
-subdListComponentConversion	missing	
-subdMapCut	missing	
-subdMapSewMove	missing	
-subdMatchTopology	missing	
-subdMirror	missing	
-subdPlanarProjection	missing	
-subdToBlind	missing	
-subdToPoly	missing	
-subdTransferUVsToCache	missing	
-subdiv	missing	
-subdivCrease	missing	
-subdivDisplaySmoothness	missing	
+subdAutoProjection	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdCleanTopology	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdCollapse	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdDuplicateAndConnect	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdEditUV	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdLayoutUV	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdListComponentConversion	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdMapCut	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdMapSewMove	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdMatchTopology	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdMirror	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdPlanarProjection	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdToBlind	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdToPoly	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdTransferUVsToCache	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdiv	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdivCrease	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
+subdivDisplaySmoothness	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 substituteGeometry	done	auto
 suitePrefs	done	auto
 surface	done	auto
@@ -1104,15 +1104,15 @@ threePointArcCtx	done	auto
 thumbnailCaptureComponent	missing	
 timeCode	done	auto
 timeControl	done	auto
-timeEditor	missing	
-timeEditorAnimSource	missing	
-timeEditorBakeClips	missing	
-timeEditorClip	missing	
-timeEditorClipLayer	missing	
-timeEditorClipOffset	missing	
-timeEditorComposition	missing	
-timeEditorPanel	missing	
-timeEditorTracks	missing	
+timeEditor	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+timeEditorAnimSource	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+timeEditorBakeClips	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+timeEditorClip	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+timeEditorClipLayer	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+timeEditorClipOffset	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+timeEditorComposition	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+timeEditorPanel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+timeEditorTracks	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 timeField	done	auto
 timeFieldGrp	done	auto
 timePort	done	auto
@@ -1149,7 +1149,7 @@ turbulence	done	auto
 twoPointArcCtx	done	auto
 ubercam	missing	
 uiTemplate	done	auto
-unassignInputDevice	missing	
+unassignInputDevice	n/a	out of scope (decided 02/12/2026): input devices
 undo	done	auto
 undoInfo	done	auto
 unfold	done	auto
@@ -1193,7 +1193,7 @@ workspaceControlState	done	auto
 workspaceLayoutManager	done	auto
 wrinkle	done	auto
 wrinkleContext	missing	
-writeTake	missing	
+writeTake	n/a	out of scope (decided 02/12/2026): input devices
 xform	done	auto
 xformConstraint	done	auto
 xpmPicker	missing	

@@ -8,6 +8,7 @@
 #include <cstring>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 
 namespace az {
 
@@ -809,6 +810,65 @@ MStatus MString::format(const MString& fmt, const MString& a1, const MString& a2
 
 MString operator+(const char* a, const MString& b) { return MString(a) + b; }
 std::ostream& operator<<(std::ostream& os, const MString& s) { return os << s.asChar(); }
+
+MString MStringArray::operator[](unsigned int index) const {
+    return index < length() ? v_[index] : MString();
+}
+MString& MStringArray::operator[](unsigned int index) {
+    static thread_local MString missing;
+    return index < length() ? v_[index] : missing;
+}
+MStatus MStringArray::set(const MString& element, unsigned int index) {
+    return index < length() ? ArrayOf::set(element, index) : MStatus(MS::kInvalidParameter);
+}
+MStatus MStringArray::set(char* element, unsigned int index) {
+    return set(MString(element), index);
+}
+MStatus MStringArray::remove(unsigned int index) {
+    return index < length() ? ArrayOf::remove(index) : MStatus(MS::kInvalidParameter);
+}
+void MStringArray::reserveFor(size_t length) {
+    const size_t capacity = v_.capacity();
+    if (length <= capacity) return;
+    const size_t growth = std::max<size_t>(increment_, capacity / 4);
+    v_.reserve(std::max(length, capacity + std::min(growth, v_.max_size() - capacity)));
+}
+MStatus MStringArray::setLength(unsigned int length) {
+    try {
+        reserveFor(length);
+        return ArrayOf::setLength(length);
+    } catch (const std::bad_alloc&) {
+        return MS::kFailure;
+    } catch (const std::length_error&) {
+        return MS::kFailure;
+    }
+}
+MStatus MStringArray::insert(const MString& element, unsigned int index) {
+    try {
+        if (index <= length() && v_.size() < v_.capacity()) return ArrayOf::insert(element, index);
+        // An index past the end grows the array by one empty string.
+        // Copy before reserving in case the input is an element of this array.
+        const MString value = index <= length() ? element : MString();
+        reserveFor(v_.size() + 1);
+        return ArrayOf::insert(value, std::min(index, length()));
+    } catch (const std::bad_alloc&) {
+        return MS::kFailure;
+    } catch (const std::length_error&) {
+        return MS::kFailure;
+    }
+}
+MStatus MStringArray::get(MString out[]) const {
+    return out ? ArrayOf::get(out) : MStatus(MS::kFailure);
+}
+MStatus MStringArray::get(char* out[]) const {
+    if (!out) return MS::kFailure;
+    for (size_t i = 0; i < v_.size(); ++i) out[i] = const_cast<char*>(v_[i].asChar());
+    return MS::kSuccess;
+}
+int MStringArray::indexOf(const MString& element) const {
+    const auto found = std::find(v_.cbegin(), v_.cend(), element);
+    return found == v_.cend() ? -1 : static_cast<int>(found - v_.cbegin());
+}
 
 std::ostream& operator<<(std::ostream& os, const MIntArray& a) {
     os << "[";
