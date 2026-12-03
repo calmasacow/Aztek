@@ -6785,10 +6785,10 @@ fileOptionsSelectionChanged		string $parent, string $action, string $file	fileOp
 fileOptionsSetup		string $parent, string $action, int $forceFactorySettings, string $chosenFileType	fileOptions.mel	done	scripts/others/fileOptions.mel
 fileOptionsTabPage	string	string $action, string $tabLayout, int $addFileTypeMenu	fileOptions.mel	done	scripts/others/fileOptions.mel
 fileOrMovieTemplate		string $nodeName, string $fileType	AEfileTemplate.mel	missing	
-filePathAutoResolveWin			filePathEditorWin.mel	missing	
-filePathEditorWin			filePathEditorWin.mel	missing	
-filePathRepathWin			filePathEditorWin.mel	missing	
-filePathReplaceWin			filePathEditorWin.mel	missing	
+filePathAutoResolveWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+filePathEditorWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+filePathRepathWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+filePathReplaceWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
 fileSelected			fileListViewer.mel	missing	
 fileTextureBrowser			dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 fileTextureNew			dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -7085,43 +7085,43 @@ FP_reset	int		formatPrint.mel	missing
 FP_setComment		int $comment	formatPrint.mel	missing	
 FP_setHighlight		int $highlight	formatPrint.mel	missing	
 FP_startLevel	int		formatPrint.mel	missing	
-FPEAutoResCancelButtonCB			filePathEditorWin.mel	missing	
-FPEAutoResolveCB		int $isPreview, int $saveSettings	filePathEditorWin.mel	missing	
-FPEAutoResolveResetSettingsCB			filePathEditorWin.mel	missing	
-FPEAutoResolveSaveSettingsCB			filePathEditorWin.mel	missing	
-FPEAutoResPreviewWin		string $srcCopiedPathsStr, string $repathStr, int $ignoreResolvedItem	filePathEditorWin.mel	missing	
-FPEBrowseAutoResPathCB		string $tf	filePathEditorWin.mel	missing	
-FPEBrowsePathCB			filePathEditorWin.mel	missing	
-FPEBuildPopupMenu		string $popMenu	filePathEditorWin.mel	missing	
-FPEBuildTreeViewPopupMenu			filePathEditorWin.mel	missing	
-FPEClearAll			filePathEditorWin.mel	missing	
-FPECopyCheckBoxCB			filePathEditorWin.mel	missing	
-FPEDestroyCB			filePathEditorWin.mel	missing	
-FPEDummyDblClickCB		string $item	filePathEditorWin.mel	missing	
-FPEExplorerFile			filePathEditorWin.mel	missing	
-FPEGraphInHS			filePathEditorWin.mel	missing	
-FPEGraphInNE			filePathEditorWin.mel	missing	
-FPEinvertSelectionCB			filePathEditorWin.mel	missing	
-FPEItemButtonClickCB		string $item, int $state	filePathEditorWin.mel	missing	
-FPEItemSelectChangedCB			filePathEditorWin.mel	missing	
-FPERefreshCB			filePathEditorWin.mel	missing	
-FPERepathCancelButtonCB			filePathEditorWin.mel	missing	
-FPERepathPreviewWin		string $resPaths, string $fileStatusStr	filePathEditorWin.mel	missing	
-FPERepathRepathBtnCB		int $isPreview, int $saveSettings	filePathEditorWin.mel	missing	
-FPERepathResetSettingsCB			filePathEditorWin.mel	missing	
-FPERepathSaveSettingsCB			filePathEditorWin.mel	missing	
-FPEReplaceButtonCB		int $saveSettings, int $isPreview	filePathEditorWin.mel	missing	
-FPEReplaceCancelButtonCB			filePathEditorWin.mel	missing	
-FPEReplacePreviewWin		string $newPathsStr, string $fileStatusStr, string $newNodesStr	filePathEditorWin.mel	missing	
-FPEReplaceResetSettingsCB			filePathEditorWin.mel	missing	
-FPEReplaceSaveSettingsCB			filePathEditorWin.mel	missing	
-FPEselectAllCB			filePathEditorWin.mel	missing	
-FPEselectByTypeCB		string $attrType	filePathEditorWin.mel	missing	
-FPEselectNoneCB			filePathEditorWin.mel	missing	
-FPEselectUnresolvedCB			filePathEditorWin.mel	missing	
-FPEShowMenuCB		string $item	filePathEditorWin.mel	missing	
-FPETreeItemSelectCB	int	string $item, int $state	filePathEditorWin.mel	missing	
-FPEupdateTreeView		int $listType	filePathEditorWin.mel	missing	
+FPEAutoResCancelButtonCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEAutoResolveCB		int $isPreview, int $saveSettings	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; file textures, image planes, audio and Alembic paths are resolved; references are listed but not rewritten
+FPEAutoResolveResetSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEAutoResolveSaveSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEAutoResPreviewWin		string $srcCopiedPathsStr, string $repathStr, int $ignoreResolvedItem	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; the preview is a text summary, not the reference's status table
+FPEBrowseAutoResPathCB		string $tf	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEBrowsePathCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEBuildPopupMenu		string $popMenu	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEBuildTreeViewPopupMenu			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEClearAll			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPECopyCheckBoxCB			filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; the copy flag is kept, but files are not copied
+FPEDestroyCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEDummyDblClickCB		string $item	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEExplorerFile			filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; warns with the folder, as there is no system file-browser command
+FPEGraphInHS			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEGraphInNE			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEinvertSelectionCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEItemButtonClickCB		string $item, int $state	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEItemSelectChangedCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPERefreshCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPERepathCancelButtonCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPERepathPreviewWin		string $resPaths, string $fileStatusStr	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; the preview is a text summary, not the reference's status table
+FPERepathRepathBtnCB		int $isPreview, int $saveSettings	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; file textures, image planes, audio and Alembic paths are repathed; references are not rewritten
+FPERepathResetSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPERepathSaveSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEReplaceButtonCB		int $saveSettings, int $isPreview	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; file textures, image planes, audio and Alembic paths are replaced; references are not rewritten
+FPEReplaceCancelButtonCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEReplacePreviewWin		string $newPathsStr, string $fileStatusStr, string $newNodesStr	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; the preview is a text summary, not the reference's status table
+FPEReplaceResetSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEReplaceSaveSettingsCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEselectAllCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEselectByTypeCB		string $attrType	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEselectNoneCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEselectUnresolvedCB			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEShowMenuCB		string $item	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPETreeItemSelectCB	int	string $item, int $state	filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
+FPEupdateTreeView		int $listType	filePathEditorWin.mel	partial	scripts/others/filePathEditorWin.mel; the paths are listed under one Files group rather than a directory tree
 frameAllSceneClips		string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the frame range is sent to clipEditor, which opens the Dope Sheet stand-in
 frameBufferOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	missing	
 frameBufferTypeOptions_AttrToUI	string	int $attrVal	AErenderPassTemplate.mel	missing	
