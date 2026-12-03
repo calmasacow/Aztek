@@ -5838,6 +5838,9 @@ scenes: the same picture but for line edges.
   performDynamics reads, and no dynamics command is invented. Tests are
   `crates/aztek_host/tests/procs_dyn_create_layout.rs` and the batch script
   `crates/aztek_host/tests/batch/dyn_create_layout.mel`. Unchecked against the reference.
+- 03/12/2026: dynApplyCallback's emitter callbacks now tell the Create form from the Emit from Object form: the
+  option-box layout records the flag it was built with, and doDynEmitCallback passes it to performDynamics. The four
+  rows that were partial for this reason are done. This follows #428 without reopening it.
 - 03/12/2026: blindDataEditor (85 procedures): the Blind Data Editor. Templates, descriptors, apply and query are kept in
   session arrays over blindDataType, polyBlindData and polyQueryBlindData; the editor window, template/descriptor/query/
   view-selected lists, presets, masks and context help are MEL. The host stores numeric blind data only and has no
@@ -5852,4 +5855,11 @@ scenes: the same picture but for line edges.
   docs/SCRIPT_GAPS.md: the Node Editor has no merge/opaque/relationship display, form panes are not script-resizable,
   there is no shader source compiler or fragment store, there is no node texture editor, four detached editors have no
   host window command, and the native Material Viewer does not expose its renderer or geometry. Unchecked against the
+  reference.
+- 03/12/2026: includeSurfaceFlowGlobals (26 procedures): the Surface Flow creator, its pieces and queries. A flow is a
+  transform of its own naming the reference and actual surfaces, particles, emitter, goal, edge/min/max curves, loft,
+  ramp, resolution planes and manipulators; flow creation, multiple surfaces and shared or per-flow particles, the
+  particle and flow queries, selected-flow helpers, flow/particle removal and the defaults are here. 22 procedures are
+  done. Four are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no surfaceFlow command, so the
+  flow is a transform network, the goal is a locator, and the manipulators are locators. Unchecked against the
   reference.

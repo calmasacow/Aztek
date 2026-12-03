@@ -42,6 +42,15 @@ fn controls_feed_optionvars_and_create() {
     assert_eq!(int(&mut c, "size(`ls -type emitter`);") > 0, true);
     ok(&mut c, "applynEmitterCallback \"\" 1;");
     assert_eq!(int(&mut c, "size(`ls -type emitter`);") > 1, true);
+
+    // The option box's layout distinguishes the Create and Emit from Object forms.
+    ok(&mut c, "source dynCreateLayout;");
+    ok(&mut c, "window dynEmitWin; columnLayout dynEmitLayout;");
+    ok(&mut c, "dynCreateLayout(\"dynEmitLayout\", \"Emitter\", 0);");
+    assert_eq!(int(&mut c, "optionVar -q dynCreateLayoutCreateFlag;"), 0);
+    ok(&mut c, "polyCube -n emitFromObj; select -r emitFromObj;");
+    ok(&mut c, "doDynEmitCallback \"dynEmitLayout\" 1 0;");
+    assert_eq!(int(&mut c, "size(`ls -type emitter`);") > 2, true);
 }
 
 #[test]
