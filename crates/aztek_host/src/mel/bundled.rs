@@ -701,6 +701,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/sortLayers.mel", include_str!("../../../../scripts/others/sortLayers.mel")),
     ("others/sourceNodeNameFromConnection.mel", include_str!("../../../../scripts/others/sourceNodeNameFromConnection.mel")),
     ("others/spiral.mel", include_str!("../../../../scripts/others/spiral.mel")),
+    ("others/spriteWizard.mel", include_str!("../../../../scripts/others/spriteWizard.mel")),
     ("others/squareSrfPreset.mel", include_str!("../../../../scripts/others/squareSrfPreset.mel")),
     ("others/squareSrfToolScript.mel", include_str!("../../../../scripts/others/squareSrfToolScript.mel")),
     ("others/statusLine.mel", include_str!("../../../../scripts/others/statusLine.mel")),

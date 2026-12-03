@@ -1,0 +1,461 @@
+// spriteWizard: the particle sprite wizard. It walks the image, file, animation, cycle and summary pages, finds the
+// frame range of a sprite sequence, stores the wizard's choices in optionVars and applies them to a particle shape by
+// making it a sprite renderer with a file texture. Aztek has no dedicated sprite wizard or Visor integration, so the
+// window and page state are scripts; the gaps are in docs/SCRIPT_GAPS.md.
+
+global string $gSpriteWizardPage = "image";
+global string $gSpriteWizardParticle = "";
+global string $gSpriteWizardWindow = "spriteWizardWindow";
+
+// --------------------------------------------------------------------------------------------------------------------
+// State
+
+proc string swKey(string $name)
+{
+    return "spriteWizard_" + $name;
+}
+
+proc string swGet(string $name, string $fallback)
+{
+    string $key = swKey($name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc int swGetInt(string $name, int $fallback)
+{
+    string $key = swKey($name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc swSet(string $name, string $value)
+{
+    optionVar -stringValue (swKey($name)) $value;
+}
+
+proc swSetInt(string $name, int $value)
+{
+    optionVar -intValue (swKey($name)) $value;
+}
+
+proc string swShape(string $particle)
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+    string $node = $particle;
+    if ($node == "" && $gSpriteWizardParticle != "")
+        $node = $gSpriteWizardParticle;
+    if ($node == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected) > 0)
+            $node = $selected[0];
+    }
+    if ($node == "" || !`objExists $node`)
+        return "";
+    string $type = "";
+    catchQuiet($type = `nodeType $node`);
+    if ($type == "particles")
+        return $node;
+    string $shapes[];
+    catchQuiet($shapes = `listRelatives -shapes $node`);
+    for ($shape in $shapes) {
+        string $shapeType = "";
+        catchQuiet($shapeType = `nodeType $shape`);
+        if ($shapeType == "particles")
+            return $shape;
+    }
+    return $node;
+}
+
+proc string swDigits(string $text)
+{
+    string $digits = "";
+    int $at = 1;
+    while ($at <= size($text)) {
+        string $char = `substring $text $at $at`;
+        if (`gmatch $char "[0-9]"`)
+            $digits += $char;
+        $at++;
+    }
+    return $digits;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// File information
+
+global proc string getSpriteBaseFile()
+{
+    string $file = swGet("selectedFile", "");
+    if ($file == "")
+        $file = swGet("image", "");
+    if ($file == "")
+        return "";
+    string $dir = `dirname $file`;
+    string $name = `basename($file, "")`;
+    string $parts[];
+    tokenize $name "." $parts;
+    if (size($parts) < 2)
+        return $file;
+    string $extension = $parts[size($parts) - 1];
+    string $stem = "";
+    int $at = 0;
+    while ($at < size($parts) - 1) {
+        if ($at > 0)
+            $stem += ".";
+        $stem += $parts[$at];
+        $at++;
+    }
+    if (size($parts) >= 3) {
+        string $framePart = $parts[size($parts) - 2];
+        if (`gmatch $framePart "[0-9]*"`)
+            $stem = `substring $stem 1 (size($stem) - size($framePart) - 1)`;
+    }
+    return ($dir == ".") ? ($stem + "." + $extension) : ($dir + "/" + $stem + "." + $extension);
+}
+
+global proc getConnectedFrameRange(string $fileName)
+{
+    string $range[] = { "1", "1" };
+    if ($fileName == "")
+        return $range;
+    string $dir = `dirname $fileName`;
+    string $name = `basename($fileName, "")`;
+    string $stem = $name;
+    string $parts[];
+    tokenize $name "." $parts;
+    if (size($parts) > 1) {
+        $stem = "";
+        int $at = 0;
+        while ($at < size($parts) - 1) {
+            if ($at > 0)
+                $stem += ".";
+            $stem += $parts[$at];
+            $at++;
+        }
+    }
+    string $pattern = "";
+    int $patAt = 0;
+    while ($patAt < size($stem)) {
+        string $char = `substring $stem ($patAt + 1) ($patAt + 1)`;
+        $pattern += (`gmatch $char "[0-9]"`) ? "*" : $char;
+        $patAt++;
+    }
+    $pattern += ".*";
+    string $files[];
+    catchQuiet($files = `getFileList -fld $dir -fs $pattern`);
+    if (size($files) > 0) {
+        string $last = size($files);
+        return { "1", $last };
+    }
+    return $range;
+}
+
+global proc string particleSpriteFileTexture(string $particle)
+{
+    string $shape = swShape($particle);
+    if ($shape == "" || !`objExists $shape`)
+        return "";
+    string $connections[];
+    catchQuiet($connections = `listConnections -source true $shape`);
+    for ($node in $connections) {
+        string $type = "";
+        catchQuiet($type = `nodeType $node`);
+        if ($type == "file")
+            return $node;
+    }
+    return swGet("fileTexture", "");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Wizard state and pages
+
+global proc int particleIsSelected()
+{
+    string $selected[] = `ls -sl`;
+    for ($node in $selected) {
+        string $type = "";
+        catchQuiet($type = `nodeType $node`);
+        if ($type == "particles" || $type == "transform") {
+            string $shape = swShape($node);
+            catchQuiet($type = `nodeType $shape`);
+            if ($type == "particles")
+                return 1;
+        }
+    }
+    return 0;
+}
+
+global proc resetSpriteSettings()
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    string $keys[] = { "image", "selectedFile", "baseFile", "startFrame", "endFrame", "cycleLength",
+        "animationType", "invertRamp", "fileTexture", "page" };
+    for ($name in $keys) {
+        string $key = swKey($name);
+        if (`optionVar -exists $key`)
+            optionVar -remove $key;
+    }
+    $gSpriteWizardPage = "image";
+    $gSpriteWizardParticle = "";
+}
+
+global proc initializeWizardFromParticleShape(string $particle, string $newImage)
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    string $shape = swShape($particle);
+    $gSpriteWizardParticle = $shape;
+    swSet("particle", $shape);
+    if ($newImage != "") {
+        swSet("image", $newImage);
+        swSet("selectedFile", $newImage);
+    } else {
+        string $texture = particleSpriteFileTexture($shape);
+        if ($texture != "" && `attributeQuery -exists -node $texture fileTextureName`)
+            catchQuiet(swSet("selectedFile", `getAttr ($texture + ".fileTextureName")`));
+    }
+    string $file = swGet("selectedFile", "");
+    if ($file != "") {
+        swSet("baseFile", getSpriteBaseFile());
+        string $range[] = getConnectedFrameRange($file);
+        swSet("startFrame", $range[0]);
+        swSet("endFrame", $range[1]);
+        swSetInt("cycleLength", (int)$range[1] - (int)$range[0] + 1);
+    }
+    $gSpriteWizardPage = swGet("page", "image");
+}
+
+global proc updateSelectedFileInfo()
+{
+    string $file = swGet("selectedFile", "");
+    string $range[] = getConnectedFrameRange($file);
+    string $info = "No sprite image selected.";
+    if ($file != "")
+        $info = $file + "  frames " + $range[0] + " - " + $range[1];
+    if (`text -exists spriteWizardFileInfo`)
+        catchQuiet(`text -edit -label $info spriteWizardFileInfo`);
+    swSet("startFrame", $range[0]);
+    swSet("endFrame", $range[1]);
+}
+
+global proc updateAnimationApplyButton()
+{
+    int $ready = (swGet("animationType", "cycle") != "");
+    if (`button -exists spriteWizardApply`)
+        catchQuiet(`button -edit -enable $ready spriteWizardApply`);
+}
+
+global proc updateCycleLength()
+{
+    int $start = (int)swGet("startFrame", "1");
+    int $end = (int)swGet("endFrame", "1");
+    int $length = ($end >= $start) ? ($end - $start + 1) : 1;
+    swSetInt("cycleLength", $length);
+    if (`intField -exists spriteWizardCycleLength`)
+        catchQuiet(`intField -edit -value $length spriteWizardCycleLength`);
+}
+
+global proc updateInvertRampCheckbox()
+{
+    int $on = swGetInt("invertRamp", 0);
+    if (`checkBox -exists spriteWizardInvertRamp`)
+        catchQuiet($on = `checkBox -query -value spriteWizardInvertRamp`);
+    swSetInt("invertRamp", $on);
+    if (`checkBox -exists spriteWizardInvertRamp`)
+        catchQuiet(`checkBox -edit -value ($on != 0) spriteWizardInvertRamp`);
+}
+
+proc swUpdatePage()
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    if (`text -exists spriteWizardPageTitle`)
+        catchQuiet(`text -edit -label (swPageTitle($gSpriteWizardPage)) spriteWizardPageTitle`);
+    updateSelectedFileInfo();
+    updateCycleLength();
+    updateInvertRampCheckbox();
+    updateAnimationApplyButton();
+}
+
+proc string swPageTitle(string $page)
+{
+    if ($page == "image") return "1. Image Selection";
+    if ($page == "file") return "2. File Selection";
+    if ($page == "animation") return "3. Animation";
+    if ($page == "cycle") return "4. Cycle";
+    if ($page == "summary") return "5. Summary";
+    return $page;
+}
+
+global proc wizardExampleWindowSelectAnimation()
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    $gSpriteWizardPage = "animation";
+    swSet("page", $gSpriteWizardPage);
+    swUpdatePage();
+}
+
+global proc wizardExampleWindowSelectCycle()
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    $gSpriteWizardPage = "cycle";
+    swSet("page", $gSpriteWizardPage);
+    swUpdatePage();
+}
+
+global proc wizardExampleWindowSelectFileSelection()
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    $gSpriteWizardPage = "file";
+    swSet("page", $gSpriteWizardPage);
+    swUpdatePage();
+}
+
+global proc wizardExampleWindowSelectImageSelection()
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    $gSpriteWizardPage = "image";
+    swSet("page", $gSpriteWizardPage);
+    swUpdatePage();
+}
+
+global proc wizardExampleWindowSelectSummary()
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    $gSpriteWizardPage = "summary";
+    swSet("page", $gSpriteWizardPage);
+    swUpdatePage();
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Applying
+
+proc swApplySprite()
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    string $shape = swShape($gSpriteWizardParticle);
+    if ($shape == "" || !`objExists $shape`)
+        return;
+    catchQuiet(`setAttr ($shape + ".particleRenderType") 5`);
+    string $texture = particleSpriteFileTexture($shape);
+    if ($texture == "") {
+        catchQuiet($texture = `shadingNode -asTexture file -name ($shape + "SpriteTexture")`);
+        if ($texture != "")
+            swSet("fileTexture", $texture);
+    }
+    string $file = swGet("selectedFile", "");
+    if ($texture != "" && `objExists $texture` && $file != "")
+        catchQuiet(`setAttr -type "string" ($texture + ".fileTextureName") $file`);
+    swSet("applied", "1");
+}
+
+global proc swApplyContinueCallback()
+{
+    global string $gSpriteWizardPage;
+    if ($gSpriteWizardPage == "image")
+        wizardExampleWindowSelectFileSelection();
+    else if ($gSpriteWizardPage == "file")
+        wizardExampleWindowSelectAnimation();
+    else if ($gSpriteWizardPage == "animation")
+        wizardExampleWindowSelectCycle();
+    else if ($gSpriteWizardPage == "cycle")
+        wizardExampleWindowSelectSummary();
+    else {
+        swApplySprite();
+        swCloseCallback();
+    }
+}
+
+global proc swBackCallback()
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    if ($gSpriteWizardPage == "summary")
+        wizardExampleWindowSelectCycle();
+    else if ($gSpriteWizardPage == "cycle")
+        wizardExampleWindowSelectFileSelection();
+    else if ($gSpriteWizardPage == "animation")
+        wizardExampleWindowSelectImageSelection();
+    else
+        wizardExampleWindowSelectImageSelection();
+}
+
+global proc swCloseCallback()
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    if (`window -exists $gSpriteWizardWindow`)
+        catchQuiet(`deleteUI -window $gSpriteWizardWindow`);
+}
+
+global proc swMoreHelpCallback()
+{
+    string $win = "spriteWizardHelp";
+    if (!`window -exists $win`) {
+        window -title "Sprite Wizard Help" -widthHeight 460 260 $win;
+        columnLayout;
+        text -label "Choose a sprite image or sequence, then the frames, animation and cycle for the particle sprite.";
+        button -label "Close" -command ("deleteUI -window \"" + $win + "\"");
+        showWindow $win;
+    } else {
+        catchQuiet(`showWindow $win`);
+    }
+}
+
+global proc wizardWindow(string $particle, string $newImage)
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    initializeWizardFromParticleShape($particle, $newImage);
+    if (`window -exists $gSpriteWizardWindow`)
+        catchQuiet(`deleteUI -window $gSpriteWizardWindow`);
+    window -title "Create Sprite Wizard" -widthHeight 520 360 $gSpriteWizardWindow;
+    columnLayout -adjustableColumn true;
+    text -label (swPageTitle($gSpriteWizardPage)) spriteWizardPageTitle;
+    textField -text (swGet("selectedFile", "")) -changeCommand "updateSelectedFileInfo" spriteWizardImageField;
+    text -label "" spriteWizardFileInfo;
+    intField -value (swGetInt("cycleLength", 1)) -changeCommand "updateCycleLength" spriteWizardCycleLength;
+    checkBox -label "Invert Ramp" -value 0 -changeCommand "updateInvertRampCheckbox" spriteWizardInvertRamp;
+    button -label "Back" -command "swBackCallback" spriteWizardBack;
+    button -label "Apply and Continue" -command "swApplyContinueCallback" spriteWizardApply;
+    button -label "Help" -command "swMoreHelpCallback" spriteWizardHelp;
+    button -label "Close" -command "swCloseCallback" spriteWizardClose;
+    showWindow $gSpriteWizardWindow;
+    swUpdatePage();
+}
+
+global proc spriteWizardMenu()
+{
+    if (!`menu -exists spriteWizardMenu`)
+        catchQuiet(`menu -label "Sprite Wizard" spriteWizardMenu`);
+    if (!`menu -exists spriteWizardMenu`)
+        return;
+    catchQuiet(`menu -edit -deleteAllItems spriteWizardMenu`);
+    catchQuiet(`menuItem -label "Sprite Wizard..." -parent spriteWizardMenu -command "spriteWizard \\\"\\\" \\\"\\\""`);
+}
+
+global proc spriteWizard(string $object, string $image)
+{
+    if ($object == "" && !particleIsSelected())
+        warning "Select a particle object before starting the Sprite Wizard.";
+    wizardWindow($object, $image);
+}
+
+global proc spriteWizardVisor(string $image)
+{
+    global string $gSpriteWizardPage, $gSpriteWizardParticle, $gSpriteWizardWindow;
+
+    $gSpriteWizardPage = "image";
+    swSet("image", $image);
+    swSet("selectedFile", $image);
+    spriteWizard("", $image);
+}

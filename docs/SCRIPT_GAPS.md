@@ -443,3 +443,6 @@ the script uses it.
 - AErenderGlobalsTemplate: checkFieldExtControl: renderGlobals has no field extension control attribute; the state is kept in optionVars
 - AErenderGlobalsTemplate: checkRenderGlobalsMotionBlurType: renderGlobals has no motionBlurType attribute; the type is kept in optionVars
 - AEimagePlaneTemplate: AEsourceTextureNew/Replace, AEassignDepthCB, AEimagePlaneDepthNameNew/Replace, AEimagePlaneSeparateDepthCallback, AEimagePlaneWantDepthCallback, checkImageShadingSamplesOverride: the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
+- spriteWizard: spriteWizardMenu: the host main menu is not scriptable; the menu is built under the current window only
+- spriteWizard: spriteWizardVisor: the host Visor is not scriptable for a sprite image; the wizard opens with the image selected
+- spriteWizard: updateInvertRampCheckbox: the host has no sprite ramp attribute; the invert state is kept in optionVars
