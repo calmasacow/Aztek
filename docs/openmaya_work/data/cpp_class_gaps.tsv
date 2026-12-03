@@ -260,7 +260,7 @@ MTopologyClusterNode	missing class	4	0	4	(whole class)		4	4
 MTransformationMatrix	present	44	40	9	operator=; addRotationQuaternion; addRotation; setToRotationAxis; addShear; scalePivotTranslation; setScalePivotTranslation; rotatePivotTranslation; setRotatePivotTranslation		54	16
 MTrimBoundaryArray	missing class	18	0	18	(whole class)		21	21
 MTypeId	present	7	6	0			10	2
-MURI	missing class	44	0	44	(whole class)		47	47
+MURI	present	44	44	0			47	0
 MUint64Array	missing class	20	0	20	(whole class)		26	26
 MUintArray	missing class	20	0	20	(whole class)		26	26
 MUniqueString	missing class	12	0	12	(whole class)		18	18
