@@ -75,6 +75,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/blendShapeTargetIndexFromName.mel", include_str!("../../../../scripts/others/blendShapeTargetIndexFromName.mel")),
     ("others/blendShapeTargetNameFromIndex.mel", include_str!("../../../../scripts/others/blendShapeTargetNameFromIndex.mel")),
     ("others/blendShapeWeightRoundoff.mel", include_str!("../../../../scripts/others/blendShapeWeightRoundoff.mel")),
+    ("others/blindDataEditor.mel", include_str!("../../../../scripts/others/blindDataEditor.mel")),
     ("others/boundaryToolScript.mel", include_str!("../../../../scripts/others/boundaryToolScript.mel")),
     ("others/breakTangent.mel", include_str!("../../../../scripts/others/breakTangent.mel")),
     ("others/bsTargetIndex.mel", include_str!("../../../../scripts/others/bsTargetIndex.mel")),
