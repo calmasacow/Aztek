@@ -5548,7 +5548,7 @@ cycleIntermediateObjectSibling		int $modifySelection	cycleIntermediateObjectSibl
 DAEShowUIOptionsExport	int	string $parent, string $action, string $settings, string $callback	DAEShowUIOptionsExport.mel	missing	
 DAEShowUIOptionsImport	int	string $parent, string $action, string $settings, string $callback	DAEShowUIOptionsImport.mel	missing	
 dagMenuProc		string $parent, string $object	dagMenuProc.mel	missing	
-dagMenuProc_selectionMask_melToUI	string	string $mel	dagMenuProc.mel	missing	
+dagMenuProc_selectionMask_melToUI	string	string $mel	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 deactivateCallback			fileListViewer.mel	missing	
 deactivatePanZoom			deactivatePanZoom.mel	missing	
 debugPrintIntegerArray		string $label, int $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -9161,7 +9161,7 @@ isPoseEditorPoseMirrorEnabled	int		poseEditorUtil.mel	missing
 isPoseEditorPoseRefItemSelected	int		getPoseEditorTreeviewSelection.mel	missing	
 isPoseEditorUpdatePosesEnabled	int		poseEditorUtil.mel	missing	
 IsProxyOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
-isRadialPositionUsed	int	string $radialPositionUsed[], string $position	dagMenuProc.mel	missing	
+isRadialPositionUsed	int	string $radialPositionUsed[], string $position	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 isRebuildTargetShapeEnabled	int		shapeEditorUtil.mel	missing	
 IsReferenceOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isRemoveKeyMenuEnabled	int		shapeEditorUtil.mel	missing	
@@ -9857,9 +9857,9 @@ ModSceneAssemblySubMenuItems		string $parent	ModCreateMenu.mel	missing
 motionMakerInitStrings			motionMakerInitStrings.mel	missing	
 motionTrailCallback		string $parent, int $doIt	performMotionTrail.mel	missing	
 motionTrailEnabling		string $parent, int $state	performMotionTrail.mel	missing	
-motionTrailLockTangents		string $object, float $time, int $lock	dagMenuProc.mel	missing	
+motionTrailLockTangents		string $object, float $time, int $lock	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 motionTrailSetup		string $parent, int $forceFactorySettings	performMotionTrail.mel	missing	
-motionTrailToggleBreakdown		string $object, float $time, int $makeBreakdown	dagMenuProc.mel	missing	
+motionTrailToggleBreakdown		string $object, float $time, int $makeBreakdown	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 moveCacheToInput		int $displayInput	moveCacheToInput.mel	missing	
 moveIKtoFK			moveIKtoFK.mel	done	native command
 moveJointsMode		int $enable	moveJointsMode.mel	missing	
@@ -10169,8 +10169,8 @@ objectDetailsInstance	string		initHUDScripts.mel	done	scripts/startup/initHUDScr
 objectDetailsNumberOfSelectedObjects	int		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 objectDetailsSmoothness	string		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 objectExists	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
-objectHandlesColorSets	string	string $item	dagMenuProc.mel	missing	
-objectHandlesUvSets	string	string $item	dagMenuProc.mel	missing	
+objectHandlesColorSets	string	string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
+objectHandlesUvSets	string	string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 objectIsEmpty	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 objectLayer	string	string $object	objectLayer.mel	done	scripts/others/objectLayer.mel
 objectLightLinkingEditor			relationshipEditor.mel	missing	
@@ -10179,7 +10179,7 @@ ObjectMaskPopup		string $parent	ObjectMaskPopup.mel	missing
 objectMaskSave			SelectMenu.mel	missing	
 objectMaterialDiagnostics			objectMaterialDiagnostics.mel	missing	
 objectMoveCommand			objectMoveCommand.mel	missing	
-objectSelectMasks	string[]	string $item	dagMenuProc.mel	missing	
+objectSelectMasks	string[]	string $item	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 objectTypeFilterAllCallback			createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 objectTypeFilterNoneCallback			createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 objectTypeFilterOffCallback		int $id	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
@@ -14762,7 +14762,7 @@ toggleAutoLoad		string $editor, int $toggle	loadAnimMenuLibrary.mel	done	scripts
 toggleAutoSave		string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 toggleAutoShowColorPerVertex			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 toggleBlendShapeEditHUD			createBlendShapePanelMenu.mel	missing	
-toggleBoundingBoxDisplay		string $parent	dagMenuProc.mel	missing	
+toggleBoundingBoxDisplay		string $parent	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 ToggleCacheHUDVisibility			initHUDScriptsEvaluationManager.mel	missing	
 toggleChannelBoxGraphEdSync		int $enable	generateChannelMenu.mel	missing	
 toggleChannelBoxTimelineSync		int $enable	generateChannelMenu.mel	missing	

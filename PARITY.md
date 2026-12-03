@@ -5102,6 +5102,10 @@ scenes: the same picture but for line edges.
   checked in a running window.
 - 02/12/2026: performGotoBindPose and doGotoBindPoseArgList, onto gotoBindPose. Go to Bind Pose's option box
   procedures (gotoBindPoseOptions, Setup, Callback) are not there.
+- 02/12/2026: dagMenuProc's scene helpers: objectSelectMasks and dagMenuProc_selectionMask_melToUI,
+  isRadialPositionUsed, motionTrailToggleBreakdown and motionTrailLockTangents, toggleBoundingBoxDisplay and
+  objectHandlesUvSets and objectHandlesColorSets. The spring component mode waits on springComponent selectType
+  support; the menu builders, the metadata and stream lists, the isolation helpers and dagMenuProc itself remain.
 - 02/12/2026: assetWindow's field lookups: getEditedContainer, isLeftWinSelection, buildAssetContextHelpItems and
   refreshAssetWindows (partial: it drops editors whose form has gone, while rebuilding the matching editor waits on
   rebuildRightWin). The asset editor window, template publishing and binding, template and view menus and the add
