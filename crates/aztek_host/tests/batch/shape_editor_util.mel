@@ -1,0 +1,43 @@
+// shapeEditorUtil through the bundled script, with no display: target and pose lookups and the menu predicates.
+
+source shapeEditorUtil;
+
+polyCube -n base;
+polyCube -n t1;
+move -r 0 1 0 t1.vtx[0];
+polyCube -n t2;
+move -r 0 2 0 t2.vtx[0];
+blendShape -n bs t1 t2 base;
+string $targets[] = `blendShape -q -target bs`;
+if (size($targets) != 2)
+    error "blendShape did not make two targets.";
+
+select -r $targets[1];
+if (`getLastSelectedTargetIndex` != 1)
+    error "getLastSelectedTargetIndex did not answer 1.";
+
+combinationShape -bs bs -cti 1 -cm 0 -dti 0;
+select -r $targets[1];
+if (`getLastSelectedComboShape` != "t2")
+    error "getLastSelectedComboShape did not find the combination target.";
+
+select -r bs base;
+if (`isAddSelectionAsTargetToSelectedBSDEnabled` != 1)
+    error "isAddSelectionAsTargetToSelectedBSDEnabled did not enable.";
+
+select -r $targets[0] $targets[1];
+if (`isMergeTargetEnabled` != 1)
+    error "isMergeTargetEnabled did not enable for two targets.";
+
+select -r $targets[0];
+if (`isFlipTargetShapeEnabled` != 1)
+    error "isFlipTargetShapeEnabled did not enable for a target.";
+
+joint -n poseJoint;
+string $made[] = `createPoseInterpolator poseJoint`;
+string $shape = $made[0];
+connectAttr ($shape + ".output[0]") "bs.weight[0]";
+if (`findConnectedPose "bs.weight[0]"` != "neutral")
+    error "findConnectedPose did not find the neutral pose.";
+if (`size(`findPoseInterpolatorDrivers "poseJoint_poseInterpolator"`)` != 1)
+    error "findPoseInterpolatorDrivers did not answer the joint.";
