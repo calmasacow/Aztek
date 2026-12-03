@@ -5714,24 +5714,24 @@ destinationNodeNameFromConnection	string	string $source	destinationNodeNameFromC
 destroyLayout		string $layoutName	destroyLayout.mel	missing	
 destroySearchAndReplaceWindow			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 destroySTRSMarkingMenu		string $toolCmd	destroySTRSMarkingMenu.mel	missing	
-detachCallback		string $parent, int $doIt, string $goToTool	performDetach.mel	missing	
+detachCallback		string $parent, int $doIt, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
 detachCStoFD		string $furDescription, string $curveSystem	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
-detachCurveCallback		string $parent, int $doIt, string $goToTool	performDetach.mel	missing	
+detachCurveCallback		string $parent, int $doIt, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
 detachCurveProperties			detachCurveToolScript.mel	missing	
-detachCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performDetach.mel	missing	
+detachCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
 detachCurveToolScript	string	int $setToTool	detachCurveToolScript.mel	missing	
 detachCurveToolSetup		int $forceFactorySettings, string $goToTool	detachCurveToolScript.mel	missing	
 detachCurveValues		string $toolName	detachCurveToolScript.mel	missing	
 detachHistoryTable		string $object, int $future, string $futureString, string $all	detachHistoryTable.mel	missing	
 detachHStoFD		string $furDescription, string $hairSystem	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
-detachSetup		string $parent, int $forceFactorySettings, string $goToTool	performDetach.mel	missing	
+detachSetup		string $parent, int $forceFactorySettings, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
 detachSkinCallback		string $parent, int $doIt	performDetachSkin.mel	partial	scripts/others/performDetachSkin.mel; the option box is not checked in a running window
 detachSkinOptions			performDetachSkin.mel	partial	scripts/others/performDetachSkin.mel; the option box is not checked in a running window
 detachSkinSetup		string $parent, int $forceFactorySettings	performDetachSkin.mel	partial	scripts/others/performDetachSkin.mel; the option box is not checked in a running window
 detachSkinValuesChangedCallback			performDetachSkin.mel	missing	
-detachSurfaceCallback		string $parent, int $doIt, string $goToTool	performDetach.mel	missing	
+detachSurfaceCallback		string $parent, int $doIt, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
 detachSurfaceProperties			detachSurfaceToolScript.mel	missing	
-detachSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performDetach.mel	missing	
+detachSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
 detachSurfaceToolScript	string	int $setToTool	detachSurfaceToolScript.mel	missing	
 detachSurfaceToolSetup		int $forceFactorySettings, string $goToTool	detachSurfaceToolScript.mel	missing	
 detachSurfaceValues		string $toolName	detachSurfaceToolScript.mel	missing	
@@ -8986,14 +8986,14 @@ insertKey			defaultRunTimeCommands.mel	missing
 insertKeyProperties			insertKeyProperties.mel	missing	
 insertKeyValues		string $context	insertKeyValues.mel	missing	
 insertKeywordMenuCallback		string $token	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-insertKnotCallback		string $parent, int $doIt, string $goToTool	performInsertKnot.mel	missing	
-insertKnotCurveCallback		string $parent, int $doIt, string $goToTool	performInsertKnot.mel	missing	
-insertKnotCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performInsertKnot.mel	missing	
+insertKnotCallback		string $parent, int $doIt, string $goToTool	performInsertKnot.mel	done	scripts/others/performInsertKnot.mel
+insertKnotCurveCallback		string $parent, int $doIt, string $goToTool	performInsertKnot.mel	done	scripts/others/performInsertKnot.mel
+insertKnotCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performInsertKnot.mel	done	scripts/others/performInsertKnot.mel
 insertKnotPreset		int $doHistory, int $replaceOriginal, int $addOrComplement, int $numKnots, int $multi, int $UorV	insertKnotPreset.mel	missing	
 insertKnotSetOptionVars		int $forceFactorySettings	insertKnotSetOptionVars.mel	missing	
-insertKnotSetup		string $parent, int $forceFactorySettings, string $goToTool	performInsertKnot.mel	missing	
-insertKnotSurfaceCallback		string $parent, int $doIt, string $goToTool	performInsertKnot.mel	missing	
-insertKnotSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performInsertKnot.mel	missing	
+insertKnotSetup		string $parent, int $forceFactorySettings, string $goToTool	performInsertKnot.mel	done	scripts/others/performInsertKnot.mel
+insertKnotSurfaceCallback		string $parent, int $doIt, string $goToTool	performInsertKnot.mel	done	scripts/others/performInsertKnot.mel
+insertKnotSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performInsertKnot.mel	done	scripts/others/performInsertKnot.mel
 insertPipelineSubMenu		string $subMenu, string $label, string $postMenuCommand	insertPipelineSubMenu.mel	missing	
 insertSurfaceProperties			insertSurfaceToolScript.mel	missing	
 insertSurfaceToolScript	string	int $setToTool	insertSurfaceToolScript.mel	missing	
@@ -10672,7 +10672,7 @@ performDeleteNclothCache	string	int $action	performDeleteNclothCache.mel	missing
 performDeleteNclothCacheFrames	string	int $action	performDeleteNclothCacheFrames.mel	missing	
 performDeleteNClothHistory	string	int $action	performDeleteNClothHistory.mel	missing	
 performDeleteStaticChannels	string	int $action	performDeleteStaticChannels.mel	done	scripts/others/performDeleteStaticChannels.mel
-performDetach	string	int $action, string $objectType, string $goToTool	performDetach.mel	missing	
+performDetach	string	int $action, string $objectType, string $goToTool	performDetach.mel	done	scripts/others/performDetach.mel
 performDetachComponents			performDetachComponents.mel	missing	
 performDetachCurve	string	int $action, string $goToTool	detachCurveToolScript.mel	missing	
 performDetachEdges			performDetachEdges.mel	missing	
@@ -10757,7 +10757,7 @@ performImportEDL	string	int $action	performImportEDL.mel	missing
 performImportSkinMap	string	int $action	performImportSkinMap.mel	missing	
 performInBetweenTargetShapeAdd	string	int $action	performInBetweenTargetShapeAdd.mel	missing	
 performInitialStates	string	int $action	performInitialStates.mel	missing	
-performInsertKnot	string	int $action, string $objectType, string $goToTool	performInsertKnot.mel	missing	
+performInsertKnot	string	int $action, string $objectType, string $goToTool	performInsertKnot.mel	done	scripts/others/performInsertKnot.mel
 performInsertKnotCrv	string	int $action, string $goToTool	insertCurveToolScript.mel	missing	
 performInsertKnotSrf	string	int $action, string $goToTool	insertSurfaceToolScript.mel	missing	
 performInterpolatorAdd	string	int $action	performInterpolatorAdd.mel	missing	

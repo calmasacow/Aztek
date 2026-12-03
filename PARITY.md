@@ -5253,3 +5253,9 @@ scenes: the same picture but for line edges.
   performCamera (Create > Cameras > Camera, with createCameraTabUI) and performCreateConstructionPlane (onto plane),
   each with its option box. The fields shown, optionVar names and defaults are Aztek's own, not checked against the
   reference; the option boxes are not checked in a running window.
+- 03/12/2026: performInsertKnot and performDetach (Curves > Insert Knot and Detach, Surfaces > Insert Isoparms and
+  Detach) with their curve and surface option boxes, onto insertKnotCurve, insertKnotSurface, detachCurve and
+  detachSurface. Aztek's commands don't take picked parameter points (curve1.u[0.5]) and filterExpand doesn't expand
+  them, so the procedures read them from the selection and pass -parameter and -direction, one command per object and
+  direction. The optionVar names, defaults and option box layouts are Aztek's own, not checked against the
+  reference; the option boxes are not checked in a running window.
