@@ -5779,3 +5779,8 @@ scenes: the same picture but for line edges.
   the host's nodeEditor command and optionVars. The native editor owns the clipboard, key map, swatches and panel
   chrome, so those procedures keep the nearest state and menu rather than a full graph clipboard. Unchecked against
   the reference.
+- 03/12/2026: showEditor (63 procedures): the Attribute Editor surface. showEditor and its exact/history forms select
+  the node and open the host's native Attribute Editor; views, menus, tab markers, notes, display-empty state, preset
+  menus, node/path helpers and tear-off windows are in MEL. The native editor builds the real templates, tabs, buttons
+  and attribute dialogs, so the template and dialog procedures are MEL stand-ins and are marked partial. Unchecked
+  against the reference.
