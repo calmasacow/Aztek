@@ -92,6 +92,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/closePreset.mel", include_str!("../../../../scripts/others/closePreset.mel")),
     ("others/closeSurfaceToolScript.mel", include_str!("../../../../scripts/others/closeSurfaceToolScript.mel")),
     ("others/clusterCurve.mel", include_str!("../../../../scripts/others/clusterCurve.mel")),
+    ("others/colorPrefWnd.mel", include_str!("../../../../scripts/others/colorPrefWnd.mel")),
     ("others/colorizeSkeleton.mel", include_str!("../../../../scripts/others/colorizeSkeleton.mel")),
     ("others/componentEditorWindow.mel", include_str!("../../../../scripts/others/componentEditorWindow.mel")),
     ("others/computePolysetVolume.mel", include_str!("../../../../scripts/others/computePolysetVolume.mel")),
