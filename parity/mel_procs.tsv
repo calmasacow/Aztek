@@ -10854,7 +10854,7 @@ performPasteKeyArgList	string	string $version, string $args[]	performPasteKeyArg
 performPasteVertexWeights	string	int $action	performPasteVertexWeights.mel	done	scripts/others/performPasteVertexWeights.mel
 performPathAnimation	string	int $action	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
 performPeakRemover	string	int $action, string $selectionConnection	performPeakRemover.mel	done	scripts/others/performPeakRemover.mel
-performPivotCycle		string $position	uvTkBuildTransformOptions.mel	missing	
+performPivotCycle		string $position	uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the pivot is kept in optionVars, as Aztek's UV editor has no pivot tool setting
 performPixelSnapOptions	string	int $action	performPixelSnapOptions.mel	missing	
 performPlanarTrim	string	int $action, string $goToTool	performPlanarTrim.mel	done	scripts/others/performPlanarTrim.mel
 performPlanarTrimPreset		int $doHistory, int $degree, int $keepOutside, float $pntTol, int $partial, int $polys	performPlanarTrimPreset.mel	done	scripts/others/performPlanarTrimPreset.mel
@@ -11113,7 +11113,7 @@ performReplaceNclothCacheFrames	string	int $action	performReplaceNclothCacheFram
 performReplaceObjects	string	int $option	performReplaceObjects.mel	missing	
 performReplayblastShot	string	int $action, string $shot	performReplayblastShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 performResample	string	int $action, string $selectionConnection	performResample.mel	done	scripts/others/performResample.mel
-performResetPivot			uvTkBuildTransformOptions.mel	missing	
+performResetPivot			uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the pivot is kept in optionVars, as Aztek's UV editor has no pivot tool setting
 performResetToDefault	string	int $action	performResetToDefault.mel	missing	
 performResetTransformations	string	int $action	performResetTransformations.mel	done	scripts/others/performResetTransformations.mel
 performResetTransformationsCallback		string $parent, int $doIt	performResetTransformations.mel	done	scripts/others/performResetTransformations.mel
@@ -15180,7 +15180,7 @@ updateEditorFeedbackAnimLayers		string $toolName	layerEditor.mel	missing
 updateEditorFeedbackRenderLayer		string $toolName, string $layer	layerEditor.mel	missing	
 updateEditorRenderLayer		string $toolName	layerEditor.mel	missing	
 updateEditorToggleCheckboxes			UIComponents.mel	done	scripts/startup/UIComponents.mel
-updateEditPivot			uvTkBuildTransformOptions.mel	missing	
+updateEditPivot			uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the edit flag is kept, but there is no UV manipulator pivot to edit
 updateEmitterAttr		string $name, string $context	emitterPaint.mel	missing	
 updateEnablePassContributionControls			createMayaRenderPassTab.mel	missing	
 updateEnableTextureIblMaxRes			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -15344,7 +15344,7 @@ updatePasteOptionsEnable			performPasteKeyArgList.mel	done	scripts/others/perfor
 updatePerformPolyCutOffset			performPolyCut.mel	missing	
 updatePerformPolyCutTRS			performPolyCut.mel	missing	
 updatePerParticleGoalPointAttr		string $node, int $goalIndex, string $attrName, string $dataType, string $buttonName	AEdynObjectGoalWeightNew.mel	missing	
-updatePivotUVArea		int $enable	uvTkBuildTransformOptions.mel	missing	
+updatePivotUVArea		int $enable	uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the area/selection mode is kept in an optionVar
 updatePlatonicSolidType			performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 UpdatePlaybackAndAnimationRanges			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updatePlaybackLoopingButtonState		string $button	playbackRange.mel	missing	
@@ -15568,34 +15568,34 @@ uvTkBuildAlignSnapOptions	string	string $parentForm	uvTkBuildAlignSnapOptions.me
 uvTkBuildArrangeLayoutOptions	string	string $parentForm	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkBuildCreateOptions	string	string $parentForm	uvTkBuildCreateOptions.mel	missing	
 uvTkBuildCutSewOptions	string	string $parentForm	uvTkBuildCutSewOptions.mel	missing	
-uvTkBuildFloatCustomMenu		string $valueMenu, string $defValues[], string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	missing	
+uvTkBuildFloatCustomMenu		string $valueMenu, string $defValues[], string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkBuildFrameRMBMenu		string $menu	UVToolkitPanel.mel	missing	
 uvTkBuildMeasureResultMenu		string $theMenu	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkBuildSelectionOptions	string	string $parentForm	uvTkBuildSelectionOptions.mel	missing	
 uvTkBuildSymmetryMenu		string $theMenu	uvTkBuildSelectionOptions.mel	missing	
-uvTkBuildTransformOptions	string	string $parentForm	uvTkBuildTransformOptions.mel	missing	
+uvTkBuildTransformOptions	string	string $parentForm	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkBuildUnfoldOptions	string	string $parentForm	uvTkBuildUnfoldOptions.mel	missing	
 uvTkBuildUVSetsOptions	string	string $parentForm	uvTkBuildUVSetsOptions.mel	missing	
 uvTkCopyMeasureResultToClipBoard			uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkCreateFloatCustomMenu		string $btn, string $defValues[], string $factorName, float $defaultValue	uvTkBuildTransformOptions.mel	missing	
+uvTkCreateFloatCustomMenu		string $btn, string $defValues[], string $factorName, float $defaultValue	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkCreateUVSetTargets	string[]		uvTkBuildUVSetsOptions.mel	missing	
 uvTkDoCreateUVSet		int $optionBox	uvTkBuildUVSetsOptions.mel	missing	
 uvTkDoDeleteSelectedUVSets			uvTkBuildUVSetsOptions.mel	missing	
 uvTkDoDistributeShells		string $direction	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoDistributeTarget			uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkDoDistributeUVs		int $distanceOption	uvTkBuildTransformOptions.mel	missing	
+uvTkDoDistributeUVs		int $distanceOption	uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; Aztek has no distribute-UVs command, so it warns and leaves the UVs
 uvTkDoDuplicateSelectedUVSets			uvTkBuildUVSetsOptions.mel	missing	
-uvTkDoFlipUVs		int $space	uvTkBuildTransformOptions.mel	missing	
-uvTkDoGetTexelDensity			uvTkBuildTransformOptions.mel	missing	
+uvTkDoFlipUVs		int $space	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkDoGetTexelDensity			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoLayoutAlong			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoMeasure			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoNormalizeUV			uvTkBuildAlignSnapOptions.mel	missing	
 uvTkDoOrientToEdges			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoPlanarProjection		int $dir	uvTkBuildCreateOptions.mel	missing	
 uvTkDoPropagateUVSet			uvTkBuildUVSetsOptions.mel	missing	
-uvTkDoRotate		int $clockwise, float $angle	uvTkBuildTransformOptions.mel	missing	
-uvTkDoScale		int $inverted	uvTkBuildTransformOptions.mel	missing	
-uvTkDoSetTexelDensity			uvTkBuildTransformOptions.mel	missing	
+uvTkDoRotate		int $clockwise, float $angle	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkDoScale		int $inverted	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkDoSetTexelDensity			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoSnapShells		string $action	uvTkBuildAlignSnapOptions.mel	missing	
 uvTkDoSnapStack			uvTkBuildAlignSnapOptions.mel	missing	
 uvTkDoSnapTogether			uvTkBuildAlignSnapOptions.mel	missing	
@@ -15607,55 +15607,55 @@ uvTkDoStraightenUVs			uvTkBuildUnfoldOptions.mel	missing
 uvTkDoUnfoldAlong		int $direction	uvTkBuildUnfoldOptions.mel	missing	
 uvTkDragFrameCB	string[]	string $dragControl, int $x, int $y, int $mods	UVToolkitPanel.mel	missing	
 uvTkDropFrameCB		string $dragControl, string $dropControl, string $msgs[], int $x, int $y, int $type	UVToolkitPanel.mel	missing	
-uvTkGetUVPivot	float[]		uvTkBuildTransformOptions.mel	missing	
+uvTkGetUVPivot	float[]		uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the pivot comes from optionVars rather than the UV editor manipulator
 uvTkIsCtrlHeld	int		UVToolkitPanel.mel	missing	
 uvTkIsShiftHeld	int		UVToolkitPanel.mel	missing	
 uvTkMoveSelectedUVSet		string $direction	uvTkBuildUVSetsOptions.mel	missing	
-uvTkNudgeFactorChangeCB			uvTkBuildTransformOptions.mel	missing	
+uvTkNudgeFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkObjectTreeItemDoubleClicked		string $item	uvTkBuildUVSetsOptions.mel	missing	
 uvTkObjectTreeItemSelect			uvTkBuildUVSetsOptions.mel	missing	
 uvTkPanelSeparatorMoved			UVToolkitPanel.mel	missing	
 uvTkResetAllSettings			UVToolkitPanel.mel	missing	
 uvTkResetLayout			UVToolkitPanel.mel	missing	
 uvTkResetSelectionOptions			uvTkBuildSelectionOptions.mel	missing	
-uvTkResetTransformToolSettings			uvTkBuildTransformOptions.mel	missing	
+uvTkResetTransformToolSettings			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkResolveAndUpdateTrees			uvTkBuildUVSetsOptions.mel	missing	
-uvTkRotateFactorChangeCB			uvTkBuildTransformOptions.mel	missing	
-uvTkSaveToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	missing	
-uvTkScaleFactorChangeCB			uvTkBuildTransformOptions.mel	missing	
-uvTkSelectionChanged			uvTkBuildTransformOptions.mel	missing	
+uvTkRotateFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkSaveToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkScaleFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkSelectionChanged			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkSetAlignSnapOptionVars		int $forceFactorySettings	uvTkBuildAlignSnapOptions.mel	missing	
 uvTkSetArrangeLayoutOptionVars		int $forceFactorySettings	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkSetCutSewOptionVars		int $forceFactorySettings	uvTkBuildCutSewOptions.mel	missing	
-uvTkSetTransformOptionVars		int $forceFactorySettings	uvTkBuildTransformOptions.mel	missing	
+uvTkSetTransformOptionVars		int $forceFactorySettings	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkSetUnfoldOptionVars		int $forceFactorySettings	uvTkBuildUnfoldOptions.mel	missing	
-uvTkTexelDensityChangeCB			uvTkBuildTransformOptions.mel	missing	
-uvTkToggleNudgeUVRelAbs			uvTkBuildTransformOptions.mel	missing	
-uvTkToggleScaleDirection		string $direction, int $status	uvTkBuildTransformOptions.mel	missing	
+uvTkTexelDensityChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkToggleNudgeUVRelAbs			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkToggleScaleDirection		string $direction, int $status	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkToggleStraightenDirection		string $direction, int $status	uvTkBuildUnfoldOptions.mel	missing	
 uvTkToggleSymmetryMenu			uvTkBuildSelectionOptions.mel	missing	
 uvTkToggleSymmetrySet		string $type	uvTkBuildSelectionOptions.mel	missing	
-uvTkToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	missing	
+uvTkToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkTurnAllFrames		int $collapse	UVToolkitPanel.mel	missing	
 uvTkUpdateAlignSnapOptions			uvTkBuildAlignSnapOptions.mel	missing	
 uvTkUpdateArrangeLayoutOptions			uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkUpdateCompSpacingOptions			uvTkBuildTransformOptions.mel	missing	
+uvTkUpdateCompSpacingOptions			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateCutSewOptions			uvTkBuildCutSewOptions.mel	missing	
 uvTkUpdateDistributeFactor			uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkUpdateFloatCustomMenuOV		string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	missing	
-uvTkUpdateNudgeUBtns			uvTkBuildTransformOptions.mel	missing	
+uvTkUpdateFloatCustomMenuOV		string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkUpdateNudgeUBtns			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateObjectTree			uvTkBuildUVSetsOptions.mel	missing	
 uvTkUpdateSelectionCompInfo			uvTkBuildSelectionOptions.mel	missing	
 uvTkUpdateSelectionStyleInfo			uvTkBuildSelectionOptions.mel	missing	
 uvTkUpdateSoftSelInfo			uvTkBuildSelectionOptions.mel	missing	
-uvTkUpdateStepSnapOptions		string $toolName	uvTkBuildTransformOptions.mel	missing	
+uvTkUpdateStepSnapOptions		string $toolName	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateStraightenTolerance			uvTkBuildUnfoldOptions.mel	missing	
 uvTkUpdateSymmetryField			uvTkBuildSelectionOptions.mel	missing	
-uvTkUpdateTransformOptions			uvTkBuildTransformOptions.mel	missing	
+uvTkUpdateTransformOptions			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateUnfoldOptions			uvTkBuildUnfoldOptions.mel	missing	
 uvTkUpdateUVSetTree			uvTkBuildUVSetsOptions.mel	missing	
-uvTkUVPositionUChangeCB			uvTkBuildTransformOptions.mel	missing	
-uvTkUVPositionVChangeCB			uvTkBuildTransformOptions.mel	missing	
+uvTkUVPositionUChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
+uvTkUVPositionVChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUVSetResolveActiveObjs			uvTkBuildUVSetsOptions.mel	missing	
 uvTkUVSetTreeItemRename		string $oldName, string $newName	uvTkBuildUVSetsOptions.mel	missing	
 uvTkUVSetTreeItemSelect			uvTkBuildUVSetsOptions.mel	missing	
