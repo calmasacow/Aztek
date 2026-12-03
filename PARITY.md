@@ -5837,3 +5837,12 @@ scenes: the same picture but for line edges.
   false-colour blind-data shader, ranged attribute, paint tool or reference preset/template file format, so the apply,
   query/colour, preset and query-colour rows are partial with optionVars, MEL lists and text export standing in.
   Unchecked against the reference.
+- 03/12/2026: hyperShadePanel (119 procedures): the Hypershade panel. The panel lifecycle, browser and create bar, scene
+  and disk tabs, work-area node editor, property editor, source viewer, create/edit/display/tab/bookmark/help menus,
+  filters, selection and node callbacks, creation of materials, textures, utilities and lights, graph framing and
+  network commands, display toggles, shader ball environment editor and menus, lookdev and colour-management state and
+  the detached editor windows are here. 101 procedures are done. Eighteen are partial for host reasons recorded in
+  docs/SCRIPT_GAPS.md: the Node Editor has no merge/opaque/relationship display, form panes are not script-resizable,
+  there is no shader source compiler or fragment store, there is no node texture editor, four detached editors have no
+  host window command, and the native Material Viewer does not expose its renderer or geometry. Unchecked against the
+  reference.
