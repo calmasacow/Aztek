@@ -5674,10 +5674,24 @@ scenes: the same picture but for line edges.
   direction, falloff, layer, mirror, paint, stamp and list control, plus stamp import, pick, clear, rotate, refresh and
   view. Implemented from the procedure names, signatures and the sculptMeshCacheCtx public flags; the reference script
   was not opened, held or compared against.
+- 03/12/2026: connectWindow: the Connect window's two node lists and their connectable attributes, Make and Break,
+  add, replace, remove, clear, swap and fill from the selection, the configuration and popup menus, the propagate
+  commands, the modal input and output outliners and the shared sort and display-name settings. Aztek has no
+  nodeOutliner control, so the lists are textScrollList controls of the same names; the connections themselves go
+  through connectAttr and disconnectAttr. Tests are `crates/aztek_host/tests/procs_connect_window.rs` and the batch
+  script `crates/aztek_host/tests/batch/connect_window.mel`. Unchecked against the reference.
 - 03/12/2026: artAttrSkinCallback in full: the paint skin weights callbacks, influence move, selection, collapse,
   reveal, lock and unlock, vertex selection and weight setting, the tool's controls and the component mode helper.
   Implemented from the procedure names, signatures, artAttrSkinPaintCtx and skinPercent public flags; the reference
   script was not opened, held or compared against.
+- 03/12/2026: texturePanel in full: the UV Editor window create, add and remove, every display switch and toggle,
+  checker map actions, image and texture selection, auto-load, shader/related face modes, tool contexts and hotkeys,
+  the UV HUDs, reset-to-default, texture update and UV set menu. Implemented from the procedure names, signatures and
+  the textureWindow public flags; the reference script was not opened, held or compared against.
+- 03/12/2026: colorPrefWnd in full: the Colour Settings window and tabs, every active, dormant and general palette
+  page, the colour-index and RGB updates, saved colours, defaults, the cut slider pipeline dialog and the cached
+  playback and graph editor pages. Implemented from the procedure names, signatures and the colorIndex command's
+  public flags; the reference script was not opened, held or compared against.
 - 03/12/2026: graphEditorPanel in full: the panel, curve editor and outliner, themes, popup and select/view/key
   menus, all toolbar groups and buttons, view mode, snapping, buffer curves, constrained drag, outliner pane size,
   retiming, sculpt-key button state and view state save. Implemented from the procedure names, signatures and the
@@ -5687,3 +5701,9 @@ scenes: the same picture but for line edges.
   and workspace updates and the working menu set. changeSelectMode keeps its existing implementation in its own file.
   Implemented from the procedure names, signatures and the makeLive/selectMode public flags; the reference script was
   not opened, held or compared against.
+- 03/12/2026: referenceEditorPanel: the Reference Editor's list and its file, reference and proxy menus, load, unload,
+  load and unload related, remove, import, clean up, lock and unlock, namespace editing, rename, replace, select, save,
+  export as reference and proxy tags. The list comes from file -query -reference and referenceQuery; lock and proxy
+  tags use the reference node's locked and proxyTag attributes. Tests are
+  `crates/aztek_host/tests/procs_reference_editor_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/reference_editor_panel.mel`. Unchecked against the reference.
