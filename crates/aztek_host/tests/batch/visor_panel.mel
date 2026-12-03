@@ -1,0 +1,60 @@
+// visorPanel through the bundled script, with no display: the panel, its tabs and content callbacks, stamps, menus,
+// the root folder field and the tab create and rename actions.
+
+source visorPanel;
+
+createVisorPanel("visorBatchPanel");
+if (!`window -exists visorBatchPanel`)
+    error "The Visor panel window was not made.";
+if (!`tabLayout -exists visorBatchPanelTabLayout`)
+    error "The Visor tab layout was not made.";
+if (`optionVar -query visorTabs_visorBatchPanel` == "")
+    error "The Visor tabs were not set.";
+
+registerVisorContentCallback("scene", "visorPanelName");
+if (`callRegisteredVisorContentCallback("scene")` != "Visor")
+    error "The registered Visor callback did not answer.";
+useSelectedStamp("/tmp/visorStamp.iff");
+if (`optionVar -query visorSelectedStamp` != "/tmp/visorStamp.iff")
+    error "The selected stamp was not kept.";
+useSelectedStampForMode("/tmp/visorSculpt.iff", "sculpt");
+
+window visorBatchCreateWindow;
+textField visorNewTabNameField;
+textField -edit -text "batchTab" visorNewTabNameField;
+visorPanelCreateNewTabFinish("visorBatchPanel", 1);
+string $tabs = `optionVar -query visorTabs_visorBatchPanel`;
+if (!`gmatch $tabs "*batchTab*"`)
+    error "The new Visor tab was not added.";
+window visorBatchRenameWindow;
+textField visorRenameTabField;
+textField -edit -text "renamedTab" visorRenameTabField;
+visorPanelRenameTabFinish("visorBatchPanel");
+$tabs = `optionVar -query visorTabs_visorBatchPanel`;
+if (!`gmatch $tabs "*renamedTab*"`)
+    error "The Visor tab was not renamed.";
+removeActiveTab("visorBatchPanel");
+revertToDefaultTabs("visorBatchPanel");
+
+window visorBatchMenuWin;
+columnLayout visorBatchMenuLayout;
+menu visorBatchOptionsMenu;
+menu visorBatchDiskMenu;
+menu visorBatchHelpMenu;
+visorPanelBuildTabOptionsMenu("visorBatchPanel", "visorBatchOptionsMenu");
+if (`menu -query -numberOfItems visorBatchOptionsMenu` < 4)
+    error "The Visor tab options menu is empty.";
+visorPanelDiskTabPopupMenu("visorBatchPanel", "", "visorBatchDiskMenu");
+visorPanelBuildContextHelpItems("visorBatchHelp", "visorBatchHelpMenu");
+if (`menu -query -numberOfItems visorBatchHelpMenu` != 1)
+    error "The Visor Help item is missing.";
+if (`visorPanelRefreshRootDirectoryBrowseField("/tmp", "folder")` != 1)
+    error "The Visor root folder field did not take the directory.";
+visorPanelMenuCommand("visorBatchPanel", "defaults");
+visorPanelFrameAll("visorBatchPanel");
+visorPanelFrameSelected("visorBatchPanel");
+visorPanelRefreshFilteredTabs("visorBatchPanel", "disk");
+saveStateVisorPanel("visorBatchPanel");
+
+deleteVisorPanel("visorBatchPanel");
+deleteUI -window visorBatchMenuWin;

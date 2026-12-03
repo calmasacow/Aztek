@@ -1,0 +1,285 @@
+// teEditorPanel: the Time Editor panel's toolbar and state: mute, ripple, snapping, keep transitions, real-time
+// refresh and the clip edit mode. The Time Editor itself is out of scope, so the panel keeps its state in optionVars,
+// creates the toolbar controls, and calls a Time Editor command only when it exists.
+
+global string $gTEEditorPanel = "";
+global string $gTEToolBar = "";
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc int teEdHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc int teEdInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -intValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc string teEdString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -stringValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc teEdSetCheck(string $control, int $value)
+{
+    if (`iconTextCheckBox -exists $control`)
+        iconTextCheckBox -edit -value $value $control;
+    else if (`checkBox -exists $control`)
+        checkBox -edit -value $value $control;
+    else if (`checkBoxGrp -exists $control`)
+        checkBoxGrp -edit -value1 $value $control;
+}
+
+proc teEdCheck(string $control)
+{
+    if (`iconTextCheckBox -exists $control`)
+        return `iconTextCheckBox -query -value $control`;
+    if (`checkBox -exists $control`)
+        return `checkBox -query -value $control`;
+    if (`checkBoxGrp -exists $control`)
+        return `checkBoxGrp -query -value1 $control`;
+    return 0;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Panel creation and state
+
+global proc createTimeEditor(string $whichPanel)
+{
+    if ($whichPanel == "")
+        $whichPanel = "timeEditorPanel1";
+    $gTEEditorPanel = $whichPanel;
+    optionVar -stringValue teEditorPanel $whichPanel;
+    if (`exists timeEditorPanel`) {
+        catchQuiet(`timeEditorPanel $whichPanel`);
+        return;
+    }
+    if (`window -exists $whichPanel`)
+        return;
+    window -title "Time Editor" -widthHeight 900 520 $whichPanel;
+    columnLayout -adjustableColumn true;
+    string $toolBar = `rowLayout -numberOfColumns 1 ($whichPanel + "ToolBar")`;
+    teCreateToolBar($toolBar, 1);
+    showWindow $whichPanel;
+}
+
+global proc addTimeEditor(string $whichPanel)
+{
+    createTimeEditor($whichPanel);
+}
+
+global proc removeTimeEditor(string $whichPanel)
+{
+    if ($whichPanel != "" && `window -exists $whichPanel`)
+        catchQuiet(`deleteUI -window $whichPanel`);
+}
+
+global proc deleteTimeEditor(string $whichPanel)
+{
+    removeTimeEditor($whichPanel);
+    optionVar -remove teEditorPanel;
+    optionVar -remove teEditorMute;
+    optionVar -remove teEditorRipple;
+    optionVar -remove teEditorSnapToClip;
+    optionVar -remove teEditorKeepTransitions;
+    optionVar -remove teEditorRealTime;
+    optionVar -remove teEditorClipMode;
+    optionVar -remove teEditorRootClipId;
+}
+
+global proc string saveStateTimeEditor(string $whichPanel)
+{
+    return $whichPanel + "|" + (teEdInt("teEditorMute", 0)) + "|" + (teEdInt("teEditorRipple", 0)) + "|"
+        + (teEdInt("teEditorSnapToClip", 0)) + "|" + (teEdInt("teEditorKeepTransitions", 1)) + "|"
+        + (teEdInt("teEditorRealTime", 0)) + "|" + (teEdString("teEditorClipMode", "move"));
+}
+
+global proc teClearGlobalVariables()
+{
+    $gTEEditorPanel = "";
+    $gTEToolBar = "";
+    optionVar -remove teEditorMute;
+    optionVar -remove teEditorRipple;
+    optionVar -remove teEditorSnapToClip;
+    optionVar -remove teEditorKeepTransitions;
+    optionVar -remove teEditorRealTime;
+    optionVar -remove teEditorClipMode;
+    optionVar -remove teEditorRootClipId;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Toolbar
+
+global proc teCreateToolBar(string $toolBarLayout, int $iconSize)
+{
+    $gTEToolBar = $toolBarLayout;
+    if ($toolBarLayout != "" && `control -exists $toolBarLayout`)
+        setParent $toolBarLayout;
+    if (!`iconTextCheckBox -exists teRippleButton`)
+        iconTextCheckBox -label "Ripple" -value (teEdInt("teEditorRipple", 0))
+            -changeCommand "teToggleRipple #1" teRippleButton;
+    if (!`iconTextCheckBox -exists teSnapButton`)
+        iconTextCheckBox -label "Snap" -value (teEdInt("teEditorSnapToClip", 0))
+            -changeCommand "teToggleSnapping #1" teSnapButton;
+    if (!`iconTextCheckBox -exists teMuteButton`)
+        iconTextCheckBox -label "Mute" -value (teEdInt("teEditorMute", 0))
+            -changeCommand "teToggleEditorMute #1" teMuteButton;
+    if (!`iconTextCheckBox -exists teKeepTransitionsButton`)
+        iconTextCheckBox -label "Keep Transitions" -value (teEdInt("teEditorKeepTransitions", 1))
+            -changeCommand "teSetKeepTransitionsMode #1" teKeepTransitionsButton;
+    if (!`iconTextCheckBox -exists teRealTimeRefreshButton`)
+        iconTextCheckBox -label "Real Time" -value (teEdInt("teEditorRealTime", 0))
+            -changeCommand "teToggleRealTimeRefresh #1" teRealTimeRefreshButton;
+    if (!`optionMenu -exists teClipEditModeMenu`) {
+        optionMenu -label "Clip Edit" -changeCommand "teClipEditModeChanged" teClipEditModeMenu;
+        menuItem -label "Move";
+        menuItem -label "Trim";
+        menuItem -label "Loop";
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Buttons and state
+
+global proc onTEMutedChanged()
+{
+    optionVar -intValue teEditorMute (teEdCheck("teMuteButton"));
+    teRefreshEditorMuteButton(teEdInt("teEditorMute", 0));
+}
+
+global proc onTERippleChanged()
+{
+    optionVar -intValue teEditorRipple (teEdCheck("teRippleButton"));
+    teRefreshRippleBtn(teEdInt("teEditorRipple", 0));
+}
+
+global proc onTESnapToClipChanged()
+{
+    optionVar -intValue teEditorSnapToClip (teEdCheck("teSnapButton"));
+    teRefreshSnappingBtn(teEdInt("teEditorSnapToClip", 0));
+}
+
+global proc teToggleRipple(int $ripple)
+{
+    optionVar -intValue teEditorRipple $ripple;
+    teRefreshRippleBtn($ripple);
+}
+
+global proc teToggleSnapping(int $snap)
+{
+    optionVar -intValue teEditorSnapToClip $snap;
+    teRefreshSnappingBtn($snap);
+}
+
+global proc teToggleEditorMute(int $mute)
+{
+    optionVar -intValue teEditorMute $mute;
+    teRefreshEditorMuteButton($mute);
+}
+
+global proc teToggleRealTimeRefresh(int $realTimeRefresh)
+{
+    optionVar -intValue teEditorRealTime $realTimeRefresh;
+    teEdSetCheck("teRealTimeRefreshButton", $realTimeRefresh);
+}
+
+global proc teSetKeepTransitionsMode(int $keepTransitions)
+{
+    optionVar -intValue teEditorKeepTransitions $keepTransitions;
+    teRefreshKeepTransitionsBtn($keepTransitions);
+}
+
+global proc teRefreshRippleBtn(int $ripple)
+{
+    teEdSetCheck("teRippleButton", $ripple);
+}
+
+global proc teRefreshSnappingBtn(int $snapToClip)
+{
+    teEdSetCheck("teSnapButton", $snapToClip);
+}
+
+global proc teRefreshEditorMuteButton(int $mute)
+{
+    teEdSetCheck("teMuteButton", $mute);
+}
+
+global proc teRefreshKeepTransitionsBtn(int $keepTransitions)
+{
+    teEdSetCheck("teKeepTransitionsButton", $keepTransitions);
+}
+
+global proc int teGetRippleStatus()
+{
+    return teEdInt("teEditorRipple", 0);
+}
+
+global proc int teGetKeepTransitionsMode()
+{
+    return teEdInt("teEditorKeepTransitions", 1);
+}
+
+global proc int teIseRealTimeRefreshing()
+{
+    return teEdInt("teEditorRealTime", 0);
+}
+
+global proc int teGetRootClipId()
+{
+    return teEdInt("teEditorRootClipId", -1);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Clip edit mode, framing and help
+
+global proc teChangeClipEditMode(string $mode)
+{
+    optionVar -stringValue teEditorClipMode $mode;
+    if (`optionMenu -exists teClipEditModeMenu`) {
+        if ($mode == "move") optionMenu -edit -select 1 teClipEditModeMenu;
+        else if ($mode == "trim") optionMenu -edit -select 2 teClipEditModeMenu;
+        else if ($mode == "loop") optionMenu -edit -select 3 teClipEditModeMenu;
+    }
+}
+
+global proc teClipEditModeChanged()
+{
+    if (!`optionMenu -exists teClipEditModeMenu`)
+        return;
+    int $selected = `optionMenu -query -select teClipEditModeMenu`;
+    string $mode = "move";
+    if ($selected == 2) $mode = "trim";
+    else if ($selected == 3) $mode = "loop";
+    optionVar -stringValue teEditorClipMode $mode;
+}
+
+global proc teFramePlaybackRange(string $cteEd)
+{
+    int $start = `playbackOptions -query -min`;
+    int $end = `playbackOptions -query -max`;
+    if (`exists timeEditorPanel`) {
+        catchQuiet(`timeEditorPanel -edit -playbackRange $start $end $cteEd`);
+        return;
+    }
+    if (`exists fitPanel`)
+        catchQuiet(`fitPanel "timeEditorPanel" 1`);
+}
+
+global proc teBuildEdHelpMenuItem(string $nameRoot, string $menuParent)
+{
+    if ($menuParent == "")
+        return;
+    setParent -menu $menuParent;
+    menuItem -label "Time Editor Help..." -command "showHelp \"Time Editor\";" ($nameRoot + "Help");
+}
+
+// Defaults.
+if (!`optionVar -exists teEditorKeepTransitions`) optionVar -intValue teEditorKeepTransitions 1;
+if (!`optionVar -exists teEditorClipMode`) optionVar -stringValue teEditorClipMode "move";
