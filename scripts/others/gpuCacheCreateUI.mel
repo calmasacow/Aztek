@@ -1,0 +1,428 @@
+// gpuCacheCreateUI: the GPU cache creation window, its menu and the GPU cache section of the preferences. The
+// settings are kept in optionVars so the creation window and the preferences show the same values. The plugin's
+// automatic choices leave a value field alone; turning its automatic switch off lets the field set it.
+
+global string $gGpuCacheHeldState[];
+
+// The option vars this file keeps in step.
+proc string[] gpuCacheSettingNames()
+{
+    return {
+        "gpuCacheAllAutomatic", "gpuCacheBackgroundReading", "gpuCacheBackgroundReadingRefresh",
+        "gpuCacheDisableVertexArrays", "gpuCacheGlSelectionMode", "gpuCacheLowVRamOperation",
+        "gpuCacheMaxNumOfBuffers", "gpuCacheMaxVram", "gpuCacheMinVerticesPerShape",
+        "gpuCacheSelectionSurfaceThreshold", "gpuCacheSelectionWireThreshold",
+        "gpuCacheTwoSidedLighting", "gpuCacheUvCoordinates"
+    };
+}
+
+// The default for an option var, used to fill in what a scene or preference file has not set.
+proc int gpuCacheDefault(string $name)
+{
+    if ($name == "gpuCacheMaxNumOfBuffers") {
+        return 2;
+    }
+    if ($name == "gpuCacheMaxVram") {
+        return 2048;
+    }
+    if ($name == "gpuCacheSelectionSurfaceThreshold") {
+        return 100000;
+    }
+    if ($name == "gpuCacheSelectionWireThreshold") {
+        return 50000;
+    }
+    if ($name == "gpuCacheMinVerticesPerShape" || $name == "gpuCacheLowVRamOperation" || $name == "gpuCacheDisableVertexArrays" || $name == "gpuCacheBackgroundReadingRefresh") {
+        return 0;
+    }
+    return 1;
+}
+
+proc int gpuCacheReadInt(string $name)
+{
+    if (!`optionVar -exists $name`) {
+        return gpuCacheDefault($name);
+    }
+    return `optionVar -query $name`;
+}
+
+proc string gpuCacheReadString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+// The value in a field when it exists, else the option var.
+proc int gpuCacheFieldValue(string $field, string $name)
+{
+    if (`control -exists $field`) {
+        return `intFieldGrp -query -value $field`;
+    }
+    return gpuCacheReadInt($name);
+}
+
+// A check's state when it exists, else the option var.
+proc int gpuCacheCheckValue(string $check, string $name)
+{
+    if (`control -exists $check`) {
+        return `checkBoxGrp -query -v1 $check`;
+    }
+    return gpuCacheReadInt($name);
+}
+
+// Set a check and its option var when the control is there.
+proc gpuCachePutCheck(string $check, string $name, int $value)
+{
+    optionVar -intValue $name $value;
+    if (`control -exists $check`) {
+        checkBoxGrp -edit -v1 ($value != 0) $check;
+    }
+}
+
+proc int gpuCacheBool(string $name)
+{
+    if (gpuCacheReadInt($name) == 0) {
+        return 0;
+    }
+    return 1;
+}
+
+proc gpuCachePutField(string $field, string $name, int $value)
+{
+    optionVar -intValue $name $value;
+    if (`control -exists $field`) {
+        intFieldGrp -edit -value $value $field;
+    }
+}
+
+// An automatic switch and the value it guards.
+proc gpuCacheAutoValue(string $check, string $autoVar, string $valueVar, string $field)
+{
+    int $automatic = gpuCacheCheckValue($check, $autoVar);
+    optionVar -intValue $autoVar $automatic;
+    if ($field != "" && `control -exists $field`) {
+        if (!$automatic) {
+            optionVar -intValue $valueVar (`intFieldGrp -query -value $field`);
+        } else {
+            intFieldGrp -edit -value (gpuCacheReadInt($valueVar)) $field;
+        }
+        control -edit -enable (!$automatic) $field;
+    }
+}
+
+// All the automatic switches together.
+global proc gpuCacheAllAutomaticChanged()
+{
+    int $all = gpuCacheCheckValue("gpuCacheAllAutomaticChk", "gpuCacheAllAutomatic");
+    optionVar -intValue gpuCacheAllAutomatic $all;
+    string $autoVars[] = {
+        "gpuCacheBackgroundReading", "gpuCacheBackgroundReadingRefresh", "gpuCacheDisableVertexArrays",
+        "gpuCacheGlSelectionMode", "gpuCacheLowVRamOperation", "gpuCacheMaxNumOfBuffers",
+        "gpuCacheMaxVram", "gpuCacheMinVerticesPerShape", "gpuCacheSelectionSurfaceThreshold",
+        "gpuCacheSelectionWireThreshold", "gpuCacheTwoSidedLighting", "gpuCacheUvCoordinates"
+    };
+    for ($name in $autoVars) {
+        optionVar -intValue $name $all;
+    }
+    gpuCacheRefreshValueCtrls();
+}
+
+global proc gpuCacheBackgroundReadingAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheBackgroundReadingChk", "gpuCacheBackgroundReading", "gpuCacheBackgroundReading", "");
+}
+
+global proc gpuCacheBackgroundReadingRefreshAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheBackgroundReadingRefreshChk", "gpuCacheBackgroundReadingRefresh", "gpuCacheBackgroundReadingRefresh", "");
+}
+
+global proc gpuCacheDisableVertexArraysAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheDisableVertexArraysChk", "gpuCacheDisableVertexArrays", "gpuCacheDisableVertexArrays", "");
+}
+
+global proc gpuCacheGlSelectionModeAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheGlSelectionModeChk", "gpuCacheGlSelectionMode", "gpuCacheGlSelectionMode", "");
+}
+
+global proc gpuCacheLowVRamOperationAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheLowVRamOperationChk", "gpuCacheLowVRamOperation", "gpuCacheLowVRamOperation", "");
+}
+
+global proc gpuCacheMaxNumOfBuffersAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheMaxNumOfBuffersChk", "gpuCacheMaxNumOfBuffers", "gpuCacheMaxNumOfBuffers", "gpuCacheMaxNumOfBuffersField");
+}
+
+global proc gpuCacheMaxVramAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheMaxVramChk", "gpuCacheMaxVram", "gpuCacheMaxVram", "gpuCacheMaxVramField");
+}
+
+global proc gpuCacheMinVerticesPerShapeAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheMinVerticesPerShapeChk", "gpuCacheMinVerticesPerShape", "gpuCacheMinVerticesPerShape", "gpuCacheMinVerticesPerShapeField");
+}
+
+global proc gpuCacheSelectionSurfaceThresholdAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheSelectionSurfaceThresholdChk", "gpuCacheSelectionSurfaceThreshold", "gpuCacheSelectionSurfaceThreshold", "gpuCacheSelectionSurfaceThresholdField");
+}
+
+global proc gpuCacheSelectionWireThresholdAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheSelectionWireThresholdChk", "gpuCacheSelectionWireThreshold", "gpuCacheSelectionWireThreshold", "gpuCacheSelectionWireThresholdField");
+}
+
+global proc gpuCacheTwoSidedLightingAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheTwoSidedLightingChk", "gpuCacheTwoSidedLighting", "gpuCacheTwoSidedLighting", "");
+}
+
+global proc gpuCacheUvCoordinatesAutoChanged()
+{
+    gpuCacheAutoValue("gpuCacheUvCoordinatesChk", "gpuCacheUvCoordinates", "gpuCacheUvCoordinates", "gpuCacheUvCoordinatesField");
+}
+
+// Put every check and field back to its option var.
+global proc gpuCacheRefreshValueCtrls()
+{
+    gpuCachePutCheck("gpuCacheAllAutomaticChk", "gpuCacheAllAutomatic", gpuCacheReadInt("gpuCacheAllAutomatic"));
+    gpuCachePutCheck("gpuCacheBackgroundReadingChk", "gpuCacheBackgroundReading", gpuCacheReadInt("gpuCacheBackgroundReading"));
+    gpuCachePutCheck("gpuCacheBackgroundReadingRefreshChk", "gpuCacheBackgroundReadingRefresh", gpuCacheReadInt("gpuCacheBackgroundReadingRefresh"));
+    gpuCachePutCheck("gpuCacheDisableVertexArraysChk", "gpuCacheDisableVertexArrays", gpuCacheReadInt("gpuCacheDisableVertexArrays"));
+    gpuCachePutCheck("gpuCacheGlSelectionModeChk", "gpuCacheGlSelectionMode", gpuCacheReadInt("gpuCacheGlSelectionMode"));
+    gpuCachePutCheck("gpuCacheLowVRamOperationChk", "gpuCacheLowVRamOperation", gpuCacheReadInt("gpuCacheLowVRamOperation"));
+    gpuCachePutCheck("gpuCacheMaxNumOfBuffersChk", "gpuCacheMaxNumOfBuffers", gpuCacheReadInt("gpuCacheMaxNumOfBuffers"));
+    gpuCachePutCheck("gpuCacheMaxVramChk", "gpuCacheMaxVram", gpuCacheReadInt("gpuCacheMaxVram"));
+    gpuCachePutCheck("gpuCacheMinVerticesPerShapeChk", "gpuCacheMinVerticesPerShape", gpuCacheReadInt("gpuCacheMinVerticesPerShape"));
+    gpuCachePutCheck("gpuCacheSelectionSurfaceThresholdChk", "gpuCacheSelectionSurfaceThreshold", gpuCacheReadInt("gpuCacheSelectionSurfaceThreshold"));
+    gpuCachePutCheck("gpuCacheSelectionWireThresholdChk", "gpuCacheSelectionWireThreshold", gpuCacheReadInt("gpuCacheSelectionWireThreshold"));
+    gpuCachePutCheck("gpuCacheTwoSidedLightingChk", "gpuCacheTwoSidedLighting", gpuCacheReadInt("gpuCacheTwoSidedLighting"));
+    gpuCachePutCheck("gpuCacheUvCoordinatesChk", "gpuCacheUvCoordinates", gpuCacheReadInt("gpuCacheUvCoordinates"));
+
+    gpuCachePutField("gpuCacheMaxNumOfBuffersField", "gpuCacheMaxNumOfBuffers", gpuCacheReadInt("gpuCacheMaxNumOfBuffers"));
+    gpuCachePutField("gpuCacheMaxVramField", "gpuCacheMaxVram", gpuCacheReadInt("gpuCacheMaxVram"));
+    gpuCachePutField("gpuCacheMinVerticesPerShapeField", "gpuCacheMinVerticesPerShape", gpuCacheReadInt("gpuCacheMinVerticesPerShape"));
+    gpuCachePutField("gpuCacheSelectionSurfaceThresholdField", "gpuCacheSelectionSurfaceThreshold", gpuCacheReadInt("gpuCacheSelectionSurfaceThreshold"));
+    gpuCachePutField("gpuCacheSelectionWireThresholdField", "gpuCacheSelectionWireThreshold", gpuCacheReadInt("gpuCacheSelectionWireThreshold"));
+    gpuCachePutField("gpuCacheUvCoordinatesField", "gpuCacheUvCoordinates", gpuCacheReadInt("gpuCacheUvCoordinates"));
+}
+
+// Read the integer fields, clamp them, and keep the option vars in step.
+global proc gpuCacheIntFieldsChanged()
+{
+    int $buffers = gpuCacheFieldValue("gpuCacheMaxNumOfBuffersField", "gpuCacheMaxNumOfBuffers");
+    int $vram = gpuCacheFieldValue("gpuCacheMaxVramField", "gpuCacheMaxVram");
+    int $vertices = gpuCacheFieldValue("gpuCacheMinVerticesPerShapeField", "gpuCacheMinVerticesPerShape");
+    int $surface = gpuCacheFieldValue("gpuCacheSelectionSurfaceThresholdField", "gpuCacheSelectionSurfaceThreshold");
+    int $wire = gpuCacheFieldValue("gpuCacheSelectionWireThresholdField", "gpuCacheSelectionWireThreshold");
+
+    if ($buffers < 1) {
+        $buffers = 1;
+    }
+    if ($buffers > 8) {
+        $buffers = 8;
+    }
+    if ($vram < 64) {
+        $vram = 64;
+    }
+    if ($vertices < 0) {
+        $vertices = 0;
+    }
+    if ($surface < 0) {
+        $surface = 0;
+    }
+    if ($wire < 0) {
+        $wire = 0;
+    }
+    gpuCachePutField("gpuCacheMaxNumOfBuffersField", "gpuCacheMaxNumOfBuffers", $buffers);
+    gpuCachePutField("gpuCacheMaxVramField", "gpuCacheMaxVram", $vram);
+    gpuCachePutField("gpuCacheMinVerticesPerShapeField", "gpuCacheMinVerticesPerShape", $vertices);
+    gpuCachePutField("gpuCacheSelectionSurfaceThresholdField", "gpuCacheSelectionSurfaceThreshold", $surface);
+    gpuCachePutField("gpuCacheSelectionWireThresholdField", "gpuCacheSelectionWireThreshold", $wire);
+}
+
+// Set the defaults used when nothing has been saved yet.
+global proc prefsSetOptVarToDefaultGpuCache()
+{
+    string $names[] = gpuCacheSettingNames();
+    for ($name in $names) {
+        optionVar -intValue $name (gpuCacheDefault($name));
+    }
+    optionVar -intValue gpuCacheOptimize 1;
+    optionVar -intValue gpuCacheOptimizationThreshold 100000;
+    optionVar -intValue gpuCacheWriteMaterials 0;
+    optionVar -intValue gpuCacheSaveMultipleFiles 1;
+    if (!`optionVar -exists gpuCacheDirectory`) {
+        string $root = `workspace -query -rootDirectory`;
+        optionVar -stringValue gpuCacheDirectory ($root + "cache/alembic");
+    }
+    if (!`optionVar -exists gpuCacheFileName`) {
+        optionVar -stringValue gpuCacheFileName "";
+    }
+    if (!`optionVar -exists gpuCachePrefix`) {
+        optionVar -stringValue gpuCachePrefix "";
+    }
+    gpuCacheRefreshValueCtrls();
+}
+
+// Take the plugin settings into the editor, making the defaults where none are saved.
+global proc gpuCacheSyncSettingsWithPlugin()
+{
+    string $names[] = gpuCacheSettingNames();
+    for ($name in $names) {
+        if (!`optionVar -exists $name`) {
+            optionVar -intValue $name (gpuCacheDefault($name));
+        }
+    }
+    gpuCacheRefreshValueCtrls();
+}
+
+// Keep the preferences state in a global, or put it back.
+global proc prefsHoldCurrentStateGpuCache(string $mode)
+{
+    global string $gGpuCacheHeldState[];
+    string $names[] = gpuCacheSettingNames();
+    if ($mode == "save") {
+        $gGpuCacheHeldState = {};
+        for ($name in $names) {
+            $gGpuCacheHeldState[size($gGpuCacheHeldState)] = $name + "=" + `optionVar -query $name`;
+        }
+    } else if ($mode == "restore") {
+        for ($entry in $gGpuCacheHeldState) {
+            string $parts[];
+            if (`tokenize $entry "=" $parts` > 1) {
+                optionVar -intValue $parts[0] $parts[1];
+            }
+        }
+    }
+}
+
+// The preferences pane's GPU Cache frame and controls.
+global proc prefsFrameLayoutCreateGpuCache()
+{
+    if (`control -exists gpuCachePrefsFrame`) {
+        return;
+    }
+    frameLayout -label "GPU Cache" -collapsable true gpuCachePrefsFrame;
+    columnLayout gpuCachePrefsColumn;
+    checkBoxGrp -label "All Automatic" -v1 (gpuCacheReadInt("gpuCacheAllAutomatic")) -cc "gpuCacheAllAutomaticChanged" gpuCacheAllAutomaticChk;
+    checkBoxGrp -label "Background Reading" -v1 (gpuCacheReadInt("gpuCacheBackgroundReading")) -cc "gpuCacheBackgroundReadingAutoChanged" gpuCacheBackgroundReadingChk;
+    checkBoxGrp -label "Background Reading Refresh" -v1 (gpuCacheReadInt("gpuCacheBackgroundReadingRefresh")) -cc "gpuCacheBackgroundReadingRefreshAutoChanged" gpuCacheBackgroundReadingRefreshChk;
+    checkBoxGrp -label "Disable Vertex Arrays" -v1 (gpuCacheReadInt("gpuCacheDisableVertexArrays")) -cc "gpuCacheDisableVertexArraysAutoChanged" gpuCacheDisableVertexArraysChk;
+    checkBoxGrp -label "GL Selection Mode" -v1 (gpuCacheReadInt("gpuCacheGlSelectionMode")) -cc "gpuCacheGlSelectionModeAutoChanged" gpuCacheGlSelectionModeChk;
+    checkBoxGrp -label "Low VRAM Operation" -v1 (gpuCacheReadInt("gpuCacheLowVRamOperation")) -cc "gpuCacheLowVRamOperationAutoChanged" gpuCacheLowVRamOperationChk;
+    checkBoxGrp -label "Max Number of Buffers" -v1 (gpuCacheBool("gpuCacheMaxNumOfBuffers")) -cc "gpuCacheMaxNumOfBuffersAutoChanged" gpuCacheMaxNumOfBuffersChk;
+    intFieldGrp -label "Buffers" -value (gpuCacheReadInt("gpuCacheMaxNumOfBuffers")) gpuCacheMaxNumOfBuffersField;
+    checkBoxGrp -label "Max VRAM" -v1 (gpuCacheBool("gpuCacheMaxVram")) -cc "gpuCacheMaxVramAutoChanged" gpuCacheMaxVramChk;
+    intFieldGrp -label "MB" -value (gpuCacheReadInt("gpuCacheMaxVram")) gpuCacheMaxVramField;
+    checkBoxGrp -label "Min Vertices per Shape" -v1 (gpuCacheReadInt("gpuCacheMinVerticesPerShape")) -cc "gpuCacheMinVerticesPerShapeAutoChanged" gpuCacheMinVerticesPerShapeChk;
+    intFieldGrp -label "Vertices" -value (gpuCacheReadInt("gpuCacheMinVerticesPerShape")) gpuCacheMinVerticesPerShapeField;
+    checkBoxGrp -label "Selection Surface Threshold" -v1 (gpuCacheBool("gpuCacheSelectionSurfaceThreshold")) -cc "gpuCacheSelectionSurfaceThresholdAutoChanged" gpuCacheSelectionSurfaceThresholdChk;
+    intFieldGrp -label "Faces" -value (gpuCacheReadInt("gpuCacheSelectionSurfaceThreshold")) gpuCacheSelectionSurfaceThresholdField;
+    checkBoxGrp -label "Selection Wire Threshold" -v1 (gpuCacheBool("gpuCacheSelectionWireThreshold")) -cc "gpuCacheSelectionWireThresholdAutoChanged" gpuCacheSelectionWireThresholdChk;
+    intFieldGrp -label "Wires" -value (gpuCacheReadInt("gpuCacheSelectionWireThreshold")) gpuCacheSelectionWireThresholdField;
+    checkBoxGrp -label "Two Sided Lighting" -v1 (gpuCacheReadInt("gpuCacheTwoSidedLighting")) -cc "gpuCacheTwoSidedLightingAutoChanged" gpuCacheTwoSidedLightingChk;
+    checkBoxGrp -label "UV Coordinates" -v1 (gpuCacheBool("gpuCacheUvCoordinates")) -cc "gpuCacheUvCoordinatesAutoChanged" gpuCacheUvCoordinatesChk;
+    intFieldGrp -label "UV set" -value (gpuCacheReadInt("gpuCacheUvCoordinates")) gpuCacheUvCoordinatesField;
+    setParent ..;
+    setParent ..;
+}
+
+global proc prefsCreateGpuCache()
+{
+    prefsFrameLayoutCreateGpuCache();
+    gpuCacheRefreshValueCtrls();
+}
+
+global proc prefsUpdateGpuCache()
+{
+    gpuCacheRefreshValueCtrls();
+}
+
+// The creation window's fields and buttons.
+global proc gpuCacheCreateUI()
+{
+    if (`window -exists gpuCacheCreateWindow`) {
+        showWindow gpuCacheCreateWindow;
+    } else {
+        window -title "Create GPU Cache" -widthHeight 420 360 gpuCacheCreateWindow;
+        columnLayout gpuCacheCreateColumn;
+        textFieldGrp -label "Directory" -text (gpuCacheReadString("gpuCacheDirectory", "")) gpuCacheDirectoryField;
+        textFieldGrp -label "File Name" -text (gpuCacheReadString("gpuCacheFileName", "")) gpuCacheFileNameField;
+        textFieldGrp -label "Prefix" -text (gpuCacheReadString("gpuCachePrefix", "")) gpuCachePrefixField;
+        intFieldGrp -label "Start Frame" -value 1 gpuCacheStartField;
+        intFieldGrp -label "End Frame" -value 1 gpuCacheEndField;
+        checkBoxGrp -label "Save Multiple Files" -v1 (gpuCacheReadInt("gpuCacheSaveMultipleFiles")) gpuCacheSaveMultipleChk;
+        checkBoxGrp -label "Optimize" -v1 (gpuCacheReadInt("gpuCacheOptimize")) gpuCacheOptimizeChk;
+        intFieldGrp -label "Optimization Threshold" -value (gpuCacheReadInt("gpuCacheOptimizationThreshold")) gpuCacheOptimizationThresholdField;
+        checkBoxGrp -label "Write Materials" -v1 (gpuCacheReadInt("gpuCacheWriteMaterials")) gpuCacheWriteMaterialsChk;
+        button -label "Create" -command "gpuCacheManyShapesDialog `intFieldGrp -query -value gpuCacheOptimizationThresholdField`" gpuCacheCreateButton;
+        button -label "Close" -command "gpuCacheDeleteUI" gpuCacheCloseButton;
+        setParent ..;
+        gpuCacheSyncSettingsWithPlugin();
+    }
+    gpuCacheRefreshValueCtrls();
+}
+
+global proc gpuCacheDeleteUI()
+{
+    if (`window -exists gpuCacheCreateWindow`) {
+        deleteUI gpuCacheCreateWindow;
+    }
+}
+
+// Ask before caching a large scene, then cache the selection with the window's settings.
+global proc gpuCacheManyShapesDialog(int $optimizationThreshold)
+{
+    int $count = size(`ls -type mesh`);
+    if ($count <= $optimizationThreshold) {
+        return;
+    }
+    string $answer = `confirmDialog -title "Create GPU Cache" -message ("Create a GPU cache for " + $count + " shapes?")
+        -button "Create" -button "Cancel" -defaultButton "Create" -cancelButton "Cancel" -dismissString "Cancel"`;
+    if ($answer != "Create") {
+        return;
+    }
+    string $directory = gpuCacheReadString("gpuCacheDirectory", "");
+    string $file = gpuCacheReadString("gpuCacheFileName", "");
+    string $prefix = gpuCacheReadString("gpuCachePrefix", "");
+    if (`control -exists gpuCacheDirectoryField`) {
+        $directory = `textFieldGrp -query -text gpuCacheDirectoryField`;
+        $file = `textFieldGrp -query -text gpuCacheFileNameField`;
+        $prefix = `textFieldGrp -query -text gpuCachePrefixField`;
+        optionVar -stringValue gpuCacheDirectory $directory;
+        optionVar -stringValue gpuCacheFileName $file;
+        optionVar -stringValue gpuCachePrefix $prefix;
+    }
+    string $command = "gpuCache";
+    if ($directory != "") {
+        $command += " -directory \"" + $directory + "\"";
+    }
+    if ($file != "") {
+        $command += " -fileName \"" + $file + "\"";
+    }
+    if ($prefix != "") {
+        $command += " -prefix \"" + $prefix + "\"";
+    }
+    if (gpuCacheReadInt("gpuCacheSaveMultipleFiles")) {
+        $command += " -saveMultipleFiles true";
+    } else {
+        $command += " -saveMultipleFiles false";
+    }
+    eval ($command + ";");
+}
+
+// The menu items that open the window and its settings.
+global proc buildGpuCacheMenu(string $parent)
+{
+    setParent -menu $parent;
+    menuItem -label "Create GPU Cache..." -command "gpuCacheCreateUI" gpuCacheCreateItem;
+    menuItem -label "GPU Cache Settings..." -command "prefsCreateGpuCache" gpuCacheSettingsItem;
+    menuItem -label "Close GPU Cache Window" -command "gpuCacheDeleteUI" gpuCacheCloseItem;
+}

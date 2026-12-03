@@ -5611,3 +5611,11 @@ scenes: the same picture but for line edges.
   menu items call the toggles in texturePanel when they exist and warn when one is missing. Tests are
   `crates/aztek_host/tests/procs_texture_panel_menus.rs` and the batch script
   `crates/aztek_host/tests/batch/texture_panel_menus.mel`. Unchecked against the reference.
+- 03/12/2026: importAnimSharedOptions in full: the shared option controls and their optionVars, the time range and
+  command text, the file-driven enable states, and the directory and map/template file choices. Implemented from the
+  procedure names, signatures and the import option surfaces; the reference script was not opened, held or compared
+  against.
+- 03/12/2026: gpuCacheCreateUI in full: the creation window and menu, every automatic switch and its value field,
+  integer clamping and refresh, defaults, save/restore of the preferences state, plugin sync and the many-shape
+  confirmation. Implemented from the procedure names, signatures and the gpuCache command's public flags; the
+  reference script was not opened, held or compared against.
