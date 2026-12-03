@@ -5271,3 +5271,11 @@ scenes: the same picture but for line edges.
   Shading Sets' search method is 0 or 1, as Aztek's transferShadingSets takes it. The option box layouts, optionVar
   names and defaults are Aztek's own, not checked against the reference; the option boxes are not checked in a
   running window.
+- 03/12/2026: performFilletCurve, performFitBspline (with fitBsplineVisibility), performProjectTangent,
+  performOffsetSurface, performProjectCurve, performIntersect, performGlobalStitch, performDuplicateSurface and
+  performBoundary (with boundaryVisibility) with their option boxes, onto the commands of the same names (boundary
+  onto boundary). The global tolerance is the positionalTolerance optionVar. Project Curve's direction is the option
+  box's vector, not the active view's. Aztek's offsetSurface changes the surface it is given where the reference's
+  makes a new one; that is the command's difference, not the procedure's. The option boxes are plain fields, not the
+  reference's layouts; the optionVar names and defaults are Aztek's own, not checked against the reference, and the
+  option boxes are not checked in a running window. Run here only: offset, fillet, fit and boundary.

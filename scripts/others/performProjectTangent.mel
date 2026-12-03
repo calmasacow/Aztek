@@ -1,0 +1,117 @@
+// performProjectTangent: Curves > Project Tangent: projectTangent turns the end of the selected curve to run on tangent
+// to the selected surface or curve, with the settings of its option box kept in optionVars. $action is 0 to run on the
+// selection and return the command, 1 for the option box, 2 to only return the command, 3 for the option box of the
+// tool named $goToTool.
+
+proc performProjectTangent_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Project Tangent"
+        -iv projectTangentDirection 1
+        -fv projectTangentScale 1.0
+        -iv projectTangentCurvature 0
+        -fv projectTangentCurvatureScale 0.0
+        -fv projectTangentRotate 0.0
+        -iv projectTangentReverse 0
+        -iv projectTangentIgnoreEdges 0;
+}
+
+proc string performProjectTangent_command()
+{
+    performProjectTangent_options(0);
+    return "projectTangent -constructionHistory " + `constructionHistory` + " -replaceOriginal 1"
+        + " -tangentDirection " + `optionVar -query projectTangentDirection`
+        + " -tangentScale " + `optionVar -query projectTangentScale`
+        + " -curvature " + `optionVar -query projectTangentCurvature`
+        + " -curvatureScale " + `optionVar -query projectTangentCurvatureScale`
+        + " -rotate " + `optionVar -query projectTangentRotate`
+        + " -reverseTangent " + `optionVar -query projectTangentReverse`
+        + " -ignoreEdges " + `optionVar -query projectTangentIgnoreEdges`;
+}
+
+proc string[] performProjectTangent_targets()
+{
+    return `ls -selection`;
+}
+
+global proc projectTangentSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performProjectTangent_options($forceFactorySettings);
+    setParent $parent;
+    intFieldGrp -edit -value1 `optionVar -query projectTangentDirection` projectTangentDirectionControl;
+    floatFieldGrp -edit -value1 `optionVar -query projectTangentScale` projectTangentScaleControl;
+    checkBoxGrp -edit -value1 `optionVar -query projectTangentCurvature` projectTangentCurvatureControl;
+    floatFieldGrp -edit -value1 `optionVar -query projectTangentCurvatureScale` projectTangentCurvatureScaleControl;
+    floatFieldGrp -edit -value1 `optionVar -query projectTangentRotate` projectTangentRotateControl;
+    checkBoxGrp -edit -value1 `optionVar -query projectTangentReverse` projectTangentReverseControl;
+    checkBoxGrp -edit -value1 `optionVar -query projectTangentIgnoreEdges` projectTangentIgnoreEdgesControl;
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc projectTangentCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue projectTangentDirection `intFieldGrp -query -value1 projectTangentDirectionControl`;
+    optionVar -floatValue projectTangentScale `floatFieldGrp -query -value1 projectTangentScaleControl`;
+    optionVar -intValue projectTangentCurvature `checkBoxGrp -query -value1 projectTangentCurvatureControl`;
+    optionVar -floatValue projectTangentCurvatureScale
+        `floatFieldGrp -query -value1 projectTangentCurvatureScaleControl`;
+    optionVar -floatValue projectTangentRotate `floatFieldGrp -query -value1 projectTangentRotateControl`;
+    optionVar -intValue projectTangentReverse `checkBoxGrp -query -value1 projectTangentReverseControl`;
+    optionVar -intValue projectTangentIgnoreEdges `checkBoxGrp -query -value1 projectTangentIgnoreEdgesControl`;
+    if ($doIt == 1) {
+        performProjectTangent(0, $goToTool);
+        addToRecentCommandQueue("performProjectTangent(0, \"" + $goToTool + "\")", "ProjectTangent");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performProjectTangent_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true projectTangentOptions`;
+    intFieldGrp -label "Tangent direction (1 U, 2 V, 3 normal):" -numberOfFields 1 projectTangentDirectionControl;
+    floatFieldGrp -label "Tangent scale:" -numberOfFields 1 projectTangentScaleControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Curvature" projectTangentCurvatureControl;
+    floatFieldGrp -label "Curvature scale:" -numberOfFields 1 projectTangentCurvatureScaleControl;
+    floatFieldGrp -label "Tangent rotation:" -numberOfFields 1 projectTangentRotateControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Reverse direction" projectTangentReverseControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Ignore edges" projectTangentIgnoreEdgesControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Project Tangent Tool" -command ("projectTangentCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Project Tangent" -command ("projectTangentCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("projectTangentCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("projectTangentSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Project Tangent Tool Options" : "Project Tangent Options");
+    setOptionBoxHelpTag("ProjectTangent");
+    projectTangentSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performProjectTangent(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performProjectTangent_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performProjectTangent_command();
+    if ($action == 0) {
+        string $targets[] = performProjectTangent_targets();
+        if (size($targets) < 2)
+            error "Select the curve to change, then the surface or curve to match.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

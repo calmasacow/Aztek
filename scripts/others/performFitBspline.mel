@@ -1,0 +1,99 @@
+// performFitBspline: Curves > Fit B-spline: fitBspline fits a cubic curve through the points of each selected curve,
+// within a tolerance, with the settings of its option box kept in optionVars. $action is 0 to run on the selection and
+// return the command, 1 for the option box, 2 to only return the command, 3 for the option box of the tool named
+// $goToTool.
+
+proc performFitBspline_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Fit B-spline"
+        -iv fitBsplineUseGlobalTol 1
+        -fv fitBsplineTolerance 0.01;
+}
+
+proc string performFitBspline_command()
+{
+    performFitBspline_options(0);
+    float $tolerance = `optionVar -query fitBsplineUseGlobalTol` ? `optionVar -query positionalTolerance`
+        : `optionVar -query fitBsplineTolerance`;
+    return "fitBspline -constructionHistory " + `constructionHistory` + " -tolerance " + $tolerance;
+}
+
+proc string[] performFitBspline_targets()
+{
+    return `ls -selection`;
+}
+
+// The tolerance field is used only when the global tolerance isn't.
+global proc fitBsplineVisibility(string $parent, int $useGlobalTol)
+{
+    setParent $parent;
+    floatFieldGrp -edit -enable (!$useGlobalTol) fitBsplineToleranceControl;
+}
+
+global proc fitBsplineSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performFitBspline_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query fitBsplineUseGlobalTol` fitBsplineUseGlobalTolControl;
+    floatFieldGrp -edit -value1 `optionVar -query fitBsplineTolerance` fitBsplineToleranceControl;
+    fitBsplineVisibility($parent, `optionVar -query fitBsplineUseGlobalTol`);
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc fitBsplineCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue fitBsplineUseGlobalTol `checkBoxGrp -query -value1 fitBsplineUseGlobalTolControl`;
+    optionVar -floatValue fitBsplineTolerance `floatFieldGrp -query -value1 fitBsplineToleranceControl`;
+    if ($doIt == 1) {
+        performFitBspline(0, $goToTool);
+        addToRecentCommandQueue("performFitBspline(0, \"" + $goToTool + "\")", "FitBspline");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performFitBspline_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true fitBsplineOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use global tolerance" fitBsplineUseGlobalTolControl;
+    floatFieldGrp -label "Tolerance:" -numberOfFields 1 fitBsplineToleranceControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Fit B-spline Tool" -command ("fitBsplineCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Fit B-spline" -command ("fitBsplineCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("fitBsplineCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("fitBsplineSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Fit B-spline Tool Options" : "Fit B-spline Options");
+    setOptionBoxHelpTag("FitBspline");
+    fitBsplineSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performFitBspline(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performFitBspline_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performFitBspline_command();
+    if ($action == 0) {
+        string $targets[] = performFitBspline_targets();
+        if (size($targets) < 1)
+            error "Select the curves to fit.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}
