@@ -5722,6 +5722,10 @@ scenes: the same picture but for line edges.
   tags use the reference node's locked and proxyTag attributes. Tests are
   `crates/aztek_host/tests/procs_reference_editor_panel.rs` and the batch script
   `crates/aztek_host/tests/batch/reference_editor_panel.mel`. Unchecked against the reference.
+- 03/12/2026: filterUI in full: the filter field and status control, object and attribute filter menus, save and delete
+  windows, related-filter procedures, implicit filters, selection and checkbox updates, saved view settings and the
+  HyperShade tab refresh. Implemented from the procedure names, signatures and the itemFilter/itemFilterAttr public
+  flags; the reference script was not opened, held or compared against.
 - 03/12/2026: SequenceEdMenu: the Camera Sequencer's menus and procedures: File, Edit, Create, Shot, Group, View,
   Playblast, camera, audio and track menus, the main, time, shot and track popup items, copy and paste availability,
   split, trim, camera selection and switching, shot image planes, the playback range, playblasts and the scene and
@@ -5735,6 +5739,24 @@ scenes: the same picture but for line edges.
   dynExpression; the callbacks touch a control only when it exists and skip the listener for a node that has gone.
   Tests are `crates/aztek_host/tests/procs_expression_ed_callbacks.rs` and the batch script
   `crates/aztek_host/tests/batch/expression_ed_callbacks.mel`. Unchecked against the reference.
+- 03/12/2026: relationshipEditor in full: the panel and its two lists, task menu and buttons, set-backed make and
+  break relationships, key selection, disallowed items, explicit filters, menu commands and refresh, state save, and
+  every specialised task editor from action/event centric through layers, deformers, partitions, characters, light,
+  hair/fur and UV linking. Implemented from the procedure names, signatures, the sets command and panel conventions;
+  the reference script was not opened, held or compared against.
+- 03/12/2026: the Render Settings Passes tab: the render pass list and contribution map list, create and delete dialogs,
+  pass creation and deletion, layer and map associations, precomp file browsing, renderable and override flags,
+  preset list selection, the default-layer-template option, the association and contribution button states, the script
+  job refresh and the full tab refresh. The render pass registry commands and pass node types are not in Aztek, so the
+  tab keeps its state in optionVars and calls a registry command only when it exists. Tests are
+  `crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs` and the batch script
+  `crates/aztek_host/tests/batch/render_pass_tab.mel`. Unchecked against the reference.
+- 03/12/2026: the Time Editor's create-container options: selection refresh, the add-animation options UI, start and
+  end modes, container and pose actions, audio containers, clip and source imports, isolate and restore, the empty
+  track answer, the content browser and the attribute, duration and selection refreshes. The Time Editor is out of
+  scope, so the options and selection state are kept in optionVars and its commands are called only when they exist.
+  Tests are `crates/aztek_host/tests/procs_te_create_container.rs` and the batch script
+  `crates/aztek_host/tests/batch/te_create_container.mel`. Unchecked against the reference.
 - 03/12/2026: sequenceEditorPanel (50 procedures): the Camera Sequencer panel. Shots are session records over
   sequenceManager1 with a name, start, end, track and camera; create, move, swap, snap, expand/compress, the shot
   queries, playback and time stepping, the panel window, toolbars, shot menu and scroll/time callbacks are here. The
@@ -5746,6 +5768,28 @@ scenes: the same picture but for line edges.
   HIKControlSetNode with session FK/IK maps. State building and the Connect procedures connect matching HIK attributes
   when they exist and keep a session map otherwise; auxiliary effectors/pivots and the SK offsets are locators and
   session records, as the host has no FBX auxiliary slots or offset store. Unchecked against the reference.
+- 03/12/2026: visorPanel: the Visor browser panel's tabs and active tab, content callback registry, disk root folder
+  and browse field, tab create and rename, tab options and the disk, Paint Effects, scene and Sculpt Stamps popups,
+  the stamp selection hooks, framing, saving the panel state and the Help item. Aztek has no Visor control, so the
+  panel is a window with a tab layout and plain text lists and its state is kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_visor_panel.rs` and the batch script `crates/aztek_host/tests/batch/visor_panel.mel`.
+  Unchecked against the reference.
+- 03/12/2026: teEditorPanel: the Time Editor's panel state and toolbar: add, create, remove and delete the panel,
+  mute, ripple, snapping, keep-transitions, real-time refresh and the clip edit mode, the toolbar buttons, playback
+  framing, the root clip id, the panel state and the Help item. The Time Editor is out of scope, so the state is kept
+  in optionVars and the Time Editor is called only when it exists. Tests are
+  `crates/aztek_host/tests/procs_te_editor_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/te_editor_panel.mel`. Unchecked against the reference.
+- 03/12/2026: nodeEditorPanel (64 procedures): the Node Editor panel lifecycle, tabs, options, traversal depth, icon
+  and filter states, display marking menu, graph navigation, add/clear/copy/cut/paste actions and state saving, over
+  the host's nodeEditor command and optionVars. The native editor owns the clipboard, key map, swatches and panel
+  chrome, so those procedures keep the nearest state and menu rather than a full graph clipboard. Unchecked against
+  the reference.
+- 03/12/2026: showEditor (63 procedures): the Attribute Editor surface. showEditor and its exact/history forms select
+  the node and open the host's native Attribute Editor; views, menus, tab markers, notes, display-empty state, preset
+  menus, node/path helpers and tear-off windows are in MEL. The native editor builds the real templates, tabs, buttons
+  and attribute dialogs, so the template and dialog procedures are MEL stand-ins and are marked partial. Unchecked
+  against the reference.
 - 03/12/2026: sequencerUtils (59 procedures): the Camera Sequencer helpers. Shots, their cameras, image planes, ranges,
   groups, active/locked/muted/favourite state, track states, the shot list order and overlap isolation, camera choices,
   image-plane alignment and expressions, playblast folder, the shift/trim steps and custom animation layers are here.

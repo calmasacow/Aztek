@@ -1,0 +1,50 @@
+// teCreateContainer through the bundled script, with no display: the selection, the options UI and start/end modes,
+// a container and a pose action, isolate and restore, and the refresh procedures.
+
+source teCreateContainer;
+
+window teBatchWin;
+columnLayout teBatchLayout;
+textScrollList teCreateObjectList;
+textFieldGrp teCreateStartTimeField;
+textFieldGrp teCreateTrackField;
+textFieldGrp teCreateDurationField;
+checkBoxGrp -numberOfCheckBoxes 1 -label "" teCreateUseStartTimeCheck;
+checkBoxGrp -numberOfCheckBoxes 1 -label "" teCreateNewTrackCheck;
+checkBoxGrp -numberOfCheckBoxes 1 -label "" teCreatePoseOnlyCheck;
+checkBoxGrp -numberOfCheckBoxes 1 -label "" teCreateShowOptionsCheck;
+
+polyCube -name teBatchCube;
+select -r teBatchCube;
+selectionChangedCB();
+if (`optionVar -query teCreateSelectedObjects` != "teBatchCube")
+    error "The selected object was not kept.";
+teCreateAddAnimOptionsUI("", 1, 1, 5.0, 0, "track1", "teBatchCube", 0);
+teCreateContainerSaveOptions(0);
+teStartSetToAnimStart();
+teEndSetToAnimEnd();
+if (`teCreateContainer(1, 0, "track1")` != 1)
+    error "The container action did not run.";
+if (`teCreateContainerAt(1, 2.0, 0, "track1", "teBatchCube")` != 1)
+    error "The container at a time did not run.";
+if (`teCreateAudioContainer("track1")` != "track1")
+    error "The audio container action did not answer.";
+if (`teCreatePoseClip(1, "track1")` != 1)
+    error "The pose action did not run.";
+teCreateAnimSourceOnlyCB(1);
+teShowOptionsOnEveryAddCB(1, 0);
+teOriginalTimeAndDurationCB();
+teUpdateDurationCB();
+teImportAnimationClip("track1");
+teImportAnimationSource();
+teOpenContentBrowser();
+teIsolateSelection({"teBatchCube"}, {1}, {0});
+teRestoreSelection({"teBatchCube"}, {1}, {0});
+teRefreshAttributesOptions("teBatchCube", 1, 1.0, 0);
+teRefreshCreateContainerNumAttr("teBatchCube", 1);
+teRefreshSetSelectionOption(1, "teBatchCube", 0);
+teRefreshOptionsUI(1, "teBatchCube", 1, 1.0, 0);
+teCreateContainerOptionVars(1, 0);
+teCreateContainerResetOptions(1, "teBatchCube", 1, 2.0, 0);
+
+deleteUI -window teBatchWin;

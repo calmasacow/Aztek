@@ -1,0 +1,504 @@
+// filterUI: the object and attribute filter controls shared by the Outliner, Hypergraph and other editors. A view
+// keeps its current filters and their menus in optionVars; the filters themselves are the itemFilter and
+// itemFilterAttr objects the editors use.
+
+global string $gFilterUISavedFilters[] = {};
+global string $gFilterUIViews[] = {};
+
+proc string filterUIFieldName(string $view) { return ($view + "FilterField"); }
+proc string filterUIMenuName(string $view) { return ($view + "FilterMenu"); }
+proc string filterUIPopupName(string $view) { return ($view + "FilterPopup"); }
+proc string filterUIStatusName(string $view) { return ($view + "FilterStatus"); }
+
+proc string filterUIGetOption(string $view, string $name, string $fallback)
+{
+    string $key = "filterUI_" + $view + "_" + $name;
+    if (!`optionVar -exists $key`) {
+        return $fallback;
+    }
+    return `optionVar -query $key`;
+}
+
+proc int filterUIGetInt(string $view, string $name, int $fallback)
+{
+    string $key = "filterUI_" + $view + "_" + $name;
+    if (!`optionVar -exists $key`) {
+        return $fallback;
+    }
+    return `optionVar -query $key`;
+}
+
+proc filterUIPut(string $view, string $name, string $value)
+{
+    optionVar -stringValue ("filterUI_" + $view + "_" + $name) $value;
+}
+
+global proc string filterUIGetMenu(string $view)
+{
+    return filterUIMenuName($view);
+}
+
+global proc string filterUIGetPopupMenu(string $view)
+{
+    return filterUIPopupName($view);
+}
+
+global proc string filterUIGetObjectMenu(string $menu)
+{
+    return ($menu + "Object");
+}
+
+global proc filterUIRememberView(string $view)
+{
+    global string $gFilterUIViews[];
+    int $at = 0;
+    while ($at < size($gFilterUIViews)) {
+        if ($gFilterUIViews[$at] == $view) {
+            return;
+        }
+        $at++;
+    }
+    $gFilterUIViews[size($gFilterUIViews)] = $view;
+}
+
+global proc string filterUICreateField(string $view, string $parent)
+{
+    string $field = filterUIFieldName($view);
+    if (!`control -exists $field`) {
+        setParent $parent;
+        textField $field;
+    }
+    filterUIRememberView($view);
+    return $field;
+}
+
+global proc int filterUIAttachField(string $view, string $textField)
+{
+    if (!`control -exists $textField`) {
+        return 0;
+    }
+    textField -edit -changeCommand ("filterUIHandleField \"" + $view + "\" \"" + $textField + "\"") $textField;
+    return 1;
+}
+
+global proc int filterUIAttachFilterStatusControl(string $view, string $statusControl)
+{
+    filterUIPut($view, "statusControl", $statusControl);
+    return 1;
+}
+
+global proc string filterUICreateMenuSub(string $view, string $parent, int $subMenu, int $attributesMenuOnly)
+{
+    string $menu = filterUIMenuName($view);
+    if (!`menu -exists $menu`) {
+        if ($subMenu) {
+            menuItem -subMenu true -label "Filters" -parent $parent $menu;
+        } else {
+            menu $menu;
+        }
+    }
+    setParent -menu $menu;
+    menu -edit -deleteAllItems $menu;
+    string $filters[];
+    if (!$attributesMenuOnly) {
+        $filters = `itemFilter -listUserFilters`;
+        for ($filter in $filters) {
+            menuItem -label $filter -command ("filterUIHandleObjectFilterMenuItem \"" + $view + "\" \"" + $menu + "\" \"" + $filter + "\" \"" + filterUIGetOption($view, "objectFilter", "") + "\"");
+        }
+    }
+    if ($attributesMenuOnly || !$attributesMenuOnly) {
+        $filters = `itemFilterAttr -listUserFilters`;
+        for ($filter in $filters) {
+            menuItem -label $filter -command ("filterUIHandleAttributeFilterMenuItem \"" + $view + "\" \"" + $menu + "\" \"" + $filter + "\" \"" + filterUIGetOption($view, "attributeFilter", "") + "\"");
+        }
+    }
+    filterUIRememberView($view);
+    return $menu;
+}
+
+global proc string filterUICreateMenu(string $view, string $parent)
+{
+    return filterUICreateMenuSub($view, $parent, 0, 0);
+}
+
+global proc int filterUISetImplicitFilterNoApply(string $view, string $filter)
+{
+    filterUIPut($view, "implicitFilter", $filter);
+    return 1;
+}
+
+global proc int filterUISetImplicitFilter(string $view, string $filter)
+{
+    filterUIPut($view, "implicitFilter", $filter);
+    return filterUIHandleObjectFilterMenuItem($view, filterUIMenuName($view), $filter, $filter);
+}
+
+global proc int filterUISetRelatedFiltersProcedure(string $view, string $procName)
+{
+    filterUIPut($view, "relatedFilters", $procName);
+    return 1;
+}
+
+global proc int filterUISetRelatedAttrFiltersProcedure(string $view, string $procName)
+{
+    filterUIPut($view, "relatedAttrFilters", $procName);
+    return 1;
+}
+
+global proc int filterUIHandleField(string $view, string $textField)
+{
+    if (!`control -exists $textField`) {
+        return 0;
+    }
+    string $text = `textField -query -text $textField`;
+    if ($text == "") {
+        return 0;
+    }
+    string $name = "filterUI_" + $view + "_pattern";
+    catchQuiet(`itemFilter -byName $text $name`);
+    filterUIPut($view, "pattern", $text);
+    filterUIUpdateFilterStatus($view, 1);
+    return 1;
+}
+
+global proc int filterUIHandleObjectFilterMenuItem(string $view, string $objectMenu, string $menuItem, string $selectedFilter)
+{
+    filterUIPut($view, "objectFilter", $menuItem);
+    string $editor = filterUIGetOption($view, "editor", $view);
+    if (`outlinerEditor -query -exists $editor`) {
+        catchQuiet(`outlinerEditor -edit -filter $menuItem $editor`);
+    }
+    filterUIUpdateFilterStatus($view, 1);
+    return 1;
+}
+
+global proc int filterUIHandleAttributeFilterMenuItem(string $view, string $attributeMenu, string $menuItem, string $selectedFilter)
+{
+    filterUIPut($view, "attributeFilter", $menuItem);
+    filterUIUpdateFilterStatus($view, 1);
+    return 1;
+}
+
+global proc int filterUIHandleSelectAllObjectFilters(string $view, string $objectMenu, string $menuItem, int $select)
+{
+    string $filters[] = `itemFilter -listUserFilters`;
+    filterUIPut($view, "objectFilter", $select ? stringArrayToString($filters, ",") : "");
+    return size($filters);
+}
+
+global proc int filterUIHandleSelectAllAttributeFilters(string $view, string $attributeMenu, string $menuItem, int $select)
+{
+    string $filters[] = `itemFilterAttr -listUserFilters`;
+    filterUIPut($view, "attributeFilter", $select ? stringArrayToString($filters, ",") : "");
+    return size($filters);
+}
+
+global proc int filterUIInvertFilter(string $view, string $menuItem)
+{
+    string $filter = filterUIGetOption($view, "objectFilter", "");
+    if ($filter != "") {
+        catchQuiet(`itemFilter -edit -negate true $filter`);
+    }
+    filterUIPut($view, "inverted", "1");
+    return 1;
+}
+
+global proc int filterUIClearField(string $view)
+{
+    string $field = filterUIFieldName($view);
+    if (`control -exists $field`) {
+        textField -edit -text "" $field;
+    }
+    filterUIPut($view, "pattern", "");
+    return 1;
+}
+
+global proc int filterUIClearFilter(string $view)
+{
+    filterUIPut($view, "objectFilter", "");
+    filterUIPut($view, "attributeFilter", "");
+    filterUIPut($view, "pattern", "");
+    string $editor = filterUIGetOption($view, "editor", $view);
+    if (`outlinerEditor -query -exists $editor`) {
+        catchQuiet(`outlinerEditor -edit -filter "" $editor`);
+    }
+    return 1;
+}
+
+global proc int filterUIClearNonMenuFilter(string $view)
+{
+    filterUIPut($view, "pattern", "");
+    filterUIPut($view, "implicitFilter", "");
+    return 1;
+}
+
+global proc int filterUIClearFilterStatusControl(string $view)
+{
+    string $control = filterUIGetOption($view, "statusControl", "");
+    if ($control != "" && `control -exists $control`) {
+        control -edit -enable false $control;
+    }
+    return 1;
+}
+
+global proc int filterUIClearMenu(string $view)
+{
+    string $menu = filterUIMenuName($view);
+    if (`menu -exists $menu`) {
+        menu -edit -deleteAllItems $menu;
+    }
+    return 1;
+}
+
+global proc int filterUIClearPopupMenu(string $view)
+{
+    string $popup = filterUIPopupName($view);
+    if (`popupMenu -exists $popup`) {
+        popupMenu -edit -deleteAllItems $popup;
+    }
+    return 1;
+}
+
+global proc filterUIDeleteFilterMenu()
+{
+    string $menu = "filterUIDeleteFilterMenu";
+    if (`menu -exists $menu`) {
+        menu -edit -deleteAllItems $menu;
+    }
+}
+
+// The save window.
+global proc int filterUIShowSaveFilterWindow(string $view, string $saveFilterMenuItem)
+{
+    string $window = "filterUISaveWindow";
+    if (!`window -exists $window`) {
+        window -title "Save Filter" -widthHeight 380 260 $window;
+        columnLayout;
+        textFieldGrp -label "Object Filter" filterUIObjectNameField;
+        checkBoxGrp -label "Save Object Filter" filterUIObjectSaveCheckBox;
+        textFieldGrp -label "Attribute Filter" filterUIAttributeNameField;
+        checkBoxGrp -label "Save Attribute Filter" filterUIAttributeSaveCheckBox;
+        button -label "Save" -command ("filterUISaveFilter \"" + $view + "\" \"" + $window + "\" \"filterUISaveButton\" \"filterUIObjectSaveCheckBox\" \"filterUIObjectNameField\" \"filterUIAttributeSaveCheckBox\" \"filterUIAttributeNameField\"") filterUISaveButton;
+        setParent ..;
+    }
+    showWindow $window;
+    return 1;
+}
+
+global proc int filterUIUpdateSaveFilterWindow(string $saveButton, string $objectSaveCheckBox, string $objectNameField, string $attributeSaveCheckBox, string $attributeNameField)
+{
+    int $saveObject = `checkBoxGrp -query -v1 $objectSaveCheckBox`;
+    int $saveAttribute = `checkBoxGrp -query -v1 $attributeSaveCheckBox`;
+    string $objectName = `textFieldGrp -query -text $objectNameField`;
+    string $attributeName = `textFieldGrp -query -text $attributeNameField`;
+    optionVar -intValue filterUISaveObject $saveObject;
+    optionVar -intValue filterUISaveAttribute $saveAttribute;
+    optionVar -stringValue filterUIObjectName $objectName;
+    optionVar -stringValue filterUIAttributeName $attributeName;
+    return 1;
+}
+
+global proc int filterUISaveFilter(string $view, string $window, string $saveButton, string $objectSaveCheckBox, string $objectNameField, string $attributeSaveCheckBox, string $attributeNameField)
+{
+    global string $gFilterUISavedFilters[];
+    filterUIUpdateSaveFilterWindow($saveButton, $objectSaveCheckBox, $objectNameField, $attributeSaveCheckBox, $attributeNameField);
+    string $objects = `optionVar -query filterUIObjectName`;
+    string $attributes = `optionVar -query filterUIAttributeName`;
+    if (`optionVar -query filterUISaveObject`) {
+        catchQuiet(`itemFilter -byName $objects $objects`);
+        $gFilterUISavedFilters[size($gFilterUISavedFilters)] = $objects;
+    }
+    if (`optionVar -query filterUISaveAttribute`) {
+        catchQuiet(`itemFilterAttr -byName $attributes $attributes`);
+        $gFilterUISavedFilters[size($gFilterUISavedFilters)] = $attributes;
+    }
+    optionVar -remove filterUISavedFilters;
+    for ($saved in $gFilterUISavedFilters) {
+        optionVar -stringValueAppend filterUISavedFilters $saved;
+    }
+    return 1;
+}
+
+// The delete window.
+global proc int filterUIShowDeleteFilterWindow(string $deleteFilterMenuItem)
+{
+    string $window = "filterUIDeleteWindow";
+    if (!`window -exists $window`) {
+        window -title "Delete Filter" -widthHeight 320 240 $window;
+        columnLayout;
+        textScrollList filterUIDeleteList;
+        button -label "Delete" -command "filterUIDeleteFilterMenu" filterUIDeleteButton;
+        setParent ..;
+        string $filters[] = `itemFilter -listUserFilters`;
+        for ($filter in $filters) {
+            textScrollList -edit -append $filter filterUIDeleteList;
+        }
+    }
+    showWindow $window;
+    return 1;
+}
+
+global proc int filterUIUpdateDeleteFilterWindow(string $deleteButton, string $filterTabs, string $objectFilterList, string $attributeFilterList)
+{
+    optionVar -intValue filterUIDeleteReady 1;
+    return 1;
+}
+
+global proc int filterUIOnDeleteCB(string $filterToDelete)
+{
+    global string $gFilterUISavedFilters[];
+    string $kept[];
+    for ($filter in $gFilterUISavedFilters) {
+        if ($filter != $filterToDelete) {
+            $kept[size($kept)] = $filter;
+        }
+    }
+    $gFilterUISavedFilters = $kept;
+    optionVar -remove filterUISavedFilters;
+    for ($saved in $gFilterUISavedFilters) {
+        optionVar -stringValueAppend filterUISavedFilters $saved;
+    }
+    return 1;
+}
+
+global proc int filterUIDeleteFilter(string $filterTabs, string $objectFilterList, string $attributeFilterList)
+{
+    if (`control -exists $objectFilterList`) {
+        string $selected[] = `textScrollList -query -selectItem $objectFilterList`;
+        for ($filter in $selected) {
+            filterUIOnDeleteCB($filter);
+        }
+    }
+    return 1;
+}
+
+global proc int filterUIShowFilterMenu(string $view, string $menu)
+{
+    if (`menu -exists $menu`) {
+        setParent -menu $menu;
+    }
+    return 1;
+}
+
+global proc int filterUIShowObjectFilterMenu(string $view, string $menu)
+{
+    return filterUIShowFilterMenu($view, $menu);
+}
+
+global proc int filterUIShowAttributeFilterMenu(string $view, string $menu)
+{
+    return filterUIShowFilterMenu($view, $menu);
+}
+
+global proc int filterUIFilterSelection(string $view, string $saveFilterMenuItem)
+{
+    string $objects[] = `ls -sl`;
+    filterUIUpdateFilterSelection($view, $objects, {});
+    return size($objects);
+}
+
+global proc filterUIUpdateFilterSelection(string $view, string $objects[], string $attributes[])
+{
+    filterUIPut($view, "selectionObjects", stringArrayToString($objects, ","));
+    filterUIPut($view, "selectionAttributes", stringArrayToString($attributes, ","));
+}
+
+global proc int filterUIUpdateFilterStatus(string $view, int $status)
+{
+    string $control = filterUIGetOption($view, "statusControl", "");
+    if ($control != "" && `control -exists $control`) {
+        control -edit -enable ($status != 0) $control;
+    }
+    return $status;
+}
+
+global proc filterUISetDefaultOptions(string $view, string $menu, string $options[])
+{
+    int $at = 0;
+    while ($at < size($options)) {
+        filterUIPut($view, "option" + $at, $options[$at]);
+        $at++;
+    }
+}
+
+global proc filterUIRefreshView(string $view)
+{
+    filterUIUpdateFilterStatus($view, 1);
+}
+
+global proc int filterUIRemoveView(string $view)
+{
+    global string $gFilterUIViews[];
+    string $kept[];
+    for ($each in $gFilterUIViews) {
+        if ($each != $view) {
+            $kept[size($kept)] = $each;
+        }
+    }
+    $gFilterUIViews = $kept;
+    return 1;
+}
+
+global proc filterUIRestoreSavedSettings(string $view, string $menu)
+{
+    string $filter = filterUIGetOption($view, "objectFilter", "");
+    if ($filter != "") {
+        filterUIHandleObjectFilterMenuItem($view, $menu, $filter, $filter);
+    }
+}
+
+global proc filterUIRestoreAllSavedSettings()
+{
+    global string $gFilterUIViews[];
+    for ($view in $gFilterUIViews) {
+        filterUIRestoreSavedSettings($view, filterUIMenuName($view));
+    }
+}
+
+global proc filterUISelectAttributes(string $view)
+{
+    string $attributes[] = `channelBox -query -selectedMainAttributes mainChannelBox`;
+    filterUIUpdateFilterSelection($view, `ls -sl`, $attributes);
+}
+
+global proc filterUISelectAttributesCheckbox(string $attr, int $state, string $view)
+{
+    string $selected = filterUIGetOption($view, "selectionAttributes", "");
+    string $parts[] = stringToStringArray($selected, ",");
+    if ($state) {
+        $parts[size($parts)] = $attr;
+    } else {
+        string $kept[];
+        for ($part in $parts) {
+            if ($part != $attr) {
+                $kept[size($kept)] = $part;
+            }
+        }
+        $parts = $kept;
+    }
+    filterUIPut($view, "selectionAttributes", stringArrayToString($parts, ","));
+}
+
+global proc filterUIUpdateSelectAttributesCheckboxes(string $view)
+{
+    return;
+}
+
+global proc int isADefaultRenderLayerFilter(string $filterName)
+{
+    string $defaults[] = { "renderable", "lights", "camera", "geometry" };
+    for ($filter in $defaults) {
+        if ($filter == $filterName) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+global proc refreshHyperShadePaneFrontTab(string $tabLayout, int $frameGraph)
+{
+    if (`control -exists $tabLayout`) {
+        tabLayout -edit -selectTabIndex 1 $tabLayout;
+    }
+    optionVar -intValue hypershadeFrameGraph $frameGraph;
+}
