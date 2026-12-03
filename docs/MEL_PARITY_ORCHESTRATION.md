@@ -51,11 +51,17 @@ This is a rule of the work, not advice.
 - The only overlap allowed is the public surface: procedure names, their argument names, flag names and signatures,
   which scripts and saved files depend on. The inside of a procedure is written from its documented behaviour and the
   tests, in our own structure and names.
+- Global variables whose name begins with `$g` are shared state that other scripts read and write: keep the name and
+  its declaration as they are.
+- A call to a procedure defined in another script, with its arguments, is parity surface and may match line for
+  line. Only the code inside procedures defined in this file has to be ours.
 - Do not start from a reference file and edit it. Write a new file that implements the behaviour.
 - Before an item is pushed, its author runs a line-by-line diff and a longest-common-substring or n-gram comparison
   of each added or changed script against the reference software's file, and records the result in the handoff note.
-- The verification agent runs the same comparison. A file with an identical body line, comment or string beyond the
-  `global proc` signature line is rejected and returns to implementation. It is never merged.
+- The verification agent runs the same comparison, exempting the `$g` global lines and the call-only lines to
+  procedures defined elsewhere, and records both excluded counts. A file with an identical body line, comment or
+  string beyond those and the `global proc` signature line is rejected and returns to implementation. It is never
+  merged.
 - A reviewer who suspects copying stops the item, records the comparison, and asks for a rewrite of the affected
   procedures rather than a reword.
 
