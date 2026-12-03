@@ -1,0 +1,96 @@
+// performPolyMove: Edit Mesh > Transform: a polyMoveFacet, polyMoveEdge or polyMoveVertex node on the selected
+// faces, edges or vertices, whose manipulator then moves them. $comp names the component: "Facet" (or "Face"),
+// "Edge" or "Vertex". The option box sets world or object space and a random offset, kept in optionVars per
+// component. $option: 0 runs and returns the command, 1 opens the option box, 2 only returns the command.
+
+// The command's own name for a component, "" for one it doesn't know.
+proc string performPolyMove_component(string $comp)
+{
+    string $c = tolower($comp);
+    if ($c == "facet" || $c == "face")
+        return "Facet";
+    if ($c == "edge")
+        return "Edge";
+    if ($c == "vertex")
+        return "Vertex";
+    return "";
+}
+
+proc performPolyMove_options(string $c, int $force)
+{
+    optionVar -init $force -category ("Modeling.Edit Mesh.Transform " + $c)
+        -iv ("polyMove" + $c + "WorldSpace") 0
+        -fv ("polyMove" + $c + "Random") 0.0;
+}
+
+proc string performPolyMove_command(string $c)
+{
+    performPolyMove_options($c, 0);
+    return "polyMove" + $c + " -constructionHistory 1"
+        + " -worldSpace " + `optionVar -query ("polyMove" + $c + "WorldSpace")`
+        + " -random " + `optionVar -query ("polyMove" + $c + "Random")`;
+}
+
+global proc performPolyMoveSetup(string $comp, string $parent, int $forceFactorySettings)
+{
+    string $c = performPolyMove_component($comp);
+    performPolyMove_options($c, $forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query ("polyMove" + $c + "WorldSpace")` ? 2 : 1) polyMoveSpaceRadio;
+    floatSliderGrp -edit -value `optionVar -query ("polyMove" + $c + "Random")` polyMoveRandomSlider;
+}
+
+global proc performPolyMoveCallback(string $comp, string $parent, int $doIt)
+{
+    string $c = performPolyMove_component($comp);
+    setParent $parent;
+    optionVar -intValue ("polyMove" + $c + "WorldSpace") (`radioButtonGrp -query -select polyMoveSpaceRadio` == 2);
+    optionVar -floatValue ("polyMove" + $c + "Random") `floatSliderGrp -query -value polyMoveRandomSlider`;
+    if ($doIt) {
+        performPolyMove($comp, 0);
+        addToRecentCommandQueue ("performPolyMove \"" + $comp + "\" 0") ("Transform" + $c);
+    }
+}
+
+proc performPolyMove_optionBox(string $comp)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyMoveOptions`;
+    radioButtonGrp -label "Space:" -numberOfRadioButtons 2 -labelArray2 "Local" "World" polyMoveSpaceRadio;
+    floatSliderGrp -label "Random:" -field true -minValue 0 -maxValue 1 polyMoveRandomSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $args = "\"" + $comp + "\" " + $parent;
+    button -edit -label "Transform" -command ("performPolyMoveCallback " + $args + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyMoveCallback " + $args + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyMoveSetup " + $args + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Transform Component Options");
+    setOptionBoxHelpTag("TransformComponent");
+    performPolyMoveSetup($comp, $parent, 0);
+    showOptionBox();
+}
+
+global proc string performPolyMove(string $comp, int $option)
+{
+    string $c = performPolyMove_component($comp);
+    if ($c == "")
+        error ("performPolyMove: the component is Facet, Edge or Vertex, not " + $comp + ".");
+    if ($option == 1) {
+        performPolyMove_optionBox($comp);
+        return "";
+    }
+    string $cmd = performPolyMove_command($c);
+    if ($option == 0) {
+        int $mask = ($c == "Facet") ? 34 : (($c == "Edge") ? 32 : 31);
+        string $items[] = `filterExpand -selectionMask $mask -expand 0`;
+        if (!size($items))
+            error ("Select the " + tolower($comp) + "s to transform.");
+        evalEcho ($cmd + " " + stringArrayToString($items, " "));
+    }
+    return $cmd;
+}

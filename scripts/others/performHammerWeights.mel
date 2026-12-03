@@ -1,0 +1,49 @@
+// performHammerWeights: Skin > Hammer Skin Weights: each selected vertex of a skinned mesh takes the average weights of
+// the vertices around it (weightHammerVerts). It has no settings, so its option box only says so. $action is 0 to run
+// and return the command, 1 for the option box, 2 to only return the command.
+
+global proc hammerWeightsSetup(string $parent, int $forceFactorySettings)
+{
+    setParent $parent;
+}
+
+global proc hammerWeightsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    if ($doIt) {
+        performHammerWeights 0;
+        addToRecentCommandQueue "performHammerWeights 0" "HammerSkinWeights";
+    }
+}
+
+// Builds the option box and shows it.
+global proc hammerWeightsOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    string $parent = `columnLayout -adjustableColumn true hammerWeightsOptionsLayout`;
+    text -label "There are no options to set.";
+    button -edit -label "Hammer" -command ("hammerWeightsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("hammerWeightsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("hammerWeightsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Hammer Skin Weights Options");
+    setOptionBoxHelpTag("HammerSkinWeights");
+    hammerWeightsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performHammerWeights(int $action)
+{
+    if ($action == 1) {
+        hammerWeightsOptions();
+        return "";
+    }
+    string $cmd = "weightHammerVerts";
+    if ($action == 0) {
+        string $verts[] = `filterExpand -selectionMask 31 -expand 1`;
+        if (!size($verts))
+            error "Select the skinned vertices to hammer.";
+        evalEcho ($cmd + " " + stringArrayToString($verts, " "));
+    }
+    return $cmd;
+}

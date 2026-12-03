@@ -1,0 +1,91 @@
+// performCreateColorSet: Color Sets > Create Empty Color Set: polyColorSet -create adds an empty colour set of the
+// given name to each selected mesh, holding alpha, RGB or RGBA, clamped to 0 to 1 or not. The settings are kept in
+// optionVars. $version 1 reads $args as {action}: 0 creates the set, 1 opens the option box, 2 only returns the
+// command. A $ColorSetName other than "" is used in place of the stored name.
+
+proc performCreateColorSet_options(int $force)
+{
+    optionVar -init $force -category "Color.Color Sets.Create Empty Color Set"
+        -sv createColorSetName "colorSet1"
+        -iv createColorSetClamped 0
+        -iv createColorSetRepresentation 3;
+}
+
+proc string performCreateColorSet_representation(int $index)
+{
+    string $names[] = {"A", "RGB", "RGBA"};
+    if ($index < 1 || $index > 3)
+        $index = 3;
+    return $names[$index - 1];
+}
+
+global proc performCreateColorSetSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateColorSet_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query createColorSetName` createColorSetNameField;
+    checkBoxGrp -edit -value1 `optionVar -query createColorSetClamped` createColorSetClampedBox;
+    radioButtonGrp -edit -select `optionVar -query createColorSetRepresentation` createColorSetRepresentationRadio;
+}
+
+global proc performCreateColorSetCallback(string $parent, int $doIt, string $selectCmd)
+{
+    setParent $parent;
+    optionVar -stringValue createColorSetName `textFieldGrp -query -text createColorSetNameField`;
+    optionVar -intValue createColorSetClamped `checkBoxGrp -query -value1 createColorSetClampedBox`;
+    optionVar -intValue createColorSetRepresentation `radioButtonGrp -query -select createColorSetRepresentationRadio`;
+    if ($doIt) {
+        performCreateColorSet("1", {"0"}, "");
+        if ($selectCmd != "")
+            eval $selectCmd;
+    }
+}
+
+proc performCreateColorSet_optionBox(string $selectCmd)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true createColorSetOptions`;
+    textFieldGrp -label "Color set name:" createColorSetNameField;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Clamped" createColorSetClampedBox;
+    radioButtonGrp -label "Representation:" -numberOfRadioButtons 3 -labelArray3 "A" "RGB" "RGBA"
+        createColorSetRepresentationRadio;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $tail = " \"" + encodeString($selectCmd) + "\"";
+    button -edit -label "Create" -command ("performCreateColorSetCallback " + $parent + " 1" + $tail)
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performCreateColorSetCallback " + $parent + " 0" + $tail + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performCreateColorSetSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Create Empty Color Set Options");
+    setOptionBoxHelpTag("CreateColorSet");
+    performCreateColorSetSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performCreateColorSet(string $version, string $args[], string $ColorSetName)
+{
+    int $action = size($args) ? (int)$args[0] : 0;
+    if ($action == 1) {
+        performCreateColorSet_optionBox("");
+        return "";
+    }
+    performCreateColorSet_options(0);
+    string $name = $ColorSetName != "" ? $ColorSetName : `optionVar -query createColorSetName`;
+    string $cmd = "polyColorSet -create -colorSet \"" + $name + "\""
+        + " -clamped " + `optionVar -query createColorSetClamped`
+        + " -representation " + performCreateColorSet_representation(`optionVar -query createColorSetRepresentation`);
+    if ($action == 0) {
+        string $meshes[] = `ls -selection -objectsOnly -dag -type mesh -noIntermediate`;
+        if (!size($meshes))
+            error "Select the meshes to give the color set.";
+        for ($mesh in $meshes)
+            evalEcho ($cmd + " " + $mesh);
+    }
+    return $cmd;
+}

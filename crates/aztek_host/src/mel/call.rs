@@ -172,6 +172,7 @@ fn query_takes_value(cmd: &str, flag: &str) -> bool {
             | ("headsUpDisplay", "getOption")
             | ("gradientControlNoAttr", "valueAtPoint")
             | ("iconTextScrollList", "itemAt" | "visualRectAt")
+            | ("treeView", "children" | "itemExists" | "itemParent" | "isLeaf" | "itemSelected" | "isItemExpanded" | "itemIndex" | "displayLabel" | "itemAnnotation" | "itemVisible")
             | ("copyDeformerWeights", "sourceShape" | "destinationShape" | "sourceDeformer" | "destinationDeformer")
             | (
                 "polySelect",
@@ -416,7 +417,8 @@ pub fn build(cmds: &Commands<Session>, typed: &str, toks: &[Tok]) -> Result<(Str
             }
             let next_is_value = toks.get(i).is_some_and(|n| !is_flag(n));
             if next_is_value && fd.is_some() && (before_q || query_takes_value(&name, &long)) {
-                let arity = fd.map_or(0, |d| d.arity as usize);
+                // treeView's queries name one item, whatever the flag takes in edit mode.
+                let arity = if name == "treeView" { 1 } else { fd.map_or(0, |d| d.arity as usize) };
                 if arity > 1 {
                     // A flag of a set number of values (polySelect -q -edgeRingPath 1 10): all of them.
                     let mut v = Vec::new();

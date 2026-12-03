@@ -1,0 +1,7 @@
+// performSetKeyframe: the older entry to Key > Set Key, kept for scripts and shelf buttons: the action goes on to
+// performSetKeyframeArgList as its version 1 list, with no selection connection.
+
+global proc string performSetKeyframe(int $action)
+{
+    return performSetKeyframeArgList("1", {(string)$action, ""});
+}

@@ -1,0 +1,87 @@
+// boundaryToolScript: Surfaces > Boundary as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolBoundary
+// preference off, 3 and 4 fall back to 1 and 0. The tool takes three or four curves, as boundary4curves sets.
+
+// The tool's own settings: whether it quits once it has run, whether it runs as soon as enough is picked, and how many
+// curves that is. Zero for $forceFactorySettings only fills in those not yet set; non-zero puts them back.
+global proc boundaryToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Boundary"
+        -intValue boundaryEuc 0
+        -intValue boundaryLac $gStartWithAutoComplete
+        -intValue boundaryNumCurves 4;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query boundaryEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query boundaryLac` $goToTool;
+        scriptCtx -edit -setSelectionCount `optionVar -query boundaryNumCurves` $goToTool;
+    }
+}
+
+// How many curves the tool waits for, 3 or 4, kept and given to the tool $goToTool when it exists.
+global proc boundary4curves(int $ncurves, string $goToTool)
+{
+    optionVar -intValue boundaryNumCurves ($ncurves == 3 ? 3 : 4);
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`)
+        scriptCtx -edit -setSelectionCount `optionVar -query boundaryNumCurves` $goToTool;
+}
+
+// Whether the tool runs as soon as enough curves are picked, kept and given to the tool $goToTool when it exists.
+global proc boundaryAutoComplete(int $val, string $goToTool)
+{
+    optionVar -intValue boundaryLac ($val != 0);
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`)
+        scriptCtx -edit -lastAutoComplete ($val != 0) $goToTool;
+}
+
+// The tool settings sheet asks for the values to show.
+global proc boundaryValues(string $toolName)
+{
+    performBoundary(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc boundaryProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc boundaryToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    boundaryToolSetup(0, "");
+    scriptCtx
+        -title "Boundary Tool"
+        -baseClassName "boundary"
+        -exitUponCompletion `optionVar -query boundaryEuc`
+        -totalSelectionSets 1
+        -cumulativeLists true
+        -finalCommandScript "boundaryToolScript 0"
+        -setNoSelectionPrompt "Select the curves to fill between in order."
+        -setSelectionPrompt "Select the next curve."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query boundaryLac`
+        -setAllowExcessCount false
+        -setSelectionCount `optionVar -query boundaryNumCurves`
+        -nurbsCurve true
+        -curveOnSurface true
+        -isoparm true
+        -surfaceEdge true
+        $toolName;
+}
+
+global proc string boundaryToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolBoundary`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "boundaryContext";
+            boundaryToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performBoundary", $setToTool, $toolName);
+}

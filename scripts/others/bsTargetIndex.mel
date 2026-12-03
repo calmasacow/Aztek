@@ -1,0 +1,27 @@
+// bsTargetIndex: the weight index a blend shape weight plug stands for: "bs.weight[2]" or "bs.w[2]" give 2, and a
+// target's alias, "bs.smile", gives its index. -1 when the plug names no weight.
+
+global proc int bsTargetIndex(string $plug)
+{
+    string $index = `match "\\[[0-9]+\\]$" $plug`;
+    if ($index != "" && `match "[.](weight|w)\\[" $plug` != "")
+        return (int)`substring $index 2 (size($index) - 1)`;
+    string $node = `match "^[^.]*" $plug`;
+    string $alias = `substring $plug (size($node) + 2) (size($plug))`;
+    if ($node == "" || $alias == "" || !`objExists $node`)
+        return -1;
+    return blendShapeTargetIndexFromName($node, $alias);
+}
+
+// getIndexForBlendShapeTarget: the weight index of $target on $blendShape, by its weight name, or by the name of the
+// object it was made from (a path or namespace on it is let go). -1 when there is none.
+global proc int getIndexForBlendShapeTarget(string $target, string $blendShape)
+{
+    if (!`objExists $blendShape`)
+        return -1;
+    int $i = blendShapeTargetIndexFromName($blendShape, $target);
+    if ($i >= 0)
+        return $i;
+    string $short = `match "[^|:]*$" $target`;
+    return blendShapeTargetIndexFromName($blendShape, $short);
+}

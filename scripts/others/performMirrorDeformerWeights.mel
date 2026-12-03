@@ -1,0 +1,107 @@
+// performMirrorDeformerWeights: Deform > Mirror Deformer Weights: copyDeformerWeights mirrors the weights of a deformer
+// on the selected object from one side of a plane to the other, with the plane and the direction its option box keeps
+// in optionVars. $action is 0 to run on the selection and return the command, 1 for the option box, 2 to only return
+// the command.
+
+proc performMirrorDeformerWeights_options(int $force)
+{
+    optionVar -init $force -category "Deform.Mirror Deformer Weights"
+        -iv mirrorDeformerWeightsPlane 2
+        -iv mirrorDeformerWeightsPositiveToNegative 1;
+}
+
+proc string performMirrorDeformerWeights_command()
+{
+    performMirrorDeformerWeights_options(0);
+    string $planes[] = {"XY", "YZ", "XZ"};
+    int $plane = `optionVar -query mirrorDeformerWeightsPlane`;
+    if ($plane < 1 || $plane > 3)
+        $plane = 2;
+    string $cmd = "copyDeformerWeights -mirrorMode " + $planes[$plane - 1];
+    if (!`optionVar -query mirrorDeformerWeightsPositiveToNegative`)
+        $cmd += " -mirrorInverse";
+    return $cmd;
+}
+
+// The deformer to mirror: the one named in the option box when it is open and names one, otherwise the deformer
+// nearest the shape on the first selected object that has one. Skin clusters are left to Mirror Skin Weights.
+global proc string mirrorDeformerWeightsSelectedDeformer()
+{
+    if (`textFieldGrp -exists mirrorDeformerWeightsDeformer`) {
+        string $named = `textFieldGrp -query -text mirrorDeformerWeightsDeformer`;
+        if ($named != "" && `objExists $named`)
+            return $named;
+    }
+    for ($obj in `ls -selection -objectsOnly`) {
+        for ($d in `findDeformers $obj`) {
+            if (`nodeType $d` != "skinCluster")
+                return $d;
+        }
+    }
+    return "";
+}
+
+global proc mirrorDeformerWeightsSetup(string $parent, int $forceFactorySettings)
+{
+    performMirrorDeformerWeights_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query mirrorDeformerWeightsPlane` mirrorDeformerWeightsPlaneControl;
+    checkBoxGrp -edit -value1 `optionVar -query mirrorDeformerWeightsPositiveToNegative`
+        mirrorDeformerWeightsDirectionControl;
+    textFieldGrp -edit -text "" mirrorDeformerWeightsDeformer;
+    textFieldGrp -edit -text (mirrorDeformerWeightsSelectedDeformer()) mirrorDeformerWeightsDeformer;
+}
+
+// Keeps what the option box shows, and mirrors when $doIt.
+global proc mirrorDeformerWeightsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue mirrorDeformerWeightsPlane `radioButtonGrp -query -select mirrorDeformerWeightsPlaneControl`;
+    optionVar -intValue mirrorDeformerWeightsPositiveToNegative
+        `checkBoxGrp -query -value1 mirrorDeformerWeightsDirectionControl`;
+    if ($doIt) {
+        performMirrorDeformerWeights 0;
+        addToRecentCommandQueue "performMirrorDeformerWeights 0" "MirrorDeformerWeights";
+    }
+}
+
+// Builds the option box and shows it.
+global proc mirrorDeformerWeightsOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true mirrorDeformerWeightsOptionsLayout`;
+    textFieldGrp -label "Deformer:" mirrorDeformerWeightsDeformer;
+    radioButtonGrp -label "Mirror across:" -numberOfRadioButtons 3 -labelArray3 "XY" "YZ" "XZ"
+        mirrorDeformerWeightsPlaneControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Direction: positive to negative" mirrorDeformerWeightsDirectionControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Mirror" -command ("mirrorDeformerWeightsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("mirrorDeformerWeightsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("mirrorDeformerWeightsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Mirror Deformer Weights Options");
+    setOptionBoxHelpTag("MirrorDeformerWeights");
+    mirrorDeformerWeightsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performMirrorDeformerWeights(int $action)
+{
+    if ($action == 1) {
+        mirrorDeformerWeightsOptions();
+        return "";
+    }
+    string $cmd = performMirrorDeformerWeights_command();
+    if ($action == 0) {
+        string $deformer = mirrorDeformerWeightsSelectedDeformer();
+        if ($deformer == "")
+            error "Select an object with a deformer whose weights to mirror.";
+        evalEcho ($cmd + " -sourceDeformer " + $deformer + " -destinationDeformer " + $deformer);
+    }
+    return $cmd;
+}

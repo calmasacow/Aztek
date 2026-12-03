@@ -846,10 +846,10 @@ appHome	updateRecentFiles	done	auto
 appHome	urf	done	auto
 appHome	v	done	auto
 appHome	visible	done	auto
-applyAttrPattern	nodeType	missing	
-applyAttrPattern	nt	missing	
-applyAttrPattern	patternName	missing	
-applyAttrPattern	pn	missing	
+applyAttrPattern	nodeType	done	auto
+applyAttrPattern	nt	done	auto
+applyAttrPattern	patternName	done	auto
+applyAttrPattern	pn	done	auto
 applyMetadata	fmt	missing	
 applyMetadata	format	missing	
 applyMetadata	scene	missing	
@@ -4204,24 +4204,24 @@ bezierInfo	oas	done	auto
 bezierInfo	onlyAnchorsSelected	done	auto
 bezierInfo	onlyTangentsSelected	done	auto
 bezierInfo	ots	done	auto
-binMembership	add	missing	
-binMembership	addToBin	missing	
-binMembership	ex	missing	
-binMembership	exists	missing	
-binMembership	ibn	missing	
-binMembership	inheritBinsFromNodes	missing	
-binMembership	isValidBinName	missing	
-binMembership	ivn	missing	
-binMembership	lb	missing	
-binMembership	listBins	missing	
-binMembership	makeExclusive	missing	
-binMembership	mke	missing	
-binMembership	nfc	missing	
-binMembership	notifyChanged	missing	
-binMembership	q	missing	
-binMembership	query	missing	
-binMembership	removeFromBin	missing	
-binMembership	rm	missing	
+binMembership	add	done	auto
+binMembership	addToBin	done	auto
+binMembership	ex	done	auto
+binMembership	exists	done	auto
+binMembership	ibn	done	auto
+binMembership	inheritBinsFromNodes	done	auto
+binMembership	isValidBinName	done	auto
+binMembership	ivn	done	auto
+binMembership	lb	done	auto
+binMembership	listBins	done	auto
+binMembership	makeExclusive	done	auto
+binMembership	mke	done	auto
+binMembership	nfc	done	auto
+binMembership	notifyChanged	done	auto
+binMembership	q	done	auto
+binMembership	query	done	auto
+binMembership	removeFromBin	done	auto
+binMembership	rm	done	auto
 bindSkin	bcp	done	auto
 bindSkin	bp	done	auto
 bindSkin	byClosestPoint	done	auto
@@ -5281,24 +5281,24 @@ cameraSet	order	missing
 cameraSet	os	missing	
 cameraSet	q	missing	
 cameraSet	query	missing	
-cameraView	ab	missing	
-cameraView	addBookmark	missing	
-cameraView	an	missing	
-cameraView	animate	missing	
-cameraView	bookmarkType	missing	
-cameraView	c	missing	
-cameraView	camera	missing	
-cameraView	e	missing	
-cameraView	edit	missing	
-cameraView	n	missing	
-cameraView	name	missing	
-cameraView	rb	missing	
-cameraView	removeBookmark	missing	
-cameraView	sc	missing	
-cameraView	setCamera	missing	
-cameraView	setView	missing	
-cameraView	sv	missing	
-cameraView	typ	missing	
+cameraView	ab	done	auto
+cameraView	addBookmark	done	auto
+cameraView	an	partial	crates/aztek_host/src/cam_view.rs; taken, the camera moves at once rather than over time
+cameraView	animate	partial	crates/aztek_host/src/cam_view.rs; taken, the camera moves at once rather than over time
+cameraView	bookmarkType	done	auto
+cameraView	c	done	auto
+cameraView	camera	done	auto
+cameraView	e	done	auto
+cameraView	edit	done	auto
+cameraView	n	done	auto
+cameraView	name	done	auto
+cameraView	rb	done	auto
+cameraView	removeBookmark	done	auto
+cameraView	sc	done	auto
+cameraView	setCamera	done	auto
+cameraView	setView	done	auto
+cameraView	sv	done	auto
+cameraView	typ	done	auto
 canvas	ann	done	auto
 canvas	annotation	done	auto
 canvas	backgroundColor	done	auto
@@ -6141,22 +6141,22 @@ clipEditor	upd	missing
 clipEditor	updateMainConnection	missing	
 clipEditor	useTemplate	done	auto
 clipEditor	ut	done	auto
-clipEditorCurrentTimeCtx	ch	missing	
-clipEditorCurrentTimeCtx	e	missing	
-clipEditorCurrentTimeCtx	edit	missing	
-clipEditorCurrentTimeCtx	ex	missing	
-clipEditorCurrentTimeCtx	exists	missing	
-clipEditorCurrentTimeCtx	history	missing	
-clipEditorCurrentTimeCtx	i1	missing	
-clipEditorCurrentTimeCtx	i2	missing	
-clipEditorCurrentTimeCtx	i3	missing	
-clipEditorCurrentTimeCtx	image1	missing	
-clipEditorCurrentTimeCtx	image2	missing	
-clipEditorCurrentTimeCtx	image3	missing	
-clipEditorCurrentTimeCtx	n	missing	
-clipEditorCurrentTimeCtx	name	missing	
-clipEditorCurrentTimeCtx	q	missing	
-clipEditorCurrentTimeCtx	query	missing	
+clipEditorCurrentTimeCtx	ch	done	auto
+clipEditorCurrentTimeCtx	e	done	auto
+clipEditorCurrentTimeCtx	edit	done	auto
+clipEditorCurrentTimeCtx	ex	done	auto
+clipEditorCurrentTimeCtx	exists	done	auto
+clipEditorCurrentTimeCtx	history	done	auto
+clipEditorCurrentTimeCtx	i1	done	auto
+clipEditorCurrentTimeCtx	i2	done	auto
+clipEditorCurrentTimeCtx	i3	done	auto
+clipEditorCurrentTimeCtx	image1	done	auto
+clipEditorCurrentTimeCtx	image2	done	auto
+clipEditorCurrentTimeCtx	image3	done	auto
+clipEditorCurrentTimeCtx	n	done	auto
+clipEditorCurrentTimeCtx	name	done	auto
+clipEditorCurrentTimeCtx	q	done	auto
+clipEditorCurrentTimeCtx	query	done	auto
 clipMatching	cd	done	auto
 clipMatching	clipDst	done	auto
 clipMatching	clipSrc	done	auto
@@ -6741,24 +6741,24 @@ color	rgb	done	auto
 color	rgbColor	done	auto
 color	ud	done	auto
 color	userDefined	done	auto
-colorAtPoint	coordU	missing	
-colorAtPoint	coordV	missing	
-colorAtPoint	maxU	missing	
-colorAtPoint	maxV	missing	
-colorAtPoint	minU	missing	
-colorAtPoint	minV	missing	
-colorAtPoint	mu	missing	
-colorAtPoint	mv	missing	
-colorAtPoint	o	missing	
-colorAtPoint	output	missing	
-colorAtPoint	samplesU	missing	
-colorAtPoint	samplesV	missing	
-colorAtPoint	su	missing	
-colorAtPoint	sv	missing	
-colorAtPoint	u	missing	
-colorAtPoint	v	missing	
-colorAtPoint	xu	missing	
-colorAtPoint	xv	missing	
+colorAtPoint	coordU	done	auto
+colorAtPoint	coordV	done	auto
+colorAtPoint	maxU	done	auto
+colorAtPoint	maxV	done	auto
+colorAtPoint	minU	done	auto
+colorAtPoint	minV	done	auto
+colorAtPoint	mu	done	auto
+colorAtPoint	mv	done	auto
+colorAtPoint	o	done	auto
+colorAtPoint	output	done	auto
+colorAtPoint	samplesU	done	auto
+colorAtPoint	samplesV	done	auto
+colorAtPoint	su	done	auto
+colorAtPoint	sv	done	auto
+colorAtPoint	u	done	auto
+colorAtPoint	v	done	auto
+colorAtPoint	xu	done	auto
+colorAtPoint	xv	done	auto
 colorEditor	a	done	auto
 colorEditor	alpha	done	auto
 colorEditor	hsv	done	auto
@@ -8526,12 +8526,12 @@ crashInfo	q	done	auto
 crashInfo	query	done	auto
 crashInfo	savedBeforeCrash	done	auto
 crashInfo	sbc	done	auto
-createAttrPatterns	patternDefinition	missing	
-createAttrPatterns	patternFile	missing	
-createAttrPatterns	patternType	missing	
-createAttrPatterns	pd	missing	
-createAttrPatterns	pf	missing	
-createAttrPatterns	pt	missing	
+createAttrPatterns	patternDefinition	done	auto
+createAttrPatterns	patternFile	done	auto
+createAttrPatterns	patternType	done	auto
+createAttrPatterns	pd	done	auto
+createAttrPatterns	pf	done	auto
+createAttrPatterns	pt	done	auto
 createDisplayLayer	e	done	auto
 createDisplayLayer	empty	done	auto
 createDisplayLayer	makeCurrent	done	auto
@@ -8577,13 +8577,13 @@ ctxEditMode	btd	done	auto
 ctxEditMode	btu	done	auto
 ctxEditMode	buttonDown	done	auto
 ctxEditMode	buttonUp	done	auto
-ctxTraverse	d	missing	
-ctxTraverse	down	missing	
-ctxTraverse	l	missing	
-ctxTraverse	left	missing	
-ctxTraverse	r	missing	
-ctxTraverse	right	missing	
-ctxTraverse	up	missing	
+ctxTraverse	d	done	auto
+ctxTraverse	down	done	auto
+ctxTraverse	l	done	auto
+ctxTraverse	left	done	auto
+ctxTraverse	r	done	auto
+ctxTraverse	right	done	auto
+ctxTraverse	up	done	auto
 currentTime	u	done	auto
 currentTime	update	done	auto
 currentTimeCtx	ch	done	auto
@@ -9340,12 +9340,12 @@ delete	uac	done	auto
 delete	unitlessAnimationCurves	done	auto
 deleteAttr	at	done	auto
 deleteAttr	attribute	done	auto
-deleteAttrPattern	all	missing	
-deleteAttrPattern	allPatterns	missing	
-deleteAttrPattern	patternName	missing	
-deleteAttrPattern	patternType	missing	
-deleteAttrPattern	pn	missing	
-deleteAttrPattern	pt	missing	
+deleteAttrPattern	all	done	auto
+deleteAttrPattern	allPatterns	done	auto
+deleteAttrPattern	patternName	done	auto
+deleteAttrPattern	patternType	done	auto
+deleteAttrPattern	pn	done	auto
+deleteAttrPattern	pt	done	auto
 deleteExtension	at	done	auto
 deleteExtension	attribute	done	auto
 deleteExtension	fd	done	auto
@@ -10579,20 +10579,20 @@ dynParticleCtx	upperZ	missing
 dynParticleCtx	urx	missing	
 dynParticleCtx	ury	missing	
 dynParticleCtx	urz	missing	
-dynPref	ac	missing	
-dynPref	autoCreate	missing	
-dynPref	ec	missing	
-dynPref	echoCollision	missing	
-dynPref	q	missing	
-dynPref	query	missing	
-dynPref	rf	missing	
-dynPref	rt	missing	
-dynPref	runupFrom	missing	
-dynPref	runupToCurrentTime	missing	
-dynPref	saveOnQuit	missing	
-dynPref	saveRuntimeState	missing	
-dynPref	sq	missing	
-dynPref	sr	missing	
+dynPref	ac	done	auto
+dynPref	autoCreate	done	auto
+dynPref	ec	done	auto
+dynPref	echoCollision	done	auto
+dynPref	q	done	auto
+dynPref	query	done	auto
+dynPref	rf	done	auto
+dynPref	rt	done	auto
+dynPref	runupFrom	done	auto
+dynPref	runupToCurrentTime	done	auto
+dynPref	saveOnQuit	done	auto
+dynPref	saveRuntimeState	done	auto
+dynPref	sq	done	auto
+dynPref	sr	done	auto
 editDisplayLayerGlobals	baseId	done	auto
 editDisplayLayerGlobals	bi	done	auto
 editDisplayLayerGlobals	cdl	done	auto
@@ -11758,35 +11758,35 @@ filter	q	done	auto
 filter	query	done	auto
 filter	t	done	auto
 filter	type	done	auto
-filterButterworthCtx	a	missing	
-filterButterworthCtx	apply	missing	
-filterButterworthCtx	ch	missing	
-filterButterworthCtx	cof	missing	
-filterButterworthCtx	cutoffFrequency	missing	
-filterButterworthCtx	e	missing	
-filterButterworthCtx	edit	missing	
-filterButterworthCtx	endTime	missing	
-filterButterworthCtx	ex	missing	
-filterButterworthCtx	exists	missing	
-filterButterworthCtx	history	missing	
-filterButterworthCtx	i1	missing	
-filterButterworthCtx	i2	missing	
-filterButterworthCtx	i3	missing	
-filterButterworthCtx	image1	missing	
-filterButterworthCtx	image2	missing	
-filterButterworthCtx	image3	missing	
-filterButterworthCtx	keepKeysOnFrame	missing	
-filterButterworthCtx	kof	missing	
-filterButterworthCtx	n	missing	
-filterButterworthCtx	name	missing	
-filterButterworthCtx	q	missing	
-filterButterworthCtx	query	missing	
-filterButterworthCtx	s	missing	
-filterButterworthCtx	samplingRate	missing	
-filterButterworthCtx	selectedKeys	missing	
-filterButterworthCtx	sk	missing	
-filterButterworthCtx	sr	missing	
-filterButterworthCtx	startTime	missing	
+filterButterworthCtx	a	done	auto
+filterButterworthCtx	apply	done	auto
+filterButterworthCtx	ch	done	auto
+filterButterworthCtx	cof	done	auto
+filterButterworthCtx	cutoffFrequency	done	auto
+filterButterworthCtx	e	done	auto
+filterButterworthCtx	edit	done	auto
+filterButterworthCtx	endTime	done	auto
+filterButterworthCtx	ex	done	auto
+filterButterworthCtx	exists	done	auto
+filterButterworthCtx	history	done	auto
+filterButterworthCtx	i1	done	auto
+filterButterworthCtx	i2	done	auto
+filterButterworthCtx	i3	done	auto
+filterButterworthCtx	image1	done	auto
+filterButterworthCtx	image2	done	auto
+filterButterworthCtx	image3	done	auto
+filterButterworthCtx	keepKeysOnFrame	done	auto
+filterButterworthCtx	kof	done	auto
+filterButterworthCtx	n	done	auto
+filterButterworthCtx	name	done	auto
+filterButterworthCtx	q	done	auto
+filterButterworthCtx	query	done	auto
+filterButterworthCtx	s	done	auto
+filterButterworthCtx	samplingRate	done	auto
+filterButterworthCtx	selectedKeys	done	auto
+filterButterworthCtx	sk	done	auto
+filterButterworthCtx	sr	done	auto
+filterButterworthCtx	startTime	done	auto
 filterCurve	cof	done	auto
 filterCurve	cutoffFrequency	done	auto
 filterCurve	e	done	auto
@@ -11841,68 +11841,68 @@ filterExpand	symActive	done	auto
 filterExpand	symNegative	done	auto
 filterExpand	symPositive	done	auto
 filterExpand	symSeam	done	auto
-filterGaussianCtx	a	missing	
-filterGaussianCtx	apply	missing	
-filterGaussianCtx	ch	missing	
-filterGaussianCtx	e	missing	
-filterGaussianCtx	edit	missing	
-filterGaussianCtx	endTime	missing	
-filterGaussianCtx	ex	missing	
-filterGaussianCtx	exists	missing	
-filterGaussianCtx	history	missing	
-filterGaussianCtx	i1	missing	
-filterGaussianCtx	i2	missing	
-filterGaussianCtx	i3	missing	
-filterGaussianCtx	image1	missing	
-filterGaussianCtx	image2	missing	
-filterGaussianCtx	image3	missing	
-filterGaussianCtx	n	missing	
-filterGaussianCtx	name	missing	
-filterGaussianCtx	q	missing	
-filterGaussianCtx	query	missing	
-filterGaussianCtx	s	missing	
-filterGaussianCtx	sampleCount	missing	
-filterGaussianCtx	sc	missing	
-filterGaussianCtx	selectedKeys	missing	
-filterGaussianCtx	sk	missing	
-filterGaussianCtx	startTime	missing	
-filterGaussianCtx	uq	missing	
-filterGaussianCtx	useQuaternion	missing	
-filterGaussianCtx	w	missing	
-filterGaussianCtx	width	missing	
+filterGaussianCtx	a	done	auto
+filterGaussianCtx	apply	done	auto
+filterGaussianCtx	ch	done	auto
+filterGaussianCtx	e	done	auto
+filterGaussianCtx	edit	done	auto
+filterGaussianCtx	endTime	done	auto
+filterGaussianCtx	ex	done	auto
+filterGaussianCtx	exists	done	auto
+filterGaussianCtx	history	done	auto
+filterGaussianCtx	i1	done	auto
+filterGaussianCtx	i2	done	auto
+filterGaussianCtx	i3	done	auto
+filterGaussianCtx	image1	done	auto
+filterGaussianCtx	image2	done	auto
+filterGaussianCtx	image3	done	auto
+filterGaussianCtx	n	done	auto
+filterGaussianCtx	name	done	auto
+filterGaussianCtx	q	done	auto
+filterGaussianCtx	query	done	auto
+filterGaussianCtx	s	done	auto
+filterGaussianCtx	sampleCount	done	auto
+filterGaussianCtx	sc	done	auto
+filterGaussianCtx	selectedKeys	done	auto
+filterGaussianCtx	sk	done	auto
+filterGaussianCtx	startTime	done	auto
+filterGaussianCtx	uq	done	auto
+filterGaussianCtx	useQuaternion	done	auto
+filterGaussianCtx	w	done	auto
+filterGaussianCtx	width	done	auto
 filterInstances	s	done	auto
 filterInstances	shapes	done	auto
-filterKeyReducerCtx	a	missing	
-filterKeyReducerCtx	apply	missing	
-filterKeyReducerCtx	ch	missing	
-filterKeyReducerCtx	e	missing	
-filterKeyReducerCtx	edit	missing	
-filterKeyReducerCtx	endTime	missing	
-filterKeyReducerCtx	ex	missing	
-filterKeyReducerCtx	exists	missing	
-filterKeyReducerCtx	history	missing	
-filterKeyReducerCtx	i1	missing	
-filterKeyReducerCtx	i2	missing	
-filterKeyReducerCtx	i3	missing	
-filterKeyReducerCtx	image1	missing	
-filterKeyReducerCtx	image2	missing	
-filterKeyReducerCtx	image3	missing	
-filterKeyReducerCtx	keySync	missing	
-filterKeyReducerCtx	ks	missing	
-filterKeyReducerCtx	n	missing	
-filterKeyReducerCtx	name	missing	
-filterKeyReducerCtx	pkt	missing	
-filterKeyReducerCtx	pm	missing	
-filterKeyReducerCtx	pre	missing	
-filterKeyReducerCtx	precision	missing	
-filterKeyReducerCtx	precisionMode	missing	
-filterKeyReducerCtx	preserveKeyTangent	missing	
-filterKeyReducerCtx	q	missing	
-filterKeyReducerCtx	query	missing	
-filterKeyReducerCtx	s	missing	
-filterKeyReducerCtx	selectedKeys	missing	
-filterKeyReducerCtx	sk	missing	
-filterKeyReducerCtx	startTime	missing	
+filterKeyReducerCtx	a	done	auto
+filterKeyReducerCtx	apply	done	auto
+filterKeyReducerCtx	ch	done	auto
+filterKeyReducerCtx	e	done	auto
+filterKeyReducerCtx	edit	done	auto
+filterKeyReducerCtx	endTime	done	auto
+filterKeyReducerCtx	ex	done	auto
+filterKeyReducerCtx	exists	done	auto
+filterKeyReducerCtx	history	done	auto
+filterKeyReducerCtx	i1	done	auto
+filterKeyReducerCtx	i2	done	auto
+filterKeyReducerCtx	i3	done	auto
+filterKeyReducerCtx	image1	done	auto
+filterKeyReducerCtx	image2	done	auto
+filterKeyReducerCtx	image3	done	auto
+filterKeyReducerCtx	keySync	done	auto
+filterKeyReducerCtx	ks	done	auto
+filterKeyReducerCtx	n	done	auto
+filterKeyReducerCtx	name	done	auto
+filterKeyReducerCtx	pkt	done	auto
+filterKeyReducerCtx	pm	done	auto
+filterKeyReducerCtx	pre	done	auto
+filterKeyReducerCtx	precision	done	auto
+filterKeyReducerCtx	precisionMode	done	auto
+filterKeyReducerCtx	preserveKeyTangent	done	auto
+filterKeyReducerCtx	q	done	auto
+filterKeyReducerCtx	query	done	auto
+filterKeyReducerCtx	s	done	auto
+filterKeyReducerCtx	selectedKeys	done	auto
+filterKeyReducerCtx	sk	done	auto
+filterKeyReducerCtx	startTime	done	auto
 filterStudioImport	convertShellToPoly	done	auto
 filterStudioImport	ic	done	auto
 filterStudioImport	il	done	auto
@@ -13936,16 +13936,16 @@ hardenPointCurve	q	done	auto
 hardenPointCurve	query	done	auto
 hardenPointCurve	replaceOriginal	done	auto
 hardenPointCurve	rpo	done	auto
-hardware	brd	missing	
-hardware	brdType	missing	
-hardware	cpu	missing	
-hardware	cpuType	missing	
-hardware	gfx	missing	
-hardware	graphicsType	missing	
-hardware	megaHertz	missing	
-hardware	mhz	missing	
-hardware	npr	missing	
-hardware	numProcessors	missing	
+hardware	brd	done	auto
+hardware	brdType	done	auto
+hardware	cpu	done	auto
+hardware	cpuType	done	auto
+hardware	gfx	done	auto
+hardware	graphicsType	done	auto
+hardware	megaHertz	done	auto
+hardware	mhz	done	auto
+hardware	npr	done	auto
+hardware	numProcessors	done	auto
 hardwareRenderPanel	cam	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hardwareRenderPanel	camera	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hardwareRenderPanel	control	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -13995,28 +13995,28 @@ hardwareRenderPanel	unParent	n/a	out of scope (CLAUDE.md): the older software an
 hardwareRenderPanel	up	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hardwareRenderPanel	useTemplate	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hardwareRenderPanel	ut	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-hasMetadata	al	missing	
-hasMetadata	asList	missing	
-hasMetadata	channelName	missing	
-hasMetadata	channelType	missing	
-hasMetadata	cht	missing	
-hasMetadata	cn	missing	
-hasMetadata	eix	missing	
-hasMetadata	endIndex	missing	
-hasMetadata	id	missing	
-hasMetadata	idt	missing	
-hasMetadata	idx	missing	
-hasMetadata	ignoreDefault	missing	
-hasMetadata	index	missing	
-hasMetadata	indexType	missing	
-hasMetadata	memberName	missing	
-hasMetadata	mn	missing	
-hasMetadata	scene	missing	
-hasMetadata	scn	missing	
-hasMetadata	six	missing	
-hasMetadata	startIndex	missing	
-hasMetadata	stn	missing	
-hasMetadata	streamName	missing	
+hasMetadata	al	done	auto
+hasMetadata	asList	done	auto
+hasMetadata	channelName	done	auto
+hasMetadata	channelType	done	auto
+hasMetadata	cht	done	auto
+hasMetadata	cn	done	auto
+hasMetadata	eix	done	auto
+hasMetadata	endIndex	done	auto
+hasMetadata	id	done	auto
+hasMetadata	idt	done	auto
+hasMetadata	idx	done	auto
+hasMetadata	ignoreDefault	done	auto
+hasMetadata	index	done	auto
+hasMetadata	indexType	done	auto
+hasMetadata	memberName	done	auto
+hasMetadata	mn	done	auto
+hasMetadata	scene	done	auto
+hasMetadata	scn	done	auto
+hasMetadata	six	done	auto
+hasMetadata	startIndex	done	auto
+hasMetadata	stn	done	auto
+hasMetadata	streamName	done	auto
 headsUpDisplay	ac	done	auto
 headsUpDisplay	ad	done	auto
 headsUpDisplay	allDescendants	done	auto
@@ -15911,20 +15911,20 @@ imagePlane	tt	done	auto
 imagePlane	twentyFourHourMax	done	auto
 imagePlane	w	done	auto
 imagePlane	width	done	auto
-imfPlugins	ext	missing	
-imfPlugins	extension	missing	
-imfPlugins	key	missing	
-imfPlugins	keyword	missing	
-imfPlugins	mfs	missing	
-imfPlugins	multiFrameSupport	missing	
-imfPlugins	pluginName	missing	
-imfPlugins	pn	missing	
-imfPlugins	q	missing	
-imfPlugins	query	missing	
-imfPlugins	readSupport	missing	
-imfPlugins	rs	missing	
-imfPlugins	writeSupport	missing	
-imfPlugins	ws	missing	
+imfPlugins	ext	done	auto
+imfPlugins	extension	done	auto
+imfPlugins	key	done	auto
+imfPlugins	keyword	done	auto
+imfPlugins	mfs	done	auto
+imfPlugins	multiFrameSupport	done	auto
+imfPlugins	pluginName	done	auto
+imfPlugins	pn	done	auto
+imfPlugins	q	done	auto
+imfPlugins	query	done	auto
+imfPlugins	readSupport	done	auto
+imfPlugins	rs	done	auto
+imfPlugins	writeSupport	done	auto
+imfPlugins	ws	done	auto
 inViewEditor	q	missing	
 inViewEditor	query	missing	
 inViewEditor	v	missing	
@@ -17768,10 +17768,10 @@ launch	pdf	done	auto
 launch	pdfFile	done	auto
 launch	web	done	auto
 launch	webPage	done	auto
-launchImageEditor	editImageFile	missing	
-launchImageEditor	eif	missing	
-launchImageEditor	viewImageFile	missing	
-launchImageEditor	vif	missing	
+launchImageEditor	editImageFile	done	auto
+launchImageEditor	eif	done	auto
+launchImageEditor	viewImageFile	done	auto
+launchImageEditor	vif	done	auto
 layerButton	ann	done	auto
 layerButton	annotation	done	auto
 layerButton	backgroundColor	done	auto
@@ -18183,10 +18183,10 @@ listAttr	v	done	auto
 listAttr	visible	done	auto
 listAttr	w	done	auto
 listAttr	write	done	auto
-listAttrPatterns	patternType	missing	
-listAttrPatterns	pt	missing	
-listAttrPatterns	v	missing	
-listAttrPatterns	verbose	missing	
+listAttrPatterns	patternType	done	auto
+listAttrPatterns	pt	done	auto
+listAttrPatterns	v	done	auto
+listAttrPatterns	verbose	done	auto
 listCameras	o	done	auto
 listCameras	orthographic	done	auto
 listCameras	p	done	auto
@@ -19081,14 +19081,14 @@ mayaDpiSetting	scaleValue	done	auto
 mayaDpiSetting	sd	done	auto
 mayaDpiSetting	sv	done	auto
 mayaDpiSetting	systemDpi	done	auto
-mayaHasRenderSetup	e	missing	
-mayaHasRenderSetup	ecs	missing	
-mayaHasRenderSetup	edit	missing	
-mayaHasRenderSetup	edt	missing	
-mayaHasRenderSetup	enableCurrentSession	missing	
-mayaHasRenderSetup	enableDuringTests	missing	
-mayaHasRenderSetup	q	missing	
-mayaHasRenderSetup	query	missing	
+mayaHasRenderSetup	e	done	auto
+mayaHasRenderSetup	ecs	done	auto
+mayaHasRenderSetup	edit	done	auto
+mayaHasRenderSetup	edt	done	auto
+mayaHasRenderSetup	enableCurrentSession	done	auto
+mayaHasRenderSetup	enableDuringTests	done	auto
+mayaHasRenderSetup	q	done	auto
+mayaHasRenderSetup	query	done	auto
 melOptions	duplicateVariableWarnings	done	auto
 melOptions	dvw	done	auto
 melOptions	q	done	auto
@@ -19471,23 +19471,23 @@ menuSet	removeMenu	done	auto
 menuSet	removeMenuSet	done	auto
 menuSet	rm	done	auto
 menuSet	rms	done	auto
-menuSetPref	e	missing	
-menuSetPref	edit	missing	
-menuSetPref	exists	missing	
-menuSetPref	f	missing	
-menuSetPref	force	missing	
-menuSetPref	la	missing	
-menuSetPref	loadAll	missing	
-menuSetPref	q	missing	
-menuSetPref	query	missing	
-menuSetPref	ra	missing	
-menuSetPref	removeAll	missing	
-menuSetPref	sa	missing	
-menuSetPref	saveAll	missing	
-menuSetPref	saveBackup	missing	
-menuSetPref	sb	missing	
-menuSetPref	v	missing	
-menuSetPref	version	missing	
+menuSetPref	e	done	auto
+menuSetPref	edit	done	auto
+menuSetPref	exists	done	auto
+menuSetPref	f	done	auto
+menuSetPref	force	done	auto
+menuSetPref	la	done	auto
+menuSetPref	loadAll	done	auto
+menuSetPref	q	done	auto
+menuSetPref	query	done	auto
+menuSetPref	ra	done	auto
+menuSetPref	removeAll	done	auto
+menuSetPref	sa	done	auto
+menuSetPref	saveAll	done	auto
+menuSetPref	saveBackup	done	auto
+menuSetPref	sb	done	auto
+menuSetPref	v	done	auto
+menuSetPref	version	done	auto
 messageLine	ann	done	auto
 messageLine	annotation	done	auto
 messageLine	backgroundColor	done	auto
@@ -19979,14 +19979,14 @@ moduleInfo	p	done	auto
 moduleInfo	path	done	auto
 moduleInfo	v	done	auto
 moduleInfo	version	done	auto
-mouse	enableScrollWheel	missing	
-mouse	esw	missing	
-mouse	mbs	missing	
-mouse	mbt	missing	
-mouse	mouseButtonTracking	missing	
-mouse	mouseButtonTrackingStatus	missing	
-mouse	scrollWheelStatus	missing	
-mouse	sws	missing	
+mouse	enableScrollWheel	done	auto
+mouse	esw	done	auto
+mouse	mbs	done	auto
+mouse	mbt	done	auto
+mouse	mouseButtonTracking	done	auto
+mouse	mouseButtonTrackingStatus	done	auto
+mouse	scrollWheelStatus	done	auto
+mouse	sws	done	auto
 movIn	f	done	auto
 movIn	file	done	auto
 movIn	st	done	auto
@@ -20151,12 +20151,12 @@ multiProfileBirailSurface	tm	done	auto
 multiProfileBirailSurface	tp1	done	auto
 multiProfileBirailSurface	tp2	done	auto
 multiProfileBirailSurface	transformMode	done	auto
-multiTouch	g	missing	
-multiTouch	gestures	missing	
-multiTouch	q	missing	
-multiTouch	query	missing	
-multiTouch	t	missing	
-multiTouch	trackpad	missing	
+multiTouch	g	done	auto
+multiTouch	gestures	done	auto
+multiTouch	q	done	auto
+multiTouch	query	done	auto
+multiTouch	t	done	auto
+multiTouch	trackpad	done	auto
 mute	d	done	auto
 mute	disable	done	auto
 mute	f	done	auto
@@ -21507,42 +21507,42 @@ ogs	traceRenderPipeline	missing
 ogs	trp	missing	
 ogs	ttp	missing	
 ogs	xml	missing	
-ogsRender	activeMultisampleType	missing	
-ogsRender	activeRenderOverride	missing	
-ogsRender	activeRenderTargetFormat	missing	
-ogsRender	afp	missing	
-ogsRender	amt	missing	
-ogsRender	aro	missing	
-ogsRender	availableFloatingPointTargetFormat	missing	
-ogsRender	availableMultisampleType	missing	
-ogsRender	availableRenderOverrides	missing	
-ogsRender	cam	missing	
-ogsRender	camera	missing	
-ogsRender	cf	missing	
-ogsRender	cro	missing	
-ogsRender	currentFrame	missing	
-ogsRender	currentView	missing	
-ogsRender	cv	missing	
-ogsRender	e	missing	
-ogsRender	edit	missing	
-ogsRender	efp	missing	
-ogsRender	ems	missing	
-ogsRender	enableFloatingPointRenderTarget	missing	
-ogsRender	enableMultisample	missing	
-ogsRender	f	missing	
-ogsRender	fpt	missing	
-ogsRender	frame	missing	
-ogsRender	h	missing	
-ogsRender	height	missing	
-ogsRender	l	missing	
-ogsRender	layer	missing	
-ogsRender	mst	missing	
-ogsRender	noRenderView	missing	
-ogsRender	nrv	missing	
-ogsRender	q	missing	
-ogsRender	query	missing	
-ogsRender	w	missing	
-ogsRender	width	missing	
+ogsRender	activeMultisampleType	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	activeRenderOverride	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	activeRenderTargetFormat	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	afp	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	amt	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	aro	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	availableFloatingPointTargetFormat	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	availableMultisampleType	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	availableRenderOverrides	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	cam	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	camera	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	cf	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	cro	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	currentFrame	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	currentView	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	cv	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	e	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	edit	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	efp	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	ems	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	enableFloatingPointRenderTarget	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	enableMultisample	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	f	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	fpt	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	frame	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	h	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	height	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	l	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	layer	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	mst	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	noRenderView	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	nrv	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	q	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	query	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	w	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+ogsRender	width	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 openCLInfo	dbl	done	auto
 openCLInfo	limitMinimumVerts	done	auto
 openCLInfo	lmv	done	auto
@@ -22173,10 +22173,10 @@ outlinerPanel	unParent	done	auto
 outlinerPanel	up	done	auto
 outlinerPanel	useTemplate	done	auto
 outlinerPanel	ut	done	auto
-outputWindow	q	missing	
-outputWindow	query	missing	
+outputWindow	q	done	auto
+outputWindow	query	done	auto
 outputWindow	s	missing	
-outputWindow	show	missing	
+outputWindow	show	done	auto
 overrideModifier	cl	done	auto
 overrideModifier	clear	done	auto
 overrideModifier	p	done	auto
@@ -22722,16 +22722,16 @@ particleInstancer	shear	missing
 particleInstancer	sto	missing	
 particleInstancer	vis	missing	
 particleInstancer	visibility	missing	
-particleRenderInfo	al	missing	
-particleRenderInfo	ala	missing	
-particleRenderInfo	attrList	missing	
-particleRenderInfo	attrListAll	missing	
-particleRenderInfo	n	missing	
-particleRenderInfo	name	missing	
-particleRenderInfo	q	missing	
-particleRenderInfo	query	missing	
-particleRenderInfo	renderTypeCount	missing	
-particleRenderInfo	rtc	missing	
+particleRenderInfo	al	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+particleRenderInfo	ala	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+particleRenderInfo	attrList	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+particleRenderInfo	attrListAll	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+particleRenderInfo	n	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+particleRenderInfo	name	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+particleRenderInfo	q	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+particleRenderInfo	query	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+particleRenderInfo	renderTypeCount	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
+particleRenderInfo	rtc	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 partition	add	done	auto
 partition	addSet	done	auto
 partition	n	done	auto
@@ -24610,26 +24610,26 @@ polyCutCtx	image2	done	auto
 polyCutCtx	image3	done	auto
 polyCutCtx	q	done	auto
 polyCutCtx	query	done	auto
-polyCutUVCtx	e	missing	
-polyCutUVCtx	edit	missing	
-polyCutUVCtx	loopSpeed	missing	
-polyCutUVCtx	ls	missing	
-polyCutUVCtx	mapBordersColor	missing	
-polyCutUVCtx	mbc	missing	
-polyCutUVCtx	q	missing	
-polyCutUVCtx	query	missing	
-polyCutUVCtx	scm	missing	
-polyCutUVCtx	showCheckerMap	missing	
-polyCutUVCtx	showTextureBorders	missing	
-polyCutUVCtx	showUVShellColoring	missing	
-polyCutUVCtx	ss	missing	
-polyCutUVCtx	ssc	missing	
-polyCutUVCtx	ssd	missing	
-polyCutUVCtx	stb	missing	
-polyCutUVCtx	steadyStroke	missing	
-polyCutUVCtx	steadyStrokeDistance	missing	
-polyCutUVCtx	sym	missing	
-polyCutUVCtx	symmetry	missing	
+polyCutUVCtx	e	done	auto
+polyCutUVCtx	edit	done	auto
+polyCutUVCtx	loopSpeed	done	auto
+polyCutUVCtx	ls	done	auto
+polyCutUVCtx	mapBordersColor	done	auto
+polyCutUVCtx	mbc	done	auto
+polyCutUVCtx	q	done	auto
+polyCutUVCtx	query	done	auto
+polyCutUVCtx	scm	done	auto
+polyCutUVCtx	showCheckerMap	done	auto
+polyCutUVCtx	showTextureBorders	done	auto
+polyCutUVCtx	showUVShellColoring	done	auto
+polyCutUVCtx	ss	done	auto
+polyCutUVCtx	ssc	done	auto
+polyCutUVCtx	ssd	done	auto
+polyCutUVCtx	stb	done	auto
+polyCutUVCtx	steadyStroke	done	auto
+polyCutUVCtx	steadyStrokeDistance	done	auto
+polyCutUVCtx	sym	done	auto
+polyCutUVCtx	symmetry	done	auto
 polyCylinder	ax	done	auto
 polyCylinder	axis	done	auto
 polyCylinder	caching	done	auto
@@ -29335,8 +29335,8 @@ renderSettings	leaveUnmatchedTokens	missing
 renderSettings	lin	done	auto
 renderSettings	lut	missing	
 renderSettings	lyr	done	auto
-renderThumbnailUpdate	forceUpdate	missing	
-renderThumbnailUpdate	fu	missing	
+renderThumbnailUpdate	forceUpdate	done	auto
+renderThumbnailUpdate	fu	done	auto
 renderWindowEditor	ar	missing	
 renderWindowEditor	autoResize	missing	
 renderWindowEditor	blendMode	missing	
@@ -30265,16 +30265,16 @@ runTimeCommand	tags	done	auto
 runTimeCommand	uca	done	auto
 runTimeCommand	url	done	auto
 runTimeCommand	userCommandArray	done	auto
-runup	cache	missing	
-runup	cch	missing	
-runup	fpf	missing	
-runup	fromPreviousFrame	missing	
-runup	fromStartFrame	missing	
-runup	fsf	missing	
-runup	maxFrame	missing	
-runup	mxf	missing	
-runup	st	missing	
-runup	state	missing	
+runup	cache	done	auto
+runup	cch	done	auto
+runup	fpf	done	auto
+runup	fromPreviousFrame	done	auto
+runup	fromStartFrame	done	auto
+runup	fsf	done	auto
+runup	maxFrame	done	auto
+runup	mxf	done	auto
+runup	st	done	auto
+runup	state	done	auto
 sampleImage	f	missing	
 sampleImage	fastSample	missing	
 sampleImage	r	missing	
@@ -31715,22 +31715,22 @@ selectKeyCtx	n	done	auto
 selectKeyCtx	name	done	auto
 selectKeyCtx	q	done	auto
 selectKeyCtx	query	done	auto
-selectKeyframeRegionCtx	ch	missing	
-selectKeyframeRegionCtx	e	missing	
-selectKeyframeRegionCtx	edit	missing	
-selectKeyframeRegionCtx	ex	missing	
-selectKeyframeRegionCtx	exists	missing	
-selectKeyframeRegionCtx	history	missing	
-selectKeyframeRegionCtx	i1	missing	
-selectKeyframeRegionCtx	i2	missing	
-selectKeyframeRegionCtx	i3	missing	
-selectKeyframeRegionCtx	image1	missing	
-selectKeyframeRegionCtx	image2	missing	
-selectKeyframeRegionCtx	image3	missing	
-selectKeyframeRegionCtx	n	missing	
-selectKeyframeRegionCtx	name	missing	
-selectKeyframeRegionCtx	q	missing	
-selectKeyframeRegionCtx	query	missing	
+selectKeyframeRegionCtx	ch	done	auto
+selectKeyframeRegionCtx	e	done	auto
+selectKeyframeRegionCtx	edit	done	auto
+selectKeyframeRegionCtx	ex	done	auto
+selectKeyframeRegionCtx	exists	done	auto
+selectKeyframeRegionCtx	history	done	auto
+selectKeyframeRegionCtx	i1	done	auto
+selectKeyframeRegionCtx	i2	done	auto
+selectKeyframeRegionCtx	i3	done	auto
+selectKeyframeRegionCtx	image1	done	auto
+selectKeyframeRegionCtx	image2	done	auto
+selectKeyframeRegionCtx	image3	done	auto
+selectKeyframeRegionCtx	n	done	auto
+selectKeyframeRegionCtx	name	done	auto
+selectKeyframeRegionCtx	q	done	auto
+selectKeyframeRegionCtx	query	done	auto
 selectMode	co	done	auto
 selectMode	component	done	auto
 selectMode	h	done	auto
@@ -32357,16 +32357,16 @@ setDrivenKeyframe	s	done	auto
 setDrivenKeyframe	shape	done	auto
 setDrivenKeyframe	v	done	auto
 setDrivenKeyframe	value	done	auto
-setDynamic	all	missing	
-setDynamic	allOnWhenRun	missing	
-setDynamic	awr	missing	
-setDynamic	disableAllOnWhenRun	missing	
-setDynamic	dwr	missing	
-setDynamic	off	missing	
-setDynamic	on	missing	
-setDynamic	setAll	missing	
-setDynamic	setOff	missing	
-setDynamic	setOn	missing	
+setDynamic	all	done	auto
+setDynamic	allOnWhenRun	done	auto
+setDynamic	awr	done	auto
+setDynamic	disableAllOnWhenRun	done	auto
+setDynamic	dwr	done	auto
+setDynamic	off	done	auto
+setDynamic	on	done	auto
+setDynamic	setAll	done	auto
+setDynamic	setOff	done	auto
+setDynamic	setOn	done	auto
 setEditCtx	ch	done	auto
 setEditCtx	e	done	auto
 setEditCtx	edit	done	auto
@@ -32664,21 +32664,21 @@ shadingLightRelCtx	q	missing
 shadingLightRelCtx	query	missing	
 shadingLightRelCtx	s	missing	
 shadingLightRelCtx	shadingCentric	missing	
-shadingNetworkCompare	byName	missing	
-shadingNetworkCompare	byValue	missing	
-shadingNetworkCompare	delete	missing	
-shadingNetworkCompare	eq	missing	
-shadingNetworkCompare	equivalent	missing	
-shadingNetworkCompare	n1	missing	
-shadingNetworkCompare	n2	missing	
-shadingNetworkCompare	nam	missing	
-shadingNetworkCompare	network1	missing	
-shadingNetworkCompare	network2	missing	
-shadingNetworkCompare	q	missing	
-shadingNetworkCompare	query	missing	
-shadingNetworkCompare	up	missing	
-shadingNetworkCompare	upstreamOnly	missing	
-shadingNetworkCompare	val	missing	
+shadingNetworkCompare	byName	done	auto
+shadingNetworkCompare	byValue	done	auto
+shadingNetworkCompare	delete	done	auto
+shadingNetworkCompare	eq	done	auto
+shadingNetworkCompare	equivalent	done	auto
+shadingNetworkCompare	n1	done	auto
+shadingNetworkCompare	n2	done	auto
+shadingNetworkCompare	nam	done	auto
+shadingNetworkCompare	network1	done	auto
+shadingNetworkCompare	network2	done	auto
+shadingNetworkCompare	q	done	auto
+shadingNetworkCompare	query	done	auto
+shadingNetworkCompare	up	done	auto
+shadingNetworkCompare	upstreamOnly	done	auto
+shadingNetworkCompare	val	done	auto
 shadingNode	al	done	auto
 shadingNode	app	done	auto
 shadingNode	ar	done	auto
@@ -32700,101 +32700,101 @@ shadingNode	s	done	auto
 shadingNode	shared	done	auto
 shadingNode	skipSelect	done	auto
 shadingNode	ss	done	auto
-shapeEditor	clearSelection	missing	
-shapeEditor	control	missing	
-shapeEditor	cs	missing	
-shapeEditor	ctl	missing	
-shapeEditor	defineTemplate	missing	
-shapeEditor	docTag	missing	
-shapeEditor	dt	missing	
-shapeEditor	dtg	missing	
-shapeEditor	e	missing	
-shapeEditor	edit	missing	
-shapeEditor	ex	missing	
-shapeEditor	exists	missing	
-shapeEditor	f	missing	
-shapeEditor	filter	missing	
-shapeEditor	fmc	missing	
-shapeEditor	forceMainConnection	missing	
-shapeEditor	highlightConnection	missing	
-shapeEditor	hlc	missing	
-shapeEditor	lck	missing	
-shapeEditor	lockMainConnection	missing	
-shapeEditor	lowestSelection	missing	
-shapeEditor	ls	missing	
-shapeEditor	mainListConnection	missing	
-shapeEditor	mlc	missing	
-shapeEditor	p	missing	
-shapeEditor	panel	missing	
-shapeEditor	parent	missing	
-shapeEditor	pnl	missing	
-shapeEditor	q	missing	
-shapeEditor	query	missing	
-shapeEditor	selectionConnection	missing	
-shapeEditor	slc	missing	
-shapeEditor	stateString	missing	
-shapeEditor	sts	missing	
-shapeEditor	targetControlList	missing	
-shapeEditor	targetList	missing	
-shapeEditor	tcl	missing	
-shapeEditor	tl	missing	
-shapeEditor	ulk	missing	
-shapeEditor	unParent	missing	
-shapeEditor	unlockMainConnection	missing	
-shapeEditor	up	missing	
-shapeEditor	upd	missing	
-shapeEditor	updateMainConnection	missing	
-shapeEditor	useTemplate	missing	
-shapeEditor	ut	missing	
-shapeEditor	verticalSliders	missing	
-shapeEditor	vs	missing	
-shapePanel	control	missing	
-shapePanel	copy	missing	
-shapePanel	cp	missing	
-shapePanel	createString	missing	
-shapePanel	cs	missing	
-shapePanel	ctl	missing	
-shapePanel	defineTemplate	missing	
-shapePanel	docTag	missing	
-shapePanel	dt	missing	
-shapePanel	dtg	missing	
-shapePanel	e	missing	
-shapePanel	edit	missing	
-shapePanel	editString	missing	
-shapePanel	es	missing	
-shapePanel	ex	missing	
-shapePanel	exists	missing	
-shapePanel	init	missing	
-shapePanel	isUnique	missing	
-shapePanel	iu	missing	
-shapePanel	l	missing	
-shapePanel	label	missing	
-shapePanel	mbv	missing	
-shapePanel	menuBarRepeatLast	missing	
-shapePanel	menuBarVisible	missing	
-shapePanel	mrl	missing	
-shapePanel	needsInit	missing	
-shapePanel	ni	missing	
-shapePanel	p	missing	
-shapePanel	parent	missing	
-shapePanel	pmp	missing	
-shapePanel	popupMenuProcedure	missing	
-shapePanel	q	missing	
-shapePanel	query	missing	
-shapePanel	replacePanel	missing	
-shapePanel	rp	missing	
-shapePanel	se	missing	
-shapePanel	shapeEditor	missing	
-shapePanel	tearOff	missing	
-shapePanel	tearOffCopy	missing	
-shapePanel	tearOffRestore	missing	
-shapePanel	to	missing	
-shapePanel	toc	missing	
-shapePanel	tor	missing	
-shapePanel	unParent	missing	
-shapePanel	up	missing	
-shapePanel	useTemplate	missing	
-shapePanel	ut	missing	
+shapeEditor	clearSelection	done	auto
+shapeEditor	control	done	auto
+shapeEditor	cs	done	auto
+shapeEditor	ctl	done	auto
+shapeEditor	defineTemplate	done	auto
+shapeEditor	docTag	done	auto
+shapeEditor	dt	done	auto
+shapeEditor	dtg	done	auto
+shapeEditor	e	done	auto
+shapeEditor	edit	done	auto
+shapeEditor	ex	done	auto
+shapeEditor	exists	done	auto
+shapeEditor	f	done	auto
+shapeEditor	filter	done	auto
+shapeEditor	fmc	done	auto
+shapeEditor	forceMainConnection	done	auto
+shapeEditor	highlightConnection	done	auto
+shapeEditor	hlc	done	auto
+shapeEditor	lck	done	auto
+shapeEditor	lockMainConnection	done	auto
+shapeEditor	lowestSelection	done	auto
+shapeEditor	ls	done	auto
+shapeEditor	mainListConnection	done	auto
+shapeEditor	mlc	done	auto
+shapeEditor	p	done	auto
+shapeEditor	panel	done	auto
+shapeEditor	parent	done	auto
+shapeEditor	pnl	done	auto
+shapeEditor	q	done	auto
+shapeEditor	query	done	auto
+shapeEditor	selectionConnection	done	auto
+shapeEditor	slc	done	auto
+shapeEditor	stateString	done	auto
+shapeEditor	sts	done	auto
+shapeEditor	targetControlList	done	auto
+shapeEditor	targetList	done	auto
+shapeEditor	tcl	done	auto
+shapeEditor	tl	done	auto
+shapeEditor	ulk	done	auto
+shapeEditor	unParent	done	auto
+shapeEditor	unlockMainConnection	done	auto
+shapeEditor	up	done	auto
+shapeEditor	upd	done	auto
+shapeEditor	updateMainConnection	done	auto
+shapeEditor	useTemplate	done	auto
+shapeEditor	ut	done	auto
+shapeEditor	verticalSliders	done	auto
+shapeEditor	vs	done	auto
+shapePanel	control	done	auto
+shapePanel	copy	done	auto
+shapePanel	cp	done	auto
+shapePanel	createString	done	auto
+shapePanel	cs	done	auto
+shapePanel	ctl	done	auto
+shapePanel	defineTemplate	done	auto
+shapePanel	docTag	done	auto
+shapePanel	dt	done	auto
+shapePanel	dtg	done	auto
+shapePanel	e	done	auto
+shapePanel	edit	done	auto
+shapePanel	editString	done	auto
+shapePanel	es	done	auto
+shapePanel	ex	done	auto
+shapePanel	exists	done	auto
+shapePanel	init	done	auto
+shapePanel	isUnique	done	auto
+shapePanel	iu	done	auto
+shapePanel	l	done	auto
+shapePanel	label	done	auto
+shapePanel	mbv	done	auto
+shapePanel	menuBarRepeatLast	done	auto
+shapePanel	menuBarVisible	done	auto
+shapePanel	mrl	done	auto
+shapePanel	needsInit	done	auto
+shapePanel	ni	done	auto
+shapePanel	p	done	auto
+shapePanel	parent	done	auto
+shapePanel	pmp	done	auto
+shapePanel	popupMenuProcedure	done	auto
+shapePanel	q	done	auto
+shapePanel	query	done	auto
+shapePanel	replacePanel	done	auto
+shapePanel	rp	done	auto
+shapePanel	se	done	auto
+shapePanel	shapeEditor	done	auto
+shapePanel	tearOff	done	auto
+shapePanel	tearOffCopy	done	auto
+shapePanel	tearOffRestore	done	auto
+shapePanel	to	done	auto
+shapePanel	toc	done	auto
+shapePanel	tor	done	auto
+shapePanel	unParent	done	auto
+shapePanel	up	done	auto
+shapePanel	useTemplate	done	auto
+shapePanel	ut	done	auto
 shelfButton	al	done	auto
 shelfButton	align	done	auto
 shelfButton	ann	done	auto
@@ -35193,62 +35193,62 @@ surface	pointWeight	done	auto
 surface	pw	done	auto
 surface	worldSpace	done	auto
 surface	ws	done	auto
-surfaceSampler	cam	missing	
-surfaceSampler	camera	missing	
-surfaceSampler	ff	missing	
-surfaceSampler	fileFormat	missing	
-surfaceSampler	filename	missing	
-surfaceSampler	filterSize	missing	
-surfaceSampler	filterType	missing	
-surfaceSampler	flipU	missing	
-surfaceSampler	flipV	missing	
-surfaceSampler	fn	missing	
-surfaceSampler	fs	missing	
-surfaceSampler	ft	missing	
-surfaceSampler	fu	missing	
-surfaceSampler	fv	missing	
-surfaceSampler	ignoreMirroredFaces	missing	
-surfaceSampler	ignoreTransforms	missing	
-surfaceSampler	imf	missing	
-surfaceSampler	it	missing	
-surfaceSampler	mapHeight	missing	
-surfaceSampler	mapMaterials	missing	
-surfaceSampler	mapOutput	missing	
-surfaceSampler	mapSpace	missing	
-surfaceSampler	mapWidth	missing	
-surfaceSampler	max	missing	
-surfaceSampler	maxSearchDistance	missing	
-surfaceSampler	maximumValue	missing	
-surfaceSampler	mh	missing	
-surfaceSampler	mm	missing	
-surfaceSampler	mo	missing	
-surfaceSampler	msd	missing	
-surfaceSampler	mw	missing	
-surfaceSampler	os	missing	
-surfaceSampler	overscan	missing	
-surfaceSampler	s	missing	
-surfaceSampler	sc	missing	
-surfaceSampler	searchCage	missing	
-surfaceSampler	searchMethod	missing	
-surfaceSampler	searchOffset	missing	
-surfaceSampler	sh	missing	
-surfaceSampler	shadows	missing	
-surfaceSampler	sm	missing	
-surfaceSampler	so	missing	
-surfaceSampler	source	missing	
-surfaceSampler	sourceUVSpace	missing	
-surfaceSampler	sp	missing	
-surfaceSampler	ss	missing	
-surfaceSampler	superSampling	missing	
-surfaceSampler	sus	missing	
-surfaceSampler	t	missing	
-surfaceSampler	target	missing	
-surfaceSampler	targetUVSpace	missing	
-surfaceSampler	tus	missing	
-surfaceSampler	ugn	missing	
-surfaceSampler	useGeometryNormals	missing	
-surfaceSampler	uv	missing	
-surfaceSampler	uvSet	missing	
+surfaceSampler	cam	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	camera	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	ff	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	fileFormat	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	filename	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	filterSize	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	filterType	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	flipU	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	flipV	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	fn	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	fs	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	ft	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	fu	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	fv	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	ignoreMirroredFaces	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	ignoreTransforms	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	imf	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	it	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	mapHeight	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	mapMaterials	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	mapOutput	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	mapSpace	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	mapWidth	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	max	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	maxSearchDistance	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	maximumValue	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	mh	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	mm	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	mo	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	msd	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	mw	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	os	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	overscan	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	s	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	sc	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	searchCage	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	searchMethod	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	searchOffset	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	sh	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	shadows	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	sm	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	so	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	source	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	sourceUVSpace	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	sp	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	ss	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	superSampling	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	sus	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	t	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	target	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	targetUVSpace	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	tus	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	ugn	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	useGeometryNormals	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	uv	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
+surfaceSampler	uvSet	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 surfaceShaderList	add	missing	
 surfaceShaderList	remove	missing	
 surfaceShaderList	rm	missing	
@@ -38615,193 +38615,193 @@ treeLister	vnn	missing
 treeLister	vnnString	missing	
 treeLister	w	missing	
 treeLister	width	missing	
-treeView	abr	missing	
-treeView	addItem	missing	
-treeView	adr	missing	
-treeView	ahp	missing	
-treeView	ai	missing	
-treeView	allowDragAndDrop	missing	
-treeView	allowHiddenParents	missing	
-treeView	allowMultiSelection	missing	
-treeView	allowReparenting	missing	
-treeView	ams	missing	
-treeView	ann	missing	
-treeView	annotation	missing	
-treeView	arp	missing	
-treeView	attachButtonRight	missing	
-treeView	backgroundColor	missing	
-treeView	bcl	missing	
-treeView	bef	missing	
-treeView	bgc	missing	
-treeView	bh	missing	
-treeView	borderHighlite	missing	
-treeView	borderHighliteColor	missing	
-treeView	bs	missing	
-treeView	bst	missing	
-treeView	btc	missing	
-treeView	bti	missing	
-treeView	bto	missing	
-treeView	btp	missing	
-treeView	buttonErase	missing	
-treeView	buttonState	missing	
-treeView	buttonStyle	missing	
-treeView	buttonTextIcon	missing	
-treeView	buttonTooltip	missing	
-treeView	buttonTransparencyColor	missing	
-treeView	buttonTransparencyOverride	missing	
-treeView	buttonVisible	missing	
-treeView	bvf	missing	
-treeView	ch	missing	
-treeView	children	missing	
-treeView	clearSelection	missing	
-treeView	cmc	missing	
-treeView	contextMenuCommand	missing	
-treeView	cs	missing	
-treeView	dad	missing	
-treeView	dc2	missing	
-treeView	defineTemplate	missing	
-treeView	dgc	missing	
-treeView	displayLabel	missing	
-treeView	displayLabelSuffix	missing	
-treeView	dl	missing	
-treeView	dls	missing	
-treeView	docTag	missing	
-treeView	dpc	missing	
-treeView	dragAndDropCommand	missing	
-treeView	dragCallback	missing	
-treeView	dropCallback	missing	
-treeView	dt	missing	
-treeView	dtg	missing	
-treeView	e	missing	
-treeView	eb	missing	
-treeView	ebg	missing	
-treeView	ecc	missing	
-treeView	edit	missing	
-treeView	editLabelCommand	missing	
-treeView	ei	missing	
-treeView	ekf	missing	
-treeView	el	missing	
-treeView	elc	missing	
-treeView	emptyLabel	missing	
-treeView	en	missing	
-treeView	enable	missing	
-treeView	enableBackground	missing	
-treeView	enableButton	missing	
-treeView	enableKeyboardFocus	missing	
-treeView	enableKeys	missing	
-treeView	enableLabel	missing	
-treeView	enk	missing	
-treeView	enl	missing	
-treeView	ex	missing	
-treeView	exists	missing	
-treeView	expandCollapseCommand	missing	
-treeView	expandItem	missing	
-treeView	fb	missing	
-treeView	ff	missing	
-treeView	flatButton	missing	
-treeView	fn	missing	
-treeView	font	missing	
-treeView	fontFace	missing	
-treeView	fpn	missing	
-treeView	fullPathName	missing	
-treeView	h	missing	
-treeView	hb	missing	
-treeView	hc	missing	
-treeView	height	missing	
-treeView	hideButtons	missing	
-treeView	highlightColor	missing	
-treeView	highlite	missing	
-treeView	highliteColor	missing	
-treeView	hl	missing	
-treeView	hlc	missing	
-treeView	i	missing	
-treeView	ia	missing	
-treeView	ibc	missing	
-treeView	idc	missing	
-treeView	idx	missing	
-treeView	iex	missing	
-treeView	ignoreButtonClick	missing	
-treeView	ii	missing	
-treeView	iie	missing	
-treeView	il	missing	
-treeView	image	missing	
-treeView	insertItem	missing	
-treeView	io	missing	
-treeView	ip	missing	
-treeView	irc	missing	
-treeView	isItemExpanded	missing	
-treeView	isLeaf	missing	
-treeView	isObscured	missing	
-treeView	isl	missing	
-treeView	it	missing	
-treeView	item	missing	
-treeView	itemAnnotation	missing	
-treeView	itemDblClickCommand	missing	
-treeView	itemDblClickCommand2	missing	
-treeView	itemExists	missing	
-treeView	itemIndex	missing	
-treeView	itemParent	missing	
-treeView	itemRenamedCommand	missing	
-treeView	itemSelected	missing	
-treeView	itemVisible	missing	
-treeView	iv	missing	
-treeView	labelBackgroundColor	missing	
-treeView	lbc	missing	
-treeView	m	missing	
-treeView	manage	missing	
-treeView	nb	missing	
-treeView	nbg	missing	
-treeView	noBackground	missing	
-treeView	npm	missing	
-treeView	numberOfButtons	missing	
-treeView	numberOfPopupMenus	missing	
-treeView	orc	missing	
-treeView	ornament	missing	
-treeView	ornamentColor	missing	
-treeView	p	missing	
-treeView	parent	missing	
-treeView	pc	missing	
-treeView	pma	missing	
-treeView	po	missing	
-treeView	popupMenuArray	missing	
-treeView	pressCommand	missing	
-treeView	preventOverride	missing	
-treeView	q	missing	
-treeView	query	missing	
-treeView	ra	missing	
-treeView	removeAll	missing	
-treeView	removeItem	missing	
-treeView	reverseTreeOrder	missing	
-treeView	ri	missing	
-treeView	rightPressCommand	missing	
-treeView	rpc	missing	
-treeView	rto	missing	
-treeView	sbm	missing	
-treeView	sc	missing	
-treeView	scc	missing	
-treeView	scl	missing	
-treeView	select	missing	
-treeView	selectCommand	missing	
-treeView	selectItem	missing	
-treeView	selectionChangedCommand	missing	
-treeView	selectionColor	missing	
-treeView	shi	missing	
-treeView	showItem	missing	
-treeView	si	missing	
-treeView	sl	missing	
-treeView	statusBarMessage	missing	
-treeView	tc	missing	
-treeView	textColor	missing	
-treeView	useTemplate	missing	
-treeView	ut	missing	
-treeView	vcc	missing	
-treeView	verticalScrollPosition	missing	
-treeView	vis	missing	
-treeView	visible	missing	
-treeView	visibleChangeCommand	missing	
-treeView	vsp	missing	
-treeView	w	missing	
-treeView	width	missing	
+treeView	abr	done	auto
+treeView	addItem	done	auto
+treeView	adr	done	auto
+treeView	ahp	done	auto
+treeView	ai	done	auto
+treeView	allowDragAndDrop	done	auto
+treeView	allowHiddenParents	done	auto
+treeView	allowMultiSelection	done	auto
+treeView	allowReparenting	done	auto
+treeView	ams	done	auto
+treeView	ann	done	auto
+treeView	annotation	done	auto
+treeView	arp	done	auto
+treeView	attachButtonRight	done	auto
+treeView	backgroundColor	done	auto
+treeView	bcl	done	auto
+treeView	bef	done	auto
+treeView	bgc	done	auto
+treeView	bh	done	auto
+treeView	borderHighlite	done	auto
+treeView	borderHighliteColor	done	auto
+treeView	bs	done	auto
+treeView	bst	done	auto
+treeView	btc	done	auto
+treeView	bti	done	auto
+treeView	bto	done	auto
+treeView	btp	done	auto
+treeView	buttonErase	done	auto
+treeView	buttonState	done	auto
+treeView	buttonStyle	done	auto
+treeView	buttonTextIcon	done	auto
+treeView	buttonTooltip	done	auto
+treeView	buttonTransparencyColor	done	auto
+treeView	buttonTransparencyOverride	done	auto
+treeView	buttonVisible	done	auto
+treeView	bvf	done	auto
+treeView	ch	done	auto
+treeView	children	done	auto
+treeView	clearSelection	done	auto
+treeView	cmc	done	auto
+treeView	contextMenuCommand	done	auto
+treeView	cs	done	auto
+treeView	dad	done	auto
+treeView	dc2	done	auto
+treeView	defineTemplate	done	auto
+treeView	dgc	done	auto
+treeView	displayLabel	done	auto
+treeView	displayLabelSuffix	done	auto
+treeView	dl	done	auto
+treeView	dls	done	auto
+treeView	docTag	done	auto
+treeView	dpc	done	auto
+treeView	dragAndDropCommand	done	auto
+treeView	dragCallback	done	auto
+treeView	dropCallback	done	auto
+treeView	dt	done	auto
+treeView	dtg	done	auto
+treeView	e	done	auto
+treeView	eb	done	auto
+treeView	ebg	done	auto
+treeView	ecc	done	auto
+treeView	edit	done	auto
+treeView	editLabelCommand	done	auto
+treeView	ei	done	auto
+treeView	ekf	done	auto
+treeView	el	done	auto
+treeView	elc	done	auto
+treeView	emptyLabel	done	auto
+treeView	en	done	auto
+treeView	enable	done	auto
+treeView	enableBackground	done	auto
+treeView	enableButton	done	auto
+treeView	enableKeyboardFocus	done	auto
+treeView	enableKeys	done	auto
+treeView	enableLabel	done	auto
+treeView	enk	done	auto
+treeView	enl	done	auto
+treeView	ex	done	auto
+treeView	exists	done	auto
+treeView	expandCollapseCommand	done	auto
+treeView	expandItem	done	auto
+treeView	fb	done	auto
+treeView	ff	done	auto
+treeView	flatButton	done	auto
+treeView	fn	done	auto
+treeView	font	done	auto
+treeView	fontFace	done	auto
+treeView	fpn	done	auto
+treeView	fullPathName	done	auto
+treeView	h	done	auto
+treeView	hb	done	auto
+treeView	hc	done	auto
+treeView	height	done	auto
+treeView	hideButtons	done	auto
+treeView	highlightColor	done	auto
+treeView	highlite	done	auto
+treeView	highliteColor	done	auto
+treeView	hl	done	auto
+treeView	hlc	done	auto
+treeView	i	done	auto
+treeView	ia	done	auto
+treeView	ibc	done	auto
+treeView	idc	done	auto
+treeView	idx	done	auto
+treeView	iex	done	auto
+treeView	ignoreButtonClick	done	auto
+treeView	ii	done	auto
+treeView	iie	done	auto
+treeView	il	done	auto
+treeView	image	done	auto
+treeView	insertItem	done	auto
+treeView	io	done	auto
+treeView	ip	done	auto
+treeView	irc	done	auto
+treeView	isItemExpanded	done	auto
+treeView	isLeaf	done	auto
+treeView	isObscured	done	auto
+treeView	isl	done	auto
+treeView	it	done	auto
+treeView	item	done	auto
+treeView	itemAnnotation	done	auto
+treeView	itemDblClickCommand	done	auto
+treeView	itemDblClickCommand2	done	auto
+treeView	itemExists	done	auto
+treeView	itemIndex	done	auto
+treeView	itemParent	done	auto
+treeView	itemRenamedCommand	done	auto
+treeView	itemSelected	done	auto
+treeView	itemVisible	done	auto
+treeView	iv	done	auto
+treeView	labelBackgroundColor	done	auto
+treeView	lbc	done	auto
+treeView	m	done	auto
+treeView	manage	done	auto
+treeView	nb	done	auto
+treeView	nbg	done	auto
+treeView	noBackground	done	auto
+treeView	npm	done	auto
+treeView	numberOfButtons	done	auto
+treeView	numberOfPopupMenus	done	auto
+treeView	orc	done	auto
+treeView	ornament	done	auto
+treeView	ornamentColor	done	auto
+treeView	p	done	auto
+treeView	parent	done	auto
+treeView	pc	done	auto
+treeView	pma	done	auto
+treeView	po	done	auto
+treeView	popupMenuArray	done	auto
+treeView	pressCommand	done	auto
+treeView	preventOverride	done	auto
+treeView	q	done	auto
+treeView	query	done	auto
+treeView	ra	done	auto
+treeView	removeAll	done	auto
+treeView	removeItem	done	auto
+treeView	reverseTreeOrder	done	auto
+treeView	ri	done	auto
+treeView	rightPressCommand	done	auto
+treeView	rpc	done	auto
+treeView	rto	done	auto
+treeView	sbm	done	auto
+treeView	sc	done	auto
+treeView	scc	done	auto
+treeView	scl	done	auto
+treeView	select	done	auto
+treeView	selectCommand	done	auto
+treeView	selectItem	done	auto
+treeView	selectionChangedCommand	done	auto
+treeView	selectionColor	done	auto
+treeView	shi	done	auto
+treeView	showItem	done	auto
+treeView	si	done	auto
+treeView	sl	done	auto
+treeView	statusBarMessage	done	auto
+treeView	tc	done	auto
+treeView	textColor	done	auto
+treeView	useTemplate	done	auto
+treeView	ut	done	auto
+treeView	vcc	done	auto
+treeView	verticalScrollPosition	done	auto
+treeView	vis	done	auto
+treeView	visible	done	auto
+treeView	visibleChangeCommand	done	auto
+treeView	vsp	done	auto
+treeView	w	done	auto
+treeView	width	done	auto
 trim	caching	done	auto
 trim	cch	done	auto
 trim	ch	done	auto
@@ -39700,14 +39700,14 @@ weightsColor	ucr	done	auto
 weightsColor	umc	done	auto
 weightsColor	useColorRamp	done	auto
 weightsColor	useMaxMinColor	done	auto
-whatsNewHighlight	hc	missing	
-whatsNewHighlight	highlightColor	missing	
-whatsNewHighlight	highlightOn	missing	
-whatsNewHighlight	ho	missing	
-whatsNewHighlight	q	missing	
-whatsNewHighlight	query	missing	
-whatsNewHighlight	showStartupDialog	missing	
-whatsNewHighlight	ssd	missing	
+whatsNewHighlight	hc	done	auto
+whatsNewHighlight	highlightColor	done	auto
+whatsNewHighlight	highlightOn	done	auto
+whatsNewHighlight	ho	done	auto
+whatsNewHighlight	q	done	auto
+whatsNewHighlight	query	done	auto
+whatsNewHighlight	showStartupDialog	done	auto
+whatsNewHighlight	ssd	done	auto
 window	backgroundColor	done	auto
 window	bgc	done	auto
 window	cc	done	auto

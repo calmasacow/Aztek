@@ -1,0 +1,139 @@
+// performAnimLayerAddObjects: Layers > Add Selected Objects of the animation layer editor: adds the selected objects to
+// every selected animation layer, all their keyable channels, all but the kinds left out, or only the channels
+// selected in the Channel Box. The settings are kept in optionVars. Returns the command; $action 1 opens the option
+// box and 2 only returns the command.
+
+proc performAnimLayerAddObjects_options(int $force)
+{
+    optionVar -init $force -category "Animation.Layers.Add Selected Objects"
+        -iv animLayerAddObjectsAttributes 1
+        -iv animLayerAddObjectsExcludeTranslate 0
+        -iv animLayerAddObjectsExcludeRotate 0
+        -iv animLayerAddObjectsExcludeScale 0
+        -iv animLayerAddObjectsExcludeVisibility 0;
+}
+
+proc string performAnimLayerAddObjects_command()
+{
+    performAnimLayerAddObjects_options(0);
+    int $mode = `optionVar -query animLayerAddObjectsAttributes`;
+    if ($mode == 2) {
+        string $cmd = "animLayer -edit";
+        for ($p in selectedChannelBoxPlugs())
+            $cmd += " -attribute " + $p;
+        return $cmd;
+    }
+    string $cmd = "animLayer -edit -addSelectedObjects";
+    if ($mode == 3) {
+        if (`optionVar -query animLayerAddObjectsExcludeTranslate`)
+            $cmd += " -excludeTranslate";
+        if (`optionVar -query animLayerAddObjectsExcludeRotate`)
+            $cmd += " -excludeRotate";
+        if (`optionVar -query animLayerAddObjectsExcludeScale`)
+            $cmd += " -excludeScale";
+        if (`optionVar -query animLayerAddObjectsExcludeVisibility`)
+            $cmd += " -excludeVisibility";
+    }
+    return $cmd;
+}
+
+// The exclusions only apply to "All keyable except".
+global proc animLayerAddObjectsAllKeyableOnCB()
+{
+    checkBoxGrp -edit -enable 1 animLayerAddObjectsExclude;
+}
+
+global proc animLayerAddObjectsAllKeyableOffCB()
+{
+    checkBoxGrp -edit -enable 0 animLayerAddObjectsExclude;
+}
+
+// From the Channel Box: the selected channels, so no exclusions.
+global proc animLayerAddObjectsFromChannelBoxCB()
+{
+    animLayerAddObjectsAllKeyableOffCB();
+}
+
+global proc updateAnimLayerAddObjectsWidgetsCB()
+{
+    int $mode = `radioButtonGrp -query -select animLayerAddObjectsAttributesGrp`;
+    if ($mode == 3)
+        animLayerAddObjectsAllKeyableOnCB();
+    else if ($mode == 2)
+        animLayerAddObjectsFromChannelBoxCB();
+    else
+        animLayerAddObjectsAllKeyableOffCB();
+}
+
+global proc animLayerAddObjectsSetup(string $parent, int $forceFactorySettings)
+{
+    performAnimLayerAddObjects_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query animLayerAddObjectsAttributes` animLayerAddObjectsAttributesGrp;
+    checkBoxGrp -edit
+        -value1 `optionVar -query animLayerAddObjectsExcludeTranslate`
+        -value2 `optionVar -query animLayerAddObjectsExcludeRotate`
+        -value3 `optionVar -query animLayerAddObjectsExcludeScale`
+        -value4 `optionVar -query animLayerAddObjectsExcludeVisibility`
+        animLayerAddObjectsExclude;
+    updateAnimLayerAddObjectsWidgetsCB();
+}
+
+global proc animLayerAddObjectsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue animLayerAddObjectsAttributes `radioButtonGrp -query -select animLayerAddObjectsAttributesGrp`;
+    optionVar -intValue animLayerAddObjectsExcludeTranslate `checkBoxGrp -query -value1 animLayerAddObjectsExclude`;
+    optionVar -intValue animLayerAddObjectsExcludeRotate `checkBoxGrp -query -value2 animLayerAddObjectsExclude`;
+    optionVar -intValue animLayerAddObjectsExcludeScale `checkBoxGrp -query -value3 animLayerAddObjectsExclude`;
+    optionVar -intValue animLayerAddObjectsExcludeVisibility `checkBoxGrp -query -value4 animLayerAddObjectsExclude`;
+    if ($doIt) {
+        performAnimLayerAddObjects 0;
+        addToRecentCommandQueue "performAnimLayerAddObjects 0" "Add Selected Objects";
+    }
+}
+
+global proc animLayerAddObjectsOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true animLayerAddObjectsOptionsLayout`;
+    radioButtonGrp -label "Attributes:" -numberOfRadioButtons 3
+        -labelArray3 "All keyable" "From Channel Box" "All keyable except"
+        -changeCommand "updateAnimLayerAddObjectsWidgetsCB" animLayerAddObjectsAttributesGrp;
+    checkBoxGrp -label "" -numberOfCheckBoxes 4 -labelArray4 "Translate" "Rotate" "Scale" "Visibility" animLayerAddObjectsExclude;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Add" -command ("animLayerAddObjectsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("animLayerAddObjectsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("animLayerAddObjectsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Add Selected Objects Options");
+    setOptionBoxHelpTag("AnimLayerAddObjects");
+    animLayerAddObjectsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performAnimLayerAddObjects(int $action)
+{
+    if ($action == 1) {
+        animLayerAddObjectsOptions();
+        return "";
+    }
+    string $cmd = performAnimLayerAddObjects_command();
+    if ($action != 0)
+        return $cmd;
+    string $layers[];
+    for ($layer in `ls -type animLayer`) {
+        if (`animLayer -query -selected $layer`)
+            $layers[size($layers)] = $layer;
+    }
+    if (!size($layers))
+        error "Select an animation layer first.";
+    for ($layer in $layers)
+        evalEcho ($cmd + " " + $layer);
+    return $cmd;
+}

@@ -1,0 +1,15 @@
+// stringArrayMoveItem: a copy of $originalArray with the item at $itemPosition swapped with its neighbour: the one
+// before it when $direction is negative, the one after it when positive. At either end, or with $direction 0, the
+// copy is unchanged.
+
+global proc string[] stringArrayMoveItem(string $originalArray[], int $itemPosition, int $direction)
+{
+    string $out[] = $originalArray;
+    int $to = $itemPosition + ($direction < 0 ? -1 : ($direction > 0 ? 1 : 0));
+    if ($to == $itemPosition || $itemPosition < 0 || $itemPosition >= size($out) || $to < 0 || $to >= size($out))
+        return $out;
+    string $held = $out[$to];
+    $out[$to] = $out[$itemPosition];
+    $out[$itemPosition] = $held;
+    return $out;
+}

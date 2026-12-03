@@ -1,0 +1,12 @@
+// nurbsRatioConvert: between a length and its ratio to a base length, as the NURBS primitives keep their heights and
+// widths as ratios of their radius. With $isCalcRatio, $ratioArg is a length and its ratio to $baseValue comes back;
+// without, $ratioArg is a ratio and the length it makes of $baseValue comes back. A ratio to a zero base is 0.
+
+global proc float nurbsRatioConvert(float $baseValue, float $ratioArg, int $isCalcRatio)
+{
+    if (!$isCalcRatio)
+        return $baseValue * $ratioArg;
+    if ($baseValue == 0)
+        return 0.0;
+    return $ratioArg / $baseValue;
+}

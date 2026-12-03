@@ -1,0 +1,210 @@
+// performInsertKnot: Curves > Insert Knot and Surfaces > Insert Isoparms: insertKnotCurve and insertKnotSurface adds
+// knots (curves) or isoparms (surfaces) at the selected parameter points (picked as object.u[p] or object.v[p]), with
+// the option box's settings kept in optionVars, one set for curves and one for surfaces. $objectType is "curve" or
+// "surface" and picks the settings and option box. $action is 0 to run on the selection and return the command, 1 for
+// the option box, 2 to only return the command, 3 for the option box of the tool named $goToTool.
+
+proc performInsertKnot_curveOptions(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Insert Knot"
+        -iv insertKnotCurveBetween 0
+        -iv insertKnotCurveAdd 1
+        -iv insertKnotCurveNumber 1
+        -iv insertKnotCurveKeepOriginal 0;
+}
+
+proc performInsertKnot_surfaceOptions(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Insert Isoparms"
+        -iv insertKnotSurfaceBetween 0
+        -iv insertKnotSurfaceAdd 1
+        -iv insertKnotSurfaceNumber 1
+        -iv insertKnotSurfaceKeepOriginal 0;
+}
+
+// Which settings an object type uses: "Curve" or "Surface".
+proc string performInsertKnot_kind(string $objectType)
+{
+    return (tolower($objectType) == "surface") ? "Surface" : "Curve";
+}
+
+proc performInsertKnot_init(string $kind, int $force)
+{
+    if ($kind == "Surface")
+        performInsertKnot_surfaceOptions($force);
+    else
+        performInsertKnot_curveOptions($force);
+}
+
+proc string performInsertKnot_flags(string $kind)
+{
+    performInsertKnot_init($kind, 0);
+    string $out = " -constructionHistory " + `constructionHistory`;
+    $out += " -insertBetween " + `optionVar -query ("insertKnot" + $kind + "Between")`;
+    $out += " -addKnots " + `optionVar -query ("insertKnot" + $kind + "Add")`;
+    $out += " -numberOfKnots " + `optionVar -query ("insertKnot" + $kind + "Number")`;
+    $out += " -replaceOriginal " + (!`optionVar -query ("insertKnot" + $kind + "KeepOriginal")`);
+    return $out;
+}
+
+// The selected parameter points, as {object, direction, parameter} triples; direction is "u" or "v".
+proc string[] performInsertKnot_points()
+{
+    string $out[];
+    for ($item in `ls -selection`) {
+        string $object = match("^[^.]+", $item);
+        string $rest = substring($item, size($object) + 1, size($item));
+        string $dir = match("^\\.[uv]\\[", $rest);
+        if ($dir == "")
+            continue;
+        string $value = match("[-0-9.eE+]+", substring($rest, 4, size($rest)));
+        $out[size($out)] = $object;
+        $out[size($out)] = substring($dir, 2, 2);
+        $out[size($out)] = $value;
+    }
+    return $out;
+}
+
+// True when the object is a surface (or a transform over one).
+proc int performInsertKnot_isSurface(string $object)
+{
+    if (`nodeType $object` == "nurbsSurface")
+        return 1;
+    string $shapes[] = `listRelatives -shapes -noIntermediate $object`;
+    return size($shapes) && `nodeType $shapes[0]` == "nurbsSurface";
+}
+
+proc performInsertKnot_run()
+{
+    string $points[] = performInsertKnot_points();
+    if (!size($points))
+        error "Select parameter points on curves or isoparms on surfaces.";
+    // One command per object and direction, with all its parameters.
+    string $done[];
+    for ($i = 0; $i < size($points); $i += 3) {
+        string $key = $points[$i] + " " + $points[$i + 1];
+        if (stringArrayContains($key, $done))
+            continue;
+        $done[size($done)] = $key;
+        string $params = "";
+        for ($j = $i; $j < size($points); $j += 3)
+            if ($points[$j] == $points[$i] && $points[$j + 1] == $points[$i + 1])
+                $params += " -parameter " + $points[$j + 2];
+        if (performInsertKnot_isSurface($points[$i]))
+            evalEcho ("insertKnotSurface" + performInsertKnot_flags("Surface") + " -direction "
+                + ($points[$i + 1] == "u" ? 1 : 0) + $params + " " + $points[$i]);
+        else
+            evalEcho ("insertKnotCurve" + performInsertKnot_flags("Curve") + $params + " " + $points[$i]);
+    }
+}
+
+global proc insertKnotCurveSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performInsertKnot_init("Curve", $forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query insertKnotCurveBetween` insertKnotBetweenBox;
+    checkBoxGrp -edit -value1 `optionVar -query insertKnotCurveAdd` insertKnotAddBox;
+    intFieldGrp -edit -value1 `optionVar -query insertKnotCurveNumber` insertKnotNumberField;
+    checkBoxGrp -edit -value1 `optionVar -query insertKnotCurveKeepOriginal` insertKnotKeepOriginalBox;
+}
+
+global proc insertKnotCurveCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue insertKnotCurveBetween `checkBoxGrp -query -value1 insertKnotBetweenBox`;
+    optionVar -intValue insertKnotCurveAdd `checkBoxGrp -query -value1 insertKnotAddBox`;
+    optionVar -intValue insertKnotCurveNumber `intFieldGrp -query -value1 insertKnotNumberField`;
+    optionVar -intValue insertKnotCurveKeepOriginal `checkBoxGrp -query -value1 insertKnotKeepOriginalBox`;
+    if ($doIt == 1) {
+        performInsertKnot(0, "curve", $goToTool);
+        addToRecentCommandQueue("performInsertKnot(0, \"curve\", \"" + $goToTool + "\")", "InsertKnot");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+global proc insertKnotSurfaceSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performInsertKnot_init("Surface", $forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query insertKnotSurfaceBetween` insertKnotBetweenBox;
+    checkBoxGrp -edit -value1 `optionVar -query insertKnotSurfaceAdd` insertKnotAddBox;
+    intFieldGrp -edit -value1 `optionVar -query insertKnotSurfaceNumber` insertKnotNumberField;
+    checkBoxGrp -edit -value1 `optionVar -query insertKnotSurfaceKeepOriginal` insertKnotKeepOriginalBox;
+}
+
+global proc insertKnotSurfaceCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue insertKnotSurfaceBetween `checkBoxGrp -query -value1 insertKnotBetweenBox`;
+    optionVar -intValue insertKnotSurfaceAdd `checkBoxGrp -query -value1 insertKnotAddBox`;
+    optionVar -intValue insertKnotSurfaceNumber `intFieldGrp -query -value1 insertKnotNumberField`;
+    optionVar -intValue insertKnotSurfaceKeepOriginal `checkBoxGrp -query -value1 insertKnotKeepOriginalBox`;
+    if ($doIt == 1) {
+        performInsertKnot(0, "surface", $goToTool);
+        addToRecentCommandQueue("performInsertKnot(0, \"surface\", \"" + $goToTool + "\")", "InsertKnot");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+// The option box's own type, kept on the layout's annotation, picks which settings these act on.
+global proc insertKnotSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    string $kind = `columnLayout -query -annotation $parent`;
+    if ($kind == "Surface")
+        insertKnotSurfaceSetup($parent, $forceFactorySettings, $goToTool);
+    else
+        insertKnotCurveSetup($parent, $forceFactorySettings, $goToTool);
+}
+
+global proc insertKnotCallback(string $parent, int $doIt, string $goToTool)
+{
+    string $kind = `columnLayout -query -annotation $parent`;
+    if ($kind == "Surface")
+        insertKnotSurfaceCallback($parent, $doIt, $goToTool);
+    else
+        insertKnotCurveCallback($parent, $doIt, $goToTool);
+}
+
+proc performInsertKnot_optionBox(string $kind, int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true -annotation $kind insertKnotOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Insert between selections" insertKnotBetweenBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Add knots (off: complete to)" insertKnotAddBox;
+    intFieldGrp -label "Multiplicity:" -numberOfFields 1 insertKnotNumberField;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep original" insertKnotKeepOriginalBox;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    string $label = "Insert" + ($inTool ? " Tool" : "");
+    button -edit -label $label -command ("insertKnotCallback " + $parent + ($inTool ? " 3 " : " 1 ") + $quoted)
+        (getOptionBoxApplyBtn());
+    button -edit -command ("insertKnotCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("insertKnotSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    string $title = ($kind == "Surface") ? "Insert Isoparms" : "Insert Knot";
+    setOptionBoxTitle($title + ($inTool ? " Tool Options" : " Options"));
+    setOptionBoxHelpTag("InsertKnot" + $kind);
+    insertKnotSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performInsertKnot(int $action, string $objectType, string $goToTool)
+{
+    string $kind = performInsertKnot_kind($objectType);
+    if ($action == 1 || $action == 3) {
+        performInsertKnot_optionBox($kind, $action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = (($kind == "Surface") ? "insertKnotSurface" : "insertKnotCurve") + performInsertKnot_flags($kind);
+    if ($action == 0)
+        performInsertKnot_run();
+    return $cmd;
+}

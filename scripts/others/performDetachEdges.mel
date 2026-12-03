@@ -1,0 +1,10 @@
+// performDetachEdges: Edit Mesh > Detach on edges: polySplitEdge splits the mesh along the selected edges, so the faces
+// either side no longer share them.
+
+global proc performDetachEdges()
+{
+    string $edges[] = `filterExpand -selectionMask 32 -expand 0`;
+    if (!size($edges))
+        error "Select the edges to detach.";
+    evalEcho ("polySplitEdge " + stringArrayToString($edges, " "));
+}

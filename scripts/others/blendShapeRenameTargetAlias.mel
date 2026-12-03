@@ -13,3 +13,20 @@ global proc int blendShapeRenameTargetAlias(string $bs, int $targetIndex, string
         return 0;
     return 1;
 }
+
+// blendShapeUniqueWeighName: $weightName when no weight of blend shape $bsdName has that name and it names no attribute
+// of the node; otherwise the name with the lowest number on its end that is free.
+global proc string blendShapeUniqueWeighName(string $bsdName, string $weightName)
+{
+    string $stem = $weightName;
+    string $digits = `match "[0-9]+$" $weightName`;
+    if ($digits != "")
+        $stem = `substring $weightName 1 (size($weightName) - size($digits))`;
+    string $name = $weightName;
+    int $n = 1;
+    while (blendShapeTargetIndexFromName($bsdName, $name) >= 0 || `attributeQuery -node $bsdName -exists $name`) {
+        $name = $stem + $n;
+        $n++;
+    }
+    return $name;
+}

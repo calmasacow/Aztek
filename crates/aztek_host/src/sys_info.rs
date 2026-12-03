@@ -143,6 +143,11 @@ struct GpuInfo {
 
 static GPU: Mutex<Option<GpuInfo>> = Mutex::new(None);
 
+/// The views' graphics device, as openGLExtension -renderer gives it; empty before a view has been made.
+pub fn opengl_renderer() -> String {
+    GPU.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|g| g.renderer.clone()).unwrap_or_default()
+}
+
 fn vendor_name(id: u32) -> String {
     match id {
         0x10DE => "NVIDIA Corporation".into(),

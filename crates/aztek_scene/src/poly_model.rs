@@ -63,7 +63,7 @@ pub fn register(c: &mut Commands<Session>) {
     geo_sampler(c);
     multi_layout(c);
     project_curve_cmd(c);
-    for name in ["polyFlipUV", "polyLayoutUV", "polyMergeUV", "polyMoveUV", "polyMoveFacetUV", "polyNormalizeUV", "polyMapCut", "polyMapSew", "polyMapSewMove", "polyOptUvs", "polyMultiLayoutUV", "polyPinUV", "polyStraightenUVBorder"] {
+    for name in ["polyCopyUV", "polyFlipUV", "polyLayoutUV", "polyMergeUV", "polyMoveUV", "polyMoveFacetUV", "polyNormalizeUV", "polyMapCut", "polyMapSew", "polyMapSewMove", "polyOptUvs", "polyMultiLayoutUV", "polyPinUV", "polyStraightenUVBorder"] {
         crate::poly_extra::uv_set_wrapped(c, name);
     }
 }

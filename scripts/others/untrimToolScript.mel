@@ -1,0 +1,65 @@
+// untrimToolScript: Surfaces > Untrim as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolUntrim
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc untrimToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Untrim"
+        -intValue untrimEuc 0
+        -intValue untrimLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query untrimEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query untrimLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc untrimValues(string $toolName)
+{
+    performUntrim(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc untrimProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc untrimToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    untrimToolSetup(0, "");
+    scriptCtx
+        -title "Untrim Surfaces Tool"
+        -baseClassName "untrim"
+        -exitUponCompletion `optionVar -query untrimEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "untrimToolScript 0"
+        -setNoSelectionPrompt "Select trimmed surfaces to untrim."
+        -setSelectionPrompt "Select more surfaces, or press Enter to untrim them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query untrimLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -nurbsSurface true
+        $toolName;
+}
+
+global proc string untrimToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolUntrim`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "untrimContext";
+            untrimToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performUntrim", $setToTool, $toolName);
+}

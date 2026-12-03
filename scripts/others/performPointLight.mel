@@ -1,0 +1,102 @@
+// performPointLight: Create > Lights > Point Light: makes a point light, shining every way from one place, with the
+// intensity, colour and other settings of its option box, kept in optionVars. The action is 0 to make the light, 1 for
+// the option box and 2 to only return the command; the command is returned for 0 and 2. createPointLightTabUI builds
+// the option controls under a given layout, for other windows that make lights.
+
+proc performPointLight_options(int $force)
+{
+    optionVar -init $force -category "Rendering.Create.Lights.Point Light"
+        -fv pointLightIntensity 1.0
+        -iv pointLightDecayRate 0
+        -iv pointLightRayTraceShadows 0;
+    // The colour is a list, set apart: appending in the -init line above would add to it each time.
+    if ($force || !`optionVar -exists pointLightColor`) {
+        optionVar -floatValue pointLightColor 1.0;
+        optionVar -floatValueAppend pointLightColor 1.0;
+        optionVar -floatValueAppend pointLightColor 1.0;
+    }
+}
+
+proc string performPointLight_flags()
+{
+    float $rgb[] = `optionVar -query pointLightColor`;
+    return " -intensity " + `optionVar -query pointLightIntensity`
+        + " -rgb " + $rgb[0] + " " + $rgb[1] + " " + $rgb[2]
+        + " -decayRate " + `optionVar -query pointLightDecayRate`
+        + " -useRayTraceShadows " + `optionVar -query pointLightRayTraceShadows`;
+}
+
+global proc createPointLightTabUI(string $tabLayout)
+{
+    setParent $tabLayout;
+    columnLayout -adjustableColumn true pointLightOptionsColumn;
+    floatSliderGrp -label "Intensity:" -field true -minValue 0 -maxValue 10
+        pointLightIntensityControl;
+    colorSliderGrp -label "Color:" pointLightColorControl;
+    intFieldGrp -label "Decay rate (0 none, 1 linear, 2 quadratic, 3 cubic):" -numberOfFields 1
+        pointLightDecayRateControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use ray trace shadows" pointLightRayTraceShadowsControl;
+    setParent ..;
+}
+
+global proc pointLightSetup(string $parent, int $forceFactorySettings)
+{
+    performPointLight_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query pointLightIntensity` pointLightIntensityControl;
+    float $rgb[] = `optionVar -query pointLightColor`;
+    colorSliderGrp -edit -rgbValue $rgb[0] $rgb[1] $rgb[2] pointLightColorControl;
+    intFieldGrp -edit -value1 `optionVar -query pointLightDecayRate` pointLightDecayRateControl;
+    checkBoxGrp -edit -value1 `optionVar -query pointLightRayTraceShadows` pointLightRayTraceShadowsControl;
+}
+
+global proc pointLightCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue pointLightIntensity `floatSliderGrp -query -value pointLightIntensityControl`;
+    float $rgb[] = `colorSliderGrp -query -rgbValue pointLightColorControl`;
+    optionVar -floatValue pointLightColor $rgb[0];
+    optionVar -floatValueAppend pointLightColor $rgb[1];
+    optionVar -floatValueAppend pointLightColor $rgb[2];
+    optionVar -intValue pointLightDecayRate `intFieldGrp -query -value1 pointLightDecayRateControl`;
+    optionVar -intValue pointLightRayTraceShadows
+        `checkBoxGrp -query -value1 pointLightRayTraceShadowsControl`;
+    if ($doIt) {
+        performPointLight 0;
+        addToRecentCommandQueue "performPointLight 0" "PointLight";
+    }
+}
+
+proc performPointLight_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true pointLightOptions`;
+    createPointLightTabUI($parent);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("pointLightCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("pointLightCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("pointLightSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Point Light Options");
+    setOptionBoxHelpTag("PointLight");
+    pointLightSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performPointLight(int $action)
+{
+    if ($action == 1) {
+        performPointLight_optionBox();
+        return "";
+    }
+    performPointLight_options(0);
+    string $cmd = "pointLight" + performPointLight_flags();
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

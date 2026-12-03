@@ -1,0 +1,8 @@
+// createMeshNodeUnder: makes an empty mesh shape named $name under the transform $parent. Returns the shape.
+
+global proc string createMeshNodeUnder(string $name, string $parent)
+{
+    if (!`objExists $parent`)
+        error ("No transform named \"" + $parent + "\".");
+    return `createNode mesh -name $name -parent $parent`;
+}

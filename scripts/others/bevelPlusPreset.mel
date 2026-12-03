@@ -1,0 +1,26 @@
+// bevelPlusPreset: bevels each selected curve with caps (bevelPlus) with the settings given, whatever Bevel Plus's
+// option box holds. $bevelSidesNumber and $caps are 1 none, 2 the start, 3 the end, 4 both; $asPolygons 1 makes
+// polygons, anything else NURBS. The conversion settings ($pFormat to $pNumberV) are taken: Aztek's bevelPlus
+// tessellates the surface its own way. The new objects are left selected.
+
+global proc bevelPlusPreset(int $doHistory, int $asPolygons, int $attach, float $tolerance, int $bevelSidesNumber,
+    float $bevelWidth, float $bevelDepth, float $bevelExtrudeDepth, int $caps, int $bevelInsideCurves,
+    int $outerStyleCurve, int $innerStyleCurve, int $pFormat, int $pCount, int $pTypeU, int $pNumberU, int $pTypeV,
+    int $pNumberV)
+{
+    string $curves[] = `filterExpand -selectionMask 9 -selectionMask 11 -selectionMask 45 -expand 1`;
+    if (!size($curves))
+        error "Select the curves to bevel.";
+    string $cmd = "bevelPlus -constructionHistory " + $doHistory + " -polygon " + ($asPolygons == 1)
+        + " -joinSurfaces " + $attach + " -numberOfSides " + $bevelSidesNumber
+        + " -width " + $bevelWidth + " -depth " + $bevelDepth + " -extrudeDepth " + $bevelExtrudeDepth
+        + " -capSides " + $caps + " -bevelInside " + $bevelInsideCurves
+        + " -outerStyle " + $outerStyleCurve + " -innerStyle " + $innerStyleCurve;
+    string $made[];
+    for ($c in $curves) {
+        string $out[] = `evalEcho ($cmd + " " + $c)`;
+        if (size($out))
+            $made[size($made)] = $out[0];
+    }
+    select -replace $made;
+}

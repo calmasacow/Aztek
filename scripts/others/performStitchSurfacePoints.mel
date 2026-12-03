@@ -1,0 +1,84 @@
+// performStitchSurfacePoints: Surfaces > Stitch > Stitch Surface Points: stitchSurfacePoints moves the selected CVs or
+// edit points of different surfaces together, with the settings of its option box kept in optionVars. $action is 0 to
+// run on the selection and return the command, 1 for the option box, 2 to only return the command.
+
+proc performStitchSurfacePoints_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Stitch.Stitch Surface Points"
+        -iv stitchSurfacePointsEqualWeight 1
+        -iv stitchSurfacePointsCascade 0
+        -iv stitchSurfacePointsKeepOriginal 0;
+}
+
+proc string performStitchSurfacePoints_command()
+{
+    performStitchSurfacePoints_options(0);
+    return "stitchSurfacePoints -constructionHistory " + `constructionHistory`
+        + " -replaceOriginal " + (!`optionVar -query stitchSurfacePointsKeepOriginal`)
+        + " -equalWeight " + `optionVar -query stitchSurfacePointsEqualWeight`
+        + " -cascade " + `optionVar -query stitchSurfacePointsCascade`;
+}
+
+global proc stitchSurfacePointsSetup(string $parent, int $forceFactorySettings)
+{
+    performStitchSurfacePoints_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query stitchSurfacePointsEqualWeight`
+        -value2 `optionVar -query stitchSurfacePointsCascade` stitchSurfacePointsControl;
+    checkBoxGrp -edit -value1 `optionVar -query stitchSurfacePointsKeepOriginal` stitchSurfacePointsKeepControl;
+}
+
+// Keeps what the option box shows; with $doIt, also stitches.
+global proc stitchSurfacePointsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue stitchSurfacePointsEqualWeight `checkBoxGrp -query -value1 stitchSurfacePointsControl`;
+    optionVar -intValue stitchSurfacePointsCascade `checkBoxGrp -query -value2 stitchSurfacePointsControl`;
+    optionVar -intValue stitchSurfacePointsKeepOriginal `checkBoxGrp -query -value1 stitchSurfacePointsKeepControl`;
+    if ($doIt) {
+        performStitchSurfacePoints 0;
+        addToRecentCommandQueue "performStitchSurfacePoints 0" "StitchSurfacePoints";
+    }
+}
+
+proc performStitchSurfacePoints_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true stitchSurfacePointsOptions`;
+    checkBoxGrp -numberOfCheckBoxes 2 -labelArray2 "Assign equal weights" "Cascade stitch node"
+        stitchSurfacePointsControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep originals" stitchSurfacePointsKeepControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Stitch" -command ("stitchSurfacePointsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("stitchSurfacePointsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("stitchSurfacePointsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Stitch Surface Points Options");
+    setOptionBoxHelpTag("StitchSurfacePoints");
+    stitchSurfacePointsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performStitchSurfacePoints(int $action)
+{
+    if ($action == 1) {
+        performStitchSurfacePoints_optionBox();
+        return "";
+    }
+    string $cmd = performStitchSurfacePoints_command();
+    if ($action == 0) {
+        string $points[];
+        for ($item in `ls -selection -flatten`)
+            if (gmatch($item, "*.cv\\[*") || gmatch($item, "*.ep\\[*"))
+                $points[size($points)] = $item;
+        if (size($points) < 2)
+            error "Select two or more CVs or edit points on different surfaces.";
+        evalEcho ($cmd + " " + stringArrayToString($points, " "));
+    }
+    return $cmd;
+}

@@ -1,0 +1,11 @@
+// attachSrfPreset: attaches the two selected surfaces by connecting them (attachSurface), with history, replacing the
+// originals and keeping multiple knots as the arguments say, whatever Attach Surfaces' option box holds.
+
+global proc attachSrfPreset(int $history, int $replaceOriginal, int $keepMultKnots)
+{
+    string $surfaces[] = `filterExpand -selectionMask 10 -expand 1`;
+    if (size($surfaces) != 2)
+        error "Select two surfaces to attach.";
+    evalEcho ("attachSurface -constructionHistory " + $history + " -replaceOriginal " + $replaceOriginal
+        + " -method 0 -keepMultipleKnots " + $keepMultKnots + " " + $surfaces[0] + " " + $surfaces[1]);
+}

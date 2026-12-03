@@ -1,0 +1,14 @@
+// performBoundaryPreset: fills between the three or four selected curves (boundary) with the settings given, whatever
+// Boundary's option box holds. $order 0 takes the curves as picked, 1 sorts them; $insist makes the ends meet; with
+// $useGlobal the end point tolerance is $globalTol, otherwise $localTol.
+
+global proc performBoundaryPreset(int $doHistory, int $order, int $insist, int $partial, int $polys, int $useGlobal,
+    float $globalTol, float $localTol)
+{
+    string $targets[] = `ls -selection`;
+    if (size($targets) < 3)
+        error "Select three or four curves to fill between.";
+    evalEcho ("boundary -constructionHistory " + $doHistory + " -range " + $partial + " -order " + $order
+        + " -endPoint " + $insist + " -endPointTolerance " + ($useGlobal ? $globalTol : $localTol)
+        + " -polygon " + $polys + " " + stringArrayToString($targets, " "));
+}

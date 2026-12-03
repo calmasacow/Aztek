@@ -1,0 +1,7 @@
+// performBakeSimulation: the older entry to Key > Bake Simulation, kept for scripts and shelf buttons: the action goes
+// on to performBakeSimulationArgList as its version 1 list.
+
+global proc string performBakeSimulation(int $action)
+{
+    return performBakeSimulationArgList("1", {(string)$action, ""});
+}

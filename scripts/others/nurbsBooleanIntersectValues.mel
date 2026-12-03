@@ -1,0 +1,7 @@
+// nurbsBooleanIntersectValues: the tool settings sheet asks for the values the Boolean Intersection Tool shows.
+
+global proc nurbsBooleanIntersectValues(string $toolName)
+{
+    performBoolean(3, 2, {" ", " "}, $toolName);
+    scriptCtxCommonValues($toolName);
+}

@@ -1,0 +1,15 @@
+// spiral: a curve winding $numRounds times round the Y axis at $radius while it climbs $ht, starting on +X. Returns the
+// curve's transform.
+
+global proc string spiral(float $ht, float $radius, float $numRounds)
+{
+    int $perRound = 8;
+    int $count = max(4, (int)ceil(abs($numRounds) * $perRound) + 1);
+    string $cmd = "curve -degree 3";
+    for ($i = 0; $i < $count; $i++) {
+        float $t = (float)$i / ($count - 1);
+        float $a = $t * $numRounds * 2 * 3.14159265358979;
+        $cmd += " -p " + ($radius * cos($a)) + " " + ($ht * $t) + " " + (-$radius * sin($a));
+    }
+    return eval($cmd);
+}

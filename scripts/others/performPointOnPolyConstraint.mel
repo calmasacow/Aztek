@@ -1,0 +1,82 @@
+// performPointOnPolyConstraint: Constrain > Point on Poly: pointOnPolyConstraint pins the object selected last to the
+// selected mesh vertex, edge or face, with the maintain offset and weight its option box keeps in optionVars. $action
+// is 0 to constrain and return the command, 1 for the option box, 2 to only return the command.
+
+proc performPointOnPolyConstraint_options(int $force)
+{
+    optionVar -init $force -category "Animation.Constrain.Point on Poly"
+        -iv pointOnPolyConstraintMaintainOffset 0
+        -fv pointOnPolyConstraintWeight 1.0;
+}
+
+proc string performPointOnPolyConstraint_command()
+{
+    performPointOnPolyConstraint_options(0);
+    string $cmd = "pointOnPolyConstraint";
+    if (`optionVar -query pointOnPolyConstraintMaintainOffset`)
+        $cmd += " -maintainOffset";
+    return $cmd + " -weight " + `optionVar -query pointOnPolyConstraintWeight`;
+}
+
+global proc pointOnPolyConstraintSetup(string $parent, int $forceFactorySettings)
+{
+    performPointOnPolyConstraint_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query pointOnPolyConstraintMaintainOffset`
+        pointOnPolyConstraintMaintainOffsetControl;
+    floatSliderGrp -edit -value `optionVar -query pointOnPolyConstraintWeight` pointOnPolyConstraintWeightControl;
+}
+
+// Keeps what the option box shows, and constrains when $doIt.
+global proc pointOnPolyConstraintCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue pointOnPolyConstraintMaintainOffset
+        `checkBoxGrp -query -value1 pointOnPolyConstraintMaintainOffsetControl`;
+    optionVar -floatValue pointOnPolyConstraintWeight `floatSliderGrp -query -value pointOnPolyConstraintWeightControl`;
+    if ($doIt) {
+        performPointOnPolyConstraint 0;
+        addToRecentCommandQueue "performPointOnPolyConstraint 0" "PointOnPolyConstraint";
+    }
+}
+
+proc performPointOnPolyConstraint_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true pointOnPolyConstraintOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Maintain offset" pointOnPolyConstraintMaintainOffsetControl;
+    floatSliderGrp -label "Weight:" -field true -minValue 0 -maxValue 10 pointOnPolyConstraintWeightControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Add" -command ("pointOnPolyConstraintCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("pointOnPolyConstraintCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("pointOnPolyConstraintSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Point on Poly Constraint Options");
+    setOptionBoxHelpTag("PointOnPolyConstraint");
+    pointOnPolyConstraintSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performPointOnPolyConstraint(int $action)
+{
+    if ($action == 1) {
+        performPointOnPolyConstraint_optionBox();
+        return "";
+    }
+    string $cmd = performPointOnPolyConstraint_command();
+    if ($action == 0) {
+        string $parts[] = `filterExpand -selectionMask 31 -expand 0`;
+        $parts = stringArrayCatenate($parts, `filterExpand -selectionMask 32 -expand 0`);
+        $parts = stringArrayCatenate($parts, `filterExpand -selectionMask 34 -expand 0`);
+        string $objects[] = `ls -selection -transforms`;
+        if (!size($parts) || !size($objects))
+            error "Select a mesh vertex, edge or face, then the object to constrain.";
+        evalEcho ($cmd + " " + $parts[0] + " " + $objects[size($objects) - 1]);
+    }
+    return $cmd;
+}

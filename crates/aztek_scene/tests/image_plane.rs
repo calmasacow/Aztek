@@ -78,3 +78,20 @@ fn saved_opened_and_detached() {
     assert_eq!(run(&mut t, "imagePlane", json!({"args": ["imagePlane1"], "query": true, "queried": ["camera"]})), json!(""));
     assert_eq!(run(&mut t, "getAttr", json!({"args": ["imagePlaneShape1.lockedToCamera"]})), json!(false));
 }
+
+#[test]
+fn edit_camera_moves_a_plane_between_cameras() {
+    let mut s = session();
+    run(&mut s, "imagePlane", json!({"camera": "persp"}));
+    run(&mut s, "imagePlane", json!({"args": ["imagePlane1"], "edit": true, "camera": "top"}));
+    assert_eq!(run(&mut s, "imagePlane", json!({"args": ["imagePlane1"], "query": true, "queried": ["camera"]})), json!("top"));
+    assert_eq!(run(&mut s, "listRelatives", json!({"args": ["imagePlane1"], "parent": true})), json!(["top"]));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["imagePlaneShape1.lockedToCamera"]})), json!(true));
+    // persp no longer holds it.
+    let held = run(&mut s, "listConnections", json!({"args": ["perspShape.imagePlane"]}));
+    assert!(held.as_array().map_or(true, |l| l.is_empty()), "{held}");
+    // A free plane goes onto a camera the same way.
+    run(&mut s, "imagePlane", json!({"args": ["imagePlane1"], "detach": true}));
+    run(&mut s, "imagePlane", json!({"args": ["imagePlane1"], "edit": true, "camera": "persp"}));
+    assert_eq!(run(&mut s, "imagePlane", json!({"args": ["imagePlane1"], "query": true, "queried": ["camera"]})), json!("persp"));
+}
