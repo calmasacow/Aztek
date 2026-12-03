@@ -46,14 +46,14 @@ addDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing
 addDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
 addEffectorAttrsToBodyPart		string $effs[]	loadFullBodyIKFunctions.mel	missing	
 addFilter		string $panel, string $tab, string $implicit	hyperShadePanel.mel	missing	
-AddFkToControlSet		string $pControlSet, string $pFkNode, int $pNodeId	fbxWrapper.mel	missing	
+AddFkToControlSet		string $pControlSet, string $pFkNode, int $pNodeId	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 addFrameRenderCallback		string $beforeOrAfter, string $commandString	addFrameRenderCallback.mel	missing	
 addFullBodyIkCallback		string $parent, int $doIt	performAddFullBodyIk.mel	missing	
 addFullBodyIkSetup		string $parent, int $forceFactorySettings	performAddFullBodyIk.mel	missing	
 addGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 addHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
 addHyperShadePanel		string $panel	hyperShadePanel.mel	missing	
-AddIkToControlSet		string $pControlSet, string $pIkEffector, int $pEffectorId, int $pEffectorSetId	fbxWrapper.mel	missing	
+AddIkToControlSet		string $pControlSet, string $pIkEffector, int $pEffectorId, int $pEffectorSetId	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 addImageWindowPanel		string $whichPanel	imageWindowPanel.mel	missing	
 addInfluenceCallback		string $parent, int $doIt	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
 addInfluenceOptions			performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
@@ -100,13 +100,13 @@ addSelectedToEditor		string $editor	addSelectedToEditor.mel	done	scripts/others/
 addSelectedToEditorWithOptions		string $options, string $editor	addSelectedToEditorWithOptions.mel	missing	
 addSelectedToIsolation			dagMenuProc.mel	missing	
 addSelectTypeItem		string $maskGroup, string $selTypeName, string $menuLabel	addSelectTypeItem.mel	missing	
-addSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+addSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 addSharedOutlinerEditor	string	string $parent, string $outliner	addSharedOutlinerEditor.mel	missing	
 addShelfSeparator			shelf.mel	missing	
 addShot			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 addShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 addSkinRelatedToSelection			oneClickUtilities.mel	missing	
-AddSkToCharacter		string $pCharacter, string $pNode, int $pNodeId, int $doSelect	fbxWrapper.mel	missing	
+AddSkToCharacter		string $pCharacter, string $pNode, int $pNodeId, int $doSelect	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 addSpriteHelpScriptNode			applySpriteWizard.mel	missing	
 addStandardButtons	string[]	string $commandName, string $applyTitle, string $formLayout, string $tabLayout, string $options	addStandardButtons.mel	done	scripts/others/addStandardButtons.mel
 addSubstitution			fileOptions.mel	done	scripts/others/fileOptions.mel
@@ -117,7 +117,7 @@ addToAEcustomFileTemplateParentLayoutList	int	string $layout	AEfileTemplate.mel	
 addToContainerCallback		string $parent, int $doIt	performAddToContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 addToContainerSetup		string $parent, int $forceFactorySettings	performAddToContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 addToCustomSet		string $set, string $itemsToAdd	customChannelSets.mel	done	scripts/others/customChannelSets.mel
-addToKeyingGroups		string $node, int $isIkEffector, string $keyingGroups[]	fbxWrapper.mel	missing	
+addToKeyingGroups		string $node, int $isIkEffector, string $keyingGroups[]	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 addToLayeredTx	string	string $layeredTx, string $newTexture, int $blendMode, int $killColorLayer, int $connectAlpha	addToLayeredTx.mel	missing	
 addToRecentCommandQueue		string $cmd, string $label	initAuxiliary.mel	done	scripts/startup/initAuxiliary.mel
 addToRenderNodeTreeLister		string $renderNodeTreeLister, string $postCommand, string $frame, string $classification, string $as, string $flag	renderCreateBarUI.mel	missing	
@@ -3369,7 +3369,7 @@ bevelValues		string $toolName	bevelToolScript.mel	done	scripts/others/bevelToolS
 bevelVisibility			performBevel.mel	done	scripts/others/performBevel.mel
 bezierPatches		int $rebuild, int $mesh	bezierPatches.mel	missing	
 bindCurvesToStrokes			bindCurvesToStrokes.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-bindEffectors2PropState		string $pControlSet, string $pPropState	fbxWrapper.mel	missing	
+bindEffectors2PropState		string $pControlSet, string $pPropState	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; connects matching attributes when they exist, otherwise keeps the connection in a session map
 bindingSelectInfluence			bindingSelectInfluence.mel	missing	
 bindSkinCallback		string $parent, int $doIt	performBindSkin.mel	partial	scripts/others/performBindSkin.mel; the option box is not checked in a running window
 bindSkinInflPopulate		string $skinCluster, string $currentTreeView	bindingSelectInfluence.mel	missing	
@@ -3627,7 +3627,7 @@ buildDynPaintContextHelpItems		string $nameRoot, string $menuParent	dynPaintPane
 buildDynREContextHelpItems		string $nameRoot, string $menuParent	dynRelEditorPane.mel	missing	
 buildEditMenu		string $parent	buildEditMenu.mel	missing	
 buildFileMenu			FileMenu.mel	done	scripts/startup/FileMenu.mel
-BuildFKIKSyncFromState	string[]	string $StateObj, string $pControlSet	fbxWrapper.mel	missing	
+BuildFKIKSyncFromState	string[]	string $StateObj, string $pControlSet	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; makes HIKState2FK and HIKState2Effector nodes; the full sync graph is not in the host
 buildFrameExtensionExpr		string $shot, string $newIP	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildGlRenderMenuNow		string $panelName	GlRenderEdMenu.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 buildGpuCacheExportConfirmDialogUI		string $file	doGpuCacheExportArgList.mel	missing	
@@ -3783,7 +3783,7 @@ buildSelectShotSubMenu		string $shot, string $parent	SequenceEdMenu.mel	n/a	out 
 buildSendToAppMenu		string $app	buildSendToSubMenus.mel	missing	
 buildSendToSubMenus			buildSendToSubMenus.mel	missing	
 buildSequenceAudioMenuItems		string $editor, string $menu, string $audio	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-buildSequenceContextHelpItems		string $nameRoot, string $menuParent	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+buildSequenceContextHelpItems		string $nameRoot, string $menuParent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 buildSequenceEditorCameraMenu		string $editor, string $parent, string $shot, int $startItem	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceEditorCreateMenu		string $editor, string $parent	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceEditorEditMenu		string $editor, string $parent	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -3793,9 +3793,9 @@ buildSequenceEditorMenu		string $editor, string $parent, string $collectionName	
 buildSequenceEditorMenuItems		string $editor, string $menu, string $collectionName	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceEditorPlayblastMenu		string $editor, string $parent	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceEditorShotMenu		string $editor, string $parent	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-buildSequenceEditorToolbar		string $parent, string $editor	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+buildSequenceEditorToolbar		string $parent, string $editor	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 buildSequenceEditorViewMenu		string $editor, string $parent	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-buildSequenceEditorVTRToolbar		string $parent, string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+buildSequenceEditorVTRToolbar		string $parent, string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 buildSequenceMainPopupMenuItems		string $editor, string $menuName, string $collectionName	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceShotMenuItems		string $editor, string $menu, string $shot	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 buildSequenceTimePopupMenuItems		string $editor, string $menuName, string $collectionName	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -3812,13 +3812,13 @@ buildShapeContextHelpItems		string $nameRoot, string $menuParent	createShapePane
 buildShelfMenu		string $parent	shelf.mel	missing	
 buildShelves			shelf.mel	missing	
 buildShiftPopupMenuItems		string $editor, string $menuName	HyperGraphEdMenu.mel	missing	
-buildShotList		string $shots[], int $mode, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+buildShotList		string $shots[], int $mode, int $track	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 buildShowSubmenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 buildSolverPriorityList			AEikSystemTemplate.mel	missing	
 buildSoundPopupMenu		string $parent	initMainMenuBar.mel	missing	
 buildSpreadsheetContextHelpItems		string $nameRoot, string $menuParent	SpreadSheetWindow.mel	missing	
-BuildStateFromEffector	string	string $pControlSet	fbxWrapper.mel	missing	
-BuildStateFromFK	string	string $pControlSet	fbxWrapper.mel	missing	
+BuildStateFromEffector	string	string $pControlSet	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; makes a HIKState2Effector node; the full state graph is not in the host
+BuildStateFromFK	string	string $pControlSet	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; makes a HIKState2FK node; the full state graph is not in the host
 buildStereoCameraSetLookthruMenu		string $parent, string $panel	buildStereoCameraSetLookthruMenu.mel	missing	
 buildStereoLookthruMenu		string $parent, string $panel	buildStereoLookthruMenu.mel	missing	
 buildStreamMemberName	string	string $streamName, string $memberName	performVisualizeMetadataOptions.mel	missing	
@@ -4732,11 +4732,11 @@ confirmOverwriteDialog	int	string $presetName	saveNodePresetDialog.mel	done	scri
 confirmResetFreeform		string $editor	HyperGraphEdMenu.mel	missing	
 connectAttrToAttrOverride	int	string $srcNodeAndAttr, // ie	connectAttrToAttrOverride.mel	missing	
 connectAttrToNodeOverride	int	string $srcNodeAndAttr, // ie	connectAttrToNodeOverride.mel	missing	
-ConnectCharacterDef		string $pOutput, string $pInput	fbxWrapper.mel	missing	
-ConnectCharacterStateObject		string $pOutput, string $pInput	fbxWrapper.mel	missing	
+ConnectCharacterDef		string $pOutput, string $pInput	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; connects matching attributes when they exist, otherwise keeps the connection in a session map
+ConnectCharacterStateObject		string $pOutput, string $pInput	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; connects matching attributes when they exist, otherwise keeps the connection in a session map
 connectClipAndClipToGhost		string $clip, string $clipToGhost, string $scheduler	connectClipAndClipToGhost.mel	missing	
-ConnectEffectorStateObject		string $pOutput, string $pInput	fbxWrapper.mel	missing	
-ConnectEffectorsToPinningState		string $pPinningState, string $pControlSet	fbxWrapper.mel	missing	
+ConnectEffectorStateObject		string $pOutput, string $pInput	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; connects matching attributes when they exist, otherwise keeps the connection in a session map
+ConnectEffectorsToPinningState		string $pPinningState, string $pControlSet	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; connects matching attributes when they exist, otherwise keeps the connection in a session map
 connectionOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	missing	
 connectionOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	missing	
 connectJointCallback		string $parent, int $doIt	performConnectJoint.mel	done	scripts/others/performConnectJoint.mel
@@ -4745,7 +4745,7 @@ connectNodeToAttrOverride	int	string $srcNode, // ie	connectNodeToAttrOverride.m
 connectNodeToNodeOverride	int	string $srcNode, string $dstNode	connectNodeToNodeOverride.mel	missing	
 connectNormalToProjection		string $nodeName, string $normalAttr	cnctBumpProjNormal.mel	missing	
 connectOrthoToLod		string $ortho, string $lodPlug	lodUtils.mel	missing	
-ConnectPropState		string $pOutput, string $pInput	fbxWrapper.mel	missing	
+ConnectPropState		string $pOutput, string $pInput	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; connects matching attributes when they exist, otherwise keeps the connection in a session map
 connectToExistingWindow	string		connectToExistingWindow.mel	missing	
 connectToIKFK	int		connectToIKFK.mel	missing	
 connectToShader		string $file, string $plug, string $shaderAttr, string $channel	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
@@ -4928,8 +4928,8 @@ createAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	missing
 createATOMTemplate	string	int $action	createATOMTemplate.mel	missing	
 createAttachmentTab		string $tabs	deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 createAttrPreset	string	string $nodeName	saveAttrPreset.mel	missing	
-createAuxEffectorFromNode		string $character, int $effId, string $aux	fbxWrapper.mel	missing	
-createAuxPivotFromNode		string $character, int $effId, string $auxPivot	fbxWrapper.mel	missing	
+createAuxEffectorFromNode		string $character, int $effId, string $aux	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; makes a locator and records it; the HIK auxiliary effector slot is not in the host
+createAuxPivotFromNode		string $character, int $effId, string $auxPivot	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; makes a locator and records it; the HIK auxiliary pivot slot is not in the host
 createBakeSet	string	string $name, string $type	createBakeSet.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createBakeSetExactName	string	string $name, string $type	PolygonsColorMenu.mel	missing	
 createBatchRenderOptionsLayout			createBatchRenderOptionsLayout.mel	missing	
@@ -4993,14 +4993,14 @@ createConstructionPlaneSetup		string $parent, int $forceFactorySettings	performC
 createContainerCallback		string $parent, int $doIt	performCreateContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 createContainerSetup		string $parent, int $forceFactorySettings	performCreateContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 createContainerWithNodes		string $nodes[]	containerOperations.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-CreateControlSet	string		fbxWrapper.mel	missing	
+CreateControlSet	string		fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 createCPVtextures		int $undo, int $noHistory, int $deleteUnused, int $cpvTrsp, int $cpvPS2, string $cpvShader, string $channel	cpvTexture.mel	missing	
 createCPVtexturesImp		int $noHistory, int $deleteUnused, int $cpvTrsp, int $cpvPS2, string $cpvShader, string $channel	cpvTexture.mel	missing	
 createCracks	string[]	string $object, int $crackCount, int $crackLength, float $perturb, int $verbose	crackShatter.mel	missing	
 createCrackShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	missing	
 createCreate2DFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createCreate3DFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-createCreateShotMenu		string $editor, string $parent	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+createCreateShotMenu		string $editor, string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 createCurveField			createCurveField.mel	missing	
 createCustomAnimLayer	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 createCustomPlaylistUI		string $parentForm	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
@@ -5092,8 +5092,8 @@ createHairOutputDimControl			performCreateHair.mel	missing
 createHardwareQualityPresetMenu			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createHardwareRenderQuality		string $parent	createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createHeadsUpDisplayColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
-CreateHIKCharacter	string		fbxWrapper.mel	missing	
-createHIKKeyingGroups		string $pCharacter, string $keyingGroups[]	fbxWrapper.mel	missing	
+CreateHIKCharacter	string		fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
+createHIKKeyingGroups		string $pCharacter, string $keyingGroups[]	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 createHistoryMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
 createHistoryPopup			createHistoryPopup.mel	missing	
 createHistorySwitch	string	string $shape, int $wantTweakNode	createHistorySwitch.mel	missing	
@@ -5230,7 +5230,7 @@ createPfxOutCurves	string[]	string $stroke, int $createNurbs	createPfxOutCurves.
 createPhongCallback		string $parent, int $doIt	performCreatePhong.mel	missing	
 createPhongOptions			performCreatePhong.mel	missing	
 createPhongSetup		string $parent, int $forceFactorySettings	performCreatePhong.mel	missing	
-CreatePinningNode	string		fbxWrapper.mel	missing	
+CreatePinningNode	string		fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 createPlayblastCutViewKeywordMenu		string $parent	performPlayblastCutView.mel	missing	
 createPlayblastCutViewMenu		string $menu	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 createPlayblastShotKeywordMenu		string $parent	performPlayblastShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -5329,7 +5329,7 @@ createSelectCharNodesMenu		string $parent	AniKeyMenu.mel	missing
 createSelectCreaseSetsMenu		string $parent	PolygonsBuildMenu.mel	missing	
 createSelectMenuItems		string $parent, string $item, int $defaultItem	dagMenuProc.mel	missing	
 createSelectMeshOrFacesWindow			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
-createSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+createSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 createSetCallback		string $parent, int $doIt	performCreateSet.mel	done	scripts/others/performCreateSet.mel
 createSets	string[]	string $object, int $shardIndexList[], int $verbose	includeShatterEffectsGlobals.mel	missing	
 createSetSetup		string $parent, int $forceFactorySettings	performCreateSet.mel	done	scripts/others/performCreateSet.mel
@@ -5608,9 +5608,9 @@ deleteCacheFileOnObj	int	string $obj, int $deleteFiles	deleteCacheFile.mel	missi
 deleteChannelsCallback		string $parent, int $doIt	performDeleteChannels.mel	partial	scripts/others/performDeleteChannels.mel; the option box is not checked in a running window
 deleteChannelsSetup		string $parent, int $forceFactorySettings	performDeleteChannels.mel	partial	scripts/others/performDeleteChannels.mel; the option box is not checked in a running window
 deleteChannelsWidgetsEnable			performDeleteChannels.mel	missing	
-deleteCharacter		string $pCharacter	fbxWrapper.mel	missing	
+deleteCharacter		string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 deleteClipEditorPanel		string $whichPanel	clipEditorPanel.mel	missing	
-deleteControlRig	int	string $pCharacter	fbxWrapper.mel	missing	
+deleteControlRig	int	string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 deleteCurrentPassContMap			createMayaRenderPassTab.mel	missing	
 deleteCurrentViewportFilter		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
 deleteCurrentWorkspaceLayout			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
@@ -5677,7 +5677,7 @@ deleteSculptVisualizerByName		string $visualizer	AEsculptTemplate.mel	missing
 deleteSelectedAttrPresets			attrPresetEditWin.mel	missing	
 deleteSelectRigidBodies			buildEditMenu.mel	missing	
 deleteSelectTypeItem		string $maskGroup, string $selTypeName	deleteSelectTypeItem.mel	missing	
-deleteSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+deleteSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 deleteShadingGroups		string $sets[]	deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 deleteShadingGroupsAndMaterials			deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 deleteShelfTab	int	string $shelfName	deleteShelfTab.mel	missing	
@@ -7126,7 +7126,7 @@ frameAllSceneClips		string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdM
 frameBufferOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	missing	
 frameBufferTypeOptions_AttrToUI	string	int $attrVal	AErenderPassTemplate.mel	missing	
 frameBufferTypeOptions_UIToAttr	int	string $ui	AErenderPassTemplate.mel	missing	
-frameSequenceRange		string $editor	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+frameSequenceRange		string $editor	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 frameTimelineRange		string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the frame range is sent to clipEditor, which opens the Dope Sheet stand-in
 freeFilletProperties			freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
 freeFilletToolScript	string	int $setToTool	freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
@@ -7265,7 +7265,7 @@ getCameraUnderLayer		string $layer, string $cameraArrayForLayer[]	performExportT
 getChain	string[]	string $obj	getChain.mel	done	native command
 getChannelSetsVisible	int		loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 getCharacterClips	string[]		addVisorFolders.mel	missing	
-GetCharacterDef	string	string $pObject	fbxWrapper.mel	missing	
+GetCharacterDef	string	string $pObject	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; finds a HIK character from the object or returns the first one, as the host has no FBX character mapping
 getCharacterPoses	string[]		addVisorFolders.mel	missing	
 getCharactersForAction	string[]		getCharactersForAction.mel	missing	
 getCharactersLoadedInTrax	string[]		addVisorFolders.mel	missing	
@@ -7283,7 +7283,7 @@ getComponentShader	string	string $component	getComponentShader.mel	done	scripts/
 getConePaintValue	float	int $slot, int $index	conePaint.mel	missing	
 getConnectedFrameRange	string[]	string $fileName	spriteWizard.mel	missing	
 getConnectedShaders	string[]	string $object, int $parseFull	getConnectedShaders.mel	done	scripts/others/getConnectedShaders.mel
-GetControlSetForCharacter	string	string $pCharacter	fbxWrapper.mel	missing	
+GetControlSetForCharacter	string	string $pCharacter	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; uses the session map, or the one HIKControlSetNode when there is only one
 getCopyAnimCurveCommands	string[]	string $animCurve	getCopyAnimCurveCommands.mel	missing	
 getCurrentCamera	string		imageWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 getCurrentCameraRig	string		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
@@ -7327,7 +7327,7 @@ getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scri
 getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEditedContainer	string	string $assetInfo	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 getEditorViewVars			doPlayblastArgList.mel	missing	
-getEffectorFromCharacterStateFromCharacter	string[]	string $pCharacter	fbxWrapper.mel	missing	
+getEffectorFromCharacterStateFromCharacter	string[]	string $pCharacter	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; reads the IK nodes of the session control set
 getEffectorRotatePinState	int	string $obj	loadFullBodyIKFunctions.mel	missing	
 getEffectorsForJoints	string[]	string $jts[]	loadFullBodyIKFunctions.mel	missing	
 getEffectorTranslatePinState	int	string $obj	loadFullBodyIKFunctions.mel	missing	
@@ -7348,7 +7348,7 @@ getFileRuleDirectory	string	string $fileRule	getFileRuleDirectory.mel	done	scrip
 getFileSequenceFormats	string[]		getFileSequenceFormats.mel	missing	
 getFirstUnusedSlot	int	string $opVar	createTypeFalloffCurve.mel	missing	
 getFKJointsForEffectors	string[]	string $effs[]	loadFullBodyIKFunctions.mel	missing	
-getFkNodesFromControlSet	string[]	string $controlSet	fbxWrapper.mel	missing	
+getFkNodesFromControlSet	string[]	string $controlSet	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 getFluidDescriptionInfo	string[]	string $obj	getFluidDescriptionInfo.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getFluidObjectsToCache	string[]	int $showError	getFluidObjectsToCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getFluidShape	string	string $object	getFluidShape.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -7365,13 +7365,13 @@ getHairPaintValue	float	int $slot, int $index	hairCurvePaint.mel	missing
 getHairSystemGroups	string[]	string $hsys, int $create	getHairSystemGroups.mel	missing	
 getHeroTargetIndexForAddInBetweenTarget	int		createShapePanelMenu.mel	missing	
 getHighlightedCharacters	string[]	string $editor	getCharactersForAction.mel	missing	
-GetHIKEffectorIdFromName	int	string $name	fbxWrapper.mel	missing	
-GetHIKNodeCount	int		fbxWrapper.mel	missing	
-GetHIKNodeIdFromName	int	string $name	fbxWrapper.mel	missing	
+GetHIKEffectorIdFromName	int	string $name	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
+GetHIKNodeCount	int		fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
+GetHIKNodeIdFromName	int	string $name	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 getHyperGraphPanel	string	string $type	getHyperGraphPanel.mel	missing	
 getHypershadeNodeEditor	string		defaultRunTimeCommands.mel	missing	
 getIKFKJointRotations	float[]	string $handle	updateIKFKState.mel	done	scripts/others/updateIKFKState.mel
-getIkNodesFromControlSet	string[]	string $controlSet, int $includeAux	fbxWrapper.mel	missing	
+getIkNodesFromControlSet	string[]	string $controlSet, int $includeAux	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 getImageWindowPanel	string		imageWindowPanel.mel	missing	
 getImageWindowPanelFormLayout	string		imageWindowPanel.mel	missing	
 getImfImageExt	string		getImfImageExt.mel	missing	
@@ -7481,7 +7481,7 @@ getPreferredRenderingEngine	string		createPrefWndUI.mel	done	scripts/startup/cre
 getPreferredRenderingEngineAndOverrideFlag	string[]		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 getPresetFiles	int	string $fileList[], string $ppath	presetMenuForDir.mel	missing	
 getPrimaryNodeEditor	string		nodeEditorPanel.mel	missing	
-getProperty2StateFromCharacter	string	string $pCharacter	fbxWrapper.mel	missing	
+getProperty2StateFromCharacter	string	string $pCharacter	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; reads a connected HIKProperty2State or the first one
 getPublishedEffectNode	string	string $container, string $name	getEffectsAssets.mel	missing	
 getPublishedNodes	string[]	string $container	getPublishedNodes.mel	missing	
 getRampFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
@@ -7496,7 +7496,7 @@ getRenderPassUnderLayerCamera		string $layer, string $camera, string $renderPass
 getRenderSettingPresetArgs	string[]	string $renderer	getRenderSettingPresetArgs.mel	missing	
 getRenderViewRenderTarget	string		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 getResolutionPlaneFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
-getRigFkNodes	string[]	string $pCharacter, int $includeRefNode	fbxWrapper.mel	missing	
+getRigFkNodes	string[]	string $pCharacter, int $includeRefNode	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 getRigStyleColorRGB	float[]	string $c	hikRigDisplayUtils.mel	missing	
 getRunTimeCommandAnnotation	string	string $runTimeCommand	defaultRunTimeCommands.mel	missing	
 getRunTimeCommandLabel	string	string $runTimeCommand	defaultRunTimeCommands.mel	missing	
@@ -7523,8 +7523,8 @@ getSelectedToons	string[]		getSelectedToons.mel	n/a	out of scope (CLAUDE.md): pa
 getSelectMode	string		getSelectMode.mel	missing	
 getSendToCommandForApp	string	string $command, string $app	buildSendToSubMenus.mel	missing	
 getSequenceManager	string		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getSequencerNode	string		sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getSequencerViewCamera	string		sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getSequencerNode	string		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+getSequencerViewCamera	string		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 getSequenceTime	float		sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShapeEditorTreeviewSelection	string[]	int $scope	getShapeEditorTreeviewSelection.mel	missing	
 getShapeFromObject	string	string $object, int $whichShape, int $includeIntermediates	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -7537,18 +7537,18 @@ getShelfStyle	string	string $shelfTab	getShelfStyle.mel	missing
 getShotCameraName	string	string $camera	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShotCurrentCamera	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShotFlagColors	float[]	int $flag	getShotFlagColors.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotsAfterSeqTime	string[]	string $shots[], int $time, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotsAtSeqTime	string[]	string $shots[], int $time, int $track, string $exclude	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotsBeforeSeqTime	string[]	string $shots[], int $time, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+getShotsAfterSeqTime	string[]	string $shots[], int $time, int $track	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+getShotsAtSeqTime	string[]	string $shots[], int $time, int $track, string $exclude	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+getShotsBeforeSeqTime	string[]	string $shots[], int $time, int $track	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 getShotsCamera	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShotsClip	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShotsGroup	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getShotsImagePlane	string	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getShotsOnTrack	string[]	int $inTrack	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getSkeletonNodesFromCharacter	string[]	string $character	fbxWrapper.mel	missing	
+getShotsOnTrack	string[]	int $inTrack	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+getSkeletonNodesFromCharacter	string[]	string $character	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 getSkinningShapes	string[]		createSkinCluster.mel	missing	
 GetSmoothDrawType	int	string $nodeName	AEmeshTemplate.mel	missing	
-getSolverFromCharacter	string[]	string $pCharacter	fbxWrapper.mel	missing	
+getSolverFromCharacter	string[]	string $pCharacter	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; lists the HIKSolverNode nodes in the scene
 getSortedPassContributionMapList	string[]	string $layer	layerEditor.mel	missing	
 getSortedRenderPassTypeList	string[]	string $renderer	getSortedRenderPassTypeList.mel	missing	
 getSphereArrayPaintValue	float	int $slot, int $index	sphereArrayPaint.mel	missing	
@@ -8338,7 +8338,7 @@ historyPlug	string	string $node, string $plug	displayInterObjects.mel	missing
 historyPopupFill	string	string $nameItem, int $future, int $doTheMenu	historyPopupFill.mel	missing	
 historyTableDropRectCB	int[]	string $dropControl, int $x, int $y	detachHistoryTable.mel	missing	
 hookShaderOverride		string $layer, string $type, string $shader	layerEditor.mel	missing	
-horizontalScrollCB		string $sequenceEditor, string $scrollbar	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+horizontalScrollCB		string $sequenceEditor, string $scrollbar	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; Aztek has no scrollbar command, so the scroll field is read only when one exists
 HotboxCenterMenu		string $parent	HotboxCenterMenu.mel	missing	
 HotboxEastMenu		string $parent	HotboxEastMenu.mel	missing	
 HotboxNorthMenu		string $parent	HotboxNorthMenu.mel	missing	
@@ -9173,7 +9173,7 @@ IsSaveAsOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.m
 IsSaveOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 isSculptBeingPainted	int	string $node	AEsculptTemplate.mel	missing	
 isSelectMeshEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
-isSequencerControllingPlayback	int		sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+isSequencerControllingPlayback	int		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 isShapeEditorRefItemSelected	int		getShapeEditorTreeviewSelection.mel	missing	
 isShelfVisible	int		isShelfVisible.mel	missing	
 isShotActive	int	string $shot	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -9701,16 +9701,16 @@ mayaHardware2Render	string	int $width, int $height, int $doShadows, int $doGlowP
 mayaHardwareBatchRenderOptionsString	string		mayaHardwareBatchRenderOptionsString.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 mayaHardwareRender	string	int $width, int $height, int $doShadows, int $doGlowPass, string $camera, string $option	mayaHardwareRender.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 mayaHardwareRenderDiagnostics			mayaHardwareRenderDiagnostics.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-mayaHIKcharacterLock		string $pCharacter, int $pLock, int $pValidateAndSaveStance	fbxWrapper.mel	missing	
-mayaHIKenableCharacter		string $pCharacter, int $activateAndDirtyFlags	fbxWrapper.mel	missing	
-mayaHIKgetCharacterInput	string	string $pCharacter	fbxWrapper.mel	missing	
+mayaHIKcharacterLock		string $pCharacter, int $pLock, int $pValidateAndSaveStance	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
+mayaHIKenableCharacter		string $pCharacter, int $activateAndDirtyFlags	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
+mayaHIKgetCharacterInput	string	string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 mayaHIKInitStrings			mayaHIKInitStrings.mel	missing	
-mayaHIKisCharacterEnabled	int	string $pCharacter	fbxWrapper.mel	missing	
-mayaHIKisCharacterLocked	int	string $character	fbxWrapper.mel	missing	
+mayaHIKisCharacterEnabled	int	string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
+mayaHIKisCharacterLocked	int	string $character	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 mayaHIKsetCharacterInput		string $pCharacter, string $pNewCharacterSrc	fbxWrapper.mel	done	native command
-mayaHIKsetInactiveStanceInput		string $pCharacter	fbxWrapper.mel	missing	
-mayaHIKsetRigInput		string $pCharacter	fbxWrapper.mel	missing	
-mayaHIKsetStanceInput		string $pCharacter	fbxWrapper.mel	missing	
+mayaHIKsetInactiveStanceInput		string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
+mayaHIKsetRigInput		string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
+mayaHIKsetStanceInput		string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 MayaMuscleInitStrings			MayaMuscleInitStrings.mel	n/a	out of scope (CLAUDE.md): muscle system
 mayaNumNodeCategories	int		renderCreateBarUI.mel	missing	
 mayaPreviewRender	string	int $renderAllLayers, string $editor, string $camera, int $resolution[], int $doShadows, int $doGlowPass, string $global	mayaPreviewRender.mel	missing	
@@ -9871,8 +9871,8 @@ moveNurbsCurveSeam			moveNurbsCurveSeam.mel	missing
 moveNurbsSurfaceSeam			moveNurbsSurfaceSeam.mel	missing	
 moveOrientAxesChanged		int $i, float $value	manipMoveProperties.mel	missing	
 moveSetsPostCache		string $shape	moveSetsPostCache.mel	missing	
-moveShot		string $shot, int $delta	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-moveShotsBySequenceTime		string $shots[], int $delta	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+moveShot		string $shot, int $delta	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+moveShotsBySequenceTime		string $shots[], int $delta	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 moveToCallback			fileListViewer.mel	missing	
 movFileOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	movFileOptions.mel	missing	
 movFileOptionsAdd		int $remove	movFileOptions.mel	missing	
@@ -12223,7 +12223,7 @@ reflectionToggle			reflectionProperties.mel	missing
 reflectionValues			reflectionValues.mel	missing	
 refObjFeature			refObjFeature.mel	missing	
 refreshAE			refreshAE.mel	missing	
-refreshAllCharacterLists			fbxWrapper.mel	missing	
+refreshAllCharacterLists			fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 refreshAssetEditor		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 refreshAssetWindows		string $triggerInfo, string $container	assetWindow.mel	partial	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs; drops dead editors, the rebuild of a matching editor waits on rebuildRightWin
 refreshAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	missing	
@@ -12373,7 +12373,7 @@ removeScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/s
 removeSelectedFromEditor		string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 removeSelectedMenuSet			menuSetEditor.mel	missing	
 removeSelectedObjectFromThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
-removeSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+removeSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 removeShaderInstances		string $shader	removeShaderInstances.mel	missing	
 removeSharedOutlinerEditor	string	string $outliner	removeSharedOutlinerEditor.mel	missing	
 removeShot			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -12785,7 +12785,7 @@ saveStateHyperShadePanel	string	string $panel	hyperShadePanel.mel	missing
 saveStateRelationshipPanel	string	string $panel	relationshipEditor.mel	missing	
 saveStateRendRelPanel	string	string $whichPanel	rendRelPanel.mel	missing	
 saveStateScriptEditorPanel	string	string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-saveStateSequenceEditorPanel	string	string $whichPanel	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+saveStateSequenceEditorPanel	string	string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 saveStateShotPlaylistPanel	string	string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 saveStateTimeEditor	string	string $whichPanel	teEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 saveStateVisorPanel	string	string $panel	visorPanel.mel	missing	
@@ -13003,35 +13003,35 @@ seqDeleteGroupAndContents		string $selected	sequencerUtils.mel	n/a	out of scope 
 seqDisconnectImagePlane		string $imagePlane, string $camera	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 seqLockGroup		string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 seqMuteGroup		string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-seqPlayStoppedUpdateCallback	int		sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+seqPlayStoppedUpdateCallback	int		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 seqRestoreImagePlane		string $oldIP, string $camera, string $oldImage, float $oldVisibility, int $oldType	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 sequenceEditorDeleteCmd		string $editor	sequenceEditorRegisterActions.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequenceEditorIgnoreGapsCheckBoxCallback			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequenceEditorIgnoreGapsCheckBoxCallback			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequenceEditorNameFromPanel	string	string $panel	sequenceEditorNameFromPanel.mel	done	scripts/others/sequenceEditorNameFromPanel.mel
-sequenceEditorPanel		string $panelName	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequenceEditorPanel		string $panelName	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequenceEditorRegisterActions		string $editor	sequenceEditorRegisterActions.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 sequenceEditorToggleRippleMode		string $editor	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 SequenceEdMenu		string $editor	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerControllingPlayback		int $mode	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerCreateShot		float $startTime, float $stopTime	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequencerControllingPlayback		int $mode	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerCreateShot		float $startTime, float $stopTime	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerEnableOpacityForImage			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerGotoEnd			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerGotoShot		int $direction	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerGotoStart			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequencerGotoEnd			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerGotoShot		int $direction	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerGotoStart			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerPanelBarSection1Callback		string $btnName, string $editor, string $parent	updateSequenceEditorPanelBar.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 sequencerPanelBarSection2Callback		string $btnName, string $editor, string $parent	updateSequenceEditorPanelBar.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 sequencerPanelBarSection3Callback		string $btnName, string $editor, string $parent	updateSequenceEditorPanelBar.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 sequencerPanelBarSection4Callback		string $btnName, string $editor, string $parent	updateSequenceEditorPanelBar.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerPlaybackStateChanged			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerPlayBackward			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerPlayForward			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerPlayStop			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerRangeChangedCB		string $parent, string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequencerPlaybackStateChanged			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerPlayBackward			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerPlayForward			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerPlayStop			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerRangeChangedCB		string $parent, string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerShiftShotByOne		int $dir	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerStepOneFrame		int $step	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerTimeChanged			sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerTimeChangedCB		string $parent	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-sequencerTimeRangeChanged		string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+sequencerStepOneFrame		int $step	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerTimeChanged			sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerTimeChangedCB		string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+sequencerTimeRangeChanged		string $sequenceEditor, string $timeScrollWidget	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 sequencerTrimShotByOne			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 seqUngroup		string $selected	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 seqUnlockGroup		string $group	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -13251,7 +13251,7 @@ setJointRadiusControl		string $scaleCommandArg, string $toolName	jointToolValues
 setKeyframeCallback		string $parent, int $doIt, string $selectionConnection	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
 setKeyframeOptions		string $selectionConnection	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
 setKeyframeSetup		string $parent, int $forceFactorySettings	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
-setKeyingMode			fbxWrapper.mel	missing	
+setKeyingMode			fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 setKeyProperties			setKeyProperties.mel	missing	
 setKeysOnAllJointsAndHikEffectors	int	string $hikEffectors[], int $setFullBodyKeys, int $keyType	loadFullBodyIKFunctions.mel	missing	
 setKeyValues		string $context	setKeyValues.mel	missing	
@@ -13443,9 +13443,9 @@ setShowTubeTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effec
 setSkinBindOptionVars		int $forceFactorySettings	skinBindValues.mel	missing	
 setSkinClusterOptionVars		string $operation, int $forceFactorySettings	setSkinClusterOptionVars.mel	done	scripts/others/setSkinClusterOptionVars.mel
 setSkinMapAspectRatio			performExportSkinMap.mel	missing	
-SetSkROffsetOnCharacter		string $pCharacter, int $pNodeId, float $Rx, float $Ry, float $Rz	fbxWrapper.mel	missing	
-SetSkSOffsetOnCharacter		string $pCharacter, int $pNodeId, float $Sx, float $Sy, float $Sz	fbxWrapper.mel	missing	
-SetSkTOffsetOnCharacter		string $pCharacter, int $pNodeId, float $Tx, float $Ty, float $Tz	fbxWrapper.mel	missing	
+SetSkROffsetOnCharacter		string $pCharacter, int $pNodeId, float $Rx, float $Ry, float $Rz	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; the rotation offset is kept in a session map; the host has no FBX character offset store
+SetSkSOffsetOnCharacter		string $pCharacter, int $pNodeId, float $Sx, float $Sy, float $Sz	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; the scale offset is kept in a session map; the host has no FBX character offset store
+SetSkTOffsetOnCharacter		string $pCharacter, int $pNodeId, float $Tx, float $Ty, float $Tz	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; the translation offset is kept in a session map; the host has no FBX character offset store
 setSmokeCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
 setSmokeControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
 setSmokeOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
@@ -13648,12 +13648,12 @@ ShiftClickSmartDupe		int $dupType	ShiftClickSmartDupe.mel	missing
 shortNameOf	string	string $object	shortNameOf.mel	done	native command
 shortNameProxy	string	string $proxyName	proxyUtils.mel	done	scripts/others/proxyUtils.mel
 shortObjectName	string	string $longObjectName	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-shotCompress		int $mode, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-shotCustomizations		int $state	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+shotCompress		int $mode, int $track	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; the shot records are rounded, not trimmed against a real sequencer timeline
+shotCustomizations		int $state	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 shotDurationValueChangedCB			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotEndValueChangedCB			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-shotExpand		int $mode, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-shotExpandAndCompress		int $mode, int $track	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+shotExpand		int $mode, int $track	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; close gaps in the session shot records are filled, not against a real sequencer timeline
+shotExpandAndCompress		int $mode, int $track	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; the session shot records are expanded and rounded, not against a real sequencer timeline
 shotImagePlane		string $shot	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotImagePlaneCB	int	string $shot, string $filename, string $fileType	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotModeChangedCB			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -13667,7 +13667,7 @@ shotPlaylistSetSeqEndField		string $shot, string $floatField	shotPlaylistPanel.m
 shotPlaylistSetSeqLenField		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotPlaylistSetSeqStartField		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotPlaylistSetStartField		string $shot, string $floatField	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-shotSnap		int $currentTrackOnly, int $next	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+shotSnap		int $currentTrackOnly, int $next	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 shotStartValueChangedCB			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotTrim		int $which, string $selected[]	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 shotTrimAfter		string $clipName, float $time	clipTrimAfter.mel	missing	
@@ -13713,8 +13713,8 @@ showGpuCacheExportConfirmDialog	string	string $file	doGpuCacheExportArgList.mel	
 showHelpErrPromptIfRequired	int	string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
 showHelpURL		string $URL	showHelpURL.mel	missing	
 showHideAllImagePlanes		int $state	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-showHideHIKCharacterToolFK		int $show	fbxWrapper.mel	missing	
-showHideHIKCharacterToolIK		int $show	fbxWrapper.mel	missing	
+showHideHIKCharacterToolFK		int $show	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
+showHideHIKCharacterToolIK		int $show	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 showHideImagePlane		string $shot, int $state	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 showHideSelectedImagePlanes		int $state	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 showImageGlobals			imageWindowPanel.mel	missing	
@@ -14152,9 +14152,9 @@ surfaceShatter	string[]	string $name, int $shradCount, int $exactCount, int $smo
 svgCreateTool			svgCreateTool.mel	missing	
 swapBlendShapeTargets	int	int $bsp, string $blendShapeNode, string $target1, string $target2	doBlendShape.mel	missing	
 swApplyContinueCallback			spriteWizard.mel	missing	
-swapShotLeft		string $shot	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-swapShotRight		string $shot	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-swapShots		string $shot1, string $shot2	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+swapShotLeft		string $shot	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+swapShotRight		string $shot	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+swapShots		string $shot1, string $shot2	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 swBackCallback			spriteWizard.mel	missing	
 swBgImage_AddAttrs			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 swBgImage_AttrsExist	int		createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -15134,7 +15134,7 @@ updateCapsLockHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updateChannels		string $list, string $channelListLong, string $channelListUI	setDrivenKeyWindow.mel	missing	
 updateChannelsLayers			initChannelsLayers.mel	missing	
 updateCharWidgetsCB			performCreateCharacter.mel	done	scripts/others/performCreateCharacter.mel
-updateClipEditorAndScrollbar		float $clipEditorRangeStart, float $clipEditorRangeEnd, float $scrollMin, float $scrollMax, float $scrollVal, int $largeStep, string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+updateClipEditorAndScrollbar		float $clipEditorRangeStart, float $clipEditorRangeEnd, float $scrollMin, float $scrollMax, float $scrollVal, int $largeStep, string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; no scrollbar command; the range is kept in optionVars and a scroll field when one exists
 updateColorIndexColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateColorMgtPrefsOptionMenus			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 updateColorPerVertexAlphaValueControls			artAttrColorPerVertexCallback.mel	missing	
@@ -15147,8 +15147,8 @@ updateCommonColorProfile			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of sco
 updateComponentEditorSliderRange		string $slider, string $minField, string $maxField	componentEditorWindow.mel	missing	
 updateComponentSelectionMasks			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 updateConstructionHistory			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
-updateCreateShotButton		string $selectedMethod	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-updateCreateShotPopupMenu		string $editor, string $parent	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+updateCreateShotButton		string $selectedMethod	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
+updateCreateShotPopupMenu		string $editor, string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 updateCreatorMenu		string $parent	buildCreatorMenu.mel	missing	
 updateCullingOptions			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updateCurrentCharacterField		string $parent, string $delta[]	playbackRange.mel	missing	
@@ -15207,7 +15207,7 @@ updateHeatMapThreshold		int $changed	HyperGraphEdMenu.mel	missing
 updateHeatMapTiming			HyperGraphEdMenu.mel	missing	
 updateHelpMenuItems		string $menuParent	doHelpMenuItems.mel	missing	
 updateHighlightSelectIcon			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
-updateHIKCharacterToolCharacterList			fbxWrapper.mel	missing	
+updateHIKCharacterToolCharacterList			fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 updatehikFKJointTRSOffsetControls		string $nodeName	AEhikFKJointTemplate.mel	missing	
 updateHoldOutMode			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateHotboxOptionVarSettings			HotboxControlsMenu.mel	missing	
@@ -15423,7 +15423,7 @@ updateRGBOptionVar		string $varName	colorPrefWnd.mel	done	scripts/others/colorPr
 updateSaveAttrPresetWin			saveAttrPresetWin.mel	missing	
 updateSceneAssemblyMenu			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 updateSceneRepresentationAEProc		string $parent	assemblyDefinitionUtil.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-updateScrollbarRange		string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
+updateScrollbarRange		string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; no scrollbar command; a scroll field is updated when one exists
 updateSculptTexture		string $sculpt	AEsculptTemplate.mel	missing	
 updateSearchOptions		string $executer	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 updateSelConstField			commonSelectProperties.mel	missing	

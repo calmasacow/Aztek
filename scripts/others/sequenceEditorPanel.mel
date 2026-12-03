@@ -1,0 +1,557 @@
+// sequenceEditorPanel: the Camera Sequencer panel and its shot actions. Aztek has no shot command or sequencer
+// timeline, so the shots are kept here as session records over sequenceManager1; playback and time use play and
+// currentTime. The commands the host lacks are named in SCRIPT_GAPS.md.
+
+global string $gSeqShotNames[];
+global float $gSeqShotStarts[];
+global float $gSeqShotEnds[];
+global int $gSeqShotTracks[];
+global string $gSeqShotCameras[];
+global string $gSeqEditorName = "";
+global int $gSeqControllingPlayback = 0;
+global int $gSeqIgnoreGaps = 0;
+global int $gSeqCustomizations = 0;
+
+// ---- Local shot records ----
+
+proc int _seqIndex(string $shot)
+{
+    global string $gSeqShotNames[];
+    for ($i = 0; $i < size($gSeqShotNames); $i++) {
+        if ($gSeqShotNames[$i] == $shot)
+            return $i;
+    }
+    return -1;
+}
+
+proc _seqAdd(string $name, float $start, float $end, int $track, string $camera)
+{
+    global string $gSeqShotNames[];
+    global float $gSeqShotStarts[];
+    global float $gSeqShotEnds[];
+    global int $gSeqShotTracks[];
+    global string $gSeqShotCameras[];
+    if (`_seqIndex($name)` >= 0)
+        $name = $name + "1";
+    int $i = size($gSeqShotNames);
+    $gSeqShotNames[$i] = $name;
+    $gSeqShotStarts[$i] = $start;
+    $gSeqShotEnds[$i] = $end;
+    $gSeqShotTracks[$i] = $track;
+    $gSeqShotCameras[$i] = $camera;
+}
+
+proc string _seqNextName()
+{
+    global string $gSeqShotNames[];
+    int $n = size($gSeqShotNames) + 1;
+    while (`_seqIndex("shot" + $n)` >= 0)
+        $n++;
+    return "shot" + $n;
+}
+
+proc string _seqCurrentCamera()
+{
+    string $camera = "";
+    catchQuiet($camera = `lookThru -q -name`);
+    if ($camera == "")
+        $camera = "persp";
+    return $camera;
+}
+
+proc float _seqMinStart()
+{
+    global float $gSeqShotStarts[];
+    float $min = 1.0e30;
+    for ($v in $gSeqShotStarts)
+        if ($v < $min) $min = $v;
+    return ($min == 1.0e30) ? 1 : $min;
+}
+
+proc float _seqMaxEnd()
+{
+    global float $gSeqShotEnds[];
+    float $max = -1.0e30;
+    for ($v in $gSeqShotEnds)
+        if ($v > $max) $max = $v;
+    return ($max == -1.0e30) ? 120 : $max;
+}
+
+// ---- Panel and menus ----
+
+global proc string getSequencerNode()
+{
+    return "sequenceManager1";
+}
+
+global proc string getSequencerViewCamera()
+{
+    return `_seqCurrentCamera`;
+}
+
+global proc int isSequencerControllingPlayback()
+{
+    global int $gSeqControllingPlayback;
+    return $gSeqControllingPlayback;
+}
+
+global proc sequencerControllingPlayback(int $mode)
+{
+    global int $gSeqControllingPlayback;
+    $gSeqControllingPlayback = ($mode != 0);
+    if (`objExists sequenceManager1`)
+        setAttr sequenceManager1.enabled $gSeqControllingPlayback;
+}
+
+global proc buildShotList(string $shots[], int $mode, int $track)
+{
+    if (!`textScrollList -exists seqShotList`)
+        return;
+    textScrollList -edit -removeAll seqShotList;
+    for ($shot in $shots) {
+        int $i = `_seqIndex($shot)`;
+        if ($i < 0)
+            continue;
+        global float $gSeqShotStarts[];
+        global float $gSeqShotEnds[];
+        textScrollList -edit -append ($shot + "  " + $gSeqShotStarts[$i] + " - " + $gSeqShotEnds[$i]) seqShotList;
+    }
+}
+
+global proc string[] getShotsOnTrack(int $inTrack)
+{
+    global string $gSeqShotNames[];
+    global int $gSeqShotTracks[];
+    string $out[];
+    for ($i = 0; $i < size($gSeqShotNames); $i++) {
+        if ($gSeqShotTracks[$i] == $inTrack)
+            $out[size($out)] = $gSeqShotNames[$i];
+    }
+    return $out;
+}
+
+global proc string[] getShotsBeforeSeqTime(string $shots[], int $time, int $track)
+{
+    global string $gSeqShotNames[];
+    global float $gSeqShotEnds[];
+    global int $gSeqShotTracks[];
+    string $out[];
+    for ($shot in $shots) {
+        int $i = `_seqIndex($shot)`;
+        if ($i >= 0 && $gSeqShotTracks[$i] == $track && $gSeqShotEnds[$i] < $time)
+            $out[size($out)] = $shot;
+    }
+    return $out;
+}
+
+global proc string[] getShotsAfterSeqTime(string $shots[], int $time, int $track)
+{
+    global string $gSeqShotNames[];
+    global float $gSeqShotStarts[];
+    global int $gSeqShotTracks[];
+    string $out[];
+    for ($shot in $shots) {
+        int $i = `_seqIndex($shot)`;
+        if ($i >= 0 && $gSeqShotTracks[$i] == $track && $gSeqShotStarts[$i] > $time)
+            $out[size($out)] = $shot;
+    }
+    return $out;
+}
+
+global proc string[] getShotsAtSeqTime(string $shots[], int $time, int $track, string $exclude)
+{
+    global float $gSeqShotStarts[];
+    global float $gSeqShotEnds[];
+    global int $gSeqShotTracks[];
+    string $out[];
+    for ($shot in $shots) {
+        int $i = `_seqIndex($shot)`;
+        if ($i >= 0 && $shot != $exclude && $gSeqShotTracks[$i] == $track
+            && $gSeqShotStarts[$i] <= $time && $gSeqShotEnds[$i] >= $time)
+            $out[size($out)] = $shot;
+    }
+    return $out;
+}
+
+global proc sequencerCreateShot(float $startTime, float $stopTime)
+{
+    if ($startTime > $stopTime) {
+        float $t = $startTime;
+        $startTime = $stopTime;
+        $stopTime = $t;
+    }
+    string $name = `_seqNextName`;
+    string $camera = `_seqCurrentCamera`;
+    `_seqAdd($name, $startTime, $stopTime, 0, $camera)`;
+    string $shots[] = `getShotsOnTrack(0)`;
+    `buildShotList($shots, 0, 0)`;
+}
+
+global proc buildSequenceContextHelpItems(string $nameRoot, string $menuParent)
+{
+    setParent -menu $menuParent;
+    menuItem -label "Help on the Sequence Editor" -command "showHelp SequenceEditor";
+}
+
+global proc buildSequenceEditorToolbar(string $parent, string $editor)
+{
+    setParent $parent;
+    rowLayout -numberOfColumns 6 -columnWidth6 70 70 70 70 70 70 sequenceEditorToolbar;
+    button -label "|<" -command "sequencerGotoStart";
+    button -label "<" -command "sequencerGotoShot -1";
+    button -label "Play" -command "sequencerPlayForward";
+    button -label "Stop" -command "sequencerPlayStop";
+    button -label ">" -command "sequencerGotoShot 1";
+    button -label ">|" -command "sequencerGotoEnd";
+    setParent ..;
+}
+
+global proc buildSequenceEditorVTRToolbar(string $parent, string $sequenceEditor, string $timeScrollWidget)
+{
+    setParent $parent;
+    rowLayout -numberOfColumns 5 -columnWidth5 60 60 60 80 80 sequenceEditorVTR;
+    button -label "<<" -command "sequencerPlayBackward";
+    button -label "||" -command "sequencerPlayStop";
+    button -label ">>" -command "sequencerPlayForward";
+    string $now = "" + `currentTime -q`;
+    textField -editable false -width 80 $now seqTimeField;
+    button -label "Range" -command ("frameSequenceRange " + $sequenceEditor);
+    setParent ..;
+}
+
+global proc createCreateShotMenu(string $editor, string $parent)
+{
+    if (!`popupMenu -exists $parent`)
+        popupMenu $parent;
+    setParent -menu $parent;
+    menuItem -label "Create Shot" -command "sequencerCreateShot `currentTime -q` `playbackOptions -q -max`";
+    menuItem -label "Create Shot from Range" -command "sequencerCreateShot `playbackOptions -q -min` `playbackOptions -q -max`";
+    menuItem -label "Create Shot at Current Time" -command "sequencerCreateShot `currentTime -q` (`currentTime -q` + 1)";
+}
+
+global proc updateCreateShotPopupMenu(string $editor, string $parent)
+{
+    if (`popupMenu -exists $parent`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $parent`);
+    createCreateShotMenu $editor $parent;
+}
+
+global proc updateCreateShotButton(string $selectedMethod)
+{
+    optionVar -stringValue sequenceCreateShotMethod $selectedMethod;
+}
+
+global proc sequenceEditorPanel(string $panelName)
+{
+    global string $gSeqEditorName;
+    $gSeqEditorName = $panelName;
+    string $window = $panelName + "Window";
+    if (`window -exists $window`)
+        catchQuiet(`deleteUI -window $window`);
+    window -title "Sequence Editor" -widthHeight 620 320 $window;
+    formLayout;
+    paneLayout;
+    textScrollList -allowMultiSelection true -numberOfRows 12 seqShotList;
+    rowLayout -numberOfColumns 5 -columnWidth5 100 100 100 100 100;
+    button -label "Create Shot" -command "sequencerCreateShot `currentTime -q` (`currentTime -q` + 24)";
+    button -label "Delete Shot" -command "string $s[] = `textScrollList -q -selectItem seqShotList`; for ($x in $s) { string $p[]; tokenize $x \" \" $p; int $i = `_seqIndex($p[0])`; if ($i >= 0) { string $n[] = $gSeqShotNames; string $st[] = $gSeqShotStarts; string $en[] = $gSeqShotEnds; string $tr[] = $gSeqShotTracks; string $ca[] = $gSeqShotCameras; stringArrayRemoveAtIndex($i, $n); stringArrayRemoveAtIndex($i, $st); stringArrayRemoveAtIndex($i, $en); intArrayRemoveAtIndex($i, $tr); stringArrayRemoveAtIndex($i, $ca); $gSeqShotNames = $n; $gSeqShotStarts = $st; $gSeqShotEnds = $en; $gSeqShotTracks = $tr; $gSeqShotCameras = $ca; } } string $sh[] = `getShotsOnTrack(0)`; buildShotList $sh;";
+    button -label "Frame" -command ("frameSequenceRange \"" + $panelName + "\"");
+    button -label "Play" -command "sequencerPlayForward";
+    button -label "Stop" -command "sequencerPlayStop";
+    setParent ..;
+    showWindow $window;
+}
+
+global proc createSequenceEditorPanel(string $whichPanel)
+{
+    if (!`scriptedPanelType -exists sequenceEditorPanelType`)
+        scriptedPanelType -label "Sequence Editor" -createCallback "sequenceEditorPanel" sequenceEditorPanelType;
+    if (!`scriptedPanel -exists $whichPanel`)
+        scriptedPanel -type "sequenceEditorPanelType" $whichPanel;
+    sequenceEditorPanel $whichPanel;
+}
+
+global proc addSequenceEditorPanel(string $whichPanel)
+{
+    createSequenceEditorPanel $whichPanel;
+}
+
+global proc removeSequenceEditorPanel(string $whichPanel)
+{
+    catchQuiet(`deleteUI -window ($whichPanel + "Window")`);
+}
+
+global proc deleteSequenceEditorPanel(string $whichPanel)
+{
+    removeSequenceEditorPanel $whichPanel;
+    catchQuiet(`deleteUI -panel $whichPanel`);
+}
+
+global proc string saveStateSequenceEditorPanel(string $whichPanel)
+{
+    global string $gSeqShotNames[];
+    global float $gSeqShotStarts[];
+    global float $gSeqShotEnds[];
+    global string $gSeqShotCameras[];
+    string $state = $whichPanel + ":";
+    for ($i = 0; $i < size($gSeqShotNames); $i++)
+        $state += $gSeqShotNames[$i] + "," + $gSeqShotStarts[$i] + "," + $gSeqShotEnds[$i] + "," + $gSeqShotCameras[$i] + ";";
+    optionVar -stringValue sequenceEditorState $state;
+    return $state;
+}
+
+// ---- Playback and time ----
+
+proc _seqGoto(float $time)
+{
+    currentTime $time;
+    if (`textField -exists seqTimeField`)
+        textField -edit -text ("" + $time) seqTimeField;
+}
+
+global proc sequencerGotoStart()
+{
+    float $time = `_seqMinStart`;
+    `_seqGoto($time)`;
+}
+
+global proc sequencerGotoEnd()
+{
+    float $time = `_seqMaxEnd`;
+    `_seqGoto($time)`;
+}
+
+global proc sequencerGotoShot(int $direction)
+{
+    global float $gSeqShotStarts[];
+    float $now = `currentTime -q`;
+    float $best = -1.0e30;
+    if ($direction < 0) {
+        for ($v in $gSeqShotStarts)
+            if ($v < $now && $v > $best) $best = $v;
+    } else {
+        $best = 1.0e30;
+        for ($v in $gSeqShotStarts)
+            if ($v > $now && $v < $best) $best = $v;
+    }
+    if ($best != -1.0e30 && $best != 1.0e30)
+        `_seqGoto($best)`;
+}
+
+global proc sequencerStepOneFrame(int $step)
+{
+    float $time = (`currentTime -q`) + $step;
+    `_seqGoto($time)`;
+}
+
+global proc sequencerPlayForward()
+{
+    play -forward true -state true;
+    optionVar -intValue sequencePlaying 1;
+}
+
+global proc sequencerPlayBackward()
+{
+    play -forward false -state true;
+    optionVar -intValue sequencePlaying 1;
+}
+
+global proc sequencerPlayStop()
+{
+    play -state false;
+    optionVar -intValue sequencePlaying 0;
+}
+
+global proc sequencerPlaybackStateChanged()
+{
+    if (`play -q -state`)
+        optionVar -intValue sequencePlaying 1;
+    else
+        optionVar -intValue sequencePlaying 0;
+}
+
+global proc int seqPlayStoppedUpdateCallback()
+{
+    if (`textField -exists seqTimeField`)
+        textField -edit -text ("" + `currentTime -q`) seqTimeField;
+    return 1;
+}
+
+global proc sequencerTimeChanged()
+{
+    if (`textField -exists seqTimeField`)
+        textField -edit -text ("" + `currentTime -q`) seqTimeField;
+}
+
+global proc sequencerTimeChangedCB(string $parent)
+{
+    sequencerTimeChanged;
+}
+
+global proc sequencerTimeRangeChanged(string $sequenceEditor, string $timeScrollWidget)
+{
+    sequencerTimeChanged;
+}
+
+global proc sequencerRangeChangedCB(string $parent, string $sequenceEditor, string $timeScrollWidget)
+{
+    sequencerTimeRangeChanged $sequenceEditor $timeScrollWidget;
+}
+
+global proc sequenceEditorIgnoreGapsCheckBoxCallback()
+{
+    global int $gSeqIgnoreGaps;
+    $gSeqIgnoreGaps = !$gSeqIgnoreGaps;
+    optionVar -intValue sequenceIgnoreGaps $gSeqIgnoreGaps;
+}
+
+global proc frameSequenceRange(string $editor)
+{
+    playbackOptions -minTime `_seqMinStart` -maxTime `_seqMaxEnd`;
+    playbackOptions -animationStartTime `_seqMinStart` -animationEndTime `_seqMaxEnd`;
+}
+
+global proc horizontalScrollCB(string $sequenceEditor, string $scrollbar)
+{
+    if (`scrollField -exists $scrollbar`) {
+        float $value = `scrollField -q -value $scrollbar`;
+        `_seqGoto($value)`;
+    }
+}
+
+global proc updateScrollbarRange(string $scrollbar, string $sequenceEditor)
+{
+    if (`scrollField -exists $scrollbar`) {
+        float $min = `_seqMinStart`;
+        float $max = `_seqMaxEnd`;
+        float $value = `currentTime -q`;
+        catchQuiet(`scrollField -edit -minValue $min -maxValue $max $scrollbar`);
+        catchQuiet(`scrollField -edit -value $value $scrollbar`);
+    }
+}
+
+global proc updateClipEditorAndScrollbar(float $clipEditorRangeStart, float $clipEditorRangeEnd, float $scrollMin, float $scrollMax, float $scrollVal, int $largeStep, string $scrollbar, string $sequenceEditor)
+{
+    if (`scrollField -exists $scrollbar`) {
+        catchQuiet(`scrollField -edit -minValue $scrollMin -maxValue $scrollMax -value $scrollVal $scrollbar`);
+    }
+    optionVar -floatValue sequenceClipRangeStart $clipEditorRangeStart;
+    optionVar -floatValue sequenceClipRangeEnd $clipEditorRangeEnd;
+}
+
+// ---- Shot edits ----
+
+global proc moveShot(string $shot, int $delta)
+{
+    global float $gSeqShotStarts[];
+    global float $gSeqShotEnds[];
+    int $i = `_seqIndex($shot)`;
+    if ($i < 0)
+        return;
+    $gSeqShotStarts[$i] += $delta;
+    $gSeqShotEnds[$i] += $delta;
+}
+
+global proc moveShotsBySequenceTime(string $shots[], int $delta)
+{
+    for ($shot in $shots)
+        moveShot $shot $delta;
+}
+
+global proc swapShots(string $shot1, string $shot2)
+{
+    global float $gSeqShotStarts[];
+    global float $gSeqShotEnds[];
+    global int $gSeqShotTracks[];
+    global string $gSeqShotCameras[];
+    int $a = `_seqIndex($shot1)`;
+    int $b = `_seqIndex($shot2)`;
+    if ($a < 0 || $b < 0)
+        return;
+    float $s = $gSeqShotStarts[$a];
+    float $e = $gSeqShotEnds[$a];
+    int $t = $gSeqShotTracks[$a];
+    string $c = $gSeqShotCameras[$a];
+    $gSeqShotStarts[$a] = $gSeqShotStarts[$b];
+    $gSeqShotEnds[$a] = $gSeqShotEnds[$b];
+    $gSeqShotTracks[$a] = $gSeqShotTracks[$b];
+    $gSeqShotCameras[$a] = $gSeqShotCameras[$b];
+    $gSeqShotStarts[$b] = $s;
+    $gSeqShotEnds[$b] = $e;
+    $gSeqShotTracks[$b] = $t;
+    $gSeqShotCameras[$b] = $c;
+}
+
+global proc swapShotLeft(string $shot)
+{
+    int $i = `_seqIndex($shot)`;
+    if ($i <= 0)
+        return;
+    string $left = $gSeqShotNames[$i - 1];
+    swapShots $shot $left;
+}
+
+global proc swapShotRight(string $shot)
+{
+    int $i = `_seqIndex($shot)`;
+    global string $gSeqShotNames[];
+    if ($i < 0 || $i + 1 >= size($gSeqShotNames))
+        return;
+    swapShots $shot `$gSeqShotNames[$i + 1]`;
+}
+
+global proc shotSnap(int $currentTrackOnly, int $next)
+{
+    global float $gSeqShotStarts[];
+    global float $gSeqShotEnds[];
+    global int $gSeqShotTracks[];
+    for ($i = 0; $i < size($gSeqShotStarts); $i++) {
+        if ($currentTrackOnly && $gSeqShotTracks[$i] != 0)
+            continue;
+        $gSeqShotStarts[$i] = `round $gSeqShotStarts[$i]`;
+        $gSeqShotEnds[$i] = `round $gSeqShotEnds[$i]`;
+    }
+}
+
+global proc shotExpand(int $mode, int $track)
+{
+    global string $gSeqShotNames[];
+    global float $gSeqShotStarts[];
+    global float $gSeqShotEnds[];
+    global int $gSeqShotTracks[];
+    for ($i = 0; $i < size($gSeqShotNames); $i++) {
+        if ($gSeqShotTracks[$i] != $track)
+            continue;
+        for ($j = 0; $j < size($gSeqShotNames); $j++) {
+            if ($i == $j || $gSeqShotTracks[$j] != $track)
+                continue;
+            if ($gSeqShotStarts[$j] >= $gSeqShotEnds[$i] && $gSeqShotStarts[$j] - $gSeqShotEnds[$i] <= 1)
+                $gSeqShotEnds[$i] = $gSeqShotStarts[$j];
+        }
+    }
+}
+
+global proc shotCompress(int $mode, int $track)
+{
+    global float $gSeqShotStarts[];
+    global float $gSeqShotEnds[];
+    global int $gSeqShotTracks[];
+    for ($i = 0; $i < size($gSeqShotStarts); $i++) {
+        if ($gSeqShotTracks[$i] != $track)
+            continue;
+        $gSeqShotEnds[$i] = `round $gSeqShotEnds[$i]`;
+    }
+}
+
+global proc shotExpandAndCompress(int $mode, int $track)
+{
+    shotExpand $mode $track;
+    shotCompress $mode $track;
+}
+
+global proc shotCustomizations(int $state)
+{
+    global int $gSeqCustomizations;
+    $gSeqCustomizations = ($state != 0);
+    optionVar -intValue sequenceShotCustomizations $gSeqCustomizations;
+}
