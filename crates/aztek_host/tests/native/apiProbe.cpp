@@ -10,6 +10,7 @@
 #include <maya/MFnPlugin.h>
 #include <maya/MFnSkinCluster.h>
 #include <maya/MFnSingleIndexedComponent.h>
+#include <maya/MGlobal.h>
 #include <maya/MItDag.h>
 #include <maya/MItMeshEdge.h>
 #include <maya/MItMeshPolygon.h>
@@ -50,12 +51,38 @@ public:
     MStatus doIt(const MArgList& args) override {
         clearResult();
         MString what = args.asString(0);
+        if (what == "global") return global();
         if (what == "mesh") return mesh();
         if (what == "dag") return dag();
         if (what == "anim") return anim();
         if (what == "skin") return skin();
         if (what == "surface") return surface();
         return MS::kInvalidParameter;
+    }
+
+    MStatus global() {
+        MGlobal::displayInfo("MGlobal info");
+        MGlobal::displayWarning("MGlobal warning");
+        MGlobal::displayError("MGlobal error");
+        put("resources", std::string(MGlobal::getAbsolutePathToResources().asChar()));
+        put("language", std::string(MGlobal::getUILanguage().asChar()));
+        put("defaultLanguage", MGlobal::isDefaultLanguage());
+        MString name;
+        MStatus status = MGlobal::executeCommand("createNode transform -n mglobalFirst;", name);
+        if (!status) return status;
+        put("command", std::string(name.asChar()));
+        MSelectionList selection;
+        status = selection.add(name);
+        if (!status) return status;
+        status = MGlobal::setActiveSelectionList(selection);
+        if (!status) return status;
+        status = MGlobal::getActiveSelectionList(selection);
+        if (!status) return status;
+        MStringArray names;
+        selection.getSelectionStrings(names);
+        put("selectionLength", names.length());
+        if (names.length() > 0) put("selectionHead", std::string(names[0].asChar()));
+        return MGlobal::clearSelectionList();
     }
 
     // A polyCube "box": faces, edges and points, and how they meet.

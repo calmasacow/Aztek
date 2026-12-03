@@ -1,6 +1,7 @@
 //! The table of functions a plug-in gets: `AzHost` in abi.h, field for field.
 
 use std::ffi::{c_char, c_void};
+use std::path::Path;
 use std::sync::Arc;
 
 use aztek_geo::{Index, Mesh};
@@ -304,6 +305,14 @@ fn json_arg(p: *const c_char) -> Value {
 }
 
 unsafe extern "C" fn query(op: *const c_char, args: *const c_char) -> *mut c_char {
+    if text(op) == "app.resourcesDir" {
+        let exe = aztek_core::paths::executable_dir();
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let candidates = [exe.join("../Resources"), exe.join("../share/aztek"), exe.clone(), source];
+        let dir = candidates.iter().find(|dir| dir.join("examples").is_dir()).unwrap_or(&exe);
+        let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+        return answer(Ok(Value::String(dir.to_string_lossy().into_owned())));
+    }
     let (op, args) = (text(op).to_string(), json_arg(args));
     if let Some(r) = aztek_scene::graph::in_compute(|g| python_api::read_query(g, &op, &args)).flatten() {
         return answer(r);

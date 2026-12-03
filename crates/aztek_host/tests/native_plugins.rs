@@ -127,6 +127,18 @@ fn samples_load_and_work() {
         let v = mel(c, &format!("azProbe {what};"));
         v.as_array().unwrap_or_else(|| panic!("azProbe {what}: {v}")).iter().filter_map(|x| x.as_str()?.split_once('=').map(|(a, b)| (a.to_string(), b.to_string()))).collect()
     };
+    let m = probe(&mut c, "global");
+    let resources = Path::new(&m["resources"]);
+    assert!(resources.is_absolute() && resources.join("examples").is_dir(), "{resources:?}");
+    assert_eq!(m["language"], "en_US");
+    assert_eq!(m["defaultLanguage"], "1");
+    assert_eq!(m["command"], "mglobalFirst");
+    assert_eq!(m["selectionLength"], "1");
+    assert_eq!(m["selectionHead"].trim_start_matches('|'), "mglobalFirst");
+    assert_eq!(mel(&mut c, "ls -sl;"), json!([]));
+    for message in ["MGlobal info", "MGlobal warning", "MGlobal error"] {
+        assert!(log_text(&mut c).contains(message), "{message}");
+    }
     let f = |m: &std::collections::HashMap<String, String>, k: &str| -> f64 { m.get(k).unwrap_or_else(|| panic!("no {k} in {m:?}")).parse().unwrap() };
     mel(&mut c, "file -f -new; polyCube -n box;");
     let m = probe(&mut c, "mesh");
