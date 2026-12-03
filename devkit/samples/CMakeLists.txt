@@ -7,13 +7,20 @@ endif()
 
 find_package(AztekDevkit REQUIRED CONFIG PATHS "${CMAKE_CURRENT_SOURCE_DIR}/../cmake" NO_DEFAULT_PATH)
 
+include(CTest)
+
 aztek_add_plugin(helloCmd SOURCES helloCmd/helloCmd.cpp)
 aztek_add_plugin(scaleNode SOURCES scaleNode/scaleNode.cpp)
 aztek_add_plugin(rippleDeformer SOURCES rippleDeformer/rippleDeformer.cpp)
 
-include(CTest)
 if(BUILD_TESTING)
   add_executable(mfnnurbscurve_test ../tests/mfnnurbscurve.cpp)
   target_link_libraries(mfnnurbscurve_test PRIVATE AztekDevkit::api)
   add_test(NAME mfnnurbscurve COMMAND mfnnurbscurve_test)
+  add_executable(mstringarray ../tests/mstringarray.cpp)
+  target_link_libraries(mstringarray PRIVATE AztekDevkit::api)
+  add_test(NAME mstringarray COMMAND mstringarray)
+  add_executable(uuid_string ../tests/uuid_string.cpp)
+  target_link_libraries(uuid_string PRIVATE AztekDevkit::api)
+  add_test(NAME uuid_string COMMAND uuid_string)
 endif()
