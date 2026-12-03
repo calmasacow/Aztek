@@ -5484,3 +5484,7 @@ scenes: the same picture but for line edges.
   output) with its option box, the tool sheets birail1Values to birail3Values and their Properties, and
   birailCommonValues and birailCommonProperties. The settings are shared by the three and their names and defaults are
   Aztek's own; the reference's rebuild options are not there. Unchecked against the reference.
+- 03/12/2026: Surfaces > Booleans run: performBoolean (onto nurbsBoolean, the first set then the rest, with Delete
+  Inputs in its option box) and the tool sheets nurbsBooleanUnionValues, nurbsBooleanSubtractValues,
+  nurbsBooleanIntersectValues and their Properties. The option's name and default are Aztek's own; unchecked against
+  the reference. Aztek's nurbsBoolean gives polygons.

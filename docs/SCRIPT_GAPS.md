@@ -273,7 +273,6 @@ the script uses it.
 - texturePanelCommon: txtWndUpdateEditor, textureWindowFindActiveShaderTexture, textureWindowIsTextureBorderDisplay: needs textureWindow -relatedFaces, -imageToTextureNumber and -displayTextureBorder (falls back to -textureBorder); -displayStyle and -useFaceGroup return nothing until set
 - convertHairSelection: convertHairSelection: needs getSelectedHairCurves, getSelectedHairSystems, hairCurvesFromSystem, sourceNodeNameFromConnection, destinationNodeNameFromConnection (small stand-ins used), displayHairCurves (skipped), pfxHair and hairConstraint node types
 - convertHairSelection: convertHairSelection: needs getAttr -size on a curve's .controlPoints (returns 0, so no end CV is found)
-- nurbsBooleanToolScript: nurbsBooleanToolScript: needs performBoolean (warns)
 - polygonConstraint: polygonConstraint, polygonConstraintVtx, polygonConstraintMap, polygonConstraintUpdate: needs polySelectConstraint short flag -or (only the long -order is accepted; the script sends -order)
 - polygonConstraint: polygonConstraint: needs polySelectConstraintMonitor (-changeCommand) and scriptJob event selectionConstraintsChanged (both skipped, so the panel doesn't refresh when the constraint changes elsewhere)
 - polygonConstraint: distance/orientation/visibility point and axis sliders: needs polySelectConstraint to keep -distpoint/-distaxis/-orientaxis/-visibilitypoint between calls (any call without them resets them to 0 0 0)

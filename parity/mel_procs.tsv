@@ -10115,16 +10115,16 @@ nullBatchRenderOptionsWindow			batchRenderWindow.mel	missing
 numericalInput	int	string $value	numericalInput.mel	missing	
 numericalInputChangeCommand		string $mode	numericalInputChangeCommand.mel	missing	
 numSelectedObjects	int		numSelectedObjects.mel	done	scripts/others/numSelectedObjects.mel
-nurbsBooleanCallback		string $parent, int $doIt, int $whichOp, string $goToTool	performBoolean.mel	missing	
-nurbsBooleanIntersectProperties			nurbsBooleanIntersectProperties.mel	missing	
-nurbsBooleanIntersectValues		string $toolName	nurbsBooleanIntersectValues.mel	missing	
+nurbsBooleanCallback		string $parent, int $doIt, int $whichOp, string $goToTool	performBoolean.mel	done	scripts/others/performBoolean.mel
+nurbsBooleanIntersectProperties			nurbsBooleanIntersectProperties.mel	done	scripts/others/nurbsBooleanIntersectProperties.mel
+nurbsBooleanIntersectValues		string $toolName	nurbsBooleanIntersectValues.mel	done	scripts/others/nurbsBooleanIntersectValues.mel
 nurbsBooleanPreset		string $version, string $args[]	nurbsBooleanPreset.mel	missing	
-nurbsBooleanSetup		string $parent, int $forceFactorySettings, int $whichOp, string $goToTool	performBoolean.mel	missing	
-nurbsBooleanSubtractProperties			nurbsBooleanSubtractProperties.mel	missing	
-nurbsBooleanSubtractValues		string $toolName	nurbsBooleanSubtractValues.mel	missing	
+nurbsBooleanSetup		string $parent, int $forceFactorySettings, int $whichOp, string $goToTool	performBoolean.mel	done	scripts/others/performBoolean.mel
+nurbsBooleanSubtractProperties			nurbsBooleanSubtractProperties.mel	done	scripts/others/nurbsBooleanSubtractProperties.mel
+nurbsBooleanSubtractValues		string $toolName	nurbsBooleanSubtractValues.mel	done	scripts/others/nurbsBooleanSubtractValues.mel
 nurbsBooleanToolScript	string	int $setToTool, int $whichOne	nurbsBooleanToolScript.mel	done	scripts/others/nurbsBooleanToolScript.mel
-nurbsBooleanUnionProperties			nurbsBooleanUnionProperties.mel	missing	
-nurbsBooleanUnionValues		string $toolName	nurbsBooleanUnionValues.mel	missing	
+nurbsBooleanUnionProperties			nurbsBooleanUnionProperties.mel	done	scripts/others/nurbsBooleanUnionProperties.mel
+nurbsBooleanUnionValues		string $toolName	nurbsBooleanUnionValues.mel	done	scripts/others/nurbsBooleanUnionValues.mel
 nurbsCircleCallback		string $parent, int $doIt	performNurbsCircle.mel	partial	scripts/others/performNurbsCircle.mel; the option box is not checked in a running window
 nurbsCircleSetup		string $parent, int $forceFactorySettings	performNurbsCircle.mel	partial	scripts/others/performNurbsCircle.mel; the option box is not checked in a running window
 nurbsConeCallback		string $parent, int $doIt	performNurbsCone.mel	partial	scripts/others/performNurbsCone.mel; the option box is not checked in a running window
@@ -10565,7 +10565,7 @@ performBlendShape	string	int $action, int $respectOptions	performBlendShape.mel	
 performBlendShapeAdd	string	int $action	performBlendShapeAdd.mel	done	scripts/others/performBlendShapeAdd.mel
 performBlendShapeRemove	string	int $action	performBlendShapeRemove.mel	done	scripts/others/performBlendShapeRemove.mel
 performBlendShapeSwap	string	int $action	performBlendShapeSwap.mel	missing	
-performBoolean	string	int $action, int $opType, string $list1[], string $goToTool	performBoolean.mel	missing	
+performBoolean	string	int $action, int $opType, string $list1[], string $goToTool	performBoolean.mel	done	scripts/others/performBoolean.mel
 performBoundary	string	int $action, string $goToTool	performBoundary.mel	done	scripts/others/performBoundary.mel
 performBoundaryPreset		int $doHistory, int $order, int $insist, int $partial, int $polys, int $useGlobal, float $globalTol, float $localTol	performBoundaryPreset.mel	done	scripts/others/performBoundaryPreset.mel
 performBridgeOrFill			performBridgeOrFill.mel	missing	
