@@ -244,6 +244,45 @@ public:
     MStatus getUVs(MFloatArray& u, MFloatArray& v, const MString* uvSet = 0) const;
     MStatus getPolygonUV(int polygon, int corner, float& u, float& v, const MString* uvSet = 0) const;
     MStatus getPolygonUVid(int polygon, int corner, int& uvId, const MString* uvSet = 0) const;
+    int numUVSets(MStatus* status = 0) const;
+    MString createUVSetWithName(const MString& uvSetName, MDGModifier* modifier = 0, MStatus* status = 0,
+                                const MUintArray* instances = 0);
+    MString copyUVSetWithName(const MString& fromName, const MString& toName, MDGModifier* modifier = 0,
+                              MStatus* status = 0);
+    MStatus renameUVSet(const MString& origName, const MString& newName, MDGModifier* modifier = 0);
+    MStatus deleteUVSet(const MString& setName, MDGModifier* modifier = 0, MSelectionList* currentSelection = 0);
+    MStatus setCurrentUVSetName(const MString& setName, MDGModifier* modifier = 0, MSelectionList* currentSelection = 0);
+    MString currentUVSetName(MStatus* status = 0, int instance = -1) const;
+    MStatus getUVSetNames(MStringArray& setNames) const;
+    MStatus getUVSetFamilyNames(MStringArray& familyNames) const;
+    MStatus getUVSetsInFamily(const MString& familyName, MStringArray& setNames) const;
+    bool isUVSetPerInstance(const MString& name, MStatus* status = 0) const;
+    MStatus getFaceUVSetNames(int polygonId, MStringArray& setNames) const;
+    MStatus getAssociatedUVSetTextures(const MString uvSetName, MObjectArray& textures) const;
+    MStatus getAssociatedUVSetInstances(const MString& uvSetName, MIntArray& instances) const;
+    MStatus setUVs(const MFloatArray& uArray, const MFloatArray& vArray, const MString* uvSet = 0);
+    MStatus setSomeUVs(const MIntArray& uvIds, const MFloatArray& uArray, const MFloatArray& vArray,
+                       const MString* uvSet = 0);
+    MStatus setUV(int uvId, float u, float v, const MString* uvSet = 0);
+    MStatus getUV(int uvId, float& u, float& v, const MString* uvSet = 0) const;
+    MStatus getPointAtUV(int polygonId, MPoint& closestPoint, float2& uvPoint, MSpace::Space space = MSpace::kObject,
+                         const MString* uvSet = 0, float tolerance = 0.0f);
+    MStatus getPointsAtUV(MIntArray& polygonIds, MPointArray& points, const float2& uvPoint,
+                          MSpace::Space space = MSpace::kObject, const MString* uvSet = 0,
+                          float tolerance = 0.0f) const;
+    MStatus getUVAtPoint(MPoint& pt, float2& uvPoint, MSpace::Space space = MSpace::kObject,
+                         const MString* uvSet = 0, int* closestPolygon = 0);
+    MStatus getAxisAtPoint(MPoint& pt, MVector& normal, MVector& uTangent, MVector& vTangent,
+                           MSpace::Space space = MSpace::kObject, const MString* uvSet = 0,
+                           int* closestPolygon = 0);
+    MStatus assignUV(int polygonId, int vertexIndex, int uvId, const MString* uvSet = 0);
+    MStatus assignUVs(const MIntArray& uvCounts, const MIntArray& uvIds, const MString* uvSet = 0);
+    MStatus clearUVs(const MString* uvSet = 0);
+    MStatus getAssignedUVs(MIntArray& uvCounts, MIntArray& uvIds, const MString* uvSet = 0) const;
+    MStatus getUvShellsIds(MIntArray& uvShellIds, unsigned int& nbUvShells, const MString* uvSet = 0) const;
+    MStatus getPinUVs(MUintArray& pinIds, MDoubleArray& pinData, const MString* uvSet = 0) const;
+    MStatus setPinUVs(const MUintArray& pinIds, const MDoubleArray& pinData, const MString* uvSet = 0);
+    bool isPolygonUVReversed(int polygonId, const MString* uvSet = 0, MStatus* status = 0) const;
 
     // Topology editing: local to the mesh data, with the faces rebuilt around the changed corners.
     MObject addPolygon(const MPointArray& vertexArray, bool mergeVertices = true, double pointTolerance = 1.0e-5,

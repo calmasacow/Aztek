@@ -2075,43 +2075,485 @@ MStatus MFnMesh::getPolygonNormal(int polygon, MVector& out, MSpace::Space space
     out = n.normal();
     return MS::kSuccess;
 }
+static std::string activeUVName(const MeshData& m, const MString* set) {
+    if (set && !set->isEmpty()) return set->str();
+    return m.currentUVSet;
+}
+static void ensureUVSet(MeshData& m, const std::string& name) {
+    if (name.empty()) return;
+    if (!m.uvCornerMaps.count(name)) m.uvCornerMaps[name].assign(m.connects.size(), -1);
+    if (m.currentUVSet.empty()) m.currentUVSet = name;
+}
+static const std::vector<int64_t>* uvMapsOf(const MeshData& m, const std::string& name) {
+    std::map<std::string, std::vector<int64_t> >::const_iterator it = m.uvCornerMaps.find(name);
+    return it == m.uvCornerMaps.end() ? (name.empty() && !m.uvCornerMaps.empty() ? &m.uvCornerMaps.begin()->second
+                                                                               : 0)
+                                      : &it->second;
+}
+static const std::vector<double>* uvValuesOf(const MeshData& m, const std::string& name) {
+    std::map<std::string, std::vector<double> >::const_iterator it = m.uvValues.find(name);
+    return it == m.uvValues.end() ? (name.empty() && !m.uvValues.empty() ? &m.uvValues.begin()->second : 0)
+                                  : &it->second;
+}
+static std::vector<int64_t>& uvMapsFor(MeshData& m, const std::string& name) {
+    ensureUVSet(m, name);
+    return m.uvCornerMaps[name];
+}
+static std::vector<double>& uvValuesFor(MeshData& m, const std::string& name) {
+    ensureUVSet(m, name);
+    return m.uvValues[name];
+}
+static bool uvAtCorner(const MeshData& m, const std::string& name, size_t c, float& u, float& v) {
+    const std::vector<int64_t>* maps = uvMapsOf(m, name);
+    const std::vector<double>* vals = uvValuesOf(m, name);
+    if (!maps || !vals || c >= maps->size()) return false;
+    int64_t id = (*maps)[c];
+    if (id < 0 || (size_t)id * 2 + 1 >= vals->size()) return false;
+    u = (float)(*vals)[id * 2];
+    v = (float)(*vals)[id * 2 + 1];
+    return true;
+}
+static int faceStart(const MeshData& m, int face) {
+    int c = 0;
+    for (int f = 0; f < face; ++f) c += (int)m.counts[f];
+    return c;
+}
+static bool uvInFace(const MeshData& m, int face, const std::string& set, float u, float v, double& w0, double& w1,
+                     double& w2, int& tri) {
+    std::vector<float> us, vs;
+    int start = faceStart(m, face);
+    for (int64_t k = 0; k < m.counts[face]; ++k) {
+        float a = 0, b = 0;
+        if (!uvAtCorner(m, set, start + k, a, b)) return false;
+        us.push_back(a);
+        vs.push_back(b);
+    }
+    for (int k = 1; k + 1 < (int)us.size(); ++k) {
+        double x0 = us[0], y0 = vs[0], x1 = us[k], y1 = vs[k], x2 = us[k + 1], y2 = vs[k + 1];
+        double den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+        if (std::fabs(den) < 1.0e-12) continue;
+        double a = ((y1 - y2) * (u - x2) + (x2 - x1) * (v - y2)) / den;
+        double b = ((y2 - y0) * (u - x2) + (x0 - x2) * (v - y2)) / den;
+        double c = 1.0 - a - b;
+        if (a >= -1.0e-5 && b >= -1.0e-5 && c >= -1.0e-5) {
+            w0 = a; w1 = b; w2 = c; tri = k;
+            return true;
+        }
+    }
+    return false;
+}
+static MPoint pointInFace(const MeshData& m, int face, int tri, double w0, double w1, double w2) {
+    int start = faceStart(m, face);
+    int64_t a = m.connects[start], b = m.connects[start + tri], c = m.connects[start + tri + 1];
+    MPoint pa(m.points[a * 3], m.points[a * 3 + 1], m.points[a * 3 + 2]);
+    MPoint pb(m.points[b * 3], m.points[b * 3 + 1], m.points[b * 3 + 2]);
+    MPoint pc(m.points[c * 3], m.points[c * 3 + 1], m.points[c * 3 + 2]);
+    return pa * w2 + pb * w1 + pc * w0;
+}
+
 int MFnMesh::numUVs(MStatus* st) const {
     std::shared_ptr<MeshData> m = azMesh(st);
-    return m && m->get().has_uvs ? (int)m->get().map_count : 0;
+    if (!m) return 0;
+    const std::vector<double>* vals = uvValuesOf(*m, m->currentUVSet);
+    return vals ? (int)vals->size() / 2 : 0;
 }
-int MFnMesh::numUVs(const MString&, MStatus* st) const { return numUVs(st); }
-MStatus MFnMesh::getUVs(MFloatArray& u, MFloatArray& v, const MString*) const {
+int MFnMesh::numUVs(const MString& set, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh(st);
+    if (!m) return 0;
+    const std::vector<double>* vals = uvValuesOf(*m, set.str());
+    return vals ? (int)vals->size() / 2 : 0;
+}
+MStatus MFnMesh::getUVs(MFloatArray& u, MFloatArray& v, const MString* set) const {
     std::shared_ptr<MeshData> m = azMesh();
     u.clear();
     v.clear();
     if (!m) return MS::kFailure;
-    const AzMeshArrays& a = m->get();
-    if (!a.has_uvs) return MS::kSuccess;
-    for (size_t k = 0; k < a.map_count; ++k) {
-        u.append((float)a.map_uvs[k * 2]);
-        v.append((float)a.map_uvs[k * 2 + 1]);
+    const std::vector<double>* vals = uvValuesOf(*m, activeUVName(*m, set));
+    if (!vals) return MS::kSuccess;
+    for (size_t k = 0; k + 1 < vals->size(); k += 2) {
+        u.append((float)(*vals)[k]);
+        v.append((float)(*vals)[k + 1]);
     }
     return MS::kSuccess;
 }
-MStatus MFnMesh::getPolygonUVid(int polygon, int corner, int& uvId, const MString*) const {
+MStatus MFnMesh::getPolygonUVid(int polygon, int corner, int& uvId, const MString* set) const {
     std::shared_ptr<MeshData> m = azMesh();
-    if (!m) return MS::kFailure;
-    const AzMeshArrays& a = m->get();
-    if (!a.has_uvs || polygon < 0 || (size_t)polygon >= a.face_count) return MS::kFailure;
-    size_t start = 0;
-    for (int f = 0; f < polygon; ++f) start += (size_t)a.counts[f];
-    if (corner < 0 || corner >= (int)a.counts[polygon]) return MS::kInvalidParameter;
-    uvId = (int)a.corner_maps[start + corner];
+    if (!m || polygon < 0 || (size_t)polygon >= m->counts.size()) return MS::kFailure;
+    if (corner < 0 || corner >= (int)m->counts[polygon]) return MS::kInvalidParameter;
+    const std::vector<int64_t>* maps = uvMapsOf(*m, activeUVName(*m, set));
+    int c = faceStart(*m, polygon) + corner;
+    if (!maps || (size_t)c >= maps->size()) return MS::kFailure;
+    uvId = (int)(*maps)[c];
     return uvId >= 0 ? MS::kSuccess : MS::kFailure;
 }
 MStatus MFnMesh::getPolygonUV(int polygon, int corner, float& u, float& v, const MString* set) const {
     int id = -1;
-    MStatus st = getPolygonUVid(polygon, corner, id, set);
-    if (!st) return st;
-    const AzMeshArrays& a = azMesh()->get();
-    u = (float)a.map_uvs[id * 2];
-    v = (float)a.map_uvs[id * 2 + 1];
+    MStatus s = getPolygonUVid(polygon, corner, id, set);
+    if (!s) return s;
+    return getUV(id, u, v, set);
+}
+int MFnMesh::numUVSets(MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh(st);
+    return m ? (int)m->uvCornerMaps.size() : 0;
+}
+MString MFnMesh::createUVSetWithName(const MString& name, MDGModifier*, MStatus* st, const MUintArray*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || name.isEmpty()) {
+        if (st) *st = MS::kInvalidParameter;
+        return MString();
+    }
+    m->makeEditable();
+    if (!m->uvCornerMaps.count(name.str())) {
+        m->uvCornerMaps[name.str()].assign(m->connects.size(), -1);
+        m->uvValues[name.str()].clear();
+    }
+    if (m->currentUVSet.empty()) m->currentUVSet = name.str();
+    if (st) *st = MS::kSuccess;
+    return name;
+}
+MString MFnMesh::copyUVSetWithName(const MString& from, const MString& to, MDGModifier*, MStatus* st) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || !m->uvCornerMaps.count(from.str()) || to.isEmpty()) {
+        if (st) *st = MS::kInvalidParameter;
+        return MString();
+    }
+    m->makeEditable();
+    m->uvCornerMaps[to.str()] = m->uvCornerMaps[from.str()];
+    m->uvValues[to.str()] = m->uvValues[from.str()];
+    if (st) *st = MS::kSuccess;
+    return to;
+}
+MStatus MFnMesh::renameUVSet(const MString& orig, const MString& name, MDGModifier*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || !m->uvCornerMaps.count(orig.str()) || name.isEmpty()) return MS::kInvalidParameter;
+    m->makeEditable();
+    m->uvCornerMaps[name.str()] = m->uvCornerMaps[orig.str()];
+    m->uvValues[name.str()] = m->uvValues[orig.str()];
+    m->uvCornerMaps.erase(orig.str());
+    m->uvValues.erase(orig.str());
+    if (m->currentUVSet == orig.str()) m->currentUVSet = name.str();
     return MS::kSuccess;
+}
+MStatus MFnMesh::deleteUVSet(const MString& name, MDGModifier*, MSelectionList*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    m->uvCornerMaps.erase(name.str());
+    m->uvValues.erase(name.str());
+    if (m->currentUVSet == name.str()) m->currentUVSet = m->uvCornerMaps.empty() ? std::string() : m->uvCornerMaps.begin()->first;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setCurrentUVSetName(const MString& name, MDGModifier*, MSelectionList*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    if (!m->uvCornerMaps.count(name.str())) return MS::kInvalidParameter;
+    m->currentUVSet = name.str();
+    return MS::kSuccess;
+}
+MString MFnMesh::currentUVSetName(MStatus* st, int) const {
+    std::shared_ptr<MeshData> m = azMesh(st);
+    return m ? MString(m->currentUVSet.c_str()) : MString();
+}
+MStatus MFnMesh::getUVSetNames(MStringArray& names) const {
+    names.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (std::map<std::string, std::vector<int64_t> >::const_iterator it = m->uvCornerMaps.begin();
+         it != m->uvCornerMaps.end(); ++it)
+        names.append(MString(it->first.c_str()));
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getUVSetFamilyNames(MStringArray& names) const {
+    names.clear();
+    if (numUVSets() > 0) names.append(MString("map1"));
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getUVSetsInFamily(const MString& family, MStringArray& names) const {
+    names.clear();
+    if (family != MString("map1")) return MS::kSuccess;
+    return getUVSetNames(names);
+}
+bool MFnMesh::isUVSetPerInstance(const MString&, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh(st);
+    return m ? false : false;
+}
+MStatus MFnMesh::getFaceUVSetNames(int, MStringArray& names) const { return getUVSetNames(names); }
+MStatus MFnMesh::getAssociatedUVSetTextures(const MString, MObjectArray& textures) const {
+    textures.clear();
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getAssociatedUVSetInstances(const MString&, MIntArray& instances) const {
+    instances.clear();
+    instances.append(0);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setUVs(const MFloatArray& u, const MFloatArray& v, const MString* set) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || u.length() != v.length()) return MS::kInvalidParameter;
+    m->makeEditable();
+    std::string name = activeUVName(*m, set);
+    if (name.empty()) name = "map1";
+    std::vector<int64_t>& maps = uvMapsFor(*m, name);
+    std::vector<double>& vals = uvValuesFor(*m, name);
+    if (u.length() == m->connects.size()) {
+        maps.assign(m->connects.size(), -1);
+        vals.clear();
+        for (unsigned int i = 0; i < u.length(); ++i) {
+            maps[i] = (int64_t)i;
+            vals.push_back(u[i]);
+            vals.push_back(v[i]);
+        }
+    } else {
+        vals.clear();
+        for (unsigned int i = 0; i < u.length(); ++i) {
+            vals.push_back(u[i]);
+            vals.push_back(v[i]);
+        }
+    }
+    m->currentUVSet = name;
+    m->hasUVs = !vals.empty();
+    m->cornerMaps = maps;
+    m->mapUVs = vals;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setSomeUVs(const MIntArray& ids, const MFloatArray& u, const MFloatArray& v, const MString* set) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || ids.length() != u.length() || ids.length() != v.length()) return MS::kInvalidParameter;
+    m->makeEditable();
+    std::string name = activeUVName(*m, set);
+    if (name.empty()) name = "map1";
+    std::vector<double>& vals = uvValuesFor(*m, name);
+    for (unsigned int i = 0; i < ids.length(); ++i) {
+        if (ids[i] < 0) return MS::kInvalidParameter;
+        size_t at = (size_t)ids[i] * 2;
+        if (vals.size() < at + 2) vals.resize(at + 2, 0.0);
+        vals[at] = u[i];
+        vals[at + 1] = v[i];
+    }
+    m->mapUVs = vals;
+    m->hasUVs = !vals.empty();
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setUV(int id, float u, float v, const MString* set) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || id < 0) return MS::kInvalidParameter;
+    m->makeEditable();
+    std::string name = activeUVName(*m, set);
+    if (name.empty()) name = "map1";
+    std::vector<double>& vals = uvValuesFor(*m, name);
+    size_t at = (size_t)id * 2;
+    if (vals.size() < at + 2) vals.resize(at + 2, 0.0);
+    vals[at] = u;
+    vals[at + 1] = v;
+    m->mapUVs = vals;
+    m->hasUVs = true;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getUV(int id, float& u, float& v, const MString* set) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || id < 0) return MS::kInvalidParameter;
+    const std::vector<double>* vals = uvValuesOf(*m, activeUVName(*m, set));
+    if (!vals || (size_t)id * 2 + 1 >= vals->size()) return MS::kInvalidParameter;
+    u = (float)(*vals)[id * 2];
+    v = (float)(*vals)[id * 2 + 1];
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getPointAtUV(int polygon, MPoint& point, float2& uvPoint, MSpace::Space, const MString* set, float) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || polygon < 0 || (size_t)polygon >= m->counts.size()) return MS::kInvalidParameter;
+    double a, b, c;
+    int tri;
+    if (!uvInFace(*m, polygon, activeUVName(*m, set), uvPoint[0], uvPoint[1], a, b, c, tri)) return MS::kFailure;
+    point = pointInFace(*m, polygon, tri, a, b, c);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getPointsAtUV(MIntArray& polygonIds, MPointArray& points, const float2& uvPoint,
+                               MSpace::Space space, const MString* set, float tolerance) const {
+    polygonIds.clear();
+    points.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (size_t f = 0; f < m->counts.size(); ++f) {
+        float2 p = {uvPoint[0], uvPoint[1]};
+        MPoint point;
+        MStatus s = const_cast<MFnMesh*>(this)->getPointAtUV((int)f, point, p, space, set, tolerance);
+        if (s) {
+            polygonIds.append((int)f);
+            points.append(point);
+        }
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getUVAtPoint(MPoint& pt, float2& uvPoint, MSpace::Space, const MString* set, int* closestPolygon) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    double best = 1.0e300;
+    int bestFace = -1, bestTri = -1;
+    double bw0 = 0, bw1 = 0, bw2 = 0;
+    for (size_t f = 0; f < m->counts.size(); ++f) {
+        int start = faceStart(*m, (int)f);
+        for (int64_t k = 1; k + 1 < m->counts[f]; ++k) {
+            int64_t ia = m->connects[start], ib = m->connects[start + k], ic = m->connects[start + k + 1];
+            MPoint a(m->points[ia * 3], m->points[ia * 3 + 1], m->points[ia * 3 + 2]);
+            MPoint b(m->points[ib * 3], m->points[ib * 3 + 1], m->points[ib * 3 + 2]);
+            MPoint c(m->points[ic * 3], m->points[ic * 3 + 1], m->points[ic * 3 + 2]);
+            MVector ab = b - a, ac = c - a, ap = pt - a;
+            double d00 = ab * ab, d01 = ab * ac, d11 = ac * ac, d20 = ap * ab, d21 = ap * ac;
+            double den = d00 * d11 - d01 * d01;
+            if (std::fabs(den) < 1.0e-14) continue;
+            double v = (d11 * d20 - d01 * d21) / den, w = (d00 * d21 - d01 * d20) / den, u = 1.0 - v - w;
+            if (u < 0 || v < 0 || w < 0) continue;
+            MPoint q = a * u + b * v + c * w;
+            double dist = q.distanceTo(pt);
+            if (dist < best) {
+                best = dist;
+                bestFace = (int)f;
+                bestTri = (int)k;
+                bw0 = u; bw1 = v; bw2 = w;
+            }
+        }
+    }
+    if (bestFace < 0) return MS::kFailure;
+    int start = faceStart(*m, bestFace);
+    int ids[3] = {0, bestTri, bestTri + 1};
+    double weights[3] = {bw0, bw1, bw2};
+    float2 uv = {0, 0};
+    for (int i = 0; i < 3; ++i) {
+        float u = 0, v = 0;
+        if (!uvAtCorner(*m, activeUVName(*m, set), start + ids[i], u, v)) return MS::kFailure;
+        uv[0] += (float)(u * weights[i]);
+        uv[1] += (float)(v * weights[i]);
+    }
+    uvPoint[0] = uv[0];
+    uvPoint[1] = uv[1];
+    if (closestPolygon) *closestPolygon = bestFace;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getAxisAtPoint(MPoint& pt, MVector& normal, MVector& uTangent, MVector& vTangent, MSpace::Space space,
+                                const MString* set, int* closestPolygon) {
+    float2 uv = {0, 0};
+    MStatus s = getUVAtPoint(pt, uv, space, set, closestPolygon);
+    if (!s) return s;
+    normal = MVector(0, 0, 0);
+    if (closestPolygon) getFaceVertexNormal(*closestPolygon, 0, normal, space);
+    if (normal.length() < 1.0e-12) normal = MVector(0, 0, 1);
+    if (closestPolygon) {
+        getFaceVertexTangent(*closestPolygon, 0, uTangent, space, set);
+        getFaceVertexBinormal(*closestPolygon, 0, vTangent, space, set);
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::assignUV(int polygon, int corner, int uvId, const MString* set) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || polygon < 0 || (size_t)polygon >= m->counts.size() || corner < 0 || corner >= (int)m->counts[polygon])
+        return MS::kInvalidParameter;
+    m->makeEditable();
+    std::string name = activeUVName(*m, set);
+    if (name.empty()) name = "map1";
+    std::vector<int64_t>& maps = uvMapsFor(*m, name);
+    if (maps.size() < m->connects.size()) maps.resize(m->connects.size(), -1);
+    maps[faceStart(*m, polygon) + corner] = uvId;
+    m->cornerMaps = maps;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::assignUVs(const MIntArray& counts, const MIntArray& ids, const MString* set) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || counts.length() != m->counts.size()) return MS::kInvalidParameter;
+    m->makeEditable();
+    std::string name = activeUVName(*m, set);
+    if (name.empty()) name = "map1";
+    std::vector<int64_t>& maps = uvMapsFor(*m, name);
+    maps.assign(m->connects.size(), -1);
+    unsigned int at = 0;
+    for (unsigned int f = 0; f < counts.length(); ++f) {
+        int start = faceStart(*m, (int)f);
+        for (int k = 0; k < counts[f] && at < ids.length(); ++k) maps[start + k] = ids[at++];
+    }
+    m->cornerMaps = maps;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::clearUVs(const MString* set) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    std::string name = activeUVName(*m, set);
+    if (name.empty()) name = "map1";
+    uvMapsFor(*m, name).assign(m->connects.size(), -1);
+    uvValuesFor(*m, name).clear();
+    m->cornerMaps.assign(m->connects.size(), -1);
+    m->mapUVs.clear();
+    m->hasUVs = false;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getAssignedUVs(MIntArray& counts, MIntArray& ids, const MString* set) const {
+    counts.clear();
+    ids.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    const std::vector<int64_t>* maps = uvMapsOf(*m, activeUVName(*m, set));
+    for (size_t f = 0; f < m->counts.size(); ++f) counts.append((int)m->counts[f]);
+    if (maps)
+        for (size_t c = 0; c < maps->size(); ++c) ids.append((int)(*maps)[c]);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getUvShellsIds(MIntArray& shellIds, unsigned int& count, const MString* set) const {
+    shellIds.clear();
+    count = 0;
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    const std::vector<int64_t>* maps = uvMapsOf(*m, activeUVName(*m, set));
+    std::vector<int> parent(m->connects.size());
+    for (size_t i = 0; i < parent.size(); ++i) parent[i] = (int)i;
+    for (size_t i = 0; i < parent.size(); ++i)
+        for (size_t j = i + 1; maps && j < parent.size(); ++j)
+            if ((*maps)[i] >= 0 && (*maps)[i] == (*maps)[j]) parent[j] = parent[i];
+    std::map<int, int> ids;
+    for (size_t i = 0; i < parent.size(); ++i) {
+        int root = (int)i;
+        while (parent[root] != root) root = parent[root];
+        if (!ids.count(root)) ids[root] = (int)ids.size();
+        shellIds.append(ids[root]);
+    }
+    count = (unsigned int)ids.size();
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getPinUVs(MUintArray& ids, MDoubleArray& data, const MString*) const {
+    ids.clear();
+    data.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (size_t i = 0; i < m->pinIds.size(); ++i) ids.append(m->pinIds[i]);
+    for (size_t i = 0; i < m->pinData.size(); ++i) data.append(m->pinData[i]);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setPinUVs(const MUintArray& ids, const MDoubleArray& data, const MString*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    m->pinIds.assign(ids.begin(), ids.end());
+    m->pinData.assign(data.begin(), data.end());
+    return MS::kSuccess;
+}
+bool MFnMesh::isPolygonUVReversed(int polygon, const MString* set, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || polygon < 0 || (size_t)polygon >= m->counts.size()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    double area = 0.0;
+    int start = faceStart(*m, polygon);
+    for (int64_t k = 0; k < m->counts[polygon]; ++k) {
+        float u0, v0, u1, v1;
+        if (!uvAtCorner(*m, activeUVName(*m, set), start + k, u0, v0) ||
+            !uvAtCorner(*m, activeUVName(*m, set), start + (k + 1) % m->counts[polygon], u1, v1)) {
+            if (st) *st = MS::kFailure;
+            return false;
+        }
+        area += (double)u0 * v1 - (double)u1 * v0;
+    }
+    if (st) *st = MS::kSuccess;
+    return area < 0.0;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
