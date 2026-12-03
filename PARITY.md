@@ -5831,3 +5831,10 @@ scenes: the same picture but for line edges.
   polySelectBorderShell selects the UV shells of the selected components, or with 1 their border UVs. Whether the
   reference's polySelectBorderShell also works on edges and faces in the viewport, rather than on UVs, is unchecked.
   Test: `crates/aztek_host/tests/procs_03_12_select_shell.rs`.
+- 03/12/2026: includeSurfaceFlowGlobals (26 procedures): the Surface Flow creator, its pieces and queries. A flow is a
+  transform of its own naming the reference and actual surfaces, particles, emitter, goal, edge/min/max curves, loft,
+  ramp, resolution planes and manipulators; flow creation, multiple surfaces and shared or per-flow particles, the
+  particle and flow queries, selected-flow helpers, flow/particle removal and the defaults are here. 22 procedures are
+  done. Four are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no surfaceFlow command, so the
+  flow is a transform network, the goal is a locator, and the manipulators are locators. Unchecked against the
+  reference.

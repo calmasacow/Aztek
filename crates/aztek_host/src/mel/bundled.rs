@@ -235,6 +235,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/importMovieImagePlane.mel", include_str!("../../../../scripts/others/importMovieImagePlane.mel")),
     ("others/includeEffectsGlobals.mel", include_str!("../../../../scripts/others/includeEffectsGlobals.mel")),
     ("others/includeShatterEffectsGlobals.mel", include_str!("../../../../scripts/others/includeShatterEffectsGlobals.mel")),
+    ("others/includeSurfaceFlowGlobals.mel", include_str!("../../../../scripts/others/includeSurfaceFlowGlobals.mel")),
     ("others/initRecentFilesTypeList.mel", include_str!("../../../../scripts/others/initRecentFilesTypeList.mel")),
     ("others/insertCurveToolScript.mel", include_str!("../../../../scripts/others/insertCurveToolScript.mel")),
     ("others/insertSurfaceToolScript.mel", include_str!("../../../../scripts/others/insertSurfaceToolScript.mel")),
