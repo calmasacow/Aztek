@@ -262,6 +262,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/newSkinCluster.mel", include_str!("../../../../scripts/others/newSkinCluster.mel")),
     ("others/nextOrPreviousFrame.mel", include_str!("../../../../scripts/others/nextOrPreviousFrame.mel")),
     ("others/nodeEditorWindow.mel", include_str!("../../../../scripts/others/nodeEditorWindow.mel")),
+    ("others/nodeEditorPanel.mel", include_str!("../../../../scripts/others/nodeEditorPanel.mel")),
     ("others/nodePresetConfirmDeleteDialog.mel", include_str!("../../../../scripts/others/nodePresetConfirmDeleteDialog.mel")),
     ("others/numSelectedObjects.mel", include_str!("../../../../scripts/others/numSelectedObjects.mel")),
     ("others/nurbsBooleanIntersectProperties.mel", include_str!("../../../../scripts/others/nurbsBooleanIntersectProperties.mel")),
