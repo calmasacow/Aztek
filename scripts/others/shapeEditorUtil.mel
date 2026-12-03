@@ -1,0 +1,476 @@
+// shapeEditorUtil: helpers for the Shape Editor and the Pose Editor. The menu predicates look at what is selected:
+// a blend shape deformer, one of its target shapes, or a target's weight plug. The pose helpers follow the connections
+// between a pose interpolator and the blend shape weight it drives.
+
+// The last item in a DAG path, for comparing a target with a selection reported by a full path.
+proc string _shapeEditorLeaf(string $path)
+{
+    string $prefix = `match ".*\\|" $path`;
+    if ($prefix != "")
+        return `substring $path (size($prefix) + 1) (size($path))`;
+    return $path;
+}
+
+// The node part of a plug, or the name itself.
+proc string _shapeEditorNode(string $path)
+{
+    string $node = `match "^[^.]+" $path`;
+    if ($node != "")
+        return $node;
+    return $path;
+}
+
+// The blend shape deformer a selected object belongs to: the node itself when it is one, or the first one in the
+// history of a mesh or its shape.
+proc string _shapeEditorBlendShapeOf(string $object)
+{
+    if ($object == "" || !`objExists $object`)
+        return "";
+    if (`nodeType $object` == "blendShape")
+        return $object;
+    string $found[] = `ls -type blendShape (listHistory($object))`;
+    if (size($found) > 0)
+        return $found[0];
+    string $shapes[] = `listRelatives -shapes -path $object`;
+    for ($shape in $shapes) {
+        string $more[] = `ls -type blendShape (listHistory($shape))`;
+        if (size($more) > 0)
+            return $more[0];
+    }
+    // A target shape is a separate object: the blend shape that owns it names it among its live targets.
+    string $names[] = {_shapeEditorLeaf($object)};
+    for ($shape in $shapes)
+        $names[size($names)] = _shapeEditorLeaf($shape);
+    string $all[] = `ls -type blendShape`;
+    for ($blendShape in $all) {
+        string $targets[] = `blendShape -q -target $blendShape`;
+        for ($target in $targets) {
+            if (stringArrayContains(_shapeEditorLeaf($target), $names))
+                return $blendShape;
+        }
+    }
+    return "";
+}
+
+// The weight index a selected node or plug stands for on that blend shape, or -1.
+proc int _shapeEditorTargetIndex(string $object, string $blendShape)
+{
+    if ($blendShape == "" || $object == "" || !`objExists $object`)
+        return -1;
+    int $count = `blendShape -q -weightCount $blendShape`;
+    if ($count <= 0)
+        return -1;
+    // A target's weight plug, by its array index or by its alias.
+    string $plug = "";
+    if (`gmatch $object "*.weight\\[[0-9]+\\]"`)
+        $plug = $object;
+    else if (`gmatch $object "*.*"` && $object != $blendShape)
+        $plug = $object;
+    if ($plug != "") {
+        string $index = `match "weight\\[[0-9]+\\]" $plug`;
+        if ($index != "") {
+            int $i = (int)`match "[0-9]+" $index`;
+            return ($i >= 0 && $i < $count) ? $i : -1;
+        }
+        string $aliases[] = `aliasAttr -q $blendShape`;
+        string $leaf = _shapeEditorLeaf($plug);
+        for ($k = 0; $k + 1 < size($aliases); $k += 2) {
+            int $i = (int)`match "[0-9]+" $aliases[$k + 1]`;
+            if ($aliases[$k] == $leaf && $i >= 0 && $i < $count)
+                return $i;
+        }
+    }
+    if (`nodeType $object` == "blendShape") {
+        if (`attributeQuery -node $blendShape -exists sculptTargetIndex`) {
+            int $editing = `getAttr ($blendShape + ".sculptTargetIndex")`;
+            if ($editing >= 0 && $editing < $count)
+                return $editing;
+        }
+        return -1;
+    }
+    // A target shape still in the scene is matched against the live targets, in weight order.
+    string $targets[] = `blendShape -q -target $blendShape`;
+    string $leaf = _shapeEditorLeaf($object);
+    for ($i = 0; $i < size($targets) && $i < $count; $i++) {
+        if ($targets[$i] == $object || _shapeEditorLeaf($targets[$i]) == $leaf)
+            return $i;
+        string $parents[] = `listRelatives -parent -path $targets[$i]`;
+        for ($parent in $parents) {
+            if ($parent == $object || _shapeEditorLeaf($parent) == $leaf)
+                return $i;
+        }
+    }
+    return -1;
+}
+
+// The name of a target: its weight alias, or its weight plug when it has none.
+proc string _shapeEditorTargetName(string $blendShape, int $index)
+{
+    string $aliases[] = `aliasAttr -q $blendShape`;
+    for ($i = 0; $i + 1 < size($aliases); $i += 2) {
+        if ((int)`match "[0-9]+" $aliases[$i + 1]` == $index)
+            return $aliases[$i];
+    }
+    return "weight[" + $index + "]";
+}
+
+proc string _shapeEditorLastSelection()
+{
+    string $selected[] = `ls -selection -long`;
+    if (size($selected) == 0)
+        return "";
+    return $selected[size($selected) - 1];
+}
+
+proc string _shapeEditorLastBlendShape()
+{
+    string $last = `_shapeEditorLastSelection`;
+    return `_shapeEditorBlendShapeOf(_shapeEditorNode($last))`;
+}
+
+proc int _shapeEditorLastTarget()
+{
+    string $last = _shapeEditorLastSelection();
+    string $blendShape = _shapeEditorBlendShapeOf(_shapeEditorNode($last));
+    return `_shapeEditorTargetIndex($last, $blendShape)`;
+}
+
+proc int _shapeEditorSelectedBlendShapeCount()
+{
+    string $selected[] = `ls -selection -long`;
+    int $count = 0;
+    for ($object in $selected) {
+        if (`objExists $object` && `nodeType $object` == "blendShape")
+            $count++;
+    }
+    return $count;
+}
+
+proc int _shapeEditorSelectedMeshCount()
+{
+    string $selected[] = `ls -selection -long`;
+    int $count = 0;
+    for ($object in $selected) {
+        if (!`objExists $object`)
+            continue;
+        string $type = `nodeType $object`;
+        if ($type == "mesh" || $type == "nurbsSurface" || $type == "nurbsCurve" || $type == "lattice")
+            $count++;
+        else {
+            string $shapes[] = `listRelatives -shapes -path $object`;
+            if (size($shapes) > 0)
+                $count++;
+        }
+    }
+    return $count;
+}
+
+proc int _shapeEditorSelectedTargetCount(string $blendShape)
+{
+    if ($blendShape == "")
+        return 0;
+    string $selected[] = `ls -selection -long`;
+    int $count = 0;
+    for ($object in $selected) {
+        if (`_shapeEditorTargetIndex($object, $blendShape)` >= 0)
+            $count++;
+    }
+    return $count;
+}
+
+proc int _shapeEditorTargetIsCombo(string $blendShape, int $index)
+{
+    if ($blendShape == "" || $index < 0)
+        return 0;
+    string $found[] = `listConnections -source true -destination false -type combinationShape ($blendShape + ".weight[" + $index + "]")`;
+    return size($found) > 0;
+}
+
+// The pose interpolator shape a node is or carries under it.
+proc string _shapeEditorAsPoseShape(string $node)
+{
+    if ($node == "" || !`objExists $node`)
+        return "";
+    if (`nodeType $node` == "poseInterpolator")
+        return $node;
+    string $shapes[] = `listRelatives -shapes -path $node`;
+    for ($shape in $shapes) {
+        if (`nodeType $shape` == "poseInterpolator")
+            return $shape;
+    }
+    return "";
+}
+
+// The pose interpolator shape upstream of a plug, following connections back through the nodes between them.
+proc string _shapeEditorPoseShape(string $plugName)
+{
+    if ($plugName == "")
+        return "";
+    string $atStart = `_shapeEditorAsPoseShape(_shapeEditorNode($plugName))`;
+    if ($atStart != "")
+        return $atStart;
+    string $queue[] = {$plugName};
+    string $seen[];
+    int $guard = 0;
+    while (size($queue) > 0 && $guard < 256) {
+        $guard++;
+        string $plug = $queue[0];
+        string $rest[];
+        for ($i = 1; $i < size($queue); $i++)
+            $rest[size($rest)] = $queue[$i];
+        $queue = $rest;
+        string $sources[] = `listConnections -source true -destination false -plugs true $plug`;
+        for ($source in $sources) {
+            string $node = _shapeEditorNode($source);
+            string $poseShape = `_shapeEditorAsPoseShape($node)`;
+            if ($poseShape != "")
+                return $poseShape;
+            if (!stringArrayContains($source, $seen)) {
+                $seen[size($seen)] = $source;
+                $queue[size($queue)] = $source;
+            }
+        }
+    }
+    return "";
+}
+
+// The pose name a plug carries, from the pose element it belongs to, or "".
+proc string _shapeEditorPoseName(string $plugName, string $shape)
+{
+    string $pose = `match "pose\\[[0-9]+\\]" $plugName`;
+    if ($pose == "") {
+        string $output = `match "output\\[[0-9]+\\]" $plugName`;
+        if ($output == "" || $shape == "")
+            return "";
+        int $index = (int)`match "[0-9]+" $output`;
+        string $poses[] = `poseInterpolator -q -poseNames $shape`;
+        return ($index >= 0 && $index < size($poses)) ? $poses[$index] : "";
+    }
+    string $name = "";
+    catchQuiet($name = `getAttr ($shape + "." + $pose + ".poseName")`);
+    if ($name != "")
+        return $name;
+    int $index = (int)`match "[0-9]+" $pose`;
+    string $poses[] = `poseInterpolator -q -poseNames $shape`;
+    return ($index >= 0 && $index < size($poses)) ? $poses[$index] : "";
+}
+
+// findConnectedPose: the pose of a pose interpolator whose weight reaches this plug, by name; "" when none does.
+global proc string findConnectedPose(string $plugName)
+{
+    string $shape = `_shapeEditorPoseShape($plugName)`;
+    if ($shape == "")
+        return "";
+    string $name = `_shapeEditorPoseName($plugName, $shape)`;
+    if ($name != "")
+        return $name;
+    // The plug is further down the chain: look for the pose interpolator's output on the way back to it.
+    string $queue[] = {$plugName};
+    string $seen[];
+    int $guard = 0;
+    while (size($queue) > 0 && $guard < 256) {
+        $guard++;
+        string $plug = $queue[0];
+        string $rest[];
+        for ($i = 1; $i < size($queue); $i++)
+            $rest[size($rest)] = $queue[$i];
+        $queue = $rest;
+        string $sources[] = `listConnections -source true -destination false -plugs true $plug`;
+        for ($source in $sources) {
+            string $node = _shapeEditorNode($source);
+            if (`_shapeEditorAsPoseShape($node)` == $shape) {
+                string $pose = `_shapeEditorPoseName($source, $shape)`;
+                if ($pose != "")
+                    return $pose;
+            }
+            if (!stringArrayContains($source, $seen)) {
+                $seen[size($seen)] = $source;
+                $queue[size($queue)] = $source;
+            }
+        }
+    }
+    return "";
+}
+
+// findConnectedPoseInterpolator: the transform of the pose interpolator connected to a plug, or "".
+global proc string findConnectedPoseInterpolator(string $plugName)
+{
+    string $shape = `findConnectedPoseInterpolatorShape($plugName)`;
+    if ($shape == "")
+        return "";
+    string $parents[] = `listRelatives -parent -path $shape`;
+    if (size($parents) > 0)
+        return $parents[0];
+    return $shape;
+}
+
+// findConnectedPoseInterpolatorShape: the pose interpolator shape connected to a plug, or "".
+global proc string findConnectedPoseInterpolatorShape(string $plugName)
+{
+    return `_shapeEditorPoseShape($plugName)`;
+}
+
+// findPoseInterpolatorDrivers: the nodes driving a pose interpolator, in driver order.
+global proc string[] findPoseInterpolatorDrivers(string $poseInterpolator)
+{
+    if ($poseInterpolator == "" || !`objExists $poseInterpolator`)
+        return {};
+    string $drivers[] = `poseInterpolator -q -drivers $poseInterpolator`;
+    return $drivers;
+}
+
+// getLastSelectedComboShape: the name of the selected target when its weight is driven by a combination shape, or "".
+global proc string getLastSelectedComboShape()
+{
+    string $last = _shapeEditorLastSelection();
+    if ($last == "")
+        return "";
+    string $blendShape = _shapeEditorBlendShapeOf(_shapeEditorNode($last));
+    int $index = `_shapeEditorTargetIndex($last, $blendShape)`;
+    if ($blendShape == "" || $index < 0 || !`_shapeEditorTargetIsCombo($blendShape, $index)`)
+        return "";
+    return `_shapeEditorTargetName($blendShape, $index)`;
+}
+
+// getLastSelectedTargetIndex: the weight index of the selected target, or -1.
+global proc int getLastSelectedTargetIndex()
+{
+    return `_shapeEditorLastTarget`;
+}
+
+// The menu predicates below answer whether their Shape Editor command has something to work on in the selection.
+
+global proc int isAddInBetweenTargetEnabled()
+{
+    return (`_shapeEditorLastTarget` >= 0);
+}
+
+global proc int isAddSelectionAsCombinationTargetToSelectedBSDEnabled()
+{
+    return (`_shapeEditorSelectedBlendShapeCount` == 1 && `_shapeEditorSelectedMeshCount` > 0);
+}
+
+global proc int isAddSelectionAsInBetweenTargetEnabled()
+{
+    return (`_shapeEditorLastTarget` >= 0 && `_shapeEditorSelectedMeshCount` > 0);
+}
+
+global proc int isAddSelectionAsTargetToSelectedBSDEnabled()
+{
+    return (`_shapeEditorSelectedBlendShapeCount` > 0 && `_shapeEditorSelectedMeshCount` > 0);
+}
+
+global proc int isAddTargetsAsDriversEnabled()
+{
+    string $blendShape = `_shapeEditorLastBlendShape`;
+    return (`getLastSelectedComboShape` != "" && `_shapeEditorSelectedTargetCount($blendShape)` >= 2);
+}
+
+global proc int isAddTargetToSelectedBSDEnabled()
+{
+    return (`_shapeEditorSelectedBlendShapeCount` > 0);
+}
+
+global proc int isCreateCombinationTargetEnalbed(int $createNewTarget)
+{
+    string $blendShape = `_shapeEditorLastBlendShape`;
+    int $targets = `_shapeEditorSelectedTargetCount($blendShape)`;
+    if ($createNewTarget)
+        return ($targets >= 2);
+    return (`getLastSelectedComboShape` != "" && $targets >= 2);
+}
+
+global proc int isDeleteSelectedBSDAndGroupEnabled()
+{
+    return (`_shapeEditorSelectedBlendShapeCount` > 0);
+}
+
+global proc int isDeleteSelectedInBetweenTargetEnabled()
+{
+    return (`_shapeEditorLastTarget` >= 0);
+}
+
+global proc int isDeleteSelectedTargetAndGroupEnabled()
+{
+    string $blendShape = `_shapeEditorLastBlendShape`;
+    return (`_shapeEditorSelectedTargetCount($blendShape)` > 0);
+}
+
+global proc int isDuplicateTargetEnabled()
+{
+    string $blendShape = `_shapeEditorLastBlendShape`;
+    return (`_shapeEditorSelectedTargetCount($blendShape)` == 1);
+}
+
+global proc int isExportShapesEnabled()
+{
+    string $blendShape = `_shapeEditorLastBlendShape`;
+    return (`_shapeEditorSelectedBlendShapeCount` > 0 || `_shapeEditorSelectedTargetCount($blendShape)` > 0);
+}
+
+global proc int isFlipTargetShapeEnabled()
+{
+    string $blendShape = `_shapeEditorLastBlendShape`;
+    return (`_shapeEditorSelectedTargetCount($blendShape)` > 0);
+}
+
+global proc int isGroupTargetShapeEnabled()
+{
+    string $blendShape = `_shapeEditorLastBlendShape`;
+    return (`_shapeEditorSelectedTargetCount($blendShape)` > 0);
+}
+
+global proc int isImportShapesEnabled()
+{
+    return (`_shapeEditorSelectedBlendShapeCount` > 0);
+}
+
+global proc int isKeyOrResetTargetEnabled()
+{
+    return (`_shapeEditorLastTarget` >= 0);
+}
+
+global proc int isMergeTargetEnabled()
+{
+    string $blendShape = `_shapeEditorLastBlendShape`;
+    return (`_shapeEditorSelectedTargetCount($blendShape)` >= 2);
+}
+
+global proc int isRebuildTargetShapeEnabled()
+{
+    string $blendShape = `_shapeEditorLastBlendShape`;
+    return (`_shapeEditorSelectedTargetCount($blendShape)` > 0);
+}
+
+global proc int isRemoveKeyMenuEnabled()
+{
+    string $last = _shapeEditorLastSelection();
+    string $blendShape = _shapeEditorBlendShapeOf(_shapeEditorNode($last));
+    int $index = `_shapeEditorTargetIndex($last, $blendShape)`;
+    if ($blendShape == "" || $index < 0)
+        return 0;
+    string $sources[] = `listConnections -source true -destination false ($blendShape + ".weight[" + $index + "]")`;
+    for ($source in $sources) {
+        string $node = _shapeEditorNode($source);
+        if (!`objExists $node`)
+            continue;
+        string $type = `nodeType $node`;
+        if (`gmatch $type "animCurve*"`)
+            return 1;
+    }
+    return 0;
+}
+
+global proc int isRemoveTargetsFromDriversEnabled()
+{
+    string $last = _shapeEditorLastSelection();
+    string $blendShape = _shapeEditorBlendShapeOf(_shapeEditorNode($last));
+    int $index = `_shapeEditorTargetIndex($last, $blendShape)`;
+    return `_shapeEditorTargetIsCombo($blendShape, $index)`;
+}
+
+global proc int isSelectMeshEnabled()
+{
+    string $blendShape = `_shapeEditorLastBlendShape`;
+    return (`_shapeEditorSelectedBlendShapeCount` > 0 || `_shapeEditorSelectedTargetCount($blendShape)` > 0);
+}

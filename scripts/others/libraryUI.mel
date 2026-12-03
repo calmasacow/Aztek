@@ -1,0 +1,549 @@
+// libraryUI: a library browser built into a form: a directory list and a file list over a root directory, with its
+// current directory, visibility, scripts, and the managed flag kept per browser. The state is ours; the controls are
+// plain lists, since Aztek has no Visor control.
+
+global string $gAztekLibraryNames[];
+global string $gAztekLibraryRoots[];
+global string $gAztekLibraryCurrents[];
+global string $gAztekLibraryDirectories[];
+global string $gAztekLibraryFiles[];
+global string $gAztekLibraryDirectoryScripts[];
+global string $gAztekLibraryFileScripts[];
+global string $gAztekLibraryFilePopups[];
+global string $gAztekLibraryDirectoryPopups[];
+global int $gAztekLibraryShown[];
+global int $gAztekLibraryManaged[];
+global int $gAztekLibraryPaintEffects[];
+
+proc string _libraryUIStripSlash(string $path)
+{
+    while (size($path) > 1 && `endsWith $path "/"`)
+        $path = `substring $path 1 (size($path) - 1)`;
+    return $path;
+}
+
+proc string _libraryUIDefaultRoot()
+{
+    string $root = "";
+    catchQuiet($root = `workspace -q -dir`);
+    if ($root == "")
+        $root = `workspace -q -rd`;
+    return `_libraryUIStripSlash($root)`;
+}
+
+proc int _libraryUIFind(string $name)
+{
+    global string $gAztekLibraryNames[];
+    for ($i = 0; $i < size($gAztekLibraryNames); $i++) {
+        if ($gAztekLibraryNames[$i] == $name)
+            return $i;
+    }
+    return -1;
+}
+
+proc int _libraryUIEnsure(string $name)
+{
+    global string $gAztekLibraryNames[];
+    global string $gAztekLibraryRoots[];
+    global string $gAztekLibraryCurrents[];
+    global string $gAztekLibraryDirectories[];
+    global string $gAztekLibraryFiles[];
+    global string $gAztekLibraryDirectoryScripts[];
+    global string $gAztekLibraryFileScripts[];
+    global string $gAztekLibraryFilePopups[];
+    global string $gAztekLibraryDirectoryPopups[];
+    global int $gAztekLibraryShown[];
+    global int $gAztekLibraryManaged[];
+    global int $gAztekLibraryPaintEffects[];
+    int $index = `_libraryUIFind($name)`;
+    if ($index >= 0)
+        return $index;
+    string $root = `_libraryUIDefaultRoot`;
+    $index = size($gAztekLibraryNames);
+    $gAztekLibraryNames[$index] = $name;
+    $gAztekLibraryRoots[$index] = $root;
+    $gAztekLibraryCurrents[$index] = $root;
+    $gAztekLibraryDirectories[$index] = $name + "Directories";
+    $gAztekLibraryFiles[$index] = $name + "Files";
+    $gAztekLibraryDirectoryScripts[$index] = "";
+    $gAztekLibraryFileScripts[$index] = "";
+    $gAztekLibraryFilePopups[$index] = "";
+    $gAztekLibraryDirectoryPopups[$index] = "";
+    $gAztekLibraryShown[$index] = 0;
+    $gAztekLibraryManaged[$index] = 0;
+    $gAztekLibraryPaintEffects[$index] = 0;
+    return $index;
+}
+
+proc _libraryUIRemove(int $index)
+{
+    global string $gAztekLibraryNames[];
+    global string $gAztekLibraryRoots[];
+    global string $gAztekLibraryCurrents[];
+    global string $gAztekLibraryDirectories[];
+    global string $gAztekLibraryFiles[];
+    global string $gAztekLibraryDirectoryScripts[];
+    global string $gAztekLibraryFileScripts[];
+    global string $gAztekLibraryFilePopups[];
+    global string $gAztekLibraryDirectoryPopups[];
+    global int $gAztekLibraryShown[];
+    global int $gAztekLibraryManaged[];
+    global int $gAztekLibraryPaintEffects[];
+    if ($index < 0 || $index >= size($gAztekLibraryNames))
+        return;
+    for ($i = $index; $i + 1 < size($gAztekLibraryNames); $i++) {
+        $gAztekLibraryNames[$i] = $gAztekLibraryNames[$i + 1];
+        $gAztekLibraryRoots[$i] = $gAztekLibraryRoots[$i + 1];
+        $gAztekLibraryCurrents[$i] = $gAztekLibraryCurrents[$i + 1];
+        $gAztekLibraryDirectories[$i] = $gAztekLibraryDirectories[$i + 1];
+        $gAztekLibraryFiles[$i] = $gAztekLibraryFiles[$i + 1];
+        $gAztekLibraryDirectoryScripts[$i] = $gAztekLibraryDirectoryScripts[$i + 1];
+        $gAztekLibraryFileScripts[$i] = $gAztekLibraryFileScripts[$i + 1];
+        $gAztekLibraryFilePopups[$i] = $gAztekLibraryFilePopups[$i + 1];
+        $gAztekLibraryDirectoryPopups[$i] = $gAztekLibraryDirectoryPopups[$i + 1];
+        $gAztekLibraryShown[$i] = $gAztekLibraryShown[$i + 1];
+        $gAztekLibraryManaged[$i] = $gAztekLibraryManaged[$i + 1];
+        $gAztekLibraryPaintEffects[$i] = $gAztekLibraryPaintEffects[$i + 1];
+    }
+    int $last = size($gAztekLibraryNames) - 1;
+    // The arrays have no shared resize, so clear the last slot of each kind below.
+    $gAztekLibraryNames[$last] = "";
+    $gAztekLibraryRoots[$last] = "";
+    $gAztekLibraryCurrents[$last] = "";
+    $gAztekLibraryDirectories[$last] = "";
+    $gAztekLibraryFiles[$last] = "";
+    $gAztekLibraryDirectoryScripts[$last] = "";
+    $gAztekLibraryFileScripts[$last] = "";
+    $gAztekLibraryFilePopups[$last] = "";
+    $gAztekLibraryDirectoryPopups[$last] = "";
+    $gAztekLibraryShown[$last] = 0;
+    $gAztekLibraryManaged[$last] = 0;
+    $gAztekLibraryPaintEffects[$last] = 0;
+    // Rebuild each array one shorter, so no empty tail is left behind.
+    string $names[];
+    string $roots[];
+    string $currents[];
+    string $dirs[];
+    string $files[];
+    string $dirScripts[];
+    string $fileScripts[];
+    string $filePopups[];
+    string $dirPopups[];
+    int $shown[];
+    int $managed[];
+    int $paint[];
+    for ($i = 0; $i < $last; $i++) {
+        $names[$i] = $gAztekLibraryNames[$i];
+        $roots[$i] = $gAztekLibraryRoots[$i];
+        $currents[$i] = $gAztekLibraryCurrents[$i];
+        $dirs[$i] = $gAztekLibraryDirectories[$i];
+        $files[$i] = $gAztekLibraryFiles[$i];
+        $dirScripts[$i] = $gAztekLibraryDirectoryScripts[$i];
+        $fileScripts[$i] = $gAztekLibraryFileScripts[$i];
+        $filePopups[$i] = $gAztekLibraryFilePopups[$i];
+        $dirPopups[$i] = $gAztekLibraryDirectoryPopups[$i];
+        $shown[$i] = $gAztekLibraryShown[$i];
+        $managed[$i] = $gAztekLibraryManaged[$i];
+        $paint[$i] = $gAztekLibraryPaintEffects[$i];
+    }
+    $gAztekLibraryNames = $names;
+    $gAztekLibraryRoots = $roots;
+    $gAztekLibraryCurrents = $currents;
+    $gAztekLibraryDirectories = $dirs;
+    $gAztekLibraryFiles = $files;
+    $gAztekLibraryDirectoryScripts = $dirScripts;
+    $gAztekLibraryFileScripts = $fileScripts;
+    $gAztekLibraryFilePopups = $filePopups;
+    $gAztekLibraryDirectoryPopups = $dirPopups;
+    $gAztekLibraryShown = $shown;
+    $gAztekLibraryManaged = $managed;
+    $gAztekLibraryPaintEffects = $paint;
+}
+
+proc _libraryUIApplyVisibility(int $index)
+{
+    global string $gAztekLibraryDirectories[];
+    global string $gAztekLibraryFiles[];
+    global int $gAztekLibraryShown[];
+    string $dirs = $gAztekLibraryDirectories[$index];
+    string $files = $gAztekLibraryFiles[$index];
+    if (`control -exists $dirs`)
+        control -edit -visible ($gAztekLibraryShown[$index] != 2) $dirs;
+    if (`control -exists $files`)
+        control -edit -visible ($gAztekLibraryShown[$index] != 1) $files;
+}
+
+proc _libraryUIPopulate(int $index)
+{
+    global string $gAztekLibraryRoots[];
+    global string $gAztekLibraryCurrents[];
+    global string $gAztekLibraryDirectories[];
+    global string $gAztekLibraryFiles[];
+    global int $gAztekLibraryPaintEffects[];
+    string $root = $gAztekLibraryRoots[$index];
+    string $current = $gAztekLibraryCurrents[$index];
+    if ($current == "")
+        $current = $root;
+    string $directoryNames[];
+    string $fileNames[];
+    if ($current != "" && `filetest -d $current`) {
+        string $names[] = `getFileList -folder $current`;
+        for ($name in $names) {
+            string $path = $current + "/" + $name;
+            if (`filetest -d $path`)
+                $directoryNames[size($directoryNames)] = $name;
+            else if (`filetest -f $path`) {
+                if ($gAztekLibraryPaintEffects[$index] && !`endsWith $name ".mel"`)
+                    continue;
+                $fileNames[size($fileNames)] = $name;
+            }
+        }
+        if ($root != "" && $current != $root)
+            $directoryNames[size($directoryNames)] = "..";
+    }
+    string $dirs = $gAztekLibraryDirectories[$index];
+    string $files = $gAztekLibraryFiles[$index];
+    if (`control -exists $dirs`) {
+        textScrollList -edit -removeAll $dirs;
+        for ($name in $directoryNames)
+            textScrollList -edit -append $name $dirs;
+    }
+    if (`control -exists $files`) {
+        iconTextScrollList -edit -removeAll $files;
+        for ($name in $fileNames)
+            iconTextScrollList -edit -append $name $files;
+    }
+}
+
+global proc string libraryUI(string $parentFormLayout, string $directoriesVisorName, string $filesVisorName)
+{
+    global string $gAztekLibraryDirectories[];
+    global string $gAztekLibraryFiles[];
+    string $name = $parentFormLayout;
+    if ($name == "")
+        $name = `formLayout`;
+    int $index = `_libraryUIEnsure($name)`;
+    if ($directoriesVisorName == "")
+        $directoriesVisorName = $name + "Directories";
+    if ($filesVisorName == "")
+        $filesVisorName = $name + "Files";
+    $gAztekLibraryDirectories[$index] = $directoriesVisorName;
+    $gAztekLibraryFiles[$index] = $filesVisorName;
+    if (!`control -exists $directoriesVisorName`) {
+        setParent $name;
+        textScrollList -numberOfRows 12 -allowMultiSelection false $directoriesVisorName;
+    }
+    if (!`control -exists $filesVisorName`) {
+        setParent $name;
+        iconTextScrollList -height 140 -allowMultiSelection true $filesVisorName;
+    }
+    $gAztekLibraryShown[$index] = 0;
+    `_libraryUIPopulate($index)`;
+    `_libraryUIApplyVisibility($index)`;
+    // Pressing a directory moves into it; pressing a file leaves the choice to the file press script.
+    textScrollList -edit -selectCommand ("libraryUIDirectoryPressed \"" + $name + "\" \"\" \"\" 0") $directoriesVisorName;
+    return $name;
+}
+
+global proc string libraryUICurrentDirectory(string $libraryUI)
+{
+    global string $gAztekLibraryCurrents[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return "";
+    return $gAztekLibraryCurrents[$index];
+}
+
+global proc string[] libraryUICurrentlySelectedFiles(string $libraryUI)
+{
+    global string $gAztekLibraryCurrents[];
+    global string $gAztekLibraryFiles[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return {};
+    string $files = $gAztekLibraryFiles[$index];
+    if (!`control -exists $files`)
+        return {};
+    string $selected[] = `iconTextScrollList -query -selectItem $files`;
+    string $out[];
+    for ($name in $selected)
+        $out[size($out)] = $gAztekLibraryCurrents[$index] + "/" + $name;
+    return $out;
+}
+
+global proc libraryUIDelete(string $libraryUI, int $alsoDeleteVisors)
+{
+    global string $gAztekLibraryDirectories[];
+    global string $gAztekLibraryFiles[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return;
+    string $dirs = $gAztekLibraryDirectories[$index];
+    string $files = $gAztekLibraryFiles[$index];
+    if ($alsoDeleteVisors) {
+        catchQuiet(`deleteUI -control $dirs`);
+        catchQuiet(`deleteUI -control $files`);
+    }
+    `_libraryUIRemove($index)`;
+}
+
+global proc string libraryUIDirectoriesPopupMenuScript(string $libraryUI)
+{
+    global string $gAztekLibraryDirectoryPopups[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    return ($index < 0) ? "" : $gAztekLibraryDirectoryPopups[$index];
+}
+
+global proc int libraryUIDirectoriesShown(string $libraryUI)
+{
+    global int $gAztekLibraryShown[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return 0;
+    return ($gAztekLibraryShown[$index] != 2);
+}
+
+global proc string libraryUIDirectoriesVisor(string $libraryUI)
+{
+    global string $gAztekLibraryDirectories[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    return ($index < 0) ? "" : $gAztekLibraryDirectories[$index];
+}
+
+global proc libraryUIDirectoryPressed(string $libraryUI, string $oldCurrentDirectoryName, string $editor, string $dummy)
+{
+    global string $gAztekLibraryCurrents[];
+    global string $gAztekLibraryDirectories[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return;
+    string $pressed = "";
+    string $dirs = $gAztekLibraryDirectories[$index];
+    if (`control -exists $dirs`) {
+        string $selected[] = `textScrollList -query -selectItem $dirs`;
+        if (size($selected) > 0)
+            $pressed = $selected[0];
+    }
+    if ($pressed == "")
+        $pressed = $oldCurrentDirectoryName;
+    if ($pressed == "")
+        return;
+    string $current = $gAztekLibraryCurrents[$index];
+    string $next = $pressed;
+    if (!`startsWith $pressed "/"`) {
+        if ($pressed == "..") {
+            string $parent = `match ".*/" $current`;
+            if ($parent != "")
+                $next = `_libraryUIStripSlash($parent)`;
+        } else
+            $next = $current + "/" + $pressed;
+    }
+    $next = `_libraryUIStripSlash($next)`;
+    if (!`filetest -d $next`)
+        return;
+    $gAztekLibraryCurrents[$index] = $next;
+    `_libraryUIPopulate($index)`;
+}
+
+global proc string libraryUIFilePressScript(string $libraryUI)
+{
+    global string $gAztekLibraryFileScripts[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    return ($index < 0) ? "" : $gAztekLibraryFileScripts[$index];
+}
+
+global proc string libraryUIFilesPopupMenuScript(string $libraryUI)
+{
+    global string $gAztekLibraryFilePopups[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    return ($index < 0) ? "" : $gAztekLibraryFilePopups[$index];
+}
+
+global proc int libraryUIFilesShown(string $libraryUI)
+{
+    global int $gAztekLibraryShown[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return 0;
+    return ($gAztekLibraryShown[$index] != 1);
+}
+
+global proc string libraryUIFilesVisor(string $libraryUI)
+{
+    global string $gAztekLibraryFiles[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    return ($index < 0) ? "" : $gAztekLibraryFiles[$index];
+}
+
+global proc int libraryUIIsManaged(string $libraryUI)
+{
+    global int $gAztekLibraryManaged[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    return ($index < 0) ? 0 : $gAztekLibraryManaged[$index];
+}
+
+global proc libraryUIManage(string $libraryUI, int $manage)
+{
+    global int $gAztekLibraryManaged[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index >= 0)
+        $gAztekLibraryManaged[$index] = ($manage != 0);
+}
+
+global proc libraryUIRefreshAllSwatches(string $libraryUI)
+{
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index >= 0)
+        `_libraryUIPopulate($index)`;
+}
+
+global proc libraryUIRefreshFileListing(string $libraryUI)
+{
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index >= 0)
+        `_libraryUIPopulate($index)`;
+}
+
+global proc libraryUIRefreshSelectedSwatches(string $libraryUI)
+{
+    global string $gAztekLibraryCurrents[];
+    global string $gAztekLibraryFiles[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return;
+    string $files = $gAztekLibraryFiles[$index];
+    string $selected[];
+    if (`control -exists $files`)
+        $selected = `iconTextScrollList -query -selectItem $files`;
+    `_libraryUIPopulate($index)`;
+    if (`control -exists $files`) {
+        for ($name in $selected) {
+            if (`gmatch $name "..*"`)
+                continue;
+            catchQuiet(`iconTextScrollList -edit -selectItem $name $files`);
+        }
+    }
+}
+
+global proc string libraryUIRootDirectory(string $libraryUI)
+{
+    global string $gAztekLibraryRoots[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    return ($index < 0) ? "" : $gAztekLibraryRoots[$index];
+}
+
+global proc libraryUISaveSwatchesToDisk(string $libraryUI)
+{
+    // Aztek's library lists files rather than rendered swatches, so there is no swatch image to write. Refresh the
+    // listing so a file added by another process is seen.
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index >= 0)
+        `_libraryUIPopulate($index)`;
+}
+
+global proc libraryUISetCurrentDirectory(string $libraryUI, string $directoryName)
+{
+    global string $gAztekLibraryCurrents[];
+    global string $gAztekLibraryRoots[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return;
+    string $path = `_libraryUIStripSlash($directoryName)`;
+    if (!`filetest -d $path` && !`startsWith $path "/"`)
+        $path = `_libraryUIStripSlash($gAztekLibraryRoots[$index] + "/" + $path)`;
+    if (!`filetest -d $path`)
+        return;
+    $gAztekLibraryCurrents[$index] = $path;
+    `_libraryUIPopulate($index)`;
+}
+
+global proc libraryUISetDirectoriesPopupMenuScript(string $libraryUI, string $scriptName)
+{
+    global string $gAztekLibraryDirectoryPopups[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index >= 0)
+        $gAztekLibraryDirectoryPopups[$index] = $scriptName;
+}
+
+global proc libraryUISetFilePressScript(string $libraryUI, string $script)
+{
+    global string $gAztekLibraryFileScripts[];
+    global string $gAztekLibraryFiles[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return;
+    $gAztekLibraryFileScripts[$index] = $script;
+    string $files = $gAztekLibraryFiles[$index];
+    if ($script != "" && `control -exists $files`)
+        iconTextScrollList -edit -selectCommand ($script + " \"" + $libraryUI + "\"") $files;
+}
+
+global proc libraryUISetFilesPopupMenuScript(string $libraryUI, string $scriptName)
+{
+    global string $gAztekLibraryFilePopups[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index >= 0)
+        $gAztekLibraryFilePopups[$index] = $scriptName;
+}
+
+global proc libraryUISetRootDirectory(string $libraryUI, string $directoryName)
+{
+    global string $gAztekLibraryRoots[];
+    global string $gAztekLibraryCurrents[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return;
+    string $path = `_libraryUIStripSlash($directoryName)`;
+    if (!`filetest -d $path`)
+        return;
+    $gAztekLibraryRoots[$index] = $path;
+    if (!`startsWith $gAztekLibraryCurrents[$index] $path`)
+        $gAztekLibraryCurrents[$index] = $path;
+    `_libraryUIPopulate($index)`;
+}
+
+global proc libraryUIShowDirectoriesAndFiles(string $libraryUI)
+{
+    global int $gAztekLibraryShown[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return;
+    $gAztekLibraryShown[$index] = 0;
+    `_libraryUIApplyVisibility($index)`;
+}
+
+global proc libraryUIShowDirectoriesOnly(string $libraryUI)
+{
+    global int $gAztekLibraryShown[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return;
+    $gAztekLibraryShown[$index] = 1;
+    `_libraryUIApplyVisibility($index)`;
+}
+
+global proc libraryUIShowFilesOnly(string $libraryUI)
+{
+    global int $gAztekLibraryShown[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return;
+    $gAztekLibraryShown[$index] = 2;
+    `_libraryUIApplyVisibility($index)`;
+}
+
+global proc libraryUIUseForPaintEffects(string $libraryUI)
+{
+    global string $gAztekLibraryRoots[];
+    global int $gAztekLibraryPaintEffects[];
+    int $index = `_libraryUIFind($libraryUI)`;
+    if ($index < 0)
+        return;
+    $gAztekLibraryPaintEffects[$index] = 1;
+    string $paint = `_libraryUIStripSlash($gAztekLibraryRoots[$index] + "/paintEffects")`;
+    if (`filetest -d $paint`) {
+        $gAztekLibraryRoots[$index] = $paint;
+        `libraryUISetRootDirectory($libraryUI, $paint)`;
+    }
+    `_libraryUIPopulate($index)`;
+}
