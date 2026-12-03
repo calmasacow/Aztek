@@ -5379,3 +5379,7 @@ scenes: the same picture but for line edges.
   (gotoBindPoseOptions, removeUnusedInfluencesOptions, with Setup and Callback) that only say there is nothing to set:
   whether the reference's hold settings is not checked. Not done: updateGeoType, updateMirrorAxis,
   polySmoothSubdivisionTypeChanged.
+- 03/12/2026: performPolyMatchUVs (texMatchUVs, with MatchUVsSetup and MatchUVsCallback) and performPolyStraightenUVs
+  (texStraightenUVs, with StraightenUVsSetup and StraightenUVsCallback), on the selection converted to UVs. Not checked
+  against the reference: the optionVar names, defaults and layouts; the option boxes are not checked in a running
+  window.

@@ -9676,8 +9676,8 @@ matchClipCallback		string $parent, int $doIt	performMatchClip.mel	missing
 matchClipOptions			performMatchClip.mel	missing	
 matchClipSetup		string $parent, int $forceFactorySettings	performMatchClip.mel	missing	
 matchPivotOrient			matchPivotOrient.mel	missing	
-MatchUVsCallback		string $parent, int $doIt	performPolyMatchUVs.mel	missing	
-MatchUVsSetup		string $parent, int $forceFactorySettings	performPolyMatchUVs.mel	missing	
+MatchUVsCallback		string $parent, int $doIt	performPolyMatchUVs.mel	done	scripts/others/performPolyMatchUVs.mel
+MatchUVsSetup		string $parent, int $forceFactorySettings	performPolyMatchUVs.mel	done	scripts/others/performPolyMatchUVs.mel
 materialOverrideAssignNew		string $node, string $overridePlug	connectionOverrideUI.mel	missing	
 materialOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	missing	
 materialOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	missing	
@@ -10953,7 +10953,7 @@ performPolyMapSew			performPolyMapSew.mel	missing
 performPolyMapSewMove	string	int $option	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
 performPolyMapSewMoveCallback		string $parent, int $doIt	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
 performPolyMapSewMoveSetup		string $parent, int $forceFactorySettings	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
-performPolyMatchUVs	string	int $action	performPolyMatchUVs.mel	missing	
+performPolyMatchUVs	string	int $action	performPolyMatchUVs.mel	done	scripts/others/performPolyMatchUVs.mel
 performPolyMerge	string	int $option	performPolyMerge.mel	done	scripts/others/performPolyMerge.mel
 performPolyMergeCallback		string $parent, int $doIt, int $mergeType	performPolyMerge.mel	done	scripts/others/performPolyMerge.mel
 performPolyMergeSetup		string $parent, int $forceFactorySettings, int $mergeType	performPolyMerge.mel	done	scripts/others/performPolyMerge.mel
@@ -11036,7 +11036,7 @@ performPolySoftEdgeSetup		string $parent, int $forceFactorySettings	performPolyS
 performPolySpinEdge		int $op	performPolySpinEdge.mel	done	scripts/others/performPolySpinEdge.mel
 performPolyStraightenUV	string	int $option	performPolyStraightenUV.mel	done	scripts/others/performPolyStraightenUV.mel
 performPolyStraightenUVCallback		string $parent, int $doIt	performPolyStraightenUV.mel	done	scripts/others/performPolyStraightenUV.mel
-performPolyStraightenUVs	string	int $action	performPolyStraightenUVs.mel	missing	
+performPolyStraightenUVs	string	int $action	performPolyStraightenUVs.mel	done	scripts/others/performPolyStraightenUVs.mel
 performPolyStraightenUVSetup		string $parent, int $forceFactorySettings	performPolyStraightenUV.mel	done	scripts/others/performPolyStraightenUV.mel
 performPolySubdivide	string	string $comp, int $option	performPolySubdivide.mel	done	scripts/others/performPolySubdivide.mel
 performPolySubdivideCallback		string $comp, string $parent, int $doIt	performPolySubdivide.mel	done	scripts/others/performPolySubdivide.mel
@@ -14003,8 +14003,8 @@ storeCaddyAttribPreset		string $node	storeCaddyAttribPreset.mel	missing
 storeLastAction		string $input	storeLastAction.mel	missing	
 storeSoftSelectCustomCurve			softSelectProperties.mel	missing	
 storeWindowStates			initMainWindow.mel	missing	
-StraightenUVsCallback		string $parent, int $doIt	performPolyStraightenUVs.mel	missing	
-StraightenUVsSetup		string $parent, int $forceFactorySettings	performPolyStraightenUVs.mel	missing	
+StraightenUVsCallback		string $parent, int $doIt	performPolyStraightenUVs.mel	done	scripts/others/performPolyStraightenUVs.mel
+StraightenUVsSetup		string $parent, int $forceFactorySettings	performPolyStraightenUVs.mel	done	scripts/others/performPolyStraightenUVs.mel
 stringAddPrefix	string	string $object, string $prefix	stringAddPrefix.mel	done	native command
 stringArrayAddOrRemoveItem	string[]	string $originalArray[], int $itemPosition, int $addOrRemove, string $stringToAdd	stringArrayAddOrRemoveItem.mel	missing	
 stringArrayAddPrefix	string[]	string $objects[], string $prefix	stringArrayAddPrefix.mel	done	native command

@@ -1,0 +1,70 @@
+// performPolyMatchUVs: UV > Match: texMatchUVs brings the selected UVs that lie within the tolerance of one another to
+// where they are on average, with the tolerance its option box keeps in an optionVar. $action is 0 to match and return
+// the command, 1 for the option box, 2 to only return the command.
+
+proc performPolyMatchUVs_options(int $force)
+{
+    optionVar -init $force -category "UV.Match UVs"
+        -fv matchUVsTolerance 0.01;
+}
+
+proc string performPolyMatchUVs_command()
+{
+    performPolyMatchUVs_options(0);
+    return "texMatchUVs -tolerance " + `optionVar -query matchUVsTolerance`;
+}
+
+global proc MatchUVsSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyMatchUVs_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query matchUVsTolerance` matchUVsToleranceControl;
+}
+
+// Keeps what the option box shows, and runs when $doIt.
+global proc MatchUVsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue matchUVsTolerance `floatSliderGrp -query -value matchUVsToleranceControl`;
+    if ($doIt) {
+        performPolyMatchUVs 0;
+        addToRecentCommandQueue "performPolyMatchUVs 0" "MatchUVs";
+    }
+}
+
+proc performPolyMatchUVs_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true MatchUVsOptions`;
+    floatSliderGrp -label "Tolerance:" -field true -minValue 0 -maxValue 0.1 -fieldMaxValue 1 matchUVsToleranceControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Match" -command ("MatchUVsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("MatchUVsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("MatchUVsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Match UVs Options");
+    setOptionBoxHelpTag("MatchUVs");
+    MatchUVsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performPolyMatchUVs(int $action)
+{
+    if ($action == 1) {
+        performPolyMatchUVs_optionBox();
+        return "";
+    }
+    string $cmd = performPolyMatchUVs_command();
+    if ($action == 0) {
+        string $uvs[] = `polyListComponentConversion -toUV`;
+        if (!size($uvs))
+            error "Select the UVs to match.";
+        evalEcho ($cmd + " " + stringArrayToString($uvs, " "));
+    }
+    return $cmd;
+}
