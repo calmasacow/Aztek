@@ -169,6 +169,8 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performBakeNonDefHistory.mel", include_str!("../../../../scripts/others/performBakeNonDefHistory.mel")),
     ("others/performBevel.mel", include_str!("../../../../scripts/others/performBevel.mel")),
     ("others/performBindSkin.mel", include_str!("../../../../scripts/others/performBindSkin.mel")),
+    ("others/performBlendShapeAdd.mel", include_str!("../../../../scripts/others/performBlendShapeAdd.mel")),
+    ("others/performBlendShapeRemove.mel", include_str!("../../../../scripts/others/performBlendShapeRemove.mel")),
     ("others/performCopySkinWeights.mel", include_str!("../../../../scripts/others/performCopySkinWeights.mel")),
     ("others/performCreateDynamicConstraint.mel", include_str!("../../../../scripts/others/performCreateDynamicConstraint.mel")),
     ("others/performCreateGeometryCache.mel", include_str!("../../../../scripts/others/performCreateGeometryCache.mel")),

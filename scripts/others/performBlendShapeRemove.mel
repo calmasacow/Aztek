@@ -1,0 +1,113 @@
+// performBlendShapeRemove: Deform > Blend Shape > Remove: the selected targets come off the blend shape on the object
+// selected last: the one named in the option box, or the first blend shape in that object's history. The settings
+// are kept in optionVars.
+
+proc performBlendShapeRemove_options(int $force)
+{
+    optionVar -init $force -category "Deform.Blend Shape.Remove"
+        -iv blendShapeRemoveSpecifyNode 0
+        -sv blendShapeRemoveNode "";
+}
+
+proc string performBlendShapeRemove_node(string $base)
+{
+    if (`optionVar -query blendShapeRemoveSpecifyNode`) {
+        string $named = `optionVar -query blendShapeRemoveNode`;
+        if ($named != "" && `objExists $named` && `nodeType $named` == "blendShape")
+            return $named;
+        error ("No blend shape named \"" + $named + "\".");
+    }
+    string $found[] = `ls -type blendShape (listHistory($base))`;
+    return size($found) ? $found[0] : "";
+}
+
+// The index of the target $node knows by the alias $name (a target's own name by default), or -1.
+proc int performBlendShapeRemove_index(string $node, string $name)
+{
+    string $aliases[] = `aliasAttr -query $node`;
+    for ($i = 0; $i + 1 < size($aliases); $i += 2) {
+        if ($aliases[$i] == $name)
+            return (int)`match "[0-9]+" $aliases[$i + 1]`;
+    }
+    return -1;
+}
+
+proc performBlendShapeRemove_run(string $cmd)
+{
+    string $sel[] = `ls -selection -transforms`;
+    if (size($sel) < 2)
+        error "Select the targets to remove, then the base object last.";
+    string $base = $sel[size($sel) - 1];
+    string $node = performBlendShapeRemove_node($base);
+    if ($node == "")
+        error ("No blend shape on " + $base + ".");
+    for ($i = 0; $i < size($sel) - 1; $i++) {
+        string $target = $sel[$i];
+        string $short = `match "[^|]*$" $target`;
+        int $index = performBlendShapeRemove_index($node, $short);
+        if ($index < 0) {
+            warning ($target + " is not a target of " + $node + ".");
+            continue;
+        }
+        evalEcho ($cmd + " -target " + $base + " " + $index + " " + $target + " 1 " + $node);
+    }
+}
+
+global proc blendShapeRemoveSetup(string $parent, int $forceFactorySettings)
+{
+    performBlendShapeRemove_options($forceFactorySettings);
+    setParent $parent;
+    int $specify = `optionVar -query blendShapeRemoveSpecifyNode`;
+    checkBoxGrp -edit -value1 $specify blendShapeRemoveSpecifyBox;
+    textFieldGrp -edit -text `optionVar -query blendShapeRemoveNode` -enable $specify blendShapeRemoveNodeField;
+}
+
+global proc blendShapeRemoveCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue blendShapeRemoveSpecifyNode `checkBoxGrp -query -value1 blendShapeRemoveSpecifyBox`;
+    optionVar -stringValue blendShapeRemoveNode `textFieldGrp -query -text blendShapeRemoveNodeField`;
+    if ($doIt) {
+        performBlendShapeRemove 0;
+        addToRecentCommandQueue "performBlendShapeRemove 0" "RemoveBlendShapeTarget";
+    }
+}
+
+proc performBlendShapeRemove_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true blendShapeRemoveOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Specify node"
+        -changeCommand ("blendShapeRemoveCallback " + $parent + " 0; blendShapeRemoveSetup " + $parent + " 0")
+        blendShapeRemoveSpecifyBox;
+    textFieldGrp -label "Existing nodes:" blendShapeRemoveNodeField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Apply" -command ("blendShapeRemoveCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("blendShapeRemoveCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("blendShapeRemoveSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Remove Blend Shape Target Options");
+    setOptionBoxHelpTag("RemoveBlendShapeTarget");
+    blendShapeRemoveSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 removes the selected targets and returns the command, 1 opens the option box, 2 only returns the
+// command (without the target arguments it is run with).
+global proc string performBlendShapeRemove(int $action)
+{
+    if ($action == 1) {
+        performBlendShapeRemove_optionBox();
+        return "";
+    }
+    performBlendShapeRemove_options(0);
+    string $cmd = "blendShape -edit -remove";
+    if ($action == 0)
+        performBlendShapeRemove_run($cmd);
+    return $cmd;
+}

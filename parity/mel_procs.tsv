@@ -3412,14 +3412,14 @@ blendOptionControls		string $nodeName	AEfilletCurveTemplate.mel	missing
 blendProperties			blendProperties.mel	missing	
 blendSetup		string $parent, int $forceFactorySettings, string $goToTool	performBlend.mel	missing	
 blendShapeAddBaseTarget		string $bsNode	blendShapeAddBaseTarget.mel	missing	
-blendShapeAddCallback		string $parent, int $doIt	performBlendShapeAdd.mel	missing	
+blendShapeAddCallback		string $parent, int $doIt	performBlendShapeAdd.mel	done	scripts/others/performBlendShapeAdd.mel
 BlendShapeAddCombinationTargetCallback		string $parent, int $doIt	performCombinationTargetAdd.mel	missing	
 BlendShapeAddCombinationTargetSetup		string $parent, int $forceFactorySettings	performCombinationTargetAdd.mel	missing	
 BlendShapeAddSelectionAsCombinationTargetCallback		string $parent, int $doIt	performCombinationTargetAddSelection.mel	missing	
 BlendShapeAddSelectionAsCombinationTargetSetup		string $parent, int $forceFactorySettings	performCombinationTargetAddSelection.mel	missing	
 BlendShapeAddSelectionAsTargetCallback		string $parent, int $doIt	performTargetShapeAddSelection.mel	missing	
 BlendShapeAddSelectionAsTargetSetup		string $parent, int $forceFactorySettings	performTargetShapeAddSelection.mel	missing	
-blendShapeAddSetup		string $parent, int $forceFactorySettings	performBlendShapeAdd.mel	missing	
+blendShapeAddSetup		string $parent, int $forceFactorySettings	performBlendShapeAdd.mel	done	scripts/others/performBlendShapeAdd.mel
 BlendShapeAddTargetCallback		string $parent, int $doIt	performTargetShapeAdd.mel	missing	
 BlendShapeAddTargetSetup		string $parent, int $forceFactorySettings	performTargetShapeAdd.mel	missing	
 blendShapeCallback		string $parent, int $doIt	performBlendShape.mel	missing	
@@ -3448,8 +3448,8 @@ blendShapeIsVisible	int	string $bsdName	blendShapeIsVisible.mel	missing
 blendShapeListWidgetCallback			performPoseAdd.mel	missing	
 blendShapeMenuCmd		string $editorName, string $itemName	createBlendShapePanelMenu.mel	missing	
 blendShapePickTopoSymmetryEdges		string $postCmd, string $objects[], string $bsNodes[]	blendShapePickTopoSymmetryEdges.mel	missing	
-blendShapeRemoveCallback		string $parent, int $doIt	performBlendShapeRemove.mel	missing	
-blendShapeRemoveSetup		string $parent, int $forceFactorySettings	performBlendShapeRemove.mel	missing	
+blendShapeRemoveCallback		string $parent, int $doIt	performBlendShapeRemove.mel	done	scripts/others/performBlendShapeRemove.mel
+blendShapeRemoveSetup		string $parent, int $forceFactorySettings	performBlendShapeRemove.mel	done	scripts/others/performBlendShapeRemove.mel
 blendShapeRenameTargetAlias	int	string $bs, int $targetIndex, string $newAlias	blendShapeRenameTargetAlias.mel	done	scripts/others/blendShapeRenameTargetAlias.mel
 blendShapeRenameTargetDirectoryAlias	int	string $bsdName, int $dirIndex, string $dirName	blendShapeRenameTargetDirectoryAlias.mel	missing	
 blendShapeResetInterpolationCurve		string $bsName, int $targetIndex, float $ibWeight	blendShapeResetInterpolationCurve.mel	missing	
@@ -10562,8 +10562,8 @@ performBlend	string	int $action, string $goToTool	performBlend.mel	missing
 performBlendClip	string	int $action, string $clipEd	performBlendClip.mel	missing	
 performBlendGiven	string	string $leftEdge[], string $rightEdge[]	performBlendGiven.mel	missing	
 performBlendShape	string	int $action, int $respectOptions	performBlendShape.mel	missing	
-performBlendShapeAdd	string	int $action	performBlendShapeAdd.mel	missing	
-performBlendShapeRemove	string	int $action	performBlendShapeRemove.mel	missing	
+performBlendShapeAdd	string	int $action	performBlendShapeAdd.mel	done	scripts/others/performBlendShapeAdd.mel
+performBlendShapeRemove	string	int $action	performBlendShapeRemove.mel	done	scripts/others/performBlendShapeRemove.mel
 performBlendShapeSwap	string	int $action	performBlendShapeSwap.mel	missing	
 performBoolean	string	int $action, int $opType, string $list1[], string $goToTool	performBoolean.mel	missing	
 performBoundary	string	int $action, string $goToTool	performBoundary.mel	missing	

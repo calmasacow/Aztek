@@ -5176,3 +5176,7 @@ scenes: the same picture but for line edges.
 - 03/12/2026: performAlignObjects (onto align, the mode as a menu since a radio row holds at most four buttons),
   performCreateSet and performCreatePartition, each with its option box. The optionVar names and defaults are Aztek's
   own, not checked against the reference; the option boxes are not checked in a running window.
+- 03/12/2026: performBlendShapeAdd and performBlendShapeRemove with their option boxes (blendShape -edit -target and
+  -remove, the node named in the box or found in the base's history, targets found by their weight aliases). The
+  in-between option adds to the target with the highest index. The optionVar names and defaults are Aztek's own, not
+  checked against the reference; the option boxes are not checked in a running window.
