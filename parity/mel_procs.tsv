@@ -50,7 +50,7 @@ AddFkToControlSet		string $pControlSet, string $pFkNode, int $pNodeId	fbxWrapper
 addFrameRenderCallback		string $beforeOrAfter, string $commandString	addFrameRenderCallback.mel	missing	
 addFullBodyIkCallback		string $parent, int $doIt	performAddFullBodyIk.mel	missing	
 addFullBodyIkSetup		string $parent, int $forceFactorySettings	performAddFullBodyIk.mel	missing	
-addGraphEditor		string $whichPanel	graphEditorPanel.mel	missing	
+addGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 addHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
 addHyperShadePanel		string $panel	hyperShadePanel.mel	missing	
 AddIkToControlSet		string $pControlSet, string $pIkEffector, int $pEffectorId, int $pEffectorSetId	fbxWrapper.mel	missing	
@@ -2738,7 +2738,7 @@ applySpringCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	s
 applySpriteWizard	int	string $particleShape, string $imageName, int $startImage, int $endImage, int $animationOption, int $imageSelection, int $cycle, float $cycleLength, int $invert	applySpriteWizard.mel	missing	
 applySurfaceFlowCallback		string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 applySurfaceShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	missing	
-applyTheme		string $graphEd, string $themeName	graphEditorPanel.mel	missing	
+applyTheme		string $graphEd, string $themeName	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 applyTurbulenceCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyUniformCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyVolumeAxisCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
@@ -3632,13 +3632,13 @@ buildFrameExtensionExpr		string $shot, string $newIP	sequencerUtils.mel	n/a	out 
 buildGlRenderMenuNow		string $panelName	GlRenderEdMenu.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 buildGpuCacheExportConfirmDialogUI		string $file	doGpuCacheExportArgList.mel	missing	
 buildGpuCacheMenu		string $parent	gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
-buildGraphEditorContextHelpItems		string $nameRoot, string $menuParent	graphEditorPanel.mel	missing	
+buildGraphEditorContextHelpItems		string $nameRoot, string $menuParent	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 buildGraphEditorCurvesMenu		string $editor, string $animEditor, string $parentMenu, string $options, string $buildMenuCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-buildGraphEditorPopupMenu		string $whichPanel, string $widgetList[], string $popup	graphEditorPanel.mel	missing	
-buildGraphEditorPopupMenuGeneral		string $whichPanel, string $widgetList[], string $popup	graphEditorPanel.mel	missing	
-buildGraphEdKeysMenu		string $outlineEd, string $graphEd, string $parentMenu	graphEditorPanel.mel	missing	
-buildGraphEdSelectMenu		string $graphEd	graphEditorPanel.mel	missing	
-buildGraphEdViewMenu		string $whichPanel, string $parentMenu, string $widgetList[]	graphEditorPanel.mel	missing	
+buildGraphEditorPopupMenu		string $whichPanel, string $widgetList[], string $popup	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+buildGraphEditorPopupMenuGeneral		string $whichPanel, string $widgetList[], string $popup	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+buildGraphEdKeysMenu		string $outlineEd, string $graphEd, string $parentMenu	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+buildGraphEdSelectMenu		string $graphEd	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+buildGraphEdViewMenu		string $whichPanel, string $parentMenu, string $widgetList[]	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 buildHardwareRenderBuffContextHelpItems		string $nameRoot, string $menuParent	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 buildHardwareRenderingGlobalsPresetsMenu			createViewport20OptionsUI.mel	missing	
 buildHelpMenu			HelpMenu.mel	missing	
@@ -5081,7 +5081,7 @@ createGeneralTimeSliderColorsUI		string $parent	colorPrefWnd.mel	done	scripts/ot
 createGeneralUserDefinedColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createGlobalOptVars			createGlobalOptVars.mel	missing	
 createGoalLayout		string $parent	dynCreateLayout.mel	missing	
-createGraphEditor		string $whichPanel	graphEditorPanel.mel	missing	
+createGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 createGravityField	string	string $fireShape	fireEffect.mel	missing	
 createGravityLayout		string $parent	dynCreateLayout.mel	missing	
 createHair		int $uCount, int $vCount, int $numCvs, int $restCurves, int $passiveFill, int $edgeBounded, int $equalize, float $length, float $randomization, int $outputMode, int $simulationType, int $hairCreateType	createHair.mel	missing	
@@ -5576,7 +5576,7 @@ deferredResetAE		string $deferredNode, string $listType, int $state	resetAE.mel	
 defineCharacter			ModCreateMenu.mel	missing	
 defineCurvesMenu		string $editor, string $animEditor, string $parentMenu, string $options, string $buildMenuCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 defineEditMenu		string $editor, string $animEditor, string $parentMenu, string $options, string $buildMenuCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-defineGraphEditorPopupMenu		string $whichPanel, string $widgetList[]	graphEditorPanel.mel	missing	
+defineGraphEditorPopupMenu		string $whichPanel, string $widgetList[]	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 defineLabel	string	string $nodeName	AEswatchDisplay.mel	missing	
 defineListMenu		string $options, string $editor, string $animEditor, string $parentMenu, string $buildMenuCommand, string $toolbarLayout	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 defineMayaClock	string		defineMayaClock.mel	missing	
@@ -5645,7 +5645,7 @@ deleteGeomCacheSetup		string $parent, int $forceFactorySettings	performDeleteGeo
 deleteGeometryCacheFramesCallback		string $parent, int $doIt	performDeleteGeometryCacheFrames.mel	missing	
 deleteGeometryCacheFramesEnabling			performDeleteGeometryCacheFrames.mel	missing	
 deleteGeometryCacheFramesSetup		string $parent, int $forceFactorySettings	performDeleteGeometryCacheFrames.mel	missing	
-deleteGraphEditor		string $whichPanel	graphEditorPanel.mel	missing	
+deleteGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 deleteHair			deleteHair.mel	missing	
 deleteHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
 deleteHyperShadePanel		string $panel	hyperShadePanel.mel	missing	
@@ -5870,7 +5870,7 @@ doBlendShapeFlipTarget		int $axis, int $storeSymmetryEdge, string $inputBSTarget
 doBlendShapeMirrorTarget		int $direction, int $axis, int $storeSymmetryEdge	doBlendShapeMirrorTarget.mel	missing	
 doBreakdownKeyEdit		int $breakdown, string $connection	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doBrowserHelp		string $args[]	doBrowserHelp.mel	missing	
-doBuffer		string $options, string $animEditor	graphEditorPanel.mel	missing	
+doBuffer		string $options, string $animEditor	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 doButterworthArgList	int	string $version, string $args[]	doButterworthArgList.mel	missing	
 doCacheAttach	string	string $switchNodes[], string $fileDirFlag, string $attributes[], string $channels[]	doCacheAttach.mel	missing	
 doCacheConnect	string	string $cacheBlend, string $cacheFileNode, string $objects[], string $channels[]	doCacheConnect.mel	missing	
@@ -6689,7 +6689,7 @@ exportCharacterMap	int	string $fileName, string $fileType	doExportCharacterMapAr
 exportContainerProxy	int	string $fileName	doExportContainerProxy.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 exportContainerProxyCallback		string $parent, int $doIt	performExportContainerProxy.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 exportContainerProxySetup		string $parent, int $forceFactorySettings	performExportContainerProxy.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-exportCurrentTheme			graphEditorPanel.mel	missing	
+exportCurrentTheme			graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 exportDeformerWeightsCallback		string $parent, int $doIt	performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
 exportDeformerWeightsOptions			performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
 exportDeformerWeightsSetup		string $parent, int $forceFactorySettings	performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
@@ -7663,23 +7663,23 @@ gpuCacheTwoSidedLightingAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/g
 gpuCacheUvCoordinatesAutoChanged			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 grabAColor			performApplyColor.mel	missing	
 grabSelectedColor			performApplyColor.mel	missing	
-graphEditorCreateClassicToolbar		string $whichPanel	graphEditorPanel.mel	missing	
-graphEditorCreateCurveSculptingToolbarOptions		string $whichPanel	graphEditorPanel.mel	missing	
-graphEditorCreateDefaultTanTypeToolbarOptions		string $whichPanel	graphEditorPanel.mel	missing	
-graphEditorCreateEditorsToolbarOptions	string[]	string $whichPanel	graphEditorPanel.mel	missing	
-graphEditorCreateKeyframeStats		string $whichPanel	graphEditorPanel.mel	missing	
-graphEditorCreateKeyToolbarOptions		string $whichPanel, int $classicMode	graphEditorPanel.mel	missing	
-graphEditorCreateSuitesToolbar		string $whichPanel	graphEditorPanel.mel	missing	
-graphEditorCreateToolbar		string $whichPanel, string $flwLayout, string $frmLayout	graphEditorPanel.mel	missing	
+graphEditorCreateClassicToolbar		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorCreateCurveSculptingToolbarOptions		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorCreateDefaultTanTypeToolbarOptions		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorCreateEditorsToolbarOptions	string[]	string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorCreateKeyframeStats		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorCreateKeyToolbarOptions		string $whichPanel, int $classicMode	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorCreateSuitesToolbar		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorCreateToolbar		string $whichPanel, string $flwLayout, string $frmLayout	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 graphEditorFromPanel	string	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
-graphEditorPanel		string $panelName	graphEditorPanel.mel	missing	
-graphEditorSculptKeyToolButtonOnCommand		int $mode	graphEditorPanel.mel	missing	
-graphEditorSetToolbarType		int $simple, string $graphEd	graphEditorPanel.mel	missing	
-graphEditorSetViewMode		string $graphEd, int $viewmode	graphEditorPanel.mel	missing	
-graphEditorUpdateSelectedSculptKeyToolButton			graphEditorPanel.mel	missing	
-graphEditorUpdateToolButtons			graphEditorPanel.mel	missing	
+graphEditorPanel		string $panelName	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorSculptKeyToolButtonOnCommand		int $mode	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorSetToolbarType		int $simple, string $graphEd	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorSetViewMode		string $graphEd, int $viewmode	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorUpdateSelectedSculptKeyToolButton			graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
+graphEditorUpdateToolButtons			graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 graphSelectedNode		string $dgProfileSheet	dgProfiler.mel	missing	
-graphSnap		string $state, string $graphEd	graphEditorPanel.mel	missing	
+graphSnap		string $state, string $graphEd	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 graphUI	string	string $parentFormLayout, string $hypershadeName	graphUI.mel	missing	
 graphUIAddSelected		string $graphUI	graphUI.mel	missing	
 graphUIClearGraph		string $graphUI	graphUI.mel	missing	
@@ -8933,7 +8933,7 @@ initDynamicAttrbPaint	string	string $name	dynamicAttrbPaint.mel	missing
 initEmitterPaint	string	string $name	emitterPaint.mel	missing	
 initExtrudeCurvePreset			createTypeFalloffCurve.mel	missing	
 initGeometryPaint	string	string $name	geometryPaint.mel	missing	
-initGraphEditor		string $graphEd, string $outlineEd	graphEditorPanel.mel	missing	
+initGraphEditor		string $graphEd, string $outlineEd	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 initHairCurveDisplay		string $curve, string $type	initHairCurveDisplay.mel	missing	
 initHairPaint	string	string $name	hairCurvePaint.mel	missing	
 initHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
@@ -12332,7 +12332,7 @@ removeFromCharacter		string $character, string $items[]	removeFromCharacter.mel	
 removeFromCharacterSummary		string $clipList[]	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 removeFromContainerCallback		string $parent, int $doIt	performRemoveFromContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 removeFromContainerSetup		string $parent, int $forceFactorySettings	performRemoveFromContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-removeGraphEditor		string $whichPanel	graphEditorPanel.mel	missing	
+removeGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 removeHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
 removeHyperShadePanel		string $panel	hyperShadePanel.mel	missing	
 removeIllegalCharacters	string	string $name	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -12674,10 +12674,10 @@ RetargeterWriteToFile		string $retargeter, string $filename	retargeter.mel	missi
 retargetingLimbLabel		string $limb	ChaSkeletonsMenu.mel	done	scripts/startup/ChaSkeletonsMenu.mel
 retargetingSideLabel		string $side	ChaSkeletonsMenu.mel	done	scripts/startup/ChaSkeletonsMenu.mel
 retargetLabelType		string $type, int $dag	ChaSkeletonsMenu.mel	done	scripts/startup/ChaSkeletonsMenu.mel
-retimeInsertKeys		string $whichPanel, float $framePosition	graphEditorPanel.mel	missing	
+retimeInsertKeys		string $whichPanel, float $framePosition	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 retimeKeyProperties			retimeKeyProperties.mel	missing	
 retimeKeyValues		string $toolName	retimeKeyValues.mel	missing	
-retimeMoveByFrame		int $moveBy	graphEditorPanel.mel	missing	
+retimeMoveByFrame		int $moveBy	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 retopoPreCmdInspectInput		int $errors[]	doPerformPolyRetopo.mel	missing	
 retopoPreCmdInspectInputEnforceManifold		int $errors[]	doPerformPolyRetopo.mel	missing	
 returnsTrue	int		loadRenderLayerFilters.mel	missing	
@@ -12779,7 +12779,7 @@ saveScriptEditorTabs			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPa
 saveSpreadsheetDataWindow		string $melProcSheet	dgProfiler.mel	missing	
 saveStateClipEditorPanel	string	string $whichPanel	clipEditorPanel.mel	missing	
 saveStateDopeSheetPanel	string	string $whichPanel	dopeSheetPanel.mel	missing	
-saveStateGraphEditor	string	string $whichPanel	graphEditorPanel.mel	missing	
+saveStateGraphEditor	string	string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 saveStateHyperGraphPanel	string	string $whichPanel	hyperGraphPanel.mel	missing	
 saveStateHyperShadePanel	string	string $panel	hyperShadePanel.mel	missing	
 saveStateRelationshipPanel	string	string $panel	relationshipEditor.mel	missing	
@@ -13098,7 +13098,7 @@ setComponentTagTestingPrefs		int $old	createPreferencesOptVars.mel	missing
 setConePaintValue		int $slot, int $index, float $val, float $x, float $y, float $z, float $u, float $v, float $w, float $spX, float $spY, float $spZ	conePaint.mel	missing	
 setConstrainCmdString	string	int $numSelectedItems	performDynamics.mel	done	scripts/others/performDynamics.mel
 setConstrainControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
-setConstrainedDragState		string $graphEd, int $stateNumber	graphEditorPanel.mel	missing	
+setConstrainedDragState		string $graphEd, int $stateNumber	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 setConstrainOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setConstraintRestPosition			setConstraintRestPosition.mel	done	native command
 setCrackShatterCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
@@ -13222,7 +13222,7 @@ setGeometryPaintValue		int $slot, int $index, float $val, float $u, float $v, fl
 setGlobalView		string $globalView	showEditor.mel	missing	
 setGoalControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
 setGoalOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
-setGraphEditorOutlinerPaneSize		string $graphEdPaneLayout	graphEditorPanel.mel	missing	
+setGraphEditorOutlinerPaneSize		string $graphEdPaneLayout	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 setGravityControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
 setGravityOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setHairPaintValue		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z	hairCurvePaint.mel	missing	
@@ -13746,7 +13746,7 @@ showSG		string $item	dagMenuProc.mel	missing
 showShadingGroupAE		string $shader	createAndAssignShader.mel	missing	
 showShotVersionSelection		int $clip, int $currentVersion, int $currentTrack, string $trackName, string $availableVersions[]	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 showSoftSelectEnabledMsg			showSoftSelectEnabledMsg.mel	missing	
-showToolbarGroup		string $groupName, int $show	graphEditorPanel.mel	missing	
+showToolbarGroup		string $groupName, int $show	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 showWebBrowserPanel		string $inURL	webBrowserPanel.mel	missing	
 shrinkWrapProjectionChanged			performCreateShrinkWrap.mel	done	scripts/others/performCreateShrinkWrap.mel
 shuffleManipHandleIndex		string $shuffle	shuffleManipHandleIndex.mel	missing	
@@ -14175,7 +14175,7 @@ switchAutoRenderRegionVar			renderWindowPanel.mel	done	scripts/others/renderWind
 switchAutoResizeVar		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 switchColorChannel		string $editor	textureWindowToolbar.mel	missing	
 switchColorRemmapType			performVisualizeMetadataOptions.mel	missing	
-switchConstrainedDragState		string $graphEd	graphEditorPanel.mel	missing	
+switchConstrainedDragState		string $graphEd	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 switchDirection			performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
 switchDisplayMode			createModelPanelMenu.mel	missing	
 switchGlowPassVar		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
@@ -15164,7 +15164,7 @@ updateCutViewVisibility			updateCutViewVisibility.mel	missing
 updateCycleLength			spriteWizard.mel	missing	
 updateDecorationsGroup		string $modelEditor	updateModelPanelBar.mel	missing	
 updateDefaultInOutTangentsMenu		int $outTangent	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-updateDefaultInOutTangentsPopupMenu		int $outTangent	graphEditorPanel.mel	missing	
+updateDefaultInOutTangentsPopupMenu		int $outTangent	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 updateDefaultOutlinerState			updateDefaultOutlinerState.mel	missing	
 updateDefaultRenderGlobalsEncodingFromIndex			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateDefaultTraversalSetMenu			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -15198,7 +15198,7 @@ updateframeBufferTypesMenus		string $menu, string $frameBufferTypeAttr	AErenderP
 updateFromDmapMenu		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
 updateGeoType			performPolyMirror.mel	missing	
 updateGoalWeight		string $node, int $goalIndex, string $weightSlider, string $ppWeightButton	AEdynObjectGoalWeightNew.mel	missing	
-updateGraphEdSelectMenu		string $graphEd, string $parent	graphEditorPanel.mel	missing	
+updateGraphEdSelectMenu		string $graphEd, string $parent	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 updateHardwareQualityPresetMenu			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateHardwareTransparencySortingMenu			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateHeatMapDisplay		int $enable, string $editor	hyperGraphPanel.mel	missing	
