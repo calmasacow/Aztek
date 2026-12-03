@@ -1,0 +1,67 @@
+// reverseCurveToolScript: Curves > Reverse Direction as an action or as a tool. Its argument says what to do: 0 run it,
+// 1 show its option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolReverseCurve preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as a curve is picked. Zero
+// for $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc reverseCurveToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Reverse Direction"
+        -intValue reverseCurveEuc 0
+        -intValue reverseCurveLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query reverseCurveEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query reverseCurveLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc reverseCurveValues(string $toolName)
+{
+    performReverse(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc reverseCurveProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc reverseCurveToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    reverseCurveToolSetup(0, "");
+    // Any number of curves or curves on surface; the final script reverses them.
+    scriptCtx
+        -title "Reverse Curve Direction Tool"
+        -baseClassName "reverseCurve"
+        -exitUponCompletion `optionVar -query reverseCurveEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "reverseCurveToolScript 0"
+        -setNoSelectionPrompt "Select curves to reverse."
+        -setSelectionPrompt "Select more curves, or press Enter to reverse them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query reverseCurveLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -nurbsCurve true
+        -curveOnSurface true
+        $toolName;
+}
+
+global proc string reverseCurveToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolReverseCurve`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "reverseCurveContext";
+            reverseCurveToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performReverse", $setToTool, $toolName);
+}

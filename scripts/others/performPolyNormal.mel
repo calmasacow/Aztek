@@ -1,0 +1,87 @@
+// performPolyNormal: Mesh Display > Reverse and Conform: polyNormal on the selected faces (or the selected meshes).
+// The mode is polyNormal's -normalMode: 0 reverse, 1 propagate, 2 conform, 3 reverse and cut, 4 reverse and
+// propagate. Reverse keeps its mode and the user normal setting in optionVars.
+
+proc performPolyNormal_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh Display.Reverse"
+        -iv polyNormalMode 0
+        -iv polyNormalUserNormalMode 0;
+}
+
+proc string performPolyNormal_command(int $mode)
+{
+    performPolyNormal_options(0);
+    if ($mode < 0)
+        $mode = `optionVar -query polyNormalMode`;
+    return "polyNormal -normalMode " + $mode + " -userNormalMode " + `optionVar -query polyNormalUserNormalMode`;
+}
+
+global proc performPolyNormalSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyNormal_options($forceFactorySettings);
+    setParent $parent;
+    // The buttons run reverse, reverse and cut, reverse and propagate, which are modes 0, 3 and 4.
+    int $mode = `optionVar -query polyNormalMode`;
+    int $button = 1;
+    if ($mode == 3)
+        $button = 2;
+    else if ($mode == 4)
+        $button = 3;
+    radioButtonGrp -edit -select $button polyNormalModeButtons;
+    checkBoxGrp -edit -value1 `optionVar -query polyNormalUserNormalMode` polyNormalUserBox;
+}
+
+global proc performPolyNormalCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    int $button = `radioButtonGrp -query -select polyNormalModeButtons`;
+    int $mode = 0;
+    if ($button == 2)
+        $mode = 3;
+    else if ($button == 3)
+        $mode = 4;
+    optionVar -intValue polyNormalMode $mode;
+    optionVar -intValue polyNormalUserNormalMode `checkBoxGrp -query -value1 polyNormalUserBox`;
+    if ($doIt) {
+        performPolyNormal 0 -1 0;
+        addToRecentCommandQueue "performPolyNormal 0 -1 0" "ReverseNormals";
+    }
+}
+
+proc performPolyNormal_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyNormalOptions`;
+    radioButtonGrp -label "Normal mode:" -numberOfRadioButtons 3 -vertical
+        -labelArray3 "Reverse" "Reverse and cut" "Reverse and propagate" polyNormalModeButtons;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Reverse user normals" polyNormalUserBox;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Reverse" -command ("performPolyNormalCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyNormalCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyNormalSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Reverse Options");
+    setOptionBoxHelpTag("ReverseNormals");
+    performPolyNormalSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option 1 opens Reverse's option box. Otherwise $mode is the normal mode, or the saved one when negative, and the
+// command is returned; it is run on the selection unless $ret is set.
+global proc string performPolyNormal(int $option, int $mode, int $ret)
+{
+    if ($option == 1) {
+        performPolyNormal_optionBox();
+        return "";
+    }
+    string $cmd = performPolyNormal_command($mode);
+    if (!$ret)
+        polyPerformAction($cmd, "f", 0);
+    return $cmd;
+}
