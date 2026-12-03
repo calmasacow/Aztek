@@ -5740,3 +5740,9 @@ scenes: the same picture but for line edges.
   every specialised task editor from action/event centric through layers, deformers, partitions, characters, light,
   hair/fur and UV linking. Implemented from the procedure names, signatures, the sets command and panel conventions;
   the reference script was not opened, held or compared against.
+- 03/12/2026: sequenceEditorPanel (50 procedures): the Camera Sequencer panel. Shots are session records over
+  sequenceManager1 with a name, start, end, track and camera; create, move, swap, snap, expand/compress, the shot
+  queries, playback and time stepping, the panel window, toolbars, shot menu and scroll/time callbacks are here. The
+  host has no shot command or sequencer track view, so the panel is a window with a shot list, the scrollbar work is
+  kept in optionVars or an existing scroll field, and expand/compress act on the session records. Unchecked against
+  the reference.
