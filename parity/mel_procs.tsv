@@ -3566,7 +3566,7 @@ buildAnimEditSnapMenuItems		int $performBase, string $selectionConnection, int $
 buildAnimEditUndoRedoMenuItems			loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildAnimLayerArray	string[]		layerEditor.mel	done	scripts/others/layerEditor.mel
 buildAnimLayerArrayRecursive		string $layer, string $layerArray[]	layerEditor.mel	done	scripts/others/layerEditor.mel
-buildAssetContextHelpItems		string $nameRoot, string $menuParent	assetWindow.mel	missing	
+buildAssetContextHelpItems		string $nameRoot, string $menuParent	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 buildAssetsMenu		string $assetInfo, string $parent	buildAssetsMenu.mel	missing	
 buildAssignFavouriteMenu		string $parent, string $item	buildShaderMenus.mel	missing	
 buildAssignShaderMenu		string $parent, string $item, string $RMBItem	buildShaderMenus.mel	missing	
@@ -7325,7 +7325,7 @@ getEdges	string[]		getEdges.mel	done	scripts/others/getEdges.mel
 getEdgeVertex	vector	string $edge, float $param	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEdgeVertices	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getEdgeVerticesInWorldSpace	vector[]	string $edge	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-getEditedContainer	string	string $assetInfo	assetWindow.mel	missing	
+getEditedContainer	string	string $assetInfo	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 getEditorViewVars			doPlayblastArgList.mel	missing	
 getEffectorFromCharacterStateFromCharacter	string[]	string $pCharacter	fbxWrapper.mel	missing	
 getEffectorRotatePinState	int	string $obj	loadFullBodyIKFunctions.mel	missing	
@@ -9117,7 +9117,7 @@ isLastMenuInAllMenuSets	int	string $curMenuSet	menuSetEditor.mel	missing
 isLayerBarVisible	int		isLayerBarVisible.mel	missing	
 isLayersRaised	int		initLayers.mel	missing	
 isLeafRollBone	int	string $name	hikSkeletonUtils.mel	missing	
-isLeftWinSelection	int	string $assetInfo, string $plug	assetWindow.mel	missing	
+isLeftWinSelection	int	string $assetInfo, string $plug	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 isLegacyViewportEnabled	int		isLegacyViewportEnabled.mel	missing	
 isLightningGroup	int	string $object	lightning.mel	missing	
 islookingThroughCamera	int	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
@@ -12225,7 +12225,7 @@ refObjFeature			refObjFeature.mel	missing
 refreshAE			refreshAE.mel	missing	
 refreshAllCharacterLists			fbxWrapper.mel	missing	
 refreshAssetEditor		string $assetInfo	assetWindow.mel	missing	
-refreshAssetWindows		string $triggerInfo, string $container	assetWindow.mel	missing	
+refreshAssetWindows		string $triggerInfo, string $container	assetWindow.mel	partial	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs; drops dead editors, the rebuild of a matching editor waits on rebuildRightWin
 refreshAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	missing	
 refreshCaptureOptionsFromFileType		string $type	fileOptions.mel	done	scripts/others/fileOptions.mel
 refreshChannelsSDK			setDrivenKeyWindow.mel	missing	
