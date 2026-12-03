@@ -228,8 +228,8 @@ the script uses it.
 - buildDisplayMenu: hideShowDeformingGeom, hideShow: needs listAllStrokeCurves
 - fileOptions.mel: thumbnail section: needs thumbnailCaptureComponent
 - unifiedRenderGlobalsWindow: needs copyNode (attributes copied from a fresh node), mayaHasRenderSetup and the render setup Python modules, getRenderSettingPresetArgs (presets saved with no extra flags per node), callbacks; Harold registers no Render Settings tabs or logo, so only renderers that add them get tabs
-- performBevel: performBevel/bevelSetup/bevelCallback: needs bevelSetOptionVars, bevelPreset (action 0 warns), nurbsToSubdivCallback (skipped when missing)
-- performExtrude: performExtrude/extrudeSetup/extrudeCallback: needs extrudeSetOptionVars, performSweepPreset (action 0 warns), nurbsToSubdivCallback (skipped when missing)
+- performBevel: performBevel/bevelSetup/bevelCallback: needs nurbsToSubdivCallback (skipped when missing)
+- performExtrude: performExtrude/extrudeSetup/extrudeCallback: needs nurbsToSubdivCallback (skipped when missing)
 - addRecentFile: addRecentFile: needs crashInfo (no crash file assumed), savePrefs (recents not written), melCallbackAddRecentFile (called only when defined)
 - proxyTags: proxyUsedTags/proxyTags: needs proxyMsg on reference nodes and the proxyManager node type (no proxy sets, so only a reference's own tag is found)
 - renderWindowPanel: Harold registers no IPR, region or render procedures (hrender and mayaRenderRegion used for it); needs iprEngine, isIprFileLoaded, stopIprRendering (uses hrender -ipr stop), mayaPreviewRender (uses hrender -async), getRenderTasks/render targets dependency render, editRenderLayerGlobals, defaultRenderGlobals.renderAll/.useRenderRegion/.createIprFile attributes, frameBufferName, showEditor; Save Image needs saveImageOptBox (no options UI)

@@ -1,0 +1,38 @@
+// performSweepPreset: extrudes the selection (extrude) with the settings given, whatever Extrude's option box holds.
+// $extrudeType 0 extrudes each selected curve by $distance along ($dirX, $dirY, $dirZ), or along its own normal with
+// $profileNormal; 1 (flat) and 2 (tube) sweep each selected profile along the path selected last, with $pivotType 0
+// pivoting at the path's end nearest the profile and 1 at the profile, $pathFixed putting the surface on the path,
+// and $rotate and $scale applied by the path's end. $asPolygons 1 makes polygons, anything else NURBS. The new
+// surfaces are left selected.
+
+global proc performSweepPreset(int $doHistory, int $curvePartial, int $asPolygons, int $extrudeType, int $pivotType,
+    int $pathFixed, int $profileNormal, float $dirX, float $dirY, float $dirZ, float $distance, float $rotate,
+    float $scale, int $degreeAlongLength)
+{
+    string $picked[] = `ls -selection`;
+    string $common = "extrude -constructionHistory " + $doHistory + " -range " + $curvePartial
+        + " -polygon " + ($asPolygons == 1) + " -extrudeType " + $extrudeType;
+    string $made[];
+    if ($extrudeType == 0) {
+        if (!size($picked))
+            error "Select the curves to extrude.";
+        string $cmd = $common + " -useProfileNormal " + $profileNormal
+            + " -direction " + $dirX + " " + $dirY + " " + $dirZ + " -length " + $distance
+            + " -degreeAlongLength " + $degreeAlongLength + " -rotation " + $rotate + " -scale " + $scale;
+        for ($p in $picked) {
+            string $out[] = `evalEcho ($cmd + " " + $p)`;
+            $made[size($made)] = $out[0];
+        }
+    } else {
+        if (size($picked) < 2)
+            error "Select the profile curves, then the path.";
+        string $path = $picked[size($picked) - 1];
+        string $cmd = $common + " -useComponentPivot " + $pivotType + " -fixedPath " + $pathFixed
+            + " -useProfileNormal " + $profileNormal + " -rotation " + $rotate + " -scale " + $scale;
+        for ($i = 0; $i < size($picked) - 1; $i++) {
+            string $out[] = `evalEcho ($cmd + " " + $picked[$i] + " " + $path)`;
+            $made[size($made)] = $out[0];
+        }
+    }
+    select -replace $made;
+}

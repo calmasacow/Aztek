@@ -2,12 +2,10 @@
 // its option box (as an action, or as the Bevel Tool's settings). The settings live in the bevel* optionVars, which
 // bevelSetOptionVars creates; the bevel itself is bevelPreset's work.
 
-// Creates the bevel optionVars that are missing, or puts them all back to their defaults when forced. Aztek doesn't
-// have bevelSetOptionVars yet, so without it the settings stay as they are (missing ones read as 0).
+// Creates the bevel optionVars that are missing, or puts them all back to their defaults when forced.
 proc bevelInitOptions(int $force)
 {
-    if (`exists bevelSetOptionVars`)
-        eval ("bevelSetOptionVars " + $force);
+    bevelSetOptionVars($force);
 }
 
 // Whether the NURBS surface and subdivision surface menus are there; they decide what output geometry can be picked.
@@ -38,8 +36,8 @@ proc string bevelCommand()
         + "," + `optionVar -query bevelCurveRangePartial`
         + "," + $output
         + "," + $tolerance
-        + "," + `optionVar -query bevelAttachSurfaces`
         + "," + `optionVar -query bevelNSides`
+        + "," + `optionVar -query bevelAttachSurfaces`
         + "," + `optionVar -query bevelWidth`
         + "," + `optionVar -query bevelDepth`
         + "," + `optionVar -query bevelExtrudeHeight`
@@ -311,11 +309,7 @@ global proc string performBevel(int $action, string $goToTool)
     }
     string $cmd = bevelCommand();
     if ($action == 0) {
-        // The bevel itself is bevelPreset's, which Aztek doesn't have yet.
-        if (`exists bevelPreset`)
-            eval $cmd;
-        else
-            warning "Bevel isn't available yet: bevelPreset was not found.";
+        evalEcho $cmd;
     }
     return $cmd;
 }

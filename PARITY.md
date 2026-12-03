@@ -5471,3 +5471,7 @@ scenes: the same picture but for line edges.
   axis, else the vector given) is a guess; unchecked against the reference.
 - 03/12/2026: getBorderEdges, currentToolClass and convertInstanceToObject (Modify > Convert > Instance to Object: a
   copy of the shared shape under the same name, parent and place).
+- 03/12/2026: Surfaces > Extrude and Surfaces > Bevel now run: extrudeSetOptionVars, performSweepPreset (distance, flat
+  or tube, profiles then the path) and extrudePreset, bevelSetOptionVars and bevelPreset; performBevel passes the
+  sides before attach, as bevelPreset takes them. The optionVars' defaults are Aztek's own; unchecked against the
+  reference.

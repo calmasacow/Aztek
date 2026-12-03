@@ -3358,9 +3358,9 @@ bevelPlusToolScript	string	int $setToTool	bevelPlusToolScript.mel	missing
 bevelPlusToolSetup		int $forceFactorySettings, string $goToTool	bevelPlusToolScript.mel	missing	
 bevelPlusValues		string $toolName	bevelPlusToolScript.mel	missing	
 bevelPlusVisibility			performBevelPlus.mel	missing	
-bevelPreset		int $doHistory, int $curvePartial, int $asPolygons, float $tolerance, int $bevelSidesNumber, int $attach, float $bevelWidth, float $bevelDepth, float $bevelExtrudeDepth, int $bevelCornerType, int $bevelShapeType	bevelPreset.mel	missing	
+bevelPreset		int $doHistory, int $curvePartial, int $asPolygons, float $tolerance, int $bevelSidesNumber, int $attach, float $bevelWidth, float $bevelDepth, float $bevelExtrudeDepth, int $bevelCornerType, int $bevelShapeType	bevelPreset.mel	done	scripts/others/bevelPreset.mel
 bevelProperties			bevelToolScript.mel	done	scripts/others/bevelToolScript.mel
-bevelSetOptionVars		int $forceFactorySettings	bevelSetOptionVars.mel	missing	
+bevelSetOptionVars		int $forceFactorySettings	bevelSetOptionVars.mel	done	scripts/others/bevelSetOptionVars.mel
 bevelSetup		string $parent, int $forceFactorySettings, string $goToTool	performBevel.mel	done	scripts/others/performBevel.mel
 BevelSideCheckBoxChange			performBevelPlus.mel	missing	
 bevelToolScript	string	int $setToTool	bevelToolScript.mel	done	scripts/others/bevelToolScript.mel
@@ -6740,9 +6740,9 @@ extendSurfaceToolSetup		int $forceFactorySettings, string $goToTool	extendSurfac
 extendSurfaceValues		string $toolName	extendSurfaceToolScript.mel	done	scripts/others/extendSurfaceToolScript.mel
 extractShards		string $object, int $shardIndexList[], int $verbose	includeShatterEffectsGlobals.mel	missing	
 extrudeCallback		string $parent, int $doIt, string $goToTool	performExtrude.mel	done	scripts/others/performExtrude.mel
-extrudePreset		int $doHistory, int $curvePartial, int $asPolygons, int $extrudeType, int $pivotType, int $pathFixed, int $profileNormal, // valid only if extrudeType is distance. float $dirX, float $dirY, float $dirZ, float $distance	extrudePreset.mel	missing	
+extrudePreset		int $doHistory, int $curvePartial, int $asPolygons, int $extrudeType, int $pivotType, int $pathFixed, int $profileNormal, // valid only if extrudeType is distance. float $dirX, float $dirY, float $dirZ, float $distance	extrudePreset.mel	done	scripts/others/extrudePreset.mel
 extrudeProperties			extrudeToolScript.mel	done	scripts/others/extrudeToolScript.mel
-extrudeSetOptionVars		int $forceFactorySettings	extrudeSetOptionVars.mel	missing	
+extrudeSetOptionVars		int $forceFactorySettings	extrudeSetOptionVars.mel	done	scripts/others/extrudeSetOptionVars.mel
 extrudeSetup		string $parent, int $forceFactorySettings, string $goToTool	performExtrude.mel	done	scripts/others/performExtrude.mel
 extrudeToolScript	string	int $setToTool	extrudeToolScript.mel	done	scripts/others/extrudeToolScript.mel
 extrudeToolSetup		int $forceFactorySettings, string $goToTool	extrudeToolScript.mel	done	scripts/others/extrudeToolScript.mel
@@ -11232,7 +11232,7 @@ performSurfaceClose	string	int $action, string $goToTool	performSurfaceClose.mel
 performSurfaceReverse	string	int $action, string $goToTool	performSurfaceReverse.mel	done	scripts/others/performSurfaceReverse.mel
 performSurfaceSampling		int $action	performSurfaceSampling.mel	missing	
 performSweep	string	int $action	performSweep.mel	missing	
-performSweepPreset		int $doHistory, int $curvePartial, int $asPolygons, int $extrudeType, int $pivotType, int $pathFixed, int $profileNormal, // valid only if extrudeType is distance. float $dirX, float $dirY, float $dirZ, float $distance, float $rotate, float $scale, int $degreeAlongLength	performSweepPreset.mel	missing	
+performSweepPreset		int $doHistory, int $curvePartial, int $asPolygons, int $extrudeType, int $pivotType, int $pathFixed, int $profileNormal, // valid only if extrudeType is distance. float $dirX, float $dirY, float $dirZ, float $distance, float $rotate, float $scale, int $degreeAlongLength	performSweepPreset.mel	done	scripts/others/performSweepPreset.mel
 performSymmetrizeUVOptions	string	int $action	performSymmetrizeUVOptions.mel	missing	
 performTangentConstraint	string	int $action	performTangentConstraint.mel	done	scripts/others/performTangentConstraint.mel
 performTargetShapeAdd	string	int $action	performTargetShapeAdd.mel	missing	
