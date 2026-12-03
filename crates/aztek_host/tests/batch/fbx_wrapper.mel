@@ -1,0 +1,64 @@
+// fbxWrapper through the bundled script, with no display: a character, a control set, states, keying groups and the
+// HIK wrappers.
+
+source fbxWrapper;
+
+hikCreateSkeleton -n Hero -ch true;
+string $char = `GetCharacterDef "Hero_Hips"`;
+if (!`objExists $char`)
+    error "GetCharacterDef did not find the character.";
+
+string $set = `CreateControlSet`;
+if (!`objExists $set`)
+    error "CreateControlSet did not make a control set.";
+AddFkToControlSet $set Hero_Hips 0;
+AddIkToControlSet $set Hero_LeftHand 0 1;
+string $fk[] = `getFkNodesFromControlSet $set`;
+string $ik[] = `getIkNodesFromControlSet $set 0`;
+if (size($fk) != 1 || $fk[0] != "Hero_Hips")
+    error "getFkNodesFromControlSet did not find the FK node.";
+if (size($ik) != 1 || $ik[0] != "Hero_LeftHand")
+    error "getIkNodesFromControlSet did not find the IK node.";
+if (`GetControlSetForCharacter $char` != $set)
+    error "GetControlSetForCharacter did not find the set.";
+
+if (`GetHIKNodeCount` <= 0)
+    error "GetHIKNodeCount did not answer.";
+if (`GetHIKNodeIdFromName "Hips"` < 0)
+    error "GetHIKNodeIdFromName did not find Hips.";
+if (`GetHIKEffectorIdFromName "LeftHand"` < 0)
+    error "GetHIKEffectorIdFromName did not find LeftHand.";
+
+string $state = `BuildStateFromFK $set`;
+if (!`objExists $state`)
+    error "BuildStateFromFK did not make a state.";
+string $pin = `CreatePinningNode`;
+if (!`objExists $pin`)
+    error "CreatePinningNode did not make a node.";
+
+createHIKKeyingGroups $char {"FK", "IK"};
+addToKeyingGroups Hero_Hips 0 {"Hero_FK"};
+if (!`objExists ($char + "_FK")`)
+    error "createHIKKeyingGroups did not make the set.";
+
+mayaHIKsetStanceInput $char;
+if (`mayaHIKgetCharacterInput $char` != "Stance")
+    error "mayaHIKsetStanceInput did not set the stance input.";
+mayaHIKsetInactiveStanceInput $char;
+if (`mayaHIKgetCharacterInput $char` != "None")
+    error "mayaHIKsetInactiveStanceInput did not clear the input.";
+mayaHIKcharacterLock $char 1 0;
+if (`mayaHIKisCharacterLocked $char` != 1)
+    error "mayaHIKcharacterLock did not lock the character.";
+mayaHIKcharacterLock $char 0 0;
+mayaHIKenableCharacter $char 0;
+if (`mayaHIKisCharacterEnabled $char` != 0)
+    error "mayaHIKenableCharacter did not disable the character.";
+mayaHIKenableCharacter $char 1;
+
+SetSkROffsetOnCharacter $char 0 10 20 30;
+SetSkSOffsetOnCharacter $char 0 1 1 1;
+SetSkTOffsetOnCharacter $char 0 0 1 0;
+createAuxEffectorFromNode $char 0 "batchAuxEff";
+if (!`objExists batchAuxEff`)
+    error "createAuxEffectorFromNode did not make the effector.";
