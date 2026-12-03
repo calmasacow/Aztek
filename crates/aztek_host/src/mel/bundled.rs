@@ -210,6 +210,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/globalStitchPreset.mel", include_str!("../../../../scripts/others/globalStitchPreset.mel")),
     ("others/globalStitchToolScript.mel", include_str!("../../../../scripts/others/globalStitchToolScript.mel")),
     ("others/gpuCacheCreateUI.mel", include_str!("../../../../scripts/others/gpuCacheCreateUI.mel")),
+    ("others/graphEditorPanel.mel", include_str!("../../../../scripts/others/graphEditorPanel.mel")),
     ("others/hideKeepSelection.mel", include_str!("../../../../scripts/others/hideKeepSelection.mel")),
     ("others/hikCharacterControlsUI.mel", include_str!("../../../../scripts/others/hikCharacterControlsUI.mel")),
     ("others/hikGlobalUtils.mel", include_str!("../../../../scripts/others/hikGlobalUtils.mel")),
