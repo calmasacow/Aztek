@@ -5863,6 +5863,13 @@ scenes: the same picture but for line edges.
   done. Four are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no surfaceFlow command, so the
   flow is a transform network, the goal is a locator, and the manipulators are locators. Unchecked against the
   reference.
+- 03/12/2026: AEmeshTemplate (46 procedures): the polygon mesh Attribute Editor template. The mesh, tangent-space,
+  smooth-mesh, displacement and mesh-component sections; the display colour channel and RGBA controls; the tangent-space
+  menus and callback; the smooth-mesh global, custom and map-border controls, warnings and enable state; the
+  displacement controls; the mesh display/topology checks and the template's custom entries are here. 35 procedures are
+  done. Eleven are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the native Attribute Editor draws its own
+  page, and the mesh node lacks the display colour, tangent-space, displacement and smooth-draw-type attributes, so that
+  state is kept in optionVars. Unchecked against the reference.
 - 03/12/2026: AEsculptTemplate (34 procedures): the sculpt deformer Attribute Editor template. The sculpt and advanced
   sections, the max-displacement and advanced attribute controls, the sculpt-mode and inside-mode queries, the
   visualizer mesh/shader, paint target, texture update and script-job bookkeeping, the callbacks, safe delete and debug
