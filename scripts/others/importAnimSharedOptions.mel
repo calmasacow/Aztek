@@ -1,0 +1,437 @@
+// importAnimSharedOptions: the options shared by the animation import windows. It builds the shared controls, keeps
+// their optionVars, returns the time range part of an import command and handles the directory and file choices for
+// the map and template files. It is UI and option state only; the import itself is elsewhere.
+
+global string $gImportAnimSharedCategory = "Animation.Import.ATOM";
+global string $gImportAnimDirectory = "";
+global string $gImportAnimMapDirectory = "";
+global string $gImportAnimMapFile = "";
+global string $gImportAnimTemplateDirectory = "";
+global string $gImportAnimTemplateFile = "";
+global string $gImportAnimTemplateType = "";
+
+proc int importAnimGetInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc float importAnimGetFloat(string $name, float $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string importAnimGetString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+// The defaults for the shared options.
+global proc setImportAnimSharedOptionVars(int $forceFactorySettings, string $category)
+{
+    global string $gImportAnimSharedCategory;
+    string $cat = $category == "" ? $gImportAnimSharedCategory : $category;
+    optionVar -init $forceFactorySettings -category $cat
+        -iv animationImportChannels 1
+        -iv animationImportConstraints 1
+        -iv animationImportDrivenKeys 1
+        -iv animationImportDeformers 1
+        -iv animationImportShaders 0
+        -iv animationImportLights 0
+        -iv animationImportCameras 0
+        -iv animationImportHierarchy 1
+        -iv animationImportExtras 0
+        -iv animationImportRemap 0
+        -iv animationImportSDKs 0
+        -iv animationImportTimeRange 1
+        -iv animationImportDestStart 1
+        -iv animationImportDestEnd 10
+        -iv animationImportSourceStart 1
+        -iv animationImportSourceEnd 10
+        -iv animationImportImportMethod 1
+        -iv animationImportMatchMethod 1
+        -iv animationImportOptionsEnable 1
+        -iv animationImportHierarchyEnable 1;
+}
+
+proc int importAnimCheck(string $control, string $name, int $fallback)
+{
+    if (`control -exists $control`) {
+        return `checkBoxGrp -query -v1 $control`;
+    }
+    return importAnimGetInt($name, $fallback);
+}
+
+proc int importAnimRadio(string $control, string $name, int $fallback)
+{
+    if (`control -exists $control`) {
+        return `radioButtonGrp -query -select $control`;
+    }
+    return importAnimGetInt($name, $fallback);
+}
+
+proc float importAnimField(string $control, string $name, float $fallback)
+{
+    if (`control -exists $control`) {
+        float $value = `floatFieldGrp -query -value $control`;
+        return $value;
+    }
+    return importAnimGetFloat($name, $fallback);
+}
+
+proc string importAnimTextField(string $control, string $name, string $fallback)
+{
+    if (`control -exists $control`) {
+        return `textFieldGrp -query -text $control`;
+    }
+    return importAnimGetString($name, $fallback);
+}
+
+proc importAnimPutCheck(string $control, string $name, int $value)
+{
+    optionVar -intValue $name $value;
+    if (`control -exists $control`) {
+        checkBoxGrp -edit -v1 ($value != 0) $control;
+    }
+}
+
+proc importAnimPutRadio(string $control, string $name, int $value)
+{
+    optionVar -intValue $name $value;
+    if (`control -exists $control`) {
+        radioButtonGrp -edit -select $value $control;
+    }
+}
+
+// The shared controls, in the current parent layout.
+global proc importAnimSharedOptions(int $includeExtras)
+{
+    if (`control -exists animationImportSharedLayout`) {
+        return;
+    }
+    columnLayout animationImportSharedLayout;
+    checkBoxGrp -label "Use Shared Options" -v1 (importAnimGetInt("animationImportOptionsEnable", 1)) -cc "animImportOptionsEnable" animImportOptionsEnableChk;
+    checkBoxGrp -label "Channels" -v1 (importAnimGetInt("animationImportChannels", 1)) -cc "importAnimSharedOptionsCallback" animationImportChannelsChk;
+    checkBoxGrp -label "Constraints" -v1 (importAnimGetInt("animationImportConstraints", 1)) -cc "importAnimSharedOptionsCallback" animationImportConstraintsChk;
+    checkBoxGrp -label "Driven Keys" -v1 (importAnimGetInt("animationImportDrivenKeys", 1)) -cc "importAnimSharedOptionsCallback" animationImportDrivenKeysChk;
+    checkBoxGrp -label "Deformers" -v1 (importAnimGetInt("animationImportDeformers", 1)) -cc "importAnimSharedOptionsCallback" animationImportDeformersChk;
+    checkBoxGrp -label "Shaders" -v1 (importAnimGetInt("animationImportShaders", 0)) -cc "importAnimSharedOptionsCallback" animationImportShadersChk;
+    checkBoxGrp -label "Lights" -v1 (importAnimGetInt("animationImportLights", 0)) -cc "importAnimSharedOptionsCallback" animationImportLightsChk;
+    checkBoxGrp -label "Cameras" -v1 (importAnimGetInt("animationImportCameras", 0)) -cc "importAnimSharedOptionsCallback" animationImportCamerasChk;
+    checkBoxGrp -label "Hierarchy" -v1 (importAnimGetInt("animationImportHierarchy", 1)) -cc "atomImportHierarchyOptionEnable" animationImportHierarchyChk;
+    if ($includeExtras) {
+        checkBoxGrp -label "Extra Attributes" -v1 (importAnimGetInt("animationImportExtras", 0)) -cc "importAnimSharedOptionsCallback" animationImportExtrasChk;
+        checkBoxGrp -label "Remap Nodes" -v1 (importAnimGetInt("animationImportRemap", 0)) -cc "importAnimSharedOptionsCallback" animationImportRemapChk;
+        checkBoxGrp -label "SDK Groups" -v1 (importAnimGetInt("animationImportSDKs", 0)) -cc "importAnimSharedOptionsCallback" animationImportSDKsChk;
+    }
+    radioButtonGrp -numberOfRadioButtons 3 -label "Time Range" -labelArray3 "File" "Custom" "Current" -select (importAnimGetInt("animationImportTimeRange", 1)) -cc "importAnimSharedOptionsCallback" animationImportTimeRangeRadio;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Import Method" -labelArray2 "Import" "Replace" -select (importAnimGetInt("animationImportImportMethod", 1)) -cc "importAnimSharedOptionsCallback" animationImportImportMethodRadio;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Match Method" -labelArray2 "By Name" "By Order" -select (importAnimGetInt("animationImportMatchMethod", 1)) -cc "importAnimSharedOptionsCallback" animationImportMatchMethodRadio;
+    floatFieldGrp -label "Destination Start" -value (importAnimGetFloat("animationImportDestStart", 1)) animationImportDestStartField;
+    floatFieldGrp -label "Destination End" -value (importAnimGetFloat("animationImportDestEnd", 10)) animationImportDestEndField;
+    floatFieldGrp -label "Source Start" -value (importAnimGetFloat("animationImportSourceStart", 1)) animationImportSourceStartField;
+    floatFieldGrp -label "Source End" -value (importAnimGetFloat("animationImportSourceEnd", 10)) animationImportSourceEndField;
+    setParent ..;
+    importAnimUpdateSharedOptions();
+    updateOptionsAndUiBasedOnFileSettings({});
+}
+
+// Read the controls back into their option vars.
+global proc importAnimSharedOptionsCallback()
+{
+    optionVar -intValue animationImportChannels (importAnimCheck("animationImportChannelsChk", "animationImportChannels", 1));
+    optionVar -intValue animationImportConstraints (importAnimCheck("animationImportConstraintsChk", "animationImportConstraints", 1));
+    optionVar -intValue animationImportDrivenKeys (importAnimCheck("animationImportDrivenKeysChk", "animationImportDrivenKeys", 1));
+    optionVar -intValue animationImportDeformers (importAnimCheck("animationImportDeformersChk", "animationImportDeformers", 1));
+    optionVar -intValue animationImportShaders (importAnimCheck("animationImportShadersChk", "animationImportShaders", 0));
+    optionVar -intValue animationImportLights (importAnimCheck("animationImportLightsChk", "animationImportLights", 0));
+    optionVar -intValue animationImportCameras (importAnimCheck("animationImportCamerasChk", "animationImportCameras", 0));
+    optionVar -intValue animationImportHierarchy (importAnimCheck("animationImportHierarchyChk", "animationImportHierarchy", 1));
+    optionVar -intValue animationImportExtras (importAnimCheck("animationImportExtrasChk", "animationImportExtras", 0));
+    optionVar -intValue animationImportRemap (importAnimCheck("animationImportRemapChk", "animationImportRemap", 0));
+    optionVar -intValue animationImportSDKs (importAnimCheck("animationImportSDKsChk", "animationImportSDKs", 0));
+    optionVar -intValue animationImportTimeRange (importAnimRadio("animationImportTimeRangeRadio", "animationImportTimeRange", 1));
+    optionVar -intValue animationImportImportMethod (importAnimRadio("animationImportImportMethodRadio", "animationImportImportMethod", 1));
+    optionVar -intValue animationImportMatchMethod (importAnimRadio("animationImportMatchMethodRadio", "animationImportMatchMethod", 1));
+    optionVar -floatValue animationImportDestStart (importAnimField("animationImportDestStartField", "animationImportDestStart", 1));
+    optionVar -floatValue animationImportDestEnd (importAnimField("animationImportDestEndField", "animationImportDestEnd", 10));
+    optionVar -floatValue animationImportSourceStart (importAnimField("animationImportSourceStartField", "animationImportSourceStart", 1));
+    optionVar -floatValue animationImportSourceEnd (importAnimField("animationImportSourceEndField", "animationImportSourceEnd", 10));
+    atomImportHierarchyOptionEnable();
+}
+
+// Put the option vars back into the controls.
+global proc importAnimUpdateSharedOptions()
+{
+    importAnimPutCheck("animationImportChannelsChk", "animationImportChannels", importAnimGetInt("animationImportChannels", 1));
+    importAnimPutCheck("animationImportConstraintsChk", "animationImportConstraints", importAnimGetInt("animationImportConstraints", 1));
+    importAnimPutCheck("animationImportDrivenKeysChk", "animationImportDrivenKeys", importAnimGetInt("animationImportDrivenKeys", 1));
+    importAnimPutCheck("animationImportDeformersChk", "animationImportDeformers", importAnimGetInt("animationImportDeformers", 1));
+    importAnimPutCheck("animationImportShadersChk", "animationImportShaders", importAnimGetInt("animationImportShaders", 0));
+    importAnimPutCheck("animationImportLightsChk", "animationImportLights", importAnimGetInt("animationImportLights", 0));
+    importAnimPutCheck("animationImportCamerasChk", "animationImportCameras", importAnimGetInt("animationImportCameras", 0));
+    importAnimPutCheck("animationImportHierarchyChk", "animationImportHierarchy", importAnimGetInt("animationImportHierarchy", 1));
+    importAnimPutCheck("animationImportExtrasChk", "animationImportExtras", importAnimGetInt("animationImportExtras", 0));
+    importAnimPutCheck("animationImportRemapChk", "animationImportRemap", importAnimGetInt("animationImportRemap", 0));
+    importAnimPutCheck("animationImportSDKsChk", "animationImportSDKs", importAnimGetInt("animationImportSDKs", 0));
+    importAnimPutRadio("animationImportTimeRangeRadio", "animationImportTimeRange", importAnimGetInt("animationImportTimeRange", 1));
+    importAnimPutRadio("animationImportImportMethodRadio", "animationImportImportMethod", importAnimGetInt("animationImportImportMethod", 1));
+    importAnimPutRadio("animationImportMatchMethodRadio", "animationImportMatchMethod", importAnimGetInt("animationImportMatchMethod", 1));
+    if (`control -exists animationImportDestStartField`) {
+        floatFieldGrp -edit -value (importAnimGetFloat("animationImportDestStart", 1)) animationImportDestStartField;
+        floatFieldGrp -edit -value (importAnimGetFloat("animationImportDestEnd", 10)) animationImportDestEndField;
+        floatFieldGrp -edit -value (importAnimGetFloat("animationImportSourceStart", 1)) animationImportSourceStartField;
+        floatFieldGrp -edit -value (importAnimGetFloat("animationImportSourceEnd", 10)) animationImportSourceEndField;
+    }
+}
+
+// The time range as the flags an import takes.
+global proc string createTimeOptionString()
+{
+    int $range = importAnimGetTimeRange();
+    if ($range == 2) {
+        return ("-startTime " + importAnimGetDestinationStart() + " -endTime " + importAnimGetDestinationEnd());
+    }
+    if ($range == 3) {
+        return "-timeRange current";
+    }
+    return "-timeRange file";
+}
+
+global proc float importAnimGetDestinationStart()
+{
+    return importAnimField("animationImportDestStartField", "animationImportDestStart", 1);
+}
+
+global proc float importAnimGetDestinationEnd()
+{
+    return importAnimField("animationImportDestEndField", "animationImportDestEnd", 10);
+}
+
+global proc float importAnimGetSourceStart()
+{
+    return importAnimField("animationImportSourceStartField", "animationImportSourceStart", 1);
+}
+
+global proc float importAnimGetSourceEnd()
+{
+    return importAnimField("animationImportSourceEndField", "animationImportSourceEnd", 10);
+}
+
+global proc int importAnimGetTimeRange()
+{
+    return importAnimRadio("animationImportTimeRangeRadio", "animationImportTimeRange", 1);
+}
+
+global proc int importAnimImportMethod()
+{
+    return importAnimRadio("animationImportImportMethodRadio", "animationImportImportMethod", 1);
+}
+
+global proc int importAnimMatchMethod()
+{
+    return importAnimRadio("animationImportMatchMethodRadio", "animationImportMatchMethod", 1);
+}
+
+// A command line the import can run with the shared options.
+global proc string importAnimGetCommand()
+{
+    string $command = "file -import -type \"atomImport\"";
+    $command += " -importMethod " + importAnimImportMethod();
+    $command += " -matchMethod " + importAnimMatchMethod();
+    $command += " " + createTimeOptionString();
+    return $command;
+}
+
+// Enable only the controls whose settings the file carries.
+global proc updateOptionsAndUiBasedOnFileSettings(string $optionList[])
+{
+    string $controls[] = {
+        "animationImportChannelsChk", "animationImportConstraintsChk", "animationImportDrivenKeysChk",
+        "animationImportDeformersChk", "animationImportShadersChk", "animationImportLightsChk",
+        "animationImportCamerasChk", "animationImportHierarchyChk", "animationImportExtrasChk",
+        "animationImportRemapChk", "animationImportSDKsChk"
+    };
+    string $names[] = {
+        "animationImportChannels", "animationImportConstraints", "animationImportDrivenKeys",
+        "animationImportDeformers", "animationImportShaders", "animationImportLights",
+        "animationImportCameras", "animationImportHierarchy", "animationImportExtras",
+        "animationImportRemap", "animationImportSDKs"
+    };
+    int $at = 0;
+    while ($at < size($controls)) {
+        int $present = size($optionList) == 0;
+        int $scan = 0;
+        while ($scan < size($optionList)) {
+            if ($optionList[$scan] == $names[$at] || $optionList[$scan] == $controls[$at]) {
+                $present = 1;
+            }
+            $scan++;
+        }
+        if (`control -exists $controls[$at]`) {
+            checkBoxGrp -edit -enable $present $controls[$at];
+        }
+        $at++;
+    }
+}
+
+// Enable the shared option controls, except when their master switch is off.
+global proc animImportOptionsEnable()
+{
+    int $enabled = importAnimCheck("animImportOptionsEnableChk", "animationImportOptionsEnable", 1);
+    optionVar -intValue animationImportOptionsEnable $enabled;
+    string $controls[] = {
+        "animationImportChannelsChk", "animationImportConstraintsChk", "animationImportDrivenKeysChk",
+        "animationImportDeformersChk", "animationImportShadersChk", "animationImportLightsChk",
+        "animationImportCamerasChk", "animationImportHierarchyChk", "animationImportTimeRangeRadio",
+        "animationImportImportMethodRadio", "animationImportMatchMethodRadio",
+        "animationImportDestStartField", "animationImportDestEndField",
+        "animationImportSourceStartField", "animationImportSourceEndField"
+    };
+    for ($control in $controls) {
+        if (`control -exists $control`) {
+            control -edit -enable $enabled $control;
+        }
+    }
+}
+
+// The hierarchy choice is only available when importing rather than replacing.
+global proc atomImportHierarchyOptionEnable()
+{
+    int $method = importAnimGetInt("animationImportImportMethod", 1);
+    int $enabled = importAnimGetInt("animationImportHierarchyEnable", 1);
+    optionVar -intValue animationImportHierarchyEnable $enabled;
+    if (`control -exists animationImportHierarchyChk`) {
+        checkBoxGrp -edit -enable ($method == 1 && $enabled != 0) animationImportHierarchyChk;
+    }
+}
+
+// The directory the import starts in.
+global proc string animImportGetCurrentDir()
+{
+    global string $gImportAnimDirectory;
+    string $dir = importAnimGetString("animImportDirectory", $gImportAnimDirectory);
+    if ($dir == "") {
+        $dir = `workspace -query -fileRuleEntry "sourceImages"`;
+        if ($dir == "") {
+            $dir = `workspace -query -rootDirectory`;
+        }
+    }
+    $gImportAnimDirectory = $dir;
+    return $dir;
+}
+
+global proc animImportSetDirOptionVar()
+{
+    global string $gImportAnimDirectory;
+    string $dir = importAnimTextField("animImportDirectoryField", "animImportDirectory", $gImportAnimDirectory);
+    $gImportAnimDirectory = $dir;
+    optionVar -stringValue animImportDirectory $dir;
+}
+
+global proc string animImportGetMapFile(string $controlName)
+{
+    global string $gImportAnimMapFile;
+    string $file = importAnimTextField($controlName, "animImportMapFile", $gImportAnimMapFile);
+    $gImportAnimMapFile = $file;
+    return $file;
+}
+
+global proc string atomImportMapGetCurrentDir()
+{
+    global string $gImportAnimMapDirectory;
+    string $dir = importAnimGetString("atomImportMapDirectory", $gImportAnimMapDirectory);
+    if ($dir == "") {
+        $dir = animImportGetCurrentDir();
+    }
+    $gImportAnimMapDirectory = $dir;
+    return $dir;
+}
+
+global proc atomImportMapSetDirOptionVar()
+{
+    global string $gImportAnimMapDirectory;
+    string $dir = importAnimTextField("atomImportMapDirField", "atomImportMapDirectory", $gImportAnimMapDirectory);
+    $gImportAnimMapDirectory = $dir;
+    optionVar -stringValue atomImportMapDirectory $dir;
+}
+
+global proc int atomImportMapSetFile(int $file)
+{
+    global string $gImportAnimMapFile;
+    string $chosen = "";
+    if ($file == 1) {
+        string $picked[] = `fileDialog2 -caption "Import Map File" -fileMode 1 -startingDirectory (atomImportMapGetCurrentDir())`;
+        if (size($picked) > 0) {
+            $chosen = $picked[0];
+        }
+    } else {
+        $chosen = importAnimTextField("atomImportMapFileField", "animImportMapFile", $gImportAnimMapFile);
+    }
+    if ($chosen == "") {
+        return 0;
+    }
+    $gImportAnimMapFile = $chosen;
+    optionVar -stringValue animImportMapFile $chosen;
+    if (`control -exists atomImportMapFileField`) {
+        textFieldGrp -edit -text $chosen atomImportMapFileField;
+    }
+    return 1;
+}
+
+global proc string atomImportTemplateGetCurrentDir()
+{
+    global string $gImportAnimTemplateDirectory;
+    string $dir = importAnimGetString("atomImportTemplateDirectory", $gImportAnimTemplateDirectory);
+    if ($dir == "") {
+        $dir = animImportGetCurrentDir();
+    }
+    $gImportAnimTemplateDirectory = $dir;
+    return $dir;
+}
+
+global proc atomImportTemplateSetDirOptionVar()
+{
+    global string $gImportAnimTemplateDirectory;
+    string $dir = importAnimTextField("atomImportTemplateDirField", "atomImportTemplateDirectory", $gImportAnimTemplateDirectory);
+    $gImportAnimTemplateDirectory = $dir;
+    optionVar -stringValue atomImportTemplateDirectory $dir;
+}
+
+global proc atomImportTemplateBrowseForFile()
+{
+    atomImportTemplateSetFile(1, importAnimGetString("atomImportTemplateType", ""));
+}
+
+global proc int atomImportTemplateSetFile(int $file, string $type)
+{
+    global string $gImportAnimTemplateFile, $gImportAnimTemplateType;
+    string $chosen = "";
+    if ($file == 1) {
+        string $picked[] = `fileDialog2 -caption "Import Template File" -fileMode 1 -startingDirectory (atomImportTemplateGetCurrentDir())`;
+        if (size($picked) > 0) {
+            $chosen = $picked[0];
+        }
+    } else {
+        $chosen = importAnimTextField("atomImportTemplateFileField", "atomImportTemplateFile", $gImportAnimTemplateFile);
+    }
+    if ($chosen == "") {
+        return 0;
+    }
+    $gImportAnimTemplateFile = $chosen;
+    $gImportAnimTemplateType = $type;
+    optionVar -stringValue atomImportTemplateFile $chosen;
+    optionVar -stringValue atomImportTemplateType $type;
+    if (`control -exists atomImportTemplateFileField`) {
+        textFieldGrp -edit -text $chosen atomImportTemplateFileField;
+    }
+    return 1;
+}

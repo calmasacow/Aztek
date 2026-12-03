@@ -2599,12 +2599,12 @@ animImportAtomFileCallBack			performImportAnim.mel	missing
 animImportBrowseForFile			performImportAnim.mel	missing	
 animImportCallback		string $parent, int $doIt	performImportAnim.mel	missing	
 animImportExportInitStrings			animImportExportInitStrings.mel	missing	
-animImportGetCurrentDir	string		importAnimSharedOptions.mel	missing	
-animImportGetMapFile		string $controlName	importAnimSharedOptions.mel	missing	
+animImportGetCurrentDir	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+animImportGetMapFile		string $controlName	importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 animImportHelpPictures			animImportOptions.mel	missing	
 animImportOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	animImportOptions.mel	missing	
-animImportOptionsEnable			importAnimSharedOptions.mel	missing	
-animImportSetDirOptionVar			importAnimSharedOptions.mel	missing	
+animImportOptionsEnable			importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+animImportSetDirOptionVar			importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 animImportSetFile	int	string $file, string $type	performImportAnim.mel	missing	
 animImportSetup		string $parent, int $forceFactorySettings	performImportAnim.mel	missing	
 animLayerAddObjectsAllKeyableOffCB			performAnimLayerAddObjects.mel	done	scripts/others/performAnimLayerAddObjects.mel
@@ -3127,14 +3127,14 @@ atomExportTemplateGetCurrentDir	string		exportAnimSharedOptions.mel	missing
 atomExportTemplateSetDirOptionVar			exportAnimSharedOptions.mel	missing	
 atomExportTemplateSetFile	int	string $file, string $type	exportAnimSharedOptions.mel	missing	
 atomGetAllLayersOrdered	string[]		atomLayerCommands.mel	missing	
-atomImportHierarchyOptionEnable			importAnimSharedOptions.mel	missing	
-atomImportMapGetCurrentDir	string		importAnimSharedOptions.mel	missing	
-atomImportMapSetDirOptionVar			importAnimSharedOptions.mel	missing	
-atomImportMapSetFile	int	string $file	importAnimSharedOptions.mel	missing	
-atomImportTemplateBrowseForFile			importAnimSharedOptions.mel	missing	
-atomImportTemplateGetCurrentDir	string		importAnimSharedOptions.mel	missing	
-atomImportTemplateSetDirOptionVar			importAnimSharedOptions.mel	missing	
-atomImportTemplateSetFile	int	string $file, string $type	importAnimSharedOptions.mel	missing	
+atomImportHierarchyOptionEnable			importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+atomImportMapGetCurrentDir	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+atomImportMapSetDirOptionVar			importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+atomImportMapSetFile	int	string $file	importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+atomImportTemplateBrowseForFile			importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+atomImportTemplateGetCurrentDir	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+atomImportTemplateSetDirOptionVar			importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+atomImportTemplateSetFile	int	string $file, string $type	importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 atomTemplateBrowseForFile			createATOMTemplate.mel	missing	
 atomTemplateCallback		string $parent, int $doIt	createATOMTemplate.mel	missing	
 atomTemplateGetChannelAttributes	string		createATOMTemplate.mel	missing	
@@ -5387,7 +5387,7 @@ createTextureWindow		string $whichPanel	texturePanel.mel	missing
 createTimeEditor		string $whichPanel	teEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 createTimeEditorMenuItems		string $parent	dagMenuProc.mel	missing	
 createTimeEditorSelectClipMenuItems		int $includeParent	dagMenuProc.mel	missing	
-createTimeOptionString	string		importAnimSharedOptions.mel	missing	
+createTimeOptionString	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 createTraversalMenuItems		string $parent, string $item	createTraversalMenuItems.mel	missing	
 createTurbulenceField	string	string $fireShape	fireEffect.mel	missing	
 createTurbulenceLayout		string $parent	dynCreateLayout.mel	missing	
@@ -8861,17 +8861,17 @@ imageWindowPanel		string $panelName	imageWindowPanel.mel	missing
 imageWindowTakeSnapshot		int $resX, int $resY, string $camera	imageWindowPanel.mel	missing	
 importAllOptionsUIBuilder		string $parent	renderSetupImportExportCallbacks.mel	missing	
 importAllOptionsUIContentBuilder		string $parent, string $selection	renderSetupImportExportCallbacks.mel	missing	
-importAnimGetCommand	string		importAnimSharedOptions.mel	missing	
-importAnimGetDestinationEnd	float		importAnimSharedOptions.mel	missing	
-importAnimGetDestinationStart	float		importAnimSharedOptions.mel	missing	
-importAnimGetSourceEnd	float		importAnimSharedOptions.mel	missing	
-importAnimGetSourceStart	float		importAnimSharedOptions.mel	missing	
-importAnimGetTimeRange	int		importAnimSharedOptions.mel	missing	
-importAnimImportMethod	int		importAnimSharedOptions.mel	missing	
-importAnimMatchMethod	int		importAnimSharedOptions.mel	missing	
-importAnimSharedOptions		int $includeExtras	importAnimSharedOptions.mel	missing	
-importAnimSharedOptionsCallback			importAnimSharedOptions.mel	missing	
-importAnimUpdateSharedOptions			importAnimSharedOptions.mel	missing	
+importAnimGetCommand	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+importAnimGetDestinationEnd	float		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+importAnimGetDestinationStart	float		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+importAnimGetSourceEnd	float		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+importAnimGetSourceStart	float		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+importAnimGetTimeRange	int		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+importAnimImportMethod	int		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+importAnimMatchMethod	int		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+importAnimSharedOptions		int $includeExtras	importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+importAnimSharedOptionsCallback			importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
+importAnimUpdateSharedOptions			importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 importAOVsOptionsUIBuilder		string $parent	renderSetupImportExportCallbacks.mel	missing	
 importCacheFile	int	string $fileName, string $fileType	doImportCacheArgList.mel	missing	
 importChannelSets		string $filename	customChannelSets.mel	done	scripts/others/customChannelSets.mel
@@ -13243,7 +13243,7 @@ setImageFormat			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE
 setImageOptionVars			imageWindowPanel.mel	missing	
 setImageSizePercent		float $percent	setImageSizePercent.mel	missing	
 setImageTestResolutionVar		int $choice	imageWindowPanel.mel	missing	
-setImportAnimSharedOptionVars		int $forceFactorySettings, string $category	importAnimSharedOptions.mel	missing	
+setImportAnimSharedOptionVars		int $forceFactorySettings, string $category	importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 setInterpolationType		string $bsName, int $targetIndex, float $ibWeight, int $type	blendShapeInterpolationCurve.mel	missing	
 setIsolateSelectAutoAdd		string $editor, int $enable	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 setJointDOFState		string $attrJointTypeX, string $attrJointTypeY, string $attrJointTypeZ	jointTemplateUtils.mel	missing	
@@ -15328,7 +15328,7 @@ updateObjLayerColorType		string $layerColorAttr, string $colorCtrl	AEdrawInfo.me
 updateObjTypeFilterToCheckBox			createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 updateOPACITYColor		string $colorName	colorPrefWnd.mel	missing	
 updateOptionMenu		string $menuName, string $values[], string $selection, int $customMenu	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
-updateOptionsAndUiBasedOnFileSettings		string $optionList[]	importAnimSharedOptions.mel	missing	
+updateOptionsAndUiBasedOnFileSettings		string $optionList[]	importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 updateOptionsState		string $editor	updateOptionsState.mel	missing	
 updateOutlinerPanelMenu		string $menu, string $ed	createOutlinerPanelMenu.mel	done	scripts/others/createOutlinerPanelMenu.mel
 updateOutputTransformLabel		string $menu, string $selection, string $target	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
