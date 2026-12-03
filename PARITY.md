@@ -5640,3 +5640,5 @@ scenes: the same picture but for line edges.
   integer clamping and refresh, defaults, save/restore of the preferences state, plugin sync and the many-shape
   confirmation. Implemented from the procedure names, signatures and the gpuCache command's public flags; the
   reference script was not opened, held or compared against.
+- 03/12/2026: colorSpaceProcedures' getInputColorSpaceNames reads the current config's input spaces through
+  colorManagementPrefs. The controls and callbacks remain.

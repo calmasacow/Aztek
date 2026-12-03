@@ -710,6 +710,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/colorManagementNonLinearSliderUtilities.mel", include_str!("../../../../scripts/startup/colorManagementNonLinearSliderUtilities.mel")),
     ("startup/colorManagementRenderViewUtilities.mel", include_str!("../../../../scripts/startup/colorManagementRenderViewUtilities.mel")),
     ("startup/colorManagementUtilities.mel", include_str!("../../../../scripts/startup/colorManagementUtilities.mel")),
+    ("startup/colorSpaceProcedures.mel", include_str!("../../../../scripts/startup/colorSpaceProcedures.mel")),
     ("startup/createPrefWndUI.mel", include_str!("../../../../scripts/startup/createPrefWndUI.mel")),
     ("startup/doEnableNodeItems.mel", include_str!("../../../../scripts/startup/doEnableNodeItems.mel")),
     ("startup/doHelpMenu.mel", include_str!("../../../../scripts/startup/doHelpMenu.mel")),

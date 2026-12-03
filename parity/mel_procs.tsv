@@ -7380,7 +7380,7 @@ getIndex	int	string $indexString	includeShatterEffectsGlobals.mel	done	scripts/o
 getIndexForBlendShapeTarget	int	string $target, string $blendShape	bsTargetIndex.mel	done	scripts/others/bsTargetIndex.mel
 getIndexFromCurrentUnitCmdValue	int	string $timeUnit	workingTimeUtil.mel	missing	
 getIndexOfLargestEligibleShard	int	string $shardList[], string $badShardList[]	includeShatterEffectsGlobals.mel	missing	
-getInputColorSpaceNames	string[]		colorSpaceProcedures.mel	missing	
+getInputColorSpaceNames	string[]		colorSpaceProcedures.mel	done	colorSpaceProcedures.mel and color_prefs test
 getInternalValence2Verts	string[]	string $inPoly	getInternalValence2Verts.mel	done	scripts/others/getInternalValence2Verts.mel
 getInterpolatorConnectedShapes	string[]	string $tpl	getInterpolatorConnectedShapes.mel	missing	
 getLastSelectedComboShape	string		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
