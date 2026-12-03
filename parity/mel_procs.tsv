@@ -3377,23 +3377,23 @@ bindSkinOptions			performBindSkin.mel	partial	scripts/others/performBindSkin.mel
 bindSkinSetup		string $parent, int $forceFactorySettings	performBindSkin.mel	partial	scripts/others/performBindSkin.mel; the option box is not checked in a running window
 bindUnbindCmd		string $assetInfo, int $mode, int $isSelected, int $isFromTemplate, string $row	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 binNameExistsInHyperShadeBinList	int	string $binName	binNameExistsInHyperShadeBinList.mel	missing	
-birail1Properties			birail1Properties.mel	missing	
-birail1Values		string $toolName	birail1Values.mel	missing	
-birail2Properties			birail2Properties.mel	missing	
-birail2Values		string $toolName	birail2Values.mel	missing	
-birail3Properties			birail3Properties.mel	missing	
-birail3Values		string $toolName	birail3Values.mel	missing	
-birailCallback		string $parent, int $doIt, int $whichOne, string $goToTool	performBirail.mel	missing	
-birailCommonProperties		string $parent, string $numberOfProfiles, string $ctxCmdName	birailCommonProperties.mel	missing	
-birailCommonValues		string $toolName, string $numberOfProfiles, string $ctxCmdName	birailCommonValues.mel	missing	
+birail1Properties			birail1Properties.mel	done	scripts/others/birail1Properties.mel
+birail1Values		string $toolName	birail1Values.mel	done	scripts/others/birail1Values.mel
+birail2Properties			birail2Properties.mel	done	scripts/others/birail2Properties.mel
+birail2Values		string $toolName	birail2Values.mel	done	scripts/others/birail2Values.mel
+birail3Properties			birail3Properties.mel	done	scripts/others/birail3Properties.mel
+birail3Values		string $toolName	birail3Values.mel	done	scripts/others/birail3Values.mel
+birailCallback		string $parent, int $doIt, int $whichOne, string $goToTool	performBirail.mel	done	scripts/others/performBirail.mel
+birailCommonProperties		string $parent, string $numberOfProfiles, string $ctxCmdName	birailCommonProperties.mel	done	scripts/others/birailCommonProperties.mel
+birailCommonValues		string $toolName, string $numberOfProfiles, string $ctxCmdName	birailCommonValues.mel	done	scripts/others/birailCommonValues.mel
 birailHistoryAttributes		string $parent, string $node, string $numberProfiles	birailHistoryAttributes.mel	missing	
 birailHistoryLink		string $parent, string $node, string $numberProfiles	birailHistoryLink.mel	missing	
 birailPreset		string $version, string $args[]	birailPreset.mel	missing	
 birailProfileBlendHistoryAttributes		string $parent, string $numberProfiles, string $firstName, string $secondName	birailHistoryAttributes.mel	missing	
-birailSetup		string $parent, int $forceFactorySettings, int $whichOne, string $goToTool	performBirail.mel	missing	
+birailSetup		string $parent, int $forceFactorySettings, int $whichOne, string $goToTool	performBirail.mel	done	scripts/others/performBirail.mel
 birailToolScript	string	int $setToTool, int $whichOne	birailToolScript.mel	done	scripts/others/birailToolScript.mel
 birailToolSetup		int $forceFactorySettings, string $goToTool	birailToolScript.mel	done	scripts/others/birailToolScript.mel
-birailVisibility		string $parent, int $whichOne, int $showRebuild	performBirail.mel	missing	
+birailVisibility		string $parent, int $whichOne, int $showRebuild	performBirail.mel	done	scripts/others/performBirail.mel
 blackBoxCB		string $nodeName	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 blendAttr		string $attr, float $val	startAttrPreset.mel	missing	
 blendAttrStr		string $attr, string $str	startAttrPreset.mel	missing	
@@ -10557,7 +10557,7 @@ performBevel	string	int $action, string $goToTool	performBevel.mel	done	scripts/
 performBevelOrChamfer			performBevelOrChamfer.mel	missing	
 performBevelPlus	string	int $action, string $goToTool	performBevelPlus.mel	missing	
 performBindSkin	string	int $action	performBindSkin.mel	done	scripts/others/performBindSkin.mel
-performBirail	string	int $action, int $whichOne, string $goToTool	performBirail.mel	missing	
+performBirail	string	int $action, int $whichOne, string $goToTool	performBirail.mel	done	scripts/others/performBirail.mel
 performBlend	string	int $action, string $goToTool	performBlend.mel	missing	
 performBlendClip	string	int $action, string $clipEd	performBlendClip.mel	missing	
 performBlendGiven	string	string $leftEdge[], string $rightEdge[]	performBlendGiven.mel	missing	

@@ -5479,3 +5479,8 @@ scenes: the same picture but for line edges.
   doNormalizeWeightsArgList (skinCluster -normalizeWeights 0, 1 or 2, or -forceNormalizeWeights, on the selection's
   clusters or the option box list's) and setSkinClusterOptionVars (the skin cluster lists' remembered picks). How the
   list's picks combine with the selection is Aztek's own; unchecked against the reference.
+- 03/12/2026: Surfaces > Birail 1, 2 and 3+ run: performBirail (onto singleProfileBirailSurface,
+  doubleProfileBirailSurface and multiProfileBirailSurface: transform control, profile continuity, blend factor,
+  output) with its option box, the tool sheets birail1Values to birail3Values and their Properties, and
+  birailCommonValues and birailCommonProperties. The settings are shared by the three and their names and defaults are
+  Aztek's own; the reference's rebuild options are not there. Unchecked against the reference.
