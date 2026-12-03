@@ -186,7 +186,8 @@ global proc layerEditorExclusiveSoloAnimLayer(string $layers[])
 global proc layerEditorRemoveObjectsAnimLayer(string $layers[])
 {
     for ($l in $layers)
-        animLayer -edit -removeSelectedObjects $l;
+        if (`objExists $l`)
+            catchQuiet(`animLayer -edit -removeSelectedObjects $l`);
 }
 
 // Add Selected Objects: the objects given (the selection when none) go into the layers.
@@ -221,4 +222,1360 @@ global proc layerEditorSelectObjectAnimLayer(string $layers[])
         select -replace $nodes;
     else
         select -clear;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Editor helpers, labels, contribution-map identifiers and defaults.
+
+global string $gLayerEditorTool = "";
+global string $gLayerEditorQuickLayers[];
+global int $gLayerEditorQuickMode = 0;
+
+proc string leTool(string $toolName)
+{
+    global string $gLayerEditorTool;
+    if ($toolName != "")
+        return $toolName;
+    if ($gLayerEditorTool != "")
+        return $gLayerEditorTool;
+    if (`optionVar -exists layerEditorActiveTool`)
+        return `optionVar -query layerEditorActiveTool`;
+    return "";
+}
+
+proc string leList(string $toolName, string $kind)
+{
+    return leTool($toolName) + $kind;
+}
+
+proc string[] leSplit(string $text)
+{
+    string $out[];
+    if ($text != "")
+        tokenize $text "|" $out;
+    return $out;
+}
+
+proc string leJoin(string $items[])
+{
+    return stringArrayToString($items, "|");
+}
+
+proc int leHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc leMenuClear(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+}
+
+proc leSelectInList(string $list, string $item)
+{
+    if (`textScrollList -exists $list`)
+        catchQuiet(`textScrollList -edit -selectItem $item $list`);
+}
+
+proc string leListSelection(string $list)
+{
+    if (!`textScrollList -exists $list`)
+        return "";
+    string $sel[] = `textScrollList -query -selectItem $list`;
+    return size($sel) ? $sel[0] : "";
+}
+
+proc leRefreshAnimList(string $toolName)
+{
+    string $list = leList($toolName, "AnimList");
+    if (!`textScrollList -exists $list`)
+        return;
+    textScrollList -edit -removeAll $list;
+    for ($layer in buildAnimLayerArray())
+        textScrollList -edit -append $layer $list;
+}
+
+proc leRefreshRenderList(string $toolName)
+{
+    string $list = leList($toolName, "RenderList");
+    if (!`textScrollList -exists $list`)
+        return;
+    textScrollList -edit -removeAll $list;
+    for ($layer in buildRenderLayerArray())
+        textScrollList -edit -append $layer $list;
+}
+
+proc leRefreshDisplayList(string $toolName)
+{
+    string $list = leList($toolName, "DisplayList");
+    if (!`textScrollList -exists $list`)
+        return;
+    textScrollList -edit -removeAll $list;
+    for ($layer in `ls -type displayLayer`)
+        textScrollList -edit -append $layer $list;
+}
+
+global proc string displayLabel(int $showNamespace, string $layer)
+{
+    if ($layer == "" || !`objExists $layer`)
+        return $layer;
+    if ($showNamespace)
+        return $layer;
+    return `match "[^:|]*$" $layer`;
+}
+
+global proc string displayLabelRenderLayer(int $showNamespace, string $layer)
+{
+    return displayLabel($showNamespace, $layer);
+}
+
+global proc string blendModeOptions_AttrToUI(int $attrVal)
+{
+    string $modes[] = {"Over", "Add", "Subtract", "Multiply", "Screen"};
+    if ($attrVal < 0 || $attrVal >= size($modes))
+        return "Over";
+    return $modes[$attrVal];
+}
+
+global proc int blendModeOptions_UIToAttr(string $ui)
+{
+    string $modes[] = {"Over", "Add", "Subtract", "Multiply", "Screen"};
+    int $at = stringArrayFind($ui, 0, $modes);
+    return ($at < 0) ? 0 : $at;
+}
+
+global proc string buildLayerContMapIdent(string $layer, string $map)
+{
+    return $layer + "::" + $map;
+}
+
+global proc string[] parseLayerContMapIdent(string $ident)
+{
+    string $parts[];
+    tokenize $ident "::" $parts;
+    return $parts;
+}
+
+global proc layerInitialiseParameterDefaults()
+{
+    if (!`optionVar -exists layerEditorShowNamespaces`) optionVar -intValue layerEditorShowNamespaces 0;
+    if (!`optionVar -exists layerEditorBlendMode`) optionVar -intValue layerEditorBlendMode 0;
+    if (!`optionVar -exists layerEditorRenderCopyMode`) optionVar -intValue layerEditorRenderCopyMode 0;
+    if (!`optionVar -exists layerEditorRenderCopyOptions`) optionVar -intValue layerEditorRenderCopyOptions 0;
+    if (!`optionVar -exists layerEditorAnimShowOptions`) optionVar -intValue layerEditorAnimShowOptions 0;
+    if (!`optionVar -exists layerEditorPreferredForAll`) optionVar -intValue layerEditorPreferredForAll 0;
+    if (!`optionVar -exists layerEditorSelectedForAll`) optionVar -intValue layerEditorSelectedForAll 0;
+    if (!`optionVar -exists layerEditorActiveTool`) optionVar -stringValue layerEditorActiveTool "layerEditor";
+    if (!`optionVar -exists layerEditorContMaps`) optionVar -stringValue layerEditorContMaps "";
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Animation layer callbacks and state.
+
+global proc animLayerEditorDoNothingSJ()
+{
+}
+
+global proc animLayerEditorOnSelect(string $item, int $itemSelected)
+{
+    optionVar -intValue ("layerSelected_" + $item) $itemSelected;
+    if (`objExists $item`)
+        catchQuiet(`animLayer -edit -selected $itemSelected $item`);
+}
+
+global proc animLayerEditorUpdateWeightSJ(string $pTool, string $pWeightAttribute)
+{
+    if (`floatField -exists $pWeightAttribute`)
+        catchQuiet(`floatField -edit -value (getAttr ($pTool + ".weight")) $pWeightAttribute`);
+}
+
+global proc animLayerExpandCollapseCallback(string $item, int $expand)
+{
+    if (`objExists $item`)
+        catchQuiet(`animLayer -edit -collapse (!$expand) $item`);
+}
+
+global proc animLayerGhostCallBack(string $animLayerEditor, string $item, int $buttonState)
+{
+    if (`objExists $item`)
+        catchQuiet(`animLayer -edit -ghost $buttonState $item`);
+}
+
+global proc animLayerGhostColorChanged(string $layer)
+{
+    if (!`objExists $layer`)
+        return;
+    int $color = 0;
+    if (`optionVar -exists ("layerGhostColor_" + $layer)`)
+        $color = `optionVar -query ("layerGhostColor_" + $layer)`;
+    catchQuiet(`animLayer -edit -ghostColor $color $layer`);
+}
+
+global proc animLayerGhostRightCallBack(string $item, int $buttonState)
+{
+    optionVar -intValue ("layerGhostRight_" + $item) $buttonState;
+    animLayerGhostColorChanged($item);
+}
+
+global proc animLayerLockCallBack(string $item, int $buttonState)
+{
+    if (`objExists $item`)
+        catchQuiet(`animLayer -edit -lock $buttonState $item`);
+}
+
+global proc animLayerMuteCallBack(string $item, int $buttonState)
+{
+    if (`objExists $item`)
+        catchQuiet(`animLayer -edit -mute $buttonState $item`);
+}
+
+global proc animLayerSoloCallBack(string $item, int $buttonState)
+{
+    if (`objExists $item`)
+        catchQuiet(`animLayer -edit -solo $buttonState $item`);
+}
+
+global proc animLayerEditLabelCallback(string $item, string $newLabel)
+{
+    if ($item != "" && $newLabel != "" && `objExists $item`)
+        catchQuiet(`rename $item $newLabel`);
+}
+
+global proc animLayerDragAndDropCallback(string $dropItems[], string $oldParents[], int $oldIndexes[], string $newParent, int $newIndex[], string $newItemPrev, string $newItemNext)
+{
+    for ($item in $dropItems) {
+        if (!`objExists $item`)
+            continue;
+        if ($newParent != "")
+            catchQuiet(`animLayer -edit -parent $newParent $item`);
+        if ($newItemPrev != "" && `objExists $newItemPrev`)
+            catchQuiet(`animLayer -edit -moveLayerAfter $newItemPrev $item`);
+        else if ($newItemNext != "" && `objExists $newItemNext`)
+            catchQuiet(`animLayer -edit -moveLayerBefore $newItemNext $item`);
+    }
+    updateAnimLayerEditor(leTool(""));
+}
+
+global proc string[] getSelectedAnimLayer(string $toolName)
+{
+    string $list = leList($toolName, "AnimList");
+    string $sel[];
+    if (`textScrollList -exists $list`) {
+        string $picked[] = `textScrollList -query -selectItem $list`;
+        if (size($picked))
+            $sel[0] = $picked[0];
+    }
+    if (size($sel) == 0) {
+        string $var = "layerEditorSelectedAnimLayers";
+        if (`optionVar -exists $var`)
+            $sel = leSplit(`optionVar -query $var`);
+        if (size($sel) == 0)
+            $sel = `ls -selection -type animLayer`;
+    }
+    return $sel;
+}
+
+global proc deselectAnimLayers(string $toolName, string $layers[])
+{
+    for ($layer in $layers)
+        if (`objExists $layer`)
+            catchQuiet(`animLayer -edit -selected false $layer`);
+    updateAnimLayerEditor($toolName);
+}
+
+global proc getAffectedLayers(string $selected[])
+{
+    string $out[];
+    if (size($selected))
+        catchQuiet($out = `animLayer -query -affectedLayers $selected`);
+    return $out;
+}
+
+global proc int isAffectedLayer(string $layer, string $affectedLayers[], int $recursive)
+{
+    if (stringArrayContains($layer, $affectedLayers))
+        return 1;
+    if (!$recursive)
+        return 0;
+    for ($affected in $affectedLayers) {
+        if (!`objExists $affected`)
+            continue;
+        string $kids[] = `animLayer -query -children $affected`;
+        if (isAffectedLayer($layer, $kids, 0))
+            return 1;
+    }
+    return 0;
+}
+
+global proc animLayerWarnNonEmptyAccChange(string $layers[])
+{
+    for ($layer in $layers) {
+        string $attrs[] = `animLayer -query -attribute $layer`;
+        if (size($attrs))
+            warning ("Changing the accumulation of " + $layer + " changes how its channels combine.");
+    }
+}
+
+global proc animLayersExport(string $layers[], int $branch)
+{
+    optionVar -stringValue layerEditorExportLayers (leJoin($layers));
+    optionVar -intValue layerEditorExportBranch $branch;
+}
+
+global proc animLayersSaveExportClbc(string $file, string $type)
+{
+    if ($file == "") {
+        warning "Name the file for the animation layers export.";
+        return;
+    }
+    optionVar -stringValue layerEditorExportFile $file;
+    optionVar -stringValue layerEditorExportType $type;
+}
+
+global proc layerEditorCopyAnimLayer(string $layers[])
+{
+    if (size($layers))
+        catchQuiet(`layerEditorCopyLayer $layers`);
+}
+
+global proc layerEditorCopyAnimLayerNoAnim(string $layers[])
+{
+    if (size($layers))
+        catchQuiet(`layerEditorCopyLayer -noAnimation $layers`);
+}
+
+global proc layerEditorMergeAnimLayer(string $layers[], int $pOptions)
+{
+    if (size($layers))
+        catchQuiet(`animLayerMerge $layers`);
+    updateAnimLayerEditor(leTool(""));
+}
+
+global proc layerEditorExtractObjectsAnimLayer(string $objects[], string $layers[])
+{
+    string $keep[] = `ls -selection`;
+    if (size($objects))
+        select -replace $objects;
+    if (size($layers))
+        catchQuiet(`layerEditorExtractObjects $layers`);
+    else
+        catchQuiet(`layerEditorExtractObjects`);
+    if (size($keep))
+        select -replace $keep;
+    updateAnimLayerEditor(leTool(""));
+}
+
+global proc layerEditorExtractObjectsSingleAnimLayer(string $objects[], string $layer)
+{
+    layerEditorExtractObjectsAnimLayer($objects, {$layer});
+}
+
+global proc layerEditorZeroKeyAnimLayer(string $layers[])
+{
+    layerEditorZeroWeightKeyAnimLayer($layers);
+}
+
+global proc layerEditorSelectUnused()
+{
+    string $unused[];
+    string $used[];
+    for ($layer in buildAnimLayerArray()) {
+        string $attrs[] = `animLayer -query -attribute $layer`;
+        if (size($attrs))
+            $used[size($used)] = $layer;
+        else
+            $unused[size($unused)] = $layer;
+    }
+    if (size($unused))
+        select -replace $unused;
+    else
+        select -clear;
+}
+
+global proc layerEditorMoveAnimItem(string $toolName, int $up)
+{
+    string $selected = "";
+    string $picked[] = getSelectedAnimLayer($toolName);
+    if (size($picked))
+        $selected = $picked[0];
+    if ($selected == "" || !`objExists $selected`)
+        return;
+    string $all[] = buildAnimLayerArray();
+    int $at = stringArrayFind($selected, 0, $all);
+    if ($at < 0)
+        return;
+    if ($up && $at > 0)
+        catchQuiet(`animLayer -edit -moveLayerBefore $all[$at - 1] $selected`);
+    else if (!$up && $at + 1 < size($all))
+        catchQuiet(`animLayer -edit -moveLayerAfter $all[$at + 1] $selected`);
+    updateAnimLayerEditor($toolName);
+}
+
+global proc onAnimLayersAnimationChanged(string $toolName)
+{
+    updateAnimLayerEditor($toolName);
+}
+
+global proc onAnimLayersBaseLockChanged(string $toolName)
+{
+    updateAnimLayerEditor($toolName);
+}
+
+global proc onAnimLayersLockChanged(string $toolName)
+{
+    updateAnimLayerEditor($toolName);
+}
+
+global proc packageAnimLayerObjects()
+{
+    string $sel[] = `ls -selection`;
+    if (size($sel) > 1)
+        catchQuiet(`group -name "animLayerPackage"`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Render layers and contribution maps.
+
+global proc string[] buildRenderLayerArray()
+{
+    string $layers[] = `ls -type renderLayer`;
+    string $out[];
+    int $n = size($layers);
+    int $i = 0;
+    while ($i < $n) {
+        int $best = -1;
+        int $bestOrder = 999999;
+        string $bestName = "";
+        for ($layer in $layers) {
+            if (stringArrayContains($layer, $out))
+                continue;
+            int $order = 0;
+            catchQuiet($order = `getAttr ($layer + ".displayOrder")`);
+            if ($order < $bestOrder) {
+                $bestOrder = $order;
+                $bestName = $layer;
+            }
+        }
+        if ($bestName == "")
+            break;
+        $out[size($out)] = $bestName;
+        $i++;
+    }
+    return $out;
+}
+
+proc string leCreateRenderLayerNode(string $name)
+{
+    string $made = "";
+    catchQuiet($made = `createNode renderLayer -name $name`);
+    if ($made == "")
+        return "";
+    if (`attributeExists renderable $made`)
+        catchQuiet(`setAttr ($made + ".renderable") 1`);
+    string $mgr = "renderLayerManager";
+    if (`objExists $mgr`) {
+        string $ids[] = `getAttr ($mgr + ".renderLayerId")`;
+        int $index = size($ids);
+        catchQuiet(`connectAttr ($mgr + ".renderLayerId[" + $index + "]") ($made + ".identification")`);
+    }
+    return $made;
+}
+
+global proc layerEditorCreateRenderLayer(int $contents)
+{
+    string $layer = leCreateRenderLayerNode("renderLayer1");
+    if ($layer == "" && `exists createRenderLayer`)
+        catchQuiet($layer = `createRenderLayer`);
+    if ($layer == "" && $contents) {
+        warning "Creating a render layer needs the render layer commands, which are not in this build.";
+        return;
+    }
+    updateEditorRenderLayer(leTool(""));
+}
+
+global proc layerEditorDeleteSelectedLayers()
+{
+    for ($layer in getSelectedAnimLayer(leTool("")))
+        if (`objExists $layer`)
+            catchQuiet(`delete $layer`);
+    string $render = leListSelection(leList(leTool(""), "RenderList"));
+    if ($render != "" && $render != "defaultRenderLayer")
+        catchQuiet(`delete $render`);
+    string $display = leListSelection(leList(leTool(""), "DisplayList"));
+    if ($display != "" && $display != "defaultLayer")
+        catchQuiet(`delete $display`);
+    updateAnimLayerEditor(leTool(""));
+    updateEditorRenderLayer(leTool(""));
+}
+
+global proc renderLayerEditorDeleteLayer(string $toolName, string $inLayer)
+{
+    if ($inLayer != "" && $inLayer != "defaultRenderLayer" && `objExists $inLayer`)
+        catchQuiet(`delete $inLayer`);
+    updateEditorRenderLayer($toolName);
+}
+
+global proc renderLayerEditorEmptyLayer(string $toolName, string $inLayer)
+{
+    optionVar -stringValue ("renderLayerMembers_" + $inLayer) "";
+    updateEditorFeedbackRenderLayer($toolName, $inLayer);
+}
+
+global proc renderLayerEditorEmptyContMap(string $map)
+{
+    optionVar -stringValue ("contMapMembers_" + $map) "";
+}
+
+global proc renderLayerEditorCreateContMap(string $toolName, string $inLayer, int $withSelected)
+{
+    string $maps[] = leSplit("" + (leGetString("layerEditorContMaps", "")));
+    string $map = "contributionMap" + (size($maps) + 1);
+    $maps[size($maps)] = $map;
+    optionVar -stringValue layerEditorContMaps (leJoin($maps));
+    optionVar -stringValue ("contMapLayer_" + $map) $inLayer;
+    if ($withSelected) {
+        string $sel[] = `ls -selection`;
+        optionVar -stringValue ("contMapMembers_" + $map) (leJoin($sel));
+    }
+    updateEditorFeedbackRenderLayer($toolName, $inLayer);
+}
+
+global proc leGetString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -stringValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+global proc renderLayerEditorDeleteContMap(string $toolName, string $map)
+{
+    string $kept[];
+    for ($m in leSplit(leGetString("layerEditorContMaps", "")))
+        if ($m != $map)
+            $kept[size($kept)] = $m;
+    optionVar -stringValue layerEditorContMaps (leJoin($kept));
+    optionVar -remove ("contMapMembers_" + $map);
+    optionVar -remove ("contMapLayer_" + $map);
+}
+
+global proc renderLayerEditorDeleteUnused(string $toolName)
+{
+    for ($layer in buildRenderLayerArray()) {
+        if ($layer == "defaultRenderLayer")
+            continue;
+        if (leGetString("renderLayerMembers_" + $layer, "") == "")
+            renderLayerEditorDeleteLayer($toolName, $layer);
+    }
+}
+
+global proc renderLayerEditorDeleteUnusedContMaps(string $toolName)
+{
+    for ($map in leSplit(leGetString("layerEditorContMaps", "")))
+        if (leGetString("contMapMembers_" + $map, "") == "")
+            renderLayerEditorDeleteContMap($toolName, $map);
+}
+
+global proc renderLayerEditorAddObjects(string $toolName, string $inLayer)
+{
+    string $sel[] = `ls -selection`;
+    string $members[] = leSplit(leGetString("renderLayerMembers_" + $inLayer, ""));
+    for ($obj in $sel)
+        if (!stringArrayContains($obj, $members))
+            $members[size($members)] = $obj;
+    optionVar -stringValue ("renderLayerMembers_" + $inLayer) (leJoin($members));
+    updateEditorFeedbackRenderLayer($toolName, $inLayer);
+}
+
+global proc renderLayerEditorRemoveObjects(string $toolName, string $inLayer)
+{
+    string $sel[] = `ls -selection`;
+    string $kept[];
+    for ($obj in leSplit(leGetString("renderLayerMembers_" + $inLayer, "")))
+        if (!stringArrayContains($obj, $sel))
+            $kept[size($kept)] = $obj;
+    optionVar -stringValue ("renderLayerMembers_" + $inLayer) (leJoin($kept));
+    updateEditorFeedbackRenderLayer($toolName, $inLayer);
+}
+
+global proc renderLayerEditorAlterObjectsInContMap(string $toolName, string $layer, string $inMap, int $addObjects)
+{
+    string $sel[] = `ls -selection`;
+    string $members[] = leSplit(leGetString("contMapMembers_" + $inMap, ""));
+    if ($addObjects) {
+        for ($obj in $sel)
+            if (!stringArrayContains($obj, $members))
+                $members[size($members)] = $obj;
+    } else {
+        string $kept[];
+        for ($obj in $members)
+            if (!stringArrayContains($obj, $sel))
+                $kept[size($kept)] = $obj;
+        $members = $kept;
+    }
+    optionVar -stringValue ("contMapMembers_" + $inMap) (leJoin($members));
+    updateEditorFeedbackRenderLayer($toolName, $layer);
+}
+
+global proc renderLayerEditorAssocContMap(string $toolName, string $layers[], string $map)
+{
+    for ($layer in $layers)
+        optionVar -stringValue ("contMapLayer_" + $map) $layer;
+    updateEditorRenderLayer($toolName);
+}
+
+global proc renderLayerEditorCopyContMap(string $toolName, string $inMap, string $inLayer)
+{
+    string $copy = $inMap + "_copy";
+    optionVar -stringValue ("contMapMembers_" + $copy) (leGetString("contMapMembers_" + $inMap, ""));
+    optionVar -stringValue ("contMapLayer_" + $copy) $inLayer;
+    string $maps[] = leSplit(leGetString("layerEditorContMaps", ""));
+    $maps[size($maps)] = $copy;
+    optionVar -stringValue layerEditorContMaps (leJoin($maps));
+}
+
+global proc renderLayerEditorCopyLayer(string $toolName, string $inLayer)
+{
+    string $copy = leCreateRenderLayerNode($inLayer + "_copy");
+    if ($copy != "")
+        optionVar -stringValue ("renderLayerMembers_" + $copy) (leGetString("renderLayerMembers_" + $inLayer, ""));
+    updateEditorRenderLayer($toolName);
+}
+
+global proc renderLayerEditorCopyLayerOptions(string $toolName)
+{
+    optionVar -intValue layerEditorRenderCopyOptions (!`optionVar -query layerEditorRenderCopyOptions`);
+}
+
+global proc renderLayerEditorCreateAndAssignPass(string $layer, string $map, string $uiName, string $presetPath)
+{
+    optionVar -stringValue ("renderPass_" + $layer) $uiName;
+    optionVar -stringValue ("renderPassMap_" + $uiName) $map;
+    optionVar -stringValue ("renderPassPreset_" + $uiName) $presetPath;
+}
+
+global proc string[] getSortedPassContributionMapList(string $layer)
+{
+    string $maps[];
+    for ($map in leSplit(leGetString("layerEditorContMaps", "")))
+        if (leGetString("contMapLayer_" + $map, "") == $layer)
+            $maps[size($maps)] = $map;
+    return sort($maps);
+}
+
+global proc string[] getUnassociatedContMaps(string $layer)
+{
+    string $maps[];
+    for ($map in leSplit(leGetString("layerEditorContMaps", "")))
+        if (leGetString("contMapLayer_" + $map, "") == "")
+            $maps[size($maps)] = $map;
+    return $maps;
+}
+
+global proc int isNodeConnectedToContMap(string $obj, string $map, string $attr)
+{
+    return stringArrayContains($obj, leSplit(leGetString("contMapMembers_" + $map, "")));
+}
+
+global proc alterNodeContMapConnection(string $obj, string $map, string $attr, int $connect)
+{
+    string $members[] = leSplit(leGetString("contMapMembers_" + $map, ""));
+    if ($connect) {
+        if (!stringArrayContains($obj, $members))
+            $members[size($members)] = $obj;
+    } else {
+        string $kept[];
+        for ($m in $members)
+            if ($m != $obj)
+                $kept[size($kept)] = $m;
+        $members = $kept;
+    }
+    optionVar -stringValue ("contMapMembers_" + $map) (leJoin($members));
+}
+
+global proc alterContMapConnectionsForParentsOfShape(string $shape, string $map, int $connect)
+{
+    string $parents[] = `listRelatives -parent -fullPath $shape`;
+    for ($parent in $parents)
+        alterNodeContMapConnection($parent, $map, "", $connect);
+}
+
+global proc hookShaderOverride(string $layer, string $type, string $shader)
+{
+    if (`attributeExists shadingGroupOverride $layer`) {
+        string $plug = `connectionInfo -destinationFromSource ($layer + ".shadingGroupOverride")`;
+        catchQuiet(`disconnectAttr ($layer + ".shadingGroupOverride") $plug`);
+        if ($shader != "")
+            catchQuiet(`connectAttr $shader ($layer + ".shadingGroupOverride")`);
+    } else
+        optionVar -stringValue ("shaderOverride_" + $layer) $shader;
+}
+
+global proc renderLayerEditorLayerAttributes(string $layer)
+{
+    string $attrs[];
+    if (`objExists $layer`)
+        catchQuiet($attrs = `listAttr -keyable $layer`);
+    optionVar -stringValue ("renderLayerAttrs_" + $layer) (leJoin($attrs));
+}
+
+global proc renderLayerEditorContMapAttributes(string $toolName, string $map)
+{
+    string $attrs[] = {"members", "layer", "renderable"};
+    optionVar -stringValue ("contMapAttrs_" + $map) (leJoin($attrs));
+}
+
+global proc renderLayerEditorContMapMembership(string $toolName, string $map)
+{
+    string $members[] = leSplit(leGetString("contMapMembers_" + $map, ""));
+    if (size($members))
+        catchQuiet(`select -replace $members`);
+    else
+        select -clear;
+}
+
+global proc renderLayerEditorMembership(string $toolName, string $layer)
+{
+    string $members[] = leSplit(leGetString("renderLayerMembers_" + $layer, ""));
+    if (size($members))
+        catchQuiet(`select -replace $members`);
+    else
+        select -clear;
+}
+
+global proc renderLayerEditorSelectObjects(string $toolName, string $layer)
+{
+    renderLayerEditorMembership($toolName, $layer);
+}
+
+global proc renderLayerEditorSelectObjectsInContMap(string $toolName, string $inMap)
+{
+    renderLayerEditorContMapMembership($toolName, $inMap);
+}
+
+global proc renderLayerEditorRenderable(string $toolName, string $layer, string $state)
+{
+    if (`attributeExists renderable $layer`)
+        catchQuiet(`setAttr ($layer + ".renderable") (($state == "1" || $state == "true") ? 1 : 0)`);
+    optionVar -intValue ("renderLayerRenderable_" + $layer) (($state == "1" || $state == "true") ? 1 : 0);
+}
+
+global proc renderLayerEditorSettingsOverride(string $toolName, string $layer, string $state)
+{
+    optionVar -intValue ("renderLayerSettingsOverride_" + $layer) (($state == "1" || $state == "true") ? 1 : 0);
+}
+
+global proc renderLayerEditorRecycleChange(string $toolName, string $layer, string $state)
+{
+    optionVar -intValue ("renderLayerRecycle_" + $layer) (($state == "1" || $state == "true") ? 1 : 0);
+}
+
+global proc renderLayerEditorItemOnRename(string $oldName, string $newName)
+{
+    if ($oldName != "" && $newName != "" && `objExists $oldName`)
+        catchQuiet(`rename $oldName $newName`);
+}
+
+global proc renderLayerEditorOnSelectionChanged(string $toolName)
+{
+    leRefreshRenderList($toolName);
+}
+
+global proc renderLayerEditorValidateSelection(string $toolName, int $deselectNonCurrent)
+{
+    string $picked[] = `ls -selection`;
+    string $kept[];
+    for ($obj in $picked)
+        if ($obj != "" && `objExists $obj`)
+            $kept[size($kept)] = $obj;
+    if ($deselectNonCurrent && size($kept) == 0)
+        select -clear;
+    return size($kept);
+}
+
+global proc setDefaultRenderLayerCopyLayerMode(string $parent)
+{
+    optionVar -intValue layerEditorRenderCopyMode 0;
+}
+
+global proc setRenderLayerCopyLayerMode(string $parent)
+{
+    optionVar -intValue layerEditorRenderCopyMode 1;
+}
+
+global proc resetRenderLayerCopyLayerMode(string $parent)
+{
+    optionVar -intValue layerEditorRenderCopyMode 0;
+}
+
+global proc setDisplayLayerVisibility(string $layer, int $layerVisibility)
+{
+    if (`objExists $layer`)
+        catchQuiet(`setAttr ($layer + ".visibility") $layerVisibility`);
+}
+
+global proc setDisplayLayerHideOnPlayback(string $layer, int $layerHideOnPlayback)
+{
+    if (`objExists $layer`)
+        catchQuiet(`setAttr ($layer + ".hideOnPlayback") $layerHideOnPlayback`);
+}
+
+global proc setSelectedForAllLayers(int $selected)
+{
+    for ($layer in buildAnimLayerArray())
+        if (`objExists $layer`)
+            catchQuiet(`animLayer -edit -selected $selected $layer`);
+}
+
+global proc setPreferredForAllLayers(int $preferred)
+{
+    for ($layer in buildAnimLayerArray())
+        if (`objExists $layer`)
+            catchQuiet(`animLayer -edit -preferred $preferred $layer`);
+}
+
+global proc setSelectedLayerRecursive(string $layer, int $selected, int $skipRoot)
+{
+    if (!`objExists $layer`)
+        return;
+    string $root = `animLayer -query -root`;
+    if (!($skipRoot && $layer == $root))
+        catchQuiet(`animLayer -edit -selected $selected $layer`);
+    for ($child in `animLayer -query -children $layer`)
+        setSelectedLayerRecursive($child, $selected, 0);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Editor windows and refresh.
+
+global proc createAnimLayerEditor(string $parentLayout, string $toolName)
+{
+    global string $gLayerEditorTool;
+    $gLayerEditorTool = leTool($toolName);
+    optionVar -stringValue layerEditorActiveTool $gLayerEditorTool;
+    if ($parentLayout != "" && `control -exists $parentLayout`)
+        setParent $parentLayout;
+    string $list = leList($toolName, "AnimList");
+    if (`textScrollList -exists $list`) {
+        leRefreshAnimList($toolName);
+        return;
+    }
+    textScrollList -height 180 -allowMultiSelection true
+        -selectCommand ("animLayerEditorOnSelect (leListSelection \"" + $list + "\") 1") $list;
+    updateAnimLayerEditor($toolName);
+}
+
+global proc createRenderLayerEditor(string $parentLayout, string $toolName)
+{
+    global string $gLayerEditorTool;
+    $gLayerEditorTool = leTool($toolName);
+    optionVar -stringValue layerEditorActiveTool $gLayerEditorTool;
+    if ($parentLayout != "" && `control -exists $parentLayout`)
+        setParent $parentLayout;
+    string $list = leList($toolName, "RenderList");
+    if (`textScrollList -exists $list`) {
+        leRefreshRenderList($toolName);
+        return;
+    }
+    textScrollList -height 180 -allowMultiSelection true $list;
+    rowLayout -numberOfColumns 3 -columnWidth3 100 100 100;
+    button -label "Create" -command "layerEditorCreateRenderLayer 0";
+    button -label "Delete" -command "renderLayerEditorDeleteLayer \"\" (leListSelection (leList \"\" \"RenderList\"))";
+    button -label "Copy" -command "renderLayerEditorCopyLayer \"\" (leListSelection (leList \"\" \"RenderList\"))";
+    setParent ..;
+    updateEditorRenderLayer($toolName);
+}
+
+global proc openFloatingAnimLayerEditor()
+{
+    if (`window -exists layerEditorFloatingWindow`)
+        showWindow layerEditorFloatingWindow;
+    else {
+        window -title "Animation Layer Editor" -widthHeight 420 360 layerEditorFloatingWindow;
+        columnLayout -adjustableColumn true;
+        createAnimLayerEditor("", "floatingAnim");
+    }
+}
+
+global proc renderLayerEditorFloatingWindow()
+{
+    if (`window -exists renderLayerEditorFloatingWindow`)
+        showWindow renderLayerEditorFloatingWindow;
+    else {
+        window -title "Render Layer Editor" -widthHeight 420 360 renderLayerEditorFloatingWindow;
+        columnLayout -adjustableColumn true;
+        createRenderLayerEditor("", "floatingRender");
+    }
+}
+
+global proc createLayerEditorQuickEditWindow(string $layerArray[])
+{
+    global string $gLayerEditorQuickLayers[];
+    global int $gLayerEditorQuickMode;
+    clear $gLayerEditorQuickLayers;
+    for ($layer in $layerArray)
+        $gLayerEditorQuickLayers[size($gLayerEditorQuickLayers)] = $layer;
+    if (`window -exists layerEditorQuickEditWindow`)
+        deleteUI -window layerEditorQuickEditWindow;
+    window -title "Layer Editor" -widthHeight 360 260 layerEditorQuickEditWindow;
+    columnLayout -adjustableColumn true;
+    for ($layer in $layerArray)
+        textFieldGrp -label $layer -text $layer ("quickLayer_" + $layer);
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Selected" layerEditorQuickSelected;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Preferred" layerEditorQuickPreferred;
+    button -label "Save" -command "layerEditorQuickEditWindowSave (buildAnimLayerArray)";
+    button -label "Close" -command "deleteUI -window layerEditorQuickEditWindow";
+    showWindow layerEditorQuickEditWindow;
+}
+
+global proc layerEditorQuickEditWindowSave(string $layerArray[])
+{
+    for ($layer in $layerArray) {
+        string $field = "quickLayer_" + $layer;
+        if (`textFieldGrp -exists $field`) {
+            string $name = `textFieldGrp -query -text $field`;
+            if ($name != "" && $name != $layer && `objExists $layer`)
+                catchQuiet(`rename $layer $name`);
+        }
+    }
+    if (`checkBoxGrp -exists layerEditorQuickSelected`)
+        setSelectedForAllLayers(`checkBoxGrp -query -value1 layerEditorQuickSelected`);
+    if (`checkBoxGrp -exists layerEditorQuickPreferred`)
+        setPreferredForAllLayers(`checkBoxGrp -query -value1 layerEditorQuickPreferred`);
+}
+
+global proc updateAddButtons()
+{
+    int $has = (size(`ls -selection`) > 0);
+    if (`button -exists layerEditorAddButton`)
+        button -edit -enable $has layerEditorAddButton;
+}
+
+global proc rebuildAnimLayerEditor(string $toolName)
+{
+    updateAnimLayerEditor($toolName);
+}
+
+global proc updateAnimLayerEditor(string $toolName)
+{
+    leRefreshAnimList($toolName);
+    updateAddButtons();
+}
+
+global proc updateEditorFeedbackAnimLayers(string $toolName)
+{
+    updateAnimLayerEditor($toolName);
+}
+
+global proc updateEditorRenderLayer(string $toolName)
+{
+    leRefreshRenderList($toolName);
+}
+
+global proc updateEditorFeedbackRenderLayer(string $toolName, string $layer)
+{
+    optionVar -stringValue layerEditorFeedbackLayer $layer;
+    updateEditorRenderLayer($toolName);
+}
+
+global proc layerEditorDisplayLayerChange()
+{
+    updateAnimLayerEditor(leTool(""));
+}
+
+global proc layerEditorDisplayLayerManagerChange()
+{
+    if (`exists editDisplayLayerGlobals`)
+        catchQuiet(`editDisplayLayerGlobals -query -currentDisplayLayer`);
+    updateAnimLayerEditor(leTool(""));
+}
+
+global proc layerEditorDisplayTypeChange()
+{
+    updateAnimLayerEditor(leTool(""));
+}
+
+global proc layerEditorRenderLayerManagerChange(string $toolName)
+{
+    string $layer = leListSelection(leList($toolName, "RenderList"));
+    if ($layer != "" && `objExists renderLayerManager`) {
+        string $mgr = "renderLayerManager";
+        string $idsPlug = $mgr + ".renderLayerId";
+        string $ids[] = `getAttr $idsPlug`;
+        int $index = 0;
+        if (`attributeExists identification $layer`)
+            catchQuiet($index = `getAttr ($layer + ".identification")`);
+        catchQuiet(`setAttr ($mgr + ".currentRenderLayer") $index`);
+    }
+    updateEditorRenderLayer($toolName);
+}
+
+global proc layerEditorVisibilityStateChange(int $newState, string $layout)
+{
+    if ($layout != "" && `control -exists $layout`)
+        catchQuiet(`control -edit -visible $newState $layout`);
+}
+
+global proc layerEditorMoveDisplayLayer(int $up)
+{
+    string $sel[] = `ls -selection -type displayLayer`;
+    if (size($sel) == 0)
+        return;
+    int $order = 0;
+    catchQuiet($order = `getAttr ($sel[0] + ".displayOrder")`);
+    catchQuiet(`setAttr ($sel[0] + ".displayOrder") ($up ? $order - 1 : $order + 1)`);
+}
+
+global proc layerEditorMoveRenderItem(string $toolName, int $up)
+{
+    string $layer = leListSelection(leList($toolName, "RenderList"));
+    if ($layer == "")
+        return;
+    int $order = 0;
+    catchQuiet($order = `getAttr ($layer + ".displayOrder")`);
+    catchQuiet(`setAttr ($layer + ".displayOrder") ($up ? $order - 1 : $order + 1)`);
+    updateEditorRenderLayer($toolName);
+}
+
+global proc layerEditorRenderLayerOnDragDrop(string $toolName, string $dropItems[], string $oldParents[], int $oldIndexes[], string $newParent, int $newIndexes[], string $newItemPrev, string $newItemNext)
+{
+    int $order = 0;
+    if ($newItemPrev != "" && `objExists $newItemPrev`)
+        catchQuiet($order = `getAttr ($newItemPrev + ".displayOrder")`);
+    for ($item in $dropItems)
+        if (`objExists $item`)
+            catchQuiet(`setAttr ($item + ".displayOrder") $order`);
+    updateEditorRenderLayer($toolName);
+}
+
+global proc layerEditorNewScene()
+{
+    layerInitialiseParameterDefaults();
+    updateAnimLayerEditor(leTool(""));
+    updateEditorRenderLayer(leTool(""));
+}
+
+global proc layerEditorOpenScene()
+{
+    layerEditorNewScene();
+}
+
+global proc layerEditorLayerAttributes(string $layer)
+{
+    string $attrs[];
+    if (`objExists $layer`)
+        catchQuiet($attrs = `listAttr -keyable $layer`);
+    optionVar -stringValue ("displayLayerAttrs_" + $layer) (leJoin($attrs));
+}
+
+global proc layerEditorMembership(string $layer)
+{
+    string $members[] = `editDisplayLayerMembers -query -fullNames $layer`;
+    if (size($members))
+        catchQuiet(`select -replace $members`);
+    else
+        select -clear;
+}
+
+global proc layerEditorLayerButtonSelect(int $modifiers, string $layerButton)
+{
+    string $layer = "";
+    if (`layerButton -exists $layerButton`)
+        catchQuiet($layer = `layerButton -query -name $layerButton`);
+    if ($layer == "" && `optionVar -exists layerEditorCurrentLayer`)
+        $layer = `optionVar -query layerEditorCurrentLayer`;
+    if ($layer == "") {
+        string $picked[] = `ls -selection -type displayLayer`;
+        if (size($picked))
+            $layer = $picked[0];
+    }
+    if ($layer != "") {
+        optionVar -stringValue layerEditorCurrentLayer $layer;
+        if (`exists editDisplayLayerGlobals`)
+            catchQuiet(`editDisplayLayerGlobals -currentDisplayLayer $layer`);
+        layerEditorMembership($layer);
+    }
+}
+
+global proc layerEditorLayerButtonDrop(string $dragControl, string $dropControl, string $messages[], int $x, int $y, int $dragType)
+{
+    string $layer = "";
+    if (`layerButton -exists $dropControl`)
+        catchQuiet($layer = `layerButton -query -name $dropControl`);
+    if ($layer != "")
+        layerEditorAddObjects($layer);
+}
+
+global proc layerEditorEditLayer(string $layer)
+{
+    createLayerEditorQuickEditWindow({$layer});
+}
+
+global proc layerEditorRemoveObjectsAnimLayerOptions(string $layers[])
+{
+    optionVar -intValue layerEditorAnimShowOptions 1;
+    layerEditorRemoveObjectsAnimLayer($layers);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Menus.
+
+global proc setLayerToMenuItems(string $parent, string $layers)
+{
+    leMenuClear($parent);
+    setParent -menu $parent;
+    for ($layer in leSplit($layers))
+        menuItem -label $layer -command ("select -replace \"" + `encodeString $layer` + "\";");
+}
+
+global proc layerModeSubMenu(string $layerModeMenu, string $toolName)
+{
+    leMenuClear($layerModeMenu);
+    setParent -menu $layerModeMenu;
+    menuItem -label "Additive" -radioButton (`optionVar -query layerEditorBlendMode` == 0)
+        -command ("optionVar -intValue layerEditorBlendMode 0; layerBlendModeChanged \"" + `encodeString $toolName` + "\";");
+    menuItem -label "Override" -radioButton (`optionVar -query layerEditorBlendMode` == 1)
+        -command ("optionVar -intValue layerEditorBlendMode 1; layerBlendModeChanged \"" + `encodeString $toolName` + "\";");
+}
+
+global proc layerRotationAccSubMenu(string $layerAccumulationMenu, string $toolName)
+{
+    leMenuClear($layerAccumulationMenu);
+    setParent -menu $layerAccumulationMenu;
+    menuItem -label "Component" -command "optionVar -intValue layerEditorRotationAcc 0";
+    menuItem -label "Layer" -command "optionVar -intValue layerEditorRotationAcc 1";
+}
+
+global proc layerScaleAccSubMenu(string $layerAccumulationMenu, string $toolName)
+{
+    leMenuClear($layerAccumulationMenu);
+    setParent -menu $layerAccumulationMenu;
+    menuItem -label "Additive" -command "optionVar -intValue layerEditorScaleAcc 0";
+    menuItem -label "Multiply" -command "optionVar -intValue layerEditorScaleAcc 1";
+}
+
+global proc layerBlendModeChanged(string $toolName)
+{
+    string $selected[] = getSelectedAnimLayer($toolName);
+    int $mode = `optionVar -query layerEditorBlendMode`;
+    for ($layer in $selected)
+        if (`objExists $layer`)
+            catchQuiet(`animLayer -edit -override ($mode == 1) $layer`);
+}
+
+global proc layerEditorBuildAnimHelpMenu(string $parentMenu)
+{
+    leMenuClear($parentMenu);
+    setParent -menu $parentMenu;
+    menuItem -label "Animation Layers Help..." -command "showHelp \"Animation Layers\";";
+}
+
+global proc layerEditorBuildAnimLayerMenu(string $parent, string $toolName)
+{
+    leMenuClear($parent);
+    setParent -menu $parent;
+    menuItem -label "Create Layer" -command ("layerEditorCreateAnimLayer 0 0");
+    menuItem -label "Create Override Layer" -command ("layerEditorCreateAnimLayer 0 1");
+    menuItem -label "Create Layer from Selected" -command ("layerEditorCreateAnimLayer 1 0");
+    menuItem -label "Copy Layer" -command ("layerEditorCopyAnimLayer (getSelectedAnimLayer \"" + `encodeString $toolName` + "\")");
+    menuItem -label "Copy Layer (No Animation)" -command ("layerEditorCopyAnimLayerNoAnim (getSelectedAnimLayer \"" + `encodeString $toolName` + "\")");
+    menuItem -label "Merge Layers" -command ("layerEditorMergeAnimLayer (getSelectedAnimLayer \"" + `encodeString $toolName` + "\") 0");
+    menuItem -label "Delete Layers" -command ("layerEditorDeleteAnimLayer (getSelectedAnimLayer \"" + `encodeString $toolName` + "\")");
+}
+
+global proc layerEditorBuildAnimOptionMenu(string $parentMenu)
+{
+    leMenuClear($parentMenu);
+    setParent -menu $parentMenu;
+    menuItem -label "Show Namespaces" -checkBox (`optionVar -query layerEditorShowNamespaces`)
+        -command "optionVar -intValue layerEditorShowNamespaces (!`optionVar -query layerEditorShowNamespaces`)";
+    menuItem -label "Select All Layers" -command "setSelectedForAllLayers 1";
+    menuItem -label "Deselect All Layers" -command "setSelectedForAllLayers 0";
+    menuItem -label "Preferred for All" -command "setPreferredForAllLayers 1";
+}
+
+global proc layerEditorBuildAnimShowMenu(string $parentMenu)
+{
+    leMenuClear($parentMenu);
+    setParent -menu $parentMenu;
+    menuItem -label "Show All Layers" -command "updateAnimLayerEditor \\\"\\\"";
+    menuItem -label "Delete Empty Layers" -command "deleteEmptyAnimLayers(); updateAnimLayerEditor \\\"\\\"";
+}
+
+global proc layerEditorBuildDisplayLayerMenu(string $parent)
+{
+    leMenuClear($parent);
+    setParent -menu $parent;
+    menuItem -label "Create Empty Layer" -command "layerEditorCreateLayer 0";
+    menuItem -label "Create Layer from Selected" -command "layerEditorCreateLayer 1";
+    menuItem -label "Delete Layer" -command "layerEditorDeleteSelectedLayers";
+    menuItem -label "Add Selected Objects" -command "layerEditorAddObjects (leListSelection (leList \\\"\\\" \\\"DisplayList\\\"))";
+    menuItem -label "Remove Selected Objects" -command "layerEditorRemoveObjects (leListSelection (leList \\\"\\\" \\\"DisplayList\\\"))";
+}
+
+global proc layerEditorBuildDisplayOptionMenu(string $parent)
+{
+    leMenuClear($parent);
+    setParent -menu $parent;
+    menuItem -label "Show Namespaces" -checkBox (`optionVar -query layerEditorShowNamespaces`)
+        -command "optionVar -intValue layerEditorShowNamespaces (!`optionVar -query layerEditorShowNamespaces`)";
+}
+
+global proc layerEditorBuildRenderLayerMenu(string $parent, string $toolName)
+{
+    leMenuClear($parent);
+    setParent -menu $parent;
+    menuItem -label "Create Render Layer" -command "layerEditorCreateRenderLayer 0";
+    menuItem -label "Delete Render Layer" -command ("renderLayerEditorDeleteLayer \"" + `encodeString $toolName` + "\" (leListSelection (leList \"" + `encodeString $toolName` + "\" \"RenderList\"))");
+    menuItem -label "Copy Render Layer" -command ("renderLayerEditorCopyLayer \"" + `encodeString $toolName` + "\" (leListSelection (leList \"" + `encodeString $toolName` + "\" \"RenderList\"))");
+    menuItem -label "Add Selected Objects" -command ("renderLayerEditorAddObjects \"" + `encodeString $toolName` + "\" (leListSelection (leList \"" + `encodeString $toolName` + "\" \"RenderList\"))");
+}
+
+global proc layerEditorBuildRenderContributionMenu(string $parent, string $toolName)
+{
+    leMenuClear($parent);
+    setParent -menu $parent;
+    menuItem -label "Create Contribution Map" -command ("renderLayerEditorCreateContMap \"" + `encodeString $toolName` + "\" \"\" 1");
+    menuItem -label "Delete Contribution Map" -command ("renderLayerEditorDeleteUnusedContMaps \"" + `encodeString $toolName` + "\"");
+}
+
+global proc layerEditorBuildRenderOptionMenu(string $parent, string $toolName)
+{
+    leMenuClear($parent);
+    setParent -menu $parent;
+    menuItem -label "Show Namespaces" -checkBox (`optionVar -query layerEditorShowNamespaces`)
+        -command "optionVar -intValue layerEditorShowNamespaces (!`optionVar -query layerEditorShowNamespaces`)";
+    menuItem -label "Copy Layer Options" -command "renderLayerEditorCopyLayerOptions \\\"\\\"";
+}
+
+global proc layerEditorBuildPopupMenu(int $toolName, string $parentMenu, string $item)
+{
+    if ($item == "anim")
+        layerEditorBuildAnimLayerMenu($parentMenu, $toolName);
+    else if ($item == "display")
+        layerEditorBuildDisplayLayerMenu($parentMenu);
+    else if ($item == "render")
+        layerEditorBuildRenderLayerMenu($parentMenu, $toolName);
+    return 1;
+}
+
+global proc layerEditorAnimLayersPopup(string $layers[], string $toolName, string $parentMenu, int $outline)
+{
+    leMenuClear($parentMenu);
+    setParent -menu $parentMenu;
+    for ($layer in $layers) {
+        string $sub = $parentMenu + "_" + $layer;
+        menuItem -label $layer -subMenu true $sub;
+        setParent -menu $sub;
+        menuItem -label "Select Objects" -command ("layerEditorSelectObjectAnimLayer {\"" + `encodeString $layer` + "\"}");
+        menuItem -label "Delete" -command ("layerEditorDeleteAnimLayer {\"" + `encodeString $layer` + "\"}");
+        setParent -menu $parentMenu;
+    }
+}
+
+global proc layerEditorShowEditMenu(string $menu)
+{
+    leMenuClear($menu);
+    setParent -menu $menu;
+    menuItem -label "Delete Empty Layers" -command "deleteEmptyAnimLayers()";
+    menuItem -label "Select Unused Layers" -command "layerEditorSelectUnused";
+}
+
+global proc layerEditorShowOptionsMenu(string $menu)
+{
+    leMenuClear($menu);
+    setParent -menu $menu;
+    menuItem -label "Show Namespaces" -checkBox (`optionVar -query layerEditorShowNamespaces`)
+        -command "optionVar -intValue layerEditorShowNamespaces (!`optionVar -query layerEditorShowNamespaces`)";
+}
+
+global proc layerEditorShowPopupMenu(string $menu, string $layerButton)
+{
+    leMenuClear($menu);
+    setParent -menu $menu;
+    menuItem -label "Select Objects" -command ("layerEditorLayerButtonSelect 0 \"" + `encodeString $layerButton` + "\"");
+    menuItem -label "Edit Layer" -command ("layerEditorEditLayer (leListSelection (leList \\\"\\\" \\\"DisplayList\\\"))");
+}
+
+global proc renderLayerEditorBuildPopupMenu(int $toolName, string $parentMenu, string $item)
+{
+    if ($item == "layers")
+        layerEditorBuildRenderLayerMenu($parentMenu, $toolName);
+    else
+        layerEditorBuildRenderContributionMenu($parentMenu, $toolName);
+    return 1;
+}
+
+global proc renderLayerEditorShowContributionMenu(string $toolName, string $menu)
+{
+    leMenuClear($menu);
+    setParent -menu $menu;
+    for ($map in leSplit(leGetString("layerEditorContMaps", "")))
+        menuItem -label $map -command ("select -replace \"" + `encodeString $map` + "\";");
+}
+
+global proc renderLayerEditorShowLayersMenu(string $toolName, string $menu)
+{
+    leMenuClear($menu);
+    setParent -menu $menu;
+    for ($layer in buildRenderLayerArray())
+        menuItem -label $layer -command ("optionVar -stringValue layerEditorCurrentRenderLayer \"" + `encodeString $layer` + "\";");
+}
+
+global proc renderLayerEditorShowOptionsMenu(string $menu)
+{
+    leMenuClear($menu);
+    setParent -menu $menu;
+    menuItem -label "Copy Layer Options" -command "renderLayerEditorCopyLayerOptions \\\"\\\"";
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The remaining editor refreshes and command wrappers.
+
+global proc string[] getSelectedRenderItems(string $toolName, string $specified, int $type)
+{
+    if ($specified != "")
+        return {$specified};
+    string $out[];
+    string $picked = leListSelection(leList($toolName, $type ? "RenderList" : "ContributionList"));
+    if ($picked != "")
+        $out[0] = $picked;
+    else {
+        string $sel[] = `ls -selection`;
+        $out = $sel;
+    }
+    return $out;
+}
+
+global proc layerEditorEmpty(string $inLayer)
+{
+    if (`objExists $inLayer`)
+        catchQuiet(`layerEditorEmpty $inLayer`);
+}
+
+global proc layerEditorSelectObjects(string $layer)
+{
+    if (`objExists $layer`)
+        catchQuiet(`layerEditorSelectObjects $layer`);
+}
+
+global proc updateLayerEditor()
+{
+    updateAnimLayerEditor(leTool(""));
+    updateEditorRenderLayer(leTool(""));
+}
+
+global proc updateLayerEditorColorType()
+{
+    updateLayerEditor();
+}
+
+global proc updateLayerOrderByType()
+{
+    updateLayerEditor();
+}
+
+global proc updateLayersByType()
+{
+    updateLayerEditor();
 }
