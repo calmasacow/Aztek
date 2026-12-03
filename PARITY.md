@@ -5106,3 +5106,6 @@ scenes: the same picture but for line edges.
   teIsLayerAttributeConnectedToExpr, teDeleteExprConnectedToLayerAttribute, teAddEditExpressionToLayerAttribute and
   teRenamePromptBox (its unchanged-name path; the renamed answer is not exercised). The Time Editor clip operations
   remain, as the timeEditor and timeEditorClip commands are not in Aztek.
+- Out of scope, decided 02/12/2026 and n/a in the ledger with their flags: the old subdivision surfaces (subdiv and
+  the subd commands), input devices and takes, the Time Editor, shots and the sequencer, blue pencil, and containers
+  and assemblies (the container command's missing flags too).
