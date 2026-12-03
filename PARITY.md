@@ -5762,3 +5762,8 @@ scenes: the same picture but for line edges.
   HIKControlSetNode with session FK/IK maps. State building and the Connect procedures connect matching HIK attributes
   when they exist and keep a session map otherwise; auxiliary effectors/pivots and the SK offsets are locators and
   session records, as the host has no FBX auxiliary slots or offset store. Unchecked against the reference.
+- 03/12/2026: showEditor (63 procedures): the Attribute Editor surface. showEditor and its exact/history forms select
+  the node and open the host's native Attribute Editor; views, menus, tab markers, notes, display-empty state, preset
+  menus, node/path helpers and tear-off windows are in MEL. The native editor builds the real templates, tabs, buttons
+  and attribute dialogs, so the template and dialog procedures are MEL stand-ins and are marked partial. Unchecked
+  against the reference.

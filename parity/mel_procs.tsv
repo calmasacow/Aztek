@@ -22,7 +22,7 @@ activeFluidHasSegmentedCache	int		activeFluidHasSegmentedCache.mel	n/a	out of sc
 activeFluidsVerifyGrid	int	string $current, string $makeGridCmd[]	fluidsVerifyGrid.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 addActiveToNSystem	int	string $active, string $nucleus	addActiveToNSystem.mel	missing	
 addAdvancedSculptAttrs		string $nodeName	AEsculptTemplate.mel	missing	
-addAECustomRowLayout		string $frameLayout, string $colLayout, string $plug, string $label, string $annot, string $callbackString	showEditor.mel	missing	
+addAECustomRowLayout		string $frameLayout, string $colLayout, string $plug, string $label, string $annot, string $callbackString	showEditor.mel	partial	scripts/others/showEditor.mel; makes an attrFieldGrp row; the native custom layout is not stored
 addAEFilter		string $newType	addAEFilter.mel	missing	
 addAEFilters		string $nodes[]	addAEFilters.mel	missing	
 addAttachmentCallback			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
@@ -297,7 +297,7 @@ AEatan2Template		string $nodeName	AEatan2Template.mel	missing
 AEatanDLTemplate		string $nodeName	AEatanDLTemplate.mel	missing	
 AEatanTemplate		string $nodeName	AEatanTemplate.mel	missing	
 AEattachCurveTemplate		string $nodeName	AEattachCurveTemplate.mel	missing	
-AEattachEditor		string $formLayoutName	showEditor.mel	missing	
+AEattachEditor		string $formLayoutName	showEditor.mel	partial	scripts/others/showEditor.mel; attaches the editor to a form when one exists; the native editor is docked by the shell
 AEattachSurfaceTemplate		string $nodeName	AEattachSurfaceTemplate.mel	missing	
 AEAttractorsBakeButtonCB		string $node, string $parent	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 AEAttractorsBakeMenu			FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
@@ -374,12 +374,12 @@ AEbrushTemplate		string $nodeName	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.m
 AEbrushTextureBrowser		string $cmd	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEbrushTextureNameNew		string $fileAttribute	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEbrushTextureNameReplace		string $fileAttribute	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-AEbuildAllTabs		string $node	showEditor.mel	missing	
-AEbuildControls			showEditor.mel	missing	
-AEbuildGlobalViewsMenu		string $globalViewMenu	showEditor.mel	missing	
+AEbuildAllTabs		string $node	showEditor.mel	partial	scripts/others/showEditor.mel; selects the node and opens the native Attribute Editor; the native editor builds its own tabs
+AEbuildControls			showEditor.mel	partial	scripts/others/showEditor.mel; the native editor builds the controls
+AEbuildGlobalViewsMenu		string $globalViewMenu	showEditor.mel	done	scripts/others/showEditor.mel
 AEbuildSmoothControls		string $nodeName	AEmeshTemplate.mel	missing	
-AEbuildTabHeader		string $node, string $parent	showEditor.mel	missing	
-AEbuildViewsMenu		string $viewMenu	showEditor.mel	missing	
+AEbuildTabHeader		string $node, string $parent	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL header control; the native editor draws its own tab header
+AEbuildViewsMenu		string $viewMenu	showEditor.mel	done	scripts/others/showEditor.mel
 AEbulgeTemplate		string $nodeName	AEbulgeTemplate.mel	missing	
 AEbulletInitialStateTemplate		string $nodeName	AEbulletInitialStateTemplate.mel	missing	
 AEbulletInputMeshNew		string $attributeUIName, string $input	AEbulletRigidBodyShapeTemplate.mel	missing	
@@ -733,7 +733,7 @@ AEdgmModified		string $nodeName	AEcameraTemplateCommon.mel	missing
 AEdimensionShapeTemplate		string $nodeName	AEdimensionShapeTemplate.mel	missing	
 AEdirectedDiscTemplate		string $nodeName	AEdirectedDiscTemplate.mel	missing	
 AEdirectionalLightTemplate		string $nodeName	AEdirectionalLightTemplate.mel	missing	
-AEdisablePin			showEditor.mel	missing	
+AEdisablePin			showEditor.mel	done	scripts/others/showEditor.mel
 AEdiskCacheBrowser		string $cmd, string $cacheName	AEdiskCacheTemplate.mel	missing	
 AEdiskCacheNew		string $cacheType	AEdiskCacheTemplate.mel	missing	
 AEdiskCacheReplace		string $cacheType	AEdiskCacheTemplate.mel	missing	
@@ -833,7 +833,7 @@ AEexpressionFieldUpdate		string $expression	AEexpressionTemplate.mel	missing
 AEexpressionTemplate		string $nodeName	AEexpressionTemplate.mel	missing	
 AEextendCurveTemplate		string $nodeName	AEextendCurveTemplate.mel	missing	
 AEextendSurfaceTemplate		string $nodeName	AEextendSurfaceTemplate.mel	missing	
-AEextractUfePathStrings	string[]	string $array[]	showEditor.mel	missing	
+AEextractUfePathStrings	string[]	string $array[]	showEditor.mel	done	scripts/others/showEditor.mel
 AEextrudeTemplate		string $nodeName	AEextrudeTemplate.mel	missing	
 AEfeedbackEditFieldNew		string $uiName, string $attrPlug	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 AEfeedbackEditFieldReplace		string $uiName, string $attrPlug	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
@@ -849,7 +849,7 @@ AEfieldSpecialEffects		string $nodeName	AEfieldSpecialEffects.mel	missing
 AEfieldTemplate		string $nodeName	AEfieldTemplate.mel	missing	
 AEfieldVolume		string $nodeName	AEfieldVolume.mel	missing	
 AEfileCameraPrecompTempBrowser		string $cmd	AEcameraTemplateCommon.mel	missing	
-AEfilenameAttrCB	int	string $fileAttribute, string $filename, string $fileType	showEditor.mel	missing	
+AEfilenameAttrCB	int	string $fileAttribute, string $filename, string $fileType	showEditor.mel	done	scripts/others/showEditor.mel
 AEfileTemplate		string $nodeName	AEfileTemplate.mel	missing	
 AEfileTextureBrowser		string $cmd, string $nodeName, string $fileType	AEfileTemplate.mel	missing	
 AEfileTextureCheckUseUvTilesUI		string $nodeName, string $parent	AEfileTemplate.mel	missing	
@@ -880,7 +880,7 @@ AEfilterInclude		string $nodeName	AEfilterInclude.mel	missing
 AEfilterResampleTemplate		string $nodeName	AEfilterResampleTemplate.mel	missing	
 AEfilterSimplifyTemplate		string $nodeName	AEfilterSimplifyTemplate.mel	missing	
 AEfilterTemplate		string $nodeName	AEfilterTemplate.mel	missing	
-AEfilterUnwantedNodes	string[]	string $array[], int $inPairs	showEditor.mel	missing	
+AEfilterUnwantedNodes	string[]	string $array[], int $inPairs	showEditor.mel	done	scripts/others/showEditor.mel
 AEfindBboxScale		string $nodeNameArr	AEgeometryShapeTemplate.mel	missing	
 AEfindBboxScaleEdit		string $nodeNameArr	AEgeometryShapeTemplate.mel	missing	
 AEfingersFloorEnable		string $nodeName	AEhikFloorContactMarkerTemplate.mel	missing	
@@ -1072,7 +1072,7 @@ AEgeometryFilterTemplate		string $nodeName	AEgeometryFilterTemplate.mel	missing
 AEgeometryShapeTemplate		string $nodeName	AEgeometryShapeTemplate.mel	missing	
 AEgeometryVarGroupInclude		string $nodeName	AEgeometryVarGroupInclude.mel	missing	
 AEgeometryVarGroupTemplate		string $nodeName	AEgeometryVarGroupTemplate.mel	missing	
-AEgetRelatedNodes	string[]	string $node	showEditor.mel	missing	
+AEgetRelatedNodes	string[]	string $node	showEditor.mel	done	scripts/others/showEditor.mel
 AEglobalCacheControlTemplate		string $nodeName	AEglobalCacheControlTemplate.mel	missing	
 AEglobalCacheEnableChanged			AEglobalCacheControlTemplate.mel	missing	
 AEglobalCacheEnableNew			AEglobalCacheControlTemplate.mel	missing	
@@ -1409,10 +1409,10 @@ AEinvertViewNameUsedReplace		string $viewNameUsedAttr	colorSpaceProcedures.mel	m
 AEinvokeFitFilmGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	missing	
 AEinvokeFitRezGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	missing	
 AEinvokeProj		string $projectionNode	AEprojectionTemplate.mel	missing	
-AEisCustomLayout	int	string $nodeTypeForm	showEditor.mel	missing	
-AEisDisplayEmpty	int		showEditor.mel	missing	
+AEisCustomLayout	int	string $nodeTypeForm	showEditor.mel	done	scripts/others/showEditor.mel
+AEisDisplayEmpty	int		showEditor.mel	done	scripts/others/showEditor.mel
 AEisLastNodeDuplicated	int	string $inputArray[]	AEtransformRelated.mel	missing	
-AEIsNodeUfePathString	int	string $node	showEditor.mel	missing	
+AEIsNodeUfePathString	int	string $node	showEditor.mel	done	scripts/others/showEditor.mel
 AEjointClusterTemplate		string $nodeName	AEjointClusterTemplate.mel	missing	
 AEjointLatticeTemplate		string $nodeName	AEjointLatticeTemplate.mel	missing	
 AEjointTemplate		string $nodeName	AEjointTemplate.mel	missing	
@@ -1553,7 +1553,7 @@ AEmathNodeTemplate		string $nodeName, string $attributesLayoutName, string $attr
 AEmaxDLTemplate		string $nodeName	AEmaxDLTemplate.mel	missing	
 AEmaximumDisplacementNew		string $attrName	AEsculptTemplate.mel	missing	
 AEmaximumDisplacementReplace		string $attrName	AEsculptTemplate.mel	missing	
-AEmaxRelatedNodes	string[]	string $array[]	showEditor.mel	missing	
+AEmaxRelatedNodes	string[]	string $array[]	showEditor.mel	done	scripts/others/showEditor.mel
 AEmaxRotateDampRangeNew		string $attrName	jointTemplateUtils.mel	missing	
 AEmaxRotateDampRangeReplace		string $attrName	jointTemplateUtils.mel	missing	
 AEmaxRotateDampStrengthNew		string $attrName	jointTemplateUtils.mel	missing	
@@ -1660,7 +1660,7 @@ AEnewRenderQuality		string $quality	AErenderGlobalsTemplate.mel	missing
 AEnewRenderResolution		string $resolution	AErenderGlobalsTemplate.mel	missing	
 AEnewSpecifiedManip		string $specifiedManipLocation	AEtransformNoScroll.mel	missing	
 AEnewtonFieldTemplate		string $nodeName	AEnewtonFieldTemplate.mel	missing	
-AENodeTypeFormName	string	string $node, string $nodeType	showEditor.mel	missing	
+AENodeTypeFormName	string	string $node, string $nodeType	showEditor.mel	done	scripts/others/showEditor.mel
 AEnoiseTemplate		string $nodeName	AEnoiseTemplate.mel	missing	
 AEnonAmbientLightShapeNodeDecay		string $nodeName	AEnonAmbientLightShapeNodeDecay.mel	missing	
 AEnonAmbientLightShapeNodeTemplate		string $nodeName	AEnonAmbientLightShapeNodeTemplate.mel	missing	
@@ -1992,7 +1992,7 @@ AEpostProcessListTemplate		string $nodeName	AEpostProcessListTemplate.mel	missin
 AEpowerDLTemplate		string $nodeName	AEpowerDLTemplate.mel	missing	
 AEpowerTemplate		string $nodeName	AEpowerTemplate.mel	missing	
 AEpremultiplyTemplate		string $node	AEpremultiplyTemplate.mel	missing	
-AEpresetMenuForDir	int	int $numPresetsInMenu[], // arrays pass by reference string $ppath, string $node, int $callWithFullPath	showEditor.mel	missing	
+AEpresetMenuForDir	int	int $numPresetsInMenu[], // arrays pass by reference string $ppath, string $node, int $callWithFullPath	showEditor.mel	done	scripts/others/showEditor.mel
 AEprimerMaterialTemplate		string $nodeName	AEprimerMaterialTemplate.mel	missing	
 AEprimitiveTemplate		string $nodeName	AEprimitiveTemplate.mel	missing	
 AEprojectCurveTemplate		string $nodeName	AEprojectCurveTemplate.mel	missing	
@@ -2068,7 +2068,7 @@ AEremapColorTemplate		string $nodeName	AEremapColorTemplate.mel	missing
 AEremapHsvTemplate		string $nodeName	AEremapHsvTemplate.mel	missing	
 AEremapValueTemplate		string $nodeName	AEremapValueTemplate.mel	missing	
 AEremoveLegacyPhotonFogAttrs			AEenvFogLegacyAttrsHandler.mel	missing	
-AErenameChangedCommand		int $nameFieldIndex	showEditor.mel	missing	
+AErenameChangedCommand		int $nameFieldIndex	showEditor.mel	done	scripts/others/showEditor.mel
 AErenderBoxRelated	string[]	string $node	AErenderBoxRelated.mel	missing	
 AErenderBoxTemplate		string $nodeName	AErenderBoxTemplate.mel	missing	
 AErenderConeRelated	string[]	string $node	AErenderConeRelated.mel	missing	
@@ -2189,8 +2189,8 @@ AEsetColorNew		string $memberWireframeColor	AEobjectSetNoScroll.mel	missing
 AEsetColorReplace		string $memberWireframeColor	AEobjectSetNoScroll.mel	missing	
 AEsetComponentsTemplate		string $nodeName	AEsetComponentsTemplate.mel	missing	
 AEsetDefaultQuality		string $aa, string $filter, string $minShade, string $maxShade, string $minVis, string $maxVis	AErenderQualityTemplate.mel	missing	
-AEsetDisplayToEmpty			showEditor.mel	missing	
-AEsetDisplayToNodes			showEditor.mel	missing	
+AEsetDisplayToEmpty			showEditor.mel	done	scripts/others/showEditor.mel
+AEsetDisplayToNodes			showEditor.mel	done	scripts/others/showEditor.mel
 AEsetLocalPivots		string $nodeName	AEtransformNoScroll.mel	missing	
 AEsetRangeTemplate		string $nodeName	AEsetRangeTemplate.mel	missing	
 AEsetWorldPivots		string $nodeName	AEtransformNoScroll.mel	missing	
@@ -2243,7 +2243,7 @@ AEshowBlockIfAttrNew		string $nodeAttr	AEshowBlockIfAttrExists.mel	missing
 AEshowBlockIfAttrReplace		string $nodeAttr	AEshowBlockIfAttrExists.mel	missing	
 AEshowMIConnectionsNew		string $shadingGroup, string $material, string $texture	AEmaterialInfoTemplate.mel	missing	
 AEshowMIConnectionsReplace		string $shadingGroup, string $material, string $texture	AEmaterialInfoTemplate.mel	missing	
-AEshowPresetMenu		string $presetMenu, string $node	showEditor.mel	missing	
+AEshowPresetMenu		string $presetMenu, string $node	showEditor.mel	done	scripts/others/showEditor.mel
 AEsimpleVolumeShaderTemplate		string $nodeName	AEsimpleVolumeShaderTemplate.mel	missing	
 AEsimplexNoiseOperationNew		string $attr	AEsimplexNoiseTemplate.mel	missing	
 AEsimplexNoiseOperationReplace		string $attr	AEsimplexNoiseTemplate.mel	missing	
@@ -2423,7 +2423,7 @@ AEtweakTemplate		string $nodeName	AEtweakTemplate.mel	missing
 AEtxSITemplate		string $nodeName	AEtxSITemplate.mel	missing	
 AEtypeAdjustTemplate		string $nodeName	AEtypeAdjustTemplate.mel	missing	
 AEtypeExtrudeTemplate		string $nodeName	AEtypeExtrudeTemplate.mel	missing	
-AEUFENodeName	string	string $pathStr	showEditor.mel	missing	
+AEUFENodeName	string	string $pathStr	showEditor.mel	done	scripts/others/showEditor.mel
 AEuiDrawManagerTemplate		string $nodeName	AEuiDrawManagerTemplate.mel	missing	
 AEUnfold3DOptimizeTemplate		string $nodeName	AEUnfold3DOptimizeTemplate.mel	missing	
 AEUnfold3DUnfoldTemplate		string $nodeName	AEUnfold3DUnfoldTemplate.mel	missing	
@@ -2444,7 +2444,7 @@ AEupdateLocalPivots		string $nodeName	AEtransformNoScroll.mel	missing
 AEUpdateMaxTextureResNew		string $attrName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEUpdateMaxTextureResReplace		string $attrName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEupdateMSAA			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-AEupdateNode		string $prevNode, string $currentNode	showEditor.mel	missing	
+AEupdateNode		string $prevNode, string $currentNode	showEditor.mel	done	scripts/others/showEditor.mel
 AEupdatePolySplitRingTemplateValues		string $nodeName	AEpolySplitRingTemplate.mel	missing	
 AEupdateSolverMenu		string $menu, string $nodeName	AEikHandleTemplate.mel	missing	
 AEupdateVerticalFilmApertureField		string $ver, string $vApertureFieldInMmFullPath	AEcameraFilmApertureNew.mel	missing	
@@ -2461,7 +2461,7 @@ AEuseOutlinerColorReplace		string $plug	AEdagNodeCommon.mel	missing
 AEuseSSAO		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEuseTransparentQuality		string $nodeName	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEuvChooserTemplate		string $nodeName	AEuvChooserTemplate.mel	missing	
-AEvalidatedTemplateName	string	string $node, string $templateName	showEditor.mel	missing	
+AEvalidatedTemplateName	string	string $node, string $templateName	showEditor.mel	done	scripts/others/showEditor.mel
 AEvectorAdjustTemplate		string $nodeName	AEvectorAdjustTemplate.mel	missing	
 AEvectorExtrudeTemplate		string $nodeName	AEvectorExtrudeTemplate.mel	missing	
 AEvectorProductTemplate		string $nodeName	AEvectorProductTemplate.mel	missing	
@@ -3212,7 +3212,7 @@ automaticallyAddInBetweenTargetToSelectedHeroTarget		int $isAddSelection	createS
 automaticallyAddTargetToSelectedBSD		int $isAddSelection	createShapePanelMenu.mel	missing	
 autoReverseControls		string $nodeName	AEloftTemplate.mel	missing	
 autoUnwrapMapImp			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
-autoUpdateAttrEd			showEditor.mel	missing	
+autoUpdateAttrEd			showEditor.mel	done	scripts/others/showEditor.mel
 autoUpdateCC			lockingKeyableWnd.mel	missing	
 AWNumberOfOccurrencesInStringArray	int	string $item, string $list[]	AWNumberOfOccurrencesInStringArray.mel	done	scripts/others/AWNumberOfOccurrencesInStringArray.mel
 axisOfSymmetryOptionsPopup		string $item	axisOfSymmetryOptionsPopup.mel	missing	
@@ -3552,11 +3552,11 @@ bsplineToBezier	string[]		bsplineToBezier.mel	missing
 bsTargetIndex	int	string $plug	bsTargetIndex.mel	done	scripts/others/bsTargetIndex.mel
 bufferCurvesCallback		string $parent, int $doIt, string $graphEd	performShowBufferCurves.mel	missing	
 bufferCurvesSetup		string $parent, int $forceFactorySettings	performShowBufferCurves.mel	missing	
-buildAEdeformersSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	missing	
-buildAEdynamicsSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	missing	
-buildAEkinematicsSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	missing	
-buildAElightSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	missing	
-buildAEshadingSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	missing	
+buildAEdeformersSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; static menu items; the native editor lists node types
+buildAEdynamicsSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; static menu items; the native editor lists node types
+buildAEkinematicsSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; static menu items; the native editor lists node types
+buildAElightSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; static menu items; the native editor lists node types
+buildAEshadingSubMenu		string $parent, string $listCluster, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; static menu items; the native editor lists node types
 buildAlembicCacheMenu		string $parent	AlembicCreateUI.mel	missing	
 buildAnimationEdMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 buildAnimationMenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
@@ -3963,7 +3963,7 @@ cgfxShaderPluginInitStrings			cgfxShaderPluginInitStrings.mel	n/a	out of scope (
 ChaControlsMenu		string $parent	ChaControlsMenu.mel	missing	
 ChaDeformationsMenu		string $parent	ChaDeformationsMenu.mel	missing	
 changeActiveShot		string $group, int $newActiveShotIndex	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-changeAEVisibility		int $newState	showEditor.mel	missing	
+changeAEVisibility		int $newState	showEditor.mel	done	scripts/others/showEditor.mel
 changeAnimCurveColorCallback		string $parent, int $doIt, string $editor	performChangeAnimCurveColor.mel	missing	
 changeAnimCurveColorSetup		string $parent, int $forceFactorySettings	performChangeAnimCurveColor.mel	missing	
 changeCameraLockStatus		string $panel	createModelPanelMenu.mel	missing	
@@ -4862,7 +4862,7 @@ convertSolidTxSetup		string $parent, int $forceFactorySettings	performConvertSol
 convertToSelectionBorder		int $compType, int $doSelect, string $borderComps[], string $containedFaces[]	convertToSelectionBorder.mel	missing	
 convertTypeCapsToCurves			convertTypeCapsToCurves.mel	missing	
 copyAbsoluteChannelsClipData		string $newClip, string $oldClip	copyAbsoluteChannelsClipData.mel	missing	
-copyAEWindow			showEditor.mel	missing	
+copyAEWindow			showEditor.mel	partial	scripts/others/showEditor.mel; opens another MEL tear-off window
 copyArray	int	float $vSrc[], float $vDest[], int $numberToCopy	copyArray.mel	done	native command
 copyAttrValues			copyAttrValues.mel	missing	
 copyAttrValuesMain		string $objList[], string $attrList[]	copyAttrValues.mel	missing	
@@ -4907,9 +4907,9 @@ createActiveManipulatorColorsUI		string $parent	colorPrefWnd.mel	done	scripts/ot
 createActiveObjectColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createActiveSMPColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createAddAnchorsWindow			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
-createAETabInWindow		string $tab, string $windowName	showEditor.mel	missing	
-createAEWindow		string $node, string $listType	showEditor.mel	missing	
-createAEWindowContents		string $parent, string $node, string $listType	showEditor.mel	missing	
+createAETabInWindow		string $tab, string $windowName	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tab layout, not a native editor tab
+createAEWindow		string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tear-off window around the native editor state
+createAEWindowContents		string $parent, string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL contents layout, not the native template
 createAirLayout		string $parent	dynCreateLayout.mel	missing	
 createAmbientLightTabUI		string $tabLayout	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 createAndAssignBakeSet		string $type, string $item	createAndAssignBakeSet.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -7404,7 +7404,7 @@ getLinearFromNonLinear	float	float $y, float $min, float $max	colorManagementNon
 getLineIntersection	float	vector $split0, vector $split1, vector $edge0, vector $edge1	crackShatter.mel	missing	
 getLinkedShot	string	string $audio	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 getLocalizedWsComponentLabel	string	string $nameEN	getLocalizedWsComponentLabel.mel	missing	
-getLocalView	string	string $activeView, string $node	showEditor.mel	missing	
+getLocalView	string	string $activeView, string $node	showEditor.mel	done	scripts/others/showEditor.mel
 getLockReferenceExcludedAttributes	string[]		getLockReferenceExcludedAttributes.mel	missing	
 getLockReferenceExcludedNodeTypes	string[]		getLockReferenceExcludedNodeTypes.mel	missing	
 getLoftFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
@@ -10388,7 +10388,7 @@ panelEditor		string $whichTab	panelEditor.mel	missing
 panelTearOff		string $paneType, string $panelName	buildPanelPopupMenu.mel	missing	
 panePop			panePop.mel	missing	
 panePopAt		int $x, int $y	panePopAt.mel	missing	
-paneSizeAttrEd			showEditor.mel	missing	
+paneSizeAttrEd			showEditor.mel	done	scripts/others/showEditor.mel
 panZoomProperties			panZoomProperties.mel	missing	
 panZoomValues		string $toolName	panZoomValues.mel	missing	
 parentConstraintCallback		string $parent, int $doIt	performParentConstraint.mel	done	scripts/others/performParentConstraint.mel
@@ -12130,7 +12130,7 @@ randomizeFollicles		float $range	randomizeFollicles.mel	missing
 readAnimationScriptNode			readAnimationScriptNode.mel	missing	
 rearrangeSelection	string[]	string $totalSelected[]	rearrangeSelection.mel	missing	
 rebuildAnimLayerEditor		string $toolName	layerEditor.mel	missing	
-rebuildCopiedAEWindow	string	string $parent, string $node	showEditor.mel	missing	
+rebuildCopiedAEWindow	string	string $parent, string $node	showEditor.mel	partial	scripts/others/showEditor.mel; rebuilds a MEL contents layout, not a native template
 rebuildCurveAddOptions		string $parent, int $needKeepOriginal	rebuildCurveAddOptions.mel	done	scripts/others/rebuildCurveAddOptions.mel
 rebuildCurveCallback		string $parent, int $doIt, string $goToTool	rebuildCurveCallback.mel	done	scripts/others/rebuildCurveCallback.mel
 rebuildCurveKeepCVControls		string $nodeName	AErebuildCurveTemplate.mel	missing	
@@ -12232,8 +12232,8 @@ refreshChannelsSDK			setDrivenKeyWindow.mel	missing
 refreshColorSetEditor		string $parent	colorSetEditor.mel	missing	
 refreshCreateNodeUI			initCreateNodeOptionVars.mel	missing	
 refreshCreateRenderNodeWindow		string $classification	createRenderNode.mel	missing	
-refreshCurrentTemplate			showEditor.mel	missing	
-refreshCustomTemplate			showEditor.mel	missing	
+refreshCurrentTemplate			showEditor.mel	partial	scripts/others/showEditor.mel; reopens the native editor; the native template refreshes itself
+refreshCustomTemplate			showEditor.mel	partial	scripts/others/showEditor.mel; reopens the native editor; the native template refreshes itself
 refreshDynRelEdConnections			dynRelEditorPane.mel	missing	
 refreshDynRelEdSelection			dynRelEditorPane.mel	missing	
 refreshFilterList			filterActionWindow.mel	missing	
@@ -12581,7 +12581,7 @@ resampleWidgetsEnable		string $selectionConnection	performResample.mel	done	scri
 resChangedScriptJobRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 reSelectOriginalList		string $selectedList[]	fireEffect.mel	missing	
 resetAE			resetAE.mel	missing	
-resetAEGlobalVariables			showEditor.mel	missing	
+resetAEGlobalVariables			showEditor.mel	done	scripts/others/showEditor.mel
 resetBrush			resetBrush.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 resetColorManagementControlRange			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
 resetCurrentViewportFilter		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
@@ -13219,7 +13219,7 @@ setFullBodyIKKeysOptions			performSetFullBodyIKKeys.mel	missing
 setFullBodyIKKeysSetup		string $parent, int $forceFactorySettings	performSetFullBodyIKKeys.mel	missing	
 setGameVertexCountVisibility		int $vis	gameVertexCountCreateUI.mel	missing	
 setGeometryPaintValue		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z, float $nx, float $ny, float $nz	geometryPaint.mel	missing	
-setGlobalView		string $globalView	showEditor.mel	missing	
+setGlobalView		string $globalView	showEditor.mel	done	scripts/others/showEditor.mel
 setGoalControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
 setGoalOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setGraphEditorOutlinerPaneSize		string $graphEdPaneLayout	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
@@ -13271,7 +13271,7 @@ setLightningOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	
 setLineModifierFillObject			setLineModifierFillObject.mel	missing	
 setLineWidth		string $panel	createModelPanelMenu.mel	missing	
 setLocalOrRemoteRender		int $status	batchRenderWindow.mel	missing	
-setLocalView		string $viewName, string $thisNode, int $updateVar	showEditor.mel	missing	
+setLocalView		string $viewName, string $thisNode, int $updateVar	showEditor.mel	done	scripts/others/showEditor.mel
 setMainMenubarVisible		int $state	setMainMenubarVisible.mel	missing	
 setMakeCollideFluidControls		string $parent, int $setFactorySettings	dynSetFluidOptionControls.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setMakeCollideFluidOptionVars		int $setFactorySettings	dynSetFluidOptionVars.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -13485,7 +13485,7 @@ setSurfaceShatterCmdString	string		performDynamicsClipEffects.mel	done	scripts/o
 setSurfaceShatterControls		string $parent	dynSetClipEffectsOptionControls.mel	missing	
 setSurfaceShatterOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setSymmetryVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-setTabMarker		string $nodeType, string $prefNode	showEditor.mel	missing	
+setTabMarker		string $nodeType, string $prefNode	showEditor.mel	done	scripts/others/showEditor.mel
 setTabOpType		string $tabLayoutName, string $compEdName, int $set	componentEditorWindow.mel	missing	
 setTangentCallback		string $parent, int $doIt	performSetTangent.mel	missing	
 setTangentFromMM		string $tangentType	buildKeyframeTangentMM.mel	missing	
@@ -13676,7 +13676,7 @@ shouldAppearInNodeCreateUI	int	string $type	shouldAppearInNodeCreateUI.mel	missi
 shouldHiliteAfterCompute	int		shouldHiliteAfterCompute.mel	missing	
 shouldLockReferencedAttribute	int	string $node, string $attr	getLockReferenceExcludedAttributes.mel	missing	
 shouldLockReferencedNode	int	string $node	getLockReferenceExcludedNodeTypes.mel	missing	
-showAddAttrWin			showEditor.mel	missing	
+showAddAttrWin			showEditor.mel	partial	scripts/others/showEditor.mel; a simple MEL add-attribute window; the native editor dialog is not exposed
 showAllComponents			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 showAllPlayblastObjects		int $showThem	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 showAttributeEditor		int $show	initAttributeEditor.mel	done	scripts/others/showAttributeEditor.mel
@@ -13692,20 +13692,20 @@ showCurrentFilterBoxAndButton		string $panel, string $tab	hyperShadePanel.mel	mi
 showCurveColorWindow		string $editor	showCurveColorWindow.mel	missing	
 showCutViewDemoDlg			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 showDAGLevel		string $editor	showDAGLevel.mel	missing	
-showDeleteAttrWin			showEditor.mel	missing	
+showDeleteAttrWin			showEditor.mel	partial	scripts/others/showEditor.mel; a simple MEL delete-attribute window; the native editor dialog is not exposed
 showDGLevel		string $editor	showDGLevel.mel	missing	
 showDynPaintSceneTools		int $state	dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-showEditor		string $node	showEditor.mel	missing	
-showEditorAttrMenu			showEditor.mel	missing	
-showEditorCreateMenu			showEditor.mel	missing	
-showEditorDisplayMenu			showEditor.mel	missing	
-showEditorExact		string $nodeName	showEditor.mel	missing	
-showEditorExactHistoryNode		string $selection, string $nodeName	showEditor.mel	missing	
-showEditorFocusMenu			showEditor.mel	missing	
-showEditorHelpMenu			showEditor.mel	missing	
-showEditorNoPopup		string $node	showEditor.mel	missing	
-showEditorSetListType		string $listType	showEditor.mel	missing	
-showEditorShowMenu		string $showMenu	showEditor.mel	missing	
+showEditor		string $node	showEditor.mel	done	scripts/others/showEditor.mel
+showEditorAttrMenu			showEditor.mel	done	scripts/others/showEditor.mel
+showEditorCreateMenu			showEditor.mel	done	scripts/others/showEditor.mel
+showEditorDisplayMenu			showEditor.mel	done	scripts/others/showEditor.mel
+showEditorExact		string $nodeName	showEditor.mel	done	scripts/others/showEditor.mel
+showEditorExactHistoryNode		string $selection, string $nodeName	showEditor.mel	done	scripts/others/showEditor.mel
+showEditorFocusMenu			showEditor.mel	done	scripts/others/showEditor.mel
+showEditorHelpMenu			showEditor.mel	done	scripts/others/showEditor.mel
+showEditorNoPopup		string $node	showEditor.mel	done	scripts/others/showEditor.mel
+showEditorSetListType		string $listType	showEditor.mel	done	scripts/others/showEditor.mel
+showEditorShowMenu		string $showMenu	showEditor.mel	done	scripts/others/showEditor.mel
 showFieldCmdDocumentation			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 showFieldCmdQuickHelp			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 showFilter		string $panel, string $tab, string $implicit	hyperShadePanel.mel	missing	
@@ -13734,7 +13734,7 @@ showPanelCameraEditor		string $panel	showPanelCameraEditor.mel	missing
 showPlayblastCutView		string $filename	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 showPreloadReferenceEditor			showPreloadReferenceEditor.mel	missing	
 showRegularSets	int	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
-showRenameAttrWin			showEditor.mel	missing	
+showRenameAttrWin			showEditor.mel	partial	scripts/others/showEditor.mel; a simple MEL rename-attribute window; the native editor dialog is not exposed
 showRenderGlobals			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 showRenderView	string		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 showRendRelPanelMenu		int $show, string $menuBarLayout	rendRelPanel.mel	missing	
@@ -14818,7 +14818,7 @@ toggleModelEditorBarsInAllPanels		int $state	toggleModelEditorBarsInAllPanels.me
 toggleNameText		int $state	performCreateContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 toggleNormalDisplay		string $type	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 toggleNormalizeDirection		string $direction, int $status	uvTkBuildAlignSnapOptions.mel	missing	
-toggleNotes		int $showNotes	showEditor.mel	missing	
+toggleNotes		int $showNotes	showEditor.mel	done	scripts/others/showEditor.mel
 toggleNurbsCurvesOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 toggleNurbsPrimitiveAsToolExitOnComplete			initNurbsUI.mel	missing	
 toggleOpenCLEvaluator			initHUDScriptsEvaluationManager.mel	missing	
@@ -14862,7 +14862,7 @@ toggleUseMikktspaceTangents			initPolygonsUI.mel	done	scripts/startup/initPolygo
 toggleUsePressure		string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 toggleUseTangentSpaceNormalsByDefault			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 toggleUVToolkit			texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
-toggleViewLabels		int $showViewLabels	showEditor.mel	missing	
+toggleViewLabels		int $showViewLabels	showEditor.mel	done	scripts/others/showEditor.mel
 toggleVisibilityAndKeepSelection		int $behaviour	toggleVisibilityAndKeepSelection.mel	missing	
 toggleVisibilityAndKeepSelectionCallback		string $parent, int $doIt	toggleVisibilityAndKeepSelectionOptions.mel	missing	
 toggleVisibilityAndKeepSelectionOptions			toggleVisibilityAndKeepSelectionOptions.mel	missing	
@@ -15085,7 +15085,7 @@ updateActiveAnimLayerField		string $parent, string $delta[]	playbackRange.mel	mi
 updateActiveIndexColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateAddButtons			layerEditor.mel	missing	
 updateAE		string $node	updateAE.mel	missing	
-updateAEButtons		string $aeDockControl	showEditor.mel	missing	
+updateAEButtons		string $aeDockControl	showEditor.mel	partial	scripts/others/showEditor.mel; enables a named control; the native editor has no button sync
 updateAENotes		string $fullNodeName, string $longAttrName	updateAE.mel	missing	
 updateAENotesStatus		string $nodeName, string $longAttrName	updateAE.mel	missing	
 updateAEshowAllButton			updateAEshowAllButton.mel	missing	
@@ -15464,7 +15464,7 @@ updateSuitesInteractionModeSettings			createSuitesInteractionModeDialog.mel	miss
 updateSuitesSelectInteractionModeOptions			createSuitesInteractionModeDialog.mel	missing	
 UpdateTab		string $selection, string $parent, string $window	lockingKeyableWnd.mel	missing	
 updateTangentsMenu		string $plugin, int $isAdded	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-updateTearOffTitle		string $windowName, string $edLayout	showEditor.mel	missing	
+updateTearOffTitle		string $windowName, string $edLayout	showEditor.mel	partial	scripts/others/showEditor.mel; sets the MEL window title
 updateTemplateMenu		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 updateTextureWindow		int $reason	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 updateTextureWindowGridColors		string $colorType	performTextureViewGridOptions.mel	missing	
