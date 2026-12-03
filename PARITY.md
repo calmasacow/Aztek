@@ -5817,3 +5817,8 @@ scenes: the same picture but for line edges.
   orientation submenus, the image window, the display callbacks, filters, heat map and timer helpers are built and keep
   their state. The host has no hyperGraph editor command, so the state is in optionVars and each editor call is made
   only when the command exists. Unchecked against the reference.
+- 03/12/2026: polyListComponentConversion `-uvShell` with `-toUV` now gives the whole UV shells (it was accepted and
+  ignored), and `-border` with `-toUV` keeps only UVs on a UV border (a seam, a split or the mesh's edge). On it,
+  polySelectBorderShell selects the UV shells of the selected components, or with 1 their border UVs. Whether the
+  reference's polySelectBorderShell also works on edges and faces in the viewport, rather than on UVs, is unchecked.
+  Test: `crates/aztek_host/tests/procs_03_12_select_shell.rs`.
