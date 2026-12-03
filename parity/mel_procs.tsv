@@ -4739,8 +4739,8 @@ ConnectEffectorStateObject		string $pOutput, string $pInput	fbxWrapper.mel	missi
 ConnectEffectorsToPinningState		string $pPinningState, string $pControlSet	fbxWrapper.mel	missing	
 connectionOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	missing	
 connectionOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	missing	
-connectJointCallback		string $parent, int $doIt	performConnectJoint.mel	missing	
-connectJointSetup		string $parent, int $forceFactorySettings	performConnectJoint.mel	missing	
+connectJointCallback		string $parent, int $doIt	performConnectJoint.mel	done	scripts/others/performConnectJoint.mel
+connectJointSetup		string $parent, int $forceFactorySettings	performConnectJoint.mel	done	scripts/others/performConnectJoint.mel
 connectNodeToAttrOverride	int	string $srcNode, // ie	connectNodeToAttrOverride.mel	missing	
 connectNodeToNodeOverride	int	string $srcNode, string $dstNode	connectNodeToNodeOverride.mel	missing	
 connectNormalToProjection		string $nodeName, string $normalAttr	cnctBumpProjNormal.mel	missing	
@@ -10588,7 +10588,7 @@ performCombinationTargetAdd	string	int $action	performCombinationTargetAdd.mel	m
 performCombinationTargetAddSelection	string	int $action	performCombinationTargetAddSelection.mel	missing	
 performComposite	string	int $option	performComposite.mel	missing	
 performCompositeTest	string	int $option	performCompositeTest.mel	missing	
-performConnectJoint	string	int $action	performConnectJoint.mel	missing	
+performConnectJoint	string	int $action	performConnectJoint.mel	done	scripts/others/performConnectJoint.mel
 performConvertSolidBackModeCB			performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 performConvertSolidTx	string	int $action	performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 performConvertSolidTxBakeLtCB			performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -10899,9 +10899,9 @@ performPolyChipOff	string	int $option, int $operation	performPolyChipOff.mel	don
 performPolyChipOffCallback		int $operation, string $parent, int $doIt	performPolyChipOff.mel	done	scripts/others/performPolyChipOff.mel
 performPolyChipOffSetup		int $operation, string $parent, int $forceFactorySettings	performPolyChipOff.mel	done	scripts/others/performPolyChipOff.mel
 performPolyCircularize	string	int $option	performPolyCircularize.mel	done	scripts/others/performPolyCircularize.mel
-performPolyCleanup	string	int $option	performPolyCleanup.mel	missing	
-performPolyCleanupCallback		string $parent, int $doIt	performPolyCleanup.mel	missing	
-performPolyCleanupSetup		string $parent, int $forceFactorySettings	performPolyCleanup.mel	missing	
+performPolyCleanup	string	int $option	performPolyCleanup.mel	done	scripts/others/performPolyCleanup.mel
+performPolyCleanupCallback		string $parent, int $doIt	performPolyCleanup.mel	done	scripts/others/performPolyCleanup.mel
+performPolyCleanupSetup		string $parent, int $forceFactorySettings	performPolyCleanup.mel	done	scripts/others/performPolyCleanup.mel
 performPolyCollapse	string	int $ret	performPolyCollapse.mel	missing	
 performPolyCollapseComponents	string	int $ret, string $comp	performPolyCollapseComponents.mel	missing	
 performPolyConform	string	int $option	performPolyConform.mel	missing	
@@ -10936,7 +10936,7 @@ performPolyExtrude	string	int $option	performPolyExtrude.mel	done	scripts/others
 performPolyExtrudeVertex	string	int $option	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
 performPolyExtrudeVertexCallback		string $parent, int $doIt	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
 performPolyExtrudeVertexSetup		string $parent, int $forceFactorySettings	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
-performPolyFlipUV		int $flipType	textureWindowCreateToolBar.mel	missing	
+performPolyFlipUV		int $flipType	textureWindowCreateToolBar.mel	done	scripts/others/performPolyFlipUV.mel
 performPolyForceUV	string	string $function, int $action	performPolyForceUV.mel	missing	
 performPolyForceUVArgList	string	string $version, string $args[], string $uvSetName	performPolyForceUVArgList.mel	done	scripts/others/performPolyForceUVArgList.mel
 performPolyGear	string	int $action	performPolyGear.mel	missing	
@@ -11034,10 +11034,10 @@ performPolySoftEdgeCallback		string $parent, int $doIt	performPolySoftEdge.mel	d
 performPolySoftEdgeMethodToggle			performPolySoftEdge.mel	missing	
 performPolySoftEdgeSetup		string $parent, int $forceFactorySettings	performPolySoftEdge.mel	done	scripts/others/performPolySoftEdge.mel
 performPolySpinEdge		int $op	performPolySpinEdge.mel	missing	
-performPolyStraightenUV	string	int $option	performPolyStraightenUV.mel	missing	
-performPolyStraightenUVCallback		string $parent, int $doIt	performPolyStraightenUV.mel	missing	
+performPolyStraightenUV	string	int $option	performPolyStraightenUV.mel	done	scripts/others/performPolyStraightenUV.mel
+performPolyStraightenUVCallback		string $parent, int $doIt	performPolyStraightenUV.mel	done	scripts/others/performPolyStraightenUV.mel
 performPolyStraightenUVs	string	int $action	performPolyStraightenUVs.mel	missing	
-performPolyStraightenUVSetup		string $parent, int $forceFactorySettings	performPolyStraightenUV.mel	missing	
+performPolyStraightenUVSetup		string $parent, int $forceFactorySettings	performPolyStraightenUV.mel	done	scripts/others/performPolyStraightenUV.mel
 performPolySubdivide	string	string $comp, int $option	performPolySubdivide.mel	done	scripts/others/performPolySubdivide.mel
 performPolySubdivideCallback		string $comp, string $parent, int $doIt	performPolySubdivide.mel	done	scripts/others/performPolySubdivide.mel
 performPolySubdivideSetup		string $comp, string $parent, int $forceFactorySettings	performPolySubdivide.mel	done	scripts/others/performPolySubdivide.mel
@@ -11048,7 +11048,7 @@ performPolyToCurveSetup		string $parent, int $forceFactorySettings	performPolyTo
 performPolyTransfer	string	int $option	performPolyTransfer.mel	missing	
 performPolyTransferCallback		string $parent, int $doIt	performPolyTransfer.mel	missing	
 performPolyTransferSetup		string $parent, int $forceFactSettings	performPolyTransfer.mel	missing	
-performPolyUnpinSelectionUV			performPolyUnpinSelectionUV.mel	missing	
+performPolyUnpinSelectionUV			performPolyUnpinSelectionUV.mel	done	scripts/others/performPolyUnpinSelectionUV.mel
 performPolyUnsmooth	string	int $option	performPolyUnsmooth.mel	done	scripts/others/performPolyUnsmooth.mel
 performPolyUnsmoothCallback		string $parent, int $doIt	performPolyUnsmooth.mel	done	scripts/others/performPolyUnsmooth.mel
 performPolyUnsmoothSetup		string $parent, int $forceFactorySettings	performPolyUnsmooth.mel	done	scripts/others/performPolyUnsmooth.mel
@@ -11445,7 +11445,7 @@ polyCircularizeCallback		string $parent, int $doIt	performPolyCircularize.mel	do
 polyCircularizeSetup		string $parent, int $forceFactorySettings	performPolyCircularize.mel	done	scripts/others/performPolyCircularize.mel
 polyCleanup	string[]	int $allMeshes, int $selectOnly, int $historyOn, int $quads, int $nsided, int $concave, int $holed, int $nonplanar, int $zeroGeom, float $zeroGeomTol, int $zeroEdge, float $zeroEdgeTol, int $zeroMap, float $zeroMapTol	polyCleanup.mel	done	native command
 polyCleanupArgList	string[]	string $version, string $args[]	polyCleanupArgList.mel	done	native command
-polyCleanupOperationChanged		string $parent	performPolyCleanup.mel	missing	
+polyCleanupOperationChanged		string $parent	performPolyCleanup.mel	done	scripts/others/performPolyCleanup.mel
 polyCollapseFControls		string $nodeName	AEpolyCollapseFTemplate.mel	missing	
 polyColorSelectSharedInstances	int		polyColorSelectSharedInstances.mel	missing	
 polyColorShareInstances			polyColorShareInstances.mel	missing	

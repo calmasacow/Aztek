@@ -5196,3 +5196,8 @@ scenes: the same picture but for line edges.
   of the third list item (taken as "run it" for cut, copy and delete, and not used for paste), the optionVar names and
   defaults are Aztek's own, not checked against the reference; the help pictures are a line of text, and the option
   boxes are not checked in a running window.
+- 03/12/2026: performPolyCleanup (with polyCleanupOperationChanged), performPolyStraightenUV and performConnectJoint
+  with their option boxes, and performPolyFlipUV (0 flips in U, 1 in V, which is not checked against the reference)
+  and performPolyUnpinSelectionUV. polyCleanupArgList now reads its list when MEL passes it, where it read nothing
+  before. The optionVar names and defaults are Aztek's own, not checked against the reference; the option boxes are
+  not checked in a running window.
