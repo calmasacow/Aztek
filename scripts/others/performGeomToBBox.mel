@@ -1,0 +1,114 @@
+// performGeomToBBox: Mesh > Convert > Geometry to Bounding Box: geomToBBox puts a box mesh in place of each selected
+// object (or one box round them all), named with a suffix, coloured, keeping the originals or not, and baking the box
+// over a range of frames when asked. The settings are kept in optionVars.
+
+proc performGeomToBBox_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Convert.Geometry to Bounding Box"
+        -iv geomToBBoxSingle 0
+        -iv geomToBBoxKeepOriginal 0
+        -sv geomToBBoxNameSuffix "_BBox"
+        -fv geomToBBoxColorR 0.5
+        -fv geomToBBoxColorG 0.5
+        -fv geomToBBoxColorB 0.5
+        -iv geomToBBoxBakeAnimation 0
+        -iv geomToBBoxStartTime 1
+        -iv geomToBBoxEndTime 10
+        -iv geomToBBoxSampleBy 1;
+}
+
+proc string performGeomToBBox_command()
+{
+    performGeomToBBox_options(0);
+    string $cmd = "geomToBBox"
+        + " -single " + `optionVar -query geomToBBoxSingle`
+        + " -keepOriginal " + `optionVar -query geomToBBoxKeepOriginal`
+        + " -nameSuffix \"" + `optionVar -query geomToBBoxNameSuffix` + "\""
+        + " -shaderColor " + `optionVar -query geomToBBoxColorR` + " " + `optionVar -query geomToBBoxColorG` + " "
+        + `optionVar -query geomToBBoxColorB`;
+    if (`optionVar -query geomToBBoxBakeAnimation`) {
+        $cmd += " -bakeAnimation 1"
+            + " -startTime " + `optionVar -query geomToBBoxStartTime`
+            + " -endTime " + `optionVar -query geomToBBoxEndTime`
+            + " -sampleBy " + `optionVar -query geomToBBoxSampleBy`;
+    }
+    return $cmd;
+}
+
+global proc boundingBoxOptionsSetup(string $parent, int $forceFactorySettings)
+{
+    performGeomToBBox_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query geomToBBoxSingle` ? 2 : 1) geomToBBoxHierarchyRadio;
+    checkBoxGrp -edit -value1 `optionVar -query geomToBBoxKeepOriginal` geomToBBoxKeepBox;
+    textFieldGrp -edit -text `optionVar -query geomToBBoxNameSuffix` geomToBBoxSuffixField;
+    colorSliderGrp -edit -rgb `optionVar -query geomToBBoxColorR` `optionVar -query geomToBBoxColorG`
+        `optionVar -query geomToBBoxColorB` geomToBBoxColorSlider;
+    int $bake = `optionVar -query geomToBBoxBakeAnimation`;
+    checkBoxGrp -edit -value1 $bake geomToBBoxBakeBox;
+    intFieldGrp -edit -value1 `optionVar -query geomToBBoxStartTime` -value2 `optionVar -query geomToBBoxEndTime`
+        -value3 `optionVar -query geomToBBoxSampleBy` -enable $bake geomToBBoxRangeFields;
+}
+
+global proc boundingBoxOptionsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue geomToBBoxSingle (`radioButtonGrp -query -select geomToBBoxHierarchyRadio` == 2);
+    optionVar -intValue geomToBBoxKeepOriginal `checkBoxGrp -query -value1 geomToBBoxKeepBox`;
+    optionVar -stringValue geomToBBoxNameSuffix `textFieldGrp -query -text geomToBBoxSuffixField`;
+    float $rgb[] = `colorSliderGrp -query -rgb geomToBBoxColorSlider`;
+    optionVar -floatValue geomToBBoxColorR $rgb[0] -floatValue geomToBBoxColorG $rgb[1]
+        -floatValue geomToBBoxColorB $rgb[2];
+    optionVar -intValue geomToBBoxBakeAnimation `checkBoxGrp -query -value1 geomToBBoxBakeBox`;
+    optionVar -intValue geomToBBoxStartTime `intFieldGrp -query -value1 geomToBBoxRangeFields`;
+    optionVar -intValue geomToBBoxEndTime `intFieldGrp -query -value2 geomToBBoxRangeFields`;
+    optionVar -intValue geomToBBoxSampleBy `intFieldGrp -query -value3 geomToBBoxRangeFields`;
+    if ($doIt) {
+        performGeomToBBox 0;
+        addToRecentCommandQueue "performGeomToBBox 0" "ConvertToBoundingBox";
+    }
+}
+
+global proc geomToBBoxOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true geomToBBoxOptionsLayout`;
+    string $refresh = "boundingBoxOptionsCallback " + $parent + " 0; boundingBoxOptionsSetup " + $parent + " 0";
+    radioButtonGrp -label "Bounding box per:" -numberOfRadioButtons 2 -labelArray2 "Object" "Hierarchy"
+        geomToBBoxHierarchyRadio;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Keep original" geomToBBoxKeepBox;
+    textFieldGrp -label "Name suffix:" geomToBBoxSuffixField;
+    colorSliderGrp -label "Shader color:" geomToBBoxColorSlider;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Bake animation" -changeCommand $refresh geomToBBoxBakeBox;
+    intFieldGrp -label "Start, end, sample by:" -numberOfFields 3 geomToBBoxRangeFields;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Convert" -command ("boundingBoxOptionsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("boundingBoxOptionsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("boundingBoxOptionsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Convert Geometry to Bounding Box Options");
+    setOptionBoxHelpTag("ConvertToBoundingBox");
+    boundingBoxOptionsSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 converts the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performGeomToBBox(int $action)
+{
+    if ($action == 1) {
+        geomToBBoxOptions();
+        return "";
+    }
+    string $cmd = performGeomToBBox_command();
+    if ($action == 0) {
+        if (!size(`ls -selection`))
+            error "Select the objects to convert.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}

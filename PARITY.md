@@ -5211,3 +5211,7 @@ scenes: the same picture but for line edges.
   doBakeSimulationArgList (version 1 is doBakeSimulation's nine arguments; version 2 adds smart bake and its fidelity,
   keep unbaked keys, sparse curve bake and minimize rotation onto bakeResults). The list layouts, optionVar names and
   defaults are Aztek's own, not checked against the reference; the option box is not checked in a running window.
+- 03/12/2026: performGeomToBBox with geomToBBoxOptions, boundingBoxOptionsSetup and boundingBoxOptionsCallback (onto
+  geomToBBox), and performDeleteExpressions with deleteExpressionsSetup, deleteExpressionsCallback and
+  deleteExpressionsWidgetsEnable (the selected objects' expressions or every one). The optionVar names and defaults
+  are Aztek's own, not checked against the reference; the option boxes are not checked in a running window.

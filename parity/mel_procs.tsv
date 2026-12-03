@@ -3489,8 +3489,8 @@ boundaryToolSetup		int $forceFactorySettings, string $goToTool	boundaryToolScrip
 boundaryValues		string $toolName	boundaryToolScript.mel	missing	
 boundaryVisibility		string $parent, int $useGlobal, int $insist, string $goToTool	performBoundary.mel	missing	
 boundingBoxDisplayCtrl		int $enabled, string $startNode	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
-boundingBoxOptionsCallback		string $parent, int $doIt	performGeomToBBox.mel	missing	
-boundingBoxOptionsSetup		string $parent, int $forceFactorySettings	performGeomToBBox.mel	missing	
+boundingBoxOptionsCallback		string $parent, int $doIt	performGeomToBBox.mel	done	scripts/others/performGeomToBBox.mel
+boundingBoxOptionsSetup		string $parent, int $forceFactorySettings	performGeomToBBox.mel	done	scripts/others/performGeomToBBox.mel
 boundingBoxVolume	float	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 boxZoomProperties			boxZoomProperties.mel	missing	
 boxZoomValues		string $toolName	boxZoomValues.mel	missing	
@@ -5627,9 +5627,9 @@ deleteEmptyGroups	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 deleteEmptyLayers	int	string $type	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 deleteEntireHairSystem			deleteEntireHairSystem.mel	missing	
 deleteExistingCaches		string $objsToCache[]	deleteExistingCaches.mel	missing	
-deleteExpressionsCallback		string $parent, int $doIt	performDeleteExpressions.mel	missing	
-deleteExpressionsSetup		string $parent, int $forceFactorySettings	performDeleteExpressions.mel	missing	
-deleteExpressionsWidgetsEnable			performDeleteExpressions.mel	missing	
+deleteExpressionsCallback		string $parent, int $doIt	performDeleteExpressions.mel	done	scripts/others/performDeleteExpressions.mel
+deleteExpressionsSetup		string $parent, int $forceFactorySettings	performDeleteExpressions.mel	done	scripts/others/performDeleteExpressions.mel
+deleteExpressionsWidgetsEnable			performDeleteExpressions.mel	done	scripts/others/performDeleteExpressions.mel
 deleteFluidCache		string $cacheNode, int $deleteCacheFile	performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 deleteFluidCacheCallback		string $parent, int $doIt	performDeleteFluidCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 deleteFluidCacheFramesCallback		string $parent, int $doIt	performDeleteFluidCacheFrames.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -7211,7 +7211,7 @@ geometryConstraintSetup		string $parent, int $forceFactorySettings	performGeomet
 geometryPaint		string $context	geometryPaint.mel	missing	
 geometryPaintAlignToSrfCB		int $align	geometryPaint.mel	missing	
 geomFormatChanged			performCreateGeometryCache.mel	done	scripts/others/performCreateGeometryCache.mel
-geomToBBoxOptions			performGeomToBBox.mel	missing	
+geomToBBoxOptions			performGeomToBBox.mel	done	scripts/others/performGeomToBBox.mel
 gePerformAutoCustomTangents	string	int $action, int $applyOptions	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 getActiveFluidShapes	string[]		getFluidShape.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getActiveModelPanel			dagMenuProc.mel	missing	
@@ -10659,7 +10659,7 @@ performCutKey	string	int $action, string $selectionConnection	performCutKey.mel	
 performCutKeyArgList	string	string $version, string $args[]	performCutKeyArgList.mel	done	scripts/others/performCutKeyArgList.mel
 performDeleteChannels	string	int $action	performDeleteChannels.mel	done	scripts/others/performDeleteChannels.mel
 performDeleteCurrentUVSet	string	int $option	performDeleteCurrentUVSet.mel	missing	
-performDeleteExpressions	string	int $action	performDeleteExpressions.mel	missing	
+performDeleteExpressions	string	int $action	performDeleteExpressions.mel	done	scripts/others/performDeleteExpressions.mel
 performDeleteFluidCache	string	int $action	performDeleteFluidCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performDeleteFluidCacheFrames	string	int $action	performDeleteFluidCacheFrames.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performDeleteFluidsIC	string	int $action	performDeleteFluidsIC.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -10735,7 +10735,7 @@ performFreezeTransformations	string	int $action	performFreezeTransformations.mel
 performFreezeTransformationsCallback		string $parent, int $doIt	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
 performFreezeTransformationsSetup		string $parent, int $forceFactorySettings	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
 performGeometryConstraint	string	int $action	performGeometryConstraint.mel	done	scripts/others/performGeometryConstraint.mel
-performGeomToBBox	string	int $action	performGeomToBBox.mel	missing	
+performGeomToBBox	string	int $action	performGeomToBBox.mel	done	scripts/others/performGeomToBBox.mel
 performGlobalStitch	string	int $action, string $goToTool	performGlobalStitch.mel	missing	
 performGotoBindPose	string	int $action	performGotoBindPose.mel	done	scripts/others/performGotoBindPose.mel
 performGpuCacheExport	string	int $action, int $exportAll	performGpuCacheExport.mel	missing	
