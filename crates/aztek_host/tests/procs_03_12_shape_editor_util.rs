@@ -21,6 +21,9 @@ fn target_and_pose_helpers() {
 
     ok(&mut c, "select -r $tg[1];");
     assert_eq!(int(&mut c, "getLastSelectedTargetIndex();"), 1);
+    // A target's transform names the same target.
+    ok(&mut c, "select -r t2;");
+    assert_eq!(int(&mut c, "getLastSelectedTargetIndex();"), 1);
     ok(&mut c, "select -r bs;");
     assert_eq!(int(&mut c, "getLastSelectedTargetIndex();"), -1);
     ok(&mut c, "setAttr bs.sculptTargetIndex 0; select -r bs;");

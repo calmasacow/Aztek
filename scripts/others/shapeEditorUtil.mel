@@ -94,6 +94,11 @@ proc int _shapeEditorTargetIndex(string $object, string $blendShape)
     for ($i = 0; $i < size($targets) && $i < $count; $i++) {
         if ($targets[$i] == $object || _shapeEditorLeaf($targets[$i]) == $leaf)
             return $i;
+        string $parents[] = `listRelatives -parent -path $targets[$i]`;
+        for ($parent in $parents) {
+            if ($parent == $object || _shapeEditorLeaf($parent) == $leaf)
+                return $i;
+        }
     }
     return -1;
 }
