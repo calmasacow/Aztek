@@ -1,0 +1,78 @@
+// performPolyStraightenUVs: UV > Straighten UVs: texStraightenUVs makes each UV edge between the selected UVs that runs
+// within the angle of U or V run along it, in the directions its option box keeps in optionVars. $action is 0 to
+// straighten and return the command, 1 for the option box, 2 to only return the command.
+
+proc performPolyStraightenUVs_options(int $force)
+{
+    optionVar -init $force -category "UV.Straighten UVs"
+        -fv straightenUVsAngle 30.0
+        -iv straightenUVsU 1
+        -iv straightenUVsV 1;
+}
+
+proc string performPolyStraightenUVs_command()
+{
+    performPolyStraightenUVs_options(0);
+    return "texStraightenUVs -angle " + `optionVar -query straightenUVsAngle` + " -u " + `optionVar -query straightenUVsU`
+        + " -v " + `optionVar -query straightenUVsV`;
+}
+
+global proc StraightenUVsSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyStraightenUVs_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query straightenUVsAngle` straightenUVsAngleControl;
+    checkBoxGrp -edit -value1 `optionVar -query straightenUVsU` -value2 `optionVar -query straightenUVsV`
+        straightenUVsDirectionControl;
+}
+
+// Keeps what the option box shows, and runs when $doIt.
+global proc StraightenUVsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue straightenUVsAngle `floatSliderGrp -query -value straightenUVsAngleControl`;
+    optionVar -intValue straightenUVsU `checkBoxGrp -query -value1 straightenUVsDirectionControl`;
+    optionVar -intValue straightenUVsV `checkBoxGrp -query -value2 straightenUVsDirectionControl`;
+    if ($doIt) {
+        performPolyStraightenUVs 0;
+        addToRecentCommandQueue "performPolyStraightenUVs 0" "StraightenUVs";
+    }
+}
+
+proc performPolyStraightenUVs_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true StraightenUVsOptions`;
+    floatSliderGrp -label "Angle:" -field true -minValue 0 -maxValue 90 straightenUVsAngleControl;
+    checkBoxGrp -label "Straighten:" -numberOfCheckBoxes 2 -labelArray2 "U" "V" straightenUVsDirectionControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Straighten" -command ("StraightenUVsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("StraightenUVsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("StraightenUVsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Straighten UVs Options");
+    setOptionBoxHelpTag("StraightenUVs");
+    StraightenUVsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performPolyStraightenUVs(int $action)
+{
+    if ($action == 1) {
+        performPolyStraightenUVs_optionBox();
+        return "";
+    }
+    string $cmd = performPolyStraightenUVs_command();
+    if ($action == 0) {
+        string $uvs[] = `polyListComponentConversion -toUV`;
+        if (!size($uvs))
+            error "Select the UVs to straighten.";
+        evalEcho ($cmd + " " + stringArrayToString($uvs, " "));
+    }
+    return $cmd;
+}

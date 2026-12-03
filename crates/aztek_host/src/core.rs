@@ -115,6 +115,12 @@ impl Core {
         crate::sys_host::register(&mut c.s);
         crate::sys_more::register(&mut c.s);
         crate::sys_info::register(&mut c.s);
+        crate::sys_small::register(&mut c.s);
+        crate::ui_small::register(&mut c.s);
+        crate::attr_patterns::register(&mut c.s);
+        crate::dyn_small::register(&mut c.s);
+        crate::shade_compare::register(&mut c.s);
+        crate::cam_view::register(&mut c.s);
         crate::about::register(&mut c.s);
         crate::attr_menus::register(&mut c.s);
         crate::sys_prefs::register(&mut c.s);
@@ -369,6 +375,9 @@ impl Core {
 
     /// What the user did in a script window; see `scriptui::shell_event`.
     pub fn ui_event(&mut self, ev: &Value) {
+        if crate::tree_view::ui_event(self, ev) {
+            return;
+        }
         let due = crate::scriptui::shell_event(ev);
         crate::attr_ui::shell_changed(self, ev);
         crate::more_controls::shell_changed(self, ev);
@@ -391,6 +400,7 @@ impl Core {
         crate::more_controls::idle(self);
         crate::script_tools::idle(self);
         crate::ramp_controls::idle(self);
+        crate::ui_small::idle(&mut self.s);
         crate::host_general::watch(&mut self.s);
         aztek_scene::messages::flush(&mut self.s);
         self.run_conditions();

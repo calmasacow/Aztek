@@ -30,7 +30,7 @@ proc string performScaleConstraint_command()
 }
 
 // Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
-proc performScaleConstraint_setup(string $parent, int $forceFactorySettings)
+global proc scaleConstraintSetup(string $parent, int $forceFactorySettings)
 {
     performScaleConstraint_options($forceFactorySettings);
     setParent $parent;
@@ -50,7 +50,7 @@ proc performScaleConstraint_setup(string $parent, int $forceFactorySettings)
 }
 
 // Keeps what the option box under $parent shows, and constrains when $doIt.
-global proc performScaleConstraint_callback(string $parent, int $doIt)
+global proc scaleConstraintCallback(string $parent, int $doIt)
 {
     setParent $parent;
     optionVar -intValue scaleConstraintMaintainOffset `checkBoxGrp -query -value1 scaleConstraintMaintainOffset`;
@@ -89,15 +89,15 @@ proc performScaleConstraint_optionBox()
     if ($template)
         setUITemplate -popTemplate;
 
-    button -edit -label "Add" -command ("performScaleConstraint_callback " + $parent + " 1")
+    button -edit -label "Add" -command ("scaleConstraintCallback " + $parent + " 1")
         (getOptionBoxApplyBtn());
-    button -edit -command ("performScaleConstraint_callback " + $parent + " 0; hideOptionBox")
+    button -edit -command ("scaleConstraintCallback " + $parent + " 0; hideOptionBox")
         (getOptionBoxSaveBtn());
     button -edit -command ("performScaleConstraint 3") (getOptionBoxResetBtn());
     setOptionBoxTitle("Scale Constraint Options");
     setOptionBoxHelpTag("ScaleConstraint");
 
-    performScaleConstraint_setup($parent, 0);
+    scaleConstraintSetup($parent, 0);
     showOptionBox();
 }
 
@@ -111,7 +111,7 @@ global proc string performScaleConstraint(int $action)
     }
     if ($action == 3) {
         if (`columnLayout -exists scaleConstraintOptions`)
-            performScaleConstraint_setup("scaleConstraintOptions", 1);
+            scaleConstraintSetup("scaleConstraintOptions", 1);
         return "";
     }
     string $cmd = performScaleConstraint_command();

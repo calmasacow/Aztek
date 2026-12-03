@@ -1,0 +1,78 @@
+// performUnstackShells: UV > Unstack: texUnstackShells moves the selected UV shells apart so none overlap, each as
+// little as it can, keeping the gap its option box keeps in an optionVar. $action is 0 to unstack and return the
+// command, 1 for the option box, 2 to only return the command.
+
+global proc unstackShellsSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "UV.Unstack"
+        -fv unstackShellsSpacing 0.01;
+}
+
+proc string performUnstackShells_command()
+{
+    unstackShellsSetOptionVars(0);
+    return "texUnstackShells -spacing " + `optionVar -query unstackShellsSpacing`;
+}
+
+// Builds the option box's controls under the current parent and returns the layout holding them.
+global proc string unstackShellsOptionsUI()
+{
+    string $layout = `columnLayout -adjustableColumn true unstackShellsOptionsLayout`;
+    floatSliderGrp -label "Spacing:" -field true -minValue 0 -maxValue 0.1 -fieldMaxValue 1 unstackShellsSpacingControl;
+    setParent ..;
+    return $layout;
+}
+
+global proc UnstackShellsSetup(string $parent, int $forceFactorySettings)
+{
+    unstackShellsSetOptionVars($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query unstackShellsSpacing` unstackShellsSpacingControl;
+}
+
+// Keeps what the option box shows, and unstacks when $doIt.
+global proc UnstackShellsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue unstackShellsSpacing `floatSliderGrp -query -value unstackShellsSpacingControl`;
+    if ($doIt) {
+        performUnstackShells 0;
+        addToRecentCommandQueue "performUnstackShells 0" "UnstackShells";
+    }
+}
+
+// Builds the option box and shows it.
+global proc unstackShellsOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = unstackShellsOptionsUI();
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Unstack" -command ("UnstackShellsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("UnstackShellsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("UnstackShellsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Unstack Shells Options");
+    setOptionBoxHelpTag("UnstackShells");
+    UnstackShellsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performUnstackShells(int $action)
+{
+    if ($action == 1) {
+        unstackShellsOptions();
+        return "";
+    }
+    string $cmd = performUnstackShells_command();
+    if ($action == 0) {
+        if (!size(`ls -selection`))
+            error "Select the UV shells, faces or meshes to unstack.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}

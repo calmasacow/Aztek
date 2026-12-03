@@ -1,0 +1,14 @@
+// performPlanarTrimPreset: fills the selected flat closed curves with a trimmed surface (planarSrf) with the settings
+// given, whatever Planar's option box holds: $degree 1 or 3, $keepOutside, the point tolerance, $partial for a range,
+// $polys 1 to make polygons.
+
+global proc performPlanarTrimPreset(int $doHistory, int $degree, int $keepOutside, float $pntTol, int $partial,
+    int $polys)
+{
+    string $targets[] = `ls -selection`;
+    if (!size($targets))
+        error "Select one or more flat curves that close a region.";
+    evalEcho ("planarSrf -constructionHistory " + $doHistory + " -range " + $partial + " -keepOutside " + $keepOutside
+        + " -degree " + $degree + " -tolerance " + $pntTol + " -polygon " + $polys + " "
+        + stringArrayToString($targets, " "));
+}

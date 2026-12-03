@@ -1,0 +1,15 @@
+// annotateLocator: puts an annotation reading $annotationText on $locator, pointing at it, named $annotationName (its
+// transform; the default name when that is ""). Returns the annotation's transform.
+
+global proc string annotateLocator(string $locator, string $annotationText, string $annotationName)
+{
+    if (!`objExists $locator`)
+        error ("No object named \"" + $locator + "\".");
+    float $at[] = `xform -query -worldSpace -translation $locator`;
+    string $shape = `annotate -text $annotationText -point $at[0] ($at[1] + 1.0) $at[2] $locator`;
+    string $parents[] = `listRelatives -parent -path $shape`;
+    string $xform = $parents[0];
+    if ($annotationName != "")
+        $xform = `rename $xform $annotationName`;
+    return $xform;
+}

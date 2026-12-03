@@ -1,0 +1,13 @@
+// freeFormFilletPreset: blends between the two selected isoparms, trim edges or curves on surface (freeFormFillet) with
+// the settings given, whatever Freeform Fillet's option box holds.
+
+global proc freeFormFilletPreset(int $doHistory, int $asPolygons, float $depth, float $bias, float $posTol,
+    float $tanTol)
+{
+    string $targets[] = `ls -selection`;
+    if (size($targets) < 2)
+        error "Select two isoparms, trim edges or curves on surfaces to fillet between.";
+    evalEcho ("freeFormFillet -constructionHistory " + $doHistory + " -range 0 -polygon " + $asPolygons
+        + " -depth " + $depth + " -bias " + $bias + " -positionTolerance " + $posTol + " -tangentTolerance " + $tanTol
+        + " " + stringArrayToString($targets, " "));
+}

@@ -1,0 +1,15 @@
+// pointCurveConstraintPreset: makes each selected curve point (an edit point or curve.u[...]) a point the curve passes
+// through (pointCurveConstraint), with history, keeping the original and the weight as given.
+
+global proc pointCurveConstraintPreset(int $history, int $keepOriginal, float $wt)
+{
+    string $points[];
+    for ($item in `ls -selection -flatten`)
+        if (match("[.](ep|u)\\[", $item) != "")
+            $points[size($points)] = $item;
+    if (!size($points))
+        error "Select the curve points to constrain.";
+    for ($p in $points)
+        evalEcho ("pointCurveConstraint -constructionHistory " + $history + " -replaceOriginal " + (!$keepOriginal)
+            + " -weight " + $wt + " " + $p);
+}

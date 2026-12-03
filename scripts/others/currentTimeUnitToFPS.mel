@@ -1,0 +1,17 @@
+// currentTimeUnitToFPS: frames per second of the scene's current time unit, as a float: 24 for film, 30 for ntsc,
+// 1000 for milliseconds, 1/60 for minutes, the number for a rate given in fps (such as "48fps" or "29.97df").
+
+global proc float currentTimeUnitToFPS()
+{
+    string $unit = `currentUnit -query -time`;
+    string $names[] = {"game", "film", "pal", "ntsc", "show", "palf", "ntscf", "sec", "millisec", "min", "hour"};
+    float $rates[] = {15.0, 24.0, 25.0, 30.0, 48.0, 50.0, 60.0, 1.0, 1000.0, 1.0 / 60.0, 1.0 / 3600.0};
+    for ($i = 0; $i < size($names); $i++)
+        if ($unit == $names[$i])
+            return $rates[$i];
+    // Named by its rate: the number in front of "fps" or "df".
+    string $number = match("^[0-9]+([.][0-9]+)?", $unit);
+    if ($number != "")
+        return (float)$number;
+    return 24.0;
+}

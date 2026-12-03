@@ -2,12 +2,10 @@
 // back, or its option box (as an action, or as the Extrude Tool's settings). The settings live in the extrude*
 // optionVars, which extrudeSetOptionVars creates; the extrude itself is performSweepPreset's work.
 
-// Creates the extrude optionVars that are missing, or puts them all back to their defaults when forced. Aztek doesn't
-// have extrudeSetOptionVars yet, so without it the settings stay as they are (missing ones read as 0).
+// Creates the extrude optionVars that are missing, or puts them all back to their defaults when forced.
 proc extrudeInitOptions(int $force)
 {
-    if (`exists extrudeSetOptionVars`)
-        eval ("extrudeSetOptionVars " + $force);
+    extrudeSetOptionVars($force);
 }
 
 proc int extrudeSurfaceUI()
@@ -344,11 +342,7 @@ global proc string performExtrude(int $action, string $goToTool)
     }
     string $cmd = extrudeCommand();
     if ($action == 0) {
-        // The extrude itself is performSweepPreset's, which Aztek doesn't have yet.
-        if (`exists performSweepPreset`)
-            eval $cmd;
-        else
-            warning "Extrude isn't available yet: performSweepPreset was not found.";
+        evalEcho $cmd;
     }
     return $cmd;
 }

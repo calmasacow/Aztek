@@ -1,0 +1,199 @@
+// performCutKeyArgList: Edit > Cut Keys of the main menu, the Graph Editor and the Dope Sheet. Removes keys in a time
+// range from the objects of a selection connection (or the selection), or the active keys when an editor asks and
+// keys are picked, with the hierarchy, channels and removal method of the option box. The settings are kept in
+// optionVars. $version 1 reads $args as {action, selection connection, perform}: actions 0 to 2 are the main menu's,
+// 3 to 5 the Graph Editor's and 6 to 8 the Dope Sheet's; within each three the first cuts, the second opens the
+// option box and the third only returns the command. With perform 0 the command is returned without running it.
+
+proc performCutKeyArgList_options(int $force)
+{
+    optionVar -init $force -category "Animation.Edit.Cut Keys"
+        -iv cutKeyTimeRange 1
+        -fv cutKeyStartTime 0.0
+        -fv cutKeyEndTime 10.0
+        -iv cutKeyHierarchy 1
+        -iv cutKeyChannels 1
+        -iv cutKeyControlPoints 0
+        -iv cutKeyShapes 1
+        -iv cutKeyMethod 1;
+}
+
+// The -option value for each removal method, 1 based.
+proc string performCutKeyArgList_method(int $method)
+{
+    string $names[] = {"keys", "curve", "curveCollapse", "curveConnect", "areaCollapse"};
+    if ($method < 1 || $method > size($names))
+        return "keys";
+    return $names[$method - 1];
+}
+
+// True when the caller is an editor and keys are picked in it.
+proc int performCutKeyArgList_activeKeys(int $fromEditor)
+{
+    if (!$fromEditor)
+        return 0;
+    int $count = 0;
+    if (catchQuiet($count = `keyframe -animation keys -query -keyframeCount`))
+        return 0;
+    return $count > 0;
+}
+
+// The objects to act on, quoted: the members of the connection, or the selection.
+proc string performCutKeyArgList_objects(string $connection)
+{
+    string $objects[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($objects = `selectionConnection -query -object $connection`);
+    if (!size($objects))
+        $objects = `ls -selection`;
+    string $text = "";
+    for ($o in $objects)
+        $text += " \"" + $o + "\"";
+    return $text;
+}
+
+proc string performCutKeyArgList_command(int $fromEditor, string $connection)
+{
+    performCutKeyArgList_options(0);
+    string $cmd = "cutKey";
+    if (performCutKeyArgList_activeKeys($fromEditor))
+        return $cmd + " -animation keys -option " + performCutKeyArgList_method(`optionVar -query cutKeyMethod`);
+
+    int $range = `optionVar -query cutKeyTimeRange`;
+    if ($range == 2)
+        $cmd += " -time \"" + `optionVar -query cutKeyStartTime` + ":" + `optionVar -query cutKeyEndTime` + "\"";
+    else if ($range == 3)
+        $cmd += " -time \"" + `playbackOptions -query -minTime` + ":" + `playbackOptions -query -maxTime` + "\"";
+    $cmd += " -hierarchy " + (`optionVar -query cutKeyHierarchy` == 2 ? "below" : "none")
+        + " -controlPoints " + `optionVar -query cutKeyControlPoints`
+        + " -shape " + `optionVar -query cutKeyShapes`;
+    if (`optionVar -query cutKeyChannels` == 2) {
+        for ($a in selectedChannelBoxAttributes())
+            $cmd += " -attribute " + $a;
+    }
+    $cmd += " -option " + performCutKeyArgList_method(`optionVar -query cutKeyMethod`);
+    return $cmd + performCutKeyArgList_objects($connection);
+}
+
+global proc cutKeyHelpPictures()
+{
+    if (!`text -exists cutKeyMethodHelp`)
+        return;
+    string $help[] = {
+        "Takes the keys out and leaves the curve to join its neighbours.",
+        "Takes the whole curve section out, leaving a flat stretch.",
+        "Takes the section out and slides later keys back by its length.",
+        "Takes the section out and moves later keys to join the values.",
+        "Takes the section out of every curve and slides later keys back."};
+    int $method = `optionMenuGrp -query -select cutKeyMethodMenu`;
+    if ($method < 1)
+        $method = 1;
+    text -edit -label $help[$method - 1] cutKeyMethodHelp;
+}
+
+global proc cutKeyWidgetsEnable(string $selectionConnection)
+{
+    if (!`radioButtonGrp -exists cutKeyTimeRangeRadio`)
+        return;
+    int $byRange = `radioButtonGrp -query -select cutKeyTimeRangeRadio` == 2;
+    floatFieldGrp -edit -enable $byRange cutKeyStartField;
+    floatFieldGrp -edit -enable $byRange cutKeyEndField;
+    cutKeyHelpPictures();
+}
+
+global proc cutKeyDoSelectionChanged(string $selectionConnection)
+{
+    cutKeyWidgetsEnable($selectionConnection);
+}
+
+global proc cutKeySetup(string $parent, string $selectionConnection, int $forceFactorySettings)
+{
+    performCutKeyArgList_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query cutKeyHierarchy` cutKeyHierarchyRadio;
+    radioButtonGrp -edit -select `optionVar -query cutKeyChannels` cutKeyChannelsRadio;
+    radioButtonGrp -edit -select `optionVar -query cutKeyTimeRange` cutKeyTimeRangeRadio;
+    floatFieldGrp -edit -value1 `optionVar -query cutKeyStartTime` cutKeyStartField;
+    floatFieldGrp -edit -value1 `optionVar -query cutKeyEndTime` cutKeyEndField;
+    checkBoxGrp -edit
+        -value1 `optionVar -query cutKeyControlPoints`
+        -value2 `optionVar -query cutKeyShapes`
+        cutKeyIncludeBoxes;
+    optionMenuGrp -edit -select `optionVar -query cutKeyMethod` cutKeyMethodMenu;
+    cutKeyWidgetsEnable($selectionConnection);
+}
+
+global proc cutKeyCallback(string $parent, int $doIt, string $selectionConnection, int $fromGraphEditor,
+    int $performAction)
+{
+    setParent $parent;
+    optionVar -intValue cutKeyHierarchy `radioButtonGrp -query -select cutKeyHierarchyRadio`;
+    optionVar -intValue cutKeyChannels `radioButtonGrp -query -select cutKeyChannelsRadio`;
+    optionVar -intValue cutKeyTimeRange `radioButtonGrp -query -select cutKeyTimeRangeRadio`;
+    optionVar -floatValue cutKeyStartTime `floatFieldGrp -query -value1 cutKeyStartField`;
+    optionVar -floatValue cutKeyEndTime `floatFieldGrp -query -value1 cutKeyEndField`;
+    optionVar -intValue cutKeyControlPoints `checkBoxGrp -query -value1 cutKeyIncludeBoxes`;
+    optionVar -intValue cutKeyShapes `checkBoxGrp -query -value2 cutKeyIncludeBoxes`;
+    optionVar -intValue cutKeyMethod `optionMenuGrp -query -select cutKeyMethodMenu`;
+    if ($doIt && $performAction) {
+        int $action = $fromGraphEditor ? 3 : 0;
+        performCutKeyArgList("1", {(string)$action, $selectionConnection, "1"});
+    }
+}
+
+proc performCutKeyArgList_optionBox(string $connection, int $fromEditor)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    setOptionBoxCommandName("cutKey");
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true cutKeyOptions`;
+    string $enable = "cutKeyWidgetsEnable \"" + $connection + "\"";
+    radioButtonGrp -label "Hierarchy:" -numberOfRadioButtons 2 -labelArray2 "Selected" "Below" cutKeyHierarchyRadio;
+    radioButtonGrp -label "Channels:" -numberOfRadioButtons 2 -labelArray2 "All keyable" "From Channel Box"
+        cutKeyChannelsRadio;
+    radioButtonGrp -label "Time range:" -numberOfRadioButtons 3 -labelArray3 "All" "Start/End" "Time slider"
+        -changeCommand $enable cutKeyTimeRangeRadio;
+    floatFieldGrp -label "Start time:" -numberOfFields 1 cutKeyStartField;
+    floatFieldGrp -label "End time:" -numberOfFields 1 cutKeyEndField;
+    checkBoxGrp -label "Include:" -numberOfCheckBoxes 2 -vertical -labelArray2 "Control points" "Shapes"
+        cutKeyIncludeBoxes;
+    optionMenuGrp -label "Cut method:" -changeCommand "cutKeyHelpPictures" cutKeyMethodMenu;
+        menuItem -label "Remove keys";
+        menuItem -label "Remove curve section";
+        menuItem -label "Collapse curve section";
+        menuItem -label "Connect curve section";
+        menuItem -label "Collapse area";
+    text -label "" -align "left" cutKeyMethodHelp;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $args = "\"" + $parent + "\" 1 \"" + $connection + "\" " + $fromEditor + " 1";
+    button -edit -label "Cut Keys" -command ("cutKeyCallback " + $args) (getOptionBoxApplyBtn());
+    button -edit -command ("cutKeyCallback \"" + $parent + "\" 0 \"" + $connection + "\" " + $fromEditor + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("cutKeySetup \"" + $parent + "\" \"" + $connection + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Cut Keys Options");
+    setOptionBoxHelpTag("CutKeys");
+    cutKeySetup($parent, $connection, 0);
+    showOptionBox();
+}
+
+global proc string performCutKeyArgList(string $version, string $args[])
+{
+    int $action = $args[0];
+    string $connection = size($args) > 1 ? $args[1] : "";
+    int $perform = size($args) > 2 ? (int)$args[2] : 1;
+    int $fromEditor = $action >= 3;
+    int $mode = $action % 3;
+    if ($mode == 1) {
+        performCutKeyArgList_optionBox($connection, $fromEditor);
+        return "";
+    }
+    string $cmd = performCutKeyArgList_command($fromEditor, $connection);
+    if ($mode == 0 && $perform)
+        evalEcho $cmd;
+    return $cmd;
+}

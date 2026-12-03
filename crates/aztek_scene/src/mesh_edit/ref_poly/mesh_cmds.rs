@@ -1787,13 +1787,12 @@ pub(super) fn register(c: &mut Commands<Session>) {
              non-planar, zero geometry and its tolerance, zero edge and its tolerance, zero map and its tolerance, shared UVs, non-manifold, lamina, \
              invalid components.",
             |s, a| {
-                let list: Vec<String> = a
-                    .positional
-                    .iter()
-                    .filter_map(Value::as_array)
-                    .flatten()
-                    .map(|v| v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()))
-                    .collect();
+                // The list comes as one array, or from MEL spread out after the version.
+                let text = |v: &Value| v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string());
+                let mut list: Vec<String> = a.positional.iter().filter_map(Value::as_array).flatten().map(text).collect();
+                if list.is_empty() {
+                    list = a.positional.iter().skip(1).map(text).collect();
+                }
                 let at = |i: usize| list.get(i).map_or(0.0, |v| v.parse::<f64>().unwrap_or(0.0));
                 let c = Cleanup {
                     quads: at(3) != 0.0,

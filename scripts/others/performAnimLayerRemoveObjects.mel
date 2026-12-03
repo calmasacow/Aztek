@@ -1,0 +1,139 @@
+// performAnimLayerRemoveObjects: Layers > Remove Selected Objects of the animation layer editor: takes the selected objects off
+// every selected animation layer, all their keyable channels, all but the kinds left out, or only the channels
+// selected in the Channel Box. The settings are kept in optionVars. Returns the command; $action 1 opens the option
+// box and 2 only returns the command.
+
+proc performAnimLayerRemoveObjects_options(int $force)
+{
+    optionVar -init $force -category "Animation.Layers.Remove Selected Objects"
+        -iv animLayerRemoveObjectsAttributes 1
+        -iv animLayerRemoveObjectsExcludeTranslate 0
+        -iv animLayerRemoveObjectsExcludeRotate 0
+        -iv animLayerRemoveObjectsExcludeScale 0
+        -iv animLayerRemoveObjectsExcludeVisibility 0;
+}
+
+proc string performAnimLayerRemoveObjects_command()
+{
+    performAnimLayerRemoveObjects_options(0);
+    int $mode = `optionVar -query animLayerRemoveObjectsAttributes`;
+    if ($mode == 2) {
+        string $cmd = "animLayer -edit";
+        for ($p in selectedChannelBoxPlugs())
+            $cmd += " -removeAttribute " + $p;
+        return $cmd;
+    }
+    string $cmd = "animLayer -edit -removeSelectedObjects";
+    if ($mode == 3) {
+        if (`optionVar -query animLayerRemoveObjectsExcludeTranslate`)
+            $cmd += " -excludeTranslate";
+        if (`optionVar -query animLayerRemoveObjectsExcludeRotate`)
+            $cmd += " -excludeRotate";
+        if (`optionVar -query animLayerRemoveObjectsExcludeScale`)
+            $cmd += " -excludeScale";
+        if (`optionVar -query animLayerRemoveObjectsExcludeVisibility`)
+            $cmd += " -excludeVisibility";
+    }
+    return $cmd;
+}
+
+// The exclusions only apply to "All keyable except".
+global proc animLayerRemoveObjectsAllKeyableOnCB()
+{
+    checkBoxGrp -edit -enable 1 animLayerRemoveObjectsExclude;
+}
+
+global proc animLayerRemoveObjectsAllKeyableOffCB()
+{
+    checkBoxGrp -edit -enable 0 animLayerRemoveObjectsExclude;
+}
+
+// From the Channel Box: the selected channels, so no exclusions.
+global proc animLayerRemoveObjectsFromChannelBoxCB()
+{
+    animLayerRemoveObjectsAllKeyableOffCB();
+}
+
+global proc updateAnimLayerRemoveObjectsWidgetsCB()
+{
+    int $mode = `radioButtonGrp -query -select animLayerRemoveObjectsAttributesGrp`;
+    if ($mode == 3)
+        animLayerRemoveObjectsAllKeyableOnCB();
+    else if ($mode == 2)
+        animLayerRemoveObjectsFromChannelBoxCB();
+    else
+        animLayerRemoveObjectsAllKeyableOffCB();
+}
+
+global proc animLayerRemoveObjectsSetup(string $parent, int $forceFactorySettings)
+{
+    performAnimLayerRemoveObjects_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query animLayerRemoveObjectsAttributes` animLayerRemoveObjectsAttributesGrp;
+    checkBoxGrp -edit
+        -value1 `optionVar -query animLayerRemoveObjectsExcludeTranslate`
+        -value2 `optionVar -query animLayerRemoveObjectsExcludeRotate`
+        -value3 `optionVar -query animLayerRemoveObjectsExcludeScale`
+        -value4 `optionVar -query animLayerRemoveObjectsExcludeVisibility`
+        animLayerRemoveObjectsExclude;
+    updateAnimLayerRemoveObjectsWidgetsCB();
+}
+
+global proc animLayerRemoveObjectsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue animLayerRemoveObjectsAttributes `radioButtonGrp -query -select animLayerRemoveObjectsAttributesGrp`;
+    optionVar -intValue animLayerRemoveObjectsExcludeTranslate `checkBoxGrp -query -value1 animLayerRemoveObjectsExclude`;
+    optionVar -intValue animLayerRemoveObjectsExcludeRotate `checkBoxGrp -query -value2 animLayerRemoveObjectsExclude`;
+    optionVar -intValue animLayerRemoveObjectsExcludeScale `checkBoxGrp -query -value3 animLayerRemoveObjectsExclude`;
+    optionVar -intValue animLayerRemoveObjectsExcludeVisibility `checkBoxGrp -query -value4 animLayerRemoveObjectsExclude`;
+    if ($doIt) {
+        performAnimLayerRemoveObjects 0;
+        addToRecentCommandQueue "performAnimLayerRemoveObjects 0" "Remove Selected Objects";
+    }
+}
+
+global proc animLayerRemoveObjectsOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true animLayerRemoveObjectsOptionsLayout`;
+    radioButtonGrp -label "Attributes:" -numberOfRadioButtons 3
+        -labelArray3 "All keyable" "From Channel Box" "All keyable except"
+        -changeCommand "updateAnimLayerRemoveObjectsWidgetsCB" animLayerRemoveObjectsAttributesGrp;
+    checkBoxGrp -label "" -numberOfCheckBoxes 4 -labelArray4 "Translate" "Rotate" "Scale" "Visibility" animLayerRemoveObjectsExclude;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Remove" -command ("animLayerRemoveObjectsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("animLayerRemoveObjectsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("animLayerRemoveObjectsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Remove Selected Objects Options");
+    setOptionBoxHelpTag("AnimLayerRemoveObjects");
+    animLayerRemoveObjectsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performAnimLayerRemoveObjects(int $action)
+{
+    if ($action == 1) {
+        animLayerRemoveObjectsOptions();
+        return "";
+    }
+    string $cmd = performAnimLayerRemoveObjects_command();
+    if ($action != 0)
+        return $cmd;
+    string $layers[];
+    for ($layer in `ls -type animLayer`) {
+        if (`animLayer -query -selected $layer`)
+            $layers[size($layers)] = $layer;
+    }
+    if (!size($layers))
+        error "Select an animation layer first.";
+    for ($layer in $layers)
+        evalEcho ($cmd + " " + $layer);
+    return $cmd;
+}

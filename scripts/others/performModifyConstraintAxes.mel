@@ -1,0 +1,102 @@
+// performModifyConstraintAxes: Constrain > Modify Constrained Axis: which translate, rotate and scale axes of the
+// selected objects their constraints drive. An axis on connects the constraint's output to it, off disconnects it. The
+// axes are kept in optionVars. $action is 0 to apply to the selection, 1 for the option box.
+
+proc performModifyConstraintAxes_options(int $force)
+{
+    optionVar -init $force -category "Rigging.Constrain.Modify Constrained Axis"
+        -iv restrictAxesTranslateX 1 -iv restrictAxesTranslateY 1 -iv restrictAxesTranslateZ 1
+        -iv restrictAxesRotateX 1 -iv restrictAxesRotateY 1 -iv restrictAxesRotateZ 1
+        -iv restrictAxesScaleX 1 -iv restrictAxesScaleY 1 -iv restrictAxesScaleZ 1;
+}
+
+proc performModifyConstraintAxes_apply()
+{
+    performModifyConstraintAxes_options(0);
+    string $objects[] = `ls -selection -transforms`;
+    if (!size($objects))
+        error "Select the constrained objects.";
+    string $channels[] = {"translate", "rotate", "scale"};
+    string $axes[] = {"X", "Y", "Z"};
+    for ($obj in $objects) {
+        string $constraints[] = `listRelatives -type constraint -fullPath $obj`;
+        for ($con in $constraints) {
+            for ($ch in $channels) {
+                string $out = "constraint" + capitalizeString($ch);
+                if (!`attributeQuery -node $con -exists $out`)
+                    continue;
+                for ($ax in $axes) {
+                    string $src = $con + "." + $out + $ax;
+                    string $dst = $obj + "." + $ch + $ax;
+                    int $on = `optionVar -query ("restrictAxes" + capitalizeString($ch) + $ax)`;
+                    int $linked = `isConnected $src $dst`;
+                    if ($on && !$linked) {
+                        connectAttr -force $src $dst;
+                    } else if (!$on && $linked) {
+                        disconnectAttr $src $dst;
+                    }
+                }
+            }
+        }
+    }
+}
+
+global proc restrictAxesSetup(string $parent, int $forceFactorySettings)
+{
+    performModifyConstraintAxes_options($forceFactorySettings);
+    setParent $parent;
+    for ($ch in {"Translate", "Rotate", "Scale"})
+        checkBoxGrp -edit
+            -value1 `optionVar -query ("restrictAxes" + $ch + "X")`
+            -value2 `optionVar -query ("restrictAxes" + $ch + "Y")`
+            -value3 `optionVar -query ("restrictAxes" + $ch + "Z")`
+            ("restrictAxes" + $ch + "Control");
+}
+
+// Keeps what the option box shows; with $doIt, also applies it to the selection.
+global proc restrictAxesCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    for ($ch in {"Translate", "Rotate", "Scale"}) {
+        string $box = "restrictAxes" + $ch + "Control";
+        optionVar -intValue ("restrictAxes" + $ch + "X") `checkBoxGrp -query -value1 $box`;
+        optionVar -intValue ("restrictAxes" + $ch + "Y") `checkBoxGrp -query -value2 $box`;
+        optionVar -intValue ("restrictAxes" + $ch + "Z") `checkBoxGrp -query -value3 $box`;
+    }
+    if ($doIt) {
+        performModifyConstraintAxes 0;
+        addToRecentCommandQueue "performModifyConstraintAxes 0" "ModifyConstraintAxis";
+    }
+}
+
+proc performModifyConstraintAxes_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true restrictAxesOptions`;
+    for ($ch in {"Translate", "Rotate", "Scale"})
+        checkBoxGrp -label ($ch + ":") -numberOfCheckBoxes 3 -labelArray3 "X" "Y" "Z"
+            ("restrictAxes" + $ch + "Control");
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Apply" -command ("restrictAxesCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("restrictAxesCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("restrictAxesSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Modify Constrained Axis Options");
+    setOptionBoxHelpTag("ModifyConstrainedAxis");
+    restrictAxesSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performModifyConstraintAxes(int $action)
+{
+    if ($action == 1)
+        performModifyConstraintAxes_optionBox();
+    else
+        performModifyConstraintAxes_apply();
+    return "";
+}

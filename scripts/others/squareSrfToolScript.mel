@@ -1,0 +1,87 @@
+// squareSrfToolScript: Surfaces > Square as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolSquareSrf
+// preference off, 3 and 4 fall back to 1 and 0. The tool takes three or four curves, as squareSrf4curves sets.
+
+// The tool's own settings: whether it quits once it has run, whether it runs as soon as enough is picked, and how many
+// curves that is. Zero for $forceFactorySettings only fills in those not yet set; non-zero puts them back.
+global proc squareSrfToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Square"
+        -intValue squareSrfEuc 0
+        -intValue squareSrfLac $gStartWithAutoComplete
+        -intValue squareSrfNumCurves 4;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query squareSrfEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query squareSrfLac` $goToTool;
+        scriptCtx -edit -setSelectionCount `optionVar -query squareSrfNumCurves` $goToTool;
+    }
+}
+
+// How many curves the tool waits for, 3 or 4, kept and given to the tool $goToTool when it exists.
+global proc squareSrf4curves(int $ncurves, string $goToTool)
+{
+    optionVar -intValue squareSrfNumCurves ($ncurves == 3 ? 3 : 4);
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`)
+        scriptCtx -edit -setSelectionCount `optionVar -query squareSrfNumCurves` $goToTool;
+}
+
+// Whether the tool runs as soon as enough curves are picked, kept and given to the tool $goToTool when it exists.
+global proc squareSrfAutoComplete(int $val, string $goToTool)
+{
+    optionVar -intValue squareSrfLac ($val != 0);
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`)
+        scriptCtx -edit -lastAutoComplete ($val != 0) $goToTool;
+}
+
+// The tool settings sheet asks for the values to show.
+global proc squareSrfValues(string $toolName)
+{
+    performSquareSrf(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc squareSrfProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc squareSrfToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    squareSrfToolSetup(0, "");
+    scriptCtx
+        -title "Square Surface Tool"
+        -baseClassName "squareSrf"
+        -exitUponCompletion `optionVar -query squareSrfEuc`
+        -totalSelectionSets 1
+        -cumulativeLists true
+        -finalCommandScript "squareSrfToolScript 0"
+        -setNoSelectionPrompt "Select the curves to fill between, meeting at their ends, in order."
+        -setSelectionPrompt "Select the next curve."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query squareSrfLac`
+        -setAllowExcessCount false
+        -setSelectionCount `optionVar -query squareSrfNumCurves`
+        -nurbsCurve true
+        -curveOnSurface true
+        -isoparm true
+        -surfaceEdge true
+        $toolName;
+}
+
+global proc string squareSrfToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolSquareSrf`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "squareSrfContext";
+            squareSrfToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performSquareSrf", $setToTool, $toolName);
+}

@@ -1,0 +1,15 @@
+// revolveSetOptionVars: makes Revolve's optionVars that are missing, or puts them all back to their defaults with
+// $forceFactorySettings.
+
+global proc revolveSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Revolve"
+        -fv revolveAxisX 0.0
+        -fv revolveAxisY 1.0
+        -fv revolveAxisZ 0.0
+        -fv revolveStartSweep 0.0
+        -fv revolveEndSweep 360.0
+        -iv revolveDegree 3
+        -iv revolveSections 8
+        -iv revolvePolygon 0;
+}

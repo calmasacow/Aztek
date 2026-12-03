@@ -1,0 +1,15 @@
+// convertResolutionMeasurement: $value, a resolution in $fromUnits, in $toUnits: pixels/inch or pixels/cm.
+
+// Pixels per inch that one pixel per unit makes.
+proc float convertResolutionMeasurement_perInch(string $unit)
+{
+    if ($unit == "pixels/inch") return 1.0;
+    if ($unit == "pixels/cm") return 2.54;
+    error ("Unknown resolution unit \"" + $unit + "\".");
+    return 0.0;
+}
+
+global proc float convertResolutionMeasurement(float $value, string $fromUnits, string $toUnits)
+{
+    return $value * convertResolutionMeasurement_perInch($fromUnits) / convertResolutionMeasurement_perInch($toUnits);
+}

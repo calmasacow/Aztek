@@ -1,0 +1,14 @@
+// offsetCosPreset: offsets the selected curves on surface (offsetCurveOnSurface) with the settings given, whatever
+// Offset Curve on Surface's option box holds.
+
+global proc offsetCosPreset(int $history, int $curvePartial, int $connectBreaks, int $stitch, int $cutLoop,
+    float $distance, float $tolerance, int $subdivisionDensity)
+{
+    string $curves[] = `filterExpand -selectionMask 11 -expand 1`;
+    if (!size($curves))
+        error "Select the curves on surface to offset.";
+    evalEcho ("offsetCurveOnSurface -constructionHistory " + $history + " -range " + $curvePartial
+        + " -distance " + $distance + " -connectBreaks " + $connectBreaks + " -stitch " + $stitch
+        + " -cutLoop " + $cutLoop + " -subdivisionDensity " + $subdivisionDensity + " -tolerance " + $tolerance
+        + " " + stringArrayToString($curves, " "));
+}

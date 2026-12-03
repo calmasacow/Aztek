@@ -1,0 +1,9 @@
+// textCurvesSetOptionVars: makes Type's optionVars (the text and the font) that are missing, or puts them back to their
+// defaults with $forceFactorySettings.
+
+global proc textCurvesSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Create.Text"
+        -sv textCurvesText "Aztek"
+        -sv textCurvesFont "Times New Roman";
+}

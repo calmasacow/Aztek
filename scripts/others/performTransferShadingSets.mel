@@ -1,0 +1,93 @@
+// performTransferShadingSets: Mesh > Transfer Shading Sets. transferShadingSets gives the faces of each mesh after the
+// first the shading groups of the first mesh's faces they match, in world or local space, closest along the normal or
+// to the point. The choices are kept in optionVars. $action is 0 to transfer and return the command, 1 for the option
+// box and 2 to only return the command.
+
+proc performTransferShadingSets_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Transfer Shading Sets"
+        -iv transferShadingSetsSampleSpace 0
+        -iv transferShadingSetsSearchMethod 1;
+}
+
+// The command from the saved choices, without the objects.
+global proc string transferShadingSetsGenerateCmd()
+{
+    performTransferShadingSets_options(0);
+    return "transferShadingSets"
+        + " -sampleSpace " + `optionVar -query transferShadingSetsSampleSpace`
+        + " -searchMethod " + `optionVar -query transferShadingSetsSearchMethod`;
+}
+
+// Nothing in this option box depends on another control; kept for callers that refresh after a change.
+global proc transferShadingSetsRefresh()
+{
+}
+
+global proc transferShadingSetsSetUIFromOptionVars(string $parent, int $forceFactorySettings)
+{
+    performTransferShadingSets_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query transferShadingSetsSampleSpace` + 1) transferShadingSetsSpaceRadio;
+    radioButtonGrp -edit -select (`optionVar -query transferShadingSetsSearchMethod` + 1)
+        transferShadingSetsSearchRadio;
+    transferShadingSetsRefresh();
+}
+
+global proc transferShadingSetsSetOptionVarsFromUI(string $parent)
+{
+    setParent $parent;
+    optionVar -intValue transferShadingSetsSampleSpace
+        (`radioButtonGrp -query -select transferShadingSetsSpaceRadio` - 1);
+    optionVar -intValue transferShadingSetsSearchMethod
+        (`radioButtonGrp -query -select transferShadingSetsSearchRadio` - 1);
+}
+
+global proc transferShadingSetsCallback(string $parent, int $doIt)
+{
+    transferShadingSetsSetOptionVarsFromUI($parent);
+    if ($doIt) {
+        performTransferShadingSets 0;
+        addToRecentCommandQueue "performTransferShadingSets 0" "TransferShadingSets";
+    }
+}
+
+proc performTransferShadingSets_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true transferShadingSetsOptions`;
+    radioButtonGrp -label "Sample space:" -numberOfRadioButtons 2 -labelArray2 "World" "Local"
+        transferShadingSetsSpaceRadio;
+    radioButtonGrp -label "Search method:" -numberOfRadioButtons 2
+        -labelArray2 "Closest along normal" "Closest to point" transferShadingSetsSearchRadio;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Transfer" -command ("transferShadingSetsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("transferShadingSetsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("transferShadingSetsSetUIFromOptionVars " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Transfer Shading Sets Options");
+    setOptionBoxHelpTag("TransferShadingSets");
+    transferShadingSetsSetUIFromOptionVars($parent, 0);
+    showOptionBox();
+}
+
+global proc string performTransferShadingSets(int $action)
+{
+    if ($action == 1) {
+        performTransferShadingSets_optionBox();
+        return "";
+    }
+    string $cmd = transferShadingSetsGenerateCmd();
+    if ($action == 0) {
+        string $objects[] = `ls -selection -long`;
+        if (size($objects) < 2)
+            error "Select the mesh to take shading from, then the meshes to give it to.";
+        evalEcho ($cmd + " " + stringArrayToString($objects, " "));
+    }
+    return $cmd;
+}

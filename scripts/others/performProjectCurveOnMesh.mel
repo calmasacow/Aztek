@@ -1,0 +1,122 @@
+// performProjectCurveOnMesh: Mesh Tools > Project Curve on Mesh: polyProjectCurve lays the selected curves onto the
+// selected mesh, along the current view or an axis, with the settings its option box keeps in optionVars.
+// doProjectCurveOnMesh does the work. $operation is 0 to project and return the command, 1 for the option box, 2 to
+// only return the command.
+
+proc performProjectCurveOnMesh_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh Tools.Project Curve on Mesh"
+        -iv projectCurveOnMeshDirection 0
+        -iv projectCurveOnMeshEdgesOnly 0
+        -iv projectCurveOnMeshAuto 1
+        -iv projectCurveOnMeshSamples 50
+        -fv projectCurveOnMeshTolerance 0.001;
+}
+
+// Projects with the settings given. $whichDir 0 is the direction the current view looks in (down -Z with no view), 1,
+// 2 and 3 straight down -X, -Y and -Z. $edgesOnly, $auto and $samples are taken: Aztek's polyProjectCurve follows the
+// mesh's faces at the tolerance given.
+global proc doProjectCurveOnMesh(int $doHistory, int $whichDir, int $edgesOnly, int $auto, int $samples,
+    float $tolerance)
+{
+    string $meshes[] = `filterExpand -selectionMask 12 -expand 1`;
+    string $curves[] = `filterExpand -selectionMask 9 -expand 1`;
+    if (!size($meshes) || !size($curves))
+        error "Select the curves to project and the mesh.";
+    float $d[] = {0.0, 0.0, -1.0};
+    if ($whichDir == 1)
+        $d = {-1.0, 0.0, 0.0};
+    else if ($whichDir == 2)
+        $d = {0.0, -1.0, 0.0};
+    else if ($whichDir == 0) {
+        string $panel = `getPanel -withFocus`;
+        if ($panel != "" && `getPanel -typeOf $panel` == "modelPanel") {
+            string $camera = `modelPanel -query -camera $panel`;
+            if ($camera != "")
+                $d = `camera -query -viewDirection -worldSpace $camera`;
+        }
+    }
+    string $made[];
+    for ($c in $curves) {
+        string $out[] = `evalEcho ("polyProjectCurve -constructionHistory " + $doHistory
+            + " -direction " + $d[0] + " " + $d[1] + " " + $d[2] + " -tolerance " + $tolerance
+            + " " + $meshes[0] + " " + $c)`;
+        if (size($out))
+            $made[size($made)] = $out[0];
+    }
+    select -replace $made;
+}
+
+global proc performProjectCurveOnMeshSetup(string $parent, int $forceFactorySettings)
+{
+    performProjectCurveOnMesh_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query projectCurveOnMeshDirection` + 1)
+        projectCurveOnMeshDirectionControl;
+    checkBoxGrp -edit -value1 `optionVar -query projectCurveOnMeshEdgesOnly` projectCurveOnMeshEdgesOnlyControl;
+    floatFieldGrp -edit -value1 `optionVar -query projectCurveOnMeshTolerance` projectCurveOnMeshToleranceControl;
+}
+
+// Keeps what the option box shows; with $doIt, also projects.
+global proc performProjectCurveOnMeshCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue projectCurveOnMeshDirection
+        (`radioButtonGrp -query -select projectCurveOnMeshDirectionControl` - 1);
+    optionVar -intValue projectCurveOnMeshEdgesOnly `checkBoxGrp -query -value1 projectCurveOnMeshEdgesOnlyControl`;
+    optionVar -floatValue projectCurveOnMeshTolerance
+        `floatFieldGrp -query -value1 projectCurveOnMeshToleranceControl`;
+    if ($doIt) {
+        performProjectCurveOnMesh 0;
+        addToRecentCommandQueue "performProjectCurveOnMesh 0" "ProjectCurveOnMesh";
+    }
+}
+
+proc string performProjectCurveOnMesh_command()
+{
+    performProjectCurveOnMesh_options(0);
+    return "doProjectCurveOnMesh " + `constructionHistory`
+        + " " + `optionVar -query projectCurveOnMeshDirection`
+        + " " + `optionVar -query projectCurveOnMeshEdgesOnly`
+        + " " + `optionVar -query projectCurveOnMeshAuto`
+        + " " + `optionVar -query projectCurveOnMeshSamples`
+        + " " + `optionVar -query projectCurveOnMeshTolerance`;
+}
+
+proc performProjectCurveOnMesh_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true projectCurveOnMeshOptions`;
+    radioButtonGrp -label "Direction:" -numberOfRadioButtons 4 -labelArray4 "Active view" "X" "Y" "Z"
+        projectCurveOnMeshDirectionControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Project onto edges" projectCurveOnMeshEdgesOnlyControl;
+    floatFieldGrp -label "Tolerance:" -numberOfFields 1 projectCurveOnMeshToleranceControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Project" -command ("performProjectCurveOnMeshCallback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performProjectCurveOnMeshCallback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performProjectCurveOnMeshSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Project Curve on Mesh Options");
+    setOptionBoxHelpTag("ProjectCurveOnMesh");
+    performProjectCurveOnMeshSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performProjectCurveOnMesh(int $operation)
+{
+    if ($operation == 1) {
+        performProjectCurveOnMesh_optionBox();
+        return "";
+    }
+    string $cmd = performProjectCurveOnMesh_command();
+    if ($operation == 0)
+        eval $cmd;
+    return $cmd;
+}

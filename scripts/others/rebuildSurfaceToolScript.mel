@@ -1,0 +1,65 @@
+// rebuildSurfaceToolScript: Surfaces > Rebuild as an action or as a tool. Its argument says what to do: 0 run it, 1
+// show its option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolRebuildSurface preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc rebuildSurfaceToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Rebuild"
+        -intValue rebuildSurfaceEuc 0
+        -intValue rebuildSurfaceLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query rebuildSurfaceEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query rebuildSurfaceLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc rebuildSurfaceValues(string $toolName)
+{
+    performRebuildSurface(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc rebuildSurfaceProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc rebuildSurfaceToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    rebuildSurfaceToolSetup(0, "");
+    scriptCtx
+        -title "Rebuild Surfaces Tool"
+        -baseClassName "rebuildSurface"
+        -exitUponCompletion `optionVar -query rebuildSurfaceEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "rebuildSurfaceToolScript 0"
+        -setNoSelectionPrompt "Select surfaces to rebuild."
+        -setSelectionPrompt "Select more surfaces, or press Enter to rebuild them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query rebuildSurfaceLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -nurbsSurface true
+        $toolName;
+}
+
+global proc string rebuildSurfaceToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolRebuildSurface`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "rebuildSurfaceContext";
+            rebuildSurfaceToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performRebuildSurface", $setToTool, $toolName);
+}

@@ -1,0 +1,6 @@
+// createMeshNode: makes an empty mesh shape under a new transform. Returns the shape.
+
+global proc string createMeshNode()
+{
+    return `createNode mesh`;
+}

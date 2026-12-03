@@ -311,6 +311,111 @@ pub fn query(core: &mut Core, op: &str, a: &Value) -> Result<Value, String> {
                 Value::Null
             }
         }
+        "dag.colors" => {
+            // The colours the viewport would draw this node in: dormant, active and the highlight, as 0 to 1 RGBA.
+            let id = id_of(a)?;
+            fn rgba(c: [u8; 4]) -> Value {
+                json!([c[0] as f64 / 255.0, c[1] as f64 / 255.0, c[2] as f64 / 255.0, c[3] as f64 / 255.0])
+            }
+            let kind = match crate::viewport::type_category(g, id) {
+                "polymesh" => "polymesh",
+                "curve" => "nurbsCurve",
+                "surface" => "nurbsSurface",
+                "joint" => "joint",
+                "locator" => "locator",
+                "light" => "light",
+                "camera" => "camera",
+                "deformer" => "cluster",
+                "ikHandle" => "ikHandle",
+                _ => "background",
+            };
+            let dormant_index = aztek_scene::draw_style::display_index(kind, false).unwrap_or(0);
+            let dormant = aztek_scene::draw_style::dormant_color(kind, aztek_scene::draw_style::palette_bytes(dormant_index));
+            let active = match aztek_scene::draw_style::display_rgb(kind) {
+                Some(c) => {
+                    let b = |x: f64| (x.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+                    [b(c[0]), b(c[1]), b(c[2]), 255]
+                }
+                None => {
+                    let index = aztek_scene::draw_style::display_index(kind, true).unwrap_or(dormant_index);
+                    aztek_scene::draw_style::palette_bytes(index)
+                }
+            };
+            let sel = g.selection().to_vec();
+            let state = aztek_scene::draw_style::select_state(g, id, &sel);
+            let hilite = aztek_scene::draw_style::selected_color(g, id, &sel).unwrap_or_else(aztek_scene::draw_style::lead_color);
+            json!({
+                "dormant": rgba(dormant),
+                "active": rgba(active),
+                "hilite": rgba(hilite),
+                "usingHilite": state != aztek_scene::draw_style::SelectState::None,
+            })
+        }
+        "dag.override" => {
+            let id = id_of(a)?;
+            let o = aztek_scene::draw_style::override_on(g, id)
+                .ok_or("(kInvalidParameter): Object is incompatible with this method")?;
+            let has_color = o.enabled && (o.use_rgb || o.color > 0);
+            let color = if !has_color {
+                [0u8, 0, 0, 255]
+            } else if o.use_rgb {
+                let b = |x: f64| (x.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+                [b(o.rgb.x), b(o.rgb.y), b(o.rgb.z), 255]
+            } else {
+                aztek_scene::draw_style::palette_bytes(o.color)
+            };
+            json!({
+                "enabled": o.enabled,
+                "displayType": o.display_type,
+                "hasColor": has_color,
+                "color": [color[0] as f64 / 255.0, color[1] as f64 / 255.0, color[2] as f64 / 255.0, color[3] as f64 / 255.0],
+            })
+        }
+        "dag.sets" => {
+            // The sets a DAG node's instance belongs to, and its components in each: a null kind means the whole node.
+            let id = id_of(a)?;
+            let instance = a.get("instance").and_then(Value::as_u64).unwrap_or(0);
+            if instance != 0 {
+                return Err("(kFailure): Object is not instanced".into());
+            }
+            let renderable = a.get("renderable").and_then(Value::as_bool).unwrap_or(false);
+            let mut out = Vec::new();
+            for set in aztek_scene::object_sets::sets_of(g, id) {
+                let Some(sn) = g.node(set) else { continue };
+                if renderable
+                    && !(sn.ty().is_a(aztek_scene::shading::SG_TYPE)
+                        || sn.ty().attr_index("renderableOnlySet").is_some_and(|i| sn.bool(i)))
+                {
+                    continue;
+                }
+                let mine: Vec<_> = aztek_scene::object_sets::members(g, set).into_iter().filter(|m| m.node == id).collect();
+                if mine.is_empty() {
+                    continue;
+                }
+                if mine.iter().any(|m| m.kind == components::ComponentMode::Object) {
+                    out.push(json!({"set": set, "kind": Value::Null, "ids": []}));
+                    continue;
+                }
+                let kind = mine[0].kind;
+                let mut ids: Vec<i64> = mine
+                    .iter()
+                    .filter(|m| m.kind == kind)
+                    .flat_map(|m| m.ids.iter().map(|&i| i as i64))
+                    .collect();
+                ids.sort_unstable();
+                ids.dedup();
+                let name = match kind {
+                    components::ComponentMode::Vertex => "vertex",
+                    components::ComponentMode::Edge => "edge",
+                    components::ComponentMode::Face => "face",
+                    components::ComponentMode::VertexFace => "vtxFace",
+                    components::ComponentMode::Uv => "uv",
+                    components::ComponentMode::Object => continue,
+                };
+                out.push(json!({"set": set, "kind": name, "ids": ids}));
+            }
+            json!(out)
+        }
         "mesh.hits" => {
             let (_, m) = out_mesh(g, id_of(a)?)?;
             let Some(m) = m else { return Ok(json!([])) };

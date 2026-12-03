@@ -1,0 +1,12 @@
+// performHardenPointCurvePreset: hardens the selected curve CVs (hardenPointCurve) with history, replacing the original
+// and the multiplicity as the arguments say, whatever Harden CV's option box holds. $m is the multiplicity: -1 makes
+// each knot there full, 1 adds one to it.
+
+global proc performHardenPointCurvePreset(int $h, int $rpo, int $m)
+{
+    string $cvs[] = `filterExpand -selectionMask 28 -expand 1`;
+    if (!size($cvs))
+        error "Select the curve CVs to harden.";
+    evalEcho ("hardenPointCurve -constructionHistory " + $h + " -replaceOriginal " + $rpo + " -multiplicity " + $m
+        + " " + stringArrayToString($cvs, " "));
+}

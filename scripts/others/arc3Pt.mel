@@ -1,0 +1,23 @@
+// arc3Pt: the circle through the three points $p1, $p2 and $p3. Returns its radius and puts its centre in $center and
+// the unit normal of its plane (by the right hand from $p1 to $p2 to $p3) in $normal. Points in a line have no such
+// circle: the radius is 0 and both arrays are zero.
+
+global proc float arc3Pt(float $p1[], float $p2[], float $p3[], float $center[], float $normal[])
+{
+    vector $a = <<$p1[0], $p1[1], $p1[2]>>;
+    vector $ab = <<$p2[0], $p2[1], $p2[2]>> - $a;
+    vector $ac = <<$p3[0], $p3[1], $p3[2]>> - $a;
+    vector $n = cross($ab, $ac);
+    float $nn = dot($n, $n);
+    $center[0] = 0; $center[1] = 0; $center[2] = 0;
+    $normal[0] = 0; $normal[1] = 0; $normal[2] = 0;
+    if ($nn < 1e-12)
+        return 0.0;
+    // The centre, measured from $p1, solves |c| = |c - ab| = |c - ac| in the plane of the three.
+    vector $c = (cross($n, $ab) * dot($ac, $ac) + cross($ac, $n) * dot($ab, $ab)) / (2.0 * $nn);
+    vector $o = $a + $c;
+    vector $u = unit($n);
+    $center[0] = $o.x; $center[1] = $o.y; $center[2] = $o.z;
+    $normal[0] = $u.x; $normal[1] = $u.y; $normal[2] = $u.z;
+    return mag($c);
+}

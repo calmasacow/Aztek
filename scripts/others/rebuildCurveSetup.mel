@@ -1,0 +1,32 @@
+// rebuildCurveSetup: shows the saved Rebuild Curve settings in the controls under $parent; forced, puts the defaults
+// back first.
+
+global proc rebuildCurveSetup(string $parent, int $forceFactorySettings)
+{
+    rebuildCurveSetOptionVars($forceFactorySettings);
+    setParent $parent;
+    int $type = `optionVar -query rebuildCurveType`;
+    optionMenuGrp -edit -select ($type + 1) rebuildCurveTypeMenu;
+    radioButtonGrp -edit -select (`optionVar -query rebuildCurveKeepRange` + 1) rebuildCurveRangeRadio;
+    radioButtonGrp -edit -select (`optionVar -query rebuildCurveEndKnots` + 1) rebuildCurveEndKnotsRadio;
+    checkBoxGrp -edit -value1 `optionVar -query rebuildCurveKeepCVs` rebuildCurveKeepCVsBox;
+    checkBoxGrp -edit
+        -value1 `optionVar -query rebuildCurveKeepEnds`
+        -value2 `optionVar -query rebuildCurveKeepTangents`
+        rebuildCurveKeepBoxes;
+    checkBoxGrp -edit -value1 `optionVar -query rebuildCurveKeepSpans` rebuildCurveKeepSpansBox;
+    intSliderGrp -edit -value `optionVar -query rebuildCurveSpans` rebuildCurveSpansSlider;
+    int $degrees[] = {1, 2, 3, 5};
+    int $degree = `optionVar -query rebuildCurveDegree`;
+    int $pick = 3;
+    for ($i = 0; $i < size($degrees); $i++)
+        if ($degrees[$i] == $degree)
+            $pick = $i + 1;
+    radioButtonGrp -edit -select $pick rebuildCurveDegreeRadio;
+    checkBoxGrp -edit -value1 `optionVar -query rebuildCurveUseGlobalTol` rebuildCurveUseGlobalTolBox;
+    floatFieldGrp -edit -value1 `optionVar -query rebuildCurveTolerance` rebuildCurveToleranceField;
+    if (`checkBoxGrp -exists rebuildCurveKeepOriginalBox`)
+        checkBoxGrp -edit -value1 `optionVar -query rebuildCurveKeepOriginal` rebuildCurveKeepOriginalBox;
+    rebuildCurveVisibility($parent, `optionVar -query rebuildCurveUseGlobalTol`, $type,
+        `optionVar -query rebuildCurveKeepCVs`, `optionVar -query rebuildCurveKeepSpans`);
+}

@@ -1,0 +1,133 @@
+// performKeyReducer: Graph Editor > Curves > Key Reducer: filterCurve -filter keyReducer removes keys the curves can do
+// without, within a precision as a value or as a percentage of each curve's range. It works on the picked keys' curves
+// when keys are picked, else on the objects of the selection connection (or the selection). The settings are kept in
+// optionVars. $action is 0 to run and return the command, 1 for the option box and 2 to only return the command.
+
+proc performKeyReducer_options(int $force)
+{
+    optionVar -init $force -category "Animation.Graph Editor.Key Reducer"
+        -iv keyReducerPrecisionMode 1
+        -fv keyReducerPrecision 5.0;
+}
+
+// True when keys are picked in an editor.
+proc int performKeyReducer_picked()
+{
+    int $n = 0;
+    if (catchQuiet($n = `keyframe -animation keys -query -keyframeCount`))
+        return 0;
+    return $n > 0;
+}
+
+proc string performKeyReducer_targets(string $connection)
+{
+    string $items[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($items = `selectionConnection -query -object $connection`);
+    if (!size($items))
+        $items = `ls -selection`;
+    string $out = "";
+    for ($i in $items)
+        $out += " \"" + $i + "\"";
+    return $out;
+}
+
+proc string performKeyReducer_settings()
+{
+    performKeyReducer_options(0);
+    string $out = "";
+    $out += " -precisionMode " + `optionVar -query keyReducerPrecisionMode`;
+    $out += " -precision " + `optionVar -query keyReducerPrecision`;
+    return $out;
+}
+
+proc string performKeyReducer_command(string $connection)
+{
+    string $cmd = "filterCurve -filter keyReducer" + performKeyReducer_settings();
+    if (performKeyReducer_picked()) {
+        string $curves[] = `keyframe -animation keys -query -name`;
+        return $cmd + " -selectedKeys 1 " + stringArrayToString($curves, " ");
+    }
+    return $cmd + performKeyReducer_targets($connection);
+}
+
+global proc keyReducerWidgetsEnable(string $selectionConnection)
+{
+    if (!`floatFieldGrp -exists keyReducerPrecisionField`)
+        return;
+    // The fields act on whatever is picked; there is nothing to turn off.
+    floatFieldGrp -edit -enable 1 keyReducerPrecisionField;
+}
+
+global proc keyReducerDoSelectionChanged(string $selectionConnection)
+{
+    keyReducerWidgetsEnable($selectionConnection);
+}
+
+// The precision is a value or a percentage of each curve's range: the field's label says which.
+global proc keyReducerPrecisionModeChanged()
+{
+    if (!`radioButtonGrp -exists keyReducerPrecisionModeRadio`)
+        return;
+    int $percent = `radioButtonGrp -query -select keyReducerPrecisionModeRadio` == 2;
+    floatFieldGrp -edit -label ($percent ? "Precision (%):" : "Precision:") keyReducerPrecisionField;
+}
+
+global proc keyReducerSetup(string $parent, string $selectionConnection, int $forceFactorySettings)
+{
+    performKeyReducer_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query keyReducerPrecisionMode` + 1) keyReducerPrecisionModeRadio;
+    floatFieldGrp -edit -value1 `optionVar -query keyReducerPrecision` keyReducerPrecisionField;
+    keyReducerPrecisionModeChanged();
+    keyReducerWidgetsEnable($selectionConnection);
+}
+
+global proc keyReducerCallback(string $parent, int $doIt, string $selectionConnection, int $performAction)
+{
+    setParent $parent;
+    optionVar -intValue keyReducerPrecisionMode (`radioButtonGrp -query -select keyReducerPrecisionModeRadio` - 1);
+    optionVar -floatValue keyReducerPrecision `floatFieldGrp -query -value1 keyReducerPrecisionField`;
+    if ($doIt && $performAction)
+        performKeyReducer(0, $selectionConnection);
+}
+
+proc performKeyReducer_optionBox(string $connection)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    setOptionBoxCommandName("filterCurve");
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true keyReducerOptions`;
+    radioButtonGrp -label "Precision mode:" -numberOfRadioButtons 2 -labelArray2 "Value" "Percentage"
+        -changeCommand "keyReducerPrecisionModeChanged" keyReducerPrecisionModeRadio;
+    floatFieldGrp -label "Precision:" -numberOfFields 1 keyReducerPrecisionField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $args = "\"" + $parent + "\" ";
+    string $quoted = "\"" + $connection + "\"";
+    button -edit -label "Apply" -command ("keyReducerCallback " + $args + "1 " + $quoted + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("keyReducerCallback " + $args + "0 " + $quoted + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("keyReducerSetup " + $args + $quoted + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Key Reducer Options");
+    setOptionBoxHelpTag("KeyReducer");
+    keyReducerSetup($parent, $connection, 0);
+    showOptionBox();
+}
+
+global proc string performKeyReducer(int $action, string $selectionConnection)
+{
+    if ($action == 1) {
+        performKeyReducer_optionBox($selectionConnection);
+        return "";
+    }
+    string $cmd = performKeyReducer_command($selectionConnection);
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

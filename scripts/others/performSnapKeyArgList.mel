@@ -1,0 +1,191 @@
+// performSnapKeyArgList: Edit > Snap Keys of the main menu, the Graph Editor and the Dope Sheet. Rounds key times, key
+// values or both to multiples set in the option box, on the objects of a selection connection (or the selection), or
+// the picked keys when an editor asks and keys are picked. The settings are kept in optionVars. $args is {action,
+// selection connection, perform}: actions 0 to 2 are the main menu's, 3 to 5 the Graph Editor's and 6 to 8 the Dope
+// Sheet's; within each three the first snaps, the second opens the option box and the third only returns the
+// command. With perform 0 the command is returned without running it.
+
+proc performSnapKeyArgList_options(int $force)
+{
+    optionVar -init $force -category "Animation.Edit.Snap Keys"
+        -iv snapKeyTimeRange 1
+        -fv snapKeyStartTime 0.0
+        -fv snapKeyEndTime 10.0
+        -iv snapKeyHierarchy 1
+        -iv snapKeyChannels 1
+        -iv snapKeyControlPoints 0
+        -iv snapKeyShapes 1
+        -iv snapKeyWhat 1
+        -fv snapKeyTimeMultiple 1.0
+        -fv snapKeyValueMultiple 1.0;
+}
+
+proc int performSnapKeyArgList_picked(int $fromEditor)
+{
+    if (!$fromEditor)
+        return 0;
+    int $n = 0;
+    if (catchQuiet($n = `keyframe -animation keys -query -keyframeCount`))
+        return 0;
+    return $n > 0;
+}
+
+proc string performSnapKeyArgList_targets(string $connection)
+{
+    string $items[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($items = `selectionConnection -query -object $connection`);
+    if (!size($items))
+        $items = `ls -selection`;
+    string $out = "";
+    for ($i in $items)
+        $out += " \"" + $i + "\"";
+    return $out;
+}
+
+// What to round: 1 times, 2 values, 3 both. A multiple of 0 leaves that part alone.
+proc string performSnapKeyArgList_multiples()
+{
+    int $what = `optionVar -query snapKeyWhat`;
+    float $time = ($what == 2) ? 0.0 : `optionVar -query snapKeyTimeMultiple`;
+    float $value = ($what == 1) ? 0.0 : `optionVar -query snapKeyValueMultiple`;
+    return " -timeMultiple " + $time + " -valueMultiple " + $value;
+}
+
+proc string performSnapKeyArgList_command(int $fromEditor, string $connection)
+{
+    performSnapKeyArgList_options(0);
+    if (performSnapKeyArgList_picked($fromEditor))
+        return "snapKey -animation keys" + performSnapKeyArgList_multiples();
+
+    string $cmd = "snapKey";
+    int $range = `optionVar -query snapKeyTimeRange`;
+    if ($range == 2)
+        $cmd += " -time \"" + `optionVar -query snapKeyStartTime` + ":" + `optionVar -query snapKeyEndTime` + "\"";
+    else if ($range == 3)
+        $cmd += " -time \"" + `playbackOptions -query -minTime` + ":" + `playbackOptions -query -maxTime` + "\"";
+    $cmd += " -hierarchy " + (`optionVar -query snapKeyHierarchy` == 2 ? "below" : "none")
+        + " -controlPoints " + `optionVar -query snapKeyControlPoints`
+        + " -shape " + `optionVar -query snapKeyShapes`;
+    if (`optionVar -query snapKeyChannels` == 2) {
+        for ($a in selectedChannelBoxAttributes())
+            $cmd += " -attribute " + $a;
+    }
+    return $cmd + performSnapKeyArgList_multiples() + performSnapKeyArgList_targets($connection);
+}
+
+global proc snapKeyWidgetsEnable(string $selectionConnection)
+{
+    if (!`radioButtonGrp -exists snapKeyTimeRangeRadio`)
+        return;
+    int $byRange = `radioButtonGrp -query -select snapKeyTimeRangeRadio` == 2;
+    floatFieldGrp -edit -enable $byRange snapKeyStartField;
+    floatFieldGrp -edit -enable $byRange snapKeyEndField;
+    int $what = `radioButtonGrp -query -select snapKeyWhatRadio`;
+    floatFieldGrp -edit -enable ($what != 2) snapKeyTimeMultipleField;
+    floatFieldGrp -edit -enable ($what != 1) snapKeyValueMultipleField;
+}
+
+global proc snapKeyDoSelectionChanged(string $selectionConnection)
+{
+    snapKeyWidgetsEnable($selectionConnection);
+}
+
+global proc snapKeySetup(string $parent, string $selectionConnection, int $forceFactorySettings)
+{
+    performSnapKeyArgList_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query snapKeyHierarchy` snapKeyHierarchyRadio;
+    radioButtonGrp -edit -select `optionVar -query snapKeyChannels` snapKeyChannelsRadio;
+    radioButtonGrp -edit -select `optionVar -query snapKeyTimeRange` snapKeyTimeRangeRadio;
+    floatFieldGrp -edit -value1 `optionVar -query snapKeyStartTime` snapKeyStartField;
+    floatFieldGrp -edit -value1 `optionVar -query snapKeyEndTime` snapKeyEndField;
+    checkBoxGrp -edit
+        -value1 `optionVar -query snapKeyControlPoints`
+        -value2 `optionVar -query snapKeyShapes`
+        snapKeyIncludeBoxes;
+    radioButtonGrp -edit -select `optionVar -query snapKeyWhat` snapKeyWhatRadio;
+    floatFieldGrp -edit -value1 `optionVar -query snapKeyTimeMultiple` snapKeyTimeMultipleField;
+    floatFieldGrp -edit -value1 `optionVar -query snapKeyValueMultiple` snapKeyValueMultipleField;
+    snapKeyWidgetsEnable($selectionConnection);
+}
+
+// $applyToChannelSets is taken for scripts that pass it; channel sets are not a separate target in Aztek.
+global proc snapKeyCallback(string $parent, int $doIt, string $selectionConnection, int $performAction,
+    int $fromGraphEditor, int $applyToChannelSets)
+{
+    setParent $parent;
+    optionVar -intValue snapKeyHierarchy `radioButtonGrp -query -select snapKeyHierarchyRadio`;
+    optionVar -intValue snapKeyChannels `radioButtonGrp -query -select snapKeyChannelsRadio`;
+    optionVar -intValue snapKeyTimeRange `radioButtonGrp -query -select snapKeyTimeRangeRadio`;
+    optionVar -floatValue snapKeyStartTime `floatFieldGrp -query -value1 snapKeyStartField`;
+    optionVar -floatValue snapKeyEndTime `floatFieldGrp -query -value1 snapKeyEndField`;
+    optionVar -intValue snapKeyControlPoints `checkBoxGrp -query -value1 snapKeyIncludeBoxes`;
+    optionVar -intValue snapKeyShapes `checkBoxGrp -query -value2 snapKeyIncludeBoxes`;
+    optionVar -intValue snapKeyWhat `radioButtonGrp -query -select snapKeyWhatRadio`;
+    optionVar -floatValue snapKeyTimeMultiple `floatFieldGrp -query -value1 snapKeyTimeMultipleField`;
+    optionVar -floatValue snapKeyValueMultiple `floatFieldGrp -query -value1 snapKeyValueMultipleField`;
+    if ($doIt && $performAction) {
+        int $action = $fromGraphEditor ? 3 : 0;
+        performSnapKeyArgList(1, {(string)$action, $selectionConnection, "1"});
+    }
+}
+
+proc performSnapKeyArgList_optionBox(string $connection, int $fromEditor)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    setOptionBoxCommandName("snapKey");
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true snapKeyOptions`;
+    string $enable = "snapKeyWidgetsEnable \"" + $connection + "\"";
+    radioButtonGrp -label "Hierarchy:" -numberOfRadioButtons 2 -labelArray2 "Selected" "Below" snapKeyHierarchyRadio;
+    radioButtonGrp -label "Channels:" -numberOfRadioButtons 2 -labelArray2 "All keyable" "From Channel Box"
+        snapKeyChannelsRadio;
+    radioButtonGrp -label "Time range:" -numberOfRadioButtons 3 -labelArray3 "All" "Start/End" "Time slider"
+        -changeCommand $enable snapKeyTimeRangeRadio;
+    floatFieldGrp -label "Start time:" -numberOfFields 1 snapKeyStartField;
+    floatFieldGrp -label "End time:" -numberOfFields 1 snapKeyEndField;
+    checkBoxGrp -label "Include:" -numberOfCheckBoxes 2 -vertical -labelArray2 "Control points" "Shapes"
+        snapKeyIncludeBoxes;
+    separator;
+    radioButtonGrp -label "Snap:" -numberOfRadioButtons 3 -labelArray3 "Times" "Values" "Both"
+        -changeCommand $enable snapKeyWhatRadio;
+    floatFieldGrp -label "Time multiple:" -numberOfFields 1 snapKeyTimeMultipleField;
+    floatFieldGrp -label "Value multiple:" -numberOfFields 1 snapKeyValueMultipleField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quotedParent = "\"" + $parent + "\"";
+    string $quotedConnection = "\"" + $connection + "\"";
+    button -edit -label "Snap Keys"
+        -command ("snapKeyCallback " + $quotedParent + " 1 " + $quotedConnection + " 1 " + $fromEditor + " 0")
+        (getOptionBoxApplyBtn());
+    button -edit
+        -command ("snapKeyCallback " + $quotedParent + " 0 " + $quotedConnection + " 0 " + $fromEditor + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("snapKeySetup " + $quotedParent + " " + $quotedConnection + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Snap Keys Options");
+    setOptionBoxHelpTag("SnapKeys");
+    snapKeySetup($parent, $connection, 0);
+    showOptionBox();
+}
+
+global proc string performSnapKeyArgList(int $version, string $args[])
+{
+    int $action = $args[0];
+    string $connection = size($args) > 1 ? $args[1] : "";
+    int $perform = size($args) > 2 ? (int)$args[2] : 1;
+    int $fromEditor = $action >= 3;
+    int $mode = $action % 3;
+    if ($mode == 1) {
+        performSnapKeyArgList_optionBox($connection, $fromEditor);
+        return "";
+    }
+    string $cmd = performSnapKeyArgList_command($fromEditor, $connection);
+    if ($mode == 0 && $perform)
+        evalEcho $cmd;
+    return $cmd;
+}

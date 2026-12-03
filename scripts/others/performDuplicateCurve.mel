@@ -1,0 +1,86 @@
+// performDuplicateCurve: Curves > Duplicate Surface Curves: duplicateCurve copies the selected isoparms, trim edges or
+// curves on surfaces out as curves of their own, with the settings of its option box kept in optionVars. $action is 0
+// to run on the selection and return the command, 1 for the option box, 2 to only return the command, 3 for the option
+// box of the tool named $goToTool.
+
+proc performDuplicateCurve_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Duplicate Surface Curves"
+        -iv duplicateCurveLocal 0;
+}
+
+proc string performDuplicateCurve_command()
+{
+    performDuplicateCurve_options(0);
+    return "duplicateCurve -constructionHistory " + `constructionHistory` + " -range 0"
+        + " -local " + `optionVar -query duplicateCurveLocal`;
+}
+
+proc string[] performDuplicateCurve_targets()
+{
+    return `ls -selection`;
+}
+
+global proc duplicateCurveSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performDuplicateCurve_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query duplicateCurveLocal` duplicateCurveLocalControl;
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc duplicateCurveCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue duplicateCurveLocal `checkBoxGrp -query -value1 duplicateCurveLocalControl`;
+    if ($doIt == 1) {
+        performDuplicateCurve(0, $goToTool);
+        addToRecentCommandQueue("performDuplicateCurve(0, \"" + $goToTool + "\")", "DuplicateCurve");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performDuplicateCurve_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true duplicateCurveOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Local copy (keep it on the surface)" duplicateCurveLocalControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Duplicate Tool" -command ("duplicateCurveCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Duplicate" -command ("duplicateCurveCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("duplicateCurveCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("duplicateCurveSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Duplicate Surface Curves Tool Options" : "Duplicate Surface Curves Options");
+    setOptionBoxHelpTag("DuplicateCurve");
+    duplicateCurveSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performDuplicateCurve(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performDuplicateCurve_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performDuplicateCurve_command();
+    if ($action == 0) {
+        string $targets[] = performDuplicateCurve_targets();
+        if (!size($targets))
+            error "Select the isoparms, curves on surfaces or trim edges to duplicate.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

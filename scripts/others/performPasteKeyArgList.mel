@@ -1,0 +1,186 @@
+// performPasteKeyArgList: Edit > Paste Keys of the main menu, the Graph Editor and the Dope Sheet. Puts the clipboard's
+// keys onto the objects of a selection connection (or the selection) at the clipboard's own times, the current time
+// or a start and end, inserted, replacing or merged (scaled or fitted to the range when asked), offset in time and
+// value, repeated and joined to the curve as the option box says. The settings are kept in optionVars. $version 1
+// reads $args as {action, selection connection, source}: actions 0 to 2 are the main menu's, 3 to 5 the Graph
+// Editor's and 6 to 8 the Dope Sheet's; within each three the first pastes, the second opens the option box and the
+// third only returns the command. The source (1 a curve editor, 2 the Dope Sheet) is accepted and not used.
+
+proc performPasteKeyArgList_options(int $force)
+{
+    optionVar -init $force -category "Animation.Edit.Paste Keys"
+        -iv pasteKeyTimeRange 2
+        -fv pasteKeyStartTime 0.0
+        -fv pasteKeyEndTime 10.0
+        -iv pasteKeyOption 1
+        -fv pasteKeyTimeOffset 0.0
+        -fv pasteKeyValueOffset 0.0
+        -iv pasteKeyCopies 1
+        -iv pasteKeyConnect 0;
+}
+
+// The -option value for each paste method, 1 based.
+proc string performPasteKeyArgList_method(int $method)
+{
+    string $names[] = {"insert", "replace", "replaceCompletely", "merge", "scaleInsert", "scaleReplace", "scaleMerge",
+        "fitInsert", "fitReplace", "fitMerge"};
+    if ($method < 1 || $method > size($names))
+        return "insert";
+    return $names[$method - 1];
+}
+
+proc string performPasteKeyArgList_objects(string $connection)
+{
+    string $objects[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($objects = `selectionConnection -query -object $connection`);
+    if (!size($objects))
+        $objects = `ls -selection`;
+    string $text = "";
+    for ($o in $objects)
+        $text += " \"" + $o + "\"";
+    return $text;
+}
+
+proc string performPasteKeyArgList_command(string $connection)
+{
+    performPasteKeyArgList_options(0);
+    string $cmd = "pasteKey -option " + performPasteKeyArgList_method(`optionVar -query pasteKeyOption`);
+    int $range = `optionVar -query pasteKeyTimeRange`;
+    if ($range == 2)
+        $cmd += " -time " + `currentTime -query`;
+    else if ($range == 3)
+        $cmd += " -time \"" + `optionVar -query pasteKeyStartTime` + ":" + `optionVar -query pasteKeyEndTime` + "\"";
+    $cmd += " -copies " + `optionVar -query pasteKeyCopies`
+        + " -connect " + `optionVar -query pasteKeyConnect`
+        + " -timeOffset " + `optionVar -query pasteKeyTimeOffset`
+        + " -valueOffset " + `optionVar -query pasteKeyValueOffset`;
+    return $cmd + performPasteKeyArgList_objects($connection);
+}
+
+global proc pasteKeyHelpPictures()
+{
+    if (!`text -exists pasteKeyMethodHelp`)
+        return;
+    string $help[] = {
+        "Makes room for the keys, moving later keys along.",
+        "Replaces the keys over the clipboard's range.",
+        "Replaces the whole curve with the clipboard's.",
+        "Puts the keys in among the curve's own, the clipboard's winning where they meet.",
+        "Inserts the keys scaled to the time range.",
+        "Replaces the range with the keys scaled to it.",
+        "Merges the keys scaled to the time range.",
+        "Inserts the keys fitted to the time range.",
+        "Replaces the range with the keys fitted to it.",
+        "Merges the keys fitted to the time range."};
+    int $method = `optionMenuGrp -query -select pasteKeyMethodMenu`;
+    if ($method < 1)
+        $method = 1;
+    text -edit -label $help[$method - 1] pasteKeyMethodHelp;
+}
+
+global proc updatePasteOptionsEnable()
+{
+    if (!`radioButtonGrp -exists pasteKeyTimeRangeRadio`)
+        return;
+    int $range = `radioButtonGrp -query -select pasteKeyTimeRangeRadio`;
+    int $method = `optionMenuGrp -query -select pasteKeyMethodMenu`;
+    // Scaling and fitting need a range to scale or fit to.
+    floatFieldGrp -edit -enable ($range == 3) pasteKeyStartField;
+    floatFieldGrp -edit -enable ($range == 3) pasteKeyEndField;
+    intFieldGrp -edit -enable ($method == 1 || $method == 4) pasteKeyCopiesField;
+    pasteKeyHelpPictures();
+}
+
+global proc pasteKeySetup(string $parent, int $forceFactorySettings)
+{
+    performPasteKeyArgList_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query pasteKeyTimeRange` pasteKeyTimeRangeRadio;
+    floatFieldGrp -edit -value1 `optionVar -query pasteKeyStartTime` pasteKeyStartField;
+    floatFieldGrp -edit -value1 `optionVar -query pasteKeyEndTime` pasteKeyEndField;
+    optionMenuGrp -edit -select `optionVar -query pasteKeyOption` pasteKeyMethodMenu;
+    floatFieldGrp -edit -value1 `optionVar -query pasteKeyTimeOffset` pasteKeyTimeOffsetField;
+    floatFieldGrp -edit -value1 `optionVar -query pasteKeyValueOffset` pasteKeyValueOffsetField;
+    intFieldGrp -edit -value1 `optionVar -query pasteKeyCopies` pasteKeyCopiesField;
+    checkBoxGrp -edit -value1 `optionVar -query pasteKeyConnect` pasteKeyConnectBox;
+    updatePasteOptionsEnable();
+}
+
+global proc pasteKeyCallback(string $parent, int $doIt, string $selectionConnection, int $performAction,
+    int $fromGraphEditor)
+{
+    setParent $parent;
+    optionVar -intValue pasteKeyTimeRange `radioButtonGrp -query -select pasteKeyTimeRangeRadio`;
+    optionVar -floatValue pasteKeyStartTime `floatFieldGrp -query -value1 pasteKeyStartField`;
+    optionVar -floatValue pasteKeyEndTime `floatFieldGrp -query -value1 pasteKeyEndField`;
+    optionVar -intValue pasteKeyOption `optionMenuGrp -query -select pasteKeyMethodMenu`;
+    optionVar -floatValue pasteKeyTimeOffset `floatFieldGrp -query -value1 pasteKeyTimeOffsetField`;
+    optionVar -floatValue pasteKeyValueOffset `floatFieldGrp -query -value1 pasteKeyValueOffsetField`;
+    optionVar -intValue pasteKeyCopies `intFieldGrp -query -value1 pasteKeyCopiesField`;
+    optionVar -intValue pasteKeyConnect `checkBoxGrp -query -value1 pasteKeyConnectBox`;
+    if ($doIt && $performAction) {
+        int $action = $fromGraphEditor ? 3 : 0;
+        performPasteKeyArgList("1", {(string)$action, $selectionConnection, "1"});
+    }
+}
+
+proc performPasteKeyArgList_optionBox(string $connection, int $fromEditor)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    setOptionBoxCommandName("pasteKey");
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true pasteKeyOptions`;
+    radioButtonGrp -label "Time range:" -numberOfRadioButtons 3 -labelArray3 "Clipboard" "Current" "Start/End"
+        -changeCommand "updatePasteOptionsEnable" pasteKeyTimeRangeRadio;
+    floatFieldGrp -label "Start time:" -numberOfFields 1 pasteKeyStartField;
+    floatFieldGrp -label "End time:" -numberOfFields 1 pasteKeyEndField;
+    floatFieldGrp -label "Time offset:" -numberOfFields 1 pasteKeyTimeOffsetField;
+    floatFieldGrp -label "Value offset:" -numberOfFields 1 pasteKeyValueOffsetField;
+    intFieldGrp -label "Copies:" -numberOfFields 1 pasteKeyCopiesField;
+    optionMenuGrp -label "Paste method:" -changeCommand "updatePasteOptionsEnable" pasteKeyMethodMenu;
+        menuItem -label "Insert";
+        menuItem -label "Replace";
+        menuItem -label "Replace completely";
+        menuItem -label "Merge";
+        menuItem -label "Scale insert";
+        menuItem -label "Scale replace";
+        menuItem -label "Scale merge";
+        menuItem -label "Fit insert";
+        menuItem -label "Fit replace";
+        menuItem -label "Fit merge";
+    text -label "" -align "left" pasteKeyMethodHelp;
+    checkBoxGrp -label "Connect:" -numberOfCheckBoxes 1 -label1 "" pasteKeyConnectBox;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Paste Keys"
+        -command ("pasteKeyCallback \"" + $parent + "\" 1 \"" + $connection + "\" 1 " + $fromEditor)
+        (getOptionBoxApplyBtn());
+    button -edit -command ("pasteKeyCallback \"" + $parent + "\" 0 \"" + $connection + "\" 0 " + $fromEditor + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("pasteKeySetup \"" + $parent + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Paste Keys Options");
+    setOptionBoxHelpTag("PasteKeys");
+    pasteKeySetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performPasteKeyArgList(string $version, string $args[])
+{
+    int $action = $args[0];
+    string $connection = size($args) > 1 ? $args[1] : "";
+    int $fromEditor = $action >= 3;
+    int $mode = $action % 3;
+    if ($mode == 1) {
+        performPasteKeyArgList_optionBox($connection, $fromEditor);
+        return "";
+    }
+    string $cmd = performPasteKeyArgList_command($connection);
+    if ($mode == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

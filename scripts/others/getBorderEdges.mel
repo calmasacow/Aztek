@@ -1,0 +1,14 @@
+// getBorderEdges: the edges of a mesh that only one face uses, its open borders, as object.e[i] names in edge order.
+
+global proc string[] getBorderEdges(string $obj)
+{
+    string $out[];
+    string $edgeFaces[] = `polyInfo -edgeToFace ($obj + ".e[*]")`;
+    for ($line in $edgeFaces) {
+        string $tok[];
+        int $n = `tokenize $line " :\n\r" $tok`;
+        if ($n == 3)
+            $out[size($out)] = $obj + ".e[" + $tok[1] + "]";
+    }
+    return $out;
+}

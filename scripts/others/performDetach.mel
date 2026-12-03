@@ -1,0 +1,187 @@
+// performDetach: Curves > Detach and Surfaces > Detach: detachCurve and detachSurface cuts the selected curves or
+// surfaces in two at the selected parameter points (picked as object.u[p] or object.v[p]), with the option box's
+// settings kept in optionVars, one set for curves and one for surfaces. $objectType is "curve" or "surface" and picks
+// the settings and option box. $action is 0 to run on the selection and return the command, 1 for the option box, 2 to
+// only return the command, 3 for the option box of the tool named $goToTool.
+
+proc performDetach_curveOptions(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Detach"
+        -iv detachCurveKeepOriginal 0;
+}
+
+proc performDetach_surfaceOptions(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Detach"
+        -iv detachSurfaceKeepOriginal 0;
+}
+
+// Which settings an object type uses: "Curve" or "Surface".
+proc string performDetach_kind(string $objectType)
+{
+    return (tolower($objectType) == "surface") ? "Surface" : "Curve";
+}
+
+proc performDetach_init(string $kind, int $force)
+{
+    if ($kind == "Surface")
+        performDetach_surfaceOptions($force);
+    else
+        performDetach_curveOptions($force);
+}
+
+proc string performDetach_flags(string $kind)
+{
+    performDetach_init($kind, 0);
+    string $out = " -constructionHistory " + `constructionHistory`;
+    $out += " -replaceOriginal " + (!`optionVar -query ("detach" + $kind + "KeepOriginal")`);
+    $out += " -keep 1";
+    return $out;
+}
+
+// The selected parameter points, as {object, direction, parameter} triples; direction is "u" or "v".
+proc string[] performDetach_points()
+{
+    string $out[];
+    for ($item in `ls -selection`) {
+        string $object = match("^[^.]+", $item);
+        string $rest = substring($item, size($object) + 1, size($item));
+        string $dir = match("^\\.[uv]\\[", $rest);
+        if ($dir == "")
+            continue;
+        string $value = match("[-0-9.eE+]+", substring($rest, 4, size($rest)));
+        $out[size($out)] = $object;
+        $out[size($out)] = substring($dir, 2, 2);
+        $out[size($out)] = $value;
+    }
+    return $out;
+}
+
+// True when the object is a surface (or a transform over one).
+proc int performDetach_isSurface(string $object)
+{
+    if (`nodeType $object` == "nurbsSurface")
+        return 1;
+    string $shapes[] = `listRelatives -shapes -noIntermediate $object`;
+    return size($shapes) && `nodeType $shapes[0]` == "nurbsSurface";
+}
+
+proc performDetach_run()
+{
+    string $points[] = performDetach_points();
+    if (!size($points))
+        error "Select parameter points on curves or isoparms on surfaces.";
+    // One command per object and direction, with all its parameters.
+    string $done[];
+    for ($i = 0; $i < size($points); $i += 3) {
+        string $key = $points[$i] + " " + $points[$i + 1];
+        if (stringArrayContains($key, $done))
+            continue;
+        $done[size($done)] = $key;
+        string $params = "";
+        for ($j = $i; $j < size($points); $j += 3)
+            if ($points[$j] == $points[$i] && $points[$j + 1] == $points[$i + 1])
+                $params += " -parameter " + $points[$j + 2];
+        if (performDetach_isSurface($points[$i]))
+            evalEcho ("detachSurface" + performDetach_flags("Surface") + " -direction "
+                + ($points[$i + 1] == "u" ? 1 : 0) + $params + " " + $points[$i]);
+        else
+            evalEcho ("detachCurve" + performDetach_flags("Curve") + $params + " " + $points[$i]);
+    }
+}
+
+global proc detachCurveSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performDetach_init("Curve", $forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query detachCurveKeepOriginal` detachKeepOriginalBox;
+}
+
+global proc detachCurveCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue detachCurveKeepOriginal `checkBoxGrp -query -value1 detachKeepOriginalBox`;
+    if ($doIt == 1) {
+        performDetach(0, "curve", $goToTool);
+        addToRecentCommandQueue("performDetach(0, \"curve\", \"" + $goToTool + "\")", "Detach");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+global proc detachSurfaceSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performDetach_init("Surface", $forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query detachSurfaceKeepOriginal` detachKeepOriginalBox;
+}
+
+global proc detachSurfaceCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue detachSurfaceKeepOriginal `checkBoxGrp -query -value1 detachKeepOriginalBox`;
+    if ($doIt == 1) {
+        performDetach(0, "surface", $goToTool);
+        addToRecentCommandQueue("performDetach(0, \"surface\", \"" + $goToTool + "\")", "Detach");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+// The option box's own type, kept on the layout's annotation, picks which settings these act on.
+global proc detachSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    string $kind = `columnLayout -query -annotation $parent`;
+    if ($kind == "Surface")
+        detachSurfaceSetup($parent, $forceFactorySettings, $goToTool);
+    else
+        detachCurveSetup($parent, $forceFactorySettings, $goToTool);
+}
+
+global proc detachCallback(string $parent, int $doIt, string $goToTool)
+{
+    string $kind = `columnLayout -query -annotation $parent`;
+    if ($kind == "Surface")
+        detachSurfaceCallback($parent, $doIt, $goToTool);
+    else
+        detachCurveCallback($parent, $doIt, $goToTool);
+}
+
+proc performDetach_optionBox(string $kind, int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true -annotation $kind detachOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep original" detachKeepOriginalBox;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    string $label = "Detach" + ($inTool ? " Tool" : "");
+    button -edit -label $label -command ("detachCallback " + $parent + ($inTool ? " 3 " : " 1 ") + $quoted)
+        (getOptionBoxApplyBtn());
+    button -edit -command ("detachCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("detachSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    string $title = ($kind == "Surface") ? "Detach Surfaces" : "Detach Curves";
+    setOptionBoxTitle($title + ($inTool ? " Tool Options" : " Options"));
+    setOptionBoxHelpTag("Detach" + $kind);
+    detachSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performDetach(int $action, string $objectType, string $goToTool)
+{
+    string $kind = performDetach_kind($objectType);
+    if ($action == 1 || $action == 3) {
+        performDetach_optionBox($kind, $action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = (($kind == "Surface") ? "detachSurface" : "detachCurve") + performDetach_flags($kind);
+    if ($action == 0)
+        performDetach_run();
+    return $cmd;
+}

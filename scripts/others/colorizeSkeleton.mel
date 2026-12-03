@@ -1,0 +1,18 @@
+// colorizeSkeleton: with $state 1, gives $object's joints and those below it colours of their own in the views (object
+// colours by index, going round eight of them); with 0, takes the colours off again.
+
+global proc colorizeSkeleton(string $object, int $state)
+{
+    if (!`objExists $object`)
+        error ("No object named \"" + $object + "\".");
+    string $joints[] = `listRelatives -allDescendents -path -type joint $object`;
+    if (`nodeType $object` == "joint")
+        $joints[size($joints)] = $object;
+    int $i = 0;
+    for ($j in $joints) {
+        setAttr ($j + ".useObjectColor") ($state ? 1 : 0);
+        if ($state)
+            setAttr ($j + ".objectColor") ($i % 8);
+        $i++;
+    }
+}

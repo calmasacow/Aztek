@@ -1,0 +1,11 @@
+// performPolySpinEdge: Edit Mesh > Spin Edge Forward and Spin Edge Backward. polySpinEdge turns each selected edge
+// one step within its two faces: $op 0 forward, 1 backward.
+
+global proc performPolySpinEdge(int $op)
+{
+    string $edges[] = `filterExpand -selectionMask 32 -expand 0`;
+    if (!size($edges))
+        error "Select the edges to spin.";
+    int $offset = ($op == 0) ? 1 : -1;
+    evalEcho ("polySpinEdge -offset " + $offset + " -constructionHistory 1 " + stringArrayToString($edges, " "));
+}

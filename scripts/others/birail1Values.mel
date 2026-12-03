@@ -1,0 +1,6 @@
+// birail1Values: the tool settings sheet asks for the values the Birail 1 Tool shows.
+
+global proc birail1Values(string $toolName)
+{
+    birailCommonValues($toolName, "1", "scriptCtx");
+}

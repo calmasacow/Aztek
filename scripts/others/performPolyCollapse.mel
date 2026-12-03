@@ -1,0 +1,24 @@
+// performPolyCollapse: Edit Mesh > Collapse. Each selected edge shrinks to its middle (polyCollapseEdge) and each
+// selected face to its centre (polyCollapseFacet). With $ret 1 the commands are only returned; with 0 they run too.
+// The command is returned either way, the edge and face commands joined by "; ".
+
+global proc string performPolyCollapse(int $ret)
+{
+    string $edges[] = `filterExpand -selectionMask 32 -expand 0`;
+    string $faces[] = `filterExpand -selectionMask 34 -expand 0`;
+    string $cmds[];
+    if (size($edges))
+        $cmds[size($cmds)] = "polyCollapseEdge " + stringArrayToString($edges, " ");
+    if (size($faces))
+        $cmds[size($cmds)] = "polyCollapseFacet " + stringArrayToString($faces, " ");
+    if (!size($cmds)) {
+        if (!$ret)
+            error "Select the edges or faces to collapse.";
+        return "polyCollapseEdge";
+    }
+    if (!$ret) {
+        for ($c in $cmds)
+            evalEcho $c;
+    }
+    return stringArrayToString($cmds, "; ");
+}

@@ -1,0 +1,65 @@
+// duplicateSurfaceToolScript: Surfaces > Duplicate NURBS Patches as an action or as a tool. Its argument says what to
+// do: 0 run it, 1 show its option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With
+// the modelWithToolDuplicateSurface preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc duplicateSurfaceToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Duplicate NURBS Patches"
+        -intValue duplicateSurfaceEuc 0
+        -intValue duplicateSurfaceLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query duplicateSurfaceEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query duplicateSurfaceLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc duplicateSurfaceValues(string $toolName)
+{
+    performDuplicateSurface(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc duplicateSurfaceProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc duplicateSurfaceToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    duplicateSurfaceToolSetup(0, "");
+    scriptCtx
+        -title "Duplicate NURBS Patches Tool"
+        -baseClassName "duplicateSurface"
+        -exitUponCompletion `optionVar -query duplicateSurfaceEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "duplicateSurfaceToolScript 0"
+        -setNoSelectionPrompt "Select surface patches to duplicate."
+        -setSelectionPrompt "Select more patches, or press Enter to duplicate."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query duplicateSurfaceLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -surfaceFace true
+        $toolName;
+}
+
+global proc string duplicateSurfaceToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolDuplicateSurface`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "duplicateSurfaceContext";
+            duplicateSurfaceToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performDuplicateSurface", $setToTool, $toolName);
+}

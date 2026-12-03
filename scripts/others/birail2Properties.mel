@@ -1,0 +1,6 @@
+// birail2Properties: the tool settings sheet asks for the controls of the Birail 2 Tool.
+
+global proc birail2Properties()
+{
+    birailCommonProperties("", "2", "scriptCtx");
+}

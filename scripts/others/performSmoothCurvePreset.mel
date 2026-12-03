@@ -1,0 +1,18 @@
+// performSmoothCurvePreset: smooths the selected curves, and the curves of the selected CVs (smoothCurve), with history,
+// replacing the original and the smoothness as the arguments say, whatever Smooth Curve's option box holds. Aztek's
+// smoothCurve smooths every CV of a curve, so a curve is smoothed whole whichever of its CVs are picked.
+
+global proc performSmoothCurvePreset(int $h, int $rpo, float $s)
+{
+    string $targets[];
+    string $picked[] = `filterExpand -selectionMask 9 -selectionMask 28 -expand 0`;
+    for ($p in $picked) {
+        string $curve = match("^[^.]+", $p);
+        if (stringArrayCount($curve, $targets) == 0)
+            $targets[size($targets)] = $curve;
+    }
+    if (!size($targets))
+        error "Select the curves or curve CVs to smooth.";
+    evalEcho ("smoothCurve -constructionHistory " + $h + " -replaceOriginal " + $rpo + " -smoothness " + $s
+        + " " + stringArrayToString($targets, " "));
+}

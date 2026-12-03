@@ -16,7 +16,7 @@ proc string performGeometryConstraint_command()
 }
 
 // Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
-proc performGeometryConstraint_setup(string $parent, int $forceFactorySettings)
+global proc geometryConstraintSetup(string $parent, int $forceFactorySettings)
 {
     performGeometryConstraint_options($forceFactorySettings);
     setParent $parent;
@@ -24,7 +24,7 @@ proc performGeometryConstraint_setup(string $parent, int $forceFactorySettings)
 }
 
 // Keeps what the option box under $parent shows, and constrains when $doIt.
-global proc performGeometryConstraint_callback(string $parent, int $doIt)
+global proc geometryConstraintCallback(string $parent, int $doIt)
 {
     setParent $parent;
     optionVar -floatValue geometryConstraintWeight `floatSliderGrp -query -value geometryConstraintWeight`;
@@ -48,15 +48,15 @@ proc performGeometryConstraint_optionBox()
     if ($template)
         setUITemplate -popTemplate;
 
-    button -edit -label "Add" -command ("performGeometryConstraint_callback " + $parent + " 1")
+    button -edit -label "Add" -command ("geometryConstraintCallback " + $parent + " 1")
         (getOptionBoxApplyBtn());
-    button -edit -command ("performGeometryConstraint_callback " + $parent + " 0; hideOptionBox")
+    button -edit -command ("geometryConstraintCallback " + $parent + " 0; hideOptionBox")
         (getOptionBoxSaveBtn());
     button -edit -command ("performGeometryConstraint 3") (getOptionBoxResetBtn());
     setOptionBoxTitle("Geometry Constraint Options");
     setOptionBoxHelpTag("GeometryConstraint");
 
-    performGeometryConstraint_setup($parent, 0);
+    geometryConstraintSetup($parent, 0);
     showOptionBox();
 }
 
@@ -70,7 +70,7 @@ global proc string performGeometryConstraint(int $action)
     }
     if ($action == 3) {
         if (`columnLayout -exists geometryConstraintOptions`)
-            performGeometryConstraint_setup("geometryConstraintOptions", 1);
+            geometryConstraintSetup("geometryConstraintOptions", 1);
         return "";
     }
     string $cmd = performGeometryConstraint_command();

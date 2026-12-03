@@ -1,0 +1,17 @@
+// closePreset: opens or closes the selected curves (closeCurve) and surfaces (closeSurface, in $closeSurfaceDirection: 0
+// U, 1 V, 2 both) with history, shape preservation (0 ignore, 1 preserve, 2 blend) and replacing the originals as the
+// arguments say, whatever the Open/Close option boxes hold.
+
+global proc closePreset(int $doHistory, int $preserveShape, int $replaceOriginal, int $closeSurfaceDirection)
+{
+    string $curves[] = `filterExpand -selectionMask 9 -expand 1`;
+    string $surfaces[] = `filterExpand -selectionMask 10 -expand 1`;
+    if (!size($curves) && !size($surfaces))
+        error "Select the curves or surfaces to open or close.";
+    string $flags = " -constructionHistory " + $doHistory + " -preserveShape " + $preserveShape
+        + " -replaceOriginal " + $replaceOriginal;
+    for ($c in $curves)
+        evalEcho ("closeCurve" + $flags + " " + $c);
+    for ($s in $surfaces)
+        evalEcho ("closeSurface" + $flags + " -direction " + $closeSurfaceDirection + " " + $s);
+}

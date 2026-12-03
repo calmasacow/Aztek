@@ -1,0 +1,159 @@
+// performPolyReduce: Mesh > Reduce: polyReduce takes the selected meshes down to a percentage of their vertices, or to
+// a vertex or triangle count, keeping the borders, hard edges and creases it is told to and, with symmetry on, the
+// two halves alike. The settings are kept in optionVars.
+
+proc performPolyReduce_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Reduce"
+        -iv polyReduceTermination 0
+        -fv polyReducePercentage 50.0
+        -iv polyReduceVertexCount 100
+        -iv polyReduceTriangleCount 100
+        -fv polyReduceSharpness 0.0
+        -iv polyReduceKeepBorder 1
+        -iv polyReduceKeepMapBorder 1
+        -iv polyReduceKeepColorBorder 1
+        -iv polyReduceKeepFaceGroupBorder 1
+        -iv polyReduceKeepHardEdge 1
+        -iv polyReduceKeepCreaseEdge 1
+        -iv polyReduceUseSymmetry 0
+        -fv polyReduceSymmetryTolerance 0.01
+        -iv polyReducePreserveTopology 1
+        -iv polyReduceTriangulate 0
+        -iv polyReduceKeepQuads 1;
+}
+
+proc string performPolyReduce_command()
+{
+    performPolyReduce_options(0);
+    int $termination = `optionVar -query polyReduceTermination`;
+    string $cmd = "polyReduce -version 1 -termination " + $termination;
+    if ($termination == 0)
+        $cmd += " -percentage " + `optionVar -query polyReducePercentage`;
+    else if ($termination == 1)
+        $cmd += " -vertexCount " + `optionVar -query polyReduceVertexCount`;
+    else
+        $cmd += " -triangleCount " + `optionVar -query polyReduceTriangleCount`;
+    $cmd += " -sharpness " + `optionVar -query polyReduceSharpness`
+        + " -keepBorder " + `optionVar -query polyReduceKeepBorder`
+        + " -keepMapBorder " + `optionVar -query polyReduceKeepMapBorder`
+        + " -keepColorBorder " + `optionVar -query polyReduceKeepColorBorder`
+        + " -keepFaceGroupBorder " + `optionVar -query polyReduceKeepFaceGroupBorder`
+        + " -keepHardEdge " + `optionVar -query polyReduceKeepHardEdge`
+        + " -keepCreaseEdge " + `optionVar -query polyReduceKeepCreaseEdge`
+        + " -useVirtualSymmetry " + `optionVar -query polyReduceUseSymmetry`
+        + " -symmetryTolerance " + `optionVar -query polyReduceSymmetryTolerance`
+        + " -preserveTopology " + `optionVar -query polyReducePreserveTopology`
+        + " -triangulate " + `optionVar -query polyReduceTriangulate`
+        + " -keepQuadsWeight " + (`optionVar -query polyReduceKeepQuads` ? 1 : 0)
+        + " -replaceOriginal 1";
+    return $cmd;
+}
+
+global proc performPolyReduceSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyReduce_options($forceFactorySettings);
+    setParent $parent;
+    int $termination = `optionVar -query polyReduceTermination`;
+    radioButtonGrp -edit -select ($termination + 1) polyReduceTerminationRadio;
+    floatSliderGrp -edit -value `optionVar -query polyReducePercentage` -enable ($termination == 0)
+        polyReducePercentageSlider;
+    intFieldGrp -edit -value1 `optionVar -query polyReduceVertexCount` -enable ($termination == 1)
+        polyReduceVertexCountField;
+    intFieldGrp -edit -value1 `optionVar -query polyReduceTriangleCount` -enable ($termination == 2)
+        polyReduceTriangleCountField;
+    floatSliderGrp -edit -value `optionVar -query polyReduceSharpness` polyReduceSharpnessSlider;
+    checkBoxGrp -edit
+        -value1 `optionVar -query polyReduceKeepBorder`
+        -value2 `optionVar -query polyReduceKeepMapBorder`
+        -value3 `optionVar -query polyReduceKeepColorBorder`
+        -value4 `optionVar -query polyReduceKeepFaceGroupBorder`
+        polyReduceKeepBorderBoxes;
+    checkBoxGrp -edit
+        -value1 `optionVar -query polyReduceKeepHardEdge`
+        -value2 `optionVar -query polyReduceKeepCreaseEdge`
+        -value3 `optionVar -query polyReduceKeepQuads`
+        polyReduceKeepEdgeBoxes;
+    int $symmetry = `optionVar -query polyReduceUseSymmetry`;
+    checkBoxGrp -edit -value1 $symmetry polyReduceSymmetryBox;
+    floatFieldGrp -edit -value1 `optionVar -query polyReduceSymmetryTolerance` -enable $symmetry
+        polyReduceToleranceField;
+    checkBoxGrp -edit
+        -value1 `optionVar -query polyReducePreserveTopology`
+        -value2 `optionVar -query polyReduceTriangulate`
+        polyReduceTopologyBoxes;
+}
+
+global proc performPolyReduceCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyReduceTermination (`radioButtonGrp -query -select polyReduceTerminationRadio` - 1);
+    optionVar -floatValue polyReducePercentage `floatSliderGrp -query -value polyReducePercentageSlider`;
+    optionVar -intValue polyReduceVertexCount `intFieldGrp -query -value1 polyReduceVertexCountField`;
+    optionVar -intValue polyReduceTriangleCount `intFieldGrp -query -value1 polyReduceTriangleCountField`;
+    optionVar -floatValue polyReduceSharpness `floatSliderGrp -query -value polyReduceSharpnessSlider`;
+    optionVar -intValue polyReduceKeepBorder `checkBoxGrp -query -value1 polyReduceKeepBorderBoxes`;
+    optionVar -intValue polyReduceKeepMapBorder `checkBoxGrp -query -value2 polyReduceKeepBorderBoxes`;
+    optionVar -intValue polyReduceKeepColorBorder `checkBoxGrp -query -value3 polyReduceKeepBorderBoxes`;
+    optionVar -intValue polyReduceKeepFaceGroupBorder `checkBoxGrp -query -value4 polyReduceKeepBorderBoxes`;
+    optionVar -intValue polyReduceKeepHardEdge `checkBoxGrp -query -value1 polyReduceKeepEdgeBoxes`;
+    optionVar -intValue polyReduceKeepCreaseEdge `checkBoxGrp -query -value2 polyReduceKeepEdgeBoxes`;
+    optionVar -intValue polyReduceKeepQuads `checkBoxGrp -query -value3 polyReduceKeepEdgeBoxes`;
+    optionVar -intValue polyReduceUseSymmetry `checkBoxGrp -query -value1 polyReduceSymmetryBox`;
+    optionVar -floatValue polyReduceSymmetryTolerance `floatFieldGrp -query -value1 polyReduceToleranceField`;
+    optionVar -intValue polyReducePreserveTopology `checkBoxGrp -query -value1 polyReduceTopologyBoxes`;
+    optionVar -intValue polyReduceTriangulate `checkBoxGrp -query -value2 polyReduceTopologyBoxes`;
+    if ($doIt) {
+        performPolyReduce 0;
+        addToRecentCommandQueue "performPolyReduce 0" "Reduce";
+    }
+}
+
+proc performPolyReduce_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyReduceOptions`;
+    string $refresh = "performPolyReduceCallback " + $parent + " 0; performPolyReduceSetup " + $parent + " 0";
+    radioButtonGrp -label "Reduce by:" -numberOfRadioButtons 3 -labelArray3 "Percentage" "Vertex count" "Triangle count"
+        -changeCommand $refresh polyReduceTerminationRadio;
+    floatSliderGrp -label "Reduction (%):" -field true -minValue 0 -maxValue 100 polyReducePercentageSlider;
+    intFieldGrp -label "Vertex count:" -numberOfFields 1 polyReduceVertexCountField;
+    intFieldGrp -label "Triangle count:" -numberOfFields 1 polyReduceTriangleCountField;
+    floatSliderGrp -label "Sharpness:" -field true -minValue 0 -maxValue 1 polyReduceSharpnessSlider;
+    checkBoxGrp -label "Keep:" -numberOfCheckBoxes 4 -vertical
+        -labelArray4 "Mesh borders" "UV borders" "Color borders" "Face set borders" polyReduceKeepBorderBoxes;
+    checkBoxGrp -label "" -numberOfCheckBoxes 3 -vertical
+        -labelArray3 "Hard edges" "Crease edges" "Quads" polyReduceKeepEdgeBoxes;
+    checkBoxGrp -label "Symmetry:" -numberOfCheckBoxes 1 -label1 "Use symmetry" -changeCommand $refresh
+        polyReduceSymmetryBox;
+    floatFieldGrp -label "Tolerance:" -numberOfFields 1 polyReduceToleranceField;
+    checkBoxGrp -label "" -numberOfCheckBoxes 2 -vertical
+        -labelArray2 "Preserve topology" "Triangulate" polyReduceTopologyBoxes;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Reduce" -command ("performPolyReduceCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyReduceCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyReduceSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Reduce Options");
+    setOptionBoxHelpTag("ReducePolygon");
+    performPolyReduceSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 reduces the selected meshes and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performPolyReduce(int $option)
+{
+    if ($option == 1) {
+        performPolyReduce_optionBox();
+        return "";
+    }
+    string $cmd = performPolyReduce_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "o", 0);
+    return $cmd;
+}

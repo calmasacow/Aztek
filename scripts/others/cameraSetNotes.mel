@@ -1,0 +1,11 @@
+// cameraSetNotes: keeps $note on $camera (its transform or shape) in its notes attribute, adding the attribute when it
+// has none.
+
+global proc cameraSetNotes(string $camera, string $note)
+{
+    if (!`objExists $camera`)
+        error ("No camera named \"" + $camera + "\".");
+    if (!`attributeQuery -node $camera -exists notes`)
+        addAttr -dataType "string" -longName notes -shortName nts $camera;
+    setAttr -type "string" ($camera + ".notes") $note;
+}

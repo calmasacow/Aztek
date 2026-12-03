@@ -1,0 +1,10 @@
+// performDetachVertices: Edit Mesh > Detach on vertices: polySplitVertex gives each face around the selected vertices
+// a vertex of its own there.
+
+global proc performDetachVertices()
+{
+    string $verts[] = `filterExpand -selectionMask 31 -expand 0`;
+    if (!size($verts))
+        error "Select the vertices to detach.";
+    evalEcho ("polySplitVertex " + stringArrayToString($verts, " "));
+}

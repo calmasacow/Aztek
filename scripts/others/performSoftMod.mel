@@ -1,0 +1,97 @@
+// performSoftMod: Deform > Soft Modification: softMod on the selected points or objects, with the falloff its option box
+// keeps in optionVars. $action is 0 to make one and return [softMod, handle], 1 for the option box, 2 to return the
+// command alone (as the only element). With $useSuppliedCenter the falloff is centred on $suppliedCenter (world space)
+// rather than on what is selected. $tryToReuse is taken and not used: a new softMod is always made.
+
+global proc setSoftModOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Deform.Soft Modification"
+        -fv softModFalloffRadius 5.0
+        -iv softModFalloffMode 0
+        -iv softModFalloffAroundSelection 1
+        -iv softModFalloffMasking 1;
+}
+
+proc string performSoftMod_command(int $useSuppliedCenter, float $suppliedCenter[])
+{
+    setSoftModOptionVars(0);
+    int $supplied = $useSuppliedCenter && size($suppliedCenter) >= 3;
+    string $cmd = "softMod -falloffRadius " + `optionVar -query softModFalloffRadius`
+        + " -falloffMode " + `optionVar -query softModFalloffMode`
+        + " -falloffAroundSelection " + ($supplied ? 0 : `optionVar -query softModFalloffAroundSelection`)
+        + " -falloffMasking " + `optionVar -query softModFalloffMasking`;
+    if ($supplied)
+        $cmd += " -falloffCenter " + $suppliedCenter[0] + " " + $suppliedCenter[1] + " " + $suppliedCenter[2];
+    return $cmd;
+}
+
+// Builds the soft modification controls into $layout.
+global proc softModUI(string $layout)
+{
+    setParent $layout;
+    floatSliderGrp -label "Falloff radius:" -field true -minValue 0 -maxValue 20 -fieldMaxValue 1000000
+        softModFalloffRadiusControl;
+    radioButtonGrp -label "Falloff mode:" -numberOfRadioButtons 2 -labelArray2 "Volume" "Surface" softModFalloffModeControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Falloff around selection" softModFalloffAroundSelectionControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Mask unselected" softModFalloffMaskingControl;
+}
+
+global proc softModSetup(string $parent, int $forceFactorySettings)
+{
+    setSoftModOptionVars($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query softModFalloffRadius` softModFalloffRadiusControl;
+    radioButtonGrp -edit -select (`optionVar -query softModFalloffMode` + 1) softModFalloffModeControl;
+    checkBoxGrp -edit -value1 `optionVar -query softModFalloffAroundSelection` softModFalloffAroundSelectionControl;
+    checkBoxGrp -edit -value1 `optionVar -query softModFalloffMasking` softModFalloffMaskingControl;
+}
+
+// Keeps what the option box shows, and makes a soft modification when $doIt.
+global proc softModCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue softModFalloffRadius `floatSliderGrp -query -value softModFalloffRadiusControl`;
+    optionVar -intValue softModFalloffMode (`radioButtonGrp -query -select softModFalloffModeControl` - 1);
+    optionVar -intValue softModFalloffAroundSelection `checkBoxGrp -query -value1 softModFalloffAroundSelectionControl`;
+    optionVar -intValue softModFalloffMasking `checkBoxGrp -query -value1 softModFalloffMaskingControl`;
+    if ($doIt) {
+        performSoftMod(0, 0, 0, {});
+        addToRecentCommandQueue "performSoftMod(0, 0, 0, {})" "SoftModification";
+    }
+}
+
+proc performSoftMod_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true softModOptions`;
+    softModUI($parent);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("softModCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("softModCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("softModSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Soft Modification Options");
+    setOptionBoxHelpTag("SoftModification");
+    softModSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string[] performSoftMod(int $action, int $tryToReuse, int $useSuppliedCenter, float $suppliedCenter[])
+{
+    if ($action == 1) {
+        performSoftMod_optionBox();
+        return {};
+    }
+    string $cmd = performSoftMod_command($useSuppliedCenter, $suppliedCenter);
+    if ($action != 0)
+        return {$cmd};
+    if (!size(`ls -selection`))
+        error "Select the points or objects to modify.";
+    string $made[] = evalEcho($cmd);
+    return $made;
+}

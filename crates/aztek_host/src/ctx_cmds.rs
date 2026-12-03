@@ -145,7 +145,8 @@ fn tool_of(kind: &str) -> Option<&'static str> {
         "selectKeyCtx" | "graphSelectContext" | "keyframeRegionSelectKeyCtx" => "key:select",
         "graphDollyCtx" | "keyframeRegionDollyCtx" => "key:dolly",
         "graphTrackCtx" | "keyframeRegionTrackCtx" => "key:track",
-        "currentTimeCtx" | "keyframeRegionCurrentTimeCtx" => "key:time",
+        "currentTimeCtx" | "keyframeRegionCurrentTimeCtx" | "clipEditorCurrentTimeCtx" => "key:time",
+        "selectKeyframeRegionCtx" => "key:select",
         // The UV Editor's.
         "texMoveContext" => "uv:move",
         "texRotateContext" => "uv:rotate",
@@ -346,6 +347,13 @@ const TYPES: &[(&str, &str)] = &[
     ("keyframeRegionDollyCtx", "scale:s:a"),
     ("keyframeRegionTrackCtx", "scale:s:a"),
     ("keyframeRegionCurrentTimeCtx", ""),
+    ("clipEditorCurrentTimeCtx", ""),
+    ("selectKeyframeRegionCtx", ""),
+    // The Graph Editor's filters: settings held, -apply runs filterCurve with them. endTime has no short name of its
+    // own here, -e being edit.
+    ("filterButterworthCtx", "apply:a:b cutoffFrequency:cof:a samplingRate:sr:a keepKeysOnFrame:kof:b selectedKeys:sk:b startTime:s:a endTime::a"),
+    ("filterGaussianCtx", "apply:a:b width:w:a sampleCount:sc:a useQuaternion:uq:b selectedKeys:sk:b startTime:s:a endTime::a"),
+    ("filterKeyReducerCtx", "apply:a:b precision:pre:a precisionMode:pm:a preserveKeyTangent:pkt:m keySync:ks:b selectedKeys:sk:b startTime:s:a endTime::a"),
     ("texMoveContext", "snap:s:b snapValue:sv:a snapComponentsRelative:scr:b position:p:b editPivotMode:epm:b editPivotPosition:epp:a tweakMode:twk:b"),
     ("texRotateContext", "snap:s:b snapValue:sv:a snapComponentsRelative:scr:b position:p:b editPivotMode:epm:b editPivotPosition:epp:a tweakMode:twk:b"),
     ("texScaleContext", "snap:s:b snapValue:sv:a snapComponentsRelative:scr:b position:p:b editPivotMode:epm:b editPivotPosition:epp:a tweakMode:twk:b"),
@@ -578,6 +586,15 @@ fn default_prop(kind: &str, key: &str) -> Value {
         ("draggerContext", "undoMode") => json!("step"),
         ("draggerContext", "stepsCount") => json!(1),
         ("draggerContext", "currentStep") => json!(0),
+        ("filterButterworthCtx", "cutoffFrequency") => json!(7.0),
+        ("filterButterworthCtx" | "filterGaussianCtx", "samplingRate") => json!(aztek_scene::anim::fps()),
+        ("filterGaussianCtx", "width") => json!(1.0),
+        ("filterGaussianCtx", "sampleCount") => json!(0),
+        ("filterKeyReducerCtx", "precision") => json!(5.0),
+        ("filterKeyReducerCtx", "precisionMode") => json!(1),
+        ("filterKeyReducerCtx", "preserveKeyTangent") => json!([]),
+        ("filterButterworthCtx" | "filterGaussianCtx" | "filterKeyReducerCtx", "apply" | "keepKeysOnFrame" | "selectedKeys" | "useQuaternion" | "keySync") => json!(false),
+        ("filterButterworthCtx" | "filterGaussianCtx" | "filterKeyReducerCtx", "startTime" | "endTime") => json!(0.0),
         (_, "activeHandle") => json!(3),
         (_, "position") => json!([0.0, 0.0, 0.0]),
         (_, "degree") => json!(3),
@@ -648,6 +665,9 @@ fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
         })
         .map_err(CommandError::new)?;
         apply_to_views(s, &k, &flags);
+        if flags.get("apply").is_some_and(truthy) {
+            filter_apply(s, &k, &n)?;
+        }
         return Ok(json!(n));
     }
     let n = with_ctx(|c| -> Result<String, String> {
@@ -673,7 +693,48 @@ fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
         Ok(n)
     })
     .map_err(CommandError::new)?;
+    if flags.get("apply").is_some_and(truthy) {
+        filter_apply(s, kind, &n)?;
+    }
     Ok(json!(n))
+}
+
+/// A Graph Editor filter context's -apply: filterCurve with the context's settings, on the curves of the selected keys,
+/// or on the selection's curves when no key is selected. Only the settings given to the context are passed on, so the
+/// rest take filterCurve's defaults.
+fn filter_apply(s: &mut Session, kind: &str, name: &str) -> CmdResult {
+    let filter = match kind {
+        "filterButterworthCtx" => "butterworth",
+        "filterGaussianCtx" => "gaussian",
+        "filterKeyReducerCtx" => "keyReducer",
+        _ => return Ok(Value::Null),
+    };
+    // -apply is an action, not a setting: it isn't kept.
+    let props = with_ctx(|c| c.all.get_mut(name).map(|x| {
+        x.props.remove("apply");
+        x.props.clone()
+    }))
+    .unwrap_or_default();
+    let mut call = json!({"filter": filter});
+    for key in ["cutoffFrequency", "samplingRate", "keepKeysOnFrame", "selectedKeys", "startTime", "endTime", "width", "sampleCount", "useQuaternion", "precision", "precisionMode", "keySync"] {
+        if let Some(v) = props.get(key).filter(|v| !v.is_null()) {
+            call[key] = match key {
+                "keepKeysOnFrame" | "selectedKeys" | "useQuaternion" | "keySync" => json!(truthy(v)),
+                _ => v.clone(),
+            };
+        }
+    }
+    if let Some(v) = props.get("preserveKeyTangent") {
+        let first = v.as_array().and_then(|a| a.first()).cloned().unwrap_or_else(|| v.clone());
+        if first.is_string() {
+            call["preserveKeyTangent"] = first;
+        }
+    }
+    let curves = s.run("keyframe", json!({"query": true, "selected": true, "name": true})).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default();
+    if !curves.is_empty() {
+        call["args"] = Value::Array(curves);
+    }
+    s.run("filterCurve", call)
 }
 
 /// The manipulator's position: the middle of what is selected.
