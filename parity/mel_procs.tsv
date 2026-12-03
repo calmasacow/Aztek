@@ -10364,7 +10364,7 @@ paintRandomSetup		string $parent, int $forceFactorySettings	performPaintRandom.m
 paintSculptMap		string $node	AEsculptTemplate.mel	missing	
 paintSkinWeightsChangeSelectMode		string $item	dagMenuProc.mel	missing	
 paintToonAttribute		string $attr, string $attrName	paintToonAttribute.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-panelConfig_melToUI	string	string $panelConfig	panelEditor.mel	missing	
+panelConfig_melToUI	string	string $panelConfig	panelEditor.mel	done	scripts/startup/panelEditor.mel
 panelEd_ConfigChange			panelEditor.mel	missing	
 panelEd_DeletePanel			panelEditor.mel	missing	
 panelEd_GenerateLayoutTypes			panelEditor.mel	missing	
