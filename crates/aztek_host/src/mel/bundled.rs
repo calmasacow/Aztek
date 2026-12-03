@@ -689,6 +689,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/textCurvesPreset.mel", include_str!("../../../../scripts/others/textCurvesPreset.mel")),
     ("others/textCurvesSetOptionVars.mel", include_str!("../../../../scripts/others/textCurvesSetOptionVars.mel")),
     ("others/textToShelf.mel", include_str!("../../../../scripts/others/textToShelf.mel")),
+    ("others/texturePanel.mel", include_str!("../../../../scripts/others/texturePanel.mel")),
     ("others/texturePanelCommon.mel", include_str!("../../../../scripts/others/texturePanelCommon.mel")),
     ("others/texturePanelMenus.mel", include_str!("../../../../scripts/others/texturePanelMenus.mel")),
     ("others/threePointArcToolScript.mel", include_str!("../../../../scripts/others/threePointArcToolScript.mel")),
