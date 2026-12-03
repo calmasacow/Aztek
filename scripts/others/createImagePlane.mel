@@ -1,0 +1,9 @@
+// createImagePlane: puts a new image plane on $camera and returns its transform and shape, as imagePlane does.
+
+global proc string[] createImagePlane(string $camera)
+{
+    if (!`objExists $camera`)
+        error ("createImagePlane: no camera named " + $camera + ".");
+    string $made[] = `imagePlane -camera $camera`;
+    return $made;
+}

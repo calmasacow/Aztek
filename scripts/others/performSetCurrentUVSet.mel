@@ -1,0 +1,74 @@
+// performSetCurrentUVSet: UV Sets > Set Current UV Set. polyUVSet -currentUVSet makes the named set current on each
+// selected mesh that has it. The name is kept in an optionVar. $option: 0 sets it and returns the command, 1 opens the
+// option box, 2 only returns the command.
+
+proc performSetCurrentUVSet_options(int $force)
+{
+    optionVar -init $force -category "UV.UV Sets.Set Current UV Set"
+        -sv setCurrentUVSetName "map1";
+}
+
+global proc performSetCurrentUVSetSetup(string $parent, int $forceFactorySettings)
+{
+    performSetCurrentUVSet_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query setCurrentUVSetName` setCurrentUVSetNameField;
+}
+
+global proc performSetCurrentUVSetCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue setCurrentUVSetName `textFieldGrp -query -text setCurrentUVSetNameField`;
+    if ($doIt) {
+        performSetCurrentUVSet 0;
+        addToRecentCommandQueue "performSetCurrentUVSet 0" "SetCurrentUVSet";
+    }
+}
+
+proc performSetCurrentUVSet_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true setCurrentUVSetOptions`;
+    textFieldGrp -label "UV set name:" setCurrentUVSetNameField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Set Current" -command ("performSetCurrentUVSetCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performSetCurrentUVSetCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performSetCurrentUVSetSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Set Current UV Set Options");
+    setOptionBoxHelpTag("SetCurrentUVSet");
+    performSetCurrentUVSetSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performSetCurrentUVSet(int $option)
+{
+    if ($option == 1) {
+        performSetCurrentUVSet_optionBox();
+        return "";
+    }
+    performSetCurrentUVSet_options(0);
+    string $name = `optionVar -query setCurrentUVSetName`;
+    string $cmd = "polyUVSet -currentUVSet -uvSet \"" + $name + "\"";
+    if ($option == 0) {
+        string $meshes[] = `ls -selection -objectsOnly -dag -type mesh -noIntermediate`;
+        if (!size($meshes))
+            error "Select the meshes whose current UV set to change.";
+        int $done = 0;
+        for ($m in $meshes) {
+            string $sets[] = `polyUVSet -query -allUVSets $m`;
+            if (stringArrayContains($name, $sets)) {
+                evalEcho ($cmd + " " + $m);
+                $done++;
+            }
+        }
+        if (!$done)
+            warning ("No selected mesh has a UV set named " + $name + ".");
+    }
+    return $cmd;
+}

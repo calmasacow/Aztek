@@ -1,0 +1,130 @@
+// performAttachSrf: Surfaces > Attach: attachSurface joins two selected surfaces into one along U or V, by connecting
+// their edges or blending between them, with the settings of its option box kept in optionVars. $action is 0 to run on
+// the selection and return the command, 1 for the option box, 2 to only return the command, 3 for the option box of
+// the tool named $goToTool.
+
+proc performAttachSrf_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Attach"
+        -iv attachSrfMethod 0
+        -fv attachSrfBlendBias 0.5
+        -iv attachSrfBlendKnotInsertion 0
+        -fv attachSrfParameter 0.1
+        -iv attachSrfKeepOriginals 1
+        -iv attachSrfKeepMultipleKnots 1
+        -iv attachSrfDirectionU 1;
+}
+
+proc string performAttachSrf_command()
+{
+    performAttachSrf_options(0);
+    return "attachSurface -constructionHistory " + `constructionHistory`
+        + " -replaceOriginal " + (!`optionVar -query attachSrfKeepOriginals`)
+        + " -method " + `optionVar -query attachSrfMethod`
+        + " -blendBias " + `optionVar -query attachSrfBlendBias`
+        + " -blendKnotInsertion " + `optionVar -query attachSrfBlendKnotInsertion`
+        + " -parameter " + `optionVar -query attachSrfParameter`
+        + " -keepMultipleKnots " + `optionVar -query attachSrfKeepMultipleKnots`
+        + " -directionU " + `optionVar -query attachSrfDirectionU`;
+}
+
+// The blend controls only mean something when blending, and the parameter only when a knot goes in.
+global proc attachSrfVisibility(string $parent, int $method, int $insert)
+{
+    setParent $parent;
+    int $blending = ($method == 1);
+    floatSliderGrp -edit -enable $blending attachSrfBlendBiasControl;
+    checkBoxGrp -edit -enable $blending attachSrfBlendKnotInsertionControl;
+    floatSliderGrp -edit -enable ($blending && $insert) attachSrfParameterControl;
+    checkBoxGrp -edit -enable (!$blending) attachSrfKeepMultipleKnotsControl;
+}
+
+global proc attachSrfSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performAttachSrf_options($forceFactorySettings);
+    setParent $parent;
+    int $method = `optionVar -query attachSrfMethod`;
+    int $insert = `optionVar -query attachSrfBlendKnotInsertion`;
+    radioButtonGrp -edit -select ($method + 1) attachSrfMethodControl;
+    radioButtonGrp -edit -select (`optionVar -query attachSrfDirectionU` ? 1 : 2) attachSrfDirectionControl;
+    floatSliderGrp -edit -value `optionVar -query attachSrfBlendBias` attachSrfBlendBiasControl;
+    checkBoxGrp -edit -value1 $insert attachSrfBlendKnotInsertionControl;
+    floatSliderGrp -edit -value `optionVar -query attachSrfParameter` attachSrfParameterControl;
+    checkBoxGrp -edit -value1 `optionVar -query attachSrfKeepOriginals` attachSrfKeepOriginalsControl;
+    checkBoxGrp -edit -value1 `optionVar -query attachSrfKeepMultipleKnots` attachSrfKeepMultipleKnotsControl;
+    attachSrfVisibility($parent, $method, $insert);
+}
+
+// Keeps what the option box shows. $doIt 1 then attaches, 3 enters the tool $goToTool, 0 only keeps.
+global proc attachSrfCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue attachSrfMethod (`radioButtonGrp -query -select attachSrfMethodControl` - 1);
+    optionVar -intValue attachSrfDirectionU (`radioButtonGrp -query -select attachSrfDirectionControl` == 1);
+    optionVar -floatValue attachSrfBlendBias `floatSliderGrp -query -value attachSrfBlendBiasControl`;
+    optionVar -intValue attachSrfBlendKnotInsertion `checkBoxGrp -query -value1 attachSrfBlendKnotInsertionControl`;
+    optionVar -floatValue attachSrfParameter `floatSliderGrp -query -value attachSrfParameterControl`;
+    optionVar -intValue attachSrfKeepOriginals `checkBoxGrp -query -value1 attachSrfKeepOriginalsControl`;
+    optionVar -intValue attachSrfKeepMultipleKnots `checkBoxGrp -query -value1 attachSrfKeepMultipleKnotsControl`;
+    if ($doIt == 1) {
+        performAttachSrf(0, $goToTool);
+        addToRecentCommandQueue("performAttachSrf(0, \"" + $goToTool + "\")", "AttachSurfaces");
+    } else if ($doIt == 3 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performAttachSrf_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true attachSrfOptions`;
+    string $refresh = "attachSrfVisibility " + $parent
+        + " (`radioButtonGrp -q -select attachSrfMethodControl` - 1)"
+        + " `checkBoxGrp -q -value1 attachSrfBlendKnotInsertionControl`";
+    radioButtonGrp -label "Attach method:" -numberOfRadioButtons 2 -labelArray2 "Connect" "Blend"
+        -changeCommand $refresh attachSrfMethodControl;
+    radioButtonGrp -label "Direction:" -numberOfRadioButtons 2 -labelArray2 "U" "V" attachSrfDirectionControl;
+    floatSliderGrp -label "Blend bias:" -field true -minValue 0 -maxValue 1 attachSrfBlendBiasControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Insert knot" -changeCommand $refresh
+        attachSrfBlendKnotInsertionControl;
+    floatSliderGrp -label "Insert parameter:" -field true -minValue 0 -maxValue 1 attachSrfParameterControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep multiple knots" attachSrfKeepMultipleKnotsControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep originals" attachSrfKeepOriginalsControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $tool = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Attach Tool" -command ("attachSrfCallback " + $parent + " 3 " + $tool)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Attach" -command ("attachSrfCallback " + $parent + " 1 " + $tool)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("attachSrfCallback " + $parent + " 0 " + $tool + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("attachSrfSetup " + $parent + " 1 " + $tool) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Attach Surfaces Tool Options" : "Attach Surfaces Options");
+    setOptionBoxHelpTag("AttachSurfaces");
+    attachSrfSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performAttachSrf(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performAttachSrf_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performAttachSrf_command();
+    if ($action == 0) {
+        string $surfaces[] = `filterExpand -selectionMask 10 -expand 1`;
+        if (size($surfaces) != 2)
+            error "Select two surfaces to attach.";
+        evalEcho ($cmd + " " + $surfaces[0] + " " + $surfaces[1]);
+    }
+    return $cmd;
+}

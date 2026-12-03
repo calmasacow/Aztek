@@ -16,7 +16,7 @@ proc string performPoleVectorConstraint_command()
 }
 
 // Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
-proc performPoleVectorConstraint_setup(string $parent, int $forceFactorySettings)
+global proc poleVectorConstraintSetup(string $parent, int $forceFactorySettings)
 {
     performPoleVectorConstraint_options($forceFactorySettings);
     setParent $parent;
@@ -24,7 +24,7 @@ proc performPoleVectorConstraint_setup(string $parent, int $forceFactorySettings
 }
 
 // Keeps what the option box under $parent shows, and constrains when $doIt.
-global proc performPoleVectorConstraint_callback(string $parent, int $doIt)
+global proc poleVectorConstraintCallback(string $parent, int $doIt)
 {
     setParent $parent;
     optionVar -floatValue poleVectorConstraintWeight `floatSliderGrp -query -value poleVectorConstraintWeight`;
@@ -48,15 +48,15 @@ proc performPoleVectorConstraint_optionBox()
     if ($template)
         setUITemplate -popTemplate;
 
-    button -edit -label "Add" -command ("performPoleVectorConstraint_callback " + $parent + " 1")
+    button -edit -label "Add" -command ("poleVectorConstraintCallback " + $parent + " 1")
         (getOptionBoxApplyBtn());
-    button -edit -command ("performPoleVectorConstraint_callback " + $parent + " 0; hideOptionBox")
+    button -edit -command ("poleVectorConstraintCallback " + $parent + " 0; hideOptionBox")
         (getOptionBoxSaveBtn());
     button -edit -command ("performPoleVectorConstraint 3") (getOptionBoxResetBtn());
     setOptionBoxTitle("Pole Vector Constraint Options");
     setOptionBoxHelpTag("PoleVectorConstraint");
 
-    performPoleVectorConstraint_setup($parent, 0);
+    poleVectorConstraintSetup($parent, 0);
     showOptionBox();
 }
 
@@ -70,7 +70,7 @@ global proc string performPoleVectorConstraint(int $action)
     }
     if ($action == 3) {
         if (`columnLayout -exists poleVectorConstraintOptions`)
-            performPoleVectorConstraint_setup("poleVectorConstraintOptions", 1);
+            poleVectorConstraintSetup("poleVectorConstraintOptions", 1);
         return "";
     }
     string $cmd = performPoleVectorConstraint_command();

@@ -1,0 +1,11 @@
+// attachCrvPreset: attaches the selected curves end to end by connecting them (attachCurve), with history, replacing the
+// originals and keeping multiple knots as the arguments say, whatever Attach Curves' option box holds.
+
+global proc attachCrvPreset(int $history, int $replaceOriginal, int $keepMultKnots)
+{
+    string $curves[] = `filterExpand -selectionMask 9 -expand 1`;
+    if (size($curves) < 2)
+        error "Select two or more curves to attach.";
+    evalEcho ("attachCurve -constructionHistory " + $history + " -replaceOriginal " + $replaceOriginal
+        + " -method 0 -keepMultipleKnots " + $keepMultKnots + " " + stringArrayToString($curves, " "));
+}

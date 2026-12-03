@@ -1,0 +1,117 @@
+// performAttachCrv: Curves > Attach: attachCurve joins the selected curves end to end into one, by connecting their
+// ends or blending between them, with the settings of its option box kept in optionVars. $action is 0 to run on the
+// selection and return the command, 1 for the option box, 2 to only return the command, 3 for the option box of the
+// tool named $goToTool.
+
+proc performAttachCrv_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Attach"
+        -iv attachCrvMethod 0
+        -fv attachCrvBlendBias 0.5
+        -iv attachCrvBlendKnotInsertion 0
+        -fv attachCrvParameter 0.1
+        -iv attachCrvKeepMultipleKnots 1;
+}
+
+proc string performAttachCrv_command()
+{
+    performAttachCrv_options(0);
+    return "attachCurve -constructionHistory " + `constructionHistory` + " -replaceOriginal 1"
+        + " -method " + `optionVar -query attachCrvMethod`
+        + " -blendBias " + `optionVar -query attachCrvBlendBias`
+        + " -blendKnotInsertion " + `optionVar -query attachCrvBlendKnotInsertion`
+        + " -parameter " + `optionVar -query attachCrvParameter`
+        + " -keepMultipleKnots " + `optionVar -query attachCrvKeepMultipleKnots`;
+}
+
+proc string[] performAttachCrv_targets()
+{
+    return `ls -selection`;
+}
+
+// Turns the blend controls on when the curves are blended, and the parameter on when a knot is inserted.
+global proc attachCrvVisibility(string $parent, int $method, int $insert)
+{
+    setParent $parent;
+    int $blend = $method == 1;
+    floatFieldGrp -edit -enable $blend attachCrvBlendBiasControl;
+    checkBoxGrp -edit -enable $blend attachCrvBlendKnotInsertionControl;
+    floatFieldGrp -edit -enable ($blend && $insert) attachCrvParameterControl;
+}
+
+global proc attachCrvSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performAttachCrv_options($forceFactorySettings);
+    setParent $parent;
+    intFieldGrp -edit -value1 `optionVar -query attachCrvMethod` attachCrvMethodControl;
+    floatFieldGrp -edit -value1 `optionVar -query attachCrvBlendBias` attachCrvBlendBiasControl;
+    checkBoxGrp -edit -value1 `optionVar -query attachCrvBlendKnotInsertion` attachCrvBlendKnotInsertionControl;
+    floatFieldGrp -edit -value1 `optionVar -query attachCrvParameter` attachCrvParameterControl;
+    checkBoxGrp -edit -value1 `optionVar -query attachCrvKeepMultipleKnots` attachCrvKeepMultipleKnotsControl;
+    attachCrvVisibility($parent, `optionVar -query attachCrvMethod`, `optionVar -query attachCrvBlendKnotInsertion`);
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc attachCrvCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue attachCrvMethod `intFieldGrp -query -value1 attachCrvMethodControl`;
+    optionVar -floatValue attachCrvBlendBias `floatFieldGrp -query -value1 attachCrvBlendBiasControl`;
+    optionVar -intValue attachCrvBlendKnotInsertion `checkBoxGrp -query -value1 attachCrvBlendKnotInsertionControl`;
+    optionVar -floatValue attachCrvParameter `floatFieldGrp -query -value1 attachCrvParameterControl`;
+    optionVar -intValue attachCrvKeepMultipleKnots `checkBoxGrp -query -value1 attachCrvKeepMultipleKnotsControl`;
+    if ($doIt == 1) {
+        performAttachCrv(0, $goToTool);
+        addToRecentCommandQueue("performAttachCrv(0, \"" + $goToTool + "\")", "AttachCrv");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performAttachCrv_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true attachCrvOptions`;
+    intFieldGrp -label "Attach method (0 connect, 1 blend):" -numberOfFields 1 attachCrvMethodControl;
+    floatFieldGrp -label "Blend bias:" -numberOfFields 1 attachCrvBlendBiasControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Insert knot" attachCrvBlendKnotInsertionControl;
+    floatFieldGrp -label "Insert parameter:" -numberOfFields 1 attachCrvParameterControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep multiple knots" attachCrvKeepMultipleKnotsControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Attach Tool" -command ("attachCrvCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Attach" -command ("attachCrvCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("attachCrvCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("attachCrvSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Attach Curves Tool Options" : "Attach Curves Options");
+    setOptionBoxHelpTag("AttachCrv");
+    attachCrvSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performAttachCrv(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performAttachCrv_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performAttachCrv_command();
+    if ($action == 0) {
+        string $targets[] = performAttachCrv_targets();
+        if (size($targets) < 2)
+            error "Select two or more curves to attach.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

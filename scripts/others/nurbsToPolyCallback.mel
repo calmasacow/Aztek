@@ -42,17 +42,12 @@ global proc nurbsToPolyCallback(string $parent, int $doIt)
         ("-useChordHeightRatio " + `checkBoxGrp -query -value1 useChordHeightRatio`),
         ("-edgeSwap " + `checkBoxGrp -query -value1 edgeSwap`)
     };
-    // Aztek doesn't have nurbsToPolygonsPref yet; until it does the settings aren't kept.
     if (`exists nurbsToPolygonsPref`)
         for ($setting in $settings)
             eval("nurbsToPolygonsPref " + $setting);
 
     if ($doIt) {
-        // Aztek doesn't have performnurbsToPoly yet.
-        if (`exists performnurbsToPoly`)
-            eval "performnurbsToPoly 0";
-        else
-            warning "Aztek can't convert NURBS to polygons from here yet.";
+        performnurbsToPoly 0;
         addToRecentCommandQueue "performnurbsToPoly 0" "Nurbs To Polygons";
     }
 }

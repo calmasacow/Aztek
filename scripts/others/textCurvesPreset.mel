@@ -1,0 +1,8 @@
+// textCurvesPreset: writes $text as curves (textCurves) in the font Type's option box holds.
+
+global proc textCurvesPreset(string $text)
+{
+    textCurvesSetOptionVars(0);
+    evalEcho ("textCurves -font \"" + encodeString(`optionVar -query textCurvesFont`) + "\" -text \""
+        + encodeString($text) + "\"");
+}

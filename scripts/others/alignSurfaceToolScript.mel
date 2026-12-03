@@ -1,0 +1,70 @@
+// alignSurfaceToolScript: Surfaces > Align as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolAlignSurface preference off, 3 and 4 fall back to 1 and 0. performAlignSurface is performAlign for surfaces.
+
+global proc string performAlignSurface(int $action, string $goToTool)
+{
+    return performAlign($action, "surface", $goToTool);
+}
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc alignSurfaceToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Align"
+        -intValue alignSurfaceEuc 0
+        -intValue alignSurfaceLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query alignSurfaceEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query alignSurfaceLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc alignSurfaceValues(string $toolName)
+{
+    performAlignSurface(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc alignSurfaceProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc alignSurfaceToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    alignSurfaceToolSetup(0, "");
+    scriptCtx
+        -title "Align Surfaces Tool"
+        -baseClassName "alignSurface"
+        -exitUponCompletion `optionVar -query alignSurfaceEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "alignSurfaceToolScript 0"
+        -setNoSelectionPrompt "Select two surfaces to align."
+        -setSelectionPrompt "Select the surface to align to."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query alignSurfaceLac`
+        -setAllowExcessCount false
+        -setSelectionCount 2
+        -nurbsSurface true -isoparm true
+        $toolName;
+}
+
+global proc string alignSurfaceToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolAlignSurface`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "alignSurfaceContext";
+            alignSurfaceToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performAlignSurface", $setToTool, $toolName);
+}

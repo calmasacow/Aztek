@@ -1,0 +1,69 @@
+// performDisplaySmoothnessRough: Display > NURBS > Rough: displaySmoothness draws surfaces at their coarsest and meshes as their cage. The option box chooses the
+// selected objects or every object in the scene, kept in an optionVar. The action is 0 to apply, 1 for the option box
+// and 2 to only return the command; the command is returned for 0 and 2.
+
+proc performDisplaySmoothnessRough_options(int $force)
+{
+    optionVar -init $force -category "Display.NURBS.Rough"
+        -iv displaySmoothnessRoughAll 0;
+}
+
+proc string performDisplaySmoothnessRough_command()
+{
+    performDisplaySmoothnessRough_options(0);
+    string $cmd = "displaySmoothness -full 1 -divisionsU 0 -divisionsV 0 -pointsWire 4 -pointsShaded 1 -polygonObject 1";
+    if (`optionVar -query displaySmoothnessRoughAll`)
+        $cmd += " -all";
+    return $cmd;
+}
+
+global proc displaySmoothnessRoughSetup(string $parent, int $forceFactorySettings)
+{
+    performDisplaySmoothnessRough_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query displaySmoothnessRoughAll` ? 2 : 1) displaySmoothnessRoughAffectRadio;
+}
+
+global proc displaySmoothnessRoughCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue displaySmoothnessRoughAll (`radioButtonGrp -query -select displaySmoothnessRoughAffectRadio` == 2);
+    if ($doIt) {
+        performDisplaySmoothnessRough 0;
+        addToRecentCommandQueue "performDisplaySmoothnessRough 0" "DisplaySmoothnessRough";
+    }
+}
+
+proc performDisplaySmoothnessRough_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true displaySmoothnessRoughOptions`;
+    radioButtonGrp -label "Affect:" -numberOfRadioButtons 2 -labelArray2 "Selected objects" "All objects"
+        displaySmoothnessRoughAffectRadio;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Apply" -command ("displaySmoothnessRoughCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("displaySmoothnessRoughCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("displaySmoothnessRoughSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Rough Smoothness Options");
+    setOptionBoxHelpTag("DisplaySmoothnessRough");
+    displaySmoothnessRoughSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performDisplaySmoothnessRough(int $action)
+{
+    if ($action == 1) {
+        performDisplaySmoothnessRough_optionBox();
+        return "";
+    }
+    string $cmd = performDisplaySmoothnessRough_command();
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

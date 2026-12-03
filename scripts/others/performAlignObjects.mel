@@ -33,6 +33,14 @@ proc string performAlignObjects_command()
     return $cmd;
 }
 
+// The align mode $value is the menu's label. Distributing and stacking don't align to anything, so "Align to" only
+// counts for Min, Mid and Max.
+global proc updateAlignMode(string $value)
+{
+    if (`radioButtonGrp -exists alignObjectsToButtons`)
+        radioButtonGrp -edit -enable (stringArrayContains($value, {"Min", "Mid", "Max"})) alignObjectsToButtons;
+}
+
 global proc performAlignObjectsSetup(string $parent, int $forceFactSettings)
 {
     performAlignObjects_options($forceFactSettings);
@@ -44,6 +52,7 @@ global proc performAlignObjectsSetup(string $parent, int $forceFactSettings)
         -value3 `optionVar -query alignObjectsZ`
         alignObjectsAxisBoxes;
     radioButtonGrp -edit -select `optionVar -query alignObjectsTo` alignObjectsToButtons;
+    updateAlignMode(`optionMenuGrp -query -value alignObjectsModeMenu`);
 }
 
 global proc performAlignObjectsCallback(string $parent, int $doIt)
@@ -68,7 +77,7 @@ proc performAlignObjects_optionBox()
     if ($useTemplate)
         setUITemplate -pushTemplate OptionBoxTemplate;
     string $parent = `columnLayout -adjustableColumn true alignObjectsOptions`;
-    optionMenuGrp -label "Align mode:" alignObjectsModeMenu;
+    optionMenuGrp -label "Align mode:" -changeCommand "updateAlignMode \"#1\"" alignObjectsModeMenu;
         menuItem -label "Min";
         menuItem -label "Mid";
         menuItem -label "Max";

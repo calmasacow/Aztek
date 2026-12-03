@@ -1,0 +1,70 @@
+// alignCurveToolScript: Curves > Align as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolAlignCurve preference off, 3 and 4 fall back to 1 and 0. performAlignCurve is performAlign for curves.
+
+global proc string performAlignCurve(int $action, string $goToTool)
+{
+    return performAlign($action, "curve", $goToTool);
+}
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc alignCurveToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Align"
+        -intValue alignCurveEuc 0
+        -intValue alignCurveLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query alignCurveEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query alignCurveLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc alignCurveValues(string $toolName)
+{
+    performAlignCurve(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc alignCurveProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc alignCurveToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    alignCurveToolSetup(0, "");
+    scriptCtx
+        -title "Align Curves Tool"
+        -baseClassName "alignCurve"
+        -exitUponCompletion `optionVar -query alignCurveEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "alignCurveToolScript 0"
+        -setNoSelectionPrompt "Select two curves to align."
+        -setSelectionPrompt "Select the curve to align to."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query alignCurveLac`
+        -setAllowExcessCount false
+        -setSelectionCount 2
+        -nurbsCurve true -curveOnSurface true
+        $toolName;
+}
+
+global proc string alignCurveToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolAlignCurve`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "alignCurveContext";
+            alignCurveToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performAlignCurve", $setToTool, $toolName);
+}

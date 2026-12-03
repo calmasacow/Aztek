@@ -1,0 +1,127 @@
+// performCreateShrinkWrap: Deform > Shrinkwrap. shrinkWrap moves the points of the selected objects onto the object
+// selected last, cast the way the option box's projection says. The settings are kept in optionVars. $action is 0 to
+// make the deformer, 1 for the option box.
+
+proc performCreateShrinkWrap_options(int $force)
+{
+    optionVar -init $force -category "Deform.Shrinkwrap"
+        -iv shrinkWrapProjection 4
+        -iv shrinkWrapClosestIfNoIntersection 0
+        -iv shrinkWrapReverse 0
+        -iv shrinkWrapBidirectional 0
+        -fv shrinkWrapOffset 0.0
+        -fv shrinkWrapTargetInflation 0.0
+        -iv shrinkWrapAlongX 1
+        -iv shrinkWrapAlongY 1
+        -iv shrinkWrapAlongZ 1;
+}
+
+proc string performCreateShrinkWrap_command()
+{
+    performCreateShrinkWrap_options(0);
+    string $cmd = "shrinkWrap -projection " + `optionVar -query shrinkWrapProjection`
+        + " -closestIfNoIntersection " + `optionVar -query shrinkWrapClosestIfNoIntersection`
+        + " -reverse " + `optionVar -query shrinkWrapReverse`
+        + " -bidirectional " + `optionVar -query shrinkWrapBidirectional`
+        + " -offset " + `optionVar -query shrinkWrapOffset`
+        + " -targetInflation " + `optionVar -query shrinkWrapTargetInflation`;
+    if (`optionVar -query shrinkWrapProjection` == 3) {
+        $cmd += " -alongX " + `optionVar -query shrinkWrapAlongX`
+            + " -alongY " + `optionVar -query shrinkWrapAlongY`
+            + " -alongZ " + `optionVar -query shrinkWrapAlongZ`;
+    }
+    return $cmd;
+}
+
+// The axes only count when casting parallel to them.
+global proc shrinkWrapProjectionChanged()
+{
+    int $projection = `optionMenuGrp -query -select shrinkWrapProjectionMenu` - 1;
+    checkBoxGrp -edit -enable ($projection == 3) shrinkWrapAxes;
+}
+
+global proc createShrinkWrapSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateShrinkWrap_options($forceFactorySettings);
+    setParent $parent;
+    optionMenuGrp -edit -select (`optionVar -query shrinkWrapProjection` + 1) shrinkWrapProjectionMenu;
+    checkBoxGrp -edit
+        -value1 `optionVar -query shrinkWrapClosestIfNoIntersection`
+        -value2 `optionVar -query shrinkWrapReverse`
+        -value3 `optionVar -query shrinkWrapBidirectional`
+        shrinkWrapCasting;
+    floatSliderGrp -edit -value `optionVar -query shrinkWrapOffset` shrinkWrapOffsetSlider;
+    floatSliderGrp -edit -value `optionVar -query shrinkWrapTargetInflation` shrinkWrapTargetInflationSlider;
+    checkBoxGrp -edit
+        -value1 `optionVar -query shrinkWrapAlongX`
+        -value2 `optionVar -query shrinkWrapAlongY`
+        -value3 `optionVar -query shrinkWrapAlongZ`
+        shrinkWrapAxes;
+    shrinkWrapProjectionChanged();
+}
+
+global proc createShrinkWrapCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue shrinkWrapProjection (`optionMenuGrp -query -select shrinkWrapProjectionMenu` - 1);
+    optionVar -intValue shrinkWrapClosestIfNoIntersection `checkBoxGrp -query -value1 shrinkWrapCasting`;
+    optionVar -intValue shrinkWrapReverse `checkBoxGrp -query -value2 shrinkWrapCasting`;
+    optionVar -intValue shrinkWrapBidirectional `checkBoxGrp -query -value3 shrinkWrapCasting`;
+    optionVar -floatValue shrinkWrapOffset `floatSliderGrp -query -value shrinkWrapOffsetSlider`;
+    optionVar -floatValue shrinkWrapTargetInflation `floatSliderGrp -query -value shrinkWrapTargetInflationSlider`;
+    optionVar -intValue shrinkWrapAlongX `checkBoxGrp -query -value1 shrinkWrapAxes`;
+    optionVar -intValue shrinkWrapAlongY `checkBoxGrp -query -value2 shrinkWrapAxes`;
+    optionVar -intValue shrinkWrapAlongZ `checkBoxGrp -query -value3 shrinkWrapAxes`;
+    if ($doIt) {
+        performCreateShrinkWrap 0;
+        addToRecentCommandQueue "performCreateShrinkWrap 0" "Shrinkwrap";
+    }
+}
+
+global proc createShrinkWrapOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true createShrinkWrapOptionsLayout`;
+    optionMenuGrp -label "Projection:" -changeCommand "shrinkWrapProjectionChanged" shrinkWrapProjectionMenu;
+    menuItem -label "Off";
+    menuItem -label "Toward inner object";
+    menuItem -label "Toward center";
+    menuItem -label "Parallel to axes";
+    menuItem -label "Vertex normals";
+    menuItem -label "Closest";
+    checkBoxGrp -label "" -numberOfCheckBoxes 3
+        -labelArray3 "Closest if no intersection" "Reverse" "Bidirectional" shrinkWrapCasting;
+    floatSliderGrp -label "Offset:" -field true -minValue -1 -maxValue 1 -fieldMinValue -100000 -fieldMaxValue 100000 shrinkWrapOffsetSlider;
+    floatSliderGrp -label "Target inflation:" -field true -minValue 0 -maxValue 1 -fieldMinValue -100000 -fieldMaxValue 100000 shrinkWrapTargetInflationSlider;
+    checkBoxGrp -label "Axes:" -numberOfCheckBoxes 3 -labelArray3 "X" "Y" "Z" shrinkWrapAxes;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("createShrinkWrapCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("createShrinkWrapCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createShrinkWrapSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Shrinkwrap Options");
+    setOptionBoxHelpTag("CreateShrinkWrap");
+    createShrinkWrapSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc performCreateShrinkWrap(int $action)
+{
+    if ($action == 1) {
+        createShrinkWrapOptions();
+        return;
+    }
+    string $objects[] = `ls -selection -objectsOnly`;
+    if (size($objects) < 2)
+        error "Select the objects to shrinkwrap, then the target object.";
+    string $target = $objects[size($objects) - 1];
+    string $deformed[];
+    for ($i = 0; $i < size($objects) - 1; $i++)
+        $deformed[$i] = $objects[$i];
+    evalEcho (performCreateShrinkWrap_command() + " -target " + $target + " " + stringArrayToString($deformed, " "));
+}

@@ -1,0 +1,119 @@
+// performSurfaceClose: Surfaces > Open/Close: closeSurface opens each selected closed surface and closes each open one,
+// in U, V or both, with the settings of its option box kept in optionVars. $action is 0 to run on the selection and
+// return the command, 1 for the option box, 2 to only return the command, 3 for the option box of the tool named
+// $goToTool.
+
+proc performSurfaceClose_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Open/Close"
+        -iv closeSurfaceDirection 0
+        -iv closeSurfacePreserveShape 1
+        -fv closeSurfaceBlendBias 0.5
+        -iv closeSurfaceBlendKnotInsertion 0
+        -fv closeSurfaceParameter 0.1;
+}
+
+proc string performSurfaceClose_command()
+{
+    performSurfaceClose_options(0);
+    return "closeSurface -constructionHistory " + `constructionHistory` + " -replaceOriginal 1"
+        + " -direction " + `optionVar -query closeSurfaceDirection`
+        + " -preserveShape " + `optionVar -query closeSurfacePreserveShape`
+        + " -blendBias " + `optionVar -query closeSurfaceBlendBias`
+        + " -blendKnotInsertion " + `optionVar -query closeSurfaceBlendKnotInsertion`
+        + " -parameter " + `optionVar -query closeSurfaceParameter`;
+}
+
+proc string[] performSurfaceClose_targets()
+{
+    return `ls -selection`;
+}
+
+// Turns the blend controls on when the shape is blended, and the parameter on when a knot is inserted.
+global proc closeSurfaceVisibility(string $parent, int $method, int $insert)
+{
+    setParent $parent;
+    int $blend = $method == 2;
+    floatFieldGrp -edit -enable $blend closeSurfaceBlendBiasControl;
+    checkBoxGrp -edit -enable $blend closeSurfaceBlendKnotInsertionControl;
+    floatFieldGrp -edit -enable ($blend && $insert) closeSurfaceParameterControl;
+}
+
+global proc closeSurfaceSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performSurfaceClose_options($forceFactorySettings);
+    setParent $parent;
+    intFieldGrp -edit -value1 `optionVar -query closeSurfaceDirection` closeSurfaceDirectionControl;
+    intFieldGrp -edit -value1 `optionVar -query closeSurfacePreserveShape` closeSurfacePreserveShapeControl;
+    floatFieldGrp -edit -value1 `optionVar -query closeSurfaceBlendBias` closeSurfaceBlendBiasControl;
+    checkBoxGrp -edit -value1 `optionVar -query closeSurfaceBlendKnotInsertion` closeSurfaceBlendKnotInsertionControl;
+    floatFieldGrp -edit -value1 `optionVar -query closeSurfaceParameter` closeSurfaceParameterControl;
+    closeSurfaceVisibility($parent, `optionVar -query closeSurfacePreserveShape`,
+        `optionVar -query closeSurfaceBlendKnotInsertion`);
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc closeSurfaceCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue closeSurfaceDirection `intFieldGrp -query -value1 closeSurfaceDirectionControl`;
+    optionVar -intValue closeSurfacePreserveShape `intFieldGrp -query -value1 closeSurfacePreserveShapeControl`;
+    optionVar -floatValue closeSurfaceBlendBias `floatFieldGrp -query -value1 closeSurfaceBlendBiasControl`;
+    optionVar -intValue closeSurfaceBlendKnotInsertion
+        `checkBoxGrp -query -value1 closeSurfaceBlendKnotInsertionControl`;
+    optionVar -floatValue closeSurfaceParameter `floatFieldGrp -query -value1 closeSurfaceParameterControl`;
+    if ($doIt == 1) {
+        performSurfaceClose(0, $goToTool);
+        addToRecentCommandQueue("performSurfaceClose(0, \"" + $goToTool + "\")", "SurfaceClose");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performSurfaceClose_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true closeSurfaceOptions`;
+    intFieldGrp -label "Direction (0 U, 1 V, 2 both):" -numberOfFields 1 closeSurfaceDirectionControl;
+    intFieldGrp -label "Shape (0 ignore, 1 preserve, 2 blend):" -numberOfFields 1 closeSurfacePreserveShapeControl;
+    floatFieldGrp -label "Blend bias:" -numberOfFields 1 closeSurfaceBlendBiasControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Insert knot" closeSurfaceBlendKnotInsertionControl;
+    floatFieldGrp -label "Insert parameter:" -numberOfFields 1 closeSurfaceParameterControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Open/Close Tool" -command ("closeSurfaceCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Open/Close" -command ("closeSurfaceCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("closeSurfaceCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("closeSurfaceSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Open/Close Surfaces Tool Options" : "Open/Close Surfaces Options");
+    setOptionBoxHelpTag("SurfaceClose");
+    closeSurfaceSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performSurfaceClose(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performSurfaceClose_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performSurfaceClose_command();
+    if ($action == 0) {
+        string $targets[] = performSurfaceClose_targets();
+        if (!size($targets))
+            error "Select the surfaces, or isoparms on them, to open or close.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

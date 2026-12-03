@@ -1,0 +1,15 @@
+// reversePreset: reverses the selected curves (reverseCurve) and surfaces (reverseSurface, in $reverseSurfaceDirection:
+// 0 U, 1 V, 2 both, 3 swap U and V) with history and replacing the originals as given, whatever the option boxes hold.
+
+global proc reversePreset(int $doHistory, int $replaceOriginal, int $reverseSurfaceDirection)
+{
+    string $curves[] = `filterExpand -selectionMask 9 -expand 1`;
+    string $surfaces[] = `filterExpand -selectionMask 10 -expand 1`;
+    if (!size($curves) && !size($surfaces))
+        error "Select the curves or surfaces to reverse.";
+    string $flags = " -constructionHistory " + $doHistory + " -replaceOriginal " + $replaceOriginal;
+    for ($c in $curves)
+        evalEcho ("reverseCurve" + $flags + " " + $c);
+    for ($s in $surfaces)
+        evalEcho ("reverseSurface" + $flags + " -direction " + $reverseSurfaceDirection + " " + $s);
+}

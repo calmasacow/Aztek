@@ -1,0 +1,33 @@
+// nurbsToPolyPreset: converts each selected surface to polygons (nurbsToPoly) with the settings given, whatever the
+// NURBS to Polygons preferences hold, and with $merge unites the meshes made, merging their vertices within 0.1.
+// The arguments follow nurbsToPoly's flags: format, matchRenderTessellation, polygonType, polygonCount,
+// chordHeightRatio, fractionalTolerance, minEdgeLength, delta, uType, uNumber, vType, vNumber, useChordHeight,
+// useChordHeightRatio, chordHeight, edgeSwap.
+
+global proc nurbsToPolyPreset(int $doHistory, int $format, int $merge, int $mrt, int $type, int $count, float $chr,
+    float $ft, float $mel, float $d, int $ut, int $un, int $vt, int $vn, int $uch, int $ucr, float $cht, int $es)
+{
+    string $surfaces[] = `filterExpand -selectionMask 10 -expand 1`;
+    if (!size($surfaces))
+        error "Select the surfaces to convert to polygons.";
+    string $cmd = "nurbsToPoly -constructionHistory " + $doHistory + " -format " + $format
+        + " -matchRenderTessellation " + $mrt + " -polygonType " + $type + " -polygonCount " + $count
+        + " -chordHeightRatio " + $chr + " -fractionalTolerance " + $ft + " -minEdgeLength " + $mel
+        + " -delta " + $d + " -uType " + $ut + " -uNumber " + $un + " -vType " + $vt + " -vNumber " + $vn
+        + " -useChordHeight " + $uch + " -useChordHeightRatio " + $ucr + " -chordHeight " + $cht
+        + " -edgeSwap " + $es;
+    string $meshes[];
+    for ($s in $surfaces) {
+        string $made[] = evalEcho($cmd + " " + $s);
+        if (size($made))
+            $meshes[size($meshes)] = $made[0];
+    }
+    if ($merge && size($meshes) > 1) {
+        string $united[] = evalEcho("polyUnite -constructionHistory " + $doHistory + " "
+            + stringArrayToString($meshes, " "));
+        evalEcho ("polyMergeVertex -distance 0.1 " + $united[0] + ".vtx[*]");
+        select -replace $united[0];
+    } else if (size($meshes)) {
+        select -replace $meshes;
+    }
+}

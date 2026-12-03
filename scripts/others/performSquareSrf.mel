@@ -1,0 +1,147 @@
+// performSquareSrf: Surfaces > Square: squareSurface fills the region between three or four selected curves that meet
+// at their ends with a surface, keeping tangent to the surfaces the curves lie on where asked, with the settings of its
+// option box kept in optionVars. $action is 0 to run on the selection and return the command, 1 for the option box, 2
+// to only return the command, 3 for the option box of the tool named $goToTool.
+
+proc performSquareSrf_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Square"
+        -iv squareSurfaceContinuity1 2
+        -iv squareSurfaceContinuity2 2
+        -iv squareSurfaceContinuity3 2
+        -iv squareSurfaceContinuity4 2
+        -iv squareSurfaceCheckpoints 5
+        -iv squareSurfaceRebuild 0
+        -iv squareSurfaceUseGlobalTol 1
+        -fv squareSurfaceEndPointTolerance 0.1
+        -iv squareSurfacePolygon 0;
+}
+
+// Rebuild curves: each of the four boundary curves is rebuilt before the fill, or none is.
+proc string performSquareSrf_rebuild()
+{
+    int $on = `optionVar -query squareSurfaceRebuild`;
+    string $out = "";
+    for ($i = 1; $i <= 4; $i++)
+        $out += " -rebuildCurve" + $i + " " + $on;
+    return $out;
+}
+
+proc string performSquareSrf_command()
+{
+    performSquareSrf_options(0);
+    return "squareSurface -constructionHistory " + `constructionHistory`
+        + " -continuityType1 " + `optionVar -query squareSurfaceContinuity1`
+        + " -continuityType2 " + `optionVar -query squareSurfaceContinuity2`
+        + " -continuityType3 " + `optionVar -query squareSurfaceContinuity3`
+        + " -continuityType4 " + `optionVar -query squareSurfaceContinuity4`
+        + " -curveFitCheckpoints " + `optionVar -query squareSurfaceCheckpoints`
+        + performSquareSrf_rebuild()
+        + " -endPointTolerance " + ((`optionVar -query squareSurfaceUseGlobalTol`
+            && `optionVar -exists positionalTolerance`) ? `optionVar -query positionalTolerance`
+            : `optionVar -query squareSurfaceEndPointTolerance`)
+        + " -polygon " + `optionVar -query squareSurfacePolygon`;
+}
+
+proc string[] performSquareSrf_targets()
+{
+    return `ls -selection`;
+}
+
+// The end point tolerance field is used only when the global tolerance isn't.
+global proc squareSrfVisibility(string $parent, int $useGlobal, string $goToTool)
+{
+    setParent $parent;
+    floatFieldGrp -edit -enable (!$useGlobal) squareSurfaceEndPointToleranceControl;
+}
+
+global proc squareSurfaceSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performSquareSrf_options($forceFactorySettings);
+    setParent $parent;
+    intFieldGrp -edit -value1 `optionVar -query squareSurfaceContinuity1` squareSurfaceContinuity1Control;
+    intFieldGrp -edit -value1 `optionVar -query squareSurfaceContinuity2` squareSurfaceContinuity2Control;
+    intFieldGrp -edit -value1 `optionVar -query squareSurfaceContinuity3` squareSurfaceContinuity3Control;
+    intFieldGrp -edit -value1 `optionVar -query squareSurfaceContinuity4` squareSurfaceContinuity4Control;
+    intFieldGrp -edit -value1 `optionVar -query squareSurfaceCheckpoints` squareSurfaceCheckpointsControl;
+    checkBoxGrp -edit -value1 `optionVar -query squareSurfaceRebuild` squareSurfaceRebuildControl;
+    checkBoxGrp -edit -value1 `optionVar -query squareSurfaceUseGlobalTol` squareSurfaceUseGlobalTolControl;
+    floatFieldGrp -edit -value1 `optionVar -query squareSurfaceEndPointTolerance` squareSurfaceEndPointToleranceControl;
+    intFieldGrp -edit -value1 `optionVar -query squareSurfacePolygon` squareSurfacePolygonControl;
+    squareSrfVisibility($parent, `optionVar -query squareSurfaceUseGlobalTol`, $goToTool);
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc squareSurfaceCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue squareSurfaceContinuity1 `intFieldGrp -query -value1 squareSurfaceContinuity1Control`;
+    optionVar -intValue squareSurfaceContinuity2 `intFieldGrp -query -value1 squareSurfaceContinuity2Control`;
+    optionVar -intValue squareSurfaceContinuity3 `intFieldGrp -query -value1 squareSurfaceContinuity3Control`;
+    optionVar -intValue squareSurfaceContinuity4 `intFieldGrp -query -value1 squareSurfaceContinuity4Control`;
+    optionVar -intValue squareSurfaceCheckpoints `intFieldGrp -query -value1 squareSurfaceCheckpointsControl`;
+    optionVar -intValue squareSurfaceRebuild `checkBoxGrp -query -value1 squareSurfaceRebuildControl`;
+    optionVar -intValue squareSurfaceUseGlobalTol `checkBoxGrp -query -value1 squareSurfaceUseGlobalTolControl`;
+    optionVar -floatValue squareSurfaceEndPointTolerance
+        `floatFieldGrp -query -value1 squareSurfaceEndPointToleranceControl`;
+    optionVar -intValue squareSurfacePolygon `intFieldGrp -query -value1 squareSurfacePolygonControl`;
+    if ($doIt == 1) {
+        performSquareSrf(0, $goToTool);
+        addToRecentCommandQueue("performSquareSrf(0, \"" + $goToTool + "\")", "SquareSrf");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performSquareSrf_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true squareSurfaceOptions`;
+    intFieldGrp -label "Continuity of curve 1 (0 fixed, 1 tangent, 2 implied tangent):" -numberOfFields 1
+        squareSurfaceContinuity1Control;
+    intFieldGrp -label "Continuity of curve 2:" -numberOfFields 1 squareSurfaceContinuity2Control;
+    intFieldGrp -label "Continuity of curve 3:" -numberOfFields 1 squareSurfaceContinuity3Control;
+    intFieldGrp -label "Continuity of curve 4:" -numberOfFields 1 squareSurfaceContinuity4Control;
+    intFieldGrp -label "Curve fit checkpoints:" -numberOfFields 1 squareSurfaceCheckpointsControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Rebuild curves" squareSurfaceRebuildControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use global tolerance" squareSurfaceUseGlobalTolControl;
+    floatFieldGrp -label "End point tolerance:" -numberOfFields 1 squareSurfaceEndPointToleranceControl;
+    intFieldGrp -label "Output (0 NURBS, 1 polygons):" -numberOfFields 1 squareSurfacePolygonControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Square Tool" -command ("squareSurfaceCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Square" -command ("squareSurfaceCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("squareSurfaceCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("squareSurfaceSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Square Surface Tool Options" : "Square Surface Options");
+    setOptionBoxHelpTag("SquareSrf");
+    squareSurfaceSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performSquareSrf(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performSquareSrf_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performSquareSrf_command();
+    if ($action == 0) {
+        string $targets[] = performSquareSrf_targets();
+        if (size($targets) < 3)
+            error "Select three or four curves that meet at their ends.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

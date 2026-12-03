@@ -1,0 +1,123 @@
+// performExtendSurface: Surfaces > Extend: extendSurface lengthens the selected surfaces past their edges in U, V or
+// both, at the start, the end or both, by a distance, as a tangent or the surface carried on, with the settings of its
+// option box kept in optionVars. $action is 0 to run on the selection and return the command, 1 for the option box,
+// 2 to only return the command, 3 for the option box of the tool named $goToTool.
+
+proc performExtendSurface_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Extend"
+        -iv extendSurfaceType 0
+        -fv extendSurfaceDistance 1.0
+        -iv extendSurfaceSide 0
+        -iv extendSurfaceDirection 0
+        -iv extendSurfaceJoin 1
+        -iv extendSurfaceKeepOriginals 1;
+}
+
+proc string performExtendSurface_command()
+{
+    performExtendSurface_options(0);
+    return "extendSurface -constructionHistory " + `constructionHistory`
+        + " -replaceOriginal " + (!`optionVar -query extendSurfaceKeepOriginals`)
+        + " -extendMethod 0"
+        + " -extensionType " + `optionVar -query extendSurfaceType`
+        + " -distance " + `optionVar -query extendSurfaceDistance`
+        + " -extendSide " + `optionVar -query extendSurfaceSide`
+        + " -extendDirection " + `optionVar -query extendSurfaceDirection`
+        + " -join " + `optionVar -query extendSurfaceJoin`;
+}
+
+// Turns on keeping the originals, which only applies to a joined surface. $directionWidget, $endWidget and
+// $priorityEnd are taken and not used.
+global proc extendSurfaceEnableBoth(string $joinWidget, string $directionWidget, string $endWidget,
+    string $originalsWidget, int $priorityEnd)
+{
+    checkBoxGrp -edit -enable `checkBoxGrp -query -value1 $joinWidget` $originalsWidget;
+}
+
+global proc extendSurfaceSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performExtendSurface_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query extendSurfaceType` == 2 ? 2 : 1) extendSurfaceTypeControl;
+    floatSliderGrp -edit -value `optionVar -query extendSurfaceDistance` extendSurfaceDistanceControl;
+    radioButtonGrp -edit -select (`optionVar -query extendSurfaceSide` + 1) extendSurfaceSideControl;
+    radioButtonGrp -edit -select (`optionVar -query extendSurfaceDirection` + 1) extendSurfaceDirectionControl;
+    checkBoxGrp -edit -value1 `optionVar -query extendSurfaceJoin` extendSurfaceJoinControl;
+    checkBoxGrp -edit -value1 `optionVar -query extendSurfaceKeepOriginals` extendSurfaceOriginalsControl;
+    extendSurfaceEnableBoth("extendSurfaceJoinControl", "extendSurfaceDirectionControl", "extendSurfaceSideControl",
+        "extendSurfaceOriginalsControl", 1);
+}
+
+// Keeps what the option box shows. $doIt 1 then extends, 3 enters the tool $goToTool, 0 only keeps.
+global proc extendSurfaceCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue extendSurfaceType (`radioButtonGrp -query -select extendSurfaceTypeControl` == 2 ? 2 : 0);
+    optionVar -floatValue extendSurfaceDistance `floatSliderGrp -query -value extendSurfaceDistanceControl`;
+    optionVar -intValue extendSurfaceSide (`radioButtonGrp -query -select extendSurfaceSideControl` - 1);
+    optionVar -intValue extendSurfaceDirection (`radioButtonGrp -query -select extendSurfaceDirectionControl` - 1);
+    optionVar -intValue extendSurfaceJoin `checkBoxGrp -query -value1 extendSurfaceJoinControl`;
+    optionVar -intValue extendSurfaceKeepOriginals `checkBoxGrp -query -value1 extendSurfaceOriginalsControl`;
+    if ($doIt == 1) {
+        performExtendSurface(0, $goToTool);
+        addToRecentCommandQueue("performExtendSurface(0, \"" + $goToTool + "\")", "ExtendSurface");
+    } else if ($doIt == 3 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performExtendSurface_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true extendSurfaceOptions`;
+    string $settle = "extendSurfaceEnableBoth extendSurfaceJoinControl extendSurfaceDirectionControl"
+        + " extendSurfaceSideControl extendSurfaceOriginalsControl ";
+    radioButtonGrp -label "Extension type:" -numberOfRadioButtons 2 -labelArray2 "Tangent" "Extrapolate"
+        extendSurfaceTypeControl;
+    floatSliderGrp -label "Distance:" -field true -minValue 0 -maxValue 10 -fieldMaxValue 1000000
+        extendSurfaceDistanceControl;
+    radioButtonGrp -label "Extend side:" -numberOfRadioButtons 3 -labelArray3 "End" "Start" "Both" extendSurfaceSideControl;
+    radioButtonGrp -label "Extend direction:" -numberOfRadioButtons 3 -labelArray3 "U" "V" "Both" extendSurfaceDirectionControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Join to original" -changeCommand ($settle + "1")
+        extendSurfaceJoinControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep originals" extendSurfaceOriginalsControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $tool = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Extend Tool" -command ("extendSurfaceCallback " + $parent + " 3 " + $tool)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Extend" -command ("extendSurfaceCallback " + $parent + " 1 " + $tool)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("extendSurfaceCallback " + $parent + " 0 " + $tool + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("extendSurfaceSetup " + $parent + " 1 " + $tool) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Extend Surfaces Tool Options" : "Extend Surfaces Options");
+    setOptionBoxHelpTag("ExtendSurface");
+    extendSurfaceSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performExtendSurface(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performExtendSurface_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performExtendSurface_command();
+    if ($action == 0) {
+        string $surfaces[] = `filterExpand -selectionMask 10 -expand 1`;
+        if (!size($surfaces))
+            error "Select the surfaces to extend.";
+        for ($s in $surfaces)
+            evalEcho ($cmd + " " + $s);
+    }
+    return $cmd;
+}

@@ -1,0 +1,65 @@
+// cvHardnessToolScript: Curves > CV Hardness as an action or as a tool. Its argument says what to do: 0 run it, 1 show
+// its option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolCVHardness preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc cvHardnessToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.CV Hardness"
+        -intValue cvHardnessEuc 0
+        -intValue cvHardnessLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query cvHardnessEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query cvHardnessLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc cvHardnessValues(string $toolName)
+{
+    performhardenPointCurve(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc cvHardnessProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc cvHardnessToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    cvHardnessToolSetup(0, "");
+    scriptCtx
+        -title "CV Hardness Tool"
+        -baseClassName "cvHardness"
+        -exitUponCompletion `optionVar -query cvHardnessEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "cvHardnessToolScript 0"
+        -setNoSelectionPrompt "Select curve CVs to harden."
+        -setSelectionPrompt "Select more CVs, or press Enter to harden them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query cvHardnessLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -controlVertex true
+        $toolName;
+}
+
+global proc string cvHardnessToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolCVHardness`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "cvHardnessContext";
+            cvHardnessToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performhardenPointCurve", $setToTool, $toolName);
+}

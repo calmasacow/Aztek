@@ -1,0 +1,111 @@
+// performFilletCurve: Curves > Fillet: filletCurve makes a curve rounding the corner between the two selected curves,
+// circular or freeform, with the settings of its option box kept in optionVars. $action is 0 to run on the selection
+// and return the command, 1 for the option box, 2 to only return the command, 3 for the option box of the tool named
+// $goToTool.
+
+proc performFilletCurve_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Fillet"
+        -iv filletCurveTrim 0
+        -iv filletCurveJoin 0
+        -iv filletCurveCircular 1
+        -fv filletCurveRadius 1.0
+        -fv filletCurveDepth 0.5
+        -fv filletCurveBias 0.0;
+}
+
+proc string performFilletCurve_command()
+{
+    performFilletCurve_options(0);
+    return "filletCurve -constructionHistory " + `constructionHistory` + " -blendControl 0"
+        + " -trim " + `optionVar -query filletCurveTrim`
+        + " -join " + `optionVar -query filletCurveJoin`
+        + " -circular " + `optionVar -query filletCurveCircular`
+        + " -radius " + `optionVar -query filletCurveRadius`
+        + " -depth " + `optionVar -query filletCurveDepth`
+        + " -bias " + `optionVar -query filletCurveBias`;
+}
+
+proc string[] performFilletCurve_targets()
+{
+    return `ls -selection`;
+}
+
+global proc filletCurveSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performFilletCurve_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query filletCurveTrim` filletCurveTrimControl;
+    checkBoxGrp -edit -value1 `optionVar -query filletCurveJoin` filletCurveJoinControl;
+    checkBoxGrp -edit -value1 `optionVar -query filletCurveCircular` filletCurveCircularControl;
+    floatFieldGrp -edit -value1 `optionVar -query filletCurveRadius` filletCurveRadiusControl;
+    floatFieldGrp -edit -value1 `optionVar -query filletCurveDepth` filletCurveDepthControl;
+    floatFieldGrp -edit -value1 `optionVar -query filletCurveBias` filletCurveBiasControl;
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc filletCurveCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue filletCurveTrim `checkBoxGrp -query -value1 filletCurveTrimControl`;
+    optionVar -intValue filletCurveJoin `checkBoxGrp -query -value1 filletCurveJoinControl`;
+    optionVar -intValue filletCurveCircular `checkBoxGrp -query -value1 filletCurveCircularControl`;
+    optionVar -floatValue filletCurveRadius `floatFieldGrp -query -value1 filletCurveRadiusControl`;
+    optionVar -floatValue filletCurveDepth `floatFieldGrp -query -value1 filletCurveDepthControl`;
+    optionVar -floatValue filletCurveBias `floatFieldGrp -query -value1 filletCurveBiasControl`;
+    if ($doIt == 1) {
+        performFilletCurve(0, $goToTool);
+        addToRecentCommandQueue("performFilletCurve(0, \"" + $goToTool + "\")", "FilletCurve");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performFilletCurve_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true filletCurveOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Trim" filletCurveTrimControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Join" filletCurveJoinControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Circular" filletCurveCircularControl;
+    floatFieldGrp -label "Radius:" -numberOfFields 1 filletCurveRadiusControl;
+    floatFieldGrp -label "Depth:" -numberOfFields 1 filletCurveDepthControl;
+    floatFieldGrp -label "Bias:" -numberOfFields 1 filletCurveBiasControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Fillet Tool" -command ("filletCurveCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Fillet" -command ("filletCurveCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("filletCurveCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("filletCurveSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Curve Fillet Tool Options" : "Curve Fillet Options");
+    setOptionBoxHelpTag("FilletCurve");
+    filletCurveSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performFilletCurve(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performFilletCurve_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performFilletCurve_command();
+    if ($action == 0) {
+        string $targets[] = performFilletCurve_targets();
+        if (size($targets) < 2)
+            error "Select two curves to fillet between.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

@@ -1,0 +1,18 @@
+// renameSelectionList: renames each selected object to $newName, which the first takes as it is when it is free and
+// the rest take with a number on the end, as rename gives them ("#" in the name stands for the number). Returns how
+// many were renamed.
+
+global proc int renameSelectionList(string $newName)
+{
+    if ($newName == "")
+        error "Give a name to rename the selection to.";
+    string $sel[] = `ls -selection -long`;
+    int $n = 0;
+    for ($obj in $sel) {
+        if (`objExists $obj`) {
+            rename $obj $newName;
+            $n++;
+        }
+    }
+    return $n;
+}

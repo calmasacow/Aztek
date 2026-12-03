@@ -1,0 +1,12 @@
+// duplicateCurvePreset: copies the selected isoparms, curves on surface, trim edges or curves as new curves
+// (duplicateCurve) with history, a range for $curvePartial and local space as the arguments say, whatever Duplicate
+// Surface Curves' option box holds.
+
+global proc duplicateCurvePreset(int $doHistory, int $curvePartial, int $local)
+{
+    string $targets[] = `ls -selection`;
+    if (!size($targets))
+        error "Select isoparms, curves on surface, trim edges or curves to duplicate.";
+    evalEcho ("duplicateCurve -constructionHistory " + $doHistory + " -range " + $curvePartial + " -local " + $local
+        + " " + stringArrayToString($targets, " "));
+}

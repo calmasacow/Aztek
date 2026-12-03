@@ -1,0 +1,81 @@
+// performPolyRotateUVsDirectional: the UV Editor's Rotate clockwise and anticlockwise: polyEditUV turns the selected
+// UVs (or the UVs of the selected faces or meshes) about the middle of their bounding box by the option box's angle,
+// clockwise when $clockwise is 1. Each direction keeps its angle in an optionVar of its own.
+
+proc string performPolyRotateUVsDirectional_var(int $clockwise)
+{
+    return $clockwise ? "polyRotateUVsClockwiseAngle" : "polyRotateUVsAnticlockwiseAngle";
+}
+
+proc performPolyRotateUVsDirectional_options(int $clockwise, int $force)
+{
+    optionVar -init $force -category "Modeling.UV.Rotate Directional"
+        -fv (performPolyRotateUVsDirectional_var($clockwise)) 90.0;
+}
+
+global proc performPolyRotateUVsDirectionalSetup(string $parent, int $clockwise, int $forceFactorySettings)
+{
+    performPolyRotateUVsDirectional_options($clockwise, $forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query (performPolyRotateUVsDirectional_var($clockwise))`
+        polyRotateUVsDirectionalAngleSlider;
+}
+
+global proc performPolyRotateUVsDirectionalCallback(string $parent, int $clockwise, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue (performPolyRotateUVsDirectional_var($clockwise))
+        `floatSliderGrp -query -value polyRotateUVsDirectionalAngleSlider`;
+    if ($doIt)
+        performPolyRotateUVsDirectional 0 $clockwise;
+}
+
+proc performPolyRotateUVsDirectional_optionBox(int $clockwise)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyRotateUVsDirectionalOptions`;
+    floatSliderGrp -label "Rotation angle:" -field true -minValue 0 -maxValue 360 polyRotateUVsDirectionalAngleSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $args = $parent + " " + $clockwise;
+    button -edit -label "Rotate" -command ("performPolyRotateUVsDirectionalCallback " + $args + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyRotateUVsDirectionalCallback " + $args + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyRotateUVsDirectionalSetup " + $args + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle($clockwise ? "Rotate UVs Clockwise Options" : "Rotate UVs Anticlockwise Options");
+    setOptionBoxHelpTag("RotateUVs");
+    performPolyRotateUVsDirectionalSetup($parent, $clockwise, 0);
+    showOptionBox();
+}
+
+// $option: 0 rotates the selection's UVs and returns the command, 1 opens the option box, 2 only returns the command
+// (without the pivot and UVs it is run with).
+global proc string performPolyRotateUVsDirectional(int $option, int $clockwise)
+{
+    if ($option == 1) {
+        performPolyRotateUVsDirectional_optionBox($clockwise);
+        return "";
+    }
+    performPolyRotateUVsDirectional_options($clockwise, 0);
+    float $angle = `optionVar -query (performPolyRotateUVsDirectional_var($clockwise))`;
+    if ($clockwise)
+        $angle = -$angle;
+    if ($option == 0) {
+        string $uvs[] = `polyListComponentConversion -toUV`;
+        if (!size($uvs))
+            error "Select the UVs, faces or meshes to rotate.";
+        select -replace $uvs;
+        float $box[] = `polyEvaluate -boundingBoxComponent2d`;
+        float $u = ($box[0] + $box[1]) / 2.0;
+        float $v = ($box[2] + $box[3]) / 2.0;
+        evalEcho ("polyEditUV -pivotU " + $u + " -pivotV " + $v + " -angle " + $angle + " "
+            + stringArrayToString($uvs, " "));
+    }
+    return "polyEditUV -angle " + $angle;
+}

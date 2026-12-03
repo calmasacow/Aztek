@@ -1,0 +1,12 @@
+// intersectPreset: makes the curves where the selected surfaces cross (intersect) with the settings given, whatever
+// Intersect's option box holds: curves on the first surface only, curves on the surfaces rather than in space, history
+// and the tolerance.
+
+global proc intersectPreset(int $cosOnlyOnFirstSurface, int $cosAs2D, int $history, float $tol)
+{
+    string $surfaces[] = `filterExpand -selectionMask 10 -expand 1`;
+    if (size($surfaces) < 2)
+        error "Select two or more surfaces to intersect.";
+    evalEcho ("intersect -constructionHistory " + $history + " -firstSurface " + $cosOnlyOnFirstSurface
+        + " -curveOnSurface " + $cosAs2D + " -tolerance " + $tol + " " + stringArrayToString($surfaces, " "));
+}

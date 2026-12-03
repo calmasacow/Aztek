@@ -1,0 +1,205 @@
+// performBakeDeformer: Skin > Bake Deformers to Skin Weights: bakeDeformer moves a source skeleton through a range of
+// motion, samples how the source mesh deforms, and binds the destination mesh to the destination skeleton with skin
+// weights that match. The skeletons, meshes, influence limit, smoothing, pruning and the range of motion are kept in
+// optionVars; a skeleton or mesh left empty comes from the selection (the first joint, the first and second meshes).
+// $action is 0 to bake and return the command, 1 for the option box, 2 to only return the command.
+
+proc performBakeDeformer_options(int $force)
+{
+    optionVar -init $force -category "Skin.Bake Deformers"
+        -sv bakeDeformerSrcSkeleton ""
+        -sv bakeDeformerSrcMesh ""
+        -sv bakeDeformerDstSkeleton ""
+        -sv bakeDeformerDstMesh ""
+        -iv bakeDeformerMaxInfluences 4
+        -iv bakeDeformerSmoothWeights 0
+        -fv bakeDeformerPruneWeights 0.0
+        -iv bakeDeformerCustomRange 0
+        -fv bakeDeformerStart 1.0
+        -fv bakeDeformerEnd 40.0;
+}
+
+// The skeleton root and meshes named, or those the selection gives: {srcSkeleton, srcMesh, dstSkeleton, dstMesh}.
+proc string[] performBakeDeformer_subjects()
+{
+    performBakeDeformer_options(0);
+    string $got[] = {`optionVar -query bakeDeformerSrcSkeleton`, `optionVar -query bakeDeformerSrcMesh`,
+        `optionVar -query bakeDeformerDstSkeleton`, `optionVar -query bakeDeformerDstMesh`};
+    string $joints[] = `ls -selection -type joint`;
+    string $meshes[];
+    for ($obj in `ls -selection -transforms`)
+        if (size(`listRelatives -shapes -type mesh -noIntermediate $obj`))
+            $meshes[size($meshes)] = $obj;
+    if ($got[0] == "" && size($joints))
+        $got[0] = $joints[0];
+    if ($got[1] == "" && size($meshes))
+        $got[1] = $meshes[0];
+    if ($got[2] == "" && size($joints) > 1)
+        $got[2] = $joints[1];
+    if ($got[3] == "" && size($meshes) > 1)
+        $got[3] = $meshes[1];
+    return $got;
+}
+
+proc string performBakeDeformer_command(string $subjects[])
+{
+    string $flags[] = {"-srcSkeletonName", "-srcMeshName", "-dstSkeletonName", "-dstMeshName"};
+    string $cmd = "bakeDeformer";
+    for ($i = 0; $i < 4; $i++)
+        if ($subjects[$i] != "")
+            $cmd += " " + $flags[$i] + " " + $subjects[$i];
+    $cmd += " -maxInfluences " + `optionVar -query bakeDeformerMaxInfluences`
+        + " -smoothWeights " + `optionVar -query bakeDeformerSmoothWeights`
+        + " -pruneWeights " + `optionVar -query bakeDeformerPruneWeights`;
+    if (`optionVar -query bakeDeformerCustomRange`)
+        $cmd += " -customRangeOfMotion \"" + `optionVar -query bakeDeformerStart` + ":"
+            + `optionVar -query bakeDeformerEnd` + "\"";
+    return $cmd;
+}
+
+// The command that keys a range of motion on the source skeleton.
+global proc string assembleBakeRangeOfMotionCmd()
+{
+    string $subjects[] = performBakeDeformer_subjects();
+    if ($subjects[0] == "")
+        return "";
+    return "bakeDeformer -srcSkeletonName " + $subjects[0] + " -bakeRangeOfMotion";
+}
+
+// Fills the source fields from the selection: its first joint and its first mesh.
+global proc bakeDeformerCallback_srcButton()
+{
+    string $joints[] = `ls -selection -type joint`;
+    if (size($joints))
+        textFieldButtonGrp -edit -text $joints[0] bakeDeformerSrcSkeletonControl;
+    for ($obj in `ls -selection -transforms`) {
+        if (size(`listRelatives -shapes -type mesh -noIntermediate $obj`)) {
+            textFieldButtonGrp -edit -text $obj bakeDeformerSrcMeshControl;
+            break;
+        }
+    }
+}
+
+// Fills the destination fields from the selection, as the source button does.
+global proc bakeDeformerCallback_dstButton()
+{
+    string $joints[] = `ls -selection -type joint`;
+    if (size($joints))
+        textFieldButtonGrp -edit -text $joints[0] bakeDeformerDstSkeletonControl;
+    for ($obj in `ls -selection -transforms`) {
+        if (size(`listRelatives -shapes -type mesh -noIntermediate $obj`)) {
+            textFieldButtonGrp -edit -text $obj bakeDeformerDstMeshControl;
+            break;
+        }
+    }
+}
+
+// The start and end fields only count when the range of motion is the frames given.
+global proc bakeDeformerCallback_rangeOfMotionChanged()
+{
+    int $custom = `checkBoxGrp -query -value1 bakeDeformerCustomRangeControl`;
+    floatFieldGrp -edit -enable $custom bakeDeformerRangeControl;
+}
+
+// Keeps the option box's fields, then keys the range of motion on the source skeleton.
+global proc bakeDeformerCallback_bakeRangeOfMotion(string $parent)
+{
+    bakeDeformerSaveOptionVars($parent);
+    string $cmd = assembleBakeRangeOfMotionCmd();
+    if ($cmd == "")
+        error "Name the source skeleton to key a range of motion on.";
+    evalEcho $cmd;
+}
+
+global proc bakeDeformerSaveOptionVars(string $parent)
+{
+    setParent $parent;
+    optionVar -stringValue bakeDeformerSrcSkeleton `textFieldButtonGrp -query -text bakeDeformerSrcSkeletonControl`;
+    optionVar -stringValue bakeDeformerSrcMesh `textFieldButtonGrp -query -text bakeDeformerSrcMeshControl`;
+    optionVar -stringValue bakeDeformerDstSkeleton `textFieldButtonGrp -query -text bakeDeformerDstSkeletonControl`;
+    optionVar -stringValue bakeDeformerDstMesh `textFieldButtonGrp -query -text bakeDeformerDstMeshControl`;
+    optionVar -intValue bakeDeformerMaxInfluences `intSliderGrp -query -value bakeDeformerMaxInfluencesControl`;
+    optionVar -intValue bakeDeformerSmoothWeights `intSliderGrp -query -value bakeDeformerSmoothWeightsControl`;
+    optionVar -floatValue bakeDeformerPruneWeights `floatSliderGrp -query -value bakeDeformerPruneWeightsControl`;
+    optionVar -intValue bakeDeformerCustomRange `checkBoxGrp -query -value1 bakeDeformerCustomRangeControl`;
+    optionVar -floatValue bakeDeformerStart `floatFieldGrp -query -value1 bakeDeformerRangeControl`;
+    optionVar -floatValue bakeDeformerEnd `floatFieldGrp -query -value2 bakeDeformerRangeControl`;
+}
+
+global proc bakeDeformerSetup(string $parent, int $forceFactorySettings)
+{
+    performBakeDeformer_options($forceFactorySettings);
+    setParent $parent;
+    textFieldButtonGrp -edit -text `optionVar -query bakeDeformerSrcSkeleton` bakeDeformerSrcSkeletonControl;
+    textFieldButtonGrp -edit -text `optionVar -query bakeDeformerSrcMesh` bakeDeformerSrcMeshControl;
+    textFieldButtonGrp -edit -text `optionVar -query bakeDeformerDstSkeleton` bakeDeformerDstSkeletonControl;
+    textFieldButtonGrp -edit -text `optionVar -query bakeDeformerDstMesh` bakeDeformerDstMeshControl;
+    intSliderGrp -edit -value `optionVar -query bakeDeformerMaxInfluences` bakeDeformerMaxInfluencesControl;
+    intSliderGrp -edit -value `optionVar -query bakeDeformerSmoothWeights` bakeDeformerSmoothWeightsControl;
+    floatSliderGrp -edit -value `optionVar -query bakeDeformerPruneWeights` bakeDeformerPruneWeightsControl;
+    checkBoxGrp -edit -value1 `optionVar -query bakeDeformerCustomRange` bakeDeformerCustomRangeControl;
+    floatFieldGrp -edit -value1 `optionVar -query bakeDeformerStart` -value2 `optionVar -query bakeDeformerEnd`
+        bakeDeformerRangeControl;
+    bakeDeformerCallback_rangeOfMotionChanged();
+}
+
+// Keeps what the option box shows, and bakes when $doIt.
+global proc bakeDeformerCallback(string $parent, int $doIt)
+{
+    bakeDeformerSaveOptionVars($parent);
+    if ($doIt) {
+        performBakeDeformer 0;
+        addToRecentCommandQueue "performBakeDeformer 0" "BakeDeformer";
+    }
+}
+
+proc performBakeDeformer_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true bakeDeformerOptions`;
+    textFieldButtonGrp -label "Source skeleton:" -buttonLabel "Selected" -buttonCommand "bakeDeformerCallback_srcButton"
+        bakeDeformerSrcSkeletonControl;
+    textFieldButtonGrp -label "Source mesh:" -buttonLabel "Selected" -buttonCommand "bakeDeformerCallback_srcButton"
+        bakeDeformerSrcMeshControl;
+    textFieldButtonGrp -label "Destination skeleton:" -buttonLabel "Selected"
+        -buttonCommand "bakeDeformerCallback_dstButton" bakeDeformerDstSkeletonControl;
+    textFieldButtonGrp -label "Destination mesh:" -buttonLabel "Selected"
+        -buttonCommand "bakeDeformerCallback_dstButton" bakeDeformerDstMeshControl;
+    intSliderGrp -label "Max influences:" -field true -minValue 1 -maxValue 10 bakeDeformerMaxInfluencesControl;
+    intSliderGrp -label "Smoothing iterations:" -field true -minValue 0 -maxValue 10 bakeDeformerSmoothWeightsControl;
+    floatSliderGrp -label "Prune weights below:" -field true -minValue 0 -maxValue 0.1 bakeDeformerPruneWeightsControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use the frames given as the range of motion"
+        -changeCommand "bakeDeformerCallback_rangeOfMotionChanged" bakeDeformerCustomRangeControl;
+    floatFieldGrp -label "Start/End:" -numberOfFields 2 bakeDeformerRangeControl;
+    button -label "Bake Range of Motion" -command ("bakeDeformerCallback_bakeRangeOfMotion " + $parent);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Bake" -command ("bakeDeformerCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("bakeDeformerCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("bakeDeformerSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Bake Deformers to Skin Weights Options");
+    setOptionBoxHelpTag("BakeDeformer");
+    bakeDeformerSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performBakeDeformer(int $action)
+{
+    if ($action == 1) {
+        performBakeDeformer_optionBox();
+        return "";
+    }
+    string $subjects[] = performBakeDeformer_subjects();
+    string $cmd = performBakeDeformer_command($subjects);
+    if ($action == 0) {
+        if ($subjects[0] == "" || $subjects[1] == "")
+            error "Select the source skeleton's root joint and the mesh it deforms, or name them in the option box.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}

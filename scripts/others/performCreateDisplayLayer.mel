@@ -1,0 +1,91 @@
+// performCreateDisplayLayer: Layers > Create Display Layer: createDisplayLayer makes a display layer of the given name
+// (the next free layerN when none), holding the selected objects or empty, and the current layer when asked. The
+// settings are kept in optionVars.
+
+proc performCreateDisplayLayer_options(int $force)
+{
+    optionVar -init $force -category "Layers.Create Display Layer"
+        -sv createDisplayLayerName ""
+        -iv createDisplayLayerEmpty 0
+        -iv createDisplayLayerMakeCurrent 0
+        -iv createDisplayLayerNoRecurse 0;
+}
+
+proc string performCreateDisplayLayer_command()
+{
+    performCreateDisplayLayer_options(0);
+    string $cmd = "createDisplayLayer";
+    string $name = `optionVar -query createDisplayLayerName`;
+    if ($name != "")
+        $cmd += " -name \"" + $name + "\"";
+    if (`optionVar -query createDisplayLayerEmpty`)
+        $cmd += " -empty";
+    if (`optionVar -query createDisplayLayerMakeCurrent`)
+        $cmd += " -makeCurrent";
+    if (`optionVar -query createDisplayLayerNoRecurse`)
+        $cmd += " -noRecurse";
+    return $cmd;
+}
+
+global proc createDisplayLayerSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateDisplayLayer_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query createDisplayLayerName` createDisplayLayerNameField;
+    radioButtonGrp -edit -select (`optionVar -query createDisplayLayerEmpty` ? 2 : 1) createDisplayLayerMembersRadio;
+    checkBoxGrp -edit
+        -value1 `optionVar -query createDisplayLayerMakeCurrent`
+        -value2 `optionVar -query createDisplayLayerNoRecurse`
+        createDisplayLayerBoxes;
+}
+
+global proc createDisplayLayerCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue createDisplayLayerName `textFieldGrp -query -text createDisplayLayerNameField`;
+    optionVar -intValue createDisplayLayerEmpty (`radioButtonGrp -query -select createDisplayLayerMembersRadio` == 2);
+    optionVar -intValue createDisplayLayerMakeCurrent `checkBoxGrp -query -value1 createDisplayLayerBoxes`;
+    optionVar -intValue createDisplayLayerNoRecurse `checkBoxGrp -query -value2 createDisplayLayerBoxes`;
+    if ($doIt) {
+        performCreateDisplayLayer 0;
+        addToRecentCommandQueue "performCreateDisplayLayer 0" "CreateDisplayLayer";
+    }
+}
+
+proc performCreateDisplayLayer_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true createDisplayLayerOptions`;
+    textFieldGrp -label "Name:" createDisplayLayerNameField;
+    radioButtonGrp -label "Members:" -numberOfRadioButtons 2 -labelArray2 "Selected objects" "Empty"
+        createDisplayLayerMembersRadio;
+    checkBoxGrp -label "" -numberOfCheckBoxes 2 -vertical -labelArray2 "Make current" "Selected objects only, not their children"
+        createDisplayLayerBoxes;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("createDisplayLayerCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("createDisplayLayerCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createDisplayLayerSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Create Display Layer Options");
+    setOptionBoxHelpTag("CreateDisplayLayer");
+    createDisplayLayerSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 makes the layer and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performCreateDisplayLayer(int $action)
+{
+    if ($action == 1) {
+        performCreateDisplayLayer_optionBox();
+        return "";
+    }
+    string $cmd = performCreateDisplayLayer_command();
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

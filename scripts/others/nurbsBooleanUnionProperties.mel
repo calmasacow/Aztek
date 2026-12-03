@@ -1,0 +1,6 @@
+// nurbsBooleanUnionProperties: the tool settings sheet asks for the controls of the Boolean Union Tool.
+
+global proc nurbsBooleanUnionProperties()
+{
+    scriptCtxCommonProperties();
+}

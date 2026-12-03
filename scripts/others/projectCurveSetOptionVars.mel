@@ -1,0 +1,12 @@
+// projectCurveSetOptionVars: makes Project Curve on Surface's optionVars that are missing, or puts them all back to
+// their defaults with $forceFactorySettings.
+
+global proc projectCurveSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Project Curve on Surface"
+        -iv projectCurveUseNormal 0
+        -fv projectCurveDirectionX 0.0
+        -fv projectCurveDirectionY 0.0
+        -fv projectCurveDirectionZ 1.0
+        -fv projectCurveTolerance 0.01;
+}

@@ -287,6 +287,7 @@ protected:
 AZ_ARRAY(MIntArray, int)
 AZ_ARRAY(MUintArray, unsigned int)
 AZ_ARRAY(MInt64Array, int64_t)
+AZ_ARRAY(MUint64Array, uint64_t)
 AZ_ARRAY(MDoubleArray, double)
 AZ_ARRAY(MFloatArray, float)
 AZ_ARRAY(MCallbackIdArray, MCallbackId)

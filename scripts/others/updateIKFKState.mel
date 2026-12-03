@@ -1,0 +1,34 @@
+// getIKFKJointRotations and setIKFKJointRotations: the rotations of the joints an IK handle moves, from its start joint
+// down to its end effector's joint, three to a joint; and setting them back from such a list, for switching between IK
+// and FK without the chain jumping.
+
+proc string[] updateIKFKState_chain(string $handle)
+{
+    string $chain[];
+    string $joints[] = `ikHandle -query -jointList $handle`;
+    string $effector = `ikHandle -query -endEffector $handle`;
+    string $endJoint[] = `listConnections -source true -destination false ($effector + ".translateX")`;
+    $chain = $joints;
+    if (size($endJoint) && !stringArrayContains($endJoint[0], $chain))
+        $chain[size($chain)] = $endJoint[0];
+    return $chain;
+}
+
+global proc float[] getIKFKJointRotations(string $handle)
+{
+    float $rot[];
+    for ($j in updateIKFKState_chain($handle)) {
+        float $r[] = `getAttr ($j + ".rotate")`;
+        $rot[size($rot)] = $r[0];
+        $rot[size($rot)] = $r[1];
+        $rot[size($rot)] = $r[2];
+    }
+    return $rot;
+}
+
+global proc setIKFKJointRotations(string $handle, float $rot[])
+{
+    string $chain[] = updateIKFKState_chain($handle);
+    for ($i = 0; $i < size($chain) && $i * 3 + 2 < size($rot); $i++)
+        setAttr ($chain[$i] + ".rotate") $rot[$i * 3] $rot[$i * 3 + 1] $rot[$i * 3 + 2];
+}

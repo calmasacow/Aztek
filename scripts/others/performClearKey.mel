@@ -1,0 +1,7 @@
+// performClearKey: the older entry to Delete Keys, kept for scripts and shelf buttons: the action, selection connection
+// and the Delete Channels flag go on to performClearKeyArgList as its version 1 list.
+
+global proc string performClearKey(int $action, string $selectionConnection, int $fromDeleteChannels)
+{
+    return performClearKeyArgList("1", {(string)$action, $selectionConnection, (string)$fromDeleteChannels, "1"});
+}

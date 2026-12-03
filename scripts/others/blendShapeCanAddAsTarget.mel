@@ -1,0 +1,22 @@
+// blendShapeCanAddAsTarget: 1 when $node can become a blend shape target: a mesh, NURBS surface or curve, or lattice
+// shape that is not an intermediate object, or a transform with one under it. 0 otherwise.
+
+global proc int blendShapeCanAddAsTarget(string $node)
+{
+    if (!`objExists $node`)
+        return 0;
+    string $kinds[] = {"mesh", "nurbsSurface", "nurbsCurve", "lattice"};
+    string $shapes[];
+    if (stringArrayContains(`nodeType $node`, $kinds))
+        $shapes = {$node};
+    else
+        $shapes = `listRelatives -shapes -path -noIntermediate $node`;
+    for ($s in $shapes) {
+        if (!stringArrayContains(`nodeType $s`, $kinds))
+            continue;
+        if (`attributeQuery -node $s -exists intermediateObject` && `getAttr ($s + ".intermediateObject")`)
+            continue;
+        return 1;
+    }
+    return 0;
+}

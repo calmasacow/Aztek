@@ -1,0 +1,6 @@
+// applicationName: the application's name, as about -application gives it.
+
+global proc string applicationName()
+{
+    return `about -application`;
+}

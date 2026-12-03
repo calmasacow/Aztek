@@ -13,3 +13,21 @@ global proc deleteShadingGroupsAndMaterials()
             deleteIfNotReferenced($n);
     }
 }
+
+// deleteShadingGroups: deletes the shading groups of $sets, all but the default ones and those that can't be deleted.
+global proc deleteShadingGroups(string $sets[])
+{
+    for ($sg in $sets) {
+        if (!`objExists $sg` || `nodeType $sg` != "shadingEngine")
+            continue;
+        if (size(`ls -undeletable $sg`))
+            continue;
+        deleteIfNotReferenced($sg);
+    }
+}
+
+// resetDefaultShadingGroup: puts $geometry (objects or faces) back in the default shading group.
+global proc resetDefaultShadingGroup(string $geometry)
+{
+    sets -edit -forceElement initialShadingGroup $geometry;
+}

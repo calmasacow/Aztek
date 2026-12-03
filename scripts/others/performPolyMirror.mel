@@ -1,0 +1,115 @@
+// performPolyMirror: Mesh > Mirror: polyMirrorFace reflects the selected meshes across a plane through the bounding
+// box, the object's pivot or the world origin, cutting off what lies past the plane first when asked to, and welds or
+// leaves open the seam. The settings are kept in optionVars.
+
+proc performPolyMirror_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Mirror"
+        -iv polyMirrorCutMesh 1
+        -iv polyMirrorAxisPosition 2
+        -fv polyMirrorOffset 0.0
+        -iv polyMirrorAxis 0
+        -iv polyMirrorDirection 1
+        -iv polyMirrorMergeMode 1
+        -fv polyMirrorMergeThreshold 0.001
+        -iv polyMirrorFlipUVs 0;
+}
+
+proc string performPolyMirror_command()
+{
+    performPolyMirror_options(0);
+    return "polyMirrorFace -constructionHistory 1"
+        + " -cutMesh " + `optionVar -query polyMirrorCutMesh`
+        + " -mirrorAxis " + `optionVar -query polyMirrorAxisPosition`
+        + " -mirrorPosition " + `optionVar -query polyMirrorOffset`
+        + " -axis " + `optionVar -query polyMirrorAxis`
+        + " -axisDirection " + `optionVar -query polyMirrorDirection`
+        + " -mergeMode " + `optionVar -query polyMirrorMergeMode`
+        + " -mergeThreshold " + `optionVar -query polyMirrorMergeThreshold`
+        + " -flipUVs " + `optionVar -query polyMirrorFlipUVs`;
+}
+
+// The merge threshold only counts when border vertices are merged.
+global proc updateThreshold()
+{
+    if (`optionMenuGrp -exists polyMirrorMergeMenu`)
+        floatSliderGrp -edit -enable (`optionMenuGrp -query -select polyMirrorMergeMenu` == 2) polyMirrorThresholdSlider;
+}
+
+global proc performPolyMirrorSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyMirror_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query polyMirrorCutMesh` polyMirrorCutBox;
+    radioButtonGrp -edit -select (`optionVar -query polyMirrorAxisPosition` + 1) polyMirrorPositionRadio;
+    floatSliderGrp -edit -value `optionVar -query polyMirrorOffset` polyMirrorOffsetSlider;
+    radioButtonGrp -edit -select (`optionVar -query polyMirrorAxis` + 1) polyMirrorAxisRadio;
+    radioButtonGrp -edit -select (`optionVar -query polyMirrorDirection` ? 1 : 2) polyMirrorDirectionRadio;
+    int $merge = `optionVar -query polyMirrorMergeMode`;
+    optionMenuGrp -edit -select ($merge + 1) polyMirrorMergeMenu;
+    floatSliderGrp -edit -value `optionVar -query polyMirrorMergeThreshold` polyMirrorThresholdSlider;
+    updateThreshold();
+    checkBoxGrp -edit -value1 `optionVar -query polyMirrorFlipUVs` polyMirrorFlipUVsBox;
+}
+
+global proc performPolyMirrorCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyMirrorCutMesh `checkBoxGrp -query -value1 polyMirrorCutBox`;
+    optionVar -intValue polyMirrorAxisPosition (`radioButtonGrp -query -select polyMirrorPositionRadio` - 1);
+    optionVar -floatValue polyMirrorOffset `floatSliderGrp -query -value polyMirrorOffsetSlider`;
+    optionVar -intValue polyMirrorAxis (`radioButtonGrp -query -select polyMirrorAxisRadio` - 1);
+    optionVar -intValue polyMirrorDirection (`radioButtonGrp -query -select polyMirrorDirectionRadio` == 1);
+    optionVar -intValue polyMirrorMergeMode (`optionMenuGrp -query -select polyMirrorMergeMenu` - 1);
+    optionVar -floatValue polyMirrorMergeThreshold `floatSliderGrp -query -value polyMirrorThresholdSlider`;
+    optionVar -intValue polyMirrorFlipUVs `checkBoxGrp -query -value1 polyMirrorFlipUVsBox`;
+    if ($doIt) {
+        performPolyMirror 0;
+        addToRecentCommandQueue "performPolyMirror 0" "PolygonMirror";
+    }
+}
+
+proc performPolyMirror_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyMirrorOptions`;
+    checkBoxGrp -label "Cut geometry:" -numberOfCheckBoxes 1 -label1 "" polyMirrorCutBox;
+    radioButtonGrp -label "Mirror axis position:" -numberOfRadioButtons 3 -labelArray3 "Bounding box" "Object" "World"
+        polyMirrorPositionRadio;
+    floatSliderGrp -label "Offset:" -field true -minValue -10 -maxValue 10 polyMirrorOffsetSlider;
+    radioButtonGrp -label "Mirror axis:" -numberOfRadioButtons 3 -labelArray3 "X" "Y" "Z" polyMirrorAxisRadio;
+    radioButtonGrp -label "Mirror direction:" -numberOfRadioButtons 2 -labelArray2 "+" "-" polyMirrorDirectionRadio;
+    optionMenuGrp -label "Border:" -changeCommand "updateThreshold" polyMirrorMergeMenu;
+        menuItem -label "Do not merge borders";
+        menuItem -label "Merge border vertices";
+        menuItem -label "Bridge border edges";
+    floatSliderGrp -label "Merge threshold:" -field true -minValue 0 -maxValue 1 polyMirrorThresholdSlider;
+    checkBoxGrp -label "UV settings:" -numberOfCheckBoxes 1 -label1 "Flip UVs" polyMirrorFlipUVsBox;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Mirror" -command ("performPolyMirrorCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyMirrorCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyMirrorSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Mirror Options");
+    setOptionBoxHelpTag("PolygonMirror");
+    performPolyMirrorSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 mirrors the selected meshes and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performPolyMirror(int $option)
+{
+    if ($option == 1) {
+        performPolyMirror_optionBox();
+        return "";
+    }
+    string $cmd = performPolyMirror_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "o", 0);
+    return $cmd;
+}

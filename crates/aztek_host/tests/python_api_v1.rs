@@ -232,6 +232,27 @@ print(found)
     );
 }
 
+fn face_vertex_refresh() {
+    fresh();
+    expect(
+        r#"
+cmds.polyPlane(n="pl", sx=2, sy=1, ch=False)
+sel = om.MSelectionList(); sel.add("pl"); dp = om.MDagPath(); sel.getDagPath(0, dp)
+dp.extendToShape()
+it = om.MItMeshFaceVertex(dp)
+it.next()
+index = it.vertexId()
+point = it.position()
+om.MFnMesh(dp).setPoint(index, om.MPoint(point.x, point.y + 1, point.z))
+assert it.updateSurface() is None
+assert it.geomChanged() is None
+assert it.vertexId() == index and it.position().y == point.y + 1
+assert cmds.pointPosition("pl.vtx[%d]" % index, w=True)[1] == point.y + 1
+"#,
+        &[],
+    );
+}
+
 fn plugs_and_commands() {
     fresh();
     expect(
@@ -432,6 +453,81 @@ print(it.getColorIndex(iq, "missing") is None, om.MScriptUtil.getInt(iq))
     );
 }
 
+fn dag_colours_and_sets() {
+    fresh();
+    // MFnDagNode: object colour, drawing overrides and the colours the node draws in.
+    expect(
+        r#"
+cmds.polyCube(n="box")
+sel = om.MSelectionList(); sel.add("box"); dp = om.MDagPath(); sel.getDagPath(0, dp); dp.extendToShape()
+fn = om.MFnDagNode(dp)
+print(fn.objectColorIndex(), fn.objectColor(), fn.objectColorType(), fn.usingObjectColor())
+print(fn.setObjectColor(3) is None, fn.objectColorIndex(), fn.objectColor())
+print(fn.setUseObjectColor(True) is None, fn.usingObjectColor(), fn.objectColorType() == om.MFnDagNode.kUseIndexColor)
+print(fn.setObjectColorType(om.MFnDagNode.kUseRGBColor) is None, fn.objectColorType() == om.MFnDagNode.kUseRGBColor)
+print(fn.setObjectColor(om.MColor(1, 0, 0)) is None, round(cmds.getAttr("boxShape.objectColorR"), 4))
+print(fn.setUseObjectColor(False) is None, fn.objectColorType() == om.MFnDagNode.kUseDefaultColor)
+print(fn.drawOverrideEnabled(), fn.drawOverrideIsReference(), fn.drawOverrideIsTemplate())
+c = om.MColor(0.25, 0.5, 0.75); print(fn.drawOverrideColor(c), round(c.r, 4))
+cmds.setAttr("boxShape.overrideEnabled", 1); cmds.setAttr("boxShape.overrideColor", 13)
+print(fn.drawOverrideEnabled(), fn.drawOverrideIsReference(), fn.drawOverrideIsTemplate())
+print(fn.drawOverrideColor(c), round(c.r, 4), round(c.g, 4))
+cmds.setAttr("boxShape.overrideDisplayType", 2); print(fn.drawOverrideIsReference(), fn.drawOverrideIsTemplate())
+cmds.setAttr("boxShape.overrideDisplayType", 1); print(fn.drawOverrideIsReference(), fn.drawOverrideIsTemplate())
+cmds.setAttr("boxShape.overrideEnabled", 0); cmds.select(clear=True)
+print(fn.usingHiliteColor(), 0.0 <= fn.dormantColor().r <= 1.0, 0.0 <= fn.activeColor().r <= 1.0)
+cmds.select("box")
+print(fn.usingHiliteColor(), round(fn.hiliteColor().r, 4), round(fn.hiliteColor().g, 4))
+"#,
+        &[
+            "0 0 0 False",
+            "True 3 3",
+            "True True True",
+            "True True",
+            "True 1.0",
+            "True True",
+            "False False False",
+            "False 0.25",
+            "True False False",
+            "True 1.0 0.0",
+            "True False",
+            "False True",
+            "False True True",
+            "True 0.3176 1.0",
+        ],
+    );
+    // MFnDagNode: the sets a shape belongs to, whole or by component, and the renderable-only filter.
+    expect(
+        r#"
+cmds.polyCube(n="box")
+cmds.sets("boxShape", n="wholeSet")
+cmds.sets("box.f[0:1]", n="faceSet")
+sel = om.MSelectionList(); sel.add("box"); dp = om.MDagPath(); sel.getDagPath(0, dp); dp.extendToShape()
+fn = om.MFnDagNode(dp)
+sets = om.MObjectArray(); comps = om.MObjectArray()
+print(fn.getConnectedSetsAndMembers(0, sets, comps, False) is None, sets.length() == comps.length(), sets.length() >= 2)
+names = [om.MFnDependencyNode(sets[i]).name() for i in range(sets.length())]
+print("wholeSet" in names, "faceSet" in names)
+i = names.index("faceSet")
+els = om.MIntArray(); om.MFnSingleIndexedComponent(comps[i]).getElements(els)
+print(comps[i].isNull(), comps[i].apiType() == om.MFn.kMeshPolygonComponent, list(els))
+j = names.index("wholeSet")
+print(comps[j].isNull())
+only = om.MObjectArray(); empty = om.MObjectArray()
+fn.getConnectedSetsAndMembers(0, only, empty, True)
+render = [om.MFnDependencyNode(only[k]).name() for k in range(only.length())]
+print(render.count("wholeSet"), render.count("faceSet"), "initialShadingGroup" in render)
+"#,
+        &[
+            "True True True",
+            "True True",
+            "False True [0, 1]",
+            "True",
+            "0 0 True",
+        ],
+    );
+}
+
 fn wrapper_aliases() {
     fresh();
     // MFnNurbsSurface: the 1.0 CV getters fill caller storage and fail as RuntimeError.
@@ -599,10 +695,12 @@ fn python_api_v1() {
     transforms_and_values();
     meshes();
     iterators();
+    face_vertex_refresh();
     plugs_and_commands();
     curves_and_skins();
     name_aliases();
     face_vertex_tangents_and_colours();
+    dag_colours_and_sets();
     wrapper_aliases();
     plugins();
 }

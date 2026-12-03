@@ -1,0 +1,91 @@
+// performDisplaySmoothnessCustom: Display > NURBS > Custom Smoothness. displaySmoothness draws the selected surfaces
+// (or every one) with the isoparm divisions and points per span the option box sets, kept in optionVars. The action
+// is 0 to apply, 1 for the option box and 2 to only return the command; the command is returned for 0 and 2.
+
+proc performDisplaySmoothnessCustom_options(int $force)
+{
+    optionVar -init $force -category "Display.NURBS.Custom Smoothness"
+        -iv displaySmoothnessCustomAll 0
+        -iv displaySmoothnessCustomDivisionsU 1
+        -iv displaySmoothnessCustomDivisionsV 1
+        -iv displaySmoothnessCustomPointsWire 8
+        -iv displaySmoothnessCustomPointsShaded 2;
+}
+
+proc string performDisplaySmoothnessCustom_command()
+{
+    performDisplaySmoothnessCustom_options(0);
+    string $cmd = "displaySmoothness -full 1"
+        + " -divisionsU " + `optionVar -query displaySmoothnessCustomDivisionsU`
+        + " -divisionsV " + `optionVar -query displaySmoothnessCustomDivisionsV`
+        + " -pointsWire " + `optionVar -query displaySmoothnessCustomPointsWire`
+        + " -pointsShaded " + `optionVar -query displaySmoothnessCustomPointsShaded`;
+    if (`optionVar -query displaySmoothnessCustomAll`)
+        $cmd += " -all";
+    return $cmd;
+}
+
+global proc displaySmoothnessCustomSetup(string $parent, int $forceFactorySettings)
+{
+    performDisplaySmoothnessCustom_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query displaySmoothnessCustomAll` ? 2 : 1) displaySmoothnessCustomAffectRadio;
+    intSliderGrp -edit -value `optionVar -query displaySmoothnessCustomDivisionsU` displaySmoothnessCustomDivUSlider;
+    intSliderGrp -edit -value `optionVar -query displaySmoothnessCustomDivisionsV` displaySmoothnessCustomDivVSlider;
+    intSliderGrp -edit -value `optionVar -query displaySmoothnessCustomPointsWire` displaySmoothnessCustomWireSlider;
+    intSliderGrp -edit -value `optionVar -query displaySmoothnessCustomPointsShaded` displaySmoothnessCustomShadedSlider;
+}
+
+global proc displaySmoothnessCustomCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue displaySmoothnessCustomAll (`radioButtonGrp -query -select displaySmoothnessCustomAffectRadio` == 2);
+    optionVar -intValue displaySmoothnessCustomDivisionsU `intSliderGrp -query -value displaySmoothnessCustomDivUSlider`;
+    optionVar -intValue displaySmoothnessCustomDivisionsV `intSliderGrp -query -value displaySmoothnessCustomDivVSlider`;
+    optionVar -intValue displaySmoothnessCustomPointsWire `intSliderGrp -query -value displaySmoothnessCustomWireSlider`;
+    optionVar -intValue displaySmoothnessCustomPointsShaded `intSliderGrp -query -value displaySmoothnessCustomShadedSlider`;
+    if ($doIt) {
+        performDisplaySmoothnessCustom 0;
+        addToRecentCommandQueue "performDisplaySmoothnessCustom 0" "DisplaySmoothnessCustom";
+    }
+}
+
+// Opens the option box.
+global proc displaySmoothnessCustomOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true displaySmoothnessCustomOptionsLayout`;
+    radioButtonGrp -label "Affect:" -numberOfRadioButtons 2 -labelArray2 "Selected objects" "All objects"
+        displaySmoothnessCustomAffectRadio;
+    intSliderGrp -label "U divisions:" -field true -minValue 0 -maxValue 64 displaySmoothnessCustomDivUSlider;
+    intSliderGrp -label "V divisions:" -field true -minValue 0 -maxValue 64 displaySmoothnessCustomDivVSlider;
+    intSliderGrp -label "Points per span (wire):" -field true -minValue 1 -maxValue 64 displaySmoothnessCustomWireSlider;
+    intSliderGrp -label "Points per span (shaded):" -field true -minValue 1 -maxValue 64
+        displaySmoothnessCustomShadedSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Apply" -command ("displaySmoothnessCustomCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("displaySmoothnessCustomCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("displaySmoothnessCustomSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Custom Smoothness Options");
+    setOptionBoxHelpTag("DisplaySmoothnessCustom");
+    displaySmoothnessCustomSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performDisplaySmoothnessCustom(int $action)
+{
+    if ($action == 1) {
+        displaySmoothnessCustomOptions();
+        return "";
+    }
+    string $cmd = performDisplaySmoothnessCustom_command();
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

@@ -1,0 +1,9 @@
+// skinClusterChain: the skin clusters in $obj's history (a shape or its transform), nearest the shape first.
+
+global proc string[] skinClusterChain(string $obj)
+{
+    string $found[];
+    if (!`objExists $obj`)
+        return $found;
+    return `ls -type skinCluster (listHistory($obj))`;
+}

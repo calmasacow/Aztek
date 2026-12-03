@@ -1,0 +1,17 @@
+// plugMultiAttrs: the elements a multi attribute holds, as plugs: "node.attr" gives "node.attr[0]", "node.attr[3]" and
+// so on. A plug that isn't a multi, or holds none, gives nothing.
+
+global proc string[] plugMultiAttrs(string $plug)
+{
+    string $out[];
+    string $node = `match "^[^.]*" $plug`;
+    string $attr = `substring $plug (size($node) + 2) (size($plug))`;
+    if ($node == "" || $attr == "" || !`objExists $node` || !`attributeQuery -node $node -exists $attr`)
+        return $out;
+    if (!`attributeQuery -node $node -multi $attr`)
+        return $out;
+    int $indices[] = `getAttr -multiIndices $plug`;
+    for ($i in $indices)
+        $out[size($out)] = $plug + "[" + $i + "]";
+    return $out;
+}

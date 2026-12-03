@@ -1,0 +1,86 @@
+// performDuplicateSurface: Surfaces > Duplicate NURBS Patches: duplicateSurface copies the selected surface patches out
+// as surfaces of their own, with the settings of its option box kept in optionVars. $action is 0 to run on the
+// selection and return the command, 1 for the option box, 2 to only return the command, 3 for the option box of the
+// tool named $goToTool.
+
+proc performDuplicateSurface_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Duplicate NURBS Patches"
+        -iv duplicateSurfaceLocal 0;
+}
+
+proc string performDuplicateSurface_command()
+{
+    performDuplicateSurface_options(0);
+    return "duplicateSurface -constructionHistory " + `constructionHistory`
+        + " -local " + `optionVar -query duplicateSurfaceLocal`;
+}
+
+proc string[] performDuplicateSurface_targets()
+{
+    return `ls -selection`;
+}
+
+global proc duplicateSurfaceSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performDuplicateSurface_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query duplicateSurfaceLocal` duplicateSurfaceLocalControl;
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc duplicateSurfaceCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue duplicateSurfaceLocal `checkBoxGrp -query -value1 duplicateSurfaceLocalControl`;
+    if ($doIt == 1) {
+        performDuplicateSurface(0, $goToTool);
+        addToRecentCommandQueue("performDuplicateSurface(0, \"" + $goToTool + "\")", "DuplicateSurface");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performDuplicateSurface_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true duplicateSurfaceOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Local copy" duplicateSurfaceLocalControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Duplicate Tool" -command ("duplicateSurfaceCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Duplicate" -command ("duplicateSurfaceCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("duplicateSurfaceCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("duplicateSurfaceSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Duplicate NURBS Patches Tool Options" : "Duplicate NURBS Patches Options");
+    setOptionBoxHelpTag("DuplicateSurface");
+    duplicateSurfaceSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performDuplicateSurface(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performDuplicateSurface_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performDuplicateSurface_command();
+    if ($action == 0) {
+        string $targets[] = performDuplicateSurface_targets();
+        if (size($targets) < 1)
+            error "Select the surface patches to duplicate.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

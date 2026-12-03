@@ -1,0 +1,12 @@
+// offsetSurfacePreset: offsets each selected surface (offsetSurface) by $distance with $method (0 surface fit, 1 CV
+// fit) and history as given, whatever Offset Surface's option box holds.
+
+global proc offsetSurfacePreset(int $history, int $method, float $distance)
+{
+    string $surfaces[] = `filterExpand -selectionMask 10 -expand 1`;
+    if (!size($surfaces))
+        error "Select the surfaces to offset.";
+    for ($s in $surfaces)
+        evalEcho ("offsetSurface -constructionHistory " + $history + " -method " + $method + " -distance " + $distance
+            + " " + $s);
+}

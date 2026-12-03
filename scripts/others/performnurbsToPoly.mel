@@ -1,0 +1,78 @@
+// performnurbsToPoly: Modify > Convert > NURBS to Polygons: nurbsToPoly tessellates each selected surface with the
+// settings nurbsToPolygonsPref keeps, which the option box (nurbsToPolyAddOptions, nurbsToPolySetup and
+// nurbsToPolyCallback) shows and changes. With "attach multiple output meshes" on, the meshes made are united and
+// their vertices merged within the merge tolerance. $action is 0 to convert and return the command, 1 for the option
+// box, 2 to only return the command.
+
+proc string performnurbsToPoly_command()
+{
+    string $cmd = "nurbsToPoly -constructionHistory " + `constructionHistory`
+        + " -format " + `nurbsToPolygonsPref -query -format`
+        + " -polygonType " + `nurbsToPolygonsPref -query -polyType`
+        + " -polygonCount " + `nurbsToPolygonsPref -query -polyCount`
+        + " -chordHeightRatio " + `nurbsToPolygonsPref -query -chordHeightRatio`
+        + " -fractionalTolerance " + `nurbsToPolygonsPref -query -fraction`
+        + " -minEdgeLength " + `nurbsToPolygonsPref -query -minEdgeLen`
+        + " -delta " + `nurbsToPolygonsPref -query -delta3D`
+        + " -uType " + `nurbsToPolygonsPref -query -uType`
+        + " -uNumber " + `nurbsToPolygonsPref -query -uNumber`
+        + " -vType " + `nurbsToPolygonsPref -query -vType`
+        + " -vNumber " + `nurbsToPolygonsPref -query -vNumber`
+        + " -useChordHeight " + `nurbsToPolygonsPref -query -useChordHeight`
+        + " -chordHeight " + `nurbsToPolygonsPref -query -chordHeight`
+        + " -useChordHeightRatio " + `nurbsToPolygonsPref -query -useChordHeightRatio`
+        + " -edgeSwap " + `nurbsToPolygonsPref -query -edgeSwap`
+        + " -matchRenderTessellation " + `nurbsToPolygonsPref -query -matchRenderTessellation`;
+    return $cmd;
+}
+
+proc performnurbsToPoly_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true nurbsToPolyOptions`;
+    nurbsToPolyAddOptions($parent);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Tessellate" -command ("nurbsToPolyCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("nurbsToPolyCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("nurbsToPolySetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Convert NURBS to Polygons Options");
+    setOptionBoxHelpTag("NURBSToPolygons");
+    nurbsToPolySetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performnurbsToPoly(int $action)
+{
+    if ($action == 1) {
+        performnurbsToPoly_optionBox();
+        return "";
+    }
+    string $cmd = performnurbsToPoly_command();
+    if ($action != 0)
+        return $cmd;
+    string $surfaces[] = `filterExpand -selectionMask 10 -expand 1`;
+    if (!size($surfaces))
+        error "Select the surfaces to convert to polygons.";
+    string $meshes[];
+    for ($s in $surfaces) {
+        string $made[] = evalEcho($cmd + " " + $s);
+        if (size($made))
+            $meshes[size($meshes)] = $made[0];
+    }
+    if (`nurbsToPolygonsPref -query -merge` && size($meshes) > 1) {
+        string $united[] = evalEcho("polyUnite -constructionHistory " + `constructionHistory` + " "
+            + stringArrayToString($meshes, " "));
+        evalEcho ("polyMergeVertex -distance " + `nurbsToPolygonsPref -query -mergeTolerance` + " "
+            + $united[0] + ".vtx[*]");
+        select -replace $united[0];
+    } else if (size($meshes)) {
+        select -replace $meshes;
+    }
+    return $cmd;
+}

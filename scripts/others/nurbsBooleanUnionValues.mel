@@ -1,0 +1,7 @@
+// nurbsBooleanUnionValues: the tool settings sheet asks for the values the Boolean Union Tool shows.
+
+global proc nurbsBooleanUnionValues(string $toolName)
+{
+    performBoolean(3, 0, {" ", " "}, $toolName);
+    scriptCtxCommonValues($toolName);
+}

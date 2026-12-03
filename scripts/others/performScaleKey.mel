@@ -1,0 +1,7 @@
+// performScaleKey: the older entry to Scale Keys, kept for scripts and shelf buttons: the action and selection
+// connection go on to performScaleKeyArgList as its version 1 list.
+
+global proc string performScaleKey(int $action, string $selectionConnection)
+{
+    return performScaleKeyArgList("1", {(string)$action, $selectionConnection, "1"});
+}

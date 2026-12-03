@@ -1,0 +1,143 @@
+// performBakeResults: the older Bake Results of the main menu. Keys the selected objects' channels at a regular step
+// from what drives them, through bakeResults, over the time slider's range or a start and end, with the hierarchy,
+// channels, sampling and clean-up choices of the option box. The settings are kept in optionVars. $commandOptions is
+// added to the command as it stands, for callers that need more flags. The action is 0 to bake, 1 for the option box
+// and 2 to only return the command; the command is returned for 0 and 2.
+
+proc performBakeResults_options(int $force)
+{
+    optionVar -init $force -category "Animation.Key.Bake Results"
+        -iv bakeResultsTimeRange 1
+        -fv bakeResultsStart 1.0
+        -fv bakeResultsEnd 10.0
+        -fv bakeResultsSampleBy 1.0
+        -iv bakeResultsHierarchy 1
+        -iv bakeResultsChannels 1
+        -iv bakeResultsControlPoints 0
+        -iv bakeResultsShapes 1
+        -iv bakeResultsDisableImplicitControl 1
+        -iv bakeResultsPreserveOutsideKeys 0
+        -iv bakeResultsSparse 0;
+}
+
+proc string performBakeResults_command(string $commandOptions)
+{
+    performBakeResults_options(0);
+    string $cmd = "bakeResults -simulation 0";
+    if (`optionVar -query bakeResultsTimeRange` == 2)
+        $cmd += " -time \"" + `optionVar -query bakeResultsStart` + ":" + `optionVar -query bakeResultsEnd` + "\"";
+    else
+        $cmd += " -time \"" + `playbackOptions -query -minTime` + ":" + `playbackOptions -query -maxTime` + "\"";
+    $cmd += " -sampleBy " + `optionVar -query bakeResultsSampleBy`
+        + " -hierarchy " + (`optionVar -query bakeResultsHierarchy` == 2 ? "below" : "none")
+        + " -controlPoints " + `optionVar -query bakeResultsControlPoints`
+        + " -shape " + `optionVar -query bakeResultsShapes`
+        + " -disableImplicitControl " + `optionVar -query bakeResultsDisableImplicitControl`
+        + " -preserveOutsideKeys " + `optionVar -query bakeResultsPreserveOutsideKeys`
+        + " -sparseAnimCurveBake " + `optionVar -query bakeResultsSparse`;
+    if (`optionVar -query bakeResultsChannels` == 2) {
+        for ($a in selectedChannelBoxAttributes())
+            $cmd += " -attribute " + $a;
+    }
+    if ($commandOptions != "")
+        $cmd += " " + $commandOptions;
+    return $cmd;
+}
+
+global proc bakeResultsDoSelectionChanged()
+{
+    if (!`radioButtonGrp -exists bakeResultsTimeRangeRadio`)
+        return;
+    int $byRange = `radioButtonGrp -query -select bakeResultsTimeRangeRadio` == 2;
+    floatFieldGrp -edit -enable $byRange bakeResultsStartField;
+    floatFieldGrp -edit -enable $byRange bakeResultsEndField;
+}
+
+global proc bakeResultsSetup(string $parent, int $forceFactorySettings)
+{
+    performBakeResults_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query bakeResultsHierarchy` bakeResultsHierarchyRadio;
+    radioButtonGrp -edit -select `optionVar -query bakeResultsChannels` bakeResultsChannelsRadio;
+    radioButtonGrp -edit -select `optionVar -query bakeResultsTimeRange` bakeResultsTimeRangeRadio;
+    floatFieldGrp -edit -value1 `optionVar -query bakeResultsStart` bakeResultsStartField;
+    floatFieldGrp -edit -value1 `optionVar -query bakeResultsEnd` bakeResultsEndField;
+    floatFieldGrp -edit -value1 `optionVar -query bakeResultsSampleBy` bakeResultsSampleByField;
+    checkBoxGrp -edit
+        -value1 `optionVar -query bakeResultsControlPoints`
+        -value2 `optionVar -query bakeResultsShapes`
+        bakeResultsIncludeBoxes;
+    checkBoxGrp -edit -value1 `optionVar -query bakeResultsDisableImplicitControl` bakeResultsImplicitBox;
+    checkBoxGrp -edit -value1 `optionVar -query bakeResultsPreserveOutsideKeys` bakeResultsOutsideBox;
+    checkBoxGrp -edit -value1 `optionVar -query bakeResultsSparse` bakeResultsSparseBox;
+    bakeResultsDoSelectionChanged();
+}
+
+global proc bakeResultsCallback(string $parent, int $doIt, string $commandOptions, int $performAction)
+{
+    setParent $parent;
+    optionVar -intValue bakeResultsHierarchy `radioButtonGrp -query -select bakeResultsHierarchyRadio`;
+    optionVar -intValue bakeResultsChannels `radioButtonGrp -query -select bakeResultsChannelsRadio`;
+    optionVar -intValue bakeResultsTimeRange `radioButtonGrp -query -select bakeResultsTimeRangeRadio`;
+    optionVar -floatValue bakeResultsStart `floatFieldGrp -query -value1 bakeResultsStartField`;
+    optionVar -floatValue bakeResultsEnd `floatFieldGrp -query -value1 bakeResultsEndField`;
+    optionVar -floatValue bakeResultsSampleBy `floatFieldGrp -query -value1 bakeResultsSampleByField`;
+    optionVar -intValue bakeResultsControlPoints `checkBoxGrp -query -value1 bakeResultsIncludeBoxes`;
+    optionVar -intValue bakeResultsShapes `checkBoxGrp -query -value2 bakeResultsIncludeBoxes`;
+    optionVar -intValue bakeResultsDisableImplicitControl `checkBoxGrp -query -value1 bakeResultsImplicitBox`;
+    optionVar -intValue bakeResultsPreserveOutsideKeys `checkBoxGrp -query -value1 bakeResultsOutsideBox`;
+    optionVar -intValue bakeResultsSparse `checkBoxGrp -query -value1 bakeResultsSparseBox`;
+    if ($doIt && $performAction)
+        performBakeResults(0, $commandOptions);
+}
+
+proc performBakeResults_optionBox(string $commandOptions)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    setOptionBoxCommandName("bakeResults");
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true bakeResultsOptions`;
+    radioButtonGrp -label "Hierarchy:" -numberOfRadioButtons 2 -labelArray2 "Selected" "Below"
+        bakeResultsHierarchyRadio;
+    radioButtonGrp -label "Channels:" -numberOfRadioButtons 2 -labelArray2 "All keyable" "From Channel Box"
+        bakeResultsChannelsRadio;
+    radioButtonGrp -label "Time range:" -numberOfRadioButtons 2 -labelArray2 "Time slider" "Start/End"
+        -changeCommand "bakeResultsDoSelectionChanged" bakeResultsTimeRangeRadio;
+    floatFieldGrp -label "Start time:" -numberOfFields 1 bakeResultsStartField;
+    floatFieldGrp -label "End time:" -numberOfFields 1 bakeResultsEndField;
+    floatFieldGrp -label "Sample by:" -numberOfFields 1 bakeResultsSampleByField;
+    checkBoxGrp -label "Include:" -numberOfCheckBoxes 2 -vertical -labelArray2 "Control points" "Shapes"
+        bakeResultsIncludeBoxes;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Disable implicit control" bakeResultsImplicitBox;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Keep unbaked keys" bakeResultsOutsideBox;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Sparse curve bake" bakeResultsSparseBox;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quotedParent = "\"" + $parent + "\"";
+    string $quotedOptions = "\"" + encodeString($commandOptions) + "\"";
+    button -edit -label "Bake" -command ("bakeResultsCallback " + $quotedParent + " 1 " + $quotedOptions + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("bakeResultsCallback " + $quotedParent + " 0 " + $quotedOptions + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("bakeResultsSetup " + $quotedParent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Bake Results Options");
+    setOptionBoxHelpTag("BakeResults");
+    bakeResultsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performBakeResults(int $action, string $commandOptions)
+{
+    if ($action == 1) {
+        performBakeResults_optionBox($commandOptions);
+        return "";
+    }
+    string $cmd = performBakeResults_command($commandOptions);
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}
