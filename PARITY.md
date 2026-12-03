@@ -5105,3 +5105,6 @@ scenes: the same picture but for line edges.
 - 02/12/2026: hikSkeletonUtils' unit conversion, roll bone names, character and generator offsets, character scale,
   skeleton visibility and labels, joint selection and validation, unparenting, setting the joints from the character
   and setting their radius. The skeleton generator node, state and pair blend procedures remain.
+- Out of scope, decided 02/12/2026 and n/a in the ledger with their flags: the old subdivision surfaces (subdiv and
+  the subd commands), input devices and takes, the Time Editor, shots and the sequencer, blue pencil, and containers
+  and assemblies (the container command's missing flags too).
