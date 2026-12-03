@@ -603,6 +603,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/rebuildSurfaceSetOptionVars.mel", include_str!("../../../../scripts/others/rebuildSurfaceSetOptionVars.mel")),
     ("others/rebuildSurfaceToolScript.mel", include_str!("../../../../scripts/others/rebuildSurfaceToolScript.mel")),
     ("others/referenceEditorPanel.mel", include_str!("../../../../scripts/others/referenceEditorPanel.mel")),
+    ("others/relationshipEditor.mel", include_str!("../../../../scripts/others/relationshipEditor.mel")),
     ("others/removeAllUnusedSkinInfs.mel", include_str!("../../../../scripts/others/removeAllUnusedSkinInfs.mel")),
     ("others/removeFromCharacter.mel", include_str!("../../../../scripts/others/removeFromCharacter.mel")),
     ("others/removeUnusedForSkin.mel", include_str!("../../../../scripts/others/removeUnusedForSkin.mel")),
