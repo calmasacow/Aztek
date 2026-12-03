@@ -5113,3 +5113,9 @@ scenes: the same picture but for line edges.
   are Aztek's own, not checked against the reference; the option boxes are not checked in a running window.
   performPolyWedgeFace is left out: Aztek's selection holds one component type at a time, so faces and their axis
   edge cannot be selected together.
+- 03/12/2026: Skeleton, Skin and animation perform procedures with their option boxes: performSetPrefAngle and
+  performAssumePrefAngle over prefAngleTabBasic (prefAngleSetOptionVars, prefAngleSetup), performAddInfluence and
+  doAddInfluenceArgList, performRemoveInfluence and doRemoveInfluenceArgList (onto skinClusterInfluence),
+  performMaxInfluences, performSnapshot with snapshotEnabling, and performPathAnimation with pathAnimEnabling. The
+  optionVar names and defaults are Aztek's own, not checked against the reference; the option boxes are not checked
+  in a running window.

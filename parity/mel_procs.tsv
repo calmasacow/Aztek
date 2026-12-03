@@ -55,9 +55,9 @@ addHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing
 addHyperShadePanel		string $panel	hyperShadePanel.mel	missing	
 AddIkToControlSet		string $pControlSet, string $pIkEffector, int $pEffectorId, int $pEffectorSetId	fbxWrapper.mel	missing	
 addImageWindowPanel		string $whichPanel	imageWindowPanel.mel	missing	
-addInfluenceCallback		string $parent, int $doIt	performAddInfluence.mel	missing	
-addInfluenceOptions			performAddInfluence.mel	missing	
-addInfluenceSetup		string $parent, int $forceFactorySettings	performAddInfluence.mel	missing	
+addInfluenceCallback		string $parent, int $doIt	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
+addInfluenceOptions			performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
+addInfluenceSetup		string $parent, int $forceFactorySettings	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
 addJointAndEffector		string $joint, string $jointsArray[], string $effectorsArray[]	loadFullBodyIKFunctions.mel	missing	
 addMakeLiveEntries		string $menu, string $list[], int $slotId, int $addCmd	statusLine.mel	missing	
 addMapUIFrame		int $type	performSurfaceSampling.mel	missing	
@@ -5836,7 +5836,7 @@ doActivateClipArgList		string $version, string $args[]	doActivateClipArgList.mel
 doActivateFBIKPivot			doActivateFBIKPivot.mel	missing	
 doAddAnimationOffsetArgList	string	string $version, string $args[]	doAddAnimationOffsetArgList.mel	missing	
 doAddFBIKAuxEffectorToBodyPart			doAddFBIKAuxEffectorToBodyPart.mel	missing	
-doAddInfluenceArgList		int $version, string $args[]	doAddInfluenceArgList.mel	missing	
+doAddInfluenceArgList		int $version, string $args[]	doAddInfluenceArgList.mel	done	scripts/others/doAddInfluenceArgList.mel
 doAddMissingEffectors		string $typeFlag	doAddMissingEffectors.mel	missing	
 doAddToContainer		int $version, string $args[]	doAddToContainer.mel	missing	
 doAlembicExportArgList		string $version, string $args[]	doAlembicExportArgList.mel	missing	
@@ -6057,7 +6057,7 @@ doRemoveClipArgList		string $version, string $args[]	doRemoveClipArgList.mel	mis
 doRemoveConstraintTarget		string $version, string $args[]	doRemoveConstraintTarget.mel	missing	
 doRemoveDuplicateShadingNetworks	int	string $toRemove[], string $toKeep[]	removeDuplicateNetworksUtils.mel	missing	
 doRemoveFromContainer		int $version, string $args[]	doRemoveFromContainer.mel	missing	
-doRemoveInfluenceArgList		int $version, string $args[]	doRemoveInfluenceArgList.mel	missing	
+doRemoveInfluenceArgList		int $version, string $args[]	doRemoveInfluenceArgList.mel	done	scripts/others/doRemoveInfluenceArgList.mel
 doRemoveJoint			doRemoveJoint.mel	missing	
 doRemoveShotArgList		string $version, string $args[]	doRemoveShotArgList.mel	missing	
 doRemoveUnusedInfluencesArgList	int	int $version, string $args[]	doRemoveUnusedInfluencesArgList.mel	done	scripts/others/doRemoveUnusedInfluencesArgList.mel
@@ -9686,9 +9686,9 @@ materialTemplateOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	m
 materialTemplateOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	missing	
 materialTemplatesEnabled	int		materialTemplatesEnabled.mel	missing	
 matrixNodesInitStrings			matrixNodesInitStrings.mel	missing	
-maxInfluencesCallback		string $parent, int $doIt	performMaxInfluences.mel	missing	
-maxInfluencesOptions			performMaxInfluences.mel	missing	
-maxInfluencesSetup		string $parent, int $forceFactorySettings	performMaxInfluences.mel	missing	
+maxInfluencesCallback		string $parent, int $doIt	performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
+maxInfluencesOptions			performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
+maxInfluencesSetup		string $parent, int $forceFactorySettings	performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
 maya1_0_bugs_diagnostic			renderChecker.mel	missing	
 mayaBatchRender			mayaBatchRender.mel	missing	
 mayaBatchRenderProcedure		int $isInteractiveBatch, // interactive batch or command line rendering string $sceneName, // the original scene name before export string $layer, // render specific layer string $renderer, // use specific renderer is not empty string. string $option // optional arg to the render command	mayaBatchRenderProcedure.mel	missing	
@@ -10432,9 +10432,9 @@ pasteShotsAvailable	int		SequenceEdMenu.mel	missing
 pasteVertexWeightsCallback		string $parent, int $doIt	performPasteVertexWeights.mel	missing	
 pasteVertexWeightsOptions			performPasteVertexWeights.mel	missing	
 pasteVertexWeightsSetup		string $parent, int $forceFactorySettings	performPasteVertexWeights.mel	missing	
-pathAnimationCallback		string $parent, int $doIt	performPathAnimation.mel	missing	
-pathAnimationSetup		string $parent, int $forceFactorySettings	performPathAnimation.mel	missing	
-pathAnimEnabling		string $parent, int $widget	performPathAnimation.mel	missing	
+pathAnimationCallback		string $parent, int $doIt	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
+pathAnimationSetup		string $parent, int $forceFactorySettings	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
+pathAnimEnabling		string $parent, int $widget	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
 pathsBrowser		string $whichPath, // e.g. furFilesPath string $pathName, // e.g. FurFiles string $dirRule	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 pb3dPaint		int $mode	polyBrushControl.mel	missing	
 pbColorPaint		int $mode	polyBrushControl.mel	missing	
@@ -10495,7 +10495,7 @@ performActionLegacyBooleanOpChange			polyPerformAction.mel	done	scripts/others/p
 performAddAnimationOffset	string	int $action	performAddAnimationOffset.mel	missing	
 performAddCombinationShape	string	int $action	performAddCombinationShape.mel	missing	
 performAddFullBodyIk	string	int $action	performAddFullBodyIk.mel	missing	
-performAddInfluence	string	int $action	performAddInfluence.mel	missing	
+performAddInfluence	string	int $action	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
 performAddMissingEffectors	string	int $action	performAddMissingEffectors.mel	missing	
 performAddToContainer	string	int $action	performAddToContainer.mel	missing	
 performAimConstraint	string	int $action	performAimConstraint.mel	done	scripts/others/performAimConstraint.mel
@@ -10534,7 +10534,7 @@ performAreaLight	string	int $action	performAreaLight.mel	missing
 performAssignHairConstraint	string	int $action	performAssignHairConstraint.mel	missing	
 performAssignHairConstraintCallback		string $parent, int $doIt	performAssignHairConstraint.mel	missing	
 performAssignHairConstraintSetup		string $parent, int $forceFactorySettings	performAssignHairConstraint.mel	missing	
-performAssumePrefAngle	string	int $action	performAssumePrefAngle.mel	missing	
+performAssumePrefAngle	string	int $action	performAssumePrefAngle.mel	done	scripts/others/performAssumePrefAngle.mel
 performAttachCrv	string	int $action, string $goToTool	performAttachCrv.mel	missing	
 performAttachSrf	string	int $action, string $goToTool	performAttachSrf.mel	missing	
 performAutobindContainer	string	int $action	performAutobindContainer.mel	missing	
@@ -10802,7 +10802,7 @@ performMatchTransformSetup		string $parent, int $forceFactorySettings	performMat
 performMatchTranslate	string	int $action	performMatchTranslate.mel	done	scripts/others/performMatchTranslate.mel
 performMatchTranslateCallback		string $parent, int $doIt	performMatchTranslate.mel	partial	scripts/others/performMatchTranslate.mel; the option box is not checked in a running window
 performMatchTranslateSetup		string $parent, int $forceFactorySettings	performMatchTranslate.mel	partial	scripts/others/performMatchTranslate.mel; the option box is not checked in a running window
-performMaxInfluences	string	int $action	performMaxInfluences.mel	missing	
+performMaxInfluences	string	int $action	performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
 performMergeCacheClip	string	int $action, string $clipEd	performMergeCacheClip.mel	missing	
 performMirrorDeformerWeights	string	int $action	performMirrorDeformerWeights.mel	missing	
 performMirrorJoint	string	int $action	performMirrorJoint.mel	done	scripts/others/performMirrorJoint.mel
@@ -10852,7 +10852,7 @@ performPasteClip	string	int $action	performPasteClip.mel	missing
 performPasteKey	string	int $action, string $selectionConnection	performPasteKey.mel	missing	
 performPasteKeyArgList	string	string $version, string $args[]	performPasteKeyArgList.mel	missing	
 performPasteVertexWeights	string	int $action	performPasteVertexWeights.mel	missing	
-performPathAnimation	string	int $action	performPathAnimation.mel	missing	
+performPathAnimation	string	int $action	performPathAnimation.mel	done	scripts/others/performPathAnimation.mel
 performPeakRemover	string	int $action, string $selectionConnection	performPeakRemover.mel	missing	
 performPivotCycle		string $position	uvTkBuildTransformOptions.mel	missing	
 performPixelSnapOptions	string	int $action	performPixelSnapOptions.mel	missing	
@@ -11097,7 +11097,7 @@ performRelaxInitialStateSetup		string $parent, int $forceFactorySettings	perform
 performRemoveConstraintTarget	string	int $action	performRemoveConstraintTarget.mel	missing	
 performRemoveDynamicConstraint	string	int $flag, string $scope	performRemoveDynamicConstraint.mel	missing	
 performRemoveFromContainer	string	int $action	performRemoveFromContainer.mel	missing	
-performRemoveInfluence	string	int $action	performRemoveInfluence.mel	missing	
+performRemoveInfluence	string	int $action	performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
 performRemoveNCloth	string	int $flag, string $scope	performRemoveNCloth.mel	missing	
 performRemoveUnusedInfluences	string	int $action	performRemoveUnusedInfluences.mel	done	scripts/others/performRemoveUnusedInfluences.mel
 performRenameCurrentUVSet	string	int $option	performRenameCurrentUVSet.mel	missing	
@@ -11154,7 +11154,7 @@ performSetKeyframe	string	int $action	performSetKeyframe.mel	missing
 performSetKeyframeArgList	string	string $version, string $args[]	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
 performSetNClothStartState		int $setStartState	performSetNClothStartState.mel	missing	
 performSetOffsetObject			performSetOffsetObject.mel	missing	
-performSetPrefAngle	string	int $action	performSetPrefAngle.mel	missing	
+performSetPrefAngle	string	int $action	performSetPrefAngle.mel	done	scripts/others/performSetPrefAngle.mel
 performSetTangent	string	int $action	performSetTangent.mel	missing	
 performSetTimecode			performSetTimecode.mel	missing	
 performSetupLod	string	int $action	performSetupLod.mel	missing	
@@ -11184,7 +11184,7 @@ performSnapKeyArgList	string	int $version, string $args[]	performSnapKeyArgList.
 performSnapPtToPt	string	int $action	performSnapPtToPt.mel	missing	
 performSnapPtToPtCallback		string $parent, int $doIt	performSnapPtToPt.mel	missing	
 performSnapPtToPtSetup		string $parent, int $forceFactorySettings	performSnapPtToPt.mel	missing	
-performSnapshot	string	int $action	performSnapshot.mel	missing	
+performSnapshot	string	int $action	performSnapshot.mel	done	scripts/others/performSnapshot.mel
 performSoftMod	string[]	int $action, int $tryToReuse, int $useSuppliedCenter, float $suppliedCenter[]	performSoftMod.mel	missing	
 performSound		int $showOptionBox, string $node	performSound.mel	missing	
 performSplitClip	string	int $action, string $editor	performSplitClip.mel	missing	
@@ -11723,11 +11723,11 @@ precompExportTreeViewRenderLayerButtonClickCommand		string $toolName, string $it
 precompExportTreeViewRenderPassButtonClickCommand		string $toolName, string $item, int $onoff	performPrecompExport.mel	missing	
 precompExportUpdatePermanentScriptJob		string $toolName, string $tabLayout	performPrecompExport.mel	missing	
 preCutCopyScene		string $operation	cutCopyPaste.mel	missing	
-prefAngleAssumeCallback		string $parent, int $doIt	performAssumePrefAngle.mel	missing	
-prefAngleSetCallback		string $parent, int $doIt	performSetPrefAngle.mel	missing	
-prefAngleSetOptionVars		int $forceSettings	prefAngleTabBasic.mel	missing	
-prefAngleSetup		string $parent, int $forceSettings	prefAngleTabBasic.mel	missing	
-prefAngleTabBasic	string	string $parent	prefAngleTabBasic.mel	missing	
+prefAngleAssumeCallback		string $parent, int $doIt	performAssumePrefAngle.mel	done	scripts/others/performAssumePrefAngle.mel
+prefAngleSetCallback		string $parent, int $doIt	performSetPrefAngle.mel	done	scripts/others/performSetPrefAngle.mel
+prefAngleSetOptionVars		int $forceSettings	prefAngleTabBasic.mel	done	scripts/others/prefAngleTabBasic.mel
+prefAngleSetup		string $parent, int $forceSettings	prefAngleTabBasic.mel	done	scripts/others/prefAngleTabBasic.mel
+prefAngleTabBasic	string	string $parent	prefAngleTabBasic.mel	done	scripts/others/prefAngleTabBasic.mel
 prefAnimDefaultTangentWeightChanged			createPrefWndUI.mel	missing	
 prefAnimEdCadenceLineChanged			createPrefWndUI.mel	missing	
 prefAnimTangentsChanged		int $outTangent	createPrefWndUI.mel	missing	
@@ -12338,9 +12338,9 @@ removeHyperShadePanel		string $panel	hyperShadePanel.mel	missing
 removeIllegalCharacters	string	string $name	sequencerUtils.mel	missing	
 removeImageplane		string $shot	sequencerUtils.mel	missing	
 removeImageWindowPanel		string $whichPanel	imageWindowPanel.mel	missing	
-removeInfluenceCallback		string $parent, int $doIt	performRemoveInfluence.mel	missing	
-removeInfluenceOptions			performRemoveInfluence.mel	missing	
-removeInfluenceSetup		string $parent, int $forceFactorySettings	performRemoveInfluence.mel	missing	
+removeInfluenceCallback		string $parent, int $doIt	performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
+removeInfluenceOptions			performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
+removeInfluenceSetup		string $parent, int $forceFactorySettings	performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
 removeMaterialSoloing			removeMaterialSoloing.mel	missing	
 removeMenuItems		string $removeItemsAfter, string $removeItemsUpTo	removeMenuItems.mel	missing	
 removeMenuItemSafe		string $mainMenu, string $globVarName	addMenuItemSafe.mel	missing	
@@ -13841,9 +13841,9 @@ snappingEditorUpdate			snappingEditorUpdate.mel	missing
 snappingEditorWin			snappingEditorWin.mel	missing	
 snapPointToPoint		int $moveParent	snapPointToPoint.mel	missing	
 snapPointToPointGiven		string $objectList[], int $moveParent	snapPointToPointGiven.mel	missing	
-snapshotCallback		string $parent, int $doIt	performSnapshot.mel	missing	
-snapshotEnabling		string $parent, int $state	performSnapshot.mel	missing	
-snapshotSetup		string $parent, int $forceFactorySettings	performSnapshot.mel	missing	
+snapshotCallback		string $parent, int $doIt	performSnapshot.mel	done	scripts/others/performSnapshot.mel
+snapshotEnabling		string $parent, int $state	performSnapshot.mel	done	scripts/others/performSnapshot.mel
+snapshotSetup		string $parent, int $forceFactorySettings	performSnapshot.mel	done	scripts/others/performSnapshot.mel
 snapTogetherToolProperties			snapTogetherToolProperties.mel	missing	
 snapTogetherToolValues		string $toolName	snapTogetherToolValues.mel	missing	
 snapToGridChanged		int $bsnap, string $falloffName	falloffUtility.mel	missing	
