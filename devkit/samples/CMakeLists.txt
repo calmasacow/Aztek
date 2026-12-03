@@ -7,6 +7,13 @@ endif()
 
 find_package(AztekDevkit REQUIRED CONFIG PATHS "${CMAKE_CURRENT_SOURCE_DIR}/../cmake" NO_DEFAULT_PATH)
 
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(mstringarray ../tests/mstringarray.cpp)
+  target_link_libraries(mstringarray PRIVATE AztekDevkit::api)
+  add_test(NAME mstringarray COMMAND mstringarray)
+endif()
+
 aztek_add_plugin(helloCmd SOURCES helloCmd/helloCmd.cpp)
 aztek_add_plugin(scaleNode SOURCES scaleNode/scaleNode.cpp)
 aztek_add_plugin(rippleDeformer SOURCES rippleDeformer/rippleDeformer.cpp)

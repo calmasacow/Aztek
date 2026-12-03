@@ -289,8 +289,41 @@ AZ_ARRAY(MUintArray, unsigned int)
 AZ_ARRAY(MInt64Array, int64_t)
 AZ_ARRAY(MDoubleArray, double)
 AZ_ARRAY(MFloatArray, float)
-AZ_ARRAY(MStringArray, MString)
 AZ_ARRAY(MCallbackIdArray, MCallbackId)
+
+class MStringArray : public az::ArrayOf<MString> {
+public:
+    using Elem = MString;
+    using Iterator = iterator;
+    using ConstIterator = const_iterator;
+
+    MStringArray() = default;
+    MStringArray(unsigned int n, const MString& init = MString()) : ArrayOf(n, init) {}
+    MStringArray(const MString* src, unsigned int n) : ArrayOf(src, n) {}
+    MStringArray(const MStringArray& other) : ArrayOf(other) {}
+    MStringArray& operator=(const MStringArray& other) { v_ = other.v_; return *this; }
+
+    MString operator[](unsigned int index) const;
+    MString& operator[](unsigned int index);
+    MStatus set(const MString& element, unsigned int index);
+    MStatus set(char* element, unsigned int index);
+    MStatus setLength(unsigned int length);
+    MStatus remove(unsigned int index);
+    MStatus insert(const MString& element, unsigned int index);
+    MStatus append(const MString& element) { return insert(element, length()); }
+    MStatus get(MString out[]) const;
+    // The reference's signature returns borrowed pointers. Treat the strings as read-only.
+    MStatus get(char* out[]) const;
+    int indexOf(const MString& element) const;
+    void setSizeIncrement(unsigned int increment) { increment_ = increment; }
+    unsigned int sizeIncrement() const { return increment_; }
+    ConstIterator cbegin() const { return v_.cbegin(); }
+    ConstIterator cend() const { return v_.cend(); }
+
+private:
+    void reserveFor(size_t length);
+    unsigned int increment_ = 8;
+};
 
 std::ostream& operator<<(std::ostream& os, const MIntArray& a);
 std::ostream& operator<<(std::ostream& os, const MDoubleArray& a);
