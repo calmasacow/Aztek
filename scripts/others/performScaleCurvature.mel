@@ -1,0 +1,115 @@
+// performScaleCurvature: Curves > Scale Curvature: scales how far the CVs of the selected curves (or the curves of the
+// selected CVs) stand off the line from each curve's first CV to its last, by the factor its option box keeps in an
+// optionVar: above 1 the curve bends more, below 1 it flattens, 0 makes it straight. No CV moves further off the line
+// than the maximum curvature times the line's length. $action is 0 to scale, 1 for the option box, 2 to only return the
+// command.
+
+proc performScaleCurvature_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Scale Curvature"
+        -fv scaleCurvatureScale 1.0
+        -fv scaleCurvatureMaxCurvature 1.0;
+}
+
+proc string[] performScaleCurvature_curves()
+{
+    string $out[];
+    string $picked[] = `filterExpand -selectionMask 9 -selectionMask 28 -expand 0`;
+    for ($p in $picked) {
+        string $curve = match("^[^.]+", $p);
+        if (stringArrayCount($curve, $out) == 0)
+            $out[size($out)] = $curve;
+    }
+    return $out;
+}
+
+proc performScaleCurvature_curve(string $curve, float $scale, float $maxCurvature)
+{
+    string $cvs[] = `ls -flatten ($curve + ".cv[*]")`;
+    int $n = size($cvs);
+    if ($n < 3)
+        return;
+    float $a[] = `pointPosition -world $cvs[0]`;
+    float $b[] = `pointPosition -world $cvs[$n - 1]`;
+    vector $start = <<$a[0], $a[1], $a[2]>>;
+    vector $chord = <<$b[0], $b[1], $b[2]>> - $start;
+    float $length = mag($chord);
+    if ($length <= 0)
+        return;
+    vector $dir = unit($chord);
+    float $limit = $maxCurvature * $length;
+    for ($i = 1; $i < $n - 1; $i++) {
+        float $at[] = `pointPosition -world $cvs[$i]`;
+        vector $q = <<$at[0], $at[1], $at[2]>>;
+        vector $foot = $start + $dir * dot($q - $start, $dir);
+        vector $off = ($q - $foot) * $scale;
+        if ($maxCurvature > 0 && mag($off) > $limit)
+            $off = unit($off) * $limit;
+        vector $to = $foot + $off;
+        move -absolute -worldSpace ($to.x) ($to.y) ($to.z) $cvs[$i];
+    }
+}
+
+global proc performScaleCurvatureSetup(string $parent, int $forceFactorySettings)
+{
+    performScaleCurvature_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query scaleCurvatureScale` scaleCurvatureScaleControl;
+    floatSliderGrp -edit -value `optionVar -query scaleCurvatureMaxCurvature` scaleCurvatureMaxControl;
+}
+
+// Keeps what the option box shows; with $doIt, also scales.
+global proc performScaleCurvatureCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue scaleCurvatureScale `floatSliderGrp -query -value scaleCurvatureScaleControl`;
+    optionVar -floatValue scaleCurvatureMaxCurvature `floatSliderGrp -query -value scaleCurvatureMaxControl`;
+    if ($doIt) {
+        performScaleCurvature 0;
+        addToRecentCommandQueue "performScaleCurvature 0" "ScaleCurvature";
+    }
+}
+
+proc performScaleCurvature_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true scaleCurvatureOptions`;
+    floatSliderGrp -label "Scale factor:" -field true -minValue 0 -maxValue 3 -fieldMaxValue 1000
+        scaleCurvatureScaleControl;
+    floatSliderGrp -label "Max curvature:" -field true -minValue 0 -maxValue 2 -fieldMaxValue 1000
+        scaleCurvatureMaxControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Scale Curvature" -command ("performScaleCurvatureCallback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performScaleCurvatureCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performScaleCurvatureSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Scale Curvature Options");
+    setOptionBoxHelpTag("ScaleCurvature");
+    performScaleCurvatureSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performScaleCurvature(int $action)
+{
+    if ($action == 1) {
+        performScaleCurvature_optionBox();
+        return "";
+    }
+    performScaleCurvature_options(0);
+    if ($action == 0) {
+        string $curves[] = performScaleCurvature_curves();
+        if (!size($curves))
+            error "Select the curves to scale the curvature of.";
+        for ($c in $curves)
+            performScaleCurvature_curve($c, `optionVar -query scaleCurvatureScale`,
+                `optionVar -query scaleCurvatureMaxCurvature`);
+        select -replace $curves;
+    }
+    return "performScaleCurvature 0";
+}

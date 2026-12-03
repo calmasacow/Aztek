@@ -1,0 +1,26 @@
+// bevelPlusSetOptionVars: makes Bevel Plus's optionVars that are missing, or puts them all back to their defaults with
+// $forceFactorySettings. bevelPlusSides is 1 none, 2 the start, 3 the end, 4 both; bevelPlusCaps the same for the caps;
+// bevelPlusOutputPolygons 0 NURBS, 1 polygons, with the bevelPlusPoly* settings for the conversion.
+
+global proc bevelPlusSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Bevel Plus"
+        -iv bevelPlusAttach 1
+        -iv bevelPlusOutputPolygons 1
+        -fv bevelPlusTolerance 0.01
+        -iv bevelPlusSides 4
+        -fv bevelPlusWidth 0.1
+        -fv bevelPlusDepth 0.1
+        -fv bevelPlusExtrudeDepth 0.25
+        -iv bevelPlusCaps 4
+        -iv bevelPlusInsideCurves 0
+        -iv bevelPlusOuterStyle 1
+        -iv bevelPlusInnerStyle 1
+        -iv bevelPlusSameStyle 1
+        -iv bevelPlusPolyFormat 3
+        -iv bevelPlusPolyCount 200
+        -iv bevelPlusPolyTypeU 1
+        -iv bevelPlusPolyNumberU 1
+        -iv bevelPlusPolyTypeV 1
+        -iv bevelPlusPolyNumberV 1;
+}

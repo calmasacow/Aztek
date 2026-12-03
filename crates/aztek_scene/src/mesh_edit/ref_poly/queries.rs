@@ -58,6 +58,13 @@ pub(crate) fn parse_item(g: &mut crate::graph::Graph, text: &str) -> CmdResult<I
     let kind = &tail[..open];
     let parts: Vec<&str> = tail[open..].trim_start_matches('[').trim_end_matches(']').split("][").collect();
     if kind == "cv" {
+        // A surface's CVs are a grid, cv[u][v], kept as one id each, u by v.
+        if let Some(sh) = crate::surfaces::as_surface(g, id) {
+            g.evaluate();
+            let inner = tail[open..].trim_start_matches('[').trim_end_matches(']');
+            let ids = crate::surfaces::parse_cv_ranges(g, sh, inner).unwrap_or_default();
+            return Ok(Item::Cv(id, ids));
+        }
         return Ok(Item::Cv(id, range(parts[0], Index::MAX / 2)));
     }
     let Some(mesh) = components::as_mesh(g, id) else { fail!("{head} is not a mesh") };
@@ -916,6 +923,14 @@ fn filter_expand(s: &mut Session, a: &Args) -> CmdResult {
             Item::Edge(n, i) if wants(32) => comp(g, n, "e", &i),
             Item::Face(n, i) if wants(34) => comp(g, n, "f", &i),
             Item::Map(n, i) if wants(35) => comp(g, n, "map", &i),
+            // A surface's CVs are named by their place in the grid, cv[u][v].
+            Item::Cv(n, i) if wants(28) && crate::surfaces::as_surface(g, n).is_some() => {
+                let sh = crate::surfaces::as_surface(g, n).unwrap_or(n);
+                let stride = crate::surfaces::id_stride(g, sh).unwrap_or(1);
+                let head = path_of(g, n);
+                let list = if expand { crate::surfaces::format_cvs_flat(&i, stride) } else { crate::surfaces::format_cvs(&i, stride) };
+                out.extend(list.into_iter().map(|c| format!("{head}.{c}")));
+            }
             Item::Cv(n, i) if wants(28) => comp(g, n, "cv", &i),
             Item::VtxFace(n, v, f) if wants(70) => {
                 let head = path_of(g, n);

@@ -1,0 +1,19 @@
+// squareSrfPreset: fills between the three or four selected curves (squareSurface) with the settings given, whatever
+// Square's option box holds. $contType is every side's continuity (1 fixed, 2 tangent, 3 implied tangent); each
+// $rebuildN rebuilds that curve first; with $useGlobal the end point tolerance is $globalTol, otherwise $localTol.
+
+global proc squareSrfPreset(int $doHistory, int $contType, int $numChecks, int $polys, int $rebuild1, int $rebuild2,
+    int $rebuild3, int $rebuild4, int $useGlobal, float $globalTol, float $localTol)
+{
+    string $targets[] = `ls -selection`;
+    if (size($targets) < 3)
+        error "Select three or four curves that meet at their ends.";
+    evalEcho ("squareSurface -constructionHistory " + $doHistory
+        + " -continuityType1 " + $contType + " -continuityType2 " + $contType
+        + " -continuityType3 " + $contType + " -continuityType4 " + $contType
+        + " -curveFitCheckpoints " + $numChecks
+        + " -rebuildCurve1 " + $rebuild1 + " -rebuildCurve2 " + $rebuild2
+        + " -rebuildCurve3 " + $rebuild3 + " -rebuildCurve4 " + $rebuild4
+        + " -endPointTolerance " + ($useGlobal ? $globalTol : $localTol)
+        + " -polygon " + $polys + " " + stringArrayToString($targets, " "));
+}

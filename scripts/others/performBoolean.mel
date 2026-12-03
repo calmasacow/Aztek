@@ -1,0 +1,101 @@
+// performBoolean: Surfaces > Booleans > Union, Difference and Intersection: nurbsBoolean between a first and a second
+// set of NURBS surfaces. $opType is 0 union, 1 difference, anything else intersection. $list1 is the first set, the
+// rest of the selection being the second; a list of blanks stands for "the first selected surface, then the rest".
+// With Delete Inputs set in the option box the result keeps no history and the surfaces it came from are deleted.
+// $action is 0 to run on the selection and return the command, 1 for the option box, 2 to only return the command, 3
+// for the option box of the tool named $goToTool.
+
+proc performBoolean_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Booleans"
+        -iv nurbsBooleanDeleteInputs 0;
+}
+
+proc int performBoolean_op(int $opType)
+{
+    return ($opType == 0 || $opType == 1) ? $opType : 2;
+}
+
+proc string performBoolean_command(int $op)
+{
+    performBoolean_options(0);
+    int $history = `optionVar -query nurbsBooleanDeleteInputs` ? 0 : `constructionHistory`;
+    return "nurbsBoolean -constructionHistory " + $history + " -operation " + $op;
+}
+
+global proc nurbsBooleanSetup(string $parent, int $forceFactorySettings, int $whichOp, string $goToTool)
+{
+    performBoolean_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query nurbsBooleanDeleteInputs` nurbsBooleanDeleteInputsControl;
+}
+
+// Keeps what the option box shows. $doIt 1 then runs on the selection, 3 enters the tool $goToTool, 0 only keeps.
+global proc nurbsBooleanCallback(string $parent, int $doIt, int $whichOp, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue nurbsBooleanDeleteInputs `checkBoxGrp -query -value1 nurbsBooleanDeleteInputsControl`;
+    if ($doIt == 1) {
+        performBoolean(0, $whichOp, {" ", " "}, $goToTool);
+        addToRecentCommandQueue("performBoolean 0 " + $whichOp + " {\" \", \" \"} \"" + $goToTool + "\"", "Boolean");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performBoolean_optionBox(int $op, int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true nurbsBooleanOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Delete inputs" nurbsBooleanDeleteInputsControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $names[] = {"Union", "Difference", "Intersection"};
+    string $name = $names[$op];
+    string $tail = " " + $op + " \"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label ($name + " Tool") -command ("nurbsBooleanCallback " + $parent + " 3" + $tail)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label $name -command ("nurbsBooleanCallback " + $parent + " 1" + $tail) (getOptionBoxApplyBtn());
+    button -edit -command ("nurbsBooleanCallback " + $parent + " 0" + $tail + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("nurbsBooleanSetup " + $parent + " 1" + $tail) (getOptionBoxResetBtn());
+    setOptionBoxTitle("Boolean " + $name + ($inTool ? " Tool Options" : " Options"));
+    setOptionBoxHelpTag("Boolean" + $name);
+    nurbsBooleanSetup($parent, 0, $op, $goToTool);
+    showOptionBox();
+}
+
+global proc string performBoolean(int $action, int $opType, string $list1[], string $goToTool)
+{
+    int $op = performBoolean_op($opType);
+    if ($action == 1 || $action == 3) {
+        performBoolean_optionBox($op, $action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performBoolean_command($op);
+    if ($action == 0) {
+        string $picked[] = `ls -selection -objectsOnly`;
+        // The first set: the surfaces given, or the first one picked.
+        string $first[];
+        for ($s in $list1)
+            if (strip($s) != "")
+                $first[size($first)] = match("^[^.]+", $s);
+        if (!size($first) && size($picked))
+            $first = {$picked[0]};
+        string $second[] = stringArrayRemove($first, $picked);
+        if (!size($first) || !size($second))
+            error "Select the first surfaces, then the second.";
+        string $all[] = stringArrayCatenate($first, $second);
+        evalEcho ($cmd + " -nsrfsInFirstShell " + size($first) + " " + stringArrayToString($all, " "));
+        if (`optionVar -query nurbsBooleanDeleteInputs`)
+            delete $all;
+    }
+    return $cmd;
+}
