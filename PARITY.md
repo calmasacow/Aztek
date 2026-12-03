@@ -5644,3 +5644,7 @@ scenes: the same picture but for line edges.
   cache range callbacks, attribute and prefix lists, option capture and the AbcExport job runner. Implemented from the
   procedure names, signatures and the AbcExport public job flags; the reference script was not opened, held or compared
   against.
+- 03/12/2026: sculptMeshCacheProperties in full: the properties window, every brush space, clone, constraint,
+  direction, falloff, layer, mirror, paint, stamp and list control, plus stamp import, pick, clear, rotate, refresh and
+  view. Implemented from the procedure names, signatures and the sculptMeshCacheCtx public flags; the reference script
+  was not opened, held or compared against.

@@ -12755,7 +12755,7 @@ saveCurrentAsNamedLayout			panelEditor.mel	missing
 saveCurrentPanelLayout	string		saveCurrentPanelLayout.mel	missing	
 saveCurrentViewportFilter		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
 saveCurrentWorkspaceLayoutAs			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-saveCustomCurve		string $currCmd	sculptMeshCacheProperties.mel	missing	
+saveCustomCurve		string $currCmd	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 saveCustomCurveType		string $nodeAttr	createTypeFalloffCurve.mel	missing	
 saveEffectStateToFile		string $fileName	includeEffectsGlobals.mel	missing	
 saveEvalString		string $cmd	saveEvalString.mel	missing	
@@ -12840,40 +12840,40 @@ sculptKeyProperties			sculptKeyProperties.mel	missing
 sculptKeysSizeChange		string $parent, string $context	sculptKeyValues.mel	missing	
 sculptKeysStrengthChange		string $parent, string $context	sculptKeyValues.mel	missing	
 sculptKeyValues		string $context	sculptKeyValues.mel	missing	
-sculptMeshCacheBuildConstraintMenu		string $menu	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheClearStamp			sculptMeshCacheProperties.mel	missing	
+sculptMeshCacheBuildConstraintMenu		string $menu	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheClearStamp			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshCacheConvertMM			sculptMeshCacheConvertMM.mel	missing	
-sculptMeshCacheImportStamp			sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheImportStampCB	int	string $fileName, string $fileType	sculptMeshCacheProperties.mel	missing	
+sculptMeshCacheImportStamp			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheImportStampCB	int	string $fileName, string $fileType	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshCacheMirrorTopoPopup			sculptMeshCacheOptionsPopup.mel	missing	
-sculptMeshCacheMirrorValue			sculptMeshCacheProperties.mel	missing	
+sculptMeshCacheMirrorValue			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshCacheOptionsPopup			sculptMeshCacheOptionsPopup.mel	missing	
-sculptMeshCachePickStamp			sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheProperties			sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheRefreshImage			sculptMeshCacheProperties.mel	missing	
+sculptMeshCachePickStamp			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheProperties			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheRefreshImage			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshCacheRestoreTool		string $toolName	sculptMeshCacheOptionsPopup.mel	missing	
-sculptMeshCacheRotateStamp			sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetBrushSpace		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetCloneMethod		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetCloneShapeSource		string $tool, int $pickTarget	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetCloneTargetSource		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetConstraint		string $mode	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetDirection		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetFalloffType		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetGrabDirection		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetLayerMethod		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetMirrorMode		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetPaintMethod		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetStampPlacement		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetUseStampImage		string $tool, int $use	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetUseStampSpacing		string $tool, int $use	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheToggleConstraint			sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheUpdateBlendShapeLists		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheUpdateCloneSourceControls		string $tool	sculptMeshCacheProperties.mel	missing	
+sculptMeshCacheRotateStamp			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetBrushSpace		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetCloneMethod		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetCloneShapeSource		string $tool, int $pickTarget	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetCloneTargetSource		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetConstraint		string $mode	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetDirection		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetFalloffType		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetGrabDirection		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetLayerMethod		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetMirrorMode		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetPaintMethod		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetStampPlacement		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetUseStampImage		string $tool, int $use	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetUseStampSpacing		string $tool, int $use	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheToggleConstraint			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheUpdateBlendShapeLists		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheUpdateCloneSourceControls		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshCacheValues		string $toolName	sculptMeshCacheValues.mel	missing	
 sculptMeshCacheValues_ResetTool		string $toolName	sculptMeshCacheValues_ResetTool.mel	missing	
 sculptMeshCacheValues_ResetToolUI		string $toolName	sculptMeshCacheValues_ResetTool.mel	missing	
-sculptMeshCacheViewImage			sculptMeshCacheProperties.mel	missing	
+sculptMeshCacheViewImage			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshFlood			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 sculptMeshInvertFreeze			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 sculptMeshInvertMask			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
