@@ -5180,3 +5180,6 @@ scenes: the same picture but for line edges.
   -remove, the node named in the box or found in the base's history, targets found by their weight aliases). The
   in-between option adds to the target with the highest index. The optionVar names and defaults are Aztek's own, not
   checked against the reference; the option boxes are not checked in a running window.
+- 03/12/2026: performPolyAutoProj (UV > Automatic) with its option box. polyAutoSpacingPresets, the map size presets
+  for the spacing, is not there. The optionVar names and defaults are Aztek's own, not checked against the reference;
+  the option box is not checked in a running window.
