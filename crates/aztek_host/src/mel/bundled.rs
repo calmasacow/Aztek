@@ -6,6 +6,7 @@ use std::path::PathBuf;
 /// Path under scripts/, and the text.
 const SCRIPTS: &[(&str, &str)] = &[
     ("others/AWNumberOfOccurrencesInStringArray.mel", include_str!("../../../../scripts/others/AWNumberOfOccurrencesInStringArray.mel")),
+    ("others/ClipEdMenu.mel", include_str!("../../../../scripts/others/ClipEdMenu.mel")),
     ("others/MTprocs.mel", include_str!("../../../../scripts/others/MTprocs.mel")),
     ("others/OutlinerEdMenu.mel", include_str!("../../../../scripts/others/OutlinerEdMenu.mel")),
     ("others/PolySelectConvert.mel", include_str!("../../../../scripts/others/PolySelectConvert.mel")),
@@ -119,6 +120,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/curveEditorToolScript.mel", include_str!("../../../../scripts/others/curveEditorToolScript.mel")),
     ("others/curveSketchToolScript.mel", include_str!("../../../../scripts/others/curveSketchToolScript.mel")),
     ("others/customChannelSets.mel", include_str!("../../../../scripts/others/customChannelSets.mel")),
+    ("others/cutView.mel", include_str!("../../../../scripts/others/cutView.mel")),
     ("others/cvHardnessToolScript.mel", include_str!("../../../../scripts/others/cvHardnessToolScript.mel")),
     ("others/cycleBackgroundColor.mel", include_str!("../../../../scripts/others/cycleBackgroundColor.mel")),
     ("others/dagMenuProc.mel", include_str!("../../../../scripts/others/dagMenuProc.mel")),
@@ -155,6 +157,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/duplicateCurveToolScript.mel", include_str!("../../../../scripts/others/duplicateCurveToolScript.mel")),
     ("others/duplicatePreset.mel", include_str!("../../../../scripts/others/duplicatePreset.mel")),
     ("others/duplicateSurfaceToolScript.mel", include_str!("../../../../scripts/others/duplicateSurfaceToolScript.mel")),
+    ("others/dynApplyCallback.mel", include_str!("../../../../scripts/others/dynApplyCallback.mel")),
     ("others/editAttrLimits.mel", include_str!("../../../../scripts/others/editAttrLimits.mel")),
     ("others/editorNameFromPanel.mel", include_str!("../../../../scripts/others/editorNameFromPanel.mel")),
     ("others/eventEdWin.mel", include_str!("../../../../scripts/others/eventEdWin.mel")),
@@ -733,6 +736,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/setNamedPanelLayout.mel", include_str!("../../../../scripts/startup/setNamedPanelLayout.mel")),
     ("startup/setSelectMode.mel", include_str!("../../../../scripts/startup/setSelectMode.mel")),
     ("startup/switchPanes.mel", include_str!("../../../../scripts/startup/switchPanes.mel")),
+    ("startup/syncPreferencesOptVars.mel", include_str!("../../../../scripts/startup/syncPreferencesOptVars.mel")),
     ("startup/tearOffRestorePanel.mel", include_str!("../../../../scripts/startup/tearOffRestorePanel.mel")),
     ("startup/timeSlider.mel", include_str!("../../../../scripts/startup/timeSlider.mel")),
     ("startup/uiRes.mel", include_str!("../../../../scripts/startup/uiRes.mel")),
