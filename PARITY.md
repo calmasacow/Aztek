@@ -5558,3 +5558,8 @@ scenes: the same picture but for line edges.
   -e being edit. There is no interactive drag in the Graph Editor for them. clipEditorCurrentTimeCtx and
   selectKeyframeRegionCtx make contexts for the editors' current time and key select tools. Defaults (cutoff 7 Hz,
   width 1, precision 5 percent) are filterCurve's; unchecked against the reference.
+- 03/12/2026: showSelectionInTitle (the window's title gets the first selected object after it, with "..." for more
+  than one, following the selection at idle), minimizeApp, launchImageEditor (-viewImageFile in the image viewer
+  fcheck uses, -editImageFile in the system's application for the file; the Preferences' image applications are not
+  read), renderThumbnailUpdate (held, -q, -forceUpdate) and swatchRefresh (checks its nodes; the swatches already
+  redraw as the scene changes). The title's wording is Aztek's own; unchecked against the reference.

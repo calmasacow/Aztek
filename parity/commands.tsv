@@ -500,7 +500,7 @@ lassoContext	done	auto
 lattice	done	auto
 latticeDeformKeyCtx	missing	
 launch	done	auto
-launchImageEditor	missing	
+launchImageEditor	done	auto
 layerButton	done	auto
 layeredShaderPort	missing	
 layeredTexturePort	missing	
@@ -564,7 +564,7 @@ menuSet	partial	script_tools.rs: the five built-in sets list only menus scripts 
 menuSetPref	done	auto
 messageLine	done	auto
 mimicManipulation	done	auto
-minimizeApp	missing	
+minimizeApp	done	auto
 mirrorJoint	done	auto
 mlDeformer	done	auto
 modelCurrentTimeCtx	done	auto
@@ -885,7 +885,7 @@ renderPartition	missing
 renderPassRegistry	missing	
 renderQualityNode	missing	
 renderSettings	done	auto
-renderThumbnailUpdate	missing	
+renderThumbnailUpdate	done	auto
 renderWindowEditor	done	auto
 renderWindowSelectContext	missing	
 renderer	done	auto
@@ -1002,7 +1002,7 @@ showHelp	done	auto
 showHidden	done	auto
 showManipCtx	done	auto
 showMetadata	missing	
-showSelectionInTitle	missing	
+showSelectionInTitle	done	auto
 showShadingGroupAttrEditor	missing	
 showWindow	done	auto
 simplify	done	auto
@@ -1066,7 +1066,7 @@ surface	done	auto
 surfaceSampler	missing	
 surfaceShaderList	missing	
 swatchDisplayPort	missing	
-swatchRefresh	missing	
+swatchRefresh	done	auto
 switchTable	done	auto
 symbolButton	done	auto
 symbolCheckBox	done	auto

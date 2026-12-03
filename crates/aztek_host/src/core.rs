@@ -116,6 +116,7 @@ impl Core {
         crate::sys_more::register(&mut c.s);
         crate::sys_info::register(&mut c.s);
         crate::sys_small::register(&mut c.s);
+        crate::ui_small::register(&mut c.s);
         crate::attr_patterns::register(&mut c.s);
         crate::dyn_small::register(&mut c.s);
         crate::shade_compare::register(&mut c.s);
@@ -396,6 +397,7 @@ impl Core {
         crate::more_controls::idle(self);
         crate::script_tools::idle(self);
         crate::ramp_controls::idle(self);
+        crate::ui_small::idle(&mut self.s);
         crate::host_general::watch(&mut self.s);
         aztek_scene::messages::flush(&mut self.s);
         self.run_conditions();

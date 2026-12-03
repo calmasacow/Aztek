@@ -17768,10 +17768,10 @@ launch	pdf	done	auto
 launch	pdfFile	done	auto
 launch	web	done	auto
 launch	webPage	done	auto
-launchImageEditor	editImageFile	missing	
-launchImageEditor	eif	missing	
-launchImageEditor	viewImageFile	missing	
-launchImageEditor	vif	missing	
+launchImageEditor	editImageFile	done	auto
+launchImageEditor	eif	done	auto
+launchImageEditor	viewImageFile	done	auto
+launchImageEditor	vif	done	auto
 layerButton	ann	done	auto
 layerButton	annotation	done	auto
 layerButton	backgroundColor	done	auto
@@ -29335,8 +29335,8 @@ renderSettings	leaveUnmatchedTokens	missing
 renderSettings	lin	done	auto
 renderSettings	lut	missing	
 renderSettings	lyr	done	auto
-renderThumbnailUpdate	forceUpdate	missing	
-renderThumbnailUpdate	fu	missing	
+renderThumbnailUpdate	forceUpdate	done	auto
+renderThumbnailUpdate	fu	done	auto
 renderWindowEditor	ar	missing	
 renderWindowEditor	autoResize	missing	
 renderWindowEditor	blendMode	missing	
