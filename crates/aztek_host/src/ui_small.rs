@@ -1,5 +1,5 @@
 //! Small interface commands that hand work to what Aztek already has: launchImageEditor (the image viewer fcheck uses,
-//! or the system's editor), minimizeApp, showSelectionInTitle, renderThumbnailUpdate and swatchRefresh. The shell's
+//! or the system's editor), editor (any editor by name), minimizeApp, showSelectionInTitle, renderThumbnailUpdate and swatchRefresh. The shell's
 //! swatches redraw from their nodes whenever the scene changes, so the last two only check and keep their setting.
 
 use std::cell::RefCell;
@@ -146,7 +146,31 @@ fn swatch_refresh(s: &mut Session, a: &Args) -> CmdResult {
     Ok(json!(true))
 }
 
+/// editor: whatever editor is named, through its own command, as `control` does for controls.
+fn any_editor(s: &mut Session, a: &Args) -> CmdResult {
+    let name = a.pos_str(0).map(str::to_string);
+    let kind = name.as_deref().and_then(crate::scriptui::control_kind_of).filter(|k| crate::scriptui::is_editor(k));
+    if a.bool("exists") && !a.bool("query") && !a.bool("edit") {
+        return Ok(json!(kind.is_some()));
+    }
+    let Some(n) = name else { fail!("editor: name an editor.") };
+    let Some(kind) = kind else { fail!("editor: Object '{n}' not found.") };
+    let mut call = Value::Object(a.flags.clone());
+    call["args"] = Value::Array(a.positional.clone());
+    s.run(&kind, call)
+}
+
 pub fn register(s: &mut Session) {
+    let mut ed = Cmd::new("editor", "Edit and query any editor by name: -panel, -parent, -unParent, -filter, -mainListConnection and the rest of what editors share.", any_editor)
+        .positional("editor")
+        .undoable(false);
+    ed = crate::scriptui::add_flags(
+        ed,
+        "control:ctl:b defineTemplate:dt:a docTag:dtg:a exists:ex:b filter:f:a forceMainConnection:fmc:a highlightConnection:hlc:a lockMainConnection:lck:b \
+         mainListConnection:mlc:a panel:pnl:a parent:p:a selectionConnection:slc:a stateString:sts:b unParent:up:b unlockMainConnection:ulk:b \
+         updateMainConnection:upd:b useTemplate:ut:a query:q:b edit:e:b queried::a",
+    );
+    s.register(ed);
     s.register(
         Cmd::new("showSelectionInTitle", "showSelectionInTitle window: the window's title shows the first selected object after its own, and follows the selection.", show_selection_in_title)
             .positional("window")

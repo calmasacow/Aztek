@@ -566,7 +566,7 @@ const KINDS: &[(&str, &str)] = &[
 ];
 
 /// Editors can be made with no layout to go in, and put in one later with -e -parent.
-fn is_editor(kind: &str) -> bool {
+pub(crate) fn is_editor(kind: &str) -> bool {
     matches!(kind, "preloadRefEd" | "outlinerEditor" | "nodeEditor" | "dopeSheetEditor" | "animCurveEditor" | "blendShapeEditor" | "shapeEditor" | "poseEditor" | "componentEditor" | "spreadSheetEditor" | "keyframeOutliner" | "textureWindow")
 }
 
