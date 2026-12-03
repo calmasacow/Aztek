@@ -5160,3 +5160,8 @@ scenes: the same picture but for line edges.
   reverseCurveProperties (a scriptCtx tool behind the modelWithToolReverseCurve optionVar, Aztek's name). Not checked
   in a running window. Smooth Curve's procedures wait on smoothCurve: Aztek's -smoothness is a blend amount per pass
   where the reference's is a strength around 10, and it takes whole curves rather than CVs.
+- 03/12/2026: Surfaces > Reverse Direction and Surfaces > Loft as actions and as tools: performSurfaceReverse with
+  reverseSurfaceSetup and reverseSurfaceCallback, reverseSurfaceToolScript with its ToolSetup, Values and Properties;
+  performLoft with loftSetup and loftCallback, loftToolScript with its ToolSetup, Values and Properties. The tools sit
+  behind the modelWithToolReverseSurface and modelWithToolLoft optionVars (Aztek's names). Loft's partial curve range
+  is not offered. Not checked in a running window.

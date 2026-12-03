@@ -1,0 +1,68 @@
+// loftToolScript: Surfaces > Loft as an action or as a tool. Its argument says what to do: 0 run it,
+// 1 show its option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolLoft preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it lofts as soon as two curves are picked. Zero
+// for $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc loftToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Loft"
+        -intValue loftEuc 0
+        -intValue loftLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query loftEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query loftLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc loftValues(string $toolName)
+{
+    performLoft(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc loftProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc loftToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    loftToolSetup(0, "");
+    // Two or more curves, isoparms or curves on surface, in order; the final script lofts through them.
+    scriptCtx
+        -title "Loft Tool"
+        -baseClassName "loft"
+        -exitUponCompletion `optionVar -query loftEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "loftToolScript 0"
+        -setNoSelectionPrompt "Select the curves to loft through, in order."
+        -setSelectionPrompt "Select more curves, or press Enter to loft."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query loftLac`
+        -setAllowExcessCount true
+        -setSelectionCount 2
+        -nurbsCurve true
+        -curveOnSurface true
+        -isoparm true
+        $toolName;
+}
+
+global proc string loftToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolLoft`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "loftContext";
+            loftToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performLoft", $setToTool, $toolName);
+}

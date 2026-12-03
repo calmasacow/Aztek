@@ -9492,12 +9492,12 @@ lockTransformations		string $group	includeEffectsGlobals.mel	done	scripts/others
 lockTranslation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 lockUnlockReferences		int $lock	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 lodRoot	string		lodUtils.mel	missing	
-loftCallback		string $parent, int $doIt, string $goToTool	performLoft.mel	missing	
-loftProperties			loftToolScript.mel	missing	
-loftSetup		string $parent, int $forceFactorySettings, string $goToTool	performLoft.mel	missing	
-loftToolScript	string	int $setToTool	loftToolScript.mel	missing	
-loftToolSetup		int $forceFactorySettings, string $goToTool	loftToolScript.mel	missing	
-loftValues		string $toolName	loftToolScript.mel	missing	
+loftCallback		string $parent, int $doIt, string $goToTool	performLoft.mel	done	scripts/others/performLoft.mel
+loftProperties			loftToolScript.mel	done	scripts/others/loftToolScript.mel
+loftSetup		string $parent, int $forceFactorySettings, string $goToTool	performLoft.mel	done	scripts/others/performLoft.mel
+loftToolScript	string	int $setToTool	loftToolScript.mel	done	scripts/others/loftToolScript.mel
+loftToolSetup		int $forceFactorySettings, string $goToTool	loftToolScript.mel	done	scripts/others/loftToolScript.mel
+loftValues		string $toolName	loftToolScript.mel	done	scripts/others/loftToolScript.mel
 longNameOf	string	string $object	longNameOf.mel	done	native command
 lookdevKitInitStrings			lookdevKitInitStrings.mel	missing	
 lookdevNodeTypes	string[]	string $typesIn[]	hyperShadePanel.mel	missing	
@@ -10778,7 +10778,7 @@ performLinearAlignUV			uvTkBuildAlignSnapOptions.mel	missing
 performLODGenerateMeshes	string	int $option	performLODGenerateMeshes.mel	missing	
 performLODGenerateMeshesCallback		string $parent, int $doIt	performLODGenerateMeshes.mel	missing	
 performLODGenerateMeshesSetup		string $parent, int $forceFactorySettings	performLODGenerateMeshes.mel	missing	
-performLoft	string	int $action, string $goToTool	performLoft.mel	missing	
+performLoft	string	int $action, string $goToTool	performLoft.mel	done	scripts/others/performLoft.mel
 performLoopBrushAnim	string	int $action	performLoopBrushAnim.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 performMakeBrushSpring	string	int $action	performMakeBrushSpring.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 performMakeCollideNCloth	string	int $flag	performMakeCollideNCloth.mel	missing	
@@ -11229,7 +11229,7 @@ performSubstituteGeomCallback		string $parent, int $doIt	performSubstituteGeomet
 performSubstituteGeometry	string	int $action	performSubstituteGeometry.mel	missing	
 performSubstituteGeomSetup		string $parent, int $forceFactorySettings	performSubstituteGeometry.mel	missing	
 performSurfaceClose	string	int $action, string $goToTool	performSurfaceClose.mel	missing	
-performSurfaceReverse	string	int $action, string $goToTool	performSurfaceReverse.mel	missing	
+performSurfaceReverse	string	int $action, string $goToTool	performSurfaceReverse.mel	done	scripts/others/performSurfaceReverse.mel
 performSurfaceSampling		int $action	performSurfaceSampling.mel	missing	
 performSweep	string	int $action	performSweep.mel	missing	
 performSweepPreset		int $doHistory, int $curvePartial, int $asPolygons, int $extrudeType, int $pivotType, int $pathFixed, int $profileNormal, // valid only if extrudeType is distance. float $dirX, float $dirY, float $dirZ, float $distance, float $rotate, float $scale, int $degreeAlongLength	performSweepPreset.mel	missing	
@@ -12689,12 +12689,12 @@ reverseCurveToolSetup		int $forceFactorySettings, string $goToTool	reverseCurveT
 reverseCurveValues		string $toolName	reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
 reversePreset		int $doHistory, int $replaceOriginal, int $reverseSurfaceDirection	reversePreset.mel	missing	
 reverseSetOptionVars		int $forceFactorySettings	reverseSetOptionVars.mel	missing	
-reverseSurfaceCallback		string $parent, int $doIt, string $goToTool	performSurfaceReverse.mel	missing	
-reverseSurfaceProperties			reverseSurfaceToolScript.mel	missing	
-reverseSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performSurfaceReverse.mel	missing	
-reverseSurfaceToolScript	string	int $setToTool	reverseSurfaceToolScript.mel	missing	
-reverseSurfaceToolSetup		int $forceFactorySettings, string $goToTool	reverseSurfaceToolScript.mel	missing	
-reverseSurfaceValues		string $toolName	reverseSurfaceToolScript.mel	missing	
+reverseSurfaceCallback		string $parent, int $doIt, string $goToTool	performSurfaceReverse.mel	done	scripts/others/performSurfaceReverse.mel
+reverseSurfaceProperties			reverseSurfaceToolScript.mel	done	scripts/others/reverseSurfaceToolScript.mel
+reverseSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performSurfaceReverse.mel	done	scripts/others/performSurfaceReverse.mel
+reverseSurfaceToolScript	string	int $setToTool	reverseSurfaceToolScript.mel	done	scripts/others/reverseSurfaceToolScript.mel
+reverseSurfaceToolSetup		int $forceFactorySettings, string $goToTool	reverseSurfaceToolScript.mel	done	scripts/others/reverseSurfaceToolScript.mel
+reverseSurfaceValues		string $toolName	reverseSurfaceToolScript.mel	done	scripts/others/reverseSurfaceToolScript.mel
 reverseToonObjects		int $autoReverse	reverseToonObjects.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 revertToColorManagementDefaults			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 revertToDefaultMenuSets			menuSetEditor.mel	missing	
