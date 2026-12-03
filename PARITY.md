@@ -5735,3 +5735,8 @@ scenes: the same picture but for line edges.
   dynExpression; the callbacks touch a control only when it exists and skip the listener for a node that has gone.
   Tests are `crates/aztek_host/tests/procs_expression_ed_callbacks.rs` and the batch script
   `crates/aztek_host/tests/batch/expression_ed_callbacks.mel`. Unchecked against the reference.
+- 03/12/2026: fbxWrapper (49 procedures): the FBX/Humanoid IK wrapper. Characters, slot ids, states, source inputs,
+  locking/enabling, keying groups and the HIK wrappers use the host's HIK commands and node types; control sets use
+  HIKControlSetNode with session FK/IK maps. State building and the Connect procedures connect matching HIK attributes
+  when they exist and keep a session map otherwise; auxiliary effectors/pivots and the SK offsets are locators and
+  session records, as the host has no FBX auxiliary slots or offset store. Unchecked against the reference.
