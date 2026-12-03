@@ -5604,6 +5604,12 @@ scenes: the same picture but for line edges.
 - 03/12/2026: filterButterworthTool and filterKeyReducerTool (the filter contexts made once and set as the tool),
   destinationNodeNameFromConnection, and editAttrLimits (transform limits for translate, rotate and scale channels,
   the attribute's minimum and maximum otherwise). Unchecked against the reference.
+- 03/12/2026: syncPreferencesOptVars: every Preferences page's sync procedure, saving its controls into optionVars and
+  loading them back. The direct bindings are read from createPrefWndUI's controls and skipped when a page is not on
+  screen; radio groups carry their value maps, and Settings, Sound and Snap use upAxis, tolerance, timeControl and
+  snapMode instead of optionVars. The entry order and optionVar names are Aztek's own reading of the pages. Tests are
+  `crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs` and the batch script
+  `crates/aztek_host/tests/batch/sync_preferences_opt_vars.mel`. Unchecked against the reference.
 - 03/12/2026: cutView: the Cut View's state and windows by script: pipeline clip, step, track and version, the shot start
   time, shot handles, live edit and mute AIC, the loaded context, the clip, load and recent playblast menus, the AIC
   button refreshes, the playblast view, the version chooser and the demo dialog. The Time Editor and the shot commands
@@ -5647,6 +5653,19 @@ scenes: the same picture but for line edges.
   integer clamping and refresh, defaults, save/restore of the preferences state, plugin sync and the many-shape
   confirmation. Implemented from the procedure names, signatures and the gpuCache command's public flags; the
   reference script was not opened, held or compared against.
+- 03/12/2026: dynApplyCallback (28 procedures): the Dynamics option box callbacks. The shared callback reads the
+  controls under the option box by their optionVar names (fields, sliders, check boxes, menus and groups), writes them
+  with optionVar, then runs performDynamics for the matching type; Rigid picks ActiveRigid or PassiveRigid from
+  rigidCollisionType, and the emitter entry points make the classic or nParticle form. The cache helpers verify, ask
+  before overwriting and clean a folder, and updateDynamicAttributeOptionVar stores the instancer attribute menus'
+  values. The emitter add-to-object form is not told apart from the create form until dynCreateLayout names it.
+  Unchecked against the reference.
+- 03/12/2026: ClipEdMenu (29 procedures): the Clip Editor menus and their actions. The File, Edit, View, Create and
+  Library menus build on a popup menu; the Edit menu trims a scheduled clip before or after the current time through
+  clipSchedule, the View menu sends the scene or playback range to clipEditor, the Library menu schedules a character's
+  source clips, and the clip, track, summary and cache menus build their items. Clip update pivots, channel offsets,
+  Quick Select Sets and source clip selection keep the nearest state Aztek has, since clips are data and not objects;
+  the cache and clip-editor frame items are the ones that still warn. Unchecked against the reference.
 - 03/12/2026: performAlembicExport in full: the option box, file and range fields, sampling and pre-roll callbacks,
   cache range callbacks, attribute and prefix lists, option capture and the AbcExport job runner. Implemented from the
   procedure names, signatures and the AbcExport public job flags; the reference script was not opened, held or compared
@@ -5661,3 +5680,7 @@ scenes: the same picture but for line edges.
   nodeOutliner control, so the lists are textScrollList controls of the same names; the connections themselves go
   through connectAttr and disconnectAttr. Tests are `crates/aztek_host/tests/procs_connect_window.rs` and the batch
   script `crates/aztek_host/tests/batch/connect_window.mel`. Unchecked against the reference.
+- 03/12/2026: artAttrSkinCallback in full: the paint skin weights callbacks, influence move, selection, collapse,
+  reveal, lock and unlock, vertex selection and weight setting, the tool's controls and the component mode helper.
+  Implemented from the procedure names, signatures, artAttrSkinPaintCtx and skinPercent public flags; the reference
+  script was not opened, held or compared against.
