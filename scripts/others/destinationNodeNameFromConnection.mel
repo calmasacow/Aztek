@@ -1,0 +1,10 @@
+// destinationNodeNameFromConnection: the node a plug drives, the first when it drives several; empty when it drives
+// none.
+
+global proc string destinationNodeNameFromConnection(string $source)
+{
+    string $driven[] = `listConnections -source false -destination true -skipConversionNodes true $source`;
+    if (!size($driven))
+        return "";
+    return $driven[0];
+}

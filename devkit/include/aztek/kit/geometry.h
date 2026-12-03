@@ -110,6 +110,53 @@ public:
     MMeshIsectAccelParams() {}
 };
 
+// The smooth mesh display settings. The kit keeps the values; the host has no subdivision surface behind them.
+class MMeshSmoothOptions {
+public:
+    enum SubdivisionType { kInvalidSubdivision = -1, kCatmullClark = 0, kOpenSubdivCatmullClarkUniform = 2,
+                           kOpenSubdivCatmullClarkAdaptive, kLastSubdivision };
+    enum BoundaryRule { kInvalid = -1, kLegacy = 0, kCreaseAll, kCreaseEdge, kLast };
+    enum OpenSubdivVertexBoundary { kInvalidBoundary = -1, kNone = 0, kSharpEdgesAndCorners, kSharpEdges, kAlwaysSharp,
+                                    kLastBoundary };
+    enum OpenSubdivCreaseMethod { kInvalidCreaseMethod = -1, kNormal = 0, kChaikin, kLastCreaseMethod };
+    MMeshSmoothOptions();
+    virtual ~MMeshSmoothOptions();
+    void setDivisions(int numDivisions, MStatus* status = 0);
+    int divisions(MStatus* status = 0) const;
+    void setSmoothness(float smoothness, MStatus* status = 0);
+    float smoothness(MStatus* status = 0) const;
+    void setSmoothUVs(bool smoothUVs, MStatus* status = 0);
+    bool smoothUVs(MStatus* status = 0) const;
+    void setPropEdgeHardness(bool propEdgeHardness, MStatus* status = 0);
+    bool propEdgeHardness(MStatus* status = 0) const;
+    void setKeepBorderEdge(bool keepBorderEdge, MStatus* status = 0);
+    bool keepBorderEdge(MStatus* status = 0) const;
+    void setKeepHardEdge(bool keepHardEdge, MStatus* status = 0);
+    bool keepHardEdge(MStatus* status = 0) const;
+    void setBoundaryRule(BoundaryRule rule, MStatus* status = 0);
+    BoundaryRule boundaryRule(MStatus* status = 0) const;
+    void setOpenSubdivVertexBoundary(OpenSubdivVertexBoundary rule, MStatus* status = 0);
+    OpenSubdivVertexBoundary openSubdivVertexBoundary(MStatus* status = 0) const;
+    void setOpenSubdivFaceVaryingBoundary(OpenSubdivVertexBoundary smoothing, MStatus* status = 0);
+    OpenSubdivVertexBoundary openSubdivFaceVaryingBoundary(MStatus* status = 0) const;
+    void setOpenSubdivSmoothTriangles(bool smoothTriangles, MStatus* status = 0);
+    bool openSubdivSmoothTriangles(MStatus* status = 0);
+    void setOpenSubdivCreaseMethod(OpenSubdivCreaseMethod method, MStatus* status = 0);
+    OpenSubdivCreaseMethod openSubdivCreaseMethod(MStatus* status = 0) const;
+    void setSubdivisionType(SubdivisionType subdivision, MStatus* status = 0);
+    SubdivisionType subdivisionType(MStatus* status = 0) const;
+    static const char* className() { return "MMeshSmoothOptions"; }
+
+    // The kit's own: the values as last set.
+    int azDivisions;
+    float azSmoothness;
+    bool azSmoothUVs, azPropEdgeHardness, azKeepBorderEdge, azKeepHardEdge, azSmoothTriangles;
+    BoundaryRule azBoundaryRule;
+    OpenSubdivVertexBoundary azVertexBoundary, azFaceVaryingBoundary;
+    OpenSubdivCreaseMethod azCreaseMethod;
+    SubdivisionType azSubdivisionType;
+};
+
 // Over mesh data, or over a mesh shape in the scene by its node or path; world space is the shape's when it has one.
 class MFnMesh : public MFnDagNode {
 public:
@@ -118,6 +165,16 @@ public:
     MFnMesh(const MDagPath& path, MStatus* status = 0);
     virtual MFn::Type type() const;
     static const char* className() { return "MFnMesh"; }
+    // A mesh made here: its points, faces and optional per-corner UVs.
+    MObject create(int numVertices, int numPolygons, const MPointArray& vertexArray, const MIntArray& polygonCounts,
+                   const MIntArray& polygonConnects, const MObject& parentOrOwner = MObject::kNullObj,
+                   MStatus* status = 0);
+    MObject create(int numVertices, int numPolygons, const MPointArray& vertexArray, const MIntArray& polygonCounts,
+                   const MIntArray& polygonConnects, const MFloatArray& uArray, const MFloatArray& vArray,
+                   const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    MObject create(int numVertices, int numPolygons, const MFloatPointArray& vertexArray, const MIntArray& polygonCounts,
+                   const MIntArray& polygonConnects, const MObject& parentOrOwner = MObject::kNullObj,
+                   MStatus* status = 0);
     int numVertices(MStatus* status = 0) const;
     int numPolygons(MStatus* status = 0) const;
     int numEdges(MStatus* status = 0) const;
@@ -134,6 +191,41 @@ public:
     MStatus getVertexNormal(int vertex, bool angleWeighted, MVector& out, MSpace::Space space = MSpace::kObject) const;
     MStatus getVertexNormals(bool angleWeighted, MFloatVectorArray& out, MSpace::Space space = MSpace::kObject) const;
     MStatus getNormals(MFloatVectorArray& out, MSpace::Space space = MSpace::kObject) const;
+    int numNormals(MStatus* status = 0) const;
+    const float* getRawNormals(MStatus* status) const;
+    MStatus setNormals(MFloatVectorArray& normals, MSpace::Space space = MSpace::kObject);
+    MStatus getFaceVertexNormal(int faceIndex, int vertexIndex, MVector& normal,
+                                MSpace::Space space = MSpace::kObject) const;
+    MStatus getFaceVertexNormals(int faceIndex, MFloatVectorArray& normals,
+                                 MSpace::Space space = MSpace::kObject) const;
+    MStatus getNormalIds(MIntArray& normalIdCounts, MIntArray& normalIds) const;
+    MStatus getFaceNormalIds(int faceIndex, MIntArray& normals) const;
+    MStatus setFaceVertexNormal(MVector& normal, int faceIndex, int vertexIndex,
+                                MSpace::Space space = MSpace::kObject, MDGModifier* modifier = 0);
+    MStatus setVertexNormal(MVector& normal, int vertexIndex, MSpace::Space space = MSpace::kObject,
+                            MDGModifier* modifier = 0);
+    MStatus setFaceVertexNormals(MVectorArray& normalArray, MIntArray& faceList, MIntArray& vertexList,
+                                 MSpace::Space space = MSpace::kObject);
+    MStatus setVertexNormals(MVectorArray& normalArray, MIntArray& vertexList, MSpace::Space space = MSpace::kObject);
+    bool isNormalLocked(int normalId, MStatus* status = 0) const;
+    MStatus lockVertexNormals(MIntArray& vertexList);
+    MStatus lockFaceVertexNormals(MIntArray& faceList, MIntArray& vertexList);
+    MStatus unlockVertexNormals(MIntArray& vertexList);
+    MStatus unlockFaceVertexNormals(MIntArray& faceList, MIntArray& vertexList);
+    int getTangentId(int faceIndex, int vertexIndex, MStatus* status = 0) const;
+    MStatus getTangents(MFloatVectorArray& tangents, MSpace::Space space = MSpace::kObject,
+                        const MString* uvSet = 0) const;
+    MStatus getFaceVertexTangent(int faceIndex, int vertexIndex, MVector& tangent,
+                                 MSpace::Space space = MSpace::kObject, const MString* uvSet = 0) const;
+    MStatus getFaceVertexTangents(int faceIndex, MFloatVectorArray& tangents,
+                                  MSpace::Space space = MSpace::kObject, const MString* uvSet = 0) const;
+    MStatus getBinormals(MFloatVectorArray& binormals, MSpace::Space space = MSpace::kObject,
+                         const MString* uvSet = 0) const;
+    MStatus getFaceVertexBinormal(int faceIndex, int vertexIndex, MVector& binormal,
+                                  MSpace::Space space = MSpace::kObject, const MString* uvSet = 0) const;
+    MStatus getFaceVertexBinormals(int faceIndex, MFloatVectorArray& binormals,
+                                   MSpace::Space space = MSpace::kObject, const MString* uvSet = 0) const;
+    bool isRightHandedTangent(int tangentId, const MString* uvSetName = 0, MStatus* status = 0) const;
     // Each face as a fan from its first corner: n - 2 triangles for n corners.
     MStatus getTriangles(MIntArray& triangleCounts, MIntArray& triangleVertices) const;
     MStatus getPolygonTriangleVertices(int polygon, int triangle, int vertices[3]) const;
@@ -152,6 +244,80 @@ public:
     MStatus getUVs(MFloatArray& u, MFloatArray& v, const MString* uvSet = 0) const;
     MStatus getPolygonUV(int polygon, int corner, float& u, float& v, const MString* uvSet = 0) const;
     MStatus getPolygonUVid(int polygon, int corner, int& uvId, const MString* uvSet = 0) const;
+    int numUVSets(MStatus* status = 0) const;
+    MString createUVSetWithName(const MString& uvSetName, MDGModifier* modifier = 0, MStatus* status = 0,
+                                const MUintArray* instances = 0);
+    MString copyUVSetWithName(const MString& fromName, const MString& toName, MDGModifier* modifier = 0,
+                              MStatus* status = 0);
+    MStatus renameUVSet(const MString& origName, const MString& newName, MDGModifier* modifier = 0);
+    MStatus deleteUVSet(const MString& setName, MDGModifier* modifier = 0, MSelectionList* currentSelection = 0);
+    MStatus setCurrentUVSetName(const MString& setName, MDGModifier* modifier = 0, MSelectionList* currentSelection = 0);
+    MString currentUVSetName(MStatus* status = 0, int instance = -1) const;
+    MStatus getUVSetNames(MStringArray& setNames) const;
+    MStatus getUVSetFamilyNames(MStringArray& familyNames) const;
+    MStatus getUVSetsInFamily(const MString& familyName, MStringArray& setNames) const;
+    bool isUVSetPerInstance(const MString& name, MStatus* status = 0) const;
+    MStatus getFaceUVSetNames(int polygonId, MStringArray& setNames) const;
+    MStatus getAssociatedUVSetTextures(const MString uvSetName, MObjectArray& textures) const;
+    MStatus getAssociatedUVSetInstances(const MString& uvSetName, MIntArray& instances) const;
+    MStatus setUVs(const MFloatArray& uArray, const MFloatArray& vArray, const MString* uvSet = 0);
+    MStatus setSomeUVs(const MIntArray& uvIds, const MFloatArray& uArray, const MFloatArray& vArray,
+                       const MString* uvSet = 0);
+    MStatus setUV(int uvId, float u, float v, const MString* uvSet = 0);
+    MStatus getUV(int uvId, float& u, float& v, const MString* uvSet = 0) const;
+    MStatus getPointAtUV(int polygonId, MPoint& closestPoint, float2& uvPoint, MSpace::Space space = MSpace::kObject,
+                         const MString* uvSet = 0, float tolerance = 0.0f);
+    MStatus getPointsAtUV(MIntArray& polygonIds, MPointArray& points, const float2& uvPoint,
+                          MSpace::Space space = MSpace::kObject, const MString* uvSet = 0,
+                          float tolerance = 0.0f) const;
+    MStatus getUVAtPoint(MPoint& pt, float2& uvPoint, MSpace::Space space = MSpace::kObject,
+                         const MString* uvSet = 0, int* closestPolygon = 0);
+    MStatus getAxisAtPoint(MPoint& pt, MVector& normal, MVector& uTangent, MVector& vTangent,
+                           MSpace::Space space = MSpace::kObject, const MString* uvSet = 0,
+                           int* closestPolygon = 0);
+    MStatus assignUV(int polygonId, int vertexIndex, int uvId, const MString* uvSet = 0);
+    MStatus assignUVs(const MIntArray& uvCounts, const MIntArray& uvIds, const MString* uvSet = 0);
+    MStatus clearUVs(const MString* uvSet = 0);
+    MStatus getAssignedUVs(MIntArray& uvCounts, MIntArray& uvIds, const MString* uvSet = 0) const;
+    MStatus getUvShellsIds(MIntArray& uvShellIds, unsigned int& nbUvShells, const MString* uvSet = 0) const;
+    MStatus getPinUVs(MUintArray& pinIds, MDoubleArray& pinData, const MString* uvSet = 0) const;
+    MStatus setPinUVs(const MUintArray& pinIds, const MDoubleArray& pinData, const MString* uvSet = 0);
+    bool isPolygonUVReversed(int polygonId, const MString* uvSet = 0, MStatus* status = 0) const;
+
+    // Topology editing: local to the mesh data, with the faces rebuilt around the changed corners.
+    MObject addPolygon(const MPointArray& vertexArray, bool mergeVertices = true, double pointTolerance = 1.0e-5,
+                       const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    MObject addPolygon(const MPointArray& vertexArray, int& faceIndex, bool mergeVertices = true,
+                       double pointTolerance = 1.0e-5, const MObject& parentOrOwner = MObject::kNullObj,
+                       MStatus* status = 0);
+    MObject addPolygon(const MPointArray& vertexArray, const MIntArray& loopCounts, int& faceIndex,
+                       bool mergeVertices = true, double pointTolerance = 1.0e-5,
+                       const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    // Holes are kept with their face; the kit's face iteration does not walk them.
+    MStatus addHoles(int faceIndex, const MPointArray& vertexArray, const MIntArray& loopCounts,
+                     bool mergeVertices = true, double pointTolerance = 1.0e-5);
+    MStatus deleteFace(int index, MDGModifier* modifier = 0);
+    MStatus deleteEdge(int index, MDGModifier* modifier = 0);
+    MStatus deleteVertex(int index, MDGModifier* modifier = 0);
+    // Splits along the listed edges; internal points are taken and not placed.
+    MStatus split(MIntArray& placements, MIntArray& edgeList, MFloatArray& edgeFactors,
+                  MFloatPointArray& internalPoints);
+    MStatus subdivideFaces(MIntArray& faceList, int divisionCount);
+    MStatus subdivideEdges(MIntArray& edgeList, int divisionCount);
+    MStatus extrudeFaces(MIntArray& faceList, int extrusionCount, MFloatVector* translation, bool extrudeTogether,
+                         float thickness = 0.0f, float offset = 0.0f);
+    MStatus extrudeEdges(MIntArray& edgeList, int extrusionCount, MFloatVector* translation, bool extrudeTogether,
+                         float thickness = 0.0f, float offset = 0.0f);
+    MStatus duplicateFaces(MIntArray& faceList, MFloatVector* translation);
+    MStatus extractFaces(MIntArray& faceList, MFloatVector* translation);
+    // Collapses the connected faces into one; a set without shared edges is left alone.
+    MStatus collapseFaces(MIntArray& faceList);
+    MStatus collapseEdges(MIntArray& edgeList);
+    // A copy with the display options applied; the host has no smooth mesh to ask for.
+    MObject generateSmoothMesh(const MObject& parentOrOwner = MObject::kNullObj, MMeshSmoothOptions* options = 0,
+                               MStatus* status = 0);
+    MStatus getSmoothMeshDisplayOptions(MMeshSmoothOptions& options) const;
+    MStatus setSmoothMeshDisplayOptions(const MMeshSmoothOptions& options);
 
     // The kit's own: the matrix world space adds, when the mesh is a shape's.
     bool azWorld(MMatrix& out) const;
@@ -159,6 +325,8 @@ public:
     MStatus azCornerEdges(MIntArray& out) const;
 
 private:
+    mutable MMeshSmoothOptions smoothOptions_;
+    mutable std::vector<float> rawNormals_;
     std::shared_ptr<az::MeshData> azMesh(MStatus* status = 0) const;
     std::shared_ptr<az::MeshData> nodeMesh_;
     int64_t node_ = -1;

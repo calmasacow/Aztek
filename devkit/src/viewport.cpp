@@ -223,13 +223,336 @@ MVector MFnCamera::rightDirection(MSpace::Space space, MStatus* st) const {
     if (st) *st = MS::kSuccess;
     return (MVector(1, 0, 0) * cameraMatrix(path_, space)).normal();
 }
-bool MFnCamera::isOrtho(MStatus* st) const {
-    std::vector<double> v = numbers(command("getAttr", args1(std::string(path_.fullPathName().asChar()) + ".orthographic"), Json::object(), st));
-    return !v.empty() && v[0] != 0.0;
+// The reference converts film inches to millimetres through this constant.
+static constexpr double millimetresPerInch = 1.0 / 0.03937;
+
+static double cameraAttr(const MDagPath& path, const char* name, MStatus* status = nullptr) {
+    return command("getAttr", args1(nodePath(path.azNode()) + "." + name), Json::object(), status).num();
 }
-double MFnCamera::focalLength(MStatus* st) const {
-    std::vector<double> v = numbers(command("getAttr", args1(std::string(path_.fullPathName().asChar()) + ".focalLength"), Json::object(), st));
-    return v.empty() ? 35.0 : v[0];
+
+static MStatus setCameraAttr(const MDagPath& path, const char* name, const Json& value) {
+    MStatus status;
+    command("setAttr", args1(nodePath(path.azNode()) + "." + name).push(value), Json::object(), &status);
+    return status;
+}
+
+static MStatus cameraTransform(MDagPath& path) {
+    if (!path.hasFn(MFn::kCamera)) return MS::kInvalidParameter;
+    return path.pop();
+}
+
+// The local camera aims down -Z. Project the up vector onto the plane perpendicular to the aim.
+static MStatus setCameraAim(const MDagPath& transform, const MVector& direction, const MVector& up) {
+    const MVector back = -direction.normal();
+    const MVector right = (up ^ back).normal();
+    if (back.length() < 1e-10 || right.length() < 1e-10) return MS::kInvalidParameter;
+    const MVector correctedUp = back ^ right;
+    const double basis[4][4] = {
+        {right.x, right.y, right.z, 0},
+        {correctedUp.x, correctedUp.y, correctedUp.z, 0},
+        {back.x, back.y, back.z, 0},
+        {0, 0, 0, 1},
+    };
+    MStatus status;
+    const auto order = MFnTransform(transform).rotationOrder(&status);
+    if (!status) return status;
+    const auto rotation = MEulerRotation::decompose(MMatrix(basis), static_cast<MEulerRotation::RotationOrder>(order - 1));
+    Json angles = Json::array();
+    angles.push(rotation.x).push(rotation.y).push(rotation.z);
+    command("xform", args1(nodePath(transform.azNode())), Json::object().set("worldSpace", true).set("rotation", angles), &status);
+    return status;
+}
+
+MStatus MFnCamera::setEyePoint(const MPoint& eye, MSpace::Space space) {
+    MDagPath transform = path_;
+    MStatus status = cameraTransform(transform);
+    if (!status) return status;
+    const MPoint world = space == MSpace::kObject ? eye * path_.inclusiveMatrix() : eye;
+    if (!std::isfinite(world.x) || !std::isfinite(world.y) || !std::isfinite(world.z)) return MS::kInvalidParameter;
+    return MFnTransform(transform).setTranslation(MVector(world.x, world.y, world.z), MSpace::kWorld);
+}
+
+MPoint MFnCamera::centerOfInterestPoint(MSpace::Space space, MStatus* status) const {
+    const double distance = cameraAttr(path_, "centerOfInterest", status);
+    return eyePoint(space) + viewDirection(space) * distance;
+}
+
+MStatus MFnCamera::setCenterOfInterestPoint(const MPoint& interest, MSpace::Space space) {
+    MDagPath transform = path_;
+    MStatus status = cameraTransform(transform);
+    if (!status) return status;
+    const MPoint world = space == MSpace::kObject ? interest * path_.inclusiveMatrix() : interest;
+    const MVector direction = world - eyePoint(MSpace::kWorld);
+    const double distance = direction.length();
+    if (!std::isfinite(distance) || distance < 1e-6) return MS::kInvalidParameter;
+    const MVector oldView = viewDirection(MSpace::kWorld);
+    const MVector up = upDirection(MSpace::kWorld) * oldView.rotateTo(direction.normal()).asMatrix();
+    status = setCameraAim(transform, direction, up);
+    return status ? setCameraAttr(path_, "centerOfInterest", distance) : status;
+}
+
+MStatus MFnCamera::set(const MPoint& eye, const MVector& view, const MVector& up, double fov, double aspect) {
+    if (!(fov > 0 && fov < std::acos(-1.0)) || !(aspect > 0) || !std::isfinite(aspect)
+            || !std::isfinite(eye.x) || !std::isfinite(eye.y) || !std::isfinite(eye.z)
+            || !std::isfinite(view.length()) || !std::isfinite(up.length())) return MS::kInvalidParameter;
+    MDagPath transform = path_;
+    MStatus status = cameraTransform(transform);
+    if (!status) return status;
+    const double width = aspect * cameraAttr(path_, "verticalFilmAperture", &status);
+    const double lens = width * millimetresPerInch / (2 * std::tan(fov / 2));
+    if (!status) return status;
+    if (!(width >= 0.0001 && std::isfinite(width) && lens >= 2.5 && lens <= 100000)) return MS::kInvalidParameter;
+    status = setCameraAim(transform, view, up);
+    if (status) status = setEyePoint(eye, MSpace::kWorld);
+    if (status) status = setCameraAttr(path_, "horizontalFilmAperture", width);
+    return status ? setFocalLength(lens) : status;
+}
+
+static const char* const viewAttrs[] = {
+    "orthographic", "nearClipPlane", "farClipPlane", "cameraScale",
+    "horizontalFilmAperture", "verticalFilmAperture",
+};
+
+bool MFnCamera::hasSamePerspective(const MDagPath& other, MStatus* status) {
+    const bool valid = path_.hasFn(MFn::kCamera) && other.hasFn(MFn::kCamera);
+    if (status) *status = valid ? MS::kSuccess : MS::kInvalidParameter;
+    if (!valid || !path_.inclusiveMatrix().isEquivalent(other.inclusiveMatrix(), 1e-6)) return false;
+    for (const char* attr : viewAttrs) {
+        if (std::abs(cameraAttr(path_, attr) - cameraAttr(other, attr)) > 1e-6) return false;
+    }
+    const char* lens = isOrtho() ? "orthographicWidth" : "focalLength";
+    return std::abs(cameraAttr(path_, lens) - cameraAttr(other, lens)) <= 1e-6;
+}
+
+MStatus MFnCamera::copyViewFrom(const MDagPath& other) {
+    MDagPath transform = path_;
+    MStatus status = cameraTransform(transform);
+    if (!status) return status;
+    if (!other.hasFn(MFn::kCamera)) return MS::kInvalidParameter;
+    if (path_ == other) return MS::kSuccess;
+    const MFnCamera source(other);
+    status = setCameraAim(transform, source.viewDirection(MSpace::kWorld), source.upDirection(MSpace::kWorld));
+    if (status) status = setEyePoint(source.eyePoint(MSpace::kWorld), MSpace::kWorld);
+    for (const char* attr : viewAttrs) {
+        if (!status) return status;
+        const double value = cameraAttr(other, attr, &status);
+        if (!status) return status;
+        status = setCameraAttr(path_, attr, value);
+    }
+    if (!status) return status;
+    return source.isOrtho() ? setOrthoWidth(source.orthoWidth()) : setFocalLength(source.focalLength());
+}
+
+bool MFnCamera::isOrtho(MStatus* status) const { return cameraAttr(path_, "orthographic", status) != 0; }
+double MFnCamera::focalLength(MStatus* status) const { return cameraAttr(path_, "focalLength", status); }
+double MFnCamera::nearClippingPlane(MStatus* status) const { return cameraAttr(path_, "nearClipPlane", status); }
+double MFnCamera::farClippingPlane(MStatus* status) const { return cameraAttr(path_, "farClipPlane", status); }
+double MFnCamera::orthoWidth(MStatus* status) const { return cameraAttr(path_, "orthographicWidth", status); }
+MStatus MFnCamera::setIsOrtho(bool state) { return setCameraAttr(path_, "orthographic", state); }
+MStatus MFnCamera::setIsOrtho(bool state, double distance) {
+    if (!std::isfinite(distance) || distance <= 0) return MS::kInvalidParameter;
+    MStatus status;
+    const double lens = focalLength(&status);
+    if (!status || lens <= 0) return MS::kFailure;
+    if (state == isOrtho()) return MS::kSuccess;
+    const double aperture = cameraAttr(path_, "horizontalFilmAperture");
+    status = state ? setOrthoWidth(distance * aperture * millimetresPerInch / lens) : setFocalLength(distance * aperture * millimetresPerInch / orthoWidth());
+    return status ? setIsOrtho(state) : status;
+}
+MStatus MFnCamera::setFocalLength(double length) {
+    return std::isfinite(length) && length >= 2.5 && length <= 100000
+        ? setCameraAttr(path_, "focalLength", length) : MS::kInvalidParameter;
+}
+MStatus MFnCamera::setNearClippingPlane(double distance) {
+    return std::isfinite(distance) && distance > 0 ? setCameraAttr(path_, "nearClipPlane", distance) : MS::kInvalidParameter;
+}
+MStatus MFnCamera::setFarClippingPlane(double distance) {
+    return std::isfinite(distance) && distance > 0 ? setCameraAttr(path_, "farClipPlane", distance) : MS::kInvalidParameter;
+}
+MStatus MFnCamera::setNearFarClippingPlanes(double nearDistance, double farDistance) {
+    if (!(nearDistance > 0 && farDistance > nearDistance && std::isfinite(farDistance))) return MS::kInvalidParameter;
+    const MStatus status = setNearClippingPlane(nearDistance);
+    return status ? setFarClippingPlane(farDistance) : status;
+}
+MStatus MFnCamera::setOrthoWidth(double width) {
+    return std::isfinite(width) && width >= 1e-6
+        ? setCameraAttr(path_, "orthographicWidth", width) : MS::kInvalidParameter;
+}
+
+struct CameraGate {
+    double width, height, x, y;
+};
+
+// Film dimensions and offsets are in inches. Camera scale is applied when projecting the gate.
+static MStatus cameraGate(const MDagPath& path, bool ortho, bool squeeze, CameraGate& gate) {
+    MStatus status;
+    gate.width = cameraAttr(path, ortho ? "orthographicWidth" : "horizontalFilmAperture", &status);
+    if (!status) return status;
+    gate.height = ortho ? gate.width : cameraAttr(path, "verticalFilmAperture");
+    gate.x = ortho ? 0 : cameraAttr(path, "horizontalFilmOffset");
+    gate.y = ortho ? 0 : cameraAttr(path, "verticalFilmOffset");
+    if (cameraAttr(path, "shakeEnabled") != 0) {
+        gate.x += cameraAttr(path, "horizontalShake");
+        gate.y += cameraAttr(path, "verticalShake");
+    }
+    if (squeeze && !ortho) {
+        const double ratio = cameraAttr(path, "lensSqueezeRatio");
+        gate.width *= ratio;
+        gate.x *= ratio;
+    }
+    return gate.width > 0 && gate.height > 0 ? MS::kSuccess : MS::kFailure;
+}
+
+static void cameraPanZoom(const MDagPath& path, CameraGate& gate, bool squeeze) {
+    if (cameraAttr(path, "panZoomEnabled") == 0) return;
+    const double zoom = cameraAttr(path, "zoom");
+    gate.width *= zoom;
+    gate.height *= zoom;
+    const double ratio = squeeze ? cameraAttr(path, "lensSqueezeRatio") : 1;
+    gate.x += cameraAttr(path, "horizontalPan") * ratio;
+    gate.y += cameraAttr(path, "verticalPan");
+}
+
+MStatus MFnCamera::getFilmFrustum(double distance, double& width, double& height, double& x, double& y, bool panZoom) const {
+    if (!std::isfinite(distance) || distance < 0) return MS::kInvalidParameter;
+    MStatus status;
+    const bool ortho = isOrtho(&status);
+    if (!status) return status;
+    CameraGate gate;
+    status = cameraGate(path_, ortho, true, gate);
+    if (!status) return status;
+    if (panZoom) cameraPanZoom(path_, gate, !ortho);
+    const double scale = cameraAttr(path_, "cameraScale");
+    const double factor = ortho ? scale : scale * distance * millimetresPerInch / focalLength();
+    width = gate.width * factor;
+    height = gate.height * factor;
+    x = gate.x;
+    y = gate.y;
+    return MS::kSuccess;
+}
+
+MStatus MFnCamera::getFilmFrustum(double distance, MPoint corners[4], bool panZoom) const {
+    if (!corners) return MS::kInvalidParameter;
+    double width, height, x, y;
+    const MStatus status = getFilmFrustum(distance, width, height, x, y, panZoom);
+    if (!status) return status;
+    const double scale = cameraAttr(path_, "cameraScale");
+    const double factor = isOrtho() ? scale : scale * distance * millimetresPerInch / focalLength();
+    // Film offsets move the gate in the opposite direction to the returned corners.
+    x *= -factor;
+    y *= -factor;
+    const double right = x + width / 2, left = x - width / 2;
+    const double top = y + height / 2, bottom = y - height / 2;
+    corners[0] = MPoint(right, top, distance);
+    corners[1] = MPoint(right, bottom, distance);
+    corners[2] = MPoint(left, bottom, distance);
+    corners[3] = MPoint(left, top, distance);
+    return MS::kSuccess;
+}
+
+// This legacy overload takes the array by value, so changes stay in its local copy.
+MStatus MFnCamera::getFilmFrustum(double distance, MPointArray corners, bool panZoom) const {
+    MPoint points[4];
+    const MStatus status = getFilmFrustum(distance, points, panZoom);
+    if (!status) return status;
+    return corners.copy(MPointArray(points, 4));
+}
+
+MStatus MFnCamera::getViewParameters(double aspect, double& width, double& height, double& x, double& y,
+                                      bool overscan, bool squeeze, bool panZoom) const {
+    if (!std::isfinite(aspect) || aspect <= 0) return MS::kInvalidParameter;
+    MStatus status;
+    const bool ortho = isOrtho(&status);
+    if (!status) return status;
+    CameraGate gate;
+    status = cameraGate(path_, ortho, squeeze, gate);
+    if (!status) return status;
+    const double fit = cameraAttr(path_, "filmFit");
+    const bool narrower = aspect < gate.width / gate.height;
+    if (fit == 1 || (fit == 0 && !narrower) || (fit == 3 && narrower)) {
+        const double heightFit = gate.width / aspect;
+        if (!ortho && fit == 1 && heightFit > gate.height)
+            gate.y += cameraAttr(path_, "filmFitOffset") * (gate.height - heightFit) / 2;
+        gate.height = heightFit;
+    } else {
+        const double widthFit = gate.height * aspect;
+        if (!ortho && fit == 2 && widthFit > gate.width)
+            gate.x += cameraAttr(path_, "filmFitOffset") * (gate.width - widthFit) / 2;
+        gate.width = widthFit;
+    }
+    if (overscan) {
+        const double scale = cameraAttr(path_, "overscan");
+        gate.width *= scale;
+        gate.height *= scale;
+    }
+    if (panZoom) cameraPanZoom(path_, gate, squeeze && !ortho);
+    width = gate.width;
+    height = gate.height;
+    x = gate.x;
+    y = gate.y;
+    return MS::kSuccess;
+}
+
+MStatus MFnCamera::getViewingFrustum(double aspect, double& left, double& right, double& bottom, double& top,
+                                      bool overscan, bool squeeze, bool panZoom) const {
+    double width, height, x, y;
+    MStatus status = getViewParameters(aspect, width, height, x, y, overscan, squeeze, panZoom);
+    if (!status) return status;
+    const double scale = cameraAttr(path_, "cameraScale");
+    const double factor = isOrtho() ? scale : scale * nearClippingPlane() * millimetresPerInch / focalLength();
+    left = (x - width / 2) * factor;
+    right = (x + width / 2) * factor;
+    bottom = (y - height / 2) * factor;
+    top = (y + height / 2) * factor;
+    return MS::kSuccess;
+}
+
+MStatus MFnCamera::getRenderingFrustum(double aspect, double& left, double& right, double& bottom, double& top) const {
+    return getViewingFrustum(aspect, left, right, bottom, top, false, true, cameraAttr(path_, "renderPanZoom") != 0);
+}
+
+MStatus MFnCamera::getPortFieldOfView(int width, int height, double& horizontal, double& vertical) const {
+    if (width <= 0 || height <= 0) return MS::kInvalidParameter;
+    double left, right, bottom, top;
+    MStatus status = getViewingFrustum(double(width) / height, left, right, bottom, top, true);
+    if (!status) return status;
+    const double near = nearClippingPlane();
+    horizontal = 2 * std::atan2(right - left, 2 * near);
+    vertical = 2 * std::atan2(top - bottom, 2 * near);
+    return MS::kSuccess;
+}
+
+MFloatMatrix MFnCamera::projectionMatrix(MStatus* result) const {
+    const double aspect = command("getAttr", args1("defaultResolution.deviceAspectRatio")).num();
+    double left, right, bottom, top;
+    MStatus status = getRenderingFrustum(aspect, left, right, bottom, top);
+    if (result) *result = status;
+    if (!status) return MFloatMatrix();
+    const double near = nearClippingPlane(), far = farClippingPlane();
+    const double width = right - left, height = top - bottom, depth = far - near;
+    if (!(width > 0 && height > 0 && depth > 0)) {
+        if (result) *result = MS::kFailure;
+        return MFloatMatrix();
+    }
+    MFloatMatrix matrix;
+    if (isOrtho()) {
+        matrix[0][0] = float(2 / width);
+        matrix[1][1] = float(2 / height);
+        matrix[2][2] = float(2 / depth);
+        matrix[3][0] = float(-(right + left) / width);
+        matrix[3][1] = float(-(top + bottom) / height);
+        matrix[3][2] = float((far + near) / depth);
+    } else {
+        matrix[0][0] = float(2 * near / width);
+        matrix[1][1] = float(2 * near / height);
+        matrix[2][0] = float((right + left) / width);
+        matrix[2][1] = float((top + bottom) / height);
+        matrix[2][2] = float((far + near) / depth);
+        matrix[2][3] = -1;
+        matrix[3][2] = float(2 * far * near / depth);
+        matrix[3][3] = 0;
+    }
+    return matrix;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

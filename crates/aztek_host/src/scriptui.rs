@@ -529,6 +529,7 @@ const KINDS: &[(&str, &str)] = &[
     ("dopeSheetEditor", "autoFit:af:a autoFitTime:aft:a displayActiveKeyTangents:dat:a displayActiveKeys:dak:a displayInfinities:di:a displayKeys:dk:a displayTangents:dtn:a displayValues:dv:a dropCommand:dc:a hierarchyBelow:hb:b lookAt:la:a outliner:o:a selectionWindow:sel:a showScene:sc:b showSummary:ss:b showTicks:stk:b snapTime:st:a snapValue:sv:a control:ctl:b defineTemplate:dt:a docTag:dtg:a filter:f:a forceMainConnection:fmc:a highlightConnection:hlc:a lockMainConnection:lck:b mainListConnection:mlc:a panel:pnl:a selectionConnection:slc:a stateString:sts:b unParent:up:b unlockMainConnection:ulk:b updateMainConnection:upd:b useTemplate:ut:a"),
     ("animCurveEditor", "areCurvesSelected:acs:b autoFit:af:a autoFitTime:aft:a classicMode:cm:b clipTime:ct:a constrainDrag:cd:a curvesShown:cs:b denormalizeCurvesCommand:dcc:a displayActiveKeyTangents:dat:a displayActiveKeys:dak:a displayInfinities:di:a displayKeys:dk:a displayNormalized:dn:b displayTangents:dtn:a displayValues:dv:a keyingTime:kt:a lookAt:la:a menu:m:a normalizeCurvesCommand:ncc:a outliner:o:a preSelectionHighlight:psh:b renormalizeCurves:rnc:b resultSamples:rs:a resultScreenSamples:rss:a resultUpdate:ru:a showActiveCurveNames:acn:b showBufferCurves:sb:a showCurveNames:scn:b showResults:sr:a showUpstreamCurves:suc:b simpleKeyView:skv:a smoothness:s:a snapTime:st:a snapValue:sv:a stackedCurves:sc:b stackedCurvesMax:scx:a stackedCurvesMin:scm:a stackedCurvesSpace:scs:a valueLinesToggle:vlt:a control:ctl:b defineTemplate:dt:a docTag:dtg:a filter:f:a forceMainConnection:fmc:a highlightConnection:hlc:a lockMainConnection:lck:b mainListConnection:mlc:a panel:pnl:a selectionConnection:slc:a stateString:sts:b unParent:up:b unlockMainConnection:ulk:b updateMainConnection:upd:b useTemplate:ut:a"),
     ("blendShapeEditor", "targetControlList:tcl:b targetList:tl:b verticalSliders:vs:b control:ctl:b defineTemplate:dt:a docTag:dtg:a filter:f:a forceMainConnection:fmc:a highlightConnection:hlc:a lockMainConnection:lck:b mainListConnection:mlc:a panel:pnl:a selectionConnection:slc:a stateString:sts:b unParent:up:b unlockMainConnection:ulk:b updateMainConnection:upd:b useTemplate:ut:a"),
+    ("shapeEditor", "targetControlList:tcl:b targetList:tl:b verticalSliders:vs:b clearSelection:cs:b lowestSelection:ls:b control:ctl:b defineTemplate:dt:a docTag:dtg:a filter:f:a forceMainConnection:fmc:a highlightConnection:hlc:a lockMainConnection:lck:b mainListConnection:mlc:a panel:pnl:a selectionConnection:slc:a stateString:sts:b unParent:up:b unlockMainConnection:ulk:b updateMainConnection:upd:b useTemplate:ut:a"),
     ("preloadRefEd", "selectCommand:sc:a selectFileNode:sf:b control:ctl:b defineTemplate:dt:a docTag:dtg:a filter:f:a forceMainConnection:fmc:a highlightConnection:hlc:a lockMainConnection:lck:b mainListConnection:mlc:a panel:pnl:a selectionConnection:slc:a stateString:sts:b unParent:up:b unlockMainConnection:ulk:b updateMainConnection:upd:b useTemplate:ut:a"),
     ("poseEditor", "targetControlList:tcl:b targetList:tl:b verticalSliders:vs:b control:ctl:b defineTemplate:dt:a docTag:dtg:a filter:f:a forceMainConnection:fmc:a highlightConnection:hlc:a lockMainConnection:lck:b mainListConnection:mlc:a panel:pnl:a selectionConnection:slc:a stateString:sts:b unParent:up:b unlockMainConnection:ulk:b updateMainConnection:upd:b useTemplate:ut:a"),
     ("componentEditor", "justifyHeaders:jh:b showNamespaces:sn:b floatField:ff:a floatSlider:fs:a hidePathName:hpn:b hideZeroColumns:hzc:b lockInput:lck:b newTab:nt:a3 operationCount:oc:b operationLabels:ol:b operationType:ot:a precision:pre:a removeTab:rt:a selected:sl:b setOperationLabel:sol:a2 showObjects:so:a showSelected:ss:b sortAlpha:sa:b control:ctl:b defineTemplate:dt:a docTag:dtg:a filter:f:a forceMainConnection:fmc:a highlightConnection:hlc:a lockMainConnection:lck:b mainListConnection:mlc:a panel:pnl:a selectionConnection:slc:a stateString:sts:b unParent:up:b unlockMainConnection:ulk:b updateMainConnection:upd:b useTemplate:ut:a"),
@@ -549,6 +550,7 @@ const KINDS: &[(&str, &str)] = &[
     ("falloffCurve", crate::more_controls::CURVE_FLAGS),
     ("falloffCurveAttr", crate::more_controls::CURVE_ATTR_FLAGS),
     ("componentBox", crate::more_controls::COMPONENT_BOX_FLAGS),
+    ("treeView", crate::tree_view::FLAGS),
     ("gradientControl", crate::ramp_controls::ATTR_FLAGS),
     ("gradientControlNoAttr", crate::ramp_controls::NO_ATTR_FLAGS),
     ("helpLine", ""),
@@ -564,8 +566,8 @@ const KINDS: &[(&str, &str)] = &[
 ];
 
 /// Editors can be made with no layout to go in, and put in one later with -e -parent.
-fn is_editor(kind: &str) -> bool {
-    matches!(kind, "preloadRefEd" | "outlinerEditor" | "nodeEditor" | "dopeSheetEditor" | "animCurveEditor" | "blendShapeEditor" | "poseEditor" | "componentEditor" | "spreadSheetEditor" | "keyframeOutliner" | "textureWindow")
+pub(crate) fn is_editor(kind: &str) -> bool {
+    matches!(kind, "preloadRefEd" | "outlinerEditor" | "nodeEditor" | "dopeSheetEditor" | "animCurveEditor" | "blendShapeEditor" | "shapeEditor" | "poseEditor" | "componentEditor" | "spreadSheetEditor" | "keyframeOutliner" | "textureWindow")
 }
 
 /// The widget a command makes, when it is another command's with more on it.
@@ -1395,6 +1397,15 @@ pub(crate) fn model_edit(path: &str, flags: &Map<String, Value>) -> Result<(), S
             op(json!({"op": "edit", "path": c.path, "props": changed}));
         }
         Ok(())
+    })
+}
+
+/// One flag sent to the shell as it is, changed or not: what the shell shows went its own way and comes back.
+pub(crate) fn force_edit(path: &str, key: &str, v: Value) {
+    with_model(|m| {
+        if let Some(c) = m.find(path).and_then(|id| m.get(id)) {
+            op(json!({"op": "edit", "path": c.path, "props": {key: v}}));
+        }
     })
 }
 
@@ -3584,6 +3595,9 @@ pub fn register(s: &mut Session) {
             }
             if crate::more_controls::is_mine(cmd) {
                 return crate::more_controls::command(s, cmd, a);
+            }
+            if crate::tree_view::is_mine(cmd) {
+                return crate::tree_view::command(s, a);
             }
             if crate::ramp_controls::is_mine(cmd) {
                 return crate::ramp_controls::command(s, cmd, a);

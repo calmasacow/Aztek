@@ -1,0 +1,38 @@
+// texturePanelMenus through the bundled script, with no display: the menu bar, popup, radial menu and the state
+// procedures build and answer.
+
+source texturePanelMenus;
+
+window -title "UV Menus" uvBatchWin;
+formLayout uvBatchLayout;
+textureWindowCreateMenubar("uvBatchLayout", "textureWindow");
+if (`menu -query -numberOfItems textureEditorMenuBar_uvBatchLayoutImageMenu` <= 0)
+    error "The Image menu is empty.";
+if (`menu -query -numberOfItems textureEditorMenuBar_uvBatchLayoutToolsMenu` <= 0)
+    error "The Tools menu is empty.";
+
+textureWindowCreatePopupMenubar("uvBatchLayout", "textureWindow");
+if (!`popupMenu -exists uvBatchLayoutPopupMenu`)
+    error "The popup menu was not made.";
+if (`popupMenu -query -numberOfItems uvBatchLayoutPopupMenu` != 10)
+    error "The popup menu does not carry the nine groups and the convert submenu.";
+
+textureWindowCreatePopupRadialMenu("uvBatchLayout", "textureWindow", 1);
+if (!`popupMenu -exists uvBatchLayoutRadialMenu`)
+    error "The radial menu was not made.";
+textureWindowDeletePopupRadialMenu("uvBatchLayout");
+if (`popupMenu -exists uvBatchLayoutRadialMenu`)
+    error "The radial menu was not removed.";
+
+if (`textureWindowChangeSelectTypeString 0` != "textureWindowSelectConvert 0;")
+    error "The selection type string is wrong.";
+
+optionVar -remove uvToolkitVisible;
+toggleUVToolkit();
+if (`optionVar -query uvToolkitVisible` != 0)
+    error "The UV Toolkit did not hide.";
+toggleUVToolkit();
+if (`optionVar -query uvToolkitVisible` != 1)
+    error "The UV Toolkit did not show.";
+
+deleteUI -window uvBatchWin;
