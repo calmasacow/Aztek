@@ -1,0 +1,283 @@
+// colorPrefWnd: the Colour Settings window and its palette pages. The pages are built as frames of colour index
+// sliders, one for each palette entry a page shows, and the update procedures write the active, dormant or user
+// palette through the colorIndex command.
+
+global int $gColorPrefFrameSerial = 0;
+global string $gColorPrefFrames[] = {};
+global string $gColorPrefSavedColors[] = {};
+
+proc int colorPrefGetInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc float colorPrefGetFloat(string $name, float $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string colorPrefGetString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+// The palette index a named colour edits.
+proc int colorPrefIndexFor(string $colorName)
+{
+    string $names[] = {
+        "background", "wireframe", "selected", "active", "dormant", "template", "activeTemplate",
+        "hull", "controlVertex", "editPoint", "surface", "curve", "joint", "ikHandle", "locator",
+        "light", "camera", "manipulator", "grid", "gridNumbers", "timeSlider", "playbackRange",
+        "key", "tangent", "clip", "text", "error", "warning", "info", "user1", "user2"
+    };
+    int $at = 0;
+    while ($at < size($names)) {
+        if ($names[$at] == $colorName) {
+            return $at + 1;
+        }
+        $at++;
+    }
+    return 1;
+}
+
+proc string colorPrefFrame(string $parent, string $title, string $palette, int $base)
+{
+    global int $gColorPrefFrameSerial;
+    global string $gColorPrefFrames[];
+    $gColorPrefFrameSerial = $gColorPrefFrameSerial + 1;
+    string $frame = "colorPrefFrame" + $gColorPrefFrameSerial;
+    setParent $parent;
+    frameLayout -label $title -collapsable true $frame;
+    columnLayout;
+    int $at = 0;
+    while ($at < 4) {
+        int $index = $base + $at;
+        if ($index > 31) {
+            $index = 31;
+        }
+        colorIndexSliderGrp -label ("Color " + ($at + 1)) -min 1 -max 31 -value $index ("colorPrefColor" + $gColorPrefFrameSerial + "_" + $at);
+        $at++;
+    }
+    setParent ..;
+    setParent ..;
+    $gColorPrefFrames[size($gColorPrefFrames)] = $frame;
+    return $frame;
+}
+
+// The shared pages.
+global proc createActiveAnimationColorsUI(string $parent) { colorPrefFrame($parent, "Active Animation", "active", 1); }
+global proc createActiveArtisanColorsUI(string $parent) { colorPrefFrame($parent, "Active Artisan", "active", 5); }
+global proc createActiveComponentColorsUI(string $parent) { colorPrefFrame($parent, "Active Component", "active", 9); }
+global proc createActiveDeformerColorsUI(string $parent) { colorPrefFrame($parent, "Active Deformer", "active", 13); }
+global proc createActiveGeneralColorsUI(string $parent) { colorPrefFrame($parent, "Active General", "active", 17); }
+global proc createActiveManipulatorColorsUI(string $parent) { colorPrefFrame($parent, "Active Manipulator", "active", 21); }
+global proc createActiveObjectColorsUI(string $parent) { colorPrefFrame($parent, "Active Object", "active", 25); }
+global proc createActiveSMPColorsUI(string $parent) { colorPrefFrame($parent, "Active SMP", "active", 29); }
+
+global proc createDormantAnimationColorsUI(string $parent) { colorPrefFrame($parent, "Dormant Animation", "dormant", 1); }
+global proc createDormantComponentColorsUI(string $parent) { colorPrefFrame($parent, "Dormant Component", "dormant", 5); }
+global proc createDormantDeformerColorsUI(string $parent) { colorPrefFrame($parent, "Dormant Deformer", "dormant", 9); }
+global proc createDormantGeneralColorsUI(string $parent) { colorPrefFrame($parent, "Dormant General", "dormant", 13); }
+global proc createDormantModelingColorsUI(string $parent) { colorPrefFrame($parent, "Dormant Modeling", "dormant", 17); }
+global proc createDormantObjectColorsUI(string $parent) { colorPrefFrame($parent, "Dormant Object", "dormant", 21); }
+global proc createDormantSMPColorsUI(string $parent) { colorPrefFrame($parent, "Dormant SMP", "dormant", 25); }
+
+global proc createGeneral3dViewsColorsUI(string $parent) { colorPrefFrame($parent, "3D Views", "general", 1); }
+global proc createGeneralAnimationColorsUI(string $parent) { colorPrefFrame($parent, "Animation", "general", 5); }
+global proc createGeneralAnimationEditorColorsUI(string $parent) { colorPrefFrame($parent, "Animation Editor", "general", 9); }
+global proc createGeneralCutSliderColorsUI(string $parent) { colorPrefFrame($parent, "Cut Slider", "general", 13); }
+global proc createGeneralDopeSheetColorsUI(string $parent) { colorPrefFrame($parent, "Dope Sheet", "general", 17); }
+global proc createGeneralHypergraphColorsUI(string $parent) { colorPrefFrame($parent, "Hypergraph", "general", 21); }
+global proc createGeneralNodeEditorColorsAttributeTypesUI(string $parent) { colorPrefFrame($parent, "Node Editor Attribute Types", "general", 25); }
+global proc createGeneralNodeEditorColorsNodeTypesUI(string $parent) { colorPrefFrame($parent, "Node Editor Node Types", "general", 29); }
+global proc createGeneralNodeEditorColorsUI(string $parent) { colorPrefFrame($parent, "Node Editor", "general", 2); }
+global proc createGeneralOutlinerColorsUI(string $parent) { colorPrefFrame($parent, "Outliner", "general", 6); }
+global proc createGeneralRetimeToolColorsUI(string $parent) { colorPrefFrame($parent, "Retime Tool", "general", 10); }
+global proc createGeneralScriptEditorColorsUI(string $parent) { colorPrefFrame($parent, "Script Editor", "general", 14); }
+global proc createGeneralTimeEditorColorsUI(string $parent) { colorPrefFrame($parent, "Time Editor", "general", 18); }
+global proc createGeneralTimeSliderColorsUI(string $parent) { colorPrefFrame($parent, "Time Slider", "general", 22); }
+global proc createGeneralUserDefinedColorsUI(string $parent) { colorPrefFrame($parent, "User Defined", "user", 26); }
+
+global proc createHeadsUpDisplayColorsUI(string $parent) { colorPrefFrame($parent, "Heads Up Display", "general", 3); }
+global proc createIKFKBlendingColorsUI(string $parent) { colorPrefFrame($parent, "IK/FK Blending", "general", 7); }
+global proc createMomaEditorColorsUI(string $parent) { colorPrefFrame($parent, "Moma Editor", "general", 11); }
+global proc createRenderViewColorsUI(string $parent) { colorPrefFrame($parent, "Render View", "general", 15); }
+global proc createColorPrefFrame_general_cachedPlayback(string $parent) { colorPrefFrame($parent, "Cached Playback", "general", 19); }
+global proc createColorPrefFrame_general_graphEditor(string $parent) { colorPrefFrame($parent, "Graph Editor", "general", 23); }
+
+// The window's tabs.
+global proc colorPrefCreateTabs()
+{
+    if (!`window -exists colorPrefWin`) {
+        window -title "Colour Settings" -widthHeight 520 560 colorPrefWin;
+    }
+    if (`control -exists colorPrefTabs`) {
+        return;
+    }
+    tabLayout colorPrefTabs;
+    columnLayout colorPrefTabGeneral;
+    setParent ..;
+    columnLayout colorPrefTabActive;
+    setParent ..;
+    columnLayout colorPrefTabDormant;
+    setParent ..;
+    columnLayout colorPrefTabUser;
+    setParent ..;
+    tabLayout -edit -tt colorPrefTabGeneral "General" -tt colorPrefTabActive "Active" -tt colorPrefTabDormant "Dormant" -tt colorPrefTabUser "User Defined" colorPrefTabs;
+    columnLayout colorPrefPageParent;
+    createGeneral3dViewsColorsUI("colorPrefPageParent");
+    createActiveGeneralColorsUI("colorPrefPageParent");
+    createDormantGeneralColorsUI("colorPrefPageParent");
+    createGeneralUserDefinedColorsUI("colorPrefPageParent");
+}
+
+global proc colorPrefOpenToFrame(string $whichFrame)
+{
+    int $index = 1;
+    if ($whichFrame == "active" || $whichFrame == "Active") {
+        $index = 2;
+    } else if ($whichFrame == "dormant" || $whichFrame == "Dormant") {
+        $index = 3;
+    } else if ($whichFrame == "user" || $whichFrame == "User Defined") {
+        $index = 4;
+    }
+    if (`control -exists colorPrefTabs`) {
+        tabLayout -edit -selectTabIndex $index colorPrefTabs;
+    }
+}
+
+global proc colorPrefWnd()
+{
+    colorPrefCreateTabs();
+    showWindow colorPrefWin;
+}
+
+global proc colorPrefResetToDefaultOptionVars()
+{
+    colorIndex -resetToFactory;
+}
+
+global proc colorPrefResetToSavedOptionVars()
+{
+    colorIndex -resetToSaved;
+}
+
+global proc colorPrefSaveOptionVars()
+{
+    global string $gColorPrefSavedColors[];
+    $gColorPrefSavedColors = {};
+    optionVar -remove colorPrefSavedColors;
+    int $index = 1;
+    while ($index <= 31) {
+        float $rgb[] = `colorIndex -query $index`;
+        string $entry = $index + ":" + $rgb[0] + "," + $rgb[1] + "," + $rgb[2];
+        $gColorPrefSavedColors[size($gColorPrefSavedColors)] = $entry;
+        optionVar -stringValueAppend colorPrefSavedColors $entry;
+        $index++;
+    }
+}
+
+global proc colorPrefUpdateGeneral(string $parent)
+{
+    updateColorPrefUI();
+}
+
+global proc changeColorIndex(string $widgetID)
+{
+    if (`control -exists $widgetID`) {
+        int $value = `colorIndexSliderGrp -query -value $widgetID`;
+        optionVar -intValue colorPrefLastIndex $value;
+    }
+}
+
+global proc updateColorIndexColor(string $colorName)
+{
+    int $index = colorPrefIndexFor($colorName);
+    float $r = colorPrefGetFloat("colorPrefR", 1);
+    float $g = colorPrefGetFloat("colorPrefG", 1);
+    float $b = colorPrefGetFloat("colorPrefB", 1);
+    colorIndex $index $r $g $b;
+}
+
+global proc updateActiveIndexColor(string $colorName)
+{
+    int $index = colorPrefIndexFor($colorName);
+    float $r = colorPrefGetFloat("colorPrefR", 1);
+    float $g = colorPrefGetFloat("colorPrefG", 1);
+    float $b = colorPrefGetFloat("colorPrefB", 1);
+    colorIndex -active $index $r $g $b;
+}
+
+global proc updateDormantIndexColor(string $colorName)
+{
+    int $index = colorPrefIndexFor($colorName);
+    float $r = colorPrefGetFloat("colorPrefR", 1);
+    float $g = colorPrefGetFloat("colorPrefG", 1);
+    float $b = colorPrefGetFloat("colorPrefB", 1);
+    colorIndex -dormant $index $r $g $b;
+}
+
+global proc updateOPACITYColor(string $colorName)
+{
+    optionVar -floatValue colorPrefOpacity (colorPrefGetFloat("colorPrefOpacity", 1));
+}
+
+global proc updateRGBColor(string $colorName)
+{
+    float $r = 1;
+    float $g = 1;
+    float $b = 1;
+    if (`control -exists colorPrefRField`) {
+        $r = `floatFieldGrp -query -value colorPrefRField`;
+        $g = `floatFieldGrp -query -value colorPrefGField`;
+        $b = `floatFieldGrp -query -value colorPrefBField`;
+    } else {
+        $r = colorPrefGetInt("colorPrefR", 1);
+        $g = colorPrefGetInt("colorPrefG", 1);
+        $b = colorPrefGetInt("colorPrefB", 1);
+    }
+    optionVar -floatValue colorPrefR $r;
+    optionVar -floatValue colorPrefG $g;
+    optionVar -floatValue colorPrefB $b;
+}
+
+global proc updateRGBOptionVar(string $varName)
+{
+    int $index = colorPrefIndexFor($varName);
+    float $rgb[] = `colorIndex -query $index`;
+    optionVar -stringValue ("colorPrefQuery_" + $varName) ($rgb[0] + "," + $rgb[1] + "," + $rgb[2]);
+}
+
+global proc updateColorPrefUI()
+{
+    global string $gColorPrefFrames[];
+    optionVar -intValue colorPrefUIVersion (colorPrefGetInt("colorPrefUIVersion", 0) + 1);
+}
+
+// The Cut Slider pipeline steps dialog.
+global proc cutSliderPipelineStepsDialog(string $colorName)
+{
+    cutSliderPipelineStepsDialogUI();
+}
+
+global proc cutSliderPipelineStepsDialogUI()
+{
+    if (`window -exists colorPrefCutSliderDialog`) {
+        showWindow colorPrefCutSliderDialog;
+        return;
+    }
+    window -title "Cut Slider Steps" -widthHeight 320 220 colorPrefCutSliderDialog;
+    columnLayout;
+    text -label "Pipeline steps for the cut slider colour";
+    button -label "Close" -command "deleteUI colorPrefCutSliderDialog";
+    setParent ..;
+}
