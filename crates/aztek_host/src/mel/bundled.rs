@@ -217,6 +217,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performPlayblast.mel", include_str!("../../../../scripts/others/performPlayblast.mel")),
     ("others/performPointConstraint.mel", include_str!("../../../../scripts/others/performPointConstraint.mel")),
     ("others/performPoleVectorConstraint.mel", include_str!("../../../../scripts/others/performPoleVectorConstraint.mel")),
+    ("others/performPolyAutoProj.mel", include_str!("../../../../scripts/others/performPolyAutoProj.mel")),
     ("others/performPolyAutoUnwrap.mel", include_str!("../../../../scripts/others/performPolyAutoUnwrap.mel")),
     ("others/performPolyAverageNormal.mel", include_str!("../../../../scripts/others/performPolyAverageNormal.mel")),
     ("others/performPolyAverageVertex.mel", include_str!("../../../../scripts/others/performPolyAverageVertex.mel")),

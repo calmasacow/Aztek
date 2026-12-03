@@ -1,5 +1,5 @@
-//! Polygon perform procedures with their option boxes: performPolyQuadrangulate, performPolyBevel and
-//! performPolyDuplicateEdge with updateDuplicateEdgeToolUI.
+//! Polygon perform procedures with their option boxes: performPolyQuadrangulate, performPolyBevel,
+//! performPolyDuplicateEdge with updateDuplicateEdgeToolUI, and performPolyAutoProj.
 
 use aztek_host::Core;
 use serde_json::json;
@@ -95,4 +95,33 @@ fn offset_edge_loop_procedure() {
         json!("polyDuplicateEdge -offset 0.5 -deleteEdge 0 -smoothingAngle 30 -insertWithEdgeFlow 1 -adjustEdgeFlow 1")
     );
     remove(&mut c, OFFSET);
+}
+
+const AUTO: &[&str] = &[
+    "polyAutoProjPlanes", "polyAutoProjOptimize", "polyAutoProjInsertBeforeDeformers", "polyAutoProjBothDirections",
+    "polyAutoProjLayout", "polyAutoProjScaleMode", "polyAutoProjPercentageSpace", "polyAutoProjCreateNewMap",
+    "polyAutoProjUVSetName",
+];
+
+#[test]
+fn automatic_mapping_procedure() {
+    let mut c = Core::new();
+    remove(&mut c, AUTO);
+    assert_eq!(
+        ok(&mut c, "performPolyAutoProj 2;"),
+        json!("polyAutoProjection -planes 6 -optimize 1 -insertBeforeDeformers 1 -projectBothDirections 0 -layout 2 -scaleMode 1 -percentageSpace 0.2 -createNewMap 0")
+    );
+    ok(&mut c, "polyCube -n ap; select -r ap; performPolyAutoProj 0;");
+    assert_eq!(count(&mut c, "polyAutoProj"), 1);
+
+    ok(&mut c, "performPolyAutoProj 1; optionMenuGrp -e -sl 6 polyAutoProjPlanesMenu; checkBoxGrp -e -v1 1 polyAutoProjNewMapBox; textFieldGrp -e -tx \"autoUVs\" polyAutoProjUVSetField;");
+    ok(&mut c, "performPolyAutoProjCallback polyAutoProjOptions 0;");
+    assert_eq!(
+        ok(&mut c, "performPolyAutoProj 2;"),
+        json!("polyAutoProjection -planes 12 -optimize 1 -insertBeforeDeformers 1 -projectBothDirections 0 -layout 2 -scaleMode 1 -percentageSpace 0.2 -createNewMap 1 -uvSetName \"autoUVs\"")
+    );
+    ok(&mut c, "performPolyAutoProjSetup polyAutoProjOptions 1;");
+    assert_eq!(ok(&mut c, "optionMenuGrp -q -sl polyAutoProjPlanesMenu;"), json!(4));
+    assert_eq!(ok(&mut c, "textFieldGrp -q -en polyAutoProjUVSetField;"), json!(false));
+    remove(&mut c, AUTO);
 }
