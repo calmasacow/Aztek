@@ -342,6 +342,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/sourceNodeNameFromConnection.mel", include_str!("../../../../scripts/others/sourceNodeNameFromConnection.mel")),
     ("others/substituteAll.mel", include_str!("../../../../scripts/others/substituteAll.mel")),
     ("others/supportRenderers.mel", include_str!("../../../../scripts/others/supportRenderers.mel")),
+    ("others/teClipEditFunctions.mel", include_str!("../../../../scripts/others/teClipEditFunctions.mel")),
     ("others/texIsCounterClockwise.mel", include_str!("../../../../scripts/others/texIsCounterClockwise.mel")),
     ("others/texReverseStringArray.mel", include_str!("../../../../scripts/others/texReverseStringArray.mel")),
     ("others/texRoundOff.mel", include_str!("../../../../scripts/others/texRoundOff.mel")),
