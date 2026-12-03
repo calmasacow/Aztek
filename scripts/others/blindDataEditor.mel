@@ -812,8 +812,3 @@ global proc bdeVertexMask()
 {
     catchQuiet(`selectType -pv 1`);
 }
-
-global proc bdeForceRefresh(string $windowName)
-{
-    bdeRebuild;
-}
