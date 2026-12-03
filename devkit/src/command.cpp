@@ -445,6 +445,9 @@ bool MArgParser::commandArgumentBool(unsigned int i, MStatus* st) const { bool v
 int MArgParser::commandArgumentInt(unsigned int i, MStatus* st) const { int v = 0; MStatus s = getCommandArgument(i, v); if (st) *st = s; return v; }
 double MArgParser::commandArgumentDouble(unsigned int i, MStatus* st) const { double v = 0; MStatus s = getCommandArgument(i, v); if (st) *st = s; return v; }
 MString MArgParser::commandArgumentString(unsigned int i, MStatus* st) const { MString v; MStatus s = getCommandArgument(i, v); if (st) *st = s; return v; }
+MDistance MArgParser::commandArgumentMDistance(unsigned int i, MStatus* st) const { MDistance v; MStatus s = getCommandArgument(i, v); if (st) *st = s; return v; }
+MAngle MArgParser::commandArgumentMAngle(unsigned int i, MStatus* st) const { MAngle v; MStatus s = getCommandArgument(i, v); if (st) *st = s; return v; }
+MTime MArgParser::commandArgumentMTime(unsigned int i, MStatus* st) const { MTime v; MStatus s = getCommandArgument(i, v); if (st) *st = s; return v; }
 
 MStatus MArgParser::getObjects(MStringArray& out) const {
     out.clear();
