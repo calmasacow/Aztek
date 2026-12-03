@@ -787,11 +787,46 @@ class MItMeshFaceVertex(_MeshIter):
     def getUVIndex(self, uvSet=""):
         return self._m().corner_maps[self._index()]
 
-    def hasColor(self):
-        return False
+    def getTangent(self, space=MSpace.kObject, uvSet=None):
+        m = self._m()
+        t = m.tangent_at(self._index(), uvSet)
+        if t is None:
+            return MVector()
+        v = m.dir_out(t[0], t[1], t[2], space)
+        return v if v.length() > 0.0 else MVector()
 
-    def getColor(self, *a):
-        return MColor()
+    def getBinormal(self, space=MSpace.kObject, uvSet=None):
+        m = self._m()
+        t = m.tangent_at(self._index(), uvSet)
+        if t is None:
+            return MVector()
+        c = self._index()
+        n = m.corner_normals
+        b = MVector(n[c * 3], n[c * 3 + 1], n[c * 3 + 2]) ^ MVector(t[0], t[1], t[2])
+        if t[3] < 0.0:
+            b = -b
+        return m.dir_out(b.x, b.y, b.z, space)
+
+    def tangentId(self):
+        ids = self._m().tangent_ids()
+        return ids[self._index()]
+
+    def hasColor(self):
+        return bool(self._m().colors()["sets"])
+
+    def getColor(self, *args):
+        # A colour set name, or an MColor to fill as the 1.0 out parameter.
+        colorSetName = args[-1] if args and isinstance(args[-1], str) else None
+        c = self._m().color_at(self._index(), colorSetName)
+        color = MColor(*c) if c is not None else MColor()
+        if args and isinstance(args[0], MColor):
+            args[0].r, args[0].g, args[0].b, args[0].a = color.r, color.g, color.b, color.a
+            return None
+        return color
+
+    def getColorIndex(self, colorSetName=None):
+        d = self._m().colors(colorSetName)
+        return self._index() if d["values"] else -1
 
 
 class MItGeometry:
