@@ -5500,3 +5500,6 @@ scenes: the same picture but for line edges.
   Aztek's own; unchecked against the reference.
 - 03/12/2026: filterExpand -sm 28 names a surface's CVs by their place in the grid, cv[u][v] (or cv[a:b][c:d] with -ex
   0), as `ls -fl` does; it gave one flat index before.
+- 03/12/2026: boundaryToolScript and squareSrfToolScript (Surfaces > Boundary and Square as actions or script tools,
+  with their tool settings, boundary4curves and squareSrf4curves for three or four curves, and the AutoComplete
+  procedures). The optionVar names are Aztek's own; unchecked against the reference.

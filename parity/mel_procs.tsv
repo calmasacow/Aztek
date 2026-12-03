@@ -3479,14 +3479,14 @@ blindDataEditor			blindDataEditor.mel	missing
 bluePencilInitStrings			bluePencilInitStrings.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 borderColorCallback			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 botifyAll		int $verb, int $minRes, string $outputDir, int $force, int $absolute	botifyAll.mel	missing	
-boundary4curves		int $ncurves, string $goToTool	boundaryToolScript.mel	missing	
-boundaryAutoComplete		int $val, string $goToTool	boundaryToolScript.mel	missing	
+boundary4curves		int $ncurves, string $goToTool	boundaryToolScript.mel	done	scripts/others/boundaryToolScript.mel
+boundaryAutoComplete		int $val, string $goToTool	boundaryToolScript.mel	done	scripts/others/boundaryToolScript.mel
 boundaryCallback		string $parent, int $doIt, string $goToTool	performBoundary.mel	done	scripts/others/performBoundary.mel
-boundaryProperties			boundaryToolScript.mel	missing	
+boundaryProperties			boundaryToolScript.mel	done	scripts/others/boundaryToolScript.mel
 boundarySetup		string $parent, int $forceFactorySettings, string $goToTool	performBoundary.mel	done	scripts/others/performBoundary.mel
-boundaryToolScript	string	int $setToTool	boundaryToolScript.mel	missing	
-boundaryToolSetup		int $forceFactorySettings, string $goToTool	boundaryToolScript.mel	missing	
-boundaryValues		string $toolName	boundaryToolScript.mel	missing	
+boundaryToolScript	string	int $setToTool	boundaryToolScript.mel	done	scripts/others/boundaryToolScript.mel
+boundaryToolSetup		int $forceFactorySettings, string $goToTool	boundaryToolScript.mel	done	scripts/others/boundaryToolScript.mel
+boundaryValues		string $toolName	boundaryToolScript.mel	done	scripts/others/boundaryToolScript.mel
 boundaryVisibility		string $parent, int $useGlobal, int $insist, string $goToTool	performBoundary.mel	done	scripts/others/performBoundary.mel
 boundingBoxDisplayCtrl		int $enabled, string $startNode	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 boundingBoxOptionsCallback		string $parent, int $doIt	performGeomToBBox.mel	done	scripts/others/performGeomToBBox.mel
@@ -13922,13 +13922,13 @@ spriteSmokeSetTurbulenceAttributes		string $turbulenceName, float $magnitude, fl
 spriteWizard		string $object, string $image	spriteWizard.mel	missing	
 spriteWizardMenu			spriteWizard.mel	missing	
 spriteWizardVisor		string $image	spriteWizard.mel	missing	
-squareSrf4curves		int $ncurves, string $goToTool	squareSrfToolScript.mel	missing	
-squareSrfAutoComplete		int $val, string $goToTool	squareSrfToolScript.mel	missing	
+squareSrf4curves		int $ncurves, string $goToTool	squareSrfToolScript.mel	done	scripts/others/squareSrfToolScript.mel
+squareSrfAutoComplete		int $val, string $goToTool	squareSrfToolScript.mel	done	scripts/others/squareSrfToolScript.mel
 squareSrfPreset		int $doHistory, int $contType, int $numChecks, int $polys, int $rebuild1, int $rebuild2, int $rebuild3, int $rebuild4, int $useGlobal, float $globalTol, float $localTol	squareSrfPreset.mel	done	scripts/others/squareSrfPreset.mel
-squareSrfProperties			squareSrfToolScript.mel	missing	
-squareSrfToolScript	string	int $setToTool	squareSrfToolScript.mel	missing	
-squareSrfToolSetup		int $forceFactorySettings, string $goToTool	squareSrfToolScript.mel	missing	
-squareSrfValues		string $toolName	squareSrfToolScript.mel	missing	
+squareSrfProperties			squareSrfToolScript.mel	done	scripts/others/squareSrfToolScript.mel
+squareSrfToolScript	string	int $setToTool	squareSrfToolScript.mel	done	scripts/others/squareSrfToolScript.mel
+squareSrfToolSetup		int $forceFactorySettings, string $goToTool	squareSrfToolScript.mel	done	scripts/others/squareSrfToolScript.mel
+squareSrfValues		string $toolName	squareSrfToolScript.mel	done	scripts/others/squareSrfToolScript.mel
 squareSrfVisibility		string $parent, int $useGlobal, string $goToTool	performSquareSrf.mel	done	scripts/others/performSquareSrf.mel
 squareSurfaceCallback		string $parent, int $doIt, string $goToTool	performSquareSrf.mel	done	scripts/others/performSquareSrf.mel
 squareSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performSquareSrf.mel	done	scripts/others/performSquareSrf.mel
