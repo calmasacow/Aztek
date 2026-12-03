@@ -84,8 +84,8 @@ addPrefixToName	string	string $prefix, string $nodeName	addPrefixToName.mel	done
 addProfilerPanel		string $panelName	profilerPanel.mel	missing	
 addRecentFile		string $theFile, string $theType	addRecentFile.mel	done	scripts/others/addRecentFile.mel
 addRecentProject		string $theProject	addRecentProject.mel	done	scripts/others/addRecentProject.mel
-addRefEdPanel		string $whichPanel	referenceEditorPanel.mel	missing	
-addRefEdPanelImp		string $whichPanel	referenceEditorPanel.mel	missing	
+addRefEdPanel		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+addRefEdPanelImp		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 addRelatedAEFilter			addRelatedAEFilter.mel	missing	
 addRelationshipEdPluginItems		string $popup	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 addRelationshipPanel		string $panel	relationshipEditor.mel	missing	
@@ -3735,13 +3735,13 @@ buildReadableFileFilterList	string		fileDialogFilterTypes.mel	done	scripts/other
 buildRecentFileMenu		string $parentMenu	FileMenu.mel	done	scripts/startup/FileMenu.mel
 buildRecentProjectsMenu			FileMenu.mel	done	scripts/startup/FileMenu.mel
 buildREContextHelpItems		string $nameRoot, string $menuParent	relationshipEditor.mel	missing	
-buildReferenceContextHelpItems		string $nameRoot, string $menuParent	referenceEditorPanel.mel	missing	
-buildReferenceEdRecentMenu		string $parentMenu	referenceEditorPanel.mel	missing	
-buildReferenceFileMenu		string $parentMenu	referenceEditorPanel.mel	missing	
+buildReferenceContextHelpItems		string $nameRoot, string $menuParent	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+buildReferenceEdRecentMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+buildReferenceFileMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 buildReferenceMenu		string $parentMenu	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
-buildReferenceProxyActionMenu		string $parentMenu, string $action	referenceEditorPanel.mel	missing	
-buildReferenceProxyMenu		string $parentMenu	referenceEditorPanel.mel	missing	
-buildReferenceReferenceMenu		string $parentMenu	referenceEditorPanel.mel	missing	
+buildReferenceProxyActionMenu		string $parentMenu, string $action	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+buildReferenceProxyMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+buildReferenceReferenceMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 buildReferenceViewMenu		string $parentMenu	buildReferenceViewMenu.mel	missing	
 buildRelationshipEdMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 buildRemapAnimSourceMenu		string $parentMenu, string $outlineEd, string $animSource	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
@@ -3824,9 +3824,9 @@ buildStereoLookthruMenu		string $parent, string $panel	buildStereoLookthruMenu.m
 buildStreamMemberName	string	string $streamName, string $memberName	performVisualizeMetadataOptions.mel	missing	
 buildStrokeDisplayQualitySubmenu		string $parent	buildStrokeDisplayQualitySubmenu.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 buildSubdivSurfaces		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
-buildSwitchActiveProxyTagMenu		string $parentMenu	referenceEditorPanel.mel	missing	
-buildSwitchNodeProxyTagMenu		string $parentMenu, string $menuName, string $refNode	referenceEditorPanel.mel	missing	
-buildSwitchSelectedProxyTagMenu		string $parentMenu	referenceEditorPanel.mel	missing	
+buildSwitchActiveProxyTagMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+buildSwitchNodeProxyTagMenu		string $parentMenu, string $menuName, string $refNode	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+buildSwitchSelectedProxyTagMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 buildTabsForPropertyPanel		string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, string $nodes[]	propertyPanel.mel	missing	
 buildTangentCVWindow		string $win	tangentCVWin.mel	missing	
 buildTangentsMenu		string $editor, string $animEditor, string $parentMenu, string $options, string $buildMenuCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
@@ -5291,7 +5291,7 @@ createRampFromSurface	string	string $surface, int $width, int $height, int $hide
 createRangeControlPopupMenu		string $parent	playbackRange.mel	missing	
 createRayTraceQuality		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createRecentPlayblastMenu			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
-createRefEdPanel		string $whichPanel	referenceEditorPanel.mel	missing	
+createRefEdPanel		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 createReference			fileListViewer.mel	missing	
 createRelationshipPanel		string $panel	relationshipEditor.mel	missing	
 createRelEdTaskMenuItem		string $label, string $annotation, string $itemName, string $codeName	relationshipEditor.mel	missing	
@@ -12175,13 +12175,13 @@ redoLastImage		int $forceRegion	imageWindowPanel.mel	missing
 redoPreviousRender		string $renderMode	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 redrawSequencer			sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 refEdUpdateFilter			refEdUpdateFilter.mel	missing	
-referenceEdCleanUpCB			referenceEditorPanel.mel	missing	
-referenceEdEditNamespaceCB			referenceEditorPanel.mel	missing	
-referenceEdExportAsReference	int	string $theFile, string $fileType	referenceEditorPanel.mel	missing	
-referenceEdFileSelected		string $whichPanel	referenceEditorPanel.mel	missing	
-referenceEdImportCB			referenceEditorPanel.mel	missing	
+referenceEdCleanUpCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdEditNamespaceCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdExportAsReference	int	string $theFile, string $fileType	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdFileSelected		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdImportCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceEditorCreateViewSet		string $parentMenu	buildReferenceViewMenu.mel	missing	
-referenceEditorPanel		string $panelName	referenceEditorPanel.mel	missing	
+referenceEditorPanel		string $panelName	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceEditorViewportBuildCamerasMenu		string $menu	referenceEditorViewportMenuBar.mel	missing	
 referenceEditorViewportMenuBar		string $menuBarLayout, string $modelEditor	referenceEditorViewportMenuBar.mel	missing	
 referenceEditorViewportNewCamera		string $menu	referenceEditorViewportMenuBar.mel	missing	
@@ -12194,24 +12194,24 @@ referenceEditsWindowBuildListCmd		string $referenceNode, string $textScrollList,
 referenceEditsWindowBuildListCmdDefault		string $referenceNode, string $textScrollList, string $unknownRefNode, int $unknownEdits, string $filterWidget	referenceEditsWindow.mel	missing	
 referenceEditsWindowPrint		string $textScrollList	referenceEditsWindow.mel	missing	
 referenceEditsWindowRemoveSelectedEdits		string $referenceFile, string $referenceNode, string $textScrollList, string $editQueryCmds[], int $unknownEdits, string $refreshButton	referenceEditsWindow.mel	missing	
-referenceEdLoadCB			referenceEditorPanel.mel	missing	
-referenceEdLoadRelCB			referenceEditorPanel.mel	missing	
-referenceEdLockCB			referenceEditorPanel.mel	missing	
+referenceEdLoadCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdLoadRelCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdLockCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 ReferenceEdMenu		string $referenceEd	ReferenceEdMenu.mel	missing	
 ReferenceEdMenuCommand		string $referenceEd	ReferenceEdMenu.mel	missing	
-referenceEdRemoveCB			referenceEditorPanel.mel	missing	
-referenceEdRenameCB			referenceEditorPanel.mel	missing	
-referenceEdReplaceCB			referenceEditorPanel.mel	missing	
-referenceEdSaveReference	int		referenceEditorPanel.mel	missing	
-referenceEdSelectCB			referenceEditorPanel.mel	missing	
-referenceEdSelectedUpdateList			referenceEditorPanel.mel	missing	
-referenceEdUnloadCB		int $force	referenceEditorPanel.mel	missing	
-referenceEdUnloadRelCB			referenceEditorPanel.mel	missing	
-referenceEdUnlockCB			referenceEditorPanel.mel	missing	
-referenceEdUpdateList		string $addFile, string $refNode	referenceEditorPanel.mel	missing	
-referenceProxyAddCB			referenceEditorPanel.mel	missing	
-referenceProxyAddOptionsCB			referenceEditorPanel.mel	missing	
-referenceProxyDefineNewTagCB		string $refNode	referenceEditorPanel.mel	missing	
+referenceEdRemoveCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdRenameCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdReplaceCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdSaveReference	int		referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdSelectCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdSelectedUpdateList			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdUnloadCB		int $force	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdUnloadRelCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdUnlockCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceEdUpdateList		string $addFile, string $refNode	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceProxyAddCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceProxyAddOptionsCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+referenceProxyDefineNewTagCB		string $refNode	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceReplacedList		string $fileToReplace, string $refNode	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 refitCollisionShape	int	string $nodeName	AEbulletRigidBodyShapeTemplate.mel	missing	
 reflectionBuildMenu		string $menu	reflectionProperties.mel	missing	
@@ -12361,7 +12361,7 @@ removePolySelConstraintWindow		string $whichPanel	polySelConstraintPanel.mel	don
 removePreferedPresets			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 removePreferredHardwareRenderingGlobalsPresets			createViewport20OptionsUI.mel	missing	
 removePreloadRefEdPanel		string $dialogName	preloadReferenceEditorPanel.mel	missing	
-removeRefEdPanel		string $whichPanel	referenceEditorPanel.mel	missing	
+removeRefEdPanel		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 removeRefFile			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 removeRelationshipPanel		string $panel	relationshipEditor.mel	missing	
 removeRenderLayerAdjustmentAndUnlock		string $plug	removeRenderLayerAdjustmentAndUnlock.mel	missing	
@@ -13376,7 +13376,7 @@ setPresetBrushShapeBlend		float $val	brushPresetBlendWin.mel	n/a	out of scope (C
 setPresetTmpIcon		string $iconName	setPresetTmpIcon.mel	missing	
 setProject		string $newProject	setProject.mel	done	scripts/others/setProject.mel
 setProjectFromFileDialog			setProjectFromFileDialog.mel	missing	
-setProxyTag		string $refNode, string $proxyTag	referenceEditorPanel.mel	missing	
+setProxyTag		string $refNode, string $proxyTag	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 setQuadDrawClearDots		int $clearDots	initAfter.mel	done	scripts/startup/initAfter.mel
 setQuickFieldMode		string $mode	statusLine.mel	missing	
 setRadialCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
@@ -15382,10 +15382,10 @@ updatePropertyPanel		string $rootLayout, string $selectionCallback, string $acti
 updateRangeControlPopupMenu		string $parent	playbackRange.mel	missing	
 updateRaytraceQuality			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateRecentCmdWin			recentCmdWin.mel	missing	
-updateReferenceEditMenu		string $parentMenu	referenceEditorPanel.mel	missing	
-updateReferenceFileMenu		string $parentMenu	referenceEditorPanel.mel	missing	
-updateReferenceProxyMenu		string $parentMenu	referenceEditorPanel.mel	missing	
-updateReferenceReferenceMenu		string $parentMenu	referenceEditorPanel.mel	missing	
+updateReferenceEditMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+updateReferenceFileMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+updateReferenceProxyMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
+updateReferenceReferenceMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 updateReferenceViewMenu		string $menu	buildReferenceViewMenu.mel	missing	
 updateRenameUI			dynRenameAttrWin.mel	missing	
 updateRendererUI			supportRenderers.mel	done	scripts/others/supportRenderers.mel
