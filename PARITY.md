@@ -5682,3 +5682,7 @@ scenes: the same picture but for line edges.
   checker map actions, image and texture selection, auto-load, shader/related face modes, tool contexts and hotkeys,
   the UV HUDs, reset-to-default, texture update and UV set menu. Implemented from the procedure names, signatures and
   the textureWindow public flags; the reference script was not opened, held or compared against.
+- 03/12/2026: graphEditorPanel in full: the panel, curve editor and outliner, themes, popup and select/view/key
+  menus, all toolbar groups and buttons, view mode, snapping, buffer curves, constrained drag, outliner pane size,
+  retiming, sculpt-key button state and view state save. Implemented from the procedure names, signatures and the
+  animCurveEditor/outlinerEditor public flags; the reference script was not opened, held or compared against.
