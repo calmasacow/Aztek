@@ -18,8 +18,8 @@ proc string performBoundary_command()
     return "boundary -constructionHistory " + `constructionHistory` + " -range 0"
         + " -order " + `optionVar -query boundaryOrder`
         + " -endPoint " + `optionVar -query boundaryEndPoint`
-        + " -endPointTolerance " + (`optionVar -query boundaryUseGlobalTol` ? `optionVar -query positionalTolerance`
-            : `optionVar -query boundaryEndPointTolerance`)
+        + " -endPointTolerance " + ((`optionVar -query boundaryUseGlobalTol` && `optionVar -exists positionalTolerance`)
+            ? `optionVar -query positionalTolerance` : `optionVar -query boundaryEndPointTolerance`)
         + " -polygon " + `optionVar -query boundaryPolygon`;
 }
 

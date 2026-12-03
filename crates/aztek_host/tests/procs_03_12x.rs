@@ -45,7 +45,11 @@ fn commands_from_the_defaults() {
         json!("intersect -constructionHistory 1 -firstSurface 0 -curveOnSurface 1 -tolerance 0.01")
     );
     assert_eq!(ok(&mut c, "performDuplicateSurface 2 \"\";"), json!("duplicateSurface -constructionHistory 1 -local 0"));
-    let tol = ok(&mut c, "optionVar -q positionalTolerance;");
+    let tol = if ok(&mut c, "optionVar -exists positionalTolerance;").as_bool().unwrap_or(false) {
+        ok(&mut c, "optionVar -q positionalTolerance;")
+    } else {
+        json!(0.01)
+    };
     assert_eq!(ok(&mut c, "performFitBspline 2 \"\";"), json!(format!("fitBspline -constructionHistory 1 -tolerance {tol}")));
     assert!(ok(&mut c, "performBoundary 2 \"\";").as_str().unwrap().starts_with("boundary -constructionHistory 1 -range 0 -order 1 -endPoint 0 "));
     assert!(ok(&mut c, "performGlobalStitch 2 \"\";").as_str().unwrap().starts_with("globalStitch -constructionHistory 1 -stitchCorners 1 "));

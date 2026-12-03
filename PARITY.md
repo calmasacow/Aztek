@@ -5279,3 +5279,10 @@ scenes: the same picture but for line edges.
   makes a new one; that is the command's difference, not the procedure's. The option boxes are plain fields, not the
   reference's layouts; the optionVar names and defaults are Aztek's own, not checked against the reference, and the
   option boxes are not checked in a running window. Run here only: offset, fillet, fit and boundary.
+- 03/12/2026: performCircularFillet, performFreeFormFillet and performIntersectCrv with their option boxes and
+  circularFilletVisibility, freeFormFilletVisibility and crvIntersectVisibility, onto circularFillet, freeFormFillet
+  and curveIntersect. With "use global tolerance" the positionalTolerance and tangentialTolerance optionVars are used
+  when set, else the option box's own values (as Fit B-spline and Boundary now do too). Circular Fillet's one radius
+  goes to both -primaryRadius and -secondaryRadius; the reference's normal reversing choices aren't there, as
+  Aztek's circularFillet has no flag for them. Not checked against the reference: the optionVar names, defaults and
+  layouts; the option boxes are not checked in a running window.

@@ -4255,11 +4255,11 @@ circFilletToolScript	string	int $setToTool	circFilletToolScript.mel	missing
 circFilletToolSetup		int $forceFactorySettings, string $goToTool	circFilletToolScript.mel	missing	
 circFilletValues		string $toolName	circFilletToolScript.mel	missing	
 circleUseTolControls		string $nodeName	AEmakeNurbCircleTemplate.mel	missing	
-circularFilletCallback		string $parent, int $doIt, string $goToTool	performCircularFillet.mel	missing	
+circularFilletCallback		string $parent, int $doIt, string $goToTool	performCircularFillet.mel	done	scripts/others/performCircularFillet.mel
 circularFilletPreset		int $doHistory, int $asPolygons, float $pr, int $revPrimary, int $revSecondary, float $c0tol, float $g1tol, int $genCos	circularFilletPreset.mel	missing	
 circularFilletSetOptionVars		int $forceFactorySettings	circularFilletSetOptionVars.mel	missing	
-circularFilletSetup		string $parent, int $forceFactorySettings, string $goToTool	performCircularFillet.mel	missing	
-circularFilletVisibility		string $parent, int $useGlobalTol	performCircularFillet.mel	missing	
+circularFilletSetup		string $parent, int $forceFactorySettings, string $goToTool	performCircularFillet.mel	done	scripts/others/performCircularFillet.mel
+circularFilletVisibility		string $parent, int $useGlobalTol	performCircularFillet.mel	done	scripts/others/performCircularFillet.mel
 clampMaxChanged		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 clampMinChanged		string $nodeName	AEvertexBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 clampUVToBounds		float $umin, float $vmin, float $umax, float $vmax	clampUVToBounds.mel	missing	
@@ -5433,9 +5433,9 @@ creatorShapeBlend		string $fileName, float $percent	buildHypergraphBrushPopupMen
 creatorTogglePaintOnPaintable_NamedCmd			creatorNamedCommandSetup.mel	missing	
 crossProduct	float[]	float $v1[], float $v2[], int $normalizeInputs, int $normalizeResult	crossProduct.mel	done	native command
 crossSection	string[]	string $surface, int $axis, float $spacing, float $offset	crossSection.mel	missing	
-crvIntersectCallback		string $parent, int $doIt, string $goToTool	performIntersectCrv.mel	missing	
-crvIntersectSetup		string $parent, int $forceFactorySettings, string $goToTool	performIntersectCrv.mel	missing	
-crvIntersectVisibility		string $parent, int $useGlobalTol	performIntersectCrv.mel	missing	
+crvIntersectCallback		string $parent, int $doIt, string $goToTool	performIntersectCrv.mel	done	scripts/others/performIntersectCrv.mel
+crvIntersectSetup		string $parent, int $forceFactorySettings, string $goToTool	performIntersectCrv.mel	done	scripts/others/performIntersectCrv.mel
+crvIntersectVisibility		string $parent, int $useGlobalTol	performIntersectCrv.mel	done	scripts/others/performIntersectCrv.mel
 currentCharacterClips	string[]		currentCharacterClips.mel	missing	
 currentCharacterPoses	string[]		currentCharacterPoses.mel	missing	
 currentCharacters	string[]		currentCharacters.mel	done	native command
@@ -7132,11 +7132,11 @@ freeFilletProperties			freeFilletToolScript.mel	missing
 freeFilletToolScript	string	int $setToTool	freeFilletToolScript.mel	missing	
 freeFilletToolSetup		int $forceFactorySettings, string $goToTool	freeFilletToolScript.mel	missing	
 freeFilletValues		string $toolName	freeFilletToolScript.mel	missing	
-freeFormFilletCallback		string $parent, int $doIt, string $goToTool	performFreeFormFillet.mel	missing	
+freeFormFilletCallback		string $parent, int $doIt, string $goToTool	performFreeFormFillet.mel	done	scripts/others/performFreeFormFillet.mel
 freeFormFilletPreset		int $doHistory, int $asPolygons, float $depth, float $bias, float $posTol, float $tanTol	freeFormFilletPreset.mel	missing	
 freeFormFilletSetOptionVars		int $forceFactorySettings	freeFormFilletSetOptionVars.mel	missing	
-freeFormFilletSetup		string $parent, int $forceFactorySettings, string $goToTool	performFreeFormFillet.mel	missing	
-freeFormFilletVisibility		string $parent, int $useGlobalTol	performFreeFormFillet.mel	missing	
+freeFormFilletSetup		string $parent, int $forceFactorySettings, string $goToTool	performFreeFormFillet.mel	done	scripts/others/performFreeFormFillet.mel
+freeFormFilletVisibility		string $parent, int $useGlobalTol	performFreeFormFillet.mel	done	scripts/others/performFreeFormFillet.mel
 freezeBrushTexture			freezeBrushTexture.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 freezeInitStrings			freezeInitStrings.mel	missing	
 fromNativePath	string	string $strFile	fromNativePath.mel	done	native command
@@ -10576,7 +10576,7 @@ performCameraAim	string	int $action	performCameraAim.mel	missing
 performCameraAimUp	string	int $action	performCameraAimUp.mel	missing	
 performCameraOnly	string	int $action	performCameraOnly.mel	missing	
 performChangeAnimCurveColor	string	int $action, string $editor	performChangeAnimCurveColor.mel	missing	
-performCircularFillet	string	int $action, string $goToTool	performCircularFillet.mel	missing	
+performCircularFillet	string	int $action, string $goToTool	performCircularFillet.mel	done	scripts/others/performCircularFillet.mel
 performCleanUpScene			cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 performCleanUpSceneForEverything			cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 performClearKey	string	int $action, string $selectionConnection, int $fromDeleteChannels	performClearKey.mel	done	scripts/others/performClearKey.mel
@@ -10730,7 +10730,7 @@ performFluidGradientsEnabling			performFluidGradients.mel	n/a	out of scope (CLAU
 performFluidGradientsSetup		string $parent, int $forceFactorySettings	performFluidGradients.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performFluids	string	int $createFlag, string $type, int $flag	performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performFluidsDiskCache	string	int $action, string $cacheType	performFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-performFreeFormFillet	string	int $action, string $goToTool	performFreeFormFillet.mel	missing	
+performFreeFormFillet	string	int $action, string $goToTool	performFreeFormFillet.mel	done	scripts/others/performFreeFormFillet.mel
 performFreezeTransformations	string	int $action	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
 performFreezeTransformationsCallback		string $parent, int $doIt	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
 performFreezeTransformationsSetup		string $parent, int $forceFactorySettings	performFreezeTransformations.mel	done	scripts/others/performFreezeTransformations.mel
@@ -10766,7 +10766,7 @@ performInterpolatorCreateGroup		string $tplsAndTplGroups[]	performInterpolatorCr
 performInterpolatorDelete	int		performInterpolatorDelete.mel	missing	
 performInterpolatorSelectDrivers	int		performInterpolatorSelectDrivers.mel	missing	
 performIntersect	string	int $action, string $goToTool	performIntersect.mel	done	scripts/others/performIntersect.mel
-performIntersectCrv	string	int $action, string $goToTool	performIntersectCrv.mel	missing	
+performIntersectCrv	string	int $action, string $goToTool	performIntersectCrv.mel	done	scripts/others/performIntersectCrv.mel
 performJiggle	string	int $action	performJiggle.mel	missing	
 performJointOrient	string	int $action	performJointOrient.mel	done	scripts/others/performJointOrient.mel
 performKeyReducer	string	int $action, string $selectionConnection	performKeyReducer.mel	missing	

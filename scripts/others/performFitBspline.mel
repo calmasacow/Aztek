@@ -13,8 +13,9 @@ proc performFitBspline_options(int $force)
 proc string performFitBspline_command()
 {
     performFitBspline_options(0);
-    float $tolerance = `optionVar -query fitBsplineUseGlobalTol` ? `optionVar -query positionalTolerance`
-        : `optionVar -query fitBsplineTolerance`;
+    // The global tolerance when chosen and set, else the option box's own.
+    float $tolerance = (`optionVar -query fitBsplineUseGlobalTol` && `optionVar -exists positionalTolerance`)
+        ? `optionVar -query positionalTolerance` : `optionVar -query fitBsplineTolerance`;
     return "fitBspline -constructionHistory " + `constructionHistory` + " -tolerance " + $tolerance;
 }
 
