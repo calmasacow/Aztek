@@ -361,3 +361,12 @@ the script uses it.
 - performCreateGeometryCache: performCreateGeometryCache (option box): needs pluginInfo -query -cacheFormat (only mcx and mcc listed)
 - expressionEdTextEditor: EEdoLaunch: needs expressionEditorListen -listenFile (saving in the editor and closing it aren't picked up)
 - expressionEdTextEditor: EEgetFileExpression, EEupdateFileExpression, EEupdateParticleFileExpression, EElaunchEditor, EEexpressionIsInTextEditor: needs EEgetFullScriptName, EEupdateFileScript, EEapplyExpression, EEdisplayExpression, EEapplyParticleExpression, EEdynExpressionCmd (skipped, or the expression command used directly)
+- createPrefWndUI: page builders and callbacks: no colour management service in the host; the same controls and optionVars are kept and the colour callbacks are inert beyond them
+- createPrefWndUI: prefWndTimeUnitsChanged, prefWndUpdateFrameRateList: needs workingTimeUtil's getCurrentUnitCmdValue and getIndexFromCurrentUnitCmdValue (a local time-unit table is used)
+- createPrefWndUI: dynPrefSetRunup, prefsCreateDyn: needs dynPref (optionVars stand in)
+- createPrefWndUI: setShowEditorInMainWindow, prefsCreateElements: needs setAttributeEditorVisible, setToolSettingsVisible, setChannelsLayersVisible, setChannelsVisible and setLayersVisible (optionVars stand in)
+- createPrefWndUI: updateVP2RenderingEngine, prefsCreateDisplay: needs setRenderingEngineInModelPanel and updateViewportRendererMenu (the engine preference optionVar stands in)
+- createPrefWndUI: changeQuadDrawOM, prefNexSet: needs nexOpt (optionVars stand in)
+- createPrefWndUI: setTimeChangeUndoConsolidation: needs EnableTimeChangeUndoConsolidation and DisableTimeChangeUndoConsolidation (optionVar stands in)
+- createPrefWndUI: prefsCreateTrustCenter and the safe mode pages: needs sfmdMELCmdsUpdate, sfmdPythonUpdate, sfmdPlugUpdate and prefsUpdateTrustCenter (the controls and optionVars stand in)
+- createPrefWndUI: prefsCreateRendering, prefsCreateViewCube, prefsCreateSteeringWheel: needs setRenderLayerSystemInModalPanel and the steering wheel's own flags (optionVars stand in)

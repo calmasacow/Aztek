@@ -1658,6 +1658,19 @@ file one comes from (`Mel procedure found in: .../scripts/startup/preferencesWnd
 already sourced as the reference's do, and `exists` knows them. The Linux packages put a copy to read in
 share/aztek/scripts. The first is `preferencesWnd`; more are added as scripts people use call them (scripts/README.md).
 
+### Preferences window procedures (03/12/2026, #370)
+
+`scripts/startup/createPrefWndUI.mel` carries the reference's global procedures for the Preferences window: the up axis
+and working units, the page builders, their callbacks and the small conversion helpers. Aztek's Preferences window is
+its own native window, so the builders make the reference's named controls for scripts that ask for them rather than
+sitting behind that window. The up axis and units go through `upAxis`, `currentUnit` and `changeLinearUnit`; the page
+callbacks that have no host command yet keep their preference in an optionVar. That covers the dynamics run-up,
+`dynPref`, the editor visibility toggles, the render layer system, the steering wheel, the Trust Center and the
+renderer's engine preference. Colour management has no service in the host yet, so its callbacks keep the same
+optionVars and the same named controls and are inert beyond that. The tests are
+`crates/aztek_host/tests/procs_02_12f.rs`, which calls every procedure, and the batch script
+`crates/aztek_host/tests/batch/create_pref_wnd_ui.mel`.
+
 ### Non-deformer history, all of it (19/11/2026, #172)
 
 Edit > Delete by Type > Non-Deformer History has the reference's option box, Delete: All non-deformer history or

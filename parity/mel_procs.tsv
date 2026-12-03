@@ -3985,7 +3985,7 @@ ChangedTypeManipMode		string $toolName	typeManipulatorToolScript.mel	missing
 changeEmitterOp		int $op, string $context	emitterPaint.mel	missing	
 changeFieldOptions			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 changeFloatingPointRenderTargetFormat			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-changeFloatingPointRenderTargetFormatCM			createPrefWndUI.mel	missing	
+changeFloatingPointRenderTargetFormatCM			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 changeHelixAxisSetting		string $toolName	createPolyHelixValues.mel	missing	
 changeHelixUVSettings		string $toolName	createPolyHelixValues.mel	missing	
 changeImageSize		string $maintainRatio, string $value1, string $value2, int $invert	AEimagePlaneTemplate.mel	missing	
@@ -4033,8 +4033,8 @@ changePrismAxisSetting		string $toolName	createPolyPrismValues.mel	missing
 changePrismUVSettings		string $toolName	createPolyPrismValues.mel	missing	
 changePyramidAxisSetting		string $toolName	createPolyPyramidValues.mel	missing	
 changePyramidUVSettings		string $toolName	createPolyPyramidValues.mel	missing	
-changeQuadDrawOM			createPrefWndUI.mel	missing	
-changeQuadDrawPresetOM			createPrefWndUI.mel	missing	
+changeQuadDrawOM			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+changeQuadDrawPresetOM			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 changeReplayblastSequenceEncoding		string $parent	performReplayblastShot.mel	missing	
 changeReplayblastSequenceFormat		string $parent	performReplayblastShot.mel	missing	
 changeSelectMode		string $mode	statusLine.mel	done	scripts/others/changeSelectMode.mel
@@ -4052,7 +4052,7 @@ changeToolIcon			changeToolIcon.mel	missing
 changeTorusAxisSetting		string $toolName	createPolyTorusValues.mel	missing	
 changeTorusUVSettings		string $toolName	createPolyTorusValues.mel	missing	
 changeTubeDirection			buildCreatorMenu.mel	missing	
-changeUseComponentTagsPrefsCallback			createPrefWndUI.mel	missing	
+changeUseComponentTagsPrefsCallback			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 channelBoxAttrCategories	int	string $filter	generateChannelShowMenu.mel	missing	
 channelBoxCommand		string $operation	channelBoxCommand.mel	done	scripts/others/channelBoxCommand.mel
 channelBoxCopySelectedAttributeValues			channelBoxCopySelectedAttributeValues.mel	done	scripts/others/channelBoxCopySelectedAttributeValues.mel
@@ -4653,7 +4653,7 @@ colorizeSkeleton		string $object, int $state	colorizeSkeleton.mel	missing
 colorManagementPolicyLocked	int		colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 colorManagementPolicyMismatchAction	int		colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 colorManagementPrefsHoldCurrentState		string $mode	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
-colorMgtRemoveTransform		string $transformName, string $type	createPrefWndUI.mel	missing	
+colorMgtRemoveTransform		string $transformName, string $type	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 colorModeChanged		string $nodeName	AEbakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 colorPrefCreateTabs			colorPrefWnd.mel	missing	
 colorPrefOpenToFrame		string $whichFrame	colorPrefWnd.mel	missing	
@@ -4980,7 +4980,7 @@ createColorPrefFrame_general_cachedPlayback		string $parent	colorPrefWnd.mel	mis
 createColorPrefFrame_general_graphEditor		string $parent	colorPrefWnd.mel	missing	
 createColorProfileCB		string $colorProfileTypeAttr	colorProfileProcedures.mel	missing	
 createColorSetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	missing	
-createColorUserTransformSettings		string $flag, string $type	createPrefWndUI.mel	missing	
+createColorUserTransformSettings		string $flag, string $type	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 createCommonColorMgt			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createCommonResolution			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createCommonSceneAssembly			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -5565,12 +5565,12 @@ defaultPointLight		float $intensity, float $colourR, float $colourG, float $colo
 defaultRocketTrailColors	vector[]	int $numColors	defaultRocketTrailColors.mel	missing	
 defaultShaderName	string		defaultShaderName.mel	done	scripts/others/defaultShaderName.mel
 defaultShaderType	string		defaultShaderType.mel	done	scripts/others/defaultShaderType.mel
-defaultSmoothDrawTypeChanged_CB			createPrefWndUI.mel	missing	
+defaultSmoothDrawTypeChanged_CB			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 defaultSpotLight		float $intensity, float $colourR, float $colourG, float $colourB, int $decay, float $coneAngle, float $dropOff, float $penumbra, int $shadows, float $shadowColourR, float $shadowColourG, float $shadowColourB, int $shadowSamples, int $interactive	defaultSpotLight.mel	done	native command
 defaultSpriteSmoke			spriteSmoke.mel	missing	
 defaultToolProperties			defaultToolProperties.mel	missing	
 defaultToolValues		string $toolName	defaultToolValues.mel	missing	
-defaultVertexNormalMethodChanged_CB			createPrefWndUI.mel	missing	
+defaultVertexNormalMethodChanged_CB			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 defaultVolumeLight		float $intensity, float $colourR, float $colourG, float $colourB, int $decay, int $useShadows, float $shadowColourR, float $shadowColourG, float $shadowColourB, int $shadowSamples	defaultVolumeLight.mel	done	native command
 deferredResetAE		string $deferredNode, string $listType, int $state	resetAE.mel	missing	
 defineCharacter			ModCreateMenu.mel	missing	
@@ -5776,7 +5776,7 @@ disableNclothDiskCacheAttrs		string $parent	performCreateNclothCache.mel	missing
 disableOffsetForNonParticles		string $nodeName	AEgeoConnectorTemplate.mel	missing	
 disableOfSelected		int $future, int $disable	disableOfSelected.mel	missing	
 disablePerformPolyCutOffset			performPolyCut.mel	missing	
-disablePrefsUILanguageForEnv	int		createPrefWndUI.mel	missing	
+disablePrefsUILanguageForEnv	int		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 disableRelationshipsChangedScript		string $panel, string $task	relationshipEditor.mel	missing	
 disableRenderabilityAttrs		string $shapeName	disableRenderabilityAttrs.mel	missing	
 disableStackedCurves		string $graphEd	disableStackedCurves.mel	missing	
@@ -6421,7 +6421,7 @@ dynParticleGridMinCB		string $toolName, string $minControl, string $maxControl, 
 dynParticleProperties			dynParticleProperties.mel	missing	
 DynParticlesMenu		string $parent	DynParticlesMenu.mel	missing	
 dynParticleValues		string $toolName	dynParticleValues.mel	missing	
-dynPrefSetRunup		int $state	createPrefWndUI.mel	missing	
+dynPrefSetRunup		int $state	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 dynRelEditorPane		string $panelName	dynRelEditorPane.mel	missing	
 dynRenameAttrWin	int	string $objects[]	dynRenameAttrWin.mel	missing	
 dynRenameMaxCheckChanged		int $isOn, string $attr	dynRenameAttrWin.mel	missing	
@@ -6618,7 +6618,7 @@ enableAllListed		string $all	historyPopupFill.mel	missing
 enableAutoConvertForElliptical		string $nodeName	AEfileTemplate.mel	missing	
 enableBtnsDDA			dynDeleteAttrWin.mel	missing	
 enableColorMgtControls		string $cmControls[]	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
-enableColorMgtPrefsWidgets			createPrefWndUI.mel	missing	
+enableColorMgtPrefsWidgets			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 enableColorMgtWidgetsRenderSettings			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 enableCreateLambertOptions			performCreateLambert.mel	missing	
 enableCurveExtrusion			performPolyChipOff.mel	missing	
@@ -6630,7 +6630,7 @@ enableHGDepthControls		int $enable	checkHGControls.mel	missing
 enableHGLayoutControls		string $editor, int $enable	checkHGControls.mel	missing	
 enableHGOrientationControls		string $editor, int $enable	HyperGraphEdMenu.mel	missing	
 enableIsolateSelect		string $editor, int $enable	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
-enableLanguageItem	int	string $locale	createPrefWndUI.mel	missing	
+enableLanguageItem	int	string $locale	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 enableMappingDirection			performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
 enablePerformPolyCutOffset			performPolyCut.mel	missing	
 enableTab		int $whichTab	preferencesWnd.mel	missing	
@@ -6958,7 +6958,7 @@ fitPanelWithoutChildren		int $animate, string $panel, string $camera, int $apply
 fixImageFileNames			imageFileFilter.mel	missing	
 fixMismatchAdjustments			fixRenderLayerOutAdjustmentErrors.mel	missing	
 fixMissingAdjustments			fixRenderLayerOutAdjustmentErrors.mel	missing	
-fixOldVp2RenderingEnginePreference			createPrefWndUI.mel	missing	
+fixOldVp2RenderingEnginePreference			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 fixRenderLayerOutAdjustmentErrors			fixRenderLayerOutAdjustmentErrors.mel	missing	
 flDensityMethod		string $nodeName	AEfluidEmitterTemplate.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 flDimCycleInterval		string $nodeName	AEfluidEmitterTemplate.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -6985,7 +6985,7 @@ floatArrayRemoveAtIndex	int	int $index, float $list[]	floatArrayRemoveAtIndex.me
 floatArrayToString	string	float $array[], string $separationString	floatArrayToString.mel	done	native command
 floatEq	int	float $vLhs, float $vRhs	floatEq.mel	done	native command
 floatingPointRenderTargetFormatChanged			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-floatingPointRenderTargetFormatChangedCM			createPrefWndUI.mel	missing	
+floatingPointRenderTargetFormatChangedCM			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 flowAlongCurves	string[]	string $setName, int $controlSegmentCount, int $subSegmentCount, int $attachEmitterToCurve, float $emitterRate, float $randomMotionSpeed, float $lifespan, float $goalWeight	flowAlongCurves.mel	missing	
 flowAlongSurface	string	string $name, string $flowObject, string $existingParticleObject, int $createParticleObject, float $lifespan, string $type, int $controlResolution, int $subControlResolution, int $manipResolution, float $goalWeight, float $emitterRate, float $minAgeRatio, float $maxAgeRatio	flowAlongSurface.mel	missing	
 flowAlongSurfaces	string[]	string $name, int $createParticle, float $lifespan, int $createParticleForEachFlow, string $type, int $controlResolution, int $subControlResolution, int $manipResolution, float $goalWeight, float $emitterRate, float $minAgeRatio, float $maxAgeRatio	flowAlongSurfaces.mel	missing	
@@ -7253,7 +7253,7 @@ getCacheDirectory	string	string $directory, string $filerule, string $objsToCach
 getCacheEndTime	float	string $objects[]	getCacheEndTime.mel	missing	
 getCacheFileCmd	string	int $version, string $cacheDirectory, string $args[]	getCacheFileCmd.mel	missing	
 getCacheFilePath	string	string $cacheDirectory, string $cacheBaseName	getCacheFilePath.mel	missing	
-getCadenceLineWorkingUnitInFPS	float		createPrefWndUI.mel	missing	
+getCadenceLineWorkingUnitInFPS	float		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 getCameraChoicesForShots	string[]		sequencerUtils.mel	missing	
 getCameraChoicesForShotsExceptCurrent	string[]	string $shot	sequencerUtils.mel	missing	
 getCameraForPfx	string		getCameraForPfx.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -7312,7 +7312,7 @@ getCurrentStreamMember	string		performVisualizeMetadataOptions.mel	missing
 getCurrentUnitCmdValue	string	int $index	workingTimeUtil.mel	missing	
 getCustomViewEditorFromPanel	string	string $panel	getCustomViewEditorFromPanel.mel	missing	
 getDefaultConnection	string	string $editor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-getDefaultLocalHelpLocationFromTextFile	string		createPrefWndUI.mel	missing	
+getDefaultLocalHelpLocationFromTextFile	string		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 getDefaultPlayblastDirectory	string		sequencerUtils.mel	missing	
 getDeformerSet	string	string $deformerName	performBlendShape.mel	missing	
 getDisplayLayerHideOnPlayback	int	string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
@@ -7477,8 +7477,8 @@ getPluginResource	string	string $pluginId, string $stringId	getPluginResource.me
 getPolyFacetTopoValue			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 getPolyVertsCenter	float[]	string $vertices[]	polyMergeToCenter.mel	missing	
 getPoseEditorTreeviewSelection	string[]	int $scope	getPoseEditorTreeviewSelection.mel	missing	
-getPreferredRenderingEngine	string		createPrefWndUI.mel	missing	
-getPreferredRenderingEngineAndOverrideFlag	string[]		createPrefWndUI.mel	missing	
+getPreferredRenderingEngine	string		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+getPreferredRenderingEngineAndOverrideFlag	string[]		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 getPresetFiles	int	string $fileList[], string $ppath	presetMenuForDir.mel	missing	
 getPrimaryNodeEditor	string		nodeEditorPanel.mel	missing	
 getProperty2StateFromCharacter	string	string $pCharacter	fbxWrapper.mel	missing	
@@ -7597,7 +7597,7 @@ ghostAppendedClip		string $scheduler, string $newClips[], int $option	ghostAppen
 ghostReorderConnections		string $scheduler	ghostReorderConnections.mel	missing	
 glImageSizeWin	int		glImageSizeWin.mel	missing	
 globalDiskCacheControl			globalDiskCacheControl.mel	missing	
-globalSmoothDrawTypeChanged_CB			createPrefWndUI.mel	missing	
+globalSmoothDrawTypeChanged_CB			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 globalStitchCallback		string $parent, int $doIt, string $goToTool	performGlobalStitch.mel	missing	
 globalStitchPreset		int $history, int $replaceOriginal, int $stitchCorners, int $stitchEdges, int $stitchSmoothness, int $stitchInteriors, float $maxSeparaion, float $modificationResistance, int $sampling	globalStitchPreset.mel	missing	
 globalStitchProperties			globalStitchToolScript.mel	missing	
@@ -9020,7 +9020,7 @@ intArrayToString	string	int $array[], string $separationString	intArrayToString.
 interactiveShadingOptions		string $editorVal	interactiveShadingOptions.mel	missing	
 interiorBlendingControls		string $nodeName	AEalignCommon.mel	missing	
 internalTimeUnitStringToDisplayFPSString	string	string $unit	currentTimeUnitToDisplayFPSString.mel	missing	
-internationalizedLanguageLabel	string	string $locale	createPrefWndUI.mel	missing	
+internationalizedLanguageLabel	string	string $locale	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 interpolatorAddCallback		string $parent, int $doIt	performInterpolatorAdd.mel	missing	
 interpolatorAddSetup		string $parent, int $forceFactorySettings	performInterpolatorAdd.mel	missing	
 intersectCallback		string $parent, int $doIt, string $goToTool	performIntersect.mel	missing	
@@ -9423,7 +9423,7 @@ lightManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderM
 lightning	string[]	string $name, int $grouping, int $createOption, int $segmentCount, float $thickness, float $maxSpread, float $start, float $end, float $glowIntensity	lightning.mel	missing	
 lightPointsUpdateType		string $node	performLightPoints.mel	missing	
 limitEnter		string $transformType, string $axis, string $nodeName, string $minMax, string $parent	AEtransformNoScroll.mel	missing	
-linearUnits_uiToMel	string	string $ui	createPrefWndUI.mel	missing	
+linearUnits_uiToMel	string	string $ui	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 lineWidthReset		string $panel	createModelPanelMenu.mel	missing	
 linkCameraToShot		string $attribute	AEshotTemplate.mel	missing	
 linkedStringArray	string[]	string $stringArray1[], string $stringArray2[]	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
@@ -10236,32 +10236,32 @@ onCheckerColorModeChanged			performTextureViewCheckerMapOptions.mel	missing
 onCheckerResChanged			performTextureViewCheckerMapOptions.mel	missing	
 onCloseCommand			getOptionBox.mel	done	scripts/others/getOptionBox.mel
 onCloseHypershadeDockWindow		string $win	hyperShadePanel.mel	missing	
-onColorMgtChanged			createPrefWndUI.mel	missing	
-onColorMgtConfigFileEnableCheckBoxChange			createPrefWndUI.mel	missing	
-onColorMgtConfigFileEnabledChanged			createPrefWndUI.mel	missing	
-onColorMgtConfigFilePathChanged			createPrefWndUI.mel	missing	
-onColorMgtConfigFilePathTextFieldChange			createPrefWndUI.mel	missing	
-onColorMgtConfigPathBrowse			createPrefWndUI.mel	missing	
-onColorMgtEnabledChanged			createPrefWndUI.mel	missing	
+onColorMgtChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtConfigFileEnableCheckBoxChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtConfigFileEnabledChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtConfigFilePathChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtConfigFilePathTextFieldChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtConfigPathBrowse			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtEnabledChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onColorMgtEnabledChangedRenderSettings			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-onColorMgtEnabledCheckBoxChange			createPrefWndUI.mel	missing	
-onColorMgtExportPolicy			createPrefWndUI.mel	missing	
-onColorMgtOCIORulesEnabledCheckBoxChange			createPrefWndUI.mel	missing	
+onColorMgtEnabledCheckBoxChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtExportPolicy			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtOCIORulesEnabledCheckBoxChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onColorMgtOutputChanged		string $outputTransformTypeMenu, string $outputTransformMenu, string $outputEnableCheckBox, int $outputTransformTarget	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 onColorMgtOutputEnabledCheckBoxChange		string $outputEnableCheckBox, int $outputTransformTarget	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 onColorMgtOutputTransformOptionMenuChange		string $outputTransformTypeMenu, string $outputTransformMenu, int $outputTransformTarget	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
-onColorMgtPolicyFileTextFieldChanged			createPrefWndUI.mel	missing	
-onColorMgtPrefsDisplayOptionMenuChange			createPrefWndUI.mel	missing	
-onColorMgtPrefsViewOptionMenuChange			createPrefWndUI.mel	missing	
-onColorMgtPrefsViewTransformChanged			createPrefWndUI.mel	missing	
-onColorMgtPrefsViewTransformOptionMenuChange			createPrefWndUI.mel	missing	
-onColorMgtRemoveTransform		string $flag, string $type	createPrefWndUI.mel	missing	
-onColorMgtRenderingSpaceChanged			createPrefWndUI.mel	missing	
-onColorMgtRenderingSpaceOptionMenuChange			createPrefWndUI.mel	missing	
-onColorMgtTransformOptionMenuChange		string $menu, string $type, string $cancelProc, string $flag	createPrefWndUI.mel	missing	
-onColorMgtUserPrefsChanged			createPrefWndUI.mel	missing	
-onColorMgtUserTransformPathBrowse			createPrefWndUI.mel	missing	
-onColorMgtUserTransformPathTextFieldChange			createPrefWndUI.mel	missing	
+onColorMgtPolicyFileTextFieldChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtPrefsDisplayOptionMenuChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtPrefsViewOptionMenuChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtPrefsViewTransformChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtPrefsViewTransformOptionMenuChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtRemoveTransform		string $flag, string $type	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtRenderingSpaceChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtRenderingSpaceOptionMenuChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtTransformOptionMenuChange		string $menu, string $type, string $cancelProc, string $flag	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtUserPrefsChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtUserTransformPathBrowse			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onColorMgtUserTransformPathTextFieldChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onColorSpaceProceduresAttributeChange		string $menu, string $warningText, string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
 onColorSpaceProceduresConfigChange		string $colorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
 onColorSpaceProceduresEnableChange		string $colorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
@@ -10269,14 +10269,14 @@ oneClickConstraintTargetValidation		string $constraintsToIgnore[]	oneClickUtilit
 oneClickDefaultSendEntireScene	int		FileMenu.mel	done	scripts/startup/FileMenu.mel
 oneClickDefaultSendPreviousSelection	int		FileMenu.mel	done	scripts/startup/FileMenu.mel
 oneClickSelectRoot		string $dagNode	oneClickUtilities.mel	missing	
-onFloatingPointRenderTargetAttributeChangeCM			createPrefWndUI.mel	missing	
-onFloatingPointRenderTargetEnabledCheckboxChangeCM			createPrefWndUI.mel	missing	
+onFloatingPointRenderTargetAttributeChangeCM			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onFloatingPointRenderTargetEnabledCheckboxChangeCM			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onIgnoreColorSpaceAttrChange		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
 onIgnoreColorSpaceAttrEnable		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
 onInvertViewNameUsedWhenColorSpaceAttrChange		string $colorSpaceAttr, string $viewNameUsedAttr, string $menu	colorSpaceProcedures.mel	missing	
 onPassContributionMapChange			createMayaRenderPassTab.mel	missing	
 onPlaybackSpeedChanged		string $framerateListWidget	playbackRange.mel	missing	
-onPreferredRendererChange			createPrefWndUI.mel	missing	
+onPreferredRendererChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onRVColorMgtEnableChange			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 onRVViewTransformMenuChange			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 onscreenPlayblastSupported	int	string $editor	supportRenderers.mel	done	scripts/others/supportRenderers.mel
@@ -10285,10 +10285,10 @@ onTECancelRosterMappingWnd			teRosterMappingWindow.mel	missing
 onTEMutedChanged			teEditorPanel.mel	missing	
 onTERippleChanged			teEditorPanel.mel	missing	
 onTESnapToClipChanged			teEditorPanel.mel	missing	
-onTrustCenterCmdAddButton		string $optionName, string $optionControl	createPrefWndUI.mel	missing	
-onTrustCenterCmdRemoveButton		string $optionName, string $optionControl	createPrefWndUI.mel	missing	
-onTrustCenterPathAddButton			createPrefWndUI.mel	missing	
-onTrustCenterPathRemoveButton			createPrefWndUI.mel	missing	
+onTrustCenterCmdAddButton		string $optionName, string $optionControl	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onTrustCenterCmdRemoveButton		string $optionName, string $optionControl	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onTrustCenterPathAddButton			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+onTrustCenterPathRemoveButton			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 OnUICallback		int $id	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 onUVEditorColorMgtEnabledChanged			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 onUVEditorColorMgtViewTransformChanged			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
@@ -11728,85 +11728,85 @@ prefAngleSetCallback		string $parent, int $doIt	performSetPrefAngle.mel	missing
 prefAngleSetOptionVars		int $forceSettings	prefAngleTabBasic.mel	missing	
 prefAngleSetup		string $parent, int $forceSettings	prefAngleTabBasic.mel	missing	
 prefAngleTabBasic	string	string $parent	prefAngleTabBasic.mel	missing	
-prefAnimDefaultTangentWeightChanged			createPrefWndUI.mel	missing	
-prefAnimEdCadenceLineChanged			createPrefWndUI.mel	missing	
-prefAnimTangentsChanged		int $outTangent	createPrefWndUI.mel	missing	
-prefApplyWorkingMode			createPrefWndUI.mel	missing	
-prefAutoKeyCharacterChanged			createPrefWndUI.mel	missing	
-prefBPGlobalPressureCurveKeyChanged			createPrefWndUI.mel	missing	
-prefBrowseCmdPath		string $identifier	createPrefWndUI.mel	missing	
-prefBrowseForFolder		int $which	createPrefWndUI.mel	missing	
-prefColorMgtPolicyLocationBrowser			createPrefWndUI.mel	missing	
+prefAnimDefaultTangentWeightChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefAnimEdCadenceLineChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefAnimTangentsChanged		int $outTangent	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefApplyWorkingMode			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefAutoKeyCharacterChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefBPGlobalPressureCurveKeyChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefBrowseCmdPath		string $identifier	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefBrowseForFolder		int $which	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefColorMgtPolicyLocationBrowser			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 preferencesWnd		string $whichTab	preferencesWnd.mel	done	scripts/startup/preferencesWnd.mel
-prefEvaluationModeChanged			createPrefWndUI.mel	missing	
-prefExprEdTextEditor		int $isStartup	createPrefWndUI.mel	missing	
+prefEvaluationModeChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefExprEdTextEditor		int $isStartup	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefGLSLShaderDefaultEffectBrowser			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 prefGLSLShaderDefaultEffectValueUpdate			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
-prefGraphEdValueLineDisplayChanged			createPrefWndUI.mel	missing	
-prefGraphEdValueLineIntervalChanged		float $value	createPrefWndUI.mel	missing	
-prefGraphEdValueMinLinesChanged		float $value	createPrefWndUI.mel	missing	
-prefInteractionModeChanged			createPrefWndUI.mel	missing	
+prefGraphEdValueLineDisplayChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefGraphEdValueLineIntervalChanged		float $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefGraphEdValueMinLinesChanged		float $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefInteractionModeChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefixHierarchy			prefixHierarchy.mel	done	native command
-prefPolyChangeCulling			createPrefWndUI.mel	missing	
-prefPolyChangeMaterial			createPrefWndUI.mel	missing	
-prefPolyMaterialBlend			createPrefWndUI.mel	missing	
-prefPolyUpdateCulling			createPrefWndUI.mel	missing	
-prefsChangeNodeNameScheme		int $mode	createPrefWndUI.mel	missing	
-prefsChangeOutputType		int $mode	createPrefWndUI.mel	missing	
-prefsChangeToolType		int $mode	createPrefWndUI.mel	missing	
-prefsCreateAdvanced			createPrefWndUI.mel	missing	
-prefsCreateAnim			createPrefWndUI.mel	missing	
-prefsCreateAppearance			createPrefWndUI.mel	missing	
-prefsCreateAssets			createPrefWndUI.mel	missing	
-prefsCreateBluePencil			createPrefWndUI.mel	missing	
-prefsCreateCamera			createPrefWndUI.mel	missing	
-prefsCreateColorManagement			createPrefWndUI.mel	missing	
-prefsCreateDisplay			createPrefWndUI.mel	missing	
-prefsCreateDyn			createPrefWndUI.mel	missing	
-prefsCreateElements			createPrefWndUI.mel	missing	
-prefsCreateFileIO			createPrefWndUI.mel	missing	
-prefsCreateFileReferences			createPrefWndUI.mel	missing	
-prefsCreateFonts			createPrefWndUI.mel	missing	
+prefPolyChangeCulling			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefPolyChangeMaterial			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefPolyMaterialBlend			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefPolyUpdateCulling			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsChangeNodeNameScheme		int $mode	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsChangeOutputType		int $mode	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsChangeToolType		int $mode	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateAdvanced			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateAnim			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateAppearance			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateAssets			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateBluePencil			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateCamera			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateColorManagement			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateDisplay			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateDyn			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateElements			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateFileIO			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateFileReferences			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateFonts			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefsCreateGLSLShader			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 prefsCreateGpuCache			gpuCacheCreateUI.mel	missing	
-prefsCreateHypershade			createPrefWndUI.mel	missing	
-prefsCreateHypershadeSync			createPrefWndUI.mel	missing	
-prefsCreateKeys			createPrefWndUI.mel	missing	
-prefsCreateKin			createPrefWndUI.mel	missing	
-prefsCreateManips			createPrefWndUI.mel	missing	
-prefsCreateModeling			createPrefWndUI.mel	missing	
-prefsCreateModules			createPrefWndUI.mel	missing	
-prefsCreateNodeEditor			createPrefWndUI.mel	missing	
-prefsCreateNodeEditorSync			createPrefWndUI.mel	missing	
-prefsCreateNURBS			createPrefWndUI.mel	missing	
-prefsCreateOpenMaya			createPrefWndUI.mel	missing	
-prefsCreatePolys			createPrefWndUI.mel	missing	
-prefsCreateRendering			createPrefWndUI.mel	missing	
-prefsCreateSafeModeMELSecPrefs			createPrefWndUI.mel	missing	
-prefsCreateSafeModePlugSecPrefs			createPrefWndUI.mel	missing	
-prefsCreateSafeModePythonSecPrefs			createPrefWndUI.mel	missing	
-prefsCreateSaveActions			createPrefWndUI.mel	missing	
-prefsCreateSearch			createPrefWndUI.mel	missing	
-prefsCreateSelect			createPrefWndUI.mel	missing	
-prefsCreateSettings			createPrefWndUI.mel	missing	
-prefsCreateSnap			createPrefWndUI.mel	missing	
-prefsCreateSound			createPrefWndUI.mel	missing	
-prefsCreateSteeringWheel			createPrefWndUI.mel	missing	
-prefsCreateSubdivs			createPrefWndUI.mel	missing	
-prefsCreateTrustCenter			createPrefWndUI.mel	missing	
-prefsCreateViewCube			createPrefWndUI.mel	missing	
-prefsCreateWindows			createPrefWndUI.mel	missing	
-prefSelChildHighlightModeChanged			createPrefWndUI.mel	missing	
-prefSelectPriorListChanged			createPrefWndUI.mel	missing	
-prefSelectPriorModeChanged			createPrefWndUI.mel	missing	
-prefSelectPriorValChanged			createPrefWndUI.mel	missing	
-prefSetBPGlobalPressureCurveInterpolation			createPrefWndUI.mel	missing	
-prefSetCmdPath		string $identifier	createPrefWndUI.mel	missing	
-prefSetMaterialLoadingMode			createPrefWndUI.mel	missing	
-prefSetProjectDir	int	int $which, string $dir, string $type	createPrefWndUI.mel	missing	
-prefSetProjectVars		int $which	createPrefWndUI.mel	missing	
-prefSetSwatchGenSize			createPrefWndUI.mel	missing	
-prefsExternalApplications			createPrefWndUI.mel	missing	
+prefsCreateHypershade			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateHypershadeSync			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateKeys			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateKin			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateManips			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateModeling			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateModules			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateNodeEditor			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateNodeEditorSync			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateNURBS			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateOpenMaya			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreatePolys			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateRendering			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateSafeModeMELSecPrefs			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateSafeModePlugSecPrefs			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateSafeModePythonSecPrefs			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateSaveActions			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateSearch			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateSelect			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateSettings			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateSnap			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateSound			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateSteeringWheel			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateSubdivs			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateTrustCenter			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateViewCube			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsCreateWindows			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefSelChildHighlightModeChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefSelectPriorListChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefSelectPriorModeChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefSelectPriorValChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefSetBPGlobalPressureCurveInterpolation			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefSetCmdPath		string $identifier	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefSetMaterialLoadingMode			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefSetProjectDir	int	int $which, string $dir, string $type	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefSetProjectVars		int $which	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefSetSwatchGenSize			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefsExternalApplications			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefsFrameLayoutCreateGLSLShader			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 prefsFrameLayoutCreateGpuCache			gpuCacheCreateUI.mel	missing	
 prefsHoldCurrentState		string $mode	prefsHoldCurrentState.mel	missing	
@@ -11815,7 +11815,7 @@ prefsHoldCurrentStateGpuCache		string $mode	gpuCacheCreateUI.mel	missing
 prefsHoldOptionVars		string $vars[], string $mode	prefsHoldOptionVars.mel	missing	
 prefsSetOptVarToDefaultGLSLShader			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 prefsSetOptVarToDefaultGpuCache			gpuCacheCreateUI.mel	missing	
-prefsSwitchUILanguageMode			createPrefWndUI.mel	missing	
+prefsSwitchUILanguageMode			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefsSyncAdvanced		string $mode	syncPreferencesOptVars.mel	missing	
 prefsSyncAnim		string $mode	syncPreferencesOptVars.mel	missing	
 prefsSyncAppearance		string $mode	syncPreferencesOptVars.mel	missing	
@@ -11887,28 +11887,28 @@ prefsUpdateSubdivs			updatePrefWndUI.mel	missing
 prefsUpdateTrustCenter			updatePrefWndUI.mel	missing	
 prefsUpdateViewCube			updatePrefWndUI.mel	missing	
 prefsUpdateWindows			updatePrefWndUI.mel	missing	
-prefTimeEditorGranularityChanged		int $value	createPrefWndUI.mel	missing	
-prefTimeEditorInputAudioRateChanged			createPrefWndUI.mel	missing	
-prefTimeEditorMinimumClipWidthChanged		int $value	createPrefWndUI.mel	missing	
-prefTimeEditorSnapToleranceChanged		int $value	createPrefWndUI.mel	missing	
-prefUILanguageChanged			createPrefWndUI.mel	missing	
+prefTimeEditorGranularityChanged		int $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefTimeEditorInputAudioRateChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefTimeEditorMinimumClipWidthChanged		int $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefTimeEditorSnapToleranceChanged		int $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefUILanguageChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 prefWnd		string $whichTab	prefWnd.mel	partial	scripts/others/prefWnd.mel: opens Preferences; the tab asked for is not picked
-prefWndAnimOptionChanged		int $setSpeed	createPrefWndUI.mel	missing	
-prefWndHelpLanguageChanged			createPrefWndUI.mel	missing	
-prefWndHelpLocationBrowser			createPrefWndUI.mel	missing	
-prefWndHelpLocationBrowserCallBack	int	string $dirName, string $fileType	createPrefWndUI.mel	missing	
-prefWndHelpLocationModeUpdate			createPrefWndUI.mel	missing	
-prefWndHelpLocationValueUpdate			createPrefWndUI.mel	missing	
-prefWndIntScaleChanged			createPrefWndUI.mel	missing	
-prefWndTimeUnitsChanged		string $callerWidget	createPrefWndUI.mel	missing	
-prefWndToggleShowPivotManipHandle		int $on	createPrefWndUI.mel	missing	
-prefWndToggleShowPlaneHandles		int $on	createPrefWndUI.mel	missing	
-prefWndUnitsChanged		string $whichUnits	createPrefWndUI.mel	missing	
-prefWndUpdateFrameRateList		string $framerateListWidget	createPrefWndUI.mel	missing	
-prefWndUpdateTimeDisplayMenu			createPrefWndUI.mel	missing	
-prefWndViewCubePositionChanged			createPrefWndUI.mel	missing	
-prefWndViewCubeSizeChanged			createPrefWndUI.mel	missing	
-prefWndViewOpacityChanged			createPrefWndUI.mel	missing	
+prefWndAnimOptionChanged		int $setSpeed	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndHelpLanguageChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndHelpLocationBrowser			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndHelpLocationBrowserCallBack	int	string $dirName, string $fileType	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndHelpLocationModeUpdate			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndHelpLocationValueUpdate			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndIntScaleChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndTimeUnitsChanged		string $callerWidget	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndToggleShowPivotManipHandle		int $on	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndToggleShowPlaneHandles		int $on	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndUnitsChanged		string $whichUnits	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndUpdateFrameRateList		string $framerateListWidget	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndUpdateTimeDisplayMenu			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndViewCubePositionChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndViewCubeSizeChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+prefWndViewOpacityChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 preloadRefEdCancelCB		string $dialogName	preloadReferenceEditorPanel.mel	missing	
 preloadRefEdFileSelected		string $dialogName	preloadReferenceEditorPanel.mel	missing	
 preloadRefEdLoadCB			preloadReferenceEditorPanel.mel	missing	
@@ -11924,7 +11924,7 @@ preserveNestedReferencesCB			preloadReferenceEditorPanel.mel	missing
 presetMenuForDir	int	int $numPresetsInMenu[], // arrays pass by reference string $ppath, string $node, int $callWithFullPath, string $createNodeProc, string $deleteNodeProc	presetMenuForDir.mel	missing	
 presetSetPressure		int $pindex, int $mapping, float $min, float $max	presetSetPressure.mel	missing	
 printCharacterArrays		int $fileId, string $ch1, string $ch2	doExportCharacterMapArgList.mel	missing	
-printDpiSettingChangeWarning			createPrefWndUI.mel	missing	
+printDpiSettingChangeWarning			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 printNurbsCurveCVs		string $crv	nurbsCurveInformation.mel	missing	
 printNurbsCurveKnots		string $crv	nurbsCurveInformation.mel	missing	
 printNurbsCurveMiscInfo		string $crv	nurbsCurveInformation.mel	missing	
@@ -12433,8 +12433,8 @@ rendererSceneOpenedCallback			supportRenderers.mel	done	scripts/others/supportRe
 rendererTabLayoutName	string	string $renderer	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 rendererTabName	string	string $renderer, string $tabLabel	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 renderFlagsWindow			renderFlagsWindow.mel	missing	
-renderingEngine_LabelFromPreference	string	string $preference	createPrefWndUI.mel	missing	
-renderingEngine_PreferenceFromLabel	string	string $label	createPrefWndUI.mel	missing	
+renderingEngine_LabelFromPreference	string	string $preference	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+renderingEngine_PreferenceFromLabel	string	string $label	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 renderingOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	missing	
 renderingRelationshipPanelPop			renderingRelationshipPanelPop.mel	missing	
 renderIntoNewWindow		string $renderMode	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
@@ -12477,8 +12477,8 @@ renderLayerEditorValidateSelection		string $toolName, int $deselectNonCurrent	la
 renderLayerParent	int	string $parent, string $child	renderLayerParent.mel	missing	
 renderLayerPresetMenu		string $presetMenu, string $node	renderLayerPresetMenu.mel	missing	
 renderLayerSaveCustomPreset	string[]	string $layerName, string $presetName	renderLayerSaveCustomPreset.mel	missing	
-renderLayerSystem_LabelFromPreference	string	int $preference	createPrefWndUI.mel	missing	
-renderLayerSystem_PreferenceFromLabel	int	string $label	createPrefWndUI.mel	missing	
+renderLayerSystem_LabelFromPreference	string	int $preference	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+renderLayerSystem_PreferenceFromLabel	int	string $label	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 renderLayerUnparent	int	string $parent, string $child	renderLayerUnparent.mel	missing	
 renderOptions			renderOptions.mel	missing	
 renderPassDefaultName	string	string $ui, string $passID	getRenderPassPresets.mel	missing	
@@ -12727,7 +12727,7 @@ roundCRHistoryLink		string $parent, string $node	roundCRHistoryLink.mel	missing
 roundCRHistoryReset	string	string $parent, string $node, string $widget	roundCRHistoryReset.mel	missing	
 roundCRProperties			roundCRProperties.mel	missing	
 roundCRValues		string $toolName	roundCRValues.mel	missing	
-RoundCurrentTimeAndPlaybackAnimationRanges			createPrefWndUI.mel	missing	
+RoundCurrentTimeAndPlaybackAnimationRanges			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 roundToolScript	string	int $setToTool	roundToolScript.mel	missing	
 rtcCatIcon		string $runTimeCategory, string $iconName	defaultRunTimeCommands.mel	missing	
 rtcCatName		string $runTimeCategory, string $localizedStr	defaultRunTimeCommands.mel	missing	
@@ -12765,7 +12765,7 @@ saveHyperShadePaneSizes		string $panel	hyperShadePanel.mel	missing
 saveImageOptBox			saveImageOptBox.mel	missing	
 saveImageOptionsCreate		string $parent	saveImageOptBox.mel	missing	
 saveInitialStateForSelected			saveInitialStateForSelected.mel	missing	
-saveInteractionModePrefChanges			createPrefWndUI.mel	missing	
+saveInteractionModePrefChanges			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 saveMotionMakerEditorPanel		string $whichPanel	motionMakerEditorPanel.mel	missing	
 saveMultiListerPanel	string	string $whichPanel	multiListerPanel.mel	missing	
 saveNodePresetCB		string $node	renderLayerPresetMenu.mel	missing	
@@ -13436,7 +13436,7 @@ setShotSequenceStart		string $shot, string $floatField	shotPlaylistPanel.mel	mis
 setShotStart		string $shot, string $floatField	shotPlaylistPanel.mel	missing	
 setShotTrackStates		string $shots[], int $trackStates[]	sequencerUtils.mel	missing	
 setShowBudTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-setShowEditorInMainWindow		int $state	createPrefWndUI.mel	missing	
+setShowEditorInMainWindow		int $state	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 setShowFlowerTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setShowLeafTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setShowTubeTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -13495,7 +13495,7 @@ setTemplateToCurrentBrush	string		setTemplateToCurrentBrush.mel	n/a	out of scope
 setTestResolutionVar		int $choice	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 setTextureResolution		int $resolution	performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 setTextureToGeomValues		string $cnv	performTextureToGeom.mel	missing	
-setTimeChangeUndoConsolidation		int $value	createPrefWndUI.mel	missing	
+setTimeChangeUndoConsolidation		int $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 setTimecodeCallback		string $parent, int $doIt	performSetTimecode.mel	missing	
 setTimecodeSetup		string $parent, int $forceFactorySettings	performSetTimecode.mel	missing	
 setTimeSliderVisible		int $visible	setTimeSliderVisible.mel	missing	
@@ -13527,7 +13527,7 @@ setupActiveFluidPBCaches			doFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): f
 setupActiveHairPBCaches			doHairDiskCache.mel	missing	
 setupAnimatedDisplacement			setupAnimatedDisplacement.mel	missing	
 setupAutoResizeForFluid		string $fluid	setupFluidAutoResize.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-setUpAxis		string $axis	createPrefWndUI.mel	missing	
+setUpAxis		string $axis	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 setupDiffuseCoeff		string $nodeName	AEparticleCloudTemplate.mel	missing	
 setupFluidAutoResize			setupFluidAutoResize.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setupFluidPBCache		string $fluid	doFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -14605,7 +14605,7 @@ textureLatticeDeformRowChange		string $parent, string $context	textureLatticeDef
 textureLatticeDeformUseBoundChange		string $parent, string $context	textureLatticeDeformValues.mel	missing	
 textureLatticeDeformValues		string $context	textureLatticeDeformValues.mel	missing	
 textureLatticeShowMoveManipulatorChange		string $parent, string $context	textureLatticeDeformValues.mel	missing	
-textureMakePowerOfTwo	int	int $sz	createPrefWndUI.mel	missing	
+textureMakePowerOfTwo	int	int $sz	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 texturePanel		string $panelName	texturePanel.mel	missing	
 texturePanelCreatePopupContextMenu		string $parent	texturePanelCreatePopupContextMenu.mel	missing	
 texturePanelShow			texturePanelShow.mel	missing	
@@ -14812,7 +14812,7 @@ toggleMainWindowZoomInModeDefer		int $inZoomInMode, string $parentControl	toggle
 ToggleMaterialLoadingDetailsHUDVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 toggleMaterialMapping		int $state	toggleMaterialMapping.mel	missing	
 toggleMenuBarsInAllPanels		int $state	toggleMenuBarsInAllPanels.mel	missing	
-toggleMenuBarsInPanels		int $state	createPrefWndUI.mel	missing	
+toggleMenuBarsInPanels		int $state	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 toggleMetadata			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 toggleModelEditorBarsInAllPanels		int $state	toggleModelEditorBarsInAllPanels.mel	missing	
 toggleNameText		int $state	performCreateContainer.mel	missing	
@@ -15123,7 +15123,7 @@ updateCacheContents		string $nodeName	AEdiskCacheTemplate.mel	missing
 updateCacheRepresentationAEProc		string $parent	assemblyDefinitionUtil.mel	missing	
 updateCacheSegmentAtCurrentTime		string $cacheNode, string $namingPrefix	updateCacheSegmentAtCurrentTime.mel	missing	
 updateCachingNodeContents		string $copyLocally	AEdiskCacheTemplate.mel	missing	
-updateCadenceLineWorkingUnit			createPrefWndUI.mel	missing	
+updateCadenceLineWorkingUnit			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateCameraGroup		string $modelEditor	updateModelPanelBar.mel	missing	
 updateCameraList			renderSequenceOptionsWindow.mel	done	scripts/others/renderSequenceOptionsWindow.mel
 updateCameraListCurrentCamera			renderSequenceOptionsWindow.mel	done	scripts/others/renderSequenceOptionsWindow.mel
@@ -15193,7 +15193,7 @@ updateFilterMenu		string $editor, string $name	HyperGraphEdMenu.mel	missing
 updateFlexorTypeCB			createFlexorWin.mel	missing	
 updateFlipbookMenuRW		string $label, string $cbArgList	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateFloatingPointRenderTarget			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-updateFloatingPointRenderTargetCM		int $fpEnabled	createPrefWndUI.mel	missing	
+updateFloatingPointRenderTargetCM		int $fpEnabled	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateframeBufferTypesMenus		string $menu, string $frameBufferTypeAttr	AErenderPassTemplate.mel	missing	
 updateFromDmapMenu		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
 updateGeoType			performPolyMirror.mel	missing	
@@ -15255,7 +15255,7 @@ updateLayerStates		string $mode, int $state	updateLayerStates.mel	missing
 updateLayerUI			updateLayerUI.mel	missing	
 updateLightAndShadowLinking			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateLightingMenu		string $menu, string $ed	createModelPanelMenu.mel	missing	
-updateLineWidth		float $w	createPrefWndUI.mel	missing	
+updateLineWidth		float $w	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateLoadContextAicButton		string $button	cutView.mel	missing	
 updateLocatorRepresentationAEProc		string $parent	assemblyDefinitionUtil.mel	missing	
 updateLockedPositionControls		string $lockedToCamera	AEimagePlaneTemplate.mel	missing	
@@ -15265,7 +15265,7 @@ updateLODGenerateMeshesNumLevels		int $syncToOptVars, string $parent	performLODG
 updateMainWindowComponentState			updateMainWindowComponentState.mel	done	scripts/startup/updateMainWindowComponentState.mel
 updateMapButton			mapcharWindow.mel	missing	
 updateMasterLayerTabs			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
-updateMaxTextureResolution		int $sz	createPrefWndUI.mel	missing	
+updateMaxTextureResolution		int $sz	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateMayaHardware2GlobalsTab			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMayaHardwareGlobalsTab			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMayaHardwareMotionBlur			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -15346,10 +15346,10 @@ updatePerformPolyCutTRS			performPolyCut.mel	missing
 updatePerParticleGoalPointAttr		string $node, int $goalIndex, string $attrName, string $dataType, string $buttonName	AEdynObjectGoalWeightNew.mel	missing	
 updatePivotUVArea		int $enable	uvTkBuildTransformOptions.mel	missing	
 updatePlatonicSolidType			performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
-UpdatePlaybackAndAnimationRanges			createPrefWndUI.mel	missing	
+UpdatePlaybackAndAnimationRanges			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updatePlaybackLoopingButtonState		string $button	playbackRange.mel	missing	
 updatePlaybackLoopingMenu			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
-updatePlaybackLoopingRadioButton			createPrefWndUI.mel	missing	
+updatePlaybackLoopingRadioButton			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updatePlaybackLoopMenu		string $parent	AniPlaybackMenu.mel	missing	
 updatePlaybackRange			playbackRange.mel	missing	
 updatePlaybackSpeedHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
@@ -15374,7 +15374,7 @@ updatePrecompExportTreeViewButton		string $treeControl, string $layer1[], string
 updatePrecompExportTreeViewLayer1Button		string $treeControl, string $item	performPrecompExport.mel	missing	
 updatePrecompExportTreeViewLayer2Button		string $treeControl, string $item	performPrecompExport.mel	missing	
 updatePreferencesWeighting			loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-updatePreferredRendererSel			createPrefWndUI.mel	missing	
+updatePreferredRendererSel			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updatePrefsMenu			updatePrefsMenu.mel	missing	
 updateProfilerPopupMenu			profilerPanel.mel	missing	
 updateProjectedCentering			jointToolProperties.mel	missing	
@@ -15394,7 +15394,7 @@ updateRenderLayerLayoutUI		string $renderer, int $doLayers, int $doPasses	create
 updateRenderLayerOptionMenu			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 updateRenderLayerOptionsUI		string $renderer	createRenderLayerOptionsUI.mel	missing	
 updateRenderLayerPassEnableUI		string $renderer	createRenderLayerOptionsUI.mel	missing	
-updateRenderLayerSystem			createPrefWndUI.mel	missing	
+updateRenderLayerSystem			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateRenderOverride			updateRenderOverride.mel	missing	
 updateRenderPassesList		string $type, string $filterFunction	createMayaRenderPassTab.mel	missing	
 updateRenderPassesListMenu		string $type, string $menuName	createMayaRenderPassTab.mel	missing	
@@ -15491,7 +15491,7 @@ updateViewMenu		string $assetInfo	assetWindow.mel	missing
 updateViewportFilterMenuStates		string $menu, string $editor	viewportShowMenuPresets.mel	missing	
 updateViewportRendererMenu		string $renderingEngine	updatePrefWndUI.mel	missing	
 updateVP2Preset		string $vp2PresetValue	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-updateVP2RenderingEngine			createPrefWndUI.mel	missing	
+updateVP2RenderingEngine			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateWinRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateWorkspaceAutoSave		int $save	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 updateWorkspaceDeleteMenu			buildViewMenu.mel	missing	
@@ -15681,7 +15681,7 @@ validateMinDistance		string $nodeName	AElodGroupTemplate.mel	missing
 validatePreviousSendList	string[]	string $previousSendList[]	oneClickUtilities.mel	missing	
 validateShelfName	int	string $newName	validateShelfName.mel	missing	
 validAttrForCurrentPreset	int	string $attr	validAttrForCurrentPreset.mel	missing	
-validFontMenuOptionItem	int	string $item, string $optionMenu	createPrefWndUI.mel	missing	
+validFontMenuOptionItem	int	string $item, string $optionMenu	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 validModelingPanel	string	string $panelName	HotboxCenterMenu.mel	missing	
 validMultiCamBufferNamingCustomToken			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 validNodeTypeAttrForCurrentPreset	int	string $type, string $attr	validNodeTypeAttrForCurrentPreset.mel	missing	
@@ -15775,11 +15775,11 @@ warnIfOutputCurvesSelected	int	int $isError	warnIfOutputCurvesSelected.mel	missi
 warning_diagnostic			renderChecker.mel	missing	
 webTutorialNotify		string $tutorialUrl, string $notesNode, string $extraInfo	webTutorialNotify.mel	missing	
 weightHammerVerts			weightHammerVerts.mel	done	native command
-weightsColorChanged		string $colorVar, string $flag	createPrefWndUI.mel	missing	
-weightsColorPreset		int $preset	createPrefWndUI.mel	missing	
-weightsColorRampChanged			createPrefWndUI.mel	missing	
-weightsColorRampKeyChanged			createPrefWndUI.mel	missing	
-weightsColorSetRampKey			createPrefWndUI.mel	missing	
+weightsColorChanged		string $colorVar, string $flag	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+weightsColorPreset		int $preset	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+weightsColorRampChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+weightsColorRampKeyChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
+weightsColorSetRampKey			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 whichWire	string		createDropoffLocator.mel	missing	
 WindowMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 windowOutputWindowCommandsMenu			buildViewMenu.mel	missing	
