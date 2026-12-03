@@ -5604,6 +5604,14 @@ scenes: the same picture but for line edges.
 - 03/12/2026: filterButterworthTool and filterKeyReducerTool (the filter contexts made once and set as the tool),
   destinationNodeNameFromConnection, and editAttrLimits (transform limits for translate, rotate and scale channels,
   the attribute's minimum and maximum otherwise). Unchecked against the reference.
+- 03/12/2026: performDynamicsClipEffects: the Effects menu's clip effects. Each one knows its name (the menu label or
+  the key), whether the selection is enough, the optionVars that hold its settings and the command string those build:
+  Shatter, Surface, Solid and Crack Shatter, Fire, Fireworks, Smoke, Lightning, Melt, Flow, Surface Flow and Delete
+  Surface Flow. The execute procedures dispatch the command when its creator is there and warn when it is not; the
+  options box uses dynCreateClipEffectsLayout when it exists and otherwise shows the note and the Apply, Reset and
+  Close buttons. The optionVar names and the fallback box are Aztek's own. Tests are
+  `crates/aztek_host/tests/procs_dynamics_clip_effects.rs` and the batch script
+  `crates/aztek_host/tests/batch/perform_dynamics_clip_effects.mel`. Unchecked against the reference.
 - 03/12/2026: texturePanelMenus: the UV Editor's menus as its scripts build them: the menu bar over the canvas, the
   popup menu with its convert submenu, the selection and convert radial menus, the texture and UV set lists refreshed
   from the editor, the context help items, the UV Toolkit state and the item that puts a menu entry on the UV shelf.
