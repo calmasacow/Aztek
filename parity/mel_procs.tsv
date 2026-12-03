@@ -3711,7 +3711,7 @@ buildOutlinerEdUFEMenuItems		string $outlineEd, string $name	OutlinerEdMenu.mel	
 buildPanelHypergraphSubMenu		string $parentMenu, string $panelName	buildPanelHypergraphSubMenu.mel	missing	
 buildPanelItemsNow		string $panelName, string $menuName	buildPanelPopupMenu.mel	missing	
 buildPanelPopupMenu		string $panelName	buildPanelPopupMenu.mel	missing	
-buildParticleCollisionEventsContextHelpItem		string $nameRoot, string $menuParent	eventEdWin.mel	missing	
+buildParticleCollisionEventsContextHelpItem		string $nameRoot, string $menuParent	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 buildPerCameraVisibilitySubmenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 buildPerspLookthruMenu		string $parent, string $panel	buildPerspLookthruMenu.mel	missing	
 buildPhotoshopEditTextureContextHelpItems		string $nameRoot, string $menuParent	photoshopEditTexture.mel	missing	
@@ -10460,13 +10460,13 @@ peakRemoverPreviewToolActive	int		performPeakRemover.mel	missing
 peakRemoverPreviewUpdate			performPeakRemover.mel	missing	
 peakRemoverSetup		string $parent, string $selectionConnection, int $forceFactorySettings	performPeakRemover.mel	missing	
 peakRemoverWidgetsEnable		string $selectionConnection	performPeakRemover.mel	missing	
-PEallCollisionsCB		int $isOn	eventEdWin.mel	missing	
+PEallCollisionsCB		int $isOn	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEapplyCB			eventEdWin.mel	missing	
 PEbuildEventList			eventEdWin.mel	missing	
 PEbuildObjectList		int $keepCurSelection	eventEdWin.mel	missing	
 PEcloseCB			eventEdWin.mel	missing	
-PEcollisionNumberCB			eventEdWin.mel	missing	
-PEcreateParticle	string	string $particleName, string $parentParticle	eventEdWin.mel	missing	
+PEcollisionNumberCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEcreateParticle	string	string $particleName, string $parentParticle	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEcreateWindow		string $win	eventEdWin.mel	missing	
 PEdeleteCB			eventEdWin.mel	missing	
 pEditCompAttrNameCB		string $attrName	AEparticleEditComponent.mel	missing	
@@ -10476,20 +10476,20 @@ pEditCompSelectTypeCB		string $nodeName, string $attrName, string $attrType, int
 pEditCompSetAttrCB		string $nodeName, string $attrName, string $attrType	AEparticleEditComponent.mel	missing	
 pEditCompSetAverage		string $nodeName, string $attrName, string $attrType, int $editType	AEparticleEditComponent.mel	missing	
 pEditCompSetSliderLabels		string $attrName	AEparticleEditComponent.mel	missing	
-PEeventIsInList	int	string $selectedEvent	eventEdWin.mel	missing	
+PEeventIsInList	int	string $selectedEvent	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEeventListCB			eventEdWin.mel	missing	
 PEeventNameCB			eventEdWin.mel	missing	
-PEinheritVelocityCB			eventEdWin.mel	missing	
+PEinheritVelocityCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 pencBsdChanged		int $init	poseEditorNewConnectionWindow.mel	missing	
 pencTgtChanged			poseEditorNewConnectionWindow.mel	missing	
 PEnewEventCB			eventEdWin.mel	missing	
-PEnumParticlesCB			eventEdWin.mel	missing	
-PEobjectIsInList	int	string $selectedObj	eventEdWin.mel	missing	
+PEnumParticlesCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEobjectIsInList	int	string $selectedObj	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEobjectListCB			eventEdWin.mel	missing	
-PEparticleDiesCB		int $isOn	eventEdWin.mel	missing	
-PEparticleExists	int	string $particle	eventEdWin.mel	missing	
-PEprocedureCB			eventEdWin.mel	missing	
-PErandomCB		int $isOn	eventEdWin.mel	missing	
+PEparticleDiesCB		int $isOn	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEparticleExists	int	string $particle	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEprocedureCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PErandomCB		int $isOn	eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 performActionBooleanPluginChange			polyPerformAction.mel	done	scripts/others/polyPerformAction.mel
 performActionLegacyBooleanOpChange			polyPerformAction.mel	done	scripts/others/polyPerformAction.mel
 performAddAnimationOffset	string	int $action	performAddAnimationOffset.mel	missing	
@@ -11290,13 +11290,13 @@ performWireParentBase	string	int $action	performWireParentBase.mel	missing
 performWireRemove	string	int $action	performWireRemove.mel	missing	
 performWireReset	string	int $action	performWireReset.mel	missing	
 performWrap	string[]	int $operation	performWrap.mel	missing	
-PEselectedEvent	string		eventEdWin.mel	missing	
+PEselectedEvent	string		eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEselectedEventCB			eventEdWin.mel	missing	
 PEselectedObjectCB			eventEdWin.mel	missing	
 PEsetEventControls		string $objectName, string $eventName	eventEdWin.mel	missing	
 PEsetSelectedObject			eventEdWin.mel	missing	
-PEspreadCB			eventEdWin.mel	missing	
-PEtargetParticleCB			eventEdWin.mel	missing	
+PEspreadCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
+PEtargetParticleCB			eventEdWin.mel	done	scripts/others/eventEdWin.mel; crates/aztek_host/tests/procs_event_editor.rs
 PEtypeCB		int $whichType, int $isOn	eventEdWin.mel	missing	
 PEupdateObjectListCB			eventEdWin.mel	missing	
 PEupdateWindow			eventEdWin.mel	missing	
