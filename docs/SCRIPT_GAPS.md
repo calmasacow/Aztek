@@ -442,3 +442,4 @@ the script uses it.
 - AErenderGlobalsTemplate: AErenderObjNew, AErenderObjReplace, AErenderObjSet, checkRenderAllMenu: renderGlobals has no renderAll attribute; the all/selected choice is kept in optionVars
 - AErenderGlobalsTemplate: checkFieldExtControl: renderGlobals has no field extension control attribute; the state is kept in optionVars
 - AErenderGlobalsTemplate: checkRenderGlobalsMotionBlurType: renderGlobals has no motionBlurType attribute; the type is kept in optionVars
+- AEimagePlaneTemplate: AEsourceTextureNew/Replace, AEassignDepthCB, AEimagePlaneDepthNameNew/Replace, AEimagePlaneSeparateDepthCallback, AEimagePlaneWantDepthCallback, checkImageShadingSamplesOverride: the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
