@@ -1,30 +1,35 @@
-// createModelPanelMenu: the procedures behind a view's own menus that scripts and hotkeys call: its camera, the Shading
-// menu's wireframe on shaded and X-Ray, the Show menu's polygons, NURBS curves and image planes, and Isolate Select.
-// Aztek builds the views' menus itself, so this file has the procedures without the menu building; it is sourced at
-// start, as the reference's views source it.
+// createModelPanelMenu: what a view's menu and hotkeys ask of a model panel. It finds the panel and camera, changes the
+// Shading and Show display switches, keeps the isolate-select auto-add list and sets the playblast menu check states.
+// Aztek draws the menus itself, so this is the work behind their items.
 
-// The view a procedure works on: the one named, else the model panel with the focus.
+// The panel asked for, else the focused model panel, else the first visible one.
 proc string cmpmPanel(string $panel)
 {
-    if ($panel != "" && `modelPanel -exists $panel`)
+    if ($panel != "" && `modelPanel -exists $panel`) {
         return $panel;
+    }
     string $focus = `getPanel -withFocus`;
-    if ($focus != "" && `getPanel -typeOf $focus` == "modelPanel")
+    if ($focus != "" && `getPanel -typeOf $focus` == "modelPanel") {
         return $focus;
-    string $visible[] = `getPanel -visiblePanels`;
-    for ($p in $visible)
-        if (`getPanel -typeOf $p` == "modelPanel")
-            return $p;
-    return "";
+    }
+    string $shown[] = `getPanel -visiblePanels`;
+    int $at = 0;
+    while ($at < size($shown)) {
+        if (`getPanel -typeOf $shown[$at]` == "modelPanel") {
+            return $shown[$at];
+        }
+        $at++;
+    }
+    return ("");
 }
 
-// The camera a view looks through.
 global proc string getPanelCurrentCamera(string $panel)
 {
-    string $p = cmpmPanel($panel);
-    if ($p == "")
-        return "";
-    return `modelPanel -query -camera $p`;
+    string $chosen = cmpmPanel($panel);
+    if ($chosen == "") {
+        return ("");
+    }
+    return `modelPanel -query -camera $chosen`;
 }
 
 global proc string getCamerafromViewport(string $panel)
@@ -32,67 +37,273 @@ global proc string getCamerafromViewport(string $panel)
     return getPanelCurrentCamera($panel);
 }
 
-// Whether a view looks through a camera, rather than through a light or another object.
 global proc int islookingThroughCamera(string $panel)
 {
-    string $cam = getPanelCurrentCamera($panel);
-    if ($cam == "" || !`objExists $cam`)
-        return 0;
-    if (`nodeType $cam` == "camera")
-        return 1;
-    string $shapes[] = `listRelatives -shapes -type camera $cam`;
+    string $camera = getPanelCurrentCamera($panel);
+    if ($camera == "" || !`objExists $camera`) {
+        return (0);
+    }
+    if (`nodeType $camera` == "camera") {
+        return (1);
+    }
+    string $shapes[] = `listRelatives -shapes -type camera $camera`;
     return size($shapes) > 0;
 }
 
 global proc setWireframeOnShadedOption(int $val, string $editor)
 {
-    modelEditor -edit -wireframeOnShaded $val $editor;
+    eval ("modelEditor -e -wos " + $val + " " + $editor);
 }
 
 global proc toggleWireframeOnShadedOption()
 {
-    string $p = cmpmPanel("");
-    if ($p == "")
-        return;
-    setWireframeOnShadedOption(!`modelEditor -query -wireframeOnShaded $p`, $p);
+    string $panel = cmpmPanel("");
+    if ($panel != "") {
+        setWireframeOnShadedOption(!`modelEditor -q -wos $panel`, $panel);
+    }
 }
 
 global proc setXrayOption(int $val, string $editor)
 {
-    modelEditor -edit -xray $val $editor;
+    eval ("modelEditor -e -xr " + $val + " " + $editor);
 }
 
 global proc togglePolygonsOption()
 {
-    string $p = cmpmPanel("");
-    if ($p != "")
-        modelEditor -edit -polymeshes (!`modelEditor -query -polymeshes $p`) $p;
+    string $panel = cmpmPanel("");
+    if ($panel != "") {
+        eval ("modelEditor -e -pm " + (!`modelEditor -q -pm $panel`) + " " + $panel);
+    }
 }
 
 global proc toggleNurbsCurvesOption()
 {
-    string $p = cmpmPanel("");
-    if ($p != "")
-        modelEditor -edit -nurbsCurves (!`modelEditor -query -nurbsCurves $p`) $p;
+    string $panel = cmpmPanel("");
+    if ($panel != "") {
+        eval ("modelEditor -e -nc " + (!`modelEditor -q -nc $panel`) + " " + $panel);
+    }
 }
 
 global proc toggleImagePlaneOption()
 {
-    string $p = cmpmPanel("");
-    if ($p != "")
-        modelEditor -edit -imagePlane (!`modelEditor -query -imagePlane $p`) $p;
+    string $panel = cmpmPanel("");
+    if ($panel != "") {
+        eval ("modelEditor -e -imp " + (!`modelEditor -q -imp $panel`) + " " + $panel);
+    }
 }
 
-// Isolate Select > View Selected on (with what is selected now) or off.
+// Isolate Select > View Selected. Turning it on takes the selection into the set first.
 global proc enableIsolateSelect(string $editor, int $enable)
 {
-    if ($enable)
+    if ($enable == 1) {
         isolateSelect -loadSelected $editor;
-    isolateSelect -state $enable $editor;
+    }
+    eval ("isolateSelect -state " + $enable + " " + $editor);
 }
 
-// Isolate Select > Remove Selected Objects.
 global proc removeSelectedFromEditor(string $editor)
 {
     isolateSelect -removeSelected $editor;
+}
+
+// Look through the view's camera down one world axis.
+global proc viewAlongAxis(string $panel, string $axis)
+{
+    string $cam = getCamerafromViewport($panel);
+    if ($cam == "") {
+        return; // no camera to turn
+    }
+    string $view = "";
+    if ($axis == "X") {
+        $view = "-rightSide";
+    } else if ($axis == "-X") {
+        $view = "-leftSide";
+    } else if ($axis == "Y") {
+        $view = "-top";
+    } else if ($axis == "-Y") {
+        $view = "-bottom";
+    } else if ($axis == "Z") {
+        $view = "-front";
+    } else if ($axis == "-Z") {
+        $view = "-back";
+    }
+    if ($view != "") {
+        eval ("viewSet " + $view + " " + $cam);
+    }
+}
+
+global string $gModelPanelShowMenus[]; // Show menus of the model panels
+global string $gIsolateSelectAutoAddEditors[]; // views that auto-add
+global int $gIsolateSelectAutoAddEnabled[];
+global int $gIsolateSelectAutoAddScriptJob = -1;
+global string $gPbDisplayMenus[]; // playblast Show menus
+
+// Take every item out of the Show menus a model panel owns.
+global proc rebuildShowMenu()
+{
+    global string $gModelPanelShowMenus[]; // Show menus of the model panels
+    int $at = 0;
+    while ($at < size($gModelPanelShowMenus)) {
+        string $name = $gModelPanelShowMenus[$at];
+        if (`menu -exists $name`) {
+            menu -e -deleteAllItems $name;
+        }
+        $at++;
+    }
+}
+
+// The place an editor holds in the auto-add list, or -1.
+proc int cmpmAutoAddIndex(string $editor)
+{
+    global string $gIsolateSelectAutoAddEditors[]; // views that auto-add
+    int $at = 0;
+    while ($at < size($gIsolateSelectAutoAddEditors)) {
+        if ($gIsolateSelectAutoAddEditors[$at] == $editor) {
+            return $at;
+        }
+        $at++;
+    }
+    return (-1);
+}
+
+global proc int isolateSelectAutoAdd(string $editor)
+{
+    global string $gIsolateSelectAutoAddEditors[]; // views that auto-add
+    global int $gIsolateSelectAutoAddEnabled[];
+    int $found = cmpmAutoAddIndex($editor);
+    if ($found >= 0) {
+        return $gIsolateSelectAutoAddEnabled[$found];
+    }
+    $gIsolateSelectAutoAddEditors[size($gIsolateSelectAutoAddEditors)] = $editor;
+    $gIsolateSelectAutoAddEnabled[size($gIsolateSelectAutoAddEnabled)] = 1;
+    return (1);
+}
+
+global proc setIsolateSelectAutoAdd(string $editor, int $enable)
+{
+    global string $gIsolateSelectAutoAddEditors[]; // views that auto-add
+    global int $gIsolateSelectAutoAddEnabled[];
+    int $found = cmpmAutoAddIndex($editor);
+    if ($found >= 0) {
+        $gIsolateSelectAutoAddEnabled[$found] = $enable;
+        return; // no panel to act on
+    }
+    $gIsolateSelectAutoAddEditors[size($gIsolateSelectAutoAddEditors)] = $editor;
+    $gIsolateSelectAutoAddEnabled[size($gIsolateSelectAutoAddEnabled)] = $enable;
+    eval("updateIsolateSelectAutoAddScriptJob");
+}
+
+// Watch for new objects only while at least one isolated view wants them added.
+global proc updateIsolateSelectAutoAddScriptJob()
+{
+    global string $gIsolateSelectAutoAddEditors[]; // views that auto-add
+    global int $gIsolateSelectAutoAddEnabled[];
+    global int $gIsolateSelectAutoAddScriptJob;
+
+    int $at = 0;
+    int $wanted = 0;
+    while ($at < size($gIsolateSelectAutoAddEditors) && !$wanted) {
+        string $editor = $gIsolateSelectAutoAddEditors[$at];
+        if ($gIsolateSelectAutoAddEnabled[$at] && `modelEditor -exists $editor` && `modelEditor -q -vs $editor`) {
+            $wanted = 1;
+        }
+        $at++;
+    }
+
+    if ($wanted) {
+        if (!`scriptJob -exists $gIsolateSelectAutoAddScriptJob`) {
+            string $watch = "scriptJob -protected -event \"DagObjectCreated\" \"isolateSelectAutoAddCallback\"";
+            $gIsolateSelectAutoAddScriptJob = `eval $watch`;
+        }
+    } else if ($gIsolateSelectAutoAddScriptJob != -1) {
+        eval ("scriptJob -force -kill " + $gIsolateSelectAutoAddScriptJob);
+        $gIsolateSelectAutoAddScriptJob = (0 - 1);
+    }
+}
+
+// The first values for the playblast Show settings.
+global proc initPlayblastDisplaySettings()
+{
+    string $names[] = {
+        "playblastShowControllers", "playblastShowNURBSCurves", "playblastShowNURBSSurfaces",
+        "playblastShowPolyMeshes", "playblastShowSubdivSurfaces", "playblastShowPlanes",
+        "playblastShowLights", "playblastShowCameras", "playblastShowJoints", "playblastShowIKHandles",
+        "playblastShowDeformers", "playblastShowDynamics", "playblastShowParticleInstancers",
+        "playblastShowFluids", "playblastShowHairSystems", "playblastShowFollicles", "playblastShowNCloths",
+        "playblastShowNParticles", "playblastShowNRigids", "playblastShowDynamicConstraints",
+        "playblastShowLocators", "playblastShowDimensions", "playblastShowPivots", "playblastShowHandles",
+        "playblastShowTextures", "playblastShowMotionTrails", "playblastShowPluginShapes",
+        "playblastShowCVs", "playblastShowHulls", "playblastShowClipGhosts", "playblastShowBluePencil",
+        "playblastShowGrid", "playblastShowHUD", "playblastShowHoldOuts", "playblastShowImagePlane",
+        "playblastShowSelectionHighlighting"
+    };
+    int $at = 0;
+    while ($at < size($names)) {
+        if (!`optionVar -exists $names[$at]`) {
+            optionVar -intValue $names[$at] 1;
+        }
+        $at++;
+    }
+    if (!`optionVar -exists playblastOverrideViewport`) {
+        optionVar -intValue playblastOverrideViewport 0;
+    }
+}
+
+// Turn eight of the playblast Show settings on or off together.
+global proc showAllPlayblastObjects(int $showThem)
+{
+    string $options[] = {
+        "playblastShowControllers", "playblastShowNURBSCurves", "playblastShowNURBSSurfaces",
+        "playblastShowCVs", "playblastShowHulls", "playblastShowPolyMeshes",
+        "playblastShowHoldOuts", "playblastShowSelectionHighlighting"
+    };
+    string $items[] = {
+        "showControllersItemPB", "showNurbsCurvesItemPB", "showNurbsSurfacesItemPB",
+        "showNurbsCVsItemPB", "showNurbsHullsItemPB", "showPolymeshesItemPB",
+        "showHoldOutsItemPB", "showSelectionItemPB"
+    };
+    int $at = 0;
+    while ($at < size($options)) {
+        optionVar -intValue $options[$at] $showThem;
+        updatePlayblastMenus($options[$at], $items[$at]);
+        $at++;
+    }
+}
+
+// A menu is checked as the override option says; everything after its first item is enabled with it.
+global proc playblastOverrideToggledUpdate()
+{
+    global string $gPbDisplayMenus[]; // playblast Show menus
+    int $on = `optionVar -query "playblastOverrideViewport"`;
+    int $at = 0;
+    while ($at < size($gPbDisplayMenus)) {
+        string $name = $gPbDisplayMenus[$at];
+        if (`menu -exists $name`) {
+            string $items[] = `menu -query -itemArray $name`;
+            if (size($items) > 0) {
+                menuItem -e -checkBox $on ($name + "|" + $items[0]);
+                int $item = 1;
+                while ($item < size($items)) {
+                    menuItem -e -enable $on ($name + "|" + $items[$item]);
+                    $item++;
+                }
+            }
+        }
+        $at++;
+    }
+}
+
+// Put one playblast option's state on its item in every menu.
+global proc updatePlayblastMenus(string $pbOptionVar, string $pbMenuItem)
+{
+    global string $gPbDisplayMenus[]; // playblast Show menus
+    int $state = `optionVar -query $pbOptionVar`;
+    int $at = 0;
+    while ($at < size($gPbDisplayMenus)) {
+        string $name = $gPbDisplayMenus[$at];
+        if (`menu -exists $name`) {
+            menuItem -e -checkBox $state ($name + "|" + $pbMenuItem);
+        }
+        $at++;
+    }
 }

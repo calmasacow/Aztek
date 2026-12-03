@@ -1,0 +1,31 @@
+// art3dPaintCallback: the 3D paint helpers that work without the paint context command. One finds the intermediate
+// nodes between a shading switch and its texture; the other keeps the custom background colour field in step with the
+// background mode menu.
+
+// The connected nodes on a switch that are not a texture or geometry.
+global proc string[] art3dPaintHandleSwitchNodes(string $connection)
+{
+    string $parts[];
+    `tokenize $connection "." $parts`;
+    string $linked[] = `listConnections -source true -destination false -shapes true -plugs true $parts[0]`;
+
+    string $kept[];
+    int $at = 0;
+    while ($at < size($linked)) {
+        string $owner = `plugNode $linked[$at]`;
+        string $kind = `nodeType $owner`;
+        int $plain = $kind == "file" || $kind == "mesh" || $kind == "subdiv" || $kind == "nurbsSurface";
+        if (!$plain) {
+            $kept[size($kept)] = $linked[$at];
+        }
+        $at++;
+    }
+    return $kept;
+}
+
+// The custom colour slider is usable only in Custom color mode.
+global proc art3dPaintConvertSolidBackModeCB()
+{
+    int $mode = `optionMenuGrp -query -select art3dPaintConvertSolidBckMode`;
+    disable -value ($mode != 2) art3dPaintConvertSolidBckColor;
+}

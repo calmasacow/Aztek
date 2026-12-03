@@ -1,0 +1,66 @@
+// reverseSurfaceToolScript: Surfaces > Reverse Direction as an action or as a tool. Its argument says what to do:
+// 0 run it, 1 show its option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolReverseSurface preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as a surface is picked. Zero
+// for $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc reverseSurfaceToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Reverse Direction"
+        -intValue reverseSurfaceEuc 0
+        -intValue reverseSurfaceLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query reverseSurfaceEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query reverseSurfaceLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc reverseSurfaceValues(string $toolName)
+{
+    performSurfaceReverse(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc reverseSurfaceProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc reverseSurfaceToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    reverseSurfaceToolSetup(0, "");
+    // Any number of surfaces; the final script reverses them.
+    scriptCtx
+        -title "Reverse Surface Direction Tool"
+        -baseClassName "reverseSurface"
+        -exitUponCompletion `optionVar -query reverseSurfaceEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "reverseSurfaceToolScript 0"
+        -setNoSelectionPrompt "Select surfaces to reverse."
+        -setSelectionPrompt "Select more surfaces, or press Enter to reverse them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query reverseSurfaceLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -nurbsSurface true
+        $toolName;
+}
+
+global proc string reverseSurfaceToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolReverseSurface`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "reverseSurfaceContext";
+            reverseSurfaceToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performSurfaceReverse", $setToTool, $toolName);
+}
