@@ -5702,3 +5702,9 @@ scenes: the same picture but for line edges.
   and replace scope (pathOnly, nameOnly, fullPath) are local. The tree groups the paths under one Files item rather
   than by directory, references are listed but not rewritten, and the previews are text summaries. Unchecked against
   the reference.
+- 03/12/2026: referenceEditorPanel: the Reference Editor's list and its file, reference and proxy menus, load, unload,
+  load and unload related, remove, import, clean up, lock and unlock, namespace editing, rename, replace, select, save,
+  export as reference and proxy tags. The list comes from file -query -reference and referenceQuery; lock and proxy
+  tags use the reference node's locked and proxyTag attributes. Tests are
+  `crates/aztek_host/tests/procs_reference_editor_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/reference_editor_panel.mel`. Unchecked against the reference.
