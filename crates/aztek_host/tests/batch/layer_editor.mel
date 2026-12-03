@@ -1,0 +1,96 @@
+// layerEditor through the bundled script, with no display: display, animation and render layers, their copy, merge,
+// extract and weight actions, the contribution maps, the editor lists and the menus.
+
+source layerEditor;
+
+polyCube -name leBatchA;
+polyCube -name leBatchB;
+select -r leBatchA;
+layerEditorCreateLayer 1;
+string $dl[] = `ls -type displayLayer`;
+string $displayLayer = $dl[0];
+layerEditorAddObjects $displayLayer;
+setDisplayLayerVisibility $displayLayer 0;
+if (`getDisplayLayerVisibility $displayLayer` != 0)
+    error "The display layer visibility was not set.";
+setDisplayLayerHideOnPlayback $displayLayer 1;
+layerEditorLayerButtonSelect 0 $displayLayer;
+layerEditorMembership $displayLayer;
+layerEditorLayerAttributes $displayLayer;
+
+select -r leBatchA;
+string $anim = `layerEditorCreateAnimLayer 1 0`;
+layerEditorWeightAnimLayer {$anim} 0.5;
+layerEditorKeyWeightAnimLayer {$anim};
+layerEditorZeroKeyAnimLayer {$anim};
+layerEditorCopyAnimLayer {$anim};
+layerEditorCopyAnimLayerNoAnim {$anim};
+layerEditorMergeAnimLayer {$anim} 0;
+layerEditorSelectUnused;
+getAffectedLayers {"leBatchA"};
+layerEditorSelectObjectAnimLayer {$anim};
+layerEditorRemoveObjectsAnimLayer {$anim};
+layerEditorExtractObjectsAnimLayer {"leBatchA"} {$anim};
+
+layerEditorCreateRenderLayer 0;
+buildRenderLayerArray;
+renderLayerEditorCreateContMap "" "renderLayer1" 0;
+renderLayerEditorRenderable "" "renderLayer1" "1";
+renderLayerEditorSettingsOverride "" "renderLayer1" "1";
+renderLayerEditorRecycleChange "" "renderLayer1" "1";
+renderLayerEditorAddObjects "" "renderLayer1";
+renderLayerEditorMembership "" "renderLayer1";
+renderLayerEditorEmptyLayer "" "renderLayer1";
+renderLayerEditorDeleteUnusedContMaps "";
+renderLayerEditorDeleteLayer "" "renderLayer1";
+
+window leBatchWin;
+columnLayout leBatchLayout;
+textScrollList leBatchAnimList;
+textScrollList leBatchRenderList;
+createAnimLayerEditor("", "leBatch");
+createRenderLayerEditor("", "leBatch");
+updateAnimLayerEditor("");
+updateEditorRenderLayer("");
+updateLayerEditor();
+
+menu leBatchAnimMenu;
+menu leBatchAnimOptionMenu;
+menu leBatchDisplayMenu;
+menu leBatchRenderMenu;
+menu leBatchContributionMenu;
+menu leBatchEditMenu;
+menu leBatchOptionsMenu;
+menu leBatchModeMenu;
+menu leBatchRotMenu;
+menu leBatchScaleMenu;
+layerEditorBuildAnimLayerMenu("leBatchAnimMenu", "");
+layerEditorBuildAnimOptionMenu("leBatchAnimOptionMenu");
+layerEditorBuildDisplayLayerMenu("leBatchDisplayMenu");
+layerEditorBuildRenderLayerMenu("leBatchRenderMenu", "");
+layerEditorBuildRenderContributionMenu("leBatchContributionMenu", "");
+layerEditorShowEditMenu("leBatchEditMenu");
+layerEditorShowOptionsMenu("leBatchOptionsMenu");
+layerModeSubMenu("leBatchModeMenu", "");
+layerRotationAccSubMenu("leBatchRotMenu", "");
+layerScaleAccSubMenu("leBatchScaleMenu", "");
+if (`menu -query -numberOfItems leBatchAnimMenu` < 5)
+    error "The animation layer menu is empty.";
+if (`menu -query -numberOfItems leBatchRenderMenu` < 3)
+    error "The render layer menu is empty.";
+
+layerInitialiseParameterDefaults;
+if (`blendModeOptions_AttrToUI 1` != "Add")
+    error "The blend mode label is wrong.";
+if (`blendModeOptions_UIToAttr "Subtract"` != 2)
+    error "The blend mode value is wrong.";
+buildLayerContMapIdent("layer1", "map1");
+parseLayerContMapIdent("layer1::map1");
+isNodeConnectedToContMap("leBatchA", "map1", "tx");
+alterNodeContMapConnection("leBatchA", "map1", "tx", 1);
+alterContMapConnectionsForParentsOfShape("leBatchA", "map1", 0);
+getSortedPassContributionMapList("layer1");
+getUnassociatedContMaps("layer1");
+hookShaderOverride("layer1", "shader", "");
+
+deleteUI -window leBatchWin;
