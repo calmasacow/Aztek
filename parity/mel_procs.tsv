@@ -8040,8 +8040,8 @@ hikControlRigAddDoubleEvalSupport		string $ctrlSet	hikRigCreationUtils.mel	missi
 hikControlRigSelectionChangedCallback			hikCallbackOperations.mel	done	native command
 hikControlRigSetDefaultUIConfig			hikControlRigOperations.mel	missing	
 hikControlRigWidgetFatalError		string $filename	hikControlRigOperations.mel	missing	
-HikConvertDegreesToUIUnits	float[]	float $rotate[]	hikSkeletonUtils.mel	missing	
-HikConvertXformTranslateToUIUnits	float[]	float $translate[]	hikSkeletonUtils.mel	missing	
+HikConvertDegreesToUIUnits	float[]	float $rotate[]	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
+HikConvertXformTranslateToUIUnits	float[]	float $translate[]	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikCreateAuxEffector		string $effector	hikRigCreationUtils.mel	missing	
 hikCreateAuxEffectorFromNode		string $character, int $effId, string $aux	hikRigCreationUtils.mel	missing	
 hikCreateAuxPivot		string $parentEff	hikRigCreationUtils.mel	missing	
@@ -8112,7 +8112,7 @@ hikGetBodyPartSelectionMask	int	string $controlSet, int $warnOnEmpty	hikControlR
 hikGetCharacterDefinition	string	string $pObject	hikDefinitionUtils.mel	missing	
 hikGetCharacterInputString	string	string $character	hikGlobalUtils.mel	done	native command
 hikGetCharacterizedLinkCount	int	string $character, string $prefix	hikCustomRigUtils.mel	missing	
-hikGetCharacterScale	float	string $pCharacter	hikSkeletonUtils.mel	missing	
+hikGetCharacterScale	float	string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikGetControlRig	string	string $pCharacter	hikControlRigUtils.mel	missing	
 hikGetControlRigFromEffector	string	string $pEffector	hikControlRigUtils.mel	missing	
 hikGetControlRigFromRigElement	string	string $pRigElement	hikControlRigUtils.mel	missing	
@@ -8188,9 +8188,9 @@ hikIsRigAuxiliaryNodesVisible	int	string $character, int $auxType	hikRigDisplayU
 hikIsRigFKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
 hikIsRigIKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
 hikIsRotateOnlyFK	int	int $nodeId	hikControlRigUtils.mel	missing	
-hikIsSkeletonLabelVisible	int	string $character	hikSkeletonUtils.mel	missing	
+hikIsSkeletonLabelVisible	int	string $character	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikIsSkeletonTabSelected	int		hikCharacterControlsUI.mel	missing	
-hikIsSkeletonVisible	int	string $pCharacter	hikSkeletonUtils.mel	missing	
+hikIsSkeletonVisible	int	string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikIsUsingInlineRollBones	int	string $pCharacter	hikSkeletonUtils.mel	missing	
 hikLoadControlRigUIConfiguration			hikControlRigOperations.mel	missing	
 hikLoadCustomRigUIConfiguration			hikCustomRigOperations.mel	missing	
@@ -8238,7 +8238,7 @@ hikSelectDefinitionTab			hikCharacterControlsUI.mel	done	native command
 hikSelectLastTab		string $character	hikCharacterControlsUI.mel	missing	
 hikSelectRigFKNodes		string $pCharacter, int $includeRefNode	hikControlRigUI.mel	missing	
 hikSelectRigIKNodes		string $pCharacter	hikControlRigUI.mel	missing	
-hikSelectSkeletonNodes		string $character	hikSkeletonUtils.mel	missing	
+hikSelectSkeletonNodes		string $character	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikSelectSkeletonTab			hikCharacterControlsUI.mel	missing	
 hikSetCharacterInput		string $pCharacter, string $pNewCharacterSrc	hikInputSourceUtils.mel	done	native command
 hikSetCharacterObject		string $mayaNode, string $hikCharacterNode, int $pNodeCount, int $deletingBone	hikDefinitionUtils.mel	done	native command
@@ -8261,14 +8261,14 @@ hikSetRigLook		string $look	hikControlRigOperations.mel	missing
 hikSetRigLookAndFeel		string $character, int $inx	hikRigDisplayUtils.mel	missing	
 hikSetRollBonesDefaultsOnPropertyState		string $pProperty2State	hikSkeletonOperations.mel	missing	
 hikSetSkeletonGeneratorDefaults		string $skeletonGeneratorNode	hikSkeletonUtils.mel	missing	
-hikSetSkeletonGlobalTRS		string $pCharacter	hikSkeletonUtils.mel	missing	
-hikSetSkeletonRadius		string $pCharacter	hikSkeletonUtils.mel	missing	
-hikSetSkROffsetOnCharacter		string $pCharacter, int $pNodeId, float $Rx, float $Ry, float $Rz	hikSkeletonUtils.mel	missing	
-hikSetSkROffsetOnSkeletonGeneratorNode		string $skeletonGeneratorNode, string $nodeName, float $rx, float $ry, float $rz	hikSkeletonUtils.mel	missing	
-hikSetSkSOffsetOnCharacter		string $pCharacter, int $pNodeId, float $Sx, float $Sy, float $Sz	hikSkeletonUtils.mel	missing	
-hikSetSkSOffsetOnSkeletonGeneratorNode		string $skeletonGeneratorNode, string $nodeName, float $sx, float $sy, float $sz	hikSkeletonUtils.mel	missing	
-hikSetSkTOffsetOnCharacter		string $pCharacter, int $pNodeId, float $Tx, float $Ty, float $Tz	hikSkeletonUtils.mel	missing	
-hikSetSkTOffsetOnSkeletonGeneratorNode		string $skeletonGeneratorNode, string $nodeName, float $tx, float $ty, float $tz	hikSkeletonUtils.mel	missing	
+hikSetSkeletonGlobalTRS		string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
+hikSetSkeletonRadius		string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
+hikSetSkROffsetOnCharacter		string $pCharacter, int $pNodeId, float $Rx, float $Ry, float $Rz	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
+hikSetSkROffsetOnSkeletonGeneratorNode		string $skeletonGeneratorNode, string $nodeName, float $rx, float $ry, float $rz	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
+hikSetSkSOffsetOnCharacter		string $pCharacter, int $pNodeId, float $Sx, float $Sy, float $Sz	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
+hikSetSkSOffsetOnSkeletonGeneratorNode		string $skeletonGeneratorNode, string $nodeName, float $sx, float $sy, float $sz	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
+hikSetSkTOffsetOnCharacter		string $pCharacter, int $pNodeId, float $Tx, float $Ty, float $Tz	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
+hikSetSkTOffsetOnSkeletonGeneratorNode		string $skeletonGeneratorNode, string $nodeName, float $tx, float $ty, float $tz	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikSetSpineOrNeckGlobalTRS		string $pCharacter, string $skeletonGeneratorNode, string $pSpineOrNeck	hikSkeletonUtils.mel	missing	
 hikSetStanceInput		string $pCharacter	hikInputSourceUtils.mel	missing	
 hikShowHide		string $type	hikCharacterControlsUI.mel	missing	
@@ -8292,7 +8292,7 @@ hikToggleCharacterControlsReleaseAllPinning			hikCharacterControlsUI.mel	missing
 hikToggleLockDefinition			hikDefinitionOperations.mel	done	native command
 hikToggleWidget			hikCharacterControlsUI.mel	missing	
 hikTurnOffUndo	int		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
-hikUnparentCharNodes		string $pCharacter	hikSkeletonUtils.mel	missing	
+hikUnparentCharNodes		string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikUpdateBakeMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateCharacterControlsUI		int $updateCurrentSource	hikCharacterControlsUI.mel	missing	
 hikUpdateCharacterControlsUICallback			hikCallbackOperations.mel	missing	
@@ -8331,7 +8331,7 @@ hikUpdateSkeletonNodes		string $pCharacter, string $skeletonGeneratorNode	hikSke
 hikUpdateSkeletonUI			hikSkeletonUI.mel	done	native command
 hikUpdateSourceList			hikCharacterControlsUI.mel	done	native command
 hikUpdateStatusLineUI			hikCharacterControlsUI.mel	missing	
-hikValidateSkeleton	int	string $pCharacter	hikSkeletonUtils.mel	missing	
+hikValidateSkeleton	int	string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikWriteSkeletonPoseFile		string $skeletonGeneratorNode, string $filePath	hikSkeletonUtils.mel	missing	
 historyLengthPrompt			shellWnd.mel	missing	
 historyPlug	string	string $node, string $plug	displayInterObjects.mel	missing	
@@ -9116,7 +9116,7 @@ isKeyOrResetTargetEnabled	int		shapeEditorUtil.mel	missing
 isLastMenuInAllMenuSets	int	string $curMenuSet	menuSetEditor.mel	missing	
 isLayerBarVisible	int		isLayerBarVisible.mel	missing	
 isLayersRaised	int		initLayers.mel	missing	
-isLeafRollBone	int	string $name	hikSkeletonUtils.mel	missing	
+isLeafRollBone	int	string $name	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 isLeftWinSelection	int	string $assetInfo, string $plug	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 isLegacyViewportEnabled	int		isLegacyViewportEnabled.mel	missing	
 isLightningGroup	int	string $object	lightning.mel	missing	
@@ -9137,7 +9137,7 @@ isolateSelectAddObject		string $object	createModelPanelMenu.mel	missing
 isolateSelectAutoAdd	int	string $editor	createModelPanelMenu.mel	missing	
 isolateSelectAutoAddCallback			createModelPanelMenu.mel	missing	
 isolateShot	int[]	string $inShot, string $shots[]	sequencerUtils.mel	missing	
-isOldRollBone	int	string $name	hikSkeletonUtils.mel	missing	
+isOldRollBone	int	string $name	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 isOneHoleSelected	int		performBridgeOrFill.mel	missing	
 isOnlyNurbsSelected	int		artisanValues.mel	missing	
 isOpacityAccumulationRequired	int		artisanToolConfigurations.mel	missing	
