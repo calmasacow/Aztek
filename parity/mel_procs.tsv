@@ -3259,88 +3259,88 @@ basenameEx	string	string $path	basenameEx.mel	done	native command
 batchRenderOptions			batchRenderOptions.mel	missing	
 batchRenderSession			batchRenderSession.mel	missing	
 batchRenderWindow			batchRenderWindow.mel	missing	
-bdeAddCallback		string $panel	blindDataEditor.mel	missing	
-bdeAddQcPopup		string $layout	blindDataEditor.mel	missing	
-bdeAddQueryColorRow	string	string $parent	blindDataEditor.mel	missing	
-bdeApplyData			blindDataEditor.mel	missing	
-bdeApplyDynamicAttr		string $bdt, string $applyType	blindDataEditor.mel	missing	
-bdeChangeApplyType		int $id	blindDataEditor.mel	missing	
-bdeChangeCanvas		string $parent	blindDataEditor.mel	missing	
-bdeChangeColorData		int $id	blindDataEditor.mel	missing	
-bdeChangedPreset		int $id	blindDataEditor.mel	missing	
-bdeChangedQcPopup		string $layout, int $id	blindDataEditor.mel	missing	
-bdeChangedValue		int $id	blindDataEditor.mel	missing	
-bdeChangeNamedCanvas	int	string $canvasName	blindDataEditor.mel	missing	
-bdeClearViewSelected			blindDataEditor.mel	missing	
-bdeClosedWindow			blindDataEditor.mel	missing	
-bdeColor			blindDataEditor.mel	missing	
-bdeCreateCallback		string $panel	blindDataEditor.mel	missing	
-bdeDeleteApplyUI			blindDataEditor.mel	missing	
-bdeDeleteCallback		string $panel	blindDataEditor.mel	missing	
-bdeDoQueryColor		int $doColor	blindDataEditor.mel	missing	
-bdeDumpTemplates			blindDataEditor.mel	missing	
-bdeEditTemplate			blindDataEditor.mel	missing	
-bdeExportTemplates			blindDataEditor.mel	missing	
-bdeFacetMask			blindDataEditor.mel	missing	
-bdeForceRebuild			blindDataEditor.mel	missing	
-bdeForceRefresh		string $windowName	blindDataEditor.mel	missing	
-bdeInitCallback		string $panel	blindDataEditor.mel	missing	
-bdeKillViewSelectedSJ			blindDataEditor.mel	missing	
-bdeNewDescriptor			blindDataEditor.mel	missing	
-bdeNewQcRow			blindDataEditor.mel	missing	
-bdeNewTemplate		int $clearType	blindDataEditor.mel	missing	
-bdePaintOptions			blindDataEditor.mel	missing	
-bdePaintValues			blindDataEditor.mel	missing	
-bdeQcBuildMultiList	int	string $parent	blindDataEditor.mel	missing	
-bdeQcCDeleteTabs		string $parent	blindDataEditor.mel	missing	
-bdeQcCGetTab	string	string $selectType	blindDataEditor.mel	missing	
-bdeQcChangedValue		string $parent	blindDataEditor.mel	missing	
-bdeQcChangeType		string $parent	blindDataEditor.mel	missing	
-bdeQcChangeValueEnable		string $parent	blindDataEditor.mel	missing	
-bdeQcDeleteMultiList		string $layout	blindDataEditor.mel	missing	
-bdeQcDeleteRow		string $layout	blindDataEditor.mel	missing	
-bdeQcDoColorSwap		string $parent	blindDataEditor.mel	missing	
-bdeQcOpenValueChooser		string $parent	blindDataEditor.mel	missing	
-bdeQcOpenValueTab		string $parent, int $setValues	blindDataEditor.mel	missing	
-bdeQcSetSelectOptions		string $parent	blindDataEditor.mel	missing	
-bdeQcSetValue		string $parent, int $index, string $value	blindDataEditor.mel	missing	
-bdeQuery			blindDataEditor.mel	missing	
-bdeRebuild			blindDataEditor.mel	missing	
-bdeRebuildApply			blindDataEditor.mel	missing	
-bdeRebuildApplyTab	string	int $id	blindDataEditor.mel	missing	
-bdeRebuildPopups			blindDataEditor.mel	missing	
-bdeRebuildQueryColor			blindDataEditor.mel	missing	
-bdeRebuildTextScrollLists			blindDataEditor.mel	missing	
-bdeRebuildViewSelected			blindDataEditor.mel	missing	
-bdeRefreshFromOptionVars			blindDataEditor.mel	missing	
-bdeRefreshViewSelected			blindDataEditor.mel	missing	
-bdeRemoveCallback		string $panel	blindDataEditor.mel	missing	
-bdeRemoveColor			blindDataEditor.mel	missing	
-bdeRemoveDescriptor			blindDataEditor.mel	missing	
-bdeSaveEditedTemplate			blindDataEditor.mel	missing	
-bdeSaveTemplate			blindDataEditor.mel	missing	
-bdeSetQcValues		string $parent	blindDataEditor.mel	missing	
-bdeStartViewSelectedSJ			blindDataEditor.mel	missing	
-bdeTBuildDescriptor		int $i	blindDataEditor.mel	missing	
-bdeTClearDescriptor		int $i	blindDataEditor.mel	missing	
-bdeTCollapseAndClearDescriptors			blindDataEditor.mel	missing	
-bdeTDeletePreset		string $layout	blindDataEditor.mel	missing	
-bdeTDestroyPresets			blindDataEditor.mel	missing	
-bdeTDisableButtons			blindDataEditor.mel	missing	
-bdeTEnableButtons			blindDataEditor.mel	missing	
-bdeTextExport	int	string $fileName, string $fileType	blindDataEditor.mel	missing	
-bdeTFillDescriptor		int $i	blindDataEditor.mel	missing	
-bdeTFillPresets			blindDataEditor.mel	missing	
-bdeTFreeSetChanged			blindDataEditor.mel	missing	
-bdeTIdChange			blindDataEditor.mel	missing	
-bdeTNameListChange			blindDataEditor.mel	missing	
-bdeTNewPreset			blindDataEditor.mel	missing	
-bdeTOpenDescriptor		int $i	blindDataEditor.mel	missing	
-bdeTRangeCheck		int $i, int $fill	blindDataEditor.mel	missing	
-bdeTRebuildPresets			blindDataEditor.mel	missing	
-bdeTTypeNameChange			blindDataEditor.mel	missing	
-bdeTValueChanged		int $i	blindDataEditor.mel	missing	
-bdeVertexMask			blindDataEditor.mel	missing	
+bdeAddCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeAddQcPopup		string $layout	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeAddQueryColorRow	string	string $parent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeApplyData			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; numeric attributes apply through polyBlindData; string, binary and offset/scale apply are not stored by the host
+bdeApplyDynamicAttr		string $bdt, string $applyType	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; numeric attributes apply through polyBlindData; string and binary are refused by the host
+bdeChangeApplyType		int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeChangeCanvas		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the canvas name is kept; the host has no blind-data canvas
+bdeChangeColorData		int $id	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the colour-data index is kept
+bdeChangedPreset		int $id	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; remembers the chosen session preset
+bdeChangedQcPopup		string $layout, int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeChangedValue		int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeChangeNamedCanvas	int	string $canvasName	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the canvas name is kept; the host has no blind-data canvas
+bdeClearViewSelected			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeClosedWindow			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeColor			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the host has no false-colour shader for blind data
+bdeCreateCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeDeleteApplyUI			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeDeleteCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeDoQueryColor		int $doColor	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the query runs; false colour is not in the host
+bdeDumpTemplates			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeEditTemplate			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeExportTemplates			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; serializes the session templates as text
+bdeFacetMask			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeForceRebuild			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeForceRefresh		string $windowName	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeInitCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeKillViewSelectedSJ			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the flag
+bdeNewDescriptor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeNewQcRow			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeNewTemplate		int $clearType	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdePaintOptions			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the paint option state is kept; no blind-data paint tool is in the host
+bdePaintValues			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; applies the numeric template; no paint tool
+bdeQcBuildMultiList	int	string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL list, not the query-colour multi list
+bdeQcCDeleteTabs		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; deletes MEL tabs when they exist
+bdeQcCGetTab	string	string $selectType	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; names a MEL tab
+bdeQcChangedValue		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the query value state
+bdeQcChangeType		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the query type state
+bdeQcChangeValueEnable		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; enables a MEL value field
+bdeQcDeleteMultiList		string $layout	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; deletes the MEL list
+bdeQcDeleteRow		string $layout	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears a query row
+bdeQcDoColorSwap		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; swaps the kept colour strings
+bdeQcOpenValueChooser		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL value chooser window
+bdeQcOpenValueTab		string $parent, int $setValues	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL value tab
+bdeQcSetSelectOptions		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the select options string
+bdeQcSetValue		string $parent, int $index, string $value	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps a query-row value
+bdeQuery			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; reads the first attribute of the current template; string and binary are not stored
+bdeRebuild			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeRebuildApply			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeRebuildApplyTab	string	int $id	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeRebuildPopups			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeRebuildQueryColor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeRebuildTextScrollLists			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeRebuildViewSelected			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeRefreshFromOptionVars			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeRefreshViewSelected			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the view reads the numeric blind data of the current template
+bdeRemoveCallback		string $panel	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeRemoveColor			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the host stores numeric blind data only and has no false-colour or preset-file store; the states and lists stand in
+bdeRemoveDescriptor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeSaveEditedTemplate			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeSaveTemplate			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeSetQcValues		string $parent	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; keeps the current query-row values
+bdeStartViewSelectedSJ			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; the flag is kept; no selection scriptJob is started
+bdeTBuildDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; a MEL descriptor row
+bdeTClearDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the MEL descriptor list
+bdeTCollapseAndClearDescriptors			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the MEL descriptor list
+bdeTDeletePreset		string $layout	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears a session preset
+bdeTDestroyPresets			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; clears the session presets
+bdeTDisableButtons			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeTEnableButtons			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeTextExport	int	string $fileName, string $fileType	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; writes the template text, not the reference template format
+bdeTFillDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; fills a MEL descriptor row
+bdeTFillPresets			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; fills the MEL preset list
+bdeTFreeSetChanged			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeTIdChange			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeTNameListChange			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeTNewPreset			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; presets are session records; the host has no preset file format
+bdeTOpenDescriptor		int $i	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; opens a MEL descriptor row
+bdeTRangeCheck		int $i, int $fill	blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; range fields are MEL state; the host has no ranged blind-data attribute
+bdeTRebuildPresets			blindDataEditor.mel	partial	scripts/others/blindDataEditor.mel; rebuilds the MEL preset list
+bdeTTypeNameChange			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeTValueChanged		int $i	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
+bdeVertexMask			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 beginManuallySetSelect			namespaceEditor.mel	missing	
 bestPlaneTexturingProperties			bestPlaneTexturingProperties.mel	missing	
 bestPlaneTexturingValues		string $toolName	bestPlaneTexturingValues.mel	missing	
@@ -3475,7 +3475,7 @@ blendShapeWeightRoundoff	float	float $value, int $precision	blendShapeWeightRoun
 blendToolScript	string	int $setToTool	blendToolScript.mel	missing	
 blendValues		string $toolName	blendValues.mel	missing	
 blendVisibility		string $parent, int $autoDir, int $useLocal	performBlend.mel	missing	
-blindDataEditor			blindDataEditor.mel	missing	
+blindDataEditor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 bluePencilInitStrings			bluePencilInitStrings.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 borderColorCallback			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 botifyAll		int $verb, int $minRes, string $outputDir, int $force, int $absolute	botifyAll.mel	missing	
@@ -3572,7 +3572,7 @@ buildAssignFavouriteMenu		string $parent, string $item	buildShaderMenus.mel	miss
 buildAssignShaderMenu		string $parent, string $item, string $RMBItem	buildShaderMenus.mel	missing	
 buildAssignTemplateMenu		string $parent, string $item	buildShaderMenus.mel	missing	
 buildBlendShapeContextHelpItems		string $nameRoot, string $menuParent	createBlendShapePanelMenu.mel	missing	
-buildBlindDataEditorContextHelpItems		string $nameRoot, string $menuParent	blindDataEditor.mel	missing	
+buildBlindDataEditorContextHelpItems		string $nameRoot, string $menuParent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 buildCacheClipMenuItems		string $editor, string $menu, string $clip	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; cache clips and cacheFileTrack are not in Aztek, so the cache items warn
 buildCameraBookmarkMenu		string $parent, string $panel	buildCameraBookmarkMenu.mel	missing	
 buildCameraSetChooseCameraSet		string $cameraSet, string $panel	buildCameraSetLookthruMenu.mel	missing	
@@ -8918,7 +8918,7 @@ influenceDuplicate	string[]	string $shape	influenceDuplicate.mel	missing
 influenceRemoveSiblings		string $under, string $except	influenceRemoveSiblings.mel	missing	
 initAddAttr			initAddAttr.mel	missing	
 initBevelCurvePreset			createTypeFalloffCurve.mel	missing	
-initBlindDataEditor			blindDataEditor.mel	missing	
+initBlindDataEditor			blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 initChannelBoxButtons			initChannelBox.mel	missing	
 initComponentEditorPanel		string $whichPanel	componentEditorPanel.mel	missing	
 initConePaint	string	string $name	conePaint.mel	missing	
