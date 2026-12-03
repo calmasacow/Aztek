@@ -814,9 +814,15 @@ class MItMeshFaceVertex(_MeshIter):
     def hasColor(self):
         return bool(self._m().colors()["sets"])
 
-    def getColor(self, colorSetName=None):
+    def getColor(self, *args):
+        # A colour set name, or an MColor to fill as the 1.0 out parameter.
+        colorSetName = args[-1] if args and isinstance(args[-1], str) else None
         c = self._m().color_at(self._index(), colorSetName)
-        return MColor(*c) if c is not None else MColor()
+        color = MColor(*c) if c is not None else MColor()
+        if args and isinstance(args[0], MColor):
+            args[0].r, args[0].g, args[0].b, args[0].a = color.r, color.g, color.b, color.a
+            return None
+        return color
 
     def getColorIndex(self, colorSetName=None):
         d = self._m().colors(colorSetName)
