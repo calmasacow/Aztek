@@ -151,8 +151,8 @@ AEacosTemplate		string $nodeName	AEacosTemplate.mel	missing
 AEaddCurveControl		string $curveAttrName, string $resetValue	AEaddCurveControl.mel	missing	
 AEaddCurveControl_doIt		string $curveAttrName	AEaddCurveControl.mel	missing	
 AEaddDLTemplate		string $nodeName	AEaddDLTemplate.mel	missing	
-AEaddDynamicAttrNew		string $count	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no arbitrary dynamic attribute count; the count is kept in optionVars
-AEaddDynamicAttrReplace		string $count	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no arbitrary dynamic attribute count; the count is kept in optionVars
+AEaddDynamicAttrNew		string $count	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
+AEaddDynamicAttrReplace		string $count	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 AEaddDynRampClothCollision		string $rampName	AEaddDynRampClothCollision.mel	missing	
 AEaddDynRampControl		string $rampName	AEaddDynRampControl.mel	missing	
 AEaddDynRampStaticEPControl		string $rampName	AEaddDynRampStaticEPControl.mel	missing	
@@ -275,10 +275,10 @@ AEassignAIfilenameCB		string $fileAttribute, string $filename, string $fileType	
 AEassignAudioCB	int	string $fileAttribute, string $filename, string $fileType	AEaudioTemplate.mel	missing	
 AEassignBrushTextureCB	int	string $fileAttribute, string $fileName, string $fileType	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 AEassignCacheFileCB	int	string $cacheFileAttr, string $filename, string $fileType	AEcacheFileTemplate.mel	missing	
-AEassignDepthCB	int	string $fileAttribute, string $filename, string $fileType	AEimagePlaneTemplate.mel	missing	
+AEassignDepthCB	int	string $fileAttribute, string $filename, string $fileType	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
 AEassignDiskCB	int	string $fileAttribute, string $filename, string $fileType	AEdiskCacheTemplate.mel	missing	
 AEassignEqualMapCB	int	string $dummy, string $fileAttribute, string $filename, string $fileType	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
-AEassignImageCB	int	string $type, string $fileAttribute, string $filename, string $fileType	AEimagePlaneTemplate.mel	missing	
+AEassignImageCB	int	string $type, string $fileAttribute, string $filename, string $fileType	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEassignScriptFileCB		string $fileAttr, string $filename, string $fileType	AEilrLUANodeTemplate.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 AEassignTextureCB	int	string $fileAttribute, string $filename, string $fileType	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 AEassRefAssemblyDefinitionNew		string $attrName	AEassemblyReferenceTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -427,8 +427,8 @@ AEcameraImagePlaneCommand		string $ip, string $hfa, string $vfa	AEcameraImagePla
 AEcameraImagePlaneMenu		string $parent, string $ipAttr	AEcameraImagePlaneNew.mel	missing	
 AEcameraImagePlaneNew		string $ip, string $hfa, string $vfa	AEcameraImagePlaneNew.mel	missing	
 AEcameraImagePlaneReplace		string $ip, string $hfa, string $vfa	AEcameraImagePlaneNew.mel	missing	
-AEcameraListNew			AErenderGlobalsTemplate.mel	missing	
-AEcameraListReplace			AErenderGlobalsTemplate.mel	missing	
+AEcameraListNew			AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
+AEcameraListReplace			AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AEcameraMatrixNew		string $plugCameraMatrix	AElodGroupTemplate.mel	missing	
 AEcameraMatrixReplace		string $plugCameraMatrix	AElodGroupTemplate.mel	missing	
 AEcameraNodeCountNew		string $plug	AEcameraTemplateCommon.mel	partial	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs; the camera node has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute; the controls read and write those values in optionVars instead
@@ -522,7 +522,7 @@ AEchangeFloatingPointRenderTargetFormat			AEhardwareRenderingGlobalsTemplate.mel
 AEchangeHorizontalFilmAperture		string $hor, string $hApertureFieldInMmFullPath	AEcameraFilmApertureNew.mel	missing	
 AEchangeInstancerMenuItem		string $attrName, string $value	AEdynParticleInstancerNew.mel	missing	
 AEchangeInstancerOptionMenus		string $particleName	AEdynParticleInstancerNew.mel	missing	
-AEchangeLookThroughCamera		string $imgPlane	AEimagePlaneTemplate.mel	missing	
+AEchangeLookThroughCamera		string $imgPlane	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEchangeMSAA			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEchangeSoundfile		string $filename	AEaudioTemplate.mel	missing	
 AEchangeVerticalFilmAperture		string $ver, string $vApertureFieldInMmFullPath	AEcameraFilmApertureNew.mel	missing	
@@ -709,7 +709,7 @@ AEdeformBendTemplate		string $nodeName	AEdeformBendTemplate.mel	missing
 AEdeformFlareTemplate		string $nodeName	AEdeformFlareTemplate.mel	missing	
 AEdeformFuncCommon		string $nodeName	AEdeformFuncCommon.mel	missing	
 AEdeformMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
-AEdeformPosReplace		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: particles have no deform position attribute; the value is kept in optionVars
+AEdeformPosReplace		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 AEdeformSineTemplate		string $nodeName	AEdeformSineTemplate.mel	missing	
 AEdeformSquashTemplate		string $nodeName	AEdeformSquashTemplate.mel	missing	
 AEdeformTwistTemplate		string $nodeName	AEdeformTwistTemplate.mel	missing	
@@ -743,8 +743,8 @@ AEdiskCachingNodeReplace		string $cacheType, string $copyLocally	AEdiskCacheTemp
 AEdisplacementShaderTemplate		string $nodeName	AEdisplacementShaderTemplate.mel	missing	
 AEdisplayColorChannelNew		string $attrName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 AEdisplayColorChannelReplace		string $attrName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
-AEdisplayCurrentNew		string $displayOnlyIfCurrent	AEimagePlaneTemplate.mel	missing	
-AEdisplayCurrentReplace		string $displayOnlyIfCurrent	AEimagePlaneTemplate.mel	missing	
+AEdisplayCurrentNew		string $displayOnlyIfCurrent	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
+AEdisplayCurrentReplace		string $displayOnlyIfCurrent	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEdisplayLayerManagerNoScroll		string $nodeName	AEdisplayLayerManagerNoScroll.mel	missing	
 AEdisplayLayerManagerTemplate		string $nodeName	AEdisplayLayerManagerTemplate.mel	missing	
 AEdisplayLayerNoScroll		string $nodeName	AEdisplayLayerNoScroll.mel	missing	
@@ -796,8 +796,8 @@ AEedgePairReplace		string $plug	AEroundConstantRadiusTemplate.mel	missing
 AEeditInstancedObjectList		string $instancer	AEinstancerNew.mel	missing	
 AEeditInstancerMenuItem		string $list[], string $attrName, int $validHeadSize	AEdynParticleInstancerNew.mel	missing	
 AEeditInstancerOptionMenus		string $particleName	AEdynParticleInstancerNew.mel	missing	
-AEeditRenderQuality		string $menu, string $quality	AErenderGlobalsTemplate.mel	missing	
-AEeditRenderResolution		string $menu, string $resolution	AErenderGlobalsTemplate.mel	missing	
+AEeditRenderQuality		string $menu, string $quality	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
+AEeditRenderResolution		string $menu, string $resolution	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AEeditTemplateNameCB		string $attrEdInfo, string $plug	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 AEemitterAddUvSet		string $attrName	AEpointEmitterTemplate.mel	missing	
 AEemitterReplaceUvSet		string $attrName	AEpointEmitterTemplate.mel	missing	
@@ -814,8 +814,8 @@ AEentityTemplate		string $nodeName	AEentityTemplate.mel	missing
 AEenvBallTemplate		string $nodeName	AEenvBallTemplate.mel	missing	
 AEenvChromeTemplate		string $nodeName	AEenvChromeTemplate.mel	missing	
 AEenvCubeTemplate		string $nodeName	AEenvCubeTemplate.mel	missing	
-AEenvFogNew		string $fog	AErenderGlobalsTemplate.mel	missing	
-AEenvFogReplace		string $fog	AErenderGlobalsTemplate.mel	missing	
+AEenvFogNew		string $fog	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: renderGlobals has no environment fog node/attribute; the fog state is kept in optionVars
+AEenvFogReplace		string $fog	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: renderGlobals has no environment fog node/attribute; the fog state is kept in optionVars
 AEenvFogTemplate		string $nodeName	AEenvFogTemplate.mel	missing	
 AEenvironmentFogTemplate		string $nodeName	AEenvironmentFogTemplate.mel	missing	
 AEenvSkyTemplate		string $nodeName	AEenvSkyTemplate.mel	missing	
@@ -885,7 +885,7 @@ AEfindBboxScale		string $nodeNameArr	AEgeometryShapeTemplate.mel	missing
 AEfindBboxScaleEdit		string $nodeNameArr	AEgeometryShapeTemplate.mel	missing	
 AEfingersFloorEnable		string $nodeName	AEhikFloorContactMarkerTemplate.mel	missing	
 AEfitBsplineTemplate		string $nodeName	AEfitBsplineTemplate.mel	missing	
-AEfitGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	missing	
+AEfitGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEfitProjToGroup		string $pName	AEprojectionTemplate.mel	missing	
 AEflexorShapeTemplate		string $nodeName	AEflexorShapeTemplate.mel	missing	
 AEflexorTemplate		string $nodeName	AEflexorTemplate.mel	missing	
@@ -1359,17 +1359,17 @@ AEilrUpdateNormalMapShader		string $node	AEilrNormalMapTemplate.mel	n/a	out of s
 AEilrUpdateOccSampler		string $node	AEilrOccSamplerTemplate.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 AEilrUpdateRaySampler		string $node	AEilrRaySamplerTemplate.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 AEilrUVMappingVisualizerTemplate		string $node	AEilrUVMappingVisualizerTemplate.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
-AEimagePlaneBrowser		string $cmd, string $imgPlane	AEimagePlaneTemplate.mel	missing	
-AEimagePlaneDepthDimControl		int $status	AEimagePlaneTemplate.mel	missing	
-AEimagePlaneDepthNameNew		string $fileAttribute	AEimagePlaneTemplate.mel	missing	
-AEimagePlaneDepthNameReplace		string $fileAttribute	AEimagePlaneTemplate.mel	missing	
-AEimagePlaneFitUpdateCallback		string $imgPlane	AEimagePlaneTemplate.mel	missing	
-AEimagePlaneNameNew		string $type, string $fileAttribute	AEimagePlaneTemplate.mel	missing	
-AEimagePlaneNameReplace		string $type, string $fileAttribute	AEimagePlaneTemplate.mel	missing	
-AEimagePlaneSeparateDepthCallback		string $imgPlane	AEimagePlaneTemplate.mel	missing	
-AEimagePlaneTemplate		string $nodeName	AEimagePlaneTemplate.mel	missing	
-AEimagePlaneViewUpdateCallback		string $imgPlane	AEimagePlaneTemplate.mel	missing	
-AEimagePlaneWantDepthCallback		string $imgPlane	AEimagePlaneTemplate.mel	missing	
+AEimagePlaneBrowser		string $cmd, string $imgPlane	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
+AEimagePlaneDepthDimControl		int $status	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
+AEimagePlaneDepthNameNew		string $fileAttribute	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
+AEimagePlaneDepthNameReplace		string $fileAttribute	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
+AEimagePlaneFitUpdateCallback		string $imgPlane	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
+AEimagePlaneNameNew		string $type, string $fileAttribute	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
+AEimagePlaneNameReplace		string $type, string $fileAttribute	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
+AEimagePlaneSeparateDepthCallback		string $imgPlane	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
+AEimagePlaneTemplate		string $nodeName	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
+AEimagePlaneViewUpdateCallback		string $imgPlane	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
+AEimagePlaneWantDepthCallback		string $imgPlane	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
 AEimplicitBoxCommon		string $nodeName	AEimplicitBoxCommon.mel	missing	
 AEimplicitBoxInclude		string $nodeName	AEimplicitBoxInclude.mel	missing	
 AEimplicitBoxTemplate		string $nodeName	AEimplicitBoxTemplate.mel	missing	
@@ -1382,8 +1382,8 @@ AEimplicitSphereInclude		string $nodeName	AEimplicitSphereInclude.mel	missing
 AEimplicitSphereRelated	string[]	string $node	AEimplicitSphereRelated.mel	missing	
 AEimplicitSphereTemplate		string $nodeName	AEimplicitSphereTemplate.mel	missing	
 AEinputAttractMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
-AEinputGeometrySpaceNew		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no particle instancer/input geometry; the space is kept in optionVars
-AEinputGeometrySpaceReplace		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no particle instancer/input geometry; the space is kept in optionVars
+AEinputGeometrySpaceNew		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
+AEinputGeometrySpaceReplace		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 AEinputNew		string $attributeUIName, string $input	AEinputNew.mel	missing	
 AEinputOutputMatrixTemplate			AEmatrixNodesCommonTemplate.mel	missing	
 AEinputReplace		string $attributeUIName, string $input	AEinputNew.mel	missing	
@@ -1406,8 +1406,8 @@ AEinvertViewNameStrReplace		string $viewNameStrAttr	colorSpaceProcedures.mel	mis
 AEinvertViewNameUsedNew		string $viewNameUsedAttr	colorSpaceProcedures.mel	missing	
 AEinvertViewNameUsedNewImp		string $viewNameUsedAttr, string $label	colorSpaceProcedures.mel	missing	
 AEinvertViewNameUsedReplace		string $viewNameUsedAttr	colorSpaceProcedures.mel	missing	
-AEinvokeFitFilmGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	missing	
-AEinvokeFitRezGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	missing	
+AEinvokeFitFilmGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
+AEinvokeFitRezGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEinvokeProj		string $projectionNode	AEprojectionTemplate.mel	missing	
 AEisCustomLayout	int	string $nodeTypeForm	showEditor.mel	done	scripts/others/showEditor.mel
 AEisDisplayEmpty	int		showEditor.mel	done	scripts/others/showEditor.mel
@@ -1490,8 +1490,8 @@ AEluminanceTemplate		string $nodeName	AEluminanceTemplate.mel	missing
 AElutBrowser		string $lutAttribute	AEviewColorManagerTemplate.mel	missing	
 AElutFileNew		string $lutAttribute	AEviewColorManagerTemplate.mel	missing	
 AElutFileReplace		string $lutAttribute	AEviewColorManagerTemplate.mel	missing	
-AEmaintainImageAspectRatioEdit		string $maintainRatio, string $width, string $height	AEimagePlaneTemplate.mel	missing	
-AEmaintainImageAspectRatioNew		string $maintainRatio, string $width, string $height	AEimagePlaneTemplate.mel	missing	
+AEmaintainImageAspectRatioEdit		string $maintainRatio, string $width, string $height	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
+AEmaintainImageAspectRatioNew		string $maintainRatio, string $width, string $height	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEmakeColorRegion		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	missing	
 AEmakeCompactRamp		string $nodeAttr, int $scaleSlider, int $staticEntries, int $staticPositions, int $adaptiveScaling	AEaddRampControl.mel	missing	
 AEmakeCurve	string	string $curveName	AEspotLightEffects.mel	missing	
@@ -1656,8 +1656,8 @@ AEnetworkTemplate		string $nodeName	AEnetworkTemplate.mel	missing
 AEnewBbox		string $minBox, string $maxBox	AEdagNodeCommon.mel	missing	
 AEnewComponent		string $node	AEnewComponent.mel	missing	
 AEnewPlace2dTxContext		string $attrNodeName	AEplace2dTextureTemplate.mel	missing	
-AEnewRenderQuality		string $quality	AErenderGlobalsTemplate.mel	missing	
-AEnewRenderResolution		string $resolution	AErenderGlobalsTemplate.mel	missing	
+AEnewRenderQuality		string $quality	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
+AEnewRenderResolution		string $resolution	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AEnewSpecifiedManip		string $specifiedManipLocation	AEtransformNoScroll.mel	missing	
 AEnewtonFieldTemplate		string $nodeName	AEnewtonFieldTemplate.mel	missing	
 AENodeTypeFormName	string	string $node, string $nodeType	showEditor.mel	done	scripts/others/showEditor.mel
@@ -1753,8 +1753,8 @@ AEparentConstraintReplace		string $target	AEparentConstraintTemplate.mel	missing
 AEparentConstraintTemplate		string $nodeName	AEparentConstraintTemplate.mel	missing	
 AEparticleAddAttrNew		string $renderType	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 AEparticleAddAttrReplace		string $renderType	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
-AEparticleAddDynamicAttrWnd		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host exposes its built-in per-particle attributes but has no arbitrary dynamic attributes; the window lists the built-ins and keeps the choice in optionVars
-AEparticleAddDynamicRenderAttr		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host exposes its built-in per-particle attributes but has no arbitrary dynamic render attributes; the button sets the built-in colour and opacity
+AEparticleAddDynamicAttrWnd		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
+AEparticleAddDynamicRenderAttr		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 AEparticleAgeMapperTemplate		string $nodeName	AEparticleAgeMapperTemplate.mel	missing	
 AEparticleAttrChanged		string $nodeName	AEdynParticleInstancerNew.mel	missing	
 AEparticleClipEffectsNew		string $nodeAttr	AEparticleClipEffectsNew.mel	missing	
@@ -1771,7 +1771,7 @@ AEparticleIncandescenceReplace		string $attrName	AEparticleIncandMapperTemplate.
 AEparticleIncandMapperTemplate		string $nodeName	AEparticleIncandMapperTemplate.mel	missing	
 AEparticleInstancerCmdFlag	string	string $attrName	AEdynParticleInstancerNew.mel	missing	
 AEparticleInstWatchCycleAttribute			AEdynParticleInstancerNew.mel	missing	
-AEparticleLayout		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: native Attribute Editor builds its own particle page; the script layout is recorded through editorTemplate but not drawn by the host
+AEparticleLayout		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 AEparticleRelated	string[]	string $node	AEparticleRelated.mel	missing	
 AEparticleSamplerInfoTemplate		string $nodeName	AEparticleSamplerInfoTemplate.mel	missing	
 AEparticleSeedNew		string $nodeAttr	AEparticleSeedNew.mel	missing	
@@ -2075,7 +2075,7 @@ AErenderConeRelated	string[]	string $node	AErenderConeRelated.mel	missing
 AErenderConeTemplate		string $nodeName	AErenderConeTemplate.mel	missing	
 AErenderedImageSourceTemplate		string $nodeName	AErenderedImageSourceTemplate.mel	missing	
 AErenderGlobalsListTemplate		string $nodeName	AErenderGlobalsListTemplate.mel	missing	
-AErenderGlobalsTemplate		string $nodeName	AErenderGlobalsTemplate.mel	missing	
+AErenderGlobalsTemplate		string $nodeName	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: native Attribute Editor builds its own render settings page; the script template is recorded through editorTemplate but not drawn by the host
 AErenderLayerManagerTemplate		string $nodeName	AErenderLayerManagerTemplate.mel	missing	
 AErenderLayerNewGroup		string $shadingGroupOverridePlug	AErenderLayerNoScroll.mel	missing	
 AErenderLayerNoScroll		string $nodeName	AErenderLayerNoScroll.mel	missing	
@@ -2087,9 +2087,9 @@ AErenderLayerOverrideReplace		string $shadingGroupOverridePlug, string $attribut
 AErenderLayerPreset		string $messagePlug	AErenderLayerNoScroll.mel	missing	
 AErenderLayerReplaceGroup		string $shadingGroupOverridePlug, string $dashSource, string $node	AErenderLayerNoScroll.mel	missing	
 AErenderLayerTemplate		string $nodeName	AErenderLayerTemplate.mel	missing	
-AErenderObjNew		string $renderAll	AErenderGlobalsTemplate.mel	missing	
-AErenderObjReplace		string $renderAll	AErenderGlobalsTemplate.mel	missing	
-AErenderObjSet		string $renderAll, string $AErenderObjMenu	AErenderGlobalsTemplate.mel	missing	
+AErenderObjNew		string $renderAll	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: renderGlobals has no renderAll attribute; the render-object choice is kept in optionVars
+AErenderObjReplace		string $renderAll	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: renderGlobals has no renderAll attribute; the render-object choice is kept in optionVars
+AErenderObjSet		string $renderAll, string $AErenderObjMenu	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: renderGlobals has no renderAll attribute; the render-object choice is kept in optionVars
 AERenderOverrideNew		string $messagePlug	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AERenderOverrideReplace		string $messagePlug	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AErenderPassSetOptionNew		string $messageAttr	AErenderPassSetTemplate.mel	missing	
@@ -2099,20 +2099,20 @@ AErenderPassTemplate		string $node	AErenderPassTemplate.mel	missing
 AErenderPassTypesNew		string $passIDAttr	AErenderPassTemplate.mel	missing	
 AErenderPassTypesReplace		string $passIDAttr	AErenderPassTemplate.mel	missing	
 AErenderPluginTemplate		string $nodeName	AErenderPluginTemplate.mel	missing	
-AErenderQualityMenuUpdate		string $menu, string $nodeName	AErenderGlobalsTemplate.mel	missing	
-AErenderQualityNew		string $quality	AErenderGlobalsTemplate.mel	missing	
-AErenderQualityReplace		string $quality	AErenderGlobalsTemplate.mel	missing	
+AErenderQualityMenuUpdate		string $menu, string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
+AErenderQualityNew		string $quality	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
+AErenderQualityReplace		string $quality	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AErenderQualityTemplate		string $nodeName	AErenderQualityTemplate.mel	missing	
 AErenderRectTemplate		string $nodeName	AErenderRectTemplate.mel	missing	
-AErenderResolutionMenuUpdate		string $menu, string $nodeName	AErenderGlobalsTemplate.mel	missing	
-AErenderResolutionNew		string $resolution	AErenderGlobalsTemplate.mel	missing	
-AErenderResolutionReplace		string $resolution	AErenderGlobalsTemplate.mel	missing	
+AErenderResolutionMenuUpdate		string $menu, string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
+AErenderResolutionNew		string $resolution	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
+AErenderResolutionReplace		string $resolution	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AErenderSetupLayerTemplate		string $nodeName	AErenderSetupLayerTemplate.mel	missing	
 AErenderSphereRelated	string[]	string $node	AErenderSphereRelated.mel	missing	
 AErenderSphereTemplate		string $nodeName	AErenderSphereTemplate.mel	missing	
 AErenderTargetTemplate		string $nodeName	AErenderTargetTemplate.mel	missing	
 AErenderUtilityListTemplate		string $nodeName	AErenderUtilityListTemplate.mel	missing	
-AErepFitGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	missing	
+AErepFitGate		string $sizeX, string $sizeY	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 AEreplaceBbox		string $minBox, string $maxBox	AEdagNodeCommon.mel	missing	
 AEreplaceHWInstancing			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AEreplaceLightExclusive		string $instObjGroups	AElightCommon.mel	missing	
@@ -2275,8 +2275,8 @@ AEsolidFractalTemplate		string $nodeName	AEsolidFractalTemplate.mel	missing
 AEsolverDisplayOptionsNew		string $attrName	AEbulletSolverShapeTemplate.mel	missing	
 AEsolverDisplayOptionsReplace		string $attrName	AEbulletSolverShapeTemplate.mel	missing	
 AEsoundUpdateFilename	int	string $filename, string $file, string $fileType	AEaudioTemplate.mel	missing	
-AEsourceTextureNew		string $type, string $texture	AEimagePlaneTemplate.mel	missing	
-AEsourceTextureReplace		string $type, string $texture	AEimagePlaneTemplate.mel	missing	
+AEsourceTextureNew		string $type, string $texture	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
+AEsourceTextureReplace		string $type, string $texture	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
 AEspBirailSrfTemplate		string $nodeName	AEspBirailSrfTemplate.mel	missing	
 AEsplineSolverTemplate		string $nodeName	AEsplineSolverTemplate.mel	missing	
 AEspotLightEffects		string $nodeName	AEspotLightEffects.mel	missing	
@@ -2367,8 +2367,8 @@ AEtangentConstraintWorldUpObjectReplace		string $plug	AEtangentConstraintTemplat
 AEtangentConstraintWorldUpObjectScriptJobProc		string $nodeName, string $widget	AEtangentConstraintTemplate.mel	missing	
 AEtangentialDragMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
 AEtanTemplate		string $nodeName	AEtanTemplate.mel	missing	
-AEtargetGeometrySpaceNew		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no particle instancer/target geometry; the space is kept in optionVars
-AEtargetGeometrySpaceReplace		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no particle instancer/target geometry; the space is kept in optionVars
+AEtargetGeometrySpaceNew		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
+AEtargetGeometrySpaceReplace		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 AEtemplateFileBrowser		string $attrName	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 AEtemplateNameNew		string $attrEdInfo, string $attrName	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 AEtemplateNameReplace		string $attrEdInfo, string $attrName	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -3988,7 +3988,7 @@ changeFloatingPointRenderTargetFormat			createMayaHardware2GlobalsTab.mel	n/a	ou
 changeFloatingPointRenderTargetFormatCM			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 changeHelixAxisSetting		string $toolName	createPolyHelixValues.mel	missing	
 changeHelixUVSettings		string $toolName	createPolyHelixValues.mel	missing	
-changeImageSize		string $maintainRatio, string $value1, string $value2, int $invert	AEimagePlaneTemplate.mel	missing	
+changeImageSize		string $maintainRatio, string $value1, string $value2, int $invert	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 changeInputColorProfile			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 changeLinearUnit		string $newUnit	changeLinearUnit.mel	done	scripts/others/changeLinearUnit.mel
 changeMaxPointsValueAppend		string $toolName	polyAppendValues.mel	missing	
@@ -4085,7 +4085,7 @@ checkAndLoadPlugin	int	string $pluginName	defaultRunTimeCommands.mel	missing
 checkAndRedoLastImage		int $forceRegion	imageWindowPanel.mel	missing	
 checkAnimated		string $nodeName	AEfractalTemplate.mel	missing	
 checkAnimateTransitions		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
-checkAnimationRange		string $nodeName	AErenderGlobalsTemplate.mel	missing	
+checkAnimationRange		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 checkAnimClipTimeWarpAE		string $nodeName	AEanimClipTemplate.mel	missing	
 checkAnisotropicReflectivity		string $nodeName	AEanisotropicTemplate.mel	missing	
 checkAntiAliasing		string $nodeName	AErenderQualityTemplate.mel	missing	
@@ -4101,7 +4101,7 @@ checkBrushUseFrameExtension		string $nodeName	AEbrushTemplate.mel	n/a	out of sco
 checkBuds		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkColorManagementAllSettings			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 checkColorManagementMissingColorSpaces			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
-checkComposite		string $nodeName	AErenderGlobalsTemplate.mel	missing	
+checkComposite		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 checkCrackCrossing	int	int $edgeIndex, string $crackEdges[], int $crackIndex, string $crackList[]	crackShatter.mel	missing	
 checkCustomCurveIndex		string $nodeAttr, int $currCustomIndex, string $falloffCurveName	createTypeFalloffCurve.mel	missing	
 checkDefaultFileRules			createProjectDefaults.mel	missing	
@@ -4109,13 +4109,13 @@ checkDeflection		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): 
 checkDepth		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkDoubleSided		string $nodeName	AEgeometryShapeTemplate.mel	missing	
 checkDrawEnabled		string $enabledName, string $displayTypeName, string $levelOfDetailName, string $shadingName, string $texturingName, string $visibleName, string $useRGBName, string $colourName, string $rgbColourName, string $rgbAlphaName, string $nodeName	AEdrawInfo.mel	missing	
-checkDynamicAttributes		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host exposes its built-in per-particle attributes but no arbitrary dynamic attribute list; the check reads that list
+checkDynamicAttributes		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 checkEdgeClip		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkEdgeColorSetting			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 checkEllipticalFilter		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 checkEnableSpread		string $nodeName	AEairFieldTemplate.mel	missing	
 checkFakeShadow		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-checkFieldExtControl		string $nodeName	AErenderGlobalsTemplate.mel	missing	
+checkFieldExtControl		string $nodeName	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: renderGlobals has no field extension control attribute; the state is kept in optionVars
 checkFieldUseMaxDistance		string $nodeName	AEfieldDistance.mel	missing	
 checkFilterEulerEnableInitialRotation		string $nodeName	AEfilterEulerTemplate.mel	missing	
 checkFilterEulerSmooth		string $nodeName	AEfilterEulerTemplate.mel	missing	
@@ -4129,7 +4129,7 @@ checkFLTFadingMode		string $nodeName	AEfltLightPointShapeTemplate.mel	missing
 checkFLTFogPunchMode		string $nodeName	AEfltLightPointShapeTemplate.mel	missing	
 checkFogType		string $nodeName	AEenvFogTemplate.mel	missing	
 checkForContainersWithNameClashes			doExportContainerProxy.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-checkForSoftBody		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no soft-body particle mode; the state follows isDynamic and optionVars
+checkForSoftBody		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 checkForUnknownImageTypes			checkForUnknownImageTypes.mel	missing	
 checkForUnknownNodes	int		checkForUnknownNodes.mel	missing	
 checkForValidGeometry	int		geometryPaint.mel	missing	
@@ -4152,7 +4152,7 @@ checkHoldOut			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): t
 checkIKHandleIKBlendEnable		string $nodeName	AEikHandleTemplate.mel	missing	
 checkIkHandleSolverEnable		string $nodeName	AEikHandleTemplate.mel	missing	
 checkIllumination		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-checkImageShadingSamplesOverride		string $nodeName	AEimagePlaneTemplate.mel	missing	
+checkImageShadingSamplesOverride		string $nodeName	AEimagePlaneTemplate.mel	partial	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs; the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
 checkImplicitAntialiasingOverride		string $nodeName	AEimplicitShapeTemplate.mel	missing	
 checkImplicitShadingSamplesOverride		string $nodeName	AEimplicitShapeTemplate.mel	missing	
 checkImplicitVolumeSamplesOverride		string $nodeName	AEimplicitShapeTemplate.mel	missing	
@@ -4165,7 +4165,7 @@ checkLeaves		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): pain
 checkLensFlare		string $nodeName	AEopticalFXTemplate.mel	missing	
 checkLimitValue		string $transformType, string $axis, string $nodeName, int $fromUI, string $parent	AEtransformNoScroll.mel	missing	
 checkMainFileMenu			FileMenu.mel	done	scripts/startup/FileMenu.mel
-checkMaintainRatio		string $imgplane	AEimagePlaneTemplate.mel	missing	
+checkMaintainRatio		string $imgplane	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 checkManipButton		int $state	initChannelBox.mel	missing	
 checkMapping		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkMayaSoftwareAspectLockHeight		string $nodeName	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -4183,13 +4183,13 @@ checkMeshUseMaxSubd		string $nodeName	AEmeshTemplate.mel	done	scripts/AETemplate
 checkMeshUseMaxUv		string $nodeName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 checkMeshUseMinEdgeLength		string $nodeName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 checkMeshUseMinScreen		string $nodeName	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
-checkModifyExtension		string $nodeName	AErenderGlobalsTemplate.mel	missing	
+checkModifyExtension		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 checkMultiSelectPinState	int	string $item, int $translate	doPinHikEffectors.mel	missing	
 checkNonExtendedLightShapeNodeUseDepthMapAutoClipping		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
 checkNonExtendedLightShapeNodeUseDepthMapAutoFocus		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
 checkNonExtendedLightShapeNodeUseOnlySingleDepthMap		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
 checkOrientCollection		string $value, string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
-checkOutFormatControl		string $nodeName	AErenderGlobalsTemplate.mel	missing	
+checkOutFormatControl		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 checkParticleUseLifespanPP		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 checkPhysicalFog		string $nodeName	AEenvFogTemplate.mel	missing	
 checkPolyBevelAutoFit		string $nodeName	AEpolyBevel3Template.mel	missing	
@@ -4211,10 +4211,10 @@ checkProjectTangentTangentDirection		string $nodeName	AEprojectTangentTemplate.m
 checkProjType		string $nodeName	AEprojectionTemplate.mel	missing	
 checkPtexFilterType		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 checkPuppetPartOther		string $nodeName	jointTemplateUtils.mel	missing	
-checkRenderAllMenu		string $renderAll, string $AErenderObjMenu	AErenderGlobalsTemplate.mel	missing	
-checkRenderGlobalsAnimation		string $nodeName	AErenderGlobalsTemplate.mel	missing	
-checkRenderGlobalsMotionBlur		string $nodeName	AErenderGlobalsTemplate.mel	missing	
-checkRenderGlobalsMotionBlurType		string $nodeName	AErenderGlobalsTemplate.mel	missing	
+checkRenderAllMenu		string $renderAll, string $AErenderObjMenu	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: renderGlobals has no renderAll attribute; the render-object choice is kept in optionVars
+checkRenderGlobalsAnimation		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
+checkRenderGlobalsMotionBlur		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
+checkRenderGlobalsMotionBlurType		string $nodeName	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: renderGlobals has no motionBlurType attribute; the type is kept in optionVars
 checkRevolveUseTolerance		string $nodeName	AErevolveTemplate.mel	missing	
 checkRigidSolverIsDataCached		string $nodeName	AErigidSolverTemplate.mel	missing	
 checkScreenspaceWidth		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -10397,11 +10397,11 @@ parentConstraintTargetIndex	int	string $parentConstraint, string $target	AEparen
 parentPreset		int $add, int $preserve	parentPreset.mel	done	scripts/others/parentPreset.mel
 parseLayerContMapIdent	string[]	string $ident	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 particleColorAddAttrCB		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
-particleExpressionEditor		string $inAttrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host expression editor is not tied to a particle attribute; the attribute name is kept in optionVars
+particleExpressionEditor		string $inAttrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 particleIsSelected	int		spriteWizard.mel	missing	
 particleOpacityAddAttrCB		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 particleSelColorAttrCB			AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
-particleSelColorShaderCB			AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: particles have no colour shader to select; the selected material is recorded in optionVars
+particleSelColorShaderCB			AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 particleSetAddCheckboxes		string $windowName, string $objName, string $perObject, string $perParticle, string $boxName, string $boxNamePP	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 particleSpriteFileTexture	string	string $particle	spriteWizard.mel	missing	
 particleToPoly			particleToPoly.mel	missing	
@@ -15258,7 +15258,7 @@ updateLightingMenu		string $menu, string $ed	createModelPanelMenu.mel	missing
 updateLineWidth		float $w	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateLoadContextAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updateLocatorRepresentationAEProc		string $parent	assemblyDefinitionUtil.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-updateLockedPositionControls		string $lockedToCamera	AEimagePlaneTemplate.mel	missing	
+updateLockedPositionControls		string $lockedToCamera	AEimagePlaneTemplate.mel	done	scripts/AETemplates/AEimagePlaneTemplate.mel; crates/aztek_host/tests/procs_ae_image_plane_template.rs
 updateLockSelectionIcon			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 updateLODGenerateLevel		int $levelEnabled, int $level, string $parent	performLODGenerateMeshes.mel	missing	
 updateLODGenerateMeshesNumLevels		int $syncToOptVars, string $parent	performLODGenerateMeshes.mel	missing	
