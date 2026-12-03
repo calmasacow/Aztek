@@ -12,6 +12,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/PolySelectConvert.mel", include_str!("../../../../scripts/others/PolySelectConvert.mel")),
     ("others/PolySelectTraverse.mel", include_str!("../../../../scripts/others/PolySelectTraverse.mel")),
     ("others/RNdeleteUnused.mel", include_str!("../../../../scripts/others/RNdeleteUnused.mel")),
+    ("others/SequenceEdMenu.mel", include_str!("../../../../scripts/others/SequenceEdMenu.mel")),
     ("others/SpreadSheetWindow.mel", include_str!("../../../../scripts/others/SpreadSheetWindow.mel")),
     ("others/TimeSliderMenu.mel", include_str!("../../../../scripts/others/TimeSliderMenu.mel")),
     ("others/addPrefixToName.mel", include_str!("../../../../scripts/others/addPrefixToName.mel")),
