@@ -2569,9 +2569,9 @@ allCharacterPoses	string[]		allCharacterPoses.mel	missing
 allViewFit		int $allObjects	allViewFit.mel	done	scripts/others/allViewFit.mel
 alphaBlend_melToUI	string	string $mel	art3dPaintProperties.mel	missing	
 alphaBlend_uiToMel	string	string $ui	art3dPaintProperties.mel	missing	
-alterContMapConnectionsForParentsOfShape		string $shape, string $map, int $connect	layerEditor.mel	missing	
+alterContMapConnectionsForParentsOfShape		string $shape, string $map, int $connect	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 alternativeLoft	string		alternativeLoft.mel	missing	
-alterNodeContMapConnection		string $obj, string $map, string $attr, int $connect	layerEditor.mel	missing	
+alterNodeContMapConnection		string $obj, string $map, string $attr, int $connect	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 ambientLightCallback		string $parent, int $doIt	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 ambientLightSetup		string $parent, int $forceFactorySettings	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 anchorNamePrompt		string $container, int $asParent	AEcontainerTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -2613,36 +2613,36 @@ animLayerAddObjectsCallback		string $parent, int $doIt	performAnimLayerAddObject
 animLayerAddObjectsFromChannelBoxCB			performAnimLayerAddObjects.mel	done	scripts/others/performAnimLayerAddObjects.mel
 animLayerAddObjectsOptions			performAnimLayerAddObjects.mel	done	scripts/others/performAnimLayerAddObjects.mel
 animLayerAddObjectsSetup		string $parent, int $forceFactorySettings	performAnimLayerAddObjects.mel	done	scripts/others/performAnimLayerAddObjects.mel
-animLayerDragAndDropCallback		string $dropItems[], string $oldParents[], int $oldIndexes[], string $newParent, int $newIndex[], string $newItemPrev, string $newItemNext	layerEditor.mel	missing	
-animLayerEditLabelCallback	string	string $item, string $newLabel	layerEditor.mel	missing	
+animLayerDragAndDropCallback		string $dropItems[], string $oldParents[], int $oldIndexes[], string $newParent, int $newIndex[], string $newItemPrev, string $newItemNext	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+animLayerEditLabelCallback	string	string $item, string $newLabel	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 animLayerEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-animLayerEditorDoNothingSJ			layerEditor.mel	missing	
-animLayerEditorOnSelect	int	string $item, int $itemSelected	layerEditor.mel	missing	
-animLayerEditorUpdateWeightSJ		string $pTool, string $pWeightAttribute	layerEditor.mel	missing	
-animLayerExpandCollapseCallback		string $item, int $expand	layerEditor.mel	missing	
+animLayerEditorDoNothingSJ			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+animLayerEditorOnSelect	int	string $item, int $itemSelected	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+animLayerEditorUpdateWeightSJ		string $pTool, string $pWeightAttribute	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+animLayerExpandCollapseCallback		string $item, int $expand	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 animLayerFixBlendNodeLoop		string $blendNode	animLayerIntegrityTest.mel	missing	
-animLayerGhostCallBack		string $animLayerEditor, string $item, int $buttonState	layerEditor.mel	missing	
-animLayerGhostColorChanged		string $layer	layerEditor.mel	missing	
-animLayerGhostRightCallBack		string $item, int $buttonState	layerEditor.mel	missing	
+animLayerGhostCallBack		string $animLayerEditor, string $item, int $buttonState	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+animLayerGhostColorChanged		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+animLayerGhostRightCallBack		string $item, int $buttonState	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 animLayerIntegrityTest		int $fix	animLayerIntegrityTest.mel	missing	
 animLayerIsBlendNodeLooped	int	string $blendNode	animLayerIntegrityTest.mel	missing	
-animLayerLockCallBack		string $item, int $buttonState	layerEditor.mel	missing	
+animLayerLockCallBack		string $item, int $buttonState	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 animLayerMerge		string $layers[]	performAnimLayerMerge.mel	done	native command
 animLayerMergeCallback		string $parent, int $doIt	performAnimLayerMerge.mel	done	scripts/others/performAnimLayerMerge.mel
 animLayerMergeOptions			performAnimLayerMerge.mel	done	scripts/others/performAnimLayerMerge.mel
 animLayerMergeRefreshStates			performAnimLayerMerge.mel	done	scripts/others/performAnimLayerMerge.mel
 animLayerMergeSetup		string $parent, int $forceFactorySettings	performAnimLayerMerge.mel	done	scripts/others/performAnimLayerMerge.mel
-animLayerMuteCallBack		string $item, int $buttonState	layerEditor.mel	missing	
+animLayerMuteCallBack		string $item, int $buttonState	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 animLayerRemoveObjectsAllKeyableOffCB			performAnimLayerRemoveObjects.mel	done	scripts/others/performAnimLayerRemoveObjects.mel
 animLayerRemoveObjectsAllKeyableOnCB			performAnimLayerRemoveObjects.mel	done	scripts/others/performAnimLayerRemoveObjects.mel
 animLayerRemoveObjectsCallback		string $parent, int $doIt	performAnimLayerRemoveObjects.mel	done	scripts/others/performAnimLayerRemoveObjects.mel
 animLayerRemoveObjectsFromChannelBoxCB			performAnimLayerRemoveObjects.mel	done	scripts/others/performAnimLayerRemoveObjects.mel
 animLayerRemoveObjectsOptions			performAnimLayerRemoveObjects.mel	done	scripts/others/performAnimLayerRemoveObjects.mel
 animLayerRemoveObjectsSetup		string $parent, int $forceFactorySettings	performAnimLayerRemoveObjects.mel	done	scripts/others/performAnimLayerRemoveObjects.mel
-animLayersExport		string $layers[], int $branch	layerEditor.mel	missing	
-animLayerSoloCallBack		string $item, int $buttonState	layerEditor.mel	missing	
-animLayersSaveExportClbc		string $file, string $type	layerEditor.mel	missing	
-animLayerWarnNonEmptyAccChange		string $layers[]	layerEditor.mel	missing	
+animLayersExport		string $layers[], int $branch	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+animLayerSoloCallBack		string $item, int $buttonState	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+animLayersSaveExportClbc		string $file, string $type	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+animLayerWarnNonEmptyAccChange		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 animPanelAttachEditorToolbarItems		string $controls[], string $formLayout, string $flowLayout	animPanelCreateEditorToolbarItems.mel	missing	
 animPanelCreateEditorToolbarItems	string[]		animPanelCreateEditorToolbarItems.mel	missing	
 animPerf	float		animPerf.mel	missing	
@@ -3406,8 +3406,8 @@ blendGraphEdit		string $blendName, int $updateOnly	blendGraphEdit.mel	missing
 blendHistoryAttributes		string $parent, string $node	blendHistoryAttributes.mel	missing	
 blendHistoryLink		string $parent, string $node	blendHistoryLink.mel	missing	
 blendHistoryReset	string	string $parent, string $node, string $widget	blendHistoryReset.mel	missing	
-blendModeOptions_AttrToUI	string	int $attrVal	layerEditor.mel	missing	
-blendModeOptions_UIToAttr	int	string $ui	layerEditor.mel	missing	
+blendModeOptions_AttrToUI	string	int $attrVal	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+blendModeOptions_UIToAttr	int	string $ui	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 blendOptionControls		string $nodeName	AEfilletCurveTemplate.mel	missing	
 blendProperties			blendProperties.mel	missing	
 blendSetup		string $parent, int $forceFactorySettings, string $goToTool	performBlend.mel	missing	
@@ -3673,7 +3673,7 @@ buildImagePlaneMenu		string $parent, string $modelPanel	buildImagePlaneMenu.mel	
 buildIncrementalSaveMenu			FileMenu.mel	done	scripts/startup/FileMenu.mel
 buildInOutTangentsMenu		string $selectionConnection, string $options	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildKeyframeTangentMM			buildKeyframeTangentMM.mel	missing	
-buildLayerContMapIdent	string	string $layer, string $map	layerEditor.mel	missing	
+buildLayerContMapIdent	string	string $layer, string $map	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 buildLightLinkingEdMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 buildLODGenerateMeshesButtonTitleHelp		string $applyBtn	performLODGenerateMeshes.mel	missing	
 buildLODGenerateMeshesReductionSection		string $parent	performLODGenerateMeshes.mel	missing	
@@ -3750,7 +3750,7 @@ buildRendererMenu		string $parent, string $panel	createModelPanelMenu.mel	missin
 buildRenderFlagsContextHelpItems		string $nameRoot, string $menuParent	renderFlagsWindow.mel	missing	
 buildRenderingEdMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 buildRenderingMenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
-buildRenderLayerArray	string[]		layerEditor.mel	missing	
+buildRenderLayerArray	string[]		layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 buildRenderManipMenu		string $parent	buildRenderManipMenu.mel	missing	
 buildRenderMenuRenderUsingSubmenu		string $subMenuName	RenRenderMenu.mel	missing	
 buildRenderNodeTreeListerContent		string $renderNodeTreeLister, string $postCommand, string $filterString	renderCreateBarUI.mel	missing	
@@ -4919,7 +4919,7 @@ createAndAttachFluidDiskCache	string	string $fluid, string $cacheTypeOrFilePath	
 createAndExportContainerProxy		string $fileName, string $fileType, string $origFileName	doExportContainerProxy.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 createAnimCurvesParamPopup			propModProperties.mel	missing	
 createAnimCurvesPopup			propModProperties.mel	missing	
-createAnimLayerEditor		string $parentLayout, string $toolName	layerEditor.mel	missing	
+createAnimLayerEditor		string $parentLayout, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 createAnnotation		string $annotation	createAnnotation.mel	missing	
 createareaLightTabUI		string $tabLayout	performAreaLight.mel	done	scripts/others/performAreaLight.mel
 createArtAttrMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
@@ -5117,7 +5117,7 @@ createJiggleTabUI		string $tabLayout	performJiggle.mel	done	scripts/others/perfo
 createLambertCallback		string $parent, int $doIt	performCreateLambert.mel	missing	
 createLambertOptions			performCreateLambert.mel	missing	
 createLambertSetup		string $parent, int $forceFactorySettings	performCreateLambert.mel	missing	
-createLayerEditorQuickEditWindow		string $layerArray[]	layerEditor.mel	missing	
+createLayerEditorQuickEditWindow		string $layerArray[]	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 createLayers		string $parent	initLayers.mel	missing	
 createLayerTabUI		string $tabLayout	performLayer.mel	missing	
 createLightningLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
@@ -5298,7 +5298,7 @@ createRelEdTaskMenuItem		string $label, string $annotation, string $itemName, st
 createRelEdTaskMenuItems		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 createRemoveDividerPopupMenu		string $parent	textureWindowShelf.mel	missing	
 createRenderLayerCallback		string $parent, int $doIt	performCreateRenderLayer.mel	missing	
-createRenderLayerEditor		string $parentLayout, string $toolName	layerEditor.mel	missing	
+createRenderLayerEditor		string $parentLayout, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 createRenderLayerFilters			createRenderLayerFilters.mel	missing	
 createRenderLayerOptionsUI		string $parent, string $renderer	createRenderLayerOptionsUI.mel	missing	
 createRenderLayerSetup		string $parent, int $forceFactorySettings	performCreateRenderLayer.mel	missing	
@@ -5709,7 +5709,7 @@ denormalizeCurve		int $removeNormalizer, string $curveName	denormalizeCurve.mel	
 denormalizeCurves		string $animCurveEd, int $removeNormalizer	denormalizeCurves.mel	missing	
 denormalizeScene			denormalizeScene.mel	missing	
 depthFileSelCB	int	string $filename, string $fileType	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-deselectAnimLayers		string $toolName, string $layers[]	layerEditor.mel	missing	
+deselectAnimLayers		string $toolName, string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 destinationNodeNameFromConnection	string	string $source	destinationNodeNameFromConnection.mel	done	scripts/others/destinationNodeNameFromConnection.mel
 destroyLayout		string $layoutName	destroyLayout.mel	missing	
 destroySearchAndReplaceWindow			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -5798,8 +5798,8 @@ displayHairCurves	int	string $element, int $entireSystems	displayHairCurves.mel	
 displayHikFKskeleton		int $display	displayHikFKskeleton.mel	missing	
 displayInterObjects		int $state	displayInterObjects.mel	missing	
 displayJointLabels		int $display	displayJointLabels.mel	done	scripts/others/displayJointLabels.mel
-displayLabel	string	int $showNamespace, string $layer	layerEditor.mel	missing	
-displayLabelRenderLayer	string	int $showNamespace, string $layer	layerEditor.mel	missing	
+displayLabel	string	int $showNamespace, string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+displayLabelRenderLayer	string	int $showNamespace, string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 displayLayerEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 displayLayerNumberNew		string $id	AEdisplayLayerNoScroll.mel	missing	
 displayLayerNumberReplace		string $id	AEdisplayLayerNoScroll.mel	missing	
@@ -7218,7 +7218,7 @@ getActiveModelPanel			dagMenuProc.mel	missing
 getActiveNucleusNode	string	int $selectExisting, int $createNew	getActiveNucleusNode.mel	missing	
 getActiveShot	string	string $group	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getActiveSoftMod	string[]		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
-getAffectedLayers	string[]	string $selected[]	layerEditor.mel	missing	
+getAffectedLayers	string[]	string $selected[]	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 getAllChains	string[]		getAllChains.mel	done	native command
 getAllCharacterClips	string[]		addVisorFolders.mel	missing	
 getAllCharacterPoses	string[]		addVisorFolders.mel	missing	
@@ -7506,7 +7506,7 @@ getScriptNameForHotBoxMenu	string	string $region, int $button	menuEditorSetup.me
 getSculptVisualizer	string	string $sculpt, int $create	AEsculptTemplate.mel	missing	
 getSculptVisualizerShader	string	string $node	AEsculptTemplate.mel	missing	
 getSculptVisualizerShape	string	string $node	AEsculptTemplate.mel	missing	
-getSelectedAnimLayer	string[]	string $toolName	layerEditor.mel	missing	
+getSelectedAnimLayer	string[]	string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 getSelectedBrushes	string[]		dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getSelectedHairCurves	string[]		getSelectedHairCurves.mel	missing	
 getSelectedHairSystems	string[]		getSelectedHairSystems.mel	missing	
@@ -7515,7 +7515,7 @@ getSelectedMotionTrailKeyInfo	int	string $transform, string $shape, string $info
 getSelectedNObjs	string[]	string $nType	getSelectedNObjs.mel	missing	
 getSelectedObject	string	int $whichOne	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getSelectedParticle	string		dynCreateLayout.mel	missing	
-getSelectedRenderItems	string[]	string $toolName, string $specified, int $type	layerEditor.mel	missing	
+getSelectedRenderItems	string[]	string $toolName, string $specified, int $type	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 getSelectedShotMax	string		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getSelectedShotMin	string		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getSelectedShots	string[]		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
@@ -7549,7 +7549,7 @@ getSkeletonNodesFromCharacter	string[]	string $character	fbxWrapper.mel	done	scr
 getSkinningShapes	string[]		createSkinCluster.mel	missing	
 GetSmoothDrawType	int	string $nodeName	AEmeshTemplate.mel	missing	
 getSolverFromCharacter	string[]	string $pCharacter	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; lists the HIKSolverNode nodes in the scene
-getSortedPassContributionMapList	string[]	string $layer	layerEditor.mel	missing	
+getSortedPassContributionMapList	string[]	string $layer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 getSortedRenderPassTypeList	string[]	string $renderer	getSortedRenderPassTypeList.mel	missing	
 getSphereArrayPaintValue	float	int $slot, int $index	sphereArrayPaint.mel	missing	
 getSpherePaintValue	float	int $slot, int $index	spherePaint.mel	missing	
@@ -7572,7 +7572,7 @@ getUIComponent	string	string $name	UIComponents.mel	done	scripts/startup/UICompo
 getUIComponentCloseButton	string	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
 getUIComponentDockControl	string	string $name, int $reportError	UIComponents.mel	done	scripts/startup/UIComponents.mel
 getUIComponentToolBar	string	string $name, int $reportError	UIComponents.mel	done	scripts/startup/UIComponents.mel
-getUnassociatedContMaps	string[]	string $layer	layerEditor.mel	missing	
+getUnassociatedContMaps	string[]	string $layer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 getUnexcludedIntegerItem	string	int $list[], int $excludedList[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getUnexcludedItem	string	string $list[], string $excludedList[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 getUniqueAttrName	string	string $object, string $attrName	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -8337,7 +8337,7 @@ historyLengthPrompt			shellWnd.mel	missing
 historyPlug	string	string $node, string $plug	displayInterObjects.mel	missing	
 historyPopupFill	string	string $nameItem, int $future, int $doTheMenu	historyPopupFill.mel	missing	
 historyTableDropRectCB	int[]	string $dropControl, int $x, int $y	detachHistoryTable.mel	missing	
-hookShaderOverride		string $layer, string $type, string $shader	layerEditor.mel	missing	
+hookShaderOverride		string $layer, string $type, string $shader	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 horizontalScrollCB		string $sequenceEditor, string $scrollbar	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; Aztek has no scrollbar command, so the scroll field is read only when one exists
 HotboxCenterMenu		string $parent	HotboxCenterMenu.mel	missing	
 HotboxEastMenu		string $parent	HotboxEastMenu.mel	missing	
@@ -9057,7 +9057,7 @@ isAddSelectionAsTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	done	scripts
 isAddTargetsAsDriversEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isAddTargetToSelectedBSDEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isADefaultRenderLayerFilter	int	string $filterName	filterUI.mel	done	scripts/others/filterUI.mel; crates/aztek_host/tests/procs_filter_ui.rs
-isAffectedLayer	int	string $layer, string $affectedLayers[], int $recursive	layerEditor.mel	missing	
+isAffectedLayer	int	string $layer, string $affectedLayers[], int $recursive	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 isAnimCurve	int	string $object	isAnimCurve.mel	done	scripts/others/isAnimCurve.mel
 IsApplyOfflineFileFromRefEdOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
 IsApplyOfflineFileOperationMode	int		projectViewer.mel	done	scripts/others/projectViewer.mel
@@ -9125,7 +9125,7 @@ isMenuRegisteredWithMenuEditor	int	string $annotation	menuEditorSetup.mel	missin
 isMergeTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isMotionTrailSelected	int	string $points[], string $transforms[], string $shapes[]	buildKeyframeTangentMM.mel	missing	
 isNConstraint			nConstraintMembershipTool.mel	missing	
-isNodeConnectedToContMap	int	string $obj, string $map, string $attr	layerEditor.mel	missing	
+isNodeConnectedToContMap	int	string $obj, string $map, string $attr	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 isNormalSurfaceManip	int	string $object	createNormalSurfaceManip.mel	missing	
 isObjectIntermediate	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 isObjectInUnderWorld	int	string $object	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -9304,80 +9304,80 @@ launchImageViewer		int $sequence	launchImageViewer.mel	missing
 launchUserAppCmd		string $fileName, int $sequence	launchUserAppCmd.mel	missing	
 launchXpaint		string $whichFile	launchXpaint.mel	missing	
 layerAvailable	int		performAnimLayerMerge.mel	missing	
-layerBlendModeChanged		string $toolName	layerEditor.mel	missing	
+layerBlendModeChanged		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerCallback		string $parent, int $doIt	performLayer.mel	missing	
 layerCmd		string $cmd	layerEditorWin.mel	missing	
 layerEditorAddObjects		string $inLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorAddObjectsAnimLayer		string $objects[], string $layers[], int $showOptions	layerEditor.mel	done	scripts/others/layerEditor.mel
-layerEditorAnimLayersPopup		string $layers[], string $toolName, string $parentMenu, int $outline	layerEditor.mel	missing	
-layerEditorBuildAnimHelpMenu		string $parentMenu	layerEditor.mel	missing	
-layerEditorBuildAnimLayerMenu		string $parent, string $toolName	layerEditor.mel	missing	
-layerEditorBuildAnimOptionMenu		string $parentMenu	layerEditor.mel	missing	
-layerEditorBuildAnimShowMenu		string $parentMenu	layerEditor.mel	missing	
-layerEditorBuildDisplayLayerMenu		string $parent	layerEditor.mel	missing	
-layerEditorBuildDisplayOptionMenu		string $parent	layerEditor.mel	missing	
-layerEditorBuildPopupMenu	int	string $toolName, string $parentMenu, string $item	layerEditor.mel	missing	
-layerEditorBuildRenderContributionMenu		string $parent, string $toolName	layerEditor.mel	missing	
-layerEditorBuildRenderLayerMenu		string $parent, string $toolName	layerEditor.mel	missing	
-layerEditorBuildRenderOptionMenu		string $parent, string $toolName	layerEditor.mel	missing	
-layerEditorCopyAnimLayer		string $layers[]	layerEditor.mel	missing	
-layerEditorCopyAnimLayerNoAnim		string $layers[]	layerEditor.mel	missing	
+layerEditorAnimLayersPopup		string $layers[], string $toolName, string $parentMenu, int $outline	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorBuildAnimHelpMenu		string $parentMenu	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorBuildAnimLayerMenu		string $parent, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorBuildAnimOptionMenu		string $parentMenu	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorBuildAnimShowMenu		string $parentMenu	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorBuildDisplayLayerMenu		string $parent	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorBuildDisplayOptionMenu		string $parent	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorBuildPopupMenu	int	string $toolName, string $parentMenu, string $item	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorBuildRenderContributionMenu		string $parent, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorBuildRenderLayerMenu		string $parent, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorBuildRenderOptionMenu		string $parent, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorCopyAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorCopyAnimLayerNoAnim		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerEditorCreateAnimLayer	string	int $addSelection, int $createOverrideLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorCreateLayer		int $contents	layerEditor.mel	done	scripts/others/layerEditor.mel
-layerEditorCreateRenderLayer		int $contents	layerEditor.mel	missing	
+layerEditorCreateRenderLayer		int $contents	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 layerEditorDeleteAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorDeleteLayer		string $inLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
-layerEditorDeleteSelectedLayers			layerEditor.mel	missing	
-layerEditorDisplayLayerChange			layerEditor.mel	missing	
-layerEditorDisplayLayerManagerChange			layerEditor.mel	missing	
-layerEditorDisplayTypeChange			layerEditor.mel	missing	
-layerEditorEditLayer		string $layer	layerEditor.mel	missing	
+layerEditorDeleteSelectedLayers			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorDisplayLayerChange			layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+layerEditorDisplayLayerManagerChange			layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+layerEditorDisplayTypeChange			layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+layerEditorEditLayer		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerEditorEmpty		string $inLayer	layerEditor.mel	done	native command
 layerEditorExclusiveSoloAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
-layerEditorExtractObjectsAnimLayer		string $objects[], string $layers[]	layerEditor.mel	missing	
-layerEditorExtractObjectsSingleAnimLayer	string	string $objects[], string $layer	layerEditor.mel	missing	
+layerEditorExtractObjectsAnimLayer		string $objects[], string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorExtractObjectsSingleAnimLayer	string	string $objects[], string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerEditorFullWeightKeyAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorKeyWeightAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
-layerEditorLayerAttributes		string $layer	layerEditor.mel	missing	
-layerEditorLayerButtonDrop		string $dragControl, string $dropControl, string $messages[], int $x, int $y, int $dragType	layerEditor.mel	missing	
+layerEditorLayerAttributes		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorLayerButtonDrop		string $dragControl, string $dropControl, string $messages[], int $x, int $y, int $dragType	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 layerEditorLayerButtonHidePlaybackChange		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorLayerButtonRename		string $oldName, string $newName	layerEditor.mel	done	scripts/others/layerEditor.mel
-layerEditorLayerButtonSelect		int $modifiers, string $layerButton	layerEditor.mel	missing	
+layerEditorLayerButtonSelect		int $modifiers, string $layerButton	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 layerEditorLayerButtonTypeChange		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorLayerButtonVisibilityChange		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel
-layerEditorMembership		string $layer	layerEditor.mel	missing	
-layerEditorMergeAnimLayer		string $layers[], int $pOptions	layerEditor.mel	missing	
-layerEditorMoveAnimItem		string $toolName, int $up	layerEditor.mel	missing	
-layerEditorMoveDisplayLayer		int $up	layerEditor.mel	missing	
-layerEditorMoveRenderItem		string $toolName, int $up	layerEditor.mel	missing	
-layerEditorNewScene			layerEditor.mel	missing	
-layerEditorOpenScene			layerEditor.mel	missing	
-layerEditorQuickEditWindowSave		string $layerArray[]	layerEditor.mel	missing	
+layerEditorMembership		string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorMergeAnimLayer		string $layers[], int $pOptions	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorMoveAnimItem		string $toolName, int $up	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorMoveDisplayLayer		int $up	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+layerEditorMoveRenderItem		string $toolName, int $up	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorNewScene			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorOpenScene			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorQuickEditWindowSave		string $layerArray[]	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 layerEditorRemoveFromLayer			layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorRemoveObjects		string $inLayer	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorRemoveObjectsAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
-layerEditorRemoveObjectsAnimLayerOptions		string $layers[]	layerEditor.mel	missing	
-layerEditorRenderLayerManagerChange		string $toolName	layerEditor.mel	missing	
-layerEditorRenderLayerOnDragDrop		string $toolName, string $dropItems[], string $oldParents[], int $oldIndexes[], string $newParent, int $newIndexes[], string $newItemPrev, string $newItemNext	layerEditor.mel	missing	
+layerEditorRemoveObjectsAnimLayerOptions		string $layers[]	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+layerEditorRenderLayerManagerChange		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorRenderLayerOnDragDrop		string $toolName, string $dropItems[], string $oldParents[], int $oldIndexes[], string $newParent, int $newIndexes[], string $newItemPrev, string $newItemNext	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerEditorSelectObjectAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorSelectObjects		string $layer	layerEditor.mel	done	native command
-layerEditorSelectUnused			layerEditor.mel	missing	
-layerEditorShowEditMenu		string $menu	layerEditor.mel	missing	
-layerEditorShowOptionsMenu		string $menu	layerEditor.mel	missing	
-layerEditorShowPopupMenu		string $menu, string $layerButton	layerEditor.mel	missing	
-layerEditorVisibilityStateChange	int	int $newState, string $layout	layerEditor.mel	missing	
+layerEditorSelectUnused			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorShowEditMenu		string $menu	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorShowOptionsMenu		string $menu	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorShowPopupMenu		string $menu, string $layerButton	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+layerEditorVisibilityStateChange	int	int $newState, string $layout	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerEditorWeightAnimLayer		string $layers[], float $value	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorWeightAnimLayerNoForcedRefresh		string $layers[], float $value	layerEditor.mel	done	scripts/others/layerEditor.mel
 layerEditorWin			layerEditorWin.mel	missing	
-layerEditorZeroKeyAnimLayer		string $layers[]	layerEditor.mel	missing	
+layerEditorZeroKeyAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerEditorZeroWeightKeyAnimLayer		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel
-layerInitialiseParameterDefaults			layerEditor.mel	missing	
+layerInitialiseParameterDefaults			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 LayerMenu		string $parent	LayerMenu.mel	missing	
-layerModeSubMenu		string $layerModeMenu, string $toolName	layerEditor.mel	missing	
+layerModeSubMenu		string $layerModeMenu, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerOnRenderManager	int	string $findRenderLayer	createRenderLayerFilters.mel	missing	
-layerRotationAccSubMenu		string $layerAccumulationMenu, string $toolName	layerEditor.mel	missing	
+layerRotationAccSubMenu		string $layerAccumulationMenu, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerSamples		string $parent, int $forceFactorySettings	performLayer.mel	missing	
-layerScaleAccSubMenu		string $layerAccumulationMenu, string $toolName	layerEditor.mel	missing	
+layerScaleAccSubMenu		string $layerAccumulationMenu, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerTypeChangedCB			typedLayerBar.mel	missing	
 layoutAlgorithmChange			performPolyLayoutUV.mel	missing	
 layoutEnableCustomSize			performPolyLayoutUV.mel	missing	
@@ -10228,9 +10228,9 @@ okayDDA			dynDeleteAttrWin.mel	missing
 okayRS		string $win	glImageSizeWin.mel	missing	
 oldMenuSearch	int	string $searchString	findMenuItem.mel	missing	
 oldToNewRotateOrder	int	int $input	oldToNewRotateOrder.mel	missing	
-onAnimLayersAnimationChanged		string $toolName	layerEditor.mel	missing	
-onAnimLayersBaseLockChanged		string $toolName	layerEditor.mel	missing	
-onAnimLayersLockChanged		string $toolName	layerEditor.mel	missing	
+onAnimLayersAnimationChanged		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+onAnimLayersBaseLockChanged		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+onAnimLayersLockChanged		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 onCameraChanged			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 onCheckerColorModeChanged			performTextureViewCheckerMapOptions.mel	missing	
 onCheckerResChanged			performTextureViewCheckerMapOptions.mel	missing	
@@ -10304,7 +10304,7 @@ openDepthFileBrowser			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE
 openEvaluationToolkit			openEvaluationToolkit.mel	missing	
 openFlightCreateUI			openFlightCreateUI.mel	missing	
 openFlightDeleteUI			openFlightDeleteUI.mel	missing	
-openFloatingAnimLayerEditor			layerEditor.mel	missing	
+openFloatingAnimLayerEditor			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 openQuickRigUI			openQuickRigUI.mel	missing	
 openRecentFile		string $file, string $fileType	FileMenu.mel	done	scripts/startup/FileMenu.mel
 openSelectionConstraintWindow			openSelectionConstraintWindow.mel	done	scripts/others/openSelectionConstraintWindow.mel
@@ -10336,7 +10336,7 @@ outlinerVisibilityStateChange	int	int $newState, string $layout	initOutliner.mel
 outSelected			hyperUserInit.mel	missing	
 overrideColorCallback		string $editor, string $parent	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 overrideUvSetChanged		string $nodeName	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-packageAnimLayerObjects			layerEditor.mel	missing	
+packageAnimLayerObjects			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 paintAttributeOnObject		string $attr, string $obj, float $shading	paintAttributeOnObject.mel	missing	
 paintAttrOnObjCleanupCallback		string $sg, string $material, string $mesh, string $obj, string $savedShadeGroup	paintAttributeOnObject.mel	missing	
 paintAttrOnObjectCleanup			paintAttrOnObjectCleanup.mel	missing	
@@ -10395,7 +10395,7 @@ parentConstraintCallback		string $parent, int $doIt	performParentConstraint.mel	
 parentConstraintSetup		string $parent, int $forceFactorySettings	performParentConstraint.mel	done	scripts/others/performParentConstraint.mel
 parentConstraintTargetIndex	int	string $parentConstraint, string $target	AEparentConstraintTemplate.mel	missing	
 parentPreset		int $add, int $preserve	parentPreset.mel	done	scripts/others/parentPreset.mel
-parseLayerContMapIdent	string[]	string $ident	layerEditor.mel	missing	
+parseLayerContMapIdent	string[]	string $ident	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 particleColorAddAttrCB		string $nodeName	AEparticleLayout.mel	missing	
 particleExpressionEditor		string $inAttrName	AEparticleLayout.mel	missing	
 particleIsSelected	int		spriteWizard.mel	missing	
@@ -12129,7 +12129,7 @@ rampLight			rampLight.mel	missing
 randomizeFollicles		float $range	randomizeFollicles.mel	missing	
 readAnimationScriptNode			readAnimationScriptNode.mel	missing	
 rearrangeSelection	string[]	string $totalSelected[]	rearrangeSelection.mel	missing	
-rebuildAnimLayerEditor		string $toolName	layerEditor.mel	missing	
+rebuildAnimLayerEditor		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 rebuildCopiedAEWindow	string	string $parent, string $node	showEditor.mel	partial	scripts/others/showEditor.mel; rebuilds a MEL contents layout, not a native template
 rebuildCurveAddOptions		string $parent, int $needKeepOriginal	rebuildCurveAddOptions.mel	done	scripts/others/rebuildCurveAddOptions.mel
 rebuildCurveCallback		string $parent, int $doIt, string $goToTool	rebuildCurveCallback.mel	done	scripts/others/rebuildCurveCallback.mel
@@ -12442,38 +12442,38 @@ renderLayerBuiltinPreset		string $name, string $node	renderLayerBuiltinPreset.me
 renderLayerCleanup			renderLayerCleanup.mel	missing	
 renderLayerDisplayName	string	string $layerName	renderLayerDisplayName.mel	missing	
 renderLayerEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-renderLayerEditorAddObjects		string $toolName, string $inLayer	layerEditor.mel	missing	
-renderLayerEditorAlterObjectsInContMap		string $toolName, string $layer, string $inMap, int $addObjects	layerEditor.mel	missing	
-renderLayerEditorAssocContMap		string $toolName, string $layers[], string $map	layerEditor.mel	missing	
-renderLayerEditorBuildPopupMenu	int	string $toolName, string $parentMenu, string $item	layerEditor.mel	missing	
-renderLayerEditorContMapAttributes		string $toolName, string $map	layerEditor.mel	missing	
-renderLayerEditorContMapMembership		string $toolName, string $map	layerEditor.mel	missing	
-renderLayerEditorCopyContMap		string $toolName, string $inMap, string $inLayer	layerEditor.mel	missing	
-renderLayerEditorCopyLayer		string $toolName, string $inLayer	layerEditor.mel	missing	
-renderLayerEditorCopyLayerOptions		string $toolName	layerEditor.mel	missing	
-renderLayerEditorCreateAndAssignPass		string $layer, string $map, string $uiName, string $presetPath	layerEditor.mel	missing	
-renderLayerEditorCreateContMap		string $toolName, string $inLayer, int $withSelected	layerEditor.mel	missing	
-renderLayerEditorDeleteContMap		string $toolName, string $map	layerEditor.mel	missing	
-renderLayerEditorDeleteLayer		string $toolName, string $inLayer	layerEditor.mel	missing	
-renderLayerEditorDeleteUnused		string $toolName	layerEditor.mel	missing	
-renderLayerEditorDeleteUnusedContMaps		string $toolName	layerEditor.mel	missing	
-renderLayerEditorEmptyContMap		string $map	layerEditor.mel	missing	
-renderLayerEditorEmptyLayer		string $toolName, string $inLayer	layerEditor.mel	missing	
-renderLayerEditorFloatingWindow			layerEditor.mel	missing	
-renderLayerEditorItemOnRename	string	string $oldName, string $newName	layerEditor.mel	missing	
-renderLayerEditorLayerAttributes		string $layer	layerEditor.mel	missing	
-renderLayerEditorMembership		string $toolName, string $layer	layerEditor.mel	missing	
-renderLayerEditorOnSelectionChanged		string $toolName	layerEditor.mel	missing	
-renderLayerEditorRecycleChange		string $toolName, string $layer, string $state	layerEditor.mel	missing	
-renderLayerEditorRemoveObjects		string $toolName, string $inLayer	layerEditor.mel	missing	
-renderLayerEditorRenderable		string $toolName, string $layer, string $state	layerEditor.mel	missing	
-renderLayerEditorSelectObjects		string $toolName, string $layer	layerEditor.mel	missing	
-renderLayerEditorSelectObjectsInContMap		string $toolName, string $inMap	layerEditor.mel	missing	
-renderLayerEditorSettingsOverride		string $toolName, string $layer, string $state	layerEditor.mel	missing	
-renderLayerEditorShowContributionMenu		string $toolName, string $menu	layerEditor.mel	missing	
-renderLayerEditorShowLayersMenu		string $toolName, string $menu	layerEditor.mel	missing	
-renderLayerEditorShowOptionsMenu		string $menu	layerEditor.mel	missing	
-renderLayerEditorValidateSelection		string $toolName, int $deselectNonCurrent	layerEditor.mel	missing	
+renderLayerEditorAddObjects		string $toolName, string $inLayer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorAlterObjectsInContMap		string $toolName, string $layer, string $inMap, int $addObjects	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorAssocContMap		string $toolName, string $layers[], string $map	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorBuildPopupMenu	int	string $toolName, string $parentMenu, string $item	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+renderLayerEditorContMapAttributes		string $toolName, string $map	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorContMapMembership		string $toolName, string $map	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorCopyContMap		string $toolName, string $inMap, string $inLayer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorCopyLayer		string $toolName, string $inLayer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorCopyLayerOptions		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+renderLayerEditorCreateAndAssignPass		string $layer, string $map, string $uiName, string $presetPath	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorCreateContMap		string $toolName, string $inLayer, int $withSelected	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorDeleteContMap		string $toolName, string $map	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorDeleteLayer		string $toolName, string $inLayer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorDeleteUnused		string $toolName	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorDeleteUnusedContMaps		string $toolName	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorEmptyContMap		string $map	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorEmptyLayer		string $toolName, string $inLayer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorFloatingWindow			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+renderLayerEditorItemOnRename	string	string $oldName, string $newName	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorLayerAttributes		string $layer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorMembership		string $toolName, string $layer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorOnSelectionChanged		string $toolName	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorRecycleChange		string $toolName, string $layer, string $state	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorRemoveObjects		string $toolName, string $inLayer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorRenderable		string $toolName, string $layer, string $state	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorSelectObjects		string $toolName, string $layer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorSelectObjectsInContMap		string $toolName, string $inMap	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorSettingsOverride		string $toolName, string $layer, string $state	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
+renderLayerEditorShowContributionMenu		string $toolName, string $menu	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+renderLayerEditorShowLayersMenu		string $toolName, string $menu	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+renderLayerEditorShowOptionsMenu		string $menu	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+renderLayerEditorValidateSelection		string $toolName, int $deselectNonCurrent	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 renderLayerParent	int	string $parent, string $child	renderLayerParent.mel	missing	
 renderLayerPresetMenu		string $presetMenu, string $node	renderLayerPresetMenu.mel	missing	
 renderLayerSaveCustomPreset	string[]	string $layerName, string $presetName	renderLayerSaveCustomPreset.mel	missing	
@@ -12613,7 +12613,7 @@ resetPfxToPolyCamera			resetPfxToPolyCamera.mel	n/a	out of scope (CLAUDE.md): pa
 resetPolySelectConstraint			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 resetPropertyPanel	string	string $parent, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
 resetRenderAllLayersMode		string $parent	switchRenderAllLayersOptBox.mel	missing	
-resetRenderLayerCopyLayerMode		string $parent	layerEditor.mel	missing	
+resetRenderLayerCopyLayerMode		string $parent	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 resetRenderViewSaveMode		string $parent	saveImageOptBox.mel	missing	
 resetRVExposureTogleState			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
 resetRVGammaTogleState			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
@@ -13136,8 +13136,8 @@ setDeleteSurfaceFlowOptionVars		int $setFactorySettings	dynSetClipEffectsOptionV
 setDimmingForVolumeEmitterAttributes		string $parent	dynCreateLayout.mel	missing	
 setDimmingForVolumeFluidEmitterAttributes		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setDisplayColorChannelAttribute		string $attrName	AEmeshTemplate.mel	missing	
-setDisplayLayerHideOnPlayback		string $layer, int $layerHideOnPlayback	layerEditor.mel	missing	
-setDisplayLayerVisibility		string $layer, int $layerVisibility	layerEditor.mel	missing	
+setDisplayLayerHideOnPlayback		string $layer, int $layerHideOnPlayback	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+setDisplayLayerVisibility		string $layer, int $layerVisibility	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 setDisplaySmoothness	int	int $smoothness	setDisplaySmoothness.mel	missing	
 setDistanceThreshold		int $level, string $lodGroup	lodUtils.mel	missing	
 setDmapAttrs		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
@@ -13264,7 +13264,7 @@ setLayerInt		string $layer, string $scenePlug, int $value	renderLayerBuiltinPres
 setLayerString		string $layer, string $scenePlug, string $value	renderLayerBuiltinPreset.mel	missing	
 setLayersVisible		int $visible	initLayers.mel	missing	
 setLayerTo		string $layers, string $attr, int $value	setLayerTo.mel	done	scripts/others/setLayerTo.mel
-setLayerToMenuItems		string $parent, string $layers	layerEditor.mel	missing	
+setLayerToMenuItems		string $parent, string $layers	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 setLightningCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
 setLightningControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
 setLightningOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
@@ -13367,7 +13367,7 @@ setPost5BrushDefaults		string $brush	brushPresetSetup.mel	n/a	out of scope (CLAU
 setPost7BrushDefaults		string $brush	brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setPreCurlBrushDefaults		string $brush	brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setPreferedPreset		string $name	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
-setPreferredForAllLayers		int $preferred	layerEditor.mel	missing	
+setPreferredForAllLayers		int $preferred	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 setPreferredHardwareRenderingGlobalsPreset		string $name	createViewport20OptionsUI.mel	missing	
 setPreferredRenderSetupPreset		string $name, int $user	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 setPresetBlend		float $shape, float $shade	setPresetBlend.mel	missing	
@@ -13396,7 +13396,7 @@ setRendererInModelPanel		string $rendererName, string $panel	setRendererInModelP
 setRenderFlagsWindow			renderFlagsWindow.mel	missing	
 setRenderGlobalsDepthFile			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setRenderingEngineInModelPanel		string $newEngine	setRenderingEngineInModelPanel.mel	missing	
-setRenderLayerCopyLayerMode		string $parent	layerEditor.mel	missing	
+setRenderLayerCopyLayerMode		string $parent	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 setRenderLayerSystemInModalPanel		int $newRenderLayerSystem	setRenderLayerSystemInModalPanel.mel	missing	
 setRenderOptionVars			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 setRenderTargetCamera		string $cameraAttr	AErenderTargetTemplate.mel	missing	
@@ -13413,9 +13413,9 @@ setSceneTimecodeVisibility		int $visibility	initHUDScripts.mel	done	scripts/star
 setSculptMeshCacheWireframeColor			sculptMeshCacheValues.mel	missing	
 setSculptTargetIndex		string $blendShape, int $idx, int $ivm, float $ibWeight	setSculptTargetIndex.mel	missing	
 setSelectDetailsVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-setSelectedForAllLayers		int $selected	layerEditor.mel	missing	
+setSelectedForAllLayers		int $selected	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 setSelectedHairCurves		string $from, string $to	setSelectedHairCurves.mel	missing	
-setSelectedLayerRecursive		string $layer, int $selected, int $skipRoot	layerEditor.mel	missing	
+setSelectedLayerRecursive		string $layer, int $selected, int $skipRoot	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 setSelectMode		string $mode, string $uiString	setSelectMode.mel	done	scripts/startup/setSelectMode.mel
 setSelectModeOnObject		string $item, string $mask	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 setSendToStatusDisplayCallback			buildSendToSubMenus.mel	missing	
@@ -15083,7 +15083,7 @@ unusedPoses	string[]		unusedPoses.mel	missing
 unusedTargetDirectoryName	string	string $bsdName, string $parentIndex	blendShapeCreateTargetGroup.mel	missing	
 updateActiveAnimLayerField		string $parent, string $delta[]	playbackRange.mel	missing	
 updateActiveIndexColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
-updateAddButtons			layerEditor.mel	missing	
+updateAddButtons			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 updateAE		string $node	updateAE.mel	missing	
 updateAEButtons		string $aeDockControl	showEditor.mel	partial	scripts/others/showEditor.mel; enables a named control; the native editor has no button sync
 updateAENotes		string $fullNodeName, string $longAttrName	updateAE.mel	missing	
@@ -15100,7 +15100,7 @@ updateAnimatedDisplacement		string $obj, string $mesh, string $displacementInput
 updateAnimationApplyButton			spriteWizard.mel	missing	
 updateAnimImportOptionsEnable			animImportOptions.mel	missing	
 updateAnimLayerAddObjectsWidgetsCB			performAnimLayerAddObjects.mel	done	scripts/others/performAnimLayerAddObjects.mel
-updateAnimLayerEditor		string $toolName	layerEditor.mel	missing	
+updateAnimLayerEditor		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 updateAnimLayerRemoveObjectsWidgetsCB			performAnimLayerRemoveObjects.mel	done	scripts/others/performAnimLayerRemoveObjects.mel
 updateAPEWinNodetype		string $nodeType	attrPresetEditWin.mel	missing	
 updateApplyCommand			editMetadataWindow.mel	missing	
@@ -15176,9 +15176,9 @@ updateDropDownMenu2		string $dropDown, int $isOptionMenuGrp, int $addCustomize	i
 updateDuplicateEdgeToolUI			performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
 updateDynamicAttributeOptionVar		string $name	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 updateEditMetadataWindow			editMetadataWindow.mel	missing	
-updateEditorFeedbackAnimLayers		string $toolName	layerEditor.mel	missing	
-updateEditorFeedbackRenderLayer		string $toolName, string $layer	layerEditor.mel	missing	
-updateEditorRenderLayer		string $toolName	layerEditor.mel	missing	
+updateEditorFeedbackAnimLayers		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+updateEditorFeedbackRenderLayer		string $toolName, string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
+updateEditorRenderLayer		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 updateEditorToggleCheckboxes			UIComponents.mel	done	scripts/startup/UIComponents.mel
 updateEditPivot			uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the edit flag is kept, but there is no UV manipulator pivot to edit
 updateEmitterAttr		string $name, string $context	emitterPaint.mel	missing	
@@ -15241,16 +15241,16 @@ updateLayerChangeMultiCameraNamingScriptJob			createMayaSoftwareCommonGlobalsTab
 updateLayerChangePrecompExportScriptJobs		string $toolName, string $tabLayout	performPrecompExport.mel	missing	
 updateLayerColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	missing	
 updateLayerContainer		string $layer	updateLayerContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-updateLayerEditor			layerEditor.mel	missing	
+updateLayerEditor			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 updateLayerEditorButtons			layerEditorWin.mel	missing	
-updateLayerEditorColorType		string $objectColorType, string $colorPaletteLayout, string $rgbSlider, string $aSlider	layerEditor.mel	missing	
+updateLayerEditorColorType		string $objectColorType, string $colorPaletteLayout, string $rgbSlider, string $aSlider	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 updateLayerEditorWnd			layerEditorWin.mel	missing	
 updateLayerManagerPopup			updateLayerManagerPopup.mel	missing	
-updateLayerOrderByType		string $type	layerEditor.mel	missing	
+updateLayerOrderByType		string $type	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 updateLayerRGBAlpha		string $alphaAttr, string $alphaCtrl	AEdrawInfo.mel	missing	
 updateLayerRGBColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	missing	
 updateLayers			initLayers.mel	missing	
-updateLayersByType		string $type	layerEditor.mel	missing	
+updateLayersByType		string $type	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 updateLayerStates		string $mode, int $state	updateLayerStates.mel	missing	
 updateLayerUI			updateLayerUI.mel	missing	
 updateLightAndShadowLinking			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold

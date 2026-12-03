@@ -5817,3 +5817,12 @@ scenes: the same picture but for line edges.
   orientation submenus, the image window, the display callbacks, filters, heat map and timer helpers are built and keep
   their state. The host has no hyperGraph editor command, so the state is in optionVars and each editor call is made
   only when the command exists. Unchecked against the reference.
+- 03/12/2026: layerEditor in full: the display layer buttons, members and labels; the animation layer editor's
+  selection, copy, merge, extract, move, weight and key actions, its menus, refresh and floating and quick-edit
+  windows; the render layer editor, its lists, menus, renderable and copy state; the contribution map helpers; and the
+  editor's shared defaults, drag and drop and script-job callbacks. Animation layers use animLayer, animLayerMerge and
+  the layerEditor* commands. The host has no render layer or contribution-map commands, so those procedures keep
+  members, associations and contribution maps in optionVars and use renderLayer nodes for renderable and order state;
+  46 of the 164 ledger rows are partial for that reason, the rest done. Tests are
+  `crates/aztek_host/tests/procs_layer_editor.rs` and the batch script
+  `crates/aztek_host/tests/batch/layer_editor.mel`. Unchecked against the reference.
