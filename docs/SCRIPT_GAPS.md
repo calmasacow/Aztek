@@ -370,3 +370,4 @@ the script uses it.
 - createPrefWndUI: setTimeChangeUndoConsolidation: needs EnableTimeChangeUndoConsolidation and DisableTimeChangeUndoConsolidation (optionVar stands in)
 - createPrefWndUI: prefsCreateTrustCenter and the safe mode pages: needs sfmdMELCmdsUpdate, sfmdPythonUpdate, sfmdPlugUpdate and prefsUpdateTrustCenter (the controls and optionVars stand in)
 - createPrefWndUI: prefsCreateRendering, prefsCreateViewCube, prefsCreateSteeringWheel: needs setRenderLayerSystemInModalPanel and the steering wheel's own flags (optionVars stand in)
+- createPrefWndUI: fixOldVp2RenderingEnginePreference: called when the Display page builds or the preferred engine is read, not at script source; a top-level procedure call while the bundled script is sourced corrupts the interpreter here

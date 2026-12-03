@@ -1662,8 +1662,8 @@ share/aztek/scripts. The first is `preferencesWnd`; more are added as scripts pe
 
 `scripts/startup/createPrefWndUI.mel` carries the reference's global procedures for the Preferences window: the up axis
 and working units, the page builders, their callbacks and the small conversion helpers. Aztek's Preferences window is
-its own native window, so the builders make the reference's named controls for scripts that ask for them rather than
-sitting behind that window. The up axis and units go through `upAxis`, `currentUnit` and `changeLinearUnit`; the page
+its own native window, so the builders make the preference controls scripts read under the reference's names, while
+their internal page and container layouts are Aztek's own. The up axis and units go through `upAxis`, `currentUnit` and `changeLinearUnit`; the page
 callbacks that have no host command yet keep their preference in an optionVar. That covers the dynamics run-up,
 `dynPref`, the editor visibility toggles, the render layer system, the steering wheel, the Trust Center and the
 renderer's engine preference. Colour management has no service in the host yet, so its callbacks keep the same

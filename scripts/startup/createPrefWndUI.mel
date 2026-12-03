@@ -1180,6 +1180,7 @@ global proc string getDefaultLocalHelpLocationFromTextFile() {
 
 global proc prefsCreateDisplay() {
     global string $gMaxTexResSliderStr;
+    prefUpgradeEnginePreference();
     global string $gLineWidthSliderStr;
     string $page = "aztekPrefDisplayPage";
     if (!prefOpen($page))
@@ -3701,6 +3702,7 @@ global proc string renderingEngine_PreferenceFromLabel(string $label) {
 }
 
 global proc string[] getPreferredRenderingEngineAndOverrideFlag() {
+    prefUpgradeEnginePreference();
     string $device = `getenv "MAYA_VP2_DEVICE_OVERRIDE"`;
     global string $gDeviceDirectX11;
     global string $gDeviceOpenGLCoreProfile;
@@ -3741,6 +3743,3 @@ proc prefUpgradeEnginePreference() {
 global proc fixOldVp2RenderingEnginePreference() {
     prefUpgradeEnginePreference();
 }
-
-prefUpgradeEnginePreference();
-
