@@ -5219,3 +5219,7 @@ scenes: the same picture but for line edges.
   performDeleteCurrentUVSet (which keeps a mesh's only UV set), onto polyUVSet and polyColorSet. The argument list is
   taken as {action}; that, the optionVar names and the defaults are Aztek's own, not checked against the reference; the
   option boxes are not checked in a running window.
+- 03/12/2026: performPolyRotateUVs and performPolyRotateUVsDirectional (clockwise and anticlockwise, each keeping its
+  own angle) with their option boxes, onto polyEditUV about the middle of the UVs' bounding box. They leave the UVs
+  selected. The optionVar names and the 90 degree defaults are Aztek's own, not checked against the reference; the
+  option boxes are not checked in a running window.

@@ -269,6 +269,8 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performPolyQuadrangulate.mel", include_str!("../../../../scripts/others/performPolyQuadrangulate.mel")),
     ("others/performPolyReduce.mel", include_str!("../../../../scripts/others/performPolyReduce.mel")),
     ("others/performPolyRemesh.mel", include_str!("../../../../scripts/others/performPolyRemesh.mel")),
+    ("others/performPolyRotateUVs.mel", include_str!("../../../../scripts/others/performPolyRotateUVs.mel")),
+    ("others/performPolyRotateUVsDirectional.mel", include_str!("../../../../scripts/others/performPolyRotateUVsDirectional.mel")),
     ("others/performPolySetToFaceNormal.mel", include_str!("../../../../scripts/others/performPolySetToFaceNormal.mel")),
     ("others/performPolySewEdge.mel", include_str!("../../../../scripts/others/performPolySewEdge.mel")),
     ("others/performPolySmooth.mel", include_str!("../../../../scripts/others/performPolySmooth.mel")),

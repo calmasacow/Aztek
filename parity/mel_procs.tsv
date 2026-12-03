@@ -11003,15 +11003,15 @@ performPolyReorderVertex	int		performPolyReorderVertex.mel	missing
 performPolyRetopo	string	int $option	performPolyRetopo.mel	missing	
 performPolyRetopoCallback		string $parent, int $doIt	performPolyRetopo.mel	missing	
 performPolyRetopoSetup		string $parent, int $forceFactorySettings	performPolyRetopo.mel	missing	
-performPolyRotateUVs	string	int $option	performPolyRotateUVs.mel	missing	
+performPolyRotateUVs	string	int $option	performPolyRotateUVs.mel	done	scripts/others/performPolyRotateUVs.mel
 performPolyRotateUVsAboutVertex	string	int $option	performPolyRotateUVsAboutVertex.mel	missing	
 performPolyRotateUVsAboutVertexCallback		string $parent, int $doIt	performPolyRotateUVsAboutVertex.mel	missing	
 performPolyRotateUVsAboutVertexSetup		string $parent, int $forceFactorySettings	performPolyRotateUVsAboutVertex.mel	missing	
-performPolyRotateUVsCallback		string $parent, int $doIt	performPolyRotateUVs.mel	missing	
-performPolyRotateUVsDirectional	string	int $option, int $clockwise	performPolyRotateUVsDirectional.mel	missing	
-performPolyRotateUVsDirectionalCallback		string $parent, int $clockwise, int $doIt	performPolyRotateUVsDirectional.mel	missing	
-performPolyRotateUVsDirectionalSetup		string $parent, int $clockwise, int $forceFactorySettings	performPolyRotateUVsDirectional.mel	missing	
-performPolyRotateUVsSetup		string $parent, int $forceFactorySettings	performPolyRotateUVs.mel	missing	
+performPolyRotateUVsCallback		string $parent, int $doIt	performPolyRotateUVs.mel	done	scripts/others/performPolyRotateUVs.mel
+performPolyRotateUVsDirectional	string	int $option, int $clockwise	performPolyRotateUVsDirectional.mel	done	scripts/others/performPolyRotateUVsDirectional.mel
+performPolyRotateUVsDirectionalCallback		string $parent, int $clockwise, int $doIt	performPolyRotateUVsDirectional.mel	done	scripts/others/performPolyRotateUVsDirectional.mel
+performPolyRotateUVsDirectionalSetup		string $parent, int $clockwise, int $forceFactorySettings	performPolyRotateUVsDirectional.mel	done	scripts/others/performPolyRotateUVsDirectional.mel
+performPolyRotateUVsSetup		string $parent, int $forceFactorySettings	performPolyRotateUVs.mel	done	scripts/others/performPolyRotateUVs.mel
 performPolySetNormal	string	int $option	performPolySetNormal.mel	missing	
 performPolySetNormalCallback		string $parent, int $doIt	performPolySetNormal.mel	missing	
 performPolySetNormalSetup		string $parent, int $forceFactorySettings	performPolySetNormal.mel	missing	
