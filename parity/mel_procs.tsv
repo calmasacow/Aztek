@@ -5710,7 +5710,7 @@ denormalizeCurves		string $animCurveEd, int $removeNormalizer	denormalizeCurves.
 denormalizeScene			denormalizeScene.mel	missing	
 depthFileSelCB	int	string $filename, string $fileType	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 deselectAnimLayers		string $toolName, string $layers[]	layerEditor.mel	missing	
-destinationNodeNameFromConnection	string	string $source	destinationNodeNameFromConnection.mel	missing	
+destinationNodeNameFromConnection	string	string $source	destinationNodeNameFromConnection.mel	done	scripts/others/destinationNodeNameFromConnection.mel
 destroyLayout		string $layoutName	destroyLayout.mel	missing	
 destroySearchAndReplaceWindow			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 destroySTRSMarkingMenu		string $toolCmd	destroySTRSMarkingMenu.mel	missing	
@@ -6466,7 +6466,7 @@ edgeInCrack	int	string $edge, string $crackList[]	crackShatter.mel	missing
 edgePressCallback		string $editor, string $edge	hyperUserInit.mel	missing	
 edgeReleaseCallback		string $editor, string $edge	hyperUserInit.mel	missing	
 editAttributeColor		string $attr	editAttributeColor.mel	missing	
-editAttrLimits		string $objectAttr, float $min, float $max	editAttrLimits.mel	missing	
+editAttrLimits		string $objectAttr, float $min, float $max	editAttrLimits.mel	done	scripts/others/editAttrLimits.mel
 editBookmark		string $bookmark	editBookmark.mel	missing	
 editCurrentCharAttrs			editCurrentCharAttrs.mel	missing	
 editIconCommands		string $panel, string $task	relationshipEditor.mel	missing	
@@ -6811,7 +6811,7 @@ fillUpCameraMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out of sc
 filterActionMenuCB		string $action	filterActionWindow.mel	missing	
 filterActionWindow			filterActionWindow.mel	missing	
 filterBlackBoxNodes	string[]	string $array[], int $inPairs	filterBlackBoxNodes.mel	missing	
-filterButterworthTool	string		filterButterworthTool.mel	missing	
+filterButterworthTool	string		filterButterworthTool.mel	done	scripts/others/filterButterworthTool.mel
 filterDescriptionToFileType	string	string $filterDesc	fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 filteredCollection			filteredCollection.mel	missing	
 filteredCollection_InternalFromFilter	string	string $filter	filteredCollection.mel	missing	
@@ -6821,7 +6821,7 @@ filteredCollection_RealFilterName	string	string $internalName	filteredCollection
 filteredCollection_RelatedFilters	string[]	string $internalFilterName	filteredCollection.mel	missing	
 filterForHikEffectors	string	string $selectionConnection, int $wantHikEffectors	loadFullBodyIKFunctions.mel	missing	
 filterGraphTable		int $enable, string $dgProfileSheet	dgProfiler.mel	missing	
-filterKeyReducerTool	string		filterKeyReducerTool.mel	missing	
+filterKeyReducerTool	string		filterKeyReducerTool.mel	done	scripts/others/filterKeyReducerTool.mel
 filterNucleusNodes	string[]	string $prefNode, // Node flagged as preferred, if // any. string $nNodes[], // List of nodes string $alwaysTypes[], // Types always displayed int $optional	filterNucleusNodes.mel	missing	
 filterPeakRemoverTool	string		filterPeakRemoverTool.mel	missing	
 filterSelectedAttributesAndCustomSets	string[]	string $selection[]	customChannelSets.mel	done	scripts/others/customChannelSets.mel
