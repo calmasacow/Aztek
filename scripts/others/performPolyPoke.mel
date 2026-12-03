@@ -1,0 +1,82 @@
+// performPolyPoke: Edit Mesh > Poke: polyPoke on the selected faces (or every face of the selected meshes), the new
+// centre vertex moved by the option box's offset, in world or local space. The settings are kept in optionVars.
+
+proc performPolyPoke_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Edit Mesh.Poke"
+        -fv polyPokeOffsetX 0.0
+        -fv polyPokeOffsetY 0.0
+        -fv polyPokeOffsetZ 0.0
+        -iv polyPokeWorldSpace 1;
+}
+
+proc string performPolyPoke_command()
+{
+    performPolyPoke_options(0);
+    float $x = `optionVar -query polyPokeOffsetX`;
+    float $y = `optionVar -query polyPokeOffsetY`;
+    float $z = `optionVar -query polyPokeOffsetZ`;
+    if (`optionVar -query polyPokeWorldSpace`)
+        return "polyPoke -ws 1 -tx " + $x + " -ty " + $y + " -tz " + $z;
+    return "polyPoke -ws 0 -ltx " + $x + " -lty " + $y + " -ltz " + $z;
+}
+
+global proc performPolyPokeSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyPoke_options($forceFactorySettings);
+    setParent $parent;
+    floatFieldGrp -edit
+        -v1 `optionVar -query polyPokeOffsetX`
+        -v2 `optionVar -query polyPokeOffsetY`
+        -v3 `optionVar -query polyPokeOffsetZ`
+        polyPokeOffset;
+    radioButtonGrp -edit -select (`optionVar -query polyPokeWorldSpace` ? 1 : 2) polyPokeSpace;
+}
+
+global proc performPolyPokeCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyPokeOffsetX `floatFieldGrp -query -v1 polyPokeOffset`;
+    optionVar -floatValue polyPokeOffsetY `floatFieldGrp -query -v2 polyPokeOffset`;
+    optionVar -floatValue polyPokeOffsetZ `floatFieldGrp -query -v3 polyPokeOffset`;
+    optionVar -intValue polyPokeWorldSpace (`radioButtonGrp -query -select polyPokeSpace` == 1);
+    if ($doIt) {
+        performPolyPoke 0;
+        addToRecentCommandQueue "performPolyPoke 0" "Poke";
+    }
+}
+
+proc performPolyPoke_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyPokeOptions`;
+    floatFieldGrp -label "Vertex offset:" -numberOfFields 3 polyPokeOffset;
+    radioButtonGrp -label "Offset space:" -numberOfRadioButtons 2 -labelArray2 "World" "Local" polyPokeSpace;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Poke" -command ("performPolyPokeCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyPokeCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyPokeSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Poke Face Options");
+    setOptionBoxHelpTag("PokeFace");
+    performPolyPokeSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 pokes the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performPolyPoke(int $option)
+{
+    if ($option == 1) {
+        performPolyPoke_optionBox();
+        return "";
+    }
+    string $cmd = performPolyPoke_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "f", 0);
+    return $cmd;
+}

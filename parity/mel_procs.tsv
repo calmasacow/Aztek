@@ -10877,9 +10877,9 @@ performPolyAutoSeamUVSetup		string $parent, int $forceFactorySettings	performPol
 performPolyAutoUnwrap	string	int $option	performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 performPolyAutoUnwrapCallback		string $parent, int $doIt	performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 performPolyAutoUnwrapSetup		string $parent, int $forceFactorySettings	performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
-performPolyAverageNormal	string	int $option	performPolyAverageNormal.mel	missing	
-performPolyAverageNormalCallback		string $parent, int $doIt	performPolyAverageNormal.mel	missing	
-performPolyAverageNormalSetup		string $parent, int $forceFactorySettings	performPolyAverageNormal.mel	missing	
+performPolyAverageNormal	string	int $option	performPolyAverageNormal.mel	done	scripts/others/performPolyAverageNormal.mel
+performPolyAverageNormalCallback		string $parent, int $doIt	performPolyAverageNormal.mel	done	scripts/others/performPolyAverageNormal.mel
+performPolyAverageNormalSetup		string $parent, int $forceFactorySettings	performPolyAverageNormal.mel	done	scripts/others/performPolyAverageNormal.mel
 performPolyAverageVertex	string	int $option	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
 performPolyAverageVertexCallback		string $parent, int $doIt	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
 performPolyAverageVertexSetup		string $parent, int $forceFactorySettings	performPolyAverageVertex.mel	done	scripts/others/performPolyAverageVertex.mel
@@ -10898,7 +10898,7 @@ performPolyChamferVertexSetup		string $parent, int $forceFactorySettings	perform
 performPolyChipOff	string	int $option, int $operation	performPolyChipOff.mel	missing	
 performPolyChipOffCallback		int $operation, string $parent, int $doIt	performPolyChipOff.mel	missing	
 performPolyChipOffSetup		int $operation, string $parent, int $forceFactorySettings	performPolyChipOff.mel	missing	
-performPolyCircularize	string	int $option	performPolyCircularize.mel	missing	
+performPolyCircularize	string	int $option	performPolyCircularize.mel	done	scripts/others/performPolyCircularize.mel
 performPolyCleanup	string	int $option	performPolyCleanup.mel	missing	
 performPolyCleanupCallback		string $parent, int $doIt	performPolyCleanup.mel	missing	
 performPolyCleanupSetup		string $parent, int $forceFactorySettings	performPolyCleanup.mel	missing	
@@ -10929,13 +10929,13 @@ performPolyDistributeUVs	string	int $action	performPolyDistributeUVs.mel	missing
 performPolyDuplicateEdge	string	int $option	performPolyDuplicateEdge.mel	missing	
 performPolyDuplicateEdgeCallback		string $parent, int $doIt	performPolyDuplicateEdge.mel	missing	
 performPolyDuplicateEdgeSetup		string $parent, int $forceFactorySettings	performPolyDuplicateEdge.mel	missing	
-performPolyEditEdgeFlow	string	int $option	performPolyEditEdgeFlow.mel	missing	
-performPolyEditEdgeFlowCallback		string $parent, int $doIt	performPolyEditEdgeFlow.mel	missing	
-performPolyEditEdgeFlowSetup		string $parent, int $forceFactorySettings	performPolyEditEdgeFlow.mel	missing	
+performPolyEditEdgeFlow	string	int $option	performPolyEditEdgeFlow.mel	done	scripts/others/performPolyEditEdgeFlow.mel
+performPolyEditEdgeFlowCallback		string $parent, int $doIt	performPolyEditEdgeFlow.mel	done	scripts/others/performPolyEditEdgeFlow.mel
+performPolyEditEdgeFlowSetup		string $parent, int $forceFactorySettings	performPolyEditEdgeFlow.mel	done	scripts/others/performPolyEditEdgeFlow.mel
 performPolyExtrude	string	int $option	performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
-performPolyExtrudeVertex	string	int $option	performPolyExtrudeVertex.mel	missing	
-performPolyExtrudeVertexCallback		string $parent, int $doIt	performPolyExtrudeVertex.mel	missing	
-performPolyExtrudeVertexSetup		string $parent, int $forceFactorySettings	performPolyExtrudeVertex.mel	missing	
+performPolyExtrudeVertex	string	int $option	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
+performPolyExtrudeVertexCallback		string $parent, int $doIt	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
+performPolyExtrudeVertexSetup		string $parent, int $forceFactorySettings	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
 performPolyFlipUV		int $flipType	textureWindowCreateToolBar.mel	missing	
 performPolyForceUV	string	string $function, int $action	performPolyForceUV.mel	missing	
 performPolyForceUVArgList	string	string $version, string $args[], string $uvSetName	performPolyForceUVArgList.mel	done	scripts/others/performPolyForceUVArgList.mel
@@ -10950,19 +10950,19 @@ performPolyLayoutUVSetup		string $parent, int $forceFactorySettings	performPolyL
 performPolyMapBorderCallback		string $parent, int $doIt	performPolyUntangleUV.mel	missing	
 performPolyMapBorderSetup		string $parent, int $forceFactorySettings	performPolyUntangleUV.mel	missing	
 performPolyMapSew			performPolyMapSew.mel	missing	
-performPolyMapSewMove	string	int $option	performPolyMapSewMove.mel	missing	
-performPolyMapSewMoveCallback		string $parent, int $doIt	performPolyMapSewMove.mel	missing	
-performPolyMapSewMoveSetup		string $parent, int $forceFactorySettings	performPolyMapSewMove.mel	missing	
+performPolyMapSewMove	string	int $option	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
+performPolyMapSewMoveCallback		string $parent, int $doIt	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
+performPolyMapSewMoveSetup		string $parent, int $forceFactorySettings	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
 performPolyMatchUVs	string	int $action	performPolyMatchUVs.mel	missing	
 performPolyMerge	string	int $option	performPolyMerge.mel	done	scripts/others/performPolyMerge.mel
 performPolyMergeCallback		string $parent, int $doIt, int $mergeType	performPolyMerge.mel	done	scripts/others/performPolyMerge.mel
 performPolyMergeSetup		string $parent, int $forceFactorySettings, int $mergeType	performPolyMerge.mel	done	scripts/others/performPolyMerge.mel
-performPolyMergeUV	string	int $option	performPolyMergeUV.mel	missing	
-performPolyMergeUVCallback		string $parent, int $doIt	performPolyMergeUV.mel	missing	
-performPolyMergeUVSetup		string $parent, int $forceFactorySettings	performPolyMergeUV.mel	missing	
-performPolyMergeVertex	string	int $option	performPolyMergeVertex.mel	missing	
-performPolyMergeVertexCallback		string $parent, int $doIt	performPolyMergeVertex.mel	missing	
-performPolyMergeVertexSetup		string $parent, int $forceFactorySettings	performPolyMergeVertex.mel	missing	
+performPolyMergeUV	string	int $option	performPolyMergeUV.mel	done	scripts/others/performPolyMergeUV.mel
+performPolyMergeUVCallback		string $parent, int $doIt	performPolyMergeUV.mel	done	scripts/others/performPolyMergeUV.mel
+performPolyMergeUVSetup		string $parent, int $forceFactorySettings	performPolyMergeUV.mel	done	scripts/others/performPolyMergeUV.mel
+performPolyMergeVertex	string	int $option	performPolyMergeVertex.mel	done	scripts/others/performPolyMergeVertex.mel
+performPolyMergeVertexCallback		string $parent, int $doIt	performPolyMergeVertex.mel	done	scripts/others/performPolyMergeVertex.mel
+performPolyMergeVertexSetup		string $parent, int $forceFactorySettings	performPolyMergeVertex.mel	done	scripts/others/performPolyMergeVertex.mel
 performPolyMirror	string	int $option	performPolyMirror.mel	missing	
 performPolyMirrorCallback		string $parent, int $doIt	performPolyMirror.mel	missing	
 performPolyMirrorCut	string	int $option	performPolyMirrorCut.mel	missing	
@@ -10971,16 +10971,16 @@ performPolyMove	string	string $comp, int $option	performPolyMove.mel	missing
 performPolyMoveCallback		string $comp, string $parent, int $doIt	performPolyMove.mel	missing	
 performPolyMoveSetup		string $comp, string $parent, int $forceFactorySettings	performPolyMove.mel	missing	
 performPolyMultiLayoutUV	string	int $option	performPolyLayoutUV.mel	missing	
-performPolyNormal	string	int $option, int $mode, int $ret	performPolyNormal.mel	missing	
-performPolyNormalCallback		string $parent, int $doIt	performPolyNormal.mel	missing	
-performPolyNormalSetup		string $parent, int $forceFactorySettings	performPolyNormal.mel	missing	
+performPolyNormal	string	int $option, int $mode, int $ret	performPolyNormal.mel	done	scripts/others/performPolyNormal.mel
+performPolyNormalCallback		string $parent, int $doIt	performPolyNormal.mel	done	scripts/others/performPolyNormal.mel
+performPolyNormalSetup		string $parent, int $forceFactorySettings	performPolyNormal.mel	done	scripts/others/performPolyNormal.mel
 performPolyNudgeUVs		string $dir	performPolyNudgeUVs.mel	missing	
 performPolyOptimizeUV	string	int $action	performPolyOptimizeUV.mel	missing	
 performPolyPinSelectionUVOptions	string	int $option	performPolyPinSelectionUVOptions.mel	missing	
 performPolyPlatonic	string	int $action	performPolyPlatonic.mel	missing	
-performPolyPoke	string	int $option	performPolyPoke.mel	missing	
-performPolyPokeCallback		string $parent, int $doIt	performPolyPoke.mel	missing	
-performPolyPokeSetup		string $parent, int $forceFactorySettings	performPolyPoke.mel	missing	
+performPolyPoke	string	int $option	performPolyPoke.mel	done	scripts/others/performPolyPoke.mel
+performPolyPokeCallback		string $parent, int $doIt	performPolyPoke.mel	done	scripts/others/performPolyPoke.mel
+performPolyPokeSetup		string $parent, int $forceFactorySettings	performPolyPoke.mel	done	scripts/others/performPolyPoke.mel
 performPolyPrimitive	string	string $operation, int $option	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 performPolyPrimitiveCallback		string $op, string $parent, int $doIt	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 performPolyPrimitiveSetup		string $op, string $parent, int $forceFactorySettings	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
@@ -10996,9 +10996,9 @@ performPolyReduceCallback		string $parent, int $doIt	performPolyReduce.mel	missi
 performPolyReduceSetup		string $parent, int $forceFactorySettings	performPolyReduce.mel	missing	
 performPolyRelaxUVCallback		string $parent, int $doIt	performPolyUntangleUV.mel	missing	
 performPolyRelaxUVSetup		string $parent, int $forceFactorySettings	performPolyUntangleUV.mel	missing	
-performPolyRemesh	string	int $option	performPolyRemesh.mel	missing	
-performPolyRemeshCallback		string $parent, int $doIt	performPolyRemesh.mel	missing	
-performPolyRemeshSetup		string $parent, int $forceFactorySettings	performPolyRemesh.mel	missing	
+performPolyRemesh	string	int $option	performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
+performPolyRemeshCallback		string $parent, int $doIt	performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
+performPolyRemeshSetup		string $parent, int $forceFactorySettings	performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
 performPolyReorderVertex	int		performPolyReorderVertex.mel	missing	
 performPolyRetopo	string	int $option	performPolyRetopo.mel	missing	
 performPolyRetopoCallback		string $parent, int $doIt	performPolyRetopo.mel	missing	
@@ -11015,12 +11015,12 @@ performPolyRotateUVsSetup		string $parent, int $forceFactorySettings	performPoly
 performPolySetNormal	string	int $option	performPolySetNormal.mel	missing	
 performPolySetNormalCallback		string $parent, int $doIt	performPolySetNormal.mel	missing	
 performPolySetNormalSetup		string $parent, int $forceFactorySettings	performPolySetNormal.mel	missing	
-performPolySetToFaceNormal	string	int $option	performPolySetToFaceNormal.mel	missing	
-performPolySetToFaceNormalCallback		string $parent, int $doIt	performPolySetToFaceNormal.mel	missing	
-performPolySetToFaceNormalSetup		string $parent, int $forceFactorySettings	performPolySetToFaceNormal.mel	missing	
-performPolySewEdge	string	int $option	performPolySewEdge.mel	missing	
-performPolySewEdgeCallback		string $parent, int $doIt	performPolySewEdge.mel	missing	
-performPolySewEdgeSetup		string $parent, int $forceFactorySettings	performPolySewEdge.mel	missing	
+performPolySetToFaceNormal	string	int $option	performPolySetToFaceNormal.mel	done	scripts/others/performPolySetToFaceNormal.mel
+performPolySetToFaceNormalCallback		string $parent, int $doIt	performPolySetToFaceNormal.mel	done	scripts/others/performPolySetToFaceNormal.mel
+performPolySetToFaceNormalSetup		string $parent, int $forceFactorySettings	performPolySetToFaceNormal.mel	done	scripts/others/performPolySetToFaceNormal.mel
+performPolySewEdge	string	int $option	performPolySewEdge.mel	done	scripts/others/performPolySewEdge.mel
+performPolySewEdgeCallback		string $parent, int $doIt	performPolySewEdge.mel	done	scripts/others/performPolySewEdge.mel
+performPolySewEdgeSetup		string $parent, int $forceFactorySettings	performPolySewEdge.mel	done	scripts/others/performPolySewEdge.mel
 performPolyShellSeparate			performPolyShellSeparate.mel	missing	
 performPolySmartBevel	string	int $option	performPolySmartBevel.mel	missing	
 performPolySmartBevelCallback		string $parent, int $doIt	performPolySmartBevel.mel	missing	
@@ -11029,10 +11029,10 @@ performPolySmartExtrude	string	int $option	performPolySmartExtrude.mel	missing
 performPolySmooth	string	int $option	performPolySmooth.mel	missing	
 performPolySmoothCallback		string $parent, int $doIt	performPolySmooth.mel	missing	
 performPolySmoothSetup		string $parent, int $forceFactorySettings	performPolySmooth.mel	missing	
-performPolySoftEdge	string	int $option	performPolySoftEdge.mel	missing	
-performPolySoftEdgeCallback		string $parent, int $doIt	performPolySoftEdge.mel	missing	
+performPolySoftEdge	string	int $option	performPolySoftEdge.mel	done	scripts/others/performPolySoftEdge.mel
+performPolySoftEdgeCallback		string $parent, int $doIt	performPolySoftEdge.mel	done	scripts/others/performPolySoftEdge.mel
 performPolySoftEdgeMethodToggle			performPolySoftEdge.mel	missing	
-performPolySoftEdgeSetup		string $parent, int $forceFactorySettings	performPolySoftEdge.mel	missing	
+performPolySoftEdgeSetup		string $parent, int $forceFactorySettings	performPolySoftEdge.mel	done	scripts/others/performPolySoftEdge.mel
 performPolySpinEdge		int $op	performPolySpinEdge.mel	missing	
 performPolyStraightenUV	string	int $option	performPolyStraightenUV.mel	missing	
 performPolyStraightenUVCallback		string $parent, int $doIt	performPolyStraightenUV.mel	missing	
@@ -11441,8 +11441,8 @@ polyChamferVtx	string	int $doHistory, float $width, int $deleteFace	polyChamferV
 polyChangeColorMatChannel		int $opt	initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 polyChangeMaterialBlend		int $opt	initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 polyCheckSelection	string[]	string $fun, string $funtype, int $expandInstances	polyCheckSelection.mel	done	scripts/others/polyCheckSelection.mel
-polyCircularizeCallback		string $parent, int $doIt	performPolyCircularize.mel	missing	
-polyCircularizeSetup		string $parent, int $forceFactorySettings	performPolyCircularize.mel	missing	
+polyCircularizeCallback		string $parent, int $doIt	performPolyCircularize.mel	done	scripts/others/performPolyCircularize.mel
+polyCircularizeSetup		string $parent, int $forceFactorySettings	performPolyCircularize.mel	done	scripts/others/performPolyCircularize.mel
 polyCleanup	string[]	int $allMeshes, int $selectOnly, int $historyOn, int $quads, int $nsided, int $concave, int $holed, int $nonplanar, int $zeroGeom, float $zeroGeomTol, int $zeroEdge, float $zeroEdgeTol, int $zeroMap, float $zeroMapTol	polyCleanup.mel	done	native command
 polyCleanupArgList	string[]	string $version, string $args[]	polyCleanupArgList.mel	done	native command
 polyCleanupOperationChanged		string $parent	performPolyCleanup.mel	missing	
@@ -12302,7 +12302,7 @@ reloadNex			drInit.mel	missing
 reloadNexPanel			drInit.mel	missing	
 rememberPolySelectConstraint			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 rememberViewportSettings	string	string $viewLabel, string $camera	rememberViewportSettings.mel	missing	
-remeshUpdateCustomField			performPolyRemesh.mel	missing	
+remeshUpdateCustomField			performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
 removeActiveTab		string $panel	visorPanel.mel	missing	
 removeAEFilter		string $nodeType	removeAEFilter.mel	missing	
 removeAllNonClickedExecuterTabs		int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -12561,7 +12561,7 @@ replaceNclothCacheFramesCallback		string $parent, int $doIt	performReplaceNcloth
 replaceNclothCacheFramesEnabling			performReplaceNclothCacheFrames.mel	missing	
 replaceNclothCacheFramesSetup		string $parent, int $forceFactorySettings	performReplaceNclothCacheFrames.mel	missing	
 replaceNode		string $originalNode, string $replaceNode	replaceNode.mel	missing	
-replaceNormalChanged		int $changed	performPolyAverageNormal.mel	missing	
+replaceNormalChanged		int $changed	performPolyAverageNormal.mel	done	scripts/others/performPolyAverageNormal.mel
 replaceObjects		int $rot, int $scale, int $inst, int $keepOriginal	replaceObjects.mel	missing	
 replaceObjectsCallback		string $parent, int $doIt	performReplaceObjects.mel	missing	
 replaceObjectsSetup		string $parent, int $forceFactorySettings	performReplaceObjects.mel	missing	
