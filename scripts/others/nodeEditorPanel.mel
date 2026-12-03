@@ -1,0 +1,502 @@
+// nodeEditorPanel: the Node Editor panel and its options. The editor control and its flags are the host's nodeEditor;
+// the panel keeps its tabs, view options and menu state in globals and optionVars. Missing graph commands and native
+// panel chrome are named in SCRIPT_GAPS.md.
+
+global string $gNodeEdPanels[];
+global string $gNodeEdTabs[];
+global int $gNodeEdCurrentTab = 0;
+global string $gNodeEdClipboard[];
+global string $gNodeEdDisplayMenu = "nodeEditorDisplayMarkingMenu";
+global int $gNodeEdTraversalDepth = -1;
+
+proc string _neOptionVar(string $ned, string $option)
+{
+    return "nodeEd_" + $ned + "_" + $option;
+}
+
+proc int _neOptionInt(string $ned, string $option, int $fallback)
+{
+    string $name = `_neOptionVar($ned, $option)`;
+    return (`optionVar -exists $name`) ? `optionVar -q $name` : $fallback;
+}
+
+proc _neSetInt(string $ned, string $option, int $value)
+{
+    optionVar -intValue `_neOptionVar($ned, $option)` $value;
+}
+
+proc _neSetString(string $ned, string $option, string $value)
+{
+    optionVar -stringValue `_neOptionVar($ned, $option)` $value;
+}
+
+proc _neApply(string $ned, string $flag, string $value)
+{
+    if ($ned == "" || !`nodeEditor -exists $ned`)
+        return;
+    catchQuiet(`eval ("nodeEditor -edit -" + $flag + " " + $value + " \"" + $ned + "\"")`);
+}
+
+proc string _neFirstEditor()
+{
+    if (`nodeEditor -exists nodeEditorPanel1NodeEditorEd`)
+        return "nodeEditorPanel1NodeEditorEd";
+    string $editors[] = `lsUI -editors`;
+    for ($e in $editors) {
+        if (`nodeEditor -exists $e`)
+            return $e;
+    }
+    return "";
+}
+
+// ---- Current editor ----
+
+global proc string getCurrentNodeEditorPanel()
+{
+    string $panel = `getPanel -withFocus`;
+    if ($panel != "" && `getPanel -typeOf $panel` == "nodeEditorPanel")
+        return $panel;
+    string $panels[] = `getPanel -scriptType nodeEditorPanel`;
+    return (size($panels) > 0) ? $panels[0] : "";
+}
+
+global proc string getCurrentNodeEditor()
+{
+    string $panel = `getCurrentNodeEditorPanel`;
+    if ($panel == "")
+        return `_neFirstEditor`;
+    string $editor = "";
+    catchQuiet($editor = `editorNameFromPanel $panel`);
+    if ($editor != "" && `nodeEditor -exists $editor`)
+        return $editor;
+    if (`nodeEditor -exists $panel`)
+        return $panel;
+    return `_neFirstEditor`;
+}
+
+global proc string getPrimaryNodeEditor()
+{
+    if (`nodeEditor -exists nodeEditorPanel1NodeEditorEd`)
+        return "nodeEditorPanel1NodeEditorEd";
+    return `_neFirstEditor`;
+}
+
+// ---- Panel lifecycle ----
+
+global proc nodeEditorPanel(string $panelName)
+{
+    global string $gNodeEdPanels[];
+    string $window = $panelName + "Window";
+    string $editor = $panelName + "NodeEditorEd";
+    if (!stringArrayContains($panelName, $gNodeEdPanels))
+        $gNodeEdPanels[size($gNodeEdPanels)] = $panelName;
+    if (`window -exists $window`)
+        return;
+    window -title "Node Editor" -widthHeight 700 420 $window;
+    formLayout;
+    if (!`nodeEditor -exists $editor`)
+        nodeEditor $editor;
+    showWindow $window;
+}
+
+global proc nodeEdAddCallback(string $panelName)
+{
+    nodeEditorPanel $panelName;
+}
+
+global proc nodeEdCreateCallback(string $panelName)
+{
+    nodeEditorPanel $panelName;
+}
+
+global proc nodeEdInitCallback(string $panelName)
+{
+    if (`nodeEditor -exists ($panelName + "NodeEditorEd")`)
+        _neApply($panelName + "NodeEditorEd", "frameAll", "");
+}
+
+global proc nodeEdDeleteCallback(string $panelName)
+{
+    catchQuiet(`deleteUI -window ($panelName + "Window")`);
+}
+
+global proc nodeEdRemoveCallback(string $panelName)
+{
+    catchQuiet(`deleteUI -window ($panelName + "Window")`);
+}
+
+global proc string nodeEdSaveStateCallback(string $panelName)
+{
+    string $state = $panelName + ":";
+    string $options[] = {"showShapes", "showSGShapes", "showTransforms", "showNamespace", "gridVisibility", "gridSnap",
+        "nodeTitleMode", "traversalDepthLimit"};
+    for ($o in $options)
+        $state += $o + "=" + `_neOptionInt($panelName + "NodeEditorEd", $o, 0)` + ";";
+    optionVar -stringValue ("nodeEdState_" + $panelName) $state;
+    return $state;
+}
+
+// ---- Tabs ----
+
+global proc nodeEdCreateTab(string $ned)
+{
+    global string $gNodeEdTabs[];
+    global int $gNodeEdCurrentTab;
+    string $name = "Tab" + (size($gNodeEdTabs) + 1);
+    $gNodeEdTabs[size($gNodeEdTabs)] = $name;
+    $gNodeEdCurrentTab = size($gNodeEdTabs) - 1;
+}
+
+global proc nodeEdCloseTab(string $ned)
+{
+    global string $gNodeEdTabs[];
+    global int $gNodeEdCurrentTab;
+    if (size($gNodeEdTabs) == 0)
+        return "";
+    string $name = $gNodeEdTabs[$gNodeEdCurrentTab];
+    string $keep[];
+    for ($i = 0; $i < size($gNodeEdTabs); $i++)
+        if ($i != $gNodeEdCurrentTab) $keep[size($keep)] = $gNodeEdTabs[$i];
+    $gNodeEdTabs = $keep;
+    $gNodeEdCurrentTab = (size($gNodeEdTabs) > 0) ? 0 : -1;
+}
+
+global proc nodeEdRenameTab(string $ned)
+{
+    global string $gNodeEdTabs[];
+    global int $gNodeEdCurrentTab;
+    if ($gNodeEdCurrentTab < 0 || $gNodeEdCurrentTab >= size($gNodeEdTabs))
+        return "";
+    string $old = $gNodeEdTabs[$gNodeEdCurrentTab];
+    string $new = $old + "_renamed";
+    $gNodeEdTabs[$gNodeEdCurrentTab] = $new;
+}
+
+// ---- Menus ----
+
+global proc nodeEdBuildContextHelpItems(string $nameRoot, string $menuParent)
+{
+    setParent -menu $menuParent;
+    menuItem -label "Help on Node Editor" -command "showHelp NodeEditor";
+}
+
+global proc nodeEdBuildPanelMenus(string $ned)
+{
+    string $menu = $ned + "Menu";
+    if (!`popupMenu -exists $menu`)
+        popupMenu $menu;
+    setParent -menu $menu;
+    menuItem -label "Frame All" -command ("nodeEditor -edit -frameAll \"" + $ned + "\"");
+    menuItem -label "Frame Selection" -command ("nodeEditor -edit -frameSelected \"" + $ned + "\"");
+    menuItem -label "Show Shapes" -command ("nodeEdShowShapes \"" + $ned + "\" 1 1");
+    menuItem -label "Add Selected" -command ("nodeEdAddSelected \"" + $ned + "\"");
+    menuItem -label "Clear All" -command ("nodeEdClearAll \"" + $ned + "\"");
+    nodeEdBuildContextHelpItems $ned $menu;
+}
+
+global proc string nodeEdCreateDisplayMarkingMenu(string $ned, string $parent)
+{
+    global string $gNodeEdDisplayMenu;
+    string $menu = ($parent == "") ? $gNodeEdDisplayMenu : $parent;
+    if (!`popupMenu -exists $menu`)
+        popupMenu $menu;
+    setParent -menu $menu;
+    menuItem -label "Show Shapes" -command ("nodeEdShowShapes \"" + $ned + "\" 1 0");
+    menuItem -label "Show SG Shapes" -command ("nodeEdShowShapes \"" + $ned + "\" 1 1");
+    menuItem -label "Show Transforms" -command ("nodeEdToggleOption \"" + $ned + "\" \"showTransforms\"");
+    menuItem -label "Show Namespace" -command ("nodeEdToggleOption \"" + $ned + "\" \"showNamespace\"");
+    menuItem -label "Grid" -command ("nodeEdToggleOption \"" + $ned + "\" \"gridVisibility\"");
+    menuItem -label "Snap to Grid" -command ("nodeEdToggleOption \"" + $ned + "\" \"gridSnap\"");
+    return $menu;
+}
+
+global proc int nodeEdShowDisplayMarkingMenu(string $ned, string $menu)
+{
+    `nodeEdCreateDisplayMarkingMenu($ned, $menu)`;
+    return 1;
+}
+
+// ---- Graph actions ----
+
+global proc nodeEdAddSelected(string $ned)
+{
+    string $selected[] = `ls -sl`;
+    for ($node in $selected)
+        _neApply($ned, "addNode", $node);
+}
+
+global proc nodeEdAddOnCreate(string $ned)
+{
+    if (`optionVar -exists nodeEdCreateNodeOnCreate` && `optionVar -q nodeEdCreateNodeOnCreate`)
+        nodeEdAddSelected $ned;
+}
+
+global proc nodeEdClearAll(string $ned)
+{
+    if (`nodeEditor -exists $ned`)
+        catchQuiet(`nodeEditor -edit -removeUnselected $ned`);
+}
+
+global proc nodeEdSelect(string $ned, int $upstream, int $downstream)
+{
+    if ($upstream)
+        _neApply($ned, "selectUpstream", "");
+    if ($downstream)
+        _neApply($ned, "selectDownstream", "");
+}
+
+global proc nodeEdGraph(string $ned, int $upstream, int $downstream)
+{
+    nodeEdSelect $ned $upstream $downstream;
+}
+
+global proc nodeEdGraphControl(string $ned, string $graphCmd)
+{
+    if ($graphCmd != "")
+        catchQuiet(`eval ($graphCmd)`);
+}
+
+global proc nodeEdHighlightConnections(string $ned)
+{
+    _neApply($ned, "graphSelectedConnections", "");
+}
+
+global proc nodeEdCreateNodeCommand(string $nodeType)
+{
+    return "createNode \"" + $nodeType + "\"";
+}
+
+global proc nodeEdCopy()
+{
+    global string $gNodeEdClipboard[];
+    $gNodeEdClipboard = `ls -sl`;
+}
+
+global proc nodeEdCut()
+{
+    global string $gNodeEdClipboard[];
+    $gNodeEdClipboard = `ls -sl`;
+    if (size($gNodeEdClipboard) > 0)
+        catchQuiet(`delete $gNodeEdClipboard`);
+}
+
+global proc nodeEdPaste()
+{
+    global string $gNodeEdClipboard[];
+    for ($node in $gNodeEdClipboard) {
+        if (`objExists $node`)
+            catchQuiet(`duplicate $node`);
+    }
+}
+
+// ---- Options ----
+
+global proc nodeEdOption(string $ned, string $option)
+{
+    if (`nodeEditor -exists $ned`) {
+        string $value = "";
+        catchQuiet($value = `eval ("nodeEditor -query -" + $option + " \"" + $ned + "\"")`);
+        if ($value != "")
+            return $value;
+    }
+    return ("" + `_neOptionInt($ned, $option, 0)`);
+}
+
+global proc nodeEdFloatOption(string $ned, string $option, float $value)
+{
+    int $stored = (int)$value;
+    `_neSetInt($ned, $option, $stored)`;
+    _neApply($ned, $option, ("" + $value));
+}
+
+global proc nodeEdIntOption(string $ned, string $option, int $value)
+{
+    `_neSetInt($ned, $option, $value)`;
+    _neApply($ned, $option, ("" + $value));
+}
+
+global proc nodeEdStringOption(string $ned, string $option, string $value)
+{
+    `_neSetString($ned, $option, $value)`;
+    _neApply($ned, $option, $value);
+}
+
+global proc nodeEdMenuOption(string $ned, string $option, string $menuItem)
+{
+    `_neSetString($ned, $option, $menuItem)`;
+    _neApply($ned, $option, $menuItem);
+}
+
+global proc nodeEdToggleOption(string $ned, string $option)
+{
+    int $value = !`_neOptionInt($ned, $option, 0)`;
+    `_neSetInt($ned, $option, $value)`;
+    return ("" + $value);
+}
+
+global proc nodeEdShowShapes(string $ned, int $shapes, int $sgShapes)
+{
+    `_neSetInt($ned, "showShapes", $shapes)`;
+    `_neSetInt($ned, "showSGShapes", $sgShapes)`;
+    _neApply($ned, "showShapes", ("" + $shapes));
+    _neApply($ned, "showSGShapes", ("" + $sgShapes));
+}
+
+global proc nodeEdRemoveSelected(string $ned)
+{
+    _neApply($ned, "deleteSelected", "");
+}
+
+// ---- Display and icon toggles ----
+
+global proc nodeEditorToggleBookmarkIcons(int $arg, string $ned)
+{
+    `_neSetInt($ned, "bookmarkIcons", $arg)`;
+}
+global proc nodeEditorToggleDepthTraversalIcons(int $arg, string $ned)
+{
+    `_neSetInt($ned, "depthTraversalIcons", $arg)`;
+}
+global proc nodeEditorToggleDisplayIcons(int $arg, string $ned)
+{
+    `_neSetInt($ned, "displayIcons", $arg)`;
+}
+global proc nodeEditorToggleFilterUI(int $arg, string $ned)
+{
+    `_neSetInt($ned, "filterUI", $arg)`;
+}
+global proc nodeEditorToggleGridIcons(int $arg, string $ned)
+{
+    `_neSetInt($ned, "gridIcons", $arg)`;
+}
+global proc nodeEditorToggleLayoutIcons(int $arg, string $ned)
+{
+    `_neSetInt($ned, "layoutIcons", $arg)`;
+}
+global proc nodeEditorToggleLodIcons(int $arg, string $ned)
+{
+    `_neSetInt($ned, "lodIcons", $arg)`;
+}
+global proc nodeEditorToggleRegraphIcons(int $arg, string $ned)
+{
+    `_neSetInt($ned, "regraphIcons", $arg)`;
+}
+
+global proc nodeEditorToggleCreateNode(string $panelName)
+{
+    int $value = !`_neOptionInt($panelName + "NodeEditorEd", "createNode", 0)`;
+    `_neSetInt($panelName + "NodeEditorEd", "createNode", $value)`;
+}
+global proc nodeEdToggleCreateNode()
+{
+    int $value = 0;
+    if (`optionVar -exists nodeEdCreateNodeOnCreate`)
+        $value = `optionVar -q nodeEdCreateNodeOnCreate`;
+    optionVar -intValue nodeEdCreateNodeOnCreate (!$value);
+}
+
+global proc nodeEdToggleLockUnlock(string $ned)
+{
+    _neApply($ned, "pinSelectedNodes", "");
+}
+global proc nodeEdToggleSyncSelection(string $ned)
+{
+    int $value = !`_neOptionInt($ned, "syncedSelection", 0)`;
+    `_neSetInt($ned, "syncedSelection", $value)`;
+    _neApply($ned, "syncedSelection", ("" + $value));
+}
+global proc nodeEdToggleTitleMode(string $ned)
+{
+    int $mode = `_neOptionInt($ned, "nodeTitleMode", 0)`;
+    $mode = ($mode + 1) % 3;
+    `_neSetInt($ned, "nodeTitleMode", $mode)`;
+    string $names[] = {"name", "short", "nice"};
+    _neApply($ned, "nodeTitleMode", $names[$mode]);
+}
+// ---- Traversal depth ----
+
+global proc nodeEdSetTraversalDepth(string $ned, int $depth)
+{
+    global int $gNodeEdTraversalDepth;
+    $gNodeEdTraversalDepth = $depth;
+    `_neSetInt($ned, "traversalDepthLimit", $depth)`;
+    _neApply($ned, "traversalDepthLimit", ("" + $depth));
+}
+global proc nodeEdIncreaseTraversalDepth(string $ned)
+{
+    global int $gNodeEdTraversalDepth;
+    int $current = `_neOptionInt($ned, "traversalDepthLimit", $gNodeEdTraversalDepth)`;
+    nodeEdSetTraversalDepth $ned ($current + 1);
+}
+global proc nodeEdReduceTraversalDepth(string $ned)
+{
+    global int $gNodeEdTraversalDepth;
+    int $current = `_neOptionInt($ned, "traversalDepthLimit", $gNodeEdTraversalDepth)`;
+    nodeEdSetTraversalDepth $ned ($current - 1);
+}
+global proc nodeEdTraversalDepthLimit(string $ned, string $action, string $arg)
+{
+    global int $gNodeEdTraversalDepth;
+    if ($action == "increase")
+        nodeEdIncreaseTraversalDepth $ned;
+    else if ($action == "reduce")
+        nodeEdReduceTraversalDepth $ned;
+    else if ($action == "set") {
+        int $depth = (int)$arg;
+        nodeEdSetTraversalDepth $ned $depth;
+    }
+}
+
+// ---- Layout, images, keys and sync ----
+
+global proc nodeEdFrameLayout(string $ned)
+{
+    _neApply($ned, "frameAll", "");
+}
+global proc nodeEdLayout(string $ned)
+{
+    _neApply($ned, "layout", "");
+}
+global proc string nodeEdLockImage(string $ned)
+{
+    return `_neOptionInt($ned, "locked", 0)` ? "nodeEdLocked.png" : "nodeEdUnlocked.png";
+}
+global proc string nodeEdSyncImage(string $ned)
+{
+    return `_neOptionInt($ned, "syncedSelection", 0)` ? "nodeEdSyncOn.png" : "nodeEdSyncOff.png";
+}
+global proc int nodeEdKeyPressCommand(string $ned, string $key)
+{
+    if ($key == "f")
+        nodeEdFrameLayout $ned;
+    return 1;
+}
+global proc int nodeEdKeyReleaseCommand(string $ned, string $key)
+{
+    return 0;
+}
+global proc nodeEdRenderSwatches(string $ned)
+{
+    _neApply($ned, "nodeSwatchSize", "medium");
+}
+global proc nodeEdSyncControls(string $ned)
+{
+    string $menu = $ned + "Menu";
+    nodeEdSyncMenu $ned $menu;
+}
+global proc nodeEdSyncMenu(string $ned, string $menu)
+{
+    if (!`popupMenu -exists $menu`)
+        nodeEdBuildPanelMenus $ned;
+}
+global proc nodeEdSyncShapeMenuState(string $ned)
+{
+    int $value = `_neOptionInt($ned, "showShapes", 0)`;
+    `_neSetInt($ned, "showShapes", $value)`;
+}
+global proc nodeEdUpdateUIByTab(string $ned, string $showMenu)
+{
+    nodeEdSyncControls $ned;
+    if ($showMenu != "" && `popupMenu -exists $showMenu`)
+        catchQuiet(`popupMenu -edit -postMenuCommand "" $showMenu`);
+}

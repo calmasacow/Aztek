@@ -1,0 +1,7 @@
+// setDrivenKeyWindow: opens the Set Driven Key window. Loading $node and $attr into it is not done: its Load Driver and
+// Load Driven buttons take the selection.
+
+global proc setDrivenKeyWindow(string $node, string $attr[])
+{
+    SetDrivenKeyOptions;
+}

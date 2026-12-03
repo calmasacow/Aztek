@@ -1,0 +1,52 @@
+// connectWindow through the bundled script, with no display: two node lists, their attributes, Make and Break, the
+// configuration menu and the outliner settings.
+
+source connectWindow;
+
+window cwBatchWin;
+columnLayout cwBatchLayout;
+textScrollList connectWindowLeftList;
+textScrollList connectWindowRightList;
+textScrollList connectWindowLeftAttrList;
+textScrollList connectWindowRightAttrList;
+
+polyCube -name cwBatchA;
+polyCube -name cwBatchB;
+connectWindowReplaceLeft("cwBatchA");
+connectWindowReplaceRight("cwBatchB");
+textScrollList -edit -selectItem "cwBatchA" connectWindowLeftList;
+textScrollList -edit -selectItem "cwBatchB" connectWindowRightList;
+connectWindowAttrRefresh("left");
+connectWindowAttrRefresh("right");
+textScrollList -edit -selectItem "translateX" connectWindowLeftAttrList;
+textScrollList -edit -selectItem "translateX" connectWindowRightAttrList;
+if (`connectWindowValues("cwBatchWin")` == "")
+    error "The Connect window did not report its two sides.";
+connectWindowMakeCmd();
+setAttr cwBatchA.translateX 4;
+if (`getAttr cwBatchB.translateX` != 4)
+    error "Make did not connect the attributes.";
+connectWindowBreakCmd();
+setAttr cwBatchA.translateX 9;
+if (`getAttr cwBatchB.translateX` != 4)
+    error "Break did not disconnect the attributes.";
+
+menu cwBatchConfigureMenu;
+buildCWConfigureMenu("cwBatchConfigureMenu", "connectWindowLeftList", "left");
+if (`menu -query -numberOfItems cwBatchConfigureMenu` < 5)
+    error "The configure menu is empty.";
+setNodeOutlinerAttrAlphaOrder(0, "1");
+setNodeOutlinerDisplayNames(0, 1);
+connectWindowClearCmd();
+connectWindowAddToLeft("cwBatchA");
+if (`textScrollList -query -numberOfItems connectWindowLeftList` != 1)
+    error "The left list did not take the node.";
+connectWindowSwitchCmd("connectWindowLeftList");
+if (`textScrollList -query -numberOfItems connectWindowRightList` != 1)
+    error "The swap did not move the node.";
+
+connectWindow(0, "", "");
+if (!`window -exists connectWindow`)
+    error "The Connect window was not made.";
+deleteUI -window connectWindow;
+deleteUI -window cwBatchWin;

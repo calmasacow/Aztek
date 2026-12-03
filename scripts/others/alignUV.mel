@@ -1,0 +1,46 @@
+// alignUV: lines the selected UVs up on one U or V value: minU and minV the least of them, maxU and maxV the greatest,
+// midU and midV halfway between those, avgU and avgV their mean. The UVs keep their other coordinate.
+
+global proc alignUV(string $action)
+{
+    string $uvs[] = `filterExpand -sm 35 -ex true`;
+    if (size($uvs) == 0) {
+        warning "alignUV: select the UVs to line up.";
+        return;
+    }
+    int $onV;
+    if (`gmatch $action "*U"`)
+        $onV = 0;
+    else if (`gmatch $action "*V"`)
+        $onV = 1;
+    else
+        error ("alignUV: \"" + $action + "\" is not one of minU, midU, avgU, maxU, minV, midV, avgV, maxV.");
+    float $uv[] = `polyEditUV -q $uvs`;
+    int $n = size($uv) / 2;
+    float $least = $uv[$onV];
+    float $most = $uv[$onV];
+    float $sum = 0;
+    for ($i = 0; $i < $n; $i++) {
+        float $x = $uv[2 * $i + $onV];
+        if ($x < $least) $least = $x;
+        if ($x > $most) $most = $x;
+        $sum += $x;
+    }
+    float $to;
+    string $how = `substring $action 1 3`;
+    if ($how == "min")
+        $to = $least;
+    else if ($how == "max")
+        $to = $most;
+    else if ($how == "mid")
+        $to = ($least + $most) / 2.0;
+    else if ($how == "avg")
+        $to = $sum / $n;
+    else
+        error ("alignUV: \"" + $action + "\" is not one of minU, midU, avgU, maxU, minV, midV, avgV, maxV.");
+    // One edit: a scale to nothing along that axis about the value.
+    if ($onV)
+        polyEditUV -pu 0 -pv $to -su 1 -sv 0 $uvs;
+    else
+        polyEditUV -pu $to -pv 0 -su 0 -sv 1 $uvs;
+}

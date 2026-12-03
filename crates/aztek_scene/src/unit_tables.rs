@@ -83,6 +83,7 @@ pub const FLAGS: &[Row] = &[
     ("rotate", &[("pivot", Linear), ("by", Angle), ("to", Angle), ("x", Angle), ("y", Angle), ("z", Angle), ("orientAxes", Angle)]),
     ("move", &[("x", Linear), ("y", Linear), ("z", Linear), ("by", Linear), ("to", Linear)]),
     ("scale", &[("pivot", Linear), ("orientAxes", Angle)]),
+    ("propMove", &[("translate", Linear), ("rotate", Angle), ("pivot", Linear)]),
     ("duplicate", &[("translate", Linear), ("rotate", Angle), ("pivotPoint", Linear)]),
     ("joint", &[("position", Linear), ("orientation", Angle), ("scaleOrientation", Angle), ("angleX", Angle), ("angleY", Angle), ("angleZ", Angle), ("limitX", Angle), ("limitY", Angle), ("limitZ", Angle)]),
     ("ikHandle", &[("twist", Angle), ("roll", Angle), ("offset", Linear)]),

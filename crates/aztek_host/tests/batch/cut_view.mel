@@ -1,0 +1,65 @@
+// cutView through the bundled script, with no display: the pipeline state, the menus, the AIC buttons and the
+// playblast and version windows.
+
+source cutView;
+
+cutViewChangePipelineStep("modeling", 2, 1, 3);
+if (`optionVar -query cutViewPipelineStep` != "modeling")
+    error "The pipeline step was not kept.";
+if (`optionVar -query cutViewClip` != 2 || `optionVar -query cutViewTrack` != 1)
+    error "The pipeline clip or track was not kept.";
+
+cutViewSetShotStartTime(24);
+if (`optionVar -query cutViewShotStartTime` != 24)
+    error "The shot start time was not kept.";
+
+window cutBatchWin;
+columnLayout cutBatchLayout;
+checkBox cutBatchLive;
+button cutBatchLoad;
+button cutBatchPlayblast;
+optionMenu cutBatchStep;
+    menuItem -label "modeling";
+updateAicLiveEditButton("cutBatchLive");
+cutViewToggleLiveEdit("cutBatchLive", 1);
+updateAicLiveEditButton("cutBatchLive");
+if (!`checkBox -query -value cutBatchLive`)
+    error "The live edit button did not follow the state.";
+updateLoadContextAicButton("cutBatchLoad");
+updatePlayblastAicButton("cutBatchPlayblast");
+updateStepSelectorAicButton("cutBatchStep");
+
+menu cutBatchClipMenu;
+menu cutBatchLoadMenu;
+menu cutBatchPlayblastMenu;
+menu cutViewRecentPlayblastMenu;
+optionVar -stringValue cutViewRecentPlayblasts "/tmp/cutA.png|/tmp/cutB.png";
+createCutViewClipMenu("cutBatchClipMenu", 1);
+if (`menu -query -numberOfItems cutBatchClipMenu` < 5)
+    error "The clip menu is empty.";
+createLoadContextMenu("cutBatchLoadMenu");
+if (`menu -query -numberOfItems cutBatchLoadMenu` != 4)
+    error "The load context menu did not list the two playblasts.";
+createPlayblastCutViewMenu("cutBatchPlayblastMenu");
+if (`menu -query -numberOfItems cutBatchPlayblastMenu` < 5)
+    error "The playblast cut view menu is empty.";
+createRecentPlayblastMenu();
+if (`menu -query -numberOfItems cutBatchPlayblastMenuRecentMenu` != 2)
+    error "The recent playblast menu did not list the two files.";
+
+showPlayblastCutView("/tmp/cutA.png");
+if (!`window -exists cutViewPlayblastWindow`)
+    error "The playblast window was not made.";
+deleteUI -window cutViewPlayblastWindow;
+
+showShotVersionSelection(1, 1, 1, "track", {"1", "2"});
+if (!`window -exists cutViewVersionWindow`)
+    error "The version window was not made.";
+deleteUI -window cutViewVersionWindow;
+
+showCutViewDemoDlg();
+if (!`window -exists cutViewDemoWindow`)
+    error "The Cut View window was not made.";
+deleteUI -window cutViewDemoWindow;
+
+deleteUI -window cutBatchWin;

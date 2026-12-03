@@ -1,0 +1,19 @@
+// polySelectBorderShell: selects the whole UV shells of the selected components, or with $borderOnly on, just the UVs
+// on those shells' borders.
+
+global proc polySelectBorderShell(int $borderOnly)
+{
+    string $sel[] = `ls -sl -fl`;
+    string $comps[] = `filterExpand -sm 31 -sm 32 -sm 34 -sm 35 -sm 70 $sel`;
+    if (size($comps) == 0) {
+        warning "polySelectBorderShell: select components of the shells.";
+        return;
+    }
+    string $uvs[] = `polyListComponentConversion -tuv $comps`;
+    string $shell[];
+    if ($borderOnly)
+        $shell = `polyListComponentConversion -fuv -tuv -uvs -bo $uvs`;
+    else
+        $shell = `polyListComponentConversion -fuv -tuv -uvs $uvs`;
+    select -r $shell;
+}
