@@ -1,0 +1,424 @@
+// graphEditorPanel: the Graph Editor's panel, toolbars, menus and view state. It creates the animCurveEditor and its
+// outliner, keeps the toolbar groups and their options, builds the panel menus and saves and restores the view state.
+
+global string $gGraphEditorPanel = "";
+global string $gGraphEditorTheme = "Default";
+global string $gGraphEditorToolbarGroups[] = { "Curves", "Keys", "Tangents", "Sculpt" };
+
+proc int graphGetInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string graphGetString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string graphEditorName(string $panel)
+{
+    return $panel + "GraphEd";
+}
+
+proc string graphOutlinerName(string $panel)
+{
+    return $panel + "OutlineEd";
+}
+
+proc int graphEditorExists(string $editor)
+{
+    return `animCurveEditor -query -exists $editor`;
+}
+
+// Create the curve editor and its outliner in the panel's layout.
+global proc createGraphEditor(string $whichPanel)
+{
+    string $editor = graphEditorName($whichPanel);
+    string $outliner = graphOutlinerName($whichPanel);
+    setParent $whichPanel;
+    if (!graphEditorExists($editor)) {
+        animCurveEditor $editor;
+    }
+    if (!`outlinerEditor -query -exists $outliner`) {
+        outlinerEditor $outliner;
+    }
+}
+
+global proc initGraphEditor(string $graphEd, string $outlineEd)
+{
+    if (!graphEditorExists($graphEd)) {
+        return;
+    }
+    animCurveEditor -edit -mainListConnection "activeList" -highlightConnection "activeList" $graphEd;
+    if (`outlinerEditor -query -exists $outlineEd`) {
+        outlinerEditor -edit -mainListConnection "activeList" -selectionConnection "activeList" $outlineEd;
+    }
+    graphSnap((graphGetInt("graphEditorSnapTime", 0) ? "on" : "off"), $graphEd);
+    doBuffer("show", $graphEd);
+    graphEditorSetViewMode($graphEd, graphGetInt("graphEditorViewMode", 0));
+    graphEditorUpdateToolButtons();
+}
+
+global proc addGraphEditor(string $whichPanel)
+{
+    createGraphEditor($whichPanel);
+    initGraphEditor(graphEditorName($whichPanel), graphOutlinerName($whichPanel));
+}
+
+global proc removeGraphEditor(string $whichPanel)
+{
+    string $editor = graphEditorName($whichPanel);
+    string $outliner = graphOutlinerName($whichPanel);
+    if (graphEditorExists($editor)) {
+        deleteUI $editor;
+    }
+    if (`outlinerEditor -query -exists $outliner`) {
+        deleteUI $outliner;
+    }
+}
+
+global proc deleteGraphEditor(string $whichPanel)
+{
+    removeGraphEditor($whichPanel);
+}
+
+global proc graphEditorSetViewMode(string $graphEd, int $viewmode)
+{
+    optionVar -intValue graphEditorViewMode $viewmode;
+    if (graphEditorExists($graphEd)) {
+        animCurveEditor -edit -docTag ("viewMode:" + $viewmode) $graphEd;
+    }
+}
+
+global proc graphSnap(string $state, string $graphEd)
+{
+    int $on = $state == "on" || $state == "1" || $state == "true";
+    optionVar -intValue graphEditorSnapTime $on;
+    optionVar -intValue graphEditorSnapValue $on;
+    if (graphEditorExists($graphEd)) {
+        animCurveEditor -edit -snapTime $on -snapValue $on $graphEd;
+    }
+}
+
+global proc doBuffer(string $options, string $animEditor)
+{
+    string $lower = tolower($options);
+    int $show = `gmatch "*show*" $lower` != "";
+    optionVar -intValue graphEditorBuffer $show;
+    if (graphEditorExists($animEditor)) {
+        animCurveEditor -edit -showBufferCurves $show $animEditor;
+    }
+}
+
+global proc graphEditorSetToolbarType(int $simple, string $graphEd)
+{
+    optionVar -intValue graphEditorToolbarSimple $simple;
+    global string $gGraphEditorToolbarGroups[];
+    for ($group in $gGraphEditorToolbarGroups) {
+        showToolbarGroup($group, !$simple);
+    }
+}
+
+global proc showToolbarGroup(string $groupName, int $show)
+{
+    optionVar -intValue ("graphEditorShow" + $groupName) ($show != 0);
+    string $layout = "graphEditor" + $groupName + "Group";
+    if (`control -exists $layout`) {
+        control -edit -visible ($show != 0) $layout;
+    }
+}
+
+global proc applyTheme(string $graphEd, string $themeName)
+{
+    global string $gGraphEditorTheme;
+    $gGraphEditorTheme = $themeName;
+    optionVar -stringValue graphEditorTheme $themeName;
+    if (graphEditorExists($graphEd)) {
+        animCurveEditor -edit -docTag $themeName $graphEd;
+    }
+}
+
+global proc exportCurrentTheme()
+{
+    global string $gGraphEditorTheme;
+    string $theme = graphGetString("graphEditorTheme", $gGraphEditorTheme);
+    optionVar -stringValue graphEditorThemeExport $theme;
+    print ("Graph Editor theme: " + $theme + "\n");
+}
+
+global proc setConstrainedDragState(string $graphEd, int $stateNumber)
+{
+    optionVar -intValue graphEditorConstrainedDrag $stateNumber;
+    if (graphEditorExists($graphEd)) {
+        animCurveEditor -edit -constrainDrag $stateNumber $graphEd;
+    }
+}
+
+global proc switchConstrainedDragState(string $graphEd)
+{
+    int $state = graphGetInt("graphEditorConstrainedDrag", 0);
+    $state = $state == 0 ? 1 : 0;
+    setConstrainedDragState($graphEd, $state);
+}
+
+global proc setGraphEditorOutlinerPaneSize(string $graphEdPaneLayout)
+{
+    optionVar -intValue graphEditorOutlinerPaneSize 30;
+    if (`paneLayout -exists $graphEdPaneLayout`) {
+        paneLayout -edit -paneSize 1 30 100 $graphEdPaneLayout;
+    }
+}
+
+global proc graphEditorSculptKeyToolButtonOnCommand(int $mode)
+{
+    optionVar -intValue graphEditorSculptKeyMode $mode;
+    graphEditorUpdateSelectedSculptKeyToolButton();
+}
+
+global proc graphEditorUpdateSelectedSculptKeyToolButton()
+{
+    int $mode = graphGetInt("graphEditorSculptKeyMode", 0);
+    if (`control -exists graphEditorSculptKeyToolButton`) {
+        checkBox -edit -value ($mode != 0) graphEditorSculptKeyToolButton;
+    }
+}
+
+global proc graphEditorUpdateToolButtons()
+{
+    graphEditorUpdateSelectedSculptKeyToolButton();
+    if (`control -exists graphEditorSnapTimeButton`) {
+        checkBox -edit -value (graphGetInt("graphEditorSnapTime", 0) != 0) graphEditorSnapTimeButton;
+    }
+    if (`control -exists graphEditorSnapValueButton`) {
+        checkBox -edit -value (graphGetInt("graphEditorSnapValue", 0) != 0) graphEditorSnapValueButton;
+    }
+}
+
+// The graph editor's own panel window.
+global proc graphEditorPanel(string $panelName)
+{
+    global string $gGraphEditorPanel;
+    $gGraphEditorPanel = $panelName;
+    if (!`window -exists $panelName`) {
+        window -title "Graph Editor" -widthHeight 700 420 $panelName;
+    } else {
+        showWindow $panelName;
+    }
+    columnLayout -adjustableColumn true ($panelName + "Layout");
+    createGraphEditor(($panelName + "Layout"));
+    initGraphEditor(graphEditorName(($panelName + "Layout")), graphOutlinerName(($panelName + "Layout")));
+    graphEditorCreateToolbar(($panelName + "Layout"), ($panelName + "Flow"), ($panelName + "Form"));
+    graphEditorCreateClassicToolbar(($panelName + "Layout"));
+    graphEditorCreateSuitesToolbar(($panelName + "Layout"));
+}
+
+// The popup menus a graph editor uses.
+global proc buildGraphEditorPopupMenu(string $whichPanel, string $widgetList[], string $popup)
+{
+    setParent -menu $popup;
+    menu -edit -deleteAllItems $popup;
+    for ($item in $widgetList) {
+        menuItem -label $item;
+    }
+}
+
+global proc buildGraphEditorPopupMenuGeneral(string $whichPanel, string $widgetList[], string $popup)
+{
+    buildGraphEditorPopupMenu($whichPanel, $widgetList, $popup);
+    setParent -menu $popup;
+    menuItem -divider true;
+    menuItem -label "Frame All";
+    menuItem -label "Frame Selected";
+}
+
+global proc defineGraphEditorPopupMenu(string $whichPanel, string $widgetList[])
+{
+    string $popup = $whichPanel + "Popup";
+    if (!`popupMenu -exists $popup`) {
+        popupMenu $popup;
+    }
+    buildGraphEditorPopupMenuGeneral($whichPanel, $widgetList, $popup);
+}
+
+global proc buildGraphEdKeysMenu(string $outlineEd, string $graphEd, string $parentMenu)
+{
+    setParent -menu $parentMenu;
+    menuItem -label "Cut Keys";
+    menuItem -label "Copy Keys";
+    menuItem -label "Paste Keys";
+    menuItem -divider true;
+    menuItem -label "Delete Keys";
+}
+
+global proc buildGraphEdSelectMenu(string $graphEd)
+{
+    string $menu = "graphEdSelectMenu";
+    if (!`menu -exists $menu`) {
+        menu $menu;
+    }
+    setParent -menu $menu;
+    menuItem -label "All";
+    menuItem -label "None";
+    menuItem -label "Invert";
+}
+
+global proc buildGraphEdViewMenu(string $whichPanel, string $parentMenu, string $widgetList[])
+{
+    setParent -menu $parentMenu;
+    menuItem -label "Frame All";
+    menuItem -label "Frame Selected";
+    menuItem -label "Show Buffer Curves";
+}
+
+global proc updateGraphEdSelectMenu(string $graphEd, string $parent)
+{
+    if (`menu -exists $parent`) {
+        int $count = `menu -query -numberOfItems $parent`;
+        if ($count == 0) {
+            buildGraphEdSelectMenu($graphEd);
+        }
+    }
+}
+
+global proc updateDefaultInOutTangentsPopupMenu(int $outTangent)
+{
+    optionVar -intValue graphEditorDefaultOutTangent $outTangent;
+    if (`optionMenuGrp -exists graphEditorDefaultOutTangentMenu`) {
+        optionMenuGrp -edit -select ($outTangent + 1) graphEditorDefaultOutTangentMenu;
+    }
+}
+
+global proc buildGraphEditorContextHelpItems(string $nameRoot, string $menuParent)
+{
+    setParent -menu $menuParent;
+    menuItem -label "Graph Editor Help..." -enableCommandRepeat false -command "showHelp graphEditor";
+}
+
+// Toolbars.
+global proc graphEditorCreateToolbar(string $whichPanel, string $flwLayout, string $frmLayout)
+{
+    if (!`control -exists ($whichPanel + "Toolbar")`) {
+        setParent $whichPanel;
+        frameLayout -collapsable false ($whichPanel + "Toolbar");
+        rowColumnLayout -numberOfColumns 1 ($whichPanel + "ToolbarRow");
+        setParent ..;
+        setParent ..;
+    }
+    graphEditorCreateEditorsToolbarOptions($whichPanel);
+    graphEditorCreateKeyToolbarOptions($whichPanel, 0);
+    graphEditorCreateDefaultTanTypeToolbarOptions($whichPanel);
+    graphEditorCreateCurveSculptingToolbarOptions($whichPanel);
+    graphEditorCreateKeyframeStats($whichPanel);
+}
+
+global proc graphEditorCreateClassicToolbar(string $whichPanel)
+{
+    graphEditorCreateToolbar($whichPanel, ($whichPanel + "Flow"), ($whichPanel + "Form"));
+    if (!`control -exists ($whichPanel + "ClassicToolbar")`) {
+        setParent $whichPanel;
+        rowColumnLayout -numberOfColumns 4 ($whichPanel + "ClassicToolbar");
+        setParent ..;
+    }
+}
+
+global proc graphEditorCreateCurveSculptingToolbarOptions(string $whichPanel)
+{
+    if (!`control -exists graphEditorSculptKeyToolGroup`) {
+        setParent $whichPanel;
+        rowColumnLayout -numberOfColumns 3 graphEditorSculptKeyToolGroup;
+        checkBox -label "Sculpt" graphEditorSculptKeyToolButton;
+        checkBox -label "Smooth" graphEditorSculptSmoothButton;
+        checkBox -label "Spread" graphEditorSculptSpreadButton;
+        setParent ..;
+    }
+}
+
+global proc graphEditorCreateDefaultTanTypeToolbarOptions(string $whichPanel)
+{
+    if (!`optionMenuGrp -exists graphEditorDefaultOutTangentMenu`) {
+        setParent $whichPanel;
+        optionMenuGrp -label "Out Tangent" graphEditorDefaultOutTangentMenu;
+        menuItem -label "Auto";
+        menuItem -label "Spline";
+        menuItem -label "Linear";
+        menuItem -label "Stepped";
+        setParent ..;
+    }
+}
+
+global proc string[] graphEditorCreateEditorsToolbarOptions(string $whichPanel)
+{
+    if (!`control -exists ($whichPanel + "EditorsGroup")`) {
+        setParent $whichPanel;
+        rowColumnLayout -numberOfColumns 3 ($whichPanel + "EditorsGroup");
+        checkBox -label "Curves" graphEditorCurvesButton;
+        checkBox -label "Keys" graphEditorKeysButton;
+        checkBox -label "Tangents" graphEditorTangentsButton;
+        setParent ..;
+    }
+    return { "graphEditorCurvesButton", "graphEditorKeysButton", "graphEditorTangentsButton" };
+}
+
+global proc graphEditorCreateKeyframeStats(string $whichPanel)
+{
+    if (!`control -exists graphEditorKeyStatsField`) {
+        setParent $whichPanel;
+        textFieldGrp -label "Keys" -text "0" graphEditorKeyStatsField;
+        setParent ..;
+    }
+}
+
+global proc graphEditorCreateKeyToolbarOptions(string $whichPanel, int $classicMode)
+{
+    if (!`control -exists graphEditorKeyToolGroup`) {
+        setParent $whichPanel;
+        rowColumnLayout -numberOfColumns 4 graphEditorKeyToolGroup;
+        checkBox -label "Snap Time" graphEditorSnapTimeButton;
+        checkBox -label "Snap Value" graphEditorSnapValueButton;
+        checkBox -label "Buffer" graphEditorBufferButton;
+        checkBox -label "Retime" graphEditorRetimeButton;
+        setParent ..;
+    }
+    if ($classicMode) {
+        optionVar -intValue graphEditorClassicToolbar 1;
+    }
+}
+
+global proc graphEditorCreateSuitesToolbar(string $whichPanel)
+{
+    if (!`control -exists graphEditorSuitesGroup`) {
+        setParent $whichPanel;
+        rowColumnLayout -numberOfColumns 2 graphEditorSuitesGroup;
+        checkBox -label "Keys Suite" graphEditorKeysSuiteButton;
+        checkBox -label "Tangents Suite" graphEditorTangentsSuiteButton;
+        setParent ..;
+    }
+}
+
+// Retiming.
+global proc retimeMoveByFrame(int $moveBy)
+{
+    optionVar -intValue graphEditorRetimeOffset $moveBy;
+    catchQuiet(`keyframe -edit -timeChange $moveBy -relative true`);
+}
+
+global proc retimeInsertKeys(string $whichPanel, float $framePosition)
+{
+    optionVar -floatValue graphEditorRetimeInsertFrame $framePosition;
+    catchQuiet(`setKeyframe -time $framePosition`);
+}
+
+global proc string saveStateGraphEditor(string $whichPanel)
+{
+    string $editor = graphEditorName($whichPanel);
+    int $view = graphGetInt("graphEditorViewMode", 0);
+    int $snap = graphGetInt("graphEditorSnapTime", 0);
+    int $buffer = graphGetInt("graphEditorBuffer", 0);
+    return ("graphEditorSetViewMode \"" + $editor + "\" " + $view + "; graphSnap \"" + ($snap ? "on" : "off") + "\" \"" + $editor + "\"; doBuffer \"" + ($buffer ? "show" : "hide") + "\" \"" + $editor + "\";");
+}

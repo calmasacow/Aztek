@@ -1,0 +1,709 @@
+// SequenceEdMenu: the Camera Sequencer's menus and the shot operations behind them: copy and paste, split and trim,
+// the shot cameras and image planes, the playback range, playblasts and the scene and audio imports. The sequencer and
+// shot commands are out of scope in Aztek, so an operation calls one only when it exists and otherwise says what is
+// missing; the menus are built and the state is kept either way.
+
+global string $gSequenceEdShotClipboard[];
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc int seqHas(string $command)
+{
+    return (`exists $command` || `runTimeCommand -exists $command`);
+}
+
+proc string seqText(string $control)
+{
+    if ($control == "" || !`control -exists $control`)
+        return "";
+    string $type = "";
+    catchQuiet($type = `objectTypeUI $control`);
+    if ($type == "textField")
+        return `textField -query -text $control`;
+    if ($type == "textFieldGrp" || $type == "rowGroupLayout")
+        return `textFieldGrp -query -text $control`;
+    return "";
+}
+
+proc seqMenuClear(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    else if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+}
+
+proc string[] seqShots()
+{
+    string $shots[];
+    catchQuiet($shots = `ls -type shot`);
+    return $shots;
+}
+
+proc string[] seqSelectedShots()
+{
+    string $picked[];
+    for ($node in `ls -selection`) {
+        string $type = "";
+        catchQuiet($type = `nodeType $node`);
+        if ($type == "shot")
+            $picked[size($picked)] = $node;
+    }
+    return $picked;
+}
+
+proc int seqShotStart(string $shot)
+{
+    int $start = 0;
+    if ($shot != "" && `objExists $shot` && `attributeQuery -exists -node $shot "startTime"`)
+        catchQuiet($start = `getAttr ($shot + ".startTime")`);
+    else if (seqHas("shot"))
+        catchQuiet($start = `shot -query -startTime $shot`);
+    return $start;
+}
+
+proc int seqShotEnd(string $shot)
+{
+    int $end = 0;
+    if ($shot != "" && `objExists $shot` && `attributeQuery -exists -node $shot "endTime"`)
+        catchQuiet($end = `getAttr ($shot + ".endTime")`);
+    else if (seqHas("shot"))
+        catchQuiet($end = `shot -query -endTime $shot`);
+    return $end;
+}
+
+proc string seqShotCamera(string $shot)
+{
+    string $camera = "";
+    if ($shot != "" && `objExists $shot` && `attributeQuery -exists -node $shot "camera"`)
+        catchQuiet($camera = `getAttr ($shot + ".camera")`);
+    else if (seqHas("shot"))
+        catchQuiet($camera = `shot -query -camera $shot`);
+    return $camera;
+}
+
+proc seqSetRange(string $shot)
+{
+    int $start = seqShotStart($shot);
+    int $end = seqShotEnd($shot);
+    if ($end <= $start) {
+        warning ("The shot " + $shot + " has no playback range.");
+        return;
+    }
+    catchQuiet(`playbackOptions -min $start -max $end`);
+}
+
+proc seqPlayblastShots(string $shots[], int $mode)
+{
+    if (size($shots) == 0) {
+        warning "There are no shots to playblast.";
+        return;
+    }
+    for ($shot in $shots) {
+        seqSetRange($shot);
+        if (seqHas("performPlayblast"))
+            catchQuiet(`performPlayblast $mode`);
+        else if (seqHas("playblast"))
+            catchQuiet(`playblast -force`);
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Menu helpers
+
+proc seqItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command $command;
+}
+
+proc seqSub(string $parent, string $name, string $label)
+{
+    setParent -menu $parent;
+    menuItem -label $label -subMenu true $name;
+    return $name;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// File and edit
+
+global proc buildSequenceEditorFileMenu(string $editor, string $parent)
+{
+    seqMenuClear($parent);
+    setParent -menu $parent;
+    seqItem($parent, "New Sequence", "if (`exists sequenceManager`) catchQuiet(`sequenceManager -new`); else warning \"The sequencer is not in this build.\";");
+    seqItem($parent, "Import Scene...", "doImportSequencerScene \"\" \"mayaAscii\"");
+    seqItem($parent, "Export Scene...", "doExportSequencerScene \"\" \"mayaAscii\"");
+    seqItem($parent, "Import Audio...", "doImportSequencerAudio \"\" \"audio\"");
+    seqItem($parent, "Recent", "nothing");
+}
+
+global proc buildSequenceEditorEditMenu(string $editor, string $parent)
+{
+    seqMenuClear($parent);
+    setParent -menu $parent;
+    seqItem($parent, "Copy Shots", "copyShots");
+    seqItem($parent, "Paste Shots", "pasteShots");
+    seqItem($parent, "Split Shots", "splitShots 0");
+    seqItem($parent, "Trim Shots", "shotTrim 0 (ls -selection)");
+    seqItem($parent, "Ripple Mode", "sequenceEditorToggleRippleMode \"" + `encodeString $editor` + "\"");
+}
+
+global proc buildSequenceEditorCreateMenu(string $editor, string $parent)
+{
+    seqMenuClear($parent);
+    setParent -menu $parent;
+    seqItem($parent, "Create Shot", "if (`exists createShot`) catchQuiet(`createShot`); else warning \"The shot commands are not in this build.\";");
+    seqItem($parent, "Create Audio Track", "if (`exists shotTrack`) catchQuiet(`shotTrack -audio`); else warning \"Shot tracks are not in this build.\";");
+    seqItem($parent, "Create Camera", "camera");
+}
+
+global proc buildSequenceEditorShotMenu(string $editor, string $parent)
+{
+    seqMenuClear($parent);
+    setParent -menu $parent;
+    seqItem($parent, "Select Shot Camera", "selectShotsCam (ls -selection)");
+    seqItem($parent, "Shot Image Plane...", "shotImagePlane (ls -selection)");
+    seqItem($parent, "Snap to Movie", "snapToMovie (ls -selection)");
+    seqItem($parent, "Show Selected Image Planes", "showHideSelectedImagePlanes 1");
+    seqItem($parent, "Hide Selected Image Planes", "showHideSelectedImagePlanes 0");
+    seqItem($parent, "Show All Image Planes", "showHideAllImagePlanes 1");
+    seqItem($parent, "Hide All Image Planes", "showHideAllImagePlanes 0");
+    seqItem($parent, "Switch Camera...", "switchShotCamera (ls -selection) \"\"");
+}
+
+global proc buildSequenceEditorGroupMenu(string $editor, string $parent)
+{
+    seqMenuClear($parent);
+    setParent -menu $parent;
+    seqItem($parent, "Group Selected Shots", "if (`exists shot` && size(ls -selection)) catchQuiet(`shot -edit -group (ls -selection)`); else warning \"Grouping shots needs the shot commands.\";");
+    seqItem($parent, "Ungroup Selected Shots", "if (`exists shot` && size(ls -selection)) catchQuiet(`shot -edit -ungroup (ls -selection)`); else warning \"Ungrouping shots needs the shot commands.\";");
+}
+
+global proc buildSequenceEditorViewMenu(string $editor, string $parent)
+{
+    seqMenuClear($parent);
+    setParent -menu $parent;
+    seqItem($parent, "Frame All Shots", "if (`exists frameSequenceRange`) frameSequenceRange \"" + `encodeString $editor` + "\";");
+    seqItem($parent, "Set Playback Range", "setPlaybackRange 0 \"" + `encodeString $editor` + "\"");
+    seqItem($parent, "Set Playback Range from Selected", "setPlaybackRange 1 \"" + `encodeString $editor` + "\"");
+    seqItem($parent, "Set Playback Range from Current Shot", "setPlaybackRange 2 \"" + `encodeString $editor` + "\"");
+}
+
+global proc buildSequenceEditorPlayblastMenu(string $editor, string $parent)
+{
+    seqMenuClear($parent);
+    setParent -menu $parent;
+    seqItem($parent, "Playblast All Shots", "playblastAllShots 0");
+    seqItem($parent, "Playblast Selected Shots", "playblastSelectedShots 0");
+    seqItem($parent, "Playblast Shots on Track", "playblastShotsOnTrack 0 0");
+    seqItem($parent, "Replayblast Selected Shot", "replayblastSelectedShot 0");
+}
+
+global proc buildSequenceEditorCameraMenu(string $editor, string $parent, string $shot, int $startItem)
+{
+    seqMenuClear($parent);
+    setParent -menu $parent;
+    string $cameras[] = `ls -cameras`;
+    if (size($cameras) == 0) {
+        seqItem($parent, "No cameras", "nothing");
+        return;
+    }
+    for ($camera in $cameras)
+        seqItem($parent, $camera, "switchShotCamera \"" + `encodeString $shot` + "\" \"" + `encodeString $camera` + "\";");
+}
+
+global proc buildSequenceAudioMenuItems(string $editor, string $menu, string $audio)
+{
+    seqMenuClear($menu);
+    setParent -menu $menu;
+    string $audios[] = `ls -type audio`;
+    if (size($audios) == 0) {
+        seqItem($menu, "No audio", "nothing");
+        return;
+    }
+    for ($a in $audios)
+        seqItem($menu, $a, "if (`exists shotTrack`) catchQuiet(`shotTrack -audio \"" + `encodeString $a` + "\"`);");
+}
+
+global proc buildSequenceTrackMenuItems(string $editor, string $menu, string $track, int $isAudio)
+{
+    seqMenuClear($menu);
+    setParent -menu $menu;
+    seqItem($menu, "Rename Track...", "trackRenameWindow 0 \"Track\" \"\" " + $isAudio);
+    seqItem($menu, "Mute Track", "if (`exists shotTrack`) catchQuiet(`shotTrack -edit -mute true \"" + `encodeString $track` + "\"`);");
+    seqItem($menu, "Unmute Track", "if (`exists shotTrack`) catchQuiet(`shotTrack -edit -mute false \"" + `encodeString $track` + "\"`);");
+}
+
+global proc buildSequenceShotMenuItems(string $editor, string $menu, string $shot)
+{
+    seqMenuClear($menu);
+    setParent -menu $menu;
+    seqItem($menu, "Select Shot", "select -replace \"" + `encodeString $shot` + "\"");
+    seqItem($menu, "Select Camera", "selectShotsCam \"" + `encodeString $shot` + "\"");
+    seqItem($menu, "Shot Image Plane...", "shotImagePlane \"" + `encodeString $shot` + "\"");
+    seqItem($menu, "Snap to Movie", "snapToMovie \"" + `encodeString $shot` + "\"");
+    seqItem($menu, "Switch Camera...", "switchShotCamera \"" + `encodeString $shot` + "\" \"\"");
+}
+
+global proc buildSelectShotSubMenu(string $shot, string $parent)
+{
+    buildSequenceShotMenuItems("", $parent, $shot);
+}
+
+global proc buildSetActiveShotSubMenu(string $shot, string $parent)
+{
+    seqMenuClear($parent);
+    setParent -menu $parent;
+    seqItem($parent, "Make Active", "optionVar -stringValue sequenceEdActiveShot \"" + `encodeString $shot` + "\"");
+}
+
+global proc buildSceneSegmentMenu(string $parent)
+{
+    seqMenuClear($parent);
+    setParent -menu $parent;
+    seqItem($parent, "Set Playback Range", "setPlaybackRange 0 \"\"");
+    seqItem($parent, "Frame All Shots", "if (`exists frameSequenceRange`) frameSequenceRange \"\";");
+}
+
+global proc buildSequenceMainPopupMenuItems(string $editor, string $menuName, string $collectionName)
+{
+    seqMenuClear($menuName);
+    setParent -menu $menuName;
+    seqItem($menuName, "Copy Shots", "copyShots");
+    seqItem($menuName, "Paste Shots", "pasteShots");
+    seqItem($menuName, "Split Shots", "splitShots 0");
+    seqItem($menuName, "Playblast Selected Shots", "playblastSelectedShots 0");
+    seqItem($menuName, "Set Playback Range", "setPlaybackRange 0 \"" + `encodeString $editor` + "\"");
+}
+
+global proc buildSequenceTimePopupMenuItems(string $editor, string $menuName, string $collectionName)
+{
+    seqMenuClear($menuName);
+    setParent -menu $menuName;
+    seqItem($menuName, "Set Playback Range", "setPlaybackRange 0 \"" + `encodeString $editor` + "\"");
+    seqItem($menuName, "Set Playback Range from Selected", "setPlaybackRange 1 \"" + `encodeString $editor` + "\"");
+}
+
+global proc buildSequenceEditorMenuItems(string $editor, string $menu, string $collectionName)
+{
+    seqMenuClear($menu);
+    setParent -menu $menu;
+    for ($shot in seqShots())
+        seqItem($menu, $shot, "select -replace \"" + `encodeString $shot` + "\";");
+}
+
+global proc buildSequenceEditorMenu(string $editor, string $parent, string $collectionName)
+{
+    seqMenuClear($parent);
+    setParent -menu $parent;
+    string $file = $parent + "FileMenu";
+    seqSub($parent, $file, "File");
+    buildSequenceEditorFileMenu($editor, $file);
+    string $edit = $parent + "EditMenu";
+    seqSub($parent, $edit, "Edit");
+    buildSequenceEditorEditMenu($editor, $edit);
+    string $create = $parent + "CreateMenu";
+    seqSub($parent, $create, "Create");
+    buildSequenceEditorCreateMenu($editor, $create);
+    string $shot = $parent + "ShotMenu";
+    seqSub($parent, $shot, "Shot");
+    buildSequenceEditorShotMenu($editor, $shot);
+    string $group = $parent + "GroupMenu";
+    seqSub($parent, $group, "Group");
+    buildSequenceEditorGroupMenu($editor, $group);
+    string $view = $parent + "ViewMenu";
+    seqSub($parent, $view, "View");
+    buildSequenceEditorViewMenu($editor, $view);
+    string $playblast = $parent + "PlayblastMenu";
+    seqSub($parent, $playblast, "Playblast");
+    buildSequenceEditorPlayblastMenu($editor, $playblast);
+}
+
+global proc SequenceEdMenu(string $editor)
+{
+    string $popup = "sequenceEditorPopup";
+    if (`popupMenu -exists $popup`)
+        catchQuiet(`deleteUI -menu $popup`);
+    int $attached = 0;
+    if ($editor == "") {
+        if (!`window -exists sequenceEdPopupWindow`) {
+            window -title "Sequence Editor" sequenceEdPopupWindow;
+            columnLayout sequenceEdPopupLayout;
+        }
+        $editor = "sequenceEdPopupLayout";
+    }
+    catchQuiet($attached = `popupMenu -parent $editor -button 3 $popup`);
+    if (!$attached && !`popupMenu -exists $popup`)
+        catchQuiet(`popupMenu $popup`);
+    buildSequenceEditorMenu($editor, $popup, "");
+    populateSequenceEditorPopup($editor, $popup);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Copy, paste, split and trim
+
+global proc copyShots()
+{
+    global string $gSequenceEdShotClipboard[];
+    string $picked[] = seqSelectedShots();
+    if (size($picked) == 0) {
+        warning "Select one or more shots to copy.";
+        return;
+    }
+    clear $gSequenceEdShotClipboard;
+    for ($shot in $picked)
+        $gSequenceEdShotClipboard[size($gSequenceEdShotClipboard)] = $shot;
+    optionVar -stringValue sequenceEdShotClipboard (stringArrayToString($gSequenceEdShotClipboard, "|"));
+}
+
+global proc pasteShots()
+{
+    global string $gSequenceEdShotClipboard[];
+    string $clip[] = $gSequenceEdShotClipboard;
+    if (size($clip) == 0 && `optionVar -exists sequenceEdShotClipboard`) {
+        string $text = `optionVar -query sequenceEdShotClipboard`;
+        if ($text != "")
+            tokenize $text "|" $clip;
+    }
+    if (size($clip) == 0) {
+        warning "Copy a shot first.";
+        return;
+    }
+    if (seqHas("shot")) {
+        for ($shot in $clip) {
+            string $made = "";
+            catchQuiet($made = `shot -edit -duplicate $shot`);
+        }
+    } else
+        warning "Pasting shots needs the shot commands, which are not in this build.";
+}
+
+global proc int copyShotsAvailable()
+{
+    return (size(seqSelectedShots()) > 0 || `optionVar -exists sequenceEdShotClipboard`);
+}
+
+global proc int pasteShotsAvailable()
+{
+    global string $gSequenceEdShotClipboard[];
+    return (size($gSequenceEdShotClipboard) > 0 || `optionVar -exists sequenceEdShotClipboard`);
+}
+
+global proc splitShots(int $mode)
+{
+    string $picked[] = seqSelectedShots();
+    if (size($picked) == 0) {
+        warning "Select a shot to split.";
+        return;
+    }
+    if (seqHas("shot")) {
+        for ($shot in $picked)
+            catchQuiet(`shot -edit -split $shot`);
+    } else
+        warning "Splitting shots needs the shot command, which is not in this build.";
+}
+
+global proc shotTrim(int $which, string $selected[])
+{
+    if (size($selected) == 0) {
+        warning "Select a shot to trim.";
+        return;
+    }
+    if (seqHas("shot")) {
+        for ($shot in $selected) {
+            if ($which == 0)
+                catchQuiet(`shot -edit -trimStart $shot`);
+            else
+                catchQuiet(`shot -edit -trimEnd $shot`);
+        }
+    } else
+        warning "Trimming shots needs the shot command, which is not in this build.";
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Cameras and image planes
+
+global proc selectShotsCam(string $shot)
+{
+    if ($shot == "") {
+        warning "Select a shot first.";
+        return;
+    }
+    string $camera = seqShotCamera($shot);
+    if ($camera == "") {
+        warning ("The shot " + $shot + " has no camera.");
+        return;
+    }
+    catchQuiet(`select -replace $camera`);
+}
+
+global proc switchShotCamera(string $shot, string $camera)
+{
+    if ($shot == "") {
+        warning "Select a shot first.";
+        return;
+    }
+    if ($camera == "") {
+        string $picked[] = `ls -selection -type camera`;
+        if (size($picked))
+            $camera = $picked[0];
+    }
+    if ($camera == "") {
+        warning "Pick a camera first.";
+        return;
+    }
+    if (seqHas("shot")) {
+        if (catchQuiet(`shot -edit -camera $camera $shot`))
+            warning "The shot command did not take the camera.";
+    } else
+        warning "Switching a shot camera needs the shot command, which is not in this build.";
+}
+
+global proc shotImagePlane(string $shot)
+{
+    if ($shot == "") {
+        warning "Select a shot first.";
+        return;
+    }
+    string $file = "";
+    if ($shot != "" && `objExists $shot` && `attributeQuery -exists -node $shot "movieFile"`)
+        catchQuiet($file = `getAttr ($shot + ".movieFile")`);
+    if ($file == "") {
+        warning "Set the shot's movie file before making its image plane.";
+        return;
+    }
+    string $plane = "";
+    catchQuiet($plane = `imagePlane -fileName $file -name ($shot + "ImagePlane")`);
+    if ($plane != "")
+        optionVar -stringValue ("sequenceEdImagePlane_" + $shot) `match "^[^|]*" $plane`;
+}
+
+global proc int shotImagePlaneCB(string $shot, string $filename, string $fileType)
+{
+    if ($shot == "" || $filename == "" || !`objExists $shot`)
+        return 0;
+    string $var = "sequenceEdImagePlane_" + $shot;
+    string $plane = "";
+    if (`optionVar -exists $var`)
+        $plane = `optionVar -query $var`;
+    if ($plane != "" && `objExists $plane`)
+        catchQuiet(`imagePlane -edit -fileName $filename $plane`);
+    else
+        catchQuiet($plane = `imagePlane -fileName $filename -name ($shot + "ImagePlane")`);
+    if ($plane != "") {
+        optionVar -stringValue $var `match "^[^|]*" $plane`;
+        return 1;
+    }
+    return 0;
+}
+
+global proc showHideImagePlane(string $shot, int $state)
+{
+    string $var = "sequenceEdImagePlane_" + $shot;
+    if (!`optionVar -exists $var`)
+        return;
+    string $plane = `optionVar -query $var`;
+    if ($plane == "" || !`objExists $plane`)
+        return;
+    string $shape = "";
+    string $shapes[] = `listRelatives -shapes $plane`;
+    if (size($shapes))
+        $shape = $shapes[0];
+    if ($shape == "")
+        $shape = $plane;
+    if (`attributeQuery -exists -node $shape "visibility"`)
+        catchQuiet(`setAttr ($shape + ".visibility") $state`);
+    if (`attributeQuery -exists -node $shape "displayOnlyIfCurrent"`)
+        catchQuiet(`setAttr ($shape + ".displayOnlyIfCurrent") (!$state)`);
+}
+
+global proc showHideAllImagePlanes(int $state)
+{
+    for ($shot in seqShots())
+        showHideImagePlane($shot, $state);
+    for ($plane in `ls -type imagePlane`) {
+        string $shape = "";
+        string $shapes[] = `listRelatives -shapes $plane`;
+        if (size($shapes))
+            $shape = $shapes[0];
+        if ($shape != "" && `attributeQuery -exists -node $shape "visibility"`)
+            catchQuiet(`setAttr ($shape + ".visibility") $state`);
+    }
+}
+
+global proc showHideSelectedImagePlanes(int $state)
+{
+    for ($shot in seqSelectedShots())
+        showHideImagePlane($shot, $state);
+}
+
+global proc snapToMovie(string $shot)
+{
+    if ($shot == "" || !`objExists $shot`) {
+        warning "Select a shot first.";
+        return;
+    }
+    if (!seqHas("shot")) {
+        warning "Snapping a shot to its movie needs the shot command, which is not in this build.";
+        return;
+    }
+    catchQuiet(`shot -edit -snapToMovie $shot`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Playback range and playblasts
+
+global proc setPlaybackRange(int $mode, string $editor)
+{
+    string $shots[];
+    if ($mode == 1)
+        $shots = seqSelectedShots();
+    else if ($mode == 2) {
+        string $active = "";
+        if (`optionVar -exists sequenceEdActiveShot`)
+            $active = `optionVar -query sequenceEdActiveShot`;
+        if ($active != "")
+            $shots[0] = $active;
+    } else
+        $shots = seqShots();
+    if (size($shots) == 0) {
+        warning "There are no shots for the playback range.";
+        return;
+    }
+    int $start = seqShotStart($shots[0]);
+    int $end = seqShotEnd($shots[0]);
+    for ($shot in $shots) {
+        int $s = seqShotStart($shot);
+        int $e = seqShotEnd($shot);
+        if ($s < $start || $start == 0) $start = $s;
+        if ($e > $end) $end = $e;
+    }
+    if ($end <= $start) {
+        warning "The shots have no usable playback range.";
+        return;
+    }
+    catchQuiet(`playbackOptions -min $start -max $end`);
+}
+
+global proc playblastAllShots(int $mode)
+{
+    seqPlayblastShots(seqShots(), $mode);
+}
+
+global proc playblastSelectedShots(int $mode)
+{
+    seqPlayblastShots(seqSelectedShots(), $mode);
+}
+
+global proc playblastShotsOnTrack(int $mode, int $track)
+{
+    string $shots[];
+    for ($shot in seqShots()) {
+        int $onTrack = 0;
+        if (`attributeQuery -exists -node $shot "track"`)
+            catchQuiet($onTrack = `getAttr ($shot + ".track")`);
+        if ($onTrack == $track)
+            $shots[size($shots)] = $shot;
+    }
+    seqPlayblastShots($shots, $mode);
+}
+
+global proc replayblastSelectedShot(int $mode)
+{
+    playblastSelectedShots($mode);
+}
+
+global proc sequenceEditorToggleRippleMode(string $editor)
+{
+    int $on = 0;
+    if (`optionVar -exists sequenceEdRippleMode`)
+        $on = `optionVar -query sequenceEdRippleMode`;
+    $on = !$on;
+    optionVar -intValue sequenceEdRippleMode $on;
+    if (`checkBox -exists "sequenceEdRippleCheckBox"`)
+        checkBox -edit -value $on sequenceEdRippleCheckBox;
+    else if (`checkBoxGrp -exists "sequenceEdRippleCheckBox"`)
+        checkBoxGrp -edit -value1 $on sequenceEdRippleCheckBox;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Imports and exports
+
+global proc int doImportSequencerScene(string $filename, string $fileType)
+{
+    if ($filename == "") {
+        warning "Name the sequence scene to import.";
+        return 0;
+    }
+    if (catchQuiet(`file -import -type $fileType $filename`))
+        return 0;
+    return 1;
+}
+
+global proc int doExportSequencerScene(string $filename, string $fileType)
+{
+    if ($filename == "") {
+        warning "Name the sequence scene to export.";
+        return 0;
+    }
+    if (catchQuiet(`file -exportAll -type $fileType $filename`))
+        return 0;
+    return 1;
+}
+
+global proc int doImportSequencerAudio(string $filename, string $fileType)
+{
+    if ($filename == "") {
+        warning "Name the audio file to import.";
+        return 0;
+    }
+    string $sound = "";
+    if (catchQuiet($sound = `sound -file $filename`))
+        return 0;
+    return ($sound != "");
+}
+
+global proc int doImportShotAudio(string $filename, string $fileType)
+{
+    return doImportSequencerAudio($filename, $fileType);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The track window and popup
+
+global proc trackRenameWindow(int $track, string $title, string $userTitle, int $isAudio)
+{
+    string $window = "sequenceTrackRenameWindow";
+    if (`window -exists $window`)
+        deleteUI -window $window;
+    window -title $title -widthHeight 320 110 $window;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "Name" -text $userTitle sequenceTrackNameField;
+    rowLayout -numberOfColumns 2;
+    button -label "Rename" -command
+        "string $n = `textFieldGrp -query -text sequenceTrackNameField`; if ($n != \"\") optionVar -stringValue sequenceEdTrackName_" + $track + " $n; deleteUI -window " + $window + ";";
+    button -label "Cancel" -command ("deleteUI -window " + $window + ";");
+    showWindow $window;
+}
+
+global proc populateSequenceEditorPopup(string $editor, string $popup)
+{
+    seqMenuClear($popup);
+    setParent -menu $popup;
+    string $file = $popup + "FileMenu";
+    seqSub($popup, $file, "File");
+    buildSequenceEditorFileMenu($editor, $file);
+    string $edit = $popup + "EditMenu";
+    seqSub($popup, $edit, "Edit");
+    buildSequenceEditorEditMenu($editor, $edit);
+    string $shot = $popup + "ShotMenu";
+    seqSub($popup, $shot, "Shot");
+    buildSequenceEditorShotMenu($editor, $shot);
+    string $playblast = $popup + "PlayblastMenu";
+    seqSub($popup, $playblast, "Playblast");
+    buildSequenceEditorPlayblastMenu($editor, $playblast);
+}
+
+if (!`optionVar -exists sequenceEdRippleMode`) optionVar -intValue sequenceEdRippleMode 0;

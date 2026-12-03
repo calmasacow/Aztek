@@ -1,0 +1,500 @@
+// expressionEdCallbacks: the Expression Editor's callbacks. They keep the editor's lists and filters in step with the
+// scene and turn the Apply, Delete, Clear, New Expression, function and option controls into expression commands.
+//
+// The editor's state lives in the globals expressionEditor.mel defines. A control is touched only when it exists, so
+// these callbacks also run headless and against a window another script built with the same control names.
+
+// --------------------------------------------------------------------------------------------------------------------
+// Small helpers
+
+proc int eecbHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc string eecbText(string $control)
+{
+    if (!eecbHas($control))
+        return "";
+    string $type = "";
+    catchQuiet($type = `objectTypeUI $control`);
+    if ($type == "scrollField")
+        return `scrollField -query -text $control`;
+    if ($type == "textField" || $type == "field")
+        return `textField -query -text $control`;
+    if ($type == "textFieldGrp" || $type == "rowGroupLayout")
+        return `textFieldGrp -query -text $control`;
+    if ($type == "text" || $type == "staticText")
+        return `text -query -label $control`;
+    return "";
+}
+
+proc eecbSetText(string $control, string $value)
+{
+    if (!eecbHas($control))
+        return;
+    string $type = "";
+    catchQuiet($type = `objectTypeUI $control`);
+    if ($type == "scrollField")
+        scrollField -edit -text $value $control;
+    else if ($type == "textField" || $type == "field")
+        textField -edit -text $value $control;
+    else if ($type == "textFieldGrp" || $type == "rowGroupLayout")
+        textFieldGrp -edit -text $value $control;
+    else if ($type == "text" || $type == "staticText")
+        text -edit -label $value $control;
+}
+
+proc eecbInsert(string $text)
+{
+    if (!eecbHas("EEmultiText"))
+        return;
+    scrollField -edit -insertText $text EEmultiText;
+}
+
+proc string eecbSelected(string $list)
+{
+    if (!eecbHas($list))
+        return "";
+    string $items[] = `textScrollList -query -selectItem $list`;
+    return size($items) ? $items[0] : "";
+}
+
+proc int eecbRule(string $rule)
+{
+    string $r = tolower($rule);
+    if ($r == "1" || startsWith($r, "before") || $r == "runtimebeforedynamics" || $r == "runtimebefore")
+        return 1;
+    if ($r == "2" || startsWith($r, "after") || $r == "runtimeafterdynamics" || $r == "runtimeafter")
+        return 2;
+    if ($r == "3" || startsWith($r, "creation"))
+        return 3;
+    return (int)$rule;
+}
+
+proc eecbRefreshLists()
+{
+    global string $gEEnodeMode;
+    global string $gEEcurrSelectedNode;
+    if (`exists EErebuildNodeList`)
+        EErebuildNodeList($gEEnodeMode);
+    if ($gEEcurrSelectedNode != "" && `exists EErebuildAttrList`)
+        EErebuildAttrList($gEEcurrSelectedNode);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Lists and filters
+
+global proc EEactiveListChanged()
+{
+    global string $gEEnodeMode;
+    if (`exists EErebuildNodeList`)
+        EErebuildNodeList($gEEnodeMode);
+}
+
+global proc EEanimatedCB()
+{
+    optionVar -intValue expressionEditorAnimated 1;
+    eecbRefreshLists();
+}
+
+global proc EEattrFilterCB(string $whichFilter)
+{
+    global string $gEEcurrAttrFilter;
+    global string $gEEcurrSelectedNode;
+    $gEEcurrAttrFilter = $whichFilter;
+    if ($gEEcurrSelectedNode != "" && `exists EErebuildAttrList`)
+        EErebuildAttrList($gEEcurrSelectedNode);
+}
+
+global proc EEobjFilterCB(string $whichFilter)
+{
+    global string $gEEcurrNodeFilter;
+    global string $gEEnodeMode;
+    $gEEcurrNodeFilter = $whichFilter;
+    $gEEnodeMode = "object";
+    if (`exists EErebuildNodeList`)
+        EErebuildNodeList("object");
+}
+
+global proc EEselectFilterCB(string $whichMethod)
+{
+    global string $gEEnodeMode;
+    if (`exists EEswitchSelectLayout`)
+        EEswitchSelectLayout($whichMethod);
+    $gEEnodeMode = $whichMethod;
+    if (`exists EErebuildNodeList`)
+        EErebuildNodeList($whichMethod);
+}
+
+global proc EEselectedNodeAttrCB()
+{
+    EEnodeListCB();
+    EEattrListCB();
+}
+
+global proc EEnodeListCB()
+{
+    string $node = eecbSelected("EEnodeList");
+    if ($node != "" && `exists EEnewSelectedNode`)
+        EEnewSelectedNode($node);
+}
+
+global proc EEnodeListDblClickCB()
+{
+    EEnodeListCB();
+}
+
+global proc EEattrListCB()
+{
+    string $attr = eecbSelected("EEattrList");
+    string $node = eecbSelected("EEnodeList");
+    if ($attr == "")
+        return;
+    global string $gEEcurrSelectedNode;
+    if ($node != "")
+        $gEEcurrSelectedNode = $node;
+    if (`exists EEloadNewNodeAttr`)
+        EEloadNewNodeAttr($node, $attr);
+}
+
+global proc EEattrListDblClickCB()
+{
+    EEattrListCB();
+}
+
+global proc EEattributeAdded(string $nodeName, string $attributeName)
+{
+    global string $gEEcurrSelectedNode;
+    if ($nodeName == $gEEcurrSelectedNode && `exists EErebuildAttrList`)
+        EErebuildAttrList($nodeName);
+}
+
+global proc EEattributeRemoved(string $nodeName, string $attributeName)
+{
+    EEattributeAdded($nodeName, $attributeName);
+}
+
+global proc EEnodeAdded(string $nodeName)
+{
+    if (`exists EEaddNodeToList`)
+        EEaddNodeToList($nodeName);
+}
+
+global proc EEnodeRemoved(string $nodeName)
+{
+    if (`exists EEremoveNodeFromList` && $nodeName != "" && `objExists $nodeName`)
+        EEremoveNodeFromList($nodeName, 0);
+    else if (`textScrollList -exists EEnodeList`)
+        catchQuiet(`textScrollList -edit -removeItem $nodeName EEnodeList`);
+}
+
+global proc EEnodeNameChanged(string $oldNodeName, string $newNodeName)
+{
+    global string $gEEcurrSelectedNode;
+    global string $gEEcurrExpressionName;
+    if (`exists EEremoveNodeFromList` && `objExists $oldNodeName`)
+        EEremoveNodeFromList($oldNodeName, 0);
+    else if (`textScrollList -exists EEnodeList`)
+        catchQuiet(`textScrollList -edit -removeItem $oldNodeName EEnodeList`);
+    if (`exists EEaddNodeToList` && `objExists $newNodeName`)
+        EEaddNodeToList($newNodeName);
+    if ($gEEcurrSelectedNode == $oldNodeName)
+        $gEEcurrSelectedNode = $newNodeName;
+    if ($gEEcurrExpressionName == $oldNodeName)
+        $gEEcurrExpressionName = $newNodeName;
+}
+
+global proc EEexpressionCreated(string $expressionName)
+{
+    if ($expressionName == "")
+        return;
+    if (`objExists $expressionName` && `exists EEaddNodeToList`)
+        EEaddNodeToList($expressionName);
+    else if (`textScrollList -exists EEnodeList`)
+        catchQuiet(`textScrollList -edit -append $expressionName EEnodeList`);
+    if (`objExists $expressionName` && `exists EEselectNodeInList`)
+        EEselectNodeInList($expressionName);
+}
+
+global proc EEexpressionEdited(string $expressionName)
+{
+    if ($expressionName == "")
+        return;
+    if (`objExists $expressionName` && `exists EEaddNodeToList`)
+        EEaddNodeToList($expressionName);
+    else if (`textScrollList -exists EEnodeList`)
+        catchQuiet(`textScrollList -edit -append $expressionName EEnodeList`);
+}
+
+global proc EEparticleExpressionCreated(string $which, string $nodeName)
+{
+    EEexpressionCreated($nodeName);
+}
+
+global proc EEparticleExpressionEdited(string $which, string $nodeName)
+{
+    EEexpressionEdited($nodeName);
+}
+
+global proc EEparticleExpressionDeleted(string $which, string $nodeName)
+{
+    EEnodeRemoved($nodeName);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Options
+
+global proc EEeditorCB()
+{
+    global int $gEEcurrentEditor;
+    int $selected = 1;
+    if (eecbHas("EEeditorOM"))
+        catchQuiet($selected = `optionMenu -query -select EEeditorOM`);
+    else if (eecbHas("EEeditorOptionMenu"))
+        catchQuiet($selected = `optionMenu -query -select EEeditorOptionMenu`);
+    $gEEcurrentEditor = $selected;
+    optionVar -intValue expressionEditorCurrentEditor $selected;
+}
+
+global proc EEexecuteOnCB(string $enum)
+{
+    global int $gEEexpressionType;
+    $gEEexpressionType = eecbRule($enum);
+    if (eecbHas("EErulesRBG"))
+        catchQuiet(`radioButtonGrp -edit -select $gEEexpressionType EErulesRBG`);
+}
+
+global proc EErulesCB(string $whichRule)
+{
+    EEexecuteOnCB($whichRule);
+}
+
+global proc EEunitConversionCB(string $thePref)
+{
+    optionVar -stringValue expressionEditorUnitConversion $thePref;
+}
+
+global proc EEreferenceEdtisCB(int $enum)
+{
+    optionVar -intValue expressionEditorReferenceEdits $enum;
+}
+
+global proc EEdefaultNodeCB()
+{
+    string $node = "";
+    string $sel[] = `ls -selection`;
+    if (size($sel))
+        $node = $sel[0];
+    eecbSetText("EEdefNameT", $node);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Apply, delete, clear, new and restore
+
+global proc EEexprNameTextCB()
+{
+    global string $gEEcurrExpressionName;
+    $gEEcurrExpressionName = eecbText("EEexprNameT");
+    if (`exists EEupdateExprList`)
+        EEupdateExprList();
+}
+
+global proc EEapplyCB()
+{
+    global int $gEEcreateMode;
+    global int $gEEobjIsParticle;
+    global int $gEEexpressionType;
+    global string $gEEcurrExpressionName;
+    global string $gEEorigExpressionName;
+
+    string $source = eecbText("EEmultiText");
+    string $name = eecbText("EEexprNameT");
+    if ($name == "")
+        $name = eecbText("EEdefNameT");
+    string $object = eecbText("EEselNameT");
+    if ($name == "")
+        $name = "expression1";
+
+    string $cmd = "";
+    if ($gEEobjIsParticle) {
+        $cmd = "dynExpression -s \"" + `encodeString $source` + "\" ";
+        if ($gEEexpressionType == 3)
+            $cmd += "-creation ";
+        else if ($gEEexpressionType == 2)
+            $cmd += "-runtimeAfterDynamics ";
+        else
+            $cmd += "-runtimeBeforeDynamics ";
+        if ($object != "")
+            $cmd += `match "^[^.]+" $object`;
+        if ($name != "")
+            $cmd += " -n \"" + `encodeString $name` + "\"";
+    } else if (!$gEEcreateMode && $gEEorigExpressionName != "" && `objExists $gEEorigExpressionName`) {
+        $cmd = "expression -edit -string \"" + `encodeString $source` + "\" \"" + `encodeString $gEEorigExpressionName` + "\"";
+    } else {
+        $cmd = "expression -string \"" + `encodeString $source` + "\"";
+        if ($object != "")
+            $cmd += " -object \"" + `encodeString $object` + "\"";
+        $cmd += " -name \"" + `encodeString $name` + "\"";
+        if (eecbHas("EEunitsRBG") && `radioButtonGrp -query -select EEunitsRBG` == 2)
+            $cmd += " -unitConversion none";
+    }
+
+    string $made = "";
+    if (!catchQuiet($made = `eval($cmd)`)) {
+        if ($made != "") {
+            EEexpressionCreated($made);
+            $gEEcurrExpressionName = $made;
+            $gEEorigExpressionName = $made;
+        }
+        if (`exists EEsetEditMode`)
+            EEsetEditMode("Editing Expression");
+    } else
+        warning ("The expression was not applied: " + $cmd);
+}
+
+global proc EEdeleteCB()
+{
+    global string $gEEcurrExpressionName;
+    global string $gEEorigExpressionName;
+    string $name = $gEEcurrExpressionName;
+    if ($name == "")
+        $name = eecbText("EEexprNameT");
+    if ($name == "" || !`objExists $name`) {
+        warning "Pick an expression first.";
+        return;
+    }
+    if (`exists EEremoveNodeFromList`)
+        EEremoveNodeFromList($name, 1);
+    else if (`textScrollList -exists EEnodeList`)
+        catchQuiet(`textScrollList -edit -removeItem $name EEnodeList`);
+    catchQuiet(`delete $name`);
+    $gEEcurrExpressionName = "";
+    $gEEorigExpressionName = "";
+    EEclearExpressionEditor();
+}
+
+global proc EEclearCB()
+{
+    eecbSetText("EEmultiText", "");
+}
+
+global proc EEclearExpressionEditor()
+{
+    eecbSetText("EEmultiText", "");
+    eecbSetText("EEexprNameT", "");
+    eecbSetText("EEdefNameT", "");
+    eecbSetText("EEselNameT", "");
+    if (`exists EEsetCreateMode`)
+        EEsetCreateMode("Creating Expression");
+}
+
+global proc EEresetExpressionEditor()
+{
+    global string $gEEcurrSelectedNode;
+    global string $gEEcurrExpressionName;
+    global string $gEEorigExpressionName;
+    $gEEcurrSelectedNode = "";
+    $gEEcurrExpressionName = "";
+    $gEEorigExpressionName = "";
+    EEclearExpressionEditor();
+    if (`exists EEclearAllControls`)
+        EEclearAllControls();
+    if (`exists EEresetFilterToAll`)
+        EEresetFilterToAll("");
+}
+
+global proc EErestoreCB()
+{
+    global string $gEEorigExpressionName;
+    if ($gEEorigExpressionName == "" || !`objExists $gEEorigExpressionName`) {
+        EEclearCB();
+        return;
+    }
+    string $text = "";
+    catchQuiet($text = `expression -query -string $gEEorigExpressionName`);
+    eecbSetText("EEmultiText", $text);
+}
+
+global proc EEnewExpressionCB(int $launchEditor)
+{
+    global int $gEEcreateMode;
+    global string $gEEcurrExpressionName;
+    global string $gEEorigExpressionName;
+    global int $gEEdoLaunchTextEd;
+    $gEEcreateMode = 1;
+    $gEEcurrExpressionName = "";
+    $gEEorigExpressionName = "";
+    EEclearExpressionEditor();
+    if (`exists EEsetCreateMode`)
+        EEsetCreateMode("Creating Expression");
+    if ($launchEditor) {
+        $gEEdoLaunchTextEd = 1;
+        if (`exists EElaunchEditor`)
+            catchQuiet(`EElaunchEditor("", "", "")`);
+    }
+}
+
+global proc EEcloseCB()
+{
+    if (`window -exists "expressionEditorWin"`)
+        catchQuiet(`deleteUI -window expressionEditorWin`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Function menus
+
+proc eecbInsertPair(string $tableName, int $index)
+{
+    global string $gEEMathFunction[];
+    global string $gEEVectorFunction[];
+    global string $gEEConversionFunction[];
+    global string $gEERandomFunction[];
+    global string $gEEArrayFunction[];
+    string $table[];
+    if ($tableName == "math") $table = $gEEMathFunction;
+    else if ($tableName == "vector") $table = $gEEVectorFunction;
+    else if ($tableName == "conversion") $table = $gEEConversionFunction;
+    else if ($tableName == "random") $table = $gEERandomFunction;
+    else if ($tableName == "array") $table = $gEEArrayFunction;
+    int $at = ($index - 1) * 2;
+    if ($at >= 0 && $at < size($table))
+        eecbInsert($table[$at]);
+}
+
+global proc EEmathFuncCB(int $index)
+{
+    eecbInsertPair("math", $index);
+}
+
+global proc EEvectFuncCB(int $index)
+{
+    eecbInsertPair("vector", $index);
+}
+
+global proc EEconvFuncCB(int $index)
+{
+    eecbInsertPair("conversion", $index);
+}
+
+global proc EErandFuncCB(int $index)
+{
+    eecbInsertPair("random", $index);
+}
+
+global proc EEarrayFuncCB(int $index)
+{
+    eecbInsertPair("array", $index);
+}
+
+global proc EEcurveFuncCB(int $index)
+{
+    global string $gEECurveFunction[];
+    int $at = ($index - 1) * 3 + 1;
+    if ($at >= 0 && $at < size($gEECurveFunction))
+        eecbInsert($gEECurveFunction[$at]);
+}
+
+// The tables are there even when the editor window hasn't been built.
+if (`exists EEinitializeFunctionTables`)
+    EEinitializeFunctionTables();

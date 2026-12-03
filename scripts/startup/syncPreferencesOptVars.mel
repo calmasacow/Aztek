@@ -1,0 +1,655 @@
+// syncPreferencesOptVars: keeps the Preferences pages and their optionVars in step. Each page has its own procedure:
+// "save" writes the page's controls into its optionVars, "load" (also "restore", "read" and "get") puts the optionVars
+// back into the controls. A control that is not on screen is left alone, so a page can be synced before or after it is
+// built. The entries are the direct optionVar bindings the page builders already use; commands that keep their state
+// elsewhere (units, sound, snapping) have small procedures of their own.
+//
+// The optionVar names, control names and entry order are Aztek's own reading of the pages in createPrefWndUI.mel.
+
+global string $gPrefsSyncEntries[] = {
+    "prefsSyncAppearance|showHomeScreenOnStartup|ShowHomeScreenOnStartupChk|check|-",
+    "prefsSyncAppearance|showHomeMenubarIcon|ShowHomeMenubarIconChk|check|-",
+    "prefsSyncAppearance|showIconsInMenus|iconsInMenusCheck|check|-",
+    "prefsSyncAppearance|commandLineHoldFocus|focusCheck|check|-",
+    "prefsSyncAppearance|fastOutlinerSelection|fastOutlinerSelection|check|-",
+    "prefsSyncAppearance|whatsNewHighlighting|highlightWhatsNewChk|check|-",
+    "prefsSyncAppearance|whatsNewHighlightColor|whatsNewHighlightColorSlider|color|-",
+    "prefsSyncElements|channelsLayersSeparate|channelsLayersSeparatePrefChk|check|-",
+    "prefsSyncElements|savePanelLayoutsWithFile|saveConfig|check|-",
+    "prefsSyncElements|restorePanelLayouts|openConfig|check|-",
+    "prefsSyncElements|useNewSceneLayout|newConfig1|radio|1:0",
+    "prefsSyncElements|useNewSceneLayout|newConfig2|radio|1:1",
+    "prefsSyncElements|newSceneLayout|configOpts|menu|-",
+    "prefsSyncElements|resetModelViewsOnNewScene|ResetModelViewsOnNewScene|check|-",
+    "prefsSyncWindows|inViewMessageEnable|prefsInViewMessageEnable|check|-",
+    "prefsSyncWindows|inViewMessageAssistEnable|prefsInViewMessageAssistEnable|check|-",
+    "prefsSyncWindows|inViewMessageStatusEnable|prefsInViewMessageStatusEnable|check|-",
+    "prefsSyncWindows|inViewMessageDisplayTime|prefsInViewMessageDisplayTime|float|-",
+    "prefsSyncWindows|inViewMessageFontSize|prefsInViewMessageFontSize|int|-",
+    "prefsSyncWindows|inViewMessageOpacity|prefsInViewMessageOpacity|int|-",
+    "prefsSyncWindows|popupHelpMode|popupHelpMode|check|-",
+    "prefsSyncWindows|popupSimpleHelpMode|popupSimpleHelpMode|check|-",
+    "prefsSyncDisplay|enableSwatchRendering|swatchRenderingCBG|check|-",
+    "prefsSyncDisplay|generateUVTilePreviewsOnSceneLoad|generateUvTilePreviewCBG|check|-",
+    "prefsSyncDisplay|vp2PauseState|startVp2PausedCBG|check|-",
+    "prefsSyncBluePencil|bluePencilDisableGhostingDuringPlayback|prefsBluePencilDisableGhostingDuringPlayback|check|-",
+    "prefsSyncBluePencil|bluePencilTimeControlRangeMoveEnabled|prefsBluePencilTimeControlRangeMoveEnabled|check|-",
+    "prefsSyncBluePencil|bluePencilIgnore2dPanZoom|prefsBluePencilIgnore2dPanZoom|check|-",
+    "prefsSyncManips|defaultShowManipulator|defaultManipOpts|menusel|-",
+    "prefsSyncManips|manipShowPenumbraDecayRegions|penumbraDecayRegions|check|-",
+    "prefsSyncManips|channelBoxInitialManipulator|channelBoxManipSettings_rbg|radio|1:0,2:1,3:2",
+    "prefsSyncAnim|keepKeysAtCurrentFrame|timeSliderUpdateKeys|check|-",
+    "prefsSyncAnim|roundRangesToWholeValue|timeSliderRoundRangesToValue|check|-",
+    "prefsSyncAnim|showPlaybackFields|showPlaybackFields|check|-",
+    "prefsSyncAnim|bluePencilTimelineFrameDisplay|showBluePencilFrames|radio|1:2,2:1,3:0",
+    "prefsSyncAnim|timeSliderShowUpstreamKeys|timeSliderShowUpstreamKeys|check|-",
+    "prefsSyncAnim|channelsTimelineSync|timeSliderChannelBoxSync|check|-",
+    "prefsSyncAnim|scaleKeyAutoSnap|snapToWholeFrame|check|-",
+    "prefsSyncModeling|prefOutputGeometryType|modelWithType5|radio|1:-1",
+    "prefsSyncModeling|prefNurbsInteractionMode|modelWithTools3|radio|1:-1",
+    "prefsSyncModeling|polyAutoConvertAction|polyAutoConvert|check|-",
+    "prefsSyncModeling|polyCreateMeshesSingleSided|polyCreateMeshSingleSided|check|-",
+    "prefsSyncModeling|polyAutoInstallAction|polySmartCommandSettings|check|-",
+    "prefsSyncModeling|polyAutoShowColorPerVertex|polyConvertDisplay|check|-",
+    "prefsSyncModeling|polyKeepFacesTogether|polyKeepFacesTogether|check|-",
+    "prefsSyncModeling|polyDefaultTangentSpace|polyDefaultRightHandedTangentSpace|radio|1:0",
+    "prefsSyncModeling|polyDefaultTangentSpace|polyDefaultLeftHandedTangentSpace|radio|1:2",
+    "prefsSyncModeling|polyDefaultTangentSpace|polyDefaultTangentsDetectUVWindingOrder|radio|1:0",
+    "prefsSyncModeling|polyDefaultTangentSpace|polyDefaultTangentsIgnoreUVWindingOrder|radio|1:1",
+    "prefsSyncModeling|polyDefaultTangentSpaceNormals|polyDefaultTangentSpaceNormals|check|-",
+    "prefsSyncModeling|polyDefaultTangentSmoothingAngle|polyDefaultTangentSmoothingAngle|float|-",
+    "prefsSyncModeling|polyUseMikktspaceTangents|polyUseMikktspaceTangents|check|-",
+    "prefsSyncModeling|disableRenaming3dPaintTextures|threeDeePaintRenameTextures|check|-",
+    "prefsSyncNodeEditor|nodeEdGridVisibility|nodeEdPrefDisplayG|check|-",
+    "prefsSyncNodeEditor|nodeEdGridSnapping|nodeEdPrefDisplayGS|check|-",
+    "prefsSyncNodeEditor|nodeEdShowTransforms|nodeEdPrefDisplayT|check|-",
+    "prefsSyncNodeEditor|nodeEdExtendToShapes|nodeEdPrefDisplayETS|check|-",
+    "prefsSyncNodeEditor|nodeEdShowUnitConversions|nodeEdPrefDisplayUC|check|-",
+    "prefsSyncNodeEditor|nodeEdShowNamespace|nodeEdPrefDisplaySN|check|-",
+    "prefsSyncNodeEditor|nodeEdUseAssetsAndPublishedAttributes|nodeEdPrefDisplayUA|check|-",
+    "prefsSyncNodeEditor|nodeEdSyncedSelection|nodeEdPrefUpdateOS|check|-",
+    "prefsSyncNodeEditor|nodeEdAddNewNodes|nodeEdPrefUpdateONC|check|-",
+    "prefsSyncNodeEditor|nodeEdConnectedGraphingMode|nodeEdPrefUpdateCGM|check|-",
+    "prefsSyncNodeEditor|nodeEdTraversalDepthLimit|nodeEdPrefTraversalDepth|int|-",
+    "prefsSyncHypershade|HypershadeGridVisibility|hypershadePrefDisplayG|check|-",
+    "prefsSyncHypershade|HypershadeGridSnap|hypershadePrefDisplayGS|check|-",
+    "prefsSyncKeys|gpuOverride|gpuOverrideChkBx|check|-",
+    "prefsSyncKeys|prepopulateController|controllerPrePopCbx|check|-",
+    "prefsSyncKeys|rotationInterpolationDefault|rotationInterpolationDefaultOptions|menusel|-",
+    "prefsSyncKeys|hikRotationInterpolationDefault|hikRotationInterpolationDefaultOptions|menusel|-",
+    "prefsSyncKeys|animBlendingOpt|alwaysBlendOpt|radio|1:1",
+    "prefsSyncKeys|animBlendingOpt|blendExceptConstraintsOpt|radio|1:2",
+    "prefsSyncKeys|animBlendingOpt|neverBlendOpt|radio|1:0",
+    "prefsSyncKeys|animBlendBrokenInputOpt|animBlendToCurrentValueOpt|radio|1:1",
+    "prefsSyncKeys|animBlendBrokenInputOpt|animBlendToIdentityOpt|radio|1:2",
+    "prefsSyncKeys|graphEdSnapToAdjacentValues|graphEdSnapToAdjacentValuesChk|check|-",
+    "prefsSyncKeys|graphEdLmbMovesSelections|graphEdLmbMovesSelectionsChk|check|-",
+    "prefsSyncKeys|graphEdConstantFalloffFallback|graphEdConstantFalloffFallbackChk|check|-",
+    "prefsSyncKeys|graphEdDisplayAssets|graphEdDisplayAssetsChk|check|-",
+    "prefsSyncKeys|stackedCurvesSpace|graphEdStackedViewSpace|float|-",
+    "prefsSyncKeys|graphEditorAutoFit|graphEdAutoFrameChk|check|-",
+    "prefsSyncKeys|graphEditorAutoFitTime|graphEdAutoFrameTimeChk|check|-",
+    "prefsSyncKeys|graphEditorAutoKeySize|graphEdAutoAutoKeySizeChk|check|-",
+    "prefsSyncKeys|graphEditorKeyScale|graphEdKeyScale|float|-",
+    "prefsSyncKeys|graphEditorKeyMinScale|graphEdKeyMinScale|float|-",
+    "prefsSyncKeys|graphEditorTangentHandleScale|graphEdTangentHandleScale|float|-",
+    "prefsSyncKeys|graphEditorTangentLineThickness|graphEdTangentLineThickness|float|-",
+    "prefsSyncKeys|animEdHideTimeMarkerDuringPlayback|graphEdPlaybackHideTimeMarkerChk|check|-",
+    "prefsSyncKeys|graphEditorZoomOnCursor|graphEdZoomOnCursorChk|check|-",
+    "prefsSyncKeys|dopeSheetZoomOnCursor|dopeSheetZoomOnCursorChk|check|-",
+    "prefsSyncKeys|timeEditorHUD|timeEditorHUDChk|check|-",
+    "prefsSyncKeys|timeEditorAllowConstraintsOverride|timeEditorAllowConstraintsOverrideChk|check|-",
+    "prefsSyncKeys|animEdCadenceLineFreq|animEdCadenceLineFreq|float|-",
+    "prefsSyncKeys|animEdZeroCadenceLine|animEdZeroCadenceLine|float|-",
+    "prefsSyncRigging|deformationSelectionComponentTags|rigDeformationSelectionComponentTagsChk|check|-",
+    "prefsSyncKeys|seqDoubleClickMayaFrameRange|seqMayaFrameRangeChk|check|-",
+    "prefsSyncKeys|seqDoubleClickSelectCamera|seqSelectCamChk|check|-",
+    "prefsSyncKeys|seqDoubleClickFrameShot|seqFrameShotChk|check|-",
+    "prefsSyncKeys|seqDoubleClickSoloTrack|seqSoloTrackChk|check|-",
+    "prefsSyncKeys|seqDoubleClickSetSequenceTime|sequenceTimeOpt|radio|1:0",
+    "prefsSyncKeys|seqDoubleClickSetSequenceTime|sequenceTimeCursorOpt|radio|1:1",
+    "prefsSyncKeys|seqDoubleClickSetSequenceTime|sequenceTimeShotStartOpt|radio|1:2",
+    "prefsSyncKeys|seqDoubleClickSetTimeRange|sequenceTRShotOpt|radio|1:1",
+    "prefsSyncKeys|seqDoubleClickSetTimeRange|sequenceTRSeqOpt|radio|1:2",
+    "prefsSyncKeys|seqDoubleClickSetTimeRange|sequenceTRDoNothningOpt|radio|1:3",
+    "prefsSyncFileReferences|refLockEditable|refLockEditableChk|check|-",
+    "prefsSyncSearch|autoFillLastCommand|autoFillLastCmdChk|check|-",
+    "prefsSyncSearch|showHistoryOnEmptySearchField|showHistoryOnEmptySFChk|check|-",
+    "prefsSyncSearch|includeCommandsInSearch|includeCmdsInSearchChk|check|-",
+    "prefsSyncSearch|includeKeywordsInResult|includeKeywordsInResultChk|check|-",
+    "prefsSyncSelect|ChannelBox_ClearSelectionOnObjectSelectionChange|modsCBG8|check|-",
+    "prefsSyncAssets|containerSelRootsInOutliner|containerSelectionCheckBox|check|-",
+    "prefsSyncAssets|containerChanBoxMaxWithTemplate|containerMaxWithTemplate|int|-",
+    "prefsSyncAssets|containerChanBoxMaxNoTemplate|containerMaxWithoutTemplate|int|-",
+    "prefsSyncAssets|containerFlatViewCap|containerAeGroupSize|int|-",
+    "prefsSyncCamera|defaultCameraNearClipValue|DefaultCameraNearClipValue|float|-",
+    "prefsSyncCamera|defaultCameraFarClipValue|DefaultCameraFarClipValue|float|-",
+    "prefsSyncCamera|animateRoll|animatedCameraFitViewCheckBox|check|-",
+    "prefsSyncCamera|animateRollFitAll|animatedCameraFitViewAllCheckBox|check|-",
+    "prefsSyncCamera|animateRollGotoBookmark|animatedCameraBookmarksCheckBox|check|-",
+    "prefsSyncCamera|animateRollNextLastCameraView|animatedCameraNextLastCameraViewCheckBox|check|-",
+    "prefsSyncCamera|totalAnimateRollTime|animatedCameraTotalAnimateTimeFloatField|float|-",
+    "prefsSyncCamera|defaultFitFactor|viewFitDefaultFactorFloatField|float|-",
+    "prefsSyncCamera|fitClipPlanes|viewFitClipPlanesCheckBox|check|-",
+    "prefsSyncViewCube|animateRollViewCompass|viewCubeAnimatedTransitions|check|-",
+    "prefsSyncRendering|assignUseMaterialTemplates|renderAssignUseMaterialTemplatesChk|check|-",
+    "prefsSyncFileIO|RecentFilesMaxSize|RecentFilesMaxSize|int|-",
+    "prefsSyncFileIO|RecentBackupsMaxSize|RecentBackupsMaxSize|int|-",
+    "prefsSyncFileIO|RecentProjectsMaxSize|RecentProjectsMaxSize|int|-",
+    "prefsSyncFileIO|autoSaveEnable|autoSaveEnable|check|-",
+    "prefsSyncFileIO|autoSavePrompt|autoSavePrompt|check|-",
+    "prefsSyncFileIO|autoSaveLimitBackups|autoSaveLimitBackups|check|-",
+    "prefsSyncFileIO|autoSaveMaxBackups|autoSaveMaxBackups|int|-",
+    "prefsSyncFileIO|autoSaveInterval|autoSaveInterval|int|-",
+    "prefsSyncFileIO|displayCrashInfo|crashDisplayInfoCBG|check|-",
+    "prefsSyncFileIO|FileDialogStyle|fileDialogPrefsRBG|radio|1:1,2:2",
+    "prefsSyncFileIO|FileDialogHideExtension|fileDialogHideExtensionsCBG|check|-",
+    "prefsSyncFileIO|canSuppressFileOpenErrorDialog|fileSuppressErrorDialogCBG|check|-",
+    "prefsSyncFileIO|displayLayerMerge|layerMerge|radio|1:0,2:1,3:2",
+    "prefsSyncFileIO|fileIgnoreVersion|fileIgnoreVersionCBG|check|-",
+    "prefsSyncFileIO|scriptEditorEncodingUtf8|encodingSePythonOptions|menusel|-",
+    "prefsSyncFileIO|scriptEditorAddPep263Header|encodingSePep263HeaderCBG|check|-",
+    "prefsSyncModules|loadDynamics|packCBG1|check|-",
+    "prefsSyncModules|loadPaintEffects|packCBG8|check|-",
+    "prefsSyncOpenMaya|apiPrefLazyLoading|lazyLoadingCheck|radio|1:1,2:0",
+    "prefsSyncOpenMaya|apiPrefOldPluginWarning|oldPluginWarningCheck|radio|1:1,2:0",
+    "prefsSyncSafeModeMELSecPrefs|SafeModeOption|TrustCenterSwitchRB|radio|1:1,2:0",
+    "prefsSyncSafeModeMELSecPrefs|SafeModeDefaultCommandsAction|TrustCenterDefaultActionRB|radio|1:1,2:2",
+    "prefsSyncSafeModeMELSecPrefs|SafeModeAllowGlobalProc|SafeModeAllowGlobalProcCheckbox|check|-",
+    "prefsSyncSafeModePythonSecPrefs|SafeModeGlobalPy|SfMdRBGlobalPyModSwitch|radio|1:2,2:1,3:0",
+    "prefsSyncSafeModePythonSecPrefs|SafeModeBuiltInCheck|SfMdSwitchRBBuiltIn|radio|1:1,2:0",
+    "prefsSyncSafeModePythonSecPrefs|SafeModeDefaultBuiltinAction|SfMdDefaultActionRBBuiltinsMod|radio|1:1,2:2",
+    "prefsSyncSafeModePythonSecPrefs|SafeModeImportOption|SfMdSwitchRBImportMod|radio|1:1,2:0",
+    "prefsSyncSafeModePythonSecPrefs|SafeModeDefaultImportAction|SfMdDefaultActionRBimportMod|radio|1:1,2:2",
+    "prefsSyncSafeModePlugSecPrefs|TrustCenterPathOption|TrustCenterPathSwitchRB|radio|1:1,2:0",
+    "prefsSyncSafeModePlugSecPrefs|TrustCenterPathAction|TrustCenterPathDefaultActionRB|radio|1:1,2:2",
+    "prefsSyncTrustCenter|SafeModeGlobal|SfMdRBGeneralModSwitch|radio|1:1,2:2,3:0",
+    "prefsSyncTrustCenter|SafeModeExecUserSetupScript|SafeModeStartupScrPermScrCheckbox|check|-",
+    "prefsSyncTrustCenter|SafeModeUserSetupHashOption|SafeModeStartupHashCheckbox|check|-",
+    "prefsSyncTrustCenter|SafeModeLogFileFormat|SfMdRBLogFileFormat|radio|1:0,2:1",
+    "prefsSyncSaveActions|saveActionsPreferences|saveActionsPreferencesOption|check|-",
+    "prefsSyncSaveActions|saveActionsScriptEditor|saveActionsScriptEditorOption|check|-",
+    "prefsSyncCommandPortDefault|commandportOpenByDefault|commandportOpenByDefaultCheckBox|check|-",
+    "prefsSyncCommandPortDefault|commandportDefaultName|commandportDefaultNameTextField|text|-",
+    "prefsSyncRigging|deformationUseComponentTags|rigDeformationUseComponentTagsChk|check|-",
+    "prefsSyncModelingToolkit|qdNoModifierKeys|MT_LMBOM|menusel|-",
+    "prefsSyncModelingToolkit|qdShiftModifierKeys|MT_shiftPlusLMBOM|menusel|-",
+    "prefsSyncModelingToolkit|qdControlModifierKeys|MT_ctrlPlusLMBOM|menusel|-",
+    "prefsSyncModelingToolkit|qdControlShiftModifierKeys|MT_ctrlPlusShiftPlusLMBOM|menusel|-",
+    "prefsSyncModelingToolkit|qdTabModifierKeys|MT_tabPlusLMBOM|menusel|-",
+};
+
+proc int prefsSyncLoadMode(string $mode)
+{
+    return ($mode == "load" || $mode == "restore" || $mode == "read" || $mode == "get" || $mode == "set"
+        || $mode == "0");
+}
+
+proc int prefsSyncSaveMode(string $mode)
+{
+    return ($mode == "save" || $mode == "write" || $mode == "store" || $mode == "update" || $mode == "1");
+}
+
+proc int prefsSyncCheckIndex(string $kind)
+{
+    string $digit = `match "[0-9]$" $kind`;
+    if ($digit == "")
+        return 1;
+    return (int)$digit;
+}
+
+proc int prefsSyncHasControl(string $kind, string $control)
+{
+    if (startsWith($kind, "check") || $kind == "iconcheck")
+        return (`checkBoxGrp -exists $control` || `checkBox -exists $control` || `iconTextCheckBox -exists $control`);
+    if ($kind == "int")
+        return (`intFieldGrp -exists $control` || `intSliderGrp -exists $control` || `intField -exists $control`);
+    if ($kind == "float")
+        return (`floatFieldGrp -exists $control` || `floatSliderGrp -exists $control` || `floatField -exists $control`);
+    if ($kind == "text")
+        return (`textFieldGrp -exists $control` || `textField -exists $control`);
+    if ($kind == "menu" || $kind == "menusel")
+        return (`optionMenuGrp -exists $control` || `optionMenu -exists $control`);
+    if ($kind == "color")
+        return `colorSliderGrp -exists $control`;
+    if ($kind == "radio")
+        return `radioButtonGrp -exists $control`;
+    return 0;
+}
+
+proc int prefsSyncRadioValue(string $map, int $selected)
+{
+    string $pairs[];
+    tokenize $map "," $pairs;
+    for ($pair in $pairs) {
+        string $parts[];
+        if (`tokenize $pair ":" $parts` < 2)
+            continue;
+        if ((int)$parts[0] == $selected)
+            return (int)$parts[1];
+    }
+    return 0;
+}
+
+proc int prefsSyncRadioSelect(string $map, int $value)
+{
+    string $pairs[];
+    tokenize $map "," $pairs;
+    for ($pair in $pairs) {
+        string $parts[];
+        if (`tokenize $pair ":" $parts` < 2)
+            continue;
+        if ((int)$parts[1] == $value)
+            return (int)$parts[0];
+    }
+    return 0;
+}
+
+proc prefsSyncApply(string $mode, string $var, string $control, string $kind, string $extra)
+{
+    int $load = prefsSyncLoadMode($mode);
+    int $save = prefsSyncSaveMode($mode);
+    if (!$load && !$save)
+        return;
+    if (!prefsSyncHasControl($kind, $control))
+        return;
+    if ($load && !`optionVar -exists $var`)
+        return;
+
+    if (startsWith($kind, "check") || $kind == "iconcheck") {
+        int $index = prefsSyncCheckIndex($kind);
+        if ($save) {
+            int $value = 0;
+            if (`checkBoxGrp -exists $control`)
+                $value = (int)`eval("checkBoxGrp -query -value" + $index + " " + $control)`;
+            else if (`checkBox -exists $control`)
+                $value = (int)`checkBox -query -value $control`;
+            else
+                $value = (int)`iconTextCheckBox -query -value $control`;
+            optionVar -intValue $var $value;
+        }
+        if ($load) {
+            int $value = `optionVar -query $var`;
+            if (`checkBoxGrp -exists $control`)
+                eval("checkBoxGrp -edit -value" + $index + " " + $value + " " + $control);
+            else if (`checkBox -exists $control`)
+                checkBox -edit -value $value $control;
+            else
+                iconTextCheckBox -edit -value $value $control;
+        }
+    } else if ($kind == "int") {
+        if ($save) {
+            int $value = 0;
+            if (`intFieldGrp -exists $control`)
+                $value = (int)`intFieldGrp -query -value1 $control`;
+            else if (`intSliderGrp -exists $control`)
+                $value = (int)`intSliderGrp -query -value $control`;
+            else
+                $value = (int)`intField -query -value $control`;
+            optionVar -intValue $var $value;
+        }
+        if ($load) {
+            int $value = `optionVar -query $var`;
+            if (`intFieldGrp -exists $control`)
+                intFieldGrp -edit -value1 $value $control;
+            else if (`intSliderGrp -exists $control`)
+                intSliderGrp -edit -value $value $control;
+            else
+                intField -edit -value $value $control;
+        }
+    } else if ($kind == "float") {
+        if ($save) {
+            float $value = 0;
+            if (`floatFieldGrp -exists $control`)
+                $value = (float)`floatFieldGrp -query -value1 $control`;
+            else if (`floatSliderGrp -exists $control`)
+                $value = (float)`floatSliderGrp -query -value $control`;
+            else
+                $value = (float)`floatField -query -value $control`;
+            optionVar -floatValue $var $value;
+        }
+        if ($load) {
+            float $value = `optionVar -query $var`;
+            if (`floatFieldGrp -exists $control`)
+                floatFieldGrp -edit -value1 $value $control;
+            else if (`floatSliderGrp -exists $control`)
+                floatSliderGrp -edit -value $value $control;
+            else
+                floatField -edit -value $value $control;
+        }
+    } else if ($kind == "text") {
+        if ($save) {
+            string $value = "";
+            if (`textFieldGrp -exists $control`)
+                $value = `textFieldGrp -query -text $control`;
+            else
+                $value = `textField -query -text $control`;
+            optionVar -stringValue $var $value;
+        }
+        if ($load) {
+            string $value = `optionVar -query $var`;
+            if (`textFieldGrp -exists $control`)
+                textFieldGrp -edit -text $value $control;
+            else
+                textField -edit -text $value $control;
+        }
+    } else if ($kind == "menu") {
+        if ($save) {
+            string $value = "";
+            if (`optionMenuGrp -exists $control`)
+                $value = `optionMenuGrp -query -value $control`;
+            else
+                $value = `optionMenu -query -value $control`;
+            optionVar -stringValue $var $value;
+        }
+        if ($load) {
+            string $value = `optionVar -query $var`;
+            if (`optionMenuGrp -exists $control`)
+                optionMenuGrp -edit -value $value $control;
+            else
+                optionMenu -edit -value $value $control;
+        }
+    } else if ($kind == "menusel") {
+        if ($save) {
+            int $value = 0;
+            if (`optionMenuGrp -exists $control`)
+                $value = (int)`optionMenuGrp -query -select $control`;
+            else
+                $value = (int)`optionMenu -query -select $control`;
+            optionVar -intValue $var $value;
+        }
+        if ($load) {
+            int $value = `optionVar -query $var`;
+            if (`optionMenuGrp -exists $control`)
+                optionMenuGrp -edit -select $value $control;
+            else
+                optionMenu -edit -select $value $control;
+        }
+    } else if ($kind == "color") {
+        if ($save) {
+            float $rgb[] = `colorSliderGrp -query -rgbValue $control`;
+            if (size($rgb) >= 3)
+                optionVar -floatValue3 $var $rgb[0] $rgb[1] $rgb[2];
+        }
+        if ($load) {
+            float $rgb[] = `optionVar -query $var`;
+            if (size($rgb) >= 3)
+                colorSliderGrp -edit -rgbValue $rgb[0] $rgb[1] $rgb[2] $control;
+        }
+    } else if ($kind == "radio") {
+        if ($save) {
+            int $selected = `radioButtonGrp -query -select $control`;
+            optionVar -intValue $var (prefsSyncRadioValue($extra, $selected));
+        }
+        if ($load) {
+            int $value = `optionVar -query $var`;
+            int $selected = prefsSyncRadioSelect($extra, $value);
+            if ($selected > 0)
+                radioButtonGrp -edit -select $selected $control;
+        }
+    }
+}
+
+proc prefsSyncPage(string $page, string $mode)
+{
+    global string $gPrefsSyncEntries[];
+    for ($entry in $gPrefsSyncEntries) {
+        string $parts[];
+        if (`tokenize $entry "|" $parts` < 5)
+            continue;
+        if ($parts[0] != $page)
+            continue;
+        string $extra = ($parts[4] == "-") ? "" : $parts[4];
+        prefsSyncApply($mode, $parts[1], $parts[2], $parts[3], $extra);
+    }
+}
+
+global proc prefsSyncAdvanced(string $mode)
+{
+    prefsSyncPage("prefsSyncAdvanced", $mode);
+}
+
+global proc prefsSyncAnim(string $mode)
+{
+    prefsSyncPage("prefsSyncAnim", $mode);
+}
+
+global proc prefsSyncAppearance(string $mode)
+{
+    prefsSyncPage("prefsSyncAppearance", $mode);
+}
+
+global proc prefsSyncAssets(string $mode)
+{
+    prefsSyncPage("prefsSyncAssets", $mode);
+}
+
+global proc prefsSyncCamera(string $mode)
+{
+    prefsSyncPage("prefsSyncCamera", $mode);
+}
+
+global proc prefsSyncCommandPortDefault(string $mode)
+{
+    prefsSyncPage("prefsSyncCommandPortDefault", $mode);
+}
+
+global proc prefsSyncDisplay(string $mode)
+{
+    prefsSyncPage("prefsSyncDisplay", $mode);
+}
+
+global proc prefsSyncDyn(string $mode)
+{
+    prefsSyncPage("prefsSyncDyn", $mode);
+}
+
+global proc prefsSyncElements(string $mode)
+{
+    prefsSyncPage("prefsSyncElements", $mode);
+}
+
+global proc prefsSyncFileIO(string $mode)
+{
+    prefsSyncPage("prefsSyncFileIO", $mode);
+}
+
+global proc prefsSyncFileReferences(string $mode)
+{
+    prefsSyncPage("prefsSyncFileReferences", $mode);
+}
+
+global proc prefsSyncFonts(string $mode)
+{
+    prefsSyncPage("prefsSyncFonts", $mode);
+}
+
+global proc prefsSyncKeys(string $mode)
+{
+    prefsSyncPage("prefsSyncKeys", $mode);
+}
+
+global proc prefsSyncKin(string $mode)
+{
+    prefsSyncPage("prefsSyncKin", $mode);
+}
+
+global proc prefsSyncManips(string $mode)
+{
+    prefsSyncPage("prefsSyncManips", $mode);
+}
+
+global proc prefsSyncModeling(string $mode)
+{
+    prefsSyncPage("prefsSyncModeling", $mode);
+}
+
+global proc prefsSyncModelingToolkit(string $mode)
+{
+    prefsSyncPage("prefsSyncModelingToolkit", $mode);
+}
+
+global proc prefsSyncModules(string $mode)
+{
+    prefsSyncPage("prefsSyncModules", $mode);
+}
+
+global proc prefsSyncNodeEditor(string $mode)
+{
+    prefsSyncPage("prefsSyncNodeEditor", $mode);
+}
+
+global proc prefsSyncNURBS(string $mode)
+{
+    prefsSyncPage("prefsSyncNURBS", $mode);
+}
+
+global proc prefsSyncOpenMaya(string $mode)
+{
+    prefsSyncPage("prefsSyncOpenMaya", $mode);
+}
+
+global proc prefsSyncPolys(string $mode)
+{
+    prefsSyncPage("prefsSyncPolys", $mode);
+}
+
+global proc prefsSyncRigging(string $mode)
+{
+    prefsSyncPage("prefsSyncRigging", $mode);
+}
+
+global proc prefsSyncSelect(string $mode)
+{
+    prefsSyncPage("prefsSyncSelect", $mode);
+}
+
+global proc prefsSyncSteeringWheel(string $mode)
+{
+    prefsSyncPage("prefsSyncSteeringWheel", $mode);
+}
+
+global proc prefsSyncSubdivs(string $mode)
+{
+    prefsSyncPage("prefsSyncSubdivs", $mode);
+}
+
+global proc prefsSyncViewCube(string $mode)
+{
+    prefsSyncPage("prefsSyncViewCube", $mode);
+}
+
+global proc prefsSyncWindows(string $mode)
+{
+    prefsSyncPage("prefsSyncWindows", $mode);
+}
+
+
+// Settings keeps the world axis and the modelling tolerances in commands, not in the page's optionVars.
+global proc prefsSyncSettings(string $mode)
+{
+    int $load = prefsSyncLoadMode($mode);
+    int $save = prefsSyncSaveMode($mode);
+    if ($save) {
+        optionVar -stringValue prefsSyncUpAxis `upAxis -query -axis`;
+        if (`floatSliderGrp -exists posTolFloatSliderGrp`)
+            optionVar -floatValue prefsSyncLinearTolerance `floatSliderGrp -query -value posTolFloatSliderGrp`;
+        if (`floatSliderGrp -exists tanTolFloatSliderGrp`)
+            optionVar -floatValue prefsSyncAngularTolerance `floatSliderGrp -query -value tanTolFloatSliderGrp`;
+    }
+    if ($load) {
+        if (`optionVar -exists prefsSyncUpAxis`) {
+            string $axis = `optionVar -query prefsSyncUpAxis`;
+            catchQuiet(`upAxis -axis $axis`);
+        }
+        if (`optionVar -exists prefsSyncLinearTolerance` && `floatSliderGrp -exists posTolFloatSliderGrp`)
+            floatSliderGrp -edit -value `optionVar -query prefsSyncLinearTolerance` posTolFloatSliderGrp;
+        if (`optionVar -exists prefsSyncAngularTolerance` && `floatSliderGrp -exists tanTolFloatSliderGrp`)
+            floatSliderGrp -edit -value `optionVar -query prefsSyncAngularTolerance` tanTolFloatSliderGrp;
+    }
+}
+
+// Sound is the time slider's waveform display.
+global proc prefsSyncSound(string $mode)
+{
+    global string $gPlayBackSlider;
+    if ($gPlayBackSlider == "" || !`timeControl -exists $gPlayBackSlider`)
+        return;
+    int $load = prefsSyncLoadMode($mode);
+    int $save = prefsSyncSaveMode($mode);
+    if ($save) {
+        string $wave = `timeControl -query -waveform $gPlayBackSlider`;
+        optionVar -stringValue timeSliderSoundDisplay $wave;
+    }
+    if ($load && `optionVar -exists timeSliderSoundDisplay`) {
+        string $wave = `optionVar -query timeSliderSoundDisplay`;
+        catchQuiet(`timeControl -edit -waveform $wave $gPlayBackSlider`);
+    }
+}
+
+// Snapping is kept by snapMode.
+global proc prefsSyncSnap(string $mode)
+{
+    int $load = prefsSyncLoadMode($mode);
+    int $save = prefsSyncSaveMode($mode);
+    if ($save) {
+        if (`checkBoxGrp -exists useSnapCBG1`)
+            optionVar -intValue snapUseTolerance `checkBoxGrp -query -value1 useSnapCBG1`;
+        if (`intSliderGrp -exists snapToleranceSG`)
+            optionVar -intValue snapTolerance `intSliderGrp -query -value snapToleranceSG`;
+        if (`intSliderGrp -exists snapUVToleranceSG`)
+            optionVar -intValue snapUVTolerance `intSliderGrp -query -value snapUVToleranceSG`;
+        if (`intSliderGrp -exists snapMagnetSG`)
+            optionVar -intValue snapEdgeMagnet `intSliderGrp -query -value snapMagnetSG`;
+        if (`floatSliderGrp -exists snapMagnetToleranceSG`)
+            optionVar -floatValue snapEdgeMagnetTolerance `floatSliderGrp -query -value snapMagnetToleranceSG`;
+    }
+    if ($load) {
+        if (`optionVar -exists snapUseTolerance` && `checkBoxGrp -exists useSnapCBG1`)
+            checkBoxGrp -edit -value1 `optionVar -query snapUseTolerance` useSnapCBG1;
+        if (`optionVar -exists snapTolerance` && `intSliderGrp -exists snapToleranceSG`)
+            intSliderGrp -edit -value `optionVar -query snapTolerance` snapToleranceSG;
+        if (`optionVar -exists snapUVTolerance` && `intSliderGrp -exists snapUVToleranceSG`)
+            intSliderGrp -edit -value `optionVar -query snapUVTolerance` snapUVToleranceSG;
+        if (`optionVar -exists snapEdgeMagnet` && `intSliderGrp -exists snapMagnetSG`)
+            intSliderGrp -edit -value `optionVar -query snapEdgeMagnet` snapMagnetSG;
+        if (`optionVar -exists snapEdgeMagnetTolerance` && `floatSliderGrp -exists snapMagnetToleranceSG`)
+            floatSliderGrp -edit -value `optionVar -query snapEdgeMagnetTolerance` snapMagnetToleranceSG;
+    }
+}
+
+// Every page, in the order the Preferences window lists them.
+global proc syncPreferencesOptVars(string $mode)
+{
+    prefsSyncAppearance($mode);
+    prefsSyncElements($mode);
+    prefsSyncWindows($mode);
+    prefsSyncDisplay($mode);
+    prefsSyncNURBS($mode);
+    prefsSyncPolys($mode);
+    prefsSyncSubdivs($mode);
+    prefsSyncFonts($mode);
+    prefsSyncManips($mode);
+    prefsSyncSettings($mode);
+    prefsSyncAnim($mode);
+    prefsSyncModeling($mode);
+    prefsSyncModelingToolkit($mode);
+    prefsSyncNodeEditor($mode);
+    prefsSyncKeys($mode);
+    prefsSyncFileReferences($mode);
+    prefsSyncSelect($mode);
+    prefsSyncSnap($mode);
+    prefsSyncSound($mode);
+    prefsSyncKin($mode);
+    prefsSyncAssets($mode);
+    prefsSyncCamera($mode);
+    prefsSyncViewCube($mode);
+    prefsSyncSteeringWheel($mode);
+    prefsSyncDyn($mode);
+    prefsSyncAdvanced($mode);
+    prefsSyncFileIO($mode);
+    prefsSyncModules($mode);
+    prefsSyncOpenMaya($mode);
+    prefsSyncCommandPortDefault($mode);
+    prefsSyncRigging($mode);
+}

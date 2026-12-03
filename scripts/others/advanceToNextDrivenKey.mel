@@ -1,0 +1,107 @@
+// advanceToNextDrivenKey: steps the drivers of driven keys to their next ("next") or previous ("prev") key, so the
+// driven channels show the pose keyed there. $attribute is a driven channel ("node.attr"), or an attribute name taken
+// on each selected object; empty, every driven channel of the selection is used. A driver already at its last key (or
+// its first, going back) stays.
+
+// The driven-key curve from $driver to $driven, directly or through the blendWeighted node several drivers share, or
+// "" with none.
+global proc string getAnimCurve(string $driver, string $driven)
+{
+    string $curves[] = `listConnections -s 1 -d 0 -type animCurve $driven`;
+    string $blends[] = `listConnections -s 1 -d 0 -type blendWeighted $driven`;
+    for ($b in $blends) {
+        string $more[] = `listConnections -s 1 -d 0 -type animCurve $b`;
+        $curves = stringArrayCatenate($curves, $more);
+    }
+    for ($c in $curves) {
+        if (`isConnected -iuc $driver ($c + ".input")`)
+            return $c;
+    }
+    return "";
+}
+
+// The key of $animCrv after ("next") or before ("prev") the driver's value, or the value itself with none there.
+proc float nextDrivenValue(string $advanceFlag, string $animCrv, float $now)
+{
+    float $keys[] = `keyframe -q -fc $animCrv`;
+    int $back = ($advanceFlag == "prev" || $advanceFlag == "previous");
+    float $best = $now;
+    int $found = 0;
+    for ($k in $keys) {
+        if ($back ? ($k < $now - 1e-6 && (!$found || $k > $best)) : ($k > $now + 1e-6 && (!$found || $k < $best))) {
+            $best = $k;
+            $found = 1;
+        }
+    }
+    return $best;
+}
+
+proc string curveDriver(string $animCrv)
+{
+    string $in[] = `listConnections -p 1 -s 1 -d 0 -scn 1 ($animCrv + ".input")`;
+    return size($in) ? $in[0] : "";
+}
+
+// Sets the driver of $animCrv to the curve's next ("next") or previous ("prev") key.
+global proc nextDrivenAdvance(string $advanceFlag, string $animCrv)
+{
+    string $driver = curveDriver($animCrv);
+    if ($driver == "")
+        error ("nextDrivenAdvance: " + $animCrv + " has no driver.");
+    float $now = `getAttr $driver`;
+    float $to = nextDrivenValue($advanceFlag, $animCrv, $now);
+    if ($to != $now)
+        setAttr $driver $to;
+}
+
+global proc advanceToNextDrivenKey(string $advanceFlag, string $attribute)
+{
+    if ($advanceFlag != "next" && $advanceFlag != "prev" && $advanceFlag != "previous")
+        error ("advanceToNextDrivenKey: \"" + $advanceFlag + "\" is neither next nor prev.");
+    string $driven[];
+    if (`gmatch $attribute "*.*"`) {
+        $driven[0] = $attribute;
+    } else {
+        string $objs[] = `ls -sl -o`;
+        for ($o in $objs) {
+            string $attrs[];
+            if ($attribute != "") {
+                clear $attrs;
+                $attrs[0] = $attribute;
+            } else {
+                $attrs = `listAttr -k $o`;
+            }
+            for ($a in $attrs) {
+                if (`attributeQuery -ex -n $o $a`)
+                    $driven[size($driven)] = $o + "." + $a;
+            }
+        }
+    }
+    // Each driver moves once, to the nearest key of any of its curves.
+    string $drivers[];
+    float $targets[];
+    for ($d in $driven) {
+        string $from[] = `setDrivenKeyframe -q -dr $d`;
+        for ($drv in $from) {
+            string $c = getAnimCurve($drv, $d);
+            if ($c == "")
+                continue;
+            float $now = `getAttr $drv`;
+            float $to = nextDrivenValue($advanceFlag, $c, $now);
+            if ($to == $now)
+                continue;
+            int $at = -1;
+            for ($i = 0; $i < size($drivers); $i++)
+                if ($drivers[$i] == $drv) $at = $i;
+            if ($at < 0) {
+                $at = size($drivers);
+                $drivers[$at] = $drv;
+                $targets[$at] = $to;
+            } else if (($advanceFlag == "next") ? ($to < $targets[$at]) : ($to > $targets[$at])) {
+                $targets[$at] = $to;
+            }
+        }
+    }
+    for ($i = 0; $i < size($drivers); $i++)
+        setAttr $drivers[$i] $targets[$i];
+}

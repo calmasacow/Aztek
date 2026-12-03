@@ -1,0 +1,54 @@
+// nodeEditorPanel through the bundled script, with no display: the panel, options, tabs, menus and graph actions.
+
+source nodeEditorPanel;
+
+nodeEditorPanel "neBatch";
+if (!`window -exists neBatchWindow`)
+    error "nodeEditorPanel did not make its window.";
+if (!`nodeEditor -exists neBatchNodeEditorEd`)
+    error "nodeEditorPanel did not make its editor.";
+
+nodeEdIntOption "neBatchNodeEditorEd" "traversalDepthLimit" 3;
+if (`nodeEditor -q -traversalDepthLimit neBatchNodeEditorEd` != 3)
+    error "nodeEdIntOption did not set the depth.";
+nodeEdTraversalDepthLimit "neBatchNodeEditorEd" "increase" "";
+if (`nodeEditor -q -traversalDepthLimit neBatchNodeEditorEd` != 4)
+    error "nodeEdTraversalDepthLimit did not increase the depth.";
+nodeEdShowShapes "neBatchNodeEditorEd" 1 1;
+if (!`nodeEditor -q -showShapes neBatchNodeEditorEd`)
+    error "nodeEdShowShapes did not show the shapes.";
+
+nodeEdCreateTab "neBatchNodeEditorEd";
+if (`size($gNodeEdTabs)` != 1)
+    error "nodeEdCreateTab did not make a tab.";
+nodeEdRenameTab "neBatchNodeEditorEd";
+nodeEdCloseTab "neBatchNodeEditorEd";
+if (`size($gNodeEdTabs)` != 0)
+    error "nodeEdCloseTab did not close the tab.";
+
+popupMenu neBatchHelp;
+nodeEdBuildContextHelpItems "ne" "neBatchHelp";
+if (`menu -q -numberOfItems neBatchHelp` != 1)
+    error "nodeEdBuildContextHelpItems did not build its item.";
+popupMenu neBatchDisplay;
+nodeEdCreateDisplayMarkingMenu "neBatchNodeEditorEd" "neBatchDisplay";
+if (`menu -q -numberOfItems neBatchDisplay` != 6)
+    error "nodeEdCreateDisplayMarkingMenu did not build its items.";
+
+polyCube -n box;
+select -r box;
+nodeEdAddSelected "neBatchNodeEditorEd";
+nodeEdCopy;
+nodeEdCut;
+nodeEdPaste;
+if (`nodeEdCreateNodeCommand("transform")` == "")
+    error "nodeEdCreateNodeCommand did not answer.";
+
+string $state = `nodeEdSaveStateCallback("neBatch")`;
+if (!`gmatch $state "neBatch:*"`)
+    error "nodeEdSaveStateCallback did not save the state.";
+if (`nodeEdShowDisplayMarkingMenu("neBatchNodeEditorEd", "neBatchDisplay")` != 1)
+    error "nodeEdShowDisplayMarkingMenu did not show the menu.";
+nodeEditorToggleBookmarkIcons 1 "neBatchNodeEditorEd";
+nodeEdToggleTitleMode "neBatchNodeEditorEd";
+nodeEdFrameLayout "neBatchNodeEditorEd";

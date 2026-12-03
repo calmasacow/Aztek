@@ -1,0 +1,161 @@
+// updatePrefWndUI: the refresh procedures each Preferences page calls. They find the controls named after their
+// optionVars and put the saved values back into them. The safety-mode and renderer helpers sit beside the pages.
+
+proc int prefsGetInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string prefsGetString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+// Refresh every control whose name begins with the page's prefix.
+proc prefsUpdatePage(string $page)
+{
+    string $names[] = `optionVar -list`;
+    int $at = 0;
+    while ($at < size($names)) {
+        string $name = $names[$at];
+        if (`startsWith $name $page` && `control -exists $name`) {
+            string $kind = `objectTypeUI $name`;
+            if ($kind == "checkBox" || $kind == "checkBoxGrp") {
+                checkBoxGrp -edit -v1 (prefsGetInt($name, 0) != 0) $name;
+            } else if ($kind == "textField" || $kind == "textFieldGrp" || $kind == "rowGroupLayout") {
+                textFieldGrp -edit -text (prefsGetString($name, "")) $name;
+            } else if ($kind == "intFieldGrp" || $kind == "intSliderGrp") {
+                intFieldGrp -edit -value (prefsGetInt($name, 0)) $name;
+            } else if ($kind == "floatFieldGrp" || $kind == "floatSliderGrp") {
+                floatFieldGrp -edit -value (prefsGetInt($name, 0)) $name;
+            } else if ($kind == "optionMenuGrp") {
+                optionMenuGrp -edit -select (prefsGetInt($name, 1)) $name;
+            }
+        }
+        $at++;
+    }
+    string $suffixes[] = { "Name", "Value", "Enabled", "Field", "Text", "Menu", "Option", "Path", "Directory", "Color" };
+    for ($suffix in $suffixes) {
+        string $name = $page + $suffix;
+        if (`optionVar -exists $name` && `control -exists $name`) {
+            string $kind = `objectTypeUI $name`;
+            if ($kind == "checkBox" || $kind == "checkBoxGrp") {
+                checkBoxGrp -edit -v1 (prefsGetInt($name, 0) != 0) $name;
+            } else if ($kind == "textField" || $kind == "textFieldGrp" || $kind == "rowGroupLayout") {
+                textFieldGrp -edit -text (prefsGetString($name, "")) $name;
+            } else if ($kind == "intFieldGrp" || $kind == "intSliderGrp") {
+                intFieldGrp -edit -value (prefsGetInt($name, 0)) $name;
+            } else if ($kind == "floatFieldGrp" || $kind == "floatSliderGrp") {
+                floatFieldGrp -edit -value (prefsGetInt($name, 0)) $name;
+            }
+        }
+    }
+    optionVar -intValue ("prefsUpdated" + $page) (prefsGetInt("prefsUpdated" + $page, 0) + 1);
+}
+
+global proc prefsUpdate()
+{
+    prefsUpdatePage("Prefs");
+    prefsUpdatePage("General");
+    optionVar -intValue prefsUpdatedAll (prefsGetInt("prefsUpdatedAll", 0) + 1);
+}
+
+global proc prefsUpdateAdvanced() { prefsUpdatePage("Advanced"); }
+global proc prefsUpdateAnim() { prefsUpdatePage("Anim"); }
+global proc prefsUpdateAppearance() { prefsUpdatePage("Appearance"); }
+global proc prefsUpdateAssets() { prefsUpdatePage("Assets"); }
+global proc prefsUpdateBluePencil() { prefsUpdatePage("BluePencil"); }
+global proc prefsUpdateCamera() { prefsUpdatePage("Camera"); }
+global proc prefsUpdateColorManagement() { prefsUpdatePage("ColorManagement"); }
+global proc prefsUpdateCommandPortDefaults() { prefsUpdatePage("CommandPortDefaults"); }
+global proc prefsUpdateDisplay() { prefsUpdatePage("Display"); }
+global proc prefsUpdateDyn() { prefsUpdatePage("Dyn"); }
+global proc prefsUpdateElements() { prefsUpdatePage("Elements"); }
+global proc prefsUpdateElementsEditors() { prefsUpdatePage("ElementsEditors"); }
+global proc prefsUpdateExternalApps() { prefsUpdatePage("ExternalApps"); }
+global proc prefsUpdateFileIO() { prefsUpdatePage("FileIO"); }
+global proc prefsUpdateFileReferences() { prefsUpdatePage("FileReferences"); }
+global proc prefsUpdateFonts() { prefsUpdatePage("Fonts"); }
+global proc prefsUpdateHypershade() { prefsUpdatePage("Hypershade"); }
+global proc prefsUpdateKeys() { prefsUpdatePage("Keys"); }
+global proc prefsUpdateKin() { prefsUpdatePage("Kin"); }
+global proc prefsUpdateManips() { prefsUpdatePage("Manips"); }
+global proc prefsUpdateModeling() { prefsUpdatePage("Modeling"); }
+global proc prefsUpdateModules() { prefsUpdatePage("Modules"); }
+global proc prefsUpdateNodeEditor() { prefsUpdatePage("NodeEditor"); }
+global proc prefsUpdateNURBS() { prefsUpdatePage("NURBS"); }
+global proc prefsUpdateOpenMaya() { prefsUpdatePage("OpenMaya"); }
+global proc prefsUpdatePolys() { prefsUpdatePage("Polys"); }
+global proc prefsUpdateRendering() { prefsUpdatePage("Rendering"); }
+global proc prefsUpdateSaveActions() { prefsUpdatePage("SaveActions"); }
+global proc prefsUpdateSearch() { prefsUpdatePage("Search"); }
+global proc prefsUpdateSelect() { prefsUpdatePage("Select"); }
+global proc prefsUpdateSettings() { prefsUpdatePage("Settings"); }
+global proc prefsUpdateSnap() { prefsUpdatePage("Snap"); }
+global proc prefsUpdateSound() { prefsUpdatePage("Sound"); }
+global proc prefsUpdateSteeringWheel() { prefsUpdatePage("SteeringWheel"); }
+global proc prefsUpdateSubdivs() { prefsUpdatePage("Subdivs"); }
+global proc prefsUpdateTrustCenter() { prefsUpdatePage("TrustCenter"); }
+global proc prefsUpdateViewCube() { prefsUpdatePage("ViewCube"); }
+global proc prefsUpdateWindows() { prefsUpdatePage("Windows"); }
+
+// Safety mode: enable or disable a control or a group of controls.
+global proc safeModeEnableControls(string $controlId, int $iOn)
+{
+    if (`control -exists $controlId`) {
+        control -edit -enable ($iOn != 0) $controlId;
+    }
+    optionVar -intValue ("safeModeControl_" + $controlId) $iOn;
+}
+
+global proc sfmdGlobalOptUpdate(int $iOn)
+{
+    optionVar -intValue SafeModeGlobalOpt $iOn;
+}
+
+global proc sfmdMELCmdsUpdate()
+{
+    optionVar -intValue sfmdMELCmdsVersion (prefsGetInt("sfmdMELCmdsVersion", 0) + 1);
+    if (`control -exists SafeModeAllowGlobalProcCheckbox`) {
+        checkBox -edit -value (prefsGetInt("SafeModeAllowGlobalProc", 1) != 0) SafeModeAllowGlobalProcCheckbox;
+    }
+}
+
+global proc sfmdPlugUpdate()
+{
+    optionVar -intValue sfmdPlugVersion (prefsGetInt("sfmdPlugVersion", 0) + 1);
+}
+
+global proc sfmdPythonUpdate()
+{
+    optionVar -intValue sfmdPythonVersion (prefsGetInt("sfmdPythonVersion", 0) + 1);
+    string $list[];
+    if (`optionVar -exists SafeModeImportModulesList`) {
+        $list = `optionVar -query SafeModeImportModulesList`;
+    }
+    if (`control -exists SfMdTextScrollMdlsList`) {
+        textScrollList -edit -removeAll SfMdTextScrollMdlsList;
+        for ($item in $list) {
+            textScrollList -edit -append $item SfMdTextScrollMdlsList;
+        }
+    }
+}
+
+global proc updateViewportRendererMenu(string $renderingEngine)
+{
+    optionVar -stringValue viewportRendererMenuCurrent $renderingEngine;
+    if (`menu -exists viewportRendererMenu`) {
+        menu -edit -deleteAllItems viewportRendererMenu;
+        string $renderers[];
+        catchQuiet($renderers = `modelEditor -query -rls modelPanel4`);
+        for ($renderer in $renderers) {
+            menuItem -label $renderer -radioButton ($renderer == $renderingEngine);
+        }
+    }
+}

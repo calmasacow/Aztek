@@ -802,6 +802,8 @@ fn conversion(s: &mut Session, a: &Args) -> CmdResult {
         let item = parse_item(g, &text)?;
         // Components of a kind the -f flags leave out stay out.
         let allowed = |flag: &str| !from_any || a.bool(flag);
+        // UVs named: -uvShell grows from them rather than from every UV at their points.
+        let mut from_maps: Option<Vec<Index>> = None;
         let (mesh, from, ids): (NodeId, K, Vec<Index>) = match item {
             Item::Mesh(m) => {
                 let Some(c) = crate::modifiers::cage(g, m) else { continue };
@@ -820,6 +822,7 @@ fn conversion(s: &mut Session, a: &Args) -> CmdResult {
             Item::Face(m, i) if allowed("fromFace") => (m, K::Face, i),
             Item::Map(m, i) if allowed("fromUV") => {
                 let Some(c) = crate::modifiers::cage(g, m) else { continue };
+                from_maps = Some(i.clone());
                 let t = crate::uv_ops::topo(&c);
                 let corners = corners_of_maps(&t, &i);
                 let p: Vec<Index> = corners.iter().map(|&k| c.corner_point(k)).collect();
@@ -870,6 +873,20 @@ fn conversion(s: &mut Session, a: &Args) -> CmdResult {
                         maps.insert(t.corner_map[c.find_corner(f, p) as usize]);
                     }
                 }
+                // -uvShell: the whole UV shells of those UVs.
+                if a.bool("uvShell") {
+                    if let Some(named) = &from_maps {
+                        maps = named.iter().copied().collect();
+                    }
+                    let shells: BTreeSet<Index> = maps.iter().filter_map(|&m| t.maps.get(m as usize)).flatten().filter_map(|&k| t.face_shell.get(c.corner_face(k) as usize).copied()).collect();
+                    maps = shells.iter().filter_map(|&sh| t.shells.get(sh as usize)).flatten().flat_map(|&f| c.face_corners(f)).map(|k| t.corner_map[k as usize]).collect();
+                }
+                // -border: only those on a UV border, an edge where the UVs split or the mesh ends.
+                if a.bool("border") {
+                    let on_split = |k: Index| [c.corner_edge(k), c.corner_edge(c.corner_prev(k))].iter().any(|&e| t.split.get(e as usize).copied().unwrap_or(false));
+                    maps.retain(|&m| t.maps.get(m as usize).is_some_and(|ks| ks.iter().any(|&k| on_split(k))));
+                }
+                maps.remove(&aztek_geo::INVALID);
                 let list: Vec<Index> = maps.into_iter().collect();
                 out.extend(component_list(&s.graph, mesh, "map", &list, false));
             } else {

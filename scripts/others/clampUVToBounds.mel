@@ -1,0 +1,20 @@
+// clampUVToBounds: brings each selected UV outside the rectangle from ($umin, $vmin) to ($umax, $vmax) onto its
+// nearest edge. UVs inside it stay where they are.
+
+global proc clampUVToBounds(float $umin, float $vmin, float $umax, float $vmax)
+{
+    string $uvs[] = `filterExpand -sm 35 -ex true -fp true`;
+    if (size($uvs) == 0) {
+        warning "clampUVToBounds: select the UVs to keep in bounds.";
+        return;
+    }
+    if ($umin > $umax || $vmin > $vmax)
+        error "clampUVToBounds: each minimum has to be no greater than its maximum.";
+    for ($item in $uvs) {
+        float $uv[] = `polyEditUV -q $item`;
+        float $u = `clamp $umin $umax $uv[0]`;
+        float $v = `clamp $vmin $vmax $uv[1]`;
+        if ($u != $uv[0] || $v != $uv[1])
+            polyEditUV -r 1 -u ($u - $uv[0]) -v ($v - $uv[1]) $item;
+    }
+}

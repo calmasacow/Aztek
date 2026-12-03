@@ -1,0 +1,602 @@
+// showEditor: the Attribute Editor's MEL surface. Aztek's Attribute Editor is native, so the window, tab and template
+// procedures select the node, open the native editor and keep the view/menu state; the template builders are recorded
+// as partial with the native editor in SCRIPT_GAPS.md.
+
+global string $gAECurrentNode = "";
+global string $gAEGlobalView = "";
+global string $gAELocalViews[];
+global string $gAELocalNodes[];
+global int $gAEDisplayEmpty = 0;
+global int $gAEListType = 0;
+global int $gAEShowNotes = 0;
+global int $gAEShowViewLabels = 1;
+global string $gAETabMarker = "";
+
+proc string _aeLeaf(string $path)
+{
+    string $prefix = `match ".*\\|" $path`;
+    if ($prefix != "")
+        return `substring $path (size($prefix) + 1) (size($path))`;
+    return $path;
+}
+
+proc _aeShow()
+{
+    if (`exists showAttributeEditor`)
+        catchQuiet(`showAttributeEditor 1`);
+    else if (`exists AttributeEditor`)
+        catchQuiet(`AttributeEditor`);
+}
+
+proc string _aeMenu(string $parent, string $label, string $name)
+{
+    setParent -menu $parent;
+    return `menuItem -subMenu true -label $label $name`;
+}
+
+proc _aeItem(string $label, string $command)
+{
+    return `menuItem -label $label -command $command`;
+}
+
+global proc showEditor(string $node)
+{
+    global string $gAECurrentNode;
+    if ($node != "" && `objExists $node`) {
+        select -replace $node;
+        $gAECurrentNode = $node;
+    }
+    `_aeShow`;
+}
+
+global proc showEditorNoPopup(string $node)
+{
+    showEditor $node;
+}
+
+global proc showEditorExact(string $nodeName)
+{
+    showEditor $nodeName;
+}
+
+global proc showEditorExactHistoryNode(string $selection, string $nodeName)
+{
+    if ($selection != "" && `objExists $selection`)
+        select -replace $selection;
+    showEditor $nodeName;
+}
+
+global proc showEditorSetListType(string $listType)
+{
+    global int $gAEListType;
+    string $types[] = {"selected", "history", "all"};
+    for ($i = 0; $i < size($types); $i++)
+        if ($types[$i] == $listType) $gAEListType = $i;
+}
+
+global proc showEditorShowMenu(string $showMenu)
+{
+    if (`menu -exists $showMenu` || `popupMenu -exists $showMenu`)
+        catchQuiet(`menu -edit -postMenuCommand "AEbuildViewsMenu $showMenu" $showMenu`);
+}
+
+global proc changeAEVisibility(int $newState)
+{
+    if (`exists setAttributeEditorVisible`)
+        catchQuiet(`setAttributeEditorVisible $newState`);
+}
+
+global proc autoUpdateAttrEd()
+{
+    int $on = (`optionVar -exists autoUpdateAttrEd`) ? `optionVar -q autoUpdateAttrEd` : 1;
+    optionVar -intValue autoUpdateAttrEd (!$on);
+}
+
+global proc paneSizeAttrEd()
+{
+    optionVar -intValue paneSizeAttrEd (`optionVar -exists paneSizeAttrEd` ? `optionVar -q paneSizeAttrEd` : 0);
+}
+
+// ---- Views ----
+
+global proc setGlobalView(string $globalView)
+{
+    global string $gAEGlobalView;
+    $gAEGlobalView = $globalView;
+    optionVar -stringValue aeGlobalView $globalView;
+}
+
+global proc setLocalView(string $viewName, string $thisNode, int $updateVar)
+{
+    global string $gAELocalViews[];
+    global string $gAELocalNodes[];
+    int $at = -1;
+    for ($i = 0; $i < size($gAELocalNodes); $i++)
+        if ($gAELocalNodes[$i] == $thisNode) $at = $i;
+    if ($at < 0) {
+        $at = size($gAELocalNodes);
+        $gAELocalNodes[$at] = $thisNode;
+    }
+    $gAELocalViews[$at] = $viewName;
+    if ($updateVar)
+        optionVar -stringValue ("aeLocalView_" + $thisNode) $viewName;
+}
+
+global proc string getLocalView(string $activeView, string $node)
+{
+    global string $gAELocalViews[];
+    global string $gAELocalNodes[];
+    for ($i = 0; $i < size($gAELocalNodes); $i++)
+        if ($gAELocalNodes[$i] == $node) return $gAELocalViews[$i];
+    string $saved = "";
+    catchQuiet($saved = `optionVar -q ("aeLocalView_" + $node)`);
+    return ($saved != "") ? $saved : $activeView;
+}
+
+global proc AEbuildGlobalViewsMenu(string $globalViewMenu)
+{
+    if (!`popupMenu -exists $globalViewMenu`)
+        popupMenu $globalViewMenu;
+    setParent -menu $globalViewMenu;
+    menuItem -label "Object" -command "setGlobalView \"Object\"";
+    menuItem -label "Material" -command "setGlobalView \"Material\"";
+    menuItem -label "Texture" -command "setGlobalView \"Texture\"";
+}
+
+global proc AEbuildViewsMenu(string $viewMenu)
+{
+    if (!`popupMenu -exists $viewMenu`)
+        popupMenu $viewMenu;
+    setParent -menu $viewMenu;
+    menuItem -label "Object" -command "setLocalView \"Object\" `AEcurrentNode` 1";
+    menuItem -label "Shape" -command "setLocalView \"Shape\" `AEcurrentNode` 1";
+    menuItem -label "History" -command "setLocalView \"History\" `AEcurrentNode` 1";
+    menuItem -label "Global" -command "AEbuildGlobalViewsMenu \"" + $viewMenu + "\"";
+}
+
+global proc string AEcurrentNode()
+{
+    global string $gAECurrentNode;
+    if ($gAECurrentNode != "")
+        return $gAECurrentNode;
+    string $selected[] = `ls -sl`;
+    return (size($selected) > 0) ? $selected[0] : "";
+}
+
+global proc AEsetDisplayToEmpty()
+{
+    global int $gAEDisplayEmpty;
+    $gAEDisplayEmpty = 1;
+    optionVar -intValue aeDisplayEmpty 1;
+}
+
+global proc AEsetDisplayToNodes()
+{
+    global int $gAEDisplayEmpty;
+    $gAEDisplayEmpty = 0;
+    optionVar -intValue aeDisplayEmpty 0;
+}
+
+global proc int AEisDisplayEmpty()
+{
+    global int $gAEDisplayEmpty;
+    return $gAEDisplayEmpty;
+}
+
+// ---- Node helpers ----
+
+global proc string[] AEgetRelatedNodes(string $node)
+{
+    string $out[];
+    if (!`objExists $node`)
+        return $out;
+    string $parents[] = `listRelatives -parent -path $node`;
+    string $children[] = `listRelatives -children -path $node`;
+    string $shapes[] = `listRelatives -shapes -path $node`;
+    string $history[] = `listHistory $node`;
+    string $future[] = `listHistory -future true $node`;
+    for ($list in {"parents", "children", "shapes", "history", "future"}) {
+        string $items[];
+        if ($list == "parents") $items = $parents;
+        else if ($list == "children") $items = $children;
+        else if ($list == "shapes") $items = $shapes;
+        else if ($list == "history") $items = $history;
+        else $items = $future;
+        for ($item in $items)
+            if (!stringArrayContains($item, $out)) $out[size($out)] = $item;
+    }
+    return $out;
+}
+
+global proc string[] AEfilterUnwantedNodes(string $array[], int $inPairs)
+{
+    string $out[];
+    for ($i = 0; $i < size($array); $i++) {
+        string $node = $array[$i];
+        if ($inPairs && $i % 2 == 1)
+            continue;
+        if ($node == "" || `gmatch $node "*_unwanted"`)
+            continue;
+        $out[size($out)] = $node;
+    }
+    return $out;
+}
+
+global proc string[] AEmaxRelatedNodes(string $array[])
+{
+    string $out[];
+    int $best = -1;
+    for ($node in $array) {
+        int $count = size(`AEgetRelatedNodes($node)`);
+        if ($count > $best) {
+            $best = $count;
+            $out = {$node};
+        }
+    }
+    return $out;
+}
+
+global proc string AENodeTypeFormName(string $node, string $nodeType)
+{
+    string $type = $nodeType;
+    if ($type == "" && `objExists $node`)
+        $type = `nodeType $node`;
+    return $type + "Form";
+}
+
+global proc string AEvalidatedTemplateName(string $node, string $templateName)
+{
+    if ($templateName != "")
+        return $templateName;
+    string $type = `objExists $node` ? `nodeType $node` : $node;
+    return "AE" + $type + "Template";
+}
+
+global proc int AEisCustomLayout(string $nodeTypeForm)
+{
+    return `optionVar -exists ("aeCustomLayout_" + $nodeTypeForm)` ? `optionVar -q ("aeCustomLayout_" + $nodeTypeForm)` : 0;
+}
+
+global proc string[] AEextractUfePathStrings(string $array[])
+{
+    string $out[];
+    for ($item in $array) {
+        if (`AEIsNodeUfePathString($item)`)
+            $out[size($out)] = $item;
+    }
+    return $out;
+}
+
+global proc int AEIsNodeUfePathString(string $node)
+{
+    return `gmatch $node "*|*"`;
+}
+
+global proc string AEUFENodeName(string $pathStr)
+{
+    string $parts[];
+    tokenize $pathStr "|" $parts;
+    return (size($parts) > 0) ? $parts[size($parts) - 1] : $pathStr;
+}
+
+// ---- Tab and template surface ----
+
+global proc AEbuildAllTabs(string $node)
+{
+    global string $gAECurrentNode;
+    $gAECurrentNode = $node;
+    if (`objExists $node`)
+        select -replace $node;
+    `_aeShow`;
+}
+
+global proc AEbuildControls()
+{
+    // The native editor builds the controls; this keeps the procedure for template callers.
+}
+
+global proc AEbuildTabHeader(string $node, string $parent)
+{
+    setParent $parent;
+    string $type = "";
+    if ($node != "" && `objExists $node`)
+        $type = `nodeType $node`;
+    text -label (`_aeLeaf($node)` + "  " + $type) -align "left" aeTabHeader;
+}
+
+global proc AEattachEditor(string $formLayoutName)
+{
+    if (`formLayout -exists $formLayoutName`)
+        catchQuiet(`formLayout -edit -attachForm aeAttrEditor 0 0 0 0 $formLayoutName`);
+}
+
+global proc createAEWindow(string $node, string $listType)
+{
+    global string $gAECurrentNode;
+    $gAECurrentNode = $node;
+    string $window = "aeWindow1";
+    if (`window -exists $window`)
+        catchQuiet(`deleteUI -window $window`);
+    window -title ("Attribute Editor: " + $node) -widthHeight 420 500 $window;
+    formLayout aeForm;
+    columnLayout -adjustableColumn true;
+    AEbuildTabHeader $node aeForm;
+    AEbuildControls;
+    showWindow $window;
+}
+
+global proc createAEWindowContents(string $parent, string $node, string $listType)
+{
+    setParent $parent;
+    string $layout = "aeWindowContents";
+    int $n = 1;
+    while (`control -exists $layout`) {
+        $layout = "aeWindowContents" + $n;
+        $n++;
+    }
+    columnLayout -adjustableColumn true $layout;
+    AEbuildTabHeader $node $layout;
+}
+
+global proc createAETabInWindow(string $tab, string $windowName)
+{
+    if (`window -exists $windowName`) {
+        setParent $windowName;
+        columnLayout -adjustableColumn true $tab;
+    }
+}
+
+global proc copyAEWindow()
+{
+    createAEWindow `AEcurrentNode` "selected";
+}
+
+global proc string rebuildCopiedAEWindow(string $parent, string $node)
+{
+    string $layout = $parent + "CopiedAE";
+    createAEWindowContents $parent $node "selected";
+    return $layout;
+}
+
+global proc updateAEButtons(string $aeDockControl)
+{
+    if (`control -exists $aeDockControl`)
+        catchQuiet(`button -edit -enable true $aeDockControl`);
+}
+
+global proc updateTearOffTitle(string $windowName, string $edLayout)
+{
+    if (`window -exists $windowName`) {
+        string $node = `AEcurrentNode`;
+        catchQuiet(`window -edit -title ("Attribute Editor: " + $node) $windowName`);
+    }
+}
+
+global proc refreshCurrentTemplate()
+{
+    `_aeShow`;
+}
+
+global proc refreshCustomTemplate()
+{
+    `_aeShow`;
+}
+
+global proc resetAEGlobalVariables()
+{
+    global string $gAECurrentNode;
+    global string $gAEGlobalView;
+    global string $gAELocalViews[];
+    global string $gAELocalNodes[];
+    global int $gAEDisplayEmpty;
+    global int $gAEShowNotes;
+    global int $gAEShowViewLabels;
+    global string $gAETabMarker;
+    $gAECurrentNode = "";
+    $gAEGlobalView = "";
+    clear $gAELocalViews;
+    clear $gAELocalNodes;
+    $gAEDisplayEmpty = 0;
+    $gAEShowNotes = 0;
+    $gAEShowViewLabels = 1;
+    $gAETabMarker = "";
+}
+
+global proc setTabMarker(string $nodeType, string $prefNode)
+{
+    global string $gAETabMarker;
+    $gAETabMarker = ($prefNode != "") ? $prefNode : $nodeType;
+    optionVar -stringValue aeTabMarker $gAETabMarker;
+}
+
+global proc toggleNotes(int $showNotes)
+{
+    global int $gAEShowNotes;
+    $gAEShowNotes = ($showNotes != 0);
+    optionVar -intValue aeShowNotes $gAEShowNotes;
+}
+
+global proc toggleViewLabels(int $showViewLabels)
+{
+    global int $gAEShowViewLabels;
+    $gAEShowViewLabels = ($showViewLabels != 0);
+    optionVar -intValue aeShowViewLabels $gAEShowViewLabels;
+}
+
+// ---- Menus ----
+
+global proc showEditorAttrMenu()
+{
+    AEbuildViewsMenu "aeAttrMenu";
+}
+
+global proc showEditorCreateMenu()
+{
+    if (!`popupMenu -exists aeCreateMenu`)
+        popupMenu aeCreateMenu;
+    setParent -menu aeCreateMenu;
+    menuItem -label "Attribute" -command "showAddAttrWin";
+    menuItem -label "Custom Attribute" -command "showAddAttrWin";
+}
+
+global proc showEditorDisplayMenu()
+{
+    if (!`popupMenu -exists aeDisplayMenu`)
+        popupMenu aeDisplayMenu;
+    setParent -menu aeDisplayMenu;
+    menuItem -label "Notes" -command "toggleNotes 1";
+    menuItem -label "View Labels" -command "toggleViewLabels 1";
+    menuItem -label "Hide Empty" -command "AEsetDisplayToEmpty";
+    menuItem -label "Show Nodes" -command "AEsetDisplayToNodes";
+}
+
+global proc showEditorFocusMenu()
+{
+    if (!`popupMenu -exists aeFocusMenu`)
+        popupMenu aeFocusMenu;
+    setParent -menu aeFocusMenu;
+    menuItem -label "Lock" -command "AEdisablePin";
+    menuItem -label "Auto Update" -command "autoUpdateAttrEd";
+}
+
+global proc showEditorHelpMenu()
+{
+    if (!`popupMenu -exists aeHelpMenu`)
+        popupMenu aeHelpMenu;
+    setParent -menu aeHelpMenu;
+    menuItem -label "Help on Attribute Editor" -command "showHelp AttributeEditor";
+}
+
+global proc AEdisablePin()
+{
+    optionVar -intValue aePinned 0;
+}
+
+// ---- Attribute windows ----
+
+global proc showAddAttrWin()
+{
+    window -title "Add Attribute" -widthHeight 360 150 aeAddAttrWindow;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "Long name" aeAddAttrName;
+    textFieldGrp -label "Type" aeAddAttrType;
+    button -label "Add" -command "if (`textFieldGrp -q -text aeAddAttrName` != \"\") catchQuiet(`addAttr -longName `textFieldGrp -q -text aeAddAttrName` -dataType `textFieldGrp -q -text aeAddAttrType` `AEcurrentNode`);";
+}
+
+global proc showDeleteAttrWin()
+{
+    window -title "Delete Attribute" -widthHeight 360 130 aeDeleteAttrWindow;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "Attribute" aeDeleteAttrName;
+    button -label "Delete" -command "if (`textFieldGrp -q -text aeDeleteAttrName` != \"\") catchQuiet(`deleteAttr (`AEcurrentNode` + \".\" + `textFieldGrp -q -text aeDeleteAttrName`));";
+}
+
+global proc showRenameAttrWin()
+{
+    window -title "Rename Attribute" -widthHeight 360 150 aeRenameAttrWindow;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "Old name" aeRenameAttrOld;
+    textFieldGrp -label "New name" aeRenameAttrNew;
+    button -label "Rename" -command "if (`textFieldGrp -q -text aeRenameAttrOld` != \"\") catchQuiet(`renameAttr (`AEcurrentNode` + \".\" + `textFieldGrp -q -text aeRenameAttrOld`) `textFieldGrp -q -text aeRenameAttrNew`);";
+}
+
+// ---- Template helpers ----
+
+global proc addAECustomRowLayout(string $frameLayout, string $colLayout, string $plug, string $label, string $annot, string $callbackString)
+{
+    setParent $frameLayout;
+    setParent $colLayout;
+    attrFieldGrp -attribute $plug -label $label -annotation $annot -changeCommand $callbackString aeCustomRow;
+}
+
+global proc int AEfilenameAttrCB(string $fileAttribute, string $filename, string $fileType)
+{
+    string $node = `_aeLeaf($fileAttribute)`;
+    if (!`objExists $node`)
+        return 0;
+    catchQuiet(`setAttr -type "string" $fileAttribute $filename`);
+    return 1;
+}
+
+global proc AErenameChangedCommand(int $nameFieldIndex)
+{
+    string $field = "aeRenameField" + $nameFieldIndex;
+    if (`textField -exists $field`) {
+        string $name = `textField -q -text $field`;
+        string $node = `AEcurrentNode`;
+        if ($name != "" && `objExists $node`)
+            catchQuiet(`rename $node $name`);
+    }
+}
+
+global proc int AEpresetMenuForDir(int $numPresetsInMenu[], string $ppath, string $node, int $callWithFullPath)
+{
+    if (!`popupMenu -exists "aePresetMenu"`)
+        popupMenu "aePresetMenu";
+    setParent -menu "aePresetMenu";
+    string $files[];
+    catchQuiet($files = `getFileList -folder $ppath`);
+    int $n = 0;
+    for ($name in $files) {
+        if (!`gmatch $name "*.mel"`)
+            continue;
+        string $path = ($callWithFullPath) ? ($ppath + "/" + $name) : $name;
+        menuItem -label `basename $name ""` -command ("source \"" + $path + "\"");
+        $numPresetsInMenu[size($numPresetsInMenu)] = $n;
+        $n++;
+    }
+    return $n;
+}
+
+global proc AEshowPresetMenu(string $presetMenu, string $node)
+{
+    if (`popupMenu -exists $presetMenu`)
+        catchQuiet(`popupMenu -edit -postMenuCommand "" $presetMenu`);
+}
+
+global proc AEupdateNode(string $prevNode, string $currentNode)
+{
+    global string $gAECurrentNode;
+    if ($prevNode == $gAECurrentNode || $currentNode != "")
+        $gAECurrentNode = $currentNode;
+    `_aeShow`;
+}
+
+global proc buildAEdeformersSubMenu(string $parent, string $listCluster, string $listType)
+{
+    setParent -menu $parent;
+    menuItem -label "Cluster" -command "showEditor `AEcurrentNode`";
+    menuItem -label "Lattice" -command "showEditor `AEcurrentNode`";
+    menuItem -label "Sculpt" -command "showEditor `AEcurrentNode`";
+}
+
+global proc buildAEdynamicsSubMenu(string $parent, string $listCluster, string $listType)
+{
+    setParent -menu $parent;
+    menuItem -label "Particles" -command "showEditor `AEcurrentNode`";
+    menuItem -label "Fields" -command "showEditor `AEcurrentNode`";
+    menuItem -label "Rigid Bodies" -command "showEditor `AEcurrentNode`";
+}
+
+global proc buildAEkinematicsSubMenu(string $parent, string $listCluster, string $listType)
+{
+    setParent -menu $parent;
+    menuItem -label "Joints" -command "showEditor `AEcurrentNode`";
+    menuItem -label "IK Handles" -command "showEditor `AEcurrentNode`";
+    menuItem -label "Constraints" -command "showEditor `AEcurrentNode`";
+}
+
+global proc buildAElightSubMenu(string $parent, string $listCluster, string $listType)
+{
+    setParent -menu $parent;
+    menuItem -label "Lights" -command "showEditor `AEcurrentNode`";
+    menuItem -label "Light Effects" -command "showEditor `AEcurrentNode`";
+}
+
+global proc buildAEshadingSubMenu(string $parent, string $listCluster, string $listType)
+{
+    setParent -menu $parent;
+    menuItem -label "Materials" -command "showEditor `AEcurrentNode`";
+    menuItem -label "Textures" -command "showEditor `AEcurrentNode`";
+    menuItem -label "Utilities" -command "showEditor `AEcurrentNode`";
+}
