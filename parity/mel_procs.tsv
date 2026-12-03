@@ -10140,7 +10140,7 @@ nurbsCylinderSetup		string $parent, int $forceFactorySettings	performNurbsCylind
 nurbsPlaneCallback		string $parent, int $doIt	performNurbsPlane.mel	partial	scripts/others/performNurbsPlane.mel; the option box is not checked in a running window
 nurbsPlaneSetup		string $parent, int $forceFactorySettings	performNurbsPlane.mel	partial	scripts/others/performNurbsPlane.mel; the option box is not checked in a running window
 nurbsPrimitiveCap	int	int $whichones, int $history, int $extraTransform	nurbsPrimitiveCap.mel	missing	
-nurbsRatioConvert	float	float $baseValue, float $ratioArg, int $isCalcRatio	nurbsRatioConvert.mel	missing	
+nurbsRatioConvert	float	float $baseValue, float $ratioArg, int $isCalcRatio	nurbsRatioConvert.mel	done	scripts/others/nurbsRatioConvert.mel
 nurbsSquareCallback		string $parent, int $doIt	performNurbsSquare.mel	partial	scripts/others/performNurbsSquare.mel; the option box is not checked in a running window
 nurbsSquarePreset		float $cx, float $cy, float $cz, int $normalType, float $nx, float $ny, float $nz, float $side1Length, float $side2Length, int $spans, int $degree, int $history	nurbsSquarePreset.mel	missing	
 nurbsSquareSetup		string $parent, int $forceFactorySettings	performNurbsSquare.mel	partial	scripts/others/performNurbsSquare.mel; the option box is not checked in a running window
@@ -10151,9 +10151,9 @@ nurbsSurfaceTightBox		int $samplesPerSpan	nurbsSurfaceTightBox.mel	missing
 nurbsToggleEditUVMode			nurbsToggleEditUVMode.mel	missing	
 nurbsToPolyAddOptions		string $parent	nurbsToPolyAddOptions.mel	done	scripts/others/nurbsToPolyAddOptions.mel
 nurbsToPolyCallback		string $parent, int $doIt	nurbsToPolyCallback.mel	done	scripts/others/nurbsToPolyCallback.mel
-nurbsToPolyPreset		int $doHistory, int $format, int $merge, int $mrt, int $type, int $count, float $chr, float $ft, float $mel, float $d, int $ut, int $un, int $vt, int $vn, int $uch, int $ucr, float $cht, int $es	nurbsToPolyPreset.mel	missing	
+nurbsToPolyPreset		int $doHistory, int $format, int $merge, int $mrt, int $type, int $count, float $chr, float $ft, float $mel, float $d, int $ut, int $un, int $vt, int $vn, int $uch, int $ucr, float $cht, int $es	nurbsToPolyPreset.mel	done	scripts/others/nurbsToPolyPreset.mel
 nurbsToPolySetup		string $parent, int $forceFactorySettings	nurbsToPolySetup.mel	done	scripts/others/nurbsToPolySetup.mel
-nurbsToPolyVisibility		string $parent, int $format	nurbsToPolyVisibility.mel	missing	
+nurbsToPolyVisibility		string $parent, int $format	nurbsToPolyVisibility.mel	done	scripts/others/nurbsToPolyVisibility.mel
 nurbsTorusCallback		string $parent, int $doIt	performNurbsTorus.mel	partial	scripts/others/performNurbsTorus.mel; the option box is not checked in a running window
 nurbsTorusSetup		string $parent, int $forceFactorySettings	performNurbsTorus.mel	partial	scripts/others/performNurbsTorus.mel; the option box is not checked in a running window
 nurbsToSubdivCallback		string $parent, int $doIt	nurbsToSubdivCallback.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
@@ -10206,7 +10206,7 @@ offsetCosToolScript	string	int $setToTool	offsetCosToolScript.mel	missing
 offsetCosToolSetup		int $forceFactorySettings, string $goToTool	offsetCosToolScript.mel	missing	
 offsetCosValues		string $toolName	offsetCosToolScript.mel	missing	
 offsetCurveCallback		string $parent, int $doIt, string $goToTool	performOffsetCurve.mel	done	scripts/others/performOffsetCurve.mel
-offsetCurvePreset		int $history, int $curvePartial, int $connectBreaks, int $stitch, int $cutLoop, float $cutRadius, float $distance, float $tolerance, int $subdivisionDensity, int $normal	offsetCurvePreset.mel	missing	
+offsetCurvePreset		int $history, int $curvePartial, int $connectBreaks, int $stitch, int $cutLoop, float $cutRadius, float $distance, float $tolerance, int $subdivisionDensity, int $normal	offsetCurvePreset.mel	done	scripts/others/offsetCurvePreset.mel
 offsetCurveProperties			offsetCurveToolScript.mel	missing	
 offsetCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performOffsetCurve.mel	done	scripts/others/performOffsetCurve.mel
 offsetCurveToolScript	string	int $setToTool	offsetCurveToolScript.mel	missing	
@@ -10214,7 +10214,7 @@ offsetCurveToolSetup		int $forceFactorySettings, string $goToTool	offsetCurveToo
 offsetCurveValues		string $toolName	offsetCurveToolScript.mel	missing	
 offsetNormalControls		string $nodeName	AEoffsetCurveTemplate.mel	missing	
 offsetSurfaceCallback		string $parent, int $doIt, string $goToTool	performOffsetSurface.mel	done	scripts/others/performOffsetSurface.mel
-offsetSurfacePreset		int $history, int $method, float $distance	offsetSurfacePreset.mel	missing	
+offsetSurfacePreset		int $history, int $method, float $distance	offsetSurfacePreset.mel	done	scripts/others/offsetSurfacePreset.mel
 offsetSurfaceProperties			offsetSurfaceToolScript.mel	missing	
 offsetSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performOffsetSurface.mel	done	scripts/others/performOffsetSurface.mel
 offsetSurfaceToolScript	string	int $setToTool	offsetSurfaceToolScript.mel	missing	
@@ -11389,15 +11389,15 @@ pluginResourceUtil		string $pluginName, string $outputFile	pluginResourceUtil.me
 pluginWin			pluginWin.mel	done	scripts/others/pluginWin.mel
 pluginWinAutoLoadAllInDir		string $parent, string $cbAll	pluginWin.mel	done	scripts/others/pluginWin.mel
 pluginWinLoadAllInDir		string $parent, string $cbAll	pluginWin.mel	done	scripts/others/pluginWin.mel
-plugMultiAttrs	string[]	string $plug	plugMultiAttrs.mel	missing	
+plugMultiAttrs	string[]	string $plug	plugMultiAttrs.mel	done	scripts/others/plugMultiAttrs.mel
 plugMultiIndex	int	string $plug	displayInterObjects.mel	missing	
 plugNode	string	string $plug	plugNode.mel	done	scripts/others/plugNode.mel
 plugNodeStripped	string	string $plug	plugNodeStripped.mel	done	scripts/others/plugNodeStripped.mel
 pointConstraintCallback		string $parent, int $doIt	performPointConstraint.mel	done	scripts/others/performPointConstraint.mel
 pointConstraintSetup		string $parent, int $forceFactorySettings	performPointConstraint.mel	done	scripts/others/performPointConstraint.mel
 pointCurveConstraintCallback		string $parent, int $doIt	performPointCurveConstraint.mel	done	scripts/others/performPointCurveConstraint.mel
-pointCurveConstraintPreset		int $history, int $keepOriginal, float $wt	pointCurveConstraintPreset.mel	missing	
-pointCurveConstraintSetOptionVars		int $forceFactorySettings	pointCurveConstraintSetOptionVars.mel	missing	
+pointCurveConstraintPreset		int $history, int $keepOriginal, float $wt	pointCurveConstraintPreset.mel	done	scripts/others/pointCurveConstraintPreset.mel
+pointCurveConstraintSetOptionVars		int $forceFactorySettings	pointCurveConstraintSetOptionVars.mel	done	scripts/others/pointCurveConstraintSetOptionVars.mel
 pointCurveConstraintSetup		string $parent, int $forceFactorySettings	performPointCurveConstraint.mel	done	scripts/others/performPointCurveConstraint.mel
 pointLightCallback		string $parent, int $doIt	performPointLight.mel	done	scripts/others/performPointLight.mel
 pointLightSetup		string $parent, int $forceFactorySettings	performPointLight.mel	done	scripts/others/performPointLight.mel
@@ -11941,13 +11941,13 @@ profileScriptFile		string $melScriptFile, string $melProcSheet	melProfilerWindow
 profileScriptFileHelper		string $melProcSheet	melProfilerWindow.mel	missing	
 projectCurveCallback		string $parent, int $doIt, string $goToTool	performProjectCurve.mel	done	scripts/others/performProjectCurve.mel
 projectCurvePreset		int $doHistory, int $curvePartial, int $viewDir, float $tol	projectCurvePreset.mel	missing	
-projectCurveSetOptionVars		int $forceFactorySettings	projectCurveSetOptionVars.mel	missing	
+projectCurveSetOptionVars		int $forceFactorySettings	projectCurveSetOptionVars.mel	done	scripts/others/projectCurveSetOptionVars.mel
 projectCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performProjectCurve.mel	done	scripts/others/performProjectCurve.mel
 projectProperties			projectToolScript.mel	missing	
 projectTangentCallback		string $parent, int $doIt, string $goToTool	performProjectTangent.mel	done	scripts/others/performProjectTangent.mel
-projectTangentPreset		int $doHistory, int $keepOriginal, int $keepCurvature, int $revTangent, int $tanAlignDir, float $tanScale, float $curScale, float $rotAngle, int $ignoreEdges	projectTangentPreset.mel	missing	
+projectTangentPreset		int $doHistory, int $keepOriginal, int $keepCurvature, int $revTangent, int $tanAlignDir, float $tanScale, float $curScale, float $rotAngle, int $ignoreEdges	projectTangentPreset.mel	done	scripts/others/projectTangentPreset.mel
 projectTangentProperties			projectTangentToolScript.mel	missing	
-projectTangentSetOptionVars		int $forceFactorySettings	projectTangentSetOptionVars.mel	missing	
+projectTangentSetOptionVars		int $forceFactorySettings	projectTangentSetOptionVars.mel	done	scripts/others/projectTangentSetOptionVars.mel
 projectTangentSetup		string $parent, int $forceFactorySettings, string $goToTool	performProjectTangent.mel	done	scripts/others/performProjectTangent.mel
 projectTangentToolScript	string	int $setToTool	projectTangentToolScript.mel	missing	
 projectTangentToolSetup		int $forceFactorySettings, string $goToTool	projectTangentToolScript.mel	missing	

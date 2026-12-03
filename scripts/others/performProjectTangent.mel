@@ -3,21 +3,9 @@
 // selection and return the command, 1 for the option box, 2 to only return the command, 3 for the option box of the
 // tool named $goToTool.
 
-proc performProjectTangent_options(int $force)
-{
-    optionVar -init $force -category "Modeling.Curves.Project Tangent"
-        -iv projectTangentDirection 1
-        -fv projectTangentScale 1.0
-        -iv projectTangentCurvature 0
-        -fv projectTangentCurvatureScale 0.0
-        -fv projectTangentRotate 0.0
-        -iv projectTangentReverse 0
-        -iv projectTangentIgnoreEdges 0;
-}
-
 proc string performProjectTangent_command()
 {
-    performProjectTangent_options(0);
+    projectTangentSetOptionVars(0);
     return "projectTangent -constructionHistory " + `constructionHistory` + " -replaceOriginal 1"
         + " -tangentDirection " + `optionVar -query projectTangentDirection`
         + " -tangentScale " + `optionVar -query projectTangentScale`
@@ -35,7 +23,7 @@ proc string[] performProjectTangent_targets()
 
 global proc projectTangentSetup(string $parent, int $forceFactorySettings, string $goToTool)
 {
-    performProjectTangent_options($forceFactorySettings);
+    projectTangentSetOptionVars($forceFactorySettings);
     setParent $parent;
     intFieldGrp -edit -value1 `optionVar -query projectTangentDirection` projectTangentDirectionControl;
     floatFieldGrp -edit -value1 `optionVar -query projectTangentScale` projectTangentScaleControl;

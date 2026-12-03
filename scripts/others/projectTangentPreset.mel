@@ -1,0 +1,14 @@
+// projectTangentPreset: makes the first selected curve's end meet the tangent of the curve or surface selected after
+// it (projectTangent), with the settings given, whatever Project Tangent's option box holds.
+
+global proc projectTangentPreset(int $doHistory, int $keepOriginal, int $keepCurvature, int $revTangent,
+    int $tanAlignDir, float $tanScale, float $curScale, float $rotAngle, int $ignoreEdges)
+{
+    string $sel[] = `ls -selection`;
+    if (size($sel) < 2)
+        error "Select the curve to change, then the curve or surface to match.";
+    evalEcho ("projectTangent -constructionHistory " + $doHistory + " -replaceOriginal " + (!$keepOriginal)
+        + " -tangentDirection " + $tanAlignDir + " -tangentScale " + $tanScale + " -curvature " + $keepCurvature
+        + " -curvatureScale " + $curScale + " -rotate " + $rotAngle + " -reverseTangent " + $revTangent
+        + " -ignoreEdges " + $ignoreEdges + " " + stringArrayToString($sel, " "));
+}
