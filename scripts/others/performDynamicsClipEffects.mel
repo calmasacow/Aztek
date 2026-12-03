@@ -1,0 +1,453 @@
+// performDynamicsClipEffects: the Effects menu's clip effects: their options, the command each one builds from those
+// options, and the call that runs it. The effect creators themselves live in their own files (fireEffect, fireworks,
+// lightning, the shatter files, flowAlongSurface and the surface flow globals); this file only knows their names,
+// their arguments and the defaults the option boxes start with.
+//
+// Every option is kept in an optionVar of Aztek's own naming, so the option box, a shelf button and a later session
+// read the same values. The creators are called only when they are there; otherwise the item says so and nothing is
+// made, as a missing effect must not leave half a scene behind.
+
+// --------------------------------------------------------------------------------------------------------------------
+// OptionVars and names
+
+proc string dynClipQ(string $value)
+{
+    return "\"" + `encodeString $value` + "\"";
+}
+
+proc string dynClipString(string $var, string $default)
+{
+    if (!`optionVar -exists $var`)
+        optionVar -stringValue $var $default;
+    return `optionVar -query $var`;
+}
+
+proc int dynClipInt(string $var, int $default)
+{
+    if (!`optionVar -exists $var`)
+        optionVar -intValue $var $default;
+    return `optionVar -query $var`;
+}
+
+proc float dynClipFloat(string $var, float $default)
+{
+    if (!`optionVar -exists $var`)
+        optionVar -floatValue $var $default;
+    return `optionVar -query $var`;
+}
+
+// The effect's short name, from the menu's label or the key: "Solid Shatter" and "solidshatter" are one effect.
+proc string dynClipKey(string $clipEffect)
+{
+    string $key = tolower($clipEffect);
+    while (`gmatch $key "* *"` || `gmatch $key "*_*"` || `gmatch $key "*-*"`) {
+        $key = `substitute " " $key ""`;
+        $key = `substitute "_" $key ""`;
+        $key = `substitute "-" $key ""`;
+    }
+    return $key;
+}
+
+proc string dynClipTitle(string $key)
+{
+    if ($key == "shatter") return "Shatter";
+    if ($key == "surfaceshatter") return "Surface Shatter";
+    if ($key == "solidshatter") return "Solid Shatter";
+    if ($key == "crackshatter") return "Crack Shatter";
+    if ($key == "fire") return "Fire";
+    if ($key == "fireworks") return "Fireworks";
+    if ($key == "smoke") return "Smoke";
+    if ($key == "lightning") return "Lightning";
+    if ($key == "melt") return "Melt";
+    if ($key == "flow") return "Flow";
+    if ($key == "surfaceflow") return "Surface Flow";
+    if ($key == "deletesurfaceflow") return "Delete Surface Flow";
+    return $key;
+}
+
+global proc int isValidClipEffect(string $clipEffect)
+{
+    string $key = dynClipKey($clipEffect);
+    string $known[] = {"shatter", "surfaceshatter", "solidshatter", "crackshatter", "fire", "fireworks",
+        "smoke", "lightning", "melt", "flow", "surfaceflow", "deletesurfaceflow"};
+    return stringArrayContains($key, $known);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Command strings
+
+// The legacy Shatter item: an object, a shard count and the shatter options.
+global proc string setShatterCmdString()
+{
+    string $name = dynClipString("dynClipShatterName", "shatter1");
+    int $shards = dynClipInt("dynClipShatterShards", 10);
+    int $triangulate = dynClipInt("dynClipShatterTriangulate", 0);
+    float $extrude = dynClipFloat("dynClipShatterExtrude", 0.0);
+    float $perturb = dynClipFloat("dynClipShatterPerturb", 0.0);
+    int $seed = dynClipInt("dynClipShatterSeed", 1);
+    int $original = dynClipInt("dynClipShatterOriginal", 1);
+    string $post = dynClipString("dynClipShatterPostOp", "none");
+    int $rigid = dynClipInt("dynClipShatterMakeRigid", 0);
+    int $verbose = dynClipInt("dynClipShatterVerbose", 0);
+
+    return "shatter " + dynClipQ($name) + " " + $shards + " " + $triangulate + " " + $extrude + " " + $perturb
+        + " " + $seed + " " + $original + " " + dynClipQ($post) + " " + $rigid + " " + $verbose;
+}
+
+// Surface Shatter keeps the surface and its exact count and smoothing choices.
+global proc string setSurfaceShatterCmdString()
+{
+    string $name = dynClipString("dynClipSurfaceShatterName", "surfaceShatter1");
+    int $shards = dynClipInt("dynClipSurfaceShatterShards", 10);
+    int $exact = dynClipInt("dynClipSurfaceShatterExactCount", 0);
+    int $smooth = dynClipInt("dynClipSurfaceShatterSmoothing", 1);
+    int $triangulate = dynClipInt("dynClipSurfaceShatterTriangulate", 0);
+    float $extrude = dynClipFloat("dynClipSurfaceShatterExtrude", 0.0);
+    float $perturb = dynClipFloat("dynClipSurfaceShatterPerturb", 0.0);
+    int $seed = dynClipInt("dynClipSurfaceShatterSeed", 1);
+    int $original = dynClipInt("dynClipSurfaceShatterOriginal", 1);
+    string $post = dynClipString("dynClipSurfaceShatterPostOp", "none");
+    int $rigid = dynClipInt("dynClipSurfaceShatterMakeRigid", 0);
+    int $verbose = dynClipInt("dynClipSurfaceShatterVerbose", 0);
+
+    return "surfaceShatter " + dynClipQ($name) + " " + $shards + " " + $exact + " " + $smooth + " " + $triangulate
+        + " " + $extrude + " " + $perturb + " " + $seed + " " + $original + " " + dynClipQ($post) + " " + $rigid
+        + " " + $verbose;
+}
+
+// Solid Shatter's material and interior options.
+global proc string setSolidShatterCmdString()
+{
+    string $name = dynClipString("dynClipSolidShatterName", "solidShatter1");
+    int $shards = dynClipInt("dynClipSolidShatterShards", 10);
+    int $triangulate = dynClipInt("dynClipSolidShatterTriangulate", 0);
+    int $material = dynClipInt("dynClipSolidShatterApplyMaterial", 1);
+    int $removeInterior = dynClipInt("dynClipSolidShatterRemoveInterior", 1);
+    float $extrude = dynClipFloat("dynClipSolidShatterExtrude", 0.0);
+    float $perturb = dynClipFloat("dynClipSolidShatterPerturb", 0.0);
+    int $seed = dynClipInt("dynClipSolidShatterSeed", 1);
+    int $original = dynClipInt("dynClipSolidShatterOriginal", 1);
+    string $post = dynClipString("dynClipSolidShatterPostOp", "none");
+    int $rigid = dynClipInt("dynClipSolidShatterMakeRigid", 0);
+    int $verbose = dynClipInt("dynClipSolidShatterVerbose", 0);
+
+    return "solidShatter " + dynClipQ($name) + " " + $shards + " " + $triangulate + " " + $material + " "
+        + $removeInterior + " " + $extrude + " " + $perturb + " " + $seed + " " + $original + " "
+        + dynClipQ($post) + " " + $rigid + " " + $verbose;
+}
+
+// Crack Shatter's crack count and length.
+global proc string setCrackShatterCmdString()
+{
+    string $name = dynClipString("dynClipCrackShatterName", "crackShatter1");
+    int $cracks = dynClipInt("dynClipCrackShatterCount", 5);
+    int $length = dynClipInt("dynClipCrackShatterLength", 1);
+    int $triangulate = dynClipInt("dynClipCrackShatterTriangulate", 0);
+    float $perturb = dynClipFloat("dynClipCrackShatterPerturb", 0.0);
+    float $extrude = dynClipFloat("dynClipCrackShatterExtrude", 0.0);
+    int $seed = dynClipInt("dynClipCrackShatterSeed", 1);
+    int $original = dynClipInt("dynClipCrackShatterOriginal", 1);
+    string $post = dynClipString("dynClipCrackShatterPostOp", "none");
+    int $rigid = dynClipInt("dynClipCrackShatterMakeRigid", 0);
+    int $verbose = dynClipInt("dynClipCrackShatterVerbose", 0);
+
+    return "crackShatter " + dynClipQ($name) + " " + $cracks + " " + $length + " " + $triangulate + " " + $perturb
+        + " " + $extrude + " " + $seed + " " + $original + " " + dynClipQ($post) + " " + $rigid + " " + $verbose;
+}
+
+// Fire: the emitter type and the shape's name; the fire attributes are carried by fireEffectSetFireAttributes.
+global proc string setFireCmdString()
+{
+    string $name = dynClipString("dynClipFireName", "fire1");
+    string $object = dynClipString("dynClipFireObject", "");
+    string $emitter = dynClipString("dynClipFireEmitterType", "omni");
+    return "fireEffect " + dynClipQ($name) + " " + dynClipQ($object) + " " + dynClipQ($emitter);
+}
+
+// Fireworks: the two colour counts and procedures, the rocket count, the launch and burst boxes, and the timing.
+global proc string setFireworksCmdString()
+{
+    string $name = dynClipString("dynClipFireworksName", "fireworks1");
+    int $trailColors = dynClipInt("dynClipFireworksTrailColors", 3);
+    int $sparkColors = dynClipInt("dynClipFireworksSparkColors", 5);
+    string $trailProc = dynClipString("dynClipFireworksTrailColorProc", "");
+    string $sparkProc = dynClipString("dynClipFireworksSparkColorProc", "");
+    int $rockets = dynClipInt("dynClipFireworksRockets", 5);
+    float $lx = dynClipFloat("dynClipFireworksLaunchX", 0.0);
+    float $ly = dynClipFloat("dynClipFireworksLaunchY", 10.0);
+    float $lz = dynClipFloat("dynClipFireworksLaunchZ", 0.0);
+    float $cx = dynClipFloat("dynClipFireworksBurstCenterX", 0.0);
+    float $cy = dynClipFloat("dynClipFireworksBurstCenterY", 10.0);
+    float $cz = dynClipFloat("dynClipFireworksBurstCenterZ", 0.0);
+    float $ex = dynClipFloat("dynClipFireworksBurstExtentX", 5.0);
+    float $ey = dynClipFloat("dynClipFireworksBurstExtentY", 5.0);
+    float $ez = dynClipFloat("dynClipFireworksBurstExtentZ", 5.0);
+    float $first = dynClipFloat("dynClipFireworksFirstLaunchFrame", 1.0);
+    float $rate = dynClipFloat("dynClipFireworksLaunchRate", 3.0);
+    float $minFlight = dynClipFloat("dynClipFireworksMinFlightTime", 20.0);
+    float $maxFlight = dynClipFloat("dynClipFireworksMaxFlightTime", 40.0);
+
+    return "fireworks " + dynClipQ($name) + " " + $trailColors + " " + $sparkColors + " " + dynClipQ($trailProc)
+        + " " + dynClipQ($sparkProc) + " " + $rockets + " " + $lx + " " + $ly + " " + $lz + " " + $cx + " "
+        + $cy + " " + $cz + " " + $ex + " " + $ey + " " + $ez + " " + $first + " " + $rate + " " + $minFlight
+        + " " + $maxFlight;
+}
+
+// Smoke: a sprite emitter's rate, spread, speed and direction.
+global proc string setSmokeCmdString()
+{
+    string $name = dynClipString("dynClipSmokeName", "smoke1");
+    float $rate = dynClipFloat("dynClipSmokeRate", 30.0);
+    float $spread = dynClipFloat("dynClipSmokeSpread", 0.5);
+    float $speed = dynClipFloat("dynClipSmokeSpeed", 1.0);
+    float $dx = dynClipFloat("dynClipSmokeDirectionX", 0.0);
+    float $dy = dynClipFloat("dynClipSmokeDirectionY", 1.0);
+    float $dz = dynClipFloat("dynClipSmokeDirectionZ", 0.0);
+    return "spriteSmoke " + dynClipQ($name) + " " + $rate + " " + $spread + " " + $speed + " " + $dx + " " + $dy
+        + " " + $dz;
+}
+
+// Lightning: the grouping and creation option, the segments and the bolt's shape.
+global proc string setLightningCmdString()
+{
+    string $name = dynClipString("dynClipLightningName", "lightning1");
+    int $grouping = dynClipInt("dynClipLightningGrouping", 0);
+    int $createOption = dynClipInt("dynClipLightningCreateOption", 0);
+    int $segments = dynClipInt("dynClipLightningSegments", 10);
+    float $thickness = dynClipFloat("dynClipLightningThickness", 0.1);
+    float $maxSpread = dynClipFloat("dynClipLightningMaxSpread", 1.0);
+    float $start = dynClipFloat("dynClipLightningStart", 0.0);
+    float $end = dynClipFloat("dynClipLightningEnd", 1.0);
+    float $glow = dynClipFloat("dynClipLightningGlow", 1.0);
+    return "lightning " + dynClipQ($name) + " " + $grouping + " " + $createOption + " " + $segments + " "
+        + $thickness + " " + $maxSpread + " " + $start + " " + $end + " " + $glow;
+}
+
+// Melt: the deformer's name and how far it runs.
+global proc string setMeltCmdString()
+{
+    string $name = dynClipString("dynClipMeltName", "melt1");
+    float $amount = dynClipFloat("dynClipMeltAmount", 1.0);
+    return "melt " + dynClipQ($name) + " " + $amount;
+}
+
+// Flow: the action the flow tool is asked for.
+global proc string setFlowCmdString()
+{
+    int $action = dynClipInt("dynClipFlowAction", 1);
+    return "performFlow " + $action;
+}
+
+// Surface Flow: the surface's name, the particle it drives and the resolutions and rates.
+global proc string setSurfaceFlowCmdString()
+{
+    string $name = dynClipString("dynClipSurfaceFlowName", "surfaceFlow1");
+    string $object = dynClipString("dynClipSurfaceFlowObject", "");
+    string $existingParticle = dynClipString("dynClipSurfaceFlowParticle", "");
+    int $createParticle = dynClipInt("dynClipSurfaceFlowCreateParticle", 1);
+    float $lifespan = dynClipFloat("dynClipSurfaceFlowLifespan", 1.0);
+    string $type = dynClipString("dynClipSurfaceFlowType", "particle");
+    int $control = dynClipInt("dynClipSurfaceFlowControlResolution", 20);
+    int $subControl = dynClipInt("dynClipSurfaceFlowSubControlResolution", 0);
+    int $manip = dynClipInt("dynClipSurfaceFlowManipResolution", 2);
+    float $goal = dynClipFloat("dynClipSurfaceFlowGoalWeight", 1.0);
+    float $rate = dynClipFloat("dynClipSurfaceFlowEmitterRate", 1.0);
+    float $minAge = dynClipFloat("dynClipSurfaceFlowMinAgeRatio", 0.0);
+    float $maxAge = dynClipFloat("dynClipSurfaceFlowMaxAgeRatio", 1.0);
+
+    return "flowAlongSurface " + dynClipQ($name) + " " + dynClipQ($object) + " " + dynClipQ($existingParticle)
+        + " " + $createParticle + " " + $lifespan + " " + dynClipQ($type) + " " + $control + " " + $subControl
+        + " " + $manip + " " + $goal + " " + $rate + " " + $minAge + " " + $maxAge;
+}
+
+// Delete Surface Flow: whether the flow, the particles, or both go.
+global proc string setDeleteSurfaceFlowCmdString()
+{
+    int $flow = dynClipInt("dynClipDeleteSurfaceFlowFlow", 1);
+    int $particle = dynClipInt("dynClipDeleteSurfaceFlowParticle", 1);
+    return "deleteSurfaceFlows " + $flow + " " + $particle;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Running a command
+
+proc dynClipExecute(string $cmd)
+{
+    if ($cmd == "")
+        return;
+    string $tokens[];
+    if (`tokenize $cmd " " $tokens` == 0)
+        return;
+    string $name = $tokens[0];
+    if (!`exists $name`) {
+        warning ("Aztek has no " + $name + " yet, so the effect was not made.");
+        return;
+    }
+    if (catch(eval($cmd)))
+        warning ("The effect command failed: " + $cmd);
+}
+
+global proc dynExecuteShatterCommand(string $cmd)
+{
+    dynClipExecute($cmd);
+}
+
+global proc dynExecuteFireCommand(string $cmd)
+{
+    dynClipExecute($cmd);
+}
+
+global proc dynExecuteFireworksCommand(string $cmd)
+{
+    dynClipExecute($cmd);
+}
+
+global proc dynExecuteSmokeCommand(string $cmd)
+{
+    dynClipExecute($cmd);
+}
+
+global proc dynExecuteLightningCommand(string $cmd)
+{
+    dynClipExecute($cmd);
+}
+
+global proc dynExecuteMeltCommand(string $cmd)
+{
+    dynClipExecute($cmd);
+}
+
+global proc dynExecuteFlowCommand(string $cmd)
+{
+    dynClipExecute($cmd);
+}
+
+global proc dynExecuteSurfaceFlowCommand(string $cmd)
+{
+    dynClipExecute($cmd);
+}
+
+global proc dynExecuteDeleteSurfaceFlowCommand(string $cmd)
+{
+    dynClipExecute($cmd);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The window and the menu entry
+
+global string $gDynClipEffectsWindow;
+
+// The options box: the layout file's controls when it is there, otherwise a short note and the buttons that apply,
+// reset and close.
+global proc int createClipEffectsOptions(string $clipEffect)
+{
+    global string $gDynClipEffectsWindow;
+    if (!isValidClipEffect($clipEffect)) {
+        warning ("There is no clip effect called " + $clipEffect + ".");
+        return 0;
+    }
+    string $key = dynClipKey($clipEffect);
+    string $window = "dynClipEffectsOptionsWindow";
+    if (`window -exists $window`)
+        deleteUI -window $window;
+
+    window -title (dynClipTitle($key) + " Options") $window;
+    string $parent = `columnLayout -adjustableColumn true`;
+    $gDynClipEffectsWindow = $window;
+
+    if (`exists dynCreateClipEffectsLayout`)
+        eval ("dynCreateClipEffectsLayout " + dynClipQ($parent) + " " + dynClipQ($key) + "");
+    else
+        text -label ("The " + dynClipTitle($key) + " options are kept in optionVars; the full option layout is in "
+            + "dynCreateClipEffectsLayout.mel.");
+
+    separator -style "in";
+    rowLayout -numberOfColumns 3 -columnWidth3 80 80 80;
+    button -label "Apply" -command ("performDynamicsClipEffects " + dynClipQ($key) + " 0;");
+    button -label "Reset" -command ("if (`exists dynSetClipEffectsOptionVars`) dynSetClipEffectsOptionVars "
+        + dynClipQ($key) + " 1;");
+    button -label "Close" -command ("deleteUI -window " + $window + ";");
+    showWindow $window;
+    return 1;
+}
+
+// Whether the selection is enough for the effect.
+global proc int selectionListOk(string $clipEffect)
+{
+    if (!isValidClipEffect($clipEffect))
+        return 0;
+    string $selected[] = `ls -selection`;
+    if (!size($selected)) {
+        warning ("Select the objects for " + dynClipTitle(dynClipKey($clipEffect)) + " first.");
+        return 0;
+    }
+    return 1;
+}
+
+// The menu entry: flag 1 opens the options, anything else runs the effect on the selection and gives back the
+// command that was built ("" when nothing ran).
+global proc string performDynamicsClipEffects(string $clipEffect, int $flag)
+{
+    if (!isValidClipEffect($clipEffect)) {
+        warning ("There is no clip effect called " + $clipEffect + ".");
+        return "";
+    }
+    string $key = dynClipKey($clipEffect);
+    if ($flag == 1) {
+        createClipEffectsOptions($key);
+        return "";
+    }
+    if (!selectionListOk($key))
+        return "";
+
+    string $command = "";
+    if ($key == "shatter")
+        $command = setShatterCmdString();
+    else if ($key == "surfaceshatter")
+        $command = setSurfaceShatterCmdString();
+    else if ($key == "solidshatter")
+        $command = setSolidShatterCmdString();
+    else if ($key == "crackshatter")
+        $command = setCrackShatterCmdString();
+    else if ($key == "fire")
+        $command = setFireCmdString();
+    else if ($key == "fireworks")
+        $command = setFireworksCmdString();
+    else if ($key == "smoke")
+        $command = setSmokeCmdString();
+    else if ($key == "lightning")
+        $command = setLightningCmdString();
+    else if ($key == "melt")
+        $command = setMeltCmdString();
+    else if ($key == "flow")
+        $command = setFlowCmdString();
+    else if ($key == "surfaceflow")
+        $command = setSurfaceFlowCmdString();
+    else if ($key == "deletesurfaceflow")
+        $command = setDeleteSurfaceFlowCmdString();
+
+    if ($command == "")
+        return "";
+
+    if ($key == "shatter")
+        dynExecuteShatterCommand($command);
+    else if ($key == "surfaceshatter" || $key == "solidshatter" || $key == "crackshatter")
+        dynClipExecute($command);
+    else if ($key == "fire")
+        dynExecuteFireCommand($command);
+    else if ($key == "fireworks")
+        dynExecuteFireworksCommand($command);
+    else if ($key == "smoke")
+        dynExecuteSmokeCommand($command);
+    else if ($key == "lightning")
+        dynExecuteLightningCommand($command);
+    else if ($key == "melt")
+        dynExecuteMeltCommand($command);
+    else if ($key == "flow")
+        dynExecuteFlowCommand($command);
+    else if ($key == "surfaceflow")
+        dynExecuteSurfaceFlowCommand($command);
+    else if ($key == "deletesurfaceflow")
+        dynExecuteDeleteSurfaceFlowCommand($command);
+    return $command;
+}

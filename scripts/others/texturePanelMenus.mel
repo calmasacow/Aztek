@@ -1,0 +1,600 @@
+// texturePanelMenus: the menus of the UV Editor, built by script: the menu bar over the canvas, the popup menu, its
+// convert submenu and the radial menus, and the items that follow the editor's state. The toggles themselves live in
+// texturePanel and are called only when they exist, so a menu still builds before the rest of the editor is there.
+//
+// The item names are the editor's name followed by the item, the menu bar adding its prefix first, because the update
+// helpers in texturePanelCommon look them up that way. The menu labels and their order follow the tool's documented
+// menus; the callbacks are Aztek's own.
+
+global string $gTextureEditorMenubarPrefix;
+global string $gTextureEditorPopupMenus[];
+global int $gTextureEditorPopupType;
+
+if ($gTextureEditorMenubarPrefix == "")
+    $gTextureEditorMenubarPrefix = "textureEditorMenuBar_";
+if ($gTextureEditorPopupType == 0)
+    $gTextureEditorPopupType = 1;
+
+// --------------------------------------------------------------------------------------------------------------------
+// Small helpers
+
+proc string tpmQuoted(string $value)
+{
+    return "\"" + `encodeString $value` + "\"";
+}
+
+// A menu item name: the editor, and the menu bar's prefix when the item is in the menu bar.
+proc string tpmName(string $editor, int $menuBar, string $item)
+{
+    global string $gTextureEditorMenubarPrefix;
+    if ($menuBar)
+        return $gTextureEditorMenubarPrefix + $editor + $item;
+    return $editor + $item;
+}
+
+// Calls a procedure by name with arguments already written as MEL source, when Aztek has it; otherwise says so.
+global proc texturePanelMenus_call(string $procName, string $arguments)
+{
+    if (!`exists $procName`) {
+        warning ("Aztek has no " + $procName + " yet, so the menu item does nothing.");
+        return;
+    }
+    eval ($procName + " " + $arguments);
+}
+
+// The same for a state procedure that answers with (0, 0) and is changed with (1, value).
+global proc texturePanelMenus_toggle(string $procName)
+{
+    if (!`exists $procName`) {
+        warning ("Aztek has no " + $procName + " yet, so the menu item does nothing.");
+        return;
+    }
+    int $on = `eval($procName + " 0 0")`;
+    eval ($procName + " 1 " + (!$on));
+}
+
+proc string tpmCall(string $procName, string $arguments)
+{
+    return "texturePanelMenus_call " + tpmQuoted($procName) + " " + tpmQuoted($arguments) + ";";
+}
+
+proc string tpmToggle(string $procName)
+{
+    return "texturePanelMenus_toggle " + tpmQuoted($procName) + ";";
+}
+
+proc string tpmEditorArgs(string $editor, string $editorCmd)
+{
+    return tpmQuoted($editor) + " " + tpmQuoted($editorCmd);
+}
+
+proc tpmDeleteItem(string $item)
+{
+    if (`menuItem -exists $item`)
+        deleteUI -menuItem $item;
+}
+
+proc tpmDeleteMenu(string $menu)
+{
+    if (`menu -exists $menu`)
+        deleteUI -menu $menu;
+}
+
+proc string tpmItem(string $parent, string $name, string $label, string $command)
+{
+    tpmDeleteItem($name);
+    setParent -menu $parent;
+    menuItem -label $label -command $command $name;
+    return $name;
+}
+
+proc string tpmCheck(string $parent, string $name, string $label, string $command, int $value)
+{
+    tpmDeleteItem($name);
+    setParent -menu $parent;
+    menuItem -label $label -checkBox $value -command $command $name;
+    return $name;
+}
+
+proc string tpmRadio(string $parent, string $name, string $label, string $command, int $value)
+{
+    tpmDeleteItem($name);
+    setParent -menu $parent;
+    menuItem -label $label -radioButton $value -command $command $name;
+    return $name;
+}
+
+proc string tpmSub(string $parent, string $name, string $label)
+{
+    tpmDeleteItem($name);
+    setParent -menu $parent;
+    menuItem -label $label -subMenu true $name;
+    return $name;
+}
+
+proc tpmSeparator(string $parent)
+{
+    setParent -menu $parent;
+    menuItem -divider true;
+}
+
+// A menu in a menu bar layout.
+proc string tpmMenu(string $bar, string $label, string $name)
+{
+    tpmDeleteMenu($name);
+    setParent $bar;
+    menu -label $label $name;
+    return $name;
+}
+
+// A submenu of a popup menu.
+proc string tpmPopupSub(string $parent, string $editor, string $item, string $label)
+{
+    string $name = $editor + $item;
+    return tpmSub($parent, $name, $label);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The menus
+
+// Image: what the canvas draws and how the image is shown.
+global proc textureWindowBuildImageMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $args = tpmEditorArgs($editor, $editorCmd);
+    string $p = tpmName($editor, $menuBar, "");
+
+    tpmCheck($parent, $p + "ImageDisplay", "Image", tpmCall("textureWindowToggleTextureImage", $args), 0);
+    tpmCheck($parent, $p + "DimImage", "Dim Image", tpmCall("textureWindowToggleImageDimming", $args), 0);
+    tpmCheck($parent, $p + "BakeTexture", "Bake Texture", tpmCall("textureWindowToggleMapOverlay", $args), 0);
+    tpmCheck($parent, $p + "ImageUnfiltered", "Unfiltered", tpmCall("textureWindowToggleUnfiltered", $args), 0);
+    tpmCheck($parent, $p + "ImageRatio", "Image Ratio", tpmCall("textureWindowToggleRatio", $args), 0);
+    tpmCheck($parent, $p + "ImageSnap", "Snap to Pixel", tpmCall("textureWindowToggleSnap", $args), 0);
+    tpmSeparator($parent);
+
+    string $display = tpmCall("textureWindowColorChannel", "1 \"rgb\"");
+    tpmRadio($parent, $p + "ImageRGB", "RGB", $display, 1);
+    tpmRadio($parent, $p + "ImageRGBA", "RGBA", tpmCall("textureWindowColorChannel", "1 \"rgba\""), 0);
+    tpmRadio($parent, $p + "ImageAlpha", "Alpha", tpmCall("textureWindowColorChannel", "1 \"alpha\""), 0);
+    tpmSeparator($parent);
+
+    tpmRadio($parent, $p + "ShadedUV", "Shaded", tpmCall("textureWindowSolidMap", "1 1"), 0);
+    tpmRadio($parent, $p + "Wireframe", "Wireframe", tpmCall("textureWindowSolidMap", "1 0"), 1);
+    tpmSeparator($parent);
+
+    tpmCheck($parent, $p + "toggleTextureBorder", "Texture Border", "ToggleTextureBorderDisplay();", 0);
+    tpmCheck($parent, $p + "toggleToolbar", "Toolbar",
+        tpmCall("textureWindowToggleToolbar", ""), 1);
+    tpmCheck($parent, $p + "toggleCustomShelf", "Custom Shelf",
+        tpmCall("textureWindowToggleCustomShelf", ""), 1);
+}
+
+// View: framing, the view changes and the heads-up displays.
+global proc textureWindowBuildViewMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $p = tpmName($editor, $menuBar, "");
+    string $e = tpmQuoted($editor);
+
+    tpmItem($parent, $p + "FrameAllItem", "Frame All",
+        "if (`exists textureWindow`) textureWindow -edit -frameAll " + $e + ";");
+    tpmItem($parent, $p + "FrameSelectedItem", "Frame Selected",
+        "if (`exists textureWindow`) textureWindow -edit -frameSelected " + $e + ";");
+    tpmItem($parent, $p + "RealSizeItem", "Real Size",
+        "if (`exists textureWindow`) textureWindow -edit -realSize true " + $e + ";");
+    tpmSeparator($parent);
+
+    tpmItem($parent, $p + "NextViewItem", "Next View",
+        "if (`exists textureWindow`) textureWindow -edit -nextView " + $e + ";");
+    tpmItem($parent, $p + "PreviousViewItem", "Previous View",
+        "if (`exists textureWindow`) textureWindow -edit -previousView " + $e + ";");
+    tpmSeparator($parent);
+
+    tpmCheck($parent, $p + "toggleGrid", "Grid", tpmCall("textureWindowToggleGrid",
+        tpmEditorArgs($editor, $editorCmd)), 0);
+    tpmCheck($parent, $p + "ImageAxesItem", "Axes",
+        "if (`exists textureWindow`) textureWindow -edit -displayAxes true " + $e + ";", 0);
+    tpmCheck($parent, $p + "ImageLabelsItem", "Labels",
+        "if (`exists textureWindow`) textureWindow -edit -displayLabels true " + $e + ";", 0);
+    tpmCheck($parent, $p + "ImageTileLabelsItem", "Tile Labels",
+        tpmCall("textureWindowToggleTileLabels", tpmEditorArgs($editor, $editorCmd)), 0);
+    tpmSeparator($parent);
+
+    tpmCheck($parent, $p + "UVPositionHUDItem", "UV Position",
+        tpmToggle("textureWindowUVEditorUVPositionHUD"), 0);
+    tpmCheck($parent, $p + "isolateSelectHUDItem", "Isolate Select",
+        tpmToggle("textureWindowUVEditorIsolateSelectHUD"), 0);
+    tpmCheck($parent, $p + "UVStatisticsHUDItem", "UV Statistics",
+        tpmToggle("textureWindowUVEditorDisplayUVStatisticsHUD"), 0);
+}
+
+// The selection conversions shared by Select and the popup convert submenu.
+proc tpmConvertItems(string $parent, string $editor, string $editorCmd, string $prefix)
+{
+    string $convert = "textureWindowSelectConvert ";
+    tpmItem($parent, $prefix + "ConvertVerticesItem", "To Vertices", $convert + "0;");
+    tpmItem($parent, $prefix + "ConvertEdgesItem", "To Edges", $convert + "1;");
+    tpmItem($parent, $prefix + "ConvertFacesItem", "To Faces", $convert + "2;");
+    tpmItem($parent, $prefix + "ConvertUVsItem", "To UVs", $convert + "3;");
+    tpmItem($parent, $prefix + "ConvertTextureItem", "To Texture", $convert + "4;");
+    tpmItem($parent, $prefix + "ConvertShellItem", "To Shell",
+        "polySelectConstraint -shell 1; polySelectConstraint -shell 0;");
+}
+
+global proc textureWindowBuildSelectMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $p = tpmName($editor, $menuBar, "");
+    string $e = tpmQuoted($editor);
+
+    tpmItem($parent, $p + "SelectAllItem", "Select All", "select -all;");
+    tpmItem($parent, $p + "DeselectAllItem", "Deselect All", "select -cl;");
+    tpmItem($parent, $p + "InvertSelectionItem", "Invert Selection", "select -invert;");
+    tpmSeparator($parent);
+
+    string $sub = tpmSub($parent, $p + "ConvertSubMenu", "Convert Selection");
+    tpmConvertItems($sub, $editor, $editorCmd, $p);
+    tpmSeparator($parent);
+
+    tpmCheck($parent, $p + "containedFacesItem", "Contained Faces",
+        "if (`exists textureWindow`) textureWindow -edit -internalFaces true " + $e + ";", 0);
+    tpmCheck($parent, $p + "connectedFacesItem", "Connected Faces",
+        "if (`exists textureWindow`) textureWindow -edit -relatedFaces true " + $e + ";", 0);
+    tpmCheck($parent, $p + "shaderFacesItem", "Faces of Active Shader",
+        tpmCall("textureWindowShaderFacesMode", $e + " " + tpmQuoted($editorCmd) + " 1"), 0);
+    tpmCheck($parent, $p + "isolateViewSelected", "Isolate Select",
+        tpmCall("textureWindowShaderFacesMode", $e + " " + tpmQuoted($editorCmd) + " 2"), 0);
+}
+
+// Modify: the UV edits and their tools.
+global proc textureWindowBuildModifyMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $p = tpmName($editor, $menuBar, "");
+
+    tpmItem($parent, $p + "AlignUVItem", "Align UVs", "polyEditUV -align 1;");
+    tpmItem($parent, $p + "SnapUVItem", "Snap UVs", "snapModePixelSnap 1 1;");
+    tpmItem($parent, $p + "WarpUVItem", "Warp UVs", "polyEditUV -warp 1;");
+    tpmItem($parent, $p + "RelaxUVItem", "Relax UVs", "polyEditUV -relax 1;");
+    tpmSeparator($parent);
+
+    tpmItem($parent, $p + "OrientShellsItem", "Orient Shells", "texOrientShells;");
+    tpmItem($parent, $p + "LayoutUVItem", "Layout UVs", "polyLayoutUV;");
+    tpmItem($parent, $p + "UnfoldUVItem", "Unfold UVs", "unfold;");
+    tpmItem($parent, $p + "SymmetrizeUVItem", "Symmetrize UVs", "symmetrizeUV;");
+}
+
+// Edit: the history and the clipboard items, with the NURBS and subdivision items apart.
+global proc textureWindowBuildEditNurbsMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $p = tpmName($editor, $menuBar, "");
+    tpmItem($parent, $p + "NurbsKeepEdgesItem", "Keep Edges", "nurbsUVSet -keepEdges 1;");
+    tpmItem($parent, $p + "NurbsMatchUVsItem", "Match UVs", "nurbsUVSet -matchUVs 1;");
+    tpmItem($parent, $p + "NurbsProjectItem", "Project UVs", "nurbsUVSet -project 1;");
+}
+
+global proc textureWindowBuildEditSubdivMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $p = tpmName($editor, $menuBar, "");
+    tpmItem($parent, $p + "SubdivKeepEdgesItem", "Keep Edges", "subdiv -keepEdges 1;");
+    tpmItem($parent, $p + "SubdivMatchUVsItem", "Match UVs", "subdiv -matchUVs 1;");
+    tpmItem($parent, $p + "SubdivProjectItem", "Project UVs", "subdiv -project 1;");
+}
+
+global proc textureWindowBuildEditMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $p = tpmName($editor, $menuBar, "");
+
+    tpmItem($parent, $p + "UndoItem", "Undo", "undo;");
+    tpmItem($parent, $p + "RedoItem", "Redo", "redo;");
+    tpmSeparator($parent);
+
+    tpmItem($parent, $p + "CutUVsItem", "Cut UVs", "polyMapCut;");
+    tpmItem($parent, $p + "CopyUVsItem", "Copy UVs", "polyMapCut -copy true;");
+    tpmItem($parent, $p + "PasteUVsItem", "Paste UVs", "polyMapPaste;");
+    tpmItem($parent, $p + "DeleteUVsItem", "Delete UVs", "polyMapDel;");
+    tpmSeparator($parent);
+
+    string $nurbs = tpmSub($parent, $p + "EditNurbsSubMenu", "NURBS");
+    textureWindowBuildEditNurbsMenu($nurbs, $editor, $editorCmd, $menuBar);
+    string $subdiv = tpmSub($parent, $p + "EditSubdivSubMenu", "Subdivision Surface");
+    textureWindowBuildEditSubdivMenu($subdiv, $editor, $editorCmd, $menuBar);
+}
+
+// Create: the sets and the projections.
+global proc textureWindowBuildCreateMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $p = tpmName($editor, $menuBar, "");
+
+    tpmItem($parent, $p + "CreateUVSetItem", "Create UV Set", "polyUVSet -create true;");
+    tpmItem($parent, $p + "CopyUVSetItem", "Copy UV Set", "polyUVSet -copy true;");
+    tpmItem($parent, $p + "DeleteUVSetItem", "Delete UV Set", "polyUVSet -delete true;");
+    tpmSeparator($parent);
+
+    tpmItem($parent, $p + "PlanarProjectionItem", "Planar Projection", "polyProjection -type planar;");
+    tpmItem($parent, $p + "CylindricalProjectionItem", "Cylindrical Projection", "polyProjection -type cylindrical;");
+    tpmItem($parent, $p + "SphericalProjectionItem", "Spherical Projection", "polyProjection -type spherical;");
+    tpmItem($parent, $p + "AutomaticMappingItem", "Automatic Mapping", "polyAutoProjection;");
+}
+
+// Textures: the images the editor shows, refreshed each time it is built or asked to refresh.
+global proc textureWindowBuildTexturesMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $p = tpmName($editor, $menuBar, "");
+    tpmItem($parent, $p + "LoadTextureItem", "Load Texture...", "textureWindowBakeEditorImage;");
+    tpmItem($parent, $p + "RemoveAllTexturesItem", "Remove All Textures",
+        "if (`exists textureWindow`) textureWindow -edit -removeAllImages " + tpmQuoted($editor) + ";");
+    tpmSeparator($parent);
+    textureWindowUpdateTextures($parent, $editor, $editorCmd, $menuBar);
+}
+
+// UV Sets: the set list, refreshed each time it is built or asked to refresh.
+global proc textureWindowBuildUVSetsMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $p = tpmName($editor, $menuBar, "");
+    tpmItem($parent, $p + "NewUVSetItem", "New UV Set", "polyUVSet -create true;");
+    tpmItem($parent, $p + "RenameUVSetItem", "Rename UV Set...", "polyUVSet -rename true;");
+    tpmItem($parent, $p + "DeleteUVSetItem", "Delete UV Set", "polyUVSet -delete true;");
+    tpmSeparator($parent);
+    textureWindowUpdateUVSets($parent, $editor, $menuBar);
+}
+
+// Cut and Sew, also put under Tools.
+global proc textureWindowBuildCutSewMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $p = tpmName($editor, $menuBar, "");
+
+    tpmItem($parent, $p + "CutUVEdgesItem", "Cut UV Edges", "polyMapCut;");
+    tpmItem($parent, $p + "SewUVEdgesItem", "Sew UV Edges", "polyMapSew;");
+    tpmItem($parent, $p + "MoveAndSewUVEdgesItem", "Move and Sew UV Edges", "polyMapSewMove;");
+    tpmItem($parent, $p + "DeleteUVsItem", "Delete UVs", "polyMapDel;");
+    tpmSeparator($parent);
+    tpmItem($parent, $p + "CutSewToolItem", "3D Cut and Sew Tool",
+        "if (`exists polyCutUVCtx`) polyCutUVCtx;");
+}
+
+global proc textureWindowBuildToolsMenu(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $p = tpmName($editor, $menuBar, "");
+
+    tpmCheck($parent, $p + "UVToolkitItem", "UV Toolkit", "toggleUVToolkit;", 1);
+    tpmItem($parent, $p + "AddToShelfItem", "Add Item to UV Shelf",
+        "menuItemToUVShelf " + tpmQuoted($p + "UVToolkitItem") + ";");
+    tpmSeparator($parent);
+
+    string $cutSew = tpmSub($parent, $p + "CutSewSubMenu", "Cut and Sew");
+    textureWindowBuildCutSewMenu($cutSew, $editor, $editorCmd, $menuBar);
+    tpmSeparator($parent);
+
+    tpmItem($parent, $p + "UnfoldToolItem", "Unfold", "unfold;");
+    tpmItem($parent, $p + "LayoutToolItem", "Layout", "polyLayoutUV;");
+    tpmItem($parent, $p + "AutoUnwrapToolItem", "Auto Unwrap", "performPolyAutoUnwrap 0;");
+    tpmItem($parent, $p + "SymmetrizeToolItem", "Symmetrize", "symmetrizeUV;");
+    tpmItem($parent, $p + "RelaxToolItem", "Relax", "polyEditUV -relax 1;");
+}
+
+// The menu bar over the editor: one menu for each group, made or rebuilt in order.
+global proc textureWindowCreateMenubar(string $editor, string $editorCmd)
+{
+    global string $gTextureEditorMenubarPrefix;
+    if ($gTextureEditorMenubarPrefix == "")
+        $gTextureEditorMenubarPrefix = "textureEditorMenuBar_";
+
+    string $bar = $gTextureEditorMenubarPrefix + $editor;
+    if (!`menuBarLayout -exists $bar`) {
+        setParent $editor;
+        menuBarLayout $bar;
+    }
+
+    string $image = tpmMenu($bar, "Image", $bar + "ImageMenu");
+    string $view = tpmMenu($bar, "View", $bar + "ViewMenu");
+    string $select = tpmMenu($bar, "Select", $bar + "SelectMenu");
+    string $modify = tpmMenu($bar, "Modify", $bar + "ModifyMenu");
+    string $edit = tpmMenu($bar, "Edit", $bar + "EditMenu");
+    string $create = tpmMenu($bar, "Create", $bar + "CreateMenu");
+    string $textures = tpmMenu($bar, "Textures", $bar + "TexturesMenu");
+    string $uvSets = tpmMenu($bar, "UV Sets", $bar + "UVSetsMenu");
+    string $tools = tpmMenu($bar, "Tools", $bar + "ToolsMenu");
+
+    textureWindowBuildImageMenu($image, $editor, $editorCmd, 1);
+    textureWindowBuildViewMenu($view, $editor, $editorCmd, 1);
+    textureWindowBuildSelectMenu($select, $editor, $editorCmd, 1);
+    textureWindowBuildModifyMenu($modify, $editor, $editorCmd, 1);
+    textureWindowBuildEditMenu($edit, $editor, $editorCmd, 1);
+    textureWindowBuildCreateMenu($create, $editor, $editorCmd, 1);
+    textureWindowBuildTexturesMenu($textures, $editor, $editorCmd, 1);
+    textureWindowBuildUVSetsMenu($uvSets, $editor, $editorCmd, 1);
+    textureWindowBuildToolsMenu($tools, $editor, $editorCmd, 1);
+}
+
+// The popup menu on the canvas: the same groups as submenus, with the convert menu and the radial menus.
+global proc textureWindowCreatePopupMenubar(string $editor, string $editorCmd)
+{
+    global string $gTextureEditorPopupMenus[];
+    string $popup = $editor + "PopupMenu";
+    tpmDeleteMenu($popup);
+    int $attached = catchQuiet(`popupMenu -parent $editor -button 3 $popup`);
+    if ($attached || !`popupMenu -exists $popup`)
+        catchQuiet(`popupMenu $popup`);
+    $gTextureEditorPopupMenus[size($gTextureEditorPopupMenus)] = $popup;
+
+    string $image = tpmPopupSub($popup, $editor, "ImageSubMenu", "Image");
+    string $view = tpmPopupSub($popup, $editor, "ViewSubMenu", "View");
+    string $select = tpmPopupSub($popup, $editor, "SelectSubMenu", "Select");
+    string $modify = tpmPopupSub($popup, $editor, "ModifySubMenu", "Modify");
+    string $edit = tpmPopupSub($popup, $editor, "EditSubMenu", "Edit");
+    string $create = tpmPopupSub($popup, $editor, "CreateSubMenu", "Create");
+    string $textures = tpmPopupSub($popup, $editor, "TexturesSubMenu", "Textures");
+    string $uvSets = tpmPopupSub($popup, $editor, "UVSetsSubMenu", "UV Sets");
+    string $tools = tpmPopupSub($popup, $editor, "ToolsSubMenu", "Tools");
+
+    textureWindowBuildImageMenu($image, $editor, $editorCmd, 0);
+    textureWindowBuildViewMenu($view, $editor, $editorCmd, 0);
+    textureWindowBuildSelectMenu($select, $editor, $editorCmd, 0);
+    textureWindowBuildModifyMenu($modify, $editor, $editorCmd, 0);
+    textureWindowBuildEditMenu($edit, $editor, $editorCmd, 0);
+    textureWindowBuildCreateMenu($create, $editor, $editorCmd, 0);
+    textureWindowBuildTexturesMenu($textures, $editor, $editorCmd, 0);
+    textureWindowBuildUVSetsMenu($uvSets, $editor, $editorCmd, 0);
+    textureWindowBuildToolsMenu($tools, $editor, $editorCmd, 0);
+    textureWindowCreatePopupConvertMenu($popup, $editor, $editorCmd);
+}
+
+global proc textureWindowCreatePopupConvertMenu(string $parent, string $editor, string $editorCmd)
+{
+    string $name = $editor + "ConvertSubMenu";
+    string $sub = tpmSub($parent, $name, "Convert Selection");
+    tpmConvertItems($sub, $editor, $editorCmd, $editor);
+}
+
+// A radial menu: $popupType 0 is the selection menu, 1 the convert menu.
+global proc textureWindowCreatePopupRadialMenu(string $editor, string $editorCmd, int $popupType)
+{
+    global int $gTextureEditorPopupType;
+    $gTextureEditorPopupType = $popupType;
+    string $popup = $editor + "RadialMenu";
+    tpmDeleteMenu($popup);
+    int $attached = catchQuiet(`popupMenu -parent $editor -button 3 -markingMenu true $popup`);
+    if ($attached || !`popupMenu -exists $popup`)
+        catchQuiet(`popupMenu $popup`);
+    setParent -menu $popup;
+
+    if ($popupType == 1) {
+        string $names[] = {"To Vertices", "To Edges", "To Faces", "To UVs", "To Texture"};
+        for ($i = 0; $i < size($names); $i++) {
+            tpmDeleteItem($popup + "RadialConvert" + $i);
+            menuItem -label $names[$i] -radialPosition $i -command ("textureWindowSelectConvert " + $i + ";")
+                ($popup + "RadialConvert" + $i);
+        }
+    } else {
+        string $labels[] = {"Select All", "Deselect All", "Invert Selection", "Select Shell"};
+        string $commands[] = {"select -all;", "select -cl;", "select -invert;", "polySelectConstraint -shell 1;"};
+        for ($i = 0; $i < size($labels); $i++) {
+            tpmDeleteItem($popup + "RadialSelect" + $i);
+            menuItem -label $labels[$i] -radialPosition $i -command $commands[$i]
+                ($popup + "RadialSelect" + $i);
+        }
+    }
+}
+
+global proc textureWindowDeletePopupRadialMenu(string $editor)
+{
+    string $popup = $editor + "RadialMenu";
+    tpmDeleteMenu($popup);
+}
+
+// The textures list of a menu: the images loaded, as the editor names them.
+global proc textureWindowUpdateTextures(string $parent, string $editor, string $editorCmd, int $menuBar)
+{
+    string $prefix = tpmName($editor, $menuBar, "Texture");
+    string $items[] = `menu -query -itemArray $parent`;
+    for ($item in $items) {
+        if (startsWith($item, $prefix))
+            deleteUI -menuItem ($parent + "|" + $item);
+    }
+
+    string $names[];
+    catchQuiet($names = `textureWindow -query -imageNames $editor`);
+    if (size($names) == 0) {
+        tpmItem($parent, $prefix + "None", "No textures loaded", "");
+        return;
+    }
+    int $i = 0;
+    for ($name in $names) {
+        tpmItem($parent, $prefix + $i, $name,
+            "if (`exists textureWindow`) textureWindow -edit -imageNumber " + $i + " " + tpmQuoted($editor) + ";");
+        $i++;
+    }
+}
+
+// The UV set list of a menu, with the current set ticked.
+global proc textureWindowUpdateUVSets(string $parent, string $editor, int $menuBar)
+{
+    string $prefix = tpmName($editor, $menuBar, "UVSet");
+    string $items[] = `menu -query -itemArray $parent`;
+    for ($item in $items) {
+        if (startsWith($item, $prefix))
+            deleteUI -menuItem ($parent + "|" + $item);
+    }
+
+    string $sets[];
+    catchQuiet($sets = `textureWindow -query -uvSets $editor`);
+    string $current = "";
+    catchQuiet($current = `textureWindow -query -uvSet $editor`);
+    if (size($sets) == 0) {
+        tpmItem($parent, $prefix + "None", "No UV sets", "");
+        return;
+    }
+    int $i = 0;
+    for ($set in $sets) {
+        tpmRadio($parent, $prefix + $i, $set,
+            "if (`exists textureWindow`) textureWindow -edit -setUvSet " + tpmQuoted($set) + " " + tpmQuoted($editor) + ";",
+            $set == $current);
+        $i++;
+    }
+}
+
+// Rebuilds the lists that change with the scene in an already open popup.
+global proc textureWindowUpdatePopup(string $popupMenu, string $editor, string $editorCmd)
+{
+    textureWindowUpdateTextures($popupMenu, $editor, $editorCmd, 0);
+    textureWindowUpdateUVSets($popupMenu, $editor, 0);
+}
+
+// The string a selection-type item runs: the editor's convert command, with the type's number.
+global proc string textureWindowChangeSelectTypeString(int $toType)
+{
+    if ($toType < 0 || $toType > 4) {
+        warning ("No selection type " + $toType + ".");
+        return "";
+    }
+    return "textureWindowSelectConvert " + $toType + ";";
+}
+
+// The help items a view's context menu offers.
+global proc buildTextureViewContextHelpItems(string $nameRoot, string $menuParent)
+{
+    tpmItem($menuParent, $nameRoot + "UVEditorHelp", "UV Editor Help...", "showHelp \"UV Editor\";");
+    tpmItem($menuParent, $nameRoot + "UVToolkitHelp", "UV Toolkit Help...", "showHelp \"UV Toolkit\";");
+    tpmItem($menuParent, $nameRoot + "TexturePanelHelp", "Texture Panel Help...", "showHelp \"Texture Panel\";");
+}
+
+// Whether the UV Toolkit is there: its own window or control, or a UV editor beside it.
+global proc int isUVToolkitReady()
+{
+    if (`window -exists "uvToolkit"` || `control -exists "uvToolkit"`)
+        return 1;
+    string $panels[];
+    if (catchQuiet($panels = `getPanel -scriptType polyTexturePlacementPanel`))
+        return 0;
+    return size($panels) > 0;
+}
+
+// Shows or hides the UV Toolkit, kept in an optionVar when the window itself is Aztek's own.
+global proc toggleUVToolkit()
+{
+    if (!`optionVar -exists uvToolkitVisible`)
+        optionVar -intValue uvToolkitVisible 1;
+    int $on = `optionVar -query uvToolkitVisible`;
+    $on = !$on;
+    optionVar -intValue uvToolkitVisible $on;
+
+    if (`window -exists "uvToolkit"`)
+        catchQuiet(`window -edit -visible $on uvToolkit`);
+    else if (`control -exists "uvToolkit"`)
+        catchQuiet(`control -edit -visible $on uvToolkit`);
+}
+
+// Puts a menu item's label and command on the UV shelf, when there is one; otherwise keeps them for a later shelf.
+global proc menuItemToUVShelf(string $itemName)
+{
+    string $label = "";
+    string $command = "";
+    catchQuiet($label = `menuItem -query -label $itemName`);
+    catchQuiet($command = `menuItem -query -command $itemName`);
+    if ($command == "") {
+        warning ("The menu item " + $itemName + " has no command to put on the shelf.");
+        return;
+    }
+    // Kept as well as put on the shelf, so a menu item picked before a shelf exists can be added later.
+    optionVar -stringValue texturePanelUVShelfItem $label;
+    optionVar -stringValue texturePanelUVShelfCommand $command;
+    if (`exists textToShelf`)
+        eval ("textToShelf " + tpmQuoted($label) + " " + tpmQuoted($command));
+}
