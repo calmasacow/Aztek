@@ -2764,7 +2764,7 @@ art3dPaintAssignFileTextures		string $materialAttr	art3dPaintAssignFileTextures.
 art3dPaintCallback		string $artCommand	art3dPaintCallback.mel	missing	
 art3dPaintCheckDefaultBrush		string $mode	art3dPaintCheckDefaultBrush.mel	missing	
 art3dPaintConvertProceduralToFileTextures			art3dPaintCallback.mel	missing	
-art3dPaintConvertSolidBackModeCB			art3dPaintCallback.mel	missing	
+art3dPaintConvertSolidBackModeCB			art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs
 art3dPaintDimPaintableAttr		string $artCommand /* unused */	art3dPaintValues.mel	missing	
 art3dPaintEffectsBrushCallback		string $artCommand	art3dPaintEffectsBrushCallback.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 art3dPaintEnableDisableConvertSolidOptions			art3dPaintCallback.mel	missing	
@@ -2772,7 +2772,7 @@ art3dPaintFileFormatOptionMenuCmd		string $menu	art3dPaintCallback.mel	missing
 art3dPaintGetConnectedTexture	string[]	string $shape	art3dPaintCallback.mel	missing	
 art3dPaintGetPaintableAttr	string		art3dPaintGetPaintableAttr.mel	missing	
 art3dPaintHairAndToonToolScript	string	int $setToTool, string $toolName	art3dPaintToolScript.mel	missing	
-art3dPaintHandleSwitchNodes	string[]	string $connection	art3dPaintCallback.mel	missing	
+art3dPaintHandleSwitchNodes	string[]	string $connection	art3dPaintCallback.mel	done	scripts/others/art3dPaintCallback.mel; crates/aztek_host/tests/procs_art3d_paint.rs
 art3dPaintHardwareSetup			art3dPaintHardwareSetup.mel	missing	
 art3dPaintKeepAspectRatio		int $aspect	art3dPaintCallback.mel	missing	
 art3dPaintOptionsPopup			art3dPaintOptionsPopup.mel	missing	

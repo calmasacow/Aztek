@@ -18,6 +18,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/addStandardButtons.mel", include_str!("../../../../scripts/others/addStandardButtons.mel")),
     ("others/aiffFileOptions.mel", include_str!("../../../../scripts/others/aiffFileOptions.mel")),
     ("others/allViewFit.mel", include_str!("../../../../scripts/others/allViewFit.mel")),
+    ("others/art3dPaintCallback.mel", include_str!("../../../../scripts/others/art3dPaintCallback.mel")),
     ("others/artAttrCallback.mel", include_str!("../../../../scripts/others/artAttrCallback.mel")),
     ("others/artAttrFilterLabel.mel", include_str!("../../../../scripts/others/artAttrFilterLabel.mel")),
     ("others/artAttrInitPaintableAttr.mel", include_str!("../../../../scripts/others/artAttrInitPaintableAttr.mel")),
