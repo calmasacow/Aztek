@@ -314,6 +314,9 @@ unsafe extern "C" fn query(op: *const c_char, args: *const c_char) -> *mut c_cha
         return answer(Ok(Value::String(dir.to_string_lossy().into_owned())));
     }
     let (op, args) = (text(op).to_string(), json_arg(args));
+    if op == "file.activity" {
+        return answer(Ok(serde_json::json!(aztek_scene::file_more::file_activity(args.as_str().unwrap_or("")))));
+    }
     if let Some(r) = aztek_scene::graph::in_compute(|g| python_api::read_query(g, &op, &args)).flatten() {
         return answer(r);
     }

@@ -233,6 +233,54 @@ private:
     std::vector<MObject> comps_;
 };
 
+// Scene file operations use the host's file commands and registered translators.
+class MFileIO {
+public:
+    enum ReferenceMode { kLoadDefault, kLoadAllReferences, kLoadNoReferences };
+    enum NamespaceMergeMethod {
+        kRemoveNamespaceIfEmpty, kMergeNamespaceWithRootNamespace,
+        kMergeNamespaceWithParentNamespace, kForceDeleteNamespaceContent
+    };
+
+    MFileIO() = default;
+    MFileIO(const MString& fileName);
+    virtual ~MFileIO() = default;
+
+    static MString currentFile();
+    static MStatus setCurrentFile(const MString& fileName);
+    static MString fileType();
+    static MStatus getFileTypes(MStringArray& types);
+    static MStatus newFile(bool force = false);
+    static MStatus open(const MString& fileName, const char* type = nullptr, bool force = false,
+                        ReferenceMode refMode = kLoadDefault, bool ignoreVersion = false);
+    static MStatus save(bool force = false);
+    static MStatus saveAs(const MString& fileName, const char* type = nullptr, bool force = false);
+    static MStatus importFile(const MString& fileName, const char* type = nullptr, bool preserveReferences = false,
+                              const char* nameSpace = nullptr, bool ignoreVersion = false);
+    static MStatus exportSelected(const MString& fileName, const char* type = nullptr, bool preserveReferences = false);
+    static MStatus exportAll(const MString& fileName, const char* type = nullptr, bool preserveReferences = false);
+    static MStatus getReferences(MStringArray& references, bool wantUnresolvedNames = false);
+    static MStatus getReferenceNodes(const MString& fileName, MStringArray& nodes);
+    static MStatus getReferenceNodes(const MString& fileName, MStringArray& nodes, bool dagPath);
+    static MStatus getReferenceNodes(const MString& fileName, MSelectionList& list);
+    static MStatus reference(const MString& fileName, bool deferReference = false, bool lockReference = false,
+                             const MString& nameSpace = "");
+    static MStatus removeReference(const MString& fileName, NamespaceMergeMethod method = kRemoveNamespaceIfEmpty);
+    static bool isReadingFile();
+    static bool isWritingFile();
+    static bool isOpeningFile();
+    static bool isNewingFile();
+    static bool isSavingReference();
+    static bool isImportingFile();
+    static bool isReferencingFile();
+    static bool mustRenameToSave(MStatus* status = nullptr);
+    static MStatus setMustRenameToSave(bool on);
+    static MString getLastTempFile(MStatus* status = nullptr);
+    static bool getErrorStatus(MStatus* status = nullptr);
+    static MStatus resetError();
+    static const char* className() { return "MFileIO"; }
+};
+
 class MGlobal {
 public:
     enum ListAdjustment { kReplaceList, kXORWithList, kAddToList, kRemoveFromList, kAddToHeadOfList };

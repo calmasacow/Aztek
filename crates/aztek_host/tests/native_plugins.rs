@@ -58,6 +58,17 @@ fn samples_load_and_work() {
     std::env::set_var("AZTEK_PLUG_IN_PATH", std::env::join_paths([&samples, &tests]).unwrap());
     let mut c = Core::new();
 
+    assert_eq!(mel(&mut c, "loadPlugin fileIOProbe;"), json!(["fileIOProbe"]));
+    let dir = root().join("target/devkit-scenes");
+    std::fs::create_dir_all(&dir).unwrap();
+    let scene = dir.join("file io.ma").to_string_lossy().replace('\\', "/");
+    let exported = dir.join("file io export.mb").to_string_lossy().replace('\\', "/");
+    mel(&mut c, "polyCube -n ioBox;");
+    assert_eq!(mel(&mut c, &format!(r#"azFileIOProbe "{scene}" "{exported}";"#)), json!(scene));
+    assert_eq!(mel(&mut c, "objExists ioBox;"), json!(true));
+    assert_eq!(mel(&mut c, "objExists copied:ioBox;"), json!(true));
+    mel(&mut c, "file -f -new; unloadPlugin fileIOProbe;");
+
     // A command: flags, result, undo and redo.
     assert_eq!(mel(&mut c, "loadPlugin helloCmd;"), json!(["helloCmd"]));
     assert_eq!(mel(&mut c, "pluginInfo -q -loaded helloCmd;"), json!(true));
