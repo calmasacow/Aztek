@@ -1,0 +1,57 @@
+// performCreatePose: Key > Create Pose. pose stores the current values of a character set's channels under the option
+// box's name, for the character sets selected or else the current one. The name is kept in an optionVar.
+
+global proc createPoseOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true createPoseOptionsLayout`;
+    textFieldGrp -label "Pose name:" createPoseNameField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create Pose" -command ("createPoseCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("createPoseCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createPoseSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Create Pose Options");
+    setOptionBoxHelpTag("CreatePose");
+    createPoseSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc createPoseSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Animation.Key.Create Pose" -sv createPoseName "pose1";
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query createPoseName` createPoseNameField;
+}
+
+global proc createPoseCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue createPoseName `textFieldGrp -query -text createPoseNameField`;
+    if ($doIt) {
+        performCreatePose 0;
+        addToRecentCommandQueue "performCreatePose 0" "Create Pose";
+    }
+}
+
+// $action: 0 makes the pose, 1 opens the option box.
+global proc performCreatePose(int $action)
+{
+    if ($action == 1) {
+        createPoseOptions();
+        return;
+    }
+    optionVar -init 0 -category "Animation.Key.Create Pose" -sv createPoseName "pose1";
+    string $characters[] = `ls -selection -type character`;
+    if (!size($characters))
+        $characters = `currentCharacters -query`;
+    if (!size($characters))
+        error "Select a character set, or set a current one, to make a pose of.";
+    for ($c in $characters)
+        evalEcho ("pose -name \"" + `optionVar -query createPoseName` + "\" " + $c);
+}
