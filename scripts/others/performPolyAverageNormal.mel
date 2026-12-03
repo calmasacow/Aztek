@@ -1,0 +1,102 @@
+// performPolyAverageNormal: Mesh Display > Average Normals: polyAverageNormal on the selected vertices (or the
+// selected meshes). Vertices closer than the option box's threshold share one normal; with "replace normal" on, the
+// average is written as an explicit vector instead. The settings are kept in optionVars.
+
+proc performPolyAverageNormal_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh Display.Average Normals"
+        -fv polyAverageNormalDistance 0.1
+        -iv polyAverageNormalReplace 0
+        -fv polyAverageNormalX 0.0
+        -fv polyAverageNormalY 1.0
+        -fv polyAverageNormalZ 0.0;
+}
+
+proc string performPolyAverageNormal_command()
+{
+    performPolyAverageNormal_options(0);
+    string $cmd = "polyAverageNormal -prenormalize 1 -allowZeroNormal 0 -postnormalize 0 -distance "
+        + `optionVar -query polyAverageNormalDistance`;
+    if (`optionVar -query polyAverageNormalReplace`)
+        $cmd += " -replaceNormalXYZ " + `optionVar -query polyAverageNormalX` + " "
+            + `optionVar -query polyAverageNormalY` + " " + `optionVar -query polyAverageNormalZ`;
+    return $cmd;
+}
+
+// The vector fields only mean something while "replace normal" is on.
+global proc replaceNormalChanged(int $changed)
+{
+    if (`floatFieldGrp -exists polyAverageNormalVector`)
+        floatFieldGrp -edit -enable ($changed != 0) polyAverageNormalVector;
+}
+
+global proc performPolyAverageNormalSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyAverageNormal_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polyAverageNormalDistance` polyAverageNormalThreshold;
+    int $replace = `optionVar -query polyAverageNormalReplace`;
+    checkBoxGrp -edit -value1 $replace polyAverageNormalReplaceBox;
+    floatFieldGrp -edit
+        -v1 `optionVar -query polyAverageNormalX`
+        -v2 `optionVar -query polyAverageNormalY`
+        -v3 `optionVar -query polyAverageNormalZ`
+        polyAverageNormalVector;
+    replaceNormalChanged($replace);
+}
+
+global proc performPolyAverageNormalCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyAverageNormalDistance `floatSliderGrp -query -value polyAverageNormalThreshold`;
+    optionVar -intValue polyAverageNormalReplace `checkBoxGrp -query -value1 polyAverageNormalReplaceBox`;
+    optionVar -floatValue polyAverageNormalX `floatFieldGrp -query -v1 polyAverageNormalVector`;
+    optionVar -floatValue polyAverageNormalY `floatFieldGrp -query -v2 polyAverageNormalVector`;
+    optionVar -floatValue polyAverageNormalZ `floatFieldGrp -query -v3 polyAverageNormalVector`;
+    if ($doIt) {
+        performPolyAverageNormal 0;
+        addToRecentCommandQueue "performPolyAverageNormal 0" "AverageNormals";
+    }
+}
+
+proc performPolyAverageNormal_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyAverageNormalOptions`;
+    floatSliderGrp -label "Threshold:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 100000 -precision 4
+        polyAverageNormalThreshold;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Replace normal"
+        -changeCommand "replaceNormalChanged `checkBoxGrp -query -value1 polyAverageNormalReplaceBox`"
+        polyAverageNormalReplaceBox;
+    floatFieldGrp -label "Normal:" -numberOfFields 3 polyAverageNormalVector;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Average" -command ("performPolyAverageNormalCallback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyAverageNormalCallback " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyAverageNormalSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Average Normals Options");
+    setOptionBoxHelpTag("AverageNormals");
+    performPolyAverageNormalSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 averages the selection's normals and returns the command, 1 opens the option box, 2 only returns the
+// command. The command takes no history flag, so it runs on the selection as it stands.
+global proc string performPolyAverageNormal(int $option)
+{
+    if ($option == 1) {
+        performPolyAverageNormal_optionBox();
+        return "";
+    }
+    string $cmd = performPolyAverageNormal_command();
+    if ($option == 0 && size(`ls -sl`))
+        evalEcho $cmd;
+    return $cmd;
+}

@@ -1,0 +1,7 @@
+// doRemoveInfluenceArgList: Skin > Remove Influence: the selected joints or objects come off the skin cluster of the
+// selected skinned geometry. $version is the argument layout's version, 1; no arguments are read.
+
+global proc doRemoveInfluenceArgList(int $version, string $args[])
+{
+    skinClusterInfluence(0, "");
+}

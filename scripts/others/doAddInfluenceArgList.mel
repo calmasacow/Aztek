@@ -1,0 +1,23 @@
+// doAddInfluenceArgList: Skin > Add Influence on the selection: the skinned geometry and the joints or objects to add
+// to its skin cluster. $version is the argument layout's version, 1. $args: use the influence's geometry (0 or 1),
+// dropoff rate, polygon smoothness, NURBS samples, lock the new influence's weights (0 or 1), its default weight.
+
+global proc doAddInfluenceArgList(int $version, string $args[])
+{
+    string $flags = "";
+    if (size($args) > 0 && (int)$args[0])
+        $flags += " -useGeometry";
+    if (size($args) > 1)
+        $flags += " -dropoffRate " + (float)$args[1];
+    if (size($args) > 0 && (int)$args[0]) {
+        if (size($args) > 2)
+            $flags += " -polySmoothness " + (float)$args[2];
+        if (size($args) > 3)
+            $flags += " -nurbsSamples " + (int)$args[3];
+    }
+    if (size($args) > 4)
+        $flags += " -lockWeights " + ((int)$args[4] ? "true" : "false");
+    if (size($args) > 5)
+        $flags += " -weight " + (float)$args[5];
+    skinClusterInfluence(1, $flags);
+}

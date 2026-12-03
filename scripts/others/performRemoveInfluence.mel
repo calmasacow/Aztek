@@ -1,0 +1,41 @@
+// performRemoveInfluence: Skin > Remove Influence: doRemoveInfluenceArgList on the selection. Its option box has
+// nothing to set, only the button that removes.
+
+global proc removeInfluenceSetup(string $parent, int $forceFactorySettings)
+{
+}
+
+global proc removeInfluenceCallback(string $parent, int $doIt)
+{
+    if ($doIt) {
+        performRemoveInfluence 0;
+        addToRecentCommandQueue "performRemoveInfluence 0" "RemoveInfluence";
+    }
+}
+
+// Builds and shows the Remove Influence option box.
+global proc removeInfluenceOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    string $parent = `columnLayout -adjustableColumn true removeInfluenceOptionsLayout`;
+    button -edit -label "Remove" -command ("removeInfluenceCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("removeInfluenceCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("removeInfluenceSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Remove Influence Options");
+    setOptionBoxHelpTag("RemoveInfluence");
+    showOptionBox();
+}
+
+// $action: 0 removes the selected influences and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performRemoveInfluence(int $action)
+{
+    if ($action == 1) {
+        removeInfluenceOptions();
+        return "";
+    }
+    string $cmd = "doRemoveInfluenceArgList 1 { }";
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}
