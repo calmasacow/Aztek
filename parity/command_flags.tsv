@@ -6141,22 +6141,22 @@ clipEditor	upd	missing
 clipEditor	updateMainConnection	missing	
 clipEditor	useTemplate	done	auto
 clipEditor	ut	done	auto
-clipEditorCurrentTimeCtx	ch	missing	
-clipEditorCurrentTimeCtx	e	missing	
-clipEditorCurrentTimeCtx	edit	missing	
-clipEditorCurrentTimeCtx	ex	missing	
-clipEditorCurrentTimeCtx	exists	missing	
-clipEditorCurrentTimeCtx	history	missing	
-clipEditorCurrentTimeCtx	i1	missing	
-clipEditorCurrentTimeCtx	i2	missing	
-clipEditorCurrentTimeCtx	i3	missing	
-clipEditorCurrentTimeCtx	image1	missing	
-clipEditorCurrentTimeCtx	image2	missing	
-clipEditorCurrentTimeCtx	image3	missing	
-clipEditorCurrentTimeCtx	n	missing	
-clipEditorCurrentTimeCtx	name	missing	
-clipEditorCurrentTimeCtx	q	missing	
-clipEditorCurrentTimeCtx	query	missing	
+clipEditorCurrentTimeCtx	ch	done	auto
+clipEditorCurrentTimeCtx	e	done	auto
+clipEditorCurrentTimeCtx	edit	done	auto
+clipEditorCurrentTimeCtx	ex	done	auto
+clipEditorCurrentTimeCtx	exists	done	auto
+clipEditorCurrentTimeCtx	history	done	auto
+clipEditorCurrentTimeCtx	i1	done	auto
+clipEditorCurrentTimeCtx	i2	done	auto
+clipEditorCurrentTimeCtx	i3	done	auto
+clipEditorCurrentTimeCtx	image1	done	auto
+clipEditorCurrentTimeCtx	image2	done	auto
+clipEditorCurrentTimeCtx	image3	done	auto
+clipEditorCurrentTimeCtx	n	done	auto
+clipEditorCurrentTimeCtx	name	done	auto
+clipEditorCurrentTimeCtx	q	done	auto
+clipEditorCurrentTimeCtx	query	done	auto
 clipMatching	cd	done	auto
 clipMatching	clipDst	done	auto
 clipMatching	clipSrc	done	auto
@@ -11758,35 +11758,35 @@ filter	q	done	auto
 filter	query	done	auto
 filter	t	done	auto
 filter	type	done	auto
-filterButterworthCtx	a	missing	
-filterButterworthCtx	apply	missing	
-filterButterworthCtx	ch	missing	
-filterButterworthCtx	cof	missing	
-filterButterworthCtx	cutoffFrequency	missing	
-filterButterworthCtx	e	missing	
-filterButterworthCtx	edit	missing	
-filterButterworthCtx	endTime	missing	
-filterButterworthCtx	ex	missing	
-filterButterworthCtx	exists	missing	
-filterButterworthCtx	history	missing	
-filterButterworthCtx	i1	missing	
-filterButterworthCtx	i2	missing	
-filterButterworthCtx	i3	missing	
-filterButterworthCtx	image1	missing	
-filterButterworthCtx	image2	missing	
-filterButterworthCtx	image3	missing	
-filterButterworthCtx	keepKeysOnFrame	missing	
-filterButterworthCtx	kof	missing	
-filterButterworthCtx	n	missing	
-filterButterworthCtx	name	missing	
-filterButterworthCtx	q	missing	
-filterButterworthCtx	query	missing	
-filterButterworthCtx	s	missing	
-filterButterworthCtx	samplingRate	missing	
-filterButterworthCtx	selectedKeys	missing	
-filterButterworthCtx	sk	missing	
-filterButterworthCtx	sr	missing	
-filterButterworthCtx	startTime	missing	
+filterButterworthCtx	a	done	auto
+filterButterworthCtx	apply	done	auto
+filterButterworthCtx	ch	done	auto
+filterButterworthCtx	cof	done	auto
+filterButterworthCtx	cutoffFrequency	done	auto
+filterButterworthCtx	e	done	auto
+filterButterworthCtx	edit	done	auto
+filterButterworthCtx	endTime	done	auto
+filterButterworthCtx	ex	done	auto
+filterButterworthCtx	exists	done	auto
+filterButterworthCtx	history	done	auto
+filterButterworthCtx	i1	done	auto
+filterButterworthCtx	i2	done	auto
+filterButterworthCtx	i3	done	auto
+filterButterworthCtx	image1	done	auto
+filterButterworthCtx	image2	done	auto
+filterButterworthCtx	image3	done	auto
+filterButterworthCtx	keepKeysOnFrame	done	auto
+filterButterworthCtx	kof	done	auto
+filterButterworthCtx	n	done	auto
+filterButterworthCtx	name	done	auto
+filterButterworthCtx	q	done	auto
+filterButterworthCtx	query	done	auto
+filterButterworthCtx	s	done	auto
+filterButterworthCtx	samplingRate	done	auto
+filterButterworthCtx	selectedKeys	done	auto
+filterButterworthCtx	sk	done	auto
+filterButterworthCtx	sr	done	auto
+filterButterworthCtx	startTime	done	auto
 filterCurve	cof	done	auto
 filterCurve	cutoffFrequency	done	auto
 filterCurve	e	done	auto
@@ -11841,68 +11841,68 @@ filterExpand	symActive	done	auto
 filterExpand	symNegative	done	auto
 filterExpand	symPositive	done	auto
 filterExpand	symSeam	done	auto
-filterGaussianCtx	a	missing	
-filterGaussianCtx	apply	missing	
-filterGaussianCtx	ch	missing	
-filterGaussianCtx	e	missing	
-filterGaussianCtx	edit	missing	
-filterGaussianCtx	endTime	missing	
-filterGaussianCtx	ex	missing	
-filterGaussianCtx	exists	missing	
-filterGaussianCtx	history	missing	
-filterGaussianCtx	i1	missing	
-filterGaussianCtx	i2	missing	
-filterGaussianCtx	i3	missing	
-filterGaussianCtx	image1	missing	
-filterGaussianCtx	image2	missing	
-filterGaussianCtx	image3	missing	
-filterGaussianCtx	n	missing	
-filterGaussianCtx	name	missing	
-filterGaussianCtx	q	missing	
-filterGaussianCtx	query	missing	
-filterGaussianCtx	s	missing	
-filterGaussianCtx	sampleCount	missing	
-filterGaussianCtx	sc	missing	
-filterGaussianCtx	selectedKeys	missing	
-filterGaussianCtx	sk	missing	
-filterGaussianCtx	startTime	missing	
-filterGaussianCtx	uq	missing	
-filterGaussianCtx	useQuaternion	missing	
-filterGaussianCtx	w	missing	
-filterGaussianCtx	width	missing	
+filterGaussianCtx	a	done	auto
+filterGaussianCtx	apply	done	auto
+filterGaussianCtx	ch	done	auto
+filterGaussianCtx	e	done	auto
+filterGaussianCtx	edit	done	auto
+filterGaussianCtx	endTime	done	auto
+filterGaussianCtx	ex	done	auto
+filterGaussianCtx	exists	done	auto
+filterGaussianCtx	history	done	auto
+filterGaussianCtx	i1	done	auto
+filterGaussianCtx	i2	done	auto
+filterGaussianCtx	i3	done	auto
+filterGaussianCtx	image1	done	auto
+filterGaussianCtx	image2	done	auto
+filterGaussianCtx	image3	done	auto
+filterGaussianCtx	n	done	auto
+filterGaussianCtx	name	done	auto
+filterGaussianCtx	q	done	auto
+filterGaussianCtx	query	done	auto
+filterGaussianCtx	s	done	auto
+filterGaussianCtx	sampleCount	done	auto
+filterGaussianCtx	sc	done	auto
+filterGaussianCtx	selectedKeys	done	auto
+filterGaussianCtx	sk	done	auto
+filterGaussianCtx	startTime	done	auto
+filterGaussianCtx	uq	done	auto
+filterGaussianCtx	useQuaternion	done	auto
+filterGaussianCtx	w	done	auto
+filterGaussianCtx	width	done	auto
 filterInstances	s	done	auto
 filterInstances	shapes	done	auto
-filterKeyReducerCtx	a	missing	
-filterKeyReducerCtx	apply	missing	
-filterKeyReducerCtx	ch	missing	
-filterKeyReducerCtx	e	missing	
-filterKeyReducerCtx	edit	missing	
-filterKeyReducerCtx	endTime	missing	
-filterKeyReducerCtx	ex	missing	
-filterKeyReducerCtx	exists	missing	
-filterKeyReducerCtx	history	missing	
-filterKeyReducerCtx	i1	missing	
-filterKeyReducerCtx	i2	missing	
-filterKeyReducerCtx	i3	missing	
-filterKeyReducerCtx	image1	missing	
-filterKeyReducerCtx	image2	missing	
-filterKeyReducerCtx	image3	missing	
-filterKeyReducerCtx	keySync	missing	
-filterKeyReducerCtx	ks	missing	
-filterKeyReducerCtx	n	missing	
-filterKeyReducerCtx	name	missing	
-filterKeyReducerCtx	pkt	missing	
-filterKeyReducerCtx	pm	missing	
-filterKeyReducerCtx	pre	missing	
-filterKeyReducerCtx	precision	missing	
-filterKeyReducerCtx	precisionMode	missing	
-filterKeyReducerCtx	preserveKeyTangent	missing	
-filterKeyReducerCtx	q	missing	
-filterKeyReducerCtx	query	missing	
-filterKeyReducerCtx	s	missing	
-filterKeyReducerCtx	selectedKeys	missing	
-filterKeyReducerCtx	sk	missing	
-filterKeyReducerCtx	startTime	missing	
+filterKeyReducerCtx	a	done	auto
+filterKeyReducerCtx	apply	done	auto
+filterKeyReducerCtx	ch	done	auto
+filterKeyReducerCtx	e	done	auto
+filterKeyReducerCtx	edit	done	auto
+filterKeyReducerCtx	endTime	done	auto
+filterKeyReducerCtx	ex	done	auto
+filterKeyReducerCtx	exists	done	auto
+filterKeyReducerCtx	history	done	auto
+filterKeyReducerCtx	i1	done	auto
+filterKeyReducerCtx	i2	done	auto
+filterKeyReducerCtx	i3	done	auto
+filterKeyReducerCtx	image1	done	auto
+filterKeyReducerCtx	image2	done	auto
+filterKeyReducerCtx	image3	done	auto
+filterKeyReducerCtx	keySync	done	auto
+filterKeyReducerCtx	ks	done	auto
+filterKeyReducerCtx	n	done	auto
+filterKeyReducerCtx	name	done	auto
+filterKeyReducerCtx	pkt	done	auto
+filterKeyReducerCtx	pm	done	auto
+filterKeyReducerCtx	pre	done	auto
+filterKeyReducerCtx	precision	done	auto
+filterKeyReducerCtx	precisionMode	done	auto
+filterKeyReducerCtx	preserveKeyTangent	done	auto
+filterKeyReducerCtx	q	done	auto
+filterKeyReducerCtx	query	done	auto
+filterKeyReducerCtx	s	done	auto
+filterKeyReducerCtx	selectedKeys	done	auto
+filterKeyReducerCtx	sk	done	auto
+filterKeyReducerCtx	startTime	done	auto
 filterStudioImport	convertShellToPoly	done	auto
 filterStudioImport	ic	done	auto
 filterStudioImport	il	done	auto
@@ -31715,22 +31715,22 @@ selectKeyCtx	n	done	auto
 selectKeyCtx	name	done	auto
 selectKeyCtx	q	done	auto
 selectKeyCtx	query	done	auto
-selectKeyframeRegionCtx	ch	missing	
-selectKeyframeRegionCtx	e	missing	
-selectKeyframeRegionCtx	edit	missing	
-selectKeyframeRegionCtx	ex	missing	
-selectKeyframeRegionCtx	exists	missing	
-selectKeyframeRegionCtx	history	missing	
-selectKeyframeRegionCtx	i1	missing	
-selectKeyframeRegionCtx	i2	missing	
-selectKeyframeRegionCtx	i3	missing	
-selectKeyframeRegionCtx	image1	missing	
-selectKeyframeRegionCtx	image2	missing	
-selectKeyframeRegionCtx	image3	missing	
-selectKeyframeRegionCtx	n	missing	
-selectKeyframeRegionCtx	name	missing	
-selectKeyframeRegionCtx	q	missing	
-selectKeyframeRegionCtx	query	missing	
+selectKeyframeRegionCtx	ch	done	auto
+selectKeyframeRegionCtx	e	done	auto
+selectKeyframeRegionCtx	edit	done	auto
+selectKeyframeRegionCtx	ex	done	auto
+selectKeyframeRegionCtx	exists	done	auto
+selectKeyframeRegionCtx	history	done	auto
+selectKeyframeRegionCtx	i1	done	auto
+selectKeyframeRegionCtx	i2	done	auto
+selectKeyframeRegionCtx	i3	done	auto
+selectKeyframeRegionCtx	image1	done	auto
+selectKeyframeRegionCtx	image2	done	auto
+selectKeyframeRegionCtx	image3	done	auto
+selectKeyframeRegionCtx	n	done	auto
+selectKeyframeRegionCtx	name	done	auto
+selectKeyframeRegionCtx	q	done	auto
+selectKeyframeRegionCtx	query	done	auto
 selectMode	co	done	auto
 selectMode	component	done	auto
 selectMode	h	done	auto

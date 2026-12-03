@@ -130,7 +130,7 @@ circularFillet	done	auto
 clearCache	missing	
 clip	done	auto
 clipEditor	done	auto
-clipEditorCurrentTimeCtx	missing	
+clipEditorCurrentTimeCtx	done	auto
 clipMatching	done	auto
 clipSchedule	done	auto
 clipSchedulerOutliner	missing	
@@ -339,12 +339,12 @@ fileInfo	done	auto
 filePathEditor	missing	
 filletCurve	done	auto
 filter	done	auto
-filterButterworthCtx	missing	
+filterButterworthCtx	done	auto
 filterCurve	done	auto
 filterExpand	done	auto
-filterGaussianCtx	missing	
+filterGaussianCtx	done	auto
 filterInstances	done	auto
-filterKeyReducerCtx	missing	
+filterKeyReducerCtx	done	auto
 filterStudioImport	done	auto
 findDeformers	done	auto
 findKeyframe	done	auto
@@ -952,7 +952,7 @@ select	done	auto
 selectContext	done	auto
 selectKey	done	auto
 selectKeyCtx	done	auto
-selectKeyframeRegionCtx	missing	
+selectKeyframeRegionCtx	done	auto
 selectMode	done	auto
 selectPref	done	auto
 selectPriority	done	auto
