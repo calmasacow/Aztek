@@ -11816,37 +11816,37 @@ prefsHoldOptionVars		string $vars[], string $mode	prefsHoldOptionVars.mel	missin
 prefsSetOptVarToDefaultGLSLShader			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 prefsSetOptVarToDefaultGpuCache			gpuCacheCreateUI.mel	missing	
 prefsSwitchUILanguageMode			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-prefsSyncAdvanced		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncAnim		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncAppearance		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncAssets		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncCamera		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncCommandPortDefault		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncDisplay		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncDyn		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncElements		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncFileIO		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncFileReferences		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncFonts		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncKeys		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncKin		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncManips		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncModeling		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncModelingToolkit		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncModules		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncNodeEditor		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncNURBS		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncOpenMaya		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncPolys		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncRigging		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSelect		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSettings		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSnap		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSound		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSteeringWheel		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSubdivs		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncViewCube		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncWindows		string $mode	syncPreferencesOptVars.mel	missing	
+prefsSyncAdvanced		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncAnim		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncAppearance		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncAssets		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncCamera		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncCommandPortDefault		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncDisplay		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncDyn		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncElements		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncFileIO		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncFileReferences		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncFonts		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncKeys		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncKin		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncManips		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncModeling		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncModelingToolkit		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncModules		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncNodeEditor		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncNURBS		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncOpenMaya		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncPolys		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncRigging		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSelect		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSettings		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSnap		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSound		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSteeringWheel		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSubdivs		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncViewCube		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncWindows		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
 prefsUpdate			updatePrefWndUI.mel	missing	
 prefsUpdateAdvanced			updatePrefWndUI.mel	missing	
 prefsUpdateAnim			updatePrefWndUI.mel	missing	
@@ -14214,7 +14214,7 @@ syncGlobalOptVars			syncGlobalOptVars.mel	missing
 syncHotBox		string $menuSet	syncHotBox.mel	missing	
 syncHotboxMode		string $menuSet	menubarHotkeyMM.mel	missing	
 synchronizeScriptEditorOption		int $newVal, string $menuItemSuffix	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-syncPreferencesOptVars		string $mode	syncPreferencesOptVars.mel	missing	
+syncPreferencesOptVars		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
 syncRenderTargetCameraUI		string $cameraAttr	AErenderTargetTemplate.mel	missing	
 syncScriptEditorPanelToolbarAndMenu			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 takeBrowser		string $deviceEditorName	takeBrowser.mel	n/a	out of scope (decided 02/12/2026): input devices
