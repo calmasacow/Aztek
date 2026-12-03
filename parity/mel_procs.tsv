@@ -2499,8 +2499,8 @@ AEWResolutionNew		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided
 AEWResolutionReplace		string $attribute	AEshotTemplate.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 AEwrinkleMapCB		string $node	AEnClothTemplate.mel	missing	
 AEwtAddMatrixTemplate		string $nodeName	AEwtAddMatrixTemplate.mel	missing	
-aicButtonPressed			cutView.mel	missing	
-aicContextHasChangedCutView		string $cutSliderLayout, string $noContextLayout	cutView.mel	missing	
+aicButtonPressed			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
+aicContextHasChangedCutView		string $cutSliderLayout, string $noContextLayout	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 aiffFileOptions	int	string $parent, string $action, string $initialOptions, string $resultCallback	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
 aiffFO_changeImportAudioAtSpecifiedOffset		int $on	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
 aiffFO_changeImportAudioAtStart		int $on	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
@@ -2509,33 +2509,33 @@ aiffFO_FileChange		string $file	aiffFileOptions.mel	done	scripts/others/aiffFile
 aimConstraintCallback		string $parent, int $doIt	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
 aimConstraintEnabling		string $parent	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
 aimConstraintSetup		string $parent, int $forceFactorySettings	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
-Alembic_activeCacheTimeRangeChanged		string $parent, int $mode	performAlembicExport.mel	missing	
-Alembic_cacheTimeAfterCellChanged		int $row, int $column, string $value	performAlembicExport.mel	missing	
-Alembic_cacheTimeCellChanged	int	int $row, int $column, string $value	performAlembicExport.mel	missing	
-Alembic_cacheTimeRangeRemoved		int $rows[]	performAlembicExport.mel	missing	
-Alembic_cacheTimeRangeToBeRemoved	int	int $rows[]	performAlembicExport.mel	missing	
-Alembic_cacheTimeSelectionChanged			performAlembicExport.mel	missing	
-Alembic_createRangeAdjustedDialog			performAlembicExport.mel	missing	
-Alembic_createRangeDialogDismiss		int $noMore, string $status	performAlembicExport.mel	missing	
-Alembic_exportAllFileOptionsUICommit		string $parent	performAlembicExport.mel	missing	
-Alembic_exportAttrAddRemove		int $remove, string $parent	performAlembicExport.mel	missing	
-Alembic_exportAttrGetChannels		string $parent	performAlembicExport.mel	missing	
-Alembic_exportAttrPrefixAddRemove		int $remove, string $parent	performAlembicExport.mel	missing	
-Alembic_exportAttrPrefixRemove		int $removeAll, string $parent	performAlembicExport.mel	missing	
-Alembic_exportAttrRemove		int $removeAll, string $parent	performAlembicExport.mel	missing	
-Alembic_exportCacheTimeFramesChanged		string $parent	performAlembicExport.mel	missing	
-Alembic_exportCacheTimeRangeChanged		string $parent, int $checkOveralpping	performAlembicExport.mel	missing	
-Alembic_exportCallback		string $parent, int $exportAll, int $doIt	performAlembicExport.mel	missing	
-Alembic_exportEnableFrameRelativeSampleChanged		string $parent	performAlembicExport.mel	missing	
-Alembic_exportEnablePreRollChanged		string $parent	performAlembicExport.mel	missing	
-Alembic_exportEvaluateEveryChanged		string $parent	performAlembicExport.mel	missing	
-Alembic_exportFileOptionsUICreate		string $parent	performAlembicExport.mel	missing	
-Alembic_exportFileOptionsUIInit		string $parent, string $filter	performAlembicExport.mel	missing	
-Alembic_exportSelectionFileOptionsUICommit		string $parent	performAlembicExport.mel	missing	
-Alembic_exportSetup		string $parent, int $forceFactorySettings	performAlembicExport.mel	missing	
-Alembic_frameRelativeSampleChanged		string $parent	performAlembicExport.mel	missing	
-Alembic_getPrerollEndFrame	float	float $startFrame, float $cacheStartFrame, float $prerollStep	performAlembicExport.mel	missing	
-Alembic_getStartEndFrames	float[]	int $mode	performAlembicExport.mel	missing	
+Alembic_activeCacheTimeRangeChanged		string $parent, int $mode	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_cacheTimeAfterCellChanged		int $row, int $column, string $value	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_cacheTimeCellChanged	int	int $row, int $column, string $value	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_cacheTimeRangeRemoved		int $rows[]	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_cacheTimeRangeToBeRemoved	int	int $rows[]	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_cacheTimeSelectionChanged			performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_createRangeAdjustedDialog			performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_createRangeDialogDismiss		int $noMore, string $status	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAllFileOptionsUICommit		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAttrAddRemove		int $remove, string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAttrGetChannels		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAttrPrefixAddRemove		int $remove, string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAttrPrefixRemove		int $removeAll, string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportAttrRemove		int $removeAll, string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportCacheTimeFramesChanged		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportCacheTimeRangeChanged		string $parent, int $checkOveralpping	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportCallback		string $parent, int $exportAll, int $doIt	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportEnableFrameRelativeSampleChanged		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportEnablePreRollChanged		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportEvaluateEveryChanged		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportFileOptionsUICreate		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportFileOptionsUIInit		string $parent, string $filter	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportSelectionFileOptionsUICommit		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_exportSetup		string $parent, int $forceFactorySettings	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_frameRelativeSampleChanged		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_getPrerollEndFrame	float	float $startFrame, float $cacheStartFrame, float $prerollStep	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
+Alembic_getStartEndFrames	float[]	int $mode	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
 Alembic_importAddMergeSelectionChanged		string $parent	performAlembicImport.mel	missing	
 Alembic_importCallback		string $parent, int $doIt	performAlembicImport.mel	missing	
 Alembic_importFileContentChanged		string $parent	performAlembicImport.mel	missing	
@@ -2543,7 +2543,7 @@ Alembic_importFileOptionsUICommit		string $parent	performAlembicImport.mel	missi
 Alembic_importFileOptionsUICreate		string $parent	performAlembicImport.mel	missing	
 Alembic_importFileOptionsUIInit		string $parent, string $filter	performAlembicImport.mel	missing	
 Alembic_importSetup		string $parent, int $forceFactorySettings	performAlembicImport.mel	missing	
-Alembic_setupRowForPreRoll		string $parent	performAlembicExport.mel	missing	
+Alembic_setupRowForPreRoll		string $parent	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
 AlembicCreateUI			AlembicCreateUI.mel	missing	
 AlembicDeleteUI			AlembicCreateUI.mel	missing	
 alignCallback		string $parent, int $doIt, string $goToTool	performAlign.mel	done	scripts/others/performAlign.mel
@@ -3936,7 +3936,7 @@ canMakeLive	int	string $obj	dagMenuProc.mel	missing
 canSavePrefsChanges	int		preferencesWnd.mel	missing	
 capitalizeString	string	string $s	capitalizeString.mel	done	native command
 capNurbsPrimitive			capNurbsPrimitive.mel	missing	
-captureAlembicExportOptionVars	string[]	int $version, int $exportAll	performAlembicExport.mel	missing	
+captureAlembicExportOptionVars	string[]	int $version, int $exportAll	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
 captureAlembicImportOptionVars	string[]	int $version, int $mode	performAlembicImport.mel	missing	
 captureGpuCacheExportOptionVars	string[]	int $version, int $exportAll	performGpuCacheExport.mel	missing	
 captureGpuCacheImportOptionVars	string[]	int $version	performGpuCacheImport.mel	missing	
@@ -4014,7 +4014,7 @@ changeObjRGBColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	miss
 changeOutputColorProfile			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 changeParticleRenderType		int $slot, int $index, float $val	emitterPaint.mel	missing	
 changePipeAxisSetting		string $toolName	createPolyPipeValues.mel	missing	
-changePipelineStepDialog			cutView.mel	missing	
+changePipelineStepDialog			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 changePipeUVSettings		string $toolName	createPolyPipeValues.mel	missing	
 changePlaneAxisSetting		string $toolName	createPolyPlaneValues.mel	missing	
 changePlaneUVSettings		string $toolName	createPolyPlaneValues.mel	missing	
@@ -4298,7 +4298,7 @@ clearKeyDoSelectionChanged		string $selectionConnection	performClearKeyArgList.m
 clearKeyHelpPictures			performClearKeyArgList.mel	done	scripts/others/performClearKeyArgList.mel
 clearKeySetup		string $parent, string $selectionConnection, int $forceFactorySettings	performClearKeyArgList.mel	done	scripts/others/performClearKeyArgList.mel
 clearKeyWidgetsEnable		string $selectionConnection	performClearKeyArgList.mel	done	scripts/others/performClearKeyArgList.mel
-clearLoadedContext			cutView.mel	missing	
+clearLoadedContext			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 clearMapCharWindow			mapcharWindow.mel	missing	
 clearParticleStartState		string $part	clearParticleStartState.mel	missing	
 clearPreFilePlayState			initAfter.mel	done	scripts/startup/initAfter.mel
@@ -4724,7 +4724,7 @@ compositeTestCallback		string $parent, int $doIt	performCompositeTest.mel	missin
 compositeTestSetup		string $parent, int $forceFactorySettings	performCompositeTest.mel	missing	
 computePolysetVolume	float		computePolysetVolume.mel	done	scripts/others/computePolysetVolume.mel
 conePaint		string $context	conePaint.mel	missing	
-configUpdateNoContextLayout		string $arg	cutView.mel	missing	
+configUpdateNoContextLayout		string $arg	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 confirmClear		string $editor	HyperGraphEdMenu.mel	missing	
 confirmCloseDRA			dynRenameAttrWin.mel	missing	
 confirmDialogExportCurrentValues		string $label, string $typeName	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
@@ -5008,7 +5008,7 @@ createCustomSet			customChannelSets.mel	done	scripts/others/customChannelSets.me
 createCustomSetFromPanel		string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 createCustomSetsSubMenu		string $sets[], string $selectedAttributes[], int $add	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 createCutCurveUI		string $parent, int $inTheTool, string $goToTool	performCutCurve.mel	missing	
-createCutViewClipMenu		string $menu, int $clip	cutView.mel	missing	
+createCutViewClipMenu		string $menu, int $clip	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 createDagContainerCallback		string $parent, int $doIt	performCreateDagContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 createDagContainerSetup		string $parent, int $forceFactorySettings	performCreateDagContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 createDecomposeMatrixNode	string		includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -5122,7 +5122,7 @@ createLayers		string $parent	initLayers.mel	missing
 createLayerTabUI		string $tabLayout	performLayer.mel	missing	
 createLightningLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
 createLineModifier			createLineModifier.mel	missing	
-createLoadContextMenu		string $menu	cutView.mel	missing	
+createLoadContextMenu		string $menu	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 createLodGroup	string[]	int $usePercentage, int $mergeTransforms	lodUtils.mel	missing	
 createMakeCollideFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createMakeLiveAddRemoveMenu		string $parent	statusLine.mel	missing	
@@ -5232,7 +5232,7 @@ createPhongOptions			performCreatePhong.mel	missing
 createPhongSetup		string $parent, int $forceFactorySettings	performCreatePhong.mel	missing	
 CreatePinningNode	string		fbxWrapper.mel	missing	
 createPlayblastCutViewKeywordMenu		string $parent	performPlayblastCutView.mel	missing	
-createPlayblastCutViewMenu		string $menu	cutView.mel	missing	
+createPlayblastCutViewMenu		string $menu	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 createPlayblastShotKeywordMenu		string $parent	performPlayblastShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 createPlaylistCell		string $shot, string $key, string $parent	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 createPlaylistColumnHeader		string $key, string $parent	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
@@ -5290,7 +5290,7 @@ createRadialLayout		string $parent	dynCreateLayout.mel	missing
 createRampFromSurface	string	string $surface, int $width, int $height, int $hideRamps	createRampFromSurface.mel	missing	
 createRangeControlPopupMenu		string $parent	playbackRange.mel	missing	
 createRayTraceQuality		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-createRecentPlayblastMenu			cutView.mel	missing	
+createRecentPlayblastMenu			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 createRefEdPanel		string $whichPanel	referenceEditorPanel.mel	missing	
 createReference			fileListViewer.mel	missing	
 createRelationshipPanel		string $panel	relationshipEditor.mel	missing	
@@ -5521,17 +5521,17 @@ cutSliderPipelineStepsDialogUI			colorPrefWnd.mel	missing
 cutUVToolDoCutUVs			polyCutUVOptionsPopup.mel	missing	
 cutUVToolDoSewUVs			polyCutUVOptionsPopup.mel	missing	
 cutUVToolDoUnfoldLayoutUVs			polyCutUVOptionsPopup.mel	missing	
-cutViewChangePipelineClip		int $clip, int $track, int $trackCurrentVersion	cutView.mel	missing	
-cutViewChangePipelineStep		string $pipelineStepName, int $clip, int $track, int $trackCurrentVersion	cutView.mel	missing	
+cutViewChangePipelineClip		int $clip, int $track, int $trackCurrentVersion	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
+cutViewChangePipelineStep		string $pipelineStepName, int $clip, int $track, int $trackCurrentVersion	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 cutViewExpand		int $direction	cutViewExpand.mel	missing	
-cutViewSetShotStartTime		int $time	cutView.mel	missing	
-cutViewSetShotStartTimeDialog			cutView.mel	missing	
-cutViewSetShotStartTimeUI			cutView.mel	missing	
+cutViewSetShotStartTime		int $time	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
+cutViewSetShotStartTimeDialog			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
+cutViewSetShotStartTimeUI			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 cutViewStep		int $direction	cutViewStep.mel	missing	
 cutViewToggleCurrentShot		int $on	cutViewToggleCurrentShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-cutViewToggleLiveEdit		string $button, int $on	cutView.mel	missing	
-cutViewToggleShotHandles			cutView.mel	missing	
-cutViewVisibilityStateChange	int	int $newState, string $layout	cutView.mel	missing	
+cutViewToggleLiveEdit		string $button, int $on	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
+cutViewToggleShotHandles			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
+cutViewVisibilityStateChange	int	int $newState, string $layout	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 cutViewZoomState	string		cutViewToggleCurrentShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 cvHardnessProperties			cvHardnessToolScript.mel	done	scripts/others/cvHardnessToolScript.mel
 cvHardnessToolScript	string	int $setToTool	cvHardnessToolScript.mel	done	scripts/others/cvHardnessToolScript.mel
@@ -9457,7 +9457,7 @@ loadImageCallback	int	string $editor, string $theFile	HyperGraphEdMenu.mel	missi
 loadNamedShelf		string $shelfName	shelf.mel	missing	
 loadNewShelf		string $file	loadNewShelf.mel	missing	
 loadNodePresets		string $name	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
-loadPlayblastCutView			cutView.mel	missing	
+loadPlayblastCutView			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 loadPluginCallback	int	string $theFile, string $fileType	pluginWin.mel	done	scripts/others/pluginWin.mel
 loadPluginCmd		string $path	pluginWin.mel	done	scripts/others/pluginWin.mel
 loadPluginLanguageResources		string $pluginId, string $pluginResFile	loadPluginLanguageResources.mel	missing	
@@ -10499,7 +10499,7 @@ performAddInfluence	string	int $action	performAddInfluence.mel	done	scripts/othe
 performAddMissingEffectors	string	int $action	performAddMissingEffectors.mel	missing	
 performAddToContainer	string	int $action	performAddToContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 performAimConstraint	string	int $action	performAimConstraint.mel	done	scripts/others/performAimConstraint.mel
-performAlembicExport	string	int $action, int $exportAll	performAlembicExport.mel	missing	
+performAlembicExport	string	int $action, int $exportAll	performAlembicExport.mel	done	scripts/others/performAlembicExport.mel; crates/aztek_host/tests/procs_alembic_export.rs
 performAlembicHelp			AlembicCreateUI.mel	missing	
 performAlembicImport	string	int $action, int $mode	performAlembicImport.mel	missing	
 performAlign	string	int $action, string $objectType, string $goToTool	performAlign.mel	done	scripts/others/performAlign.mel
@@ -11816,37 +11816,37 @@ prefsHoldOptionVars		string $vars[], string $mode	prefsHoldOptionVars.mel	missin
 prefsSetOptVarToDefaultGLSLShader			GLSLShaderCreateUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 prefsSetOptVarToDefaultGpuCache			gpuCacheCreateUI.mel	done	scripts/others/gpuCacheCreateUI.mel; crates/aztek_host/tests/procs_gpu_cache_ui.rs
 prefsSwitchUILanguageMode			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-prefsSyncAdvanced		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncAnim		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncAppearance		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncAssets		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncCamera		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncCommandPortDefault		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncDisplay		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncDyn		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncElements		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncFileIO		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncFileReferences		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncFonts		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncKeys		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncKin		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncManips		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncModeling		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncModelingToolkit		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncModules		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncNodeEditor		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncNURBS		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncOpenMaya		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncPolys		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncRigging		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSelect		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSettings		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSnap		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSound		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSteeringWheel		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncSubdivs		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncViewCube		string $mode	syncPreferencesOptVars.mel	missing	
-prefsSyncWindows		string $mode	syncPreferencesOptVars.mel	missing	
+prefsSyncAdvanced		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncAnim		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncAppearance		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncAssets		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncCamera		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncCommandPortDefault		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncDisplay		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncDyn		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncElements		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncFileIO		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncFileReferences		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncFonts		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncKeys		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncKin		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncManips		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncModeling		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncModelingToolkit		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncModules		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncNodeEditor		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncNURBS		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncOpenMaya		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncPolys		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncRigging		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSelect		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSettings		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSnap		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSound		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSteeringWheel		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncSubdivs		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncViewCube		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
+prefsSyncWindows		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
 prefsUpdate			updatePrefWndUI.mel	missing	
 prefsUpdateAdvanced			updatePrefWndUI.mel	missing	
 prefsUpdateAnim			updatePrefWndUI.mel	missing	
@@ -12755,7 +12755,7 @@ saveCurrentAsNamedLayout			panelEditor.mel	missing
 saveCurrentPanelLayout	string		saveCurrentPanelLayout.mel	missing	
 saveCurrentViewportFilter		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
 saveCurrentWorkspaceLayoutAs			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-saveCustomCurve		string $currCmd	sculptMeshCacheProperties.mel	missing	
+saveCustomCurve		string $currCmd	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 saveCustomCurveType		string $nodeAttr	createTypeFalloffCurve.mel	missing	
 saveEffectStateToFile		string $fileName	includeEffectsGlobals.mel	missing	
 saveEvalString		string $cmd	saveEvalString.mel	missing	
@@ -12840,40 +12840,40 @@ sculptKeyProperties			sculptKeyProperties.mel	missing
 sculptKeysSizeChange		string $parent, string $context	sculptKeyValues.mel	missing	
 sculptKeysStrengthChange		string $parent, string $context	sculptKeyValues.mel	missing	
 sculptKeyValues		string $context	sculptKeyValues.mel	missing	
-sculptMeshCacheBuildConstraintMenu		string $menu	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheClearStamp			sculptMeshCacheProperties.mel	missing	
+sculptMeshCacheBuildConstraintMenu		string $menu	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheClearStamp			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshCacheConvertMM			sculptMeshCacheConvertMM.mel	missing	
-sculptMeshCacheImportStamp			sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheImportStampCB	int	string $fileName, string $fileType	sculptMeshCacheProperties.mel	missing	
+sculptMeshCacheImportStamp			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheImportStampCB	int	string $fileName, string $fileType	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshCacheMirrorTopoPopup			sculptMeshCacheOptionsPopup.mel	missing	
-sculptMeshCacheMirrorValue			sculptMeshCacheProperties.mel	missing	
+sculptMeshCacheMirrorValue			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshCacheOptionsPopup			sculptMeshCacheOptionsPopup.mel	missing	
-sculptMeshCachePickStamp			sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheProperties			sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheRefreshImage			sculptMeshCacheProperties.mel	missing	
+sculptMeshCachePickStamp			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheProperties			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheRefreshImage			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshCacheRestoreTool		string $toolName	sculptMeshCacheOptionsPopup.mel	missing	
-sculptMeshCacheRotateStamp			sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetBrushSpace		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetCloneMethod		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetCloneShapeSource		string $tool, int $pickTarget	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetCloneTargetSource		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetConstraint		string $mode	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetDirection		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetFalloffType		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetGrabDirection		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetLayerMethod		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetMirrorMode		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetPaintMethod		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetStampPlacement		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetUseStampImage		string $tool, int $use	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheSetUseStampSpacing		string $tool, int $use	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheToggleConstraint			sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheUpdateBlendShapeLists		string $tool	sculptMeshCacheProperties.mel	missing	
-sculptMeshCacheUpdateCloneSourceControls		string $tool	sculptMeshCacheProperties.mel	missing	
+sculptMeshCacheRotateStamp			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetBrushSpace		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetCloneMethod		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetCloneShapeSource		string $tool, int $pickTarget	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetCloneTargetSource		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetConstraint		string $mode	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetDirection		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetFalloffType		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetGrabDirection		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetLayerMethod		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetMirrorMode		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetPaintMethod		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetStampPlacement		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetUseStampImage		string $tool, int $use	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheSetUseStampSpacing		string $tool, int $use	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheToggleConstraint			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheUpdateBlendShapeLists		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
+sculptMeshCacheUpdateCloneSourceControls		string $tool	sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshCacheValues		string $toolName	sculptMeshCacheValues.mel	missing	
 sculptMeshCacheValues_ResetTool		string $toolName	sculptMeshCacheValues_ResetTool.mel	missing	
 sculptMeshCacheValues_ResetToolUI		string $toolName	sculptMeshCacheValues_ResetTool.mel	missing	
-sculptMeshCacheViewImage			sculptMeshCacheProperties.mel	missing	
+sculptMeshCacheViewImage			sculptMeshCacheProperties.mel	done	scripts/others/sculptMeshCacheProperties.mel; crates/aztek_host/tests/procs_sculpt_cache.rs
 sculptMeshFlood			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 sculptMeshInvertFreeze			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 sculptMeshInvertMask			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
@@ -13289,7 +13289,7 @@ setMeshSculptToolOptVars		string $tool, int $forceSet	setMeshSculptTool.mel	done
 setMinMaxModeDAA		int $buttonId	dynAddAttrWin.mel	missing	
 setMinMaxPlayback		string $minField, string $maxField	playbackRange.mel	missing	
 setMinPlayback		string $field	playbackRange.mel	missing	
-setMuteAicState		int $mute	cutView.mel	missing	
+setMuteAicState		int $mute	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 setNamedPanelLayout		string $whichNamedLayout	setNamedPanelLayout.mel	done	scripts/startup/setNamedPanelLayout.mel
 setNclothCacheName			performCreateNclothCache.mel	missing	
 setNClothMapType		string $attr, string $meshParam, int $mapType	setNClothMapType.mel	missing	
@@ -13690,7 +13690,7 @@ showChannelsLayers		int $visible	initChannelsLayers.mel	missing
 showCurrentComponent		string $componentBarName	UIComponents.mel	done	scripts/startup/UIComponents.mel
 showCurrentFilterBoxAndButton		string $panel, string $tab	hyperShadePanel.mel	missing	
 showCurveColorWindow		string $editor	showCurveColorWindow.mel	missing	
-showCutViewDemoDlg			cutView.mel	missing	
+showCutViewDemoDlg			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 showDAGLevel		string $editor	showDAGLevel.mel	missing	
 showDeleteAttrWin			showEditor.mel	missing	
 showDGLevel		string $editor	showDGLevel.mel	missing	
@@ -13731,7 +13731,7 @@ showNewHyperGraphPanel		string $panelName, string $type	buildPanelHypergraphSubM
 showOnlyLoaded		int $onlyLoaded	pluginWin.mel	done	scripts/others/pluginWin.mel
 showOptionBox			getOptionBox.mel	done	scripts/others/getOptionBox.mel
 showPanelCameraEditor		string $panel	showPanelCameraEditor.mel	missing	
-showPlayblastCutView		string $filename	cutView.mel	missing	
+showPlayblastCutView		string $filename	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 showPreloadReferenceEditor			showPreloadReferenceEditor.mel	missing	
 showRegularSets	int	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 showRenameAttrWin			showEditor.mel	missing	
@@ -13744,7 +13744,7 @@ showScriptEditorPanel			scriptEditorPanel.mel	done	scripts/startup/scriptEditorP
 showSelectedCmdHelp		int $quickHelp	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 showSG		string $item	dagMenuProc.mel	missing	
 showShadingGroupAE		string $shader	createAndAssignShader.mel	missing	
-showShotVersionSelection		int $clip, int $currentVersion, int $currentTrack, string $trackName, string $availableVersions[]	cutView.mel	missing	
+showShotVersionSelection		int $clip, int $currentVersion, int $currentTrack, string $trackName, string $availableVersions[]	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 showSoftSelectEnabledMsg			showSoftSelectEnabledMsg.mel	missing	
 showToolbarGroup		string $groupName, int $show	graphEditorPanel.mel	missing	
 showWebBrowserPanel		string $inURL	webBrowserPanel.mel	missing	
@@ -14214,7 +14214,7 @@ syncGlobalOptVars			syncGlobalOptVars.mel	missing
 syncHotBox		string $menuSet	syncHotBox.mel	missing	
 syncHotboxMode		string $menuSet	menubarHotkeyMM.mel	missing	
 synchronizeScriptEditorOption		int $newVal, string $menuItemSuffix	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-syncPreferencesOptVars		string $mode	syncPreferencesOptVars.mel	missing	
+syncPreferencesOptVars		string $mode	syncPreferencesOptVars.mel	done	scripts/startup/syncPreferencesOptVars.mel; crates/aztek_host/tests/procs_sync_preferences_opt_vars.rs
 syncRenderTargetCameraUI		string $cameraAttr	AErenderTargetTemplate.mel	missing	
 syncScriptEditorPanelToolbarAndMenu			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 takeBrowser		string $deviceEditorName	takeBrowser.mel	n/a	out of scope (decided 02/12/2026): input devices
@@ -15089,7 +15089,7 @@ updateAEButtons		string $aeDockControl	showEditor.mel	missing
 updateAENotes		string $fullNodeName, string $longAttrName	updateAE.mel	missing	
 updateAENotesStatus		string $nodeName, string $longAttrName	updateAE.mel	missing	
 updateAEshowAllButton			updateAEshowAllButton.mel	missing	
-updateAicLiveEditButton		string $button	cutView.mel	missing	
+updateAicLiveEditButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updateAlignMode		string $value	performAlignObjects.mel	done	scripts/others/performAlignObjects.mel
 updateAllDynamicAttributeOptionVar			dynApplyCallback.mel	missing	
 updateAllMenusMenuItems			menuSetEditor.mel	missing	
@@ -15256,7 +15256,7 @@ updateLayerUI			updateLayerUI.mel	missing
 updateLightAndShadowLinking			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateLightingMenu		string $menu, string $ed	createModelPanelMenu.mel	missing	
 updateLineWidth		float $w	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-updateLoadContextAicButton		string $button	cutView.mel	missing	
+updateLoadContextAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updateLocatorRepresentationAEProc		string $parent	assemblyDefinitionUtil.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 updateLockedPositionControls		string $lockedToCamera	AEimagePlaneTemplate.mel	missing	
 updateLockSelectionIcon			statusLine.mel	missing	
@@ -15312,12 +15312,12 @@ updateMoveKeysRadioOptions		string $ctxCmd, string $context	createMoveKeysRadioO
 updateMSAA			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMultiCamCustomToken			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMultiCameraBufferNamingMenu			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-updateMuteAicButton		string $button	cutView.mel	missing	
+updateMuteAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updateNamespaceContentsList		string $namespaceName, string $contentsList	namespaceEditCmd.mel	missing	
 updateNamespaceEditor			namespaceEditor.mel	missing	
 updateNiceOverrideDAA			dynAddAttrWin.mel	missing	
 updateNiceOverridePoseDAA			dynAddAttrWin.mel	missing	
-updateNoContextLayout			cutView.mel	missing	
+updateNoContextLayout			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updateNParticleStyleMenu		string $parent	DynParticlesMenu.mel	missing	
 updateNucleusSolverMenu		int $setup, string $optMenu	nucleusSolverButton.mel	missing	
 updateNumChannelsMenus		string $menu, string $numChannelsAttr	AErenderPassTemplate.mel	missing	
@@ -15354,7 +15354,7 @@ updatePlaybackLoopMenu		string $parent	AniPlaybackMenu.mel	missing
 updatePlaybackRange			playbackRange.mel	missing	
 updatePlaybackSpeedHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updatePlaybackSpeedMenu		string $parent	AniPlaybackMenu.mel	missing	
-updatePlayblastAicButton		string $button	cutView.mel	missing	
+updatePlayblastAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updatePlayblastMenus		string $pbOptionVar, string $pbMenuItem	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
 updatePlayblastPluginMenus			createModelPanelMenu.mel	missing	
 updatePluginCallback			pluginWin.mel	done	scripts/others/pluginWin.mel
@@ -15456,7 +15456,7 @@ updateSolverWeightValue		string $from	performUnfold.mel	missing
 updateSoundMenu		string $args[]	updateSoundMenu.mel	missing	
 updateSSAO			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateStatusLineRendererSpecificUI			statusLine.mel	missing	
-updateStepSelectorAicButton		string $button	cutView.mel	missing	
+updateStepSelectorAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updateStrokePolyConnections	string[]	string $polyObj, string $strokeObj	getStrokes.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 updateSubCharWidgetsCB			performCreateSubcharacter.mel	done	scripts/others/performCreateSubcharacter.mel
 updateSubdHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
@@ -15499,7 +15499,7 @@ updateWorkspaceDocking		int $lock	workspaceHelperProcs.mel	done	scripts/others/w
 updateWorkspaceResetMenu		int $shorterWidth	buildViewMenu.mel	missing	
 updateWorkspacesList			statusLine.mel	missing	
 updateWorldViewEditors			updateWorldViewEditors.mel	missing	
-updateZoomAicButton		string $button	cutView.mel	missing	
+updateZoomAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 useBookmark		string $editor, string $bookmark, int $use	useBookmark.mel	missing	
 useComponentPivotControls		string $nodeName	AEextrudeTemplate.mel	missing	
 useDirectionControls		string $nodeName	AEcurveIntersectTemplate.mel	missing	
