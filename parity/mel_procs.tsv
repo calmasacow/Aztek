@@ -3152,12 +3152,12 @@ atomTemplateUpdateSharedOptions			createATOMTemplate.mel	missing
 atomTemplateWidgetsEnable			createATOMTemplate.mel	missing	
 attachBlendCurve	string		attachBlendCurve.mel	missing	
 attachBlendSurface	string		attachBlendSurface.mel	missing	
-attachCrvCallback		string $parent, int $doIt, string $goToTool	performAttachCrv.mel	missing	
+attachCrvCallback		string $parent, int $doIt, string $goToTool	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
 attachCrvPreset		int $history, int $replaceOriginal, int $keepMultKnots	attachCrvPreset.mel	missing	
-attachCrvSetup		string $parent, int $forceFactorySettings, string $goToTool	performAttachCrv.mel	missing	
+attachCrvSetup		string $parent, int $forceFactorySettings, string $goToTool	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
 attachCrvToolScript	string	int $setToTool	attachCrvToolScript.mel	missing	
 attachCrvToolSetup		int $forceFactorySettings, string $goToTool	attachCrvToolScript.mel	missing	
-attachCrvVisibility		string $parent, int $method, int $insert	performAttachCrv.mel	missing	
+attachCrvVisibility		string $parent, int $method, int $insert	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
 attachCurveBlendKnotInsertionControls		string $nodeName	AEattachCurveTemplate.mel	missing	
 attachCurveLine	string	int $doAttach	attachCurveLine.mel	missing	
 attachCurveMethodControls		string $nodeName	AEattachCurveTemplate.mel	missing	
@@ -3910,7 +3910,7 @@ cameraBookmarkNameCB		string $parent, string $camera	cameraBookmarkEditor.mel	mi
 cameraBookmarkNew2DCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
 cameraBookmarkNewCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
 cameraBookmarkShelfCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
-cameraCallback		string $parent, int $doIt	performCamera.mel	missing	
+cameraCallback		string $parent, int $doIt	performCamera.mel	done	scripts/others/performCamera.mel
 cameraCheckOrthographic		string $nodeName	AEcameraTemplateCommon.mel	missing	
 cameraCheckPanZoom		string $nodeName	AEcameraTemplateCommon.mel	missing	
 cameraImagePlaneUpdate		string $camera, string $imagePlane	cameraImagePlaneUpdate.mel	missing	
@@ -3924,7 +3924,7 @@ cameraSetEditor			relationshipEditor.mel	missing
 cameraSetExtraProperties		int $version, string $values[]	cameraSetExtraProperties.mel	missing	
 cameraSetLocation		string $camera, string $cameraView, string $selection[]	cameraSetLocation.mel	missing	
 cameraSetNotes		string $camera, string $note	cameraSetNotes.mel	missing	
-cameraSetup		string $parent, int $forceFactorySettings	performCamera.mel	missing	
+cameraSetup		string $parent, int $forceFactorySettings	performCamera.mel	done	scripts/others/performCamera.mel
 cameraViewCheckOrthographic		string $nodeName	AEcameraViewTemplate.mel	missing	
 cameraViewCheckPanZoom		string $nodeName	AEcameraViewTemplate.mel	missing	
 canAddMultiSkinClustersDialog	int[]		canAddMultiSkinClustersDialog.mel	missing	
@@ -4952,7 +4952,7 @@ createCameraLayerDialog		string $cameraSetName	performCreateCameraLayer.mel	miss
 createCameraLayerSetup		string $parent, int $forceFactorySettings	performCreateCameraLayer.mel	missing	
 createCameraSetCallback		string $parent, int $doIt	performCreateCameraSet.mel	missing	
 createCameraSetSetup		string $parent, int $forceFactorySettings	performCreateCameraSet.mel	missing	
-createCameraTabUI		string $tabLayout	performCamera.mel	missing	
+createCameraTabUI		string $tabLayout	performCamera.mel	done	scripts/others/performCamera.mel
 createCanvasMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 createChangeAnimCurveColorTabUI		string $tabLayout	performChangeAnimCurveColor.mel	missing	
 createChannels		string $parent	initChannels.mel	missing	
@@ -4988,8 +4988,8 @@ createComponentEditorPanel		string $whichPanel	componentEditorPanel.mel	missing
 createComponentNConstraint		int $doEdgeLinks, int $doCrossLinks, int $singleEdge, int $doBend	createComponentNConstraint.mel	missing	
 createComponentNConstraintTypeDim			performCreateComponentNConstraint.mel	missing	
 createConstrainLayout		string $parent	dynCreateLayout.mel	missing	
-createConstructionPlaneCallback		string $parent, int $doIt	performCreateConstructionPlane.mel	missing	
-createConstructionPlaneSetup		string $parent, int $forceFactorySettings	performCreateConstructionPlane.mel	missing	
+createConstructionPlaneCallback		string $parent, int $doIt	performCreateConstructionPlane.mel	done	scripts/others/performCreateConstructionPlane.mel
+createConstructionPlaneSetup		string $parent, int $forceFactorySettings	performCreateConstructionPlane.mel	done	scripts/others/performCreateConstructionPlane.mel
 createContainerCallback		string $parent, int $doIt	performCreateContainer.mel	missing	
 createContainerSetup		string $parent, int $forceFactorySettings	performCreateContainer.mel	missing	
 createContainerWithNodes		string $nodes[]	containerOperations.mel	missing	
@@ -10535,7 +10535,7 @@ performAssignHairConstraint	string	int $action	performAssignHairConstraint.mel	m
 performAssignHairConstraintCallback		string $parent, int $doIt	performAssignHairConstraint.mel	missing	
 performAssignHairConstraintSetup		string $parent, int $forceFactorySettings	performAssignHairConstraint.mel	missing	
 performAssumePrefAngle	string	int $action	performAssumePrefAngle.mel	done	scripts/others/performAssumePrefAngle.mel
-performAttachCrv	string	int $action, string $goToTool	performAttachCrv.mel	missing	
+performAttachCrv	string	int $action, string $goToTool	performAttachCrv.mel	done	scripts/others/performAttachCrv.mel
 performAttachSrf	string	int $action, string $goToTool	performAttachSrf.mel	missing	
 performAutobindContainer	string	int $action	performAutobindContainer.mel	missing	
 performAutoCustomTangents	string	int $action, int $applyOptions, string $selectionConnection, string $options	performAutoCustomTangents.mel	missing	
@@ -10571,7 +10571,7 @@ performBoundaryPreset		int $doHistory, int $order, int $insist, int $partial, in
 performBridgeOrFill			performBridgeOrFill.mel	missing	
 performButterworth	string	int $action, string $selectionConnection	performButterworth.mel	missing	
 performCalcKernelFalloff	int		performCalcKernelFalloff.mel	missing	
-performCamera	string	int $action	performCamera.mel	missing	
+performCamera	string	int $action	performCamera.mel	done	scripts/others/performCamera.mel
 performCameraAim	string	int $action	performCameraAim.mel	missing	
 performCameraAimUp	string	int $action	performCameraAimUp.mel	missing	
 performCameraOnly	string	int $action	performCameraOnly.mel	missing	
@@ -10614,7 +10614,7 @@ performCreateComponentNConstraint	string	int $action	performCreateComponentNCons
 performCreateComponentNConstraintCallback		string $parent, int $doIt	performCreateComponentNConstraint.mel	missing	
 performCreateComponentNConstraintSetup		string $parent, int $forceFactorySettings	performCreateComponentNConstraint.mel	missing	
 performCreateConstraintClip	string	int $action	performCreateConstraintClip.mel	missing	
-performCreateConstructionPlane	string	int $action	performCreateConstructionPlane.mel	missing	
+performCreateConstructionPlane	string	int $action	performCreateConstructionPlane.mel	done	scripts/others/performCreateConstructionPlane.mel
 performCreateContainer	string	int $action	performCreateContainer.mel	missing	
 performCreateDagContainer	string	int $action	performCreateDagContainer.mel	missing	
 performCreateDisplayLayer	string	int $action	performCreateDisplayLayer.mel	done	scripts/others/performCreateDisplayLayer.mel

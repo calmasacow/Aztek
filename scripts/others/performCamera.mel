@@ -1,0 +1,152 @@
+// performCamera: Create > Cameras > Camera: makes a camera with the lens, film back, clipping and projection settings
+// of its option box, kept in optionVars. The action is 0 to make the camera, 1 for the option box and 2 to only return
+// the command; the command is returned for 0 and 2. createCameraTabUI builds the option controls under a given layout,
+// for other windows that make cameras.
+
+proc performCamera_options(int $force)
+{
+    optionVar -init $force -category "Rendering.Create.Cameras.Camera"
+        -fv cameraCenterOfInterest 5.0
+        -fv cameraFocalLength 35.0
+        -fv cameraLensSqueezeRatio 1.0
+        -fv cameraScale 1.0
+        -fv cameraHorizontalFilmAperture 1.41732
+        -fv cameraVerticalFilmAperture 0.94488
+        -fv cameraHorizontalFilmOffset 0.0
+        -fv cameraVerticalFilmOffset 0.0
+        -iv cameraFilmFit 1
+        -fv cameraOverscan 1.0
+        -fv cameraNearClipPlane 0.1
+        -fv cameraFarClipPlane 10000.0
+        -iv cameraOrthographic 0
+        -fv cameraOrthographicWidth 30.0;
+}
+
+proc string performCamera_command()
+{
+    performCamera_options(0);
+    string $fits[] = {"fill", "horizontal", "vertical", "overscan"};
+    int $fit = `optionVar -query cameraFilmFit`;
+    if ($fit < 0 || $fit >= size($fits))
+        $fit = 1;
+    return "camera -centerOfInterest " + `optionVar -query cameraCenterOfInterest`
+        + " -focalLength " + `optionVar -query cameraFocalLength`
+        + " -lensSqueezeRatio " + `optionVar -query cameraLensSqueezeRatio`
+        + " -cameraScale " + `optionVar -query cameraScale`
+        + " -horizontalFilmAperture " + `optionVar -query cameraHorizontalFilmAperture`
+        + " -horizontalFilmOffset " + `optionVar -query cameraHorizontalFilmOffset`
+        + " -verticalFilmAperture " + `optionVar -query cameraVerticalFilmAperture`
+        + " -verticalFilmOffset " + `optionVar -query cameraVerticalFilmOffset`
+        + " -filmFit " + $fits[$fit]
+        + " -overscan " + `optionVar -query cameraOverscan`
+        + " -nearClipPlane " + `optionVar -query cameraNearClipPlane`
+        + " -farClipPlane " + `optionVar -query cameraFarClipPlane`
+        + " -orthographic " + `optionVar -query cameraOrthographic`
+        + " -orthographicWidth " + `optionVar -query cameraOrthographicWidth`;
+}
+
+global proc createCameraTabUI(string $tabLayout)
+{
+    setParent $tabLayout;
+    columnLayout -adjustableColumn true cameraOptionsColumn;
+    floatFieldGrp -label "Center of interest:" -numberOfFields 1 cameraCenterOfInterestField;
+    floatSliderGrp -label "Focal length:" -field true -minValue 2.5 -maxValue 500 cameraFocalLengthSlider;
+    floatFieldGrp -label "Lens squeeze ratio:" -numberOfFields 1 cameraLensSqueezeField;
+    floatFieldGrp -label "Camera scale:" -numberOfFields 1 cameraScaleField;
+    floatFieldGrp -label "Film aperture (inches):" -numberOfFields 2 cameraFilmApertureFields;
+    floatFieldGrp -label "Film offset:" -numberOfFields 2 cameraFilmOffsetFields;
+    optionMenuGrp -label "Film fit:" cameraFilmFitMenu;
+        menuItem -label "Fill";
+        menuItem -label "Horizontal";
+        menuItem -label "Vertical";
+        menuItem -label "Overscan";
+    floatFieldGrp -label "Overscan:" -numberOfFields 1 cameraOverscanField;
+    floatFieldGrp -label "Near/far clip planes:" -numberOfFields 2 cameraClipFields;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Orthographic" cameraOrthographicBox;
+    floatFieldGrp -label "Orthographic width:" -numberOfFields 1 cameraOrthographicWidthField;
+    setParent ..;
+}
+
+global proc cameraSetup(string $parent, int $forceFactorySettings)
+{
+    performCamera_options($forceFactorySettings);
+    setParent $parent;
+    floatFieldGrp -edit -value1 `optionVar -query cameraCenterOfInterest` cameraCenterOfInterestField;
+    floatSliderGrp -edit -value `optionVar -query cameraFocalLength` cameraFocalLengthSlider;
+    floatFieldGrp -edit -value1 `optionVar -query cameraLensSqueezeRatio` cameraLensSqueezeField;
+    floatFieldGrp -edit -value1 `optionVar -query cameraScale` cameraScaleField;
+    floatFieldGrp -edit
+        -value1 `optionVar -query cameraHorizontalFilmAperture`
+        -value2 `optionVar -query cameraVerticalFilmAperture`
+        cameraFilmApertureFields;
+    floatFieldGrp -edit
+        -value1 `optionVar -query cameraHorizontalFilmOffset`
+        -value2 `optionVar -query cameraVerticalFilmOffset`
+        cameraFilmOffsetFields;
+    optionMenuGrp -edit -select (`optionVar -query cameraFilmFit` + 1) cameraFilmFitMenu;
+    floatFieldGrp -edit -value1 `optionVar -query cameraOverscan` cameraOverscanField;
+    floatFieldGrp -edit
+        -value1 `optionVar -query cameraNearClipPlane`
+        -value2 `optionVar -query cameraFarClipPlane`
+        cameraClipFields;
+    checkBoxGrp -edit -value1 `optionVar -query cameraOrthographic` cameraOrthographicBox;
+    floatFieldGrp -edit -value1 `optionVar -query cameraOrthographicWidth` cameraOrthographicWidthField;
+}
+
+global proc cameraCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue cameraCenterOfInterest `floatFieldGrp -query -value1 cameraCenterOfInterestField`;
+    optionVar -floatValue cameraFocalLength `floatSliderGrp -query -value cameraFocalLengthSlider`;
+    optionVar -floatValue cameraLensSqueezeRatio `floatFieldGrp -query -value1 cameraLensSqueezeField`;
+    optionVar -floatValue cameraScale `floatFieldGrp -query -value1 cameraScaleField`;
+    optionVar -floatValue cameraHorizontalFilmAperture `floatFieldGrp -query -value1 cameraFilmApertureFields`;
+    optionVar -floatValue cameraVerticalFilmAperture `floatFieldGrp -query -value2 cameraFilmApertureFields`;
+    optionVar -floatValue cameraHorizontalFilmOffset `floatFieldGrp -query -value1 cameraFilmOffsetFields`;
+    optionVar -floatValue cameraVerticalFilmOffset `floatFieldGrp -query -value2 cameraFilmOffsetFields`;
+    optionVar -intValue cameraFilmFit (`optionMenuGrp -query -select cameraFilmFitMenu` - 1);
+    optionVar -floatValue cameraOverscan `floatFieldGrp -query -value1 cameraOverscanField`;
+    optionVar -floatValue cameraNearClipPlane `floatFieldGrp -query -value1 cameraClipFields`;
+    optionVar -floatValue cameraFarClipPlane `floatFieldGrp -query -value2 cameraClipFields`;
+    optionVar -intValue cameraOrthographic `checkBoxGrp -query -value1 cameraOrthographicBox`;
+    optionVar -floatValue cameraOrthographicWidth `floatFieldGrp -query -value1 cameraOrthographicWidthField`;
+    if ($doIt) {
+        performCamera 0;
+        addToRecentCommandQueue "performCamera 0" "Camera";
+    }
+}
+
+proc performCamera_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true cameraOptions`;
+    createCameraTabUI($parent);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("cameraCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("cameraCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("cameraSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Create Camera Options");
+    setOptionBoxHelpTag("Camera");
+    cameraSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performCamera(int $action)
+{
+    if ($action == 1) {
+        performCamera_optionBox();
+        return "";
+    }
+    string $cmd = performCamera_command();
+    if ($action == 0) {
+        string $made[] = `evalEcho $cmd`;
+        select -replace $made[0];
+    }
+    return $cmd;
+}

@@ -5249,3 +5249,7 @@ scenes: the same picture but for line edges.
   light commands (the area light through shadingNode -asLight and setAttr). The options shown (intensity, colour,
   decay, cone, penumbra, dropoff, ambient shade, ray trace shadows), their optionVar names and defaults are Aztek's
   own, not checked against the reference; the option boxes are not checked in a running window.
+- 03/12/2026: performAttachCrv (Curves > Attach, onto attachCurve, with attachCrvVisibility for the blend controls),
+  performCamera (Create > Cameras > Camera, with createCameraTabUI) and performCreateConstructionPlane (onto plane),
+  each with its option box. The fields shown, optionVar names and defaults are Aztek's own, not checked against the
+  reference; the option boxes are not checked in a running window.
