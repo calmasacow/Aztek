@@ -1,0 +1,7 @@
+// performPasteKey: the older entry to Paste Keys, kept for scripts and shelf buttons: the action and selection
+// connection go on to performPasteKeyArgList as its version 1 list.
+
+global proc string performPasteKey(int $action, string $selectionConnection)
+{
+    return performPasteKeyArgList("1", {(string)$action, $selectionConnection, "1"});
+}

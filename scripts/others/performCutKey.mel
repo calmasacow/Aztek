@@ -1,0 +1,7 @@
+// performCutKey: the older entry to Cut Keys, kept for scripts and shelf buttons: the action and selection
+// connection go on to performCutKeyArgList as its version 1 list.
+
+global proc string performCutKey(int $action, string $selectionConnection)
+{
+    return performCutKeyArgList("1", {(string)$action, $selectionConnection, "1"});
+}

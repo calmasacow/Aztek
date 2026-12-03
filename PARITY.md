@@ -5189,3 +5189,10 @@ scenes: the same picture but for line edges.
   against the reference. performPolyWedgeFace is left out: Aztek's selection holds one component type at a time, so
   the faces and the hinge edge can't be picked together. The optionVar names and defaults are Aztek's own, not checked
   against the reference; the option boxes are not checked in a running window.
+- 03/12/2026: performCutKeyArgList, performCopyKeyArgList, performPasteKeyArgList and performClearKeyArgList (Edit >
+  Cut, Copy, Paste and Delete Keys of the main menu, the Graph Editor and the Dope Sheet) with their option boxes, and
+  the older performCutKey, performCopyKey, performPasteKey and performClearKey that hand on to them. From an editor
+  with keys picked they act on the active keys, otherwise on the connection's objects or the selection. The meaning
+  of the third list item (taken as "run it" for cut, copy and delete, and not used for paste), the optionVar names and
+  defaults are Aztek's own, not checked against the reference; the help pictures are a line of text, and the option
+  boxes are not checked in a running window.
