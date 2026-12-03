@@ -5352,3 +5352,8 @@ scenes: the same picture but for line edges.
   performPointCurveConstraint with their option boxes. Not checked against the reference: whether its Hammer, Copy and
   Paste option boxes hold settings, the optionVar names, defaults and layouts; the option boxes are not checked in a
   running window.
+- 03/12/2026: performBakeDeformer (Skin > Bake Deformers to Skin Weights, onto bakeDeformer) with its option box:
+  bakeDeformerSetup, bakeDeformerCallback, bakeDeformerSaveOptionVars, the source and destination "Selected" buttons,
+  the range of motion check and button, and assembleBakeRangeOfMotionCmd. A skeleton or mesh left empty comes from the
+  selection. Not checked against the reference: the optionVar names, defaults and layout; the option box is not
+  checked in a running window.

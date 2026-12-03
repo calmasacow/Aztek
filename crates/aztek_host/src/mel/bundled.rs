@@ -175,6 +175,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performAssumePrefAngle.mel", include_str!("../../../../scripts/others/performAssumePrefAngle.mel")),
     ("others/performAttachCrv.mel", include_str!("../../../../scripts/others/performAttachCrv.mel")),
     ("others/performAttachSrf.mel", include_str!("../../../../scripts/others/performAttachSrf.mel")),
+    ("others/performBakeDeformer.mel", include_str!("../../../../scripts/others/performBakeDeformer.mel")),
     ("others/performBakeNonDefHistory.mel", include_str!("../../../../scripts/others/performBakeNonDefHistory.mel")),
     ("others/performBakeResults.mel", include_str!("../../../../scripts/others/performBakeResults.mel")),
     ("others/performBakeSimulation.mel", include_str!("../../../../scripts/others/performBakeSimulation.mel")),

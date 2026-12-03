@@ -3052,7 +3052,7 @@ artUserPaintToolScript	string	int $setToTool	artUserPaintToolScript.mel	missing
 artUserPaintValues		string $toolName	artUserPaintValues.mel	missing	
 askUserIfLayerModeChangeIsOK	int	string $animLayer, int $overrideMode	askUserIfLayerModeChangeIsOK.mel	missing	
 assembleArgListCmd	string	string $cmd, int $version, string $values[]	getOptionBox.mel	done	scripts/others/getOptionBox.mel
-assembleBakeRangeOfMotionCmd	string		performBakeDeformer.mel	missing	
+assembleBakeRangeOfMotionCmd	string		performBakeDeformer.mel	done	scripts/others/performBakeDeformer.mel
 assembleDuplicateReferenceCmd	string	string $namespace, string $filename	duplicateReference.mel	missing	
 assembleInterpolatorAddCmd	string		performInterpolatorAdd.mel	missing	
 assemblePoseAddCmd	string		performPoseAdd.mel	missing	
@@ -3233,13 +3233,13 @@ bakeClipOptions		string $clipEd	performBakeClip.mel	missing
 bakeClipSetup		string $parent, int $forceFactorySettings	performBakeClip.mel	missing	
 bakeCustomOrient	int	float $x, float $y, float $z	bakeCustomOrient.mel	missing	
 bakeCustomToolPivot		int $pos, int $ori	bakeCustomToolPivot.mel	done	native command
-bakeDeformerCallback		string $parent, int $doIt	performBakeDeformer.mel	missing	
-bakeDeformerCallback_bakeRangeOfMotion		string $parent	performBakeDeformer.mel	missing	
-bakeDeformerCallback_dstButton			performBakeDeformer.mel	missing	
-bakeDeformerCallback_rangeOfMotionChanged			performBakeDeformer.mel	missing	
-bakeDeformerCallback_srcButton			performBakeDeformer.mel	missing	
-bakeDeformerSaveOptionVars		string $parent	performBakeDeformer.mel	missing	
-bakeDeformerSetup		string $parent, int $forceFactorySettings	performBakeDeformer.mel	missing	
+bakeDeformerCallback		string $parent, int $doIt	performBakeDeformer.mel	done	scripts/others/performBakeDeformer.mel
+bakeDeformerCallback_bakeRangeOfMotion		string $parent	performBakeDeformer.mel	done	scripts/others/performBakeDeformer.mel
+bakeDeformerCallback_dstButton			performBakeDeformer.mel	done	scripts/others/performBakeDeformer.mel
+bakeDeformerCallback_rangeOfMotionChanged			performBakeDeformer.mel	done	scripts/others/performBakeDeformer.mel
+bakeDeformerCallback_srcButton			performBakeDeformer.mel	done	scripts/others/performBakeDeformer.mel
+bakeDeformerSaveOptionVars		string $parent	performBakeDeformer.mel	done	scripts/others/performBakeDeformer.mel
+bakeDeformerSetup		string $parent, int $forceFactorySettings	performBakeDeformer.mel	done	scripts/others/performBakeDeformer.mel
 bakeFluidAutoResize			bakeFluidAutoResize.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 bakeFluidShading		float $resolutionFactor	bakeFluidShading.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 bakeFluidToFluid		string $source, string $destination	bakeFluidShading.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -10544,7 +10544,7 @@ performBakeClip	string	int $action, string $clipEd	performBakeClip.mel	missing
 performBakeCustomToolPivot	string	int $option	performBakeCustomToolPivot.mel	missing	
 performBakeCustomToolPivotCallback		string $parent, int $doIt	performBakeCustomToolPivot.mel	missing	
 performBakeCustomToolPivotSetup		string $parent, int $forceFactorySettings	performBakeCustomToolPivot.mel	missing	
-performBakeDeformer	string	int $action	performBakeDeformer.mel	missing	
+performBakeDeformer	string	int $action	performBakeDeformer.mel	done	scripts/others/performBakeDeformer.mel
 performBakeNonDefHistory	string	int $action	performBakeNonDefHistory.mel	done	scripts/others/performBakeNonDefHistory.mel
 performBakeResults	string	int $action, string $commandOptions	performBakeResults.mel	done	scripts/others/performBakeResults.mel
 performBakeSimulation	string	int $action	performBakeSimulation.mel	done	scripts/others/performBakeSimulation.mel
