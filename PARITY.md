@@ -5361,3 +5361,9 @@ scenes: the same picture but for line edges.
   and getDeformerSet (the objectSet connected to a deformer, "" when there is none). $respectOptions 0 uses the factory
   settings. setupSubdDeformerSet is n/a with the old subdivision surfaces. Not checked against the reference: the
   optionVar names, defaults and layout; the option box is not checked in a running window.
+- 03/12/2026: UV > Stack Similar, Unstack and Distribute: performStackSimilarShells (polyUVStackSimilarShells, with
+  stackSimilarShellsSetOptionVars), performUnstackShells (texUnstackShells, with unstackShellsSetOptionVars,
+  unstackShellsOptions and unstackShellsOptionsUI) and performPolyDistributeShells (texDistributeShells, with
+  updateShellPadding, which keeps the padding as its field changes), each with Setup and Callback. Not checked against
+  the reference: which settings the option boxes hold, their optionVar names, defaults and layouts; the option boxes
+  are not checked in a running window.

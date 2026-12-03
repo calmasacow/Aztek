@@ -5825,8 +5825,8 @@ displayTimelineRW		string $win, int $visible	glRenderWin.mel	n/a	out of scope (C
 dispWindow		string $op	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 distance2Pts	float	float $p1[], float $p2[]	distance2Pts.mel	done	scripts/others/distance2Pts.mel
 distributedRenderSession			distributedRenderSession.mel	missing	
-DistributeShellsCallback		string $parent, int $doIt	performPolyDistributeShells.mel	missing	
-DistributeShellsSetup		string $parent, int $forceFactorySettings	performPolyDistributeShells.mel	missing	
+DistributeShellsCallback		string $parent, int $doIt	performPolyDistributeShells.mel	done	scripts/others/performPolyDistributeShells.mel
+DistributeShellsSetup		string $parent, int $forceFactorySettings	performPolyDistributeShells.mel	done	scripts/others/performPolyDistributeShells.mel
 DistributeUVsCallback		string $parent, int $doIt	performPolyDistributeUVs.mel	missing	
 DistributeUVsDistancePresets			performPolyDistributeUVs.mel	missing	
 DistributeUVsSetup		string $parent, int $forceFactorySettings	performPolyDistributeUVs.mel	missing	
@@ -10924,7 +10924,7 @@ performPolyCutCallback		string $parent, int $doIt	performPolyCut.mel	missing
 performPolyCutSetup		string $parent, int $forceFactorySettings	performPolyCut.mel	missing	
 performPolyDeleteElements			performPolyDeleteElements.mel	done	scripts/others/performPolyDeleteElements.mel
 performPolyDisc	string	int $action	performPolyDisc.mel	missing	
-performPolyDistributeShells	string	int $action	performPolyDistributeShells.mel	missing	
+performPolyDistributeShells	string	int $action	performPolyDistributeShells.mel	done	scripts/others/performPolyDistributeShells.mel
 performPolyDistributeUVs	string	int $action	performPolyDistributeUVs.mel	missing	
 performPolyDuplicateEdge	string	int $option	performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
 performPolyDuplicateEdgeCallback		string $parent, int $doIt	performPolyDuplicateEdge.mel	done	scripts/others/performPolyDuplicateEdge.mel
@@ -11195,7 +11195,7 @@ performSplitShot	string	int $action, string $shots	performSplitShot.mel	n/a	out 
 performSpotLight	string	int $action	performSpotLight.mel	done	scripts/others/performSpotLight.mel
 performSquareSrf	string	int $action, string $goToTool	performSquareSrf.mel	done	scripts/others/performSquareSrf.mel
 performStackedCurves	string	int $action, string $graphEd	performStackedCurves.mel	missing	
-performStackSimilarShells	string	int $action	performStackSimilarShells.mel	missing	
+performStackSimilarShells	string	int $action	performStackSimilarShells.mel	done	scripts/others/performStackSimilarShells.mel
 performStitchSurfacePoints	string	int $action	performStitchSurfacePoints.mel	missing	
 performStraighten	string	int $action	performStraighten.mel	missing	
 performStraightenCallback		string $parent, int $doIt	performStraighten.mel	missing	
@@ -11274,7 +11274,7 @@ performUnmirrorSmoothProxy	string	int $option	performUnmirrorSmoothProxy.mel	mis
 performUnmirrorSmoothProxyCallback		string $parent, int $doIt	performUnmirrorSmoothProxy.mel	missing	
 performUnmirrorSmoothProxySetup		string $parent, int $forceFactorySettings	performUnmirrorSmoothProxy.mel	missing	
 performUnparent	string	int $action	performUnparent.mel	done	scripts/others/performUnparent.mel
-performUnstackShells	string	int $action	performUnstackShells.mel	missing	
+performUnstackShells	string	int $action	performUnstackShells.mel	done	scripts/others/performUnstackShells.mel
 performUntrim	string	int $action, string $goToTool	performUntrim.mel	done	scripts/others/performUntrim.mel
 performUpdateBindingSet	string	int $action	performUpdateBindingSet.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 performUpdatePoseShape		string $tpl, string $poseName, string $blendShape	performUpdatePoseShape.mel	missing	
@@ -13944,9 +13944,9 @@ SSEUpdateContents			SpreadSheetWindow.mel	missing
 SSEWatchActiveList			SpreadSheetWindow.mel	missing	
 stackedCurvesCallback		string $parent, int $doIt, string $graphEd	performStackedCurves.mel	missing	
 stackedCurvesSetup		string $parent, int $forceFactorySettings	performStackedCurves.mel	missing	
-StackSimilarShellsCallback		string $parent, int $doIt	performStackSimilarShells.mel	missing	
-stackSimilarShellsSetOptionVars		int $forceFactorySettings	performStackSimilarShells.mel	missing	
-StackSimilarShellsSetup		string $parent, int $forceFactorySettings	performStackSimilarShells.mel	missing	
+StackSimilarShellsCallback		string $parent, int $doIt	performStackSimilarShells.mel	done	scripts/others/performStackSimilarShells.mel
+stackSimilarShellsSetOptionVars		int $forceFactorySettings	performStackSimilarShells.mel	done	scripts/others/performStackSimilarShells.mel
+StackSimilarShellsSetup		string $parent, int $forceFactorySettings	performStackSimilarShells.mel	done	scripts/others/performStackSimilarShells.mel
 startAttrPreset		string $nodeType	startAttrPreset.mel	missing	
 startBatch	int	string $filename, string $fileType	batchRenderSession.mel	missing	
 startDistributedRender	int	string $fileName, string $fileType	distributedRenderSession.mel	missing	
@@ -15059,11 +15059,11 @@ unpublishNameCmd		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02
 unselectSolverItem			AEikSystemTemplate.mel	missing	
 unsetRenderTargetCamera		string $cameraAttr	AErenderTargetTemplate.mel	missing	
 unShareBrush	string		unShareBrush.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-UnstackShellsCallback		string $parent, int $doIt	performUnstackShells.mel	missing	
-unstackShellsOptions			performUnstackShells.mel	missing	
-unstackShellsOptionsUI	string		performUnstackShells.mel	missing	
-unstackShellsSetOptionVars		int $forceFactorySettings	performUnstackShells.mel	missing	
-UnstackShellsSetup		string $parent, int $forceFactorySettings	performUnstackShells.mel	missing	
+UnstackShellsCallback		string $parent, int $doIt	performUnstackShells.mel	done	scripts/others/performUnstackShells.mel
+unstackShellsOptions			performUnstackShells.mel	done	scripts/others/performUnstackShells.mel
+unstackShellsOptionsUI	string		performUnstackShells.mel	done	scripts/others/performUnstackShells.mel
+unstackShellsSetOptionVars		int $forceFactorySettings	performUnstackShells.mel	done	scripts/others/performUnstackShells.mel
+UnstackShellsSetup		string $parent, int $forceFactorySettings	performUnstackShells.mel	done	scripts/others/performUnstackShells.mel
 untitledFileName	string		untitledFileName.mel	done	scripts/others/untitledFileName.mel
 untrimCallback		string $parent, int $doIt, string $goToTool	performUntrim.mel	done	scripts/others/performUntrim.mel
 untrimPreset		int $doHistory, int $replaceOrig, int $doChanges, int $doAsScript	untrimPreset.mel	missing	
@@ -15446,7 +15446,7 @@ updateShelfInitialHeight		string $shelfWorkspaceControl	initShelf.mel	missing
 updateShelfInitialSize		string $shelfWorkspaceControl	initShelf.mel	missing	
 updateShelfInitialWidth		string $shelfWorkspaceControl	initShelf.mel	missing	
 updateShelfLayoutDirection		int $shelfIsHorz	shelf.mel	missing	
-updateShellPadding			performPolyDistributeShells.mel	missing	
+updateShellPadding			performPolyDistributeShells.mel	done	scripts/others/performPolyDistributeShells.mel
 updateShotState	int	string $shot	updateShotState.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 updateShowAnimatedShapesMenu		string $outlinerEditor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 updateShowMenu		string $menu, string $ed, string $panel, string $playBlastMenu	createModelPanelMenu.mel	missing	

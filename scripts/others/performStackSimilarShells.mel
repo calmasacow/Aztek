@@ -1,0 +1,69 @@
+// performStackSimilarShells: UV > Stack Similar: polyUVStackSimilarShells moves the selected UV shells that are alike
+// (within the tolerance its option box keeps in an optionVar) onto one another. $action is 0 to stack and return the
+// command, 1 for the option box, 2 to only return the command.
+
+global proc stackSimilarShellsSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "UV.Stack Similar"
+        -fv stackSimilarShellsTolerance 0.01;
+}
+
+proc string performStackSimilarShells_command()
+{
+    stackSimilarShellsSetOptionVars(0);
+    return "polyUVStackSimilarShells -tolerance " + `optionVar -query stackSimilarShellsTolerance`;
+}
+
+global proc StackSimilarShellsSetup(string $parent, int $forceFactorySettings)
+{
+    stackSimilarShellsSetOptionVars($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query stackSimilarShellsTolerance` stackSimilarShellsToleranceControl;
+}
+
+// Keeps what the option box shows, and stacks when $doIt.
+global proc StackSimilarShellsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue stackSimilarShellsTolerance `floatSliderGrp -query -value stackSimilarShellsToleranceControl`;
+    if ($doIt) {
+        performStackSimilarShells 0;
+        addToRecentCommandQueue "performStackSimilarShells 0" "StackSimilarShells";
+    }
+}
+
+proc performStackSimilarShells_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true stackSimilarShellsOptions`;
+    floatSliderGrp -label "Tolerance:" -field true -minValue 0 -maxValue 1 stackSimilarShellsToleranceControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Stack" -command ("StackSimilarShellsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("StackSimilarShellsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("StackSimilarShellsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Stack Similar Shells Options");
+    setOptionBoxHelpTag("StackSimilarShells");
+    StackSimilarShellsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performStackSimilarShells(int $action)
+{
+    if ($action == 1) {
+        performStackSimilarShells_optionBox();
+        return "";
+    }
+    string $cmd = performStackSimilarShells_command();
+    if ($action == 0) {
+        if (!size(`ls -selection`))
+            error "Select the UV shells, faces or meshes to stack.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}
