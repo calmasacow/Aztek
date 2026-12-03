@@ -3,7 +3,7 @@ MAddRemoveAttrEdit	missing class	6	0	6	(whole class)		6	6
 MAngle	present	20	17	3	internalToUI; uiToInternal; setInternalUnit	as(ref 2/kit 1); asUnits(ref 2/kit 1)	22	7
 MArgDatabase	present	6	32	0			23	1
 MArgList	present	21	23	1	get		42	14
-MArgParser	present	27	29	3	commandArgumentMDistance; commandArgumentMAngle; commandArgumentMTime		41	4
+MArgParser	present	27	32	0			41	4
 MArrayDataBuilder	present	12	13	2	addLastArray; addElementArray		14	3
 MArrayDataHandle	present	16	23	0			17	1
 MAtomic	missing class	8	0	8	(whole class)		8	8
@@ -107,8 +107,8 @@ MFnNonAmbientLight	missing class	6	0	6	(whole class)		9	9
 MFnNonExtendedLight	missing class	22	0	22	(whole class)		25	25
 MFnNumericAttribute	present	24	71	0			66	16
 MFnNumericData	present	26	35	0			44	0
-MFnNurbsCurve	present	43	25	23	create; createWithEditPoints; copy; reverse; makeMultipleEndKnots; cv; setCV; getKnots; setKnots; setKnot; cvs; setCVs; knot; removeKnot; isPointOnCurve; isParamOnCurve; getDerivativesAtParm; isPlanar; distanceToPoint; area; hasHistoryOnCreate; updateCurve; rebuild		50	26
-MFnNurbsCurveData	present	5	18	1	create		7	1
+MFnNurbsCurve	present	43	48	0			50	26
+MFnNurbsCurveData	present	5	19	0			7	0
 MFnNurbsSurface	present	86	87	57	copy; getDataObject; cv; cvsInU; cvsInV; setCVs; setCV; isBezier; isUniform; isKnotU; isKnotV; isParamOnSurface; numNonZeroSpansInU; numNonZeroSpansInV; setKnotsInU; setKnotsInV; knotInU; knotInV; setKnotInU; setKnotInV; removeKnotInU; removeKnotInV; removeOneKnotInU; removeOneKnotInV; isFoldedOnBispan; distanceToPoint; tesselate; intersect; hasHistoryOnCreate; updateSurface; numRegions; isFlipNorm; numBoundaries; boundaryType; numEdges; edge; isPointInTrimmedRegion; getTrimBoundaries; trimWithBoundaries; projectCurve; trim; numPatches; numPatchesInU; numPatchesInV; numUVs; setUVs; getUVs; setUV; getUV; getPatchUV; getPatchUVs; getPatchUVid; assignUV; assignUVs; clearUVs; getAssignedUVs; getConnectedShaders	create(ref 10/kit 2,3,4)	94	63
 MFnNurbsSurfaceData	missing class	5	0	5	(whole class)		7	7
 MFnPartition	missing class	8	0	8	(whole class)		10	10
