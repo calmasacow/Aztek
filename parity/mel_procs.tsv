@@ -5533,10 +5533,10 @@ cutViewToggleLiveEdit		string $button, int $on	cutView.mel	missing
 cutViewToggleShotHandles			cutView.mel	missing	
 cutViewVisibilityStateChange	int	int $newState, string $layout	cutView.mel	missing	
 cutViewZoomState	string		cutViewToggleCurrentShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-cvHardnessProperties			cvHardnessToolScript.mel	missing	
-cvHardnessToolScript	string	int $setToTool	cvHardnessToolScript.mel	missing	
-cvHardnessToolSetup		int $forceFactorySettings, string $goToTool	cvHardnessToolScript.mel	missing	
-cvHardnessValues		string $toolName	cvHardnessToolScript.mel	missing	
+cvHardnessProperties			cvHardnessToolScript.mel	done	scripts/others/cvHardnessToolScript.mel
+cvHardnessToolScript	string	int $setToTool	cvHardnessToolScript.mel	done	scripts/others/cvHardnessToolScript.mel
+cvHardnessToolSetup		int $forceFactorySettings, string $goToTool	cvHardnessToolScript.mel	done	scripts/others/cvHardnessToolScript.mel
+cvHardnessValues		string $toolName	cvHardnessToolScript.mel	done	scripts/others/cvHardnessToolScript.mel
 cvSel	string[]		tangentCVWin.mel	missing	
 CWpopupMenuCB		string $nodeOutliner	connectWindow.mel	missing	
 CWpropagateButtonCB		string $type, string $menu, string $otherMenu	connectWindow.mel	missing	
@@ -7743,8 +7743,8 @@ handleEditMenuCmd		string $parentMenu	loadAnimMenuLibrary.mel	done	scripts/other
 handleListMenuCmd		string $options, string $editor, string $animEditor, string $parentMenu, string $buildMenuCommand, string $toolbarLayout	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 handleNamespaceBeforeFileAction	string		performFileAction.mel	missing	
 handleScriptEditorAction		string $action	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-hardenPointCurveCallback		string $parent, int $doIt, string $goToTool	performhardenPointCurve.mel	missing	
-hardenPointCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performhardenPointCurve.mel	missing	
+hardenPointCurveCallback		string $parent, int $doIt, string $goToTool	performhardenPointCurve.mel	done	scripts/others/performhardenPointCurve.mel
+hardenPointCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	performhardenPointCurve.mel	done	scripts/others/performhardenPointCurve.mel
 hardware2RenderProcedure		string $option	hardware2RenderProcedure.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hardwareBatchRender		string $option	hardwareBatchRender.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hardwareRenderingGlobalsRevertToDefault			createViewport20OptionsUI.mel	missing	
@@ -10198,13 +10198,13 @@ oceanLocator		string $oceanShader, float $px, float $py	oceanLocator.mel	n/a	out
 oceanLocatorCallback		string $parent, int $doIt, int $type	performOceanLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 oceanLocatorSetup		string $parent, int $forceFactorySettings, string $name	performOceanLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 oceanNurbsPreviewPlane		int $xres, int $zres, string $oceanShader	oceanNurbsPreviewPlane.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-offsetCosCallback		string $parent, int $doIt, string $goToTool	performOffsetCos.mel	missing	
+offsetCosCallback		string $parent, int $doIt, string $goToTool	performOffsetCos.mel	done	scripts/others/performOffsetCos.mel
 offsetCosPreset		int $history, int $curvePartial, int $connectBreaks, int $stitch, int $cutLoop, float $distance, float $tolerance, int $subdivisionDensity	offsetCosPreset.mel	missing	
-offsetCosProperties			offsetCosToolScript.mel	missing	
-offsetCosSetup		string $parent, int $forceFactorySettings, string $goToTool	performOffsetCos.mel	missing	
-offsetCosToolScript	string	int $setToTool	offsetCosToolScript.mel	missing	
-offsetCosToolSetup		int $forceFactorySettings, string $goToTool	offsetCosToolScript.mel	missing	
-offsetCosValues		string $toolName	offsetCosToolScript.mel	missing	
+offsetCosProperties			offsetCosToolScript.mel	done	scripts/others/offsetCosToolScript.mel
+offsetCosSetup		string $parent, int $forceFactorySettings, string $goToTool	performOffsetCos.mel	done	scripts/others/performOffsetCos.mel
+offsetCosToolScript	string	int $setToTool	offsetCosToolScript.mel	done	scripts/others/offsetCosToolScript.mel
+offsetCosToolSetup		int $forceFactorySettings, string $goToTool	offsetCosToolScript.mel	done	scripts/others/offsetCosToolScript.mel
+offsetCosValues		string $toolName	offsetCosToolScript.mel	done	scripts/others/offsetCosToolScript.mel
 offsetCurveCallback		string $parent, int $doIt, string $goToTool	performOffsetCurve.mel	done	scripts/others/performOffsetCurve.mel
 offsetCurvePreset		int $history, int $curvePartial, int $connectBreaks, int $stitch, int $cutLoop, float $cutRadius, float $distance, float $tolerance, int $subdivisionDensity, int $normal	offsetCurvePreset.mel	done	scripts/others/offsetCurvePreset.mel
 offsetCurveProperties			offsetCurveToolScript.mel	done	scripts/others/offsetCurveToolScript.mel
@@ -10744,7 +10744,7 @@ performGridOptions	string	int $action	performGridOptions.mel	missing
 performGroup	string	int $action	performGroup.mel	done	scripts/others/performGroup.mel
 performHairDiskCache	string	int $action	performHairDiskCache.mel	missing	
 performHammerWeights	string	int $action	performHammerWeights.mel	done	scripts/others/performHammerWeights.mel
-performhardenPointCurve	string	int $action, string $goToTool	performhardenPointCurve.mel	missing	
+performhardenPointCurve	string	int $action, string $goToTool	performhardenPointCurve.mel	done	scripts/others/performhardenPointCurve.mel
 performHardenPointCurvePreset		int $h, int $rpo, int $m	performHardenPointCurvePreset.mel	missing	
 performHWConvert	string	int $option	performHwConvert.mel	missing	
 performHWConvertCallback		string $parent, int $doIt	performHwConvert.mel	missing	
@@ -10831,7 +10831,7 @@ performnurbsToPoly	string	int $action	performnurbsToPoly.mel	done	scripts/others
 performNurbsTorus	string	int $action	performNurbsTorus.mel	done	scripts/others/performNurbsTorus.mel
 performOceanDeformer	string	int $action	performOceanDeformer.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performOceanLocator	string	int $action, int $type	performOceanLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-performOffsetCos	string	int $action, string $goToTool	performOffsetCos.mel	missing	
+performOffsetCos	string	int $action, string $goToTool	performOffsetCos.mel	done	scripts/others/performOffsetCos.mel
 performOffsetCurve	string	int $action, string $goToTool	performOffsetCurve.mel	done	scripts/others/performOffsetCurve.mel
 performOffsetSurface	string	int $action, string $goToTool	performOffsetSurface.mel	done	scripts/others/performOffsetSurface.mel
 performOrientConstraint	string	int $action	performOrientConstraint.mel	done	scripts/others/performOrientConstraint.mel

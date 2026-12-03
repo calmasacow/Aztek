@@ -1,6 +1,6 @@
 // detachCurveToolScript: Curves > Detach as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
-// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolDetachCurve
-// preference off, 3 and 4 fall back to 1 and 0.
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolDetachCurve preference off, 3 and 4 fall back to 1 and 0.
 
 // Curves > Detach by its own perform procedure: the shared one for curves and surfaces with the kind filled in.
 global proc string performDetachCurve(int $action, string $goToTool)

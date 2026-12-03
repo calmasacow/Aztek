@@ -10,6 +10,8 @@ fn ok(c: &mut Core, src: &str) -> serde_json::Value {
 
 /// Tool prefix, perform procedure, preference suffix, values prefix.
 const TOOLS: &[(&str, &str, &str, &str)] = &[
+    ("cvHardness", "performhardenPointCurve", "CVHardness", "cvHardness"),
+    ("offsetCos", "performOffsetCos", "OffsetCos", "offsetCos"),
     ("attachCrv", "performAttachCrv", "AttachCurve", "attachCurve"),
     ("attachSrf", "performAttachSrf", "AttachSurface", "attachSurface"),
     ("closeCurve", "performCloseCurve", "CloseCurve", "closeCurve"),
@@ -98,4 +100,37 @@ fn creation_and_paint_tool_scripts_enter_their_contexts() {
         assert_eq!(ok(&mut c, &format!("{proc_name} 3;")), json!(ctx), "{proc_name}");
         ok(&mut c, "setToolTo selectSuperContext;");
     }
+}
+
+#[test]
+fn offset_curve_on_surface_procedures() {
+    let mut c = Core::new();
+    for v in ["Distance", "ConnectBreaks", "Stitch", "CutLoop", "SubdivisionDensity", "Tolerance"] {
+        ok(&mut c, &format!("optionVar -remove offsetCos{v};"));
+    }
+    let cmd = ok(&mut c, "performOffsetCos 2 \"\";");
+    assert!(cmd.as_str().unwrap().starts_with("offsetCurveOnSurface -constructionHistory"), "{cmd}");
+    assert!(cmd.as_str().unwrap().contains("-distance 1 "), "{cmd}");
+    ok(&mut c, "performOffsetCos 1 \"\"; floatFieldGrp -e -v1 0.25 offsetCosDistanceControl; offsetCosCallback offsetCosOptions 0 \"\";");
+    assert!(ok(&mut c, "performOffsetCos 2 \"\";").as_str().unwrap().contains("-distance 0.25 "));
+    ok(&mut c, "offsetCosSetup offsetCosOptions 1 \"\";");
+    assert_eq!(ok(&mut c, "floatFieldGrp -q -v1 offsetCosDistanceControl;"), json!(1.0));
+    ok(&mut c, "select -cl;");
+    assert!(c.mel_checked("performOffsetCos 0 \"\";").is_err());
+}
+
+#[test]
+fn cv_hardness_procedures() {
+    let mut c = Core::new();
+    ok(&mut c, "optionVar -remove hardenPointCurveMultiplicity; optionVar -remove hardenPointCurveKeepOriginal;");
+    assert_eq!(ok(&mut c, "performhardenPointCurve 2 \"\";"), json!("hardenPointCurve -constructionHistory 1 -replaceOriginal 1 -multiplicity -1"));
+    ok(&mut c, "curve -d 3 -p 0 0 0 -p 1 1 0 -p 2 0 0 -p 3 1 0 -p 4 0 0 -n hc; select -r hc.cv[2]; performhardenPointCurve 0 \"\";");
+    assert_eq!(ok(&mut c, "size(`ls -type hardenPointCurve`);"), json!(1));
+    ok(&mut c, "select -r hc;");
+    assert!(c.mel_checked("performhardenPointCurve 0 \"\";").is_err());
+    ok(&mut c, "performhardenPointCurve 1 \"\"; radioButtonGrp -e -sl 2 hardenPointCurveMultiplicityControl; checkBoxGrp -e -v1 1 hardenPointCurveKeepOriginalControl; hardenPointCurveCallback hardenPointCurveOptions 0 \"\";");
+    assert_eq!(ok(&mut c, "performhardenPointCurve 2 \"\";"), json!("hardenPointCurve -constructionHistory 1 -replaceOriginal 0 -multiplicity 1"));
+    ok(&mut c, "hardenPointCurveSetup hardenPointCurveOptions 1 \"\";");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl hardenPointCurveMultiplicityControl;"), json!(1));
+    ok(&mut c, "optionVar -remove hardenPointCurveMultiplicity; optionVar -remove hardenPointCurveKeepOriginal;");
 }

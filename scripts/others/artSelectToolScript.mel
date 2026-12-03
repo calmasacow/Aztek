@@ -1,5 +1,6 @@
-// artSelectToolScript: the Select > Paint Selection Tool: brush strokes select components. Makes the tool's context, artSelectContext, the first time and enters it; $setToTool 3 also opens
-// the tool's settings. Gives back the context's name.
+// artSelectToolScript: the Select > Paint Selection Tool: brush strokes select components. Makes the tool's context,
+// artSelectContext, the first time and enters it; $setToTool 3 also opens the tool's settings. Gives back the context's
+// name.
 
 global proc string artSelectToolScript(int $setToTool)
 {

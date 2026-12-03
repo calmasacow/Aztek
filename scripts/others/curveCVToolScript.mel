@@ -1,5 +1,6 @@
-// curveCVToolScript: the Create > Curve Tools > CV Curve Tool: clicks place control vertices. Makes the tool's context, curveContext, the first time and enters it; $setToTool 3 also opens
-// the tool's settings. Gives back the context's name.
+// curveCVToolScript: the Create > Curve Tools > CV Curve Tool: clicks place control vertices. Makes the tool's context,
+// curveContext, the first time and enters it; $setToTool 3 also opens the tool's settings. Gives back the context's
+// name.
 
 global proc string curveCVToolScript(int $setToTool)
 {

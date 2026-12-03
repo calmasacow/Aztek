@@ -5455,3 +5455,6 @@ scenes: the same picture but for line edges.
   all, onto searchReplaceNames) and performSubstituteGeometry (Skin > Substitute Geometry: new geometry then the
   skinned one, onto substituteGeometry), each with its option box. Their optionVar names and defaults are Aztek's
   own; unchecked against the reference.
+- 03/12/2026: performOffsetCos (Offset Curve On Surface, onto offsetCurveOnSurface) and performhardenPointCurve (CV
+  Hardness: full or off, keep original, onto hardenPointCurve), each with its option box and tool script
+  (offsetCosToolScript, cvHardnessToolScript).
