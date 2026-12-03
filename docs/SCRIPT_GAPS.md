@@ -443,6 +443,12 @@ the script uses it.
 - AErenderGlobalsTemplate: checkFieldExtControl: renderGlobals has no field extension control attribute; the state is kept in optionVars
 - AErenderGlobalsTemplate: checkRenderGlobalsMotionBlurType: renderGlobals has no motionBlurType attribute; the type is kept in optionVars
 - AEimagePlaneTemplate: AEsourceTextureNew/Replace, AEassignDepthCB, AEimagePlaneDepthNameNew/Replace, AEimagePlaneSeparateDepthCallback, AEimagePlaneWantDepthCallback, checkImageShadingSamplesOverride: the image plane node has no texture, depthName, separateDepth, wantDepth or shadingSamplesOverride attribute; the texture source, depth file and depth switches are kept in optionVars and the shading-samples check reads 0
+- projectWindow: np_editCurrentProjectCallback: the host workspace command has no edit mode for shortName or fullName, so editing the current project applies and saves its file rules but does not rename or move it
+- AEparticleLayout: AEparticleLayout: Aztek's native Attribute Editor builds its own particle page; the script layout is recorded through editorTemplate for the host API but the native page does not draw it
+- AEparticleLayout: AEparticleAddDynamicAttrWnd, AEparticleAddDynamicRenderAttr, AEaddDynamicAttrNew, AEaddDynamicAttrReplace, checkDynamicAttributes: the host exposes its built-in per-particle attributes (rgbPP, opacityPP, lifespanPP and the rest) but no arbitrary dynamic attributes or count; the window lists the built-ins and the count is kept in optionVars
+- AEparticleLayout: checkForSoftBody, AEdeformPosReplace: the host has no soft-body particle mode or deform position; the state follows isDynamic and optionVars
+- AEparticleLayout: AEinputGeometrySpaceNew, AEinputGeometrySpaceReplace, AEtargetGeometrySpaceNew, AEtargetGeometrySpaceReplace: the host has no particle instancer or geometry target; the spaces are kept in optionVars
+- AEparticleLayout: particleExpressionEditor, particleSelColorShaderCB: the host expression editor is not tied to a particle attribute and particles have no colour shader; the attribute name and selected material are kept in optionVars
 - spriteWizard: spriteWizardMenu: the host main menu is not scriptable; the menu is built under the current window only
 - spriteWizard: spriteWizardVisor: the host Visor is not scriptable for a sprite image; the wizard opens with the image selected
 - spriteWizard: updateInvertRampCheckbox: the host has no sprite ramp attribute; the invert state is kept in optionVars
