@@ -11085,12 +11085,12 @@ performQuadDrawSoftEdgeSetup		string $parent, int $forceFactorySettings	performQ
 performRandomizeFollicles	string	int $action	performRandomizeFollicles.mel	missing	
 performRandomizeFolliclesCallback		string $parent, int $doIt	performRandomizeFollicles.mel	missing	
 performRandomizeFolliclesSetup		string $parent, int $forceFactorySettings	performRandomizeFollicles.mel	missing	
-performRebuildCurve	string	int $action, string $goToTool	performRebuildCurve.mel	missing	
-performRebuildCurvePreset			performRebuildCurve.mel	missing	
-performRebuildCurveSet		int $doHistory, int $replaceOriginal, int $rebuildType, float $globalTol, int $crvNumSpans, int $crvDegree, int $endKnots, int $keepParmRange, int $keepControlPoints, int $keepEndPts, int $keepTan, int $crvUseGlobalTol, float $crvLocalTol	performRebuildCurveSet.mel	missing	
-performRebuildSurface	string	int $action, string $goToTool	performRebuildSurface.mel	missing	
-performRebuildSurfacePreset			performRebuildSurface.mel	missing	
-performRebuildSurfaceSet		int $doHistory, int $replaceOriginal, int $rebuildType, float $globalTol, int $srfNumSpansU, int $srfNumSpansV, int $srfDegreeU, int $srfDegreeV, int $endKnots, int $keepParmRange, int $keepCornerPts, int $keepControlPoints, int $direction, int $srfUseGlobalTol, float $srfLocalTol, int $polys, int $fitRebuild	performRebuildSurfaceSet.mel	missing	
+performRebuildCurve	string	int $action, string $goToTool	performRebuildCurve.mel	done	scripts/others/performRebuildCurve.mel
+performRebuildCurvePreset			performRebuildCurve.mel	done	scripts/others/performRebuildCurve.mel
+performRebuildCurveSet		int $doHistory, int $replaceOriginal, int $rebuildType, float $globalTol, int $crvNumSpans, int $crvDegree, int $endKnots, int $keepParmRange, int $keepControlPoints, int $keepEndPts, int $keepTan, int $crvUseGlobalTol, float $crvLocalTol	performRebuildCurveSet.mel	done	scripts/others/performRebuildCurveSet.mel
+performRebuildSurface	string	int $action, string $goToTool	performRebuildSurface.mel	done	scripts/others/performRebuildSurface.mel
+performRebuildSurfacePreset			performRebuildSurface.mel	done	scripts/others/performRebuildSurface.mel
+performRebuildSurfaceSet		int $doHistory, int $replaceOriginal, int $rebuildType, float $globalTol, int $srfNumSpansU, int $srfNumSpansV, int $srfDegreeU, int $srfDegreeV, int $endKnots, int $keepParmRange, int $keepCornerPts, int $keepControlPoints, int $direction, int $srfUseGlobalTol, float $srfLocalTol, int $polys, int $fitRebuild	performRebuildSurfaceSet.mel	done	scripts/others/performRebuildSurfaceSet.mel
 performRelaxInitialState	string	int $action	performRelaxInitialState.mel	missing	
 performRelaxInitialStateCallback		string $parent, int $doIt	performRelaxInitialState.mel	missing	
 performRelaxInitialStateSetup		string $parent, int $forceFactorySettings	performRelaxInitialState.mel	missing	
@@ -12131,18 +12131,18 @@ readAnimationScriptNode			readAnimationScriptNode.mel	missing
 rearrangeSelection	string[]	string $totalSelected[]	rearrangeSelection.mel	missing	
 rebuildAnimLayerEditor		string $toolName	layerEditor.mel	missing	
 rebuildCopiedAEWindow	string	string $parent, string $node	showEditor.mel	missing	
-rebuildCurveAddOptions		string $parent, int $needKeepOriginal	rebuildCurveAddOptions.mel	missing	
-rebuildCurveCallback		string $parent, int $doIt, string $goToTool	rebuildCurveCallback.mel	missing	
+rebuildCurveAddOptions		string $parent, int $needKeepOriginal	rebuildCurveAddOptions.mel	done	scripts/others/rebuildCurveAddOptions.mel
+rebuildCurveCallback		string $parent, int $doIt, string $goToTool	rebuildCurveCallback.mel	done	scripts/others/rebuildCurveCallback.mel
 rebuildCurveKeepCVControls		string $nodeName	AErebuildCurveTemplate.mel	missing	
 rebuildCurveProperties			rebuildCurveToolScript.mel	missing	
-rebuildCurveSetOptionVars		int $forceFactorySettings	rebuildCurveSetOptionVars.mel	missing	
-rebuildCurveSetup		string $parent, int $forceFactorySettings	rebuildCurveSetup.mel	missing	
-rebuildCurveSetupLocal		string $parent, int $forceFactorySettings, string $goToTool	performRebuildCurve.mel	missing	
+rebuildCurveSetOptionVars		int $forceFactorySettings	rebuildCurveSetOptionVars.mel	done	scripts/others/rebuildCurveSetOptionVars.mel
+rebuildCurveSetup		string $parent, int $forceFactorySettings	rebuildCurveSetup.mel	done	scripts/others/rebuildCurveSetup.mel
+rebuildCurveSetupLocal		string $parent, int $forceFactorySettings, string $goToTool	performRebuildCurve.mel	done	scripts/others/performRebuildCurve.mel
 rebuildCurveToolScript	string	int $setToTool	rebuildCurveToolScript.mel	missing	
 rebuildCurveToolSetup		int $forceFactorySettings, string $goToTool	rebuildCurveToolScript.mel	missing	
 rebuildCurveTypeControls		string $nodeName	AErebuildCurveTemplate.mel	missing	
 rebuildCurveValues		string $toolName	rebuildCurveToolScript.mel	missing	
-rebuildCurveVisibility		string $parent, int $useGlobalTol, int $rebuildType, int $keepCVs, int $keepNumSpans	rebuildCurveVisibility.mel	missing	
+rebuildCurveVisibility		string $parent, int $useGlobalTol, int $rebuildType, int $keepCVs, int $keepNumSpans	rebuildCurveVisibility.mel	done	scripts/others/rebuildCurveVisibility.mel
 rebuildDisplayLayerList		string $parent, string $attr	AEdisplayLayerManagerNoScroll.mel	missing	
 rebuildFluidInitialStateCmd	string	string $cmd, string $optionVar	rebuildFluidInitialStateCmd.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 rebuildMenu		string $tabs, string $window	lockingKeyableWnd.mel	missing	
@@ -12152,16 +12152,16 @@ rebuildRightWin		string $assetInfo	assetWindow.mel	missing
 rebuildSelectedTargetShape			createShapePanelMenu.mel	missing	
 rebuildShotPlaylist		string $panel	shotPlaylistPanel.mel	missing	
 rebuildShowMenu			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
-rebuildSurfaceCallback		string $parent, int $doIt, string $goToTool	performRebuildSurface.mel	missing	
+rebuildSurfaceCallback		string $parent, int $doIt, string $goToTool	performRebuildSurface.mel	done	scripts/others/performRebuildSurface.mel
 rebuildSurfaceKeepCVControls		string $nodeName	AErebuildSurfaceTemplate.mel	missing	
 rebuildSurfaceProperties			rebuildSurfaceToolScript.mel	missing	
-rebuildSurfaceSetOptionVars		int $forceFactorySettings	rebuildSurfaceSetOptionVars.mel	missing	
-rebuildSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performRebuildSurface.mel	missing	
+rebuildSurfaceSetOptionVars		int $forceFactorySettings	rebuildSurfaceSetOptionVars.mel	done	scripts/others/rebuildSurfaceSetOptionVars.mel
+rebuildSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performRebuildSurface.mel	done	scripts/others/performRebuildSurface.mel
 rebuildSurfaceToolScript	string	int $setToTool	rebuildSurfaceToolScript.mel	missing	
 rebuildSurfaceToolSetup		int $forceFactorySettings, string $goToTool	rebuildSurfaceToolScript.mel	missing	
 rebuildSurfaceTypeControls		string $nodeName	AErebuildSurfaceTemplate.mel	missing	
 rebuildSurfaceValues		string $toolName	rebuildSurfaceToolScript.mel	missing	
-rebuildSurfaceVisibility		string $parent, int $useGlobalTol, int $rebuildType, int $keepCVs, int $keepNumSpans	performRebuildSurface.mel	missing	
+rebuildSurfaceVisibility		string $parent, int $useGlobalTol, int $rebuildType, int $keepCVs, int $keepNumSpans	performRebuildSurface.mel	done	scripts/others/performRebuildSurface.mel
 rebuildViewportFilterMenu		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
 rebuildWorkspaceActionsList		string $parent, int $addLockItem, int $shorterWidth	buildViewMenu.mel	missing	
 rebuildWorkspaceList		string $parent, int $addCheckBoxesAndRadioButtons, int $displayDividerLabel	buildViewMenu.mel	missing	

@@ -1,0 +1,95 @@
+// performRebuildCurve: Curves > Rebuild: rebuildCurve remakes the selected curves with new spans, degree or knots,
+// with the settings of its option box kept in optionVars (rebuildCurveSetOptionVars). $action is 0 to rebuild the
+// selection and return the command, 1 for the option box, 2 to only return the command, 3 for the option box of the
+// tool named $goToTool. performRebuildCurvePreset rebuilds with the saved settings.
+
+proc string performRebuildCurve_command()
+{
+    rebuildCurveSetOptionVars(0);
+    float $tolerance = (`optionVar -query rebuildCurveUseGlobalTol` && `optionVar -exists positionalTolerance`)
+        ? `optionVar -query positionalTolerance` : `optionVar -query rebuildCurveTolerance`;
+    int $spans = `optionVar -query rebuildCurveKeepSpans` ? 0 : `optionVar -query rebuildCurveSpans`;
+    return "rebuildCurve -constructionHistory " + `constructionHistory`
+        + " -replaceOriginal " + (!`optionVar -query rebuildCurveKeepOriginal`)
+        + " -rebuildType " + `optionVar -query rebuildCurveType`
+        + " -endKnots " + `optionVar -query rebuildCurveEndKnots`
+        + " -keepRange " + `optionVar -query rebuildCurveKeepRange`
+        + " -keepControlPoints " + `optionVar -query rebuildCurveKeepCVs`
+        + " -keepEndPoints " + `optionVar -query rebuildCurveKeepEnds`
+        + " -keepTangents " + `optionVar -query rebuildCurveKeepTangents`
+        + " -spans " + $spans
+        + " -degree " + `optionVar -query rebuildCurveDegree`
+        + " -tolerance " + $tolerance;
+}
+
+// Rebuilds the selected curves with the saved settings.
+global proc performRebuildCurvePreset()
+{
+    rebuildCurveSetOptionVars(0);
+    float $global = `optionVar -exists positionalTolerance` ? `optionVar -query positionalTolerance`
+        : `optionVar -query rebuildCurveTolerance`;
+    int $spans = `optionVar -query rebuildCurveKeepSpans` ? 0 : `optionVar -query rebuildCurveSpans`;
+    performRebuildCurveSet(`constructionHistory`, !`optionVar -query rebuildCurveKeepOriginal`,
+        `optionVar -query rebuildCurveType`, $global, $spans, `optionVar -query rebuildCurveDegree`,
+        `optionVar -query rebuildCurveEndKnots`, `optionVar -query rebuildCurveKeepRange`,
+        `optionVar -query rebuildCurveKeepCVs`, `optionVar -query rebuildCurveKeepEnds`,
+        `optionVar -query rebuildCurveKeepTangents`, `optionVar -query rebuildCurveUseGlobalTol`,
+        `optionVar -query rebuildCurveTolerance`);
+}
+
+// The option box's setup, and the tool behaviour boxes when it is the tool's.
+global proc rebuildCurveSetupLocal(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    rebuildCurveSetup($parent, $forceFactorySettings);
+    setParent $parent;
+    if ($goToTool != "" && `checkBoxGrp -exists rebuildCurveToolBehavior` && `scriptCtx -exists $goToTool`)
+        checkBoxGrp -edit
+            -value1 `scriptCtx -query -exitUponCompletion $goToTool`
+            -value2 `scriptCtx -query -lastAutoComplete $goToTool`
+            rebuildCurveToolBehavior;
+}
+
+proc performRebuildCurve_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true rebuildCurveOptions`;
+    rebuildCurveAddOptions($parent, !$inTool);
+    if ($inTool)
+        checkBoxGrp -numberOfCheckBoxes 2 -label "Tool behavior:"
+            -label1 "Exit on completion" -label2 "Auto completion"
+            -onCommand1 ("scriptCtx -edit -exitUponCompletion true " + $goToTool)
+            -offCommand1 ("scriptCtx -edit -exitUponCompletion false " + $goToTool)
+            -onCommand2 ("scriptCtx -edit -lastAutoComplete true " + $goToTool)
+            -offCommand2 ("scriptCtx -edit -lastAutoComplete false " + $goToTool)
+            rebuildCurveToolBehavior;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    button -edit -label ($inTool ? "Rebuild Curve Tool" : "Rebuild")
+        -command ("rebuildCurveCallback " + $parent + ($inTool ? " 3 " : " 1 ") + $quoted)
+        (getOptionBoxApplyBtn());
+    button -edit -command ("rebuildCurveCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("rebuildCurveSetupLocal " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Rebuild Curve Tool Options" : "Rebuild Curve Options");
+    setOptionBoxHelpTag("RebuildCurve");
+    rebuildCurveSetupLocal($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performRebuildCurve(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performRebuildCurve_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performRebuildCurve_command();
+    if ($action == 0)
+        performRebuildCurvePreset();
+    return $cmd;
+}

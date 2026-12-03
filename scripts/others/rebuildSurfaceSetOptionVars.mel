@@ -1,0 +1,23 @@
+// rebuildSurfaceSetOptionVars: the saved settings of Surfaces > Rebuild, made where missing, or all put back to their
+// defaults when $forceFactorySettings is on.
+
+global proc rebuildSurfaceSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Rebuild"
+        -iv rebuildSurfaceType 0
+        -iv rebuildSurfaceSpansU 4
+        -iv rebuildSurfaceSpansV 4
+        -iv rebuildSurfaceKeepSpans 0
+        -iv rebuildSurfaceDegreeU 3
+        -iv rebuildSurfaceDegreeV 3
+        -iv rebuildSurfaceEndKnots 0
+        -iv rebuildSurfaceKeepRange 1
+        -iv rebuildSurfaceKeepCorners 0
+        -iv rebuildSurfaceKeepCVs 0
+        -iv rebuildSurfaceDirection 2
+        -iv rebuildSurfaceUseGlobalTol 1
+        -fv rebuildSurfaceTolerance 0.01
+        -iv rebuildSurfacePolygon 0
+        -iv rebuildSurfaceFitRebuild 0
+        -iv rebuildSurfaceKeepOriginal 0;
+}

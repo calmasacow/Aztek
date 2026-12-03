@@ -1,0 +1,19 @@
+// rebuildCurveSetOptionVars: the saved settings of Curves > Rebuild, made where missing, or all put back to their
+// defaults when $forceFactorySettings is on.
+
+global proc rebuildCurveSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Rebuild"
+        -iv rebuildCurveType 0
+        -iv rebuildCurveSpans 4
+        -iv rebuildCurveKeepSpans 0
+        -iv rebuildCurveDegree 3
+        -iv rebuildCurveEndKnots 0
+        -iv rebuildCurveKeepRange 1
+        -iv rebuildCurveKeepCVs 0
+        -iv rebuildCurveKeepEnds 1
+        -iv rebuildCurveKeepTangents 0
+        -iv rebuildCurveUseGlobalTol 1
+        -fv rebuildCurveTolerance 0.01
+        -iv rebuildCurveKeepOriginal 0;
+}

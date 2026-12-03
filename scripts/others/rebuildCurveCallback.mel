@@ -1,0 +1,27 @@
+// rebuildCurveCallback: keeps what the Rebuild Curve controls under $parent show; $doIt 1 then rebuilds the selected
+// curves, 3 enters the tool $goToTool, 0 only saves.
+
+global proc rebuildCurveCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue rebuildCurveType (`optionMenuGrp -query -select rebuildCurveTypeMenu` - 1);
+    optionVar -intValue rebuildCurveKeepRange (`radioButtonGrp -query -select rebuildCurveRangeRadio` - 1);
+    optionVar -intValue rebuildCurveEndKnots (`radioButtonGrp -query -select rebuildCurveEndKnotsRadio` - 1);
+    optionVar -intValue rebuildCurveKeepCVs `checkBoxGrp -query -value1 rebuildCurveKeepCVsBox`;
+    optionVar -intValue rebuildCurveKeepEnds `checkBoxGrp -query -value1 rebuildCurveKeepBoxes`;
+    optionVar -intValue rebuildCurveKeepTangents `checkBoxGrp -query -value2 rebuildCurveKeepBoxes`;
+    optionVar -intValue rebuildCurveKeepSpans `checkBoxGrp -query -value1 rebuildCurveKeepSpansBox`;
+    optionVar -intValue rebuildCurveSpans `intSliderGrp -query -value rebuildCurveSpansSlider`;
+    int $degrees[] = {1, 2, 3, 5};
+    optionVar -intValue rebuildCurveDegree $degrees[`radioButtonGrp -query -select rebuildCurveDegreeRadio` - 1];
+    optionVar -intValue rebuildCurveUseGlobalTol `checkBoxGrp -query -value1 rebuildCurveUseGlobalTolBox`;
+    optionVar -floatValue rebuildCurveTolerance `floatFieldGrp -query -value1 rebuildCurveToleranceField`;
+    if (`checkBoxGrp -exists rebuildCurveKeepOriginalBox`)
+        optionVar -intValue rebuildCurveKeepOriginal `checkBoxGrp -query -value1 rebuildCurveKeepOriginalBox`;
+    if ($doIt == 1) {
+        performRebuildCurve(0, $goToTool);
+        addToRecentCommandQueue("performRebuildCurve(0, \"" + $goToTool + "\")", "RebuildCurve");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}

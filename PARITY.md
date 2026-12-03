@@ -5286,3 +5286,11 @@ scenes: the same picture but for line edges.
   goes to both -primaryRadius and -secondaryRadius; the reference's normal reversing choices aren't there, as
   Aztek's circularFillet has no flag for them. Not checked against the reference: the optionVar names, defaults and
   layouts; the option boxes are not checked in a running window.
+- 03/12/2026: Curves > Rebuild and Surfaces > Rebuild: performRebuildCurve, performRebuildSurface, their Preset
+  procedures, performRebuildCurveSet and performRebuildSurfaceSet (every setting as an argument, in the reference's
+  order), and the Rebuild Curve option box's parts (rebuildCurveSetOptionVars, rebuildCurveAddOptions,
+  rebuildCurveSetup, rebuildCurveSetupLocal, rebuildCurveVisibility, rebuildCurveCallback), with
+  rebuildSurfaceSetOptionVars, rebuildSurfaceSetup, rebuildSurfaceVisibility and rebuildSurfaceCallback.
+  filterExpand -sm 10 now finds NURBS surfaces. Not checked against the reference: which controls each rebuild type
+  turns on, the optionVar names and defaults and the option box layouts; the option boxes are not checked in a running
+  window. The rebuild tools themselves (rebuildCurveToolScript and the surface one) are not done.

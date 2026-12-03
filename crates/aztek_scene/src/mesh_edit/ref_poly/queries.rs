@@ -931,7 +931,8 @@ fn filter_expand(s: &mut Session, a: &Args) -> CmdResult {
                 let curve = crate::curves::as_curve(g, n).is_some();
                 let joint = ty == "joint";
                 let locator = ty == "locator" || g.children(n).iter().any(|&k| g.node(k).is_some_and(|x| x.ty().name == "locator"));
-                let hit = (curve && wants(9)) || (joint && wants(0)) || (locator && wants(22)) || (masks.is_empty());
+                let surface = crate::surfaces::as_surface(g, n).is_some();
+                let hit = (curve && wants(9)) || (surface && wants(10)) || (joint && wants(0)) || (locator && wants(22)) || (masks.is_empty());
                 if hit {
                     out.push(if full { g.full_path(n) } else { g.path(n) });
                 } else if crate::dag::shapes(g, n, true).is_empty() && !masks.is_empty() {
@@ -940,7 +941,8 @@ fn filter_expand(s: &mut Session, a: &Args) -> CmdResult {
                         let shapes = crate::dag::shapes(g, d, true);
                         let is_mesh = shapes.iter().any(|&sh| components::as_mesh(g, sh).is_some());
                         let is_curve = shapes.iter().any(|&sh| crate::curves::as_curve(g, sh).is_some());
-                        if (is_mesh && wants(12)) || (is_curve && wants(9)) {
+                        let is_surface = shapes.iter().any(|&sh| crate::surfaces::as_surface(g, sh).is_some());
+                        if (is_mesh && wants(12)) || (is_curve && wants(9)) || (is_surface && wants(10)) {
                             let p = if full { g.full_path(d) } else { g.path(d) };
                             if !out.contains(&p) {
                                 out.push(p);
