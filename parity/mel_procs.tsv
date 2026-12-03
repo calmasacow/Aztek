@@ -74,8 +74,8 @@ addNewExecuterTab		string $sourceType, int $promptRename	scriptEditorPanel.mel	d
 addNewShelfTab	string	string $newName	addNewShelfTab.mel	missing	
 addOneTabToGlobalsWindow		string $renderer, string $tabLabel, string $createProc	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 addPanelCategory	int	string $name, string $insertAfter, string $cmd	addPanelCategory.mel	missing	
-addParticleColorCB		string $nodeName	AEparticleLayout.mel	missing	
-addParticleOpacityCB		string $nodeName	AEparticleLayout.mel	missing	
+addParticleColorCB		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
+addParticleOpacityCB		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 addPassiveToNSystem	int	string $passive, string $nucleus	addPassiveToNSystem.mel	missing	
 addPerParticleGoalPointAttr		string $node, int $goalIndex, string $attrName, string $dataType	AEdynObjectGoalWeightNew.mel	missing	
 addPfxToHairSystem			addPfxToHairSystem.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -151,8 +151,8 @@ AEacosTemplate		string $nodeName	AEacosTemplate.mel	missing
 AEaddCurveControl		string $curveAttrName, string $resetValue	AEaddCurveControl.mel	missing	
 AEaddCurveControl_doIt		string $curveAttrName	AEaddCurveControl.mel	missing	
 AEaddDLTemplate		string $nodeName	AEaddDLTemplate.mel	missing	
-AEaddDynamicAttrNew		string $count	AEparticleLayout.mel	missing	
-AEaddDynamicAttrReplace		string $count	AEparticleLayout.mel	missing	
+AEaddDynamicAttrNew		string $count	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no arbitrary dynamic attribute count; the count is kept in optionVars
+AEaddDynamicAttrReplace		string $count	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no arbitrary dynamic attribute count; the count is kept in optionVars
 AEaddDynRampClothCollision		string $rampName	AEaddDynRampClothCollision.mel	missing	
 AEaddDynRampControl		string $rampName	AEaddDynRampControl.mel	missing	
 AEaddDynRampStaticEPControl		string $rampName	AEaddDynRampStaticEPControl.mel	missing	
@@ -709,7 +709,7 @@ AEdeformBendTemplate		string $nodeName	AEdeformBendTemplate.mel	missing
 AEdeformFlareTemplate		string $nodeName	AEdeformFlareTemplate.mel	missing	
 AEdeformFuncCommon		string $nodeName	AEdeformFuncCommon.mel	missing	
 AEdeformMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
-AEdeformPosReplace		string $attrName	AEparticleLayout.mel	missing	
+AEdeformPosReplace		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: particles have no deform position attribute; the value is kept in optionVars
 AEdeformSineTemplate		string $nodeName	AEdeformSineTemplate.mel	missing	
 AEdeformSquashTemplate		string $nodeName	AEdeformSquashTemplate.mel	missing	
 AEdeformTwistTemplate		string $nodeName	AEdeformTwistTemplate.mel	missing	
@@ -1382,8 +1382,8 @@ AEimplicitSphereInclude		string $nodeName	AEimplicitSphereInclude.mel	missing
 AEimplicitSphereRelated	string[]	string $node	AEimplicitSphereRelated.mel	missing	
 AEimplicitSphereTemplate		string $nodeName	AEimplicitSphereTemplate.mel	missing	
 AEinputAttractMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
-AEinputGeometrySpaceNew		string $attrName	AEparticleLayout.mel	missing	
-AEinputGeometrySpaceReplace		string $attrName	AEparticleLayout.mel	missing	
+AEinputGeometrySpaceNew		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no particle instancer/input geometry; the space is kept in optionVars
+AEinputGeometrySpaceReplace		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no particle instancer/input geometry; the space is kept in optionVars
 AEinputNew		string $attributeUIName, string $input	AEinputNew.mel	missing	
 AEinputOutputMatrixTemplate			AEmatrixNodesCommonTemplate.mel	missing	
 AEinputReplace		string $attributeUIName, string $input	AEinputNew.mel	missing	
@@ -1751,10 +1751,10 @@ AEparentCheckInterpType		string $nodeName	AEparentConstraintTemplate.mel	missing
 AEparentConstraintNew		string $target	AEparentConstraintTemplate.mel	missing	
 AEparentConstraintReplace		string $target	AEparentConstraintTemplate.mel	missing	
 AEparentConstraintTemplate		string $nodeName	AEparentConstraintTemplate.mel	missing	
-AEparticleAddAttrNew		string $renderType	AEparticleLayout.mel	missing	
-AEparticleAddAttrReplace		string $renderType	AEparticleLayout.mel	missing	
-AEparticleAddDynamicAttrWnd		string $nodeName	AEparticleLayout.mel	missing	
-AEparticleAddDynamicRenderAttr		string $nodeName	AEparticleLayout.mel	missing	
+AEparticleAddAttrNew		string $renderType	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
+AEparticleAddAttrReplace		string $renderType	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
+AEparticleAddDynamicAttrWnd		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host exposes its built-in per-particle attributes but has no arbitrary dynamic attributes; the window lists the built-ins and keeps the choice in optionVars
+AEparticleAddDynamicRenderAttr		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host exposes its built-in per-particle attributes but has no arbitrary dynamic render attributes; the button sets the built-in colour and opacity
 AEparticleAgeMapperTemplate		string $nodeName	AEparticleAgeMapperTemplate.mel	missing	
 AEparticleAttrChanged		string $nodeName	AEdynParticleInstancerNew.mel	missing	
 AEparticleClipEffectsNew		string $nodeAttr	AEparticleClipEffectsNew.mel	missing	
@@ -1771,7 +1771,7 @@ AEparticleIncandescenceReplace		string $attrName	AEparticleIncandMapperTemplate.
 AEparticleIncandMapperTemplate		string $nodeName	AEparticleIncandMapperTemplate.mel	missing	
 AEparticleInstancerCmdFlag	string	string $attrName	AEdynParticleInstancerNew.mel	missing	
 AEparticleInstWatchCycleAttribute			AEdynParticleInstancerNew.mel	missing	
-AEparticleLayout		string $nodeName	AEparticleLayout.mel	missing	
+AEparticleLayout		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: native Attribute Editor builds its own particle page; the script layout is recorded through editorTemplate but not drawn by the host
 AEparticleRelated	string[]	string $node	AEparticleRelated.mel	missing	
 AEparticleSamplerInfoTemplate		string $nodeName	AEparticleSamplerInfoTemplate.mel	missing	
 AEparticleSeedNew		string $nodeAttr	AEparticleSeedNew.mel	missing	
@@ -2367,8 +2367,8 @@ AEtangentConstraintWorldUpObjectReplace		string $plug	AEtangentConstraintTemplat
 AEtangentConstraintWorldUpObjectScriptJobProc		string $nodeName, string $widget	AEtangentConstraintTemplate.mel	missing	
 AEtangentialDragMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
 AEtanTemplate		string $nodeName	AEtanTemplate.mel	missing	
-AEtargetGeometrySpaceNew		string $attrName	AEparticleLayout.mel	missing	
-AEtargetGeometrySpaceReplace		string $attrName	AEparticleLayout.mel	missing	
+AEtargetGeometrySpaceNew		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no particle instancer/target geometry; the space is kept in optionVars
+AEtargetGeometrySpaceReplace		string $attrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no particle instancer/target geometry; the space is kept in optionVars
 AEtemplateFileBrowser		string $attrName	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 AEtemplateNameNew		string $attrEdInfo, string $attrName	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 AEtemplateNameReplace		string $attrEdInfo, string $attrName	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -4079,7 +4079,7 @@ charAllKeyableOffCB			performCreateCharacter.mel	done	scripts/others/performCrea
 charAllKeyableOnCB			performCreateCharacter.mel	done	scripts/others/performCreateCharacter.mel
 ChaSkeletonsMenu		string $parent	ChaSkeletonsMenu.mel	done	scripts/startup/ChaSkeletonsMenu.mel
 ChaSkinningMenu		string $parent	ChaSkinningMenu.mel	missing	
-checkAddDynamicAttrButtonStatus		string $nodeName	AEparticleLayout.mel	missing	
+checkAddDynamicAttrButtonStatus		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 checkAirPositional		string $nodeName[]	AEfieldSpecialEffects.mel	missing	
 checkAndLoadPlugin	int	string $pluginName	defaultRunTimeCommands.mel	missing	
 checkAndRedoLastImage		int $forceRegion	imageWindowPanel.mel	missing	
@@ -4109,7 +4109,7 @@ checkDeflection		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): 
 checkDepth		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkDoubleSided		string $nodeName	AEgeometryShapeTemplate.mel	missing	
 checkDrawEnabled		string $enabledName, string $displayTypeName, string $levelOfDetailName, string $shadingName, string $texturingName, string $visibleName, string $useRGBName, string $colourName, string $rgbColourName, string $rgbAlphaName, string $nodeName	AEdrawInfo.mel	missing	
-checkDynamicAttributes		string $nodeName	AEparticleLayout.mel	missing	
+checkDynamicAttributes		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host exposes its built-in per-particle attributes but no arbitrary dynamic attribute list; the check reads that list
 checkEdgeClip		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkEdgeColorSetting			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 checkEllipticalFilter		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
@@ -4129,7 +4129,7 @@ checkFLTFadingMode		string $nodeName	AEfltLightPointShapeTemplate.mel	missing
 checkFLTFogPunchMode		string $nodeName	AEfltLightPointShapeTemplate.mel	missing	
 checkFogType		string $nodeName	AEenvFogTemplate.mel	missing	
 checkForContainersWithNameClashes			doExportContainerProxy.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-checkForSoftBody		string $nodeName	AEparticleLayout.mel	missing	
+checkForSoftBody		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host has no soft-body particle mode; the state follows isDynamic and optionVars
 checkForUnknownImageTypes			checkForUnknownImageTypes.mel	missing	
 checkForUnknownNodes	int		checkForUnknownNodes.mel	missing	
 checkForValidGeometry	int		geometryPaint.mel	missing	
@@ -4190,7 +4190,7 @@ checkNonExtendedLightShapeNodeUseDepthMapAutoFocus		string $nodeName	AEnonExtend
 checkNonExtendedLightShapeNodeUseOnlySingleDepthMap		string $nodeName	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
 checkOrientCollection		string $value, string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 checkOutFormatControl		string $nodeName	AErenderGlobalsTemplate.mel	missing	
-checkParticleUseLifespanPP		string $nodeName	AEparticleLayout.mel	missing	
+checkParticleUseLifespanPP		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 checkPhysicalFog		string $nodeName	AEenvFogTemplate.mel	missing	
 checkPolyBevelAutoFit		string $nodeName	AEpolyBevel3Template.mel	missing	
 checkPolyBevelChamfer		string $nodeName	AEpolyBevel3Template.mel	missing	
@@ -5746,7 +5746,7 @@ dimAllConstraintsCallback		string $parent, int $state	performRemoveConstraintTar
 dimCurrentFilterBoxAndButton			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 dimCycleInterval		string $nodeName	AEpointEmitterTemplate.mel	missing	
 dimFrustum		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
-dimLifespanControls		string $nodeName	AEparticleLayout.mel	missing	
+dimLifespanControls		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 dimLimitField		string $fieldName, string $attr	AEtransformNoScroll.mel	missing	
 dimShake		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 dimShakeOverscan		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
@@ -10396,13 +10396,13 @@ parentConstraintSetup		string $parent, int $forceFactorySettings	performParentCo
 parentConstraintTargetIndex	int	string $parentConstraint, string $target	AEparentConstraintTemplate.mel	missing	
 parentPreset		int $add, int $preserve	parentPreset.mel	done	scripts/others/parentPreset.mel
 parseLayerContMapIdent	string[]	string $ident	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
-particleColorAddAttrCB		string $nodeName	AEparticleLayout.mel	missing	
-particleExpressionEditor		string $inAttrName	AEparticleLayout.mel	missing	
+particleColorAddAttrCB		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
+particleExpressionEditor		string $inAttrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: the host expression editor is not tied to a particle attribute; the attribute name is kept in optionVars
 particleIsSelected	int		spriteWizard.mel	missing	
-particleOpacityAddAttrCB		string $nodeName	AEparticleLayout.mel	missing	
-particleSelColorAttrCB			AEparticleLayout.mel	missing	
-particleSelColorShaderCB			AEparticleLayout.mel	missing	
-particleSetAddCheckboxes		string $windowName, string $objName, string $perObject, string $perParticle, string $boxName, string $boxNamePP	AEparticleLayout.mel	missing	
+particleOpacityAddAttrCB		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
+particleSelColorAttrCB			AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
+particleSelColorShaderCB			AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md: particles have no colour shader to select; the selected material is recorded in optionVars
+particleSetAddCheckboxes		string $windowName, string $objName, string $perObject, string $perParticle, string $boxName, string $boxNamePP	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 particleSpriteFileTexture	string	string $particle	spriteWizard.mel	missing	
 particleToPoly			particleToPoly.mel	missing	
 partitionEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
@@ -12608,7 +12608,7 @@ resetMetadataUI			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 resetModelEditor		string $camera, string $editorName	resetModelEditor.mel	missing	
 resetObjectTypeFilterArrays		int $valueArray[], string $nameArray[]	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 resetObjFilterToDefault			createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
-resetParticleAddButton		string $perObject, string $perParticle, string $buttonName, string $nodeName	AEparticleLayout.mel	missing	
+resetParticleAddButton		string $perObject, string $perParticle, string $buttonName, string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 resetPfxToPolyCamera			resetPfxToPolyCamera.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 resetPolySelectConstraint			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 resetPropertyPanel	string	string $parent, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
