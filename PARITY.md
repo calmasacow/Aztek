@@ -5344,3 +5344,11 @@ scenes: the same picture but for line edges.
   (nurbsToPolyAddOptions, Setup and Callback), onto nurbsToPoly with the nurbsToPolygonsPref settings; attaching unites
   the meshes and merges their vertices within the merge tolerance. Not checked against the reference: what Detach
   does to faces; the option box is not checked in a running window.
+- 03/12/2026: performMotionTrail (snapshot -motionTrail) with motionTrailSetup, motionTrailCallback and
+  motionTrailEnabling; performHammerWeights, performCopyVertexWeights and performPasteVertexWeights (onto
+  weightHammerVerts, artAttrSkinWeightCopy and artAttrSkinWeightPaste) with option boxes that only say there is nothing
+  to set; performRemoveConstraintTarget with removeTargetSetup, removeTargetCallback and dimAllConstraintsCallback (the
+  constraint types to take the selected targets off, all by default); performPointOnPolyConstraint and
+  performPointCurveConstraint with their option boxes. Not checked against the reference: whether its Hammer, Copy and
+  Paste option boxes hold settings, the optionVar names, defaults and layouts; the option boxes are not checked in a
+  running window.

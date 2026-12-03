@@ -1,0 +1,76 @@
+// performPointCurveConstraint: Curves > Modify > Curve Points Constraint: pointCurveConstraint makes each selected curve
+// point (an edit point or curve.u[...]) a point the curve passes through, held where it is now, with the weight its
+// option box keeps in an optionVar. $action is 0 to constrain and return the command, 1 for the option box, 2 to only
+// return the command.
+
+proc performPointCurveConstraint_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Curve Points Constraint"
+        -fv pointCurveConstraintWeight 1.0;
+}
+
+proc string performPointCurveConstraint_command()
+{
+    performPointCurveConstraint_options(0);
+    return "pointCurveConstraint -constructionHistory 1 -replaceOriginal 1 -weight "
+        + `optionVar -query pointCurveConstraintWeight`;
+}
+
+global proc pointCurveConstraintSetup(string $parent, int $forceFactorySettings)
+{
+    performPointCurveConstraint_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query pointCurveConstraintWeight` pointCurveConstraintWeightControl;
+}
+
+// Keeps what the option box shows, and constrains when $doIt.
+global proc pointCurveConstraintCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue pointCurveConstraintWeight `floatSliderGrp -query -value pointCurveConstraintWeightControl`;
+    if ($doIt) {
+        performPointCurveConstraint 0;
+        addToRecentCommandQueue "performPointCurveConstraint 0" "PointCurveConstraint";
+    }
+}
+
+proc performPointCurveConstraint_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true pointCurveConstraintOptions`;
+    floatSliderGrp -label "Weight:" -field true -minValue 0 -maxValue 1 pointCurveConstraintWeightControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Add" -command ("pointCurveConstraintCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("pointCurveConstraintCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("pointCurveConstraintSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Curve Points Constraint Options");
+    setOptionBoxHelpTag("PointCurveConstraint");
+    pointCurveConstraintSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performPointCurveConstraint(int $action)
+{
+    if ($action == 1) {
+        performPointCurveConstraint_optionBox();
+        return "";
+    }
+    string $cmd = performPointCurveConstraint_command();
+    if ($action == 0) {
+        string $points[];
+        for ($item in `ls -selection -flatten`)
+            if (match("[.](ep|u)\\[", $item) != "")
+                $points[size($points)] = $item;
+        if (!size($points))
+            error "Select the curve points to constrain.";
+        for ($p in $points)
+            evalEcho ($cmd + " " + $p);
+    }
+    return $cmd;
+}
