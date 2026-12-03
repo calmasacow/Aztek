@@ -352,11 +352,11 @@ global proc int createClipEffectsOptions(string $clipEffect)
         deleteUI -window $window;
 
     window -title (dynClipTitle($key) + " Options") $window;
-    columnLayout -adjustableColumn true;
+    string $parent = `columnLayout -adjustableColumn true`;
     $gDynClipEffectsWindow = $window;
 
     if (`exists dynCreateClipEffectsLayout`)
-        eval ("dynCreateClipEffectsLayout " + dynClipQ($window) + " " + dynClipQ($key) + "");
+        eval ("dynCreateClipEffectsLayout " + dynClipQ($parent) + " " + dynClipQ($key) + "");
     else
         text -label ("The " + dynClipTitle($key) + " options are kept in optionVars; the full option layout is in "
             + "dynCreateClipEffectsLayout.mel.");
