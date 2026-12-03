@@ -41,7 +41,25 @@ This is the first rule of the work, not a style preference.
   remove the path and keep the fact.
 - If a reviewer finds the commercial name in a work item, the item is blocked until the occurrence is removed.
 
-## 3. Claiming on GitHub comes first
+## 3. Clean-room rewrites and the review check
+
+This is a rule of the work, not advice.
+
+- Every MEL script added is a complete clean-room rewrite of the reference software's script for the same file.
+  Nothing from the reference software's scripts goes into the repository: no code, comments, strings, variable or
+  helper names, line structure or procedure bodies. Changing identifiers while keeping the shape is copying.
+- The only overlap allowed is the public surface: procedure names, their argument names, flag names and signatures,
+  which scripts and saved files depend on. The inside of a procedure is written from its documented behaviour and the
+  tests, in our own structure and names.
+- Do not start from a reference file and edit it. Write a new file that implements the behaviour.
+- Before an item is pushed, its author runs a line-by-line diff and a longest-common-substring or n-gram comparison
+  of each added or changed script against the reference software's file, and records the result in the handoff note.
+- The verification agent runs the same comparison. A file with an identical body line, comment or string beyond the
+  `global proc` signature line is rejected and returns to implementation. It is never merged.
+- A reviewer who suspects copying stops the item, records the comparison, and asks for a rewrite of the affected
+  procedures rather than a reword.
+
+## 4. Claiming on GitHub comes first
 
 A work item is claimed on GitHub before any branch, worktree or code exists. The local queue is only a mirror of the
 GitHub issue. It is not a claim system of its own.
@@ -139,7 +157,7 @@ GitHub, a fork or another worktree. Making the search and the issue comment the 
 failed login, a private issue or a stale claim is found before a branch exists, not after an agent has spent time on
 work it cannot publish.
 
-## 4. Branch and worktree policy
+## 5. Branch and worktree policy
 
 - Each work item gets one branch and one worktree. Do not edit two worktrees that share a branch.
 - Branch names: `mel/<area>/<topic>`, for example `mel/startup/preferences-window`,
@@ -153,7 +171,7 @@ work it cannot publish.
 - Do not force-push a shared branch.
 - Remove the worktree only after the branch is merged or abandoned and the coordinator confirms it.
 
-## 5. Work item format
+## 6. Work item format
 
 Every item is a short record with these fields:
 
@@ -200,7 +218,7 @@ The coordinator keeps the queue. The GitHub issue is authoritative. An item may 
 public `Claimed:` comment is visible on the issue and its URL is recorded. If the two disagree, the issue wins and the
 local item is corrected to match it.
 
-## 6. Roles
+## 7. Roles
 
 ### Coordinator
 
@@ -261,7 +279,7 @@ local item is corrected to match it.
 - Runs the app check under Xvfb and attaches the screenshot when the item is UI-facing.
 - Writes a verification note on the item. A failed check returns the item to implementation, not to the queue.
 
-## 7. Safe and unsafe parallel work
+## 8. Safe and unsafe parallel work
 
 Safe in parallel:
 
@@ -294,7 +312,7 @@ Unsafe in parallel. Two agents must not edit any of these at the same time:
 The coordinator should prefer one agent per file even when the procedures are independent. A shared helper change is
 its own item, not a side effect of a script item.
 
-## 8. Dependency gates
+## 9. Dependency gates
 
 Before claiming an item:
 
@@ -316,7 +334,7 @@ Hard gates that should never be bypassed:
 - No command marked `done` because it is registered. It must run and match a MEL test.
 - No procedure marked `done` because the file loads. It must run and match a MEL test.
 
-## 9. Definition of done
+## 10. Definition of done
 
 A script work item is done only when all of these hold:
 
@@ -351,7 +369,7 @@ A command work item is done only when all of these hold:
 A documentation work item is done only when the reference link, the ledger rows and the plan or note are present and
 the document builds as plain Markdown.
 
-## 10. Handoff note and merge order
+## 11. Handoff note and merge order
 
 Every agent leaves this note on the item when stopping, even if the work is complete:
 
@@ -381,7 +399,7 @@ The coordinator may merge independent branches out of order only when the plan s
 and the verification agent has run the full test suite. A startup script that assumes an `others` helper waits for the
 helper, even if the startup phase is earlier.
 
-## 11. Escalation
+## 12. Escalation
 
 Stop and ask the coordinator when:
 
@@ -397,7 +415,7 @@ Stop and ask the coordinator when:
 
 Record the question in the item. Do not guess and do not hide the difference in a comment.
 
-## 12. What not to do
+## 13. What not to do
 
 - Do not write the commercial name.
 - Do not copy reference code, comments, prose, shaders, icons or artwork.
