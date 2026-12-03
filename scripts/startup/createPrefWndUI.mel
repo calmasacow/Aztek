@@ -2382,7 +2382,9 @@ global proc onColorMgtConfigFilePathTextFieldChange() {
 }
 
 global proc onColorMgtUserTransformPathTextFieldChange() {
-    string $path = `textField -query -text colorManagementUserTransformPathTextField`;
+    string $path = prefCMString("userTransformPath", "");
+    if (prefHasControl("colorManagementUserTransformPathTextField"))
+        $path = `textField -query -text colorManagementUserTransformPathTextField`;
     if (`exists changeColorMgtPrefsUserTransformPath`)
         changeColorMgtPrefsUserTransformPath($path);
     optionVar -stringValue prefCMUserTransformPath $path;
