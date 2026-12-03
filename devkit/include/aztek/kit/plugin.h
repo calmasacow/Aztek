@@ -580,6 +580,10 @@ public:
     int commandArgumentInt(unsigned int i, MStatus* status = 0) const;
     double commandArgumentDouble(unsigned int i, MStatus* status = 0) const;
     MString commandArgumentString(unsigned int i, MStatus* status = 0) const;
+    // The reference's named forms: the command argument as a distance, angle or time in the UI unit.
+    MDistance commandArgumentMDistance(unsigned int i, MStatus* status = 0) const;
+    MAngle commandArgumentMAngle(unsigned int i, MStatus* status = 0) const;
+    MTime commandArgumentMTime(unsigned int i, MStatus* status = 0) const;
     MStatus getObjects(MStringArray& out) const;
 
 protected:
