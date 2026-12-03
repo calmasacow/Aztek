@@ -5678,3 +5678,7 @@ scenes: the same picture but for line edges.
   reveal, lock and unlock, vertex selection and weight setting, the tool's controls and the component mode helper.
   Implemented from the procedure names, signatures, artAttrSkinPaintCtx and skinPercent public flags; the reference
   script was not opened, held or compared against.
+- 03/12/2026: texturePanel in full: the UV Editor window create, add and remove, every display switch and toggle,
+  checker map actions, image and texture selection, auto-load, shader/related face modes, tool contexts and hotkeys,
+  the UV HUDs, reset-to-default, texture update and UV set menu. Implemented from the procedure names, signatures and
+  the textureWindow public flags; the reference script was not opened, held or compared against.
