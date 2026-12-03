@@ -2836,9 +2836,9 @@ artAttrCreateMenuItems		string $parent, string $paintAttr, string $excludeTypes[
 artAttrCreateOperFrame		string $parent, string $currTool	artAttrProperties.mel	missing	
 artAttrCreateSkinPaintWeightsProperties			artAttrSkinProperties.mel	missing	
 artAttrFilterLabel	string		artAttrFilterLabel.mel	done	scripts/others/artAttrFilterLabel.mel
-artAttrHammerVerts			artAttrSkinCallback.mel	missing	
+artAttrHammerVerts			artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrInitPaintableAttr	int		artAttrInitPaintableAttr.mel	done	scripts/others/artAttrInitPaintableAttr.mel
-artAttrMoveInfluence			artAttrSkinCallback.mel	missing	
+artAttrMoveInfluence			artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrNClothCallback		string $artCommand	artAttrNClothCallback.mel	missing	
 artAttrNClothProperties			artAttrNClothProperties.mel	missing	
 artAttrNClothToolScript	string	int $setToTool, string $attr	artAttrNClothToolScript.mel	missing	
@@ -2860,27 +2860,27 @@ artAttrSelectedColorChannel	int		artAttrColorPerVertexProperties.mel	missing
 artAttrSelectSkinClusterForInfluence		string $influence	artAttrSkinJointMenu.mel	missing	
 artAttrSetFiler		string $node, string $artCommand	artAttrCallback.mel	done	scripts/others/artAttrCallback.mel
 artAttrSetPaintableNode	int		artAttrInitPaintableAttr.mel	done	scripts/others/artAttrInitPaintableAttr.mel
-artAttrShowInfluences		string $artCommand	artAttrSkinCallback.mel	missing	
+artAttrShowInfluences		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrShowSkinClusterForInfluence	int	string $influence	artAttrSkinJointMenu.mel	missing	
 artAttrSkinBuildPopupMenu	int	string $parentMenu, string $item	skinClusterInflMenu.mel	missing	
-artAttrSkinCallback		string $artCommand	artAttrSkinCallback.mel	missing	
+artAttrSkinCallback		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrSkinJointMenu		string $parent, string $artCommand	artAttrSkinJointMenu.mel	missing	
 artAttrSkinJointMenuRebuild		string $artCommand	artAttrSkinJointMenu.mel	missing	
-artAttrSkinNextPaintMode			artAttrSkinCallback.mel	missing	
-artAttrSkinNormalizeModeCallback		string $artCommand	artAttrSkinCallback.mel	missing	
-artAttrSkinPaintModePaintSelect		int $paintMode, string $artCommand	artAttrSkinCallback.mel	missing	
-artAttrSkinPaintSelectModeChange		int $paintSelectMode, string $artCommand	artAttrSkinCallback.mel	missing	
-artAttrSkinPrevPaintMode			artAttrSkinCallback.mel	missing	
+artAttrSkinNextPaintMode			artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artAttrSkinNormalizeModeCallback		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artAttrSkinPaintModePaintSelect		int $paintMode, string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artAttrSkinPaintSelectModeChange		int $paintSelectMode, string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artAttrSkinPrevPaintMode			artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrSkinProperties			artAttrSkinProperties.mel	missing	
-artAttrSkinSelectGeometry		string $artCommand	artAttrSkinCallback.mel	missing	
+artAttrSkinSelectGeometry		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrSkinSetInfluenceAsCurrent		string $infl	artAttrSkinSetInfluenceAsCurrent.mel	missing	
 artAttrSkinSetNormalizationMethod		string $skinCluster	artAttrSkinJointMenu.mel	missing	
-artAttrSkinSetPaintMode		int $paintMode	artAttrSkinCallback.mel	missing	
+artAttrSkinSetPaintMode		int $paintMode	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrSkinToolScript	string	int $setToTool	artAttrSkinToolScript.mel	done	scripts/others/artAttrSkinToolScript.mel
 artAttrSkinValues		string $toolName	artAttrSkinValues.mel	missing	
 artAttrSkinWeightCopy			artAttrSkinWeightCopy.mel	done	native command
 artAttrSkinWeightPaste			artAttrSkinWeightPaste.mel	done	native command
-artAttrSkinWeightTypeCallback		string $artCommand	artAttrSkinCallback.mel	missing	
+artAttrSkinWeightTypeCallback		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrSyncCurrentAttribute			artAttrCallback.mel	done	scripts/others/artAttrCallback.mel
 artAttrToolScript	string	int $setToTool, string $attrFilter	artAttrToolScript.mel	done	scripts/others/artAttrToolScript.mel
 artAttrUpdateAlphaClampField		string $artCommand	artAttrCallback.mel	done	scripts/others/artAttrCallback.mel
@@ -3004,29 +3004,29 @@ artSetScrollListClick		string $artCommand	artSetPaintCallback.mel	missing
 artSetToolAndSelectAttr		string $artCommand, string $attribute	artAttrCreateMenuItems.mel	done	native command
 artSetUpperRadius		string $artCommand	artisanCallback.mel	done	scripts/others/artisanCallback.mel
 artSkinFindSkinClusterNode	string		artAttrSkinJointMenu.mel	missing	
-artSkinInflCollapseCB		string $infl, int $state	artAttrSkinCallback.mel	missing	
+artSkinInflCollapseCB		string $infl, int $state	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artSkinInflGetSelection	string	string $softSelection[], int $addHardSelectToSoftSelect	artAttrSkinJointMenu.mel	missing	
 artSkinInflListChanged		string $artCommand	artAttrSkinJointMenu.mel	missing	
 artSkinInflListChanging	int	string $item, int $state	artAttrSkinJointMenu.mel	missing	
 artSkinInflSceneSelectionChanged			artAttrSkinJointMenu.mel	missing	
-artSkinInvertSelectionCallback		string $artCommand	artAttrSkinCallback.mel	missing	
-artSkinInvLockInf		string $artCommand, int $lockValue	artAttrSkinCallback.mel	missing	
-artSkinLockInf		string $artCommand, int $lockValue	artAttrSkinCallback.mel	missing	
-artSkinLockInfPassedIn		string $infl, int $lockValue	artAttrSkinCallback.mel	missing	
-artSkinLockRefreshUI		string $infl	artAttrSkinCallback.mel	missing	
-artSkinPaintCallback		string $artCommand, string $currTool	artAttrSkinCallback.mel	missing	
-artSkinPaintEnableDisable		string $artCommand	artAttrSkinCallback.mel	missing	
+artSkinInvertSelectionCallback		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinInvLockInf		string $artCommand, int $lockValue	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinLockInf		string $artCommand, int $lockValue	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinLockInfPassedIn		string $infl, int $lockValue	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinLockRefreshUI		string $infl	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinPaintCallback		string $artCommand, string $currTool	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinPaintEnableDisable		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artSkinPaintInflChanged		string $influence	artAttrSkinJointMenu.mel	missing	
 artSkinPaintValues		string $artCommand, string $currTool	artAttrSkinValues.mel	missing	
-artSkinRevealSelected		string $artCommand	artAttrSkinCallback.mel	missing	
-artSkinSelectInfluence		string $artCommand, string $influence	artAttrSkinCallback.mel	missing	
-artSkinSelectInfluenceForCluster		string $artCommand, string $influence, string $cluster	artAttrSkinCallback.mel	missing	
-artSkinSelectVertices		string $artCommand, int $add, int $remove	artAttrSkinCallback.mel	missing	
-artSkinSelectVerticesForInfluence		string $infl, int $add, int $remove	artAttrSkinCallback.mel	missing	
-artSkinSetSelectionValue		float $value, int $intermediateChange, string $artCommand, string $currTool	artAttrSkinCallback.mel	missing	
-artSkinSetSelectionValueIntermediate		float $value, string $artCommand, string $currTool	artAttrSkinCallback.mel	missing	
+artSkinRevealSelected		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinSelectInfluence		string $artCommand, string $influence	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinSelectInfluenceForCluster		string $artCommand, string $influence, string $cluster	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinSelectVertices		string $artCommand, int $add, int $remove	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinSelectVerticesForInfluence		string $infl, int $add, int $remove	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinSetSelectionValue		float $value, int $intermediateChange, string $artCommand, string $currTool	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
+artSkinSetSelectionValueIntermediate		float $value, string $artCommand, string $currTool	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artSkinUpdateSelectionStateAfterListRebuild			artAttrSkinJointMenu.mel	missing	
-artSkinUpdateWeightFieldFromSelection		string $artCommand	artAttrSkinCallback.mel	missing	
+artSkinUpdateWeightFieldFromSelection		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artStampProfileCB	int	string $artCmd, string $fileName, string $fileType	artisanCallback.mel	done	scripts/others/artisanCallback.mel
 artStampProfileDialog		string $artCommand	artisanCallback.mel	done	scripts/others/artisanCallback.mel
 artToggleColorFeedback			artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
@@ -13417,7 +13417,7 @@ setSelectedForAllLayers		int $selected	layerEditor.mel	missing
 setSelectedHairCurves		string $from, string $to	setSelectedHairCurves.mel	missing	
 setSelectedLayerRecursive		string $layer, int $selected, int $skipRoot	layerEditor.mel	missing	
 setSelectMode		string $mode, string $uiString	setSelectMode.mel	done	scripts/startup/setSelectMode.mel
-setSelectModeOnObject		string $item, string $mask	artAttrSkinCallback.mel	missing	
+setSelectModeOnObject		string $item, string $mask	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 setSendToStatusDisplayCallback			buildSendToSubMenus.mel	missing	
 setShatterCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
 setShatterControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
