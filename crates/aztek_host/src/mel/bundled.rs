@@ -349,6 +349,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performDuplicateSpecial.mel", include_str!("../../../../scripts/others/performDuplicateSpecial.mel")),
     ("others/performDuplicateSurface.mel", include_str!("../../../../scripts/others/performDuplicateSurface.mel")),
     ("others/performDynamics.mel", include_str!("../../../../scripts/others/performDynamics.mel")),
+    ("others/performDynamicsClipEffects.mel", include_str!("../../../../scripts/others/performDynamicsClipEffects.mel")),
     ("others/performExportDeformerWeights.mel", include_str!("../../../../scripts/others/performExportDeformerWeights.mel")),
     ("others/performExtendCurve.mel", include_str!("../../../../scripts/others/performExtendCurve.mel")),
     ("others/performExtendSurface.mel", include_str!("../../../../scripts/others/performExtendSurface.mel")),

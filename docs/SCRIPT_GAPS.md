@@ -313,6 +313,8 @@ the script uses it.
 - performDynamics: setTurbulenceCmdString: needs turbulence -phaseX/-phaseY/-phaseZ/-noiseLevel/-noiseRatio (dropped when run)
 - performDynamics: setVortexCmdString: needs vortex -ax/-ay/-az (dropped when run)
 - performDynamics: setVolumeAxisCmdString: needs volumeAxis -ia/-afc/-afx/-arx/-alx/-drs/-trb/-trs/-tfx/-tfy/-tfz/-tox/-toy/-toz/-dtr, and a time attribute on volumeAxisField for the time1.outTime connection
+- performDynamicsClipEffects: all effects: needs the creators in their own files (fireEffect, fireworks, lightning, flowAlongSurface, spriteSmoke, melt, surfaceShatter, solidShatter, crackShatter, the legacy shatter command and deleteSurfaceFlows); the command strings and their optionVars are here, and a missing creator warns instead of leaving half a scene
+- performDynamicsClipEffects: createClipEffectsOptions: needs dynCreateClipEffectsLayout, dynSetClipEffectsOptionVars and dynApplyClipEffectsCallback for the full option pages (without them the box shows a note and its Apply, Reset and Close buttons)
 - performDynamics: dynSetMaxDist: needs field -maxDistance -1 to mean no limit (Aztek turns the limit on for any -mxd; a negative value is sent as -umd off instead)
 - performDynamics: setEmitterCmdString: needs emitter -sro/-nuv/-cye/-cyi/-nsp/-tsp/-mxd/-mnd/-vof/-vsw/-tsr/-afc/-afx/-arx/-alx/-rnd/-drs/-ssz, and -vsh cylinder/cone/torus (dropped when run)
 - performDynamics: setRigidCmdString: needs rigidBody -dp/-l/-tf/-iav/-p/-o/-com/-c/-pc/-i/-imp/-sio, and -si as spin impulse (Aztek's -si is standInObject, an int; the three-value -si is dropped)

@@ -1,0 +1,51 @@
+// performDynamicsClipEffects through the bundled script, with no display: the effect names, the selection gate, the
+// command strings and the options window.
+
+source performDynamicsClipEffects;
+
+if (!`isValidClipEffect "fire"` || !`isValidClipEffect "Delete Surface Flow"`)
+    error "A known effect was not recognised.";
+if (`isValidClipEffect "nonsense"`)
+    error "An unknown effect was accepted.";
+
+polyCube -name clipBatchCube;
+if (!`selectionListOk "shatter"`)
+    error "A mesh selection was not enough for Shatter.";
+
+optionVar -stringValue dynClipShatterName "batchShatter";
+optionVar -intValue dynClipShatterShards 4;
+if (`setShatterCmdString` == "")
+    error "Shatter built no command.";
+if (!startsWith(`setShatterCmdString`, "shatter \"batchShatter\" 4 "))
+    error "Shatter ignored its options.";
+if (!startsWith(`setSurfaceShatterCmdString`, "surfaceShatter "))
+    error "Surface Shatter built the wrong command.";
+if (!startsWith(`setSolidShatterCmdString`, "solidShatter "))
+    error "Solid Shatter built the wrong command.";
+if (!startsWith(`setCrackShatterCmdString`, "crackShatter "))
+    error "Crack Shatter built the wrong command.";
+if (!startsWith(`setFireCmdString`, "fireEffect "))
+    error "Fire built the wrong command.";
+if (!startsWith(`setFireworksCmdString`, "fireworks "))
+    error "Fireworks built the wrong command.";
+if (!startsWith(`setSmokeCmdString`, "spriteSmoke "))
+    error "Smoke built the wrong command.";
+if (!startsWith(`setLightningCmdString`, "lightning "))
+    error "Lightning built the wrong command.";
+if (!startsWith(`setMeltCmdString`, "melt "))
+    error "Melt built the wrong command.";
+if (!startsWith(`setFlowCmdString`, "performFlow "))
+    error "Flow built the wrong command.";
+if (!startsWith(`setSurfaceFlowCmdString`, "flowAlongSurface "))
+    error "Surface Flow built the wrong command.";
+if (!startsWith(`setDeleteSurfaceFlowCmdString`, "deleteSurfaceFlows "))
+    error "Delete Surface Flow built the wrong command.";
+
+if (`performDynamicsClipEffects "fire" 1` != "")
+    error "The options entry returned a command.";
+if (!`window -exists dynClipEffectsOptionsWindow`)
+    error "The options window was not made.";
+deleteUI -window dynClipEffectsOptionsWindow;
+
+if (`performDynamicsClipEffects "fire" 0` == "")
+    error "The Fire entry built no command.";
