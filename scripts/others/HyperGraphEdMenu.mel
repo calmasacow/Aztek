@@ -1,0 +1,645 @@
+// HyperGraphEdMenu: the Hypergraph editor's menus and the display state behind them: the image window, the layout
+// styles and orientations, the show and filter submenus, the connection and relationship displays, the heat map and
+// the node popup menus. The editor command is not in Aztek, so the state is kept in optionVars and each menu is built
+// and kept current; the gap is listed in docs/SCRIPT_GAPS.md.
+
+global string $gHyperGraphEdLastEditor = "";
+
+global proc int hgEdHas(string $command)
+{
+    return (`exists $command` || `runTimeCommand -exists $command`);
+}
+
+global proc string hgEdKey(string $editor, string $name)
+{
+    return ("hyperGraphEd_" + $editor + "_" + $name);
+}
+
+global proc string hgEdGet(string $editor, string $name, string $fallback)
+{
+    string $key = hgEdKey($editor, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+global proc int hgEdGetInt(string $editor, string $name, int $fallback)
+{
+    string $key = hgEdKey($editor, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+global proc hgEdSet(string $editor, string $name, string $value)
+{
+    optionVar -stringValue (hgEdKey($editor, $name)) $value;
+}
+
+global proc hgEdSetInt(string $editor, string $name, int $value)
+{
+    optionVar -intValue (hgEdKey($editor, $name)) $value;
+}
+
+global proc int hgEdToggle(string $editor, string $name)
+{
+    int $on = (hgEdGetInt($editor, $name, 0) == 0);
+    hgEdSetInt($editor, $name, $on);
+    return $on;
+}
+
+global proc hgEdEdit(string $editor, string $flags)
+{
+    if (!hgEdHas("hyperGraph"))
+        return;
+    catchQuiet(`eval ("hyperGraph -edit " + $flags + " \"" + $editor + "\"")`);
+}
+
+global proc string hgEdSub(string $parent, string $name, string $label)
+{
+    setParent -menu $parent;
+    catchQuiet(`menuItem -label $label -subMenu true $name`);
+    return $name;
+}
+
+global proc hgEdItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    catchQuiet(`menuItem -label $label -command $command`);
+}
+
+global proc hgEdCheck(string $menu, string $label, string $command, int $on)
+{
+    setParent -menu $menu;
+    catchQuiet(`menuItem -label $label -command $command -checkBox $on`);
+}
+
+global proc hgEdRadio(string $menu, string $label, string $command, int $on)
+{
+    setParent -menu $menu;
+    catchQuiet(`menuItem -label $label -command $command -radioButton $on`);
+}
+
+global proc hgEdDivider(string $menu)
+{
+    setParent -menu $menu;
+    catchQuiet(`menuItem -divider true`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Image window
+
+global proc adjustImageForView(string $editor, string $operation)
+{
+    hgEdSet($editor, "imageOperation", $operation);
+    string $flags = "";
+    if ($operation == "fit")
+        $flags = "-fitImage";
+    else if ($operation == "actual")
+        $flags = "-actualImage";
+    else if ($operation == "zoomIn")
+        $flags = "-zoomInImage";
+    else if ($operation == "zoomOut")
+        $flags = "-zoomOutImage";
+    if ($flags != "")
+        hgEdEdit($editor, $flags);
+}
+
+global proc adjustImagePosition(string $editor, float $pos, string $direction)
+{
+    optionVar -floatValue (hgEdKey($editor, "imagePosition")) $pos;
+    hgEdSet($editor, "imageDirection", $direction);
+    hgEdEdit($editor, ("-imagePosition " + $pos + " -imageDirection \"" + $direction + "\""));
+}
+
+global proc adjustImageScale(string $editor, float $newScale)
+{
+    optionVar -floatValue (hgEdKey($editor, "imageScale")) $newScale;
+    hgEdEdit($editor, ("-imageScale " + $newScale));
+}
+
+global proc adjustImageWindow(string $editor)
+{
+    float $scale = 1;
+    string $key = hgEdKey($editor, "imageScale");
+    if (`optionVar -exists $key`)
+        $scale = `optionVar -query $key`;
+    hgEdEdit($editor, ("-imageScale " + $scale + " -imageWindow true"));
+    hgEdSetInt($editor, "imageWindow", 1);
+}
+
+global proc updateImageWindowControls(string $editor)
+{
+    string $operation = hgEdGet($editor, "imageOperation", "fit");
+    float $scale = 1;
+    string $key = hgEdKey($editor, "imageScale");
+    if (`optionVar -exists $key`)
+        $scale = `optionVar -query $key`;
+    hgEdSet($editor, "imageControls", $operation + ":" + $scale);
+    hgEdEdit($editor, ("-imageControls \"" + $operation + "\" -imageScale " + $scale));
+}
+
+global proc loadImage(string $editor)
+{
+    string $file = hgEdGet($editor, "imageFile", "");
+    string $chosen = "";
+    if (`optionVar -exists hyperGraphEdPromptForImage` && hgEdHas("fileDialog2")) {
+        catchQuiet($chosen = `fileDialog2 -caption "Load Image" -fileMode 0 -okCaption "Load"`);
+        if ($chosen != "")
+            $file = $chosen;
+    }
+    hgEdSet($editor, "imageFile", $file);
+    loadImageCallback($editor, $file);
+}
+
+global proc int loadImageCallback(string $editor, string $theFile)
+{
+    if ($theFile == "")
+        $theFile = hgEdGet($editor, "imageFile", "");
+    if ($theFile == "") {
+        hgEdSetInt($editor, "imageLoaded", 0);
+        return 0;
+    }
+    hgEdSet($editor, "imageFile", $theFile);
+    hgEdSetInt($editor, "imageLoaded", 1);
+    hgEdEdit($editor, ("-imageFile \"" + $theFile + "\""));
+    return 1;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Menus
+
+global proc buildHyperGraphMenu(string $editor, string $parent, string $collectionName)
+{
+    global string $gHyperGraphEdLastEditor;
+    $gHyperGraphEdLastEditor = $editor;
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    string $edit = hgEdSub($parent, ($editor + "EditMenu"), "Edit");
+    string $view = hgEdSub($parent, ($editor + "ViewMenu"), "View");
+    string $show = hgEdSub($parent, ($editor + "ShowMenu"), "Show");
+    string $layout = hgEdSub($parent, ($editor + "LayoutMenu"), "Layout");
+    string $navigate = hgEdSub($parent, ($editor + "NavigateMenu"), "Navigate");
+    string $options = hgEdSub($parent, ($editor + "OptionsMenu"), "Options");
+    string $rendering = hgEdSub($parent, ($editor + "RenderingMenu"), "Rendering");
+    string $container = hgEdSub($parent, ($editor + "ContainerMenu"), "Container");
+    string $filter = hgEdSub($parent, ($editor + "FilterMenu"), "Filter");
+    string $update = hgEdSub($parent, ($editor + "UpdateMenu"), "Update");
+    string $transitions = hgEdSub($parent, ($editor + "TransitionsMenu"), "Transitions");
+    buildHyperEditMenu($editor, $edit);
+    buildHyperViewMenu($editor, $view);
+    buildHyperShowSubMenu($editor, $show, $collectionName);
+    buildHyperLayoutSubMenu($editor, $layout, $collectionName);
+    buildHyperNavigateMenu($editor, $navigate);
+    buildHyperOptionsMenu($editor, $options, $collectionName);
+    buildHyperRenderingMenu($editor, $rendering);
+    buildHyperContainerMenu($editor, $container);
+    buildHyperFilterSubMenu($editor, $filter, $collectionName);
+    buildHyperUpdateSubMenu($editor, $update, $collectionName);
+    buildHyperTransitionsSubMenu($editor, $transitions, $collectionName);
+    optionVar -stringValue hyperGraphEdLastMenu $parent;
+}
+
+global proc buildHGMenuItems(string $editor, string $menu, string $collectionName)
+{
+    hgEdItem($menu, "Frame All", ("adjustImageWindow \"" + $editor + "\""));
+    hgEdItem($menu, "Show Selected", ("checkShowSubMenu \"selected\" \"" + $collectionName + "\" \"" + $editor + "\""));
+    hgEdItem($menu, "Show All", ("checkShowSubMenu \"all\" \"" + $collectionName + "\" \"" + $editor + "\""));
+    hgEdItem($menu, "Filter Collection", ("updateFilterMenu \"" + $editor + "\" \"" + $collectionName + "\""));
+    hgEdItem($menu, "Update", ("updateHeatMapTiming"));
+}
+
+global proc buildHyperEditMenu(string $editor, string $parent)
+{
+    hgEdItem($parent, "Delete", "delete");
+    hgEdItem($parent, "Rename...", "rename");
+    hgEdDivider($parent);
+    hgEdItem($parent, "Select All", "select -all");
+    hgEdItem($parent, "Select None", "select -cl");
+    hgEdDivider($parent);
+    hgEdItem($parent, "Collapse All", ("hgEdSetInt \"" + $editor + "\" \"collapsed\" 1"));
+    hgEdItem($parent, "Expand All", ("hgEdSetInt \"" + $editor + "\" \"collapsed\" 0"));
+}
+
+global proc buildHyperViewMenu(string $editor, string $parent)
+{
+    hgEdItem($parent, "Frame All", ("adjustImageForView \"" + $editor + "\" \"fit\""));
+    hgEdItem($parent, "Actual Size", ("adjustImageForView \"" + $editor + "\" \"actual\""));
+    hgEdItem($parent, "Zoom In", ("adjustImageForView \"" + $editor + "\" \"zoomIn\""));
+    hgEdItem($parent, "Zoom Out", ("adjustImageForView \"" + $editor + "\" \"zoomOut\""));
+    hgEdDivider($parent);
+    string $image = hgEdSub($parent, ($parent + "ImageMenu"), "Image");
+    hgEdItem($image, "Load Image...", ("loadImage \"" + $editor + "\""));
+    hgEdItem($image, "Show Image", ("hgEdSetInt \"" + $editor + "\" \"imageLoaded\" 1"));
+    hgEdItem($image, "Hide Image", ("hgEdSetInt \"" + $editor + "\" \"imageLoaded\" 0"));
+    hgEdItem($image, "Update Controls", ("updateImageWindowControls \"" + $editor + "\""));
+}
+
+global proc buildHyperShowSubMenu(string $editor, string $parent, string $collectionName)
+{
+    hgEdCheck($parent, "Constraint Labels", ("toggleConstraintLabels \"" + $editor + "\""), hgEdGetInt($editor, "constraintLabels", 0));
+    hgEdCheck($parent, "Constraint Connections", ("toggleConstrConn \"" + $editor + "\""), hgEdGetInt($editor, "constraintConnections", 1));
+    hgEdCheck($parent, "Deformer Connections", ("toggleDeformConn \"" + $editor + "\""), hgEdGetInt($editor, "deformerConnections", 1));
+    hgEdCheck($parent, "Expression Connections", ("toggleExpressConn \"" + $editor + "\""), hgEdGetInt($editor, "expressionConnections", 0));
+    hgEdDivider($parent);
+    hgEdCheck($parent, "Relationships", ("relationshipDisplayCallback \"" + $editor + "\" \"" + $parent + "\""), hgEdGetInt($editor, "relationships", 1));
+    hgEdCheck($parent, "Opaque Containers", ("opaqueContainersDisplayCallback \"" + $editor + "\" \"" + $parent + "\""), hgEdGetInt($editor, "opaqueContainers", 0));
+    hgEdCheck($parent, "Merge Connections", ("checkMergeConnections " + hgEdGetInt($editor, "mergeConnections", 0) + " \"" + $editor + "\""), hgEdGetInt($editor, "mergeConnections", 0));
+    hgEdDivider($parent);
+    hgEdItem($parent, "Show All", ("checkShowSubMenu \"all\" \"" + $collectionName + "\" \"" + $editor + "\""));
+    hgEdItem($parent, "Show Selected", ("checkShowSubMenu \"selected\" \"" + $collectionName + "\" \"" + $editor + "\""));
+    hgEdItem($parent, "Show None", ("checkShowSubMenu \"none\" \"" + $collectionName + "\" \"" + $editor + "\""));
+}
+
+global proc buildHyperLayoutSubMenu(string $editor, string $parent, string $collectionName)
+{
+    string $style = hgEdSub($parent, ($parent + "StyleMenu"), "Layout Style");
+    buildHyperGraphLayoutStyleSubMenu($editor, $style, $collectionName);
+    string $orientation = hgEdSub($parent, ($parent + "OrientationMenu"), "Orientation");
+    buildHyperOrientationSubMenu($editor, $orientation, $collectionName);
+    hgEdDivider($parent);
+    hgEdCheck($parent, "Freeform", ("checkFreeformCollection \"on\" \"" + $editor + "\""), hgEdGetInt($editor, "freeform", 0));
+    hgEdItem($parent, "Reset Freeform", ("confirmResetFreeform \"" + $editor + "\""));
+}
+
+global proc buildHyperGraphLayoutStyleSubMenu(string $editor, string $parent, string $collectionName)
+{
+    hgEdRadio($parent, "Hierarchy", ("hgEdSet \"" + $editor + "\" \"layoutStyle\" \"hierarchy\""), (hgEdGet($editor, "layoutStyle", "hierarchy") == "hierarchy"));
+    hgEdRadio($parent, "Orthogonal", ("hgEdSet \"" + $editor + "\" \"layoutStyle\" \"orthogonal\""), (hgEdGet($editor, "layoutStyle", "") == "orthogonal"));
+    hgEdRadio($parent, "Circular", ("hgEdSet \"" + $editor + "\" \"layoutStyle\" \"circular\""), (hgEdGet($editor, "layoutStyle", "") == "circular"));
+    hgEdRadio($parent, "Automatic", ("hgEdSet \"" + $editor + "\" \"layoutStyle\" \"automatic\""), (hgEdGet($editor, "layoutStyle", "") == "automatic"));
+}
+
+global proc buildHyperOrientationSubMenu(string $editor, string $parent, string $collectionName)
+{
+    hgEdRadio($parent, "Left to Right", ("checkOrientCollection \"leftToRight\" \"" + $editor + "\""), (hgEdGet($editor, "orientation", "leftToRight") == "leftToRight"));
+    hgEdRadio($parent, "Right to Left", ("checkOrientCollection \"rightToLeft\" \"" + $editor + "\""), (hgEdGet($editor, "orientation", "") == "rightToLeft"));
+    hgEdRadio($parent, "Top to Bottom", ("checkOrientCollection \"topToBottom\" \"" + $editor + "\""), (hgEdGet($editor, "orientation", "") == "topToBottom"));
+    hgEdRadio($parent, "Bottom to Top", ("checkOrientCollection \"bottomToTop\" \"" + $editor + "\""), (hgEdGet($editor, "orientation", "") == "bottomToTop"));
+}
+
+global proc buildHyperNavigateMenu(string $editor, string $parent)
+{
+    hgEdItem($parent, "Frame All", ("adjustImageForView \"" + $editor + "\" \"fit\""));
+    hgEdItem($parent, "Frame Selected", ("adjustImageForView \"" + $editor + "\" \"actual\""));
+    hgEdDivider($parent);
+    hgEdItem($parent, "Next Node", ("hgEdSet \"" + $editor + "\" \"navigation\" \"next\""));
+    hgEdItem($parent, "Previous Node", ("hgEdSet \"" + $editor + "\" \"navigation\" \"previous\""));
+    hgEdItem($parent, "Up One Level", ("hgEdSet \"" + $editor + "\" \"navigation\" \"up\""));
+    hgEdItem($parent, "Down One Level", ("hgEdSet \"" + $editor + "\" \"navigation\" \"down\""));
+    hgEdDivider($parent);
+    hgEdItem($parent, "Clear Navigation", ("hgEdSet \"" + $editor + "\" \"navigation\" \"\""));
+}
+
+global proc buildHyperOptionsMenu(string $editor, string $parent, string $collectionName)
+{
+    string $frames = hgEdSub($parent, ($parent + "FramesMenu"), "Frames");
+    buildHyperFramesSubMenu($editor, $frames, $collectionName);
+    string $layout = hgEdSub($parent, ($parent + "StyleMenu"), "Layout Style");
+    buildHyperGraphLayoutStyleSubMenu($editor, $layout, $collectionName);
+    string $orientation = hgEdSub($parent, ($parent + "OrientationMenu"), "Orientation");
+    buildHyperOrientationSubMenu($editor, $orientation, $collectionName);
+    hgEdDivider($parent);
+    hgEdCheck($parent, "Animate Transitions", ("checkAnimateTransitions \"" + $editor + "\""), hgEdGetInt($editor, "animateTransitions", 0));
+    hgEdCheck($parent, "Merge Connections", ("checkMergeConnections " + (1 - hgEdGetInt($editor, "mergeConnections", 0)) + " \"" + $editor + "\""), hgEdGetInt($editor, "mergeConnections", 0));
+    hgEdCheck($parent, "Freeform", ("checkFreeformCollection \"off\" \"" + $editor + "\""), hgEdGetInt($editor, "freeform", 0));
+    hgEdDivider($parent);
+    hgEdCheck($parent, "Orient Controls", ("enableHGOrientationControls \"" + $editor + "\" " + (1 - hgEdGetInt($editor, "orientationControls", 1)) + ")"), hgEdGetInt($editor, "orientationControls", 1));
+    hgEdCheck($parent, "Heat Map", ("toggleHeatMapDisplay \"" + $editor + "\" \"" + $parent + "\""), hgEdGetInt($editor, "heatMapDisplay", 0));
+    hgEdItem($parent, "Heat Map Controls", "heatMapControls");
+    hgEdItem($parent, "Select Heat Map", "heatMapSelect");
+}
+
+global proc buildHyperFramesSubMenu(string $editor, string $parent, string $collectionName)
+{
+    hgEdRadio($parent, "Every Frame", ("checkFramesCollection 1 \"" + $editor + "\""), (hgEdGetInt($editor, "frames", 1) == 1));
+    hgEdRadio($parent, "Every Other Frame", ("checkFramesCollection 2 \"" + $editor + "\""), (hgEdGetInt($editor, "frames", 1) == 2));
+    hgEdRadio($parent, "Every Third Frame", ("checkFramesCollection 3 \"" + $editor + "\""), (hgEdGetInt($editor, "frames", 1) == 3));
+    hgEdDivider($parent);
+    hgEdItem($parent, "Update Frames", ("checkFramesMenuItems \"" + $editor + "\""));
+}
+
+global proc buildHyperFilterSubMenu(string $editor, string $parent, string $collectionName)
+{
+    hgEdItem($parent, "All Nodes", ("hgEdSet \"" + $editor + "\" \"filter\" \"all\""));
+    hgEdItem($parent, "Selected Nodes", ("hgEdSet \"" + $editor + "\" \"filter\" \"selected\""));
+    hgEdItem($parent, "Collection: " + $collectionName, ("hgEdSet \"" + $editor + "\" \"filter\" \"" + $collectionName + "\""));
+    hgEdDivider($parent);
+    hgEdItem($parent, "Filter Connections", ("updateFilterConnFromMenu \"" + $editor + "\" \"" + $collectionName + "\""));
+    hgEdItem($parent, "Update Filter", ("updateFilterMenu \"" + $editor + "\" \"" + $collectionName + "\""));
+    hgEdDivider($parent);
+    hgEdItem($parent, "Set Range Start", ("setFilterSettings \"" + $editor + "\" \"" + $collectionName + "\" 0 10"));
+    hgEdItem($parent, "Set Range All", ("setFilterSettings \"" + $editor + "\" \"" + $collectionName + "\" 0 100"));
+}
+
+global proc buildHyperRenderingMenu(string $editor, string $parent)
+{
+    hgEdCheck($parent, "Override Colors", ("overrideColorCallback \"" + $editor + "\" \"" + $parent + "\""), hgEdGetInt($editor, "overrideColors", 0));
+    hgEdCheck($parent, "Opaque Containers", ("opaqueContainersDisplayCallback \"" + $editor + "\" \"" + $parent + "\""), hgEdGetInt($editor, "opaqueContainers", 0));
+    hgEdCheck($parent, "Relationships", ("relationshipDisplayCallback \"" + $editor + "\" \"" + $parent + "\""), hgEdGetInt($editor, "relationships", 1));
+    hgEdDivider($parent);
+    hgEdItem($parent, "Refresh Display", ("hgEdEdit \"" + $editor + "\" \"-refresh\"" ));
+}
+
+global proc buildHyperContainerMenu(string $editor, string $parent)
+{
+    hgEdItem($parent, "Collapse All Containers", ("hgEdSetInt \"" + $editor + "\" \"containersCollapsed\" 1"));
+    hgEdItem($parent, "Expand All Containers", ("hgEdSetInt \"" + $editor + "\" \"containersCollapsed\" 0"));
+    hgEdDivider($parent);
+    hgEdCheck($parent, "Opaque Containers", ("opaqueContainersDisplayCallback \"" + $editor + "\" \"" + $parent + "\""), hgEdGetInt($editor, "opaqueContainers", 0));
+    hgEdCheck($parent, "Show Container Contents", ("hgEdSetInt \"" + $editor + "\" \"containerContents\" 1"), hgEdGetInt($editor, "containerContents", 1));
+}
+
+global proc buildHyperTransitionsSubMenu(string $editor, string $parent, string $collectionName)
+{
+    hgEdCheck($parent, "Animate Transitions", ("checkAnimateTransitions \"" + $editor + "\""), hgEdGetInt($editor, "animateTransitions", 0));
+    hgEdCheck($parent, "Merge Connections", ("checkMergeConnections " + (1 - hgEdGetInt($editor, "mergeConnections", 0)) + " \"" + $editor + "\""), hgEdGetInt($editor, "mergeConnections", 0));
+    hgEdDivider($parent);
+    hgEdItem($parent, "Reset Transition Timing", ("hgEdSet \"" + $editor + "\" \"transitionTiming\" \"default\""));
+}
+
+global proc buildHyperUpdateSubMenu(string $editor, string $parent, string $collectionName)
+{
+    hgEdItem($parent, "Update All", "updateHeatMapTiming");
+    hgEdItem($parent, "Update Filter", ("updateFilterMenu \"" + $editor + "\" \"" + $collectionName + "\""));
+    hgEdItem($parent, "Update Heat Map", ("updateHeatMapMenu \"" + $editor + "\" \"all\" \"" + $collectionName + "\""));
+    hgEdItem($parent, "Update Image", ("updateImageWindowControls \"" + $editor + "\""));
+}
+
+global proc buildHyperGraphMenuItems(string $editor, string $menu, string $collectionName)
+{
+    buildHGMenuItems($editor, $menu, $collectionName);
+}
+
+global proc buildHGNodeMenuItems(string $editor, string $menu)
+{
+    hgEdItem($menu, "Select", "select");
+    hgEdItem($menu, "Rename...", "rename");
+    hgEdItem($menu, "Delete", "delete");
+    hgEdDivider($menu);
+    hgEdItem($menu, "Show Connections", ("checkShowSubMenu \"connections\" \"\" \"" + $editor + "\""));
+    hgEdItem($menu, "Hide Connections", ("checkShowSubMenu \"none\" \"\" \"" + $editor + "\""));
+    hgEdItem($menu, "Frame Selected", ("adjustImageForView \"" + $editor + "\" \"fit\""));
+    hgEdItem($menu, "Interesting Node", ("checkInterestingNodeName \"transform\" \"" + $editor + "\""));
+    hgEdItem($menu, "Clear", ("confirmClear \"" + $editor + "\""));
+}
+
+global proc buildMainPopupMenuItems(string $editor, string $menuName, string $collectionName)
+{
+    buildHGNodeMenuItems($editor, $menuName);
+    hgEdDivider($menuName);
+    hgEdItem($menuName, "Show All", ("checkShowSubMenu \"all\" \"" + $collectionName + "\" \"" + $editor + "\""));
+    hgEdItem($menuName, "Hide All", ("checkShowSubMenu \"none\" \"" + $collectionName + "\" \"" + $editor + "\""));
+    hgEdItem($menuName, "Layout", ("hgEdSet \"" + $editor + "\" \"layout\" \"automatic\""));
+    hgEdItem($menuName, "Options", ("hgEdSet \"" + $editor + "\" \"optionsShown\" 1"));
+}
+
+global proc buildShiftPopupMenuItems(string $editor, string $menuName)
+{
+    hgEdItem($menuName, "Copy", "copy");
+    hgEdItem($menuName, "Paste", "paste");
+    hgEdDivider($menuName);
+    hgEdItem($menuName, "Select Downstream", ("hgEdSet \"" + $editor + "\" \"selection\" \"downstream\""));
+    hgEdItem($menuName, "Select Upstream", ("hgEdSet \"" + $editor + "\" \"selection\" \"upstream\""));
+    hgEdItem($menuName, "Select Connected", ("hgEdSet \"" + $editor + "\" \"selection\" \"connected\""));
+}
+
+global proc HyperGraphEdMenu(string $editor)
+{
+    global string $gHyperGraphEdLastEditor;
+    $gHyperGraphEdLastEditor = $editor;
+    optionVar -stringValue hyperGraphEdLastEditor $editor;
+    string $parent = hgEdGet($editor, "menuParent", "");
+    if ($parent == "") {
+        $parent = $editor + "Menu";
+        if (!`menu -exists $parent`)
+            return;
+    }
+    buildHyperGraphMenu($editor, $parent, hgEdGet($editor, "collection", "default"));
+    setParent -menu $parent;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Display callbacks and toggles
+
+global proc cachedDisplayCallback(string $editor, string $parent)
+{
+    hgEdSetInt($editor, "cachedDisplay", 1 - hgEdGetInt($editor, "cachedDisplay", 0));
+    hgEdCheck($parent, "Cached Display", ("cachedDisplayCallback \"" + $editor + "\" \"" + $parent + "\""), hgEdGetInt($editor, "cachedDisplay", 0));
+}
+
+global proc mergeConnectionsDisplayCallback(string $editor, string $parent)
+{
+    int $on = hgEdToggle($editor, "mergeConnections");
+    hgEdCheck($parent, "Merge Connections", ("mergeConnectionsDisplayCallback \"" + $editor + "\" \"" + $parent + "\""), $on);
+    hgEdEdit($editor, ("-mergeConnections " + $on));
+}
+
+global proc opaqueContainersDisplayCallback(string $editor, string $parent)
+{
+    int $on = hgEdToggle($editor, "opaqueContainers");
+    hgEdCheck($parent, "Opaque Containers", ("opaqueContainersDisplayCallback \"" + $editor + "\" \"" + $parent + "\""), $on);
+    hgEdEdit($editor, ("-opaqueContainers " + $on));
+}
+
+global proc overrideColorCallback(string $editor, string $parent)
+{
+    int $on = hgEdToggle($editor, "overrideColors");
+    hgEdCheck($parent, "Override Colors", ("overrideColorCallback \"" + $editor + "\" \"" + $parent + "\""), $on);
+    hgEdEdit($editor, ("-overrideColors " + $on));
+}
+
+global proc relationshipDisplayCallback(string $editor, string $parent)
+{
+    int $on = hgEdToggle($editor, "relationships");
+    hgEdCheck($parent, "Relationships", ("relationshipDisplayCallback \"" + $editor + "\" \"" + $parent + "\""), $on);
+    hgEdEdit($editor, ("-relationships " + $on));
+}
+
+global proc toggleConstraintLabels(string $editor)
+{
+    int $on = hgEdToggle($editor, "constraintLabels");
+    hgEdEdit($editor, ("-constraintLabels " + $on));
+}
+
+global proc toggleConstrConn(string $editor)
+{
+    int $on = hgEdToggle($editor, "constraintConnections");
+    hgEdEdit($editor, ("-constraintConnections " + $on));
+}
+
+global proc toggleDeformConn(string $editor)
+{
+    int $on = hgEdToggle($editor, "deformerConnections");
+    hgEdEdit($editor, ("-deformerConnections " + $on));
+}
+
+global proc toggleExpressConn(string $editor)
+{
+    int $on = hgEdToggle($editor, "expressionConnections");
+    hgEdEdit($editor, ("-expressionConnections " + $on));
+}
+
+global proc toggleHeatMapDisplay(string $editor, string $parent)
+{
+    int $on = hgEdToggle($editor, "heatMapDisplay");
+    hgEdCheck($parent, "Heat Map", ("toggleHeatMapDisplay \"" + $editor + "\" \"" + $parent + "\""), $on);
+    hgEdEdit($editor, ("-heatMapDisplay " + $on));
+}
+
+global proc checkAnimateTransitions(string $editor)
+{
+    int $on = hgEdToggle($editor, "animateTransitions");
+    hgEdEdit($editor, ("-animateTransitions " + $on));
+}
+
+global proc checkFramesCollection(int $value, string $editor)
+{
+    hgEdSetInt($editor, "frames", $value);
+    hgEdEdit($editor, ("-frames " + $value));
+}
+
+global proc checkFramesMenuItems(string $editor)
+{
+    hgEdSetInt($editor, "framesMenuUpdated", 1);
+    hgEdEdit($editor, ("-frames " + hgEdGetInt($editor, "frames", 1)));
+}
+
+global proc checkFreeformCollection(string $value, string $editor)
+{
+    int $on = ($value == "on" || $value == "1" || $value == "true");
+    hgEdSetInt($editor, "freeform", $on);
+    hgEdEdit($editor, ("-freeform " + $on));
+}
+
+global proc checkInterestingNodeName(string $nodeType, string $editor)
+{
+    hgEdSet($editor, "interestingNode", $nodeType);
+    hgEdSetInt($editor, "interestingNodeSet", 1);
+    hgEdEdit($editor, ("-interestingNode \"" + $nodeType + "\""));
+}
+
+global proc checkMergeConnections(int $enable, string $editor)
+{
+    hgEdSetInt($editor, "mergeConnections", ($enable != 0));
+    hgEdEdit($editor, ("-mergeConnections " + (($enable != 0) ? 1 : 0)));
+}
+
+global proc checkOrientCollection(string $value, string $editor)
+{
+    hgEdSet($editor, "orientation", $value);
+    hgEdEdit($editor, ("-orientation \"" + $value + "\""));
+}
+
+global proc checkShowSubMenu(string $value, string $collectionName, string $editor)
+{
+    hgEdSet($editor, "show", $value);
+    hgEdSet($editor, "showCollection", $collectionName);
+    hgEdEdit($editor, ("-show \"" + $value + "\" -collection \"" + $collectionName + "\""));
+}
+
+global proc checkUpdateSubMenu(string $value, string $collectionName, string $editor)
+{
+    hgEdSet($editor, "update", $value);
+    hgEdSet($editor, "updateCollection", $collectionName);
+    hgEdEdit($editor, ("-update \"" + $value + "\" -collection \"" + $collectionName + "\""));
+}
+
+global proc confirmClear(string $editor)
+{
+    hgEdSetInt($editor, "confirmClear", 0);
+    hgEdSetInt($editor, "cleared", 1);
+    hgEdEdit($editor, "-clear true");
+}
+
+global proc confirmResetFreeform(string $editor)
+{
+    hgEdSetInt($editor, "freeform", 0);
+    hgEdSetInt($editor, "freeformReset", 1);
+    hgEdEdit($editor, "-resetFreeform true");
+}
+
+global proc enableHGOrientationControls(string $editor, int $enable)
+{
+    hgEdSetInt($editor, "orientationControls", ($enable != 0));
+    hgEdEdit($editor, ("-orientationControls " + (($enable != 0) ? 1 : 0)));
+}
+
+global proc string convert2TimerMetric(int $metric)
+{
+    if ($metric == 0)
+        return "milliseconds";
+    if ($metric == 1)
+        return "seconds";
+    if ($metric == 2)
+        return "frames";
+    return ("metric" + $metric);
+}
+
+global proc string convert2TimerType(int $type)
+{
+    if ($type == 0)
+        return "real";
+    if ($type == 1)
+        return "cpu";
+    if ($type == 2)
+        return "gpu";
+    return ("type" + $type);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Heat map and filters
+
+global proc heatMapControls()
+{
+    if (!`control -exists hgHeatMapEnable`)
+        catchQuiet(`checkBox -label "Heat Map" hgHeatMapEnable`);
+    if (!`control -exists hgHeatMapThreshold`)
+        catchQuiet(`floatFieldGrp -label "Threshold" -value1 0.5 hgHeatMapThreshold`);
+    optionVar -intValue hyperGraphEdHeatMapControls 1;
+}
+
+global proc heatMapSelect()
+{
+    optionVar -intValue hyperGraphEdHeatMapSelect 1;
+    string $nodes[] = `ls -sl`;
+    optionVar -intValue hyperGraphEdHeatMapSelected (size($nodes));
+}
+
+global proc setFilterSettings(string $editor, string $name, int $from, int $to)
+{
+    optionVar -intValue (hgEdKey($editor, "filterFrom_" + $name)) $from;
+    optionVar -intValue (hgEdKey($editor, "filterTo_" + $name)) $to;
+    hgEdEdit($editor, ("-filterFrom " + $from + " -filterTo " + $to + " -filter \"" + $name + "\""));
+}
+
+global proc updateFilterConnFromMenu(string $editor, string $name)
+{
+    hgEdSetInt($editor, "filterConnections", 1 - hgEdGetInt($editor, "filterConnections", 0));
+    hgEdSet($editor, "filterName", $name);
+    hgEdEdit($editor, ("-filterConnections " + hgEdGetInt($editor, "filterConnections", 0)));
+}
+
+global proc updateFilterMenu(string $editor, string $name)
+{
+    hgEdSet($editor, "filterName", $name);
+    hgEdSetInt($editor, "filterUpdated", hgEdGetInt($editor, "filterUpdated", 0) + 1);
+    hgEdEdit($editor, ("-updateFilter \"" + $name + "\""));
+}
+
+global proc updateHeatMapMenu(string $editor, string $heatMap, string $heatMapOptions)
+{
+    hgEdSet($editor, "heatMap", $heatMap);
+    hgEdSet($editor, "heatMapOptions", $heatMapOptions);
+    hgEdEdit($editor, ("-heatMap \"" + $heatMap + "\" -heatMapOptions \"" + $heatMapOptions + "\""));
+}
+
+global proc updateHeatMapThreshold(int $changed)
+{
+    optionVar -intValue hyperGraphEdHeatMapThresholdChanged $changed;
+    hgEdEdit("", ("-heatMapThresholdChanged " + $changed));
+}
+
+global proc updateHeatMapTiming()
+{
+    optionVar -intValue hyperGraphEdHeatMapTiming 1;
+}

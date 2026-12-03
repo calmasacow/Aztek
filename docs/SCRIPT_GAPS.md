@@ -409,3 +409,5 @@ the script uses it.
 - drInit: Multi-Cut (dR_multiCutManipBaseAndSmooth, dR_multiCutManipForceBaseAndSmoothToggle, dR_setSliceMode, dr_polyCut): polyCut runs; the forced cage/smooth and slice switches are kept as optionVars
 - drInit: NEX and Modeling Toolkit (nexBuildPanel, nexBuildLiveSurfaceFrame, nexDockPanel, dR_createNEXDockControl, dR_exitNex, showModelingToolkit, reloadNex, reloadNexPanel, dR_isPanelVisible, DRUseModelingToolkitMM): the host has no NEX plug-in; a MEL window and workspaceControl NEXDockControl stand in
 - drInit: shelves and images (dRSaveShelves, dRRestoreShelves, dRShelfSizeChanged, dR_reloadTexture, dR_xpmToPng, dR_setQuadDrawMeshAlpha/ColorOverride/SnapToBackfaces): shelf files and image conversion are not rewritten; the states are kept
+- sequencerUtils: (file): needs shot, sequenceManager, shotTrack and audioTrack; the shots, groups, track states and image-plane links are kept on scene nodes and optionVars, and each command is called only when it exists
+- HyperGraphEdMenu: (file): needs the hyperGraph editor command; the display state is kept in optionVars, the menus are built and the editor is edited only when the command exists

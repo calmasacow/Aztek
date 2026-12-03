@@ -5807,3 +5807,13 @@ scenes: the same picture but for line edges.
   scale/rotate/translate and polySelectConstraint do the scene work. The host has no custom transform HUD, camera
   selection, slide/relax, symmetrize, step-snap or NEX plug-in, so those rows are partial with optionVars, MEL menus
   and a MEL toolkit window standing in. Unchecked against the reference.
+- 03/12/2026: sequencerUtils (59 procedures): the Camera Sequencer helpers. Shots, their cameras, image planes, ranges,
+  groups, active/locked/muted/favourite state, track states, the shot list order and overlap isolation, camera choices,
+  image-plane alignment and expressions, playblast folder, the shift/trim steps and custom animation layers are here.
+  The host has no shot, sequenceManager or shotTrack command, so a shot is a transform with its own attributes, a group
+  is a marked transform, and the commands are called only when they exist. Unchecked against the reference.
+- 03/12/2026: HyperGraphEdMenu (58 procedures): the Hypergraph editor menus. The edit, view, show, layout, navigate,
+  options, rendering, container, filter, update and transitions menus, the main and shift popups, the layout-style and
+  orientation submenus, the image window, the display callbacks, filters, heat map and timer helpers are built and keep
+  their state. The host has no hyperGraph editor command, so the state is in optionVars and each editor call is made
+  only when the command exists. Unchecked against the reference.

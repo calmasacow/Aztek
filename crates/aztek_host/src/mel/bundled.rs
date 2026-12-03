@@ -7,6 +7,7 @@ use std::path::PathBuf;
 const SCRIPTS: &[(&str, &str)] = &[
     ("others/AWNumberOfOccurrencesInStringArray.mel", include_str!("../../../../scripts/others/AWNumberOfOccurrencesInStringArray.mel")),
     ("others/ClipEdMenu.mel", include_str!("../../../../scripts/others/ClipEdMenu.mel")),
+    ("others/HyperGraphEdMenu.mel", include_str!("../../../../scripts/others/HyperGraphEdMenu.mel")),
     ("others/MTprocs.mel", include_str!("../../../../scripts/others/MTprocs.mel")),
     ("others/OutlinerEdMenu.mel", include_str!("../../../../scripts/others/OutlinerEdMenu.mel")),
     ("others/PolySelectConvert.mel", include_str!("../../../../scripts/others/PolySelectConvert.mel")),
@@ -647,6 +648,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/selectedChannelBoxPlugs.mel", include_str!("../../../../scripts/others/selectedChannelBoxPlugs.mel")),
     ("others/sequenceEditorNameFromPanel.mel", include_str!("../../../../scripts/others/sequenceEditorNameFromPanel.mel")),
     ("others/sequenceEditorPanel.mel", include_str!("../../../../scripts/others/sequenceEditorPanel.mel")),
+    ("others/sequencerUtils.mel", include_str!("../../../../scripts/others/sequencerUtils.mel")),
     ("others/setArtAttrFilterLabel.mel", include_str!("../../../../scripts/others/setArtAttrFilterLabel.mel")),
     ("others/setAttributeEditorVisible.mel", include_str!("../../../../scripts/others/setAttributeEditorVisible.mel")),
     ("others/setChannelBoxVisible.mel", include_str!("../../../../scripts/others/setChannelBoxVisible.mel")),
