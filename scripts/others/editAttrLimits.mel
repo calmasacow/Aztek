@@ -1,0 +1,22 @@
+// editAttrLimits: puts limits on a numeric attribute. A transform's translate, rotate and scale channels get
+// transform limits, turned on at both ends; any other attribute gets its minimum and maximum changed.
+
+global proc editAttrLimits(string $objectAttr, float $min, float $max)
+{
+    string $parts[];
+    if (tokenize($objectAttr, ".", $parts) != 2)
+        error ("editAttrLimits: give node.attribute, not " + $objectAttr + ".");
+    string $node = $parts[0];
+    string $attr = `attributeQuery -node $node -longName $parts[1]`;
+
+    string $channels[] = {"translateX", "translateY", "translateZ", "rotateX", "rotateY", "rotateZ", "scaleX", "scaleY", "scaleZ"};
+    string $flags[] = {"tx", "ty", "tz", "rx", "ry", "rz", "sx", "sy", "sz"};
+    for ($i = 0; $i < size($channels); $i++) {
+        if ($attr == $channels[$i] && `objectType -isAType "transform" $node`) {
+            string $f = $flags[$i];
+            eval ("transformLimits -" + $f + " " + $min + " " + $max + " -e" + $f + " 1 1 " + $node);
+            return;
+        }
+    }
+    addAttr -edit -minValue $min -maxValue $max ($node + "." + $attr);
+}

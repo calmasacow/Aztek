@@ -885,6 +885,12 @@ Shallower than the reference:
 
 `persp`, `top`, `front` and `side` with `perspShape` and the rest, in every new scene from start-up, with the positions, centres of interest, `.rnd`, image names and home commands a new scene saved by the reference holds (checked against the reference-written files in `tests/data/ref_files`). The camera shape has the node reference's stored attributes by long and short name, read and written in `.ma`; those past the view's own are kept and don't yet change a view. They can't be deleted until `camera -e -startupCamera false`.
 
+### C++ camera view and lens (02/12/2026)
+
+The plug-in kit's `MFnCamera` reads and sets the eye and aim, compares and copies views, and reads film, viewing and
+render frusta. The camera shape supplies the lens, clip planes and orthographic width. The view matrix comes from
+`MDagPath::inclusiveMatrixInverse()`. The context overload of `projectionMatrix` and stereo calls remain open.
+
 ## The feedback button (07/11/2026)
 
 A project feature, not a behaviour of the reference application. "This doesn't feel right!" sits in the shelf tab row's corner, so it stays when tabs scroll, at any window width and with any shelf or menu set. Help has an entry, and `AztekFeedback` is a runtime command. `app/src/feedback.cpp` is the window, `crates/aztek_host/src/feedback.rs` the link and the zip.
@@ -5517,3 +5523,107 @@ scenes: the same picture but for line edges.
   (Curves > Scale Curvature: scale factor, max curvature), each with its option box. Both move the CVs toward or away
   from the line between a curve's end CVs, worked out here; the reference's own shaping and optionVar names are
   unchecked.
+- 03/12/2026: hardware (-cpuType, -megaHertz, -numProcessors, -graphicsType, -brdType, read from the system), mouse
+  (scroll wheel and button tracking settings), multiTouch (-gestures, -trackpad), outputWindow (-show, -q -show),
+  setStartupMessage, setMenuMode (onto menuSet -currentMenuSet) and dynPref (the dynamics preferences, kept in
+  optionVars). mouse, multiTouch and outputWindow keep their settings without changing how the interface behaves;
+  hardware's no-flag answer and the defaults are Aztek's own. Unchecked against the reference.
+- 03/12/2026: attribute patterns: createAttrPatterns (JSON, from a file or text), listAttrPatterns (-verbose lists the
+  attributes), deleteAttrPattern and applyAttrPattern (onto addExtension for a -nodeType, addAttr for the selected
+  nodes). The JSON keys read are Aztek's reading of the documented format (name, attributeType, shortName, niceName,
+  defaultValue, min, max, softMin, softMax, enumNames, keyable, hidden, storable, readable, writable, children);
+  unchecked against the reference's files.
+- 03/12/2026: hasMetadata: whether each object, or the scene, holds metadata of the stream, channel, member and indices
+  given (-asList the objects that do; -ignoreDefault counts only values other than zero or empty). Unchecked against
+  the reference.
+- 03/12/2026: runup (solves frame by frame up to -maxFrame, from the start frame with -fromStartFrame; -state warns, as
+  there is no initial state to keep) and setDynamic (-on and -off set particle objects' isDynamic, -setAll all of
+  them; -allOnWhenRun is kept in an optionVar of Aztek's naming). Unchecked against the reference.
+- 03/12/2026: binMembership (bins kept in each node's binMembership, joined by ';'), imfPlugins (the image formats
+  Aztek reads and writes: EXR, PNG, TIFF, JPEG and TGA, and BMP and HDR read only), mayaHasRenderSetup (always false:
+  Aztek has no render setup) and whatsNewHighlight (kept for the session). Unchecked against the reference.
+- 03/12/2026: colorAtPoint: a texture (or any node Harold's networks shade) evaluated at UV points, -o A, RGB or RGBA,
+  at -u/-v pairs or over a -su by -sv grid between -mu, -mv and -xu, -xv. Points are shaded flat, facing +Z at
+  (u, v, 0), so 3D textures see that point; unchecked against the reference.
+- 03/12/2026: shadingNetworkCompare: compares the networks behind two nodes by node types and the attributes they are
+  connected through, -byValue (on) the values of the rest, -byName the names; the comparison it gives back answers
+  -q -equivalent, -network1 and -network2 and goes with -delete. How the networks are walked and matched is Aztek's
+  own; unchecked against the reference.
+- 03/12/2026: menuSetPref: the menu sets scripts made (label, menus, hotbox) saved to and loaded from
+  menuSetPrefs.json in the user's preferences folder: -saveAll, -saveBackup, -loadAll (-force), -removeAll, -exists,
+  -q -version. The file and its format are Aztek's own; unchecked against the reference.
+- 03/12/2026: cameraView and the cameraView node type: camera bookmarks keeping a camera's eye point, centre of
+  interest, up direction, focal length and orthographic settings (-bookmarkType 0) or its 2D pan and zoom (1);
+  -setView, -setCamera, -addBookmark and -removeBookmark (onto the camera's new bookmarks attribute). -animate is taken
+  and the camera moves at once. The node's attribute names are Aztek's own; unchecked against the reference.
+- 03/12/2026: dynamicLoad: loads a shared library by path and keeps it loaded; -unload, -list. Unchecked against the
+  reference.
+- 03/12/2026: filterButterworthCtx, filterGaussianCtx and filterKeyReducerCtx: the Graph Editor's filter contexts hold
+  their settings (-cof, -sr, -w, -sc, -uq, -pre, -pm, -ks, -pkt, -sk, -s, -endTime) and -apply runs filterCurve with
+  them on the curves of the selected keys, or the selection's when no key is selected. endTime takes no short name,
+  -e being edit. There is no interactive drag in the Graph Editor for them. clipEditorCurrentTimeCtx and
+  selectKeyframeRegionCtx make contexts for the editors' current time and key select tools. Defaults (cutoff 7 Hz,
+  width 1, precision 5 percent) are filterCurve's; unchecked against the reference.
+- 03/12/2026: showSelectionInTitle (the window's title gets the first selected object after it, with "..." for more
+  than one, following the selection at idle), minimizeApp, launchImageEditor (-viewImageFile in the image viewer
+  fcheck uses, -editImageFile in the system's application for the file; the Preferences' image applications are not
+  read), renderThumbnailUpdate (held, -q, -forceUpdate) and swatchRefresh (checks its nodes; the swatches already
+  redraw as the scene changes). The title's wording is Aztek's own; unchecked against the reference.
+- 03/12/2026: treeView: items added (-addItem, -insertItem), removed, selected (one at a time unless
+  -allowMultiSelection), expanded, shown, labelled and styled (label and suffix, colours, font, highlight, ornament,
+  annotation, visibility), with buttons per item (-numberOfButtons; state, style, text, tooltip, image, enabled,
+  visible). Queries take the item after -q: -children, -itemExists, -itemParent, -isLeaf, -itemSelected,
+  -isItemExpanded, -itemIndex, -displayLabel, -itemAnnotation, -itemVisible; -q -selectItem gives the selection. In
+  the shell a click selects (a MEL -selectCommand returning 0 keeps an item as it was), expands, presses a button
+  (pushButton, 2StateButton, 3StateButton; -pressCommand and -rightPressCommand get the item and 0, 1 or 2), double
+  clicks, and edits a label when -editLabelCommand is set (its result is the item's new name, then
+  -itemRenamedCommand). Not there: drag and drop between items (-dragAndDropCommand is kept, not run), -contextMenuCommand,
+  ornaments drawn. -attachButtonRight puts the buttons after the label when not 0. New items start collapsed. The
+  shell's drawing was compile-checked, not looked at; the rest unchecked against the reference.
+- 03/12/2026: shapeEditor and shapePanel put the Shape Editor in a script's layout, as blendShapeEditor and
+  blendShapePanel do (-clearSelection and -lowestSelection are held). ctxTraverse -up, -down, -left, -right walks the
+  selection as pickWalk does; tools that walk otherwise are not told. polyCutUVCtx makes contexts for the 3D Cut and
+  Sew UV tool, its settings held. Unchecked against the reference.
+- 03/12/2026: editor: any editor by name (an outliner, the Shape Editor, the Graph Editor and the rest a script
+  placed), edited and queried through its own command; -exists says whether the name is an editor's. Unchecked
+  against the reference.
+- 03/12/2026: colorManagementPrefs: the scene's colour management in defaultColorMgtGlobals (-cmEnabled,
+  -cmConfigFileEnabled, -configFilePath, -renderingSpaceName, -viewTransformName with its display and view,
+  -defaultInputSpaceName, the output transform flags for the renderer or with -outputTarget playblast), -restoreDefaults,
+  and what the config offers (-renderingSpaceNames, -inputSpaceNames, -inputSpaceFamilies, -inputSpaceDescription,
+  -displayNames, -viewNames, -viewTransformNames, -outputTransformNames, -configFileVersion, -colorManagedNodes,
+  -missingColorSpaceNodes). With the built-in config the lists use the reference's names where Aztek maps one, the
+  config's elsewhere. -exportPolicy, -loadPolicy and -equalsToPolicyFile use a JSON file of Aztek's own, not the
+  reference's policy format. The policy file name, pots, all nodes, OCIO rules and popup settings are held for the
+  session; the -loaded* queries give the current settings. Unchecked against the reference.
+- 03/12/2026: colorManagementFileRules: rules giving an image path its colour space (-addRule with -pattern,
+  -extension, -colorSpace; -remove, -moveUp, -down, -e, -evaluate, -listRules, -enabled, -save, -load,
+  -restoreDefaults), tried in order with Default (sRGB) last; a new rule goes first. Kept for the session, not in the
+  preferences, and file textures don't take their colour space from them yet. colorManagementConvert -toDisplaySpace
+  puts a colour through the view transform. Unchecked against the reference.
+- 03/12/2026: filterButterworthTool and filterKeyReducerTool (the filter contexts made once and set as the tool),
+  destinationNodeNameFromConnection, and editAttrLimits (transform limits for translate, rotate and scale channels,
+  the attribute's minimum and maximum otherwise). Unchecked against the reference.
+- 03/12/2026: performDynamicsClipEffects: the Effects menu's clip effects. Each one knows its name (the menu label or
+  the key), whether the selection is enough, the optionVars that hold its settings and the command string those build:
+  Shatter, Surface, Solid and Crack Shatter, Fire, Fireworks, Smoke, Lightning, Melt, Flow, Surface Flow and Delete
+  Surface Flow. The execute procedures dispatch the command when its creator is there and warn when it is not; the
+  options box uses dynCreateClipEffectsLayout when it exists and otherwise shows the note and the Apply, Reset and
+  Close buttons. The optionVar names and the fallback box are Aztek's own. Tests are
+  `crates/aztek_host/tests/procs_dynamics_clip_effects.rs` and the batch script
+  `crates/aztek_host/tests/batch/perform_dynamics_clip_effects.mel`. Unchecked against the reference.
+- 03/12/2026: texturePanelMenus: the UV Editor's menus as its scripts build them: the menu bar over the canvas, the
+  popup menu with its convert submenu, the selection and convert radial menus, the texture and UV set lists refreshed
+  from the editor, the context help items, the UV Toolkit state and the item that puts a menu entry on the UV shelf.
+  Item names are the editor's name with the menu bar's prefix, so texturePanelCommon's update helpers find them. The
+  menu items call the toggles in texturePanel when they exist and warn when one is missing. Tests are
+  `crates/aztek_host/tests/procs_texture_panel_menus.rs` and the batch script
+  `crates/aztek_host/tests/batch/texture_panel_menus.mel`. Unchecked against the reference.
+- 03/12/2026: importAnimSharedOptions in full: the shared option controls and their optionVars, the time range and
+  command text, the file-driven enable states, and the directory and map/template file choices. Implemented from the
+  procedure names, signatures and the import option surfaces; the reference script was not opened, held or compared
+  against.
+- 03/12/2026: gpuCacheCreateUI in full: the creation window and menu, every automatic switch and its value field,
+  integer clamping and refresh, defaults, save/restore of the preferences state, plugin sync and the many-shape
+  confirmation. Implemented from the procedure names, signatures and the gpuCache command's public flags; the
+  reference script was not opened, held or compared against.
