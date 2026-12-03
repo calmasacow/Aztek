@@ -693,6 +693,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/substituteAll.mel", include_str!("../../../../scripts/others/substituteAll.mel")),
     ("others/supportRenderers.mel", include_str!("../../../../scripts/others/supportRenderers.mel")),
     ("others/teClipEditFunctions.mel", include_str!("../../../../scripts/others/teClipEditFunctions.mel")),
+    ("others/teEditorPanel.mel", include_str!("../../../../scripts/others/teEditorPanel.mel")),
     ("others/teCreateContainer.mel", include_str!("../../../../scripts/others/teCreateContainer.mel")),
     ("others/texCalculateAngle.mel", include_str!("../../../../scripts/others/texCalculateAngle.mel")),
     ("others/texGetFurthestPoints.mel", include_str!("../../../../scripts/others/texGetFurthestPoints.mel")),

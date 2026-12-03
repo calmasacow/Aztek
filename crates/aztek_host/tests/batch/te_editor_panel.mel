@@ -1,0 +1,55 @@
+// teEditorPanel through the bundled script, with no display: the panel and toolbar, the toggles and their buttons, the
+// clip edit mode, framing and the Help item.
+
+source teEditorPanel;
+
+createTimeEditor("teBatchPanel");
+if (!`window -exists teBatchPanel`)
+    error "The Time Editor panel was not made.";
+if (!`iconTextCheckBox -exists teRippleButton`)
+    error "The Time Editor toolbar was not made.";
+
+teToggleRipple(1);
+teToggleSnapping(1);
+teToggleEditorMute(1);
+teToggleRealTimeRefresh(1);
+teSetKeepTransitionsMode(0);
+if (`teGetRippleStatus()` != 1)
+    error "Ripple mode did not turn on.";
+if (`teGetKeepTransitionsMode()` != 0)
+    error "Keep transitions did not turn off.";
+if (!`teIseRealTimeRefreshing()`)
+    error "Real time refresh did not turn on.";
+onTERippleChanged();
+onTESnapToClipChanged();
+onTEMutedChanged();
+teRefreshRippleBtn(0);
+teRefreshSnappingBtn(0);
+teRefreshEditorMuteButton(0);
+teRefreshKeepTransitionsBtn(1);
+if (`iconTextCheckBox -query -value teRippleButton`)
+    error "The ripple button did not follow its state.";
+
+teChangeClipEditMode("trim");
+if (`optionVar -query teEditorClipMode` != "trim")
+    error "The clip edit mode was not kept.";
+teClipEditModeChanged();
+teFramePlaybackRange("");
+if (`teGetRootClipId()` != -1)
+    error "The root clip id should be -1 without the Time Editor.";
+
+window teBatchHelpWin;
+columnLayout teBatchHelpLayout;
+menu teBatchHelpMenu;
+teBuildEdHelpMenuItem("teBatchHelp", "teBatchHelpMenu");
+if (`menu -query -numberOfItems teBatchHelpMenu` != 1)
+    error "The Time Editor Help item is missing.";
+
+addTimeEditor("teBatchAddPanel");
+if (!`window -exists teBatchAddPanel`)
+    error "Adding a second Time Editor panel failed.";
+saveStateTimeEditor("teBatchPanel");
+removeTimeEditor("teBatchAddPanel");
+deleteTimeEditor("teBatchPanel");
+teClearGlobalVariables();
+deleteUI -window teBatchHelpWin;
