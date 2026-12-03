@@ -5768,6 +5768,12 @@ scenes: the same picture but for line edges.
   HIKControlSetNode with session FK/IK maps. State building and the Connect procedures connect matching HIK attributes
   when they exist and keep a session map otherwise; auxiliary effectors/pivots and the SK offsets are locators and
   session records, as the host has no FBX auxiliary slots or offset store. Unchecked against the reference.
+- 03/12/2026: visorPanel: the Visor browser panel's tabs and active tab, content callback registry, disk root folder
+  and browse field, tab create and rename, tab options and the disk, Paint Effects, scene and Sculpt Stamps popups,
+  the stamp selection hooks, framing, saving the panel state and the Help item. Aztek has no Visor control, so the
+  panel is a window with a tab layout and plain text lists and its state is kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_visor_panel.rs` and the batch script `crates/aztek_host/tests/batch/visor_panel.mel`.
+  Unchecked against the reference.
 - 03/12/2026: nodeEditorPanel (64 procedures): the Node Editor panel lifecycle, tabs, options, traversal depth, icon
   and filter states, display marking menu, graph navigation, add/clear/copy/cut/paste actions and state saving, over
   the host's nodeEditor command and optionVars. The native editor owns the clipboard, key map, swatches and panel
