@@ -5435,3 +5435,8 @@ scenes: the same picture but for line edges.
   timeCode, and PolySelectTraverse onto polySelectConstraint's propagation. Wedge is partial: Aztek's selection holds
   one kind of component, so faces and their hinge edge can't be selected together. Option box optionVar names are
   Aztek's own; unchecked against the reference.
+- 03/12/2026: performTextureDeformer with its option box (strength, offset, direction, point space and, for a
+  vector direction, its space, strength and offset; switchDirection greys the vector settings), and the image plane
+  procedures createImagePlane, cameraImagePlaneUpdate, importImagePlane and importMovieImagePlane with their
+  createImported callbacks. `imagePlane -e -camera` now moves a plane onto a camera (off the one it was on). The
+  texture deformer box has no Advanced tab yet.

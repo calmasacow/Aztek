@@ -3913,7 +3913,7 @@ cameraBookmarkShelfCB		string $parent, string $camera	cameraBookmarkEditor.mel	m
 cameraCallback		string $parent, int $doIt	performCamera.mel	done	scripts/others/performCamera.mel
 cameraCheckOrthographic		string $nodeName	AEcameraTemplateCommon.mel	missing	
 cameraCheckPanZoom		string $nodeName	AEcameraTemplateCommon.mel	missing	
-cameraImagePlaneUpdate		string $camera, string $imagePlane	cameraImagePlaneUpdate.mel	missing	
+cameraImagePlaneUpdate		string $camera, string $imagePlane	cameraImagePlaneUpdate.mel	done	scripts/others/cameraImagePlaneUpdate.mel
 cameraMakeNode	string	int $count, string $camera	cameraMakeNode.mel	missing	
 cameraManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
 cameraMaskChange		string $ui, string $camera, string $mask_name	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -5102,14 +5102,14 @@ createHyperShadePanel		string $panel	hyperShadePanel.mel	missing
 createIKFKBlendingColorsUI		string $parent	colorPrefWnd.mel	missing	
 createIllegalNameDialog			illegalNameDialog.mel	missing	
 createImageFormats			createImageFormats.mel	missing	
-createImagePlane	string[]	string $camera	createImagePlane.mel	missing	
+createImagePlane	string[]	string $camera	createImagePlane.mel	done	scripts/others/createImagePlane.mel
 createImagePlaneCallback		string $parent, int $doIt	performCreateImagePlane.mel	missing	
 createImagePlaneSetup		string $parent, int $forceFactorySettings	performCreateImagePlane.mel	missing	
 createImageWindowPanel		string $whichPanel	imageWindowPanel.mel	missing	
 createImplicitVolume		string $type	createImplicitVolume.mel	missing	
 createImplicitVolumeProc		string $type	createImplicitVolume.mel	missing	
-createImportedImagePlane	int	string $cameraList[], string $imageName, string $type	importImagePlane.mel	missing	
-createImportedMovieImagePlane	int	string $cameraList[], string $imageName, string $type	importMovieImagePlane.mel	missing	
+createImportedImagePlane	int	string $cameraList[], string $imageName, string $type	importImagePlane.mel	done	scripts/others/importImagePlane.mel
+createImportedMovieImagePlane	int	string $cameraList[], string $imageName, string $type	importMovieImagePlane.mel	done	scripts/others/importMovieImagePlane.mel
 createInsertCustomTokenKeywordMenu		string $parent	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createInsertKeywordMenu		string $parent	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createIPROptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -8890,9 +8890,9 @@ importEDLSetup		string $parent, int $forceFactorySettings	performImportEDL.mel	n
 importEDLUpdateEnableState			performImportEDL.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 importFluidCacheFile	int	string $fileName, string $fileType	doImportFluidCacheArgList.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 importImageFile	string	string $fileName, int $asProjection, int $asStencil, int $withPlacement	importImageFile.mel	missing	
-importImagePlane		string $cameraList[]	importImagePlane.mel	missing	
+importImagePlane		string $cameraList[]	importImagePlane.mel	done	scripts/others/importImagePlane.mel
 importLightgroupOptionsUIBuilder		string $parent	renderSetupImportExportCallbacks.mel	missing	
-importMovieImagePlane		string $cameraList[]	importMovieImagePlane.mel	missing	
+importMovieImagePlane		string $cameraList[]	importMovieImagePlane.mel	done	scripts/others/importMovieImagePlane.mel
 importReference			fileListViewer.mel	missing	
 importReferences			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 importSkinMap		int $version, string $args[]	importSkinMap.mel	missing	
@@ -11243,7 +11243,7 @@ performTEExport	string	int $action	performTEExport.mel	n/a	out of scope (decided
 performTEExportFbxAll			performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 performTessellationSetup	string	int $action	performTessellationSetup.mel	missing	
 performtextCurves	string	int $action	performtextCurves.mel	done	scripts/others/performtextCurves.mel
-performTextureDeformer	string	int $action	performTextureDeformer.mel	missing	
+performTextureDeformer	string	int $action	performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
 performTextureLatticeOptions	string	int $action	performTextureLatticeOptions.mel	missing	
 performTextureMoveShellOptions	string	int $action	performTextureMoveShellOptions.mel	missing	
 performTextureSmoothOptions	string	int $action	performTextureSmoothOptions.mel	missing	
@@ -14176,7 +14176,7 @@ switchAutoResizeVar		string $editor	renderWindowPanel.mel	done	scripts/others/re
 switchColorChannel		string $editor	textureWindowToolbar.mel	missing	
 switchColorRemmapType			performVisualizeMetadataOptions.mel	missing	
 switchConstrainedDragState		string $graphEd	graphEditorPanel.mel	missing	
-switchDirection			performTextureDeformer.mel	missing	
+switchDirection			performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
 switchDisplayMode			createModelPanelMenu.mel	missing	
 switchGlowPassVar		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 switchMember			performVisualizeMetadataOptions.mel	missing	
@@ -14585,12 +14585,12 @@ texTranConstUpdate		string $textField	texTranConstUpdate.mel	missing
 textToShelf		string $label, string $script	textToShelf.mel	done	scripts/others/textToShelf.mel
 textureBakeAlphaChanged		string $nodeName	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 textureCentricUvLinkingEditor			relationshipEditor.mel	missing	
-textureDeformerCallback		string $parent, int $doIt	performTextureDeformer.mel	missing	
-textureDeformerOptionBoxHelpTag			performTextureDeformer.mel	missing	
-textureDeformerOptionBoxTitle			performTextureDeformer.mel	missing	
-textureDeformerSetOptionVars		int $forceFactorySettings	performTextureDeformer.mel	missing	
-textureDeformerSetup		string $parent, int $forceFactorySettings, int $tabIndex	performTextureDeformer.mel	missing	
-textureDeformerTabUI		string $parent, int $tabIndex	performTextureDeformer.mel	missing	
+textureDeformerCallback		string $parent, int $doIt	performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
+textureDeformerOptionBoxHelpTag			performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
+textureDeformerOptionBoxTitle			performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
+textureDeformerSetOptionVars		int $forceFactorySettings	performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
+textureDeformerSetup		string $parent, int $forceFactorySettings, int $tabIndex	performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
+textureDeformerTabUI		string $parent, int $tabIndex	performTextureDeformer.mel	done	scripts/others/performTextureDeformer.mel
 textureDisplacePlane		int $res, string $texture	textureDisplacePlane.mel	missing	
 textureEditorIsolateSelect		int $mode	textureEditorIsolateSelect.mel	missing	
 textureEditorToggleIsolateSelect			textureEditorToggleIsolateSelect.mel	missing	
