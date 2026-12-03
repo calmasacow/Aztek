@@ -10867,9 +10867,9 @@ performPointCurveConstraint	string	int $action	performPointCurveConstraint.mel	m
 performPointLight	string	int $action	performPointLight.mel	missing	
 performPointOnPolyConstraint	string	int $action	performPointOnPolyConstraint.mel	missing	
 performPoleVectorConstraint	string	int $action	performPoleVectorConstraint.mel	done	scripts/others/performPoleVectorConstraint.mel
-performPolyAutoProj	string	int $option	performPolyAutoProj.mel	missing	
-performPolyAutoProjCallback		string $parent, int $doIt	performPolyAutoProj.mel	missing	
-performPolyAutoProjSetup		string $parent, int $forceFactorySettings	performPolyAutoProj.mel	missing	
+performPolyAutoProj	string	int $option	performPolyAutoProj.mel	done	scripts/others/performPolyAutoProj.mel
+performPolyAutoProjCallback		string $parent, int $doIt	performPolyAutoProj.mel	done	scripts/others/performPolyAutoProj.mel
+performPolyAutoProjSetup		string $parent, int $forceFactorySettings	performPolyAutoProj.mel	done	scripts/others/performPolyAutoProj.mel
 performPolyAutoSeamUV	string	int $option	performPolyAutoSeamUV.mel	missing	
 performPolyAutoSeamUVCallback		string $parent, int $doIt	performPolyAutoSeamUV.mel	missing	
 performPolyAutoSeamUVMethodToggle			performPolyAutoSeamUV.mel	missing	
