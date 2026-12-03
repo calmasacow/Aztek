@@ -5805,3 +5805,8 @@ scenes: the same picture but for line edges.
   image-plane alignment and expressions, playblast folder, the shift/trim steps and custom animation layers are here.
   The host has no shot, sequenceManager or shotTrack command, so a shot is a transform with its own attributes, a group
   is a marked transform, and the commands are called only when they exist. Unchecked against the reference.
+- 03/12/2026: HyperGraphEdMenu (58 procedures): the Hypergraph editor menus. The edit, view, show, layout, navigate,
+  options, rendering, container, filter, update and transitions menus, the main and shift popups, the layout-style and
+  orientation submenus, the image window, the display callbacks, filters, heat map and timer helpers are built and keep
+  their state. The host has no hyperGraph editor command, so the state is in optionVars and each editor call is made
+  only when the command exists. Unchecked against the reference.
