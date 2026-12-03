@@ -55,6 +55,7 @@ pub mod sys_more;
 pub mod sys_prefs;
 pub mod profiler;
 pub mod sys_info;
+pub mod sys_small;
 pub mod about;
 pub mod channel_box;
 pub mod cmd_fields;

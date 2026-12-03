@@ -298,7 +298,7 @@ dynExpression	done	auto
 dynGlobals	missing	
 dynPaintEditor	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 dynParticleCtx	missing	
-dynPref	missing	
+dynPref	done	auto
 dynamicLoad	missing	
 editDisplayLayerGlobals	done	auto
 editDisplayLayerMembers	done	auto
@@ -406,7 +406,7 @@ grid	done	auto
 gridLayout	done	auto
 group	done	auto
 hardenPointCurve	done	auto
-hardware	missing	
+hardware	done	auto
 hardwareRenderPanel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hasMetadata	missing	
 headsUpDisplay	done	auto
@@ -571,7 +571,7 @@ modelCurrentTimeCtx	done	auto
 modelEditor	done	auto
 modelPanel	done	auto
 moduleInfo	done	auto
-mouse	missing	
+mouse	done	auto
 movIn	done	auto
 movOut	done	auto
 move	done	auto
@@ -579,7 +579,7 @@ moveKeyCtx	done	auto
 moveVertexAlongDirection	done	auto
 movieInfo	done	auto
 multiProfileBirailSurface	done	auto
-multiTouch	missing	
+multiTouch	done	auto
 mute	done	auto
 nBase	missing	
 nParticle	done	auto
@@ -631,7 +631,7 @@ orbitCtx	done	auto
 orientConstraint	done	auto
 outlinerEditor	done	auto
 outlinerPanel	done	auto
-outputWindow	missing	
+outputWindow	done	auto
 overrideModifier	done	auto
 paintEffectsDisplay	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 pairBlend	done	auto
@@ -974,12 +974,12 @@ setKeyCtx	done	auto
 setKeyPath	done	auto
 setKeyframe	done	auto
 setKeyframeBlendshapeTargetWts	done	auto
-setMenuMode	missing	
+setMenuMode	done	auto
 setNodeTypeFlag	done	auto
 setParent	done	auto
 setParticleAttr	done	auto
 setRenderPassType	missing	
-setStartupMessage	missing	
+setStartupMessage	done	auto
 setToolTo	done	auto
 setUITemplate	done	auto
 setXformManip	done	auto

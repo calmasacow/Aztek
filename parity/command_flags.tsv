@@ -10579,20 +10579,20 @@ dynParticleCtx	upperZ	missing
 dynParticleCtx	urx	missing	
 dynParticleCtx	ury	missing	
 dynParticleCtx	urz	missing	
-dynPref	ac	missing	
-dynPref	autoCreate	missing	
-dynPref	ec	missing	
-dynPref	echoCollision	missing	
-dynPref	q	missing	
-dynPref	query	missing	
-dynPref	rf	missing	
-dynPref	rt	missing	
-dynPref	runupFrom	missing	
-dynPref	runupToCurrentTime	missing	
-dynPref	saveOnQuit	missing	
-dynPref	saveRuntimeState	missing	
-dynPref	sq	missing	
-dynPref	sr	missing	
+dynPref	ac	done	auto
+dynPref	autoCreate	done	auto
+dynPref	ec	done	auto
+dynPref	echoCollision	done	auto
+dynPref	q	done	auto
+dynPref	query	done	auto
+dynPref	rf	done	auto
+dynPref	rt	done	auto
+dynPref	runupFrom	done	auto
+dynPref	runupToCurrentTime	done	auto
+dynPref	saveOnQuit	done	auto
+dynPref	saveRuntimeState	done	auto
+dynPref	sq	done	auto
+dynPref	sr	done	auto
 editDisplayLayerGlobals	baseId	done	auto
 editDisplayLayerGlobals	bi	done	auto
 editDisplayLayerGlobals	cdl	done	auto
@@ -13936,16 +13936,16 @@ hardenPointCurve	q	done	auto
 hardenPointCurve	query	done	auto
 hardenPointCurve	replaceOriginal	done	auto
 hardenPointCurve	rpo	done	auto
-hardware	brd	missing	
-hardware	brdType	missing	
-hardware	cpu	missing	
-hardware	cpuType	missing	
-hardware	gfx	missing	
-hardware	graphicsType	missing	
-hardware	megaHertz	missing	
-hardware	mhz	missing	
-hardware	npr	missing	
-hardware	numProcessors	missing	
+hardware	brd	done	auto
+hardware	brdType	done	auto
+hardware	cpu	done	auto
+hardware	cpuType	done	auto
+hardware	gfx	done	auto
+hardware	graphicsType	done	auto
+hardware	megaHertz	done	auto
+hardware	mhz	done	auto
+hardware	npr	done	auto
+hardware	numProcessors	done	auto
 hardwareRenderPanel	cam	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hardwareRenderPanel	camera	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 hardwareRenderPanel	control	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -19979,14 +19979,14 @@ moduleInfo	p	done	auto
 moduleInfo	path	done	auto
 moduleInfo	v	done	auto
 moduleInfo	version	done	auto
-mouse	enableScrollWheel	missing	
-mouse	esw	missing	
-mouse	mbs	missing	
-mouse	mbt	missing	
-mouse	mouseButtonTracking	missing	
-mouse	mouseButtonTrackingStatus	missing	
-mouse	scrollWheelStatus	missing	
-mouse	sws	missing	
+mouse	enableScrollWheel	done	auto
+mouse	esw	done	auto
+mouse	mbs	done	auto
+mouse	mbt	done	auto
+mouse	mouseButtonTracking	done	auto
+mouse	mouseButtonTrackingStatus	done	auto
+mouse	scrollWheelStatus	done	auto
+mouse	sws	done	auto
 movIn	f	done	auto
 movIn	file	done	auto
 movIn	st	done	auto
@@ -20151,12 +20151,12 @@ multiProfileBirailSurface	tm	done	auto
 multiProfileBirailSurface	tp1	done	auto
 multiProfileBirailSurface	tp2	done	auto
 multiProfileBirailSurface	transformMode	done	auto
-multiTouch	g	missing	
-multiTouch	gestures	missing	
-multiTouch	q	missing	
-multiTouch	query	missing	
-multiTouch	t	missing	
-multiTouch	trackpad	missing	
+multiTouch	g	done	auto
+multiTouch	gestures	done	auto
+multiTouch	q	done	auto
+multiTouch	query	done	auto
+multiTouch	t	done	auto
+multiTouch	trackpad	done	auto
 mute	d	done	auto
 mute	disable	done	auto
 mute	f	done	auto
@@ -22173,10 +22173,10 @@ outlinerPanel	unParent	done	auto
 outlinerPanel	up	done	auto
 outlinerPanel	useTemplate	done	auto
 outlinerPanel	ut	done	auto
-outputWindow	q	missing	
-outputWindow	query	missing	
+outputWindow	q	done	auto
+outputWindow	query	done	auto
 outputWindow	s	missing	
-outputWindow	show	missing	
+outputWindow	show	done	auto
 overrideModifier	cl	done	auto
 overrideModifier	clear	done	auto
 overrideModifier	p	done	auto

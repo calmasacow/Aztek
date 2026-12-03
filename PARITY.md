@@ -5517,3 +5517,8 @@ scenes: the same picture but for line edges.
   (Curves > Scale Curvature: scale factor, max curvature), each with its option box. Both move the CVs toward or away
   from the line between a curve's end CVs, worked out here; the reference's own shaping and optionVar names are
   unchecked.
+- 03/12/2026: hardware (-cpuType, -megaHertz, -numProcessors, -graphicsType, -brdType, read from the system), mouse
+  (scroll wheel and button tracking settings), multiTouch (-gestures, -trackpad), outputWindow (-show, -q -show),
+  setStartupMessage, setMenuMode (onto menuSet -currentMenuSet) and dynPref (the dynamics preferences, kept in
+  optionVars). mouse, multiTouch and outputWindow keep their settings without changing how the interface behaves;
+  hardware's no-flag answer and the defaults are Aztek's own. Unchecked against the reference.
