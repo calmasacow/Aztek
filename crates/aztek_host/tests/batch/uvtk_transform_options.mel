@@ -1,0 +1,54 @@
+// uvTkBuildTransformOptions through the bundled script, with no display: the pivot, rotate, scale, flip and texel
+// density actions and the optionVars.
+
+source uvTkBuildTransformOptions;
+uvTkSetTransformOptionVars 1;
+
+polyPlane -n p -sx 1 -sy 1;
+select -r p.map[0] p.map[1] p.map[2] p.map[3];
+performPivotCycle "top left";
+float $pivot[] = `uvTkGetUVPivot`;
+if ($pivot[1] < 0.99)
+    error "performPivotCycle did not put the pivot at the top.";
+performResetPivot;
+$pivot = `uvTkGetUVPivot`;
+if ($pivot[0] != 0.5 || $pivot[1] != 0.5)
+    error "performResetPivot did not centre the pivot.";
+
+float $before[] = `polyEditUV -q p.map[0]`;
+uvTkDoRotate 0 90;
+float $after[] = `polyEditUV -q p.map[0]`;
+if ($before[0] == $after[0] && $before[1] == $after[1])
+    error "uvTkDoRotate did not turn the UVs.";
+
+optionVar -floatValue uvTkScaleFactor 2;
+$before = `polyEditUV -q p.map[0]`;
+uvTkDoScale 0;
+$after = `polyEditUV -q p.map[0]`;
+if ($before[0] == $after[0] && $before[1] == $after[1])
+    error "uvTkDoScale did not scale the UVs.";
+
+uvTkDoFlipUVs 0;
+uvTkDoGetTexelDensity;
+if (`optionVar -q uvTkLastTexelDensity` <= 0)
+    error "uvTkDoGetTexelDensity did not read a density.";
+optionVar -floatValue uvTkTexelDensity 256;
+uvTkDoSetTexelDensity;
+uvTkDoGetTexelDensity;
+if (`optionVar -q uvTkLastTexelDensity` < 255)
+    error "uvTkDoSetTexelDensity did not set the density.";
+
+window -title "UV Toolkit" uvTkBatchWindow;
+uvTkBuildTransformOptions "";
+if (!`floatField -exists uvTkRotateFactorControl`)
+    error "uvTkBuildTransformOptions did not build its controls.";
+floatField -e -value 30 uvTkRotateFactorControl;
+uvTkRotateFactorChangeCB;
+if (`optionVar -q uvTkRotateFactor` != 30)
+    error "uvTkRotateFactorChangeCB did not keep the factor.";
+uvTkUpdateTransformOptions;
+uvTkSaveToogleFloatValue "uvTkRotateFactor";
+uvTkToogleFloatValue "uvTkRotateFactor";
+uvTkResetTransformToolSettings;
+if (`optionVar -q uvTkRotateFactor` != 15)
+    error "uvTkResetTransformToolSettings did not reset the factor.";
