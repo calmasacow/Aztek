@@ -1,0 +1,361 @@
+// statusLine: the status line's callbacks and its icon, mask, make-live, workspace and quick-field controls. The
+// procedures read and write optionVars and touch the named controls only when they exist, so the same file works
+// before the main window has built every part.
+
+proc int statusGetInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string statusGetString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc int statusToggle(string $name, int $arg)
+{
+    int $value = statusGetInt($name, 0);
+    if ($arg >= 0) {
+        $value = $arg;
+    } else {
+        $value = $value == 0 ? 1 : 0;
+    }
+    optionVar -intValue $name $value;
+    return $value;
+}
+
+global proc changeSelectMode(string $mode)
+{
+    string $flag = $mode;
+    if (`substring $mode 1 1` == "-") {
+        $flag = `substring $mode 2 (size($mode))`;
+    }
+    if ($flag != "hierarchical" && $flag != "object" && $flag != "component" && $flag != "preset") {
+        warning ("changeSelectMode: no selection mode " + $mode + ".");
+        return;
+    }
+    eval ("selectMode -" + $flag);
+}
+
+// A close button on a form or a tab.
+global proc addCloseButton(string $windowName, string $formLayout, string $tabLayout)
+{
+    string $button = "statusLineCloseButton";
+    if (`control -exists $button`) {
+        return;
+    }
+    setParent $formLayout;
+    button -label "Close" -command ("deleteUI " + $windowName) $button;
+}
+
+// The make-live entries, each with its add command.
+global proc addMakeLiveEntries(string $menu, string $list[], int $slotId, int $addCmd)
+{
+    setParent -menu $menu;
+    int $at = 0;
+    while ($at < size($list)) {
+        menuItem -label $list[$at] -command ("makeLive -e -addObjects " + $list[$at]);
+        $at++;
+    }
+}
+
+global proc createMakeLiveAddRemoveMenu(string $parent)
+{
+    if (!`menu -exists $parent`) {
+        menu $parent;
+    }
+    setParent -menu $parent;
+    menuItem -label "Add Selected" -command "statusLineAddSelToLive";
+    menuItem -label "Remove Selected" -command "statusLineRemoveSelFromLive";
+}
+
+global proc createMaskPopup(string $selectionGrp)
+{
+    if (!`popupMenu -exists $selectionGrp`) {
+        popupMenu $selectionGrp;
+    }
+    setParent -menu $selectionGrp;
+    menuItem -label "All Objects On" -command "selObjectMasksAllOn 1";
+    menuItem -label "All Objects Off" -command "selObjectMasksAllOn 0";
+    menuItem -divider true;
+    menuItem -label "All Components On" -command "selComponentMasksAllOn 1";
+    menuItem -label "All Components Off" -command "selComponentMasksAllOn 0";
+}
+
+global proc onSetCurrentLayout(string $layoutName)
+{
+    optionVar -stringValue statusLineCurrentLayout $layoutName;
+}
+
+global proc onWorkspaceSelection()
+{
+    string $workspace = statusGetString("statusLineWorkspace", "Default");
+    optionVar -stringValue statusLineCurrentWorkspace $workspace;
+}
+
+global proc quickRename()
+{
+    string $selected[] = `ls -sl`;
+    if (size($selected) == 0) {
+        return;
+    }
+    string $oldName = $selected[0];
+    string $newName = `promptDialog -title "Rename" -message "New name" -text $oldName -button "Rename" -button "Cancel" -defaultButton "Rename" -cancelButton "Cancel"`;
+    if ($newName == "Rename") {
+        string $entered = `promptDialog -query -text`;
+        if ($entered != "" && $entered != $oldName) {
+            catchQuiet(`rename $entered`);
+        }
+    }
+}
+
+global proc quickWildcardSelect()
+{
+    string $pattern = "";
+    if (`control -exists statusLineInputField`) {
+        $pattern = `textField -query -text statusLineInputField`;
+    } else {
+        $pattern = statusGetString("statusLineInputField", "*");
+    }
+    if ($pattern != "") {
+        catchQuiet(`select -r $pattern`);
+    }
+}
+
+global proc setEditMode()
+{
+    if (`exists ctxEditMode`) {
+        ctxEditMode;
+    }
+}
+
+global proc setHierSelectMode(string $mode)
+{
+    if ($mode == "hierarchical" || $mode == "hierarchy") {
+        selectMode -hierarchical;
+    } else {
+        selectMode -object;
+    }
+    optionVar -stringValue statusLineSelectionMode $mode;
+}
+
+global proc setQuickFieldMode(string $mode)
+{
+    optionVar -stringValue statusLineQuickFieldMode $mode;
+    if (`control -exists statusLineInputField`) {
+        textField -edit -text "" statusLineInputField;
+    }
+}
+
+global proc statusLineAddSelToLive()
+{
+    string $selected[] = `ls -sl`;
+    if (size($selected) > 0) {
+        eval ("makeLive -e -addObjects " + stringArrayToString($selected, " "));
+    }
+}
+
+global proc statusLineBuildMakeLiveMenu(string $menu)
+{
+    if (!`menu -exists $menu`) {
+        menu $menu;
+    }
+    setParent -menu $menu;
+    menu -edit -deleteAllItems $menu;
+    string $live[] = `makeLive -query`;
+    int $at = 0;
+    while ($at < size($live)) {
+        menuItem -label $live[$at];
+        $at++;
+    }
+    if (size($live) == 0) {
+        menuItem -label "Nothing Live" -enable false;
+    }
+}
+
+global proc statusLineRemoveSelFromLive()
+{
+    string $selected[] = `ls -sl`;
+    if (size($selected) > 0) {
+        eval ("makeLive -e -removeObjects " + stringArrayToString($selected, " "));
+    }
+}
+
+global proc statusLineSetMakeLive()
+{
+    string $selected[] = `ls -sl`;
+    if (size($selected) > 0) {
+        eval ("makeLive " + stringArrayToString($selected, " "));
+    }
+}
+
+global proc statusLineToggleLive()
+{
+    string $live[] = `makeLive -query`;
+    if (size($live) > 0) {
+        makeLive -none;
+    } else {
+        statusLineSetMakeLive();
+    }
+    statusLineUpdateMakeLive();
+}
+
+global proc statusLineUpdateInputField()
+{
+    if (`control -exists statusLineInputField`) {
+        string $selected[] = `ls -sl`;
+        textField -edit -text (size($selected) > 0 ? $selected[0] : "") statusLineInputField;
+    }
+}
+
+global proc statusLineUpdateMakeLive()
+{
+    optionVar -intValue statusLineLiveCount (size(`makeLive -query`));
+    if (`menu -exists statusLineMakeLiveMenu`) {
+        statusLineBuildMakeLiveMenu("statusLineMakeLiveMenu");
+    }
+}
+
+global proc statusLineUpdateVPPaused()
+{
+    optionVar -intValue statusLineVPPaused (statusGetInt("statusLineVPPaused", 0));
+}
+
+global proc int statusLineVisibilityStateChange(int $newState, string $layout)
+{
+    optionVar -intValue ("statusLineVisible_" + $layout) $newState;
+    if (`control -exists $layout`) {
+        control -edit -visible ($newState != 0) $layout;
+    }
+    return $newState;
+}
+
+global proc symModelingOptionsChangedCB()
+{
+    optionVar -intValue statusLineSymmetry (statusGetInt("statusLineSymmetry", 0));
+    updateSelectionIcons(statusGetString("statusLineSelectionMode", "object"));
+}
+
+global proc toggleChannelsLayersButtons()
+{
+    int $value = statusToggle("statusLineChannelsLayers", -1);
+    if (`control -exists statusLineChannelsLayersButton`) {
+        control -edit -enable ($value != 0) statusLineChannelsLayersButton;
+    }
+}
+
+proc statusToggleControl(string $name, int $arg, string $control)
+{
+    int $value = statusToggle($name, $arg);
+    if (`control -exists $control`) {
+        control -edit -enable ($value != 0) $control;
+    }
+}
+
+global proc toggleFileIcons(int $arg) { statusToggleControl("statusLineFileIcons", $arg, "statusLineFileIcons"); }
+global proc toggleHighlightSelectIcon() { statusToggleControl("statusLineHighlightSelect", -1, "statusLineHighlightSelect"); }
+global proc toggleHistoryIcons(int $arg) { statusToggleControl("statusLineHistoryIcons", $arg, "statusLineHistoryIcons"); }
+global proc toggleInputField(int $arg) { statusToggleControl("statusLineInputFieldVisible", $arg, "statusLineInputField"); }
+global proc toggleIPMButton(int $arg) { statusToggleControl("statusLineIPMButton", $arg, "statusLineIPMButton"); }
+global proc toggleRenderIcons(int $arg) { statusToggleControl("statusLineRenderIcons", $arg, "statusLineRenderIcons"); }
+global proc toggleSelectionSetIcons(int $arg) { statusToggleControl("statusLineSelectionSetIcons", $arg, "statusLineSelectionSetIcons"); }
+global proc toggleSelectMaskIcons(int $arg) { statusToggleControl("statusLineSelectMaskIcons", $arg, "statusLineSelectMaskIcons"); }
+global proc toggleSelectModeIcons(int $arg) { statusToggleControl("statusLineSelectModeIcons", $arg, "statusLineSelectModeIcons"); }
+global proc toggleSnapIcons(int $arg) { statusToggleControl("statusLineSnapIcons", $arg, "statusLineSnapIcons"); }
+global proc toggleSymmetryIcons(int $arg) { statusToggleControl("statusLineSymmetryIcons", $arg, "statusLineSymmetryIcons"); }
+
+global proc updateComponentSelectionMasks()
+{
+    string $masks[] = { "vertex", "edge", "facet", "puv", "pvf" };
+    for ($mask in $masks) {
+        updateSelectTypeItemState("component", $mask);
+    }
+}
+
+global proc updateConstructionHistory()
+{
+    optionVar -intValue statusLineConstructionHistory (statusGetInt("statusLineConstructionHistory", 1));
+}
+
+global proc updateHighlightSelectIcon()
+{
+    optionVar -intValue statusLineHighlightSelectIcon (statusGetInt("statusLineHighlightSelect", 0));
+}
+
+global proc updateLockSelectionIcon()
+{
+    optionVar -intValue statusLineLockSelectionIcon (statusGetInt("statusLineLockSelection", 0));
+}
+
+global proc updateMenuMode()
+{
+    optionVar -stringValue statusLineMenuMode (statusGetString("statusLineMenuMode", "Modeling"));
+}
+
+global proc updateObjectSelectionMasks()
+{
+    string $masks[] = { "joint", "mesh", "nurbsCurve", "nurbsSurface", "locator", "light", "camera" };
+    for ($mask in $masks) {
+        updateSelectTypeItemState("object", $mask);
+    }
+}
+
+global proc updateSelectionIcons(string $selectMode)
+{
+    optionVar -stringValue statusLineSelectionMode $selectMode;
+    updateSelectionModeIcons();
+}
+
+global proc updateSelectionModeIcons()
+{
+    string $mode = statusGetString("statusLineSelectionMode", "object");
+    string $modes[] = { "object", "hierarchical", "component" };
+    for ($each in $modes) {
+        string $item = "statusLineSelectMode" + $each;
+        if (`menuItem -exists $item`) {
+            menuItem -edit -checkBox ($each == $mode) $item;
+        }
+    }
+}
+
+global proc updateSelectTypeItemState(string $maskGroup, string $selTypeName)
+{
+    string $item = "statusLineMask_" + $maskGroup + "_" + $selTypeName;
+    if (`menuItem -exists $item`) {
+        int $on = 0;
+        catchQuiet($on = `selectType -query -$selTypeName`);
+        menuItem -edit -checkBox $on $item;
+    }
+}
+
+global proc updateSnapMasks()
+{
+    optionVar -intValue statusLineSnapMasks (statusGetInt("statusLineSnapMasks", 0));
+}
+
+global proc updateStatusLineRendererSpecificUI()
+{
+    optionVar -stringValue statusLineRenderer (statusGetString("statusLineRenderer", "Viewport 2.0"));
+}
+
+global proc updateWorkspacesList()
+{
+    string $list = statusGetString("statusLineWorkspaces", "Default");
+    if (`control -exists statusLineWorkspaceMenu`) {
+        optionMenu -edit -value $list statusLineWorkspaceMenu;
+    }
+}
+
+global proc workingMode(string $menuSet)
+{
+    optionVar -stringValue statusLineWorkingMenuSet $menuSet;
+    if (`exists setMenuMode`) {
+        eval ("setMenuMode \"" + $menuSet + "\"");
+    }
+}
