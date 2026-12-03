@@ -268,6 +268,9 @@ public:
     static MMayaState mayaState(MStatus* status = 0);
     static int apiVersion();
     static MString mayaVersion();
+    static MString getAbsolutePathToResources();
+    static bool isDefaultLanguage();
+    static MString getUILanguage();
     static MString mayaName();
     static MString defaultErrorLogPathName(MStatus* status = 0);
     static bool optionVarIntValue(const MString& name, bool* exists = 0);
