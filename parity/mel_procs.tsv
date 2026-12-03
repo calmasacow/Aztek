@@ -6645,7 +6645,7 @@ equiv	int	float $value, float $target, float $tolerance	includeShatterEffectsGlo
 equivalent	int	float $a, float $b	equivalent.mel	done	native command
 equivalentTol	int	float $a, float $b, float $tol	equivalentTol.mel	done	native command
 errAttrLocked		string $attrName	AEcameraTemplateCommon.mel	missing	
-errorNotFlowObject		string $object	includeSurfaceFlowGlobals.mel	missing	
+errorNotFlowObject		string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
 escapeCurrentTool			escapeCurrentTool.mel	missing	
 eventCentricInteractionEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 eventCentricSingleNodeRelationship		string $eventName, string $actionName	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
@@ -8903,7 +8903,7 @@ importSkinWeightMap	int	int $filterSelected, string $fileName, string $fileType	
 importWorkspaceFiles			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 includeEffectsGlobals			includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 includeShatterEffectsGlobals			includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
-includeSurfaceFlowGlobals			includeSurfaceFlowGlobals.mel	missing	
+includeSurfaceFlowGlobals			includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
 increaseTraversalDepth		string $editor	hyperGraphDepthControl.mel	missing	
 incrementalSaveProcessPath	string[]		incrementalSaveProcessPath.mel	missing	
 incrementalSaveScene			incrementalSaveScene.mel	missing	
@@ -9525,29 +9525,29 @@ loopBrushAnimCallback		string $parent, int $doIt	performLoopBrushAnim.mel	n/a	ou
 loopBrushAnimSetup		string $parent, int $forceFactorySettings	performLoopBrushAnim.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 lsImageFiles	string[]		imageFileFilter.mel	missing	
 lsType	string[]	string $type	lsType.mel	done	native command
-main_deleteSurfaceFlow		string $flow, int $deleteParticle	includeSurfaceFlowGlobals.mel	missing	
-main_deleteSurfaceFlows		int $deleteFlow, int $deleteParticle	includeSurfaceFlowGlobals.mel	missing	
-main_flowAlongSurface	string	string $name, string $flowObject, string $existingParticleObject, int $createParticleObject, float $lifespan, string $type, int $controlResolution, int $subControlResolution, int $manipResolution, float $goalWeight, float $emitterRate, float $minAgeRatio, float $maxAgeRatio	includeSurfaceFlowGlobals.mel	missing	
-main_flowAlongSurfaces	string[]	string $name, int $createParticle, float $lifespan, int $createParticleForEachFlow, string $type, int $controlResolution, int $subControlResolution, int $manipResolution, float $goalWeight, float $emitterRate, float $minAgeRatio, float $maxAgeRatio	includeSurfaceFlowGlobals.mel	missing	
-main_isParticleInSurfaceFlow	int	string $object, string $particle	includeSurfaceFlowGlobals.mel	missing	
-main_isSurfaceFlow	int	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_removeParticleFromSurfaceFlow		string $flow, string $particleShape	includeSurfaceFlowGlobals.mel	missing	
-main_removeParticlesFromSurfaceFlow		string $flow	includeSurfaceFlowGlobals.mel	missing	
-main_selectedSurfaceFlows	string[]		includeSurfaceFlowGlobals.mel	missing	
-main_selectedSurfaceFlowsAndSurfaces	string[]		includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowActualSurface	string	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowEdgeCurves	string[]	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowEmitter	string	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowGoal	string	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowLofts	string[]	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowManips	string[]	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowMaxCurves	string[]	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowMinCurves	string[]	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowParticles	string[]	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowRamps	string[]	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowReferenceSurface	string	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowResolutionPlanes	string[]	string $object	includeSurfaceFlowGlobals.mel	missing	
-main_surfaceFlowsDrivingParticle	string[]	string $particle	includeSurfaceFlowGlobals.mel	missing	
+main_deleteSurfaceFlow		string $flow, int $deleteParticle	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_deleteSurfaceFlows		int $deleteFlow, int $deleteParticle	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_flowAlongSurface	string	string $name, string $flowObject, string $existingParticleObject, int $createParticleObject, float $lifespan, string $type, int $controlResolution, int $subControlResolution, int $manipResolution, float $goalWeight, float $emitterRate, float $minAgeRatio, float $maxAgeRatio	includeSurfaceFlowGlobals.mel	partial	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs; docs/SCRIPT_GAPS.md: needs the surfaceFlow command; a flow is a transform with attributes and host particles, emitter, curves, lofts and ramps
+main_flowAlongSurfaces	string[]	string $name, int $createParticle, float $lifespan, int $createParticleForEachFlow, string $type, int $controlResolution, int $subControlResolution, int $manipResolution, float $goalWeight, float $emitterRate, float $minAgeRatio, float $maxAgeRatio	includeSurfaceFlowGlobals.mel	partial	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs; docs/SCRIPT_GAPS.md: needs the surfaceFlow command; each flow is the same transform network
+main_isParticleInSurfaceFlow	int	string $object, string $particle	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_isSurfaceFlow	int	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_removeParticleFromSurfaceFlow		string $flow, string $particleShape	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_removeParticlesFromSurfaceFlow		string $flow	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_selectedSurfaceFlows	string[]		includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_selectedSurfaceFlowsAndSurfaces	string[]		includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_surfaceFlowActualSurface	string	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_surfaceFlowEdgeCurves	string[]	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_surfaceFlowEmitter	string	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_surfaceFlowGoal	string	string $object	includeSurfaceFlowGlobals.mel	partial	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs; docs/SCRIPT_GAPS.md: needs the goal command; a locator stands in for the goal object
+main_surfaceFlowLofts	string[]	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_surfaceFlowManips	string[]	string $object	includeSurfaceFlowGlobals.mel	partial	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs; docs/SCRIPT_GAPS.md: needs the surfaceFlow manipulators; locators stand in for them
+main_surfaceFlowMaxCurves	string[]	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_surfaceFlowMinCurves	string[]	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_surfaceFlowParticles	string[]	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_surfaceFlowRamps	string[]	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_surfaceFlowReferenceSurface	string	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_surfaceFlowResolutionPlanes	string[]	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
+main_surfaceFlowsDrivingParticle	string[]	string $particle	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
 mainPaneStateCallback		string $objectName	mainPaneStateCallback.mel	missing	
 mainPaneStateCallbackSave		string $objectName	mainPaneStateCallback.mel	missing	
 maintainActiveChangeSelectMode		string $item, int $defaultItem	dagMenuProc.mel	missing	
@@ -14118,7 +14118,7 @@ surfaceFlowRamps	string[]	string $object	surfaceFlowRamps.mel	missing
 surfaceFlowReferenceSurface	string	string $object	surfaceFlowReferenceSurface.mel	missing	
 surfaceFlowResolutionPlanes	string[]	string $object	surfaceFlowResolutionPlanes.mel	missing	
 surfaceFlowsDrivingParticle	string[]	string $particle	surfaceFlowsDrivingParticle.mel	missing	
-surfaceFlowTag	string	string $object	includeSurfaceFlowGlobals.mel	missing	
+surfaceFlowTag	string	string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
 surfaceSamplerFileDialogCB		int $index, int $usesMentalRay, string $filename, string $fileType	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 surfaceSamplerFileFormatChangeCB		int $index, int $usesMentalRay, int $updateFilename	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 surfaceSamplerFileNameCB		int $index, int $usesMentalRay, string $filename	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold

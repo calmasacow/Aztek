@@ -424,3 +424,6 @@ the script uses it.
 - hyperShadePanel: EditTexture, hyperShadeEditTexture: the host has no texture editor tied to a shading node; the node is recorded and the UV editor opens
 - hyperShadePanel: hypershadeOpenModelEditorWindow, hypershadeOpenSpreadSheetWindow, hypershadeOpenShaderSourceWindow, hypershadeOpenFragmentSourceWindow: the host has no window command for these editors; script windows with a model panel, spreadsheet or source field stand in
 - hyperShadePanel: shaderballRendererMenuChanged, shaderBallRendererMenuUpdate, shaderballGeometryMenuChanged, shaderballGeometryUpdate: Aztek's Material Viewer renders its own swatches and does not expose renderer or geometry controls; the menus and state are kept but no renderer is retargeted
+- includeSurfaceFlowGlobals: main_flowAlongSurface, main_flowAlongSurfaces: the host has no surfaceFlow command or surfaceFlow node; a flow is a transform with its own attributes, using host particles, a surf emitter, curves, a loft, a ramp and nurbs planes for the pieces
+- includeSurfaceFlowGlobals: main_surfaceFlowGoal: the host has no goal command; a locator stands in for the goal object
+- includeSurfaceFlowGlobals: main_surfaceFlowManips: the host has no surfaceFlow manipulator objects; locators stand in for them
