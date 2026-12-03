@@ -75,3 +75,38 @@ fn policy_files() {
     assert_eq!(ok(&mut c, "colorManagementPrefs -q -colorManagePots;"), json!(false));
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn file_rules() {
+    let mut c = Core::new();
+    ok(&mut c, "colorManagementFileRules -e -restoreDefaults;");
+    assert_eq!(ok(&mut c, "colorManagementFileRules -q -listRules;"), json!(["Default"]));
+    assert_eq!(ok(&mut c, "colorManagementFileRules -evaluate \"/textures/wood_albedo.png\";"), json!("sRGB"));
+    ok(&mut c, "colorManagementFileRules -addRule \"EXR\" -extension \"exr\" -pattern \"*\" -colorSpace \"scene-linear Rec.709-sRGB\";");
+    ok(&mut c, "colorManagementFileRules -addRule \"Rough\" -extension \"*\" -pattern \"*_rough*\" -colorSpace \"Raw\";");
+    assert_eq!(ok(&mut c, "colorManagementFileRules -q -listRules;"), json!(["Rough", "EXR", "Default"]));
+    assert_eq!(ok(&mut c, "colorManagementFileRules -evaluate \"/textures/sky.exr\";"), json!("scene-linear Rec.709-sRGB"));
+    assert_eq!(ok(&mut c, "colorManagementFileRules -evaluate \"/textures/metal_rough.exr\";"), json!("Raw"));
+    ok(&mut c, "colorManagementFileRules -down \"Rough\";");
+    assert_eq!(ok(&mut c, "colorManagementFileRules -q -listRules;"), json!(["EXR", "Rough", "Default"]));
+    assert_eq!(ok(&mut c, "colorManagementFileRules -evaluate \"/textures/metal_rough.exr\";"), json!("scene-linear Rec.709-sRGB"));
+    ok(&mut c, "colorManagementFileRules -e -colorSpace \"ACEScg\" EXR;");
+    assert_eq!(ok(&mut c, "colorManagementFileRules -q -colorSpace EXR;"), json!("ACEScg"));
+    assert_eq!(ok(&mut c, "colorManagementFileRules -q -extension EXR;"), json!("exr"));
+    ok(&mut c, "colorManagementFileRules -remove \"Rough\";");
+    assert!(c.mel_checked("colorManagementFileRules -remove \"Default\";").is_err());
+    assert_eq!(ok(&mut c, "colorManagementFileRules -q -listRules;"), json!(["EXR", "Default"]));
+    let spaces = strings(ok(&mut c, "colorManagementFileRules -q -colorSpaceNames;"));
+    assert!(spaces.iter().any(|s| s == "Raw"));
+    ok(&mut c, "colorManagementFileRules -e -restoreDefaults;");
+}
+
+#[test]
+fn convert_to_display() {
+    let mut c = Core::new();
+    ok(&mut c, "colorManagementPrefs -e -cmEnabled true -viewTransformName \"Un-tone-mapped (sRGB)\" -renderingSpaceName \"scene-linear Rec.709-sRGB\";");
+    let v: Vec<f64> = serde_json::from_value(ok(&mut c, "colorManagementConvert -toDisplaySpace 0.18 0.18 0.18;")).unwrap();
+    // Linear 0.18 through the sRGB curve is near 0.46.
+    assert!((v[0] - 0.46).abs() < 0.02, "{v:?}");
+    ok(&mut c, "colorManagementPrefs -e -restoreDefaults;");
+}

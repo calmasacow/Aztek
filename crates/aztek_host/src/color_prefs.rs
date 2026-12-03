@@ -4,6 +4,9 @@
 //! reference's where it has one for a space, display or view. The settings that are not the scene's (the policy file,
 //! colour managing pots and all nodes, OCIO rules, popups on error) are kept for the session; -exportPolicy writes the
 //! scene's settings and those to a file in Aztek's own format and -loadPolicy reads one back.
+//!
+//! colorManagementFileRules: the rules that pick an image's colour space from its path, tried in order with the
+//! Default rule last. colorManagementConvert: a colour through the view transform.
 
 use std::cell::RefCell;
 
@@ -303,7 +306,186 @@ fn f(n: &str, sh: &str, ty: ArgType) -> FlagDef {
     FlagDef::new(n, sh, ty, Value::Null, "")
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// colorManagementFileRules
+
+#[derive(Clone, Debug, PartialEq)]
+struct Rule {
+    name: String,
+    pattern: String,
+    extension: String,
+    space: String,
+}
+
+fn default_rules() -> Vec<Rule> {
+    vec![Rule { name: "Default".into(), pattern: "*".into(), extension: "*".into(), space: "sRGB".into() }]
+}
+
+thread_local! {
+    static RULES: RefCell<(Vec<Rule>, bool, Option<Vec<Rule>>)> = RefCell::new((default_rules(), true, None));
+}
+
+fn rules() -> Vec<Rule> {
+    RULES.with(|r| r.borrow().0.clone())
+}
+
+/// The colour space the rules give a path: the first rule whose pattern and extension both match.
+fn evaluate(path: &str) -> String {
+    let path = path.replace('\\', "/");
+    let leaf = path.rsplit('/').next().unwrap_or(&path).to_string();
+    let ext = leaf.rsplit_once('.').map(|(_, e)| e.to_string()).unwrap_or_default();
+    let glob = |p: &str, t: &str| aztek_scene::ref_core::glob(&p.to_ascii_lowercase(), &t.to_ascii_lowercase());
+    for r in rules() {
+        let pattern_ok = glob(&r.pattern, &path) || glob(&r.pattern, &leaf);
+        let ext_ok = glob(r.extension.trim_start_matches('.'), &ext);
+        if pattern_ok && ext_ok {
+            return r.space;
+        }
+    }
+    "sRGB".into()
+}
+
+fn file_rules(s: &mut Session, a: &Args) -> CmdResult {
+    let name = a.positional.first().map(text);
+    if a.bool("query") {
+        let asked: Vec<String> = a.get("queried").and_then(Value::as_array).map(|q| q.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
+        let key = asked.into_iter().next().or_else(|| a.flags.keys().find(|k| !matches!(k.as_str(), "query" | "queried")).cloned()).unwrap_or_default();
+        let m = management(s);
+        return Ok(match key.as_str() {
+            "enabled" => json!(RULES.with(|r| r.borrow().1)),
+            "colorSpaceNames" => json!(m.spaces().into_iter().map(|x| x.name).collect::<Vec<_>>()),
+            "colorSpaceFamilies" => {
+                let mut f: Vec<String> = Vec::new();
+                for x in m.spaces() {
+                    if !f.contains(&x.family) {
+                        f.push(x.family);
+                    }
+                }
+                json!(f)
+            }
+            "colorSpaceDescription" => {
+                let n = a.get("colorSpaceDescription").filter(|v| v.is_string()).map(text).or(name).unwrap_or_default();
+                json!(m.spaces().into_iter().find(|x| x.name == n).map(|x| x.description).unwrap_or_default())
+            }
+            "listRules" => json!(rules().into_iter().map(|r| r.name).collect::<Vec<_>>()),
+            "evaluate" => {
+                let p = a.get("evaluate").filter(|v| v.is_string()).map(text).or(name).unwrap_or_default();
+                json!(evaluate(&p))
+            }
+            "pattern" | "extension" | "colorSpace" => {
+                let Some(n) = name else { fail!("colorManagementFileRules: name a rule.") };
+                let Some(r) = rules().into_iter().find(|r| r.name == n) else { fail!("colorManagementFileRules: no rule {n}.") };
+                json!(match key.as_str() {
+                    "pattern" => r.pattern,
+                    "extension" => r.extension,
+                    _ => r.space,
+                })
+            }
+            k => fail!("colorManagementFileRules: -q -{k} is not something it answers."),
+        });
+    }
+    if let Some(p) = a.get("evaluate").filter(|v| v.is_string()).map(text) {
+        return Ok(json!(evaluate(&p)));
+    }
+    if a.bool("listRules") {
+        return Ok(json!(rules().into_iter().map(|r| r.name).collect::<Vec<_>>()));
+    }
+    let given = |k: &str| a.get(k).filter(|v| v.is_string()).map(text);
+    RULES.with(|r| -> CmdResult {
+        let mut st = r.borrow_mut();
+        if a.bool("restoreDefaults") {
+            st.0 = default_rules();
+            st.1 = true;
+        }
+        if let Some(v) = a.get("enabled") {
+            st.1 = truth(v);
+        }
+        if a.bool("save") {
+            st.2 = Some(st.0.clone());
+        }
+        if a.bool("load") {
+            st.0 = st.2.clone().unwrap_or_else(default_rules);
+        }
+        if let Some(n) = given("addRule") {
+            if st.0.iter().any(|x| x.name == n) {
+                fail!("colorManagementFileRules: a rule {n} is already there.");
+            }
+            let rule = Rule { name: n, pattern: given("pattern").unwrap_or_else(|| "*".into()), extension: given("extension").unwrap_or_else(|| "*".into()), space: given("colorSpace").unwrap_or_else(|| "sRGB".into()) };
+            st.0.insert(0, rule);
+            return Ok(Value::Null);
+        }
+        if let Some(n) = given("remove") {
+            if n == "Default" {
+                fail!("colorManagementFileRules: the Default rule stays.");
+            }
+            let before = st.0.len();
+            st.0.retain(|x| x.name != n);
+            if st.0.len() == before {
+                fail!("colorManagementFileRules: no rule {n}.");
+            }
+        }
+        for (flag, up) in [("moveUp", true), ("down", false)] {
+            if let Some(n) = given(flag) {
+                let Some(i) = st.0.iter().position(|x| x.name == n) else { fail!("colorManagementFileRules: no rule {n}.") };
+                // The Default rule stays last.
+                let last = st.0.len() - 1;
+                if n != "Default" {
+                    if up && i > 0 {
+                        st.0.swap(i, i - 1);
+                    } else if !up && i + 1 < last {
+                        st.0.swap(i, i + 1);
+                    }
+                }
+            }
+        }
+        if ["pattern", "extension", "colorSpace"].iter().any(|k| given(k).is_some()) {
+            let Some(n) = name.clone() else { fail!("colorManagementFileRules: name a rule.") };
+            let Some(rule) = st.0.iter_mut().find(|x| x.name == n) else { fail!("colorManagementFileRules: no rule {n}.") };
+            if let Some(v) = given("pattern") {
+                rule.pattern = v;
+            }
+            if let Some(v) = given("extension") {
+                rule.extension = v;
+            }
+            if let Some(v) = given("colorSpace") {
+                rule.space = v;
+            }
+        }
+        Ok(Value::Null)
+    })
+}
+
+/// colorManagementConvert -toDisplaySpace r g b: the colour as the view transform shows it.
+fn convert(s: &mut Session, a: &Args) -> CmdResult {
+    let v: Vec<f64> = a.get("toDisplaySpace").map(|v| match v {
+        Value::Array(x) => x.iter().filter_map(Value::as_f64).collect(),
+        o => o.as_f64().into_iter().collect(),
+    }).unwrap_or_default();
+    let [r, g, b] = v[..] else { fail!("colorManagementConvert: -toDisplaySpace takes three values.") };
+    let mut c = [r as f32, g as f32, b as f32];
+    if let Some(p) = management(s).view_processor() {
+        p.apply_rgb(&mut c);
+    }
+    Ok(json!([c[0] as f64, c[1] as f64, c[2] as f64]))
+}
+
 pub fn register(s: &mut Session) {
+    let mut fr = Cmd::new(
+        "colorManagementFileRules",
+        "The rules that give images their colour space from their path: -addRule name with -pattern, -extension and -colorSpace, -remove, -moveUp, -down, -e a rule's settings, -evaluate path, -listRules, -enabled, -save, -load, -restoreDefaults; -q -colorSpaceNames and the like list the config's spaces.",
+        file_rules,
+    )
+    .positional("[rule]")
+    .undoable(false);
+    for (n, sh) in [("listRules", "lsr"), ("enabled", "ena"), ("save", "sav"), ("load", "ld"), ("restoreDefaults", "rde"), ("colorSpaceNames", "csn"), ("colorSpaceFamilies", "csf"), ("query", "q"), ("edit", "e")] {
+        fr = fr.flag(f(n, sh, ArgType::Bool));
+    }
+    for (n, sh) in [("addRule", "add"), ("remove", "rm"), ("moveUp", "up"), ("down", "dwn"), ("pattern", "pat"), ("extension", "ext"), ("colorSpace", "cs"), ("evaluate", "ev"), ("colorSpaceDescription", "csd")] {
+        fr = fr.flag(f(n, sh, ArgType::Any));
+    }
+    s.register(fr.flag(f("queried", "", ArgType::List)));
+    s.register(Cmd::new("colorManagementConvert", "-toDisplaySpace r g b: the colour through the scene's view transform, as the views show it.", convert).flag(f("toDisplaySpace", "tds", ArgType::Any).multi(3)).undoable(false));
+
     let mut c = Cmd::new(
         "colorManagementPrefs",
         "The scene's colour management: -cmEnabled, -cmConfigFileEnabled, -configFilePath, -renderingSpaceName, -viewTransformName (or -displayName and -viewName), the output transform flags for the renderer or, with -outputTarget playblast, playblasts. -q lists what the config offers: -renderingSpaceNames, -inputSpaceNames, -displayNames, -viewNames, -viewTransformNames, -outputTransformNames.",
