@@ -5423,3 +5423,5 @@ scenes: the same picture but for line edges.
   setIKFKJointRotations (in updateIKFKState.mel: the chain from the start joint to the effector's joint, three
   rotations a joint). changeSubdivDisplay is n/a with the old subdivision surfaces. Not done: updateIKFKState and
   changeSmoothProxyDisplay.
+- 03/12/2026: createEmptyColorSet, createEmptyColorSetSetup and createEmptyColorSetCallback, onto performCreateColorSet
+  and its option box.

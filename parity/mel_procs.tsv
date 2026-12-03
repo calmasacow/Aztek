@@ -5035,9 +5035,9 @@ createDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing
 createEditMetadataWindow		string $item	editMetadataWindow.mel	missing	
 createEmitter		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z, float $nx, float $ny, float $nz	emitterPaint.mel	missing	
 createEmitterLayout		string $parent	dynCreateLayout.mel	missing	
-createEmptyColorSet	string	int $action	createEmptyColorSet.mel	missing	
-createEmptyColorSetCallback		string $parent	createEmptyColorSet.mel	missing	
-createEmptyColorSetSetup		string $parent, int $forceFactorySettings	createEmptyColorSet.mel	missing	
+createEmptyColorSet	string	int $action	createEmptyColorSet.mel	done	scripts/others/createEmptyColorSet.mel
+createEmptyColorSetCallback		string $parent	createEmptyColorSet.mel	done	scripts/others/createEmptyColorSet.mel
+createEmptyColorSetSetup		string $parent, int $forceFactorySettings	createEmptyColorSet.mel	done	scripts/others/createEmptyColorSet.mel
 createEmptyStereoCameraSet			createEmptyStereoCameraSet.mel	missing	
 createEqualMapAttr			FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 createExtendFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans

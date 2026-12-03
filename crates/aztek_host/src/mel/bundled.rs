@@ -71,6 +71,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/convertPixelsToInches.mel", include_str!("../../../../scripts/others/convertPixelsToInches.mel")),
     ("others/convertResolutionMeasurement.mel", include_str!("../../../../scripts/others/convertResolutionMeasurement.mel")),
     ("others/createAndAssignShader.mel", include_str!("../../../../scripts/others/createAndAssignShader.mel")),
+    ("others/createEmptyColorSet.mel", include_str!("../../../../scripts/others/createEmptyColorSet.mel")),
     ("others/createMeshNode.mel", include_str!("../../../../scripts/others/createMeshNode.mel")),
     ("others/createMeshNodeUnder.mel", include_str!("../../../../scripts/others/createMeshNodeUnder.mel")),
     ("others/createModelPanelMenu.mel", include_str!("../../../../scripts/others/createModelPanelMenu.mel")),
