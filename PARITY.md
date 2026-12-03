@@ -5494,3 +5494,7 @@ scenes: the same picture but for line edges.
 - 03/12/2026: performJiggle (Deform > Jiggle: stiffness, damping, jiggle weight, motion multiplier, enable or only
   after the start frame) with its option box, jiggleSetup, jiggleCallback and createJiggleTabUI. The optionVar names
   and defaults are Aztek's own; unchecked against the reference.
+- 03/12/2026: performModifyConstraintAxes (Constrain > Modify Constrained Axis: each translate, rotate and scale axis
+  connected to or disconnected from the constraint's output) with its option box, restrictAxesSetup and
+  restrictAxesCallback. The menu item still opens Aztek's own window, which does the same. The optionVar names are
+  Aztek's own; unchecked against the reference.

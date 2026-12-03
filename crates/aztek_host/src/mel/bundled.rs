@@ -373,6 +373,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performMirrorDeformerWeights.mel", include_str!("../../../../scripts/others/performMirrorDeformerWeights.mel")),
     ("others/performMirrorJoint.mel", include_str!("../../../../scripts/others/performMirrorJoint.mel")),
     ("others/performMirrorSkinWeights.mel", include_str!("../../../../scripts/others/performMirrorSkinWeights.mel")),
+    ("others/performModifyConstraintAxes.mel", include_str!("../../../../scripts/others/performModifyConstraintAxes.mel")),
     ("others/performMotionTrail.mel", include_str!("../../../../scripts/others/performMotionTrail.mel")),
     ("others/performNormalConstraint.mel", include_str!("../../../../scripts/others/performNormalConstraint.mel")),
     ("others/performNormalizeSkinWeights.mel", include_str!("../../../../scripts/others/performNormalizeSkinWeights.mel")),

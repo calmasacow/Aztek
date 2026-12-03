@@ -10807,7 +10807,7 @@ performMergeCacheClip	string	int $action, string $clipEd	performMergeCacheClip.m
 performMirrorDeformerWeights	string	int $action	performMirrorDeformerWeights.mel	done	scripts/others/performMirrorDeformerWeights.mel
 performMirrorJoint	string	int $action	performMirrorJoint.mel	done	scripts/others/performMirrorJoint.mel
 performMirrorSkinWeights	string	int $action	performMirrorSkinWeights.mel	done	scripts/others/performMirrorSkinWeights.mel
-performModifyConstraintAxes	string	int $action	performModifyConstraintAxes.mel	missing	
+performModifyConstraintAxes	string	int $action	performModifyConstraintAxes.mel	done	scripts/others/performModifyConstraintAxes.mel
 performMotionTrail	string	int $action	performMotionTrail.mel	done	scripts/others/performMotionTrail.mel
 performNeutralPosesAdd	int		performNeutralPosesAdd.mel	missing	
 performNewScene	string	int $option	performNewScene.mel	done	scripts/startup/performNewScene.mel
@@ -12639,8 +12639,8 @@ restorePolySelectConstraint			polygonConstraint.mel	done	scripts/others/polygonC
 restorePresetBlend			setPresetBlend.mel	missing	
 restoreSuitesInteractionModeSettings		int $updateInteractionMode	createSuitesInteractionModeDialog.mel	missing	
 restoreWindowStates			initMainWindow.mel	missing	
-restrictAxesCallback		string $parent, int $doIt	performModifyConstraintAxes.mel	missing	
-restrictAxesSetup		string $parent, int $forceFactorySettings	performModifyConstraintAxes.mel	missing	
+restrictAxesCallback		string $parent, int $doIt	performModifyConstraintAxes.mel	done	scripts/others/performModifyConstraintAxes.mel
+restrictAxesSetup		string $parent, int $forceFactorySettings	performModifyConstraintAxes.mel	done	scripts/others/performModifyConstraintAxes.mel
 resultsCallback		string $parent, int $doIt, string $graphEd	performShowResults.mel	missing	
 resultsSetup		string $parent, int $forceFactorySettings	performShowResults.mel	missing	
 retainWorkingDirectory		string $workspaceDir	retainWorkingDirectory.mel	done	scripts/others/retainWorkingDirectory.mel
