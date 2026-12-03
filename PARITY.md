@@ -5831,3 +5831,10 @@ scenes: the same picture but for line edges.
   polySelectBorderShell selects the UV shells of the selected components, or with 1 their border UVs. Whether the
   reference's polySelectBorderShell also works on edges and faces in the viewport, rather than on UVs, is unchecked.
   Test: `crates/aztek_host/tests/procs_03_12_select_shell.rs`.
+- 03/12/2026: dynCreateLayout: every Dynamics option-box layout: Air, Collision, Constraint, Drag, Emitter and
+  nEmitter, Goal, Gravity, Newton, NSoft, Particle Instancer, Particle Render Cache, Radial, Rigid, Soft, Spring,
+  Turbulence, Uniform, Volume Axis and Vortex, with their field and option callbacks, the emitter and spring option
+  choices and the instancer object-list and dynamic-attribute helpers. The controls write the optionVars
+  performDynamics reads, and no dynamics command is invented. Tests are
+  `crates/aztek_host/tests/procs_dyn_create_layout.rs` and the batch script
+  `crates/aztek_host/tests/batch/dyn_create_layout.mel`. Unchecked against the reference.

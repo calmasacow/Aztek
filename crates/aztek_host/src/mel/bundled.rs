@@ -166,6 +166,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/duplicatePreset.mel", include_str!("../../../../scripts/others/duplicatePreset.mel")),
     ("others/duplicateSurfaceToolScript.mel", include_str!("../../../../scripts/others/duplicateSurfaceToolScript.mel")),
     ("others/dynApplyCallback.mel", include_str!("../../../../scripts/others/dynApplyCallback.mel")),
+    ("others/dynCreateLayout.mel", include_str!("../../../../scripts/others/dynCreateLayout.mel")),
     ("others/editAttrLimits.mel", include_str!("../../../../scripts/others/editAttrLimits.mel")),
     ("others/editorNameFromPanel.mel", include_str!("../../../../scripts/others/editorNameFromPanel.mel")),
     ("others/eventEdWin.mel", include_str!("../../../../scripts/others/eventEdWin.mel")),

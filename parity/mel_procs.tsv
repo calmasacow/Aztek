@@ -1,11 +1,11 @@
 proc	returns	parameters	file	status	evidence
-__INST_OBJ_LIST_addItemsFromList		string $list[]	dynCreateLayout.mel	missing	
-__INST_OBJ_LIST_addItemsFromSelectionList			dynCreateLayout.mel	missing	
-__INST_OBJ_LIST_fillItemList			dynCreateLayout.mel	missing	
-__INST_OBJ_LIST_moveSelectedItemsDown			dynCreateLayout.mel	missing	
-__INST_OBJ_LIST_moveSelectedItemsUp			dynCreateLayout.mel	missing	
-__INST_OBJ_LIST_removeSelectedItems			dynCreateLayout.mel	missing	
-__INST_OBJ_LIST_setItemList		string $list[]	dynCreateLayout.mel	missing	
+__INST_OBJ_LIST_addItemsFromList		string $list[]	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+__INST_OBJ_LIST_addItemsFromSelectionList			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+__INST_OBJ_LIST_fillItemList			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+__INST_OBJ_LIST_moveSelectedItemsDown			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+__INST_OBJ_LIST_moveSelectedItemsUp			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+__INST_OBJ_LIST_removeSelectedItems			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+__INST_OBJ_LIST_setItemList		string $list[]	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 _setVis		string $node, string $attr, int $state	AEhairSystemTemplate.mel	missing	
 _setVisible		string $node, string $attr, int $state	AEfluidAttrTemplate.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 AbcImportInitStrings			AbcImportInitStrings.mel	missing	
@@ -4910,7 +4910,7 @@ createAddAnchorsWindow			performPolyAutoUnwrap.mel	done	scripts/others/performPo
 createAETabInWindow		string $tab, string $windowName	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tab layout, not a native editor tab
 createAEWindow		string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL tear-off window around the native editor state
 createAEWindowContents		string $parent, string $node, string $listType	showEditor.mel	partial	scripts/others/showEditor.mel; makes a MEL contents layout, not the native template
-createAirLayout		string $parent	dynCreateLayout.mel	missing	
+createAirLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createAmbientLightTabUI		string $tabLayout	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 createAndAssignBakeSet		string $type, string $item	createAndAssignBakeSet.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createAndAssignShader		string $type, string $item	createAndAssignShader.mel	done	scripts/others/createAndAssignShader.mel
@@ -4974,7 +4974,7 @@ createClipSetup		string $parent, int $forceFactorySettings	performCreateClip.mel
 createClipTimeWarpCallback		string $parent, int $doIt, string $clipEd	performCreateClipTimeWarp.mel	missing	
 createClipTimeWarpOptions		string $clipEd	performCreateClipTimeWarp.mel	missing	
 createClipTimeWarpSetup		string $parent, int $forceFactorySettings	performCreateClipTimeWarp.mel	missing	
-createCollisionLayout		string $parent	dynCreateLayout.mel	missing	
+createCollisionLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createColorManagementSection	string[]	string $modelEditor, string $parent, string $prefix	createColorManagementSection.mel	missing	
 createColorPrefFrame_general_cachedPlayback		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createColorPrefFrame_general_graphEditor		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
@@ -4987,7 +4987,7 @@ createCommonSceneAssembly			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of sc
 createComponentEditorPanel		string $whichPanel	componentEditorPanel.mel	missing	
 createComponentNConstraint		int $doEdgeLinks, int $doCrossLinks, int $singleEdge, int $doBend	createComponentNConstraint.mel	missing	
 createComponentNConstraintTypeDim			performCreateComponentNConstraint.mel	missing	
-createConstrainLayout		string $parent	dynCreateLayout.mel	missing	
+createConstrainLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createConstructionPlaneCallback		string $parent, int $doIt	performCreateConstructionPlane.mel	done	scripts/others/performCreateConstructionPlane.mel
 createConstructionPlaneSetup		string $parent, int $forceFactorySettings	performCreateConstructionPlane.mel	done	scripts/others/performCreateConstructionPlane.mel
 createContainerCallback		string $parent, int $doIt	performCreateContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -5028,13 +5028,13 @@ createDormantGeneralColorsUI		string $parent	colorPrefWnd.mel	done	scripts/other
 createDormantModelingColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createDormantObjectColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createDormantSMPColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
-createDragLayout		string $parent	dynCreateLayout.mel	missing	
+createDragLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createDropoffLocator		float $env, float $perc, string $wire	createDropoffLocator.mel	missing	
 createDynamicsOptions		string $type, int $createFlag	performDynamics.mel	done	scripts/others/performDynamics.mel
 createDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
 createEditMetadataWindow		string $item	editMetadataWindow.mel	missing	
 createEmitter		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z, float $nx, float $ny, float $nz	emitterPaint.mel	missing	
-createEmitterLayout		string $parent	dynCreateLayout.mel	missing	
+createEmitterLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createEmptyColorSet	string	int $action	createEmptyColorSet.mel	done	scripts/others/createEmptyColorSet.mel
 createEmptyColorSetCallback		string $parent	createEmptyColorSet.mel	done	scripts/others/createEmptyColorSet.mel
 createEmptyColorSetSetup		string $parent, int $forceFactorySettings	createEmptyColorSet.mel	done	scripts/others/createEmptyColorSet.mel
@@ -5080,10 +5080,10 @@ createGeneralTimeEditorColorsUI		string $parent	colorPrefWnd.mel	done	scripts/ot
 createGeneralTimeSliderColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createGeneralUserDefinedColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createGlobalOptVars			createGlobalOptVars.mel	missing	
-createGoalLayout		string $parent	dynCreateLayout.mel	missing	
+createGoalLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 createGravityField	string	string $fireShape	fireEffect.mel	missing	
-createGravityLayout		string $parent	dynCreateLayout.mel	missing	
+createGravityLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createHair		int $uCount, int $vCount, int $numCvs, int $restCurves, int $passiveFill, int $edgeBounded, int $equalize, float $length, float $randomization, int $outputMode, int $simulationType, int $hairCreateType	createHair.mel	missing	
 createHairConstraint		int $mode	createHairConstraint.mel	missing	
 createHairCurveNode	string	string $hsys, string $surface, float $u, float $v, int $numCvs, int $doOut, int $doStart, int $doRest, int $isPassive, string $startCurve, float $length, int $endHairSystemIndex[], string $hsysGroup, string $hsysOutHairGroup, int $simulationType	createHairCurveNode.mel	missing	
@@ -5156,13 +5156,13 @@ createMoveKeysRadioOptions			createMoveKeysRadioOptions.mel	missing
 createMultiListerPanel		string $whichPanel	multiListerPanel.mel	missing	
 createNCloth	string[]	int $worldSpace	createNCloth.mel	done	native command
 createNConstraint	string[]	string $constraintType, int $createSet	createNConstraint.mel	done	native command
-createnEmitterLayout		string $parent	dynCreateLayout.mel	missing	
+createnEmitterLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createNewLayer			createNewLayer.mel	missing	
 createNewMenuSet			menuSetEditor.mel	missing	
 createNewOverride	int	string $dest, int $force	createNewOverride.mel	missing	
 createNewPassContMap			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 createNewShelf	int		createNewShelf.mel	missing	
-createNewtonLayout		string $parent	dynCreateLayout.mel	missing	
+createNewtonLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createNoConnectionLocalHelpAvailablePrompt		string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
 createNoConnectionNoLocalHelpPrompt		string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
 createNodeAddCallback		string $panelName	createNodePanel.mel	missing	
@@ -5183,7 +5183,7 @@ createNoHelpFoundAtCustomPathPrompt		string $showHelpCmd	initHelp.mel	done	scrip
 createNoLocalHelpInDefaultLanguagePrompt		string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
 createNoLocalHelpInNonDefaultLanguagePrompt		string $showHelpCmd	initHelp.mel	done	scripts/startup/initHelp.mel
 createNormalSurfaceManip	string	string $baseSurface, string $axis, float $location, int $resolutionU, int $resolutionV	createNormalSurfaceManip.mel	missing	
-createNSoftLayout		string $parent	dynCreateLayout.mel	missing	
+createNSoftLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createNSystem	string		createNSystem.mel	missing	
 createNurbsCircleProperties			createNurbsCircleProperties.mel	missing	
 createNurbsCircleValues		string $toolName	createNurbsCircleValues.mel	missing	
@@ -5221,8 +5221,8 @@ createOutlinerSetsSubMenu		string $sets[], int $add	OutlinerEdMenu.mel	done	scri
 createOutputTransformUI		string $outputTransformTypeMenu, string $outputTransformMenu, string $outputEnableCheckBox, int $outputTransformTarget	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 createPaintingMenuItems	string[]	string $parent, string $item	createPaintingMenuItems.mel	missing	
 createPaintMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-createParticleInstancerLayout		string $parent	dynCreateLayout.mel	missing	
-createParticleRenderCacheLayout		string $parent	dynCreateLayout.mel	missing	
+createParticleInstancerLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+createParticleRenderCacheLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createPartitionCallback		string $parent, int $doIt	performCreatePartition.mel	done	scripts/others/performCreatePartition.mel
 createPartitionSetup		string $parent, int $forceFactorySettings	performCreatePartition.mel	done	scripts/others/performCreatePartition.mel
 createPerformanceOptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -5286,7 +5286,7 @@ createPropertyPanel	string	string $parent, string $selectionCallback, string $ac
 createPropertyPanelToolbarFormContent		string $parent, string $propertyPanelRoot, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
 createPropertyPanelWindow		string $parentWindow, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
 createQuickClipMenu		string $parent	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the menu lists the kept Quick Select Set names; clips are not objects
-createRadialLayout		string $parent	dynCreateLayout.mel	missing	
+createRadialLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createRampFromSurface	string	string $surface, int $width, int $height, int $hideRamps	createRampFromSurface.mel	missing	
 createRangeControlPopupMenu		string $parent	playbackRange.mel	missing	
 createRayTraceQuality		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -5318,7 +5318,7 @@ createRendRelPanel		string $whichPanel	rendRelPanel.mel	missing
 createResampleFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createResamplerList	string[]	int $active	createResamplerList.mel	missing	
 createResolutionMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-createRigidLayout		string $parent	dynCreateLayout.mel	missing	
+createRigidLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createRigidSolverList	string	string $parent	DynFieldsSolverMenu.mel	missing	
 createSceneAssemblyMenuItems		string $parent	dagMenuProc.mel	missing	
 createScriptEditorPanel		string $whichPanel	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -5349,12 +5349,12 @@ createShrinkWrapOptions			performCreateShrinkWrap.mel	done	scripts/others/perfor
 createShrinkWrapSetup		string $parent, int $forceFactorySettings	performCreateShrinkWrap.mel	done	scripts/others/performCreateShrinkWrap.mel
 createSkinCluster	string[]	string $args	createSkinCluster.mel	done	scripts/others/createSkinCluster.mel
 createSmokeLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
-createSoftLayout		string $parent	dynCreateLayout.mel	missing	
+createSoftLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createSolidShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	missing	
 createSoundPopupMenu		string $parent	TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 createSpotLightTabUI		string $tabLayout	performSpotLight.mel	done	scripts/others/performSpotLight.mel
 createSpreadSheetControl		int $visible, int $loadImmediately	SpreadSheetWindow.mel	missing	
-createSpringLayout		string $parent	dynCreateLayout.mel	missing	
+createSpringLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createSpriteExpressions	string[]	string $particleShape, string $fileTexture	applySpriteWizard.mel	missing	
 createStreamList		string $parent, string $item	dagMenuProc.mel	missing	
 createSubCharacterCallback		string $parent, int $doIt	performCreateSubcharacter.mel	done	scripts/others/performCreateSubcharacter.mel
@@ -5390,7 +5390,7 @@ createTimeEditorSelectClipMenuItems		int $includeParent	dagMenuProc.mel	missing
 createTimeOptionString	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 createTraversalMenuItems		string $parent, string $item	createTraversalMenuItems.mel	missing	
 createTurbulenceField	string	string $fireShape	fireEffect.mel	missing	
-createTurbulenceLayout		string $parent	dynCreateLayout.mel	missing	
+createTurbulenceLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createTypeCallback			ModCreateMenu.mel	missing	
 createTypedLayerBar		string $parent	typedLayerBar.mel	missing	
 createTypeExtrudeShaderWindow		string $typeExtrudeNode, string $typeRegion	mash_createTypeExtrudeShader.mel	missing	
@@ -5399,7 +5399,7 @@ createUIComponent	string	string $barName, string $name, string $parent	UICompone
 createUIComponentBar		string $name, string $position	UIComponents.mel	done	scripts/startup/UIComponents.mel
 createUIComponentDockControl	string	string $name, string $label, string $uiScript, string $area, int $tabbed	UIComponents.mel	done	scripts/startup/UIComponents.mel
 createUIComponentToolBar	string	string $name, string $label, string $uiScript, string $area, int $tabbed	UIComponents.mel	done	scripts/startup/UIComponents.mel
-createUniformLayout		string $parent	dynCreateLayout.mel	missing	
+createUniformLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createUrchinOptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createUVsetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	missing	
 createUVShellAlongBorder			createUVShellAlongBorder.mel	missing	
@@ -5408,9 +5408,9 @@ createValueWidget		string $mainColumnLayout, string $currentMemberType	editMetad
 createViewCubeMenuItems		string $parent	dagMenuProc.mel	missing	
 createViewport20OptionsUI			createViewport20OptionsUI.mel	missing	
 createVisorPanel		string $panel	visorPanel.mel	done	scripts/others/visorPanel.mel; crates/aztek_host/tests/procs_visor_panel.rs
-createVolumeAxisLayout		string $parent	dynCreateLayout.mel	missing	
+createVolumeAxisLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createVolumeLightTabUI		string $tabLayout	performVolumeLight.mel	missing	
-createVortexLayout		string $parent	dynCreateLayout.mel	missing	
+createVortexLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createWake		float $wakeIntensity, float $foamIntensity	createWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createWakeCallback		string $parent, int $doIt	performCreateWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createWakeSetup		string $parent, int $forceFactorySettings	performCreateWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -6316,8 +6316,8 @@ DXFShowUIOptionsExport	int	string $parent, string $action, string $settings, str
 DXFShowUIOptionsImport	int	string $parent, string $action, string $settings, string $callback	DXFShowUIOptionsImport.mel	missing	
 dynAddAttrWin	int	string $objects[]	dynAddAttrWin.mel	missing	
 dynAddParticleAttr		string $nodeName, string $attrInfo	dynAddParticleAttr.mel	missing	
-dynAirEnableSpreadCB		int $isSpreadOn	dynCreateLayout.mel	missing	
-dynAirPresetsCB		int $whichPreset	dynCreateLayout.mel	missing	
+dynAirEnableSpreadCB		int $isSpreadOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+dynAirPresetsCB		int $whichPreset	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynamicAttrbPaint		string $context	dynamicAttrbPaint.mel	missing	
 dynamicConstraintMembership		string $cmd	dynamicConstraintMembership.mel	missing	
 dynamicsLoaded			dynamicsLoaded.mel	missing	
@@ -6330,19 +6330,19 @@ dynClipEffectsPostOperationCB		string $parent	dynCreateClipEffectsLayout.mel	mis
 dynClipEffectsShatterTabCB		string $parent	dynCreateClipEffectsLayout.mel	missing	
 DynClothMenu		string $parent	DynClothMenu.mel	missing	
 dynConnectToTime			dynConnectToTime.mel	missing	
-dynConstrainSpringRestLengthCB		int $isOn	dynCreateLayout.mel	missing	
-dynConstraintEnableInterpenetrate		int $enable	dynCreateLayout.mel	missing	
-dynConstraintEnableSpring		int $enable	dynCreateLayout.mel	missing	
-dynConstraintOrientationCB		int $isOn	dynCreateLayout.mel	missing	
-dynConstraintPositionCB		int $isOn	dynCreateLayout.mel	missing	
-dynConstraintTypeCB			dynCreateLayout.mel	missing	
+dynConstrainSpringRestLengthCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+dynConstraintEnableInterpenetrate		int $enable	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+dynConstraintEnableSpring		int $enable	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+dynConstraintOrientationCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+dynConstraintPositionCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+dynConstraintTypeCB			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 DynCreateApplyEffectMenu		string $parent	DynEffectsMenu.mel	missing	
 DynCreateAssignNSolverMenu		string $parent	DynFieldsSolverMenu.mel	missing	
 dynCreateClipEffectsLayout		string $parent, string $theClipEffect	dynCreateClipEffectsLayout.mel	missing	
 DynCreateCollideEffectMenu		string $parent	DynEffectsMenu.mel	missing	
 DynCreateConvertOutputMenu		string $parent	DynClothMenu.mel	missing	
 DynCreateHairMenu		string $parent	DynCreateHairMenu.mel	missing	
-dynCreateLayout		string $parent, string $theCmd, int $isCreate	dynCreateLayout.mel	missing	
+dynCreateLayout		string $parent, string $theCmd, int $isCreate	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 DynCreateNPaintPropertiesMenu		string $parent, string $useThisMesh, int $whichMenu	DynClothMenu.mel	missing	
 dynCreateNSoft		int $hide, int $history, int $goal, float $goalWeight, int $makeCopySoft	dynCreateNSoft.mel	missing	
 DynCreateRestShapeMenu		string $parent	DynClothMenu.mel	missing	
@@ -6354,8 +6354,8 @@ dynDimGrid		string $toolName, int $isGridOn	dynParticleValues.mel	missing
 dynDimSketch		int $isSketchOn	dynParticleValues.mel	missing	
 dynDisplayMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 DynEffectsMenu		string $parent	DynEffectsMenu.mel	missing	
-dynEmitterCycleOptionChoice		string $parent	dynCreateLayout.mel	missing	
-dynEmitterOptionChoice		string $parent	dynCreateLayout.mel	missing	
+dynEmitterCycleOptionChoice		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+dynEmitterOptionChoice		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynEnableGridPositions		int $enable	dynParticleValues.mel	missing	
 dynEnableLatticeResCB		string $parent, int $isOn	dynCreateClipEffectsLayout.mel	missing	
 dynEnableTurbulenceCB		int $isTurbulenceOn	dynCreateClipEffectsLayout.mel	missing	
@@ -6427,9 +6427,9 @@ dynRenameAttrWin	int	string $objects[]	dynRenameAttrWin.mel	missing
 dynRenameMaxCheckChanged		int $isOn, string $attr	dynRenameAttrWin.mel	missing	
 dynRenameMinCheckChanged		int $isOn, string $attr	dynRenameAttrWin.mel	missing	
 dynRenameUpdateMinMax		string $fromThisAttr	dynRenameAttrWin.mel	missing	
-dynRigidComCB		int $isOn	dynCreateLayout.mel	missing	
-dynRigidOrientCB		int $isOn	dynCreateLayout.mel	missing	
-dynRigidPositionCB		int $isOn	dynCreateLayout.mel	missing	
+dynRigidComCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+dynRigidOrientCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+dynRigidPositionCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynRunup	int	int $runupTime	dynRunup.mel	missing	
 dynRunupAndCache	int		dynRunupAndCache.mel	missing	
 dynRunupForBatchRender			dynRunupForBatchRender.mel	missing	
@@ -6452,13 +6452,13 @@ dynSetStatus		int $status, string $nodeName, int $index	AEdynObjectGoalWeightNew
 dynShadingMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 dynSketchCB		string $toolName, int $isSketchOn	dynParticleValues.mel	missing	
 dynSolidShatterRemoveInteriorCB		string $parent	dynCreateClipEffectsLayout.mel	missing	
-dynSpringOptionChoiceCB		string $parent	dynCreateLayout.mel	missing	
+dynSpringOptionChoiceCB		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynStrokeRefreshMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 dynUpdateAttrWin			dynUpdateAttrWin.mel	missing	
 dynUpdateDeleteAttrWin			dynUpdateDeleteAttrWin.mel	missing	
 dynUpdateRenameAttrWin			dynUpdateRenameAttrWin.mel	missing	
 dynVerifyPath	int	string $path	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
-dynVolumeFieldShapeOptionChoice		string $parent, string $field	dynCreateLayout.mel	missing	
+dynVolumeFieldShapeOptionChoice		string $parent, string $field	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 edgeDblClickCallback		string $editor, string $edge	hyperUserInit.mel	missing	
 edgeDimmedDblClickCallback		string $editor, string $edge	hyperUserInit.mel	missing	
 edgeDropCallback		string $editor, string $edge	hyperUserInit.mel	missing	
@@ -6608,8 +6608,8 @@ EEupdateFileScript		string $fileName, string $script, int $isCurrent	scriptNodes
 EEupdateParticleFileExpression		string $fileName, string $expression, int $isCurrent	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
 EEupdateWindow		string $nodeName, string $attrName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEvectFuncCB		int $index	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
-emitterMaxDistCB			dynCreateLayout.mel	missing	
-emitterMinDistCB			dynCreateLayout.mel	missing	
+emitterMaxDistCB			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+emitterMinDistCB			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 emitterPaint		string $context	emitterPaint.mel	missing	
 EMT_Pinned_FromCustomControlsUI		string $nodeName	AEmotionTrailShapeTemplate.mel	missing	
 enableAddEmitterControls		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -7514,7 +7514,7 @@ getSelectedList	string[]	string $type	includeEffectsGlobals.mel	done	scripts/oth
 getSelectedMotionTrailKeyInfo	int	string $transform, string $shape, string $info[]	getSelectedMotionTrailKeyInfo.mel	missing	
 getSelectedNObjs	string[]	string $nType	getSelectedNObjs.mel	missing	
 getSelectedObject	string	int $whichOne	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
-getSelectedParticle	string		dynCreateLayout.mel	missing	
+getSelectedParticle	string		dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 getSelectedRenderItems	string[]	string $toolName, string $specified, int $type	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 getSelectedShotMax	string		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getSelectedShotMin	string		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
@@ -9009,8 +9009,8 @@ instancerMenuAttrs_melToUI	string	string $mel	AEdynParticleInstancerNew.mel	miss
 instancerMenuAttrs_uiToMel	string	string $ui	AEdynParticleInstancerNew.mel	missing	
 instancerMenuLabels_melToUI	string	string $mel	AEdynParticleInstancerNew.mel	missing	
 instancerMenuLabels_uiToMel	string	string $ui	AEdynParticleInstancerNew.mel	missing	
-instancerOptionsValues_melToUI	string	string $mel	dynCreateLayout.mel	missing	
-instancerOptionsValues_uiToMel	string	string $ui	dynCreateLayout.mel	missing	
+instancerOptionsValues_melToUI	string	string $mel	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+instancerOptionsValues_uiToMel	string	string $ui	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 intArrayContains	int	int $item, int $list[]	intArrayContains.mel	done	native command
 intArrayCount	int	int $item, int $list[]	intArrayCount.mel	done	native command
 intArrayFind	int	int $item, int $index, int $list[]	intArrayFind.mel	done	native command
@@ -11316,20 +11316,20 @@ pickWalkLeft			pickWalkLeft.mel	done	scripts/others/pickWalkLeft.mel
 pickWalkOut			pickWalkOut.mel	done	scripts/others/pickWalkOut.mel
 pickWalkRight			pickWalkRight.mel	done	scripts/others/pickWalkRight.mel
 pickWalkUp			pickWalkUp.mel	done	scripts/others/pickWalkUp.mel
-PIcreateDynamicAttrOptionMenus			dynCreateLayout.mel	missing	
-PIcreateDynamicMenuItem		string $list[], string $attrName, string $default	dynCreateLayout.mel	missing	
-PIcreateParticleObjectList	int		dynCreateLayout.mel	missing	
-PIcreateSelectedObjectList			dynCreateLayout.mel	missing	
-PIeditDynamicAttrOptionMenus			dynCreateLayout.mel	missing	
-PIeditDynamicMenuItem		string $list[], string $attrName, int $validHeadSize	dynCreateLayout.mel	missing	
+PIcreateDynamicAttrOptionMenus			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+PIcreateDynamicMenuItem		string $list[], string $attrName, string $default	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+PIcreateParticleObjectList	int		dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+PIcreateSelectedObjectList			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+PIeditDynamicAttrOptionMenus			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+PIeditDynamicMenuItem		string $list[], string $attrName, int $validHeadSize	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 pinCmd		string $assetInfo, int $mode	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-PIparticleOptionChanged		string $parent	dynCreateLayout.mel	missing	
-PIupdateDynamicAttributeOptionVar		string $name	dynCreateLayout.mel	missing	
+PIparticleOptionChanged		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+PIupdateDynamicAttributeOptionVar		string $name	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 pivotKey		float $px, float $py, float $pz	pivotKey.mel	missing	
 pivotKeyCur			pivotKeyCur.mel	missing	
 pivotKeyUpdate			pivotKeyUpdate.mel	missing	
 pivotKeyUpdateOneFrame			pivotKeyUpdate.mel	missing	
-PIwatchCycleOption			dynCreateLayout.mel	missing	
+PIwatchCycleOption			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 pixelSnapOptionsCallback		string $parent, int $doIt	performPixelSnapOptions.mel	missing	
 pixelSnapOptionsRefresh		string $parent	performPixelSnapOptions.mel	missing	
 pixelSnapOptionsSetup		string $parent, int $doIt	performPixelSnapOptions.mel	missing	
@@ -13133,7 +13133,7 @@ setDefaultUnits		string $whichUnits	performNewScene.mel	done	scripts/startup/per
 setDeleteSurfaceFlowCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
 setDeleteSurfaceFlowControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
 setDeleteSurfaceFlowOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
-setDimmingForVolumeEmitterAttributes		string $parent	dynCreateLayout.mel	missing	
+setDimmingForVolumeEmitterAttributes		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 setDimmingForVolumeFluidEmitterAttributes		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setDisplayColorChannelAttribute		string $attrName	AEmeshTemplate.mel	missing	
 setDisplayLayerHideOnPlayback		string $layer, int $layerHideOnPlayback	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
@@ -13848,8 +13848,8 @@ snapTogetherToolProperties			snapTogetherToolProperties.mel	missing
 snapTogetherToolValues		string $toolName	snapTogetherToolValues.mel	missing	
 snapToGridChanged		int $bsnap, string $falloffName	falloffUtility.mel	missing	
 snapToMovie		string $shot	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-softCBoxCB			dynCreateLayout.mel	missing	
-softGoalCB		int $isOn	dynCreateLayout.mel	missing	
+softCBoxCB			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+softGoalCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 softModCallback		string $parent, int $doIt	performSoftMod.mel	done	scripts/others/performSoftMod.mel
 softModColorFeedback		int $enable	softModValues.mel	missing	
 softModProperties			softModProperties.mel	missing	
@@ -13911,12 +13911,12 @@ spotLightSetup		string $parent, int $forceFactorySettings	performSpotLight.mel	d
 spotManipMenuCB		int $stateChanged, string $parent, string $object	buildRenderManipMenu.mel	missing	
 SpreadSheetWindow			SpreadSheetWindow.mel	done	scripts/others/SpreadSheetWindow.mel
 SpreadSheetWindow_showSelCol		string $edName	SpreadSheetWindow.mel	missing	
-springAddCB		int $isOn	dynCreateLayout.mel	missing	
-springMaxDistCB			dynCreateLayout.mel	missing	
-springMinDistCB			dynCreateLayout.mel	missing	
-springUseDampingPSCB		int $isOn	dynCreateLayout.mel	missing	
-springUseRestLengthPSCB		int $isOn	dynCreateLayout.mel	missing	
-springUseStiffnessPSCB		int $isOn	dynCreateLayout.mel	missing	
+springAddCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+springMaxDistCB			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+springMinDistCB			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+springUseDampingPSCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+springUseRestLengthPSCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
+springUseStiffnessPSCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 spriteSmokeSetEmissionAttributes		string $emitterName, float $rate, float $spread, float $speed, float $directionX, float $directionY, float $directionZ	spriteSmoke.mel	missing	
 spriteSmokeSetTurbulenceAttributes		string $turbulenceName, float $magnitude, float $frequency, float $attenuation	spriteSmoke.mel	missing	
 spriteWizard		string $object, string $image	spriteWizard.mel	missing	
