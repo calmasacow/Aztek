@@ -1,0 +1,164 @@
+// performImportDeformerWeights: Deform > Import Weights: deformerWeights -import reads weights from an XML or JSON file
+// onto the deformers on the selected objects (or the one named in the option box), matching points by index, by
+// nearest position (within a tolerance), by barycentric or bilinear lookup, or over what is there. The file, the
+// method and the tolerance are kept in optionVars. $action is 0 to run and return the command, 1 for the option box,
+// 2 to only return the command.
+
+proc string[] performImportDeformerWeights_methods()
+{
+    return {"index", "nearest", "barycentric", "bilinear", "over"};
+}
+
+proc performImportDeformerWeights_options(int $force)
+{
+    optionVar -init $force -category "Deform.Import Weights"
+        -sv importDeformerWeightsFile ""
+        -iv importDeformerWeightsMethod 1
+        -fv importDeformerWeightsTolerance 0.01
+        -sv importDeformerWeightsDeformer "";
+}
+
+proc string[] performImportDeformerWeights_deformers()
+{
+    string $named = `optionVar -query importDeformerWeightsDeformer`;
+    if ($named != "")
+        return {$named};
+    string $found[];
+    for ($obj in `ls -selection -objectsOnly`)
+        for ($d in `findDeformers $obj`)
+            if (!stringArrayContains($d, $found))
+                $found[size($found)] = $d;
+    return $found;
+}
+
+proc string performImportDeformerWeights_command(string $deformers[])
+{
+    performImportDeformerWeights_options(0);
+    string $methods[] = performImportDeformerWeights_methods();
+    int $m = `optionVar -query importDeformerWeightsMethod`;
+    if ($m < 1 || $m > size($methods))
+        $m = 1;
+    string $file = `optionVar -query importDeformerWeightsFile`;
+    string $cmd = "deformerWeights -import";
+    for ($d in $deformers)
+        $cmd += " -deformer " + $d;
+    $cmd += " -method " + $methods[$m - 1];
+    if ($m == 2)
+        $cmd += " -positionTolerance " + `optionVar -query importDeformerWeightsTolerance`;
+    string $dir = dirname($file);
+    if ($dir != "")
+        $cmd += " -path \"" + $dir + "\"";
+    return $cmd + " \"" + basename($file, "") + "\"";
+}
+
+// The tolerance only applies when points are matched by nearest position.
+global proc mapMethodCallback()
+{
+    if (!`optionMenuGrp -exists importDeformerWeightsMethodControl`)
+        return;
+    int $nearest = `optionMenuGrp -query -select importDeformerWeightsMethodControl` == 2;
+    floatFieldGrp -edit -enable $nearest importDeformerWeightsToleranceControl;
+}
+
+// Puts $fullPath in the option box's file field. $type is the file dialog's filter, not used. Returns 1, as a file
+// dialog's callback.
+global proc int importDefWeightSetFile(string $fullPath, string $type)
+{
+    if (`textFieldButtonGrp -exists importDeformerWeightsFileControl`)
+        textFieldButtonGrp -edit -text $fullPath importDeformerWeightsFileControl;
+    importDefWeightFileNameChanged();
+    return 1;
+}
+
+global proc importDefWeightBrowse()
+{
+    string $picked[] = `fileDialog2 -fileMode 1 -caption "Import Weights" -okCaption "Select"
+        -fileFilter "Weights (*.xml *.json);;XML (*.xml);;JSON (*.json)"`;
+    if (size($picked))
+        importDefWeightSetFile($picked[0], "");
+}
+
+// Keeps the file named in the field.
+global proc importDefWeightFileNameChanged()
+{
+    if (`textFieldButtonGrp -exists importDeformerWeightsFileControl`)
+        optionVar -stringValue importDeformerWeightsFile
+            `textFieldButtonGrp -query -text importDeformerWeightsFileControl`;
+}
+
+global proc importDeformWeightsSetup(string $parent, int $forceFactorySettings)
+{
+    performImportDeformerWeights_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query importDeformerWeightsDeformer` importDeformerWeightsDeformerControl;
+    textFieldButtonGrp -edit -text `optionVar -query importDeformerWeightsFile` importDeformerWeightsFileControl;
+    optionMenuGrp -edit -select `optionVar -query importDeformerWeightsMethod` importDeformerWeightsMethodControl;
+    floatFieldGrp -edit -value1 `optionVar -query importDeformerWeightsTolerance` importDeformerWeightsToleranceControl;
+    mapMethodCallback();
+}
+
+// Keeps what the option box shows, and imports when $doIt.
+global proc importDeformWeightsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue importDeformerWeightsDeformer
+        `textFieldGrp -query -text importDeformerWeightsDeformerControl`;
+    optionVar -stringValue importDeformerWeightsFile `textFieldButtonGrp -query -text importDeformerWeightsFileControl`;
+    optionVar -intValue importDeformerWeightsMethod `optionMenuGrp -query -select importDeformerWeightsMethodControl`;
+    optionVar -floatValue importDeformerWeightsTolerance
+        `floatFieldGrp -query -value1 importDeformerWeightsToleranceControl`;
+    if ($doIt) {
+        performImportDeformerWeights 0;
+        addToRecentCommandQueue "performImportDeformerWeights 0" "ImportDeformerWeights";
+    }
+}
+
+// Builds the option box and shows it.
+global proc importDeformWeightsOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true importDeformerWeightsOptionsLayout`;
+    textFieldGrp -label "Deformer:" importDeformerWeightsDeformerControl;
+    textFieldButtonGrp -label "File:" -buttonLabel "Browse..." -buttonCommand "importDefWeightBrowse"
+        -changeCommand "importDefWeightFileNameChanged" importDeformerWeightsFileControl;
+    optionMenuGrp -label "Mapping method:" -changeCommand "mapMethodCallback" importDeformerWeightsMethodControl;
+        menuItem -label "Index";
+        menuItem -label "Nearest";
+        menuItem -label "Barycentric";
+        menuItem -label "Bilinear";
+        menuItem -label "Over";
+    floatFieldGrp -label "Position tolerance:" -numberOfFields 1 importDeformerWeightsToleranceControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Import" -command ("importDeformWeightsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("importDeformWeightsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("importDeformWeightsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Import Weights Options");
+    setOptionBoxHelpTag("ImportDeformerWeights");
+    importDeformWeightsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performImportDeformerWeights(int $action)
+{
+    if ($action == 1) {
+        importDeformWeightsOptions();
+        return "";
+    }
+    performImportDeformerWeights_options(0);
+    string $deformers[] = performImportDeformerWeights_deformers();
+    string $cmd = performImportDeformerWeights_command($deformers);
+    if ($action == 0) {
+        if (`optionVar -query importDeformerWeightsFile` == "")
+            error "Name the weights file to import.";
+        if (!size($deformers))
+            error "Select an object with deformers, or name a deformer, to import weights onto.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}

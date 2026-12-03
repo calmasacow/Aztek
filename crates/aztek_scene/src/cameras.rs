@@ -17,6 +17,8 @@ use crate::session::Session;
 use crate::transform::{DagNode, Shape, Transform};
 
 pub const TYPE: &str = "camera";
+/// Camera bookmarks.
+pub const VIEW_TYPE: &str = "cameraView";
 pub const FOCAL_LENGTH: usize = Shape::COUNT;
 pub const H_APERTURE: usize = Shape::COUNT + 1;
 pub const V_APERTURE: usize = Shape::COUNT + 2;
@@ -157,11 +159,43 @@ pub fn register_types() {
                     doc: "Image planes attached to the camera.".into(),
                     ..Default::default()
                 },
+                // Its bookmarks: each cameraView's message.
+                crate::plug::AttrDef {
+                    name: "bookmarks".into(),
+                    short_name: "b".into(),
+                    ty: crate::plug::PlugType::Int,
+                    default_value: crate::plug::PlugValue::Int(0),
+                    flags: flags::INPUT | flags::ARRAY | flags::MESSAGE | flags::HIDDEN,
+                    doc: "The camera's bookmarks: cameraView nodes.".into(),
+                    ..Default::default()
+                },
             ],
             create: Some(Arc::new(|| Box::new(CameraShape))),
             ..Default::default()
         })
         .expect(TYPE);
+        // A camera bookmark: where a camera was and what it looked at (3D), or its pan and zoom (2D).
+        let point = |n: &str, sh: &str, d: DVec3, doc: &str| stored(crate::node::vec3_attr(n, sh, d, flags::INPUT | flags::STORABLE, doc));
+        types::register_type(NodeType {
+            name: VIEW_TYPE.into(),
+            icon: "camera".into(),
+            doc: "A camera bookmark: the eye point, centre of interest and up direction, or the 2D pan and zoom, that cameraView puts back.".into(),
+            own_attrs: vec![
+                stored(crate::plug::AttrDef { short_name: "vt".into(), ..crate::attr_defs::enum_attr("viewType", &["3D", "2D"], 0, "Which a bookmark keeps: the view (3D) or the pan and zoom (2D).") }),
+                point("eye", "e", DVec3::new(0.0, 0.0, 10.0), "Where the camera is."),
+                point("centerOfInterest", "coi", DVec3::ZERO, "What it looks at."),
+                point("up", "up", DVec3::Y, "Its up direction."),
+                stored(float_attr_short("focalLength", "fl", 35.0, "Focal length, mm.", None, None)),
+                stored(crate::plug::AttrDef { short_name: "o".into(), ..bool_attr("orthographic", false, "No perspective.") }),
+                stored(float_attr_short("orthographicWidth", "ow", 30.0, "View width when orthographic.", None, None)),
+                stored(float_attr_short("horizontalPan", "hp", 0.0, "2D pan across.", None, None)),
+                stored(float_attr_short("verticalPan", "vp", 0.0, "2D pan up.", None, None)),
+                stored(float_attr_short("zoom", "z", 1.0, "2D zoom.", None, None)),
+            ],
+            create: Some(Arc::new(|| Box::new(crate::node::Plain))),
+            ..Default::default()
+        })
+        .expect(VIEW_TYPE);
     });
 }
 

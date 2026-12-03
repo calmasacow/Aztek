@@ -1,0 +1,113 @@
+// performPolyLayoutUV: UV > Layout: polyLayoutUV packs the UV shells of the selected faces or meshes into the 0 to 1
+// square (or along U, or not at all), scaled alike or each to fill, turned for the best fit, split apart where they
+// overlap and with flipped shells put right, leaving the spacing given between them. The settings are kept in
+// optionVars.
+
+proc performPolyLayoutUV_options(int $force)
+{
+    optionVar -init $force -category "Modeling.UV.Layout"
+        -iv polyLayoutUVLayout 2
+        -iv polyLayoutUVLayoutMethod 0
+        -iv polyLayoutUVScale 1
+        -iv polyLayoutUVRotateForBestFit 0
+        -iv polyLayoutUVSeparate 0
+        -iv polyLayoutUVFlipReversed 1
+        -fv polyLayoutUVPercentageSpace 0.2;
+}
+
+proc string performPolyLayoutUV_command()
+{
+    performPolyLayoutUV_options(0);
+    return "polyLayoutUV"
+        + " -layout " + `optionVar -query polyLayoutUVLayout`
+        + " -layoutMethod " + `optionVar -query polyLayoutUVLayoutMethod`
+        + " -scale " + `optionVar -query polyLayoutUVScale`
+        + " -rotateForBestFit " + `optionVar -query polyLayoutUVRotateForBestFit`
+        + " -separate " + `optionVar -query polyLayoutUVSeparate`
+        + " -flipReversed " + `optionVar -query polyLayoutUVFlipReversed`
+        + " -percentageSpace " + `optionVar -query polyLayoutUVPercentageSpace`;
+}
+
+global proc performPolyLayoutUVSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyLayoutUV_options($forceFactorySettings);
+    setParent $parent;
+    optionMenuGrp -edit -select (`optionVar -query polyLayoutUVLayout` + 1) polyLayoutUVLayoutMenu;
+    radioButtonGrp -edit -select (`optionVar -query polyLayoutUVLayoutMethod` + 1) polyLayoutUVMethodRadio;
+    optionMenuGrp -edit -select (`optionVar -query polyLayoutUVScale` + 1) polyLayoutUVScaleMenu;
+    optionMenuGrp -edit -select (`optionVar -query polyLayoutUVRotateForBestFit` + 1) polyLayoutUVRotateMenu;
+    optionMenuGrp -edit -select (`optionVar -query polyLayoutUVSeparate` + 1) polyLayoutUVSeparateMenu;
+    checkBoxGrp -edit -value1 `optionVar -query polyLayoutUVFlipReversed` polyLayoutUVFlipBox;
+    floatSliderGrp -edit -value `optionVar -query polyLayoutUVPercentageSpace` polyLayoutUVSpacingSlider;
+}
+
+global proc performPolyLayoutUVCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyLayoutUVLayout (`optionMenuGrp -query -select polyLayoutUVLayoutMenu` - 1);
+    optionVar -intValue polyLayoutUVLayoutMethod (`radioButtonGrp -query -select polyLayoutUVMethodRadio` - 1);
+    optionVar -intValue polyLayoutUVScale (`optionMenuGrp -query -select polyLayoutUVScaleMenu` - 1);
+    optionVar -intValue polyLayoutUVRotateForBestFit (`optionMenuGrp -query -select polyLayoutUVRotateMenu` - 1);
+    optionVar -intValue polyLayoutUVSeparate (`optionMenuGrp -query -select polyLayoutUVSeparateMenu` - 1);
+    optionVar -intValue polyLayoutUVFlipReversed `checkBoxGrp -query -value1 polyLayoutUVFlipBox`;
+    optionVar -floatValue polyLayoutUVPercentageSpace `floatSliderGrp -query -value polyLayoutUVSpacingSlider`;
+    if ($doIt) {
+        performPolyLayoutUV 0;
+        addToRecentCommandQueue "performPolyLayoutUV 0" "LayoutUV";
+    }
+}
+
+proc performPolyLayoutUV_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyLayoutUVOptions`;
+    radioButtonGrp -label "Packing:" -numberOfRadioButtons 2 -labelArray2 "Block stacking" "Shape stacking"
+        polyLayoutUVMethodRadio;
+    optionMenuGrp -label "Layout:" polyLayoutUVLayoutMenu;
+        menuItem -label "None";
+        menuItem -label "Along U";
+        menuItem -label "Into square";
+        menuItem -label "Tile";
+    optionMenuGrp -label "Scale mode:" polyLayoutUVScaleMenu;
+        menuItem -label "None";
+        menuItem -label "Uniform";
+        menuItem -label "Stretch";
+    optionMenuGrp -label "Rotate:" polyLayoutUVRotateMenu;
+        menuItem -label "None";
+        menuItem -label "90 degrees";
+        menuItem -label "Free";
+    optionMenuGrp -label "Separate shells:" polyLayoutUVSeparateMenu;
+        menuItem -label "None";
+        menuItem -label "Folds";
+        menuItem -label "Overlap";
+        menuItem -label "Folds and overlap";
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Flip reversed" polyLayoutUVFlipBox;
+    floatSliderGrp -label "Percentage space:" -field true -minValue 0 -maxValue 5 polyLayoutUVSpacingSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Layout UVs" -command ("performPolyLayoutUVCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyLayoutUVCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyLayoutUVSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Layout UVs Options");
+    setOptionBoxHelpTag("LayoutUV");
+    performPolyLayoutUVSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 lays out the UVs of the selection and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performPolyLayoutUV(int $option)
+{
+    if ($option == 1) {
+        performPolyLayoutUV_optionBox();
+        return "";
+    }
+    string $cmd = performPolyLayoutUV_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "f", 0);
+    return $cmd;
+}

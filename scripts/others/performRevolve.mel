@@ -1,0 +1,107 @@
+// performRevolve: Surfaces > Revolve: revolve sweeps each selected curve round an axis through its pivot into a
+// surface, with the settings of its option box kept in optionVars. $action is 0 to run on the selection and return the
+// command, 1 for the option box, 2 to only return the command, 3 for the option box of the tool named $goToTool.
+
+proc string performRevolve_command()
+{
+    revolveSetOptionVars(0);
+    return "revolve -constructionHistory " + `constructionHistory` + " -range 0 -useLocalPivot 1"
+        + " -axisX " + `optionVar -query revolveAxisX`
+        + " -axisY " + `optionVar -query revolveAxisY`
+        + " -axisZ " + `optionVar -query revolveAxisZ`
+        + " -startSweep " + `optionVar -query revolveStartSweep`
+        + " -endSweep " + `optionVar -query revolveEndSweep`
+        + " -degree " + `optionVar -query revolveDegree`
+        + " -sections " + `optionVar -query revolveSections`
+        + " -polygon " + `optionVar -query revolvePolygon`;
+}
+
+proc string[] performRevolve_targets()
+{
+    return `ls -selection`;
+}
+
+global proc revolveSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    revolveSetOptionVars($forceFactorySettings);
+    setParent $parent;
+    floatFieldGrp -edit -value1 `optionVar -query revolveAxisX` revolveAxisXControl;
+    floatFieldGrp -edit -value1 `optionVar -query revolveAxisY` revolveAxisYControl;
+    floatFieldGrp -edit -value1 `optionVar -query revolveAxisZ` revolveAxisZControl;
+    floatFieldGrp -edit -value1 `optionVar -query revolveStartSweep` revolveStartSweepControl;
+    floatFieldGrp -edit -value1 `optionVar -query revolveEndSweep` revolveEndSweepControl;
+    intFieldGrp -edit -value1 `optionVar -query revolveDegree` revolveDegreeControl;
+    intFieldGrp -edit -value1 `optionVar -query revolveSections` revolveSectionsControl;
+    intFieldGrp -edit -value1 `optionVar -query revolvePolygon` revolvePolygonControl;
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc revolveCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -floatValue revolveAxisX `floatFieldGrp -query -value1 revolveAxisXControl`;
+    optionVar -floatValue revolveAxisY `floatFieldGrp -query -value1 revolveAxisYControl`;
+    optionVar -floatValue revolveAxisZ `floatFieldGrp -query -value1 revolveAxisZControl`;
+    optionVar -floatValue revolveStartSweep `floatFieldGrp -query -value1 revolveStartSweepControl`;
+    optionVar -floatValue revolveEndSweep `floatFieldGrp -query -value1 revolveEndSweepControl`;
+    optionVar -intValue revolveDegree `intFieldGrp -query -value1 revolveDegreeControl`;
+    optionVar -intValue revolveSections `intFieldGrp -query -value1 revolveSectionsControl`;
+    optionVar -intValue revolvePolygon `intFieldGrp -query -value1 revolvePolygonControl`;
+    if ($doIt == 1) {
+        performRevolve(0, $goToTool);
+        addToRecentCommandQueue("performRevolve(0, \"" + $goToTool + "\")", "Revolve");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performRevolve_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true revolveOptions`;
+    floatFieldGrp -label "Axis X:" -numberOfFields 1 revolveAxisXControl;
+    floatFieldGrp -label "Axis Y:" -numberOfFields 1 revolveAxisYControl;
+    floatFieldGrp -label "Axis Z:" -numberOfFields 1 revolveAxisZControl;
+    floatFieldGrp -label "Start sweep angle:" -numberOfFields 1 revolveStartSweepControl;
+    floatFieldGrp -label "End sweep angle:" -numberOfFields 1 revolveEndSweepControl;
+    intFieldGrp -label "Surface degree (1 linear, 3 cubic):" -numberOfFields 1 revolveDegreeControl;
+    intFieldGrp -label "Segments:" -numberOfFields 1 revolveSectionsControl;
+    intFieldGrp -label "Output (0 NURBS, 1 polygons):" -numberOfFields 1 revolvePolygonControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Revolve Tool" -command ("revolveCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Revolve" -command ("revolveCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("revolveCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("revolveSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Revolve Tool Options" : "Revolve Options");
+    setOptionBoxHelpTag("Revolve");
+    revolveSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performRevolve(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performRevolve_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performRevolve_command();
+    if ($action == 0) {
+        string $targets[] = performRevolve_targets();
+        if (!size($targets))
+            error "Select the curves to revolve.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

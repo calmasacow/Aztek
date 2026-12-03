@@ -1,0 +1,15 @@
+// filletCurvePreset: fillets between the two selected curves (filletCurve) with the settings given, whatever Curve
+// Fillet's option box holds: circular with $radius, or freeform by $depth and $bias with $blendControl.
+// $freeformStyle is taken and not used: Aztek's filletCurve has one freeform style.
+
+global proc filletCurvePreset(int $history, int $replaceOriginal, int $trim, int $join, int $isCircular, float $radius,
+    int $freeformStyle, int $blendControl, float $depth, float $bias)
+{
+    string $curves[] = `filterExpand -selectionMask 9 -expand 1`;
+    if (size($curves) != 2)
+        error "Select two curves to fillet between.";
+    evalEcho ("filletCurve -constructionHistory " + $history + " -replaceOriginal " + $replaceOriginal
+        + " -trim " + $trim + " -join " + $join + " -circular " + $isCircular + " -radius " + $radius
+        + " -blendControl " + $blendControl + " -depth " + $depth + " -bias " + $bias + " "
+        + $curves[0] + " " + $curves[1]);
+}

@@ -1,0 +1,190 @@
+// performCopyKeyArgList: Edit > Copy Keys of the main menu, the Graph Editor and the Dope Sheet. Puts keys in a time
+// range of the objects of a selection connection (or the selection), or the active keys when an editor asks and
+// keys are picked, on the clipboard, with the hierarchy, channels and copy method of the option box. The settings are kept in
+// optionVars. $version 1 reads $args as {action, selection connection, perform}: actions 0 to 2 are the main menu's,
+// 3 to 5 the Graph Editor's and 6 to 8 the Dope Sheet's; within each three the first copies, the second opens the
+// option box and the third only returns the command. With perform 0 the command is returned without running it.
+
+proc performCopyKeyArgList_options(int $force)
+{
+    optionVar -init $force -category "Animation.Edit.Copy Keys"
+        -iv copyKeyTimeRange 1
+        -fv copyKeyStartTime 0.0
+        -fv copyKeyEndTime 10.0
+        -iv copyKeyHierarchy 1
+        -iv copyKeyChannels 1
+        -iv copyKeyControlPoints 0
+        -iv copyKeyShapes 1
+        -iv copyKeyMethod 1;
+}
+
+// The -option value for each copy method, 1 based.
+proc string performCopyKeyArgList_method(int $method)
+{
+    string $names[] = {"keys", "curve"};
+    if ($method < 1 || $method > size($names))
+        return "keys";
+    return $names[$method - 1];
+}
+
+// True when the caller is an editor and keys are picked in it.
+proc int performCopyKeyArgList_activeKeys(int $fromEditor)
+{
+    if (!$fromEditor)
+        return 0;
+    int $count = 0;
+    if (catchQuiet($count = `keyframe -animation keys -query -keyframeCount`))
+        return 0;
+    return $count > 0;
+}
+
+// The objects to act on, quoted: the members of the connection, or the selection.
+proc string performCopyKeyArgList_objects(string $connection)
+{
+    string $objects[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($objects = `selectionConnection -query -object $connection`);
+    if (!size($objects))
+        $objects = `ls -selection`;
+    string $text = "";
+    for ($o in $objects)
+        $text += " \"" + $o + "\"";
+    return $text;
+}
+
+proc string performCopyKeyArgList_command(int $fromEditor, string $connection)
+{
+    performCopyKeyArgList_options(0);
+    string $cmd = "copyKey";
+    if (performCopyKeyArgList_activeKeys($fromEditor))
+        return $cmd + " -animation keys -option " + performCopyKeyArgList_method(`optionVar -query copyKeyMethod`);
+
+    int $range = `optionVar -query copyKeyTimeRange`;
+    if ($range == 2)
+        $cmd += " -time \"" + `optionVar -query copyKeyStartTime` + ":" + `optionVar -query copyKeyEndTime` + "\"";
+    else if ($range == 3)
+        $cmd += " -time \"" + `playbackOptions -query -minTime` + ":" + `playbackOptions -query -maxTime` + "\"";
+    $cmd += " -hierarchy " + (`optionVar -query copyKeyHierarchy` == 2 ? "below" : "none")
+        + " -controlPoints " + `optionVar -query copyKeyControlPoints`
+        + " -shape " + `optionVar -query copyKeyShapes`;
+    if (`optionVar -query copyKeyChannels` == 2) {
+        for ($a in selectedChannelBoxAttributes())
+            $cmd += " -attribute " + $a;
+    }
+    $cmd += " -option " + performCopyKeyArgList_method(`optionVar -query copyKeyMethod`);
+    return $cmd + performCopyKeyArgList_objects($connection);
+}
+
+global proc copyKeyHelpPictures()
+{
+    if (!`text -exists copyKeyMethodHelp`)
+        return;
+    int $method = `optionMenuGrp -query -select copyKeyMethodMenu`;
+    text -edit -label ($method == 2
+        ? "Copies the curve over the range, with keys added at its ends."
+        : "Copies only the keys in the range.") copyKeyMethodHelp;
+}
+
+global proc copyKeyWidgetsEnable(string $selectionConnection)
+{
+    if (!`radioButtonGrp -exists copyKeyTimeRangeRadio`)
+        return;
+    int $byRange = `radioButtonGrp -query -select copyKeyTimeRangeRadio` == 2;
+    floatFieldGrp -edit -enable $byRange copyKeyStartField;
+    floatFieldGrp -edit -enable $byRange copyKeyEndField;
+    copyKeyHelpPictures();
+}
+
+global proc copyKeyDoSelectionChanged(string $selectionConnection)
+{
+    copyKeyWidgetsEnable($selectionConnection);
+}
+
+global proc copyKeySetup(string $parent, string $selectionConnection, int $forceFactorySettings)
+{
+    performCopyKeyArgList_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query copyKeyHierarchy` copyKeyHierarchyRadio;
+    radioButtonGrp -edit -select `optionVar -query copyKeyChannels` copyKeyChannelsRadio;
+    radioButtonGrp -edit -select `optionVar -query copyKeyTimeRange` copyKeyTimeRangeRadio;
+    floatFieldGrp -edit -value1 `optionVar -query copyKeyStartTime` copyKeyStartField;
+    floatFieldGrp -edit -value1 `optionVar -query copyKeyEndTime` copyKeyEndField;
+    checkBoxGrp -edit
+        -value1 `optionVar -query copyKeyControlPoints`
+        -value2 `optionVar -query copyKeyShapes`
+        copyKeyIncludeBoxes;
+    optionMenuGrp -edit -select `optionVar -query copyKeyMethod` copyKeyMethodMenu;
+    copyKeyWidgetsEnable($selectionConnection);
+}
+
+global proc copyKeyCallback(string $parent, int $doIt, string $selectionConnection, int $fromGraphEditor,
+    int $performAction)
+{
+    setParent $parent;
+    optionVar -intValue copyKeyHierarchy `radioButtonGrp -query -select copyKeyHierarchyRadio`;
+    optionVar -intValue copyKeyChannels `radioButtonGrp -query -select copyKeyChannelsRadio`;
+    optionVar -intValue copyKeyTimeRange `radioButtonGrp -query -select copyKeyTimeRangeRadio`;
+    optionVar -floatValue copyKeyStartTime `floatFieldGrp -query -value1 copyKeyStartField`;
+    optionVar -floatValue copyKeyEndTime `floatFieldGrp -query -value1 copyKeyEndField`;
+    optionVar -intValue copyKeyControlPoints `checkBoxGrp -query -value1 copyKeyIncludeBoxes`;
+    optionVar -intValue copyKeyShapes `checkBoxGrp -query -value2 copyKeyIncludeBoxes`;
+    optionVar -intValue copyKeyMethod `optionMenuGrp -query -select copyKeyMethodMenu`;
+    if ($doIt && $performAction) {
+        int $action = $fromGraphEditor ? 3 : 0;
+        performCopyKeyArgList("1", {(string)$action, $selectionConnection, "1"});
+    }
+}
+
+proc performCopyKeyArgList_optionBox(string $connection, int $fromEditor)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    setOptionBoxCommandName("copyKey");
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true copyKeyOptions`;
+    string $enable = "copyKeyWidgetsEnable \"" + $connection + "\"";
+    radioButtonGrp -label "Hierarchy:" -numberOfRadioButtons 2 -labelArray2 "Selected" "Below" copyKeyHierarchyRadio;
+    radioButtonGrp -label "Channels:" -numberOfRadioButtons 2 -labelArray2 "All keyable" "From Channel Box"
+        copyKeyChannelsRadio;
+    radioButtonGrp -label "Time range:" -numberOfRadioButtons 3 -labelArray3 "All" "Start/End" "Time slider"
+        -changeCommand $enable copyKeyTimeRangeRadio;
+    floatFieldGrp -label "Start time:" -numberOfFields 1 copyKeyStartField;
+    floatFieldGrp -label "End time:" -numberOfFields 1 copyKeyEndField;
+    checkBoxGrp -label "Include:" -numberOfCheckBoxes 2 -vertical -labelArray2 "Control points" "Shapes"
+        copyKeyIncludeBoxes;
+    optionMenuGrp -label "Copy method:" -changeCommand "copyKeyHelpPictures" copyKeyMethodMenu;
+        menuItem -label "Keys";
+        menuItem -label "Curve segment";
+    text -label "" -align "left" copyKeyMethodHelp;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $args = "\"" + $parent + "\" 1 \"" + $connection + "\" " + $fromEditor + " 1";
+    button -edit -label "Copy Keys" -command ("copyKeyCallback " + $args) (getOptionBoxApplyBtn());
+    button -edit -command ("copyKeyCallback \"" + $parent + "\" 0 \"" + $connection + "\" " + $fromEditor + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("copyKeySetup \"" + $parent + "\" \"" + $connection + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Copy Keys Options");
+    setOptionBoxHelpTag("CopyKeys");
+    copyKeySetup($parent, $connection, 0);
+    showOptionBox();
+}
+
+global proc string performCopyKeyArgList(string $version, string $args[])
+{
+    int $action = $args[0];
+    string $connection = size($args) > 1 ? $args[1] : "";
+    int $perform = size($args) > 2 ? (int)$args[2] : 1;
+    int $fromEditor = $action >= 3;
+    int $mode = $action % 3;
+    if ($mode == 1) {
+        performCopyKeyArgList_optionBox($connection, $fromEditor);
+        return "";
+    }
+    string $cmd = performCopyKeyArgList_command($fromEditor, $connection);
+    if ($mode == 0 && $perform)
+        evalEcho $cmd;
+    return $cmd;
+}

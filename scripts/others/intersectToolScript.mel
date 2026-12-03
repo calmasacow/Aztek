@@ -1,0 +1,65 @@
+// intersectToolScript: Surfaces > Intersect as an action or as a tool. Its argument says what to do: 0 run it, 1 show
+// its option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolIntersect preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc intersectToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Intersect"
+        -intValue intersectEuc 0
+        -intValue intersectLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query intersectEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query intersectLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc intersectValues(string $toolName)
+{
+    performIntersect(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc intersectProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc intersectToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    intersectToolSetup(0, "");
+    scriptCtx
+        -title "Intersect Surfaces Tool"
+        -baseClassName "intersect"
+        -exitUponCompletion `optionVar -query intersectEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "intersectToolScript 0"
+        -setNoSelectionPrompt "Select the surfaces to intersect."
+        -setSelectionPrompt "Select another surface, or press Enter to intersect."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query intersectLac`
+        -setAllowExcessCount true
+        -setSelectionCount 2
+        -nurbsSurface true
+        $toolName;
+}
+
+global proc string intersectToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolIntersect`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "intersectContext";
+            intersectToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performIntersect", $setToTool, $toolName);
+}

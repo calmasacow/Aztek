@@ -1,0 +1,66 @@
+// smoothCurveToolScript: Curves > Smooth as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolSmoothCurve preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc smoothCurveToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Smooth"
+        -intValue smoothCurveEuc 0
+        -intValue smoothCurveLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query smoothCurveEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query smoothCurveLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc smoothCurveValues(string $toolName)
+{
+    performSmoothCurve(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc smoothCurveProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc smoothCurveToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    smoothCurveToolSetup(0, "");
+    scriptCtx
+        -title "Smooth Curve Tool"
+        -baseClassName "smoothCurve"
+        -exitUponCompletion `optionVar -query smoothCurveEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "smoothCurveToolScript 0"
+        -setNoSelectionPrompt "Select the curves to smooth."
+        -setSelectionPrompt "Select more curves, or press Enter to smooth them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query smoothCurveLac`
+        -setAllowExcessCount true
+        -setSelectionCount 1
+        -nurbsCurve true
+        -curveOnSurface true
+        $toolName;
+}
+
+global proc string smoothCurveToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolSmoothCurve`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "smoothCurveContext";
+            smoothCurveToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performSmoothCurve", $setToTool, $toolName);
+}

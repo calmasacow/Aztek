@@ -1,0 +1,22 @@
+// convertMeasurement: $value, a length in $fromUnits, in $toUnits. The units are mm, cm, m, km, in, ft, yd and mi, or
+// their full names (millimeter, centimeter, meter, kilometer, inch, foot, yard, mile, plurals too).
+
+proc float convertMeasurement_cm(string $unit)
+{
+    string $u = tolower($unit);
+    if ($u == "mm" || $u == "millimeter" || $u == "millimeters") return 0.1;
+    if ($u == "cm" || $u == "centimeter" || $u == "centimeters") return 1.0;
+    if ($u == "m" || $u == "meter" || $u == "meters") return 100.0;
+    if ($u == "km" || $u == "kilometer" || $u == "kilometers") return 100000.0;
+    if ($u == "in" || $u == "inch" || $u == "inches") return 2.54;
+    if ($u == "ft" || $u == "foot" || $u == "feet") return 30.48;
+    if ($u == "yd" || $u == "yard" || $u == "yards") return 91.44;
+    if ($u == "mi" || $u == "mile" || $u == "miles") return 160934.4;
+    error ("Unknown unit \"" + $unit + "\".");
+    return 0.0;
+}
+
+global proc float convertMeasurement(float $value, string $fromUnits, string $toUnits)
+{
+    return $value * convertMeasurement_cm($fromUnits) / convertMeasurement_cm($toUnits);
+}

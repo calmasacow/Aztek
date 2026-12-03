@@ -1,0 +1,10 @@
+// performPolyUnpinSelectionUV: UV > Unpin: clears the pin of the selected UVs, or of every UV of the selected faces or
+// meshes, so unfolding and relaxing move them again.
+
+global proc performPolyUnpinSelectionUV()
+{
+    string $uvs[] = `polyListComponentConversion -toUV`;
+    if (!size($uvs))
+        error "Select the UVs, faces or meshes to unpin.";
+    evalEcho ("polyPinUV -value 0 " + stringArrayToString($uvs, " "));
+}

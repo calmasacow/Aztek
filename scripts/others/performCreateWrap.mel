@@ -1,0 +1,105 @@
+// performCreateWrap: Deform > Wrap: wrap makes the selected objects follow the object selected last, with the binding
+// settings its option box keeps in optionVars. $action is 0 to make the wrap and return the command, 1 for the option
+// box, 2 to only return the command.
+
+proc performCreateWrap_options(int $force)
+{
+    optionVar -init $force -category "Deform.Wrap"
+        -iv createWrapExclusiveBind 0
+        -iv createWrapAutoWeightThreshold 1
+        -fv createWrapWeightThreshold 0.0
+        -fv createWrapMaxDistance 1.0
+        -iv createWrapFalloffMode 0;
+}
+
+proc string performCreateWrap_command()
+{
+    performCreateWrap_options(0);
+    string $cmd = "wrap -exclusiveBind " + `optionVar -query createWrapExclusiveBind`
+        + " -autoWeightThreshold " + `optionVar -query createWrapAutoWeightThreshold`
+        + " -maxDistance " + `optionVar -query createWrapMaxDistance`
+        + " -falloffMode " + `optionVar -query createWrapFalloffMode`;
+    if (!`optionVar -query createWrapAutoWeightThreshold`)
+        $cmd += " -weightThreshold " + `optionVar -query createWrapWeightThreshold`;
+    return $cmd;
+}
+
+// The weight threshold only applies when it is not worked out by itself.
+proc createWrap_enable()
+{
+    int $auto = `checkBoxGrp -query -value1 createWrapAutoWeightThresholdControl`;
+    floatSliderGrp -edit -enable (!$auto) createWrapWeightThresholdControl;
+}
+
+global proc createWrapSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateWrap_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query createWrapExclusiveBind` createWrapExclusiveBindControl;
+    checkBoxGrp -edit -value1 `optionVar -query createWrapAutoWeightThreshold` createWrapAutoWeightThresholdControl;
+    floatSliderGrp -edit -value `optionVar -query createWrapWeightThreshold` createWrapWeightThresholdControl;
+    floatSliderGrp -edit -value `optionVar -query createWrapMaxDistance` createWrapMaxDistanceControl;
+    radioButtonGrp -edit -select (`optionVar -query createWrapFalloffMode` + 1) createWrapFalloffModeControl;
+    createWrap_enable();
+}
+
+// Keeps what the option box shows, and makes the wrap when $doIt.
+global proc createWrapCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue createWrapExclusiveBind `checkBoxGrp -query -value1 createWrapExclusiveBindControl`;
+    optionVar -intValue createWrapAutoWeightThreshold `checkBoxGrp -query -value1 createWrapAutoWeightThresholdControl`;
+    optionVar -floatValue createWrapWeightThreshold `floatSliderGrp -query -value createWrapWeightThresholdControl`;
+    optionVar -floatValue createWrapMaxDistance `floatSliderGrp -query -value createWrapMaxDistanceControl`;
+    optionVar -intValue createWrapFalloffMode (`radioButtonGrp -query -select createWrapFalloffModeControl` - 1);
+    if ($doIt) {
+        performCreateWrap 0;
+        addToRecentCommandQueue "performCreateWrap 0" "CreateWrap";
+    }
+}
+
+// Builds the option box and shows it.
+global proc createWrapOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true createWrapOptionsLayout`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Exclusive bind" createWrapExclusiveBindControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Auto weight threshold"
+        -changeCommand ("floatSliderGrp -edit -enable (!`checkBoxGrp -query -value1 createWrapAutoWeightThresholdControl`)"
+            + " createWrapWeightThresholdControl") createWrapAutoWeightThresholdControl;
+    floatSliderGrp -label "Weight threshold:" -field true -minValue 0 -maxValue 1 createWrapWeightThresholdControl;
+    floatSliderGrp -label "Max distance:" -field true -minValue 0 -maxValue 10 -fieldMaxValue 1000000
+        createWrapMaxDistanceControl;
+    radioButtonGrp -label "Falloff mode:" -numberOfRadioButtons 2 -labelArray2 "Volume" "Surface"
+        createWrapFalloffModeControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("createWrapCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("createWrapCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createWrapSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Wrap Options");
+    setOptionBoxHelpTag("CreateWrap");
+    createWrapSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performCreateWrap(int $action)
+{
+    if ($action == 1) {
+        createWrapOptions();
+        return "";
+    }
+    string $cmd = performCreateWrap_command();
+    if ($action == 0) {
+        string $objects[] = `ls -selection -objectsOnly`;
+        if (size($objects) < 2)
+            error "Select the objects to wrap, then the object to wrap them with.";
+        evalEcho ($cmd + " " + stringArrayToString($objects, " "));
+    }
+    return $cmd;
+}

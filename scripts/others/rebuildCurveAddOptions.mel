@@ -1,0 +1,36 @@
+// rebuildCurveAddOptions: the controls of the Rebuild Curve option box, built under $parent: the rebuild type, the
+// parameter range, the end knots, what to keep, the spans, degree and tolerance, and Keep original when
+// $needKeepOriginal is on (the tool's option box leaves it out).
+
+global proc rebuildCurveAddOptions(string $parent, int $needKeepOriginal)
+{
+    setParent $parent;
+    string $refresh = "rebuildCurveVisibility \"" + $parent + "\""
+        + " `checkBoxGrp -query -value1 rebuildCurveUseGlobalTolBox`"
+        + " (`optionMenuGrp -query -select rebuildCurveTypeMenu` - 1)"
+        + " `checkBoxGrp -query -value1 rebuildCurveKeepCVsBox`"
+        + " `checkBoxGrp -query -value1 rebuildCurveKeepSpansBox`";
+    optionMenuGrp -label "Rebuild type:" -changeCommand $refresh rebuildCurveTypeMenu;
+        menuItem -label "Uniform";
+        menuItem -label "Reduce";
+        menuItem -label "Match knots";
+        menuItem -label "No multiple knots";
+        menuItem -label "Curvature";
+        menuItem -label "End conditions";
+        menuItem -label "Clean";
+    radioButtonGrp -label "Parameter range:" -numberOfRadioButtons 3 -labelArray3 "0 to 1" "Keep" "0 to #spans"
+        rebuildCurveRangeRadio;
+    radioButtonGrp -label "End knots:" -numberOfRadioButtons 2 -labelArray2 "Multiple" "Even" rebuildCurveEndKnotsRadio;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep CVs" -changeCommand $refresh rebuildCurveKeepCVsBox;
+    checkBoxGrp -numberOfCheckBoxes 2 -labelArray2 "Keep ends" "Keep tangents" rebuildCurveKeepBoxes;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep number of spans" -changeCommand $refresh rebuildCurveKeepSpansBox;
+    intSliderGrp -label "Number of spans:" -field true -minValue 0 -maxValue 128 -fieldMaxValue 100000
+        rebuildCurveSpansSlider;
+    radioButtonGrp -label "Degree:" -numberOfRadioButtons 4 -labelArray4 "1 Linear" "2" "3 Cubic" "5"
+        rebuildCurveDegreeRadio;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use global tolerance" -changeCommand $refresh
+        rebuildCurveUseGlobalTolBox;
+    floatFieldGrp -label "Tolerance:" -numberOfFields 1 rebuildCurveToleranceField;
+    if ($needKeepOriginal)
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep original" rebuildCurveKeepOriginalBox;
+}

@@ -1,0 +1,47 @@
+// doNormalizeWeightsArgList: Skin > Normalize Weights and its neighbours on the skin clusters of the selection.
+// $args[0] is the mode: 1 turns normalization off (skinCluster -normalizeWeights 0), 2 interactive (1), 3 post (2), any
+// other value normalizes the weights now (skinCluster -forceNormalizeWeights). $args[1] "1" acts on the selection's
+// clusters less those the option box's list left unpicked (skinClusterSourceUnselected); "0" on those it picked
+// (skinClusterSourceSelected). Selected skin clusters count as well as skinned geometry. $version is 1 or 2, the same
+// layout.
+
+global proc doNormalizeWeightsArgList(int $version, string $args[])
+{
+    int $mode = size($args) ? (int)$args[0] : 0;
+    int $fromSelection = size($args) > 1 ? (int)$args[1] : 1;
+    setSkinClusterOptionVars("normalize", 0);
+
+    string $clusters[];
+    if ($fromSelection) {
+        string $skip[] = stringToStringArray(`optionVar -query skinClusterSourceUnselected`, " ");
+        string $picked[] = `ls -selection -objectsOnly`;
+        for ($p in $picked) {
+            string $found[];
+            if (`nodeType $p` == "skinCluster")
+                $found = {$p};
+            else
+                $found = `ls -type skinCluster (listHistory($p))`;
+            for ($s in $found)
+                if (!stringArrayContains($s, $clusters) && !stringArrayContains($s, $skip))
+                    $clusters[size($clusters)] = $s;
+        }
+    } else {
+        string $listed[] = stringToStringArray(`optionVar -query skinClusterSourceSelected`, " ");
+        for ($s in $listed)
+            if (`objExists $s` && `nodeType $s` == "skinCluster")
+                $clusters[size($clusters)] = $s;
+    }
+    if (!size($clusters))
+        error "Select skinned geometry or skin clusters.";
+
+    for ($s in $clusters) {
+        if ($mode == 1)
+            evalEcho ("skinCluster -edit -normalizeWeights 0 " + $s);
+        else if ($mode == 2)
+            evalEcho ("skinCluster -edit -normalizeWeights 1 " + $s);
+        else if ($mode == 3)
+            evalEcho ("skinCluster -edit -normalizeWeights 2 " + $s);
+        else
+            evalEcho ("skinCluster -edit -forceNormalizeWeights " + $s);
+    }
+}

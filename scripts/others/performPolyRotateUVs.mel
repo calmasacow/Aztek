@@ -1,0 +1,75 @@
+// performPolyRotateUVs: UV > Rotate: polyEditUV turns the selected UVs (or the UVs of the selected faces or meshes)
+// about the middle of their bounding box by the option box's angle, anticlockwise for a positive angle. The angle is
+// kept in an optionVar.
+
+proc performPolyRotateUVs_options(int $force)
+{
+    optionVar -init $force -category "Modeling.UV.Rotate"
+        -fv polyRotateUVsAngle 90.0;
+}
+
+// Turns the UVs of the selection by $angle degrees about their middle.
+proc performPolyRotateUVs_run(float $angle)
+{
+    string $uvs[] = `polyListComponentConversion -toUV`;
+    if (!size($uvs))
+        error "Select the UVs, faces or meshes to rotate.";
+    select -replace $uvs;
+    float $box[] = `polyEvaluate -boundingBoxComponent2d`;
+    float $u = ($box[0] + $box[1]) / 2.0;
+    float $v = ($box[2] + $box[3]) / 2.0;
+    evalEcho ("polyEditUV -pivotU " + $u + " -pivotV " + $v + " -angle " + $angle + " " + stringArrayToString($uvs, " "));
+}
+
+global proc performPolyRotateUVsSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyRotateUVs_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polyRotateUVsAngle` polyRotateUVsAngleSlider;
+}
+
+global proc performPolyRotateUVsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyRotateUVsAngle `floatSliderGrp -query -value polyRotateUVsAngleSlider`;
+    if ($doIt) {
+        performPolyRotateUVs 0;
+        addToRecentCommandQueue "performPolyRotateUVs 0" "RotateUVs";
+    }
+}
+
+proc performPolyRotateUVs_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyRotateUVsOptions`;
+    floatSliderGrp -label "Rotation angle:" -field true -minValue -360 -maxValue 360 polyRotateUVsAngleSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Rotate" -command ("performPolyRotateUVsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyRotateUVsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyRotateUVsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Rotate UVs Options");
+    setOptionBoxHelpTag("RotateUVs");
+    performPolyRotateUVsSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 rotates the selection's UVs and returns the command, 1 opens the option box, 2 only returns the command
+// (without the pivot and UVs it is run with).
+global proc string performPolyRotateUVs(int $option)
+{
+    if ($option == 1) {
+        performPolyRotateUVs_optionBox();
+        return "";
+    }
+    performPolyRotateUVs_options(0);
+    float $angle = `optionVar -query polyRotateUVsAngle`;
+    if ($option == 0)
+        performPolyRotateUVs_run($angle);
+    return "polyEditUV -angle " + $angle;
+}

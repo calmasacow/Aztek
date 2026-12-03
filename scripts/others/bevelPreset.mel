@@ -1,0 +1,26 @@
+// bevelPreset: bevels each selected curve (bevel) with the settings given, whatever Bevel's option box holds.
+// $bevelSidesNumber is 1 none, 2 the start, 3 the end, 4 both; $attach joins the pieces into one surface;
+// $bevelCornerType 1 linear, 2 circular; $bevelShapeType 1 straight, 2 convex, 3 concave; $asPolygons 1 makes
+// polygons, anything else NURBS. The new surfaces are left selected.
+
+global proc bevelPreset(int $doHistory, int $curvePartial, int $asPolygons, float $tolerance, int $bevelSidesNumber,
+    int $attach, float $bevelWidth, float $bevelDepth, float $bevelExtrudeDepth, int $bevelCornerType,
+    int $bevelShapeType)
+{
+    string $curves[] = `filterExpand -selectionMask 9 -selectionMask 11 -selectionMask 45 -expand 1`;
+    if (!size($curves))
+        error "Select the curves to bevel.";
+    string $cmd = "bevel -constructionHistory " + $doHistory + " -range " + $curvePartial
+        + " -polygon " + ($asPolygons == 1) + " -tolerance " + $tolerance
+        + " -numberOfSides " + $bevelSidesNumber + " -joinSurfaces " + $attach
+        + " -width " + $bevelWidth + " -depth " + $bevelDepth + " -extrudeDepth " + $bevelExtrudeDepth
+        + " -cornerType " + $bevelCornerType + " -bevelShapeType " + $bevelShapeType;
+    string $made[];
+    for ($c in $curves) {
+        string $out[] = `evalEcho ($cmd + " " + $c)`;
+        for ($o in $out)
+            if (`objectType -isAType "transform" $o`)
+                $made[size($made)] = $o;
+    }
+    select -replace $made;
+}

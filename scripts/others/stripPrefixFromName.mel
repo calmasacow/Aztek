@@ -1,0 +1,12 @@
+// stripPrefixFromName: $nodeName with $prefix taken off the start of its own name, after any path and namespace:
+// "|grp|ns:L_arm" without "L_" gives "|grp|ns:arm". A name that doesn't start with the prefix comes back as it is.
+// Nothing is renamed.
+
+global proc string stripPrefixFromName(string $prefix, string $nodeName)
+{
+    string $head = `match "^.*[|:]" $nodeName`;
+    string $leaf = `substring $nodeName (size($head) + 1) (size($nodeName))`;
+    if ($prefix == "" || !startsWith($leaf, $prefix))
+        return $nodeName;
+    return $head + `substring $leaf (size($prefix) + 1) (size($leaf))`;
+}

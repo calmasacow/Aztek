@@ -78,7 +78,7 @@ MFnComponent	maya.OpenMaya	present	14	13	4	setComplete; setWeight; setWeights; w
 MFnComponentListData		missing class	11	0	11	(whole class)		
 MFnCompoundAttribute	maya.OpenMaya	present	10	83	0			kDelete; kNothing; kNothingChanged; kReset
 MFnContainerNode		missing class	15	0	15	(whole class)		
-MFnDagNode	maya.OpenMaya	present	53	68	21	activeColor; dormantColor; drawOverrideColor; drawOverrideEnabled; drawOverrideIsReference; drawOverrideIsTemplate; getConnectedSetsAndMembers; hiliteColor; isInstanced; isInstancedAttribute; model; objectColorIndex; objectColorRGB; objectColorType; removeChildAt; setInstanceable; setObjectColor; setObjectColorType; setUseObjectColor; usingHiliteColor; usingObjectColor	kUseDefaultColor; kUseIndexColor; kUseRGBColor	kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
+MFnDagNode	maya.OpenMaya	present	53	83	6	isInstanced; isInstancedAttribute; model; objectColorRGB; removeChildAt; setInstanceable		kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
 MFnData	maya.OpenMaya	present	4	21	1	type	kDynSweptGeometry; kFalloffFunction; kMatrixArray; kNId; kNObject; kSubdSurface	kLast
 MFnDependencyNode	maya.OpenMaya	present	69	36	44	addExternalContentForFileAttr; affectsAnimation; allocateFlag; attributeClass; canBeWritten; classification; deallocateAllFlags; deallocateFlag; deleteMetadata; dgCallbackIds; dgCallbacks; dgTimer; dgTimerOff; dgTimerOn; dgTimerQueryState; dgTimerReset; enableDGTiming; getAffectedByAttributes; getAliasAttr; getAliasList; getExternalContent; getPlugsAlias; hasUniqueName; icon; isFlagSet; isNewAttribute; isTrackingEdits; metadata; parentNamespace; plugsAlias; reorderedAttribute; setAffectsAnimation; setAlias; setDoNotWrite; setExternalContent; setExternalContentForFileAttr; setFlag; setIcon; setLocked; setMetadata; setUuid; uniqueName; uuid; validateMetadata	kTimerInvalidState; kTimerMetric_callback; kTimerMetric_callbackNotViaAPI; kTimerMetric_callbackViaAPI; kTimerMetric_compute; kTimerMetric_computeDuringCallback; kTimerMetric_computeNotDuringCallback; kTimerMetric_dirty; kTimerMetric_draw; kTimerMetric_fetch; kTimerMetrics; kTimerType_count; kTimerType_inclusive; kTimerType_self; kTimerTypes; kTimerUninitialized	
 MFnDirectionalLight		missing class	9	0	9	(whole class)		
@@ -156,7 +156,7 @@ MItEdits		missing class	16	0	16	(whole class)
 MItGeometry	maya.OpenMaya	present	18	13	2	component; positionIndex		
 MItInstancer		missing class	15	0	15	(whole class)		
 MItMeshEdge	maya.OpenMaya	present	27	23	5	cleanupSmoothing; edge; geomChanged; isSmooth; setSmoothing		
-MItMeshFaceVertex	maya.OpenMaya	present	26	21	6	geomChanged; getBinormal; getColorIndex; getTangent; tangentId; updateSurface		
+MItMeshFaceVertex	maya.OpenMaya	present	26	23	4	getBinormal; getColorIndex; getTangent; tangentId		
 MItMeshPolygon	maya.OpenMaya	present	65	45	22	geomChanged; getAxisAtUV; getColor; getColorIndex; getColorIndices; getColors; getPointAtUV; getUVArea; getUVAtPoint; getUVSetNames; hasColor; hasValidTriangulation; isHoled; isLamina; isStarlike; isUVReversed; numColors; polygon; setUV; setUVs; tangentIndex; zeroUVArea		
 MItMeshVertex	maya.OpenMaya	present	38	29	10	geomChanged; getColorIndices; getColors; getNormalIndices; getOppositeVertex; getUVIndices; hasColor; setUV; setUVs; vertex		
 MItSelectionList	maya.OpenMaya	present	13	16	0			kUnknownItem

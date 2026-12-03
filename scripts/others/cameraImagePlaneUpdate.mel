@@ -1,0 +1,12 @@
+// cameraImagePlaneUpdate: attaches the image plane $imagePlane to $camera, taking it off any camera it was on; an
+// empty camera name detaches it.
+
+global proc cameraImagePlaneUpdate(string $camera, string $imagePlane)
+{
+    if (!`objExists $imagePlane`)
+        return;
+    if ($camera == "")
+        imagePlane -edit -detach $imagePlane;
+    else
+        imagePlane -edit -camera $camera $imagePlane;
+}

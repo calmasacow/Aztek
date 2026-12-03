@@ -624,7 +624,7 @@ fn constraint_procedures() {
     // The option box: parent constraint leaving translate Y alone, without the offset.
     ok(&mut c, "performParentConstraint 1;");
     ok(&mut c, "checkBoxGrp -e -v1 0 parentConstraintMaintainOffset; checkBoxGrp -e -v1 0 parentConstraintSkipTranslateAll; checkBoxGrp -e -v2 0 parentConstraintSkipTranslate;");
-    ok(&mut c, "floatSliderGrp -e -v 0.5 parentConstraintWeight; performParentConstraint_callback parentConstraintOptions 0;");
+    ok(&mut c, "floatSliderGrp -e -v 0.5 parentConstraintWeight; parentConstraintCallback parentConstraintOptions 0;");
     assert_eq!(ok(&mut c, "performParentConstraint 2;"), json!("parentConstraint -skipTranslate y -weight 0.5"));
     ok(&mut c, "performParentConstraint 3;");
     assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 parentConstraintMaintainOffset;"), json!(true));

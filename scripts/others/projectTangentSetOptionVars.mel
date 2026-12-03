@@ -1,0 +1,14 @@
+// projectTangentSetOptionVars: makes Project Tangent's optionVars that are missing, or puts them all back to their
+// defaults with $forceFactorySettings.
+
+global proc projectTangentSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Project Tangent"
+        -iv projectTangentDirection 1
+        -fv projectTangentScale 1.0
+        -iv projectTangentCurvature 0
+        -fv projectTangentCurvatureScale 0.0
+        -fv projectTangentRotate 0.0
+        -iv projectTangentReverse 0
+        -iv projectTangentIgnoreEdges 0;
+}

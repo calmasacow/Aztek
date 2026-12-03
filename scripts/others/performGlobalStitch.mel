@@ -1,0 +1,120 @@
+// performGlobalStitch: Surfaces > Stitch > Global Stitch: globalStitch pulls the edges and corners of the selected
+// surfaces together where they come within a set distance, with the settings of its option box kept in optionVars.
+// $action is 0 to run on the selection and return the command, 1 for the option box, 2 to only return the command, 3
+// for the option box of the tool named $goToTool.
+
+proc performGlobalStitch_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Stitch.Global Stitch"
+        -iv globalStitchCorners 1
+        -iv globalStitchEdges 1
+        -iv globalStitchPartialEdges 0
+        -iv globalStitchSmoothness 0
+        -fv globalStitchMaxSeparation 0.1
+        -fv globalStitchModificationResistance 10.0
+        -iv globalStitchSampling 1;
+}
+
+proc string performGlobalStitch_command()
+{
+    performGlobalStitch_options(0);
+    return "globalStitch -constructionHistory " + `constructionHistory`
+        + " -stitchCorners " + `optionVar -query globalStitchCorners`
+        + " -stitchEdges " + `optionVar -query globalStitchEdges`
+        + " -stitchPartialEdges " + `optionVar -query globalStitchPartialEdges`
+        + " -stitchSmoothness " + `optionVar -query globalStitchSmoothness`
+        + " -maxSeparation " + `optionVar -query globalStitchMaxSeparation`
+        + " -modificationResistance " + `optionVar -query globalStitchModificationResistance`
+        + " -sampling " + `optionVar -query globalStitchSampling`;
+}
+
+proc string[] performGlobalStitch_targets()
+{
+    return `ls -selection`;
+}
+
+global proc globalStitchSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performGlobalStitch_options($forceFactorySettings);
+    setParent $parent;
+    intFieldGrp -edit -value1 `optionVar -query globalStitchCorners` globalStitchCornersControl;
+    intFieldGrp -edit -value1 `optionVar -query globalStitchEdges` globalStitchEdgesControl;
+    checkBoxGrp -edit -value1 `optionVar -query globalStitchPartialEdges` globalStitchPartialEdgesControl;
+    intFieldGrp -edit -value1 `optionVar -query globalStitchSmoothness` globalStitchSmoothnessControl;
+    floatFieldGrp -edit -value1 `optionVar -query globalStitchMaxSeparation` globalStitchMaxSeparationControl;
+    floatFieldGrp -edit -value1
+        `optionVar -query globalStitchModificationResistance` globalStitchModificationResistanceControl;
+    intFieldGrp -edit -value1 `optionVar -query globalStitchSampling` globalStitchSamplingControl;
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc globalStitchCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue globalStitchCorners `intFieldGrp -query -value1 globalStitchCornersControl`;
+    optionVar -intValue globalStitchEdges `intFieldGrp -query -value1 globalStitchEdgesControl`;
+    optionVar -intValue globalStitchPartialEdges `checkBoxGrp -query -value1 globalStitchPartialEdgesControl`;
+    optionVar -intValue globalStitchSmoothness `intFieldGrp -query -value1 globalStitchSmoothnessControl`;
+    optionVar -floatValue globalStitchMaxSeparation `floatFieldGrp -query -value1 globalStitchMaxSeparationControl`;
+    optionVar -floatValue globalStitchModificationResistance
+        `floatFieldGrp -query -value1 globalStitchModificationResistanceControl`;
+    optionVar -intValue globalStitchSampling `intFieldGrp -query -value1 globalStitchSamplingControl`;
+    if ($doIt == 1) {
+        performGlobalStitch(0, $goToTool);
+        addToRecentCommandQueue("performGlobalStitch(0, \"" + $goToTool + "\")", "GlobalStitch");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performGlobalStitch_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true globalStitchOptions`;
+    intFieldGrp -label "Stitch corners (0 off, 1 closest point, 2 closest knot):" -numberOfFields 1
+        globalStitchCornersControl;
+    intFieldGrp -label "Stitch edges (0 off, 1 closest point, 2 match params):" -numberOfFields 1
+        globalStitchEdgesControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Stitch partial edges" globalStitchPartialEdgesControl;
+    intFieldGrp -label "Edge smoothness (0 off, 1 tangent, 2 normal):" -numberOfFields 1 globalStitchSmoothnessControl;
+    floatFieldGrp -label "Max separation:" -numberOfFields 1 globalStitchMaxSeparationControl;
+    floatFieldGrp -label "Modification resistance:" -numberOfFields 1 globalStitchModificationResistanceControl;
+    intFieldGrp -label "Sampling density:" -numberOfFields 1 globalStitchSamplingControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Global Stitch Tool" -command ("globalStitchCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Global Stitch" -command ("globalStitchCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("globalStitchCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("globalStitchSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Global Stitch Tool Options" : "Global Stitch Options");
+    setOptionBoxHelpTag("GlobalStitch");
+    globalStitchSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performGlobalStitch(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performGlobalStitch_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performGlobalStitch_command();
+    if ($action == 0) {
+        string $targets[] = performGlobalStitch_targets();
+        if (size($targets) < 2)
+            error "Select the surfaces to stitch.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

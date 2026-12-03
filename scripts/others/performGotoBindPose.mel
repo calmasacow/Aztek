@@ -1,11 +1,45 @@
-// Skin > Go to Bind Pose: doGotoBindPoseArgList on the selection.
+// Skin > Go to Bind Pose: doGotoBindPoseArgList on the selection. It has no settings, so its option box only says so.
 
-// $action: 0 puts the selected skeletons back in their bind pose and returns the command, 2 only returns the command.
-// Action 1 runs it too: there is nothing to set.
+global proc gotoBindPoseSetup(string $parent, int $forceFactorySettings)
+{
+    setParent $parent;
+}
+
+global proc gotoBindPoseCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    if ($doIt) {
+        performGotoBindPose 0;
+        addToRecentCommandQueue "performGotoBindPose 0" "GoToBindPose";
+    }
+}
+
+// Builds the option box, which only says there is nothing to set, and shows it.
+global proc gotoBindPoseOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    string $parent = `columnLayout -adjustableColumn true gotoBindPoseOptionsLayout`;
+    text -label "There are no options to set.";
+    button -edit -label "Go to Bind Pose" -command ("gotoBindPoseCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("gotoBindPoseCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("gotoBindPoseSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Go to Bind Pose Options");
+    setOptionBoxHelpTag("GoToBindPose");
+    gotoBindPoseSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 puts the selected skeletons back in their bind pose and returns the command, 1 opens the option box, 2
+// only returns the command.
 global proc string performGotoBindPose(int $action)
 {
+    if ($action == 1) {
+        gotoBindPoseOptions();
+        return "";
+    }
     string $cmd = "doGotoBindPoseArgList 1 { }";
-    if ($action != 2)
+    if ($action == 0)
         evalEcho $cmd;
     return $cmd;
 }

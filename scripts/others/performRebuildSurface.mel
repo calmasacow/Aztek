@@ -1,0 +1,189 @@
+// performRebuildSurface: Surfaces > Rebuild: rebuildSurface remakes the selected surfaces with new spans, degrees or
+// knots, in U, V or both, with the settings of its option box kept in optionVars (rebuildSurfaceSetOptionVars).
+// $action is 0 to rebuild the selection and return the command, 1 for the option box, 2 to only return the command, 3
+// for the option box of the tool named $goToTool. performRebuildSurfacePreset rebuilds with the saved settings.
+
+proc float performRebuildSurface_globalTolerance()
+{
+    return `optionVar -exists positionalTolerance` ? `optionVar -query positionalTolerance`
+        : `optionVar -query rebuildSurfaceTolerance`;
+}
+
+proc string performRebuildSurface_command()
+{
+    rebuildSurfaceSetOptionVars(0);
+    float $tolerance = `optionVar -query rebuildSurfaceUseGlobalTol` ? performRebuildSurface_globalTolerance()
+        : `optionVar -query rebuildSurfaceTolerance`;
+    int $keep = `optionVar -query rebuildSurfaceKeepSpans`;
+    return "rebuildSurface -constructionHistory " + `constructionHistory`
+        + " -replaceOriginal " + (!`optionVar -query rebuildSurfaceKeepOriginal`)
+        + " -rebuildType " + `optionVar -query rebuildSurfaceType`
+        + " -endKnots " + `optionVar -query rebuildSurfaceEndKnots`
+        + " -keepRange " + `optionVar -query rebuildSurfaceKeepRange`
+        + " -keepControlPoints " + `optionVar -query rebuildSurfaceKeepCVs`
+        + " -keepCorners " + `optionVar -query rebuildSurfaceKeepCorners`
+        + " -spansU " + ($keep ? 0 : `optionVar -query rebuildSurfaceSpansU`)
+        + " -degreeU " + `optionVar -query rebuildSurfaceDegreeU`
+        + " -spansV " + ($keep ? 0 : `optionVar -query rebuildSurfaceSpansV`)
+        + " -degreeV " + `optionVar -query rebuildSurfaceDegreeV`
+        + " -tolerance " + $tolerance
+        + " -fitRebuild " + `optionVar -query rebuildSurfaceFitRebuild`
+        + " -direction " + `optionVar -query rebuildSurfaceDirection`
+        + " -polygon " + `optionVar -query rebuildSurfacePolygon`;
+}
+
+// Rebuilds the selected surfaces with the saved settings.
+global proc performRebuildSurfacePreset()
+{
+    rebuildSurfaceSetOptionVars(0);
+    int $keep = `optionVar -query rebuildSurfaceKeepSpans`;
+    performRebuildSurfaceSet(`constructionHistory`, !`optionVar -query rebuildSurfaceKeepOriginal`,
+        `optionVar -query rebuildSurfaceType`, performRebuildSurface_globalTolerance(),
+        $keep ? 0 : `optionVar -query rebuildSurfaceSpansU`, $keep ? 0 : `optionVar -query rebuildSurfaceSpansV`,
+        `optionVar -query rebuildSurfaceDegreeU`, `optionVar -query rebuildSurfaceDegreeV`,
+        `optionVar -query rebuildSurfaceEndKnots`, `optionVar -query rebuildSurfaceKeepRange`,
+        `optionVar -query rebuildSurfaceKeepCorners`, `optionVar -query rebuildSurfaceKeepCVs`,
+        `optionVar -query rebuildSurfaceDirection`, `optionVar -query rebuildSurfaceUseGlobalTol`,
+        `optionVar -query rebuildSurfaceTolerance`, `optionVar -query rebuildSurfacePolygon`,
+        `optionVar -query rebuildSurfaceFitRebuild`);
+}
+
+// Turns the controls on and off for the rebuild type (0 uniform, 1 reduce, 2 match knots, 3 no multiple knots, 4
+// non-rational, 5 end conditions, 6 trim convert): spans for uniform unless the CVs or the spans are kept, degrees for
+// uniform and reduce, the tolerance field for reduce without the global tolerance.
+global proc rebuildSurfaceVisibility(string $parent, int $useGlobalTol, int $rebuildType, int $keepCVs,
+    int $keepNumSpans)
+{
+    setParent $parent;
+    if (!`optionMenuGrp -exists rebuildSurfaceTypeMenu`)
+        return;
+    int $uniform = $rebuildType == 0;
+    intFieldGrp -edit -enable ($uniform && !$keepCVs && !$keepNumSpans) rebuildSurfaceSpansFields;
+    checkBoxGrp -edit -enable $uniform rebuildSurfaceKeepCVsBox;
+    checkBoxGrp -edit -enable $uniform rebuildSurfaceKeepSpansBox;
+    intFieldGrp -edit -enable ($uniform || $rebuildType == 1) rebuildSurfaceDegreeFields;
+    checkBoxGrp -edit -enable ($rebuildType == 1) rebuildSurfaceUseGlobalTolBox;
+    floatFieldGrp -edit -enable ($rebuildType == 1 && !$useGlobalTol) rebuildSurfaceToleranceField;
+}
+
+global proc rebuildSurfaceSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    rebuildSurfaceSetOptionVars($forceFactorySettings);
+    setParent $parent;
+    int $type = `optionVar -query rebuildSurfaceType`;
+    optionMenuGrp -edit -select ($type + 1) rebuildSurfaceTypeMenu;
+    radioButtonGrp -edit -select (`optionVar -query rebuildSurfaceKeepRange` + 1) rebuildSurfaceRangeRadio;
+    radioButtonGrp -edit -select (`optionVar -query rebuildSurfaceDirection` + 1) rebuildSurfaceDirectionRadio;
+    radioButtonGrp -edit -select (`optionVar -query rebuildSurfaceEndKnots` + 1) rebuildSurfaceEndKnotsRadio;
+    checkBoxGrp -edit -value1 `optionVar -query rebuildSurfaceKeepCorners` rebuildSurfaceKeepCornersBox;
+    checkBoxGrp -edit -value1 `optionVar -query rebuildSurfaceKeepCVs` rebuildSurfaceKeepCVsBox;
+    checkBoxGrp -edit -value1 `optionVar -query rebuildSurfaceKeepSpans` rebuildSurfaceKeepSpansBox;
+    intFieldGrp -edit
+        -value1 `optionVar -query rebuildSurfaceSpansU`
+        -value2 `optionVar -query rebuildSurfaceSpansV`
+        rebuildSurfaceSpansFields;
+    intFieldGrp -edit
+        -value1 `optionVar -query rebuildSurfaceDegreeU`
+        -value2 `optionVar -query rebuildSurfaceDegreeV`
+        rebuildSurfaceDegreeFields;
+    checkBoxGrp -edit -value1 `optionVar -query rebuildSurfaceUseGlobalTol` rebuildSurfaceUseGlobalTolBox;
+    floatFieldGrp -edit -value1 `optionVar -query rebuildSurfaceTolerance` rebuildSurfaceToleranceField;
+    radioButtonGrp -edit -select (`optionVar -query rebuildSurfacePolygon` + 1) rebuildSurfaceOutputRadio;
+    checkBoxGrp -edit -value1 `optionVar -query rebuildSurfaceKeepOriginal` rebuildSurfaceKeepOriginalBox;
+    rebuildSurfaceVisibility($parent, `optionVar -query rebuildSurfaceUseGlobalTol`, $type,
+        `optionVar -query rebuildSurfaceKeepCVs`, `optionVar -query rebuildSurfaceKeepSpans`);
+}
+
+// Keeps what the option box under $parent shows; $doIt 1 then rebuilds, 3 enters the tool $goToTool, 0 only saves.
+global proc rebuildSurfaceCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue rebuildSurfaceType (`optionMenuGrp -query -select rebuildSurfaceTypeMenu` - 1);
+    optionVar -intValue rebuildSurfaceKeepRange (`radioButtonGrp -query -select rebuildSurfaceRangeRadio` - 1);
+    optionVar -intValue rebuildSurfaceDirection (`radioButtonGrp -query -select rebuildSurfaceDirectionRadio` - 1);
+    optionVar -intValue rebuildSurfaceEndKnots (`radioButtonGrp -query -select rebuildSurfaceEndKnotsRadio` - 1);
+    optionVar -intValue rebuildSurfaceKeepCorners `checkBoxGrp -query -value1 rebuildSurfaceKeepCornersBox`;
+    optionVar -intValue rebuildSurfaceKeepCVs `checkBoxGrp -query -value1 rebuildSurfaceKeepCVsBox`;
+    optionVar -intValue rebuildSurfaceKeepSpans `checkBoxGrp -query -value1 rebuildSurfaceKeepSpansBox`;
+    optionVar -intValue rebuildSurfaceSpansU `intFieldGrp -query -value1 rebuildSurfaceSpansFields`;
+    optionVar -intValue rebuildSurfaceSpansV `intFieldGrp -query -value2 rebuildSurfaceSpansFields`;
+    optionVar -intValue rebuildSurfaceDegreeU `intFieldGrp -query -value1 rebuildSurfaceDegreeFields`;
+    optionVar -intValue rebuildSurfaceDegreeV `intFieldGrp -query -value2 rebuildSurfaceDegreeFields`;
+    optionVar -intValue rebuildSurfaceUseGlobalTol `checkBoxGrp -query -value1 rebuildSurfaceUseGlobalTolBox`;
+    optionVar -floatValue rebuildSurfaceTolerance `floatFieldGrp -query -value1 rebuildSurfaceToleranceField`;
+    optionVar -intValue rebuildSurfacePolygon (`radioButtonGrp -query -select rebuildSurfaceOutputRadio` - 1);
+    optionVar -intValue rebuildSurfaceKeepOriginal `checkBoxGrp -query -value1 rebuildSurfaceKeepOriginalBox`;
+    if ($doIt == 1) {
+        performRebuildSurface(0, $goToTool);
+        addToRecentCommandQueue("performRebuildSurface(0, \"" + $goToTool + "\")", "RebuildSurface");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performRebuildSurface_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true rebuildSurfaceOptions`;
+    string $refresh = "rebuildSurfaceVisibility \"" + $parent + "\""
+        + " `checkBoxGrp -query -value1 rebuildSurfaceUseGlobalTolBox`"
+        + " (`optionMenuGrp -query -select rebuildSurfaceTypeMenu` - 1)"
+        + " `checkBoxGrp -query -value1 rebuildSurfaceKeepCVsBox`"
+        + " `checkBoxGrp -query -value1 rebuildSurfaceKeepSpansBox`";
+    optionMenuGrp -label "Rebuild type:" -changeCommand $refresh rebuildSurfaceTypeMenu;
+        menuItem -label "Uniform";
+        menuItem -label "Reduce";
+        menuItem -label "Match knots";
+        menuItem -label "No multiple knots";
+        menuItem -label "Non-rational";
+        menuItem -label "End conditions";
+        menuItem -label "Trim convert";
+    radioButtonGrp -label "Parameter range:" -numberOfRadioButtons 3 -labelArray3 "0 to 1" "Keep" "0 to #spans"
+        rebuildSurfaceRangeRadio;
+    radioButtonGrp -label "Direction:" -numberOfRadioButtons 3 -labelArray3 "U" "V" "U and V"
+        rebuildSurfaceDirectionRadio;
+    radioButtonGrp -label "End knots:" -numberOfRadioButtons 2 -labelArray2 "Multiple" "Even"
+        rebuildSurfaceEndKnotsRadio;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep corners" rebuildSurfaceKeepCornersBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep CVs" -changeCommand $refresh rebuildSurfaceKeepCVsBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep number of spans" -changeCommand $refresh
+        rebuildSurfaceKeepSpansBox;
+    intFieldGrp -label "Spans U/V:" -numberOfFields 2 rebuildSurfaceSpansFields;
+    intFieldGrp -label "Degree U/V:" -numberOfFields 2 rebuildSurfaceDegreeFields;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use global tolerance" -changeCommand $refresh
+        rebuildSurfaceUseGlobalTolBox;
+    floatFieldGrp -label "Tolerance:" -numberOfFields 1 rebuildSurfaceToleranceField;
+    radioButtonGrp -label "Output geometry:" -numberOfRadioButtons 2 -labelArray2 "NURBS" "Polygons"
+        rebuildSurfaceOutputRadio;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep original" rebuildSurfaceKeepOriginalBox;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    button -edit -label ($inTool ? "Rebuild Surface Tool" : "Rebuild")
+        -command ("rebuildSurfaceCallback " + $parent + ($inTool ? " 3 " : " 1 ") + $quoted)
+        (getOptionBoxApplyBtn());
+    button -edit -command ("rebuildSurfaceCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("rebuildSurfaceSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Rebuild Surface Tool Options" : "Rebuild Surface Options");
+    setOptionBoxHelpTag("RebuildSurface");
+    rebuildSurfaceSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performRebuildSurface(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performRebuildSurface_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performRebuildSurface_command();
+    if ($action == 0)
+        performRebuildSurfacePreset();
+    return $cmd;
+}

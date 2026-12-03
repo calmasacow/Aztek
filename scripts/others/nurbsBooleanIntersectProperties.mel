@@ -1,0 +1,6 @@
+// nurbsBooleanIntersectProperties: the tool settings sheet asks for the controls of the Boolean Intersection Tool.
+
+global proc nurbsBooleanIntersectProperties()
+{
+    scriptCtxCommonProperties();
+}

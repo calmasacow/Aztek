@@ -1,0 +1,67 @@
+// planarToolScript: Surfaces > Planar as an action or as a tool. Its argument says what to do: 0 run it, 1 show its
+// option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the modelWithToolPlanar
+// preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc planarToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Planar"
+        -intValue planarEuc 0
+        -intValue planarLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query planarEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query planarLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc planarValues(string $toolName)
+{
+    performPlanarTrim(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc planarProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc planarToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    planarToolSetup(0, "");
+    scriptCtx
+        -title "Planar Trim Surface Tool"
+        -baseClassName "planar"
+        -exitUponCompletion `optionVar -query planarEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "planarToolScript 0"
+        -setNoSelectionPrompt "Select the closed curves to fill."
+        -setSelectionPrompt "Select more curves, or press Enter to fill them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query planarLac`
+        -setAllowExcessCount true
+        -setSelectionCount 1
+        -nurbsCurve true
+        -curveOnSurface true
+        -isoparm true
+        $toolName;
+}
+
+global proc string planarToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolPlanar`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "planarContext";
+            planarToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performPlanarTrim", $setToTool, $toolName);
+}

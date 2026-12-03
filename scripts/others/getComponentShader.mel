@@ -1,0 +1,20 @@
+// getComponentShader: the surface shader of the shading group $component (a face) is in, or of its object's when the
+// face isn't in one of its own; "" when there is none.
+
+global proc string getComponentShader(string $component)
+{
+    string $object = `match "^[^.]*" $component`;
+    if ($object == "" || !`objExists $object`)
+        return "";
+    string $shapes[] = `ls -objectsOnly -dag -shapes -noIntermediate $object`;
+    string $shape = size($shapes) ? $shapes[0] : $object;
+    string $sets[] = `listSets -type 1 -object $shape`;
+    for ($sg in $sets) {
+        if (`sets -isMember $sg $component`) {
+            string $s[] = `listConnections -source true -destination false ($sg + ".surfaceShader")`;
+            if (size($s))
+                return $s[0];
+        }
+    }
+    return "";
+}

@@ -1,0 +1,8 @@
+// birailCommonValues: fills the tool settings of a birail tool: the option box's settings for that many profiles
+// ("1", "2" or "3"), and the tool's own exit and auto completion. $ctxCmdName is the context command, scriptCtx.
+
+global proc birailCommonValues(string $toolName, string $numberOfProfiles, string $ctxCmdName)
+{
+    performBirail(3, (int)$numberOfProfiles, $toolName);
+    scriptCtxCommonValues($toolName);
+}

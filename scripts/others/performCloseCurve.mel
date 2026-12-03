@@ -1,0 +1,112 @@
+// performCloseCurve: Curves > Open/Close: closeCurve opens each selected closed curve and closes each open one, with
+// the settings of its option box kept in optionVars. $action is 0 to run on the selection and return the command, 1 for
+// the option box, 2 to only return the command, 3 for the option box of the tool named $goToTool.
+
+proc performCloseCurve_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Open/Close"
+        -iv closeCurvePreserveShape 1
+        -fv closeCurveBlendBias 0.5
+        -iv closeCurveBlendKnotInsertion 0
+        -fv closeCurveParameter 0.1;
+}
+
+proc string performCloseCurve_command()
+{
+    performCloseCurve_options(0);
+    return "closeCurve -constructionHistory " + `constructionHistory` + " -replaceOriginal 1"
+        + " -preserveShape " + `optionVar -query closeCurvePreserveShape`
+        + " -blendBias " + `optionVar -query closeCurveBlendBias`
+        + " -blendKnotInsertion " + `optionVar -query closeCurveBlendKnotInsertion`
+        + " -parameter " + `optionVar -query closeCurveParameter`;
+}
+
+proc string[] performCloseCurve_targets()
+{
+    return `ls -selection`;
+}
+
+// Turns the blend controls on when the shape is blended, and the parameter on when a knot is inserted.
+global proc closeCurveVisibility(string $parent, int $method, int $insert)
+{
+    setParent $parent;
+    int $blend = $method == 2;
+    floatFieldGrp -edit -enable $blend closeCurveBlendBiasControl;
+    checkBoxGrp -edit -enable $blend closeCurveBlendKnotInsertionControl;
+    floatFieldGrp -edit -enable ($blend && $insert) closeCurveParameterControl;
+}
+
+global proc closeCurveSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performCloseCurve_options($forceFactorySettings);
+    setParent $parent;
+    intFieldGrp -edit -value1 `optionVar -query closeCurvePreserveShape` closeCurvePreserveShapeControl;
+    floatFieldGrp -edit -value1 `optionVar -query closeCurveBlendBias` closeCurveBlendBiasControl;
+    checkBoxGrp -edit -value1 `optionVar -query closeCurveBlendKnotInsertion` closeCurveBlendKnotInsertionControl;
+    floatFieldGrp -edit -value1 `optionVar -query closeCurveParameter` closeCurveParameterControl;
+    closeCurveVisibility($parent, `optionVar -query closeCurvePreserveShape`,
+        `optionVar -query closeCurveBlendKnotInsertion`);
+}
+
+// Saves the option box's settings; $doIt 1 then runs, 3 enters the tool $goToTool, 0 only saves.
+global proc closeCurveCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue closeCurvePreserveShape `intFieldGrp -query -value1 closeCurvePreserveShapeControl`;
+    optionVar -floatValue closeCurveBlendBias `floatFieldGrp -query -value1 closeCurveBlendBiasControl`;
+    optionVar -intValue closeCurveBlendKnotInsertion `checkBoxGrp -query -value1 closeCurveBlendKnotInsertionControl`;
+    optionVar -floatValue closeCurveParameter `floatFieldGrp -query -value1 closeCurveParameterControl`;
+    if ($doIt == 1) {
+        performCloseCurve(0, $goToTool);
+        addToRecentCommandQueue("performCloseCurve(0, \"" + $goToTool + "\")", "CloseCurve");
+    } else if ($doIt != 0 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performCloseCurve_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true closeCurveOptions`;
+    intFieldGrp -label "Shape (0 ignore, 1 preserve, 2 blend):" -numberOfFields 1 closeCurvePreserveShapeControl;
+    floatFieldGrp -label "Blend bias:" -numberOfFields 1 closeCurveBlendBiasControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Insert knot" closeCurveBlendKnotInsertionControl;
+    floatFieldGrp -label "Insert parameter:" -numberOfFields 1 closeCurveParameterControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $quoted = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Open/Close Tool" -command ("closeCurveCallback " + $parent + " 3 " + $quoted)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Open/Close" -command ("closeCurveCallback " + $parent + " 1 " + $quoted)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("closeCurveCallback " + $parent + " 0 " + $quoted + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("closeCurveSetup " + $parent + " 1 " + $quoted) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Open/Close Curve Tool Options" : "Open/Close Curve Options");
+    setOptionBoxHelpTag("CloseCurve");
+    closeCurveSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performCloseCurve(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performCloseCurve_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performCloseCurve_command();
+    if ($action == 0) {
+        string $targets[] = performCloseCurve_targets();
+        if (!size($targets))
+            error "Select the curves to open or close.";
+        evalEcho ($cmd + " " + stringArrayToString($targets, " "));
+    }
+    return $cmd;
+}

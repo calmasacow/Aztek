@@ -1,0 +1,7 @@
+// currentToolClass: the class of the tool in use, what contextInfo -class says of the current context ("manipMove",
+// "selectTool", "scriptTool" and the like).
+
+global proc string currentToolClass()
+{
+    return `contextInfo -class (currentCtx())`;
+}

@@ -1,0 +1,10 @@
+// performPolyFlipUV: UV > Flip in U ($flipType 0) or in V ($flipType 1): polyFlipUV mirrors the selected UVs, or the
+// UVs of the selected faces or meshes, about their own middle.
+
+global proc performPolyFlipUV(int $flipType)
+{
+    if ($flipType != 0 && $flipType != 1)
+        error "The flip type is 0 for U or 1 for V.";
+    string $cmd = "polyFlipUV -flipType " + $flipType + " -local 1";
+    polyPerformAction($cmd, "f", 0);
+}

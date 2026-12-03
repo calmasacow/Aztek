@@ -1,0 +1,110 @@
+// performMotionTrail: Visualize > Create Motion Trail: snapshot -motionTrail draws the path the selected objects take
+// over a time range (the time slider's, or the option box's start and end), sampled every increment frames and kept
+// up to date as the update choice says. The settings are kept in optionVars. $action is 0 to make the trail and return
+// the command, 1 for the option box, 2 to only return the command.
+
+proc performMotionTrail_options(int $force)
+{
+    optionVar -init $force -category "Animation.Visualize.Create Motion Trail"
+        -iv motionTrailUseTimeSlider 1
+        -fv motionTrailStart 1.0
+        -fv motionTrailEnd 10.0
+        -fv motionTrailIncrement 1.0
+        -iv motionTrailUpdate 1;
+}
+
+proc string performMotionTrail_command()
+{
+    performMotionTrail_options(0);
+    float $from = `optionVar -query motionTrailStart`;
+    float $to = `optionVar -query motionTrailEnd`;
+    if (`optionVar -query motionTrailUseTimeSlider`) {
+        $from = `playbackOptions -query -minTime`;
+        $to = `playbackOptions -query -maxTime`;
+    }
+    string $when[] = {"always", "animCurve", "demand"};
+    int $u = `optionVar -query motionTrailUpdate`;
+    return "snapshot -motionTrail 1 -increment " + `optionVar -query motionTrailIncrement`
+        + " -startTime " + $from + " -endTime " + $to
+        + " -update " + $when[($u >= 1 && $u <= 3 ? $u : 1) - 1];
+}
+
+// $state 1 takes the time slider's range, so the start and end fields go grey; 2 uses them.
+global proc motionTrailEnabling(string $parent, int $state)
+{
+    setParent $parent;
+    floatFieldGrp -edit -enable ($state != 1) motionTrailStartControl;
+    floatFieldGrp -edit -enable ($state != 1) motionTrailEndControl;
+}
+
+global proc motionTrailSetup(string $parent, int $forceFactorySettings)
+{
+    performMotionTrail_options($forceFactorySettings);
+    setParent $parent;
+    int $slider = `optionVar -query motionTrailUseTimeSlider`;
+    radioButtonGrp -edit -select ($slider ? 1 : 2) motionTrailRangeControl;
+    floatFieldGrp -edit -value1 `optionVar -query motionTrailStart` motionTrailStartControl;
+    floatFieldGrp -edit -value1 `optionVar -query motionTrailEnd` motionTrailEndControl;
+    floatFieldGrp -edit -value1 `optionVar -query motionTrailIncrement` motionTrailIncrementControl;
+    radioButtonGrp -edit -select `optionVar -query motionTrailUpdate` motionTrailUpdateControl;
+    motionTrailEnabling($parent, $slider ? 1 : 2);
+}
+
+// Keeps what the option box shows, and makes the trail when $doIt.
+global proc motionTrailCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue motionTrailUseTimeSlider (`radioButtonGrp -query -select motionTrailRangeControl` == 1);
+    optionVar -floatValue motionTrailStart `floatFieldGrp -query -value1 motionTrailStartControl`;
+    optionVar -floatValue motionTrailEnd `floatFieldGrp -query -value1 motionTrailEndControl`;
+    optionVar -floatValue motionTrailIncrement `floatFieldGrp -query -value1 motionTrailIncrementControl`;
+    optionVar -intValue motionTrailUpdate `radioButtonGrp -query -select motionTrailUpdateControl`;
+    if ($doIt) {
+        performMotionTrail 0;
+        addToRecentCommandQueue "performMotionTrail 0" "MotionTrail";
+    }
+}
+
+proc performMotionTrail_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true motionTrailOptions`;
+    radioButtonGrp -label "Time range:" -numberOfRadioButtons 2 -labelArray2 "Time slider" "Start/End"
+        -changeCommand ("motionTrailEnabling " + $parent + " `radioButtonGrp -query -select motionTrailRangeControl`")
+        motionTrailRangeControl;
+    floatFieldGrp -label "Start time:" -numberOfFields 1 motionTrailStartControl;
+    floatFieldGrp -label "End time:" -numberOfFields 1 motionTrailEndControl;
+    floatFieldGrp -label "Increment:" -numberOfFields 1 motionTrailIncrementControl;
+    radioButtonGrp -label "Update:" -numberOfRadioButtons 3 -labelArray3 "Always" "Key frames only" "On demand"
+        motionTrailUpdateControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("motionTrailCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("motionTrailCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("motionTrailSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Motion Trail Options");
+    setOptionBoxHelpTag("MotionTrail");
+    motionTrailSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performMotionTrail(int $action)
+{
+    if ($action == 1) {
+        performMotionTrail_optionBox();
+        return "";
+    }
+    string $cmd = performMotionTrail_command();
+    if ($action == 0) {
+        string $objects[] = `ls -selection -transforms`;
+        if (!size($objects))
+            error "Select the animated objects to draw the motion trails of.";
+        evalEcho ($cmd + " " + stringArrayToString($objects, " "));
+    }
+    return $cmd;
+}

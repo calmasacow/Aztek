@@ -1,0 +1,11 @@
+// findAnimCurves: the animation curves driving the objects in $selectionConnection.
+
+global proc string[] findAnimCurves(string $selectionConnection)
+{
+    string $curves[];
+    string $objects[] = `selectionConnection -query -object $selectionConnection`;
+    if (!size($objects))
+        return $curves;
+    string $found[] = `keyframe -query -name $objects`;
+    return stringArrayRemoveDuplicates($found);
+}

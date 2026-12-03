@@ -1,0 +1,8 @@
+// breakTangent: unlocks the in and out tangents of the selected keys, so each can be moved without the other.
+
+global proc breakTangent()
+{
+    if (!size(`keyframe -query -selected -name`))
+        error "Select the keys whose tangents to break.";
+    evalEcho "keyTangent -edit -lock false";
+}

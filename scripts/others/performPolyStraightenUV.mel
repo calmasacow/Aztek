@@ -1,0 +1,84 @@
+// performPolyStraightenUV: UV > Straighten Border: polyStraightenUVBorder lines up the selected border UVs (or the
+// whole borders of the selected faces) between their ends, bowed by the curvature, keeping their spacing when asked,
+// blended back toward where they were, and bridging gaps of up to the given number of UVs. The settings are kept in
+// optionVars.
+
+proc performPolyStraightenUV_options(int $force)
+{
+    optionVar -init $force -category "Modeling.UV.Straighten Border"
+        -fv polyStraightenUVCurvature 0.0
+        -iv polyStraightenUVPreserveLength 1
+        -fv polyStraightenUVBlendOriginal 0.0
+        -iv polyStraightenUVGapTolerance 5;
+}
+
+proc string performPolyStraightenUV_command()
+{
+    performPolyStraightenUV_options(0);
+    return "polyStraightenUVBorder"
+        + " -curvature " + `optionVar -query polyStraightenUVCurvature`
+        + " -preserveLength " + `optionVar -query polyStraightenUVPreserveLength`
+        + " -blendOriginal " + `optionVar -query polyStraightenUVBlendOriginal`
+        + " -gapTolerance " + `optionVar -query polyStraightenUVGapTolerance`;
+}
+
+global proc performPolyStraightenUVSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyStraightenUV_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polyStraightenUVCurvature` polyStraightenUVCurvatureSlider;
+    checkBoxGrp -edit -value1 `optionVar -query polyStraightenUVPreserveLength` polyStraightenUVLengthBox;
+    floatSliderGrp -edit -value `optionVar -query polyStraightenUVBlendOriginal` polyStraightenUVBlendSlider;
+    intSliderGrp -edit -value `optionVar -query polyStraightenUVGapTolerance` polyStraightenUVGapSlider;
+}
+
+global proc performPolyStraightenUVCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyStraightenUVCurvature `floatSliderGrp -query -value polyStraightenUVCurvatureSlider`;
+    optionVar -intValue polyStraightenUVPreserveLength `checkBoxGrp -query -value1 polyStraightenUVLengthBox`;
+    optionVar -floatValue polyStraightenUVBlendOriginal `floatSliderGrp -query -value polyStraightenUVBlendSlider`;
+    optionVar -intValue polyStraightenUVGapTolerance `intSliderGrp -query -value polyStraightenUVGapSlider`;
+    if ($doIt) {
+        performPolyStraightenUV 0;
+        addToRecentCommandQueue "performPolyStraightenUV 0" "StraightenUVBorder";
+    }
+}
+
+proc performPolyStraightenUV_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyStraightenUVOptions`;
+    floatSliderGrp -label "Curvature:" -field true -minValue -1 -maxValue 1 polyStraightenUVCurvatureSlider;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Preserve length ratio" polyStraightenUVLengthBox;
+    floatSliderGrp -label "Blend original shape:" -field true -minValue 0 -maxValue 1 polyStraightenUVBlendSlider;
+    intSliderGrp -label "Fill gaps in selection:" -field true -minValue 0 -maxValue 50 polyStraightenUVGapSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Straighten" -command ("performPolyStraightenUVCallback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyStraightenUVCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyStraightenUVSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Straighten UV Border Options");
+    setOptionBoxHelpTag("StraightenUVBorder");
+    performPolyStraightenUVSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 straightens the selected border and returns the command, 1 opens the option box, 2 only returns it.
+global proc string performPolyStraightenUV(int $option)
+{
+    if ($option == 1) {
+        performPolyStraightenUV_optionBox();
+        return "";
+    }
+    string $cmd = performPolyStraightenUV_command();
+    if ($option == 0)
+        polyPerformAction($cmd, "f", 0);
+    return $cmd;
+}

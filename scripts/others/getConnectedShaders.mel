@@ -1,0 +1,22 @@
+// getConnectedShaders: the surface shaders of the shading groups $object (a shape or transform) or its faces are in.
+// With $parseFull 0 only the object's own assignment counts, not its faces'.
+
+global proc string[] getConnectedShaders(string $object, int $parseFull)
+{
+    string $shaders[];
+    if (!`objExists $object`)
+        return $shaders;
+    string $shapes[] = `ls -objectsOnly -dag -shapes -noIntermediate $object`;
+    if (!size($shapes))
+        $shapes = {$object};
+    for ($shape in $shapes) {
+        for ($sg in `listSets -type 1 -object $shape`) {
+            if (!$parseFull && !`sets -isMember $sg $shape`)
+                continue;
+            for ($s in `listConnections -source true -destination false ($sg + ".surfaceShader")`)
+                if (!stringArrayContains($s, $shaders))
+                    $shaders[size($shaders)] = $s;
+        }
+    }
+    return $shaders;
+}

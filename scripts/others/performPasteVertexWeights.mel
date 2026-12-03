@@ -1,0 +1,49 @@
+// performPasteVertexWeights: Skin > Paste Vertex Weights: the skin weights kept by Copy Vertex Weights go onto the
+// selected vertices (artAttrSkinWeightPaste). It has no settings, so its option box only says so. $action is 0 to run
+// and return the command, 1 for the option box, 2 to only return the command.
+
+global proc pasteVertexWeightsSetup(string $parent, int $forceFactorySettings)
+{
+    setParent $parent;
+}
+
+global proc pasteVertexWeightsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    if ($doIt) {
+        performPasteVertexWeights 0;
+        addToRecentCommandQueue "performPasteVertexWeights 0" "PasteVertexWeights";
+    }
+}
+
+// Builds the option box and shows it.
+global proc pasteVertexWeightsOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    string $parent = `columnLayout -adjustableColumn true pasteVertexWeightsOptionsLayout`;
+    text -label "There are no options to set.";
+    button -edit -label "Paste" -command ("pasteVertexWeightsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("pasteVertexWeightsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("pasteVertexWeightsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Paste Vertex Weights Options");
+    setOptionBoxHelpTag("PasteVertexWeights");
+    pasteVertexWeightsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performPasteVertexWeights(int $action)
+{
+    if ($action == 1) {
+        pasteVertexWeightsOptions();
+        return "";
+    }
+    string $cmd = "artAttrSkinWeightPaste";
+    if ($action == 0) {
+        string $verts[] = `filterExpand -selectionMask 31 -expand 1`;
+        if (!size($verts))
+            error "Select the skinned vertices to paste the copied weights onto.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}

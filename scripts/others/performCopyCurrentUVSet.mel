@@ -1,0 +1,76 @@
+// performCopyCurrentUVSet: UV Sets > Copy UVs to UV Set > Copy into New UV Set: polyUVSet -copy puts a copy of each
+// selected mesh's current UV set into a new set of the given name. The name is kept in an optionVar. $version 1 reads
+// $args as {action}: 0 copies, 1 opens the option box, 2 only returns the command. A $uvSetName other than "" is used
+// in place of the stored name.
+
+proc performCopyCurrentUVSet_options(int $force)
+{
+    optionVar -init $force -category "UV.UV Sets.Copy into New UV Set"
+        -sv copyUVSetName "uvSet1";
+}
+
+proc string[] performCopyCurrentUVSet_meshes()
+{
+    string $meshes[] = `ls -selection -objectsOnly -dag -type mesh -noIntermediate`;
+    if (!size($meshes))
+        error "Select the meshes whose UV set to copy.";
+    return $meshes;
+}
+
+global proc performCopyCurrentUVSetSetup(string $parent, int $forceFactorySettings)
+{
+    performCopyCurrentUVSet_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query copyUVSetName` copyUVSetNameField;
+}
+
+global proc performCopyCurrentUVSetCallback(string $parent, int $doIt, string $selectCmd)
+{
+    setParent $parent;
+    optionVar -stringValue copyUVSetName `textFieldGrp -query -text copyUVSetNameField`;
+    if ($doIt) {
+        performCopyCurrentUVSet("1", {"0"}, "");
+        if ($selectCmd != "")
+            eval $selectCmd;
+    }
+}
+
+proc performCopyCurrentUVSet_optionBox(string $selectCmd)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true copyUVSetOptions`;
+    textFieldGrp -label "New UV set name:" copyUVSetNameField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $tail = " \"" + encodeString($selectCmd) + "\"";
+    button -edit -label "Copy" -command ("performCopyCurrentUVSetCallback " + $parent + " 1" + $tail) (getOptionBoxApplyBtn());
+    button -edit -command ("performCopyCurrentUVSetCallback " + $parent + " 0" + $tail + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performCopyCurrentUVSetSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Copy into New UV Set Options");
+    setOptionBoxHelpTag("CopyUVSet");
+    performCopyCurrentUVSetSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performCopyCurrentUVSet(string $version, string $args[], string $uvSetName)
+{
+    int $action = size($args) ? (int)$args[0] : 0;
+    if ($action == 1) {
+        performCopyCurrentUVSet_optionBox("");
+        return "";
+    }
+    performCopyCurrentUVSet_options(0);
+    string $name = $uvSetName != "" ? $uvSetName : `optionVar -query copyUVSetName`;
+    string $cmd = "polyUVSet -copy -newUVSet \"" + $name + "\"";
+    if ($action == 0) {
+        for ($mesh in performCopyCurrentUVSet_meshes())
+            evalEcho ($cmd + " " + $mesh);
+    }
+    return $cmd;
+}

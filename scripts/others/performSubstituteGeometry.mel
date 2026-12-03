@@ -1,0 +1,93 @@
+// performSubstituteGeometry: Skin > Substitute Geometry. substituteGeometry puts the mesh selected first in place of the
+// skinned mesh selected second, keeping its skinning, with the option box's settings kept in optionVars. $action 0
+// substitutes and returns the command, 1 opens the option box, 2 only returns the command.
+
+proc performSubstituteGeometry_options(int $force)
+{
+    optionVar -init $force -category "Skin.Substitute Geometry"
+        -iv substituteGeometryDisableNonSkinDeformers 0
+        -fv substituteGeometryReWeightDistTolerance 0.01
+        -iv substituteGeometryOldGeometryToLayer 0
+        -iv substituteGeometryNewGeometryToLayer 0
+        -iv substituteGeometryRetainOldGeometry 0;
+}
+
+proc string performSubstituteGeometry_command()
+{
+    performSubstituteGeometry_options(0);
+    return "substituteGeometry"
+        + " -disableNonSkinDeformers " + `optionVar -query substituteGeometryDisableNonSkinDeformers`
+        + " -reWeightDistTolerance " + `optionVar -query substituteGeometryReWeightDistTolerance`
+        + " -oldGeometryToLayer " + `optionVar -query substituteGeometryOldGeometryToLayer`
+        + " -newGeometryToLayer " + `optionVar -query substituteGeometryNewGeometryToLayer`
+        + " -retainOldGeometry " + `optionVar -query substituteGeometryRetainOldGeometry`;
+}
+
+global proc performSubstituteGeomSetup(string $parent, int $forceFactorySettings)
+{
+    performSubstituteGeometry_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query substituteGeometryDisableNonSkinDeformers` substituteGeometryDeformers;
+    floatSliderGrp -edit -value `optionVar -query substituteGeometryReWeightDistTolerance` substituteGeometryTolerance;
+    checkBoxGrp -edit
+        -value1 `optionVar -query substituteGeometryOldGeometryToLayer`
+        -value2 `optionVar -query substituteGeometryNewGeometryToLayer`
+        substituteGeometryLayers;
+    checkBoxGrp -edit -value1 `optionVar -query substituteGeometryRetainOldGeometry` substituteGeometryRetain;
+}
+
+global proc performSubstituteGeomCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue substituteGeometryDisableNonSkinDeformers `checkBoxGrp -query -value1 substituteGeometryDeformers`;
+    optionVar -floatValue substituteGeometryReWeightDistTolerance `floatSliderGrp -query -value substituteGeometryTolerance`;
+    optionVar -intValue substituteGeometryOldGeometryToLayer `checkBoxGrp -query -value1 substituteGeometryLayers`;
+    optionVar -intValue substituteGeometryNewGeometryToLayer `checkBoxGrp -query -value2 substituteGeometryLayers`;
+    optionVar -intValue substituteGeometryRetainOldGeometry `checkBoxGrp -query -value1 substituteGeometryRetain`;
+    if ($doIt) {
+        performSubstituteGeometry 0;
+        addToRecentCommandQueue "performSubstituteGeometry 0" "Substitute Geometry";
+    }
+}
+
+proc performSubstituteGeometry_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true substituteGeometryOptions`;
+    checkBoxGrp -label "" -label1 "Disable non-skin deformers" -numberOfCheckBoxes 1 substituteGeometryDeformers;
+    floatSliderGrp -label "Weight distance tolerance:" -field true -minValue 0 -maxValue 1 -fieldMinValue 0 -fieldMaxValue 1000
+        substituteGeometryTolerance;
+    checkBoxGrp -label "" -numberOfCheckBoxes 2 -labelArray2 "Old geometry to layer" "New geometry to layer"
+        substituteGeometryLayers;
+    checkBoxGrp -label "" -label1 "Retain old geometry" -numberOfCheckBoxes 1 substituteGeometryRetain;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Substitute" -command ("performSubstituteGeomCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performSubstituteGeomCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performSubstituteGeomSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Substitute Geometry Options");
+    setOptionBoxHelpTag("SubstituteGeometry");
+    performSubstituteGeomSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performSubstituteGeometry(int $action)
+{
+    if ($action == 1) {
+        performSubstituteGeometry_optionBox();
+        return "";
+    }
+    string $cmd = performSubstituteGeometry_command();
+    if ($action == 0) {
+        string $objects[] = `ls -selection -objectsOnly`;
+        if (size($objects) != 2)
+            error "Select the new geometry, then the skinned geometry it replaces.";
+        evalEcho ($cmd + " " + $objects[1] + " " + $objects[0]);
+    }
+    return $cmd;
+}

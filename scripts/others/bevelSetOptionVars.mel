@@ -1,0 +1,19 @@
+// bevelSetOptionVars: makes Bevel's optionVars that are missing, or puts them all back to their defaults with
+// $forceFactorySettings. bevelNSides is 1 none, 2 the start, 3 the end, 4 both; bevelCorner 1 linear, 2 circular;
+// bevelCapEdge 1 straight, 2 convex, 3 concave; bevelOutputPolygons 0 NURBS, 1 polygons.
+
+global proc bevelSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Bevel"
+        -iv bevelCurveRangePartial 0
+        -iv bevelOutputPolygons 0
+        -iv bevelUseGlobalTol 1
+        -fv bevelTolerance 0.01
+        -fv bevelWidth 0.1
+        -fv bevelDepth 0.1
+        -fv bevelExtrudeHeight 1.0
+        -iv bevelAttachSurfaces 1
+        -iv bevelCorner 2
+        -iv bevelNSides 4
+        -iv bevelCapEdge 2;
+}

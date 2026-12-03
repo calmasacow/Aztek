@@ -1,0 +1,120 @@
+// performSpotLight: Create > Lights > Spot Light: makes a spot light, a cone of light along its -Z axis, with the
+// intensity, colour and other settings of its option box, kept in optionVars. The action is 0 to make the light, 1 for
+// the option box and 2 to only return the command; the command is returned for 0 and 2. createSpotLightTabUI builds the
+// option controls under a given layout, for other windows that make lights.
+
+proc performSpotLight_options(int $force)
+{
+    optionVar -init $force -category "Rendering.Create.Lights.Spot Light"
+        -fv spotLightIntensity 1.0
+        -iv spotLightDecayRate 0
+        -fv spotLightConeAngle 40.0
+        -fv spotLightPenumbra 0.0
+        -fv spotLightDropOff 0.0
+        -iv spotLightRayTraceShadows 0;
+    // The colour is a list, set apart: appending in the -init line above would add to it each time.
+    if ($force || !`optionVar -exists spotLightColor`) {
+        optionVar -floatValue spotLightColor 1.0;
+        optionVar -floatValueAppend spotLightColor 1.0;
+        optionVar -floatValueAppend spotLightColor 1.0;
+    }
+}
+
+proc string performSpotLight_flags()
+{
+    float $rgb[] = `optionVar -query spotLightColor`;
+    return " -intensity " + `optionVar -query spotLightIntensity`
+        + " -rgb " + $rgb[0] + " " + $rgb[1] + " " + $rgb[2]
+        + " -decayRate " + `optionVar -query spotLightDecayRate`
+        + " -coneAngle " + `optionVar -query spotLightConeAngle`
+        + " -penumbra " + `optionVar -query spotLightPenumbra`
+        + " -dropOff " + `optionVar -query spotLightDropOff`
+        + " -useRayTraceShadows " + `optionVar -query spotLightRayTraceShadows`;
+}
+
+global proc createSpotLightTabUI(string $tabLayout)
+{
+    setParent $tabLayout;
+    columnLayout -adjustableColumn true spotLightOptionsColumn;
+    floatSliderGrp -label "Intensity:" -field true -minValue 0 -maxValue 10
+        spotLightIntensityControl;
+    colorSliderGrp -label "Color:" spotLightColorControl;
+    intFieldGrp -label "Decay rate (0 none, 1 linear, 2 quadratic, 3 cubic):" -numberOfFields 1
+        spotLightDecayRateControl;
+    floatSliderGrp -label "Cone angle:" -field true -minValue 0.006 -maxValue 179.994
+        spotLightConeAngleControl;
+    floatSliderGrp -label "Penumbra angle:" -field true -minValue -10 -maxValue 10
+        spotLightPenumbraControl;
+    floatSliderGrp -label "Dropoff:" -field true -minValue 0 -maxValue 255
+        spotLightDropOffControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Use ray trace shadows" spotLightRayTraceShadowsControl;
+    setParent ..;
+}
+
+global proc spotLightSetup(string $parent, int $forceFactorySettings)
+{
+    performSpotLight_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query spotLightIntensity` spotLightIntensityControl;
+    float $rgb[] = `optionVar -query spotLightColor`;
+    colorSliderGrp -edit -rgbValue $rgb[0] $rgb[1] $rgb[2] spotLightColorControl;
+    intFieldGrp -edit -value1 `optionVar -query spotLightDecayRate` spotLightDecayRateControl;
+    floatSliderGrp -edit -value `optionVar -query spotLightConeAngle` spotLightConeAngleControl;
+    floatSliderGrp -edit -value `optionVar -query spotLightPenumbra` spotLightPenumbraControl;
+    floatSliderGrp -edit -value `optionVar -query spotLightDropOff` spotLightDropOffControl;
+    checkBoxGrp -edit -value1 `optionVar -query spotLightRayTraceShadows` spotLightRayTraceShadowsControl;
+}
+
+global proc spotLightCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue spotLightIntensity `floatSliderGrp -query -value spotLightIntensityControl`;
+    float $rgb[] = `colorSliderGrp -query -rgbValue spotLightColorControl`;
+    optionVar -floatValue spotLightColor $rgb[0];
+    optionVar -floatValueAppend spotLightColor $rgb[1];
+    optionVar -floatValueAppend spotLightColor $rgb[2];
+    optionVar -intValue spotLightDecayRate `intFieldGrp -query -value1 spotLightDecayRateControl`;
+    optionVar -floatValue spotLightConeAngle `floatSliderGrp -query -value spotLightConeAngleControl`;
+    optionVar -floatValue spotLightPenumbra `floatSliderGrp -query -value spotLightPenumbraControl`;
+    optionVar -floatValue spotLightDropOff `floatSliderGrp -query -value spotLightDropOffControl`;
+    optionVar -intValue spotLightRayTraceShadows
+        `checkBoxGrp -query -value1 spotLightRayTraceShadowsControl`;
+    if ($doIt) {
+        performSpotLight 0;
+        addToRecentCommandQueue "performSpotLight 0" "SpotLight";
+    }
+}
+
+proc performSpotLight_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true spotLightOptions`;
+    createSpotLightTabUI($parent);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("spotLightCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("spotLightCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("spotLightSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Spot Light Options");
+    setOptionBoxHelpTag("SpotLight");
+    spotLightSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performSpotLight(int $action)
+{
+    if ($action == 1) {
+        performSpotLight_optionBox();
+        return "";
+    }
+    performSpotLight_options(0);
+    string $cmd = "spotLight" + performSpotLight_flags();
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

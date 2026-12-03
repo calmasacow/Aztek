@@ -1,0 +1,8 @@
+// pointCurveConstraintSetOptionVars: makes Curve Points Constraint's optionVar when it is missing, or puts it back to
+// its default with $forceFactorySettings.
+
+global proc pointCurveConstraintSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Curve Points Constraint"
+        -fv pointCurveConstraintWeight 1.0;
+}

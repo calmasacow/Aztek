@@ -1,0 +1,10 @@
+// blendShapeResetTargetDelta: clears the deltas of target $heroTargetIndex of blend shape $bsn, so it no longer moves the
+// base: of its in-between item $inBetweenTargetIndex (6000 is the full target), or of every item when that is 0 or less.
+
+global proc blendShapeResetTargetDelta(string $bsn, int $heroTargetIndex, int $inBetweenTargetIndex)
+{
+    if (!`objExists $bsn` || `nodeType $bsn` != "blendShape")
+        error ("No blend shape named \"" + $bsn + "\".");
+    int $item = ($inBetweenTargetIndex > 0) ? $inBetweenTargetIndex : 0;
+    evalEcho ("blendShape -edit -resetTargetDelta " + $heroTargetIndex + " " + $item + " " + $bsn);
+}

@@ -1,0 +1,19 @@
+// nurbsToPolyVisibility: shows the page of the NURBS to Polygons controls under $parent that goes with tessellation
+// method $format: 0 count, 1 standard fit, 2 general. Control points (3) have no page of settings and make faces of
+// their own, so the pages and the face type go grey.
+
+global proc nurbsToPolyVisibility(string $parent, int $format)
+{
+    setParent $parent;
+    if (!`tabLayout -exists formatTabs`)
+        return;
+    int $cvs = ($format == 3);
+    tabLayout -edit -enable (!$cvs) formatTabs;
+    radioButtonGrp -edit -enable (!$cvs) type;
+    if ($format == 0)
+        tabLayout -edit -selectTab tabCount formatTabs;
+    else if ($format == 1)
+        tabLayout -edit -selectTab tabStandard formatTabs;
+    else if ($format == 2)
+        tabLayout -edit -selectTab tabGeneral formatTabs;
+}

@@ -390,6 +390,43 @@ fn get_metadata(s: &mut Session, a: &Args) -> CmdResult {
     Ok(Value::Array(out))
 }
 
+/// hasMetadata: for each object (or the scene), whether it holds metadata of the stream, channel, member and indices
+/// asked about; with -asList, the objects that do. -ignoreDefault counts only values other than a member's default
+/// (zero, or an empty string).
+fn has_metadata(s: &mut Session, a: &Args) -> CmdResult {
+    let stream_flag = a.string("streamName", "");
+    let channel_flag = a.get("channelName").or(a.get("channelType")).and_then(Value::as_str).map(str::to_string);
+    let member = a.string("memberName", "");
+    let ignore_default = a.bool("ignoreDefault");
+    let as_list = a.bool("asList");
+    let mut answers = Vec::new();
+    let mut holders = Vec::new();
+    for (node, comp_channel, comps) in meta_targets(s, a)? {
+        let channel = comp_channel.or_else(|| channel_flag.clone());
+        let m = read_meta(s, node);
+        let wanted = index_list(a, &comps);
+        let counts = |v: &Value| !ignore_default || !(v.as_f64() == Some(0.0) || v.as_str() == Some("") || v.as_bool() == Some(false));
+        let found = m.as_object().is_some_and(|streams| {
+            streams.iter().filter(|(n, st)| (stream_flag.is_empty() || **n == stream_flag) && channel.as_deref().is_none_or(|c| st["channel"] == c)).any(|(_, st)| {
+                let Some(values) = st["values"].as_object() else { return !ignore_default && member.is_empty() && wanted.is_empty() };
+                if member.is_empty() && wanted.is_empty() && !ignore_default {
+                    return true;
+                }
+                values.iter().filter(|(k, _)| wanted.is_empty() || wanted.contains(k)).any(|(_, rec)| match rec.as_object() {
+                    Some(fields) if member.is_empty() => fields.values().any(counts),
+                    Some(fields) => fields.get(&member).is_some_and(counts),
+                    None => false,
+                })
+            })
+        });
+        answers.push(json!(found));
+        if found {
+            holders.push(json!(node.map_or_else(String::new, |n| s.graph.path(n))));
+        }
+    }
+    Ok(Value::Array(if as_list { holders } else { answers }))
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // nodeCast
 
@@ -961,6 +998,12 @@ pub fn register(c: &mut Commands<Session>) {
     };
     c.register(meta_flags(Cmd::new("addMetadata", "Attach a metadata stream of a structure to objects: -structure, -stn, -cn, -idt. Returns what it went on.", add_metadata)).flag(f("structure", "str", S, "The structure.")));
     c.register(meta_flags(Cmd::new("editMetadata", "Set metadata: -stn, -mn, -v or -sv, on selected components or -idx, -six and -eix. -rm removes those indices. Returns true.", edit_metadata)).flag(f("value", "v", Fl, "A number.")).flag(f("stringValue", "sv", S, "A string.")).flag(f("remove", "rm", B, "Remove the indices.")));
+    c.register(
+        meta_flags(Cmd::new("hasMetadata", "Whether each object (or the scene, with -scene) holds metadata: of -stn, -cn, -mn and indices when given. -asList gives the objects that do instead; -ignoreDefault counts only values that aren't a member's default.", has_metadata))
+            .flag(f("asList", "al", B, "The objects that hold metadata, rather than an answer for each."))
+            .flag(f("ignoreDefault", "id", B, "Count only values other than the default (zero, or empty)."))
+            .undoable(false),
+    );
     c.register(meta_flags(Cmd::new("getMetadata", "Read metadata values, flattened in index order: -stn, -mn, -cn, indices as for editMetadata. -lsn, -lcn, -lmn list names, -dt a member's type.", get_metadata)).flag(f("dataType", "dt", B, "The member's type.")).flag(f("listChannelNames", "lcn", B, "The channels.")).flag(f("listMemberNames", "lmn", B, "The members.")).flag(f("listStreamNames", "lsn", B, "The streams.")).undoable(false));
     c.register(
         Cmd::new("nodeCast", "Replace the target node with the source: its connections, hierarchy and values move to the source, whose type must be the target's or a kind of it (-f skips that). -cda, -dua, -sn, -sv. Returns 0. -dsa and -dsj are accepted and change nothing. Referenced nodes are not refused.", node_cast)

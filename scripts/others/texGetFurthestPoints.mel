@@ -1,0 +1,27 @@
+// texGetFurthestPoints: the two UVs of $uvList that lie furthest apart in UV space; nothing with fewer than two.
+
+global proc string[] texGetFurthestPoints(string $uvList[])
+{
+    string $uvs[] = `ls -flatten $uvList`;
+    string $best[];
+    if (size($uvs) < 2)
+        return $best;
+    float $u[];
+    float $v[];
+    for ($i = 0; $i < size($uvs); $i++) {
+        float $at[] = `polyEditUV -query $uvs[$i]`;
+        $u[$i] = $at[0];
+        $v[$i] = $at[1];
+    }
+    float $far = -1;
+    for ($i = 0; $i < size($uvs); $i++) {
+        for ($j = $i + 1; $j < size($uvs); $j++) {
+            float $d = ($u[$i] - $u[$j]) * ($u[$i] - $u[$j]) + ($v[$i] - $v[$j]) * ($v[$i] - $v[$j]);
+            if ($d > $far) {
+                $far = $d;
+                $best = {$uvs[$i], $uvs[$j]};
+            }
+        }
+    }
+    return $best;
+}

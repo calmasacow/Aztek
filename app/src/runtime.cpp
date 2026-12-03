@@ -1007,6 +1007,9 @@ void MainWindow::handle_ui_request(const QString& r) {
     } else if (name == "aboutBox") {
         // license -showProductInfoDialog.
         show_about(this);
+    } else if (name == "minimizeApp") {
+        // minimizeApp: the main window goes to the task bar; its tool windows go with it.
+        showMinimized();
     } else if (name == "launch") {
         // launch: a page, movie, PDF or folder in the application the system has for it.
         QUrl url = payload.contains("://") ? QUrl(payload) : QUrl::fromLocalFile(payload);

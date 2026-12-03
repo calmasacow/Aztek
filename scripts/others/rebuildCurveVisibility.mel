@@ -1,0 +1,22 @@
+// rebuildCurveVisibility: turns the Rebuild Curve controls on and off for the rebuild type (0 uniform, 1 reduce, 2
+// match knots, 3 no multiple knots, 4 curvature, 5 end conditions, 6 clean): spans count for uniform and curvature
+// unless the CVs or the spans are kept, degree for uniform, reduce and curvature, the tolerance field for reduce,
+// curvature and clean without the global tolerance.
+
+global proc rebuildCurveVisibility(string $parent, int $useGlobalTol, int $rebuildType, int $keepCVs,
+    int $keepNumSpans)
+{
+    setParent $parent;
+    if (!`optionMenuGrp -exists rebuildCurveTypeMenu`)
+        return;
+    int $uniform = $rebuildType == 0;
+    int $spans = ($uniform || $rebuildType == 4) && !$keepCVs && !$keepNumSpans;
+    intSliderGrp -edit -enable $spans rebuildCurveSpansSlider;
+    checkBoxGrp -edit -enable ($uniform || $rebuildType == 4) rebuildCurveKeepSpansBox;
+    checkBoxGrp -edit -enable $uniform rebuildCurveKeepCVsBox;
+    radioButtonGrp -edit -enable ($uniform || $rebuildType == 1 || $rebuildType == 4) rebuildCurveDegreeRadio;
+    int $usesTol = $rebuildType == 1 || $rebuildType == 4 || $rebuildType == 6;
+    checkBoxGrp -edit -enable $usesTol rebuildCurveUseGlobalTolBox;
+    floatFieldGrp -edit -enable ($usesTol && !$useGlobalTol) rebuildCurveToleranceField;
+    radioButtonGrp -edit -enable ($rebuildType != 5) rebuildCurveRangeRadio;
+}

@@ -1,0 +1,12 @@
+// fitBsplinePreset: fits a cubic curve to each selected curve (fitBspline), within $globalTol when $crvUseGlobalTol is
+// on and $crvLocalTol when it is off, with history as $doHistory says, whatever Fit B-spline's option box holds.
+
+global proc fitBsplinePreset(int $doHistory, float $globalTol, int $crvUseGlobalTol, float $crvLocalTol)
+{
+    string $curves[] = `filterExpand -selectionMask 9 -expand 1`;
+    if (!size($curves))
+        error "Select the curves to fit.";
+    float $tol = $crvUseGlobalTol ? $globalTol : $crvLocalTol;
+    for ($c in $curves)
+        evalEcho ("fitBspline -constructionHistory " + $doHistory + " -tolerance " + $tol + " " + $c);
+}
