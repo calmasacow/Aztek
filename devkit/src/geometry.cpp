@@ -1088,6 +1088,449 @@ MStatus MFnMesh::getNormals(MFloatVectorArray& out, MSpace::Space space) const {
     }
     return MS::kSuccess;
 }
+MObject MFnMesh::create(int numVertices, int numPolygons, const MPointArray& vertexArray,
+                        const MIntArray& polygonCounts, const MIntArray& polygonConnects, const MObject&, MStatus* st) {
+    if (numVertices < 0 || numPolygons < 0 || (int)vertexArray.length() < numVertices ||
+        (int)polygonCounts.length() != numPolygons || polygonConnects.length() == 0) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();
+    d->type = MFn::kMeshData;
+    d->mesh = std::make_shared<MeshData>();
+    MeshData& m = *d->mesh;
+    m.owned = true;
+    m.pointsEdited = true;
+    for (int i = 0; i < numVertices; ++i) {
+        m.points.push_back(vertexArray[i].x);
+        m.points.push_back(vertexArray[i].y);
+        m.points.push_back(vertexArray[i].z);
+    }
+    for (int i = 0; i < numPolygons; ++i) m.counts.push_back(polygonCounts[i]);
+    for (unsigned int i = 0; i < polygonConnects.length(); ++i) m.connects.push_back(polygonConnects[i]);
+    m.rebuildEdges();
+    if (st) *st = MS::kSuccess;
+    return MObject(d);
+}
+MObject MFnMesh::create(int numVertices, int numPolygons, const MFloatPointArray& vertexArray,
+                        const MIntArray& polygonCounts, const MIntArray& polygonConnects, const MObject& parent,
+                        MStatus* st) {
+    MPointArray points;
+    for (unsigned int i = 0; i < vertexArray.length(); ++i)
+        points.append(MPoint(vertexArray[i].x, vertexArray[i].y, vertexArray[i].z));
+    return create(numVertices, numPolygons, points, polygonCounts, polygonConnects, parent, st);
+}
+MObject MFnMesh::create(int numVertices, int numPolygons, const MPointArray& vertexArray,
+                        const MIntArray& polygonCounts, const MIntArray& polygonConnects, const MFloatArray& uArray,
+                        const MFloatArray& vArray, const MObject& parent, MStatus* st) {
+    MObject out = create(numVertices, numPolygons, vertexArray, polygonCounts, polygonConnects, parent, st);
+    if (!out.azData() || !out.azData()->mesh) return out;
+    MeshData& m = *out.azData()->mesh;
+    size_t corners = m.connects.size();
+    if (uArray.length() == corners && vArray.length() == corners) {
+        m.hasUVs = true;
+        m.currentUVSet = "map1";
+        m.cornerMaps.clear();
+        m.mapUVs.clear();
+        for (size_t i = 0; i < corners; ++i) {
+            m.cornerMaps.push_back((int64_t)i);
+            m.mapUVs.push_back(uArray[(unsigned int)i]);
+            m.mapUVs.push_back(vArray[(unsigned int)i]);
+        }
+        m.uvCornerMaps[m.currentUVSet] = m.cornerMaps;
+        m.uvValues[m.currentUVSet] = m.mapUVs;
+    }
+    if (st) *st = MS::kSuccess;
+    return out;
+}
+
+static MVector faceNormalOf(const MeshData& m, size_t cornerStart, int64_t count) {
+    MVector n(0, 0, 0);
+    for (int64_t i = 0; i < count; ++i) {
+        int64_t a = m.connects[cornerStart + i], b = m.connects[cornerStart + (i + 1) % count];
+        const double* p = &m.points[a * 3];
+        const double* q = &m.points[b * 3];
+        n.x += (p[1] - q[1]) * (p[2] + q[2]);
+        n.y += (p[2] - q[2]) * (p[0] + q[0]);
+        n.z += (p[0] - q[0]) * (p[1] + q[1]);
+    }
+    return n.normal();
+}
+static void ensureNormals(MeshData& m) {
+    if (m.cornerNormals.size() == m.connects.size() * 3 && m.pointNormals.size() == m.points.size())
+        return;
+    m.cornerNormals.assign(m.connects.size() * 3, 0.0);
+    m.pointNormals.assign(m.points.size(), 0.0);
+    std::vector<int> counts(m.points.size() / 3, 0);
+    size_t c = 0;
+    for (size_t f = 0; f < m.counts.size(); ++f) {
+        MVector n = faceNormalOf(m, c, m.counts[f]);
+        for (int64_t k = 0; k < m.counts[f]; ++k) {
+            int64_t v = m.connects[c + k];
+            m.cornerNormals[(c + k) * 3] = n.x;
+            m.cornerNormals[(c + k) * 3 + 1] = n.y;
+            m.cornerNormals[(c + k) * 3 + 2] = n.z;
+            m.pointNormals[v * 3] += n.x;
+            m.pointNormals[v * 3 + 1] += n.y;
+            m.pointNormals[v * 3 + 2] += n.z;
+            ++counts[v];
+        }
+        c += (size_t)m.counts[f];
+    }
+    for (size_t v = 0; v < counts.size(); ++v) {
+        if (!counts[v]) continue;
+        m.pointNormals[v * 3] /= counts[v];
+        m.pointNormals[v * 3 + 1] /= counts[v];
+        m.pointNormals[v * 3 + 2] /= counts[v];
+    }
+    m.normalLocks.assign(m.connects.size(), 0);
+}
+static int cornerOf(const MeshData& m, int face, int vertex) {
+    if (face < 0 || (size_t)face >= m.counts.size() || vertex < 0 || vertex >= m.counts[face]) return -1;
+    size_t c = 0;
+    for (int f = 0; f < face; ++f) c += (size_t)m.counts[f];
+    return (int)(c + (size_t)vertex);
+}
+static MVector cornerNormalAt(const MeshData& m, int corner) {
+    if (corner < 0 || (size_t)corner * 3 + 2 >= m.cornerNormals.size()) return MVector();
+    return MVector(m.cornerNormals[corner * 3], m.cornerNormals[corner * 3 + 1], m.cornerNormals[corner * 3 + 2]);
+}
+static void faceUVs(const MeshData& m, int face, std::vector<float>& u, std::vector<float>& v) {
+    u.clear();
+    v.clear();
+    const std::vector<int64_t>* maps = &m.cornerMaps;
+    const std::vector<double>* values = &m.mapUVs;
+    std::map<std::string, std::vector<int64_t> >::const_iterator cm = m.uvCornerMaps.find(m.currentUVSet);
+    std::map<std::string, std::vector<double> >::const_iterator cv = m.uvValues.find(m.currentUVSet);
+    if (cm != m.uvCornerMaps.end()) maps = &cm->second;
+    if (cv != m.uvValues.end()) values = &cv->second;
+    size_t c = 0;
+    for (int f = 0; f < face; ++f) c += (size_t)m.counts[f];
+    for (int64_t k = 0; k < m.counts[face]; ++k) {
+        int64_t id = (c + k) < maps->size() ? (*maps)[c + k] : -1;
+        u.push_back(id >= 0 && (size_t)id * 2 + 1 < values->size() ? (float)(*values)[id * 2] : 0.0f);
+        v.push_back(id >= 0 && (size_t)id * 2 + 1 < values->size() ? (float)(*values)[id * 2 + 1] : 0.0f);
+    }
+}
+static bool cornerTangent(const MeshData& m, int corner, MVector& tangent, MVector& binormal) {
+    int face = -1;
+    size_t c = 0;
+    for (size_t f = 0; f < m.counts.size(); ++f) {
+        if ((size_t)corner < c + (size_t)m.counts[f]) {
+            face = (int)f;
+            break;
+        }
+        c += (size_t)m.counts[f];
+    }
+    if (face < 0) return false;
+    std::vector<float> u, v;
+    faceUVs(m, face, u, v);
+    int local = corner - (int)c;
+    MVector n = cornerNormalAt(m, corner);
+    if (u.size() < 3) {
+        int64_t a = m.connects[c], b = m.connects[c + (local + 1) % m.counts[face]];
+        tangent = (MPoint(m.points[b * 3], m.points[b * 3 + 1], m.points[b * 3 + 2]) -
+                   MPoint(m.points[a * 3], m.points[a * 3 + 1], m.points[a * 3 + 2])).normal();
+        binormal = n ^ tangent;
+        return true;
+    }
+    int i0 = local, i1 = (local + 1) % (int)u.size(), i2 = (local + 2) % (int)u.size();
+    int64_t a = m.connects[c + i0], b = m.connects[c + i1], d = m.connects[c + i2];
+    MPoint pa(m.points[a * 3], m.points[a * 3 + 1], m.points[a * 3 + 2]);
+    MPoint pb(m.points[b * 3], m.points[b * 3 + 1], m.points[b * 3 + 2]);
+    MPoint pd(m.points[d * 3], m.points[d * 3 + 1], m.points[d * 3 + 2]);
+    MVector e1 = pb - pa, e2 = pd - pa;
+    double du1 = u[i1] - u[i0], dv1 = v[i1] - v[i0];
+    double du2 = u[i2] - u[i0], dv2 = v[i2] - v[i0];
+    double denom = du1 * dv2 - du2 * dv1;
+    if (std::fabs(denom) < 1.0e-12) {
+        tangent = e1.normal();
+    } else {
+        tangent = (e1 * dv2 - e2 * dv1) / denom;
+        tangent = tangent - n * (tangent * n);
+        tangent.normalize();
+    }
+    binormal = (n ^ tangent).normal();
+    return true;
+}
+
+int MFnMesh::numNormals(MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh(st);
+    if (!m) return 0;
+    m->makeEditable();
+    ensureNormals(*m);
+    return (int)m->connects.size();
+}
+const float* MFnMesh::getRawNormals(MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh(st);
+    if (!m) return 0;
+    m->makeEditable();
+    ensureNormals(*m);
+    rawNormals_.assign(m->cornerNormals.begin(), m->cornerNormals.end());
+    return rawNormals_.empty() ? 0 : rawNormals_.data();
+}
+MStatus MFnMesh::setNormals(MFloatVectorArray& normals, MSpace::Space) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    if (normals.length() == m->connects.size()) {
+        for (unsigned int i = 0; i < normals.length(); ++i) {
+            m->cornerNormals[i * 3] = normals[i].x;
+            m->cornerNormals[i * 3 + 1] = normals[i].y;
+            m->cornerNormals[i * 3 + 2] = normals[i].z;
+        }
+        return MS::kSuccess;
+    }
+    if (normals.length() == m->points.size() / 3) {
+        for (size_t c = 0; c < m->connects.size(); ++c) {
+            int64_t v = m->connects[c];
+            m->cornerNormals[c * 3] = normals[(unsigned int)v].x;
+            m->cornerNormals[c * 3 + 1] = normals[(unsigned int)v].y;
+            m->cornerNormals[c * 3 + 2] = normals[(unsigned int)v].z;
+        }
+        return MS::kSuccess;
+    }
+    return MS::kInvalidParameter;
+}
+MStatus MFnMesh::getFaceVertexNormal(int faceIndex, int vertexIndex, MVector& normal, MSpace::Space space) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    int c = cornerOf(*m, faceIndex, vertexIndex);
+    if (c < 0) return MS::kInvalidParameter;
+    normal = cornerNormalAt(*m, c);
+    MMatrix w;
+    if (spaceMatrix(*this, space, w)) normal = worldNormal(normal, w);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getFaceVertexNormals(int faceIndex, MFloatVectorArray& normals, MSpace::Space space) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    normals.clear();
+    if (!m || faceIndex < 0 || (size_t)faceIndex >= m->counts.size()) return MS::kInvalidParameter;
+    m->makeEditable();
+    ensureNormals(*m);
+    for (int64_t k = 0; k < m->counts[faceIndex]; ++k) {
+        MVector n;
+        getFaceVertexNormal(faceIndex, (int)k, n, space);
+        normals.append(MFloatVector((float)n.x, (float)n.y, (float)n.z));
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getNormalIds(MIntArray& normalIdCounts, MIntArray& normalIds) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    normalIdCounts.clear();
+    normalIds.clear();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    for (size_t f = 0; f < m->counts.size(); ++f) normalIdCounts.append((int)m->counts[f]);
+    for (size_t c = 0; c < m->connects.size(); ++c) normalIds.append((int)c);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getFaceNormalIds(int faceIndex, MIntArray& normals) const {
+    normals.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || faceIndex < 0 || (size_t)faceIndex >= m->counts.size()) return MS::kInvalidParameter;
+    size_t c = 0;
+    for (int f = 0; f < faceIndex; ++f) c += (size_t)m->counts[f];
+    for (int64_t k = 0; k < m->counts[faceIndex]; ++k) normals.append((int)(c + k));
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setFaceVertexNormal(MVector& normal, int faceIndex, int vertexIndex, MSpace::Space, MDGModifier*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    int c = cornerOf(*m, faceIndex, vertexIndex);
+    if (c < 0) return MS::kInvalidParameter;
+    m->cornerNormals[c * 3] = normal.x;
+    m->cornerNormals[c * 3 + 1] = normal.y;
+    m->cornerNormals[c * 3 + 2] = normal.z;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setVertexNormal(MVector& normal, int vertexIndex, MSpace::Space, MDGModifier*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || vertexIndex < 0 || (size_t)vertexIndex * 3 + 2 >= m->points.size()) return MS::kInvalidParameter;
+    m->makeEditable();
+    ensureNormals(*m);
+    m->pointNormals[vertexIndex * 3] = normal.x;
+    m->pointNormals[vertexIndex * 3 + 1] = normal.y;
+    m->pointNormals[vertexIndex * 3 + 2] = normal.z;
+    for (size_t c = 0; c < m->connects.size(); ++c) {
+        if (m->connects[c] != vertexIndex) continue;
+        m->cornerNormals[c * 3] = normal.x;
+        m->cornerNormals[c * 3 + 1] = normal.y;
+        m->cornerNormals[c * 3 + 2] = normal.z;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setFaceVertexNormals(MVectorArray& normalArray, MIntArray& faceList, MIntArray& vertexList,
+                                      MSpace::Space space) {
+    if (normalArray.length() != faceList.length() || faceList.length() != vertexList.length())
+        return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < normalArray.length(); ++i)
+        if (setFaceVertexNormal(normalArray[i], faceList[i], vertexList[i], space) != MS::kSuccess)
+            return MS::kInvalidParameter;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setVertexNormals(MVectorArray& normalArray, MIntArray& vertexList, MSpace::Space space) {
+    if (normalArray.length() != vertexList.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < normalArray.length(); ++i)
+        if (setVertexNormal(normalArray[i], vertexList[i], space) != MS::kSuccess) return MS::kInvalidParameter;
+    return MS::kSuccess;
+}
+bool MFnMesh::isNormalLocked(int normalId, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || normalId < 0 || (size_t)normalId >= m->connects.size()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    m->makeEditable();
+    ensureNormals(*m);
+    if (st) *st = MS::kSuccess;
+    return normalId < (int)m->normalLocks.size() && m->normalLocks[normalId] != 0;
+}
+static void setLocks(MeshData& m, int corner, bool locked) {
+    if (corner < 0) return;
+    if (m.normalLocks.size() < m.connects.size()) m.normalLocks.resize(m.connects.size(), 0);
+    m.normalLocks[corner] = locked ? 1 : 0;
+}
+MStatus MFnMesh::lockVertexNormals(MIntArray& vertexList) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    for (unsigned int i = 0; i < vertexList.length(); ++i)
+        for (size_t c = 0; c < m->connects.size(); ++c)
+            if (m->connects[c] == vertexList[i]) setLocks(*m, (int)c, true);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::lockFaceVertexNormals(MIntArray& faceList, MIntArray& vertexList) {
+    if (faceList.length() != vertexList.length()) return MS::kInvalidParameter;
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    for (unsigned int i = 0; i < faceList.length(); ++i) setLocks(*m, cornerOf(*m, faceList[i], vertexList[i]), true);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::unlockVertexNormals(MIntArray& vertexList) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    for (unsigned int i = 0; i < vertexList.length(); ++i)
+        for (size_t c = 0; c < m->connects.size(); ++c)
+            if (m->connects[c] == vertexList[i]) setLocks(*m, (int)c, false);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::unlockFaceVertexNormals(MIntArray& faceList, MIntArray& vertexList) {
+    if (faceList.length() != vertexList.length()) return MS::kInvalidParameter;
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    for (unsigned int i = 0; i < faceList.length(); ++i) setLocks(*m, cornerOf(*m, faceList[i], vertexList[i]), false);
+    return MS::kSuccess;
+}
+int MFnMesh::getTangentId(int faceIndex, int vertexIndex, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return -1;
+    }
+    int c = cornerOf(*m, faceIndex, vertexIndex);
+    if (st) *st = c < 0 ? MS::kInvalidParameter : MS::kSuccess;
+    return c;
+}
+MStatus MFnMesh::getTangents(MFloatVectorArray& tangents, MSpace::Space, const MString*) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    tangents.clear();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    for (size_t c = 0; c < m->connects.size(); ++c) {
+        MVector t, b;
+        if (!cornerTangent(*m, (int)c, t, b)) return MS::kFailure;
+        tangents.append(MFloatVector((float)t.x, (float)t.y, (float)t.z));
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getFaceVertexTangent(int faceIndex, int vertexIndex, MVector& tangent, MSpace::Space,
+                                      const MString*) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    int c = cornerOf(*m, faceIndex, vertexIndex);
+    MVector b;
+    return c >= 0 && cornerTangent(*m, c, tangent, b) ? MS::kSuccess : MS::kInvalidParameter;
+}
+MStatus MFnMesh::getFaceVertexTangents(int faceIndex, MFloatVectorArray& tangents, MSpace::Space, const MString*) const {
+    tangents.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || faceIndex < 0 || (size_t)faceIndex >= m->counts.size()) return MS::kInvalidParameter;
+    for (int64_t k = 0; k < m->counts[faceIndex]; ++k) {
+        MVector t;
+        MStatus s = getFaceVertexTangent(faceIndex, (int)k, t);
+        if (!s) return s;
+        tangents.append(MFloatVector((float)t.x, (float)t.y, (float)t.z));
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getBinormals(MFloatVectorArray& binormals, MSpace::Space, const MString*) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    binormals.clear();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    for (size_t c = 0; c < m->connects.size(); ++c) {
+        MVector t, b;
+        if (!cornerTangent(*m, (int)c, t, b)) return MS::kFailure;
+        binormals.append(MFloatVector((float)b.x, (float)b.y, (float)b.z));
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getFaceVertexBinormal(int faceIndex, int vertexIndex, MVector& binormal, MSpace::Space,
+                                       const MString*) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    ensureNormals(*m);
+    int c = cornerOf(*m, faceIndex, vertexIndex);
+    MVector t;
+    return c >= 0 && cornerTangent(*m, c, t, binormal) ? MS::kSuccess : MS::kInvalidParameter;
+}
+MStatus MFnMesh::getFaceVertexBinormals(int faceIndex, MFloatVectorArray& binormals, MSpace::Space,
+                                        const MString*) const {
+    binormals.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || faceIndex < 0 || (size_t)faceIndex >= m->counts.size()) return MS::kInvalidParameter;
+    for (int64_t k = 0; k < m->counts[faceIndex]; ++k) {
+        MVector b;
+        MStatus s = getFaceVertexBinormal(faceIndex, (int)k, b);
+        if (!s) return s;
+        binormals.append(MFloatVector((float)b.x, (float)b.y, (float)b.z));
+    }
+    return MS::kSuccess;
+}
+bool MFnMesh::isRightHandedTangent(int tangentId, const MString*, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || tangentId < 0 || (size_t)tangentId >= m->connects.size()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    m->makeEditable();
+    ensureNormals(*m);
+    MVector t, b;
+    bool ok = cornerTangent(*m, tangentId, t, b);
+    if (st) *st = ok ? MS::kSuccess : MS::kFailure;
+    MVector n = cornerNormalAt(*m, tangentId);
+    return ok && ((n ^ t) * b) > 0;
+}
+
 MStatus MFnMesh::getTriangles(MIntArray& counts, MIntArray& verts) const {
     std::shared_ptr<MeshData> m = azMesh();
     counts.clear();

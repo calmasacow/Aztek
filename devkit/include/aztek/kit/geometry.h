@@ -165,6 +165,16 @@ public:
     MFnMesh(const MDagPath& path, MStatus* status = 0);
     virtual MFn::Type type() const;
     static const char* className() { return "MFnMesh"; }
+    // A mesh made here: its points, faces and optional per-corner UVs.
+    MObject create(int numVertices, int numPolygons, const MPointArray& vertexArray, const MIntArray& polygonCounts,
+                   const MIntArray& polygonConnects, const MObject& parentOrOwner = MObject::kNullObj,
+                   MStatus* status = 0);
+    MObject create(int numVertices, int numPolygons, const MPointArray& vertexArray, const MIntArray& polygonCounts,
+                   const MIntArray& polygonConnects, const MFloatArray& uArray, const MFloatArray& vArray,
+                   const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    MObject create(int numVertices, int numPolygons, const MFloatPointArray& vertexArray, const MIntArray& polygonCounts,
+                   const MIntArray& polygonConnects, const MObject& parentOrOwner = MObject::kNullObj,
+                   MStatus* status = 0);
     int numVertices(MStatus* status = 0) const;
     int numPolygons(MStatus* status = 0) const;
     int numEdges(MStatus* status = 0) const;
@@ -181,6 +191,41 @@ public:
     MStatus getVertexNormal(int vertex, bool angleWeighted, MVector& out, MSpace::Space space = MSpace::kObject) const;
     MStatus getVertexNormals(bool angleWeighted, MFloatVectorArray& out, MSpace::Space space = MSpace::kObject) const;
     MStatus getNormals(MFloatVectorArray& out, MSpace::Space space = MSpace::kObject) const;
+    int numNormals(MStatus* status = 0) const;
+    const float* getRawNormals(MStatus* status) const;
+    MStatus setNormals(MFloatVectorArray& normals, MSpace::Space space = MSpace::kObject);
+    MStatus getFaceVertexNormal(int faceIndex, int vertexIndex, MVector& normal,
+                                MSpace::Space space = MSpace::kObject) const;
+    MStatus getFaceVertexNormals(int faceIndex, MFloatVectorArray& normals,
+                                 MSpace::Space space = MSpace::kObject) const;
+    MStatus getNormalIds(MIntArray& normalIdCounts, MIntArray& normalIds) const;
+    MStatus getFaceNormalIds(int faceIndex, MIntArray& normals) const;
+    MStatus setFaceVertexNormal(MVector& normal, int faceIndex, int vertexIndex,
+                                MSpace::Space space = MSpace::kObject, MDGModifier* modifier = 0);
+    MStatus setVertexNormal(MVector& normal, int vertexIndex, MSpace::Space space = MSpace::kObject,
+                            MDGModifier* modifier = 0);
+    MStatus setFaceVertexNormals(MVectorArray& normalArray, MIntArray& faceList, MIntArray& vertexList,
+                                 MSpace::Space space = MSpace::kObject);
+    MStatus setVertexNormals(MVectorArray& normalArray, MIntArray& vertexList, MSpace::Space space = MSpace::kObject);
+    bool isNormalLocked(int normalId, MStatus* status = 0) const;
+    MStatus lockVertexNormals(MIntArray& vertexList);
+    MStatus lockFaceVertexNormals(MIntArray& faceList, MIntArray& vertexList);
+    MStatus unlockVertexNormals(MIntArray& vertexList);
+    MStatus unlockFaceVertexNormals(MIntArray& faceList, MIntArray& vertexList);
+    int getTangentId(int faceIndex, int vertexIndex, MStatus* status = 0) const;
+    MStatus getTangents(MFloatVectorArray& tangents, MSpace::Space space = MSpace::kObject,
+                        const MString* uvSet = 0) const;
+    MStatus getFaceVertexTangent(int faceIndex, int vertexIndex, MVector& tangent,
+                                 MSpace::Space space = MSpace::kObject, const MString* uvSet = 0) const;
+    MStatus getFaceVertexTangents(int faceIndex, MFloatVectorArray& tangents,
+                                  MSpace::Space space = MSpace::kObject, const MString* uvSet = 0) const;
+    MStatus getBinormals(MFloatVectorArray& binormals, MSpace::Space space = MSpace::kObject,
+                         const MString* uvSet = 0) const;
+    MStatus getFaceVertexBinormal(int faceIndex, int vertexIndex, MVector& binormal,
+                                  MSpace::Space space = MSpace::kObject, const MString* uvSet = 0) const;
+    MStatus getFaceVertexBinormals(int faceIndex, MFloatVectorArray& binormals,
+                                   MSpace::Space space = MSpace::kObject, const MString* uvSet = 0) const;
+    bool isRightHandedTangent(int tangentId, const MString* uvSetName = 0, MStatus* status = 0) const;
     // Each face as a fan from its first corner: n - 2 triangles for n corners.
     MStatus getTriangles(MIntArray& triangleCounts, MIntArray& triangleVertices) const;
     MStatus getPolygonTriangleVertices(int polygon, int triangle, int vertices[3]) const;
@@ -242,6 +287,7 @@ public:
 
 private:
     mutable MMeshSmoothOptions smoothOptions_;
+    mutable std::vector<float> rawNormals_;
     std::shared_ptr<az::MeshData> azMesh(MStatus* status = 0) const;
     std::shared_ptr<az::MeshData> nodeMesh_;
     int64_t node_ = -1;
