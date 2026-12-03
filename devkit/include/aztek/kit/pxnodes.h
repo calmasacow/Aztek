@@ -98,6 +98,43 @@ public:
     virtual void resetTransformation(MPxTransformationMatrix* xform);
     MPxTransformationMatrix* transformationMatrixPtr() const;
     const MPxTransformationMatrix& transformationMatrix() const;
+
+    // The transform operations the proxy's transformation matrix holds, through the proxy.
+    virtual MVector getTranslation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0);
+    virtual MStatus translateTo(const MVector& v, MSpace::Space space = MSpace::kTransform);
+    virtual MStatus translateBy(const MVector& v, MSpace::Space space = MSpace::kTransform);
+    virtual MQuaternion getRotation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0);
+    virtual MEulerRotation getEulerRotation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0);
+    virtual MStatus rotateTo(const MQuaternion& q, MSpace::Space space = MSpace::kTransform);
+    virtual MStatus rotateBy(const MQuaternion& q, MSpace::Space space = MSpace::kTransform);
+    virtual MStatus rotateTo(const MEulerRotation& e, MSpace::Space space = MSpace::kTransform);
+    virtual MStatus rotateBy(const MEulerRotation& e, MSpace::Space space = MSpace::kTransform);
+    virtual MVector getScale(MSpace::Space space = MSpace::kTransform, MStatus* status = 0);
+    virtual MStatus scaleTo(const MVector& v, MSpace::Space space = MSpace::kTransform);
+    virtual MStatus scaleBy(const MVector& v, MSpace::Space space = MSpace::kTransform);
+    virtual MVector getShear(MSpace::Space space = MSpace::kTransform, MStatus* status = 0);
+    virtual MStatus shearTo(const MVector& v, MSpace::Space space = MSpace::kTransform);
+    virtual MStatus shearBy(const MVector& v, MSpace::Space space = MSpace::kTransform);
+    virtual MPoint getScalePivot(MSpace::Space space = MSpace::kTransform, MStatus* status = 0);
+    virtual MPoint getRotatePivot(MSpace::Space space = MSpace::kTransform, MStatus* status = 0);
+    virtual MVector getScalePivotTranslation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0);
+    virtual MVector getRotatePivotTranslation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0);
+    virtual MStatus setScalePivot(const MPoint& p, MSpace::Space space = MSpace::kTransform, bool balance = true);
+    virtual MStatus setScalePivotTranslation(const MVector& v, MSpace::Space space = MSpace::kTransform);
+    virtual MStatus setRotatePivot(const MPoint& p, MSpace::Space space = MSpace::kTransform, bool balance = true);
+    virtual MStatus setRotatePivotTranslation(const MVector& v, MSpace::Space space = MSpace::kTransform);
+    virtual MTransformationMatrix::RotationOrder getRotationOrder();
+    virtual MStatus setRotationOrder(MTransformationMatrix::RotationOrder ro, bool reorder = true);
+    virtual MQuaternion getRotateOrientation(MSpace::Space apiSpace = MSpace::kTransform, MStatus* status = 0);
+    virtual MStatus setRotateOrientation(const MQuaternion& q, MSpace::Space apiSpace = MSpace::kTransform,
+                                         bool balance = true);
+    // Limits are kept on the proxy; a translate, scale, shear or rotate that would pass one is held at it.
+    virtual MStatus clearLimits();
+    bool isLimited(MFnTransform::LimitType type, MStatus* status = 0) const;
+    double limitValue(MFnTransform::LimitType type, MStatus* status = 0) const;
+    MStatus setLimit(MFnTransform::LimitType type, double value);
+    MStatus enableLimit(MFnTransform::LimitType type, bool flag);
+
     MPxTransformationMatrix* baseTransformationMatrix;
 
     static MObject nodeBoundingBox;
@@ -116,6 +153,14 @@ public:
     static MObject matrix, inverseMatrix, worldMatrix, worldInverseMatrix, parentMatrix, parentInverseMatrix, xformMatrix;
     static MObject offsetParentMatrix;
     static MObject visibility;
+
+private:
+    MVector azClampTranslation(const MVector& v) const;
+    MVector azClampScale(const MVector& v) const;
+    MVector azClampShear(const MVector& v) const;
+    MEulerRotation azClampRotation(const MEulerRotation& e) const;
+    bool limitEnabled_[24];
+    double limitValues_[24];
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
