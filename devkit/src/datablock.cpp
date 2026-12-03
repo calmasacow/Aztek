@@ -19,11 +19,85 @@ MeshData::~MeshData() {
 void MeshData::setHandle(AzMesh* h) {
     if (haveArrays && host) host->mesh_arrays_free(&arrays);
     haveArrays = false;
+    owned = false;
     memset(&arrays, 0, sizeof arrays);
     if (handle && host) host->mesh_release(handle);
     handle = h;
 }
+void MeshData::makeEditable() {
+    if (owned) return;
+    const AzMeshArrays& a = get();
+    if (a.points && a.point_count) points.assign(a.points, a.points + a.point_count * 3);
+    if (a.counts && a.face_count) counts.assign(a.counts, a.counts + a.face_count);
+    if (a.connects && a.corner_count) connects.assign(a.connects, a.connects + a.corner_count);
+    if (a.edges && a.edge_count) edges.assign(a.edges, a.edges + a.edge_count * 2);
+    if (a.corner_edges && a.corner_count) cornerEdges.assign(a.corner_edges, a.corner_edges + a.corner_count);
+    if (a.corner_normals && a.corner_count) cornerNormals.assign(a.corner_normals, a.corner_normals + a.corner_count * 3);
+    if (a.point_normals && a.point_count) pointNormals.assign(a.point_normals, a.point_normals + a.point_count * 3);
+    hasUVs = a.has_uvs != 0;
+    if (a.corner_maps && a.corner_count) cornerMaps.assign(a.corner_maps, a.corner_maps + a.corner_count);
+    if (a.map_uvs && a.map_count) mapUVs.assign(a.map_uvs, a.map_uvs + a.map_count * 2);
+    if (!currentUVSet.empty()) uvCornerMaps[currentUVSet] = cornerMaps;
+    pointsEdited = true;
+    owned = true;
+    haveArrays = false;
+    rebuildEdges();
+}
+void MeshData::rebuildEdges() {
+    edges.clear();
+    cornerEdges.assign(connects.size(), -1);
+    std::map<std::pair<int64_t, int64_t>, int64_t> seen;
+    size_t c = 0;
+    for (size_t f = 0; f < counts.size(); ++f) {
+        int64_t n = counts[f];
+        for (int64_t k = 0; k < n; ++k) {
+            int64_t a = connects[c + k], b = connects[c + (k + 1) % n];
+            std::pair<int64_t, int64_t> key(a < b ? a : b, a < b ? b : a);
+            std::map<std::pair<int64_t, int64_t>, int64_t>::iterator it = seen.find(key);
+            int64_t id;
+            if (it == seen.end()) {
+                id = (int64_t)edges.size() / 2;
+                seen[key] = id;
+                edges.push_back(key.first);
+                edges.push_back(key.second);
+            } else {
+                id = it->second;
+            }
+            cornerEdges[c + k] = id;
+        }
+        c += (size_t)n;
+    }
+}
+void MeshData::refreshArrays() {
+    arrays.shape = 0;
+    arrays.points = points.data();
+    arrays.point_count = points.size() / 3;
+    arrays.counts = counts.data();
+    arrays.face_count = counts.size();
+    arrays.connects = connects.data();
+    arrays.corner_count = connects.size();
+    arrays.corner_edges = cornerEdges.empty() ? 0 : cornerEdges.data();
+    arrays.edges = edges.empty() ? 0 : edges.data();
+    arrays.edge_count = edges.size() / 2;
+    arrays.corner_normals = cornerNormals.empty() ? 0 : cornerNormals.data();
+    arrays.point_normals = pointNormals.empty() ? 0 : pointNormals.data();
+    arrays.has_uvs = hasUVs ? 1 : 0;
+    arrays.corner_maps = cornerMaps.empty() ? 0 : cornerMaps.data();
+    arrays.map_uvs = mapUVs.empty() ? 0 : mapUVs.data();
+    arrays.map_count = mapUVs.size() / 2;
+    arrays.point_ids = 0;
+    arrays.point_id_count = 0;
+    arrays.edge_ids = 0;
+    arrays.edge_id_count = 0;
+    arrays.face_ids = 0;
+    arrays.face_id_count = 0;
+    arrays.owner = 0;
+}
 const AzMeshArrays& MeshData::get() {
+    if (owned) {
+        refreshArrays();
+        return arrays;
+    }
     if (!haveArrays && handle && host) {
         host->mesh_arrays_of(handle, &arrays);
         haveArrays = true;
@@ -34,8 +108,14 @@ void MeshData::loadPoints() {
     if (pointsEdited) return;
     const AzMeshArrays& a = get();
     points.assign(a.points, a.points ? a.points + a.point_count * 3 : a.points);
+    pointsEdited = true;
 }
 AzMesh* MeshData::commit() {
+    if (owned && host) {
+        AzMesh* h = host->mesh_build(points.data(), points.size() / 3, counts.data(), counts.size(),
+                                     connects.data(), connects.size());
+        return h ? h : handle;
+    }
     if (pointsEdited && handle && host) {
         AzMesh* h = host->mesh_with_points(handle, points.data(), points.size() / 3);
         std::vector<double> keep;

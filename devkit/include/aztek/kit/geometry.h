@@ -110,6 +110,53 @@ public:
     MMeshIsectAccelParams() {}
 };
 
+// The smooth mesh display settings. The kit keeps the values; the host has no subdivision surface behind them.
+class MMeshSmoothOptions {
+public:
+    enum SubdivisionType { kInvalidSubdivision = -1, kCatmullClark = 0, kOpenSubdivCatmullClarkUniform = 2,
+                           kOpenSubdivCatmullClarkAdaptive, kLastSubdivision };
+    enum BoundaryRule { kInvalid = -1, kLegacy = 0, kCreaseAll, kCreaseEdge, kLast };
+    enum OpenSubdivVertexBoundary { kInvalidBoundary = -1, kNone = 0, kSharpEdgesAndCorners, kSharpEdges, kAlwaysSharp,
+                                    kLastBoundary };
+    enum OpenSubdivCreaseMethod { kInvalidCreaseMethod = -1, kNormal = 0, kChaikin, kLastCreaseMethod };
+    MMeshSmoothOptions();
+    virtual ~MMeshSmoothOptions();
+    void setDivisions(int numDivisions, MStatus* status = 0);
+    int divisions(MStatus* status = 0) const;
+    void setSmoothness(float smoothness, MStatus* status = 0);
+    float smoothness(MStatus* status = 0) const;
+    void setSmoothUVs(bool smoothUVs, MStatus* status = 0);
+    bool smoothUVs(MStatus* status = 0) const;
+    void setPropEdgeHardness(bool propEdgeHardness, MStatus* status = 0);
+    bool propEdgeHardness(MStatus* status = 0) const;
+    void setKeepBorderEdge(bool keepBorderEdge, MStatus* status = 0);
+    bool keepBorderEdge(MStatus* status = 0) const;
+    void setKeepHardEdge(bool keepHardEdge, MStatus* status = 0);
+    bool keepHardEdge(MStatus* status = 0) const;
+    void setBoundaryRule(BoundaryRule rule, MStatus* status = 0);
+    BoundaryRule boundaryRule(MStatus* status = 0) const;
+    void setOpenSubdivVertexBoundary(OpenSubdivVertexBoundary rule, MStatus* status = 0);
+    OpenSubdivVertexBoundary openSubdivVertexBoundary(MStatus* status = 0) const;
+    void setOpenSubdivFaceVaryingBoundary(OpenSubdivVertexBoundary smoothing, MStatus* status = 0);
+    OpenSubdivVertexBoundary openSubdivFaceVaryingBoundary(MStatus* status = 0) const;
+    void setOpenSubdivSmoothTriangles(bool smoothTriangles, MStatus* status = 0);
+    bool openSubdivSmoothTriangles(MStatus* status = 0);
+    void setOpenSubdivCreaseMethod(OpenSubdivCreaseMethod method, MStatus* status = 0);
+    OpenSubdivCreaseMethod openSubdivCreaseMethod(MStatus* status = 0) const;
+    void setSubdivisionType(SubdivisionType subdivision, MStatus* status = 0);
+    SubdivisionType subdivisionType(MStatus* status = 0) const;
+    static const char* className() { return "MMeshSmoothOptions"; }
+
+    // The kit's own: the values as last set.
+    int azDivisions;
+    float azSmoothness;
+    bool azSmoothUVs, azPropEdgeHardness, azKeepBorderEdge, azKeepHardEdge, azSmoothTriangles;
+    BoundaryRule azBoundaryRule;
+    OpenSubdivVertexBoundary azVertexBoundary, azFaceVaryingBoundary;
+    OpenSubdivCreaseMethod azCreaseMethod;
+    SubdivisionType azSubdivisionType;
+};
+
 // Over mesh data, or over a mesh shape in the scene by its node or path; world space is the shape's when it has one.
 class MFnMesh : public MFnDagNode {
 public:
@@ -153,12 +200,48 @@ public:
     MStatus getPolygonUV(int polygon, int corner, float& u, float& v, const MString* uvSet = 0) const;
     MStatus getPolygonUVid(int polygon, int corner, int& uvId, const MString* uvSet = 0) const;
 
+    // Topology editing: local to the mesh data, with the faces rebuilt around the changed corners.
+    MObject addPolygon(const MPointArray& vertexArray, bool mergeVertices = true, double pointTolerance = 1.0e-5,
+                       const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    MObject addPolygon(const MPointArray& vertexArray, int& faceIndex, bool mergeVertices = true,
+                       double pointTolerance = 1.0e-5, const MObject& parentOrOwner = MObject::kNullObj,
+                       MStatus* status = 0);
+    MObject addPolygon(const MPointArray& vertexArray, const MIntArray& loopCounts, int& faceIndex,
+                       bool mergeVertices = true, double pointTolerance = 1.0e-5,
+                       const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    // Holes are kept with their face; the kit's face iteration does not walk them.
+    MStatus addHoles(int faceIndex, const MPointArray& vertexArray, const MIntArray& loopCounts,
+                     bool mergeVertices = true, double pointTolerance = 1.0e-5);
+    MStatus deleteFace(int index, MDGModifier* modifier = 0);
+    MStatus deleteEdge(int index, MDGModifier* modifier = 0);
+    MStatus deleteVertex(int index, MDGModifier* modifier = 0);
+    // Splits along the listed edges; internal points are taken and not placed.
+    MStatus split(MIntArray& placements, MIntArray& edgeList, MFloatArray& edgeFactors,
+                  MFloatPointArray& internalPoints);
+    MStatus subdivideFaces(MIntArray& faceList, int divisionCount);
+    MStatus subdivideEdges(MIntArray& edgeList, int divisionCount);
+    MStatus extrudeFaces(MIntArray& faceList, int extrusionCount, MFloatVector* translation, bool extrudeTogether,
+                         float thickness = 0.0f, float offset = 0.0f);
+    MStatus extrudeEdges(MIntArray& edgeList, int extrusionCount, MFloatVector* translation, bool extrudeTogether,
+                         float thickness = 0.0f, float offset = 0.0f);
+    MStatus duplicateFaces(MIntArray& faceList, MFloatVector* translation);
+    MStatus extractFaces(MIntArray& faceList, MFloatVector* translation);
+    // Collapses the connected faces into one; a set without shared edges is left alone.
+    MStatus collapseFaces(MIntArray& faceList);
+    MStatus collapseEdges(MIntArray& edgeList);
+    // A copy with the display options applied; the host has no smooth mesh to ask for.
+    MObject generateSmoothMesh(const MObject& parentOrOwner = MObject::kNullObj, MMeshSmoothOptions* options = 0,
+                               MStatus* status = 0);
+    MStatus getSmoothMeshDisplayOptions(MMeshSmoothOptions& options) const;
+    MStatus setSmoothMeshDisplayOptions(const MMeshSmoothOptions& options);
+
     // The kit's own: the matrix world space adds, when the mesh is a shape's.
     bool azWorld(MMatrix& out) const;
     // Each corner's edge, face by face: the edge from its point to the next.
     MStatus azCornerEdges(MIntArray& out) const;
 
 private:
+    mutable MMeshSmoothOptions smoothOptions_;
     std::shared_ptr<az::MeshData> azMesh(MStatus* status = 0) const;
     std::shared_ptr<az::MeshData> nodeMesh_;
     int64_t node_ = -1;

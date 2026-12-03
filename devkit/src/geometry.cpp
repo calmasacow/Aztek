@@ -846,6 +846,68 @@ MObject MFnNurbsCurve::rebuild(unsigned int spans, unsigned int degree, unsigned
 
 // ---------------------------------------------------------------------------------------------------------------------
 
+MMeshSmoothOptions::MMeshSmoothOptions()
+    : azDivisions(1), azSmoothness(1.0f), azSmoothUVs(false), azPropEdgeHardness(false), azKeepBorderEdge(false),
+      azKeepHardEdge(false), azSmoothTriangles(true), azBoundaryRule(kLegacy), azVertexBoundary(kNone),
+      azFaceVaryingBoundary(kNone), azCreaseMethod(kNormal), azSubdivisionType(kCatmullClark) {}
+MMeshSmoothOptions::~MMeshSmoothOptions() {}
+void MMeshSmoothOptions::setDivisions(int n, MStatus* st) { azDivisions = n; if (st) *st = MS::kSuccess; }
+int MMeshSmoothOptions::divisions(MStatus* st) const { if (st) *st = MS::kSuccess; return azDivisions; }
+void MMeshSmoothOptions::setSmoothness(float s, MStatus* st) { azSmoothness = s; if (st) *st = MS::kSuccess; }
+float MMeshSmoothOptions::smoothness(MStatus* st) const { if (st) *st = MS::kSuccess; return azSmoothness; }
+void MMeshSmoothOptions::setSmoothUVs(bool v, MStatus* st) { azSmoothUVs = v; if (st) *st = MS::kSuccess; }
+bool MMeshSmoothOptions::smoothUVs(MStatus* st) const { if (st) *st = MS::kSuccess; return azSmoothUVs; }
+void MMeshSmoothOptions::setPropEdgeHardness(bool v, MStatus* st) { azPropEdgeHardness = v; if (st) *st = MS::kSuccess; }
+bool MMeshSmoothOptions::propEdgeHardness(MStatus* st) const { if (st) *st = MS::kSuccess; return azPropEdgeHardness; }
+void MMeshSmoothOptions::setKeepBorderEdge(bool v, MStatus* st) { azKeepBorderEdge = v; if (st) *st = MS::kSuccess; }
+bool MMeshSmoothOptions::keepBorderEdge(MStatus* st) const { if (st) *st = MS::kSuccess; return azKeepBorderEdge; }
+void MMeshSmoothOptions::setKeepHardEdge(bool v, MStatus* st) { azKeepHardEdge = v; if (st) *st = MS::kSuccess; }
+bool MMeshSmoothOptions::keepHardEdge(MStatus* st) const { if (st) *st = MS::kSuccess; return azKeepHardEdge; }
+void MMeshSmoothOptions::setBoundaryRule(BoundaryRule r, MStatus* st) { azBoundaryRule = r; if (st) *st = MS::kSuccess; }
+MMeshSmoothOptions::BoundaryRule MMeshSmoothOptions::boundaryRule(MStatus* st) const { if (st) *st = MS::kSuccess; return azBoundaryRule; }
+void MMeshSmoothOptions::setOpenSubdivVertexBoundary(OpenSubdivVertexBoundary r, MStatus* st) { azVertexBoundary = r; if (st) *st = MS::kSuccess; }
+MMeshSmoothOptions::OpenSubdivVertexBoundary MMeshSmoothOptions::openSubdivVertexBoundary(MStatus* st) const { if (st) *st = MS::kSuccess; return azVertexBoundary; }
+void MMeshSmoothOptions::setOpenSubdivFaceVaryingBoundary(OpenSubdivVertexBoundary r, MStatus* st) { azFaceVaryingBoundary = r; if (st) *st = MS::kSuccess; }
+MMeshSmoothOptions::OpenSubdivVertexBoundary MMeshSmoothOptions::openSubdivFaceVaryingBoundary(MStatus* st) const { if (st) *st = MS::kSuccess; return azFaceVaryingBoundary; }
+void MMeshSmoothOptions::setOpenSubdivSmoothTriangles(bool v, MStatus* st) { azSmoothTriangles = v; if (st) *st = MS::kSuccess; }
+bool MMeshSmoothOptions::openSubdivSmoothTriangles(MStatus* st) { if (st) *st = MS::kSuccess; return azSmoothTriangles; }
+void MMeshSmoothOptions::setOpenSubdivCreaseMethod(OpenSubdivCreaseMethod m, MStatus* st) { azCreaseMethod = m; if (st) *st = MS::kSuccess; }
+MMeshSmoothOptions::OpenSubdivCreaseMethod MMeshSmoothOptions::openSubdivCreaseMethod(MStatus* st) const { if (st) *st = MS::kSuccess; return azCreaseMethod; }
+void MMeshSmoothOptions::setSubdivisionType(SubdivisionType t, MStatus* st) { azSubdivisionType = t; if (st) *st = MS::kSuccess; }
+MMeshSmoothOptions::SubdivisionType MMeshSmoothOptions::subdivisionType(MStatus* st) const { if (st) *st = MS::kSuccess; return azSubdivisionType; }
+
+static MObject localMeshObject(const MeshData& from) {
+    std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();
+    d->type = MFn::kMeshData;
+    d->mesh = std::make_shared<MeshData>();
+    MeshData& m = *d->mesh;
+    m.owned = true;
+    m.pointsEdited = true;
+    m.points = from.points;
+    m.counts = from.counts;
+    m.connects = from.connects;
+    m.edges = from.edges;
+    m.cornerEdges = from.cornerEdges;
+    m.cornerNormals = from.cornerNormals;
+    m.pointNormals = from.pointNormals;
+    m.normalLocks = from.normalLocks;
+    m.hasUVs = from.hasUVs;
+    m.cornerMaps = from.cornerMaps;
+    m.mapUVs = from.mapUVs;
+    m.uvCornerMaps = from.uvCornerMaps;
+    m.uvValues = from.uvValues;
+    m.currentUVSet = from.currentUVSet;
+    m.holes = from.holes;
+    m.rebuildEdges();
+    return MObject(d);
+}
+static MObject faceComponent(int index) {
+    std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();
+    d->type = MFn::kMeshPolygonComponent;
+    d->ids.push_back(index);
+    return MObject(d);
+}
+
 MFnMesh::MFnMesh() {}
 MFnMesh::MFnMesh(const MObject& o, MStatus* st) {
     obj_ = o;
@@ -1136,6 +1198,422 @@ MStatus MFnMesh::azCornerEdges(MIntArray& out) const {
     for (size_t c = 0; c < a.corner_count; ++c) out.append(a.corner_edges ? (int)a.corner_edges[c] : -1);
     return MS::kSuccess;
 }
+// Adds a point unless a point within the tolerance is already there.
+static int meshVertex(MeshData& m, const MPoint& p, bool merge, double tolerance) {
+    if (merge) {
+        for (size_t i = 0; i < m.points.size() / 3; ++i) {
+            double dx = m.points[i * 3] - p.x, dy = m.points[i * 3 + 1] - p.y, dz = m.points[i * 3 + 2] - p.z;
+            if (dx * dx + dy * dy + dz * dz <= tolerance * tolerance) return (int)i;
+        }
+    }
+    m.points.push_back(p.x);
+    m.points.push_back(p.y);
+    m.points.push_back(p.z);
+    return (int)m.points.size() / 3 - 1;
+}
+static bool faceListHas(const MIntArray& list, int face) {
+    for (unsigned int i = 0; i < list.length(); ++i)
+        if (list[i] == face) return true;
+    return false;
+}
+static std::vector<int64_t> faceCorners(const MeshData& m, int face) {
+    std::vector<int64_t> out;
+    size_t c = 0;
+    for (int f = 0; f < face; ++f) c += (size_t)m.counts[f];
+    for (int64_t k = 0; k < m.counts[face]; ++k) out.push_back(m.connects[c + k]);
+    return out;
+}
+static void appendFace(MeshData& m, const std::vector<int64_t>& corners) {
+    m.counts.push_back((int64_t)corners.size());
+    for (size_t i = 0; i < corners.size(); ++i) m.connects.push_back(corners[i]);
+}
+
+MObject MFnMesh::addPolygon(const MPointArray& vertexArray, bool mergeVertices, double tolerance, const MObject&,
+                            MStatus* st) {
+    int faceIndex = -1;
+    MObject out = addPolygon(vertexArray, faceIndex, mergeVertices, tolerance, MObject::kNullObj, st);
+    return out;
+}
+MObject MFnMesh::addPolygon(const MPointArray& vertexArray, int& faceIndex, bool mergeVertices, double tolerance,
+                            const MObject&, MStatus* st) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || vertexArray.length() < 3) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    m->makeEditable();
+    std::vector<int64_t> corners;
+    for (unsigned int i = 0; i < vertexArray.length(); ++i)
+        corners.push_back(meshVertex(*m, vertexArray[i], mergeVertices, tolerance));
+    appendFace(*m, corners);
+    m->rebuildEdges();
+    faceIndex = (int)m->counts.size() - 1;
+    if (st) *st = MS::kSuccess;
+    return faceComponent(faceIndex);
+}
+MObject MFnMesh::addPolygon(const MPointArray& vertexArray, const MIntArray& loopCounts, int& faceIndex,
+                            bool mergeVertices, double tolerance, const MObject&, MStatus* st) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || loopCounts.length() == 0 || loopCounts[0] < 3) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    m->makeEditable();
+    std::vector<int64_t> all;
+    for (unsigned int i = 0; i < vertexArray.length(); ++i)
+        all.push_back(meshVertex(*m, vertexArray[i], mergeVertices, tolerance));
+    std::vector<int64_t> outer(all.begin(), all.begin() + loopCounts[0]);
+    appendFace(*m, outer);
+    faceIndex = (int)m->counts.size() - 1;
+    size_t at = loopCounts[0];
+    std::vector<std::vector<int64_t> > holes;
+    for (unsigned int i = 1; i < loopCounts.length() && at + loopCounts[i] <= all.size(); ++i) {
+        holes.push_back(std::vector<int64_t>(all.begin() + at, all.begin() + at + loopCounts[i]));
+        at += loopCounts[i];
+    }
+    if (!holes.empty()) m->holes[faceIndex] = holes;
+    m->rebuildEdges();
+    if (st) *st = MS::kSuccess;
+    return faceComponent(faceIndex);
+}
+MStatus MFnMesh::addHoles(int faceIndex, const MPointArray& vertexArray, const MIntArray& loopCounts, bool mergeVertices,
+                          double tolerance) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || faceIndex < 0 || (size_t)faceIndex >= m->counts.size()) return MS::kInvalidParameter;
+    m->makeEditable();
+    std::vector<int64_t> all;
+    for (unsigned int i = 0; i < vertexArray.length(); ++i)
+        all.push_back(meshVertex(*m, vertexArray[i], mergeVertices, tolerance));
+    size_t at = 0;
+    for (unsigned int i = 0; i < loopCounts.length() && at + loopCounts[i] <= all.size(); ++i) {
+        m->holes[faceIndex].push_back(std::vector<int64_t>(all.begin() + at, all.begin() + at + loopCounts[i]));
+        at += loopCounts[i];
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::deleteFace(int index, MDGModifier*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || index < 0 || (size_t)index >= m->counts.size()) return MS::kInvalidParameter;
+    m->makeEditable();
+    size_t first = 0;
+    for (int f = 0; f < index; ++f) first += (size_t)m->counts[f];
+    m->connects.erase(m->connects.begin() + first, m->connects.begin() + first + (size_t)m->counts[index]);
+    m->counts.erase(m->counts.begin() + index);
+    m->holes.clear();
+    m->rebuildEdges();
+    return MS::kSuccess;
+}
+MStatus MFnMesh::deleteEdge(int index, MDGModifier*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || index < 0 || (size_t)index >= m->edges.size() / 2) return MS::kInvalidParameter;
+    m->makeEditable();
+    std::vector<int> faces;
+    size_t c = 0;
+    for (size_t f = 0; f < m->counts.size(); ++f) {
+        for (int64_t k = 0; k < m->counts[f]; ++k)
+            if (m->cornerEdges[c + k] == index) {
+                faces.push_back((int)f);
+                break;
+            }
+        c += (size_t)m->counts[f];
+    }
+    std::sort(faces.begin(), faces.end());
+    for (int i = (int)faces.size() - 1; i >= 0; --i) deleteFace(faces[i], 0);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::deleteVertex(int index, MDGModifier*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || index < 0 || (size_t)index * 3 + 2 >= m->points.size()) return MS::kInvalidParameter;
+    m->makeEditable();
+    std::vector<int> faces;
+    size_t c = 0;
+    for (size_t f = 0; f < m->counts.size(); ++f) {
+        for (int64_t k = 0; k < m->counts[f]; ++k)
+            if (m->connects[c + k] == index) {
+                faces.push_back((int)f);
+                break;
+            }
+        c += (size_t)m->counts[f];
+    }
+    std::sort(faces.begin(), faces.end());
+    for (int i = (int)faces.size() - 1; i >= 0; --i) deleteFace(faces[i], 0);
+    m->points.erase(m->points.begin() + index * 3, m->points.begin() + index * 3 + 3);
+    for (size_t i = 0; i < m->connects.size(); ++i)
+        if (m->connects[i] > index) --m->connects[i];
+    m->rebuildEdges();
+    return MS::kSuccess;
+}
+MStatus MFnMesh::split(MIntArray&, MIntArray& edgeList, MFloatArray& edgeFactors, MFloatPointArray&) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    for (unsigned int i = 0; i < edgeList.length(); ++i) {
+        int edge = edgeList[i];
+        if (edge < 0 || (size_t)edge >= m->edges.size() / 2) continue;
+        double t = i < edgeFactors.length() ? (double)edgeFactors[i] : 0.5;
+        int64_t a = m->edges[edge * 2], b = m->edges[edge * 2 + 1];
+        int64_t n = (int64_t)m->points.size() / 3;
+        m->points.push_back(m->points[a * 3] + (m->points[b * 3] - m->points[a * 3]) * t);
+        m->points.push_back(m->points[a * 3 + 1] + (m->points[b * 3 + 1] - m->points[a * 3 + 1]) * t);
+        m->points.push_back(m->points[a * 3 + 2] + (m->points[b * 3 + 2] - m->points[a * 3 + 2]) * t);
+        std::vector<int64_t> counts, connects;
+        size_t c = 0;
+        for (size_t f = 0; f < m->counts.size(); ++f) {
+            int64_t count = m->counts[f];
+            int64_t added = 0;
+            for (int64_t k = 0; k < count; ++k) {
+                int64_t p = m->connects[c + k], q = m->connects[c + (k + 1) % count];
+                connects.push_back(p);
+                if ((p == a && q == b) || (p == b && q == a)) {
+                    connects.push_back(n);
+                    ++added;
+                }
+            }
+            counts.push_back(count + added);
+            c += (size_t)count;
+        }
+        m->counts.swap(counts);
+        m->connects.swap(connects);
+        m->rebuildEdges();
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::subdivideFaces(MIntArray& faceList, int divisionCount) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || divisionCount < 2) return MS::kFailure;
+    m->makeEditable();
+    std::vector<int> faces;
+    for (unsigned int i = 0; i < faceList.length(); ++i) faces.push_back(faceList[i]);
+    std::sort(faces.begin(), faces.end());
+    for (int i = (int)faces.size() - 1; i >= 0; --i) {
+        int face = faces[i];
+        if (face < 0 || (size_t)face >= m->counts.size()) continue;
+        std::vector<int64_t> corners = faceCorners(*m, face);
+        MPoint centre;
+        for (size_t k = 0; k < corners.size(); ++k)
+            centre += MPoint(m->points[corners[k] * 3], m->points[corners[k] * 3 + 1], m->points[corners[k] * 3 + 2]);
+        centre = centre / (double)corners.size();
+        int64_t c = (int64_t)m->points.size() / 3;
+        m->points.push_back(centre.x);
+        m->points.push_back(centre.y);
+        m->points.push_back(centre.z);
+        deleteFace(face, 0);
+        for (size_t k = 0; k < corners.size(); ++k) {
+            std::vector<int64_t> tri;
+            tri.push_back(corners[k]);
+            tri.push_back(corners[(k + 1) % corners.size()]);
+            tri.push_back(c);
+            appendFace(*m, tri);
+        }
+    }
+    m->rebuildEdges();
+    return MS::kSuccess;
+}
+MStatus MFnMesh::subdivideEdges(MIntArray& edgeList, int divisionCount) {
+    if (divisionCount < 2) return MS::kFailure;
+    MFloatArray factors;
+    MFloatPointArray internal;
+    MIntArray placements;
+    for (unsigned int i = 0; i < edgeList.length(); ++i) {
+        factors.append((float)(1.0 / (double)divisionCount));
+        placements.append(0);
+    }
+    return split(placements, edgeList, factors, internal);
+}
+MStatus MFnMesh::extrudeFaces(MIntArray& faceList, int extrusionCount, MFloatVector* translation, bool,
+                              float thickness, float offset) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    double scale = thickness != 0.0f ? thickness : 0.1 + offset;
+    for (int pass = 0; pass < std::max(1, extrusionCount); ++pass) {
+        std::vector<int64_t> newCounts, newConnects;
+        std::vector<double> newPoints = m->points;
+        for (size_t f = 0; f < m->counts.size(); ++f) {
+            std::vector<int64_t> corners = faceCorners(*m, (int)f);
+            if (!faceListHas(faceList, (int)f)) {
+                newCounts.push_back((int64_t)corners.size());
+                for (size_t k = 0; k < corners.size(); ++k) newConnects.push_back(corners[k]);
+                continue;
+            }
+            MVector off = translation ? MVector(*translation) : MVector(0, 0, scale);
+            std::vector<int64_t> top;
+            for (size_t k = 0; k < corners.size(); ++k) {
+                int64_t n = (int64_t)newPoints.size() / 3;
+                newPoints.push_back(newPoints[corners[k] * 3] + off.x);
+                newPoints.push_back(newPoints[corners[k] * 3 + 1] + off.y);
+                newPoints.push_back(newPoints[corners[k] * 3 + 2] + off.z);
+                top.push_back(n);
+            }
+            newCounts.push_back((int64_t)top.size());
+            for (size_t k = 0; k < top.size(); ++k) newConnects.push_back(top[k]);
+            for (size_t k = 0; k < corners.size(); ++k) {
+                newCounts.push_back(4);
+                newConnects.push_back(corners[k]);
+                newConnects.push_back(corners[(k + 1) % corners.size()]);
+                newConnects.push_back(top[(k + 1) % top.size()]);
+                newConnects.push_back(top[k]);
+            }
+        }
+        m->counts.swap(newCounts);
+        m->connects.swap(newConnects);
+        m->points.swap(newPoints);
+        m->rebuildEdges();
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::extrudeEdges(MIntArray& edgeList, int extrusionCount, MFloatVector* translation, bool, float thickness,
+                              float offset) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    MVector off = translation ? MVector(*translation) : MVector(0, 0, thickness != 0.0f ? thickness : 0.1 + offset);
+    for (int pass = 0; pass < std::max(1, extrusionCount); ++pass) {
+        for (unsigned int i = 0; i < edgeList.length(); ++i) {
+            int e = edgeList[i];
+            if (e < 0 || (size_t)e >= m->edges.size() / 2) continue;
+            int64_t a = m->edges[e * 2], b = m->edges[e * 2 + 1];
+            int64_t na = (int64_t)m->points.size() / 3;
+            m->points.push_back(m->points[a * 3] + off.x);
+            m->points.push_back(m->points[a * 3 + 1] + off.y);
+            m->points.push_back(m->points[a * 3 + 2] + off.z);
+            int64_t nb = (int64_t)m->points.size() / 3;
+            m->points.push_back(m->points[b * 3] + off.x);
+            m->points.push_back(m->points[b * 3 + 1] + off.y);
+            m->points.push_back(m->points[b * 3 + 2] + off.z);
+            std::vector<int64_t> quad;
+            quad.push_back(a);
+            quad.push_back(b);
+            quad.push_back(nb);
+            quad.push_back(na);
+            appendFace(*m, quad);
+        }
+        m->rebuildEdges();
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::duplicateFaces(MIntArray& faceList, MFloatVector* translation) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    MVector off = translation ? MVector(*translation) : MVector();
+    for (unsigned int i = 0; i < faceList.length(); ++i) {
+        int f = faceList[i];
+        if (f < 0 || (size_t)f >= m->counts.size()) continue;
+        std::vector<int64_t> corners = faceCorners(*m, f), copy;
+        for (size_t k = 0; k < corners.size(); ++k) {
+            int64_t n = (int64_t)m->points.size() / 3;
+            m->points.push_back(m->points[corners[k] * 3] + off.x);
+            m->points.push_back(m->points[corners[k] * 3 + 1] + off.y);
+            m->points.push_back(m->points[corners[k] * 3 + 2] + off.z);
+            copy.push_back(n);
+        }
+        appendFace(*m, copy);
+    }
+    m->rebuildEdges();
+    return MS::kSuccess;
+}
+MStatus MFnMesh::extractFaces(MIntArray& faceList, MFloatVector* translation) { return duplicateFaces(faceList, translation); }
+MStatus MFnMesh::collapseFaces(MIntArray& faceList) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || faceList.length() == 0) return MS::kFailure;
+    m->makeEditable();
+    std::vector<int64_t> merged;
+    for (unsigned int i = 0; i < faceList.length(); ++i) {
+        int f = faceList[i];
+        if (f < 0 || (size_t)f >= m->counts.size()) continue;
+        std::vector<int64_t> corners = faceCorners(*m, f);
+        for (size_t k = 0; k < corners.size(); ++k)
+            if (std::find(merged.begin(), merged.end(), corners[k]) == merged.end()) merged.push_back(corners[k]);
+    }
+    std::vector<int> faces;
+    for (unsigned int i = 0; i < faceList.length(); ++i) faces.push_back(faceList[i]);
+    std::sort(faces.begin(), faces.end());
+    for (int i = (int)faces.size() - 1; i >= 0; --i) deleteFace(faces[i], 0);
+    appendFace(*m, merged);
+    m->rebuildEdges();
+    return MS::kSuccess;
+}
+MStatus MFnMesh::collapseEdges(MIntArray& edgeList) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    std::vector<int> remove;
+    for (unsigned int i = 0; i < edgeList.length(); ++i) {
+        int e = edgeList[i];
+        if (e < 0 || (size_t)e >= m->edges.size() / 2) continue;
+        int64_t a = m->edges[e * 2], b = m->edges[e * 2 + 1];
+        for (size_t k = 0; k < m->connects.size(); ++k)
+            if (m->connects[k] == b) m->connects[k] = a;
+        m->points[b * 3] = m->points[b * 3 + 1] = m->points[b * 3 + 2] = 0.0;
+        remove.push_back((int)b);
+    }
+    // Drop faces with fewer than three distinct corners.
+    std::vector<int64_t> counts, connects;
+    size_t c = 0;
+    for (size_t f = 0; f < m->counts.size(); ++f) {
+        std::vector<int64_t> corners(m->connects.begin() + c, m->connects.begin() + c + m->counts[f]);
+        std::vector<int64_t> keep;
+        for (size_t k = 0; k < corners.size(); ++k)
+            if (keep.empty() || keep.back() != corners[k]) keep.push_back(corners[k]);
+        if (!keep.empty() && keep.front() == keep.back()) keep.pop_back();
+        if (keep.size() >= 3) {
+            counts.push_back((int64_t)keep.size());
+            connects.insert(connects.end(), keep.begin(), keep.end());
+        }
+        c += (size_t)m->counts[f];
+    }
+    m->counts.swap(counts);
+    m->connects.swap(connects);
+    m->rebuildEdges();
+    return MS::kSuccess;
+}
+MObject MFnMesh::generateSmoothMesh(const MObject&, MMeshSmoothOptions* options, MStatus* st) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return MObject();
+    }
+    m->makeEditable();
+    MObject out = localMeshObject(*m);
+    MeshData* smooth = out.azData()->mesh.get();
+    int n = options ? options->divisions() : 1;
+    for (int pass = 0; pass < std::max(1, n); ++pass) {
+        std::vector<double> next = smooth->points;
+        for (size_t v = 0; v < smooth->points.size() / 3; ++v) {
+            double sum[3] = {0, 0, 0};
+            int count = 0;
+            for (size_t e = 0; e < smooth->edges.size() / 2; ++e) {
+                int64_t a = smooth->edges[e * 2], b = smooth->edges[e * 2 + 1];
+                if (a == (int64_t)v || b == (int64_t)v) {
+                    int64_t o = a == (int64_t)v ? b : a;
+                    sum[0] += smooth->points[o * 3];
+                    sum[1] += smooth->points[o * 3 + 1];
+                    sum[2] += smooth->points[o * 3 + 2];
+                    ++count;
+                }
+            }
+            if (count) {
+                next[v * 3] = (smooth->points[v * 3] + sum[0]) / (count + 1);
+                next[v * 3 + 1] = (smooth->points[v * 3 + 1] + sum[1]) / (count + 1);
+                next[v * 3 + 2] = (smooth->points[v * 3 + 2] + sum[2]) / (count + 1);
+            }
+        }
+        smooth->points.swap(next);
+    }
+    smooth->rebuildEdges();
+    if (st) *st = MS::kSuccess;
+    return out;
+}
+MStatus MFnMesh::getSmoothMeshDisplayOptions(MMeshSmoothOptions& options) const {
+    options = smoothOptions_;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setSmoothMeshDisplayOptions(const MMeshSmoothOptions& options) {
+    smoothOptions_ = options;
+    return MS::kSuccess;
+}
+
 // Newell's normal: right for any face, flat or not.
 MStatus MFnMesh::getPolygonNormal(int polygon, MVector& out, MSpace::Space space) const {
     MIntArray vs;
