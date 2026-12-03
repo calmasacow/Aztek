@@ -1,0 +1,13 @@
+// setLayerTo: sets attribute $attr (visibility, displayType, enabled and so on) of each display layer named in
+// $layers, separated by spaces, to $value.
+
+global proc setLayerTo(string $layers, string $attr, int $value)
+{
+    string $names[];
+    tokenize $layers " " $names;
+    for ($layer in $names) {
+        if (!`objExists $layer` || `nodeType $layer` != "displayLayer")
+            continue;
+        setAttr ($layer + "." + $attr) $value;
+    }
+}

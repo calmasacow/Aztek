@@ -1,0 +1,25 @@
+// stringArrayAddOrRemoveItem: a copy of $originalArray with $stringToAdd put in at $itemPosition ($addOrRemove 1) or the
+// item at $itemPosition taken out ($addOrRemove 0). A position past the end adds at the end; removing past the end
+// changes nothing.
+
+global proc string[] stringArrayAddOrRemoveItem(string $originalArray[], int $itemPosition, int $addOrRemove,
+    string $stringToAdd)
+{
+    string $out[];
+    int $n = size($originalArray);
+    int $at = $itemPosition < 0 ? 0 : $itemPosition;
+    if ($addOrRemove) {
+        if ($at > $n)
+            $at = $n;
+        for ($i = 0; $i < $at; $i++)
+            $out[size($out)] = $originalArray[$i];
+        $out[size($out)] = $stringToAdd;
+        for ($i = $at; $i < $n; $i++)
+            $out[size($out)] = $originalArray[$i];
+    } else {
+        for ($i = 0; $i < $n; $i++)
+            if ($i != $itemPosition)
+                $out[size($out)] = $originalArray[$i];
+    }
+    return $out;
+}

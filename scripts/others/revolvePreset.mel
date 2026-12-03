@@ -1,0 +1,21 @@
+// revolvePreset: revolves each selected curve (revolve) with the settings given, whatever Revolve's option box holds:
+// round the axis ($axisX, $axisY, $axisZ) through the curve's own pivot or through ($pivotX, $pivotY, $pivotZ), from
+// $startSweep to $endSweep in $numSegments sections, cubic or linear, as polygons with $outputPolys. $partialCrvRange is
+// taken and not used: curves here are revolved whole.
+
+global proc revolvePreset(int $doHistory, int $outputPolys, int $partialCrvRange, float $startSweep, float $endSweep,
+    int $useTol, float $tol, int $degree, int $numSegments, int $useLocalPivot, float $axisX, float $axisY,
+    float $axisZ, float $pivotX, float $pivotY, float $pivotZ)
+{
+    string $curves[] = `filterExpand -selectionMask 9 -expand 1`;
+    if (!size($curves))
+        error "Select the curves to revolve.";
+    string $cmd = "revolve -constructionHistory " + $doHistory + " -polygon " + ($outputPolys ? 1 : 0)
+        + " -startSweep " + $startSweep + " -endSweep " + $endSweep + " -useTolerance " + $useTol
+        + " -tolerance " + $tol + " -degree " + $degree + " -sections " + $numSegments
+        + " -useLocalPivot " + $useLocalPivot + " -axisX " + $axisX + " -axisY " + $axisY + " -axisZ " + $axisZ;
+    if (!$useLocalPivot)
+        $cmd += " -pivotX " + $pivotX + " -pivotY " + $pivotY + " -pivotZ " + $pivotZ;
+    for ($c in $curves)
+        evalEcho ($cmd + " " + $c);
+}

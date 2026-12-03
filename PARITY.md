@@ -5404,3 +5404,10 @@ scenes: the same picture but for line edges.
   pointCurveConstraintSetOptionVars, which the perform procedures now use; nurbsRatioConvert, plugMultiAttrs, and
   nurbsToPolyVisibility, which switches the NURBS to Polygons option box's pages. Not checked against the reference:
   nurbsRatioConvert's direction of $isCalcRatio, and the merge tolerance nurbsToPolyPreset uses.
+- 03/12/2026: stringArrayAddOrRemoveItem, stringArrayMoveItem, stripPrefixFromName, spiral (a cubic curve round Y,
+  eight points a turn), reversePreset, revolvePreset ($partialCrvRange taken and not used), reverseSetOptionVars,
+  revolveSetOptionVars and textCurvesSetOptionVars (which performRevolve and performtextCurves now use),
+  textCurvesPreset, skinClusterChain, setLayerTo, renameSelectionList, sortLayers (by display order), truncateUV,
+  texCalculateAngle, texSortUVsByValue and texGetFurthestPoints. Not checked against the reference: which values of
+  stringArrayAddOrRemoveItem's $addOrRemove and stringArrayMoveItem's $direction mean which, and how spiral samples its
+  turns.

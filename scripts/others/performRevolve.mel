@@ -2,22 +2,9 @@
 // surface, with the settings of its option box kept in optionVars. $action is 0 to run on the selection and return the
 // command, 1 for the option box, 2 to only return the command, 3 for the option box of the tool named $goToTool.
 
-proc performRevolve_options(int $force)
-{
-    optionVar -init $force -category "Modeling.Surfaces.Revolve"
-        -fv revolveAxisX 0.0
-        -fv revolveAxisY 1.0
-        -fv revolveAxisZ 0.0
-        -fv revolveStartSweep 0.0
-        -fv revolveEndSweep 360.0
-        -iv revolveDegree 3
-        -iv revolveSections 8
-        -iv revolvePolygon 0;
-}
-
 proc string performRevolve_command()
 {
-    performRevolve_options(0);
+    revolveSetOptionVars(0);
     return "revolve -constructionHistory " + `constructionHistory` + " -range 0 -useLocalPivot 1"
         + " -axisX " + `optionVar -query revolveAxisX`
         + " -axisY " + `optionVar -query revolveAxisY`
@@ -36,7 +23,7 @@ proc string[] performRevolve_targets()
 
 global proc revolveSetup(string $parent, int $forceFactorySettings, string $goToTool)
 {
-    performRevolve_options($forceFactorySettings);
+    revolveSetOptionVars($forceFactorySettings);
     setParent $parent;
     floatFieldGrp -edit -value1 `optionVar -query revolveAxisX` revolveAxisXControl;
     floatFieldGrp -edit -value1 `optionVar -query revolveAxisY` revolveAxisYControl;

@@ -2,13 +2,6 @@
 // a transform per letter under one group. $action is 0 to make the curves and return the command, 1 for the option
 // box, 2 to only return the command.
 
-proc performtextCurves_options(int $force)
-{
-    optionVar -init $force -category "Create.Text"
-        -sv textCurvesText "Aztek"
-        -sv textCurvesFont "Times New Roman";
-}
-
 proc string performtextCurves_quote(string $s)
 {
     return "\"" + encodeString($s) + "\"";
@@ -16,7 +9,7 @@ proc string performtextCurves_quote(string $s)
 
 proc string performtextCurves_command()
 {
-    performtextCurves_options(0);
+    textCurvesSetOptionVars(0);
     return "textCurves -font " + performtextCurves_quote(`optionVar -query textCurvesFont`)
         + " -text " + performtextCurves_quote(`optionVar -query textCurvesText`);
 }
@@ -31,7 +24,7 @@ global proc textCurvesTabBasic(string $parent)
 
 global proc textCurvesSetup(string $parent, int $forceFactorySettings)
 {
-    performtextCurves_options($forceFactorySettings);
+    textCurvesSetOptionVars($forceFactorySettings);
     setParent $parent;
     textFieldGrp -edit -text `optionVar -query textCurvesText` textCurvesTextControl;
     textFieldGrp -edit -text `optionVar -query textCurvesFont` textCurvesFontControl;

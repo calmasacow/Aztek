@@ -12410,7 +12410,7 @@ renameNamespace		string $selectedNamespace	namespaceEditCmd.mel	missing
 renameNiceDRA			dynRenameAttrWin.mel	missing	
 renamePublishedCmd		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 renameSelectedMenuSet			menuSetEditor.mel	missing	
-renameSelectionList	int	string $newName	renameSelectionList.mel	missing	
+renameSelectionList	int	string $newName	renameSelectionList.mel	done	scripts/others/renameSelectionList.mel
 renameShards		string $shardList[]	includeShatterEffectsGlobals.mel	missing	
 renameTextureViewPanel			renameTextureViewPanel.mel	missing	
 renameUVSet		string $currentUvSetName	uvSetEditCmd.mel	done	scripts/others/uvSetEditCmd.mel
@@ -12687,8 +12687,8 @@ reverseCurveSetup		string $parent, int $forceFactorySettings, string $goToTool	p
 reverseCurveToolScript	string	int $setToTool	reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
 reverseCurveToolSetup		int $forceFactorySettings, string $goToTool	reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
 reverseCurveValues		string $toolName	reverseCurveToolScript.mel	done	scripts/others/reverseCurveToolScript.mel
-reversePreset		int $doHistory, int $replaceOriginal, int $reverseSurfaceDirection	reversePreset.mel	missing	
-reverseSetOptionVars		int $forceFactorySettings	reverseSetOptionVars.mel	missing	
+reversePreset		int $doHistory, int $replaceOriginal, int $reverseSurfaceDirection	reversePreset.mel	done	scripts/others/reversePreset.mel
+reverseSetOptionVars		int $forceFactorySettings	reverseSetOptionVars.mel	done	scripts/others/reverseSetOptionVars.mel
 reverseSurfaceCallback		string $parent, int $doIt, string $goToTool	performSurfaceReverse.mel	done	scripts/others/performSurfaceReverse.mel
 reverseSurfaceProperties			reverseSurfaceToolScript.mel	done	scripts/others/reverseSurfaceToolScript.mel
 reverseSurfaceSetup		string $parent, int $forceFactorySettings, string $goToTool	performSurfaceReverse.mel	done	scripts/others/performSurfaceReverse.mel
@@ -12702,9 +12702,9 @@ revertToDefaultTabs		string $panel	visorPanel.mel	missing
 revertToFactoryPrefs			preferencesWnd.mel	missing	
 revertToSavedPrefs			preferencesWnd.mel	missing	
 revolveCallback		string $parent, int $doIt, string $goToTool	performRevolve.mel	done	scripts/others/performRevolve.mel
-revolvePreset		int $doHistory, int $outputPolys, int $partialCrvRange, float $startSweep, float $endSweep, int $useTol, float $tol, int $degree, int $numSegments, int $useLocalPivot, float $axisX, float $axisY, float $axisZ, float $pivotX, float $pivotY, float $pivotZ	revolvePreset.mel	missing	
+revolvePreset		int $doHistory, int $outputPolys, int $partialCrvRange, float $startSweep, float $endSweep, int $useTol, float $tol, int $degree, int $numSegments, int $useLocalPivot, float $axisX, float $axisY, float $axisZ, float $pivotX, float $pivotY, float $pivotZ	revolvePreset.mel	done	scripts/others/revolvePreset.mel
 revolveProperties			revolveToolScript.mel	missing	
-revolveSetOptionVars		int $forceFactorySettings	revolveSetOptionVars.mel	missing	
+revolveSetOptionVars		int $forceFactorySettings	revolveSetOptionVars.mel	done	scripts/others/revolveSetOptionVars.mel
 revolveSetup		string $parent, int $forceFactorySettings, string $goToTool	performRevolve.mel	done	scripts/others/performRevolve.mel
 revolveToolScript	string	int $setToTool	revolveToolScript.mel	missing	
 revolveToolSetup		int $forceFactorySettings, string $goToTool	revolveToolScript.mel	missing	
@@ -13263,7 +13263,7 @@ setLayerFloat3		string $layer, string $scenePlug, float $v1, float $v2, float $v
 setLayerInt		string $layer, string $scenePlug, int $value	renderLayerBuiltinPreset.mel	missing	
 setLayerString		string $layer, string $scenePlug, string $value	renderLayerBuiltinPreset.mel	missing	
 setLayersVisible		int $visible	initLayers.mel	missing	
-setLayerTo		string $layers, string $attr, int $value	setLayerTo.mel	missing	
+setLayerTo		string $layers, string $attr, int $value	setLayerTo.mel	done	scripts/others/setLayerTo.mel
 setLayerToMenuItems		string $parent, string $layers	layerEditor.mel	missing	
 setLightningCmdString	string		performDynamicsClipEffects.mel	missing	
 setLightningControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
@@ -13767,7 +13767,7 @@ skinBindSetColorRampKey			skinBindValues.mel	missing
 skinBindToolReset			skinBindValues.mel	missing	
 skinBindValues		string $toolName	skinBindValues.mel	missing	
 skinClusterBuildList	string	int $listWidth, int $listHeight	skinClusterInflMenu.mel	missing	
-skinClusterChain	string[]	string $obj	skinClusterChain.mel	missing	
+skinClusterChain	string[]	string $obj	skinClusterChain.mel	done	scripts/others/skinClusterChain.mel
 skinClusterFilterList	string[]	string $clusters[], string $filter	skinClusterFilterList.mel	missing	
 skinClusterInflBuildList	string	int $listWidth, int $listHeight, string $refreshCallback	skinClusterInflMenu.mel	missing	
 skinClusterInflFindInfluenceNodes		string $skinClusters[], string $inflList[], string $inflListShortNames[], int $inflListParents[], int $influenceType[], int $sortList	skinClusterInflMenu.mel	missing	
@@ -13873,7 +13873,7 @@ solidsUVCallBack		string $op	performPolyPrimitive.mel	done	scripts/others/perfor
 soloMaterialNode	int	string $node, string $attribName	soloSelectedMaterial.mel	missing	
 soloSelectedMaterial			soloSelectedMaterial.mel	missing	
 sortHierarchically	string[]	string $character, string $mems[]	mapcharWindow.mel	missing	
-sortLayers	string[]	string $layerArray[]	sortLayers.mel	missing	
+sortLayers	string[]	string $layerArray[]	sortLayers.mel	done	scripts/others/sortLayers.mel
 sortShotlist		string $shotlist[]	sequencerUtils.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 soundCallback		string $parent, string $node	performSound.mel	missing	
 soundSetup		string $parent, int $forceFactorySettings, string $node	performSound.mel	missing	
@@ -13895,7 +13895,7 @@ sphereCallback		string $parent, int $doIt	performNurbsSphere.mel	partial	scripts
 spherePaint		string $context	spherePaint.mel	missing	
 sphereSetup		string $parent, int $forceFactorySettings	performNurbsSphere.mel	partial	scripts/others/performNurbsSphere.mel; the option box is not checked in a running window
 sphereUVCallBack			performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
-spiral	string	float $ht, float $radius, float $numRounds	spiral.mel	missing	
+spiral	string	float $ht, float $radius, float $numRounds	spiral.mel	done	scripts/others/spiral.mel
 spiralSurface	string	float $ht, float $radius, float $numRounds, float $tubeRadius	spiralSurface.mel	missing	
 splitClipCallback		string $parent, int $doIt	performSplitClip.mel	missing	
 splitClipOptions			performSplitClip.mel	missing	
@@ -14006,7 +14006,7 @@ storeWindowStates			initMainWindow.mel	missing
 StraightenUVsCallback		string $parent, int $doIt	performPolyStraightenUVs.mel	done	scripts/others/performPolyStraightenUVs.mel
 StraightenUVsSetup		string $parent, int $forceFactorySettings	performPolyStraightenUVs.mel	done	scripts/others/performPolyStraightenUVs.mel
 stringAddPrefix	string	string $object, string $prefix	stringAddPrefix.mel	done	native command
-stringArrayAddOrRemoveItem	string[]	string $originalArray[], int $itemPosition, int $addOrRemove, string $stringToAdd	stringArrayAddOrRemoveItem.mel	missing	
+stringArrayAddOrRemoveItem	string[]	string $originalArray[], int $itemPosition, int $addOrRemove, string $stringToAdd	stringArrayAddOrRemoveItem.mel	done	scripts/others/stringArrayAddOrRemoveItem.mel
 stringArrayAddPrefix	string[]	string $objects[], string $prefix	stringArrayAddPrefix.mel	done	native command
 stringArrayCatenate	string[]	string $string1[], string $string2[]	stringArrayCatenate.mel	done	native command
 stringArrayContains	int	string $item, string $list[]	stringArrayContains.mel	done	native command
@@ -14014,7 +14014,7 @@ stringArrayCount	int	string $item, string $list[]	stringArrayCount.mel	done	nati
 stringArrayFind	int	string $item, int $index, string $array[]	stringArrayFind.mel	done	native command
 stringArrayInsertAtIndex	int	int $index, string $list[], string $item	stringArrayInsertAtIndex.mel	done	native command
 stringArrayIntersection	string[]	string $string1[], string $string2[]	stringArrayIntersection.mel	done	native command
-stringArrayMoveItem	string[]	string $originalArray[], int $itemPosition, int $direction	stringArrayMoveItem.mel	missing	
+stringArrayMoveItem	string[]	string $originalArray[], int $itemPosition, int $direction	stringArrayMoveItem.mel	done	scripts/others/stringArrayMoveItem.mel
 stringArrayRemoveAtIndex	int	int $index, string $list[]	stringArrayRemoveAtIndex.mel	done	native command
 stringArrayRemoveExact	string[]	string $itemsToRemove[], string $list[]	stringArrayRemoveExact.mel	done	native command
 stringArrayRemovePrefix	string[]	string $objects[], string $prefix	stringArrayRemovePrefix.mel	done	native command
@@ -14023,7 +14023,7 @@ stringArrayToString	string	string $array[], string $separationString	stringArray
 stringRemovePrefix	string	string $object, string $prefix	stringRemovePrefix.mel	done	native command
 stringToStringArray	string[]	string $string, string $separationString	stringToStringArray.mel	done	native command
 strip	string	string $str	strip.mel	done	native command
-stripPrefixFromName	string	string $prefix, string $nodeName	stripPrefixFromName.mel	missing	
+stripPrefixFromName	string	string $prefix, string $nodeName	stripPrefixFromName.mel	done	scripts/others/stripPrefixFromName.mel
 strokeKillScriptJobs			strokeQualityWin.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 strokeOptionsCallback		string $parent, string $whichCallback	paintEffectsProperties.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 strokeOptionsUpdate		string $parent	paintEffectsProperties.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -14486,7 +14486,7 @@ teUpdateRootOffsetUpAxis			teRootOffsetOptions.mel	n/a	out of scope (decided 02/
 teUpdateUserGhostObjectsFromSelectionDialog		int $updateOption	teGhostFunctions.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 texAddShellToShell	string	string $shellA, string $shellB, int $order	texAddShellToShell.mel	missing	
 texAlignShells		string $action, string $shellList[], string $titleOverride	texAlignShells.mel	done	native command
-texCalculateAngle	float	string $uv1, string $uv2	texCalculateAngle.mel	missing	
+texCalculateAngle	float	string $uv1, string $uv2	texCalculateAngle.mel	done	scripts/others/texCalculateAngle.mel
 texCalculatePixelDistance			texCalculatePixelDistance.mel	missing	
 texCalculateTexelDensity	float	string $faces[], int $mapSize, int $progressBar	texCalculateTexelDensity.mel	missing	
 texCheckSelection		string $selectionType	texCheckSelection.mel	missing	
@@ -14501,7 +14501,7 @@ texCutSteadyStrokeDistanceCB		string $parent, string $context	texCutContextValue
 texDistributeShells		int $action, float $spacing, string $direction, string $shellList[]	texDistributeShells.mel	done	native command
 texDistributeUVs		string $axis, float $distance	texDistributeUVs.mel	done	native command
 texGatherShells			texGatherShells.mel	done	native command
-texGetFurthestPoints	string[]	string $uvList[]	texGetFurthestPoints.mel	missing	
+texGetFurthestPoints	string[]	string $uvList[]	texGetFurthestPoints.mel	done	scripts/others/texGetFurthestPoints.mel
 texGetMeshCompGroups	string[]	string $type	texGetMeshCompGroups.mel	missing	
 texGetPolyInfoNormalVector	vector	string $vectorString	texGetPolyInfoNormalVector.mel	missing	
 texGetShellAreas	string[]	string $shellList[], int $progressBar	texGetShellAreas.mel	missing	
@@ -14567,16 +14567,16 @@ texSnapPoints		int $snapDirection	texSnapPoints.mel	missing
 texSnapShells		string $direction	texSnapShells.mel	done	native command
 texSnapStackShells			texSnapStackShells.mel	done	native command
 texSortShellsByBounds	string[]	string $shellList[], string $direction	texSortShellsByBounds.mel	missing	
-texSortUVsByValue	string[]	string $uvList[], string $axis	texSortUVsByValue.mel	missing	
+texSortUVsByValue	string[]	string $uvList[], string $axis	texSortUVsByValue.mel	done	scripts/others/texSortUVsByValue.mel
 texStackShells		string $shellList[]	texStackShells.mel	done	native command
 texStraightenShell			texStraightenShell.mel	done	native command
 texStraightenUVEdges		string $axis, string $uvEdgeList[]	texStraightenUVEdges.mel	missing	
 texStraightenUVs		string $axis, float $tolerance	texStraightenUVs.mel	done	native command
 textCurvesBevel		string $font, string $textString	textCurvesBevel.mel	missing	
 textCurvesCallback		string $parent, int $doIt	performtextCurves.mel	done	scripts/others/performtextCurves.mel
-textCurvesPreset		string $text	textCurvesPreset.mel	missing	
+textCurvesPreset		string $text	textCurvesPreset.mel	done	scripts/others/textCurvesPreset.mel
 textCurvesSet		int $dohistory, int $dohow, string $dofont, string $text	textCurvesSet.mel	missing	
-textCurvesSetOptionVars		int $forceFactorySettings	textCurvesSetOptionVars.mel	missing	
+textCurvesSetOptionVars		int $forceFactorySettings	textCurvesSetOptionVars.mel	done	scripts/others/textCurvesSetOptionVars.mel
 textCurvesSetup		string $parent, int $forceFactorySettings	performtextCurves.mel	done	scripts/others/performtextCurves.mel
 textCurvesTabBasic		string $parent	performtextCurves.mel	done	scripts/others/performtextCurves.mel
 texTranConstSet		string $tranType	texTranConstSet.mel	missing	
@@ -14922,7 +14922,7 @@ trimHistoryReset	string	string $parent, string $node, string $widget	trimHistory
 trimProperties			trimProperties.mel	missing	
 trimToolScript	string	int $setToTool	trimToolScript.mel	missing	
 trimValues		string $toolName	trimValues.mel	missing	
-truncateUV		int $precision	truncateUV.mel	missing	
+truncateUV		int $precision	truncateUV.mel	done	scripts/others/truncateUV.mel
 tumbleProperties			tumbleProperties.mel	missing	
 tumbleValues		string $toolName	tumbleValues.mel	missing	
 turnOffOpenCLEvaluatorActive			initHUDScriptsEvaluationManager.mel	missing	
