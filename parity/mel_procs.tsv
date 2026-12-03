@@ -3423,7 +3423,7 @@ blendShapeAddSetup		string $parent, int $forceFactorySettings	performBlendShapeA
 BlendShapeAddTargetCallback		string $parent, int $doIt	performTargetShapeAdd.mel	missing	
 BlendShapeAddTargetSetup		string $parent, int $forceFactorySettings	performTargetShapeAdd.mel	missing	
 blendShapeCallback		string $parent, int $doIt	performBlendShape.mel	done	scripts/others/performBlendShape.mel
-blendShapeCanAddAsTarget	int	string $node	blendShapeCanAddAsTarget.mel	missing	
+blendShapeCanAddAsTarget	int	string $node	blendShapeCanAddAsTarget.mel	done	scripts/others/blendShapeCanAddAsTarget.mel
 blendShapeChangeInBetweenWeight	int	string $bs, int $targetIndex, float $oldIbWeight, float $newIbWeight	blendShapeChangeInBetweenWeight.mel	missing	
 blendShapeCreateBlendShapeGroup		string $bsdsAndBsdGroups[]	blendShapeCreateBlendShapeGroup.mel	missing	
 blendShapeCreateEmptyDirectory	int	string $bsdName, int $tgtIndex	blendShapeCreateEmptyDirectory.mel	missing	
@@ -3453,7 +3453,7 @@ blendShapeRemoveSetup		string $parent, int $forceFactorySettings	performBlendSha
 blendShapeRenameTargetAlias	int	string $bs, int $targetIndex, string $newAlias	blendShapeRenameTargetAlias.mel	done	scripts/others/blendShapeRenameTargetAlias.mel
 blendShapeRenameTargetDirectoryAlias	int	string $bsdName, int $dirIndex, string $dirName	blendShapeRenameTargetDirectoryAlias.mel	missing	
 blendShapeResetInterpolationCurve		string $bsName, int $targetIndex, float $ibWeight	blendShapeResetInterpolationCurve.mel	missing	
-blendShapeResetTargetDelta		string $bsn, int $heroTargetIndex, int $inBetweenTargetIndex	blendShapeResetTargetDelta.mel	missing	
+blendShapeResetTargetDelta		string $bsn, int $heroTargetIndex, int $inBetweenTargetIndex	blendShapeResetTargetDelta.mel	done	scripts/others/blendShapeResetTargetDelta.mel
 blendShapeSetSymmetryEdge		string $component[], string $bsNodes[], string $originalSelection[], string $originalHilite[], string $compSelType	blendShapePickTopoSymmetryEdges.mel	missing	
 blendShapeSetup		string $parent, int $forceFactorySettings, int $tabIndex	performBlendShape.mel	done	scripts/others/performBlendShape.mel
 blendShapeSwapCallback		string $parent, int $doIt	performBlendShapeSwap.mel	missing	
@@ -3469,7 +3469,7 @@ blendShapeTargetNameFromIndex	string	string $blendShape, int $weightIndex	blendS
 blendShapeToggleSoloState		string $bsdName, string $id, string $ibIndex	blendShapeToggleSoloState.mel	missing	
 blendShapeToggleVisibility		string $bsdName, string $id, string $ibIndex	blendShapeToggleVisibility.mel	missing	
 blendShapeTurnOnParentsVisibility	int	string $visibilityAttrs[]	blendShapeTurnOnParentsVisibility.mel	missing	
-blendShapeUniqueWeighName	string	string $bsdName, string $weightName	blendShapeRenameTargetAlias.mel	missing	
+blendShapeUniqueWeighName	string	string $bsdName, string $weightName	blendShapeRenameTargetAlias.mel	done	scripts/others/blendShapeRenameTargetAlias.mel
 blendShapeUnusedTargetDirectoryIndex	int	string $bsdName	blendShapeUnusedTargetDirectoryIndex.mel	missing	
 blendShapeWeightRoundoff	float	float $value, int $precision	blendShapeWeightRoundoff.mel	done	scripts/others/blendShapeWeightRoundoff.mel
 blendToolScript	string	int $setToTool	blendToolScript.mel	missing	

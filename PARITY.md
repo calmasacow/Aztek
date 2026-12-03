@@ -5367,3 +5367,8 @@ scenes: the same picture but for line edges.
   updateShellPadding, which keeps the padding as its field changes), each with Setup and Callback. Not checked against
   the reference: which settings the option boxes hold, their optionVar names, defaults and layouts; the option boxes
   are not checked in a running window.
+- 03/12/2026: blendShapeResetTargetDelta (onto blendShape -edit -resetTargetDelta; an in-between item of 0 or less
+  clears every item), blendShapeCanAddAsTarget (a mesh, NURBS surface or curve, or lattice that is not an intermediate
+  object, or a transform over one) and blendShapeUniqueWeighName (in blendShapeRenameTargetAlias.mel, as in the
+  reference). The rest of the blend shape editor's procedures wait on target groups, which Aztek's blendShape doesn't
+  have.
