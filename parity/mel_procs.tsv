@@ -14122,27 +14122,27 @@ surfaceFlowTag	string	string $object	includeSurfaceFlowGlobals.mel	missing
 surfaceSamplerFileDialogCB		int $index, int $usesMentalRay, string $filename, string $fileType	performSurfaceSampling.mel	missing	
 surfaceSamplerFileFormatChangeCB		int $index, int $usesMentalRay, int $updateFilename	performSurfaceSampling.mel	missing	
 surfaceSamplerFileNameCB		int $index, int $usesMentalRay, string $filename	performSurfaceSampling.mel	missing	
-surfaceSamplingAddSource		string $path, int $checkForDuplicates	performSurfaceSampling.mel	missing	
+surfaceSamplingAddSource		string $path, int $checkForDuplicates	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingAddTargetRayCastOptions		int $target	performSurfaceSampling.mel	missing	
-surfaceSamplingAddTargets		string $path, int $checkForDuplicates	performSurfaceSampling.mel	missing	
-surfaceSamplingBoundingRadius	float	string $path	performSurfaceSampling.mel	missing	
+surfaceSamplingAddTargets		string $path, int $checkForDuplicates	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingBoundingRadius	float	string $path	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingBuildUVDropdown		string $path, string $menuName	performSurfaceSampling.mel	missing	
 surfaceSamplingCallback		string $parent, int $doIt	performSurfaceSampling.mel	missing	
-surfaceSamplingChangeXResolutionChCmd		int $sz, int $i	performSurfaceSampling.mel	missing	
-surfaceSamplingChangeXResolutionDragCmd		int $sz, int $i	performSurfaceSampling.mel	missing	
-surfaceSamplingChangeYResolutionChCmd		int $sz, int $i	performSurfaceSampling.mel	missing	
-surfaceSamplingChangeYResolutionDragCmd		int $sz, int $i	performSurfaceSampling.mel	missing	
+surfaceSamplingChangeXResolutionChCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingChangeXResolutionDragCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingChangeYResolutionChCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingChangeYResolutionDragCmd		int $sz, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingDeleteAndShiftMapOptionVars		int $index	performSurfaceSampling.mel	missing	
-surfaceSamplingField	string	int $index, string $field	performSurfaceSampling.mel	missing	
+surfaceSamplingField	string	int $index, string $field	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingGenerateCmd	string		performSurfaceSampling.mel	missing	
 surfaceSamplingGetCage	string	int $target, int $createIfMissing	performSurfaceSampling.mel	missing	
-surfaceSamplingLockAspectRatioCmd		int $aspect, int $i	performSurfaceSampling.mel	missing	
-surfaceSamplingMakePowerOfTwo	int	int $sz	performSurfaceSampling.mel	missing	
-surfaceSamplingRemoveSource		int $index	performSurfaceSampling.mel	missing	
-surfaceSamplingRemoveSourceByPath		string $path	performSurfaceSampling.mel	missing	
-surfaceSamplingRemoveTarget		int $index	performSurfaceSampling.mel	missing	
-surfaceSamplingRemoveTargetByPath		string $path	performSurfaceSampling.mel	missing	
-surfaceSamplingSetEnvelopeFromSelection		int $target	performSurfaceSampling.mel	missing	
+surfaceSamplingLockAspectRatioCmd		int $aspect, int $i	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingMakePowerOfTwo	int	int $sz	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingRemoveSource		int $index	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingRemoveSourceByPath		string $path	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingRemoveTarget		int $index	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingRemoveTargetByPath		string $path	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
+surfaceSamplingSetEnvelopeFromSelection		int $target	performSurfaceSampling.mel	done	scripts/others/performSurfaceSampling.mel; crates/aztek_host/tests/procs_surface_sampling.rs
 surfaceSamplingSetOptionVarsFromUI		string $parent	performSurfaceSampling.mel	missing	
 surfaceSamplingSetSearchSpace		int $space	performSurfaceSampling.mel	missing	
 surfaceSamplingSetTargetDisplay		int $target	performSurfaceSampling.mel	missing	

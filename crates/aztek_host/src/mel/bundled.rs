@@ -242,6 +242,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performSetPrefAngle.mel", include_str!("../../../../scripts/others/performSetPrefAngle.mel")),
     ("others/performSmoothSkinWeights.mel", include_str!("../../../../scripts/others/performSmoothSkinWeights.mel")),
     ("others/performSnapshot.mel", include_str!("../../../../scripts/others/performSnapshot.mel")),
+    ("others/performSurfaceSampling.mel", include_str!("../../../../scripts/others/performSurfaceSampling.mel")),
     ("others/performTangentConstraint.mel", include_str!("../../../../scripts/others/performTangentConstraint.mel")),
     ("others/performUngroup.mel", include_str!("../../../../scripts/others/performUngroup.mel")),
     ("others/performUnparent.mel", include_str!("../../../../scripts/others/performUnparent.mel")),
