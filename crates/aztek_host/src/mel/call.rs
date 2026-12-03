@@ -173,6 +173,7 @@ fn query_takes_value(cmd: &str, flag: &str) -> bool {
             | ("gradientControlNoAttr", "valueAtPoint")
             | ("iconTextScrollList", "itemAt" | "visualRectAt")
             | ("colorManagementPrefs", "displayName" | "outputTarget" | "inputSpaceDescription" | "equalsToPolicyFile")
+            | ("colorManagementFileRules", "evaluate" | "colorSpaceDescription")
             | ("treeView", "children" | "itemExists" | "itemParent" | "isLeaf" | "itemSelected" | "isItemExpanded" | "itemIndex" | "displayLabel" | "itemAnnotation" | "itemVisible")
             | ("copyDeformerWeights", "sourceShape" | "destinationShape" | "sourceDeformer" | "destinationDeformer")
             | (

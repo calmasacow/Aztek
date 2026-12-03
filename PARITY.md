@@ -5590,3 +5590,8 @@ scenes: the same picture but for line edges.
   config's elsewhere. -exportPolicy, -loadPolicy and -equalsToPolicyFile use a JSON file of Aztek's own, not the
   reference's policy format. The policy file name, pots, all nodes, OCIO rules and popup settings are held for the
   session; the -loaded* queries give the current settings. Unchecked against the reference.
+- 03/12/2026: colorManagementFileRules: rules giving an image path its colour space (-addRule with -pattern,
+  -extension, -colorSpace; -remove, -moveUp, -down, -e, -evaluate, -listRules, -enabled, -save, -load,
+  -restoreDefaults), tried in order with Default (sRGB) last; a new rule goes first. Kept for the session, not in the
+  preferences, and file textures don't take their colour space from them yet. colorManagementConvert -toDisplaySpace
+  puts a colour through the view transform. Unchecked against the reference.

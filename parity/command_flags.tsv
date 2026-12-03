@@ -7069,44 +7069,44 @@ colorManagementCatalog	tcn	missing
 colorManagementCatalog	transformConnection	missing	
 colorManagementCatalog	typ	missing	
 colorManagementCatalog	type	missing	
-colorManagementConvert	tds	missing	
-colorManagementConvert	toDisplaySpace	missing	
-colorManagementFileRules	add	missing	
-colorManagementFileRules	addRule	missing	
-colorManagementFileRules	colorSpace	missing	
-colorManagementFileRules	colorSpaceDescription	missing	
-colorManagementFileRules	colorSpaceFamilies	missing	
-colorManagementFileRules	colorSpaceNames	missing	
-colorManagementFileRules	cs	missing	
-colorManagementFileRules	csd	missing	
-colorManagementFileRules	csf	missing	
-colorManagementFileRules	csn	missing	
-colorManagementFileRules	down	missing	
-colorManagementFileRules	dwn	missing	
-colorManagementFileRules	e	missing	
-colorManagementFileRules	edit	missing	
-colorManagementFileRules	ena	missing	
-colorManagementFileRules	enabled	missing	
-colorManagementFileRules	ev	missing	
-colorManagementFileRules	evaluate	missing	
-colorManagementFileRules	ext	missing	
-colorManagementFileRules	extension	missing	
-colorManagementFileRules	ld	missing	
-colorManagementFileRules	listRules	missing	
-colorManagementFileRules	load	missing	
-colorManagementFileRules	lsr	missing	
-colorManagementFileRules	moveUp	missing	
-colorManagementFileRules	pat	missing	
-colorManagementFileRules	pattern	missing	
-colorManagementFileRules	q	missing	
-colorManagementFileRules	query	missing	
-colorManagementFileRules	rde	missing	
-colorManagementFileRules	remove	missing	
-colorManagementFileRules	restoreDefaults	missing	
-colorManagementFileRules	rm	missing	
-colorManagementFileRules	sav	missing	
-colorManagementFileRules	save	missing	
-colorManagementFileRules	up	missing	
+colorManagementConvert	tds	done	auto
+colorManagementConvert	toDisplaySpace	done	auto
+colorManagementFileRules	add	done	auto
+colorManagementFileRules	addRule	done	auto
+colorManagementFileRules	colorSpace	done	auto
+colorManagementFileRules	colorSpaceDescription	done	auto
+colorManagementFileRules	colorSpaceFamilies	done	auto
+colorManagementFileRules	colorSpaceNames	done	auto
+colorManagementFileRules	cs	done	auto
+colorManagementFileRules	csd	done	auto
+colorManagementFileRules	csf	done	auto
+colorManagementFileRules	csn	done	auto
+colorManagementFileRules	down	done	auto
+colorManagementFileRules	dwn	done	auto
+colorManagementFileRules	e	done	auto
+colorManagementFileRules	edit	done	auto
+colorManagementFileRules	ena	done	auto
+colorManagementFileRules	enabled	done	auto
+colorManagementFileRules	ev	done	auto
+colorManagementFileRules	evaluate	done	auto
+colorManagementFileRules	ext	done	auto
+colorManagementFileRules	extension	done	auto
+colorManagementFileRules	ld	done	auto
+colorManagementFileRules	listRules	done	auto
+colorManagementFileRules	load	done	auto
+colorManagementFileRules	lsr	done	auto
+colorManagementFileRules	moveUp	done	auto
+colorManagementFileRules	pat	done	auto
+colorManagementFileRules	pattern	done	auto
+colorManagementFileRules	q	done	auto
+colorManagementFileRules	query	done	auto
+colorManagementFileRules	rde	done	auto
+colorManagementFileRules	remove	done	auto
+colorManagementFileRules	restoreDefaults	done	auto
+colorManagementFileRules	rm	done	auto
+colorManagementFileRules	sav	done	auto
+colorManagementFileRules	save	done	auto
+colorManagementFileRules	up	done	auto
 colorManagementPrefs	cfe	done	auto
 colorManagementPrefs	cfp	done	auto
 colorManagementPrefs	cfv	done	auto
