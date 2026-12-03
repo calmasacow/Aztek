@@ -1,0 +1,7 @@
+// doGotoBindPoseArgList: Skin > Go to Bind Pose: puts the skeletons of the selection back in the pose they were bound
+// in, through gotoBindPose. $version is the argument layout's version, 1; no arguments are read.
+
+global proc doGotoBindPoseArgList(int $version, string $args[])
+{
+    gotoBindPose;
+}

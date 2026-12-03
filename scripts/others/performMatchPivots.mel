@@ -1,0 +1,86 @@
+// Modify > Match Transformations > Pivots: matchTransform from the first selected objects to the last one,
+// with what is matched as the option box keeps it in optionVars of Aztek's own names.
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performMatchPivots_options(int $force)
+{
+    optionVar -init $force -category "Modify.Match Transformations.Pivots"
+        -iv matchPivotsRotate 1
+        -iv matchPivotsScale 1;
+}
+
+proc string performMatchPivots_command()
+{
+    performMatchPivots_options(0);
+    if (`optionVar -query matchPivotsRotate` && `optionVar -query matchPivotsScale`)
+        return "matchTransform -pivots";
+    string $flags;
+    if (`optionVar -query matchPivotsRotate`)
+        $flags += " -rotatePivot";
+    if (`optionVar -query matchPivotsScale`)
+        $flags += " -scalePivot";
+    return "matchTransform" + $flags;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc performMatchPivotsSetup(string $parent, int $forceFactorySettings)
+{
+    performMatchPivots_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query matchPivotsRotate` -value2 `optionVar -query matchPivotsScale` matchPivotsChecks;
+}
+
+// Keeps what the option box under $parent shows, and matches when $doIt.
+global proc performMatchPivotsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue matchPivotsRotate `checkBoxGrp -query -value1 matchPivotsChecks`;
+    optionVar -intValue matchPivotsScale `checkBoxGrp -query -value2 matchPivotsChecks`;
+    if ($doIt) {
+        performMatchPivots 0;
+        addToRecentCommandQueue "performMatchPivots 0" "Match Pivots";
+    }
+}
+
+proc performMatchPivots_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true matchPivotsOptions`;
+    checkBoxGrp -numberOfCheckBoxes 2 -label "Pivots:" -labelArray2 "Rotate pivot" "Scale pivot" matchPivotsChecks;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Match" -command ("performMatchPivotsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performMatchPivotsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performMatchPivotsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Match Pivots Options");
+    setOptionBoxHelpTag("MatchPivots");
+
+    performMatchPivotsSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 matches the first selected objects to the last one and returns the command, 1 opens the option box, 2
+// only returns the command.
+global proc string performMatchPivots(int $action)
+{
+    if ($action == 1) {
+        performMatchPivots_optionBox();
+        return "";
+    }
+    string $cmd = performMatchPivots_command();
+    if ($action == 0) {
+        string $sel[] = `ls -selection -transforms`;
+        if (size($sel) < 2)
+            warning "Select the objects to move, then the one to match.";
+        else if ($cmd != "matchTransform")
+            evalEcho $cmd;
+    }
+    return $cmd;
+}

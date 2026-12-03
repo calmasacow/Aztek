@@ -3,7 +3,7 @@ MAddRemoveAttrEdit		missing class	6	0	6	(whole class)
 MAngle	maya.OpenMaya	present	20	16	6	as; setInternalUnit; setUnit; setValue; unit; value		
 MArgDatabase	maya.OpenMaya	present	6	29	1	getCommandArgument		
 MArgList	maya.OpenMaya	present	21	17	1	get		
-MArgParser	maya.OpenMaya	present	27	24	9	commandArgumentMAngle; commandArgumentMDistance; commandArgumentMTime; flagArgumentMAngle; flagArgumentMDistance; flagArgumentMTime; getCommandArgument; getFlagArgument; getObjects		
+MArgParser	maya.OpenMaya	present	27	30	3	getCommandArgument; getFlagArgument; getObjects		
 MArrayDataBuilder		missing class	12	0	12	(whole class)		
 MArrayDataHandle	maya.OpenMaya	present	16	12	6	builder; elementIndex; inputArrayValue; jumpToElement; outputArrayValue; set		
 MAtomic		missing class	8	0	8	(whole class)		
@@ -78,7 +78,7 @@ MFnComponent	maya.OpenMaya	present	14	13	4	setComplete; setWeight; setWeights; w
 MFnComponentListData		missing class	11	0	11	(whole class)		
 MFnCompoundAttribute	maya.OpenMaya	present	10	83	0			kDelete; kNothing; kNothingChanged; kReset
 MFnContainerNode		missing class	15	0	15	(whole class)		
-MFnDagNode	maya.OpenMaya	present	53	67	22	activeColor; dormantColor; drawOverrideColor; drawOverrideEnabled; drawOverrideIsReference; drawOverrideIsTemplate; getConnectedSetsAndMembers; hiliteColor; isInstanced; isInstancedAttribute; model; objectColorIndex; objectColorRGB; objectColorType; removeChildAt; setInstanceable; setIntermediateObject; setObjectColor; setObjectColorType; setUseObjectColor; usingHiliteColor; usingObjectColor	kUseDefaultColor; kUseIndexColor; kUseRGBColor	kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
+MFnDagNode	maya.OpenMaya	present	53	68	21	activeColor; dormantColor; drawOverrideColor; drawOverrideEnabled; drawOverrideIsReference; drawOverrideIsTemplate; getConnectedSetsAndMembers; hiliteColor; isInstanced; isInstancedAttribute; model; objectColorIndex; objectColorRGB; objectColorType; removeChildAt; setInstanceable; setObjectColor; setObjectColorType; setUseObjectColor; usingHiliteColor; usingObjectColor	kUseDefaultColor; kUseIndexColor; kUseRGBColor	kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNormalAttr; kTimerOff; kTimerOn
 MFnData	maya.OpenMaya	present	4	21	1	type	kDynSweptGeometry; kFalloffFunction; kMatrixArray; kNId; kNObject; kSubdSurface	kLast
 MFnDependencyNode	maya.OpenMaya	present	69	36	44	addExternalContentForFileAttr; affectsAnimation; allocateFlag; attributeClass; canBeWritten; classification; deallocateAllFlags; deallocateFlag; deleteMetadata; dgCallbackIds; dgCallbacks; dgTimer; dgTimerOff; dgTimerOn; dgTimerQueryState; dgTimerReset; enableDGTiming; getAffectedByAttributes; getAliasAttr; getAliasList; getExternalContent; getPlugsAlias; hasUniqueName; icon; isFlagSet; isNewAttribute; isTrackingEdits; metadata; parentNamespace; plugsAlias; reorderedAttribute; setAffectsAnimation; setAlias; setDoNotWrite; setExternalContent; setExternalContentForFileAttr; setFlag; setIcon; setLocked; setMetadata; setUuid; uniqueName; uuid; validateMetadata	kTimerInvalidState; kTimerMetric_callback; kTimerMetric_callbackNotViaAPI; kTimerMetric_callbackViaAPI; kTimerMetric_compute; kTimerMetric_computeDuringCallback; kTimerMetric_computeNotDuringCallback; kTimerMetric_dirty; kTimerMetric_draw; kTimerMetric_fetch; kTimerMetrics; kTimerType_count; kTimerType_inclusive; kTimerType_self; kTimerTypes; kTimerUninitialized	
 MFnDirectionalLight		missing class	9	0	9	(whole class)		
@@ -109,7 +109,7 @@ MFnNumericAttribute	maya.OpenMaya	present	24	92	8	child; createAddr; getDefault;
 MFnNumericData	maya.OpenMaya	present	26	30	19	getData2Double; getData2Float; getData2Int; getData2Short; getData3Double; getData3Float; getData3Int; getData3Short; getData4Double; numericType; setData2Double; setData2Float; setData2Int; setData2Short; setData3Double; setData3Float; setData3Int; setData3Short; setData4Double		
 MFnNurbsCurve	maya.OpenMaya	present	43	108	16	area; copy; createWithEditPoints; cv; cvs; distanceToPoint; getDerivativesAtParm; hasHistoryOnCreate; isPlanar; makeMultipleEndKnots; normal; rebuild; removeKnot; reverse; setKnot; setKnots		kExtensionAttr; kFindParamTolerance; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
 MFnNurbsCurveData		missing class	5	0	5	(whole class)		
-MFnNurbsSurface	maya.OpenMaya	present	86	125	59	assignUV; assignUVs; boundaryType; clearUVs; copy; cv; cvsInU; cvsInV; degreeU; degreeV; edge; getAssignedUVs; getCV; getCVs; getConnectedShaders; getDataObject; getDerivativesAtParm; getKnotDomain; getKnotsInU; getKnotsInV; getPatchUV; getPatchUVid; getPatchUVs; getTangents; getTrimBoundaries; getUV; getUVs; hasHistoryOnCreate; intersect; isBezier; isFlipNorm; isFoldedOnBispan; isKnotU; isKnotV; isPointInTrimmedRegion; isUniform; numBoundaries; numEdges; numNonZeroSpansInU; numNonZeroSpansInV; numRegions; numUVs; projectCurve; removeKnotInU; removeKnotInV; removeOneKnotInU; removeOneKnotInV; setCV; setCVs; setKnotInU; setKnotInV; setKnotsInU; setKnotsInV; setUV; setUVs; tesselate; trim; trimWithBoundaries; updateSurface		kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
+MFnNurbsSurface	maya.OpenMaya	present	86	130	54	assignUV; assignUVs; boundaryType; clearUVs; copy; cv; cvsInU; cvsInV; edge; getAssignedUVs; getConnectedShaders; getDataObject; getKnotDomain; getKnotsInU; getKnotsInV; getPatchUV; getPatchUVid; getPatchUVs; getTangents; getTrimBoundaries; getUV; getUVs; hasHistoryOnCreate; intersect; isBezier; isFlipNorm; isFoldedOnBispan; isKnotU; isKnotV; isPointInTrimmedRegion; isUniform; numBoundaries; numEdges; numNonZeroSpansInU; numNonZeroSpansInV; numRegions; numUVs; projectCurve; removeKnotInU; removeKnotInV; removeOneKnotInU; removeOneKnotInV; setCV; setCVs; setKnotInU; setKnotInV; setKnotsInU; setKnotsInV; setUV; setUVs; tesselate; trim; trimWithBoundaries; updateSurface		kExtensionAttr; kInvalidAttr; kLocalDynamicAttr; kNextPos; kNormalAttr; kPointTolerance; kTimerOff; kTimerOn
 MFnNurbsSurfaceData		missing class	5	0	5	(whole class)		
 MFnPartition		missing class	8	0	8	(whole class)		
 MFnPhongEShader		missing class	11	0	11	(whole class)		
@@ -156,8 +156,8 @@ MItEdits		missing class	16	0	16	(whole class)
 MItGeometry	maya.OpenMaya	present	18	13	2	component; positionIndex		
 MItInstancer		missing class	15	0	15	(whole class)		
 MItMeshEdge	maya.OpenMaya	present	27	23	5	cleanupSmoothing; edge; geomChanged; isSmooth; setSmoothing		
-MItMeshFaceVertex	maya.OpenMaya	present	26	19	8	faceVertId; geomChanged; getBinormal; getColorIndex; getTangent; tangentId; updateSurface; vertId		
-MItMeshPolygon	maya.OpenMaya	present	65	42	25	geomChanged; getAxisAtUV; getColor; getColorIndex; getColorIndices; getColors; getPointAtUV; getUVArea; getUVAtPoint; getUVSetNames; hasColor; hasValidTriangulation; isConnectedToEdge; isConnectedToFace; isConnectedToVertex; isHoled; isLamina; isStarlike; isUVReversed; numColors; polygon; setUV; setUVs; tangentIndex; zeroUVArea		
+MItMeshFaceVertex	maya.OpenMaya	present	26	21	6	geomChanged; getBinormal; getColorIndex; getTangent; tangentId; updateSurface		
+MItMeshPolygon	maya.OpenMaya	present	65	45	22	geomChanged; getAxisAtUV; getColor; getColorIndex; getColorIndices; getColors; getPointAtUV; getUVArea; getUVAtPoint; getUVSetNames; hasColor; hasValidTriangulation; isHoled; isLamina; isStarlike; isUVReversed; numColors; polygon; setUV; setUVs; tangentIndex; zeroUVArea		
 MItMeshVertex	maya.OpenMaya	present	38	29	10	geomChanged; getColorIndices; getColors; getNormalIndices; getOppositeVertex; getUVIndices; hasColor; setUV; setUVs; vertex		
 MItSelectionList	maya.OpenMaya	present	13	16	0			kUnknownItem
 MItSubdEdge		missing class	13	0	13	(whole class)		
@@ -202,7 +202,7 @@ MPxBakeEngine		missing class	5	0	5	(whole class)
 MPxCacheConfigRuleFilter		missing class	3	0	3	(whole class)		
 MPxCacheFormat		missing class	37	0	37	(whole class)		
 MPxCameraSet		missing class	4	0	4	(whole class)		
-MPxCommand	maya.OpenMayaMPx	present	26	19	9	commandString; currentDoubleResult; currentIntResult; currentStringResult; getCurrentResult; isHistoryOn; setCommandString; setHistoryOn; setUndoable		
+MPxCommand	maya.OpenMayaMPx	present	26	23	5	commandString; isHistoryOn; setCommandString; setHistoryOn; setUndoable		
 MPxComponentShape		missing class	7	0	7	(whole class)		
 MPxCustomEvaluator		missing class	18	0	18	(whole class)		
 MPxData	maya.OpenMayaMPx	present	9	10	0			
@@ -229,7 +229,7 @@ MPxTransform	maya.OpenMayaMPx	present	53	123	37	clearLimits; copyInternalData; e
 MPxTransformPreRotation		missing class	4	0	4	(whole class)		
 MPxTransformationMatrix	maya.OpenMayaMPx	present	50	61	13	asInterpolationMatrix; asRotateMatrixInverse; asScaleMatrixInverse; asTransformationMatrix; convertEulerRotationOrder; convertRotationOrder; convertTransformationRotationOrder; eulerRotateOrientation; reverse; setRotationOrder; transformBy; unSquishIt; unSquishMatrix		kInvalid; kLast; kTolerance; kXYZ; kXZY; kYXZ; kYZX; kZXY; kZYX
 MPxTransformationMatrixPreRotation		missing class	3	0	3	(whole class)		
-MQuaternion	maya.OpenMaya	present	30	26	3	getAxisAngle; scaleIt; setAxisAngle		kTolerance
+MQuaternion	maya.OpenMaya	present	30	28	1	scaleIt		kTolerance
 MRampAttribute	maya.OpenMaya	present	25	23	3	getNumEntries; sampleColorRamp; sampleValueRamp		
 MRichSelection		missing class	9	0	9	(whole class)		
 MSceneMessage	maya.OpenMaya	present	9	68	0			kDefaultAction; kDoAction; kDoNotDoAction
@@ -241,7 +241,7 @@ MSpinLock		missing class	5	0	5	(whole class)
 MStatus	maya.OpenMaya	present	13	14	3	pAPIerror; set; setSuccess		
 MStreamUtils		missing class	12	0	12	(whole class)		
 MString	maya.OpenMaya	present	40	52	25	asDouble; asFloat; asInt; asShort; asUnsigned; asWChar; clear; expandEnvironmentVariablesAndTilde; expandFilePath; indexW; isDouble; isFloat; isInt; isShort; isUnsigned; rindexW; set; setUTF8; setWChar; substitute; substituteFirst; substring; substringW; toLowerCase; toUpperCase		
-MStringArray	maya.OpenMaya	present	20	18	5	begin; cbegin; cend; end; indexOf		
+MStringArray	maya.OpenMaya	present	20	19	4	begin; cbegin; cend; end		
 MStringResource		missing class	4	0	4	(whole class)		
 MStringResourceId		missing class	5	0	5	(whole class)		
 MSyntax	maya.OpenMaya	present	18	28	4	canEdit; canQuery; enableEdit; enableQuery		

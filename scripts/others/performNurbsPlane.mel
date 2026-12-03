@@ -1,0 +1,105 @@
+// Create > NURBS Primitives > Plane: nurbsPlane makes a plane with what the option box keeps in optionVars,
+// all named nurbsPlane<setting>, as are the option box controls showing them. The axis is X, Y or Z (1, 2, 3).
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performNurbsPlane_options(int $force)
+{
+    optionVar -init $force -category "Create.NURBS Primitives.Plane"
+        -iv nurbsPlaneAxis 2
+        -fv nurbsPlaneWidth 1.0
+        -fv nurbsPlaneLengthRatio 1.0
+        -iv nurbsPlaneDegree 2
+        -iv nurbsPlanePatchesU 1
+        -iv nurbsPlanePatchesV 1;
+}
+
+proc string performNurbsPlane_command()
+{
+    performNurbsPlane_options(0);
+    string $axes[] = {"1 0 0", "0 1 0", "0 0 1"};
+    int $axis = `optionVar -query nurbsPlaneAxis`;
+    if ($axis < 1 || $axis > 3)
+        $axis = 2;
+    string $cmd = "nurbsPlane -ax " + $axes[$axis - 1];
+    $cmd += " -w " + `optionVar -query nurbsPlaneWidth`;
+    $cmd += " -lr " + `optionVar -query nurbsPlaneLengthRatio`;
+    $cmd += " -d " + (`optionVar -query nurbsPlaneDegree` == 1 ? 1 : 3);
+    $cmd += " -u " + `optionVar -query nurbsPlanePatchesU`;
+    $cmd += " -v " + `optionVar -query nurbsPlanePatchesV`;
+    return $cmd + " -ch 1";
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc nurbsPlaneSetup(string $parent, int $forceFactorySettings)
+{
+    performNurbsPlane_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query nurbsPlaneAxis` nurbsPlaneAxis;
+    floatSliderGrp -edit -value `optionVar -query nurbsPlaneWidth` nurbsPlaneWidth;
+    floatSliderGrp -edit -value `optionVar -query nurbsPlaneLengthRatio` nurbsPlaneLengthRatio;
+    radioButtonGrp -edit -select `optionVar -query nurbsPlaneDegree` nurbsPlaneDegree;
+    intSliderGrp -edit -value `optionVar -query nurbsPlanePatchesU` nurbsPlanePatchesU;
+    intSliderGrp -edit -value `optionVar -query nurbsPlanePatchesV` nurbsPlanePatchesV;
+}
+
+// Keeps what the option box under $parent shows, and makes the primitive when $doIt.
+global proc nurbsPlaneCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue nurbsPlaneAxis `radioButtonGrp -query -select nurbsPlaneAxis`;
+    optionVar -floatValue nurbsPlaneWidth `floatSliderGrp -query -value nurbsPlaneWidth`;
+    optionVar -floatValue nurbsPlaneLengthRatio `floatSliderGrp -query -value nurbsPlaneLengthRatio`;
+    optionVar -intValue nurbsPlaneDegree `radioButtonGrp -query -select nurbsPlaneDegree`;
+    optionVar -intValue nurbsPlanePatchesU `intSliderGrp -query -value nurbsPlanePatchesU`;
+    optionVar -intValue nurbsPlanePatchesV `intSliderGrp -query -value nurbsPlanePatchesV`;
+    if ($doIt) {
+        performNurbsPlane 0;
+        addToRecentCommandQueue "performNurbsPlane 0" "NURBS Plane";
+    }
+}
+
+proc performNurbsPlane_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true nurbsPlaneOptions`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Axis:" -labelArray3 "X" "Y" "Z" nurbsPlaneAxis;
+    floatSliderGrp -label "Width:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsPlaneWidth;
+    floatSliderGrp -label "Length ratio:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsPlaneLengthRatio;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Surface degree:" -labelArray2 "Linear" "Cubic" nurbsPlaneDegree;
+    intSliderGrp -label "U patches:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsPlanePatchesU;
+    intSliderGrp -label "V patches:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsPlanePatchesV;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("nurbsPlaneCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("nurbsPlaneCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("nurbsPlaneSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("NURBS Plane Options");
+    setOptionBoxHelpTag("NURBSPlane");
+
+    nurbsPlaneSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 makes the primitive, selected, and returns the command, 1 opens the option box, 2 only returns the
+// command.
+global proc string performNurbsPlane(int $action)
+{
+    if ($action == 1) {
+        performNurbsPlane_optionBox();
+        return "";
+    }
+    string $cmd = performNurbsPlane_command();
+    if ($action == 0) {
+        string $made[] = `evalEcho $cmd`;
+        if (size($made))
+            select -replace $made[0];
+    }
+    return $cmd;
+}

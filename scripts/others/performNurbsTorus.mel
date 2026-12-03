@@ -1,0 +1,120 @@
+// Create > NURBS Primitives > Torus: torus makes a torus with what the option box keeps in optionVars,
+// all named nurbsTorus<setting>, as are the option box controls showing them. The axis is X, Y or Z (1, 2, 3).
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performNurbsTorus_options(int $force)
+{
+    optionVar -init $force -category "Create.NURBS Primitives.Torus"
+        -iv nurbsTorusAxis 2
+        -fv nurbsTorusStartSweep 0.0
+        -fv nurbsTorusEndSweep 360.0
+        -fv nurbsTorusMinorSweep 360.0
+        -fv nurbsTorusRadius 1.0
+        -fv nurbsTorusHeightRatio 0.5
+        -iv nurbsTorusDegree 2
+        -iv nurbsTorusSections 8
+        -iv nurbsTorusSpans 4;
+}
+
+proc string performNurbsTorus_command()
+{
+    performNurbsTorus_options(0);
+    string $axes[] = {"1 0 0", "0 1 0", "0 0 1"};
+    int $axis = `optionVar -query nurbsTorusAxis`;
+    if ($axis < 1 || $axis > 3)
+        $axis = 2;
+    string $cmd = "torus -ax " + $axes[$axis - 1];
+    $cmd += " -ssw " + `optionVar -query nurbsTorusStartSweep`;
+    $cmd += " -esw " + `optionVar -query nurbsTorusEndSweep`;
+    $cmd += " -msw " + `optionVar -query nurbsTorusMinorSweep`;
+    $cmd += " -r " + `optionVar -query nurbsTorusRadius`;
+    $cmd += " -hr " + `optionVar -query nurbsTorusHeightRatio`;
+    $cmd += " -d " + (`optionVar -query nurbsTorusDegree` == 1 ? 1 : 3);
+    $cmd += " -s " + `optionVar -query nurbsTorusSections`;
+    $cmd += " -nsp " + `optionVar -query nurbsTorusSpans`;
+    return $cmd + " -ch 1";
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc nurbsTorusSetup(string $parent, int $forceFactorySettings)
+{
+    performNurbsTorus_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query nurbsTorusAxis` nurbsTorusAxis;
+    floatSliderGrp -edit -value `optionVar -query nurbsTorusStartSweep` nurbsTorusStartSweep;
+    floatSliderGrp -edit -value `optionVar -query nurbsTorusEndSweep` nurbsTorusEndSweep;
+    floatSliderGrp -edit -value `optionVar -query nurbsTorusMinorSweep` nurbsTorusMinorSweep;
+    floatSliderGrp -edit -value `optionVar -query nurbsTorusRadius` nurbsTorusRadius;
+    floatSliderGrp -edit -value `optionVar -query nurbsTorusHeightRatio` nurbsTorusHeightRatio;
+    radioButtonGrp -edit -select `optionVar -query nurbsTorusDegree` nurbsTorusDegree;
+    intSliderGrp -edit -value `optionVar -query nurbsTorusSections` nurbsTorusSections;
+    intSliderGrp -edit -value `optionVar -query nurbsTorusSpans` nurbsTorusSpans;
+}
+
+// Keeps what the option box under $parent shows, and makes the primitive when $doIt.
+global proc nurbsTorusCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue nurbsTorusAxis `radioButtonGrp -query -select nurbsTorusAxis`;
+    optionVar -floatValue nurbsTorusStartSweep `floatSliderGrp -query -value nurbsTorusStartSweep`;
+    optionVar -floatValue nurbsTorusEndSweep `floatSliderGrp -query -value nurbsTorusEndSweep`;
+    optionVar -floatValue nurbsTorusMinorSweep `floatSliderGrp -query -value nurbsTorusMinorSweep`;
+    optionVar -floatValue nurbsTorusRadius `floatSliderGrp -query -value nurbsTorusRadius`;
+    optionVar -floatValue nurbsTorusHeightRatio `floatSliderGrp -query -value nurbsTorusHeightRatio`;
+    optionVar -intValue nurbsTorusDegree `radioButtonGrp -query -select nurbsTorusDegree`;
+    optionVar -intValue nurbsTorusSections `intSliderGrp -query -value nurbsTorusSections`;
+    optionVar -intValue nurbsTorusSpans `intSliderGrp -query -value nurbsTorusSpans`;
+    if ($doIt) {
+        performNurbsTorus 0;
+        addToRecentCommandQueue "performNurbsTorus 0" "NURBS Torus";
+    }
+}
+
+proc performNurbsTorus_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true nurbsTorusOptions`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Axis:" -labelArray3 "X" "Y" "Z" nurbsTorusAxis;
+    floatSliderGrp -label "Start sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsTorusStartSweep;
+    floatSliderGrp -label "End sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsTorusEndSweep;
+    floatSliderGrp -label "Minor sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsTorusMinorSweep;
+    floatSliderGrp -label "Radius:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsTorusRadius;
+    floatSliderGrp -label "Height ratio:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 nurbsTorusHeightRatio;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Surface degree:" -labelArray2 "Linear" "Cubic" nurbsTorusDegree;
+    intSliderGrp -label "Number of sections:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsTorusSections;
+    intSliderGrp -label "Number of spans:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 nurbsTorusSpans;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("nurbsTorusCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("nurbsTorusCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("nurbsTorusSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("NURBS Torus Options");
+    setOptionBoxHelpTag("NURBSTorus");
+
+    nurbsTorusSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 makes the primitive, selected, and returns the command, 1 opens the option box, 2 only returns the
+// command.
+global proc string performNurbsTorus(int $action)
+{
+    if ($action == 1) {
+        performNurbsTorus_optionBox();
+        return "";
+    }
+    string $cmd = performNurbsTorus_command();
+    if ($action == 0) {
+        string $made[] = `evalEcho $cmd`;
+        if (size($made))
+            select -replace $made[0];
+    }
+    return $cmd;
+}

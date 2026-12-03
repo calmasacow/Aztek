@@ -1,0 +1,156 @@
+// Constrain > Normal: normalConstraint from the selected surfaces to the last selected object, with the weight, aim
+// and up vectors and world up settings its option box keeps in optionVars.
+
+// The world up types in the order the option box lists them.
+proc string[] performNormalConstraint_upTypes()
+{
+    return {"scene", "object", "objectrotation", "vector", "none"};
+}
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performNormalConstraint_options(int $force)
+{
+    optionVar -init $force -category "Animation.Constrain.Normal"
+        -fv normalConstraintWeight 1.0
+        -fv normalConstraintAimX 1.0
+        -fv normalConstraintAimY 0.0
+        -fv normalConstraintAimZ 0.0
+        -fv normalConstraintUpX 0.0
+        -fv normalConstraintUpY 1.0
+        -fv normalConstraintUpZ 0.0
+        -iv normalConstraintWorldUpType 4
+        -fv normalConstraintWorldUpX 0.0
+        -fv normalConstraintWorldUpY 1.0
+        -fv normalConstraintWorldUpZ 0.0
+        -sv normalConstraintWorldUpObject "";
+}
+
+proc string performNormalConstraint_vector(string $var)
+{
+    return `optionVar -query ($var + "X")` + " " + `optionVar -query ($var + "Y")` + " "
+        + `optionVar -query ($var + "Z")`;
+}
+
+proc string performNormalConstraint_command()
+{
+    performNormalConstraint_options(0);
+    string $cmd = "normalConstraint -weight " + `optionVar -query normalConstraintWeight`;
+    $cmd += " -aimVector " + performNormalConstraint_vector("normalConstraintAim");
+    $cmd += " -upVector " + performNormalConstraint_vector("normalConstraintUp");
+    string $types[] = performNormalConstraint_upTypes();
+    int $type = `optionVar -query normalConstraintWorldUpType`;
+    if ($type < 1 || $type > 5)
+        $type = 4;
+    string $upType = $types[$type - 1];
+    $cmd += " -worldUpType \"" + $upType + "\"";
+    if ($upType == "vector" || $upType == "objectrotation")
+        $cmd += " -worldUpVector " + performNormalConstraint_vector("normalConstraintWorldUp");
+    string $upObject = `optionVar -query normalConstraintWorldUpObject`;
+    if (($upType == "object" || $upType == "objectrotation") && $upObject != "")
+        $cmd += " -worldUpObject " + $upObject;
+    return $cmd;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc normalConstraintSetup(string $parent, int $forceFactorySettings)
+{
+    performNormalConstraint_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query normalConstraintWeight` normalConstraintWeight;
+    floatFieldGrp -edit -value1 `optionVar -query normalConstraintAimX` -value2 `optionVar -query normalConstraintAimY`
+        -value3 `optionVar -query normalConstraintAimZ` normalConstraintAim;
+    floatFieldGrp -edit -value1 `optionVar -query normalConstraintUpX` -value2 `optionVar -query normalConstraintUpY`
+        -value3 `optionVar -query normalConstraintUpZ` normalConstraintUp;
+    optionMenuGrp -edit -select `optionVar -query normalConstraintWorldUpType` normalConstraintWorldUpType;
+    floatFieldGrp -edit -value1 `optionVar -query normalConstraintWorldUpX`
+        -value2 `optionVar -query normalConstraintWorldUpY` -value3 `optionVar -query normalConstraintWorldUpZ`
+        normalConstraintWorldUp;
+    textFieldGrp -edit -text `optionVar -query normalConstraintWorldUpObject` normalConstraintWorldUpObject;
+    normalConstraintEnabling($parent);
+}
+
+// Turns the world up fields on or off for the world up type the option box under $parent shows.
+global proc normalConstraintEnabling(string $parent)
+{
+    setParent $parent;
+    int $type = `optionMenuGrp -query -select normalConstraintWorldUpType`;
+    floatFieldGrp -edit -enable ($type == 3 || $type == 4) normalConstraintWorldUp;
+    textFieldGrp -edit -enable ($type == 2 || $type == 3) normalConstraintWorldUpObject;
+}
+
+// Keeps what the option box under $parent shows, and constrains when $doIt.
+global proc normalConstraintCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue normalConstraintWeight `floatSliderGrp -query -value normalConstraintWeight`;
+    string $groups[] = {"Aim", "Up", "WorldUp"};
+    for ($g in $groups) {
+        optionVar -floatValue ("normalConstraint" + $g + "X") `floatFieldGrp -query -value1 ("normalConstraint" + $g)`;
+        optionVar -floatValue ("normalConstraint" + $g + "Y") `floatFieldGrp -query -value2 ("normalConstraint" + $g)`;
+        optionVar -floatValue ("normalConstraint" + $g + "Z") `floatFieldGrp -query -value3 ("normalConstraint" + $g)`;
+    }
+    optionVar -intValue normalConstraintWorldUpType `optionMenuGrp -query -select normalConstraintWorldUpType`;
+    optionVar -stringValue normalConstraintWorldUpObject `textFieldGrp -query -text normalConstraintWorldUpObject`;
+    if ($doIt) {
+        performNormalConstraint 0;
+        addToRecentCommandQueue "performNormalConstraint 0" "NormalConstraint";
+    }
+}
+
+proc performNormalConstraint_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true normalConstraintOptions`;
+    floatSliderGrp -label "Weight:" -field true -minValue 0 -maxValue 1 -fieldMaxValue 1000 normalConstraintWeight;
+    floatFieldGrp -numberOfFields 3 -label "Aim vector:" normalConstraintAim;
+    floatFieldGrp -numberOfFields 3 -label "Up vector:" normalConstraintUp;
+    optionMenuGrp -label "World up type:" -changeCommand ("normalConstraintEnabling " + $parent) normalConstraintWorldUpType;
+        menuItem -label "Scene up";
+        menuItem -label "Object up";
+        menuItem -label "Object rotation up";
+        menuItem -label "Vector";
+        menuItem -label "None";
+    floatFieldGrp -numberOfFields 3 -label "World up vector:" normalConstraintWorldUp;
+    textFieldGrp -label "World up object:" normalConstraintWorldUpObject;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Add" -command ("normalConstraintCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("normalConstraintCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performNormalConstraint 3") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Normal Constraint Options");
+    setOptionBoxHelpTag("NormalConstraint");
+
+    normalConstraintSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 constrains the last selected object to the others and returns the command, 1 opens the option box, 2
+// only returns the command, 3 puts the open option box back to the defaults.
+global proc string performNormalConstraint(int $action)
+{
+    if ($action == 1) {
+        performNormalConstraint_optionBox();
+        return "";
+    }
+    if ($action == 3) {
+        if (`columnLayout -exists normalConstraintOptions`)
+            normalConstraintSetup("normalConstraintOptions", 1);
+        return "";
+    }
+    string $cmd = performNormalConstraint_command();
+    if ($action == 0) {
+        string $sel[] = `ls -selection`;
+        if (size($sel) < 2)
+            warning "Select the surfaces, then the object to constrain.";
+        else
+            evalEcho $cmd;
+    }
+    return $cmd;
+}

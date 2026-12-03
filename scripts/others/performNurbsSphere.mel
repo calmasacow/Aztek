@@ -1,0 +1,110 @@
+// Create > NURBS Primitives > Sphere: sphere makes a sphere with what the option box keeps in optionVars,
+// all named sphere<setting>, as are the option box controls showing them. The axis is X, Y or Z (1, 2, 3).
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performNurbsSphere_options(int $force)
+{
+    optionVar -init $force -category "Create.NURBS Primitives.Sphere"
+        -iv sphereAxis 2
+        -fv sphereStartSweep 0.0
+        -fv sphereEndSweep 360.0
+        -fv sphereRadius 1.0
+        -iv sphereDegree 2
+        -iv sphereSections 8
+        -iv sphereSpans 4;
+}
+
+proc string performNurbsSphere_command()
+{
+    performNurbsSphere_options(0);
+    string $axes[] = {"1 0 0", "0 1 0", "0 0 1"};
+    int $axis = `optionVar -query sphereAxis`;
+    if ($axis < 1 || $axis > 3)
+        $axis = 2;
+    string $cmd = "sphere -ax " + $axes[$axis - 1];
+    $cmd += " -ssw " + `optionVar -query sphereStartSweep`;
+    $cmd += " -esw " + `optionVar -query sphereEndSweep`;
+    $cmd += " -r " + `optionVar -query sphereRadius`;
+    $cmd += " -d " + (`optionVar -query sphereDegree` == 1 ? 1 : 3);
+    $cmd += " -s " + `optionVar -query sphereSections`;
+    $cmd += " -nsp " + `optionVar -query sphereSpans`;
+    return $cmd + " -ch 1";
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc sphereSetup(string $parent, int $forceFactorySettings)
+{
+    performNurbsSphere_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query sphereAxis` sphereAxis;
+    floatSliderGrp -edit -value `optionVar -query sphereStartSweep` sphereStartSweep;
+    floatSliderGrp -edit -value `optionVar -query sphereEndSweep` sphereEndSweep;
+    floatSliderGrp -edit -value `optionVar -query sphereRadius` sphereRadius;
+    radioButtonGrp -edit -select `optionVar -query sphereDegree` sphereDegree;
+    intSliderGrp -edit -value `optionVar -query sphereSections` sphereSections;
+    intSliderGrp -edit -value `optionVar -query sphereSpans` sphereSpans;
+}
+
+// Keeps what the option box under $parent shows, and makes the primitive when $doIt.
+global proc sphereCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue sphereAxis `radioButtonGrp -query -select sphereAxis`;
+    optionVar -floatValue sphereStartSweep `floatSliderGrp -query -value sphereStartSweep`;
+    optionVar -floatValue sphereEndSweep `floatSliderGrp -query -value sphereEndSweep`;
+    optionVar -floatValue sphereRadius `floatSliderGrp -query -value sphereRadius`;
+    optionVar -intValue sphereDegree `radioButtonGrp -query -select sphereDegree`;
+    optionVar -intValue sphereSections `intSliderGrp -query -value sphereSections`;
+    optionVar -intValue sphereSpans `intSliderGrp -query -value sphereSpans`;
+    if ($doIt) {
+        performNurbsSphere 0;
+        addToRecentCommandQueue "performNurbsSphere 0" "NURBS Sphere";
+    }
+}
+
+proc performNurbsSphere_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true sphereOptions`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Axis:" -labelArray3 "X" "Y" "Z" sphereAxis;
+    floatSliderGrp -label "Start sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 sphereStartSweep;
+    floatSliderGrp -label "End sweep angle:" -field true -minValue 0 -maxValue 360 -fieldMinValue -100000 -fieldMaxValue 100000 sphereEndSweep;
+    floatSliderGrp -label "Radius:" -field true -minValue 0 -maxValue 10 -fieldMinValue -100000 -fieldMaxValue 100000 sphereRadius;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Surface degree:" -labelArray2 "Linear" "Cubic" sphereDegree;
+    intSliderGrp -label "Number of sections:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 sphereSections;
+    intSliderGrp -label "Number of spans:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 10000 sphereSpans;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("sphereCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("sphereCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("sphereSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("NURBS Sphere Options");
+    setOptionBoxHelpTag("NURBSSphere");
+
+    sphereSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 makes the primitive, selected, and returns the command, 1 opens the option box, 2 only returns the
+// command.
+global proc string performNurbsSphere(int $action)
+{
+    if ($action == 1) {
+        performNurbsSphere_optionBox();
+        return "";
+    }
+    string $cmd = performNurbsSphere_command();
+    if ($action == 0) {
+        string $made[] = `evalEcho $cmd`;
+        if (size($made))
+            select -replace $made[0];
+    }
+    return $cmd;
+}

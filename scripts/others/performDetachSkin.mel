@@ -1,0 +1,80 @@
+// Skin > Unbind Skin: doDetachSkin on the selection, with what happens to the history and whether the joints lose
+// their colours, as its option box keeps them in optionVars.
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performDetachSkin_options(int $force)
+{
+    optionVar -init $force -category "Skin.Unbind Skin"
+        -iv detachSkinHistory 1
+        -iv detachSkinRemoveColors 1;
+}
+
+proc string performDetachSkin_command()
+{
+    performDetachSkin_options(0);
+    int $history = `optionVar -query detachSkinHistory`;
+    if ($history < 1 || $history > 3)
+        $history = 1;
+    return "doDetachSkin \"2\" { \"" + $history + "\",\"" + `optionVar -query detachSkinRemoveColors` + "\" }";
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc detachSkinSetup(string $parent, int $forceFactorySettings)
+{
+    performDetachSkin_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query detachSkinHistory` detachSkinHistory;
+    checkBoxGrp -edit -value1 `optionVar -query detachSkinRemoveColors` detachSkinRemoveColors;
+}
+
+// Keeps what the option box under $parent shows, and unbinds when $doIt.
+global proc detachSkinCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue detachSkinHistory `radioButtonGrp -query -select detachSkinHistory`;
+    optionVar -intValue detachSkinRemoveColors `checkBoxGrp -query -value1 detachSkinRemoveColors`;
+    if ($doIt) {
+        performDetachSkin 0;
+        addToRecentCommandQueue "performDetachSkin 0" "DetachSkin";
+    }
+}
+
+// Builds and shows the Unbind Skin option box.
+global proc detachSkinOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true detachSkinOptionsLayout`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "History:"
+        -labelArray3 "Delete history" "Keep history" "Bake history" -vertical detachSkinHistory;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Coloring:" -label1 "Remove joint colors" detachSkinRemoveColors;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Unbind Skin" -command ("detachSkinCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("detachSkinCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("detachSkinSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Unbind Skin Options");
+    setOptionBoxHelpTag("DetachSkin");
+
+    detachSkinSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 unbinds the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performDetachSkin(int $action)
+{
+    if ($action == 1) {
+        detachSkinOptions();
+        return "";
+    }
+    string $cmd = performDetachSkin_command();
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

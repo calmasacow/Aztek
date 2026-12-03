@@ -1,0 +1,86 @@
+// Skin > Smooth Weights: doSmoothSkinWeightsArgList on the selected points, with the required weight distance, the
+// most passes and whether the influence limit is kept, as its option box keeps them in optionVars.
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performSmoothSkinWeights_options(int $force)
+{
+    optionVar -init $force -category "Skin.Smooth Weights"
+        -fv smoothSkinWeightsDistance 0.5
+        -iv smoothSkinWeightsMaxIterations 2
+        -iv smoothSkinWeightsObeyMaxInfluences 0;
+}
+
+proc string performSmoothSkinWeights_command()
+{
+    performSmoothSkinWeights_options(0);
+    return "doSmoothSkinWeightsArgList 1 { \"" + `optionVar -query smoothSkinWeightsDistance` + "\",\""
+        + `optionVar -query smoothSkinWeightsMaxIterations` + "\",\""
+        + `optionVar -query smoothSkinWeightsObeyMaxInfluences` + "\" }";
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc smoothSkinWeightsSetup(string $parent, int $forceFactorySettings)
+{
+    performSmoothSkinWeights_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query smoothSkinWeightsDistance` smoothSkinWeightsDistance;
+    intSliderGrp -edit -value `optionVar -query smoothSkinWeightsMaxIterations` smoothSkinWeightsMaxIterations;
+    checkBoxGrp -edit -value1 `optionVar -query smoothSkinWeightsObeyMaxInfluences` smoothSkinWeightsObeyMaxInfluences;
+}
+
+// Keeps what the option box under $parent shows, and smooths when $doIt.
+global proc smoothSkinWeightsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue smoothSkinWeightsDistance `floatSliderGrp -query -value smoothSkinWeightsDistance`;
+    optionVar -intValue smoothSkinWeightsMaxIterations `intSliderGrp -query -value smoothSkinWeightsMaxIterations`;
+    optionVar -intValue smoothSkinWeightsObeyMaxInfluences
+        `checkBoxGrp -query -value1 smoothSkinWeightsObeyMaxInfluences`;
+    if ($doIt) {
+        performSmoothSkinWeights 0;
+        addToRecentCommandQueue "performSmoothSkinWeights 0" "SmoothSkinWeights";
+    }
+}
+
+// Builds and shows the Smooth Skin Weights option box.
+global proc smoothSkinWeightsOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true smoothSkinWeightsOptionsLayout`;
+    floatSliderGrp -label "Required weight distance:" -field true -minValue 0 -maxValue 1 smoothSkinWeightsDistance;
+    intSliderGrp -label "Max iterations:" -field true -minValue 1 -maxValue 20 -fieldMaxValue 1000
+        smoothSkinWeightsMaxIterations;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Obey max influences" smoothSkinWeightsObeyMaxInfluences;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Smooth Weights" -command ("smoothSkinWeightsCallback " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("smoothSkinWeightsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("smoothSkinWeightsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Smooth Skin Weights Options");
+    setOptionBoxHelpTag("SmoothSkinWeights");
+
+    smoothSkinWeightsSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 smooths the selected points' weights and returns the command, 1 opens the option box, 2 only returns
+// the command.
+global proc string performSmoothSkinWeights(int $action)
+{
+    if ($action == 1) {
+        smoothSkinWeightsOptions();
+        return "";
+    }
+    string $cmd = performSmoothSkinWeights_command();
+    if ($action == 0)
+        eval $cmd;
+    return $cmd;
+}

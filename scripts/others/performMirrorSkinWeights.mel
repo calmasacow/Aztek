@@ -1,0 +1,148 @@
+// Skin > Mirror Skin Weights: copySkinWeights from one side of each selected skinned object to the other, with the
+// mirror plane, the direction, and how surfaces and influences are matched up, as its option box keeps them in
+// optionVars.
+
+proc string[] performMirrorSkinWeights_surfaces()
+{
+    return {"closestPoint", "rayCast", "closestComponent"};
+}
+
+proc string[] performMirrorSkinWeights_influences()
+{
+    return {"closestJoint", "closestBone", "oneToOne", "label", "name", "none"};
+}
+
+// The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
+proc performMirrorSkinWeights_options(int $force)
+{
+    optionVar -init $force -category "Skin.Mirror Skin Weights"
+        -iv mirrorSkinWeightsPlane 2
+        -iv mirrorSkinWeightsPositiveToNegative 1
+        -iv mirrorSkinWeightsSurfaceAssociation 1
+        -iv mirrorSkinWeightsInfluenceAssociation1 1
+        -iv mirrorSkinWeightsInfluenceAssociation2 6
+        -iv mirrorSkinWeightsInfluenceAssociation3 6
+        -iv mirrorSkinWeightsNormalize 0;
+}
+
+proc string performMirrorSkinWeights_command()
+{
+    performMirrorSkinWeights_options(0);
+    string $planes[] = {"XY", "YZ", "XZ"};
+    string $surfaces[] = performMirrorSkinWeights_surfaces();
+    string $influences[] = performMirrorSkinWeights_influences();
+    int $plane = `optionVar -query mirrorSkinWeightsPlane`;
+    if ($plane < 1 || $plane > 3)
+        $plane = 2;
+    string $cmd = "copySkinWeights -mirrorMode " + $planes[$plane - 1];
+    if (!`optionVar -query mirrorSkinWeightsPositiveToNegative`)
+        $cmd += " -mirrorInverse";
+    int $surface = `optionVar -query mirrorSkinWeightsSurfaceAssociation`;
+    if ($surface < 1 || $surface > 3)
+        $surface = 1;
+    $cmd += " -surfaceAssociation " + $surfaces[$surface - 1];
+    for ($i = 1; $i <= 3; $i++) {
+        int $inf = `optionVar -query ("mirrorSkinWeightsInfluenceAssociation" + $i)`;
+        if ($inf >= 1 && $inf <= 5)
+            $cmd += " -influenceAssociation " + $influences[$inf - 1];
+    }
+    if (`optionVar -query mirrorSkinWeightsNormalize`)
+        $cmd += " -normalize";
+    return $cmd;
+}
+
+// Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
+global proc mirrorSkinWeightsSetup(string $parent, int $forceFactorySettings)
+{
+    performMirrorSkinWeights_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query mirrorSkinWeightsPlane` mirrorSkinWeightsPlane;
+    checkBoxGrp -edit -value1 `optionVar -query mirrorSkinWeightsPositiveToNegative`
+        mirrorSkinWeightsPositiveToNegative;
+    optionMenuGrp -edit -select `optionVar -query mirrorSkinWeightsSurfaceAssociation`
+        mirrorSkinWeightsSurfaceAssociation;
+    for ($i = 1; $i <= 3; $i++)
+        optionMenuGrp -edit -select `optionVar -query ("mirrorSkinWeightsInfluenceAssociation" + $i)`
+            ("mirrorSkinWeightsInfluenceAssociation" + $i);
+    checkBoxGrp -edit -value1 `optionVar -query mirrorSkinWeightsNormalize` mirrorSkinWeightsNormalize;
+}
+
+// Keeps what the option box under $parent shows, and mirrors when $doIt.
+global proc mirrorSkinWeightsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue mirrorSkinWeightsPlane `radioButtonGrp -query -select mirrorSkinWeightsPlane`;
+    optionVar -intValue mirrorSkinWeightsPositiveToNegative
+        `checkBoxGrp -query -value1 mirrorSkinWeightsPositiveToNegative`;
+    optionVar -intValue mirrorSkinWeightsSurfaceAssociation
+        `optionMenuGrp -query -select mirrorSkinWeightsSurfaceAssociation`;
+    for ($i = 1; $i <= 3; $i++)
+        optionVar -intValue ("mirrorSkinWeightsInfluenceAssociation" + $i)
+            `optionMenuGrp -query -select ("mirrorSkinWeightsInfluenceAssociation" + $i)`;
+    optionVar -intValue mirrorSkinWeightsNormalize `checkBoxGrp -query -value1 mirrorSkinWeightsNormalize`;
+    if ($doIt) {
+        performMirrorSkinWeights 0;
+        addToRecentCommandQueue "performMirrorSkinWeights 0" "MirrorSkinWeights";
+    }
+}
+
+// Builds and shows the Mirror Skin Weights option box.
+global proc mirrorSkinWeightsOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+
+    string $parent = `columnLayout -adjustableColumn true mirrorSkinWeightsOptionsLayout`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Mirror across:" -labelArray3 "XY" "YZ" "XZ"
+        mirrorSkinWeightsPlane;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Direction:" -label1 "Positive to negative"
+        mirrorSkinWeightsPositiveToNegative;
+    optionMenuGrp -label "Surface association:" mirrorSkinWeightsSurfaceAssociation;
+        menuItem -label "Closest point on surface";
+        menuItem -label "Ray cast";
+        menuItem -label "Closest component";
+    for ($i = 1; $i <= 3; $i++) {
+        optionMenuGrp -label ("Influence association " + $i + ":") ("mirrorSkinWeightsInfluenceAssociation" + $i);
+            menuItem -label "Closest joint";
+            menuItem -label "Closest bone";
+            menuItem -label "One to one";
+            menuItem -label "Label";
+            menuItem -label "Name";
+            menuItem -label "None";
+    }
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Normalize" mirrorSkinWeightsNormalize;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Mirror" -command ("mirrorSkinWeightsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("mirrorSkinWeightsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("mirrorSkinWeightsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Mirror Skin Weights Options");
+    setOptionBoxHelpTag("MirrorSkinWeights");
+
+    mirrorSkinWeightsSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 mirrors the weights of each selected skinned object and returns the command, 1 opens the option box, 2
+// only returns the command.
+global proc string performMirrorSkinWeights(int $action)
+{
+    if ($action == 1) {
+        mirrorSkinWeightsOptions();
+        return "";
+    }
+    string $cmd = performMirrorSkinWeights_command();
+    if ($action == 0) {
+        string $sel[] = `ls -selection -objectsOnly`;
+        if (!size($sel))
+            warning "Select the skinned objects to mirror the weights of.";
+        else
+            evalEcho $cmd;
+    }
+    return $cmd;
+}
