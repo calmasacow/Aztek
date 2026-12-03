@@ -1,0 +1,730 @@
+// includeSurfaceFlowGlobals: the Surface Flow creator and its data. A flow is a transform of its own that names the
+// reference and actual surfaces, its particles, emitter and goal, and the curves, lofts, ramps, resolution planes and
+// manipulators built for it. Aztek has no surfaceFlow and goal commands, so the flow is a transform with attributes and
+// the particles, emitter, curves, lofts, ramps and planes use Aztek's own commands; the gaps are in docs/SCRIPT_GAPS.md.
+
+global string $gSurfaceFlowDefaults = "";
+global string $gSurfaceFlowNodes[] = {};
+global string $gSurfaceFlowAll[] = {};
+global string $gSurfaceFlowSelected[] = {};
+
+// --------------------------------------------------------------------------------------------------------------------
+// Attributes and lists
+
+proc int sfHasAttr(string $node, string $attribute)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attribute`);
+    return $has;
+}
+
+proc string sfAttr(string $node, string $attribute, string $fallback)
+{
+    string $value = $fallback;
+    if (sfHasAttr($node, $attribute))
+        catchQuiet($value = `getAttr ($node + "." + $attribute)`);
+    return $value;
+}
+
+proc sfSetAttr(string $node, string $attribute, string $value)
+{
+    if (sfHasAttr($node, $attribute))
+        catchQuiet(`setAttr ($node + "." + $attribute) $value`);
+}
+
+proc string[] sfList(string $node, string $attribute)
+{
+    string $list[];
+    string $text = sfAttr($node, $attribute, "");
+    if ($text != "")
+        tokenize $text "|" $list;
+    return $list;
+}
+
+proc sfSetList(string $node, string $attribute, string $list[])
+{
+    sfSetAttr($node, $attribute, stringArrayToString($list, "|"));
+}
+
+proc string sfKey(string $name)
+{
+    return "surfaceFlow_" + $name;
+}
+
+proc string sfOption(string $name, string $fallback)
+{
+    string $key = sfKey($name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc int sfOptionInt(string $name, int $fallback)
+{
+    string $key = sfKey($name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc float sfOptionFloat(string $name, float $fallback)
+{
+    string $key = sfKey($name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc string sfUnique(string $base)
+{
+    string $name = $base;
+    int $number = 1;
+    while (`objExists $name`) {
+        $name = $base + $number;
+        $number++;
+    }
+    return $name;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The flow registry
+
+proc string[] sfFlows()
+{
+    string $flows[];
+    string $text = sfOption("nodes", "");
+    if ($text != "")
+        tokenize $text "|" $flows;
+    string $typed[];
+    catchQuiet($typed = `ls -type surfaceFlow`);
+    for ($flow in $typed)
+        if (!stringArrayContains($flow, $flows))
+            $flows[size($flows)] = $flow;
+    string $kept[];
+    for ($flow in $flows)
+        if (`objExists $flow`)
+            $kept[size($kept)] = $flow;
+    return $kept;
+}
+
+proc sfStoreFlows(string $flows[])
+{
+    optionVar -stringValue (sfKey("nodes")) (stringArrayToString($flows, "|"));
+}
+
+proc sfRegister(string $flow)
+{
+    string $flows[] = sfFlows();
+    if (!stringArrayContains($flow, $flows)) {
+        $flows[size($flows)] = $flow;
+        sfStoreFlows($flows);
+    }
+}
+
+proc sfUnregister(string $flow)
+{
+    string $flows[] = sfFlows();
+    string $kept[];
+    for ($each in $flows) {
+        if ($each != $flow)
+            $kept[size($kept)] = $each;
+    }
+    sfStoreFlows($kept);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Attributes a flow keeps
+
+proc sfAddFlowAttributes(string $flow)
+{
+    if (!sfHasAttr($flow, "surfaceFlowTag"))
+        catchQuiet(`addAttr -ln surfaceFlowTag -dt "string" $flow`);
+    string $strings[] = { "referenceSurface", "actualSurface", "particleList", "emitter", "goal", "edgeCurves",
+        "minCurves", "maxCurves", "lofts", "ramps", "manips", "resolutionPlanes", "flowType" };
+    for ($attribute in $strings) {
+        if (!sfHasAttr($flow, $attribute))
+            catchQuiet(`addAttr -ln $attribute -dt "string" $flow`);
+    }
+    string $integers[] = { "controlResolution", "subControlResolution", "manipResolution", "createParticle" };
+    for ($attribute in $integers) {
+        if (!sfHasAttr($flow, $attribute))
+            catchQuiet(`addAttr -ln $attribute -at long $flow`);
+    }
+    string $floats[] = { "lifespan", "goalWeight", "emitterRate", "minAgeRatio", "maxAgeRatio" };
+    for ($attribute in $floats) {
+        if (!sfHasAttr($flow, $attribute))
+            catchQuiet(`addAttr -ln $attribute -at double $flow`);
+    }
+}
+
+proc string sfActualSurface(string $object)
+{
+    if ($object == "" || !`objExists $object`)
+        return "";
+    if (main_isSurfaceFlow($object))
+        return sfAttr($object, "actualSurface", sfAttr($object, "referenceSurface", ""));
+    string $type = "";
+    catchQuiet($type = `nodeType $object`);
+    if ($type == "nurbsSurface" || $type == "mesh")
+        return $object;
+    string $shapes[];
+    catchQuiet($shapes = `listRelatives -shapes $object`);
+    for ($shape in $shapes) {
+        string $shapeType = "";
+        catchQuiet($shapeType = `nodeType $shape`);
+        if ($shapeType == "nurbsSurface" || $shapeType == "mesh")
+            return $shape;
+    }
+    return $object;
+}
+
+proc string sfSurfaceTransform(string $object)
+{
+    string $type = "";
+    catchQuiet($type = `nodeType $object`);
+    if ($type == "nurbsSurface" || $type == "mesh") {
+        string $parents[];
+        catchQuiet($parents = `listRelatives -parent $object`);
+        if (size($parents) > 0)
+            return $parents[0];
+    }
+    return $object;
+}
+
+global proc string surfaceFlowTag(string $object)
+{
+    if ($object == "" || !`objExists $object`)
+        return "";
+    if (sfHasAttr($object, "surfaceFlowTag"))
+        return sfAttr($object, "surfaceFlowTag", "");
+    if (main_isSurfaceFlow($object))
+        return "surfaceFlow";
+    if (main_isSurfaceFlow($object) == 0) {
+        string $type = "";
+        catchQuiet($type = `nodeType $object`);
+        if ($type == "nurbsSurface" || $type == "mesh")
+            return "surface";
+        string $shapes[];
+        catchQuiet($shapes = `listRelatives -shapes $object`);
+        if (size($shapes) > 0)
+            return "surface";
+    }
+    return "";
+}
+
+global proc int main_isSurfaceFlow(string $object)
+{
+    if ($object == "" || !`objExists $object`)
+        return 0;
+    if (sfHasAttr($object, "surfaceFlowTag"))
+        return 1;
+    string $flows[] = sfFlows();
+    return stringArrayContains($object, $flows);
+}
+
+global proc errorNotFlowObject(string $object)
+{
+    warning ("Object " + $object + " is not a surface flow object.");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Building the pieces
+
+proc string sfMakeCurve(string $name, float $x1, float $y1, float $z1, float $x2, float $y2, float $z2)
+{
+    string $curve = "";
+    catchQuiet($curve = `curve -degree 1 -p $x1 $y1 $z1 -p $x2 $y2 $z2 -name $name`);
+    return $curve;
+}
+
+proc float[] sfBounds(string $surface)
+{
+    float $bounds[] = { -1, -1, -1, 1, 1, 1 };
+    catchQuiet($bounds = `exactWorldBoundingBox $surface`);
+    if (size($bounds) < 6)
+        $bounds = { -1, -1, -1, 1, 1, 1 };
+    return $bounds;
+}
+
+proc string[] sfBuildEdgeCurves(string $flow, string $surface)
+{
+    float $b[] = sfBounds($surface);
+    float $x0 = $b[0];
+    float $y0 = $b[1];
+    float $z0 = $b[2];
+    float $x1 = $b[3];
+    float $y1 = $b[4];
+    float $z1 = $b[5];
+    string $curves[];
+    string $bottom = sfMakeCurve(($flow + "EdgeBottom"), $x0, $y0, $z0, $x1, $y0, $z0);
+    string $top = sfMakeCurve(($flow + "EdgeTop"), $x0, $y1, $z0, $x1, $y1, $z0);
+    string $left = sfMakeCurve(($flow + "EdgeLeft"), $x0, $y0, $z0, $x0, $y1, $z0);
+    string $right = sfMakeCurve(($flow + "EdgeRight"), $x1, $y0, $z0, $x1, $y1, $z0);
+    if ($bottom != "") $curves[size($curves)] = $bottom;
+    if ($top != "") $curves[size($curves)] = $top;
+    if ($left != "") $curves[size($curves)] = $left;
+    if ($right != "") $curves[size($curves)] = $right;
+    return $curves;
+}
+
+proc string[] sfBuildControlCurves(string $flow, string $surface, int $inset)
+{
+    float $b[] = sfBounds($surface);
+    float $x0 = $b[0];
+    float $y0 = $b[1];
+    float $z0 = $b[2];
+    float $x1 = $b[3];
+    float $y1 = $b[4];
+    float $z1 = $b[5];
+    float $dx = ($x1 - $x0) * 0.1;
+    float $dy = ($y1 - $y0) * 0.1;
+    string $curves[];
+    string $first = sfMakeCurve(($flow + "ControlA"), ($x0 + $dx), ($y0 + $dy), $z0, ($x1 - $dx), ($y0 + $dy), $z0);
+    string $second = sfMakeCurve(($flow + "ControlB"), ($x0 + $dx), ($y1 - $dy), $z0, ($x1 - $dx), ($y1 - $dy), $z0);
+    if ($first != "") $curves[size($curves)] = $first;
+    if ($second != "") $curves[size($curves)] = $second;
+    return $curves;
+}
+
+proc string sfBuildLoft(string $flow, string $curves[])
+{
+    if (size($curves) < 2)
+        return "";
+    string $loft = "";
+    if (`exists loft`) {
+        string $made[];
+        catchQuiet($made = `loft $curves[0] $curves[1] -name ($flow + "Loft")`);
+        if (size($made) > 0)
+            $loft = $made[0];
+    }
+    return $loft;
+}
+
+proc string sfBuildRamp(string $flow)
+{
+    string $ramp = "";
+    if (`exists shadingNode`) {
+        string $made[];
+        catchQuiet($made = `shadingNode -asTexture ramp -name ($flow + "Ramp")`);
+        if (size($made) > 0)
+            $ramp = $made[0];
+    }
+    return $ramp;
+}
+
+proc string[] sfBuildResolutionPlanes(string $flow, string $surface, int $resolution)
+{
+    string $planes[];
+    if (!`exists nurbsPlane`)
+        return $planes;
+    float $b[] = sfBounds($surface);
+    int $count = ($resolution > 4) ? 2 : 1;
+    int $i = 1;
+    while ($i <= $count) {
+        string $plane = "";
+        string $made[];
+        catchQuiet($made = `nurbsPlane -name ($flow + "ResolutionPlane" + $i) -width (($b[3] - $b[0]) + 0.1) -lengthRatio 1`);
+        if (size($made) > 0)
+            $plane = $made[0];
+        if ($plane != "")
+            $planes[size($planes)] = $plane;
+        $i++;
+    }
+    return $planes;
+}
+
+proc string[] sfBuildManips(string $flow, string $surface)
+{
+    string $manips[];
+    float $b[] = sfBounds($surface);
+    float $x = ($b[0] + $b[3]) * 0.5;
+    float $y = ($b[1] + $b[4]) * 0.5;
+    float $z = ($b[2] + $b[5]) * 0.5;
+    string $made = "";
+    catchQuiet($made = `spaceLocator -name ($flow + "Manip") -position $x $y $z`);
+    string $made2 = "";
+    catchQuiet($made2 = `spaceLocator -name ($flow + "ManipGoal") -position $x $y ($z + 1)`);
+    if ($made != "") $manips[size($manips)] = $made;
+    if ($made2 != "") $manips[size($manips)] = $made2;
+    return $manips;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Creation
+
+global proc string main_flowAlongSurface(string $name, string $flowObject, string $existingParticleObject,
+    int $createParticleObject, float $lifespan, string $type, int $controlResolution, int $subControlResolution,
+    int $manipResolution, float $goalWeight, float $emitterRate, float $minAgeRatio, float $maxAgeRatio)
+{
+    if ($flowObject == "" || !`objExists $flowObject`) {
+        errorNotFlowObject($flowObject);
+        return "";
+    }
+    string $surface = sfActualSurface($flowObject);
+    if ($surface == "") {
+        errorNotFlowObject($flowObject);
+        return "";
+    }
+    string $flow = ($name == "") ? sfUnique("surfaceFlow1") : sfUnique($name);
+    catchQuiet(`createNode transform -n $flow -skipSelect`);
+    if (!`objExists $flow`) {
+        errorNotFlowObject($flowObject);
+        return "";
+    }
+    sfAddFlowAttributes($flow);
+    sfSetAttr($flow, "surfaceFlowTag", "surfaceFlow");
+    sfSetAttr($flow, "referenceSurface", $surface);
+    sfSetAttr($flow, "actualSurface", $surface);
+    sfSetAttr($flow, "flowType", $type);
+    sfSetAttr($flow, "controlResolution", $controlResolution);
+    sfSetAttr($flow, "subControlResolution", $subControlResolution);
+    sfSetAttr($flow, "manipResolution", $manipResolution);
+    sfSetAttr($flow, "lifespan", $lifespan);
+    sfSetAttr($flow, "goalWeight", $goalWeight);
+    sfSetAttr($flow, "emitterRate", $emitterRate);
+    sfSetAttr($flow, "minAgeRatio", $minAgeRatio);
+    sfSetAttr($flow, "maxAgeRatio", $maxAgeRatio);
+    sfSetAttr($flow, "createParticle", $createParticleObject);
+
+    string $particle = "";
+    if ($existingParticleObject != "" && `objExists $existingParticleObject`)
+        $particle = $existingParticleObject;
+    else if ($createParticleObject) {
+        string $made[];
+        catchQuiet($made = `particle -name ($flow + "Particles") -position 0 0 0`);
+        if (size($made) > 1)
+            $particle = $made[1];
+        else if (size($made) > 0)
+            $particle = $made[0];
+    }
+    if ($particle != "") {
+        if (`nodeType $particle` != "particle")
+            $particle = sfActualSurface($particle);
+        sfSetAttr($flow, "particleList", $particle);
+        if (`exists setParticleAttr`)
+            catchQuiet(`setParticleAttr -at lifespan $lifespan $particle`);
+    }
+
+    string $emitter = "";
+    if (`exists emitter`) {
+        string $emitted[];
+        catchQuiet($emitted = `emitter -type surf -name ($flow + "Emitter") -rate $emitterRate $surface`);
+        if (size($emitted) > 0)
+            $emitter = $emitted[size($emitted) - 1];
+        if ($emitter != "" && $particle != "") {
+            catchQuiet(`connectDynamic -emitters $emitter $particle`);
+            if (sfHasAttr($emitter, "rate"))
+                catchQuiet(`setAttr ($emitter + ".rate") $emitterRate`);
+        }
+        sfSetAttr($flow, "emitter", $emitter);
+    }
+
+    string $goal = "";
+    catchQuiet($goal = `spaceLocator -name ($flow + "Goal") -position 0 0 0`);
+    sfSetAttr($flow, "goal", $goal);
+
+    string $edges[] = sfBuildEdgeCurves($flow, $surface);
+    sfSetList($flow, "edgeCurves", $edges);
+    string $minCurves[] = sfBuildControlCurves($flow, $surface, 0);
+    string $maxCurves[] = sfBuildControlCurves($flow, $surface, 1);
+    sfSetList($flow, "minCurves", $minCurves);
+    sfSetList($flow, "maxCurves", $maxCurves);
+    if (size($minCurves) > 0 && size($maxCurves) > 0) {
+        string $loftCurves[] = { $minCurves[0], $maxCurves[0] };
+        string $loft = sfBuildLoft($flow, $loftCurves);
+        string $lofts[];
+        if ($loft != "")
+            $lofts[0] = $loft;
+        sfSetList($flow, "lofts", $lofts);
+    }
+    string $ramps[];
+    string $ramp = sfBuildRamp($flow);
+    if ($ramp != "")
+        $ramps[0] = $ramp;
+    sfSetList($flow, "ramps", $ramps);
+    string $planes[] = sfBuildResolutionPlanes($flow, $surface, $controlResolution);
+    sfSetList($flow, "resolutionPlanes", $planes);
+    string $manips[] = sfBuildManips($flow, $surface);
+    sfSetList($flow, "manips", $manips);
+
+    sfRegister($flow);
+    optionVar -stringValue (sfKey("lastFlow")) $flow;
+    return $flow;
+}
+
+global proc string[] main_flowAlongSurfaces(string $name, int $createParticle, float $lifespan,
+    int $createParticleForEachFlow, string $type, int $controlResolution, int $subControlResolution,
+    int $manipResolution, float $goalWeight, float $emitterRate, float $minAgeRatio, float $maxAgeRatio)
+{
+    string $surfaces[];
+    string $selected[];
+    catchQuiet($selected = `ls -sl`);
+    for ($object in $selected) {
+        string $surface = sfActualSurface($object);
+        if ($surface != "" && `objExists $surface`) {
+            string $typeName = "";
+            catchQuiet($typeName = `nodeType $surface`);
+            if ($typeName == "nurbsSurface")
+                $surfaces[size($surfaces)] = $surface;
+        }
+    }
+    if (size($surfaces) == 0) {
+        string $all[];
+        catchQuiet($all = `ls -type nurbsSurface`);
+        for ($surface in $all)
+            $surfaces[size($surfaces)] = $surface;
+    }
+    string $shared = "";
+    if ($createParticle && !$createParticleForEachFlow) {
+        string $made[];
+        catchQuiet($made = `particle -name (($name == "") ? "surfaceFlowParticles" : ($name + "Particles")) -position 0 0 0`);
+        if (size($made) > 1)
+            $shared = $made[1];
+    }
+    string $flows[];
+    int $i = 0;
+    for ($surface in $surfaces) {
+        string $flowName = ($name == "") ? "" : ($name + (($i == 0) ? "" : $i));
+        string $flow = main_flowAlongSurface($flowName, $surface, $shared, ($createParticle && $createParticleForEachFlow),
+            $lifespan, $type, $controlResolution, $subControlResolution, $manipResolution, $goalWeight,
+            $emitterRate, $minAgeRatio, $maxAgeRatio);
+        if ($flow != "")
+            $flows[size($flows)] = $flow;
+        $i++;
+    }
+    return $flows;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Queries
+
+global proc string main_surfaceFlowActualSurface(string $object)
+{
+    if (main_isSurfaceFlow($object))
+        return sfAttr($object, "actualSurface", sfAttr($object, "referenceSurface", ""));
+    return sfActualSurface($object);
+}
+
+global proc string main_surfaceFlowReferenceSurface(string $object)
+{
+    if (main_isSurfaceFlow($object))
+        return sfAttr($object, "referenceSurface", "");
+    return sfActualSurface($object);
+}
+
+global proc string[] main_surfaceFlowEdgeCurves(string $object)
+{
+    if (main_isSurfaceFlow($object))
+        return sfList($object, "edgeCurves");
+    return {};
+}
+
+global proc string[] main_surfaceFlowMinCurves(string $object)
+{
+    if (main_isSurfaceFlow($object))
+        return sfList($object, "minCurves");
+    return {};
+}
+
+global proc string[] main_surfaceFlowMaxCurves(string $object)
+{
+    if (main_isSurfaceFlow($object))
+        return sfList($object, "maxCurves");
+    return {};
+}
+
+global proc string[] main_surfaceFlowLofts(string $object)
+{
+    if (main_isSurfaceFlow($object))
+        return sfList($object, "lofts");
+    return {};
+}
+
+global proc string[] main_surfaceFlowRamps(string $object)
+{
+    if (main_isSurfaceFlow($object))
+        return sfList($object, "ramps");
+    return {};
+}
+
+global proc string[] main_surfaceFlowResolutionPlanes(string $object)
+{
+    if (main_isSurfaceFlow($object))
+        return sfList($object, "resolutionPlanes");
+    return {};
+}
+
+global proc string[] main_surfaceFlowManips(string $object)
+{
+    if (main_isSurfaceFlow($object))
+        return sfList($object, "manips");
+    return {};
+}
+
+global proc string main_surfaceFlowEmitter(string $object)
+{
+    if (main_isSurfaceFlow($object))
+        return sfAttr($object, "emitter", "");
+    return "";
+}
+
+global proc string main_surfaceFlowGoal(string $object)
+{
+    if (main_isSurfaceFlow($object))
+        return sfAttr($object, "goal", "");
+    return "";
+}
+
+global proc string[] main_surfaceFlowParticles(string $object)
+{
+    string $particles[];
+    if (!main_isSurfaceFlow($object))
+        return $particles;
+    string $text = sfAttr($object, "particleList", "");
+    if ($text != "")
+        tokenize $text "|" $particles;
+    return $particles;
+}
+
+global proc string[] main_selectedSurfaceFlows()
+{
+    string $flows[];
+    for ($object in `ls -sl`)
+        if (main_isSurfaceFlow($object))
+            $flows[size($flows)] = $object;
+    return $flows;
+}
+
+global proc string[] main_selectedSurfaceFlowsAndSurfaces()
+{
+    string $objects[];
+    for ($object in `ls -sl`) {
+        if (main_isSurfaceFlow($object) || main_surfaceFlowActualSurface($object) != "")
+            $objects[size($objects)] = $object;
+    }
+    return $objects;
+}
+
+global proc int main_isParticleInSurfaceFlow(string $object, string $particle)
+{
+    if (!main_isSurfaceFlow($object) || $particle == "")
+        return 0;
+    string $particles[] = main_surfaceFlowParticles($object);
+    for ($each in $particles) {
+        if ($each == $particle || `shortNameOf $each` == `shortNameOf $particle`)
+            return 1;
+    }
+    return 0;
+}
+
+global proc string[] main_surfaceFlowsDrivingParticle(string $particle)
+{
+    string $flows[];
+    for ($flow in sfFlows()) {
+        if (main_isParticleInSurfaceFlow($flow, $particle))
+            $flows[size($flows)] = $flow;
+    }
+    return $flows;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Removal
+
+global proc main_removeParticleFromSurfaceFlow(string $flow, string $particleShape)
+{
+    if (!main_isSurfaceFlow($flow))
+        return;
+    string $particles[] = main_surfaceFlowParticles($flow);
+    string $kept[];
+    for ($particle in $particles) {
+        if ($particle != $particleShape && `shortNameOf $particle` != `shortNameOf $particleShape`)
+            $kept[size($kept)] = $particle;
+    }
+    sfSetAttr($flow, "particleList", stringArrayToString($kept, "|"));
+}
+
+global proc main_removeParticlesFromSurfaceFlow(string $flow)
+{
+    if (!main_isSurfaceFlow($flow))
+        return;
+    string $particles[] = main_surfaceFlowParticles($flow);
+    string $emitter = main_surfaceFlowEmitter($flow);
+    for ($particle in $particles) {
+        if ($emitter != "")
+            catchQuiet(`connectDynamic -delete -emitters $emitter $particle`);
+    }
+    sfSetAttr($flow, "particleList", "");
+}
+
+global proc main_deleteSurfaceFlow(string $flow, int $deleteParticle)
+{
+    if (!main_isSurfaceFlow($flow))
+        return;
+    string $particles[] = main_surfaceFlowParticles($flow);
+    if ($deleteParticle) {
+        for ($particle in $particles)
+            if (`objExists $particle`)
+                catchQuiet(`delete $particle`);
+        string $goal = main_surfaceFlowGoal($flow);
+        if ($goal != "" && `objExists $goal`)
+            catchQuiet(`delete $goal`);
+    }
+    string $groups[] = { "edgeCurves", "minCurves", "maxCurves", "lofts", "ramps", "resolutionPlanes", "manips" };
+    for ($group in $groups) {
+        for ($node in sfList($flow, $group))
+            if (`objExists $node`)
+                catchQuiet(`delete $node`);
+    }
+    sfUnregister($flow);
+    if (`objExists $flow`)
+        catchQuiet(`delete $flow`);
+}
+
+global proc main_deleteSurfaceFlows(int $deleteFlow, int $deleteParticle)
+{
+    string $flows[] = main_selectedSurfaceFlows();
+    if (size($flows) == 0)
+        $flows = sfFlows();
+    for ($flow in $flows) {
+        if ($deleteFlow)
+            main_deleteSurfaceFlow($flow, $deleteParticle);
+        else if ($deleteParticle) {
+            string $particles[] = main_surfaceFlowParticles($flow);
+            for ($particle in $particles)
+                if (`objExists $particle`)
+                    catchQuiet(`delete $particle`);
+            sfSetAttr($flow, "particleList", "");
+        }
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Initialisation
+
+global proc includeSurfaceFlowGlobals()
+{
+    global string $gSurfaceFlowNodes[];
+    global string $gSurfaceFlowAll[];
+    global string $gSurfaceFlowSelected[];
+    string $keys[] = { "type", "createParticle", "controlResolution", "subControlResolution", "manipResolution",
+        "goalWeight", "emitterRate", "lifespan", "minAgeRatio", "maxAgeRatio" };
+    string $values[] = { "particle", "1", "20", "0", "2", "1", "1", "1", "0", "1" };
+    int $at = 0;
+    while ($at < size($keys)) {
+        string $key = sfKey($keys[$at]);
+        if (!`optionVar -exists $key`) {
+            if ($keys[$at] == "type")
+                optionVar -stringValue $key $values[$at];
+            else if ($keys[$at] == "controlResolution" || $keys[$at] == "subControlResolution" || $keys[$at] == "manipResolution" || $keys[$at] == "createParticle")
+                optionVar -intValue $key $values[$at];
+            else
+                optionVar -floatValue $key $values[$at];
+        }
+        $at++;
+    }
+    $gSurfaceFlowNodes = sfFlows();
+    $gSurfaceFlowAll = `ls -type nurbsSurface`;
+    $gSurfaceFlowSelected = main_selectedSurfaceFlows();
+}
