@@ -133,3 +133,16 @@ fn menu_set_prefs() {
         }
     }
 }
+
+#[test]
+fn dynamic_load() {
+    let mut c = Core::new();
+    // A library every Linux system has; elsewhere the error path is what is checked.
+    let lib = if cfg!(target_os = "linux") { "libm.so.6" } else if cfg!(target_os = "macos") { "libSystem.dylib" } else { "kernel32.dll" };
+    assert_eq!(ok(&mut c, &format!("dynamicLoad \"{lib}\";")), json!(true));
+    assert_eq!(ok(&mut c, "dynamicLoad -list;"), json!([lib]));
+    assert_eq!(ok(&mut c, &format!("dynamicLoad -unload \"{lib}\";")), json!(true));
+    assert_eq!(ok(&mut c, "dynamicLoad -q -list;"), json!([]));
+    assert!(c.mel_checked("dynamicLoad \"/no/such/library.so\";").is_err());
+    assert!(c.mel_checked("dynamicLoad -unload \"/no/such/library.so\";").is_err());
+}

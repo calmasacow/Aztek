@@ -5550,3 +5550,5 @@ scenes: the same picture but for line edges.
   interest, up direction, focal length and orthographic settings (-bookmarkType 0) or its 2D pan and zoom (1);
   -setView, -setCamera, -addBookmark and -removeBookmark (onto the camera's new bookmarks attribute). -animate is taken
   and the camera moves at once. The node's attribute names are Aztek's own; unchecked against the reference.
+- 03/12/2026: dynamicLoad: loads a shared library by path and keeps it loaded; -unload, -list. Unchecked against the
+  reference.

@@ -1,5 +1,5 @@
 //! Small system commands: hardware, mouse, multiTouch, outputWindow, setMenuMode, setStartupMessage, dynPref,
-//! binMembership, imfPlugins, mayaHasRenderSetup, whatsNewHighlight and menuSetPref. Each keeps its settings here for the session;
+//! binMembership, imfPlugins, mayaHasRenderSetup, whatsNewHighlight, menuSetPref and dynamicLoad. Each keeps its settings here for the session;
 //! dynPref's are kept between sessions in optionVars, a node's bins in its binMembership attribute.
 
 use std::sync::Mutex;
@@ -463,6 +463,34 @@ fn menu_set_pref(s: &mut Session, a: &Args) -> CmdResult {
     Ok(Value::Null)
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// dynamicLoad: shared libraries loaded into the program by path, kept loaded until unloaded.
+
+static LIBRARIES: Mutex<Vec<(String, libloading::Library)>> = Mutex::new(Vec::new());
+
+fn dynamic_load(_s: &mut Session, a: &Args) -> CmdResult {
+    let mut libs = LIBRARIES.lock().unwrap_or_else(|e| e.into_inner());
+    if a.bool("list") || (a.bool("query") && asked(a).iter().any(|q| q == "list")) {
+        return Ok(json!(libs.iter().map(|l| l.0.clone()).collect::<Vec<_>>()));
+    }
+    let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("dynamicLoad: name the library") };
+    if a.bool("unload") {
+        let before = libs.len();
+        libs.retain(|l| l.0 != path);
+        if libs.len() == before {
+            fail!("dynamicLoad: {path} isn't loaded");
+        }
+        return Ok(json!(true));
+    }
+    if libs.iter().any(|l| l.0 == path) {
+        return Ok(json!(true));
+    }
+    // SAFETY: loading a library runs its initialisers; the script asked for this library by path.
+    let lib = unsafe { libloading::Library::new(&path) }.map_err(|e| aztek_ops::CommandError::new(format!("dynamicLoad: can't load {path}: {e}")))?;
+    libs.push((path, lib));
+    Ok(json!(true))
+}
+
 pub fn register(s: &mut Session) {
     let b = ArgType::Bool;
     s.register(
@@ -556,5 +584,12 @@ pub fn register(s: &mut Session) {
             .flag(f("exists", "", b, "Whether sets are saved."))
             .flag(f("force", "f", b, "With -loadAll: sets already there take the saved menus."))
             .flag(f("version", "v", b, "The saved file's version.")),
+    );
+    s.register(
+        query_flags(CommandDef::new("dynamicLoad", "Loads a shared library into the program by its path, and keeps it loaded; -unload lets it go, -list (or -q -list) lists those loaded.", dynamic_load))
+            .undoable(false)
+            .positional("library")
+            .flag(f("list", "l", b, "The libraries loaded."))
+            .flag(f("unload", "u", b, "Let the library go.")),
     );
 }

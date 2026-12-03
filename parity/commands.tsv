@@ -299,7 +299,7 @@ dynGlobals	missing
 dynPaintEditor	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 dynParticleCtx	missing	
 dynPref	done	auto
-dynamicLoad	missing	
+dynamicLoad	done	auto
 editDisplayLayerGlobals	done	auto
 editDisplayLayerMembers	done	auto
 editMetadata	done	auto
