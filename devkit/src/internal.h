@@ -179,6 +179,8 @@ struct MeshData {
     std::map<std::string, std::vector<int64_t> > uvCornerMaps;
     std::map<std::string, std::vector<double> > uvValues;
     std::string currentUVSet;
+    std::vector<unsigned int> pinIds;
+    std::vector<double> pinData;
     std::map<int, std::vector<std::vector<int64_t> > > holes;
     MeshData();
     ~MeshData();
