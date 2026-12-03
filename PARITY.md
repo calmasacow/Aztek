@@ -5686,3 +5686,9 @@ scenes: the same picture but for line edges.
   menus, all toolbar groups and buttons, view mode, snapping, buffer curves, constrained drag, outliner pane size,
   retiming, sculpt-key button state and view state save. Implemented from the procedure names, signatures and the
   animCurveEditor/outlinerEditor public flags; the reference script was not opened, held or compared against.
+- 03/12/2026: filePathEditorWin (41 procedures): the File Path Editor window, its tree, selection, popup menus, and the
+  Repath, Replace String and Auto Resolve windows and previews. Paths come from file and psdFileTex textures, image
+  planes, audio nodes, Alembic nodes and the files the scene uses, and are written with setAttr; the recursive search
+  and replace scope (pathOnly, nameOnly, fullPath) are local. The tree groups the paths under one Files item rather
+  than by directory, references are listed but not rewritten, and the previews are text summaries. Unchecked against
+  the reference.
