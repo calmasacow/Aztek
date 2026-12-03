@@ -7281,7 +7281,7 @@ getCollisionObjects	string[]	string $particle	getCollisionObjects.mel	missing
 getComponentMask	string		getComponentMask.mel	missing	
 getComponentShader	string	string $component	getComponentShader.mel	done	scripts/others/getComponentShader.mel
 getConePaintValue	float	int $slot, int $index	conePaint.mel	missing	
-getConnectedFrameRange	string[]	string $fileName	spriteWizard.mel	missing	
+getConnectedFrameRange	string[]	string $fileName	spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 getConnectedShaders	string[]	string $object, int $parseFull	getConnectedShaders.mel	done	scripts/others/getConnectedShaders.mel
 GetControlSetForCharacter	string	string $pCharacter	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; uses the session map, or the one HIKControlSetNode when there is only one
 getCopyAnimCurveCommands	string[]	string $animCurve	getCopyAnimCurveCommands.mel	missing	
@@ -7553,7 +7553,7 @@ getSortedPassContributionMapList	string[]	string $layer	layerEditor.mel	partial	
 getSortedRenderPassTypeList	string[]	string $renderer	getSortedRenderPassTypeList.mel	missing	
 getSphereArrayPaintValue	float	int $slot, int $index	sphereArrayPaint.mel	missing	
 getSpherePaintValue	float	int $slot, int $index	spherePaint.mel	missing	
-getSpriteBaseFile			spriteWizard.mel	missing	
+getSpriteBaseFile			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 getStandardWindow	string[]	string $optionBoxTitle, int $numPages, string $options	getStandardWindow.mel	done	scripts/others/getStandardWindow.mel
 getStrokes	string[]	int $filter	getStrokes.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 getStrokeUVFromPoly	string	string $polyObj	getStrokes.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -8946,7 +8946,7 @@ initializeMayaNodeTypeInfo			renderCreateBarUI.mel	missing
 InitializeNewScene			InitializeNewScene.mel	missing	
 initializeOpenHyperGraphMode		string $type	initializeOpenHyperGraphMode.mel	missing	
 initializeSuitesInteractionModeSettings			createSuitesInteractionModeDialog.mel	missing	
-initializeWizardFromParticleShape		string $particle, string $newImage	spriteWizard.mel	missing	
+initializeWizardFromParticleShape		string $particle, string $newImage	spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 initialPluginLoad			initialPluginLoad.mel	missing	
 initialStatesCallback		string $parent, int $doIt	performInitialStates.mel	missing	
 initialStatesSetup		string $parent, int $forceFactorySettings	performInitialStates.mel	missing	
@@ -10398,12 +10398,12 @@ parentPreset		int $add, int $preserve	parentPreset.mel	done	scripts/others/paren
 parseLayerContMapIdent	string[]	string $ident	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 particleColorAddAttrCB		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 particleExpressionEditor		string $inAttrName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
-particleIsSelected	int		spriteWizard.mel	missing	
+particleIsSelected	int		spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 particleOpacityAddAttrCB		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 particleSelColorAttrCB			AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 particleSelColorShaderCB			AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 particleSetAddCheckboxes		string $windowName, string $objName, string $perObject, string $perParticle, string $boxName, string $boxNamePP	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
-particleSpriteFileTexture	string	string $particle	spriteWizard.mel	missing	
+particleSpriteFileTexture	string	string $particle	spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 particleToPoly			particleToPoly.mel	missing	
 partitionEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 passesTabCreateFullRenderPassesControls			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
@@ -12619,7 +12619,7 @@ resetRVExposureTogleState			colorManagementRenderViewUtilities.mel	done	scripts/
 resetRVGammaTogleState			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
 resetRVTogleStates			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
 resetSelectedTargetsWeight			createShapePanelMenu.mel	missing	
-resetSpriteSettings			spriteWizard.mel	missing	
+resetSpriteSettings			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 resetSubUIState		int $start, int $state	createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 resetUnitsToDefault			resetUnitsToDefault.mel	done	scripts/others/resetUnitsToDefault.mel
 resetUVEditorUIToDefault	int		texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
@@ -13919,9 +13919,9 @@ springUseRestLengthPSCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCr
 springUseStiffnessPSCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 spriteSmokeSetEmissionAttributes		string $emitterName, float $rate, float $spread, float $speed, float $directionX, float $directionY, float $directionZ	spriteSmoke.mel	missing	
 spriteSmokeSetTurbulenceAttributes		string $turbulenceName, float $magnitude, float $frequency, float $attenuation	spriteSmoke.mel	missing	
-spriteWizard		string $object, string $image	spriteWizard.mel	missing	
-spriteWizardMenu			spriteWizard.mel	missing	
-spriteWizardVisor		string $image	spriteWizard.mel	missing	
+spriteWizard		string $object, string $image	spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
+spriteWizardMenu			spriteWizard.mel	partial	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs; docs/SCRIPT_GAPS.md
+spriteWizardVisor		string $image	spriteWizard.mel	partial	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs; docs/SCRIPT_GAPS.md
 squareSrf4curves		int $ncurves, string $goToTool	squareSrfToolScript.mel	done	scripts/others/squareSrfToolScript.mel
 squareSrfAutoComplete		int $val, string $goToTool	squareSrfToolScript.mel	done	scripts/others/squareSrfToolScript.mel
 squareSrfPreset		int $doHistory, int $contType, int $numChecks, int $polys, int $rebuild1, int $rebuild2, int $rebuild3, int $rebuild4, int $useGlobal, float $globalTol, float $localTol	squareSrfPreset.mel	done	scripts/others/squareSrfPreset.mel
@@ -14151,11 +14151,11 @@ surfaceSamplingUpdateSearchOffset		int $target	performSurfaceSampling.mel	n/a	ou
 surfaceShatter	string[]	string $name, int $shradCount, int $exactCount, int $smoothing, int $triangulate, float $extrude, float $perturb, int $seedValue, int $original, string $postOperation, int $makeRigid, int $verbose	surfaceShatter.mel	missing	
 svgCreateTool			svgCreateTool.mel	missing	
 swapBlendShapeTargets	int	int $bsp, string $blendShapeNode, string $target1, string $target2	doBlendShape.mel	missing	
-swApplyContinueCallback			spriteWizard.mel	missing	
+swApplyContinueCallback			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 swapShotLeft		string $shot	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 swapShotRight		string $shot	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 swapShots		string $shot1, string $shot2	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
-swBackCallback			spriteWizard.mel	missing	
+swBackCallback			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 swBgImage_AddAttrs			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 swBgImage_AttrsExist	int		createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 swBgImage_EnableSepDepthUi		int $on	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -14166,7 +14166,7 @@ swBgImage_PromptForDepthFilename			createMayaSoftwareGlobalsTab.mel	n/a	out of s
 swBgImage_PromptForFilename			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 swBgImage_UiChanged		string $attr	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 swBgImage_UpdateUi			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-swCloseCallback			spriteWizard.mel	missing	
+swCloseCallback			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 sweepCallback		string $parent, int $doIt	performSweep.mel	missing	
 sweepSetup		string $parent, int $forceFactorySettings	performSweep.mel	missing	
 sweepVisibility		string $parent, int $vector, int $style, int $direction	performSweep.mel	missing	
@@ -14197,7 +14197,7 @@ switchTask		string $panel	relationshipEditor.mel	done	scripts/others/relationshi
 switchTextureDeformerVectorModeUI		string $nodeName	AEtextureDeformerTemplate.mel	missing	
 switchToStereoPanel		string $panel	buildStereoLookthruMenu.mel	missing	
 switchVisualMethod			performVisualizeMetadataOptions.mel	missing	
-swMoreHelpCallback			spriteWizard.mel	missing	
+swMoreHelpCallback			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 SymmetrizeUVBrushOptionsPopup			SymmetrizeUVBrushOptionsPopup.mel	missing	
 SymmetrizeUVBrushOptionValues		string $toolName	SymmetrizeUVBrushValues.mel	missing	
 SymmetrizeUVBrushProperties			SymmetrizeUVBrushProperties.mel	missing	
@@ -15097,7 +15097,7 @@ updateAllModelEditorsToShadingSetting		string $menu, string $ed	createModelPanel
 updateAnchorTextField		string $widgetLabel, string $container, string $publishName, string $publishNodeType	AEcontainerTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 updateAngleSelectConstraint		string $flag, string $parent, string $minSlider, string $maxSlider	polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 updateAnimatedDisplacement		string $obj, string $mesh, string $displacementInput	updateAnimatedDisplacement.mel	missing	
-updateAnimationApplyButton			spriteWizard.mel	missing	
+updateAnimationApplyButton			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 updateAnimImportOptionsEnable			animImportOptions.mel	missing	
 updateAnimLayerAddObjectsWidgetsCB			performAnimLayerAddObjects.mel	done	scripts/others/performAnimLayerAddObjects.mel
 updateAnimLayerEditor		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
@@ -15161,7 +15161,7 @@ updateCustomAnimLayerWeights		string $currentShot	sequencerUtils.mel	done	script
 updateCustomOptionVar		int $index, string $value	falloffUtility.mel	missing	
 updateCutViewButtonAnnotation		int $visible	playbackRange.mel	missing	
 updateCutViewVisibility			updateCutViewVisibility.mel	missing	
-updateCycleLength			spriteWizard.mel	missing	
+updateCycleLength			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 updateDecorationsGroup		string $modelEditor	updateModelPanelBar.mel	missing	
 updateDefaultInOutTangentsMenu		int $outTangent	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 updateDefaultInOutTangentsPopupMenu		int $outTangent	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
@@ -15227,7 +15227,7 @@ updateIkWorldUpObject		string $nodeName, string $plug, string $worldUpObjectCont
 updateImageWindow		int $reason	imageWindowPanel.mel	missing	
 updateImageWindowControls		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 updateInteractiveShadingOptions		string $procArgs[]	interactiveShadingOptions.mel	missing	
-updateInvertRampCheckbox			spriteWizard.mel	missing	
+updateInvertRampCheckbox			spriteWizard.mel	partial	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs; docs/SCRIPT_GAPS.md
 updateInvertViewNameStrMenu		string $viewNameStrAttr, string $menu	colorSpaceProcedures.mel	missing	
 updateIPR2dBlurOptionVar			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateIPRMemoryEstimate			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
@@ -15427,7 +15427,7 @@ updateScrollbarRange		string $scrollbar, string $sequenceEditor	sequenceEditorPa
 updateSculptTexture		string $sculpt	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt texture pipeline; a file texture is connected to the script plane shader
 updateSearchOptions		string $executer	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 updateSelConstField			commonSelectProperties.mel	missing	
-updateSelectedFileInfo			spriteWizard.mel	missing	
+updateSelectedFileInfo			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 updateSelectionIcons		string $selectMode	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 updateSelectionModeIcons			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 updateSelectionUI			SelectMenu.mel	missing	
@@ -15797,12 +15797,12 @@ wireRemoveSetup		string $parent, int $forceFactorySettings	performWireRemove.mel
 wireResetCallback		string $parent, int $doIt	performWireReset.mel	missing	
 wireResetSetup		string $parent, int $forceFactorySettings	performWireReset.mel	missing	
 wireValues		string $toolName	wireValues.mel	missing	
-wizardExampleWindowSelectAnimation			spriteWizard.mel	missing	
-wizardExampleWindowSelectCycle			spriteWizard.mel	missing	
-wizardExampleWindowSelectFileSelection			spriteWizard.mel	missing	
-wizardExampleWindowSelectImageSelection			spriteWizard.mel	missing	
-wizardExampleWindowSelectSummary			spriteWizard.mel	missing	
-wizardWindow		string $particle, string $newImage	spriteWizard.mel	missing	
+wizardExampleWindowSelectAnimation			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
+wizardExampleWindowSelectCycle			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
+wizardExampleWindowSelectFileSelection			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
+wizardExampleWindowSelectImageSelection			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
+wizardExampleWindowSelectSummary			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
+wizardWindow		string $particle, string $newImage	spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 workingMode		string $menuSet	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 workspaceLayoutOptions		string $workspaceName, string $menuName	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 worldUpTypeDimUI		string $nodeName	AEikHandleTemplate.mel	missing	
