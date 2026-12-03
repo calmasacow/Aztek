@@ -523,6 +523,9 @@ def _make_dag(type_name, name, parent):
 
 class MFnDagNode(MFnDependencyNode):
     kNextPos = 0xFF
+    kUseDefaultColor = 0
+    kUseIndexColor = 1
+    kUseRGBColor = 2
 
     def setObject(self, obj):
         if isinstance(obj, MDagPath):
@@ -653,9 +656,95 @@ class MFnDagNode(MFnDependencyNode):
     def isInstanceable(self):
         return _CBool(True)
 
+    # Object colour and drawing overrides. The attribute names are the reference's; the colour itself is an index into
+    # the eight user colours, or an RGB value when objectColorType says so. The Python 1.0 names sit on top of these.
+
+    def _attr(self, name):
+        return self._nm() + "." + name
+
+    def _get(self, name, default=0):
+        try:
+            return _cmds.getAttr(self._attr(name))
+        except RuntimeError:
+            return default
+
+    def _set(self, name, value):
+        _cmds.setAttr(self._attr(name), value)
+
+    def objectColorIndex(self):
+        return _CInt(self._get("objectColor"))
+
     @property
     def objectColor(self):
-        return 0
+        return _CInt(self.objectColorIndex())
+
+    def setObjectColor(self, color):
+        if isinstance(color, MColor):
+            _set_vec_attr(self._attr("objectColorRGB"), color)
+        else:
+            self._set("objectColor", int(color))
+        return self
+
+    def objectColorType(self):
+        return _CInt(self._get("useObjectColor"))
+
+    def setObjectColorType(self, type):
+        self._set("useObjectColor", int(type))
+        return self
+
+    def usingObjectColor(self):
+        return self.objectColorType() != self.kUseDefaultColor
+
+    def setUseObjectColor(self, useObjectColor):
+        return self.setObjectColorType(self.kUseIndexColor if useObjectColor else self.kUseDefaultColor)
+
+    def _colors(self):
+        return _api("dag.colors", id=self._id())
+
+    def hiliteColor(self):
+        return MColor(*self._colors()["hilite"])
+
+    def usingHiliteColor(self):
+        return bool(self._colors()["usingHilite"])
+
+    def dormantColor(self):
+        return MColor(*self._colors()["dormant"])
+
+    def activeColor(self):
+        return MColor(*self._colors()["active"])
+
+    def _override(self):
+        return _api("dag.override", id=self._id())
+
+    def drawOverrideEnabled(self):
+        return bool(self._override()["enabled"])
+
+    def drawOverrideIsReference(self):
+        o = self._override()
+        return bool(o["enabled"] and o["displayType"] == 2)
+
+    def drawOverrideIsTemplate(self):
+        o = self._override()
+        return bool(o["enabled"] and o["displayType"] == 1)
+
+    def drawOverrideColor(self):
+        o = self._override()
+        return (True, MColor(*o["color"])) if o["hasColor"] else (False, MColor())
+
+    def getConnectedSetsAndMembers(self, instanceNumber=0, renderableSetsOnly=False):
+        got = _api("dag.sets", id=self._id(), instance=int(instanceNumber), renderable=bool(renderableSetsOnly))
+        sets = MObjectArray()
+        comps = MObjectArray()
+        kinds = {"vertex": MFn.kMeshVertComponent, "edge": MFn.kMeshEdgeComponent, "face": MFn.kMeshPolygonComponent, "vtxFace": MFn.kMeshVtxFaceComponent}
+        for item in got:
+            sets.append(_node_object(item["set"]))
+            if item["kind"] is None:
+                comps.append(MObject())
+            elif item["kind"] in kinds:
+                comps.append(_component_object(kinds[item["kind"]], item["ids"]))
+            else:
+                comps.append(MObject())
+        return sets, comps
 
 
 # ---------------------------------------------------------------------------------------------------------------------

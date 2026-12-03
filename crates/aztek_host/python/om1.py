@@ -933,6 +933,19 @@ def _dag_set_intermediate(self, on):
     _om2.MFnDagNode.isIntermediateObject.fset(self, on)
 
 
+def _dag_draw_override_color(self, color=None):
+    ok, c = _om2.MFnDagNode.drawOverrideColor(self)
+    if ok and color is not None:
+        _copy(color, c)
+    return ok
+
+
+def _dag_members(self, instanceNumber, sets, comps, renderableSetsOnly=False):
+    s, c = _om2.MFnDagNode.getConnectedSetsAndMembers(self, instanceNumber, renderableSetsOnly)
+    _arr_fill(sets, s)
+    _arr_fill(comps, c)
+
+
 MFnDagNode = _v1(
     _om2.MFnDagNode,
     {
@@ -940,6 +953,11 @@ MFnDagNode = _v1(
         "getAllPaths": _dag_all_paths,
         "setObject": _status_of(_om2.MFnDagNode.setObject),
         "setIntermediateObject": _dag_set_intermediate,
+        "setObjectColor": _status_of(_om2.MFnDagNode.setObjectColor),
+        "setUseObjectColor": _status_of(_om2.MFnDagNode.setUseObjectColor),
+        "setObjectColorType": _status_of(_om2.MFnDagNode.setObjectColorType),
+        "drawOverrideColor": _dag_draw_override_color,
+        "getConnectedSetsAndMembers": _dag_members,
     },
 )
 
