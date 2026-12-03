@@ -26,7 +26,7 @@ proc float nurbsToPolyFactory(string $flag)
     return 0;
 }
 
-// Aztek has no nurbsToPolygonsPref yet. Until it does, the controls show the factory values and nothing is kept.
+// Without nurbsToPolygonsPref the controls show the factory values and nothing is kept.
 proc int nurbsToPolyHasPrefs()
 {
     return `exists nurbsToPolygonsPref`;

@@ -5398,3 +5398,9 @@ scenes: the same picture but for line edges.
   selection with the settings given; findAnimCurves (the curves on a selection connection's objects),
   getConnectedShaders and getComponentShader. Not checked against the reference: what getConnectedShaders' parseFull
   does (taken here as counting face assignments too).
+- 03/12/2026: offsetCurvePreset ($curvePartial and $normal taken and not used), offsetSurfacePreset,
+  projectTangentPreset, pointCurveConstraintPreset and nurbsToPolyPreset (attaching merges within 0.1), which run the
+  command on the selection with the settings given; projectTangentSetOptionVars, projectCurveSetOptionVars and
+  pointCurveConstraintSetOptionVars, which the perform procedures now use; nurbsRatioConvert, plugMultiAttrs, and
+  nurbsToPolyVisibility, which switches the NURBS to Polygons option box's pages. Not checked against the reference:
+  nurbsRatioConvert's direction of $isCalcRatio, and the merge tolerance nurbsToPolyPreset uses.

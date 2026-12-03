@@ -3,7 +3,7 @@
 // are four buttons over two radio groups sharing one choice; each shows its own page of controls through
 // nurbsToPolyVisibility.
 
-// The tessellation format the preferences hold, 1 (standard fit) while Aztek doesn't have nurbsToPolygonsPref.
+// The tessellation format the preferences hold, 1 (standard fit) when there are none.
 proc int ntpaPrefFormat()
 {
     if (!`exists nurbsToPolygonsPref`)
@@ -42,7 +42,7 @@ global proc nurbsToPolyAddOptions(string $parent)
         setUITemplate -pushTemplate DefaultTemplate;
     setParent $parent;
 
-    // Aztek doesn't have nurbsToPolyVisibility yet; the buttons call it only once it's there.
+    // The buttons switch the pages through nurbsToPolyVisibility.
     string $visibility = "if (`exists nurbsToPolyVisibility`) nurbsToPolyVisibility \"" + $parent + "\" ";
 
     checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Attach multiple output meshes"

@@ -3,22 +3,16 @@
 // option box keeps in an optionVar. $action is 0 to constrain and return the command, 1 for the option box, 2 to only
 // return the command.
 
-proc performPointCurveConstraint_options(int $force)
-{
-    optionVar -init $force -category "Modeling.Curves.Curve Points Constraint"
-        -fv pointCurveConstraintWeight 1.0;
-}
-
 proc string performPointCurveConstraint_command()
 {
-    performPointCurveConstraint_options(0);
+    pointCurveConstraintSetOptionVars(0);
     return "pointCurveConstraint -constructionHistory 1 -replaceOriginal 1 -weight "
         + `optionVar -query pointCurveConstraintWeight`;
 }
 
 global proc pointCurveConstraintSetup(string $parent, int $forceFactorySettings)
 {
-    performPointCurveConstraint_options($forceFactorySettings);
+    pointCurveConstraintSetOptionVars($forceFactorySettings);
     setParent $parent;
     floatSliderGrp -edit -value `optionVar -query pointCurveConstraintWeight` pointCurveConstraintWeightControl;
 }
