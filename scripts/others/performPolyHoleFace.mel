@@ -1,0 +1,60 @@
+// performPolyHoleFace: marks the selected faces of a mesh as holes in the faces around them (polyHole -assignHole 1),
+// or takes the mark off (-assignHole 0), as the option box says; the choice is kept in an optionVar. With
+// $showOptionBox the option box opens instead. Returns the command.
+
+proc performPolyHoleFace_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Hole"
+        -iv polyHoleAssign 1;
+}
+
+global proc polyHoleSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyHoleFace_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query polyHoleAssign` ? 1 : 2) polyHoleAssignRadio;
+}
+
+// Keeps the option box's choice and runs it.
+global proc polyHoleCallback(string $parent)
+{
+    setParent $parent;
+    optionVar -intValue polyHoleAssign (`radioButtonGrp -query -select polyHoleAssignRadio` == 1);
+    performPolyHoleFace 0;
+}
+
+proc performPolyHoleFace_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyHoleOptions`;
+    radioButtonGrp -label "Faces:" -numberOfRadioButtons 2 -labelArray2 "Make holes" "Remove holes" polyHoleAssignRadio;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Apply" -command ("polyHoleCallback " + $parent) (getOptionBoxApplyBtn());
+    button -edit -command ("polyHoleCallback " + $parent + "; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("polyHoleSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Hole Options");
+    setOptionBoxHelpTag("PolyHole");
+    polyHoleSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performPolyHoleFace(int $showOptionBox)
+{
+    if ($showOptionBox) {
+        performPolyHoleFace_optionBox();
+        return "";
+    }
+    performPolyHoleFace_options(0);
+    string $cmd = "polyHole -assignHole " + `optionVar -query polyHoleAssign`;
+    string $faces[] = `filterExpand -selectionMask 34 -expand 0`;
+    if (!size($faces))
+        error "Select the faces to make holes of.";
+    evalEcho ($cmd + " " + stringArrayToString($faces, " "));
+    return $cmd;
+}

@@ -1,0 +1,72 @@
+// performPolyBoolean: Mesh > Booleans > Union, Difference and Intersection: polyCBoolOp combines the selected meshes,
+// the later ones joined to, taken from or met with the first, by the operation and classification of the option box,
+// kept in optionVars. $option: 0 runs on the selection and returns the command, 1 opens the option box, 2 only
+// returns the command.
+
+proc performPolyBoolean_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Booleans"
+        -iv polyBooleanOperation 1
+        -iv polyBooleanClassification 1;
+}
+
+global proc performPolyBooleanSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyBoolean_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query polyBooleanOperation` polyBooleanOperationRadio;
+    radioButtonGrp -edit -select `optionVar -query polyBooleanClassification` polyBooleanClassificationRadio;
+}
+
+global proc performPolyBooleanCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyBooleanOperation `radioButtonGrp -query -select polyBooleanOperationRadio`;
+    optionVar -intValue polyBooleanClassification `radioButtonGrp -query -select polyBooleanClassificationRadio`;
+    if ($doIt) {
+        performPolyBoolean 0;
+        addToRecentCommandQueue "performPolyBoolean 0" "PolyBoolean";
+    }
+}
+
+proc performPolyBoolean_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyBooleanOptions`;
+    radioButtonGrp -label "Operation:" -numberOfRadioButtons 3 -labelArray3 "Union" "Difference" "Intersection"
+        polyBooleanOperationRadio;
+    radioButtonGrp -label "Classification:" -numberOfRadioButtons 2 -labelArray2 "Edge" "Normal"
+        polyBooleanClassificationRadio;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Apply" -command ("performPolyBooleanCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyBooleanCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyBooleanSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Boolean Options");
+    setOptionBoxHelpTag("PolyBoolean");
+    performPolyBooleanSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performPolyBoolean(int $option)
+{
+    if ($option == 1) {
+        performPolyBoolean_optionBox();
+        return "";
+    }
+    performPolyBoolean_options(0);
+    string $cmd = "polyCBoolOp -operation " + `optionVar -query polyBooleanOperation`
+        + " -classification " + `optionVar -query polyBooleanClassification`;
+    if ($option == 0) {
+        string $meshes[] = `filterExpand -selectionMask 12 -expand 1`;
+        if (size($meshes) < 2)
+            error "Select two or more meshes to combine.";
+        evalEcho ($cmd + " " + stringArrayToString($meshes, " "));
+    }
+    return $cmd;
+}

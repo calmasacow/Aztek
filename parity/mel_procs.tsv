@@ -10886,9 +10886,9 @@ performPolyAverageVertexSetup		string $parent, int $forceFactorySettings	perform
 performPolyBevel	string	int $option	performPolyBevel.mel	done	scripts/others/performPolyBevel.mel
 performPolyBevelCallback		string $parent, int $doIt	performPolyBevel.mel	done	scripts/others/performPolyBevel.mel
 performPolyBevelSetup		string $parent, int $forceFactorySettings	performPolyBevel.mel	done	scripts/others/performPolyBevel.mel
-performPolyBoolean	string	int $option	performPolyBoolean.mel	missing	
-performPolyBooleanCallback		string $parent, int $doIt	performPolyBoolean.mel	missing	
-performPolyBooleanSetup		string $parent, int $forceFactorySettings	performPolyBoolean.mel	missing	
+performPolyBoolean	string	int $option	performPolyBoolean.mel	done	scripts/others/performPolyBoolean.mel
+performPolyBooleanCallback		string $parent, int $doIt	performPolyBoolean.mel	done	scripts/others/performPolyBoolean.mel
+performPolyBooleanSetup		string $parent, int $forceFactorySettings	performPolyBoolean.mel	done	scripts/others/performPolyBoolean.mel
 performPolyBridgeEdge	string	int $option	performPolyBridgeEdge.mel	done	scripts/others/performPolyBridgeEdge.mel
 performPolyBridgeEdgeCallback		string $parent, int $doIt	performPolyBridgeEdge.mel	done	scripts/others/performPolyBridgeEdge.mel
 performPolyBridgeEdgeSetup		string $parent, int $forceFactorySettings	performPolyBridgeEdge.mel	done	scripts/others/performPolyBridgeEdge.mel
@@ -10942,7 +10942,7 @@ performPolyForceUVArgList	string	string $version, string $args[], string $uvSetN
 performPolyGear	string	int $action	performPolyGear.mel	missing	
 performPolyGridUV	string	int $action	performPolyGridUV.mel	missing	
 performPolyGridUV_changePreset			performPolyGridUV.mel	missing	
-performPolyHoleFace	string	int $showOptionBox	performPolyHoleFace.mel	missing	
+performPolyHoleFace	string	int $showOptionBox	performPolyHoleFace.mel	done	scripts/others/performPolyHoleFace.mel
 performPolyLayoutUV	string	int $option	performPolyLayoutUV.mel	done	scripts/others/performPolyLayoutUV.mel
 performPolyLayoutUVCallback		string $parent, int $doIt	performPolyLayoutUV.mel	done	scripts/others/performPolyLayoutUV.mel
 performPolyLayoutUVDirectional	string	int $action	performPolyLayoutUVDirectional.mel	missing	
@@ -11045,9 +11045,9 @@ performPolySuperShape	string	string $type, int $action	performPolySuperShape.mel
 performPolyToCurve	string	int $option	performPolyToCurve.mel	missing	
 performPolyToCurveCallback		string $parent, int $doIt	performPolyToCurve.mel	missing	
 performPolyToCurveSetup		string $parent, int $forceFactorySettings	performPolyToCurve.mel	missing	
-performPolyTransfer	string	int $option	performPolyTransfer.mel	missing	
-performPolyTransferCallback		string $parent, int $doIt	performPolyTransfer.mel	missing	
-performPolyTransferSetup		string $parent, int $forceFactSettings	performPolyTransfer.mel	missing	
+performPolyTransfer	string	int $option	performPolyTransfer.mel	done	scripts/others/performPolyTransfer.mel
+performPolyTransferCallback		string $parent, int $doIt	performPolyTransfer.mel	done	scripts/others/performPolyTransfer.mel
+performPolyTransferSetup		string $parent, int $forceFactSettings	performPolyTransfer.mel	done	scripts/others/performPolyTransfer.mel
 performPolyUnpinSelectionUV			performPolyUnpinSelectionUV.mel	done	scripts/others/performPolyUnpinSelectionUV.mel
 performPolyUnsmooth	string	int $option	performPolyUnsmooth.mel	done	scripts/others/performPolyUnsmooth.mel
 performPolyUnsmoothCallback		string $parent, int $doIt	performPolyUnsmooth.mel	done	scripts/others/performPolyUnsmooth.mel
@@ -11536,8 +11536,8 @@ polygonUVsMenuItemToShelf	string	string $item	PolyTextureMenu.mel	missing
 polyGridUV		int $gridU, int $gridV, int $toCenters	polyGridUV.mel	missing	
 polyGridUVCallback		string $parent, int $doIt	performPolyGridUV.mel	missing	
 polyGridUVSetup		string $parent, int $forceFactorySettings	performPolyGridUV.mel	missing	
-polyHoleCallback		string $parent	performPolyHoleFace.mel	missing	
-polyHoleSetup		string $parent, int $forceFactorySettings	performPolyHoleFace.mel	missing	
+polyHoleCallback		string $parent	performPolyHoleFace.mel	done	scripts/others/performPolyHoleFace.mel
+polyHoleSetup		string $parent, int $forceFactorySettings	performPolyHoleFace.mel	done	scripts/others/performPolyHoleFace.mel
 polyIcosahedron	int	float $len	polyIcosahedron.mel	done	scripts/others/polyIcosahedron.mel
 polyLaunchPaintReduceTool			polyLaunchPaintReduceTool.mel	missing	
 polyLayoutEnablePlacement		int $val, string $prefix	performPolyLayoutUV.mel	missing	

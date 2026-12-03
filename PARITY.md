@@ -5304,3 +5304,7 @@ scenes: the same picture but for line edges.
   filters' live preview procedures (the Preview Init, Enable, Disable, Update and ToolActive ones). Not checked
   against the reference: the optionVar names, defaults (peak remover threshold 0.5) and layouts; the option boxes are
   not checked in a running window.
+- 03/12/2026: performPolyBoolean (onto polyCBoolOp, operation and classification), performPolyHoleFace (polyHole
+  -assignHole on the selected faces, making or removing holes) and performPolyTransfer (onto polyTransfer from the
+  second selected mesh) with their option boxes. Not checked against the reference: what Hole's option box offers,
+  the optionVar names, defaults and layouts; the option boxes are not checked in a running window.
