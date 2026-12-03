@@ -1,0 +1,75 @@
+// performCreateUVSet: UV Sets > Create Empty UV Set: polyUVSet -create adds an empty UV set of the given name to each
+// selected mesh. The name is kept in an optionVar. $version 1 reads $args as {action}: 0 creates the set, 1 opens the
+// option box, 2 only returns the command. A $uvSetName other than "" is used in place of the stored name.
+
+proc performCreateUVSet_options(int $force)
+{
+    optionVar -init $force -category "UV.UV Sets.Create Empty UV Set"
+        -sv createUVSetName "uvSet1";
+}
+
+proc string[] performCreateUVSet_meshes()
+{
+    string $meshes[] = `ls -selection -objectsOnly -dag -type mesh -noIntermediate`;
+    if (!size($meshes))
+        error "Select the meshes to give the UV set.";
+    return $meshes;
+}
+
+global proc performCreateUVSetSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateUVSet_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query createUVSetName` createUVSetNameField;
+}
+
+global proc performCreateUVSetCallback(string $parent, int $doIt, string $selectCmd)
+{
+    setParent $parent;
+    optionVar -stringValue createUVSetName `textFieldGrp -query -text createUVSetNameField`;
+    if ($doIt) {
+        performCreateUVSet("1", {"0"}, "");
+        if ($selectCmd != "")
+            eval $selectCmd;
+    }
+}
+
+proc performCreateUVSet_optionBox(string $selectCmd)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true createUVSetOptions`;
+    textFieldGrp -label "UV set name:" createUVSetNameField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $tail = " \"" + encodeString($selectCmd) + "\"";
+    button -edit -label "Create" -command ("performCreateUVSetCallback " + $parent + " 1" + $tail) (getOptionBoxApplyBtn());
+    button -edit -command ("performCreateUVSetCallback " + $parent + " 0" + $tail + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("performCreateUVSetSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Create Empty UV Set Options");
+    setOptionBoxHelpTag("CreateUVSet");
+    performCreateUVSetSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performCreateUVSet(string $version, string $args[], string $uvSetName)
+{
+    int $action = size($args) ? (int)$args[0] : 0;
+    if ($action == 1) {
+        performCreateUVSet_optionBox("");
+        return "";
+    }
+    performCreateUVSet_options(0);
+    string $name = $uvSetName != "" ? $uvSetName : `optionVar -query createUVSetName`;
+    string $cmd = "polyUVSet -create -uvSet \"" + $name + "\"";
+    if ($action == 0) {
+        for ($mesh in performCreateUVSet_meshes())
+            evalEcho ($cmd + " " + $mesh);
+    }
+    return $cmd;
+}

@@ -5215,3 +5215,7 @@ scenes: the same picture but for line edges.
   geomToBBox), and performDeleteExpressions with deleteExpressionsSetup, deleteExpressionsCallback and
   deleteExpressionsWidgetsEnable (the selected objects' expressions or every one). The optionVar names and defaults
   are Aztek's own, not checked against the reference; the option boxes are not checked in a running window.
+- 03/12/2026: performCreateUVSet, performCopyCurrentUVSet and performCreateColorSet with their option boxes, and
+  performDeleteCurrentUVSet (which keeps a mesh's only UV set), onto polyUVSet and polyColorSet. The argument list is
+  taken as {action}; that, the optionVar names and the defaults are Aztek's own, not checked against the reference; the
+  option boxes are not checked in a running window.

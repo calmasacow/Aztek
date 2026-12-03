@@ -10593,9 +10593,9 @@ performConvertSolidBackModeCB			performConvertSolidTx.mel	n/a	out of scope (CLAU
 performConvertSolidTx	string	int $action	performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 performConvertSolidTxBakeLtCB			performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 performConvertSolidTxUvRangeCB			performConvertSolidTx.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-performCopyCurrentUVSet	string	string $version, string $args[], string $uvSetName	performCopyCurrentUVSet.mel	missing	
-performCopyCurrentUVSetCallback		string $parent, int $doIt, string $selectCmd	performCopyCurrentUVSet.mel	missing	
-performCopyCurrentUVSetSetup		string $parent, int $forceFactorySettings	performCopyCurrentUVSet.mel	missing	
+performCopyCurrentUVSet	string	string $version, string $args[], string $uvSetName	performCopyCurrentUVSet.mel	done	scripts/others/performCopyCurrentUVSet.mel
+performCopyCurrentUVSetCallback		string $parent, int $doIt, string $selectCmd	performCopyCurrentUVSet.mel	done	scripts/others/performCopyCurrentUVSet.mel
+performCopyCurrentUVSetSetup		string $parent, int $forceFactorySettings	performCopyCurrentUVSet.mel	done	scripts/others/performCopyCurrentUVSet.mel
 performCopyKey	string	int $action, string $selectionConnection	performCopyKey.mel	done	scripts/others/performCopyKey.mel
 performCopyKeyArgList	string	string $version, string $args[]	performCopyKeyArgList.mel	done	scripts/others/performCopyKeyArgList.mel
 performCopySkinWeights	string	int $action	performCopySkinWeights.mel	done	scripts/others/performCopySkinWeights.mel
@@ -10607,9 +10607,9 @@ performCreateCharacter	string	int $action	performCreateCharacter.mel	missing
 performCreateClip	string	int $action	performCreateClip.mel	missing	
 performCreateClipGhost		string $clips[]	performCreateClipGhost.mel	missing	
 performCreateClipTimeWarp	string	int $action, string $clipEd	performCreateClipTimeWarp.mel	missing	
-performCreateColorSet	string	string $version, string $args[], string $ColorSetName	performCreateColorSet.mel	missing	
-performCreateColorSetCallback		string $parent, int $doIt, string $selectCmd	performCreateColorSet.mel	missing	
-performCreateColorSetSetup		string $parent, int $forceFactorySettings	performCreateColorSet.mel	missing	
+performCreateColorSet	string	string $version, string $args[], string $ColorSetName	performCreateColorSet.mel	done	scripts/others/performCreateColorSet.mel
+performCreateColorSetCallback		string $parent, int $doIt, string $selectCmd	performCreateColorSet.mel	done	scripts/others/performCreateColorSet.mel
+performCreateColorSetSetup		string $parent, int $forceFactorySettings	performCreateColorSet.mel	done	scripts/others/performCreateColorSet.mel
 performCreateComponentNConstraint	string	int $action	performCreateComponentNConstraint.mel	missing	
 performCreateComponentNConstraintCallback		string $parent, int $doIt	performCreateComponentNConstraint.mel	missing	
 performCreateComponentNConstraintSetup		string $parent, int $forceFactorySettings	performCreateComponentNConstraint.mel	missing	
@@ -10646,9 +10646,9 @@ performCreateSet	string	int $action	performCreateSet.mel	done	scripts/others/per
 performCreateShot	string	int $action	performCreateShot.mel	missing	
 performCreateShrinkWrap	string	int $action	performCreateShrinkWrap.mel	missing	
 performCreateSubcharacter	string	int $action	performCreateSubcharacter.mel	missing	
-performCreateUVSet	string	string $version, string $args[], string $uvSetName	performCreateUVSet.mel	missing	
-performCreateUVSetCallback		string $parent, int $doIt, string $selectCmd	performCreateUVSet.mel	missing	
-performCreateUVSetSetup		string $parent, int $forceFactorySettings	performCreateUVSet.mel	missing	
+performCreateUVSet	string	string $version, string $args[], string $uvSetName	performCreateUVSet.mel	done	scripts/others/performCreateUVSet.mel
+performCreateUVSetCallback		string $parent, int $doIt, string $selectCmd	performCreateUVSet.mel	done	scripts/others/performCreateUVSet.mel
+performCreateUVSetSetup		string $parent, int $forceFactorySettings	performCreateUVSet.mel	done	scripts/others/performCreateUVSet.mel
 performCreateWake	string	int $action	performCreateWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performCreateWrap	string	int $action	performCreateWrap.mel	missing	
 performCurlCurves	string	int $action	performCurlCurves.mel	missing	
@@ -10658,7 +10658,7 @@ performCutCurve	string	int $action, string $goToTool	performCutCurve.mel	missing
 performCutKey	string	int $action, string $selectionConnection	performCutKey.mel	done	scripts/others/performCutKey.mel
 performCutKeyArgList	string	string $version, string $args[]	performCutKeyArgList.mel	done	scripts/others/performCutKeyArgList.mel
 performDeleteChannels	string	int $action	performDeleteChannels.mel	done	scripts/others/performDeleteChannels.mel
-performDeleteCurrentUVSet	string	int $option	performDeleteCurrentUVSet.mel	missing	
+performDeleteCurrentUVSet	string	int $option	performDeleteCurrentUVSet.mel	done	scripts/others/performDeleteCurrentUVSet.mel
 performDeleteExpressions	string	int $action	performDeleteExpressions.mel	done	scripts/others/performDeleteExpressions.mel
 performDeleteFluidCache	string	int $action	performDeleteFluidCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performDeleteFluidCacheFrames	string	int $action	performDeleteFluidCacheFrames.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
