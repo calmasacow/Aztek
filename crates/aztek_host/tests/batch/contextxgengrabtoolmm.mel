@@ -1,0 +1,23 @@
+// contextXGenGrabToolMM through the bundled script, with no display: toggles, choices and menu.
+
+source contextXGenGrabToolMM;
+
+xgmToggleGrabEnableCollide();
+xgmToggleGrabEnableRootToTipFalloff();
+xgmToggleGrabFalloffColor();
+xgmToggleGrabFilterBackfaces();
+xgmToggleGrabInvertFrozenEffect();
+xgmToggleGrabLockLength();
+xgmToggleGrabPreselectionHighlight();
+xgmToggleGrabShowFrozen();
+xgmSwitchGrabFallOffType("screen");
+window grabBatchWin;
+columnLayout grabBatchLayout;
+contextXGenGrabToolMM();
+if (!`popupMenu -exists xgmGrabToolMM`)
+    error "The Grab menu was not made.";
+if (`popupMenu -query -numberOfItems xgmGrabToolMM` < 9)
+    error "The Grab menu is too short.";
+contextXGenGrabToolMM();
+
+deleteUI -window grabBatchWin;
