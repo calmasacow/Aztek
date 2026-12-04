@@ -1,0 +1,123 @@
+// MEdit and the attribute add/remove edit it describes.
+
+#include "internal.h"
+
+#include <string>
+
+namespace az {
+
+struct EditState {
+    MEdit::EditType type = MEdit::kNullEdit;
+    std::string text;
+    bool applied = false;
+    bool failed = false;
+    bool topLevel = true;
+    const MPxEditData* editData = 0;
+};
+
+} // namespace
+
+namespace {
+
+az::EditState* stateOf(const void* state) { return static_cast<az::EditState*>(const_cast<void*>(state)); }
+
+} // namespace
+
+MEdit::MEdit(const void* edit, int editType) : state_(new az::EditState) {
+    stateOf(state_)->type = static_cast<EditType>(editType);
+}
+
+MEdit::MEdit(EditType type) : state_(new az::EditState) { stateOf(state_)->type = type; }
+
+MEdit::~MEdit() { delete stateOf(state_); }
+
+MEdit::EditType MEdit::editType(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return state_ ? stateOf(state_)->type : kNullEdit;
+}
+
+MString MEdit::getString(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return state_ ? MString(stateOf(state_)->text.c_str()) : MString();
+}
+
+bool MEdit::isApplied(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return state_ && stateOf(state_)->applied;
+}
+
+bool MEdit::isFailed(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return state_ && stateOf(state_)->failed;
+}
+
+bool MEdit::isTopLevel(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return !state_ || stateOf(state_)->topLevel;
+}
+
+MStatus MEdit::setApplied(bool isApplied) {
+    if (state_) stateOf(state_)->applied = isApplied;
+    return MS::kSuccess;
+}
+
+MStatus MEdit::setFailed(bool failed) {
+    if (state_) stateOf(state_)->failed = failed;
+    return MS::kSuccess;
+}
+
+bool MEdit::hasEditData() const { return state_ && stateOf(state_)->editData != 0; }
+
+bool MEdit::matches(const MPxEditData* editData) const {
+    return state_ && stateOf(state_)->editData && stateOf(state_)->editData == editData;
+}
+
+const char* MEdit::className() { return "MEdit"; }
+
+void MEdit::azSetString(const MString& text) {
+    if (state_) stateOf(state_)->text = text.asChar();
+}
+
+void MEdit::azSetTopLevel(bool topLevel) {
+    if (state_) stateOf(state_)->topLevel = topLevel;
+}
+
+void MEdit::azSetEditData(const MPxEditData* editData) {
+    if (state_) stateOf(state_)->editData = editData;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MAddRemoveAttrEdit
+
+MAddRemoveAttrEdit::MAddRemoveAttrEdit(const void* edit, int editType, bool isAdd)
+    : MEdit(edit, editType), added_(isAdd) {}
+
+MAddRemoveAttrEdit::MAddRemoveAttrEdit(const MObject& node, const MString& attributeName, bool isAttributeAdded)
+    : MEdit(kAddRemoveAttrEdit), node_(node), attributeName_(attributeName), added_(isAttributeAdded) {}
+
+MAddRemoveAttrEdit::~MAddRemoveAttrEdit() {}
+
+MObject MAddRemoveAttrEdit::node(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return node_;
+}
+
+MString MAddRemoveAttrEdit::attributeName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return attributeName_;
+}
+
+MString MAddRemoveAttrEdit::nodeName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    if (node_.isNull()) return MString();
+    return MFnDependencyNode(node_).name();
+}
+
+bool MAddRemoveAttrEdit::isAttributeAdded() const { return added_; }
+
+MEdit::EditType MAddRemoveAttrEdit::editType(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return kAddRemoveAttrEdit;
+}
+
+const char* MAddRemoveAttrEdit::className() { return "MAddRemoveAttrEdit"; }

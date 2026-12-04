@@ -1,0 +1,72 @@
+// fileListViewer: the obsolete file-reference list window. The reference keeps these entry points for old scenes and
+// scripts; they no longer open a viewer, and the export helper reports that it accepted the request. The current
+// Reference Editor is the replacement.
+
+proc _fileListViewerObsolete()
+{
+    optionVar -intValue fileListViewerObsoleteCalls (`optionVar -exists fileListViewerObsoleteCalls` ? `optionVar -query fileListViewerObsoleteCalls` + 1 : 1);
+}
+
+global proc refreshViewCallback()
+{
+    _fileListViewerObsolete();
+}
+
+global proc fileSelected()
+{
+    _fileListViewerObsolete();
+}
+
+global proc activateCallback()
+{
+    _fileListViewerObsolete();
+}
+
+global proc deactivateCallback()
+{
+    _fileListViewerObsolete();
+}
+
+global proc selectCallback()
+{
+    _fileListViewerObsolete();
+}
+
+global proc moveToCallback()
+{
+    _fileListViewerObsolete();
+}
+
+global proc removeCallback()
+{
+    _fileListViewerObsolete();
+}
+
+global proc createReference()
+{
+    _fileListViewerObsolete();
+}
+
+global proc importReference()
+{
+    _fileListViewerObsolete();
+}
+
+global proc int doExportAsReference(string $theFile, string $fileType)
+{
+    optionVar -stringValue fileListViewerExportFile $theFile;
+    optionVar -stringValue fileListViewerExportType $fileType;
+    _fileListViewerObsolete();
+    return true;
+}
+
+global proc exportAsReference()
+{
+    _fileListViewerObsolete();
+}
+
+global proc fileListViewer()
+{
+    _fileListViewerObsolete();
+    warning "The file list viewer is obsolete; use the Reference Editor instead.";
+}

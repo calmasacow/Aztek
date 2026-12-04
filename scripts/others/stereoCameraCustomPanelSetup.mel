@@ -1,0 +1,122 @@
+// stereoCameraCustomPanelSetup: the scripted Stereo panel type and its callbacks. The host has no stereo camera view
+// command, so the panel type and state are registered through the scripted-panel commands and the editor state is kept
+// in optionVars when the view command is absent.
+
+global string $gStereoPerspPanelConfig = "";
+global string $gStereoOutlinerPerspPanelConfig = "";
+
+global proc stereoCameraCustomPanelType()
+{
+    if (`scriptedPanelType -exists Stereo`) {
+        scriptedPanelType -edit -createCallback stereoCameraCreateCallback -initCallback stereoCameraInitCallback
+            -addCallback stereoCameraAddCallback -removeCallback stereoCameraRemoveCallback
+            -deleteCallback stereoCameraDeleteCallback -saveStateCallback stereoCameraSaveStateCallback Stereo;
+    } else {
+        scriptedPanelType -createCallback stereoCameraCreateCallback -initCallback stereoCameraInitCallback
+            -addCallback stereoCameraAddCallback -removeCallback stereoCameraRemoveCallback
+            -deleteCallback stereoCameraDeleteCallback -saveStateCallback stereoCameraSaveStateCallback
+            -customView true -unique true -retainOnFileOpen true Stereo;
+    }
+}
+
+global proc stereoCameraCustomPanelTypeClear()
+{
+    if (`scriptedPanelType -exists Stereo`)
+        scriptedPanelType -edit -createCallback "" -initCallback "" -addCallback "" -removeCallback ""
+            -deleteCallback "" -saveStateCallback "" Stereo;
+}
+
+proc stereoEditor(string $panelName)
+{
+    return ($panelName + "Editor");
+}
+
+global proc scriptedPanelRunTimeCmd(string $rootCmd, string $currentPanel)
+{
+    if ($currentPanel == "" || !`scriptedPanel -exists $currentPanel`)
+        return;
+    if (`scriptedPanel -query -type $currentPanel` != "Stereo")
+        return;
+    catchQuiet(evalEcho($rootCmd + " " + stereoEditor($currentPanel)));
+}
+
+global proc stereoCameraCustomPanelSetup(string $panelName)
+{
+    global string $gStereoPerspPanelConfig;
+    global string $gStereoOutlinerPerspPanelConfig;
+    stereoCameraCustomPanelType();
+    if ($panelName == "")
+        $panelName = "StereoPanel";
+    optionVar -stringValue stereoCameraPanelName $panelName;
+    if (!`scriptedPanel -exists $panelName`)
+        catchQuiet(`scriptedPanel -unParent -type Stereo -label "Stereo" $panelName`);
+    if (`scriptedPanel -exists $panelName`)
+        optionVar -stringValue stereoCameraPanelState "ready";
+    else
+        optionVar -stringValue stereoCameraPanelState "fallback";
+    if ($gStereoPerspPanelConfig == "")
+        $gStereoPerspPanelConfig = "StereoPersp";
+    if ($gStereoOutlinerPerspPanelConfig == "")
+        $gStereoOutlinerPerspPanelConfig = "StereoPerspOutliner";
+}
+
+global proc stereoCameraCustomPanelCleanup()
+{
+    global string $gStereoPerspPanelConfig;
+    global string $gStereoOutlinerPerspPanelConfig;
+    if (`scriptedPanel -exists StereoPanel`)
+        catchQuiet(`deleteUI -panel StereoPanel`);
+    stereoCameraCustomPanelTypeClear();
+    $gStereoPerspPanelConfig = "";
+    $gStereoOutlinerPerspPanelConfig = "";
+    optionVar -stringValue stereoCameraPanelState "cleaned";
+}
+
+global proc stereoCameraCreateCallback(string $panelName)
+{
+    string $editor = stereoEditor($panelName);
+    if (`exists stereoCameraView`)
+        catchQuiet(`stereoCameraView -unParent $editor`);
+    else
+        optionVar -stringValue stereoCameraEditorName $editor;
+}
+
+global proc stereoCameraInitCallback(string $panelName)
+{
+    stereoCameraCustomPanelSetup($panelName);
+}
+
+global proc stereoCameraAddCallback(string $panelName)
+{
+    string $editor = stereoEditor($panelName);
+    optionVar -stringValue stereoCameraEditorName $editor;
+    if (`exists createModelEditorMenu` && `exists panel`)
+        catchQuiet(`createModelEditorMenu $panelName $editor`);
+    if (`exists stereoMenuCallback`)
+        catchQuiet(`stereoMenuCallback $panelName $editor`);
+}
+
+global proc stereoCameraRemoveCallback(string $panelName)
+{
+    if (`exists stereoCameraView`)
+        catchQuiet(`stereoCameraView -edit -unParent (stereoEditor($panelName))`);
+    optionVar -stringValue stereoCameraEditorName "";
+}
+
+global proc stereoCameraDeleteCallback(string $panelName) {}
+
+global proc stereoMenuCallback(string $parent, string $editor)
+{
+    optionVar -stringValue stereoCameraMenuParent $parent;
+    optionVar -stringValue stereoCameraMenuEditor $editor;
+}
+
+global proc string stereoCameraSaveStateCallback(string $panelName)
+{
+    string $state = "";
+    if (`exists stereoCameraView`)
+        catchQuiet($state = `stereoCameraView -query -stateString (stereoEditor($panelName))`);
+    if ($state == "")
+        $state = `optionVar -query stereoCameraEditorState 2>/dev/null`;
+    return ("{ string $s = \"" + `encodeString $state` + "\"; }");
+}
