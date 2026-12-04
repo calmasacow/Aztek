@@ -2,8 +2,18 @@
 #pragma once
 #include "viewport.h"
 #include "anim.h"
+#include "gpu.h"
 
 class MPxEditData;
+
+// A custom cache rule filter: decides whether an evaluation node matches a caching rule.
+class MPxCacheConfigRuleFilter {
+public:
+    virtual ~MPxCacheConfigRuleFilter();
+    virtual void preRulesExecution();
+    virtual void postRulesExecution();
+    virtual bool isMatch(const MEvaluationNode& evalNode);
+};
 class MPxAssembly;
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -151,6 +161,7 @@ public:
     virtual MVector rotatePivotTranslation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0) const;
     virtual MStatus setRotatePivotTranslation(const MVector& v, MSpace::Space space = MSpace::kTransform);
     virtual MQuaternion rotateOrientation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0) const;
+    virtual MQuaternion preRotation() const;
     virtual MStatus setRotateOrientation(const MQuaternion& q, MSpace::Space space = MSpace::kTransform, bool balance = true);
     virtual MStatus setRotateOrientation(const MEulerRotation& e, MSpace::Space space = MSpace::kTransform, bool balance = true);
     MTransformationMatrix asTransformationMatrix() const;
@@ -170,6 +181,20 @@ protected:
     MVector scalePivotTranslationValue;
     MPoint rotatePivotValue;
     MVector rotatePivotTranslationValue;
+};
+
+// A transformation matrix that carries a separate pre-rotation.
+class MPxTransformationMatrixPreRotation : public MPxTransformationMatrix {
+public:
+    MPxTransformationMatrixPreRotation();
+    MPxTransformationMatrixPreRotation(const MTransformationMatrix& xform);
+    MPxTransformationMatrixPreRotation(const MPxTransformationMatrixPreRotation& other);
+    MPxTransformationMatrixPreRotation(const MMatrix& matrix);
+    ~MPxTransformationMatrixPreRotation() override;
+    virtual MQuaternion preRotation() const;
+
+private:
+    MQuaternion preRotation_;
 };
 
 class MPxTransform : public MPxNode {

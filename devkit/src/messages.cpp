@@ -488,6 +488,17 @@ MCallbackId MLockMessage::setPlugLockQueryCallback(MObject&, MLockPlugEventFunct
     return azNewId();
 }
 const char* MLockMessage::className() { return "MLockMessage"; }
+MCallbackId MObjectSetMessage::addSetMembersModifiedCallback(MObject&, MMessage::MNodeFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+const char* MObjectSetMessage::className() { return "MObjectSetMessage"; }
+
+MCallbackId MPaintMessage::addVertexColorCallback(MPathObjectPlugColorsFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+const char* MPaintMessage::className() { return "MPaintMessage"; }
 
 MStatus MMessage::removeCallback(MCallbackId id) {
     Reg* r = 0;
