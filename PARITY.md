@@ -5947,6 +5947,8 @@ scenes: the same picture but for line edges.
   instancer and render-cache controls; the dynamic-attribute option menus and the dispatcher are here. 21 procedures are
   done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no particle instancer or particle
   render cache command, so those controls keep their state in optionVars. Unchecked against the reference.
+- 03/12/2026: colorSpaceProcedures' getInputColorSpaceNames reads the current config's input spaces through
+  colorManagementPrefs. The controls and callbacks remain.
 - 03/12/2026: bpUpdateValues (23 procedures): the Blue Pencil drawing option callbacks. The per-tool values, the draw
   colour, the current tool and its visibility, the ghost previous/next switches, frames and colours, the retime range,
   the move-to-next-frame switch and the backward/forward retime actions are here, with the optionVars holding the state.
