@@ -374,6 +374,37 @@ public:
     static MObject nodeBoundingBox, nodeBoundingBoxMin, nodeBoundingBoxMax, nodeBoundingBoxSize;
 };
 
+// The phong values a material override gives the viewport. Only values; nothing draws with them yet.
+class MaterialInputData {
+public:
+    float shininess;
+    MColor ambient;
+    MColor diffuse;
+    MColor emission;
+    MColor specular;
+    bool hasTransparency;
+};
+
+// A plug-in's override of a shader's viewport material. A derived class answers the dirty, texture and material
+// computations; the base keeps the node and the material kind.
+class MPxMaterialInformation {
+public:
+    enum MaterialType { kSimpleMaterial = 0, kTexture, kOverrideDraw };
+
+    MPxMaterialInformation(MObject& materialNode);
+    virtual ~MPxMaterialInformation();
+    bool useMaterialAsTexture();
+    virtual bool materialInfoIsDirty(const MPlug& plug) = 0;
+    virtual bool connectAsTexture(const MPlug& plug) = 0;
+    virtual bool textureDisconnected(const MPlug& plug) = 0;
+    virtual bool computeMaterial(MaterialInputData& data) = 0;
+
+protected:
+    MPxMaterialInformation();
+    MObject fMaterialNode;
+    MaterialType fMaterialType;
+};
+
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
 class MPxSurfaceShapeUI {
 public:

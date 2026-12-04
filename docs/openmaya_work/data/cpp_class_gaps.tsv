@@ -213,7 +213,7 @@ MPxGeometryData	missing class	12	0	12	(whole class)		14	14
 MPxGeometryIterator	missing class	21	0	21	(whole class)		22	22
 MPxImageFile	missing class	6	0	6	(whole class)		6	6
 MPxImagePlane	missing class	9	0	9	(whole class)		9	9
-MPxMaterialInformation	missing class	7	0	7	(whole class)		7	7
+MPxMaterialInformation	present	7	7	0		7	0
 MPxMayaAsciiFilter	missing class	6	0	6	(whole class)		6	6
 MPxMayaAsciiFilterOutput	missing class	1	0	1	(whole class)		1	1
 MPxMotionPathNode	missing class	11	0	11	(whole class)		11	11
