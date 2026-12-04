@@ -1,0 +1,23 @@
+// contextXGenFreezeToolMM through the bundled script, with no display: toggles, choices and menu.
+
+source contextXGenFreezeToolMM;
+
+xgmInvertFrozen();
+xgmToggleFreezeFilterBackfaces();
+xgmToggleFreezePreselectionHighlight();
+xgmToggleFreezeShowFrozen();
+xgmToggleFreezeUnfreeze();
+xgmUnfreezeAll();
+xgmSwitchFreezeBrushMode(1);
+xgmSwitchFreezeFallOffType("screen");
+xgmSwitchFreezeOperation(1);
+window freezeBatchWin;
+columnLayout freezeBatchLayout;
+contextXGenFreezeToolMM();
+if (!`popupMenu -exists xgmFreezeToolMM`)
+    error "The Freeze menu was not made.";
+if (`popupMenu -query -numberOfItems xgmFreezeToolMM` < 9)
+    error "The Freeze menu is too short.";
+contextXGenFreezeToolMM();
+
+deleteUI -window freezeBatchWin;

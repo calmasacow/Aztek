@@ -1,0 +1,145 @@
+// manipScaleProperties: the scale tool's property sheet and menus. Snap mode, transform constraint and custom orient
+// axes are kept in option variables, and the scale context is updated when it is present.
+
+global string $currManipScalePropertiesCtx = "Scale";
+
+proc _manipScaleClear(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    else if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+}
+
+proc _manipScaleItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command $command;
+}
+
+global proc manipScaleBuildAxisMenu(string $menu)
+{
+    _manipScaleClear($menu);
+    _manipScaleItem($menu, "Object", "if (`exists manipScaleContext`) manipScaleContext -edit -mode 0 $currManipScalePropertiesCtx;");
+    _manipScaleItem($menu, "World", "if (`exists manipScaleContext`) manipScaleContext -edit -mode 2 $currManipScalePropertiesCtx;");
+    _manipScaleItem($menu, "Local", "if (`exists manipScaleContext`) manipScaleContext -edit -mode 1 $currManipScalePropertiesCtx;");
+    _manipScaleItem($menu, "Normal", "if (`exists manipScaleContext`) manipScaleContext -edit -mode 3 $currManipScalePropertiesCtx;");
+    _manipScaleItem($menu, "Along Rotation Axis", "if (`exists manipScaleContext`) manipScaleContext -edit -mode 4 $currManipScalePropertiesCtx;");
+    _manipScaleItem($menu, "Custom Axis Orientation", "if (`exists manipScaleContext`) manipScaleContext -edit -mode 6 $currManipScalePropertiesCtx;");
+}
+
+global proc manipScaleBuildOrientMenu(string $menu)
+{
+    _manipScaleClear($menu);
+    _manipScaleItem($menu, "Object", "if (`exists manipScaleOrient`) manipScaleOrient 5;");
+    _manipScaleItem($menu, "Component", "if (`exists manipScaleOrient`) manipScaleOrient 4;");
+    _manipScaleItem($menu, "Vertex", "if (`exists manipScaleOrient`) manipScaleOrient 1;");
+    _manipScaleItem($menu, "Edge", "if (`exists manipScaleOrient`) manipScaleOrient 2;");
+    _manipScaleItem($menu, "Face", "if (`exists manipScaleOrient`) manipScaleOrient 3;");
+    _manipScaleItem($menu, "Reset Orientation", "if (`exists manipScaleOrient`) manipScaleOrient 0;");
+}
+
+global proc int manipScaleGetSnapMode()
+{
+    int $mode = 0;
+    catchQuiet($mode = `optionVar -query manipScaleSnapMode`);
+    return $mode;
+}
+
+global proc manipScaleSetSnapMode(int $mode)
+{
+    if ($mode < 0 || $mode > 2)
+        $mode = 0;
+    if ($mode != 0)
+        optionVar -intValue manipScalePrevSnapMode $mode;
+    optionVar -intValue manipScaleSnapMode $mode;
+    if (`exists manipScaleContext`) {
+        if ($mode == 0)
+            catchQuiet(`manipScaleContext -edit -snap 0 $currManipScalePropertiesCtx`);
+        else if ($mode == 1)
+            catchQuiet(`manipScaleContext -edit -snap 1 -snapRelative 1 $currManipScalePropertiesCtx`);
+        else
+            catchQuiet(`manipScaleContext -edit -snap 1 -snapRelative 0 $currManipScalePropertiesCtx`);
+    }
+}
+
+global proc manipScaleToggleSnapMode()
+{
+    int $mode = manipScaleGetSnapMode();
+    if ($mode == 0) {
+        int $previous = 1;
+        catchQuiet($previous = `optionVar -query manipScalePrevSnapMode`);
+        manipScaleSetSnapMode($previous);
+    } else
+        manipScaleSetSnapMode(0);
+}
+
+global proc manipScaleBuildSnapMenu(string $menu)
+{
+    _manipScaleClear($menu);
+    _manipScaleItem($menu, "Off", "manipScaleSetSnapMode 0");
+    _manipScaleItem($menu, "Relative", "manipScaleSetSnapMode 1");
+    _manipScaleItem($menu, "Absolute", "manipScaleSetSnapMode 2");
+}
+
+global proc manipScaleSetXformConstraint(string $mode)
+{
+    if ($mode != "none")
+        optionVar -stringValue manipScalePrevXformConstraint $mode;
+    optionVar -stringValue manipScaleXformConstraint $mode;
+    if (`exists setXformConstraint`)
+        catchQuiet(`setXformConstraint $mode`);
+}
+
+global proc manipScaleToggleXformConstraint()
+{
+    string $mode = "none";
+    catchQuiet($mode = `optionVar -query manipScaleXformConstraint`);
+    if ($mode == "none") {
+        string $previous = "surface";
+        catchQuiet($previous = `optionVar -query manipScalePrevXformConstraint`);
+        manipScaleSetXformConstraint($previous);
+    } else
+        manipScaleSetXformConstraint("none");
+}
+
+global proc manipScaleBuildXformConstraintMenu(string $menu)
+{
+    _manipScaleClear($menu);
+    _manipScaleItem($menu, "None", "manipScaleSetXformConstraint none");
+    _manipScaleItem($menu, "Edge", "manipScaleSetXformConstraint edge");
+    _manipScaleItem($menu, "Surface", "manipScaleSetXformConstraint surface");
+}
+
+global proc scaleOrientAxesChanged(int $i, float $value)
+{
+    optionVar -floatValue ("manipScaleOrientAxis" + $i) (deg_to_rad($value));
+    if (`exists manipScaleContext`) {
+        float $axes[] = {0, 0, 0};
+        for ($axis = 0; $axis < 3; ++$axis)
+            catchQuiet($axes[$axis] = `optionVar -query ("manipScaleOrientAxis" + $axis)`);
+        $axes[$i] = deg_to_rad($value);
+        catchQuiet(`manipScaleContext -edit -mode 6 -orientAxes $axes[0] $axes[1] $axes[2] $currManipScalePropertiesCtx`);
+    }
+}
+
+global proc manipScaleProperties()
+{
+    optionVar -intValue manipScalePropertiesBuilt 1;
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    if ($parent == "")
+        $parent = `setParent -query`;
+    setParent $parent;
+    string $layout = `columnLayout -adjustableColumn true manipScalePropertiesLayout`;
+    setParent $layout;
+    text -label "Scale Settings";
+    textField -editable false -width 190 manipScaleAxisField;
+    floatField -value 0 -changeCommand "scaleOrientAxesChanged 0 #1" manipScaleOrientFieldX;
+    floatField -value 0 -changeCommand "scaleOrientAxesChanged 1 #1" manipScaleOrientFieldY;
+    floatField -value 0 -changeCommand "scaleOrientAxesChanged 2 #1" manipScaleOrientFieldZ;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Snap Pivot Position" manipScaleSnapPivot;
+    setParent ..;
+    optionVar -stringValue manipScalePropertiesLayout $layout;
+}
