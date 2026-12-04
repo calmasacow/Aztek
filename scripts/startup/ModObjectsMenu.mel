@@ -1,0 +1,100 @@
+// ModObjectsMenu: the Modify > Objects menu. It holds the transform tools, the default object manipulator, make-live
+// and the object-level operations, and updates the live and IK entries from the scene each time it opens.
+
+proc _modObjectsItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command $command;
+}
+
+proc string _modObjectsSub(string $menu, string $label, string $name)
+{
+    setParent -menu $menu;
+    menuItem -label $label -subMenu true -tearOff true -allowOptionBoxes true $name;
+    return $name;
+}
+
+proc string _modObjectsTool(string $command)
+{
+    if (`exists $command` || `runTimeCommand -exists $command`)
+        return $command + ";";
+    return "warning \"The " + $command + " command is not in this build.\";";
+}
+
+proc _modObjectsLiveLabel(string $menu)
+{
+    if (!`menuItem -exists liveItem`)
+        return;
+    int $geometry = 0, $live = 0;
+    catchQuiet($geometry = size(`ls -geometry`));
+    catchQuiet($live = size(`ls -live`));
+    if ($geometry == 0 || $live == 0)
+        menuItem -edit -label "Make Live" liveItem;
+    else if (size(`ls -selection`) == 0)
+        menuItem -edit -label "Make Not Live" liveItem;
+    else
+        menuItem -edit -label "Make Live" liveItem;
+}
+
+global proc updateModObjectsMenu(string $parent)
+{
+    setParent -menu $parent;
+    _modObjectsLiveLabel($parent);
+
+    if (`menuItem -exists iksolverOnOff` && `exists ikSystem`) {
+        int $solving = 0;
+        catchQuiet($solving = `ikSystem -query -solve`);
+        menuItem -edit -checkBox $solving iksolverOnOff;
+    }
+
+    if (`menuItem -exists TypeManipulatorMenuItem` && `exists pluginInfo`) {
+        int $loaded = 0;
+        catchQuiet($loaded = `pluginInfo -query -loaded "Type"`);
+        menuItem -edit -enable $loaded TypeManipulatorMenuItem;
+    }
+}
+
+global proc ModObjectsMenu(string $parent)
+{
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0) {
+        updateModObjectsMenu($parent);
+        return;
+    }
+
+    setParent -menu $parent;
+    menuItem -divider true;
+
+    string $tools = _modObjectsSub($parent, "Transformation Tools", "modObjectsTransformMenu");
+    setParent -menu $tools;
+    _modObjectsItem($tools, "Move Tool", _modObjectsTool("MoveTool"));
+    _modObjectsItem($tools, "Rotate Tool", _modObjectsTool("RotateTool"));
+    _modObjectsItem($tools, "Scale Tool", _modObjectsTool("ScaleTool"));
+    _modObjectsItem($tools, "Universal Manipulator", _modObjectsTool("UniversalManip"));
+    _modObjectsItem($tools, "Move Normal Tool", _modObjectsTool("MoveNormalTool"));
+    _modObjectsItem($tools, "Show Manipulator Tool", _modObjectsTool("ShowManipulatorTool"));
+
+    setParent -menu $parent;
+    string $defaults = _modObjectsSub($parent, "Default Object Manipulator", "modObjectsDefaultManipMenu");
+    setParent -menu $defaults;
+    _modObjectsItem($defaults, "None", "if (`exists SetDefaultManipNone`) SetDefaultManipNone;");
+    _modObjectsItem($defaults, "Move", "if (`exists SetDefaultManipMove`) SetDefaultManipMove;");
+    _modObjectsItem($defaults, "Rotate", "if (`exists SetDefaultManipRotate`) SetDefaultManipRotate;");
+    _modObjectsItem($defaults, "Scale", "if (`exists SetDefaultManipScale`) SetDefaultManipScale;");
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    menuItem -label "Make Live" -command "if (`exists makeLive`) makeLive; else warning \"The makeLive command is not in this build.\";" liveItem;
+    menuItem -label "No Longer Live" -command "if (`exists makeLive`) catchQuiet(`makeLive -unlive`); else warning \"The makeLive command is not in this build.\";";
+    menuItem -label "IK Solver" -checkBox false -command "if (`exists ikSystem`) ikSystem -edit -solve (!`ikSystem -query -solve`);" iksolverOnOff;
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    menuItem -label "Edit Polygon Type" -enable false -command "if (`exists EditPolygonType`) EditPolygonType;" TypeManipulatorMenuItem;
+    _modObjectsItem($parent, "Freeze Transformations", "if (`exists freeze`) freeze;");
+    _modObjectsItem($parent, "Reset Transformations", "if (`exists makeIdentity`) makeIdentity -apply true -t 1 -r 1 -s 1;");
+    _modObjectsItem($parent, "Center Pivot", "if (`exists CenterPivot`) CenterPivot;");
+    _modObjectsItem($parent, "Modify Pivot", "if (`exists xform`) xform -ws -piv 0 0 0;");
+
+    updateModObjectsMenu($parent);
+}
