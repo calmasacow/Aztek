@@ -5833,3 +5833,111 @@ scenes: the same picture but for line edges.
   polySelectBorderShell selects the UV shells of the selected components, or with 1 their border UVs. Whether the
   reference's polySelectBorderShell also works on edges and faces in the viewport, rather than on UVs, is unchecked.
   Test: `crates/aztek_host/tests/procs_03_12_select_shell.rs`.
+- 03/12/2026: dynCreateLayout: every Dynamics option-box layout: Air, Collision, Constraint, Drag, Emitter and
+  nEmitter, Goal, Gravity, Newton, NSoft, Particle Instancer, Particle Render Cache, Radial, Rigid, Soft, Spring,
+  Turbulence, Uniform, Volume Axis and Vortex, with their field and option callbacks, the emitter and spring option
+  choices and the instancer object-list and dynamic-attribute helpers. The controls write the optionVars
+  performDynamics reads, and no dynamics command is invented. Tests are
+  `crates/aztek_host/tests/procs_dyn_create_layout.rs` and the batch script
+  `crates/aztek_host/tests/batch/dyn_create_layout.mel`. Unchecked against the reference.
+- 03/12/2026: dynApplyCallback's emitter callbacks now tell the Create form from the Emit from Object form: the
+  option-box layout records the flag it was built with, and doDynEmitCallback passes it to performDynamics. The four
+  rows that were partial for this reason are done. This follows #428 without reopening it.
+- 03/12/2026: blindDataEditor (85 procedures): the Blind Data Editor. Templates, descriptors, apply and query are kept in
+  session arrays over blindDataType, polyBlindData and polyQueryBlindData; the editor window, template/descriptor/query/
+  view-selected lists, presets, masks and context help are MEL. The host stores numeric blind data only and has no
+  false-colour blind-data shader, ranged attribute, paint tool or reference preset/template file format, so the apply,
+  query/colour, preset and query-colour rows are partial with optionVars, MEL lists and text export standing in.
+  Unchecked against the reference.
+- 03/12/2026: hyperShadePanel (119 procedures): the Hypershade panel. The panel lifecycle, browser and create bar, scene
+  and disk tabs, work-area node editor, property editor, source viewer, create/edit/display/tab/bookmark/help menus,
+  filters, selection and node callbacks, creation of materials, textures, utilities and lights, graph framing and
+  network commands, display toggles, shader ball environment editor and menus, lookdev and colour-management state and
+  the detached editor windows are here. 101 procedures are done. Eighteen are partial for host reasons recorded in
+  docs/SCRIPT_GAPS.md: the Node Editor has no merge/opaque/relationship display, form panes are not script-resizable,
+  there is no shader source compiler or fragment store, there is no node texture editor, four detached editors have no
+  host window command, and the native Material Viewer does not expose its renderer or geometry. Unchecked against the
+  reference.
+- 03/12/2026: includeSurfaceFlowGlobals (26 procedures): the Surface Flow creator, its pieces and queries. A flow is a
+  transform of its own naming the reference and actual surfaces, particles, emitter, goal, edge/min/max curves, loft,
+  ramp, resolution planes and manipulators; flow creation, multiple surfaces and shared or per-flow particles, the
+  particle and flow queries, selected-flow helpers, flow/particle removal and the defaults are here. 22 procedures are
+  done. Four are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no surfaceFlow command, so the
+  flow is a transform network, the goal is a locator, and the manipulators are locators. Unchecked against the
+  reference.
+- 03/12/2026: AEfileTemplate: the file and movie texture Attribute Editor page: file name and browser, colour space,
+  filter and frame extension, the colour balance, effects and 2D placement sections, the elliptical filter menu, the
+  UV tiling mode and tile controls, reload, view and edit actions and the checks the page makes. The file node's own
+  attributes carry the name, colour space, filter and frame state; the host has no explicit UV tile, proxy-quality,
+  hardware-cycling or auto-convert attributes, so 11 of the 37 ledger rows are partial and keep that state in
+  optionVars. Tests are `crates/aztek_host/tests/procs_ae_file_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_file_template.mel`. Unchecked against the reference.
+- 03/12/2026: AEmeshTemplate (46 procedures): the polygon mesh Attribute Editor template. The mesh, tangent-space,
+  smooth-mesh, displacement and mesh-component sections; the display colour channel and RGBA controls; the tangent-space
+  menus and callback; the smooth-mesh global, custom and map-border controls, warnings and enable state; the
+  displacement controls; the mesh display/topology checks and the template's custom entries are here. 35 procedures are
+  done. Eleven are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the native Attribute Editor draws its own
+  page, and the mesh node lacks the display colour, tangent-space, displacement and smooth-draw-type attributes, so that
+  state is kept in optionVars. Unchecked against the reference.
+- 03/12/2026: AEsculptTemplate (34 procedures): the sculpt deformer Attribute Editor template. The sculpt and advanced
+  sections, the max-displacement and advanced attribute controls, the sculpt-mode and inside-mode queries, the
+  visualizer mesh/shader, paint target, texture update and script-job bookkeeping, the callbacks, safe delete and debug
+  state are here. 19 procedures are done. Fifteen are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the
+  native Attribute Editor draws its own page, and the host has no textured-sculpt visualizer, texture pipeline or paint
+  context, so a script plane/shader and optionVars stand in. Unchecked against the reference.
+- 03/12/2026: AEnClothTemplate (32 procedures): the cloth Attribute Editor template. The cloth, collision, dynamic
+  property, force-field, pressure and quality sections; the generic map field and replace controls; the per-attribute
+  map callbacks for bend, stretch, compression, collision, mass, drag, friction, thickness and the rest; the section
+  enable states and thickness/input-attract/pressure updates are here. 8 procedures are done. Twenty-four are partial
+  for host reasons recorded in docs/SCRIPT_GAPS.md: the native Attribute Editor draws its own page, and the cloth node
+  has no per-attribute map inputs or pressure attribute, so those names and values are kept in optionVars.
+  Unchecked against the reference.
+- 03/12/2026: AEcameraTemplateCommon (33 procedures): the shared camera Attribute Editor page. The camera, frustum,
+  film-back, depth-of-field, output, environment, special-effects, display, movement and orthographic sections; the
+  field-of-view and film-aspect arithmetic; the clip, camera-count and precomp controls; the background and gate-mask
+  colours; the checks, the lock warning and the frustum, shake, depth-of-field and gate-mask dimming callbacks are
+  here. 20 procedures are done. Thirteen are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the camera node
+  has no backgroundColor, gateMaskColor, gateMaskOpacity, precompTemplate or nodeCount attribute, so those controls keep
+  their state in optionVars. Tests are `crates/aztek_host/tests/procs_ae_camera_template_common.rs` and the batch
+  script `crates/aztek_host/tests/batch/ae_camera_template_common.mel`. Unchecked against the reference.
+- 03/12/2026: AErenderGlobalsTemplate (27 procedures): the render settings Attribute Editor template. The output,
+  frame-range, camera, image-size, quality, motion-blur, render-options and environment-fog sections; the quality and
+  resolution preset nodes and menu updates; the camera list; the render-object choice, fog state and the animation,
+  range, composite, extension, format and motion-blur checks are here. 18 procedures are done. Nine are partial for
+  host reasons recorded in docs/SCRIPT_GAPS.md: the native Attribute Editor draws its own page, and renderGlobals has no
+  renderAll, fieldExtControl, motionBlurType or environment-fog node/attribute, so those states are kept in optionVars.
+  Unchecked against the reference.
+- 03/12/2026: AEimagePlaneTemplate (28 procedures): the image plane Attribute Editor page. The source type and image
+  name, the frame extension, display mode, display-only-if-current, colour balance, placement and fit controls, the
+  size fields and film/resolution gate fitting, the free plane's width and height with the aspect ratio, the camera
+  menu, the depth controls and the view callbacks are here. 20 procedures are done. Eight are partial for host reasons
+  recorded in docs/SCRIPT_GAPS.md: the image plane node has no texture, depthName, separateDepth, wantDepth or
+  shadingSamplesOverride attribute, so the texture source, depth file and depth switches are kept in optionVars and
+  the shading-samples check reads 0. Tests are `crates/aztek_host/tests/procs_ae_image_plane_template.rs` and the
+  batch script `crates/aztek_host/tests/batch/ae_image_plane_template.mel`. Unchecked against the reference.
+- 03/12/2026: projectWindow (24 procedures): the Project Window. The project name and location, the file rule list with
+  its add, remove, blank and reset actions, the name validation and existence check, the secondary project locations and
+  translator data locations, the folder browsers, the new and edit modes and the create/edit callbacks are here.
+  23 procedures are done. One is partial for the host reason recorded in docs/SCRIPT_GAPS.md: the workspace command
+  has no edit mode for shortName or fullName, so editing the current project saves its file rules but does not rename or
+  move it. Tests are `crates/aztek_host/tests/procs_project_window.rs` and the batch script
+  `crates/aztek_host/tests/batch/project_window.mel`. Unchecked against the reference.
+- 03/12/2026: AEparticleLayout (26 procedures): the particle Attribute Editor layout. The render-attribute, per-particle,
+  lifespan, soft-body and geometry sections; the colour and opacity per-particle callbacks; the lifespan checks and dim
+  state; the dynamic-attribute window and add-attribute controls; the geometry-space and deform-position controls; the
+  add-button/checkbox helpers and the expression/shader selection are here. 12 procedures are done. Fourteen are partial
+  for host reasons recorded in docs/SCRIPT_GAPS.md: the native Attribute Editor draws its own page, arbitrary dynamic
+  attributes, soft body, deform position, instancer geometry and a particle colour shader are not in the host, so those
+  states are kept in optionVars. Unchecked against the reference.
+- 03/12/2026: spriteWizard (23 procedures): the particle sprite wizard. The image, file, animation, cycle and summary
+  pages, the sprite base-file and connected frame-range helpers, the file information and cycle/apply updates, the
+  page-selection callbacks, the add/back/close/help callbacks, the window, the particle-sprite lookup, initialisation
+  from a particle shape, reset and the visor entry point are here. 20 procedures are done. Three are partial for host
+  reasons recorded in docs/SCRIPT_GAPS.md: the main menu and Visor are not scriptable, and the host has no sprite ramp
+  attribute, so those entry points and the invert state are local. Unchecked against the reference.
+- 04/12/2026: dynSetOptionControls (23 procedures): filling the Dynamics option-box controls from their optionVars and
+  putting the factory values back. The air, drag, gravity, newton, radial, turbulence, uniform, vortex and volume-axis
+  fields; the emitter, nEmitter, collision, goal, rigid, soft, nSoft, constraint and spring forms; the particle
+  instancer and render-cache controls; the dynamic-attribute option menus and the dispatcher are here. 21 procedures are
+  done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no particle instancer or particle
+  render cache command, so those controls keep their state in optionVars. Unchecked against the reference.

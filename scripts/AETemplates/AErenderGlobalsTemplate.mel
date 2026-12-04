@@ -1,0 +1,452 @@
+// AErenderGlobalsTemplate: the Attribute Editor page for the render settings. It builds the output, frame range,
+// camera, image size, quality, motion blur, render options and environment fog sections through editorTemplate and
+// keeps preset quality/resolution nodes and the option states the callbacks read. Gaps are in docs/SCRIPT_GAPS.md.
+
+global string $gAERenderGlobalsNode = "defaultRenderGlobals";
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc string rgLeaf(string $node)
+{
+    string $parts[];
+    tokenize $node "|" $parts;
+    return (size($parts) > 0) ? $parts[size($parts) - 1] : $node;
+}
+
+proc string rgKey(string $nodeName, string $name)
+{
+    return ("AERenderGlobals_" + rgLeaf($nodeName) + "_" + $name);
+}
+
+proc string rgGet(string $nodeName, string $name, string $fallback)
+{
+    string $key = rgKey($nodeName, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc int rgGetInt(string $nodeName, string $name, int $fallback)
+{
+    string $key = rgKey($nodeName, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc rgSet(string $nodeName, string $name, string $value)
+{
+    optionVar -stringValue (rgKey($nodeName, $name)) $value;
+}
+
+proc rgSetInt(string $nodeName, string $name, int $value)
+{
+    optionVar -intValue (rgKey($nodeName, $name)) $value;
+}
+
+proc string rgGlobals(string $nodeName)
+{
+    global string $gAERenderGlobalsNode;
+    if ($nodeName != "" && `objExists $nodeName`)
+        return $nodeName;
+    if (`objExists defaultRenderGlobals`)
+        return "defaultRenderGlobals";
+    return $gAERenderGlobalsNode;
+}
+
+proc string rgResolution(string $nodeName)
+{
+    if ($nodeName != "" && `objExists $nodeName`)
+        return $nodeName;
+    if (`objExists defaultResolution`)
+        return "defaultResolution";
+    return "";
+}
+
+proc string rgQuality(string $nodeName)
+{
+    if ($nodeName != "" && `objExists $nodeName`)
+        return $nodeName;
+    if (`objExists defaultRenderQuality`)
+        return "defaultRenderQuality";
+    return "";
+}
+
+proc int rgHas(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc int rgAttrInt(string $node, string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (rgHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc string rgAttrString(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (rgHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc string rgUniqueNode(string $base, string $type)
+{
+    string $name = $base;
+    int $number = 1;
+    while (`objExists $name`) {
+        $name = $base + $number;
+        $number++;
+    }
+    string $made = "";
+    catchQuiet($made = `createNode $type -n $name`);
+    return $made;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Quality and resolution presets
+
+global proc AEnewRenderQuality(string $quality)
+{
+    string $name = ($quality == "") ? "renderQuality1" : $quality;
+    string $node = rgUniqueNode($name, "renderQuality");
+    if ($node == "") {
+        rgSet(rgGlobals(""), "quality", $name);
+        return;
+    }
+    if ($quality == "Preview") {
+        catchQuiet(`setAttr ($node + ".maxShadingSamples") 2`);
+        catchQuiet(`setAttr ($node + ".maxVisibilitySamples") 2`);
+    } else if ($quality == "Production") {
+        catchQuiet(`setAttr ($node + ".maxShadingSamples") 16`);
+        catchQuiet(`setAttr ($node + ".maxVisibilitySamples") 8`);
+    }
+    rgSet(rgGlobals(""), "quality", $node);
+}
+
+global proc AEnewRenderResolution(string $resolution)
+{
+    string $name = ($resolution == "") ? "renderResolution1" : substituteAllString($resolution, " ", "");
+    string $node = rgUniqueNode($name, "resolution");
+    if ($node == "") {
+        rgSet(rgGlobals(""), "resolution", $name);
+        return;
+    }
+    int $width = 960;
+    int $height = 540;
+    if ($resolution == "HD 720") {
+        $width = 1280; $height = 720;
+    } else if ($resolution == "HD 1080") {
+        $width = 1920; $height = 1080;
+    } else if ($resolution == "1K Square") {
+        $width = 1024; $height = 1024;
+    }
+    catchQuiet(`setAttr ($node + ".width") $width`);
+    catchQuiet(`setAttr ($node + ".height") $height`);
+    rgSet(rgGlobals(""), "resolution", $node);
+}
+
+global proc AEeditRenderQuality(string $menu, string $quality)
+{
+    string $globals = rgGlobals("");
+    string $node = $quality;
+    if ($node == "" && `optionMenu -exists $menu`) {
+        string $value = "";
+        catchQuiet($value = `optionMenu -query -value $menu`);
+        $node = $value;
+    }
+    if ($node == "" || !`objExists $node`) {
+        string $made = rgUniqueNode(($node == "") ? "renderQuality1" : $node, "renderQuality");
+        $node = $made;
+    }
+    if ($node != "" && `objExists $node`) {
+        string $defaults = rgQuality($globals);
+        if ($defaults != "" && `objExists $defaults`)
+            catchQuiet(`copyAttr -values $node $defaults`);
+        rgSet($globals, "quality", $node);
+    }
+}
+
+global proc AEeditRenderResolution(string $menu, string $resolution)
+{
+    string $globals = rgGlobals("");
+    string $node = substituteAllString($resolution, " ", "");
+    if ($node == "" && `optionMenu -exists $menu`) {
+        string $value = "";
+        catchQuiet($value = `optionMenu -query -value $menu`);
+        $node = $value;
+    }
+    if ($node == "" || !`objExists $node`) {
+        string $made = rgUniqueNode(($node == "") ? "renderResolution1" : $node, "resolution");
+        $node = $made;
+    }
+    string $defaults = rgResolution($globals);
+    if ($node != "" && `objExists $node` && $defaults != "" && `objExists $defaults`) {
+        catchQuiet(`copyAttr -values $node $defaults`);
+        rgSet($globals, "resolution", $node);
+    }
+}
+
+global proc AErenderQualityMenuUpdate(string $menu, string $nodeName)
+{
+    if (!`optionMenu -exists $menu`)
+        return;
+    string $qualities[];
+    catchQuiet($qualities = `ls -type renderQuality`);
+    string $presets[] = { "Preview", "Production" };
+    for ($preset in $presets)
+        if (!stringArrayContains($preset, $qualities))
+            $qualities[size($qualities)] = $preset;
+    catchQuiet(`optionMenu -edit -deleteAllItems $menu`);
+    for ($item in $qualities)
+        catchQuiet(`menuItem -label $item -parent $menu`);
+    string $current = rgGet(rgGlobals($nodeName), "quality", "");
+    if ($current != "")
+        catchQuiet(`optionMenu -edit -value $current $menu`);
+}
+
+global proc AErenderResolutionMenuUpdate(string $menu, string $nodeName)
+{
+    if (!`optionMenu -exists $menu`)
+        return;
+    string $resolutions[];
+    catchQuiet($resolutions = `ls -type resolution`);
+    string $presets[] = { "HD 720", "HD 1080", "1K Square" };
+    for ($preset in $presets)
+        if (!stringArrayContains($preset, $resolutions))
+            $resolutions[size($resolutions)] = $preset;
+    catchQuiet(`optionMenu -edit -deleteAllItems $menu`);
+    for ($item in $resolutions)
+        catchQuiet(`menuItem -label $item -parent $menu`);
+    string $current = rgGet(rgGlobals($nodeName), "resolution", "");
+    if ($current != "")
+        catchQuiet(`optionMenu -edit -value $current $menu`);
+}
+
+global proc AErenderQualityNew(string $quality)
+{
+    if (!`optionMenu -exists $quality`) {
+        optionMenu -changeCommand ("AEeditRenderQuality \"" + $quality + "\"") $quality;
+        setParent("..");
+    }
+    AErenderQualityReplace($quality);
+}
+
+global proc AErenderQualityReplace(string $quality)
+{
+    if (`optionMenu -exists $quality`)
+        AErenderQualityMenuUpdate($quality, "");
+}
+
+global proc AErenderResolutionNew(string $resolution)
+{
+    if (!`optionMenu -exists $resolution`) {
+        optionMenu -changeCommand ("AEeditRenderResolution \"" + $resolution + "\"") $resolution;
+        setParent("..");
+    }
+    AErenderResolutionReplace($resolution);
+}
+
+global proc AErenderResolutionReplace(string $resolution)
+{
+    if (`optionMenu -exists $resolution`)
+        AErenderResolutionMenuUpdate($resolution, "");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Camera list, render objects and environment fog
+
+global proc AEcameraListNew()
+{
+    string $menu = "AErenderCameraMenu";
+    if (!`optionMenu -exists $menu`) {
+        optionMenu -changeCommand "AEcameraListReplace" $menu;
+        setParent("..");
+    }
+    AEcameraListReplace();
+}
+
+global proc AEcameraListReplace()
+{
+    string $menu = "AErenderCameraMenu";
+    if (!`optionMenu -exists $menu`)
+        return;
+    string $cameras[];
+    catchQuiet($cameras = `ls -cameras`);
+    string $names[];
+    for ($camera in $cameras) {
+        string $transform = $camera;
+        string $parents[];
+        catchQuiet($parents = `listRelatives -parent $camera`);
+        if (size($parents) > 0)
+            $transform = $parents[0];
+        if (!stringArrayContains($transform, $names))
+            $names[size($names)] = $transform;
+    }
+    catchQuiet(`optionMenu -edit -deleteAllItems $menu`);
+    for ($item in $names)
+        catchQuiet(`menuItem -label $item -parent $menu`);
+    string $current = rgGet(rgGlobals(""), "camera", "");
+    if ($current != "")
+        catchQuiet(`optionMenu -edit -value $current $menu`);
+}
+
+global proc AErenderObjNew(string $renderAll)
+{
+    string $menu = "AErenderObjMenu";
+    if (!`optionMenu -exists $menu`) {
+        optionMenu -changeCommand ("AErenderObjSet \"" + $renderAll + "\" \"" + $menu + "\"") $menu;
+        menuItem -label "All Renderable Objects";
+        menuItem -label "Selected Objects";
+        setParent("..");
+    }
+    AErenderObjReplace($renderAll);
+}
+
+global proc AErenderObjReplace(string $renderAll)
+{
+    string $menu = "AErenderObjMenu";
+    int $value = rgGetInt(rgGlobals(""), "renderAll", 1);
+    if (`optionMenu -exists $menu`)
+        catchQuiet(`optionMenu -edit -select ($value + 1) $menu`);
+}
+
+global proc AErenderObjSet(string $renderAll, string $AErenderObjMenu)
+{
+    int $value = 1;
+    if (`optionMenu -exists $AErenderObjMenu`)
+        catchQuiet($value = `optionMenu -query -select $AErenderObjMenu`);
+    rgSetInt(rgGlobals(""), "renderAll", ($value == 2) ? 0 : 1);
+}
+
+global proc AEenvFogNew(string $fog)
+{
+    if (!`checkBox -exists AEenvFogCheckBox`) {
+        checkBox -label "Environment Fog" -value 0 -changeCommand ("AEenvFogReplace \"" + $fog + "\"") AEenvFogCheckBox;
+        setParent("..");
+    }
+    AEenvFogReplace($fog);
+}
+
+global proc AEenvFogReplace(string $fog)
+{
+    int $on = rgGetInt(rgGlobals(""), "envFog", 0);
+    if (`checkBox -exists AEenvFogCheckBox`)
+        catchQuiet(`checkBox -edit -value ($on != 0) AEenvFogCheckBox`);
+    rgSet(rgGlobals(""), "envFogNode", $fog);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Checks
+
+global proc int checkAnimationRange(string $nodeName)
+{
+    string $globals = rgGlobals($nodeName);
+    int $animation = rgAttrInt($globals, "animation", 0);
+    float $start = 1;
+    float $end = 10;
+    if (rgHas($globals, "startFrame"))
+        catchQuiet($start = `getAttr ($globals + ".startFrame")`);
+    if (rgHas($globals, "endFrame"))
+        catchQuiet($end = `getAttr ($globals + ".endFrame")`);
+    return ($animation && $end >= $start) ? 1 : 0;
+}
+
+global proc int checkComposite(string $nodeName)
+{
+    return rgAttrInt(rgGlobals($nodeName), "composite", 0);
+}
+
+global proc int checkFieldExtControl(string $nodeName)
+{
+    return rgGetInt(rgGlobals($nodeName), "fieldExtControl", 0);
+}
+
+global proc int checkModifyExtension(string $nodeName)
+{
+    return rgAttrInt(rgGlobals($nodeName), "modifyExtension", 0);
+}
+
+global proc int checkOutFormatControl(string $nodeName)
+{
+    return rgAttrInt(rgGlobals($nodeName), "outFormatControl", 0);
+}
+
+global proc int checkRenderAllMenu(string $renderAll, string $AErenderObjMenu)
+{
+    int $value = rgGetInt(rgGlobals(""), "renderAll", 1);
+    if (`optionMenu -exists $AErenderObjMenu`)
+        catchQuiet($value = (`optionMenu -query -select $AErenderObjMenu` == 2) ? 0 : 1);
+    return $value;
+}
+
+global proc int checkRenderGlobalsAnimation(string $nodeName)
+{
+    return rgAttrInt(rgGlobals($nodeName), "animation", 0);
+}
+
+global proc int checkRenderGlobalsMotionBlur(string $nodeName)
+{
+    return rgAttrInt(rgGlobals($nodeName), "motionBlur", 0);
+}
+
+global proc int checkRenderGlobalsMotionBlurType(string $nodeName)
+{
+    string $globals = rgGlobals($nodeName);
+    string $type = rgAttrString($globals, "motionBlurType", "");
+    if ($type == "")
+        $type = rgGet($globals, "motionBlurType", "3D");
+    return ($type == "2D") ? 0 : 1;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Template
+
+global proc AErenderGlobalsTemplate(string $nodeName)
+{
+    global string $gAERenderGlobalsNode;
+    $gAERenderGlobalsNode = rgGlobals($nodeName);
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Output" -collapse 0;
+    editorTemplate -addControl "imageFilePrefix";
+    editorTemplate -addControl "imageFormat";
+    editorTemplate -addControl "imfPluginKey";
+    editorTemplate -addControl "outFormatControl";
+    editorTemplate -addControl "modifyExtension";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Frame Range" -collapse 0;
+    editorTemplate -addControl "animation";
+    editorTemplate -addControl "startFrame";
+    editorTemplate -addControl "endFrame";
+    editorTemplate -addControl "byFrameStep";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Renderable Cameras" -collapse 0;
+    editorTemplate -callCustom "AEcameraListNew" "AEcameraListReplace" "camera";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Image Size" -collapse 0;
+    editorTemplate -callCustom "AErenderResolutionNew" "AErenderResolutionReplace" "AErenderResolutionMenu";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Render Quality" -collapse 0;
+    editorTemplate -callCustom "AErenderQualityNew" "AErenderQualityReplace" "AErenderQualityMenu";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Motion Blur" -collapse 1;
+    editorTemplate -addControl "motionBlur";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Render Options" -collapse 1;
+    editorTemplate -callCustom "AErenderObjNew" "AErenderObjReplace" "renderAll";
+    editorTemplate -addControl "composite";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Environment Fog" -collapse 1;
+    editorTemplate -callCustom "AEenvFogNew" "AEenvFogReplace" "envFog";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}
