@@ -1,4 +1,4 @@
-// MEdit and the connection/disconnection edit it describes.
+// MEdit and the edit classes it describes.
 
 #include "internal.h"
 
@@ -85,6 +85,42 @@ void MEdit::azSetTopLevel(bool topLevel) {
 void MEdit::azSetEditData(const MPxEditData* editData) {
     if (state_) stateOf(state_)->editData = editData;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MAddRemoveAttrEdit
+
+MAddRemoveAttrEdit::MAddRemoveAttrEdit(const void* edit, int editType, bool isAdd)
+    : MEdit(edit, editType), added_(isAdd) {}
+
+MAddRemoveAttrEdit::MAddRemoveAttrEdit(const MObject& node, const MString& attributeName, bool isAttributeAdded)
+    : MEdit(kAddRemoveAttrEdit), node_(node), attributeName_(attributeName), added_(isAttributeAdded) {}
+
+MAddRemoveAttrEdit::~MAddRemoveAttrEdit() {}
+
+MObject MAddRemoveAttrEdit::node(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return node_;
+}
+
+MString MAddRemoveAttrEdit::attributeName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return attributeName_;
+}
+
+MString MAddRemoveAttrEdit::nodeName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    if (node_.isNull()) return MString();
+    return MFnDependencyNode(node_).name();
+}
+
+bool MAddRemoveAttrEdit::isAttributeAdded() const { return added_; }
+
+MEdit::EditType MAddRemoveAttrEdit::editType(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return kAddRemoveAttrEdit;
+}
+
+const char* MAddRemoveAttrEdit::className() { return "MAddRemoveAttrEdit"; }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // MConnectDisconnectAttrEdit

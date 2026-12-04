@@ -39,6 +39,28 @@ private:
     void* state_;
 };
 
+// An attribute addition or removal on a referenced or assembled node.
+class MAddRemoveAttrEdit : public MEdit {
+public:
+    ~MAddRemoveAttrEdit() override;
+
+    MObject node(MStatus* ReturnStatus = 0) const;
+    MString attributeName(MStatus* ReturnStatus = 0) const;
+    MString nodeName(MStatus* ReturnStatus = 0) const;
+    bool isAttributeAdded() const;
+    EditType editType(MStatus* ReturnStatus = 0) const override;
+    static const char* className();
+
+    // The kit's own: makes an edit the iterator would otherwise hand over.
+    MAddRemoveAttrEdit(const MObject& node, const MString& attributeName, bool isAttributeAdded);
+
+private:
+    MAddRemoveAttrEdit(const void* edit, int editType, bool isAdd);
+    MObject node_;
+    MString attributeName_;
+    bool added_;
+};
+
 // A connection or disconnection edit between two plugs.
 class MConnectDisconnectAttrEdit : public MEdit {
 public:
