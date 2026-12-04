@@ -514,6 +514,7 @@ const char* fnName(MFn::Type t) {
         AZ_FN_NAME(kAnimCurveUnitlessToUnitless) AZ_FN_NAME(kConstraint) AZ_FN_NAME(kAimConstraint)
         AZ_FN_NAME(kOrientConstraint) AZ_FN_NAME(kParentConstraint) AZ_FN_NAME(kPointConstraint)
         AZ_FN_NAME(kScaleConstraint) AZ_FN_NAME(kSet) AZ_FN_NAME(kShadingEngine) AZ_FN_NAME(kLambert)
+        AZ_FN_NAME(kReflect) AZ_FN_NAME(kPhong)
         AZ_FN_NAME(kMultiplyDivide) AZ_FN_NAME(kPolyCreator) AZ_FN_NAME(kPolyPrimitive) AZ_FN_NAME(kPolyCube)
         AZ_FN_NAME(kPolySphere) AZ_FN_NAME(kPolyCylinder) AZ_FN_NAME(kPolyCone) AZ_FN_NAME(kPolyMesh)
         AZ_FN_NAME(kPolyTorus) AZ_FN_NAME(kPluginDependNode) AZ_FN_NAME(kPluginDeformerNode)
@@ -524,7 +525,7 @@ const char* fnName(MFn::Type t) {
         AZ_FN_NAME(kAttribute3Float) AZ_FN_NAME(kDoubleLinearAttribute) AZ_FN_NAME(kDoubleAngleAttribute)
         AZ_FN_NAME(kTimeAttribute) AZ_FN_NAME(kData) AZ_FN_NAME(kNumericData) AZ_FN_NAME(kMeshData)
         AZ_FN_NAME(kMatrixData) AZ_FN_NAME(kStringData) AZ_FN_NAME(kGeometryData) AZ_FN_NAME(kNurbsSurfaceData)
-        AZ_FN_NAME(kSubdivData) AZ_FN_NAME(kSphereData)
+        AZ_FN_NAME(kSubdivData) AZ_FN_NAME(kSphereData) AZ_FN_NAME(kWeightFunctionData)
         AZ_FN_NAME(kComponent)
         AZ_FN_NAME(kSingleIndexedComponent) AZ_FN_NAME(kDoubleIndexedComponent) AZ_FN_NAME(kMeshComponent)
         AZ_FN_NAME(kMeshVertComponent) AZ_FN_NAME(kMeshEdgeComponent) AZ_FN_NAME(kMeshPolygonComponent)
@@ -998,7 +999,7 @@ bool MObject::hasFn(MFn::Type t) const {
     case MFn::kData:
         return mine == MFn::kMeshData || mine == MFn::kNumericData || mine == MFn::kMatrixData ||
                mine == MFn::kStringData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData ||
-               mine == MFn::kSubdivData || mine == MFn::kSphereData;
+               mine == MFn::kSubdivData || mine == MFn::kSphereData || mine == MFn::kWeightFunctionData;
     case MFn::kGeometryData:
         return mine == MFn::kMeshData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData ||
                mine == MFn::kSubdivData;
