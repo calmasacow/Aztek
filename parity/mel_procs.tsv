@@ -11174,16 +11174,16 @@ performSmoothProxy	string	int $option	performSmoothProxy.mel	missing
 performSmoothProxyCallback		string $parent, int $doIt	performSmoothProxy.mel	missing	
 performSmoothProxySetup		string $parent, int $forceFactorySettings	performSmoothProxy.mel	missing	
 performSmoothSkinWeights	string	int $action	performSmoothSkinWeights.mel	done	scripts/others/performSmoothSkinWeights.mel
-performSnap2PtTo2Pt	string	int $action	performSnap2PtTo2Pt.mel	missing	
-performSnap2PtTo2PtCallback		string $parent, int $doIt	performSnap2PtTo2Pt.mel	missing	
-performSnap2PtTo2PtSetup		string $parent, int $forceFactorySettings	performSnap2PtTo2Pt.mel	missing	
-performSnap3PtTo3Pt	string	int $action	performSnap3PtTo3Pt.mel	missing	
-performSnap3PtTo3PtCallback		string $parent, int $doIt	performSnap3PtTo3Pt.mel	missing	
-performSnap3PtTo3PtSetup		string $parent, int $forceFactorySettings	performSnap3PtTo3Pt.mel	missing	
+performSnap2PtTo2Pt	string	int $action	performSnap2PtTo2Pt.mel	done	scripts/others/performSnap2PtTo2Pt.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
+performSnap2PtTo2PtCallback		string $parent, int $doIt	performSnap2PtTo2Pt.mel	done	scripts/others/performSnap2PtTo2Pt.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
+performSnap2PtTo2PtSetup		string $parent, int $forceFactorySettings	performSnap2PtTo2Pt.mel	done	scripts/others/performSnap2PtTo2Pt.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
+performSnap3PtTo3Pt	string	int $action	performSnap3PtTo3Pt.mel	done	scripts/others/performSnap3PtTo3Pt.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
+performSnap3PtTo3PtCallback		string $parent, int $doIt	performSnap3PtTo3Pt.mel	done	scripts/others/performSnap3PtTo3Pt.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
+performSnap3PtTo3PtSetup		string $parent, int $forceFactorySettings	performSnap3PtTo3Pt.mel	done	scripts/others/performSnap3PtTo3Pt.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
 performSnapKeyArgList	string	int $version, string $args[]	performSnapKeyArgList.mel	done	scripts/others/performSnapKeyArgList.mel
-performSnapPtToPt	string	int $action	performSnapPtToPt.mel	missing	
-performSnapPtToPtCallback		string $parent, int $doIt	performSnapPtToPt.mel	missing	
-performSnapPtToPtSetup		string $parent, int $forceFactorySettings	performSnapPtToPt.mel	missing	
+performSnapPtToPt	string	int $action	performSnapPtToPt.mel	done	scripts/others/performSnapPtToPt.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
+performSnapPtToPtCallback		string $parent, int $doIt	performSnapPtToPt.mel	done	scripts/others/performSnapPtToPt.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
+performSnapPtToPtSetup		string $parent, int $forceFactorySettings	performSnapPtToPt.mel	done	scripts/others/performSnapPtToPt.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
 performSnapshot	string	int $action	performSnapshot.mel	done	scripts/others/performSnapshot.mel
 performSoftMod	string[]	int $action, int $tryToReuse, int $useSuppliedCenter, float $suppliedCenter[]	performSoftMod.mel	done	scripts/others/performSoftMod.mel
 performSound		int $showOptionBox, string $node	performSound.mel	done	scripts/others/performSound.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
@@ -13828,9 +13828,9 @@ SMPSmoothDrawTypeWarningReplace		string $errorAttr	AEmeshTemplate.mel	done	scrip
 SMPUseGlobalCustomControlsUI		string $useGlobalSmoothDrawType	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 SMPuseGlobalSmoothDrawType		string $nodeName	AEmeshTemplate.mel	partial	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs; docs/SCRIPT_GAPS.md: mesh has no useGlobalSmoothDrawType attribute; the state is kept in optionVars
 smudgeSetToTool			textureWindowCreateToolBar.mel	missing	
-snap2PointsTo2Points		int $moveParent, int $option	snap2PointsTo2Points.mel	missing	
-snap2to2		string $objectList[]	snap2to2.mel	missing	
-snap3PointsTo3Points		int $moveParent	snap3PointsTo3Points.mel	missing	
+snap2PointsTo2Points		int $moveParent, int $option	snap2PointsTo2Points.mel	done	scripts/others/snap2PointsTo2Points.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
+snap2to2		string $objectList[]	snap2to2.mel	done	scripts/others/snap2to2.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
+snap3PointsTo3Points		int $moveParent	snap3PointsTo3Points.mel	done	scripts/others/snap3PointsTo3Points.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
 snapCvsToCvs	int		snapCvsToCvs.mel	missing	
 snapKeyCallback		string $parent, int $doIt, string $selectionConnection, int $performAction, int $fromGraphEditor, int $applyToChannelSets	performSnapKeyArgList.mel	done	scripts/others/performSnapKeyArgList.mel
 snapKeyDoSelectionChanged		string $selectionConnection	performSnapKeyArgList.mel	done	scripts/others/performSnapKeyArgList.mel
@@ -13839,8 +13839,8 @@ snapKeyWidgetsEnable		string $selectionConnection	performSnapKeyArgList.mel	done
 snapModePixelSnap	int	int $setValue, int $newValue	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 snappingEditorUpdate			snappingEditorUpdate.mel	missing	
 snappingEditorWin			snappingEditorWin.mel	missing	
-snapPointToPoint		int $moveParent	snapPointToPoint.mel	missing	
-snapPointToPointGiven		string $objectList[], int $moveParent	snapPointToPointGiven.mel	missing	
+snapPointToPoint		int $moveParent	snapPointToPoint.mel	done	scripts/others/snapPointToPoint.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
+snapPointToPointGiven		string $objectList[], int $moveParent	snapPointToPointGiven.mel	done	scripts/others/snapPointToPointGiven.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
 snapshotCallback		string $parent, int $doIt	performSnapshot.mel	done	scripts/others/performSnapshot.mel
 snapshotEnabling		string $parent, int $state	performSnapshot.mel	done	scripts/others/performSnapshot.mel
 snapshotSetup		string $parent, int $forceFactorySettings	performSnapshot.mel	done	scripts/others/performSnapshot.mel

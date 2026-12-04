@@ -6099,3 +6099,10 @@ scenes: the same picture but for line edges.
   `crates/aztek_host/tests/procs_04_12_runtime_helpers.rs`. Not checked against the reference: whether insertKey
   works on the Graph Editor's picked curves rather than the selection, and what getRunTimeCommandLabel gives for a
   command with no label. The Attribute Editor notes, Hypershade and category procedures of that file are still missing.
+- 04/12/2026: Modify > Snap Align's point snapping: snapPointToPoint, snap2PointsTo2Points and snap3PointsTo3Points on
+  the selection in the order picked, snapPointToPointGiven and snap2to2 on a list, and performSnapPtToPt,
+  performSnap2PtTo2Pt and performSnap3PtTo3Pt with their option boxes. One point moves the object, two also turn the
+  line onto the line, three the plane onto the plane; points are components or objects (their rotate pivot), and
+  $moveParent moves the top of the hierarchy. Tests: `crates/aztek_host/tests/procs_04_12_snap_align.rs`. Not checked
+  against the reference: the option boxes' contents (a single "Move top parent" setting here), what snap2PointsTo2Points'
+  $option does (ignored here), and which point of a longer selection snapPointToPointGiven uses (the first and last).

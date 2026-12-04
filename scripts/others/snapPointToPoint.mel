@@ -1,0 +1,8 @@
+// snapPointToPoint: Modify > Snap Align > Snap Point to Point on the selection, in the order picked: a point on the
+// object to move, then the point to snap it to.
+
+global proc snapPointToPoint(int $moveParent)
+{
+    string $items[] = `ls -orderedSelection -flatten`;
+    snapPointToPointGiven($items, $moveParent);
+}
