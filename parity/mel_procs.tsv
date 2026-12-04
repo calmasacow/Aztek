@@ -4832,7 +4832,7 @@ contextXGenCombToolMM			contextXGenCombToolMM.mel	missing
 contextXGenCutToolMM			contextXGenCutToolMM.mel	missing	
 contextXGenDensityToolMM			contextXGenDensityToolMM.mel	missing	
 contextXGenDirectionToolMM			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
-contextXGenFreezeToolMM			contextXGenFreezeToolMM.mel	missing	
+contextXGenFreezeToolMM			contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
 contextXGenGrabToolMM			contextXGenGrabToolMM.mel	missing	
 contextXGenLengthToolMM			contextXGenLengthToolMM.mel	missing	
 contextXGenNoiseToolMM			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
@@ -15817,7 +15817,7 @@ xformManipulatorOptionsPopup			xformManipulatorOptionsPopup.mel	missing
 xformManipulatorProperties			xformManipulatorProperties.mel	missing	
 xformManipulatorValues		string $toolName	xformManipulatorProperties.mel	missing	
 xgmDensityFlood		int $currentFloodMode	contextXGenDensityToolMM.mel	missing	
-xgmInvertFrozen			contextXGenFreezeToolMM.mel	missing	
+xgmInvertFrozen			contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
 xgmSelectShowSelectedOnly			contextXGenSelectToolMM.mel	missing	
 xgmSwitchClumpFallOffType		string $falloffType	contextXGenClumpToolMM.mel	missing	
 xgmSwitchClumpSelectionMode		int $selectionMode	contextXGenClumpToolMM.mel	missing	
@@ -15828,9 +15828,9 @@ xgmSwitchDirectionBrushMode		int $DirectionBrushMode	contextXGenDirectionToolMM.
 xgmSwitchDirectionFallOffType		string $falloffType	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 xgmSwitchDirectionFloodMode		int $DirectionFloodMode	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 xgmSwitchDirectionSelectMode		int $DirectionSelectMode	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
-xgmSwitchFreezeBrushMode		int $newBrushMode	contextXGenFreezeToolMM.mel	missing	
-xgmSwitchFreezeFallOffType		string $falloffType	contextXGenFreezeToolMM.mel	missing	
-xgmSwitchFreezeOperation		int $newOperation	contextXGenFreezeToolMM.mel	missing	
+xgmSwitchFreezeBrushMode		int $newBrushMode	contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
+xgmSwitchFreezeFallOffType		string $falloffType	contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
+xgmSwitchFreezeOperation		int $newOperation	contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
 xgmSwitchGrabFallOffType		string $falloffType	contextXGenGrabToolMM.mel	missing	
 xgmSwitchLengthFallOffType		string $falloffType	contextXGenLengthToolMM.mel	missing	
 xgmSwitchLengthOperation		int $newOperation	contextXGenLengthToolMM.mel	missing	
@@ -15872,10 +15872,10 @@ xgmToggleDirectionFilterBackfaces			contextXGenDirectionToolMM.mel	done	scripts/
 xgmToggleDirectionInvertFrozenEffect			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 xgmToggleDirectionPreselectionHighlight			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 xgmToggleDirectionShowFrozen			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
-xgmToggleFreezeFilterBackfaces			contextXGenFreezeToolMM.mel	missing	
-xgmToggleFreezePreselectionHighlight			contextXGenFreezeToolMM.mel	missing	
-xgmToggleFreezeShowFrozen			contextXGenFreezeToolMM.mel	missing	
-xgmToggleFreezeUnfreeze			contextXGenFreezeToolMM.mel	missing	
+xgmToggleFreezeFilterBackfaces			contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
+xgmToggleFreezePreselectionHighlight			contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
+xgmToggleFreezeShowFrozen			contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
+xgmToggleFreezeUnfreeze			contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
 xgmToggleGrabEnableCollide			contextXGenGrabToolMM.mel	missing	
 xgmToggleGrabEnableRootToTipFalloff			contextXGenGrabToolMM.mel	missing	
 xgmToggleGrabFalloffColor			contextXGenGrabToolMM.mel	missing	
@@ -15926,7 +15926,7 @@ xgmToggleWidthFilterBackfaces			contextXGenWidthToolMM.mel	missing
 xgmToggleWidthInvertFrozenEffect			contextXGenWidthToolMM.mel	missing	
 xgmToggleWidthPreselectionHighlight			contextXGenWidthToolMM.mel	missing	
 xgmToggleWidthShowFrozen			contextXGenWidthToolMM.mel	missing	
-xgmUnfreezeAll			contextXGenFreezeToolMM.mel	missing	
+xgmUnfreezeAll			contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
 xyzRotation		float $theta, float $axis[], float $rotation[]	xyzRotation.mel	missing	
 zeroDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
 zeroScale_problem			renderChecker.mel	missing	
