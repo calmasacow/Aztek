@@ -68,7 +68,7 @@ MFnAmbientLight	missing class	11	0	11	(whole class)		16	16
 MFnAnisotropyShader	missing class	21	0	21	(whole class)		23	23
 MFnAreaLight	missing class	5	0	5	(whole class)		10	10
 MFnArrayAttrsData	missing class	17	0	17	(whole class)		19	19
-MFnAssembly	missing class	31	0	31	(whole class)		36	36
+MFnAssembly	present	31	38	0			36	0
 MFnAttribute	present	59	51	19	indexMatters; isIndeterminant; isRenderSource; isExtension; isWorldSpace; isAffectsWorldSpace; isUsedAsFilename; affectsAppearance; isProxyAttribute; disconnectBehavior; internal; setIndeterminant; setProxyAttribute; acceptsAttribute; accepts; getAddAttrCmd; removeFromCategory; hasCategory; getCategories		62	21
 MFnBase	present	8	8	2	typeString; isValid		10	2
 MFnBlinnShader	missing class	9	0	9	(whole class)		11	11
