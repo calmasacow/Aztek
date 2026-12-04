@@ -1,0 +1,28 @@
+// dopeSheetPanel through the bundled script, with no display: editors, menus, hierarchy and saved state.
+
+source dopeSheetPanel;
+
+window dspBatchWin;
+columnLayout dspBatchLayout;
+createDopeSheetPanel("dspBatch");
+if (!`dopeSheetEditor -exists dspBatchDopeSheetEd`)
+    error "The Dope Sheet editor was not made.";
+menu dspBatchView;
+buildDopeSheetEdViewMenu("dspBatchDopeSheetEd", "dspBatchView");
+if (`menu -query -numberOfItems dspBatchView` < 5)
+    error "The view menu is too short.";
+menu dspBatchKeys;
+buildDopeSheetEdKeysMenu("dspBatchOutlineEd", "dspBatchDopeSheetEd", "dspBatchKeys");
+if (`menu -query -numberOfItems dspBatchKeys` < 8)
+    error "The keys menu is too short.";
+setHierarchyBelow(1, "dspBatchDopeSheetEd", "");
+if (`optionVar -query dopeSheetHierarchyBelow` != 1)
+    error "The hierarchy state was not kept.";
+if (`saveStateDopeSheetPanel("dspBatch")` == "")
+    error "The panel state was empty.";
+removeDopeSheetPanel("dspBatch");
+deleteDopeSheetPanel("dspBatch");
+if (`dopeSheetEditor -exists dspBatchDopeSheetEd`)
+    error "The Dope Sheet editor was not deleted.";
+
+deleteUI -window dspBatchWin;
