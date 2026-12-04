@@ -695,3 +695,14 @@ MCallbackId MCameraMessage::addEndManipulationCallback(const MObject&, MMessage:
     (void)clientData;
     return local((void*)func, status);
 }
+
+// MContainerMessage
+
+MCallbackId MContainerMessage::addPublishAttrCallback(MMessage::MNodeStringBoolFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MContainerMessage::addBoundAttrCallback(MMessage::MNodeStringBoolFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}

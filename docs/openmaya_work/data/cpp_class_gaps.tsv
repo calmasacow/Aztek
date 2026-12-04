@@ -29,7 +29,7 @@ MCommonSystemUtils	present	4	4	0			5	0
 MComputation	missing class	12	0	12	(whole class)		12	12
 MConditionMessage	missing class	4	0	4	(whole class)		4	4
 MConnectDisconnectAttrEdit	missing class	7	0	7	(whole class)		7	7
-MContainerMessage	missing class	3	0	3	(whole class)		3	3
+MContainerMessage	present	3	3	0		3	0
 MCurveAttribute	missing class	19	0	19	(whole class)		22	22
 MCustomEvaluatorClusterNode	missing class	7	0	7	(whole class)		7	7
 MDAGDrawOverrideInfo	missing class	0	0	0	(whole class)		0	0
