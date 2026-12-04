@@ -6373,6 +6373,10 @@ scenes: the same picture but for line edges.
   Settings window is not scriptable for every control, so the state is kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_manip_move_properties.rs` and the batch script
   `crates/aztek_host/tests/batch/manip_move_properties.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenCombToolMM (9 procedures): the XGen comb brush marking menu, its option toggles, falloff type
+  and symmetry choices. The host has no XGen brush context, so the state is kept in option variables. Tests are
+  `crates/aztek_host/tests/procs_context_xgen_comb.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_comb.mel`. Unchecked against the reference.
 - 04/12/2026: skinBindValues (10 procedures): the bind option variables, falloff and colour ramp callbacks, influence list
   selection, reflection controls, influence colour menu, selection setup, property-sheet refresh and tool reset. The host
   bind context and widgets may be absent, so control updates are guarded and the state is kept in option variables. Tests

@@ -134,6 +134,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/connectWindow.mel", include_str!("../../../../scripts/others/connectWindow.mel")),
     ("others/connectionOverrideUI.mel", include_str!("../../../../scripts/others/connectionOverrideUI.mel")),
     ("others/contextXGenClumpToolMM.mel", include_str!("../../../../scripts/others/contextXGenClumpToolMM.mel")),
+    ("others/contextXGenCombToolMM.mel", include_str!("../../../../scripts/others/contextXGenCombToolMM.mel")),
     ("others/contextXGenDirectionToolMM.mel", include_str!("../../../../scripts/others/contextXGenDirectionToolMM.mel")),
     ("others/contextXGenFreezeToolMM.mel", include_str!("../../../../scripts/others/contextXGenFreezeToolMM.mel")),
     ("others/contextXGenGrabToolMM.mel", include_str!("../../../../scripts/others/contextXGenGrabToolMM.mel")),
