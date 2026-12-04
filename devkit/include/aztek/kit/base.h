@@ -235,9 +235,19 @@ public:
     bool operator!=(const MStringResourceId& other) const;
 
 private:
+    friend class MStringResource;
     std::string pluginId_;
     std::string keyString_;
     std::string defaultValue_;
+};
+
+// Localizable string values registered by a plug-in and looked up by resource id.
+class MStringResource {
+public:
+    MStringResource();
+    ~MStringResource();
+    static const MString getString(const MStringResourceId& id, MStatus& status);
+    static MStatus registerString(const MStringResourceId& id);
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
