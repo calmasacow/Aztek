@@ -9817,7 +9817,7 @@ modelCurrentTimeProperties			modelCurrentTimeProperties.mel	missing
 modelCurrentTimeValues		string $toolName	modelCurrentTimeValues.mel	missing	
 ModelEdMenu		string $panelName	ModelEdMenu.mel	missing	
 ModelingCurvesMenu		string $parent	ModelingCurvesMenu.mel	missing	
-ModelingGenerateMenu		string $parent	ModelingGenerateMenu.mel	missing	
+ModelingGenerateMenu		string $parent	ModelingGenerateMenu.mel	done	scripts/startup/ModelingGenerateMenu.mel; crates/aztek_host/tests/procs_modeling_generate_menu.rs
 ModelingMeshDisplayMenu		string $parent	ModelingMeshDisplayMenu.mel	missing	
 ModelingSurfacesMenu		string $parent	ModelingSurfacesMenu.mel	missing	
 modelingTookitActive	int		modelingTookitActive.mel	missing	
@@ -12246,7 +12246,7 @@ refreshIprRelatedUI		string $panel	renderWindowPanel.mel	done	scripts/others/ren
 refreshLightsItem			ModCreateMenu.mel	missing	
 refreshListerContent		string $ned	createNodePanel.mel	missing	
 refreshMapCharWindow		int $force	mapcharWindow.mel	missing	
-refreshModelingGenerateMenu			ModelingGenerateMenu.mel	missing	
+refreshModelingGenerateMenu			ModelingGenerateMenu.mel	done	scripts/startup/ModelingGenerateMenu.mel; crates/aztek_host/tests/procs_modeling_generate_menu.rs
 refreshModelPanelMenu		string $camera	createModelPanelMenu.mel	missing	
 RefreshMuscleDisplace		string $parent	cMuscle.mel	n/a	out of scope (CLAUDE.md): muscle system
 refreshNamespaceOptions		int $UseNS, string $action	fileOptions.mel	done	scripts/others/fileOptions.mel
