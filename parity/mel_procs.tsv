@@ -9534,18 +9534,18 @@ isParticleInSurfaceFlow	int	string $object, string $particle	isParticleInSurface
 isPixelPaintModeOn	int		dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 isPlaybackRangeVisible	int		isPlaybackRangeVisible.mel	missing	
 isPluginDisabled	int	string $fileName	isPluginDisabled.mel	missing	
-isPoseEditorAddNeutralPosesEnabled	int		poseEditorUtil.mel	missing	
-isPoseEditorAddPoseEnabled	int		poseEditorUtil.mel	missing	
-isPoseEditorExportSelectionEnabled	int		poseEditorUtil.mel	missing	
-isPoseEditorGroupSelectedPIEnabled	int		poseEditorUtil.mel	missing	
-isPoseEditorPIExportEnabled	int		poseEditorUtil.mel	missing	
-isPoseEditorPIMirrorEnabled	int		poseEditorUtil.mel	missing	
+isPoseEditorAddNeutralPosesEnabled	int		poseEditorUtil.mel	done	scripts/others/poseEditorUtil.mel; crates/aztek_host/tests/procs_pose_editor_util.rs
+isPoseEditorAddPoseEnabled	int		poseEditorUtil.mel	done	scripts/others/poseEditorUtil.mel; crates/aztek_host/tests/procs_pose_editor_util.rs
+isPoseEditorExportSelectionEnabled	int		poseEditorUtil.mel	done	scripts/others/poseEditorUtil.mel; crates/aztek_host/tests/procs_pose_editor_util.rs
+isPoseEditorGroupSelectedPIEnabled	int		poseEditorUtil.mel	done	scripts/others/poseEditorUtil.mel; crates/aztek_host/tests/procs_pose_editor_util.rs
+isPoseEditorPIExportEnabled	int		poseEditorUtil.mel	done	scripts/others/poseEditorUtil.mel; crates/aztek_host/tests/procs_pose_editor_util.rs
+isPoseEditorPIMirrorEnabled	int		poseEditorUtil.mel	done	scripts/others/poseEditorUtil.mel; crates/aztek_host/tests/procs_pose_editor_util.rs
 isPoseEditorPIRefItemSelected	int		getPoseEditorTreeviewSelection.mel	missing	
-isPoseEditorPIorPoseMirrorEnabled	int		poseEditorUtil.mel	missing	
-isPoseEditorPoseExportEnabled	int		poseEditorUtil.mel	missing	
-isPoseEditorPoseMirrorEnabled	int		poseEditorUtil.mel	missing	
+isPoseEditorPIorPoseMirrorEnabled	int		poseEditorUtil.mel	done	scripts/others/poseEditorUtil.mel; crates/aztek_host/tests/procs_pose_editor_util.rs
+isPoseEditorPoseExportEnabled	int		poseEditorUtil.mel	done	scripts/others/poseEditorUtil.mel; crates/aztek_host/tests/procs_pose_editor_util.rs
+isPoseEditorPoseMirrorEnabled	int		poseEditorUtil.mel	done	scripts/others/poseEditorUtil.mel; crates/aztek_host/tests/procs_pose_editor_util.rs
 isPoseEditorPoseRefItemSelected	int		getPoseEditorTreeviewSelection.mel	missing	
-isPoseEditorUpdatePosesEnabled	int		poseEditorUtil.mel	missing	
+isPoseEditorUpdatePosesEnabled	int		poseEditorUtil.mel	done	scripts/others/poseEditorUtil.mel; crates/aztek_host/tests/procs_pose_editor_util.rs
 isRadialPositionUsed	int	string $radialPositionUsed[], string $position	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 isRebuildTargetShapeEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isRemoveKeyMenuEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
