@@ -449,5 +449,8 @@ the script uses it.
 - AEparticleLayout: checkForSoftBody, AEdeformPosReplace: the host has no soft-body particle mode or deform position; the state follows isDynamic and optionVars
 - AEparticleLayout: AEinputGeometrySpaceNew, AEinputGeometrySpaceReplace, AEtargetGeometrySpaceNew, AEtargetGeometrySpaceReplace: the host has no particle instancer or geometry target; the spaces are kept in optionVars
 - AEparticleLayout: particleExpressionEditor, particleSelColorShaderCB: the host expression editor is not tied to a particle attribute and particles have no colour shader; the attribute name and selected material are kept in optionVars
+- spriteWizard: spriteWizardMenu: the host main menu is not scriptable; the menu is built under the current window only
+- spriteWizard: spriteWizardVisor: the host Visor is not scriptable for a sprite image; the wizard opens with the image selected
+- spriteWizard: updateInvertRampCheckbox: the host has no sprite ramp attribute; the invert state is kept in optionVars
 - dynSetOptionControls: setParticleInstancerControls: the host has no particle instancer command; the control values and optionVars stand in
 - dynSetOptionControls: setParticleRenderCacheControls: the host has no particle render cache command; the cache directory and switches are kept in optionVars
