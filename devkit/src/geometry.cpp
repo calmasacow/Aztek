@@ -2789,3 +2789,133 @@ double MPlane::directedDistance(const MVector& point) const {
 }
 double MPlane::distance(const MVector& point) const { return std::fabs(directedDistance(point)); }
 const char* MPlane::className() { return "MPlane"; }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MPointOnNurbs and MNurbsIntersector
+
+MPointOnNurbs::MPointOnNurbs() {}
+MPointOnNurbs::MPointOnNurbs(const MPointOnNurbs& other) : point_(other.point_), uv_(other.uv_) {}
+MPointOnNurbs& MPointOnNurbs::operator=(const MPointOnNurbs& other) {
+    if (this != &other) {
+        point_ = other.point_;
+        uv_ = other.uv_;
+    }
+    return *this;
+}
+MPoint& MPointOnNurbs::getPoint() { return point_; }
+MPoint& MPointOnNurbs::getUV() { return uv_; }
+
+namespace {
+bool rayTriangle(const MPoint& origin, const MVector& direction, const MPoint& a, const MPoint& b, const MPoint& c,
+                 double& t, double& u, double& v) {
+    MVector e1 = b - a, e2 = c - a;
+    MVector p = direction ^ e2;
+    double det = e1 * p;
+    if (std::fabs(det) < 1.0e-14) return false;
+    double inv = 1.0 / det;
+    MVector s = origin - a;
+    u = (s * p) * inv;
+    if (u < 0.0 || u > 1.0) return false;
+    MVector q = s ^ e1;
+    v = (direction * q) * inv;
+    if (v < 0.0 || u + v > 1.0) return false;
+    t = (e2 * q) * inv;
+    return t >= 0.0;
+}
+}
+
+MNurbsIntersector::MNurbsIntersector() : created_(false) {}
+MNurbsIntersector::~MNurbsIntersector() {}
+MStatus MNurbsIntersector::create(MObject& nurbsObject, const MMatrix& matrix) {
+    if (nurbsObject.isNull() || !nurbsObject.hasFn(MFn::kNurbsSurface)) {
+        created_ = false;
+        return MS::kInvalidParameter;
+    }
+    surface_ = nurbsObject;
+    matrix_ = matrix;
+    created_ = true;
+    return MS::kSuccess;
+}
+bool MNurbsIntersector::isCreated() const { return created_; }
+const char* MNurbsIntersector::className() { return "MNurbsIntersector"; }
+
+MStatus MNurbsIntersector::getClosestPoint(const MPoint& point, MPointOnNurbs& nurbsPoint, double maxDistance) const {
+    if (!created_) return MS::kFailure;
+    MStatus status;
+    MFnNurbsSurface surface(surface_, &status);
+    if (!status) return status;
+    MPoint local = point * matrix_.inverse();
+    double u = 0.0, v = 0.0;
+    MPoint found = surface.closestPoint(local, &u, &v, false, 1.0e-3, MSpace::kObject, &status);
+    if (!status) return status;
+    MPoint world = found * matrix_;
+    if ((world - point).length() > maxDistance) return MS::kFailure;
+    nurbsPoint.point_ = world;
+    nurbsPoint.uv_ = MPoint(u, v, 0.0);
+    return MS::kSuccess;
+}
+
+MStatus MNurbsIntersector::getIntersects(const MPoint& rayStartingPoint, const MVector& alongThisDirection,
+                                         MDoubleArray& uArray, MDoubleArray& vArray, MPointArray& points,
+                                         double tolerance) const {
+    if (!created_) return MS::kFailure;
+    MStatus status;
+    MFnNurbsSurface surface(surface_, &status);
+    if (!status) return status;
+    double u0 = 0.0, u1 = 1.0, v0 = 0.0, v1 = 1.0;
+    status = surface.getKnotDomain(u0, u1, v0, v1);
+    if (!status) return status;
+    MPoint origin = rayStartingPoint * matrix_.inverse();
+    MVector direction = alongThisDirection * matrix_.inverse();
+    const int steps = 32;
+    std::vector<MPoint> grid((size_t)(steps + 1) * (steps + 1));
+    for (int j = 0; j <= steps; ++j) {
+        double v = v0 + (v1 - v0) * (double)j / steps;
+        for (int i = 0; i <= steps; ++i) {
+            double u = u0 + (u1 - u0) * (double)i / steps;
+            MPoint p;
+            MStatus pointStatus;
+            surface.getPointAtParam(u, v, p, MSpace::kObject);
+            if (!pointStatus) {
+                surface.getPointAtParam(u, v, p, MSpace::kObject);
+            }
+            grid[(size_t)j * (steps + 1) + i] = p;
+        }
+    }
+    for (int j = 0; j < steps; ++j) {
+        for (int i = 0; i < steps; ++i) {
+            MPoint a = grid[(size_t)j * (steps + 1) + i];
+            MPoint b = grid[(size_t)j * (steps + 1) + i + 1];
+            MPoint c = grid[(size_t)(j + 1) * (steps + 1) + i];
+            MPoint d = grid[(size_t)(j + 1) * (steps + 1) + i + 1];
+            const MPoint* tris[2][3] = { { &a, &b, &c }, { &b, &d, &c } };
+            for (int k = 0; k < 2; ++k) {
+                double t = 0.0, bu = 0.0, bv = 0.0;
+                if (!rayTriangle(origin, direction, *tris[k][0], *tris[k][1], *tris[k][2], t, bu, bv)) continue;
+                MPoint hit = origin + direction * t;
+                bool duplicate = false;
+                for (unsigned int n = 0; n < points.length() && !duplicate; ++n)
+                    duplicate = (points[n] - hit).length() <= tolerance;
+                if (duplicate) continue;
+                double hu = u0 + (u1 - u0) * ((double)i + (k == 0 ? bu : 1.0 - bv)) / steps;
+                double hv = v0 + (v1 - v0) * ((double)j + (k == 0 ? bv : bv)) / steps;
+                uArray.append(hu);
+                vArray.append(hv);
+                points.append(hit * matrix_);
+            }
+        }
+    }
+    return points.length() ? MStatus(MS::kSuccess) : MStatus(MS::kFailure);
+}
+
+MStatus MNurbsIntersector::getIntersect(const MPoint& rayStartingPoint, const MVector& alongThisDirection, double& u,
+                                        double& v, MPoint& pointOfIntersection, double tolerance) const {
+    MDoubleArray us, vs;
+    MPointArray points;
+    MStatus status = getIntersects(rayStartingPoint, alongThisDirection, us, vs, points, tolerance);
+    if (!status) return status;
+    u = us[0];
+    v = vs[0];
+    pointOfIntersection = points[0];
+    return MS::kSuccess;
+}

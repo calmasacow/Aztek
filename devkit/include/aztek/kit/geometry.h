@@ -1,5 +1,6 @@
 // Geometry function sets: MFnMesh over a mesh a compute was given, MFnNurbsCurve over a curve it was given.
 #pragma once
+#include <float.h>
 #include "plugin.h"
 
 struct AzCurve;
@@ -494,6 +495,42 @@ private:
 
 // A NURBS surface shape in the scene, read through the host. Parameters are the surface's own; CVs go along V first for
 // each U, as the reference orders them.
+// A point found on a NURBS surface, with its parameter pair.
+class MPointOnNurbs {
+public:
+    MPointOnNurbs();
+    MPointOnNurbs(const MPointOnNurbs& other);
+    MPointOnNurbs& operator=(const MPointOnNurbs& other);
+    MPoint& getPoint();
+    MPoint& getUV();
+
+private:
+    friend class MNurbsIntersector;
+    MPoint point_;
+    MPoint uv_;
+};
+
+// Closest-point and ray queries on a NURBS surface. The surface is sampled for rays; closest points use the surface's
+// own search. The matrix maps the surface's space to the space the queries are in.
+class MNurbsIntersector {
+public:
+    MNurbsIntersector();
+    virtual ~MNurbsIntersector();
+    MStatus create(MObject& nurbsObject, const MMatrix& matrix = MMatrix::identity);
+    bool isCreated() const;
+    MStatus getClosestPoint(const MPoint& point, MPointOnNurbs& nurbsPoint, double maxDistance = DBL_MAX) const;
+    MStatus getIntersects(const MPoint& rayStartingPoint, const MVector& alongThisDirection, MDoubleArray& uArray,
+                          MDoubleArray& vArray, MPointArray& points, double tolerance) const;
+    MStatus getIntersect(const MPoint& rayStartingPoint, const MVector& alongThisDirection, double& u, double& v,
+                         MPoint& pointOfIntersection, double tolerance) const;
+    static const char* className();
+
+private:
+    MObject surface_;
+    MMatrix matrix_;
+    bool created_;
+};
+
 class MFnNurbsSurface : public MFnDagNode {
 public:
     enum Form { kInvalid = 0, kOpen, kClosed, kPeriodic, kLast };
