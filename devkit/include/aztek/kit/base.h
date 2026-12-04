@@ -61,6 +61,7 @@ enum MStatusCode {
 }
 
 class MString;
+class MColor;
 
 class MStatus {
 public:
@@ -786,6 +787,102 @@ public:
 class MSpace {
 public:
     enum Space { kInvalid = 0, kTransform, kPreTransform, kPostTransform, kWorld, kObject = kPreTransform, kLast };
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Images
+
+class MImage {
+public:
+    enum MPixelType { kUnknown, kByte, kFloat };
+    enum MImageFilterFormat { kNoFormat, kHeightFieldBumpFormat, kNormalMapBumpFormat, kUnknownFormat };
+
+    static const char* kIffStringDefault;
+    static const char* kIffString;
+    static const char* kJpegString;
+    static const char* kPngString;
+    static const char* kTiffString;
+    static const char* kTgaString;
+    static const char* kBmpString;
+    static const char* kDdsString;
+    static const char* kHdrString;
+    static const char* kNullString;
+
+    MImage();
+    MImage(const MImage& other);
+    MImage& operator=(const MImage& other);
+    ~MImage();
+
+    MStatus create(unsigned int width, unsigned int height, unsigned int channels = 4, MPixelType type = kByte);
+    MStatus readFromFile(MString pathname, MPixelType type = kByte);
+    MStatus readFromTextureNode(const MObject& fileTextureObject, MPixelType type = kByte);
+    MStatus read(const MString& pathname, MPixelType type = kByte);
+    MStatus write(const MString& pathname, const MString& outputFormat = kIffStringDefault) const;
+    MStatus writeToFile(MString pathname, MString outputFormat = kIffStringDefault) const;
+    MStatus writeToFileWithDepth(MString pathname, MString outputFormat = kIffStringDefault, bool writeDepth = false) const;
+
+    bool haveImage() const;
+    bool isRGBA() const;
+    bool isGray() const;
+    bool haveDepth() const;
+    unsigned int width() const;
+    unsigned int height() const;
+    unsigned int channels() const;
+    unsigned int depth() const;
+    MStatus getSize(unsigned int& width, unsigned int& height) const;
+    MPixelType pixelType() const;
+
+    unsigned char* pixels() const;
+    float* floatPixels() const;
+    unsigned char* channel(unsigned int channel) const;
+    float* floatChannel(unsigned int channel) const;
+    unsigned char* pixel(unsigned int x, unsigned int y) const;
+    float* floatPixel(unsigned int x, unsigned int y) const;
+    MStatus getPixel(unsigned int x, unsigned int y, unsigned char rgba[4]) const;
+    MStatus getPixel(unsigned int x, unsigned int y, float rgba[4]) const;
+    MStatus getPixel(unsigned int x, unsigned int y, MColor& color) const;
+    MStatus setPixel(unsigned int x, unsigned int y, const unsigned char rgba[4]);
+    MStatus setPixel(unsigned int x, unsigned int y, const float rgba[4]);
+    MStatus setPixel(unsigned int x, unsigned int y, const MColor& color);
+    void setPixels(unsigned char* pixels, unsigned int width, unsigned int height);
+    void setFloatPixels(float* pixels, unsigned int width, unsigned int height, unsigned int channels = 4);
+
+    MStatus getDepthMapSize(unsigned int& width, unsigned int& height) const;
+    MStatus getDepthMapRange(float& minValue, float& maxValue) const;
+    MStatus setDepthMap(float* depth, unsigned int width, unsigned int height);
+    MStatus setDepthMap(const MFloatArray& depth, unsigned int width, unsigned int height);
+    float* depthMap(MStatus* ReturnStatus = NULL) const;
+    MStatus readDepthMap(MString pathname);
+
+    MStatus resize(int width, int height, bool preserveAspectRatio = true);
+    MStatus filter(MImageFilterFormat sourceFormat, MImageFilterFormat targetFormat, double scale = 1.0, double offset = 0.0);
+    MStatus convertPixelFormat(MPixelType type, double scale = 1.0, double offset = 0.0);
+    MStatus release();
+    void verticalFlip();
+    void setRGBA(bool rgbaFormat);
+
+    static bool filterExists(MImageFilterFormat sourceFormat, MImageFilterFormat targetFormat);
+    static const char* className();
+    static MString formatFromPath(const MString& pathname);
+
+private:
+    void clearPixels();
+    void computeDepthRange();
+    size_t index(unsigned int x, unsigned int y, unsigned int c) const;
+    bool validPixel(unsigned int x, unsigned int y) const;
+
+    unsigned int width_;
+    unsigned int height_;
+    unsigned int channels_;
+    MPixelType type_;
+    bool rgba_;
+    std::vector<unsigned char> bytes_;
+    std::vector<float> floats_;
+    std::vector<float> depth_;
+    unsigned int depthWidth_;
+    unsigned int depthHeight_;
+    float depthMin_;
+    float depthMax_;
 };
 
 #endif
