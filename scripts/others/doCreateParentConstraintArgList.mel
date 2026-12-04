@@ -1,0 +1,30 @@
+// doCreateParentConstraintArgList: Constrain > Parent run from its arguments: parentConstraint from the selected
+// targets to the object selected last. $version 1 reads $args as {maintain offset, skip translate X, Y, Z, skip rotate
+// X, Y, Z, a switch kept for the argument layout and not read, weight, animation layer, layer override}: a skip of 1
+// leaves that channel alone, an empty layer name adds to none. The layer override switch is accepted and not read.
+
+global proc doCreateParentConstraintArgList(string $version, string $args[])
+{
+    if ((int)$version < 1)
+        error ("doCreateParentConstraintArgList: unknown version " + $version + ".");
+    string $picked[] = `ls -selection`;
+    if (size($picked) < 2)
+        error "Select the targets, then the object to constrain.";
+    string $cmd = "parentConstraint";
+    if ((int)$args[0])
+        $cmd += " -maintainOffset";
+    string $axes[] = {"x", "y", "z"};
+    for ($i = 0; $i < 3; $i++) {
+        if ((int)$args[1 + $i])
+            $cmd += " -skipTranslate " + $axes[$i];
+    }
+    for ($i = 0; $i < 3; $i++) {
+        if ((int)$args[4 + $i])
+            $cmd += " -skipRotate " + $axes[$i];
+    }
+    if (size($args) > 8 && $args[8] != "")
+        $cmd += " -weight " + $args[8];
+    if (size($args) > 9 && $args[9] != "")
+        $cmd += " -layer \"" + $args[9] + "\"";
+    evalEcho $cmd;
+}

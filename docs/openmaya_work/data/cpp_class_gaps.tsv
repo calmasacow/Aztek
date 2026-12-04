@@ -193,7 +193,7 @@ MPoint	present	21	24	0		operator()(ref 0/kit 1)	44	1
 MPointArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
 MPointOnMesh	present	6	12	0			6	0
 MPolyMessage	missing class	6	0	6	(whole class)		6	6
-MProfiler	missing class	33	0	33	(whole class)		37	37
+MProfiler	present	33	59	0			37	0
 MProfilingScope	missing class	3	0	3	(whole class)		3	3
 MPxAnimCurveInterpolator	missing class	4	0	4	(whole class)		4	4
 MPxAssembly	missing class	52	0	52	(whole class)		52	52
