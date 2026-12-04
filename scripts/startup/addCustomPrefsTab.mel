@@ -1,0 +1,77 @@
+// addCustomPrefsTab: register or remove a custom Preferences tab. The host Preferences window is native, so the
+// callbacks and titles are kept in script globals for the Preferences UI to use when it builds a custom tab; deleting a
+// tab removes every part of its registration.
+
+global string $gCustomPrefsTabCreate[];
+global string $gCustomPrefsTabFrameCreate[];
+global string $gCustomPrefsTabUpdate[];
+global string $gCustomPrefsTabHoldState[];
+global string $gCustomPrefsTabDefaults[];
+global string $gCustomPrefsTabTitles[];
+global string $gCustomPrefsTabNames[];
+
+global proc addCustomPrefsTab(string $tabCreateFn, string $frameCreateFn, string $updateFn, string $holdStateFn,
+                              string $setOptVarToDefaultFn, string $title, string $name)
+{
+    global string $gCustomPrefsTabCreate[];
+    global string $gCustomPrefsTabFrameCreate[];
+    global string $gCustomPrefsTabUpdate[];
+    global string $gCustomPrefsTabHoldState[];
+    global string $gCustomPrefsTabDefaults[];
+    global string $gCustomPrefsTabTitles[];
+    global string $gCustomPrefsTabNames[];
+    if ($tabCreateFn == "")
+        return;
+    $gCustomPrefsTabCreate[size($gCustomPrefsTabCreate)] = $tabCreateFn;
+    $gCustomPrefsTabFrameCreate[size($gCustomPrefsTabFrameCreate)] = $frameCreateFn;
+    $gCustomPrefsTabUpdate[size($gCustomPrefsTabUpdate)] = $updateFn;
+    $gCustomPrefsTabHoldState[size($gCustomPrefsTabHoldState)] = $holdStateFn;
+    $gCustomPrefsTabDefaults[size($gCustomPrefsTabDefaults)] = $setOptVarToDefaultFn;
+    $gCustomPrefsTabTitles[size($gCustomPrefsTabTitles)] = $title;
+    $gCustomPrefsTabNames[size($gCustomPrefsTabNames)] = $name;
+}
+
+global proc deleteCustomPrefsTab(string $createCmd)
+{
+    global string $gCustomPrefsTabCreate[];
+    global string $gCustomPrefsTabFrameCreate[];
+    global string $gCustomPrefsTabUpdate[];
+    global string $gCustomPrefsTabHoldState[];
+    global string $gCustomPrefsTabDefaults[];
+    global string $gCustomPrefsTabTitles[];
+    global string $gCustomPrefsTabNames[];
+    int $at = -1;
+    for ($i = 0; $i < size($gCustomPrefsTabCreate); $i++)
+        if ($gCustomPrefsTabCreate[$i] == $createCmd)
+            $at = $i;
+    if ($at < 0)
+        return;
+    for ($i = $at; $i < size($gCustomPrefsTabCreate) - 1; $i++) {
+        $gCustomPrefsTabCreate[$i] = $gCustomPrefsTabCreate[$i + 1];
+        $gCustomPrefsTabFrameCreate[$i] = $gCustomPrefsTabFrameCreate[$i + 1];
+        $gCustomPrefsTabUpdate[$i] = $gCustomPrefsTabUpdate[$i + 1];
+        $gCustomPrefsTabHoldState[$i] = $gCustomPrefsTabHoldState[$i + 1];
+        $gCustomPrefsTabDefaults[$i] = $gCustomPrefsTabDefaults[$i + 1];
+        $gCustomPrefsTabTitles[$i] = $gCustomPrefsTabTitles[$i + 1];
+        $gCustomPrefsTabNames[$i] = $gCustomPrefsTabNames[$i + 1];
+    }
+    int $last = size($gCustomPrefsTabCreate) - 1;
+    if ($last >= 0) {
+        string $create[] = $gCustomPrefsTabCreate; string $frame[] = $gCustomPrefsTabFrameCreate;
+        string $update[] = $gCustomPrefsTabUpdate; string $hold[] = $gCustomPrefsTabHoldState;
+        string $defaults[] = $gCustomPrefsTabDefaults; string $titles[] = $gCustomPrefsTabTitles;
+        string $names[] = $gCustomPrefsTabNames;
+        clear $gCustomPrefsTabCreate; clear $gCustomPrefsTabFrameCreate; clear $gCustomPrefsTabUpdate;
+        clear $gCustomPrefsTabHoldState; clear $gCustomPrefsTabDefaults; clear $gCustomPrefsTabTitles;
+        clear $gCustomPrefsTabNames;
+        for ($i = 0; $i < $last; $i++) {
+            $gCustomPrefsTabCreate[size($gCustomPrefsTabCreate)] = $create[$i];
+            $gCustomPrefsTabFrameCreate[size($gCustomPrefsTabFrameCreate)] = $frame[$i];
+            $gCustomPrefsTabUpdate[size($gCustomPrefsTabUpdate)] = $update[$i];
+            $gCustomPrefsTabHoldState[size($gCustomPrefsTabHoldState)] = $hold[$i];
+            $gCustomPrefsTabDefaults[size($gCustomPrefsTabDefaults)] = $defaults[$i];
+            $gCustomPrefsTabTitles[size($gCustomPrefsTabTitles)] = $titles[$i];
+            $gCustomPrefsTabNames[size($gCustomPrefsTabNames)] = $names[$i];
+        }
+    }
+}

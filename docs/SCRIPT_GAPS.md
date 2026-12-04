@@ -468,6 +468,7 @@ the script uses it.
 - UVToolkitPanel: uvTkPanelSeparatorMoved: the host has no scriptable panel separator; the moved state is kept in an optionVar
 - UVToolkitPanel: UVToolkitBuildMenus: the host main menu is not scriptable; the menus are built only when a menu bar is current
 - doBlendShapeFlipTarget, doBlendShapeMirrorTarget: the host blendShape finds symmetry in object space only, so the topological symmetry edges are not stored; the host Shape Editor has no target tree, so picked blend shape nodes and target meshes stand for its selection
+- addCustomPrefsTab: addCustomPrefsTab/deleteCustomPrefsTab: the host Preferences window is native and has no custom-tab registration command; the tab callbacks, title and name are kept in script globals for a Preferences UI to consume
 - TGcolorChange: TGcolorChange/TGcolorChangeAttr: the host has no texture-to-geometry segmentation helpers; the node, image file and basename are kept in optionVars, and the segmentation helpers are called only when they are loaded
 - RenShadowingSelectObjects: selectObjectsShadowedBy/RenShadowingSelectObjects: the host's shadow-link query returns the ordinary light links; the procedure first asks for shadow links and falls back to ordinary links when that answer is empty
 - RenShadowingSelectLights: selectLightsShadowing/RenShadowingSelectLights: the host's shadow-link query returns the ordinary light links; the procedure first asks for shadow links and falls back to ordinary links when that answer is empty
