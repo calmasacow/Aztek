@@ -6312,3 +6312,9 @@ scenes: the same picture but for line edges.
   has no custom-rig tool widget or retargeter mapping query, so the state is kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hik_custom_rig_ui.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_custom_rig_ui.mel`. Unchecked against the reference.
+- 04/12/2026: jointTemplateUtils (12 procedures): the joint Attribute Editor helpers. It sets the joint degrees of
+  freedom from the three type attributes, creates and replaces the joint-type check boxes and the minimum and maximum
+  damping range and strength controls, and dims the puppet other-type control. The host has no template attribute-field
+  controls for every entry, so the chosen attribute names and dim state are kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_joint_template_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/joint_template_utils.mel`. Unchecked against the reference.

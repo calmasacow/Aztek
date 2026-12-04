@@ -329,6 +329,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/isSameObject.mel", include_str!("../../../../scripts/others/isSameObject.mel")),
     ("others/isValidUiName.mel", include_str!("../../../../scripts/others/isValidUiName.mel")),
     ("others/jointOrientUtils.mel", include_str!("../../../../scripts/others/jointOrientUtils.mel")),
+    ("others/jointTemplateUtils.mel", include_str!("../../../../scripts/others/jointTemplateUtils.mel")),
     ("others/layerEditor.mel", include_str!("../../../../scripts/others/layerEditor.mel")),
     ("others/libraryUI.mel", include_str!("../../../../scripts/others/libraryUI.mel")),
     ("others/loadAnimMenuLibrary.mel", include_str!("../../../../scripts/others/loadAnimMenuLibrary.mel")),

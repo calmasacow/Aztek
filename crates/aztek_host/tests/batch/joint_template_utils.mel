@@ -1,0 +1,24 @@
+// jointTemplateUtils through the bundled script, with no display: DOF, damping and puppet-part state.
+
+source jointTemplateUtils;
+
+joint -n jtBatchJoint;
+setAttr jtBatchJoint.jointTypeX 1;
+setAttr jtBatchJoint.jointTypeY 1;
+setAttr jtBatchJoint.jointTypeZ 1;
+setJointDOFState("jtBatchJoint.jointTypeX", "jtBatchJoint.jointTypeY", "jtBatchJoint.jointTypeZ");
+if (`optionVar -query jointDOFState` != "xyz")
+    error "The joint DOF state was not kept.";
+window jtBatchWin;
+columnLayout jtBatchLayout;
+AEjointTypeNew("jtBatchJoint.jointTypeX", "jtBatchJoint.jointTypeY", "jtBatchJoint.jointTypeZ");
+if (!`checkBoxGrp -exists jointTypeBoxes`)
+    error "The joint type controls were not made.";
+AEminRotateDampRangeNew("jtBatchJoint.rotateX");
+if (`optionVar -query minRotateDampRangeGrpAttr` != "jtBatchJoint.rotateX")
+    error "The damping range attribute was not kept.";
+checkPuppetPartOther("jtBatchJoint");
+if (`optionVar -query jointPuppetOtherDim` != 1)
+    error "The puppet-part dim state was not kept.";
+
+deleteUI -window jtBatchWin;

@@ -1416,8 +1416,8 @@ AEIsNodeUfePathString	int	string $node	showEditor.mel	done	scripts/others/showEd
 AEjointClusterTemplate		string $nodeName	AEjointClusterTemplate.mel	missing	
 AEjointLatticeTemplate		string $nodeName	AEjointLatticeTemplate.mel	missing	
 AEjointTemplate		string $nodeName	AEjointTemplate.mel	missing	
-AEjointTypeNew		string $attrJointTypeX, string $attrJointTypeY, string $attrJointTypeZ	jointTemplateUtils.mel	missing	
-AEjointTypeReplace		string $attrJointTypeX, string $attrJointTypeY, string $attrJointTypeZ	jointTemplateUtils.mel	missing	
+AEjointTypeNew		string $attrJointTypeX, string $attrJointTypeY, string $attrJointTypeZ	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
+AEjointTypeReplace		string $attrJointTypeX, string $attrJointTypeY, string $attrJointTypeZ	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
 AEkeyingGroupTemplate		string $nodeName	AEkeyingGroupTemplate.mel	missing	
 AElambertCommon		string $nodeName	AElambertCommon.mel	missing	
 AElambertCommon2		string $nodeName	AElambertCommon2.mel	missing	
@@ -1554,10 +1554,10 @@ AEmaxDLTemplate		string $nodeName	AEmaxDLTemplate.mel	missing
 AEmaximumDisplacementNew		string $attrName	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
 AEmaximumDisplacementReplace		string $attrName	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
 AEmaxRelatedNodes	string[]	string $array[]	showEditor.mel	done	scripts/others/showEditor.mel
-AEmaxRotateDampRangeNew		string $attrName	jointTemplateUtils.mel	missing	
-AEmaxRotateDampRangeReplace		string $attrName	jointTemplateUtils.mel	missing	
-AEmaxRotateDampStrengthNew		string $attrName	jointTemplateUtils.mel	missing	
-AEmaxRotateDampStrengthReplace		string $attrName	jointTemplateUtils.mel	missing	
+AEmaxRotateDampRangeNew		string $attrName	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
+AEmaxRotateDampRangeReplace		string $attrName	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
+AEmaxRotateDampStrengthNew		string $attrName	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
+AEmaxRotateDampStrengthReplace		string $attrName	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
 AEmaxTemplate		string $nodeName	AEmaxTemplate.mel	missing	
 AEmaxVisibilitySamplesNew		string $attrName	AEgeometryShapeTemplate.mel	missing	
 AEmaxVisibilitySamplesReplace		string $attrName	AEgeometryShapeTemplate.mel	missing	
@@ -1571,10 +1571,10 @@ AEmeshTangentSpaceReplace		string $attributeUIName, string $attr	AEmeshTemplate.
 AEmeshTemplate		string $nodeName	AEmeshTemplate.mel	partial	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs; docs/SCRIPT_GAPS.md: native Attribute Editor builds its own mesh page; the script template is recorded through editorTemplate but not drawn by the host
 AEmeshVarGroupTemplate		string $nodeName	AEmeshVarGroupTemplate.mel	missing	
 AEminDLTemplate		string $nodeName	AEminDLTemplate.mel	missing	
-AEminRotateDampRangeNew		string $attrName	jointTemplateUtils.mel	missing	
-AEminRotateDampRangeReplace		string $attrName	jointTemplateUtils.mel	missing	
-AEminRotateDampStrengthNew		string $attrName	jointTemplateUtils.mel	missing	
-AEminRotateDampStrengthReplace		string $attrName	jointTemplateUtils.mel	missing	
+AEminRotateDampRangeNew		string $attrName	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
+AEminRotateDampRangeReplace		string $attrName	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
+AEminRotateDampStrengthNew		string $attrName	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
+AEminRotateDampStrengthReplace		string $attrName	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
 AEminTemplate		string $nodeName	AEminTemplate.mel	missing	
 AEmoduloDLTemplate		string $nodeName	AEmoduloDLTemplate.mel	missing	
 AEmoduloTemplate		string $nodeName	AEmoduloTemplate.mel	missing	
@@ -4210,7 +4210,7 @@ checkProjectTangentCurvature		string $nodeName	AEprojectTangentTemplate.mel	miss
 checkProjectTangentTangentDirection		string $nodeName	AEprojectTangentTemplate.mel	missing	
 checkProjType		string $nodeName	AEprojectionTemplate.mel	missing	
 checkPtexFilterType		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
-checkPuppetPartOther		string $nodeName	jointTemplateUtils.mel	missing	
+checkPuppetPartOther		string $nodeName	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
 checkRenderAllMenu		string $renderAll, string $AErenderObjMenu	AErenderGlobalsTemplate.mel	partial	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs; docs/SCRIPT_GAPS.md: renderGlobals has no renderAll attribute; the render-object choice is kept in optionVars
 checkRenderGlobalsAnimation		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 checkRenderGlobalsMotionBlur		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
@@ -13246,7 +13246,7 @@ setImageTestResolutionVar		int $choice	imageWindowPanel.mel	done	scripts/others/
 setImportAnimSharedOptionVars		int $forceFactorySettings, string $category	importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 setInterpolationType		string $bsName, int $targetIndex, float $ibWeight, int $type	blendShapeInterpolationCurve.mel	missing	
 setIsolateSelectAutoAdd		string $editor, int $enable	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
-setJointDOFState		string $attrJointTypeX, string $attrJointTypeY, string $attrJointTypeZ	jointTemplateUtils.mel	missing	
+setJointDOFState		string $attrJointTypeX, string $attrJointTypeY, string $attrJointTypeZ	jointTemplateUtils.mel	done	scripts/others/jointTemplateUtils.mel; crates/aztek_host/tests/procs_joint_template_utils.rs
 setJointRadiusControl		string $scaleCommandArg, string $toolName	jointToolValues.mel	missing	
 setKeyframeCallback		string $parent, int $doIt, string $selectionConnection	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
 setKeyframeOptions		string $selectionConnection	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
