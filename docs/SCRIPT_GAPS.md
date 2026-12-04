@@ -456,3 +456,4 @@ the script uses it.
 - dynSetOptionControls: setParticleInstancerControls: the host has no particle instancer command; the control values and optionVars stand in
 - dynSetOptionControls: setParticleRenderCacheControls: the host has no particle render cache command; the cache directory and switches are kept in optionVars
 - bpUpdateValues: all procedures: Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a); the tool, colour, ghosting and retime callbacks keep their values in optionVars and cannot change drawings
+- cleanUpScene: cleanUp_EnableProgressReporting: the host has no progress bar for Optimize Scene Size; the reporting flag and the summary list are kept instead
