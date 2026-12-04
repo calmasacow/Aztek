@@ -137,3 +137,23 @@ global proc string performAnimLayerMerge(int $action)
     }
     return $cmd;
 }
+
+// layerAvailable: 1 when an animation layer other than the base layer is selected, so there is something to merge.
+global proc int layerAvailable()
+{
+    string $root = `animLayer -query -root`;
+    for ($layer in performAnimLayerMerge_selected())
+        if ($layer != $root)
+            return 1;
+    return 0;
+}
+
+// autoAnimLayerMerge: merges the selected animation layers with the Merge Layers settings, as the menu item does, and
+// gives back 1; gives back 0, merging nothing, when no layer but the base layer is selected.
+global proc int autoAnimLayerMerge()
+{
+    if (!layerAvailable())
+        return 0;
+    performAnimLayerMerge 0;
+    return 1;
+}

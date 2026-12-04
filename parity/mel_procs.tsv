@@ -3200,7 +3200,7 @@ attrPresetWinCallback			saveAttrPresetWin.mel	missing
 augmentSelectionForOneClickFlame	int	string $action, int $restrictedUpdate	doFlameFlow.mel	missing	
 augmentSelectionForOneClickMax	int	string $action, int $restrictedUpdate	doMaxFlow.mel	missing	
 augmentSelectionForOneClickMoBu	int	string $action, int $restrictedUpdate	doMotionFlow.mel	missing	
-autoAnimLayerMerge	int		performAnimLayerMerge.mel	missing	
+autoAnimLayerMerge	int		performAnimLayerMerge.mel	done	scripts/others/performAnimLayerMerge.mel; crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs
 autobindContainerCallback		string $parent, int $doIt	performAutobindContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 autobindContainerSetup		string $parent, int $forceFactorySettings	performAutobindContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 autobindEditedContainer		string $assetInfo, int $action	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -3439,7 +3439,7 @@ blendShapeEditorDuplicateTargets			blendShapeEditorDuplicateTargets.mel	missing
 blendShapeEditorMergeTarget			blendShapeEditorMergeTarget.mel	missing	
 blendShapeEditorSelectedAncestor	int	string $bsdName, int $tgtIndex, string $selectedTargets[]	getShapeEditorTreeviewSelection.mel	missing	
 blendShapeExportShapes			blendShapeExportShapes.mel	missing	
-blendShapeExportTargets		string $filePath, string $bs, string $tgts[]	blendShapeExportTargets.mel	missing	
+blendShapeExportTargets		string $filePath, string $bs, string $tgts[]	blendShapeExportTargets.mel	done	scripts/others/blendShapeExportTargets.mel; crates/aztek_host/tests/procs_04_12_blend_export.rs
 blendShapeGetNodeNameById	string	string $manager, string $id	blendShapeGetNodeNameById.mel	missing	
 blendShapeGetTopoSymmetryEdge	string		blendShapeGetTopoSymmetryEdge.mel	missing	
 blendShapeImportShapes			blendShapeImportShapes.mel	missing	
@@ -7546,7 +7546,7 @@ getShotsGroup	string	string $shot	sequencerUtils.mel	done	scripts/others/sequenc
 getShotsImagePlane	string	string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getShotsOnTrack	string[]	int $inTrack	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 getSkeletonNodesFromCharacter	string[]	string $character	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
-getSkinningShapes	string[]		createSkinCluster.mel	missing	
+getSkinningShapes	string[]		createSkinCluster.mel	done	scripts/others/createSkinCluster.mel; crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs
 GetSmoothDrawType	int	string $nodeName	AEmeshTemplate.mel	partial	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs; docs/SCRIPT_GAPS.md: mesh has no smoothDrawType attribute; the value is kept in optionVars
 getSolverFromCharacter	string[]	string $pCharacter	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; lists the HIKSolverNode nodes in the scene
 getSortedPassContributionMapList	string[]	string $layer	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
@@ -9303,7 +9303,7 @@ launchImageOutside			imageWindowPanel.mel	done	scripts/others/imageWindowPanel.m
 launchImageViewer		int $sequence	launchImageViewer.mel	missing	
 launchUserAppCmd		string $fileName, int $sequence	launchUserAppCmd.mel	missing	
 launchXpaint		string $whichFile	launchXpaint.mel	missing	
-layerAvailable	int		performAnimLayerMerge.mel	missing	
+layerAvailable	int		performAnimLayerMerge.mel	done	scripts/others/performAnimLayerMerge.mel; crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs
 layerBlendModeChanged		string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 layerCallback		string $parent, int $doIt	performLayer.mel	missing	
 layerCmd		string $cmd	layerEditorWin.mel	missing	

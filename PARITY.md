@@ -6151,3 +6151,12 @@ scenes: the same picture but for line edges.
   on an output array (its values, `-size`, `-multiIndices`) computes the node first instead of finding it empty. Tests:
   `crates/aztek_host/tests/procs_04_12_knots_bevel.rs`, `crates/aztek_scene/tests/surfaces.rs`. Not checked against
   the reference: whether the knot procedures print the knots as well.
+- 04/12/2026: blendShapeExportTargets writes the named targets of a blend shape (every target when none are named), for
+  each base it deforms, to a file that `blendShape -edit -import` reads back. Tests:
+  `crates/aztek_host/tests/procs_04_12_blend_export.rs`. Not checked against the reference: the file is Aztek's own
+  format, so a target file written by the reference does not load here.
+- 04/12/2026: getSkinningShapes (with createSkinCluster) lists the shapes Bind Skin would bind from the selection, and
+  layerAvailable and autoAnimLayerMerge (with performAnimLayerMerge) say whether a layer other than the base is selected
+  and merge the selected layers with the Merge Layers settings. Tests:
+  `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
+  getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
