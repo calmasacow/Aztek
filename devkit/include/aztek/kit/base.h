@@ -232,6 +232,24 @@ public:
     static const char* className();
 };
 
+// A key into a plug-in's string resource table: the plug-in id, the key and the text shown when no translation exists.
+// Two ids are equal only when all three agree.
+class MStringResourceId {
+public:
+    MStringResourceId();
+    MStringResourceId(const char* pluginId, const char* keyString, const MString& defaultValue);
+    MStringResourceId(const MStringResourceId& other);
+    ~MStringResourceId();
+    MStringResourceId& operator=(const MStringResourceId& other);
+    bool operator==(const MStringResourceId& other) const;
+    bool operator!=(const MStringResourceId& other) const;
+
+private:
+    std::string pluginId_;
+    std::string keyString_;
+    std::string defaultValue_;
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Arrays: each array class of the reference is a class of its own over one template, so plug-ins may forward-declare them.
 
@@ -803,6 +821,33 @@ public:
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Images
+
+// A four-character IFF block tag. The four bytes are held most significant first, so a tag built from a word reads
+// the same as the equivalent integer.
+class MIffTag {
+public:
+    MIffTag();
+    MIffTag(unsigned char a, unsigned char b, unsigned char c, unsigned char d);
+    MIffTag(unsigned int tag);
+    ~MIffTag();
+    bool operator==(const MIffTag& tag) const;
+
+    static const MIffTag kFORM;
+    static const MIffTag kCAT;
+    static const MIffTag kLIST;
+    static const MIffTag kPROP;
+    static const MIffTag kFOR4;
+    static const MIffTag kFOR8;
+    static const MIffTag kCAT4;
+    static const MIffTag kCAT8;
+    static const MIffTag kLIS4;
+    static const MIffTag kLIS8;
+    static const MIffTag kPRO4;
+    static const MIffTag kPRO8;
+
+private:
+    unsigned int value_;
+};
 
 class MImage {
 public:
