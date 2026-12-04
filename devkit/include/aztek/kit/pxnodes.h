@@ -2,8 +2,18 @@
 #pragma once
 #include "viewport.h"
 #include "anim.h"
+#include "gpu.h"
 
 class MPxEditData;
+
+// A custom cache rule filter: decides whether an evaluation node matches a caching rule.
+class MPxCacheConfigRuleFilter {
+public:
+    virtual ~MPxCacheConfigRuleFilter();
+    virtual void preRulesExecution();
+    virtual void postRulesExecution();
+    virtual bool isMatch(const MEvaluationNode& evalNode);
+};
 class MPxAssembly;
 
 // ---------------------------------------------------------------------------------------------------------------------
