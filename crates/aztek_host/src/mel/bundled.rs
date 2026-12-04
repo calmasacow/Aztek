@@ -266,6 +266,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/freeFilletToolScript.mel", include_str!("../../../../scripts/others/freeFilletToolScript.mel")),
     ("others/freeFormFilletPreset.mel", include_str!("../../../../scripts/others/freeFormFilletPreset.mel")),
     ("others/freeFormFilletSetOptionVars.mel", include_str!("../../../../scripts/others/freeFormFilletSetOptionVars.mel")),
+    ("others/gameVertexUnityCreateUI.mel", include_str!("../../../../scripts/others/gameVertexUnityCreateUI.mel")),
     ("others/getBorderEdges.mel", include_str!("../../../../scripts/others/getBorderEdges.mel")),
     ("others/getComponentShader.mel", include_str!("../../../../scripts/others/getComponentShader.mel")),
     ("others/getConnectedShaders.mel", include_str!("../../../../scripts/others/getConnectedShaders.mel")),
