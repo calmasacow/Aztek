@@ -350,6 +350,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/manipMoveOrient.mel", include_str!("../../../../scripts/others/manipMoveOrient.mel")),
     ("others/manipMoveProperties.mel", include_str!("../../../../scripts/others/manipMoveProperties.mel")),
     ("others/manipRotateOrient.mel", include_str!("../../../../scripts/others/manipRotateOrient.mel")),
+    ("others/manipRotateProperties.mel", include_str!("../../../../scripts/others/manipRotateProperties.mel")),
     ("others/manipScaleOrient.mel", include_str!("../../../../scripts/others/manipScaleOrient.mel")),
     ("others/moveJointsMode.mel", include_str!("../../../../scripts/others/moveJointsMode.mel")),
     ("others/namespaceEditor.mel", include_str!("../../../../scripts/others/namespaceEditor.mel")),
