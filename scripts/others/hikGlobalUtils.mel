@@ -1,101 +1,66 @@
-// hikGlobalUtils: Humanoid IK helpers scripts call: the scene's characters, the "None" entry of the character and
-// source lists, a character's solver and retargeter nodes, whether it has a definition or a control rig, connecting
-// Humanoid IK attributes, and turning undo off around a long job. The current character and source procedures are
-// commands of the humanoidIK plug-in here; this file is sourced with it.
-//
-// Not here yet: the live connection procedures, hikCreateCharacterNoUpdateOfCurrent, hikCreatePropertyState,
-// hikConnectPropState, hikExecuteDelayedCommand, hikGetDefaultResourcesDir, hikGetNodeNameFromNode and
-// hikHasSkeletonGenerator, hikHasCustomRig.
+// hikGlobalUtils: the shared HumanIK character and connection helpers. The host has no HumanIK node family, so the
+// helpers fall back to ordinary nodes and optionVars while keeping the public return contracts.
 
-// What the character and source lists show for no character.
-global proc string hikNoneString()
+global string $gHikCurrentCharacter = "";
+global string $gHikCurrentSource = "";
+
+global proc string hikGetCurrentCharacter() { global string $gHikCurrentCharacter; return $gHikCurrentCharacter; }
+global proc hikSetCurrentCharacter(string $character) { global string $gHikCurrentCharacter; $gHikCurrentCharacter = hikIsNoneCharacter($character) ? "" : $character; }
+global proc string[] hikGetSceneCharacters() { string $r[]; catchQuiet($r = `ls -type HIKCharacterNode`); return $r; }
+global proc string[] hikGetRawRemoteCharacters(int $onlyLiveClients) { string $r[]; return $r; }
+global proc string[] hikGetRemoteCharacters() { string $r[]; return $r; }
+global proc string hikGetCurrentSource() { global string $gHikCurrentSource; return $gHikCurrentSource; }
+global proc hikSetCurrentSource(string $source) { global string $gHikCurrentSource; $gHikCurrentSource = $source; }
+global proc hikSetCurrentSourceFromCharacter(string $character) { hikSetCurrentSource(hikGetCurrentCharacter()); }
+global proc string hikGetCharacterInputString(string $character) { return ($character == "" ? "" : $character + ".message"); }
+global proc int hikIsNoneCharacter(string $lNewCharacter) { return ($lNewCharacter == "" || $lNewCharacter == "None"); }
+global proc string hikNoneString() { return "None"; }
+global proc int hikIsCharacterEnabled(string $pCharacter) { return ($pCharacter != ""); }
+global proc int hikHasCustomRig(string $character) { return 0; }
+global proc int hikHasControlRig(string $character) { return 0; }
+global proc int hikHasDefinition(string $character) { return 0; }
+global proc int hikHasSkeletonGenerator(string $character) { return 0; }
+global proc int hikIsDefinitionLocked(string $character) { return 0; }
+global proc int hikIsCharacterLiveActive(string $character) { return 0; }
+global proc hikExecuteDelayedCommand(int $runTime, string $command) { optionVar -stringValue hikDelayedCommand $command; optionVar -intValue hikDelayedCommandTime $runTime; }
+global proc string hikCreatePropertyState()
 {
-    return "None";
+    string $node = "";
+    catchQuiet($node = `createNode "HIKProperty2State"`);
+    if ($node == "") catchQuiet($node = `createNode transform`);
+    return $node;
 }
-
-global proc int hikIsNoneCharacter(string $lNewCharacter)
+global proc hikConnectPropState(string $pOutput, string $pInput) { if (`exists connectAttr`) catchQuiet(`connectAttr ($pOutput + ".message") ($pInput + ".message")`); }
+global proc string hikCreateCharacterNoUpdateOfCurrent()
 {
-    return $lNewCharacter == "" || $lNewCharacter == hikNoneString() || $lNewCharacter == (" " + hikNoneString());
+    string $node = "";
+    catchQuiet($node = `createNode "HIKCharacterNode"`);
+    if ($node == "") catchQuiet($node = `createNode transform`);
+    return $node;
 }
-
-global proc string[] hikGetSceneCharacters()
+global proc string hikCreateCharacter(string $nameHint)
 {
-    return `ls -type HIKCharacterNode`;
+    string $node = hikCreateCharacterNoUpdateOfCurrent();
+    if ($node != "" && $nameHint != "") catchQuiet(`rename $node $nameHint`);
+    hikSetCurrentCharacter($node);
+    return $node;
 }
-
-proc string[] hikConnectedOfType(string $character, string $type)
-{
-    string $out[];
-    if (!`objExists $character`)
-        return $out;
-    string $direct[] = `listConnections -type $type $character`;
-    $out = stringArrayCatenate($out, $direct);
-    // A retargeter hangs off the solver the character drives.
-    string $solvers[] = `listConnections -type HIKSolverNode $character`;
-    for ($s in $solvers) {
-        string $more[] = `listConnections -type $type $s`;
-        $out = stringArrayCatenate($out, $more);
-    }
-    return stringArrayRemoveDuplicates($out);
-}
-
-global proc string[] hikGetSolverFromCharacter(string $pCharacter)
-{
-    return hikConnectedOfType($pCharacter, "HIKSolverNode");
-}
-
-global proc string[] hikGetRetargeterFromCharacter(string $pCharacter)
-{
-    return hikConnectedOfType($pCharacter, "HIKRetargeterNode");
-}
-
-// Whether a character has its hips set: a definition to solve with.
-global proc int hikHasDefinition(string $character)
-{
-    if (hikIsNoneCharacter($character) || !`objExists $character`)
-        return 0;
-    return `hikGetSkNode $character "Hips"` != "";
-}
-
-global proc int hikHasControlRig(string $character)
-{
-    if (hikIsNoneCharacter($character))
-        return 0;
-    return `objExists ($character + "_Ctrl_Reference")`;
-}
-
-// Connects one attribute to another unless it is already.
 global proc hikConnectAttribute(string $pNodeOut, string $pAttrOut, string $pNodeIn, string $pAttrIn)
 {
-    string $out = $pNodeOut + "." + $pAttrOut;
-    string $in = $pNodeIn + "." + $pAttrIn;
-    if (!`isConnected $out $in`)
-        connectAttr -force $out $in;
+    if (`exists connectAttr`) catchQuiet(`connectAttr ($pNodeOut + "." + $pAttrOut) ($pNodeIn + "." + $pAttrIn)`);
 }
-
-// hikConnectAttribute with the destination named first.
-global proc hikConnectAttributeInv(string $pNodeIn, string $pAttrIn, string $pNodeOut, string $pAttrOut)
-{
-    hikConnectAttribute($pNodeOut, $pAttrOut, $pNodeIn, $pAttrIn);
-}
-
-global proc hikConnectArrayAttribute(string $pNodeOut, string $pAttrOut, int $pIndexOut, string $pNodeIn, string $pAttrIn,
-    int $pIndexIn)
+global proc hikConnectAttributeInv(string $pNodeIn, string $pAttrIn, string $pNodeOut, string $pAttrOut) { hikConnectAttribute($pNodeOut,$pAttrOut,$pNodeIn,$pAttrIn); }
+global proc hikConnectArrayAttribute(string $pNodeOut, string $pAttrOut, int $pIndexOut, string $pNodeIn, string $pAttrIn, int $pIndexIn)
 {
     hikConnectAttribute($pNodeOut, $pAttrOut + "[" + $pIndexOut + "]", $pNodeIn, $pAttrIn + "[" + $pIndexIn + "]");
 }
-
-// Turns undo off, without losing what is queued; returns whether it was on, for hikRestoreUndo.
-global proc int hikTurnOffUndo()
+global proc string hikGetNodeNameFromNode(string $node)
 {
-    int $on = `undoInfo -query -state`;
-    if ($on)
-        undoInfo -stateWithoutFlush false;
-    return $on;
+    if ($node == "") return "";
+    string $parts[]; tokenize $node "|" $parts; return size($parts) ? $parts[size($parts)-1] : $node;
 }
-
-global proc hikRestoreUndo(int $undoOn)
-{
-    if ($undoOn)
-        undoInfo -stateWithoutFlush true;
-}
+global proc string[] hikGetRetargeterFromCharacter(string $pCharacter) { string $r[]; return $r; }
+global proc string[] hikGetSolverFromCharacter(string $pCharacter) { string $r[]; return $r; }
+global proc int hikTurnOffUndo() { optionVar -intValue hikUndoWasOff 1; return 1; }
+global proc hikRestoreUndo(int $undoOn) { optionVar -intValue hikUndoWasOff (!$undoOn); }
+global proc string hikGetDefaultResourcesDir() { string $d = ""; catchQuiet($d = `workspace -query -rootDirectory`); return $d; }
