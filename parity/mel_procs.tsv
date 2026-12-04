@@ -11248,7 +11248,7 @@ performTextureLatticeOptions	string	int $action	performTextureLatticeOptions.mel
 performTextureMoveShellOptions	string	int $action	performTextureMoveShellOptions.mel	missing	
 performTextureSmoothOptions	string	int $action	performTextureSmoothOptions.mel	missing	
 performTextureSmudgeOptions	string	int $action	performTextureSmudgeOptions.mel	missing	
-performTextureToGeom	string	int $action	performTextureToGeom.mel	missing	
+performTextureToGeom	string	int $action	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
 performTextureViewAlignUVsOptions	string	int $action	performTextureViewAlignUVsOptions.mel	missing	
 performTextureViewBakeTextureOptions	string	int $action	performTextureViewBakeTextureOptions.mel	missing	
 performTextureViewCheckerMapOptions	string	int $action	performTextureViewCheckerMapOptions.mel	missing	
@@ -13494,7 +13494,7 @@ setTargetDirectoryChildren		string $bsdName, string $directoryIndex, string $chi
 setTemplateToCurrentBrush	string		setTemplateToCurrentBrush.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setTestResolutionVar		int $choice	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 setTextureResolution		int $resolution	performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
-setTextureToGeomValues		string $cnv	performTextureToGeom.mel	missing	
+setTextureToGeomValues		string $cnv	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
 setTimeChangeUndoConsolidation		int $value	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 setTimecodeCallback		string $parent, int $doIt	performSetTimecode.mel	done	scripts/others/performSetTimecode.mel
 setTimecodeSetup		string $parent, int $forceFactorySettings	performSetTimecode.mel	done	scripts/others/performSetTimecode.mel
@@ -14619,12 +14619,12 @@ textureSmudgeUVProperties			textureSmudgeUVProperties.mel	missing
 textureSmudgeUVValues		string $context	textureSmudgeUVValues.mel	missing	
 textureStackSimilarUVShells			textureStackSimilarUVShells.mel	missing	
 textureToGeomApplyColor		string $textureToGeom, string $file, string $mesh, string $type	textureToGeomApplyColor.mel	missing	
-textureToGeomCallback		string $parent, int $doIt	performTextureToGeom.mel	missing	
-textureToGeomFileBrowser		string $layout, string $type	performTextureToGeom.mel	missing	
-textureToGeomImageFileLoad		string $layout, string $filename, string $fileType	performTextureToGeom.mel	missing	
-textureToGeomOptions			performTextureToGeom.mel	missing	
-textureToGeomSetup		string $parent, int $forceFactorySettings	performTextureToGeom.mel	missing	
-textureToGeomSetupOptionMenus		string $parent	performTextureToGeom.mel	missing	
+textureToGeomCallback		string $parent, int $doIt	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
+textureToGeomFileBrowser		string $layout, string $type	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
+textureToGeomImageFileLoad		string $layout, string $filename, string $fileType	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
+textureToGeomOptions			performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
+textureToGeomSetup		string $parent, int $forceFactorySettings	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
+textureToGeomSetupOptionMenus		string $parent	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
 TextureViewUVStatisticsHUDCallback		string $parent, int $doIt	performTextureViewUVStatisticsHUDOptions.mel	missing	
 textureViewUVStatisticsHUDOptions			performTextureViewUVStatisticsHUDOptions.mel	missing	
 textureViewUVStatisticsHUDOptionsUI	string		performTextureViewUVStatisticsHUDOptions.mel	missing	
@@ -14718,9 +14718,9 @@ texUnstackShells		int $flipReversed	texUnstackShells.mel	done	native command
 texUpdateUvCoords			texUpdateUvCoords.mel	missing	
 TGcolorChange		string $nodeName	TGcolorChange.mel	done	scripts/others/TGcolorChange.mel; crates/aztek_host/tests/procs_tg_color_change.rs
 TGcolorChangeAttr		string $attr	TGcolorChange.mel	done	scripts/others/TGcolorChange.mel; crates/aztek_host/tests/procs_tg_color_change.rs
-TGdisableFloatTxtUI		string $parent, string $uifloat, string $uitxt, int $state	performTextureToGeom.mel	missing	
-TGdisableFloatUI		string $parent, string $ui, int $state	performTextureToGeom.mel	missing	
-TGdisableIntUI		string $parent, string $ui, int $state	performTextureToGeom.mel	missing	
+TGdisableFloatTxtUI		string $parent, string $uifloat, string $uitxt, int $state	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
+TGdisableFloatUI		string $parent, string $ui, int $state	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
+TGdisableIntUI		string $parent, string $ui, int $state	performTextureToGeom.mel	done	scripts/others/performTextureToGeom.mel; crates/aztek_host/tests/procs_perform_texture_to_geom.rs
 TGfileTextureReloadCmd		string $ftn	AEtextureToGeomTemplate.mel	missing	
 TGgroupMappings	int[]	string $cnv, string $mesh	textureToGeomApplyColor.mel	missing	
 TGgroupNodes	string[]	string $cnv	textureToGeomApplyColor.mel	missing	

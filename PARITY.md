@@ -6368,3 +6368,9 @@ scenes: the same picture but for line edges.
   Settings window is not scriptable for every control, so the state is kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_manip_move_properties.rs` and the batch script
   `crates/aztek_host/tests/batch/manip_move_properties.mel`. Unchecked against the reference.
+- 04/12/2026: performTextureToGeom (11 procedures): the texture-to-geometry options. It builds the conversion command
+  from the stored file and action, reads and stores the text value, loads an image file, records the setup, browser and
+  callback state, and enables or disables the optional controls. The host has no conversion dialog, so the choices are
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_perform_texture_to_geom.rs` and the batch script
+  `crates/aztek_host/tests/batch/perform_texture_to_geom.mel`. Unchecked against the reference.
