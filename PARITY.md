@@ -6262,3 +6262,7 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: fileListViewer (12 procedures): the obsolete file-reference list viewer. Its callbacks remain as no-ops
+  with a call counter, the export-as-reference helper records the file and type and returns true, and the viewer entry
+  warns that the Reference Editor replaces it. Tests are `crates/aztek_host/tests/procs_file_list_viewer.rs` and the
+  batch script `crates/aztek_host/tests/batch/file_list_viewer.mel`. Unchecked against the reference.

@@ -246,6 +246,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/fbxWrapper.mel", include_str!("../../../../scripts/others/fbxWrapper.mel")),
     ("others/fileBrowser.mel", include_str!("../../../../scripts/others/fileBrowser.mel")),
     ("others/fileDialogFilterTypes.mel", include_str!("../../../../scripts/others/fileDialogFilterTypes.mel")),
+    ("others/fileListViewer.mel", include_str!("../../../../scripts/others/fileListViewer.mel")),
     ("others/fileOptions.mel", include_str!("../../../../scripts/others/fileOptions.mel")),
     ("others/filePathEditorWin.mel", include_str!("../../../../scripts/others/filePathEditorWin.mel")),
     ("others/filletCurvePreset.mel", include_str!("../../../../scripts/others/filletCurvePreset.mel")),

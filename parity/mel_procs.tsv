@@ -11,7 +11,7 @@ _setVisible		string $node, string $attr, int $state	AEfluidAttrTemplate.mel	n/a	
 AbcImportInitStrings			AbcImportInitStrings.mel	missing	
 actionCentricInteractionEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 actionCentricSingleNodeRelationship		string $actionName, string $eventName	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-activateCallback			fileListViewer.mel	missing	
+activateCallback			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 activateCorrespondingTabLayout		string $collectionUI	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 activatePanZoom			activatePanZoom.mel	missing	
 activateRenderOverride			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -5292,7 +5292,7 @@ createRangeControlPopupMenu		string $parent	playbackRange.mel	missing
 createRayTraceQuality		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createRecentPlayblastMenu			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 createRefEdPanel		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
-createReference			fileListViewer.mel	missing	
+createReference			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 createRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 createRelEdTaskMenuItem		string $label, string $annotation, string $itemName, string $codeName	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 createRelEdTaskMenuItems		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
@@ -5549,7 +5549,7 @@ DAEShowUIOptionsExport	int	string $parent, string $action, string $settings, str
 DAEShowUIOptionsImport	int	string $parent, string $action, string $settings, string $callback	DAEShowUIOptionsImport.mel	missing	
 dagMenuProc		string $parent, string $object	dagMenuProc.mel	missing	
 dagMenuProc_selectionMask_melToUI	string	string $mel	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
-deactivateCallback			fileListViewer.mel	missing	
+deactivateCallback			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 deactivatePanZoom			deactivatePanZoom.mel	missing	
 debugPrintIntegerArray		string $label, int $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 debugPrintStringArray		string $label, string $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -5931,7 +5931,7 @@ doEditCharacterArgList		string $version, string $args[]	doEditCharacterArgList.m
 doEditDefaultTangent		int $outTangent, string $tanType	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doEnableClipArgList		string $version, string $args[]	doEnableClipArgList.mel	missing	
 doEnableNodeItems		int $state, string $name	doEnableNodeItems.mel	done	scripts/startup/doEnableNodeItems.mel
-doExportAsReference	int	string $theFile, string $fileType	fileListViewer.mel	missing	
+doExportAsReference	int	string $theFile, string $fileType	fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 doExportAtom		int $version, string $options[]	doExportAtom.mel	missing	
 doExportCharacterMapArgList		string $version, string $args[]	doExportCharacterMapArgList.mel	missing	
 doExportClipArgList		string $version, string $args[]	doExportClipArgList.mel	missing	
@@ -6683,7 +6683,7 @@ exportAnimSharedOptions			exportAnimSharedOptions.mel	missing
 exportAnimSharedOptionsCallback			exportAnimSharedOptions.mel	missing	
 exportAnimTimeRange	int		exportAnimSharedOptions.mel	missing	
 exportAnimUpdateSharedOptions			exportAnimSharedOptions.mel	missing	
-exportAsReference			fileListViewer.mel	missing	
+exportAsReference			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 exportChannelSets		string $filename, string $sets[]	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 exportCharacterMap	int	string $fileName, string $fileType	doExportCharacterMapArgList.mel	missing	
 exportContainerProxy	int	string $fileName	doExportContainerProxy.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -6767,7 +6767,7 @@ fileCmdCallback			initAfter.mel	done	scripts/startup/initAfter.mel
 fileCmdRestoreCallback			initAfter.mel	done	scripts/startup/initAfter.mel
 fileExtension	string	string $file	fileExtension.mel	done	native command
 fileExtensionCallback			performExportDeformerWeights.mel	done	scripts/others/performExportDeformerWeights.mel
-fileListViewer			fileListViewer.mel	missing	
+fileListViewer			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 FileMenu_SaveItem			FileMenu.mel	done	scripts/startup/FileMenu.mel
 fileOperationsOptionsUICallback		string $action, string $parent, string $selectedFile	projectViewer.mel	done	scripts/others/projectViewer.mel
 fileOperationsOptionsUIInitValues		string $action, string $parent, string $filterType	projectViewer.mel	done	scripts/others/projectViewer.mel
@@ -6789,7 +6789,7 @@ filePathAutoResolveWin			filePathEditorWin.mel	done	scripts/others/filePathEdito
 filePathEditorWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
 filePathRepathWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
 filePathReplaceWin			filePathEditorWin.mel	done	scripts/others/filePathEditorWin.mel
-fileSelected			fileListViewer.mel	missing	
+fileSelected			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 fileTextureBrowser			dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 fileTextureNew			dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 fileTexturePlacementConnect		string $node, string $place2d	fileTexturePlacementConnect.mel	missing	
@@ -8893,7 +8893,7 @@ importImageFile	string	string $fileName, int $asProjection, int $asStencil, int 
 importImagePlane		string $cameraList[]	importImagePlane.mel	done	scripts/others/importImagePlane.mel
 importLightgroupOptionsUIBuilder		string $parent	renderSetupImportExportCallbacks.mel	missing	
 importMovieImagePlane		string $cameraList[]	importMovieImagePlane.mel	done	scripts/others/importMovieImagePlane.mel
-importReference			fileListViewer.mel	missing	
+importReference			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 importReferences			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 importSkinMap		int $version, string $args[]	importSkinMap.mel	missing	
 importSkinMapCallback		string $parent, int $doIt	performImportSkinMap.mel	missing	
@@ -9873,7 +9873,7 @@ moveOrientAxesChanged		int $i, float $value	manipMoveProperties.mel	missing
 moveSetsPostCache		string $shape	moveSetsPostCache.mel	missing	
 moveShot		string $shot, int $delta	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 moveShotsBySequenceTime		string $shots[], int $delta	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
-moveToCallback			fileListViewer.mel	missing	
+moveToCallback			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 movFileOptions	int	string $parent, string $action, string $initialSettings, string $resultCallback	movFileOptions.mel	missing	
 movFileOptionsAdd		int $remove	movFileOptions.mel	missing	
 movFileOptionsGetChannels		int $remove	movFileOptions.mel	missing	
@@ -12261,7 +12261,7 @@ refreshRenderViewIcons		string $editor	renderWindowPanel.mel	done	scripts/others
 refreshRenderViewPlaneMenu		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 refreshShadingMenu		string $parent	RenShadersMenu.mel	done	scripts/startup/RenShadersMenu.mel; crates/aztek_host/tests/procs_ren_shaders_menu.rs
 refreshSolverMenu		string $outliner	dynRelEditorPane.mel	missing	
-refreshViewCallback			fileListViewer.mel	missing	
+refreshViewCallback			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 regionSelectKeyProperties			regionSelectKeyProperties.mel	missing	
 regionSelectKeyValues		string $toolName	regionSelectKeyValues.mel	missing	
 registerAssemblies			registerAssemblies.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -12309,7 +12309,7 @@ removeAllNonClickedExecuterTabs		int $tabIndexUnderMouse	scriptEditorPanel.mel	d
 removeAllUnusedSkinInfs	int		removeAllUnusedSkinInfs.mel	done	scripts/others/removeAllUnusedSkinInfs.mel
 removeAllWhiteSpace	string	string $in	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 removeBookmark		string $bookmarkList[], string $type	removeBookmark.mel	missing	
-removeCallback			fileListViewer.mel	missing	
+removeCallback			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 removeClickedExecuterTab		int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 removeClipEditorPanel		string $whichPanel	clipEditorPanel.mel	missing	
 removeComponentEditorPanel		string $whichPanel	componentEditorPanel.mel	missing	
@@ -12922,7 +12922,7 @@ selectAndDisplayRenderPass		string $type	createMayaRenderPassTab.mel	done	script
 selectBaseMeshBSD			createShapePanelMenu.mel	missing	
 selectBrushesWhoseNameContains			selectBrushesWhoseNameContains.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 selectCacheGeometry		string $clipName	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; there are no geometry cache clips; a gpuCache node is selected when one exists
-selectCallback			fileListViewer.mel	missing	
+selectCallback			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 selectCB		string $assetInfo, int $mode	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 selectContainerContents			selectContainerContents.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 selectContentOfThisBin		string $binButton	hyperShadeBinPopupMenuUI.mel	missing	
