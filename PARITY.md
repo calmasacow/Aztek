@@ -6264,6 +6264,10 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: gameVertexUnityCreateUI (11 procedures): the Game Vertex Unity option variables, evaluator options UI,
+  setup, callback and change handlers, delete hook and command-flag assembly. The controls are script UI and the values
+  live in optionVars. Tests are `crates/aztek_host/tests/procs_game_vertex_unity.rs` and the batch script
+  `crates/aztek_host/tests/batch/game_vertex_unity.mel`. Unchecked against the reference.
 - 04/12/2026: contextXGenSmoothToolMM (10 procedures): the XGen smooth brush marking menu and its option toggles,
   falloff type and brush mode. The host has no XGen brush context, so the state is kept in optionVars. Tests are
   `crates/aztek_host/tests/procs_context_xgen_smooth.rs` and the batch script

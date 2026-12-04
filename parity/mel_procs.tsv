@@ -7169,17 +7169,17 @@ gameVertexCountOptionsInit			gameVertexCountCreateUI.mel	missing
 gameVertexCountRefresh			gameVertexCountCreateUI.mel	missing	
 gameVertexCountSetup		string $parent, int $forceFactorySettings	gameVertexCountCreateUI.mel	missing	
 gameVertexCountUpdate	int[]		gameVertexCountCreateUI.mel	missing	
-gameVertexUnityAssembleCmd	string[]		gameVertexUnityCreateUI.mel	missing	
-gameVertexUnityCallback			gameVertexUnityCreateUI.mel	missing	
-gameVertexUnityCreateUI			gameVertexUnityCreateUI.mel	missing	
-gameVertexUnityDeleteUI			gameVertexUnityCreateUI.mel	missing	
-gameVertexUnityInitOptVars		int $forceFactorySettings	gameVertexUnityCreateUI.mel	missing	
-gameVertexUnityNormalCalcModeChangeCB			gameVertexUnityCreateUI.mel	missing	
-gameVertexUnityNormalModeChangeCB			gameVertexUnityCreateUI.mel	missing	
-gameVertexUnitySetup			gameVertexUnityCreateUI.mel	missing	
-gameVertexUnitySmModeChangeCB			gameVertexUnityCreateUI.mel	missing	
-gameVertexUnityTangentModeChangeCB			gameVertexUnityCreateUI.mel	missing	
-gameVertexUnityWeldVerticesChangeCB			gameVertexUnityCreateUI.mel	missing	
+gameVertexUnityAssembleCmd	string[]		gameVertexUnityCreateUI.mel	done	scripts/others/gameVertexUnityCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_unity.rs
+gameVertexUnityCallback			gameVertexUnityCreateUI.mel	done	scripts/others/gameVertexUnityCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_unity.rs
+gameVertexUnityCreateUI			gameVertexUnityCreateUI.mel	done	scripts/others/gameVertexUnityCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_unity.rs
+gameVertexUnityDeleteUI			gameVertexUnityCreateUI.mel	done	scripts/others/gameVertexUnityCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_unity.rs
+gameVertexUnityInitOptVars		int $forceFactorySettings	gameVertexUnityCreateUI.mel	done	scripts/others/gameVertexUnityCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_unity.rs
+gameVertexUnityNormalCalcModeChangeCB			gameVertexUnityCreateUI.mel	done	scripts/others/gameVertexUnityCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_unity.rs
+gameVertexUnityNormalModeChangeCB			gameVertexUnityCreateUI.mel	done	scripts/others/gameVertexUnityCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_unity.rs
+gameVertexUnitySetup			gameVertexUnityCreateUI.mel	done	scripts/others/gameVertexUnityCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_unity.rs
+gameVertexUnitySmModeChangeCB			gameVertexUnityCreateUI.mel	done	scripts/others/gameVertexUnityCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_unity.rs
+gameVertexUnityTangentModeChangeCB			gameVertexUnityCreateUI.mel	done	scripts/others/gameVertexUnityCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_unity.rs
+gameVertexUnityWeldVerticesChangeCB			gameVertexUnityCreateUI.mel	done	scripts/others/gameVertexUnityCreateUI.mel; crates/aztek_host/tests/procs_game_vertex_unity.rs
 gameVertexUnrealAssembleCmd	string[]		gameVertexUnrealCreateUI.mel	missing	
 gameVertexUnrealCallback			gameVertexUnrealCreateUI.mel	missing	
 gameVertexUnrealCreateUI			gameVertexUnrealCreateUI.mel	missing	
