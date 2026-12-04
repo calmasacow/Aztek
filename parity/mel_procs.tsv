@@ -3439,7 +3439,7 @@ blendShapeEditorDuplicateTargets			blendShapeEditorDuplicateTargets.mel	missing
 blendShapeEditorMergeTarget			blendShapeEditorMergeTarget.mel	missing	
 blendShapeEditorSelectedAncestor	int	string $bsdName, int $tgtIndex, string $selectedTargets[]	getShapeEditorTreeviewSelection.mel	missing	
 blendShapeExportShapes			blendShapeExportShapes.mel	missing	
-blendShapeExportTargets		string $filePath, string $bs, string $tgts[]	blendShapeExportTargets.mel	missing	
+blendShapeExportTargets		string $filePath, string $bs, string $tgts[]	blendShapeExportTargets.mel	done	scripts/others/blendShapeExportTargets.mel; crates/aztek_host/tests/procs_04_12_blend_export.rs
 blendShapeGetNodeNameById	string	string $manager, string $id	blendShapeGetNodeNameById.mel	missing	
 blendShapeGetTopoSymmetryEdge	string		blendShapeGetTopoSymmetryEdge.mel	missing	
 blendShapeImportShapes			blendShapeImportShapes.mel	missing	

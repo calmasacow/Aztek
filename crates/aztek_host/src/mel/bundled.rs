@@ -86,6 +86,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/blendShapeChangeInBetweenWeight.mel", include_str!("../../../../scripts/others/blendShapeChangeInBetweenWeight.mel")),
     ("others/blendShapeDeleteInBetweenTarget.mel", include_str!("../../../../scripts/others/blendShapeDeleteInBetweenTarget.mel")),
     ("others/blendShapeDuplicateTarget.mel", include_str!("../../../../scripts/others/blendShapeDuplicateTarget.mel")),
+    ("others/blendShapeExportTargets.mel", include_str!("../../../../scripts/others/blendShapeExportTargets.mel")),
     ("others/blendShapeRenameTargetAlias.mel", include_str!("../../../../scripts/others/blendShapeRenameTargetAlias.mel")),
     ("others/blendShapeResetTargetDelta.mel", include_str!("../../../../scripts/others/blendShapeResetTargetDelta.mel")),
     ("others/blendShapeTargetIndexFromName.mel", include_str!("../../../../scripts/others/blendShapeTargetIndexFromName.mel")),
