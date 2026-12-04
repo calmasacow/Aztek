@@ -1,0 +1,410 @@
+// performPrecompExport: the Precomp Export dialog and its tree of render layers, passes and cameras. The tree keeps
+// which items are checked in optionVars, the dialog chooses the precomp file and the export writes a manifest of the
+// checked items. Aztek has no precomp format or render-pass registry, so the manifest is a plain text file and the
+// layer/pass lists come from the scene or their saved state; gaps are in docs/SCRIPT_GAPS.md.
+
+global string $gPrecompExportTool = "precompExportTree";
+global string $gPrecompExportFile = "";
+global string $gPrecompExportChecked[] = {};
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc string precompKey(string $name)
+{
+    return "precompExport_" + $name;
+}
+
+proc string precompGet(string $name, string $fallback)
+{
+    string $key = precompKey($name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc int precompGetInt(string $name, int $fallback)
+{
+    string $key = precompKey($name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc precompSet(string $name, string $value)
+{
+    optionVar -stringValue (precompKey($name)) $value;
+}
+
+proc precompSetInt(string $name, int $value)
+{
+    optionVar -intValue (precompKey($name)) $value;
+}
+
+proc string precompItemKey(string $item)
+{
+    return "precompExport_check_" + substituteAllString($item, " ", "_");
+}
+
+proc int precompItemChecked(string $item)
+{
+    string $key = precompItemKey($item);
+    return (`optionVar -exists $key`) ? `optionVar -query $key` : 1;
+}
+
+proc precompSetItemChecked(string $item, int $on)
+{
+    optionVar -intValue (precompItemKey($item)) $on;
+}
+
+proc string[] precompLayers()
+{
+    string $layers[];
+    catchQuiet($layers = `ls -type renderLayer`);
+    if (size($layers) == 0)
+        $layers[0] = "masterLayer";
+    return $layers;
+}
+
+proc string[] precompPasses()
+{
+    string $passes[];
+    string $text = precompGet("passes", "");
+    if ($text != "")
+        tokenize $text "|" $passes;
+    if (size($passes) == 0)
+        $passes[0] = "beauty";
+    return $passes;
+}
+
+proc string[] precompCameras()
+{
+    string $cameras[];
+    string $found[];
+    catchQuiet($found = `ls -cameras`);
+    for ($camera in $found) {
+        string $transform = $camera;
+        string $parents[];
+        catchQuiet($parents = `listRelatives -parent $camera`);
+        if (size($parents) > 0)
+            $transform = $parents[0];
+        if (!stringArrayContains($transform, $cameras))
+            $cameras[size($cameras)] = $transform;
+    }
+    if (size($cameras) == 0)
+        $cameras[0] = "persp";
+    return $cameras;
+}
+
+proc precompTreeChildren(string $treeControl, string $parent, string $out[])
+{
+    string $children[];
+    catchQuiet($children = `treeView -query -children $parent $treeControl`);
+    for ($child in $children) {
+        $out[size($out)] = $child;
+        precompTreeChildren($treeControl, $child, $out);
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Identifiers and labels
+
+global proc string precompExportBuildIdent(string $a, string $b, string $c)
+{
+    string $ident = $a;
+    if ($b != "")
+        $ident += "_" + $b;
+    if ($c != "")
+        $ident += "_" + $c;
+    $ident = substituteAllString($ident, " ", "_");
+    $ident = substituteAllString($ident, "|", "_");
+    return $ident;
+}
+
+global proc string precompExportDisplayLabel(string $object)
+{
+    if ($object == "")
+        return "";
+    string $parts[];
+    tokenize $object "|" $parts;
+    return (size($parts) > 0) ? $parts[size($parts) - 1] : $object;
+}
+
+global proc string precompExportEditorItemOnRename(string $oldName, string $newName)
+{
+    string $oldKey = precompItemKey($oldName);
+    string $newKey = precompItemKey($newName);
+    int $on = (`optionVar -exists $oldKey`) ? `optionVar -query $oldKey` : 1;
+    optionVar -intValue $newKey $on;
+    if (`optionVar -exists $oldKey`)
+        optionVar -remove $oldKey;
+    return $newName;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Tree construction
+
+global proc updatePrecompExportTreeView(string $treeControl, string $layer1[], string $layer2[], string $layer3[])
+{
+    if (!`treeView -exists $treeControl`)
+        return;
+    catchQuiet(`treeView -edit -removeAll $treeControl`);
+    string $layers[] = $layer1;
+    string $passes[] = $layer2;
+    string $cameras[] = $layer3;
+    if (size($layers) == 0)
+        $layers = precompLayers();
+    if (size($passes) == 0)
+        $passes = precompPasses();
+    if (size($cameras) == 0)
+        $cameras = precompCameras();
+    string $add = "treeView -edit";
+    for ($layer in $layers) {
+        string $layerId = precompExportBuildIdent("layer", precompExportDisplayLabel($layer), "");
+        $add += " -addItem \"" + $layerId + "\" \"\"";
+        for ($pass in $passes) {
+            string $passId = precompExportBuildIdent("pass", precompExportDisplayLabel($layer), precompExportDisplayLabel($pass));
+            $add += " -addItem \"" + $passId + "\" \"" + $layerId + "\"";
+            for ($camera in $cameras) {
+                string $cameraId = precompExportBuildIdent("camera", $passId, precompExportDisplayLabel($camera));
+                $add += " -addItem \"" + $cameraId + "\" \"" + $passId + "\"";
+            }
+        }
+    }
+    catchQuiet(eval($add + " " + $treeControl));
+    for ($layer in $layers) {
+        string $layerId = precompExportBuildIdent("layer", precompExportDisplayLabel($layer), "");
+        catchQuiet(`treeView -edit -displayLabel $layerId (precompExportDisplayLabel($layer)) $treeControl`);
+        for ($pass in $passes) {
+            string $passId = precompExportBuildIdent("pass", precompExportDisplayLabel($layer), precompExportDisplayLabel($pass));
+            catchQuiet(`treeView -edit -displayLabel $passId (precompExportDisplayLabel($pass)) $treeControl`);
+            for ($camera in $cameras) {
+                string $cameraId = precompExportBuildIdent("camera", $passId, precompExportDisplayLabel($camera));
+                catchQuiet(`treeView -edit -displayLabel $cameraId (precompExportDisplayLabel($camera)) $treeControl`);
+            }
+        }
+    }
+}
+
+global proc updatePrecompExportTreeViewButton(string $treeControl, string $layer1[], string $layer2[])
+{
+    if (!`treeView -exists $treeControl`)
+        return;
+    catchQuiet(`treeView -edit -numberOfButtons 2 $treeControl`);
+    string $layers[] = $layer1;
+    if (size($layers) == 0)
+        $layers = precompLayers();
+    for ($layer in $layers) {
+        string $id = precompExportBuildIdent("layer", precompExportDisplayLabel($layer), "");
+        updatePrecompExportTreeViewLayer1Button($treeControl, $id);
+        string $passes[] = $layer2;
+        if (size($passes) == 0)
+            $passes = precompPasses();
+        for ($pass in $passes) {
+            string $passId = precompExportBuildIdent("pass", precompExportDisplayLabel($layer), precompExportDisplayLabel($pass));
+            updatePrecompExportTreeViewLayer2Button($treeControl, $passId);
+        }
+    }
+}
+
+global proc updatePrecompExportTreeViewLayer1Button(string $treeControl, string $item)
+{
+    if (!`treeView -exists $treeControl` || !`treeView -query -itemExists $item $treeControl`)
+        return;
+    catchQuiet(`treeView -edit -buttonState $item 0 (precompItemChecked($item)) $treeControl`);
+    catchQuiet(`treeView -edit -buttonState $item 1 (precompItemChecked($item)) $treeControl`);
+}
+
+global proc updatePrecompExportTreeViewLayer2Button(string $treeControl, string $item)
+{
+    if (!`treeView -exists $treeControl` || !`treeView -query -itemExists $item $treeControl`)
+        return;
+    catchQuiet(`treeView -edit -buttonState $item 0 (precompItemChecked($item)) $treeControl`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Tree interactions
+
+global proc precompExportTreeViewButtonClickCommand(string $treeControl, string $item, int $forceState)
+{
+    int $on = ($forceState == 2) ? (1 - precompItemChecked($item)) : $forceState;
+    precompSetItemChecked($item, $on);
+    string $children[];
+    precompTreeChildren($treeControl, $item, $children);
+    for ($child in $children)
+        precompSetItemChecked($child, $on);
+    precompExportSaveSettingCallBack($treeControl);
+}
+
+global proc precompExportLayerTreeViewButtonClick(string $treeControl, string $item, int $forceState)
+{
+    precompExportTreeViewButtonClickCommand($treeControl, $item, $forceState);
+}
+
+global proc precompExportTreeViewCameraButtonClickCommand(string $toolName, string $item, int $onoff)
+{
+    precompSetItemChecked($item, $onoff);
+    precompExportSaveSettingCallBack($toolName);
+}
+
+global proc precompExportTreeViewRenderLayerButtonClickCommand(string $toolName, string $item, int $onoff)
+{
+    precompSetItemChecked($item, $onoff);
+    string $children[];
+    precompTreeChildren($toolName, $item, $children);
+    for ($child in $children)
+        precompSetItemChecked($child, $onoff);
+    precompExportSaveSettingCallBack($toolName);
+}
+
+global proc precompExportTreeViewRenderPassButtonClickCommand(string $toolName, string $item, int $onoff)
+{
+    precompSetItemChecked($item, $onoff);
+    precompExportSaveSettingCallBack($toolName);
+}
+
+global proc precompExportSetAllChecked(string $toolName)
+{
+    if (!`treeView -exists $toolName`)
+        return;
+    string $items[];
+    precompTreeChildren($toolName, "", $items);
+    for ($item in $items)
+        precompSetItemChecked($item, 1);
+    precompExportSaveSettingCallBack($toolName);
+}
+
+global proc precompExportTreeViewCheckStatesInitialization(string $toolName)
+{
+    if (!`treeView -exists $toolName`)
+        return;
+    string $items[];
+    precompTreeChildren($toolName, "", $items);
+    for ($item in $items) {
+        string $key = precompItemKey($item);
+        if (!`optionVar -exists $key`)
+            optionVar -intValue $key 1;
+    }
+}
+
+global proc precompExportSaveSettingCallBack(string $treeControl)
+{
+    if (!`treeView -exists $treeControl`)
+        return;
+    string $items[];
+    precompTreeChildren($treeControl, "", $items);
+    optionVar -stringValue precompExport_items (stringArrayToString($items, "|"));
+    precompSet("tool", $treeControl);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Script jobs and editor update
+
+global proc precompExportUpdatePermanentScriptJob(string $toolName, string $tabLayout)
+{
+    precompSet("tool", $toolName);
+    precompSet("tabLayout", $tabLayout);
+    int $job = -1;
+    if (`exists scriptJob`)
+        catchQuiet($job = `scriptJob -attributeChange "defaultRenderGlobals.currentRenderer" ("updatePrecompExportEditorUI \\\"" + $tabLayout + "\\\" \\\"" + $toolName + "\\\" 1")`);
+    precompSetInt("job", $job);
+}
+
+global proc updateLayerChangePrecompExportScriptJobs(string $toolName, string $tabLayout)
+{
+    int $job = precompGetInt("job", -1);
+    if ($job >= 0)
+        catchQuiet(`scriptJob -kill $job`);
+    precompExportUpdatePermanentScriptJob($toolName, $tabLayout);
+}
+
+global proc updatePrecompExportEditorUI(string $tabLayout, string $toolName, int $isAuto)
+{
+    precompSet("tool", $toolName);
+    precompSet("tabLayout", $tabLayout);
+    precompSetInt("auto", $isAuto);
+    if (`treeView -exists $toolName`) {
+        updatePrecompExportTreeView($toolName, {}, {}, {});
+        updatePrecompExportTreeViewButton($toolName, {}, {});
+        precompExportTreeViewCheckStatesInitialization($toolName);
+        precompExportSaveSettingCallBack($toolName);
+    } else if ($tabLayout != "" && `control -exists $tabLayout`) {
+        setParent $tabLayout;
+        catchQuiet(`treeView -numberOfButtons 2 -abr 0 $toolName`);
+        updatePrecompExportTreeView($toolName, {}, {}, {});
+        updatePrecompExportTreeViewButton($toolName, {}, {});
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// File selection and export
+
+global proc precompExportBrowseCallBack(int $isExportAll, string $fileName, string $fType)
+{
+    if ($fileName == "")
+        return;
+    $gPrecompExportFile = $fileName;
+    precompSet("file", $fileName);
+    precompSetInt("exportAll", $isExportAll);
+}
+
+global proc precompExportBrowse(int $isExportAll)
+{
+    string $fileName = precompGet("file", "");
+    if (`exists fileDialog2` && `optionVar -exists precompExport_allowDialogs`) {
+        string $chosen = "";
+        catchQuiet($chosen = `fileDialog2 -fileMode 0 -caption "Precomp Export" -okCaption "Export"`);
+        if ($chosen != "")
+            $fileName = $chosen;
+    }
+    precompExportBrowseCallBack($isExportAll, $fileName, "precomp");
+}
+
+global proc precompAnchorDialog()
+{
+    string $win = "precompExportDialog";
+    if (!`window -exists $win`) {
+        window -title "Precomp Export" -widthHeight 480 420 $win;
+        columnLayout -adjustableColumn true;
+        textField -text (precompGet("file", "")) -changeCommand "precompExportBrowse 1" precompExportFileField;
+        formLayout precompExportTreeForm;
+        string $tree = `treeView -numberOfButtons 2 -abr 0 precompExportTree`;
+        setParent ..;
+        updatePrecompExportEditorUI("", $tree, 0);
+        button -label "Export" -command "performPrecompExport 1" precompExportDoButton;
+        button -label "Browse..." -command "precompExportBrowse 1" precompExportBrowseButton;
+        showWindow $win;
+    } else {
+        catchQuiet(`showWindow $win`);
+    }
+}
+
+global proc int precompAnchorDialogLegacy()
+{
+    precompAnchorDialog();
+    return 1;
+}
+
+global proc performPrecompExport(int $options)
+{
+    if ($options == 0) {
+        precompAnchorDialog();
+        return;
+    }
+    string $file = precompGet("file", "");
+    if ($file == "")
+        $file = "precompExport.txt";
+    string $items[];
+    string $saved = precompGet("items", "");
+    if ($saved != "")
+        tokenize $saved "|" $items;
+    string $body = "precomp export\n";
+    for ($item in $items) {
+        if (precompItemChecked($item))
+            $body += "include " + $item + "\n";
+    }
+    string $code = "open(r'" + substituteAllString($file, "'", "\\'") + "','w').write(" + `encodeString $body` + ")";
+    catchQuiet(`python $code`);
+    precompSet("lastFile", $file);
+    precompSetInt("count", size($items));
+}
