@@ -6477,6 +6477,11 @@ scenes: the same picture but for line edges.
   option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_dyn_rename_attr_win.rs` and the batch script
   `crates/aztek_host/tests/batch/dyn_rename_attr_win.mel`. Unchecked against the reference.
+- 04/12/2026: DynCreateHairMenu (9 procedures): the hair menu and its assign, display, start and rest position, constraint,
+  convert-selection and classic submenus, plus the new-system assignment. The host may lack the run-time hair commands and
+  menu metadata, so entries use plain labels and guarded commands. Tests are
+  `crates/aztek_host/tests/procs_dyn_create_hair_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/dyn_create_hair_menu.mel`. Unchecked against the reference.
 - 04/12/2026: uvControlUtils (10 procedures): the UV-set option menus, dim control, refresh, set change, destination and
   current-set lookups, mesh UV-set listing and dynamics-polygon discovery. The host may lack polyUVSet and the selective
   geometry connections, so the UV-set list and selection fall back to option variables. Tests are
