@@ -11931,16 +11931,16 @@ postModelEditorViewMenuCmd_Old		string $menu, string $panel, string $editor, int
 postProcessShards		string $object, string $shardList[], int $shardIndexList[], float $extrude, int $triangulate, string $postOp, string $lsList[], string $original, int $makeConnections, int $verbose	includeShatterEffectsGlobals.mel	missing	
 postSurfaceSampling			performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 postUpdateTreeView		string $control	namespaceEditor.mel	missing	
-pr_OBCBSGrpFieldChanged		string $parentPath	polyReduceUtils.mel	missing	
-pr_OBCBSGrpSliderChanged		string $parentPath	polyReduceUtils.mel	missing	
-pr_OBCheckBoxSliderEnable		string $parentPath	polyReduceUtils.mel	missing	
-pr_OBUpdateQuadsWeight		string $parent	polyReduceUtils.mel	missing	
-pr_OBUpdateSymmetryType		string $parent	polyReduceUtils.mel	missing	
-pr_assembleCmd	string	string $prefix	polyReduceUtils.mel	missing	
-pr_performCallback		string $prefix	polyReduceUtils.mel	missing	
-pr_performOptions		string $name	polyReduceUtils.mel	missing	
-pr_performSetup		string $parent, int $forceFactorySettings, string $prefix	polyReduceUtils.mel	missing	
-pr_setOptionVars		int $forceFactorySettings, string $prefix, string $category	polyReduceUtils.mel	missing	
+pr_OBCBSGrpFieldChanged		string $parentPath	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
+pr_OBCBSGrpSliderChanged		string $parentPath	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
+pr_OBCheckBoxSliderEnable		string $parentPath	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
+pr_OBUpdateQuadsWeight		string $parent	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
+pr_OBUpdateSymmetryType		string $parent	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
+pr_assembleCmd	string	string $prefix	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
+pr_performCallback		string $prefix	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
+pr_performOptions		string $name	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
+pr_performSetup		string $parent, int $forceFactorySettings, string $prefix	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
+pr_setOptionVars		int $forceFactorySettings, string $prefix, string $category	polyReduceUtils.mel	done	scripts/others/polyReduceUtils.mel; crates/aztek_host/tests/procs_poly_reduce_utils.rs
 preCheckColorManagement			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 preCutCopyScene		string $operation	cutCopyPaste.mel	missing	
 precisionPrompt	int	string $parent, int $oldPrecision, int $max	precisionPrompt.mel	missing	
