@@ -6025,3 +6025,23 @@ scenes: the same picture but for line edges.
   without one; the vertex ones run the Skin menu's procedures. All six are done. Tests:
   `crates/aztek_host/tests/procs_skin_weight_arglists.rs`. Not checked against the reference: the argument layout's
   versions and what canFilterCopySkinWeights counts (two or more skinned objects selected here).
+- 04/12/2026: the Set Driven Key window is built in script (setDrivenKeyWindow and its 18 helper procedures), in place
+  of the native one: driver and driven object and attribute lists, Load (selected as driver or driven, current
+  driver, clear), Options (nice, long or short channel names, clear on load, load shapes, auto select), Key (set, go
+  to previous and next driven key), Select (driver and driven items) and Help. Opened with a selection, it loads it as
+  driven. Also deleteChannelsWidgetsEnable, deleteStaticChannelsWidgetsEnable, polySmoothSubdivisionTypeChanged and
+  lookThroughSelected with its option box (near and far clipping planes for objects that aren't cameras). All 26 are
+  done. Tests: `crates/aztek_host/tests/procs_04_12_sdk_look_through.rs`. Not checked against the reference: the
+  window's and controls' names, the optionVar names, the window's layout, which attributes each side lists, and which
+  controls the option box helpers turn off.
+- 04/12/2026: clip edits. `clip` takes -split (the clip ends at the time given and a new clip, with a source of its
+  own, carries on), -duplicate (a copy with its own source at -startTime, on the first track where it fits), -newName
+  (scheduled or source clips), -copy, -paste and -pasteInstance (at -startTime or the current frame, channels matched
+  by -mapMethod byAttrOrder, byAttrName or byNodeName; an instance on the same character shares the source),
+  -useChannel, -leaveOriginal (in place of Aztek's own -leaveKeys) and -absolute; -allAbsolute and -allRelative take
+  the reference's short names -aa and -ar on clip and clipSchedule. `clipSchedule` takes -blend and -removeBlend (from
+  the earlier clip to the later one across their overlap, or across the gap between them, linearly), -listPairs,
+  -postCycle, -shiftIndex, and queries -sourceClipName and -character. Tests: `crates/aztek_scene/tests/clip_edits.rs`.
+  Not done: character maps for -mapMethod, splitting a cycling clip, a blend's weight curve (always linear), saving
+  blends to .ma, and -active. Not checked against the reference: where a split, duplicate or paste puts its clips,
+  their names, what -listPairs returns, and that -split and -duplicate name the clip with -name.
