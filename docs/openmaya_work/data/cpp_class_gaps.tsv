@@ -128,7 +128,7 @@ MFnStandardSurfaceShader	present	83	85	0			85	0
 MFnStringArrayData	present	10	18	1	operator[]		15	3
 MFnStringData	present	7	16	0			10	0
 MFnSubd	present	80	89	0			84	0
-MFnSubdData	missing class	5	0	5	(whole class)		7	7
+MFnSubdData	present	5	5	0			7	0
 MFnSubdNames	missing class	25	0	25	(whole class)		25	25
 MFnToolContext	missing class	6	0	6	(whole class)		8	8
 MFnTransform	present	43	90	13	scalePivotTranslation; setScalePivotTranslation; shearBy; rotatePivotTranslation; setRotatePivotTranslation; rotateByQuaternion; restPosition; setRestPosition; clearRestPosition; isLimited; limitValue; setLimit; enableLimit		54	16
