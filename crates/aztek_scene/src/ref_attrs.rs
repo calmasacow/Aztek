@@ -351,6 +351,10 @@ fn read_args(g: &mut Graph, a: &Args) -> CmdResult {
     if a.bool("lock") {
         return Ok(json!(g.is_locked(&p)));
     }
+    // An output array (curveInfo.knots) has its elements once its node has computed, so it computes first.
+    if def.is_array() && p.element < 0 && !def.has(flags::INPUT) {
+        let _ = g.value(&p);
+    }
     if a.bool("multiIndices") {
         let id = p.node;
         let group = def.name.split('.').next().unwrap_or("").to_string();
