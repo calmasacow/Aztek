@@ -66,9 +66,12 @@ if(BUILD_TESTING)
   target_link_libraries(mfnassembly_test PRIVATE AztekDevkit::api)
   add_test(NAME mfnassembly COMMAND mfnassembly_test)
   aztek_add_plugin(mfncamera_view SOURCES ../tests/mfncamera_view.cpp)
+  aztek_add_plugin(mfnnurbssurface SOURCES ../tests/mfnnurbssurface.cpp)
   if(AZTEK_BIN)
     add_test(NAME mfncamera_view COMMAND "${AZTEK_BIN}" --batch
       --command "loadPlugin \"$<TARGET_FILE:mfncamera_view>\";")
+    add_test(NAME mfnnurbssurface COMMAND "${AZTEK_BIN}" --batch
+      --command "loadPlugin \"$<TARGET_FILE:mfnnurbssurface>\";")
   endif()
   add_executable(mfnfalloffdata_test ../tests/mfnfalloffdata.cpp)
   target_link_libraries(mfnfalloffdata_test PRIVATE AztekDevkit::api)
