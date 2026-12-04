@@ -1,0 +1,22 @@
+// nurbsCurveKnots: the knot vector of the first selected NURBS curve (a transform or its shape), as curveInfo gives
+// it: spans plus twice the degree less one values. Gives back nothing, with a warning, when no curve is selected.
+
+global proc float[] nurbsCurveKnots()
+{
+    float $knots[];
+    string $curves[] = `filterExpand -selectionMask 9 -expand false`;
+    if (!size($curves)) {
+        warning "Select a NURBS curve to list its knots.";
+        return $knots;
+    }
+    string $shape = $curves[0];
+    if (!`objectType -isAType nurbsCurve $shape`) {
+        string $shapes[] = `listRelatives -shapes -noIntermediate -type nurbsCurve -fullPath $shape`;
+        $shape = $shapes[0];
+    }
+    string $info = `createNode curveInfo`;
+    connectAttr ($shape + ".worldSpace[0]") ($info + ".inputCurve");
+    $knots = `getAttr ($info + ".knots")`;
+    delete $info;
+    return $knots;
+}

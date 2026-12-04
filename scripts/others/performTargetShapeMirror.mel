@@ -1,0 +1,70 @@
+// performTargetShapeMirror: the Shape Editor's Mirror Target and its option box: the picked blend shape targets have
+// one side mirrored onto the other across the plane of symmetry, through doBlendShapeMirrorTarget. The axis (0 X, 1 Y,
+// 2 Z) and the direction (0 negative onto positive, 1 positive onto negative) are kept in the optionVars
+// shapeEditorMirrorAxis and shapeEditorMirrorDirection. $action is 0 to run and return the command, 1 for the option box
+// and 2 to only return it.
+
+proc performTargetShapeMirror_options(int $force)
+{
+    optionVar -init $force -category "Deform.Blend Shape.Mirror Target"
+        -iv shapeEditorMirrorAxis 0
+        -iv shapeEditorMirrorDirection 0;
+}
+
+global proc shapeEditorMirrorSetup(string $parent, int $forceFactorySettings)
+{
+    performTargetShapeMirror_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query shapeEditorMirrorAxis` + 1) shapeEditorMirrorAxisRadio;
+    radioButtonGrp -edit -select (`optionVar -query shapeEditorMirrorDirection` + 1) shapeEditorMirrorDirectionRadio;
+}
+
+global proc shapeEditorMirrorCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue shapeEditorMirrorAxis (`radioButtonGrp -query -select shapeEditorMirrorAxisRadio` - 1);
+    optionVar -intValue shapeEditorMirrorDirection (`radioButtonGrp -query -select shapeEditorMirrorDirectionRadio` - 1);
+    if ($doIt) {
+        performTargetShapeMirror 0;
+        addToRecentCommandQueue "performTargetShapeMirror 0" "MirrorTarget";
+    }
+}
+
+proc performTargetShapeMirror_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true shapeEditorMirrorOptions`;
+    radioButtonGrp -label "Symmetry axis:" -numberOfRadioButtons 3 -labelArray3 "X" "Y" "Z" shapeEditorMirrorAxisRadio;
+    radioButtonGrp -label "Direction:" -numberOfRadioButtons 2 -labelArray2 "- to +" "+ to -"
+        shapeEditorMirrorDirectionRadio;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+    button -edit -label "Mirror" -command ("shapeEditorMirrorCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("shapeEditorMirrorCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("shapeEditorMirrorSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Mirror Target Options");
+    setOptionBoxHelpTag("MirrorTarget");
+    shapeEditorMirrorSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performTargetShapeMirror(int $action)
+{
+    if ($action == 1) {
+        performTargetShapeMirror_optionBox();
+        return "";
+    }
+    performTargetShapeMirror_options(0);
+    string $cmd = "doBlendShapeMirrorTarget " + `optionVar -query shapeEditorMirrorDirection` + " "
+        + `optionVar -query shapeEditorMirrorAxis` + " 0";
+    if ($action == 0) {
+        if (!`exists doBlendShapeMirrorTarget`)
+            eval("source \"doBlendShapeMirrorTarget.mel\"");
+        evalEcho $cmd;
+    }
+    return $cmd;
+}

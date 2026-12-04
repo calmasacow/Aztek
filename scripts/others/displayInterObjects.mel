@@ -1,0 +1,74 @@
+// displayInterObjects: shows ($state on) or hides again the intermediate shapes under the selected objects: the
+// original shapes deformers and other history read from. Showing one clears its intermediateObject; hiding sets it
+// again on each shape that nothing drives, that sits beside another shape and whose geometry feeds history. With nothing selected, every shape in the scene counts. The
+// helpers futurePlug, historyPlug and plugMultiIndex follow a plug's connections and read an element's index.
+
+// The first plug node.plug drives, or "".
+global proc string futurePlug(string $node, string $plug)
+{
+    string $out[] = `listConnections -source 0 -destination 1 -plugs 1 -skipConversionNodes 1 ($node + "." + $plug)`;
+    return size($out) ? $out[0] : "";
+}
+
+// The plug driving node.plug, or "".
+global proc string historyPlug(string $node, string $plug)
+{
+    string $in[] = `listConnections -source 1 -destination 0 -plugs 1 -skipConversionNodes 1 ($node + "." + $plug)`;
+    return size($in) ? $in[0] : "";
+}
+
+// The index of a plug's last element, as in "skin.matrix[3]" giving 3; -1 for a plug that is not an element.
+global proc int plugMultiIndex(string $plug)
+{
+    if (!`gmatch $plug "*]"`)
+        return -1;
+    string $open = `match "\\[[0-9]+\\]$" $plug`;
+    if ($open == "")
+        return -1;
+    return int(`substring $open 2 (size($open) - 1)`);
+}
+
+proc string[] displayInterObjects_shapes()
+{
+    string $sel[] = `ls -selection -long`;
+    if (!size($sel))
+        return `ls -long -shapes`;
+    string $shapes[] = `listRelatives -allDescendents -fullPath -shapes $sel`;
+    string $direct[] = `ls -long -shapes $sel`;
+    return stringArrayRemoveDuplicates(stringArrayCatenate($shapes, $direct));
+}
+
+// Whether a shape is one history starts from: nothing drives its geometry, it sits beside another shape, and an output
+// of it drives another node.
+proc int displayInterObjects_feedsHistory(string $shape)
+{
+    string $inputs[] = { "inMesh", "create", "latticeInput" };
+    for ($i in $inputs)
+        if (`attributeQuery -exists -node $shape $i` && historyPlug($shape, $i) != "")
+            return 0;
+    string $parent[] = `listRelatives -parent -fullPath $shape`;
+    string $siblings[] = `listRelatives -shapes -fullPath $parent[0]`;
+    if (size($siblings) < 2)
+        return 0;
+    string $outputs[] = { "outMesh", "worldMesh", "local", "worldSpace", "latticeOutput", "worldLattice" };
+    for ($o in $outputs) {
+        if (!`attributeQuery -exists -node $shape $o`)
+            continue;
+        string $to[] = `listConnections -source 0 -destination 1 -skipConversionNodes 1 ($shape + "." + $o)`;
+        for ($n in $to)
+            if (!`objectType -isType "shadingEngine" $n`)
+                return 1;
+    }
+    return 0;
+}
+
+global proc displayInterObjects(int $state)
+{
+    for ($shape in displayInterObjects_shapes()) {
+        int $inter = `getAttr ($shape + ".intermediateObject")`;
+        if ($state && $inter)
+            setAttr ($shape + ".intermediateObject") 0;
+        else if (!$state && !$inter && displayInterObjects_feedsHistory($shape))
+            setAttr ($shape + ".intermediateObject") 1;
+    }
+}

@@ -1,0 +1,9 @@
+// performPolyCopyUVsToUVsetArgList: performPolyCopyUVsToUVset from an argument list. $args (version "1", the only
+// one): [0] the set to copy from ("" for the current one), [1] the set to copy to.
+
+global proc performPolyCopyUVsToUVsetArgList(string $version, string $args[])
+{
+    string $from = size($args) > 0 ? $args[0] : "";
+    string $to = size($args) > 1 ? $args[1] : "";
+    performPolyCopyUVsToUVset($from, $to);
+}

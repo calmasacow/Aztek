@@ -1,0 +1,106 @@
+// performSetTangent: sets the in and out tangent types of the picked keys (of the selected objects' keys at the
+// current time when none are picked) with keyTangent, from an option box keeping the two types in optionVars.
+
+proc performSetTangent_options(int $force)
+{
+    optionVar -init $force -category "Animation.Key.Set Tangent"
+        -sv setTangentInType "auto"
+        -sv setTangentOutType "auto";
+}
+
+proc string[] performSetTangent_types()
+{
+    return {"auto", "spline", "linear", "flat", "step", "stepnext", "clamped", "plateau", "fixed"};
+}
+
+proc string performSetTangent_command()
+{
+    performSetTangent_options(0);
+    return "keyTangent -inTangentType " + `optionVar -query setTangentInType` + " -outTangentType "
+        + `optionVar -query setTangentOutType`;
+}
+
+// The index (from 1) of a tangent type in the option box's menus; 1 for one it doesn't list.
+proc int performSetTangent_index(string $type)
+{
+    string $types[] = performSetTangent_types();
+    for ($i = 0; $i < size($types); $i++) {
+        if ($types[$i] == $type)
+            return $i + 1;
+    }
+    return 1;
+}
+
+global proc setTangentSetup(string $parent, int $forceFactorySettings)
+{
+    performSetTangent_options($forceFactorySettings);
+    setParent $parent;
+    optionMenuGrp -edit -select (performSetTangent_index(`optionVar -query setTangentInType`)) setTangentInMenu;
+    optionMenuGrp -edit -select (performSetTangent_index(`optionVar -query setTangentOutType`)) setTangentOutMenu;
+}
+
+global proc setTangentCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    string $types[] = performSetTangent_types();
+    optionVar -stringValue setTangentInType $types[`optionMenuGrp -query -select setTangentInMenu` - 1];
+    optionVar -stringValue setTangentOutType $types[`optionMenuGrp -query -select setTangentOutMenu` - 1];
+    if ($doIt) {
+        performSetTangent 0;
+        addToRecentCommandQueue "performSetTangent 0" "SetTangent";
+    }
+}
+
+proc performSetTangent_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true setTangentOptions`;
+    string $labels[] = {"Auto", "Spline", "Linear", "Flat", "Stepped", "Stepped next", "Clamped", "Plateau", "Fixed"};
+    optionMenuGrp -label "In tangent:" setTangentInMenu;
+    for ($l in $labels)
+        menuItem -label $l;
+    optionMenuGrp -label "Out tangent:" setTangentOutMenu;
+    for ($l in $labels)
+        menuItem -label $l;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Apply" -command ("setTangentCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("setTangentCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("setTangentSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Set Tangent Options");
+    setOptionBoxHelpTag("SetTangent");
+    setTangentSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 sets the tangents and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performSetTangent(int $action)
+{
+    if ($action == 1) {
+        performSetTangent_optionBox();
+        return "";
+    }
+    string $cmd = performSetTangent_command();
+    if ($action != 0)
+        return $cmd;
+    int $picked = 0;
+    if (catchQuiet($picked = `keyframe -animation keys -query -keyframeCount`))
+        $picked = 0;
+    if ($picked > 0) {
+        evalEcho ($cmd + " -animation keys");
+    } else {
+        string $sel[] = `ls -selection`;
+        if (!size($sel)) {
+            warning "Pick keys, or select objects keyed at the current time.";
+            return $cmd;
+        }
+        float $now = `currentTime -query`;
+        evalEcho ($cmd + " -time " + $now + " " + stringArrayToString($sel, " "));
+    }
+    return $cmd;
+}

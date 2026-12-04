@@ -1,0 +1,113 @@
+// performPolySetNormal: Mesh Display > Set Vertex Normal and its option box. polyNormalPerVertex sets the selected
+// vertices' normals (or the vertex faces') to the X, Y and Z given, or adds them to what they are, normalized first
+// when asked. The settings are kept in optionVars.
+
+proc performPolySetNormal_options(int $force)
+{
+    optionVar -init $force -category "Polygons.Set Vertex Normal"
+        -fv polySetNormalX 0.0
+        -fv polySetNormalY 1.0
+        -fv polySetNormalZ 0.0
+        -iv polySetNormalNormalize 1
+        -iv polySetNormalRelative 0;
+}
+
+proc string performPolySetNormal_command()
+{
+    performPolySetNormal_options(0);
+    float $x = `optionVar -query polySetNormalX`;
+    float $y = `optionVar -query polySetNormalY`;
+    float $z = `optionVar -query polySetNormalZ`;
+    if (`optionVar -query polySetNormalNormalize`) {
+        float $len = sqrt($x * $x + $y * $y + $z * $z);
+        if ($len > 0) {
+            $x /= $len;
+            $y /= $len;
+            $z /= $len;
+        }
+    }
+    string $cmd = "polyNormalPerVertex -xyz " + $x + " " + $y + " " + $z;
+    if (`optionVar -query polySetNormalRelative`)
+        $cmd += " -relative";
+    return $cmd;
+}
+
+// Scales the option box's X, Y and Z to unit length.
+global proc normalizeNormalValues()
+{
+    if (!`floatFieldGrp -exists polySetNormalField`)
+        return;
+    float $v[] = `floatFieldGrp -query -value polySetNormalField`;
+    float $len = sqrt($v[0] * $v[0] + $v[1] * $v[1] + $v[2] * $v[2]);
+    if ($len <= 0)
+        return;
+    floatFieldGrp -edit -value1 ($v[0] / $len) -value2 ($v[1] / $len) -value3 ($v[2] / $len) polySetNormalField;
+}
+
+global proc performPolySetNormalSetup(string $parent, int $forceFactorySettings)
+{
+    performPolySetNormal_options($forceFactorySettings);
+    setParent $parent;
+    floatFieldGrp -edit -value1 `optionVar -query polySetNormalX` -value2 `optionVar -query polySetNormalY`
+        -value3 `optionVar -query polySetNormalZ` polySetNormalField;
+    checkBoxGrp -edit -value1 `optionVar -query polySetNormalNormalize` polySetNormalNormalizeBox;
+    radioButtonGrp -edit -select (`optionVar -query polySetNormalRelative` ? 2 : 1) polySetNormalModeButtons;
+}
+
+global proc performPolySetNormalCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polySetNormalX `floatFieldGrp -query -value1 polySetNormalField`;
+    optionVar -floatValue polySetNormalY `floatFieldGrp -query -value2 polySetNormalField`;
+    optionVar -floatValue polySetNormalZ `floatFieldGrp -query -value3 polySetNormalField`;
+    optionVar -intValue polySetNormalNormalize `checkBoxGrp -query -value1 polySetNormalNormalizeBox`;
+    optionVar -intValue polySetNormalRelative (`radioButtonGrp -query -select polySetNormalModeButtons` == 2);
+    if ($doIt) {
+        performPolySetNormal 0;
+        addToRecentCommandQueue "performPolySetNormal 0" "SetVertexNormal";
+    }
+}
+
+proc performPolySetNormal_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polySetNormalOptions`;
+    floatFieldGrp -label "Normal:" -numberOfFields 3 -changeCommand "if (`checkBoxGrp -query -value1 polySetNormalNormalizeBox`) normalizeNormalValues" polySetNormalField;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Normalize" -onCommand "normalizeNormalValues"
+        polySetNormalNormalizeBox;
+    radioButtonGrp -label "Mode:" -numberOfRadioButtons 2 -labelArray2 "Replace" "Add" polySetNormalModeButtons;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Set Normal" -command ("performPolySetNormalCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolySetNormalCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolySetNormalSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Set Vertex Normal Options");
+    setOptionBoxHelpTag("SetVertexNormal");
+    performPolySetNormalSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 sets the selected vertices' normals and returns the command, 1 opens the option box, 2 only returns the
+// command.
+global proc string performPolySetNormal(int $option)
+{
+    if ($option == 1) {
+        performPolySetNormal_optionBox();
+        return "";
+    }
+    string $cmd = performPolySetNormal_command();
+    if ($option != 0)
+        return $cmd;
+    string $items[] = `filterExpand -expand false -selectionMask 31 -selectionMask 70`;
+    if (!size($items)) {
+        warning "Select the vertices or vertex faces to set the normals of.";
+        return $cmd;
+    }
+    evalEcho ($cmd + " " + stringArrayToString($items, " "));
+    return $cmd;
+}

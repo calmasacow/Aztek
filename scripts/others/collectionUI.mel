@@ -1,0 +1,266 @@
+// collectionUI: the collection browser a Hypershade work area shows. It is a script list of the scene's object sets,
+// with the filter field, the sort, reverse and view choices and the popup-menu script. The host has no collection
+// editor of its own, so the list, its controls and the Hypershade it belongs to are kept here; the sets themselves
+// come from the set commands.
+
+global int $gCollectionUICounter = 0;
+
+proc int cuiHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc string cuiOption(string $name, string $fallback)
+{
+    if (`optionVar -exists $name`)
+        return `optionVar -query $name`;
+    return $fallback;
+}
+
+proc int cuiOptionInt(string $name, int $fallback)
+{
+    if (`optionVar -exists $name`)
+        return `optionVar -query $name`;
+    return $fallback;
+}
+
+proc string cuiKey(string $ui, string $name)
+{
+    return ("collectionUI_" + $ui + "_" + $name);
+}
+
+proc string cuiFilterField(string $ui)
+{
+    return cuiOption(cuiKey($ui, "filterBox"), $ui + "FilterField");
+}
+
+proc string cuiFilterButton(string $ui)
+{
+    return cuiOption(cuiKey($ui, "filterButton"), $ui + "FilterButton");
+}
+
+proc string cuiList(string $ui)
+{
+    return cuiOption(cuiKey($ui, "list"), $ui + "List");
+}
+
+proc int cuiMatches(string $name, string $filter)
+{
+    if ($filter == "")
+        return 1;
+    return `gmatch (tolower($name)) ("*" + tolower($filter) + "*")`;
+}
+
+proc string[] cuiSorted(string $ui, string $names[])
+{
+    string $sorted[];
+    for ($name in $names) {
+        int $at = size($sorted);
+        for ($i = 0; $i < size($sorted); $i++) {
+            if (strcmp($name, $sorted[$i]) < 0) {
+                $at = $i;
+                break;
+            }
+        }
+        for ($i = size($sorted); $i > $at; $i--)
+            $sorted[$i] = $sorted[$i - 1];
+        $sorted[$at] = $name;
+    }
+    string $reverse = cuiOption(cuiKey($ui, "reverse"), "");
+    if ($reverse == "reverse" || $reverse == "descending" || $reverse == "1") {
+        string $back[];
+        for ($i = size($sorted) - 1; $i >= 0; $i--)
+            $back[size($back)] = $sorted[$i];
+        $sorted = $back;
+    }
+    return $sorted;
+}
+
+proc cuiRefresh(string $ui)
+{
+    string $list = cuiList($ui);
+    if (!cuiHas($list))
+        return;
+    string $all[];
+    catchQuiet($all = `listSets`);
+    if (size($all) == 0)
+        catchQuiet($all = `ls -type objectSet`);
+    string $filter = "";
+    if (cuiOptionInt(cuiKey($ui, "filterEnabled"), 1))
+        $filter = cuiOption(cuiKey($ui, "filter"), "");
+    string $shown[];
+    for ($name in $all)
+        if (cuiMatches($name, $filter) && !stringArrayContains($name, $shown))
+            $shown[size($shown)] = $name;
+    $shown = cuiSorted($ui, $shown);
+    textScrollList -edit -removeAll $list;
+    for ($name in $shown)
+        textScrollList -edit -append $name $list;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The state the browser keeps.
+
+global proc string collectionUIFilter(string $collectionUI)
+{
+    return cuiOption(cuiKey($collectionUI, "filter"), "");
+}
+
+global proc collectionUISetFilter(string $collectionUI, string $filter)
+{
+    optionVar -stringValue (cuiKey($collectionUI, "filter")) $filter;
+    cuiRefresh($collectionUI);
+}
+
+global proc string collectionUIAdvancedFilter(string $collectionUI)
+{
+    return cuiOption(cuiKey($collectionUI, "advancedFilter"), "");
+}
+
+global proc collectionUISetAdvancedFilter(string $collectionUI, string $filter, int $frameGraph, string $previousNodeSet[])
+{
+    optionVar -stringValue (cuiKey($collectionUI, "advancedFilter")) $filter;
+    optionVar -intValue (cuiKey($collectionUI, "frameGraph")) $frameGraph;
+    optionVar -stringValue (cuiKey($collectionUI, "previousNodeSet")) (stringArrayToString($previousNodeSet, " "));
+    cuiRefresh($collectionUI);
+}
+
+global proc collectionUIEnableFilter(string $collectionUI, int $enable)
+{
+    optionVar -intValue (cuiKey($collectionUI, "filterEnabled")) $enable;
+    cuiRefresh($collectionUI);
+}
+
+global proc string collectionUIReverseOption(string $collectionUI)
+{
+    return cuiOption(cuiKey($collectionUI, "reverse"), "");
+}
+
+global proc string collectionUISortOption(string $collectionUI)
+{
+    return cuiOption(cuiKey($collectionUI, "sort"), "name");
+}
+
+global proc string collectionUIViewOption(string $collectionUI)
+{
+    return cuiOption(cuiKey($collectionUI, "view"), "list");
+}
+
+global proc registerReverseOption(string $collectionUI, string $reverseOption)
+{
+    optionVar -stringValue (cuiKey($collectionUI, "reverse")) $reverseOption;
+    cuiRefresh($collectionUI);
+}
+
+global proc registerSortOption(string $collectionUI, string $sortOption)
+{
+    optionVar -stringValue (cuiKey($collectionUI, "sort")) $sortOption;
+    cuiRefresh($collectionUI);
+}
+
+global proc registerViewOption(string $collectionUI, string $viewOption)
+{
+    optionVar -stringValue (cuiKey($collectionUI, "view")) $viewOption;
+    cuiRefresh($collectionUI);
+}
+
+global proc string[] collectionUIFilterControls(string $collectionUI)
+{
+    return {cuiFilterField($collectionUI), cuiFilterButton($collectionUI), cuiList($collectionUI)};
+}
+
+global proc collectionUISetFilterControls(string $collectionUI, string $filterBox, string $filterButton)
+{
+    optionVar -stringValue (cuiKey($collectionUI, "filterBox")) $filterBox;
+    optionVar -stringValue (cuiKey($collectionUI, "filterButton")) $filterButton;
+    if (cuiHas($filterBox))
+        catchQuiet(`textField -edit -changeCommand ("collectionUISetFilter \"" + $collectionUI + "\" `textField -query -text " + $filterBox + "`") $filterBox`);
+    if (cuiHas($filterButton))
+        catchQuiet(`button -edit -command ("collectionUISetFilter \"" + $collectionUI + "\" `textField -query -text " + $filterBox + "`") $filterButton`);
+}
+
+global proc int collectionUIIsManaged(string $collectionUI)
+{
+    return cuiOptionInt(cuiKey($collectionUI, "managed"), 1);
+}
+
+global proc collectionUIManage(string $collectionUI, int $manage)
+{
+    optionVar -intValue (cuiKey($collectionUI, "managed")) $manage;
+}
+
+global proc string collectionUIPopupMenuScript(string $collectionUI)
+{
+    return cuiOption(cuiKey($collectionUI, "popup"), "");
+}
+
+global proc collectionUISetPopupMenuScript(string $collectionUI, string $scriptName)
+{
+    optionVar -stringValue (cuiKey($collectionUI, "popup")) $scriptName;
+}
+
+global proc string collectionUIHypershadeName(string $collectionUI)
+{
+    return cuiOption(cuiKey($collectionUI, "hypershade"), "");
+}
+
+global proc string lookupHypershadeName(string $collectionUI)
+{
+    return collectionUIHypershadeName($collectionUI);
+}
+
+global proc string hypershadeCollectionUIName(string $hypershade)
+{
+    return cuiOption(("hypershadeCollectionUI_" + $hypershade), "");
+}
+
+global proc collectionUIDelete(string $collectionUI, int $alsoDeleteHypershade)
+{
+    string $hypershade = collectionUIHypershadeName($collectionUI);
+    string $layout = $collectionUI + "Layout";
+    if (cuiHas($layout))
+        catchQuiet(`deleteUI $layout`);
+    if (`window -exists $collectionUI`)
+        catchQuiet(`deleteUI $collectionUI`);
+    optionVar -remove (cuiKey($collectionUI, "filter"));
+    optionVar -remove (cuiKey($collectionUI, "advancedFilter"));
+    optionVar -remove (cuiKey($collectionUI, "filterBox"));
+    optionVar -remove (cuiKey($collectionUI, "filterButton"));
+    optionVar -remove (cuiKey($collectionUI, "list"));
+    if ($hypershade != "")
+        optionVar -remove ("hypershadeCollectionUI_" + $hypershade);
+    if ($alsoDeleteHypershade && $hypershade != "" && `exists closeHypershade`)
+        catchQuiet(`closeHypershade`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The page.
+
+global proc string collectionUI(string $parentFormLayout, string $hypershadeName)
+{
+    global int $gCollectionUICounter;
+    $gCollectionUICounter++;
+    string $ui = "collectionUI" + $gCollectionUICounter;
+    string $layout = $ui + "Layout";
+    if ($parentFormLayout != "" && cuiHas($parentFormLayout))
+        setParent $parentFormLayout;
+    columnLayout -adjustableColumn true $layout;
+    rowLayout -numberOfColumns 2;
+    textField -text "" -changeCommand ("collectionUISetFilter \"" + $ui + "\" `textField -query -text " + $ui + "FilterField`") ($ui + "FilterField");
+    button -label "Filter" -command ("collectionUISetFilter \"" + $ui + "\" `textField -query -text " + $ui + "FilterField`") ($ui + "FilterButton");
+    setParent ..;
+    textScrollList -numberOfRows 16 ($ui + "List");
+    setParent ..;
+    optionVar -stringValue (cuiKey($ui, "hypershade")) $hypershadeName;
+    optionVar -stringValue (cuiKey($ui, "filterBox")) ($ui + "FilterField");
+    optionVar -stringValue (cuiKey($ui, "filterButton")) ($ui + "FilterButton");
+    optionVar -stringValue (cuiKey($ui, "list")) ($ui + "List");
+    optionVar -stringValue (cuiKey($ui, "sort")) "name";
+    optionVar -stringValue (cuiKey($ui, "view")) "list";
+    optionVar -intValue (cuiKey($ui, "managed")) 1;
+    optionVar -intValue (cuiKey($ui, "filterEnabled")) 1;
+    if ($hypershadeName != "")
+        optionVar -stringValue ("hypershadeCollectionUI_" + $hypershadeName) $ui;
+    cuiRefresh($ui);
+    return $ui;
+}

@@ -1,0 +1,10 @@
+// editSelected: the Attribute Editor on the last selected object.
+
+global proc editSelected()
+{
+    string $sel[] = `ls -selection`;
+    if (size($sel))
+        showEditor $sel[size($sel) - 1];
+    else if (`exists AttributeEditor`)
+        AttributeEditor;
+}

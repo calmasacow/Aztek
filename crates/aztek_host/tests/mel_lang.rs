@@ -761,3 +761,11 @@ fn retargeter_mapping_type_names() {
         assert!(error.contains("The retargeter mapping type"), "{error}");
     }
 }
+
+#[test]
+fn parenthesised_argument_then_capture() {
+    // A capture after a parenthesised first argument is the command's next argument, not the end of a call.
+    let src = "spaceLocator -n a; setAttr a.ty 4; string $n = \"a\"; setAttr ($n + \".tx\") `getAttr ($n + \".ty\")`; getAttr a.tx;";
+    assert_eq!(val(src), json!(4.0));
+    assert_eq!(val("spaceLocator -n a; setAttr a.ty 2; float $f = `getAttr (\"a\" + \".ty\")`; $f;"), json!(2.0));
+}

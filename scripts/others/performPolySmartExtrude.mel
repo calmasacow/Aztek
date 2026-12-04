@@ -1,0 +1,16 @@
+// performPolySmartExtrude: Edit Mesh > Smart Extrude: polySmartExtrude on the selected faces. It has no options, so
+// $option 1 runs it as 0 does; 2 only returns the command.
+
+global proc string performPolySmartExtrude(int $option)
+{
+    string $cmd = "polySmartExtrude -constructionHistory 1";
+    if ($option == 2)
+        return $cmd;
+    string $faces[] = `filterExpand -expand false -selectionMask 34`;
+    if (!size($faces)) {
+        warning "Select the faces to extrude.";
+        return $cmd;
+    }
+    evalEcho $cmd;
+    return $cmd;
+}

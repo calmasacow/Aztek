@@ -1,0 +1,131 @@
+// performFlow: Animate > Motion Paths > Flow Path Object and its option box. flow puts a lattice round each selected
+// object that moves along a motion path, or round the whole path, so the object bends with the curve. The settings
+// are kept in optionVars: the lattice's divisions, whether it goes round the object or the curve, and local effect
+// with its own divisions.
+
+proc performFlow_options(int $force)
+{
+    optionVar -init $force -category "Animate.Motion Paths.Flow Path Object"
+        -iv flowFrontDivisions 2
+        -iv flowUpDivisions 5
+        -iv flowSideDivisions 2
+        -iv flowObjectCentered 1
+        -iv flowLocalCompute 0
+        -iv flowLocalFrontDivisions 2
+        -iv flowLocalUpDivisions 2
+        -iv flowLocalSideDivisions 2;
+}
+
+proc string performFlow_command()
+{
+    performFlow_options(0);
+    string $cmd = "flow -divisions " + `optionVar -query flowFrontDivisions` + " " + `optionVar -query flowUpDivisions` + " "
+        + `optionVar -query flowSideDivisions`;
+    int $centred = `optionVar -query flowObjectCentered`;
+    $cmd += " -objectCentered " + $centred;
+    if (!$centred) {
+        $cmd += " -localCompute " + `optionVar -query flowLocalCompute`;
+        if (`optionVar -query flowLocalCompute`)
+            $cmd += " -localDivisions " + `optionVar -query flowLocalFrontDivisions` + " "
+                + `optionVar -query flowLocalUpDivisions` + " " + `optionVar -query flowLocalSideDivisions`;
+    }
+    return $cmd;
+}
+
+// The local divisions only count with local effect on.
+global proc flowTickBoxControl(string $parent)
+{
+    setParent $parent;
+    if (!`checkBoxGrp -exists flowLocalBox`)
+        return;
+    int $on = `checkBoxGrp -query -enable flowLocalBox` && `checkBoxGrp -query -value1 flowLocalBox`;
+    intFieldGrp -edit -enable $on flowLocalDivisionsField;
+}
+
+// Local effect is for a lattice round the curve: $state is the Lattice around button, 1 object, 2 curve.
+global proc flowEnabling(string $parent, int $state)
+{
+    setParent $parent;
+    if (!`checkBoxGrp -exists flowLocalBox`)
+        return;
+    checkBoxGrp -edit -enable ($state == 2) flowLocalBox;
+    flowTickBoxControl($parent);
+}
+
+global proc flowSetup(string $parent, int $forceFactorySettings)
+{
+    performFlow_options($forceFactorySettings);
+    setParent $parent;
+    intFieldGrp -edit -value1 `optionVar -query flowFrontDivisions` -value2 `optionVar -query flowUpDivisions`
+        -value3 `optionVar -query flowSideDivisions` flowDivisionsField;
+    int $centred = `optionVar -query flowObjectCentered`;
+    radioButtonGrp -edit -select ($centred ? 1 : 2) flowAroundButtons;
+    checkBoxGrp -edit -value1 `optionVar -query flowLocalCompute` flowLocalBox;
+    intFieldGrp -edit -value1 `optionVar -query flowLocalFrontDivisions` -value2 `optionVar -query flowLocalUpDivisions`
+        -value3 `optionVar -query flowLocalSideDivisions` flowLocalDivisionsField;
+    flowEnabling($parent, ($centred ? 1 : 2));
+}
+
+global proc flowCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue flowFrontDivisions `intFieldGrp -query -value1 flowDivisionsField`
+        -intValue flowUpDivisions `intFieldGrp -query -value2 flowDivisionsField`
+        -intValue flowSideDivisions `intFieldGrp -query -value3 flowDivisionsField`
+        -intValue flowObjectCentered (`radioButtonGrp -query -select flowAroundButtons` == 1)
+        -intValue flowLocalCompute `checkBoxGrp -query -value1 flowLocalBox`
+        -intValue flowLocalFrontDivisions `intFieldGrp -query -value1 flowLocalDivisionsField`
+        -intValue flowLocalUpDivisions `intFieldGrp -query -value2 flowLocalDivisionsField`
+        -intValue flowLocalSideDivisions `intFieldGrp -query -value3 flowLocalDivisionsField`;
+    if ($doIt) {
+        performFlow 0;
+        addToRecentCommandQueue "performFlow 0" "FlowPathObject";
+    }
+}
+
+proc performFlow_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true flowOptions`;
+    intFieldGrp -label "Divisions:" -numberOfFields 3 -extraLabel "Front, up, side" flowDivisionsField;
+    radioButtonGrp -label "Lattice around:" -numberOfRadioButtons 2 -labelArray2 "Object" "Curve"
+        -onCommand1 ("flowEnabling " + $parent + " 1") -onCommand2 ("flowEnabling " + $parent + " 2") flowAroundButtons;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Local effect" -changeCommand ("flowTickBoxControl " + $parent)
+        flowLocalBox;
+    intFieldGrp -label "Local effect:" -numberOfFields 3 -extraLabel "Front, up, side" flowLocalDivisionsField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Flow" -command ("flowCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("flowCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("flowSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Flow Path Object Options");
+    setOptionBoxHelpTag("FlowPathObject");
+    flowSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 runs flow on each selected object with a motion path and returns the command, 1 opens the option box,
+// 2 only returns the command.
+global proc string performFlow(int $action)
+{
+    if ($action == 1) {
+        performFlow_optionBox();
+        return "";
+    }
+    string $cmd = performFlow_command();
+    if ($action != 0)
+        return $cmd;
+    string $sel[] = `ls -selection -transforms`;
+    if (!size($sel)) {
+        warning "Select the objects on motion paths to flow.";
+        return $cmd;
+    }
+    for ($o in $sel)
+        evalEcho ($cmd + " \"" + $o + "\"");
+    return $cmd;
+}
