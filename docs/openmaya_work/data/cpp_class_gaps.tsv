@@ -117,7 +117,7 @@ MFnPhongShader	present	7	7	0			9	0
 MFnPlugin	present	70	35	42	registerControlCommand; deregisterControlCommand; registerModelEditorCommand; deregisterModelEditorCommand; registerContextCommand; deregisterContextCommand; registerEvaluator; deregisterEvaluator; registerTopologyEvaluator; deregisterTopologyEvaluator; registerDevice; deregisterDevice; registerFileTranslator; deregisterFileTranslator; registerURIFileResolver; deregisterURIFileResolver; registerCacheFormat; deregisterCacheFormat; registerDragAndDropBehavior; deregisterDragAndDropBehavior; registerImageFile; deregisterImageFile; registerRenderPassImpl; deregisterRenderPassImpl; registerAttributePatternFactory; deregisterAttributePatternFactory; registerAnimCurveInterpolator; deregisterAnimCurveInterpolator; registerDisplayFilter; deregisterDisplayFilter; registerRenderer; deregisterRenderer; addMenuItem; removeMenuItem; registerMaterialInfo; unregisterMaterialInfo; registerBakeEngine; unregisterBakeEngine; setCallableInfo; getCallableInfo; setRegisteringCallableScript; registeringCallableScript		78	47
 MFnPluginData	present	8	17	0			10	0
 MFnPointArrayData	present	10	18	1	operator[]		15	3
-MFnPointLight	missing class	5	0	5	(whole class)		10	10
+MFnPointLight	present	5	9	0		10	0
 MFnReference	missing class	18	0	18	(whole class)		20	20
 MFnReflectShader	present	12	12	0			14	0
 MFnSet	missing class	19	0	19	(whole class)		29	29
