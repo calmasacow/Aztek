@@ -788,6 +788,11 @@ bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     return (bits_ & o.bits_) != 0;
 }
 
+MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
+MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
+MPxMaterialInformation::~MPxMaterialInformation() {}
+bool MPxMaterialInformation::useMaterialAsTexture() { return fMaterialType == kTexture; }
+
 MPxSurfaceShape::MPxSurfaceShape() {}
 MPxSurfaceShape::~MPxSurfaceShape() {}
 MPxNode::Type MPxSurfaceShape::type() const { return kSurfaceShape; }
