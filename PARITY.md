@@ -6160,3 +6160,7 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: addMenuItemSafe (2 procedures): adding and removing a plug-in menu item without duplicates. The named
+  global records the removal command when the menu is already built, or a callback when the item must wait for the
+  menu's post command. Tests are `crates/aztek_host/tests/procs_add_menu_item_safe.rs` and the batch script
+  `crates/aztek_host/tests/batch/add_menu_item_safe.mel`. Unchecked against the reference.

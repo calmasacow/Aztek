@@ -468,3 +468,4 @@ the script uses it.
 - UVToolkitPanel: uvTkPanelSeparatorMoved: the host has no scriptable panel separator; the moved state is kept in an optionVar
 - UVToolkitPanel: UVToolkitBuildMenus: the host main menu is not scriptable; the menus are built only when a menu bar is current
 - doBlendShapeFlipTarget, doBlendShapeMirrorTarget: the host blendShape finds symmetry in object space only, so the topological symmetry edges are not stored; the host Shape Editor has no target tree, so picked blend shape nodes and target meshes stand for its selection
+- addMenuItemSafe: addMenuItemSafe/removeMenuItemSafe: the host has no dedicated safe-menu registration command; the item is added once through its build command or a menu post-command callback, and the named global records the removal command
