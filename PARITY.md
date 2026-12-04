@@ -5966,3 +5966,9 @@ scenes: the same picture but for line edges.
   for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no precomp format, render-pass registry or render-layer
   change event, so the export writes a text manifest and the job watches the current renderer. Unchecked against the
   reference.
+- 04/12/2026: dynCreateClipEffectsLayout (22 procedures): the option-box layouts for the Effects menu's clip effects.
+  The shatter, surface-shatter, solid-shatter and crack-shatter fields and tabs; the fire emitter, fireworks colours and
+  bursts, smoke, lightning, melt, flow and surface-flow controls; the post-operation and emitter menus; the lattice,
+  turbulence, interior and user-colour callbacks and the dispatcher are here. The effect creators themselves are in
+  their own files; this file builds every effect's layout from the optionVars performDynamicsClipEffects reads.
+  Unchecked against the reference.

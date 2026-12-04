@@ -4997,7 +4997,7 @@ CreateControlSet	string		fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 createCPVtextures		int $undo, int $noHistory, int $deleteUnused, int $cpvTrsp, int $cpvPS2, string $cpvShader, string $channel	cpvTexture.mel	missing	
 createCPVtexturesImp		int $noHistory, int $deleteUnused, int $cpvTrsp, int $cpvPS2, string $cpvShader, string $channel	cpvTexture.mel	missing	
 createCracks	string[]	string $object, int $crackCount, int $crackLength, float $perturb, int $verbose	crackShatter.mel	missing	
-createCrackShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	missing	
+createCrackShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createCreate2DFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createCreate3DFluidLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createCreateShotMenu		string $editor, string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
@@ -5013,7 +5013,7 @@ createDagContainerCallback		string $parent, int $doIt	performCreateDagContainer.
 createDagContainerSetup		string $parent, int $forceFactorySettings	performCreateDagContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 createDecomposeMatrixNode	string		includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 createDefaultShelves			initShelf.mel	missing	
-createDeleteSurfaceFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
+createDeleteSurfaceFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createDirectionalLightTabUI		string $tabLayout	performDirectionalLight.mel	done	scripts/others/performDirectionalLight.mel
 createDiskCacheCallback		string $parent	performDiskCache.mel	missing	
 createDiskCachemcjCallback		string $parent	performDiskCache.mel	missing	
@@ -5048,15 +5048,15 @@ createFindInRenderLayerMenu		string $parentMenu	OutlinerEdMenu.mel	done	scripts/
 createFireAttributes		string $fire, string $fireShape	fireEffect.mel	missing	
 createFireCraterBlobMap	string[]	string $particleCloudShader, string $fireShape	fireEffect.mel	missing	
 createFireEmitter	string	string $fireShape, string $emitterType	fireEffect.mel	missing	
-createFireLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
+createFireLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createFireParticle	string[]	string $fireParticleName	fireEffect.mel	missing	
 createFireParticleCloudShader	string	string $fireShape	fireEffect.mel	missing	
 createFireRadiusRamp	string	string $fireShape	fireEffect.mel	missing	
 createFireShaderRamps	string[]	string $particleCloudShader	fireEffect.mel	missing	
-createFireworksLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
+createFireworksLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createFirstSplit	string[]	string $vertex, int $originalEdgeCount	crackShatter.mel	missing	
 createFlexorWin			createFlexorWin.mel	missing	
-createFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
+createFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createFluid	string	int $is2d	createFluid.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createFluidEmitFromObjectLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 createFluidEmitterLayout		string $parent	dynCreateFluidLayout.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -5120,7 +5120,7 @@ createLambertSetup		string $parent, int $forceFactorySettings	performCreateLambe
 createLayerEditorQuickEditWindow		string $layerArray[]	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 createLayers		string $parent	initLayers.mel	missing	
 createLayerTabUI		string $tabLayout	performLayer.mel	missing	
-createLightningLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
+createLightningLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createLineModifier			createLineModifier.mel	missing	
 createLoadContextMenu		string $menu	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 createLodGroup	string[]	int $usePercentage, int $mergeTransforms	lodUtils.mel	missing	
@@ -5135,7 +5135,7 @@ createMayaNodesTreeLister_Content		string $renderNodeTreeLister, string $postCom
 createMayaRenderPassTab			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 createMayaSoftwareCommonGlobalsTab			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createMayaSoftwareGlobalsTab			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-createMeltLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
+createMeltLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createMemberList		string $parent, string $shape, string $streamName	dagMenuProc.mel	missing	
 createMenuEditorCellMenu		string $theMenuEditor, string $parentIcon, string $menuTitle, string $radialPosition, int $overflowRow	menuEditorWnd.mel	missing	
 createMeshNode	string		createMeshNode.mel	done	scripts/others/createMeshNode.mel
@@ -5336,7 +5336,7 @@ createSetSetup		string $parent, int $forceFactorySettings	performCreateSet.mel	d
 createShader	string	string $group	lightning.mel	missing	
 createShapePanelMenu		string $panel	createShapePanelMenu.mel	missing	
 createSharedOutlinerEditor	string	string $outliner	createSharedOutlinerEditor.mel	missing	
-createShatterLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
+createShatterLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createShotCallback		string $parent, int $doIt	performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 createShotMethod		string $method	updateSequenceEditorPanelBar.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 createShotOptions			performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -5348,9 +5348,9 @@ createShrinkWrapCallback		string $parent, int $doIt	performCreateShrinkWrap.mel	
 createShrinkWrapOptions			performCreateShrinkWrap.mel	done	scripts/others/performCreateShrinkWrap.mel
 createShrinkWrapSetup		string $parent, int $forceFactorySettings	performCreateShrinkWrap.mel	done	scripts/others/performCreateShrinkWrap.mel
 createSkinCluster	string[]	string $args	createSkinCluster.mel	done	scripts/others/createSkinCluster.mel
-createSmokeLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
+createSmokeLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createSoftLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
-createSolidShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	missing	
+createSolidShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createSoundPopupMenu		string $parent	TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 createSpotLightTabUI		string $tabLayout	performSpotLight.mel	done	scripts/others/performSpotLight.mel
 createSpreadSheetControl		int $visible, int $loadImmediately	SpreadSheetWindow.mel	missing	
@@ -5374,9 +5374,9 @@ createSubdSphereProc			createSubdSphere.mel	n/a	out of scope (decided 02/12/2026
 createSubdTorus			createSubdTorus.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 createSubdTorusProc			createSubdTorus.mel	n/a	out of scope (decided 02/12/2026): the old subdivision surfaces
 createSuitesInteractionModeDialog			createSuitesInteractionModeDialog.mel	missing	
-createSurfaceFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	missing	
+createSurfaceFlowLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createSurfaceSampleBakeSet	string	string $shader, int $index	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
-createSurfaceShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	missing	
+createSurfaceShatterTabLayout	string	string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createSVGCallback			ModCreateMenu.mel	missing	
 createSwitchProxyMenuItems		string $parent, string $item, string $refNode	dagMenuProc.mel	missing	
 createTabUI		string $deformerName, string $tabLayout	deformerOptionsTemplate.mel	missing	
@@ -5686,7 +5686,7 @@ deleteStaticChannelsCallback		string $parent, int $doIt	performDeleteStaticChann
 deleteStaticChannelsSetup		string $parent, int $forceFactorySettings	performDeleteStaticChannels.mel	partial	scripts/others/performDeleteStaticChannels.mel; the option box is not checked in a running window
 deleteStaticChannelsWidgetsEnable			performDeleteStaticChannels.mel	missing	
 deleteSurfaceFlow		string $flow, int $deleteParticle	deleteSurfaceFlow.mel	missing	
-deleteSurfaceFlowParticlesCB		int $enable	dynCreateClipEffectsLayout.mel	missing	
+deleteSurfaceFlowParticlesCB		int $enable	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 deleteSurfaceFlows		int $deleteFlow, int $deleteParticle	deleteSurfaceFlows.mel	missing	
 deleteTimeEditor		string $whichPanel	teEditorPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 deleteUnknownNodes	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
@@ -6325,9 +6325,9 @@ dynApplyCallback		string $theCmd, string $parent, int $executeCmd	dynApplyCallba
 dynApplyClipEffectsCallback		string $theClipEffect, string $parent, int $executeCmd	dynApplyClipEffectsCallback.mel	missing	
 dynCheckOverwriteCacheDirectory	int	string $path	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 dynCleanCacheDirectory		string $dir	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
-dynClipEffectsEmitterOptionChoice		string $parent	dynCreateClipEffectsLayout.mel	missing	
-dynClipEffectsPostOperationCB		string $parent	dynCreateClipEffectsLayout.mel	missing	
-dynClipEffectsShatterTabCB		string $parent	dynCreateClipEffectsLayout.mel	missing	
+dynClipEffectsEmitterOptionChoice		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
+dynClipEffectsPostOperationCB		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
+dynClipEffectsShatterTabCB		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 DynClothMenu		string $parent	DynClothMenu.mel	missing	
 dynConnectToTime			dynConnectToTime.mel	missing	
 dynConstrainSpringRestLengthCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
@@ -6338,7 +6338,7 @@ dynConstraintPositionCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCr
 dynConstraintTypeCB			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 DynCreateApplyEffectMenu		string $parent	DynEffectsMenu.mel	missing	
 DynCreateAssignNSolverMenu		string $parent	DynFieldsSolverMenu.mel	missing	
-dynCreateClipEffectsLayout		string $parent, string $theClipEffect	dynCreateClipEffectsLayout.mel	missing	
+dynCreateClipEffectsLayout		string $parent, string $theClipEffect	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 DynCreateCollideEffectMenu		string $parent	DynEffectsMenu.mel	missing	
 DynCreateConvertOutputMenu		string $parent	DynClothMenu.mel	missing	
 DynCreateHairMenu		string $parent	DynCreateHairMenu.mel	missing	
@@ -6357,8 +6357,8 @@ DynEffectsMenu		string $parent	DynEffectsMenu.mel	missing
 dynEmitterCycleOptionChoice		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynEmitterOptionChoice		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynEnableGridPositions		int $enable	dynParticleValues.mel	missing	
-dynEnableLatticeResCB		string $parent, int $isOn	dynCreateClipEffectsLayout.mel	missing	
-dynEnableTurbulenceCB		int $isTurbulenceOn	dynCreateClipEffectsLayout.mel	missing	
+dynEnableLatticeResCB		string $parent, int $isOn	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
+dynEnableTurbulenceCB		int $isTurbulenceOn	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 dynExecFluidEmitterCommands		int $version, string $args[]	dynExecFluidEmitterCommands.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 dynExecuteCollisionCommand		string $collisionCmd	dynExecuteCollisionCommand.mel	missing	
 dynExecuteDeleteSurfaceFlowCommand		string $cmd	performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
@@ -6451,7 +6451,7 @@ dynSetResilience		float $resilience, string $nodeName, int $index	AEparticleColl
 dynSetStatus		int $status, string $nodeName, int $index	AEdynObjectGoalWeightNew.mel	missing	
 dynShadingMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 dynSketchCB		string $toolName, int $isSketchOn	dynParticleValues.mel	missing	
-dynSolidShatterRemoveInteriorCB		string $parent	dynCreateClipEffectsLayout.mel	missing	
+dynSolidShatterRemoveInteriorCB		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 dynSpringOptionChoiceCB		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynStrokeRefreshMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 dynUpdateAttrWin			dynUpdateAttrWin.mel	missing	
@@ -7150,8 +7150,8 @@ futurePlug	string	string $node, string $plug	displayInterObjects.mel	missing
 fwSetRocketAttributes		string $fireworks, float $maxBurstSpeed, int $sparksColorSpread	fireworks.mel	missing	
 fwSetSparksAttributes		string $fireworks, int $minSparksCount, int $maxSparksCount, float $minTailSize, float $maxTailSize, float $glow, float $incandescence	fireworks.mel	missing	
 fwSetTrailAttributes		string $fireworks, float $emitRate, float $emitSpeed, float $emitSpread, float $minTailSize, float $maxTailSize, float $glow, float $incandescence	fireworks.mel	missing	
-fwSparksSetUserColorProcCB		string $parent, int $isOn	dynCreateClipEffectsLayout.mel	missing	
-fwTrailSetUserColorProcCB		string $parent, int $isOn	dynCreateClipEffectsLayout.mel	missing	
+fwSparksSetUserColorProcCB		string $parent, int $isOn	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
+fwTrailSetUserColorProcCB		string $parent, int $isOn	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 gameInputDeviceInitStrings			gameInputDeviceInitStrings.mel	n/a	out of scope (decided 02/12/2026): input devices
 gameVertexCount_evalOptPrefix	string	string $eval	gameVertexCountUtils.mel	missing	
 gameVertexCount_evalOptPrefixActive	string		gameVertexCountUtils.mel	missing	
