@@ -489,6 +489,24 @@ private:
     const MString fName_;
 };
 
+// The base for a UV tweak command over several polygon meshes. A derived command parses its flags, may pre-process each
+// mesh's UV list, and supplies the moved UVs; the kit's execution steps keep their results and are not undoable.
+class MPxMultiPolyTweakUVCommand : public MPxCommand {
+public:
+    MPxMultiPolyTweakUVCommand();
+    ~MPxMultiPolyTweakUVCommand() override;
+    virtual MStatus parseSyntax(MArgDatabase& argData);
+    static MSyntax newSyntax();
+    virtual MStatus preProcessUVs(const MObject& mesh, const MIntArray& uvList);
+    virtual MStatus getTweakedUVs(const MObject& mesh, MIntArray& uvList, MFloatArray& uPos, MFloatArray& vPos);
+
+private:
+    MStatus doIt(const MArgList& args) override;
+    MStatus undoIt() override;
+    MStatus redoIt() override;
+    bool isUndoable() const override;
+};
+
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
 class MPxSurfaceShapeUI {
 public:

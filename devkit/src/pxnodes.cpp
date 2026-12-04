@@ -800,6 +800,17 @@ bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     return (bits_ & o.bits_) != 0;
 }
 
+MPxMultiPolyTweakUVCommand::MPxMultiPolyTweakUVCommand() {}
+MPxMultiPolyTweakUVCommand::~MPxMultiPolyTweakUVCommand() {}
+MStatus MPxMultiPolyTweakUVCommand::parseSyntax(MArgDatabase&) { return MS::kSuccess; }
+MSyntax MPxMultiPolyTweakUVCommand::newSyntax() { return MSyntax(); }
+MStatus MPxMultiPolyTweakUVCommand::preProcessUVs(const MObject&, const MIntArray&) { return MS::kSuccess; }
+MStatus MPxMultiPolyTweakUVCommand::getTweakedUVs(const MObject&, MIntArray&, MFloatArray&, MFloatArray&) { return MS::kNotImplemented; }
+MStatus MPxMultiPolyTweakUVCommand::doIt(const MArgList&) { return MS::kSuccess; }
+MStatus MPxMultiPolyTweakUVCommand::undoIt() { return MS::kSuccess; }
+MStatus MPxMultiPolyTweakUVCommand::redoIt() { return MS::kSuccess; }
+bool MPxMultiPolyTweakUVCommand::isUndoable() const { return false; }
+
 MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::~MPxMaterialInformation() {}
