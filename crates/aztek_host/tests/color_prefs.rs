@@ -110,3 +110,15 @@ fn convert_to_display() {
     assert!((v[0] - 0.46).abs() < 0.02, "{v:?}");
     ok(&mut c, "colorManagementPrefs -e -restoreDefaults;");
 }
+
+#[test]
+fn bundled_input_color_space_names_follow_color_preferences() {
+    let mut c = Core::new();
+    ok(&mut c, r#"source "colorSpaceProcedures.mel";"#);
+    for enabled in [true, false] {
+        ok(&mut c, &format!("colorManagementPrefs -e -cmEnabled {enabled};"));
+        let expected = strings(ok(&mut c, "colorManagementPrefs -q -inputSpaceNames;"));
+        assert!(!expected.is_empty());
+        assert_eq!(strings(ok(&mut c, "getInputColorSpaceNames();")), expected);
+    }
+}
