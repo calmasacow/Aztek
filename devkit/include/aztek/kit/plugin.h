@@ -893,6 +893,49 @@ private:
 // ---------------------------------------------------------------------------------------------------------------------
 // Nodes
 
+// One attribute pattern: a named pattern expression. The kit keeps its name and text.
+class MAttributePattern {
+public:
+    MAttributePattern();
+    MAttributePattern(const MString& name, const MString& expression);
+    MAttributePattern(const MAttributePattern& other);
+    ~MAttributePattern();
+    MAttributePattern& operator=(const MAttributePattern& other);
+    MString name() const;
+    MString expression() const;
+    static const char* className();
+
+private:
+    MString name_;
+    MString expression_;
+};
+
+class MAttributePatternArray {
+public:
+    MAttributePatternArray();
+    MAttributePatternArray(const MAttributePatternArray& other);
+    MAttributePatternArray(unsigned int initializeSize, const MAttributePattern& initialValue);
+    ~MAttributePatternArray();
+    const MAttributePattern& operator[](unsigned int index) const;
+    MAttributePattern& operator[](unsigned int index);
+    MAttributePatternArray& operator=(const MAttributePatternArray& rhs);
+    MStatus set(const MAttributePattern& element, unsigned int index);
+    MStatus setLength(unsigned int length);
+    unsigned int length() const;
+    MStatus remove(unsigned int index);
+    MStatus insert(const MAttributePattern& element, unsigned int index);
+    MStatus append(const MAttributePattern& element);
+    MStatus copy(const MAttributePatternArray& source);
+    MStatus clear();
+    void setSizeIncrement(unsigned int newIncrement);
+    unsigned int sizeIncrement() const;
+    static const char* className();
+
+private:
+    std::vector<MAttributePattern> values_;
+    unsigned int increment_;
+};
+
 class MPxNode {
 public:
     enum Type {
