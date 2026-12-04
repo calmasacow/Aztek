@@ -6368,3 +6368,8 @@ scenes: the same picture but for line edges.
   Settings window is not scriptable for every control, so the state is kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_manip_move_properties.rs` and the batch script
   `crates/aztek_host/tests/batch/manip_move_properties.mel`. Unchecked against the reference.
+- 04/12/2026: shelf (11 procedures): the shelf tabs and layout. It builds the shelf names, selects by index or name,
+  steps the selection, records tab changes and refreshes, toggles tab visibility, sets the layout direction and adds a shelf
+  separator, and builds the shelf menu. The host shelf tabs are not scriptable for every control, so the state is kept in
+  option variables as recorded in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_shelf.rs` and the batch
+  script `crates/aztek_host/tests/batch/shelf.mel`. Unchecked against the reference.

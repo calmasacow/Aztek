@@ -915,6 +915,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/scriptEditorPanel.mel", include_str!("../../../../scripts/startup/scriptEditorPanel.mel")),
     ("startup/setNamedPanelLayout.mel", include_str!("../../../../scripts/startup/setNamedPanelLayout.mel")),
     ("startup/setSelectMode.mel", include_str!("../../../../scripts/startup/setSelectMode.mel")),
+    ("startup/shelf.mel", include_str!("../../../../scripts/startup/shelf.mel")),
     ("startup/switchPanes.mel", include_str!("../../../../scripts/startup/switchPanes.mel")),
     ("startup/syncPreferencesOptVars.mel", include_str!("../../../../scripts/startup/syncPreferencesOptVars.mel")),
     ("startup/tearOffRestorePanel.mel", include_str!("../../../../scripts/startup/tearOffRestorePanel.mel")),
