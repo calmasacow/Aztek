@@ -1,0 +1,19 @@
+// PolygonsEditUVsMenu through the bundled script, with no display: the repeatable entries and cut/sew group.
+
+source PolygonsEditUVsMenu;
+
+window editUVsBatchWin;
+columnLayout editUVsBatchLayout;
+menu editUVsBatchMenu;
+PolygonsEditUVsMenu("editUVsBatchMenu");
+if (`menu -query -numberOfItems editUVsBatchMenu` < 25)
+    error "The Edit UVs menu is too short.";
+for ($item in {"normalizePolyUVsItem", "unitizePolyUVsItem", "mapUVBorderItem", "cutPolyUVsTextureItem", "mergeUVItem"}) {
+    if (!`menuItem -exists $item`)
+        error ("The Edit UVs item " + $item + " was not made.");
+}
+PolygonsEditUVsMenu("editUVsBatchMenu");
+if (`menu -query -numberOfItems editUVsBatchMenu` < 25)
+    error "The Edit UVs menu lost its entries on a second build.";
+
+deleteUI -window editUVsBatchWin;
