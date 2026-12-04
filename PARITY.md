@@ -6160,3 +6160,7 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: RenShadowingSelectObjects (2 procedures): selecting the objects shadowed by the active light. The procedure
+  asks the host's light-link query for shadow links and falls back to ordinary links when no shadow answer is returned.
+  Tests are `crates/aztek_host/tests/procs_ren_shadowing_select_objects.rs` and the batch script
+  `crates/aztek_host/tests/batch/ren_shadowing_select_objects.mel`. Unchecked against the reference.

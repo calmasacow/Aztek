@@ -12538,7 +12538,7 @@ RenLightingSelectObjects			RenLightingSelectObjects.mel	missing
 RenRenderMenu		string $parent	RenRenderMenu.mel	missing	
 RenShadersMenu		string $parent	RenShadersMenu.mel	missing	
 RenShadowingSelectLights			RenShadowingSelectLights.mel	missing	
-RenShadowingSelectObjects			RenShadowingSelectObjects.mel	missing	
+RenShadowingSelectObjects			RenShadowingSelectObjects.mel	done	scripts/startup/RenShadowingSelectObjects.mel; crates/aztek_host/tests/procs_ren_shadowing_select_objects.rs
 RenStereoMenu		string $parent	RenStereoMenu.mel	missing	
 RenTexturingMenu		string $parent	RenTexturingMenu.mel	missing	
 reorderLayers		int $alphaOrder	reorderLayers.mel	missing	
@@ -12971,7 +12971,7 @@ selectNamespaceTreeViewItem		string $treeViewControl, string $itemNames[]	namesp
 selectNextOrPrevKey		string $type	defaultRunTimeCommands.mel	done	scripts/startup/defaultRunTimeCommands.mel; crates/aztek_host/tests/procs_04_12_runtime_helpers.rs
 selectNodesInCharacter		string $character	selectNodesInCharacter.mel	done	scripts/others/selectNodesInCharacter.mel
 selectObjectsIlluminatedBy		string $node	selectObjectsIlluminatedBy.mel	done	scripts/others/selectObjectsIlluminatedBy.mel
-selectObjectsShadowedBy		string $node	RenShadowingSelectObjects.mel	missing	
+selectObjectsShadowedBy		string $node	RenShadowingSelectObjects.mel	done	scripts/startup/RenShadowingSelectObjects.mel; crates/aztek_host/tests/procs_ren_shadowing_select_objects.rs
 selectReferenceObject			selectReferenceObject.mel	missing	
 selectReferencesContents			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 selectShotsCam		string $shot	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
