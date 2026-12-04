@@ -456,6 +456,16 @@ Json watchOf(const char* kind, int64_t msg = -1, int64_t node = -1) {
 int64_t nodeArg(const MObject& o) { return nodeOf(o); }
 int64_t pathArg(const MDagPath& p) { return p.azNode() > 0 ? p.azNode() : -1; }
 
+// A callback whose message the host does not send yet: the id is ours, so the plug-in can still remove it.
+MCallbackId local(void* fn, MStatus* status) {
+    if (!fn) {
+        if (status) *status = MS::kInvalidParameter;
+        return 0;
+    }
+    if (status) *status = MS::kSuccess;
+    return MMessage::azNewId();
+}
+
 }  // namespace
 
 static std::atomic<long long> nextOwnId(1LL << 40);
@@ -663,3 +673,23 @@ void MEventMessage::getEventNames(MStringArray& names) {
     Json r = command("scriptJob", Json::array(), flags);
     for (const Json& v : r.items()) names.append(MString(v.str().c_str()));
 }
+
+// MPolyMessage
+
+MCallbackId MPolyMessage::addPolyComponentIdChangedCallback(MObject&, bool[], unsigned int, MMessage::MComponentFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MPolyMessage::addPolyTopologyChangedCallback(MObject&, MMessage::MNodeFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MPolyMessage::addUVSetChangedCallback(MObject&, MPolyMessage::MNodeStringTypeFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MPolyMessage::addColorSetChangedCallback(MObject&, MPolyMessage::MNodeStringTypeColorSetFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+unsigned int MPolyMessage::deletedId() { return 0xffffffffu; }
