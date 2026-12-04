@@ -1,0 +1,9 @@
+source RenShadowingSelectLights;
+createNode pointLight -n shadowBatchLight;
+createNode mesh -n shadowBatchMesh;
+lightlink -make -light shadowBatchLight -object shadowBatchMesh;
+select -r shadowBatchMesh;
+RenShadowingSelectLights;
+string $picked[] = `ls -selection`;
+if (size($picked) == 0) error "The shadowing light was not selected";
+selectLightsShadowing "shadowBatchMesh";

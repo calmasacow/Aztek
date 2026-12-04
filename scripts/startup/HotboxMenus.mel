@@ -1,0 +1,133 @@
+// HotboxMenus: the five region menus of the marking-menu hotbox. Each region has its own entries; the south region
+// shares the panel-type menu, and the other regions offer the layout, selection and modelling commands that belong to
+// their side. buildHotboxMenus removes an earlier set before making a new one, so a second call does not leave orphans.
+
+proc string _hotboxRegionName(string $region)
+{
+    if ($region == "N") return "North";
+    if ($region == "S") return "South";
+    if ($region == "E") return "East";
+    if ($region == "W") return "West";
+    return "Center";
+}
+
+proc string _hotboxMenuName(string $region)
+{
+    return "Hotbox" + _hotboxRegionName($region) + "1";
+}
+
+proc _hotboxItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command $command;
+}
+
+proc string _hotboxSub(string $menu, string $label, string $name)
+{
+    setParent -menu $menu;
+    menuItem -label $label -subMenu true -allowOptionBoxes true $name;
+    return $name;
+}
+
+// The south menu, or the panel-type entries when the south script is not present.
+proc _hotboxSouth(string $menu)
+{
+    if (`exists HotboxSouthMenu`)
+        HotboxSouthMenu($menu);
+    else {
+        _hotboxItem($menu, "Perspective", "if (`exists switchPanelToType`) switchPanelToType \"persp\";");
+        _hotboxItem($menu, "Top", "if (`exists switchPanelToType`) switchPanelToType \"top\";");
+        _hotboxItem($menu, "Front", "if (`exists switchPanelToType`) switchPanelToType \"front\";");
+        _hotboxItem($menu, "Side", "if (`exists switchPanelToType`) switchPanelToType \"side\";");
+        _hotboxItem($menu, "Outliner", "if (`exists outlinerPanel`) outlinerPanel;");
+        _hotboxItem($menu, "Graph Editor", "if (`exists graphEditor`) graphEditor;");
+    }
+}
+
+proc _hotboxNorth(string $menu)
+{
+    string $layout = _hotboxSub($menu, "Panel Layout", "HotboxNorthLayoutMenu");
+    setParent -menu $layout;
+    _hotboxItem($layout, "Single", "if (`exists setNamedPanelLayout`) setNamedPanelLayout \"single\";");
+    _hotboxItem($layout, "Four Panes", "if (`exists setNamedPanelLayout`) setNamedPanelLayout \"four\";");
+    _hotboxItem($layout, "Two Panes Side by Side", "if (`exists setNamedPanelLayout`) setNamedPanelLayout \"twoPanels\";");
+    _hotboxItem($layout, "Two Panes Stacked", "if (`exists setNamedPanelLayout`) setNamedPanelLayout \"twoPanesStacked\";");
+    setParent -menu $menu;
+    string $type = _hotboxSub($menu, "Panel Type", "HotboxNorthTypeMenu");
+    setParent -menu $type;
+    _hotboxItem($type, "Perspective", "if (`exists switchPanelToType`) switchPanelToType \"persp\";");
+    _hotboxItem($type, "Graph Editor", "if (`exists graphEditor`) graphEditor;");
+    _hotboxItem($type, "Outliner", "if (`exists outlinerPanel`) outlinerPanel;");
+    setParent -menu $menu;
+    _hotboxItem($menu, "Toggle UI Elements", "if (`exists toggleUI`) toggleUI;");
+}
+
+proc _hotboxEast(string $menu)
+{
+    string $mask = _hotboxSub($menu, "Selection Mask", "HotboxEastMaskMenu");
+    setParent -menu $mask;
+    _hotboxItem($mask, "Select Objects", "selectPref -selectedNodes true;");
+    _hotboxItem($mask, "Select Vertices", "selectPref -vertices true;");
+    _hotboxItem($mask, "Select Edges", "selectPref -edges true;");
+    _hotboxItem($mask, "Select Faces", "selectPref -polyFaces true;");
+    _hotboxItem($mask, "Select UVs", "selectPref -map true;");
+    setParent -menu $menu;
+    _hotboxItem($menu, "Select All", "select -all;");
+    _hotboxItem($menu, "Deselect All", "select -clear;");
+    _hotboxItem($menu, "Invert Selection", "select -invert;");
+}
+
+proc _hotboxWest(string $menu)
+{
+    string $model = _hotboxSub($menu, "Modeling", "HotboxWestModelingMenu");
+    setParent -menu $model;
+    _hotboxItem($model, "Combine", "if (`exists polyCombine`) polyCombine;");
+    _hotboxItem($model, "Separate", "if (`exists polySeparate`) polySeparate;");
+    _hotboxItem($model, "Smooth", "if (`exists polySmooth`) polySmooth;");
+    _hotboxItem($model, "Reduce", "if (`exists polyReduce`) polyReduce;");
+    setParent -menu $menu;
+    _hotboxItem($menu, "Make Live", "if (`exists makeLive`) makeLive;");
+    _hotboxItem($menu, "Center Pivot", "if (`exists CenterPivot`) CenterPivot;");
+    _hotboxItem($menu, "Freeze Transformations", "if (`exists freeze`) freeze;");
+}
+
+proc _hotboxCenter(string $menu)
+{
+    _hotboxItem($menu, "Perspective", "if (`exists switchModelView`) switchModelView persp; else if (`exists switchPanelToType`) switchPanelToType \"persp\";");
+    _hotboxItem($menu, "Top", "if (`exists switchModelView`) switchModelView top; else if (`exists switchPanelToType`) switchPanelToType \"top\";");
+    _hotboxItem($menu, "Front", "if (`exists switchModelView`) switchModelView front; else if (`exists switchPanelToType`) switchPanelToType \"front\";");
+    _hotboxItem($menu, "Side", "if (`exists switchModelView`) switchModelView side; else if (`exists switchPanelToType`) switchPanelToType \"side\";");
+    setParent -menu $menu;
+    menuItem -divider true;
+    _hotboxItem($menu, "Frame All", "if (`exists viewFrame`) viewFrame -all; else if (`exists frameAll`) frameAll;");
+    _hotboxItem($menu, "Frame Selection", "if (`exists viewFrame`) viewFrame -selected; else if (`exists frameSelected`) frameSelected;");
+}
+
+global proc buildDefaultHotBoxMenu(string $region, string $parent)
+{
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0)
+        return;
+    if ($region == "N") _hotboxNorth($parent);
+    else if ($region == "S") _hotboxSouth($parent);
+    else if ($region == "E") _hotboxEast($parent);
+    else if ($region == "W") _hotboxWest($parent);
+    else if ($region == "C") _hotboxCenter($parent);
+}
+
+global proc buildHotboxMenus()
+{
+    string $regions[] = { "N", "S", "E", "W", "C" };
+    global string $gMainWindow;
+    if ($gMainWindow != "" && `window -exists $gMainWindow`)
+        setParent $gMainWindow;
+
+    for ($region in $regions) {
+        string $name = _hotboxMenuName($region);
+        if (`menu -exists $name`)
+            catchQuiet(`deleteUI $name`);
+        string $label = "Hotbox " + _hotboxRegionName($region) + " 1";
+        menu -label $label -allowOptionBoxes true -tearOff true -visible false $name;
+        buildDefaultHotBoxMenu($region, $name);
+    }
+}

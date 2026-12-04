@@ -1,0 +1,44 @@
+// PreloadReferenceEdMenu: the right-click menu of the preload reference editor, with Load, Unload and the active-proxy
+// choice. The host has no preload reference editor, so the menu can also stand alone when the editor control is absent;
+// its entries warn when the reference commands are not in the build.
+
+global proc PreloadReferenceEdMenuCommand(string $preloadReferenceEd)
+{
+    setParent -menu ($preloadReferenceEd + "Popup");
+}
+
+proc _preloadMenuClear(string $menu)
+{
+    if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+}
+
+global proc PreloadReferenceEdMenu(string $preloadReferenceEd)
+{
+    string $popup = $preloadReferenceEd + "Popup";
+    if (`popupMenu -exists $popup`)
+        catchQuiet(`deleteUI $popup`);
+
+    if (`control -exists $preloadReferenceEd`)
+        popupMenu -parent $preloadReferenceEd -button 3 -ctrlModifier false $popup;
+    else
+        popupMenu $popup;
+
+    popupMenu -edit -postMenuCommand ("PreloadReferenceEdMenuCommand \"" + $preloadReferenceEd + "\";") $popup;
+    _preloadMenuClear($popup);
+
+    menuItem -label "Load Reference" -command "if (`exists preloadRefEdLoadCB`) preloadRefEdLoadCB; else warning \"The preload reference load command is not in this build.\";" preloadReferenceEdLoadItem;
+    menuItem -label "Unload Reference" -command "if (`exists preloadRefEdUnloadCB`) preloadRefEdUnloadCB; else warning \"The preload reference unload command is not in this build.\";" preloadReferenceEdUnloadItem;
+
+    setParent -menu $popup;
+    menuItem -divider true;
+
+    string $proxy = "preloadReferenceEdProxyMenu";
+    menuItem -label "Set Active Proxy To" -subMenu true -tearOff true $proxy;
+    setParent -menu $proxy;
+    menuItem -label "No Proxies" -enable false preloadReferenceEdNoProxyItem;
+    setParent -menu $popup;
+
+    setParent -menu ..;
+}
