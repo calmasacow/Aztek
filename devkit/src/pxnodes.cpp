@@ -788,6 +788,27 @@ bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     return (bits_ & o.bits_) != 0;
 }
 
+static std::map<std::string, MPxPolyTrg::polyTrgFnct>& triangulations() {
+    static std::map<std::string, MPxPolyTrg::polyTrgFnct> functions;
+    return functions;
+}
+MPxPolyTrg::MPxPolyTrg() {}
+MPxPolyTrg::~MPxPolyTrg() {}
+void MPxPolyTrg::postConstructor() {}
+MStatus MPxPolyTrg::compute(const MPlug&, MDataBlock&) { return MS::kNotImplemented; }
+bool MPxPolyTrg::isAbstractClass() const { return true; }
+MStatus MPxPolyTrg::registerTrgFunction(const char* name, polyTrgFnct f) {
+    if (!name || !*name || !f) return MS::kInvalidParameter;
+    std::map<std::string, polyTrgFnct>& functions = triangulations();
+    if (functions.count(name)) return MS::kFailure;
+    functions[name] = f;
+    return MS::kSuccess;
+}
+MStatus MPxPolyTrg::unregisterTrgFunction(const char* name) {
+    if (!name || !*name) return MS::kInvalidParameter;
+    return triangulations().erase(name) ? MS::kSuccess : MStatus(MS::kFailure);
+}
+
 MPxSurfaceShape::MPxSurfaceShape() {}
 MPxSurfaceShape::~MPxSurfaceShape() {}
 MPxNode::Type MPxSurfaceShape::type() const { return kSurfaceShape; }
