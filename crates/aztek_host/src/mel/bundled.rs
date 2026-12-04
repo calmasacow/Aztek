@@ -130,6 +130,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/componentEditorWindow.mel", include_str!("../../../../scripts/others/componentEditorWindow.mel")),
     ("others/computePolysetVolume.mel", include_str!("../../../../scripts/others/computePolysetVolume.mel")),
     ("others/connectWindow.mel", include_str!("../../../../scripts/others/connectWindow.mel")),
+    ("others/contextXGenDirectionToolMM.mel", include_str!("../../../../scripts/others/contextXGenDirectionToolMM.mel")),
     ("others/convertHairSelection.mel", include_str!("../../../../scripts/others/convertHairSelection.mel")),
     ("others/convertInchesToPixels.mel", include_str!("../../../../scripts/others/convertInchesToPixels.mel")),
     ("others/convertInstanceToObject.mel", include_str!("../../../../scripts/others/convertInstanceToObject.mel")),

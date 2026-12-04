@@ -6277,3 +6277,9 @@ scenes: the same picture but for line edges.
   context has no influence list, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/artattr_skin_joint_menu.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenDirectionToolMM (12 procedures): the direction brush marking menu. It toggles the frozen
+  effect, falloff colour, preselection, frozen display, align-to-surface, root-to-tip falloff and backface filter, stores
+  the brush, select and flood modes and the falloff type, and builds the menu with checked toggles and grouped choices.
+  The host has no direction brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md.
+  Tests are `crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_direction_tool_mm.mel`. Unchecked against the reference.
