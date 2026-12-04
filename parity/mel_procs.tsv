@@ -4839,7 +4839,7 @@ contextXGenNoiseToolMM			contextXGenNoiseToolMM.mel	missing
 contextXGenPartToolMM			contextXGenPartToolMM.mel	missing	
 contextXGenPlaceToolMM			contextXGenPlaceToolMM.mel	missing	
 contextXGenSelectToolMM			contextXGenSelectToolMM.mel	missing	
-contextXGenSmoothToolMM			contextXGenSmoothToolMM.mel	missing	
+contextXGenSmoothToolMM			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
 contextXGenSwitchToolsMM	int	string $parent	contextXGenSwitchToolsMM.mel	missing	
 contextXGenToolsMM	int	string $parent	contextXGenToolsMM.mel	missing	
 contextXGenWidthToolMM			contextXGenWidthToolMM.mel	missing	
@@ -15841,8 +15841,8 @@ xgmSwitchPartAxis		int $alongStroke	contextXGenPartToolMM.mel	missing
 xgmSwitchPartFallOffType		string $falloffType	contextXGenPartToolMM.mel	missing	
 xgmSwitchPlaceInterpolateFrom		int $interpolateFrom	contextXGenPlaceToolMM.mel	missing	
 xgmSwitchSelectSelectionType		string $selectionType	contextXGenSelectToolMM.mel	missing	
-xgmSwitchSmoothBrushMode		int $newBrushMode	contextXGenSmoothToolMM.mel	missing	
-xgmSwitchSmoothFallOffType		string $falloffType	contextXGenSmoothToolMM.mel	missing	
+xgmSwitchSmoothBrushMode		int $newBrushMode	contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
+xgmSwitchSmoothFallOffType		string $falloffType	contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
 xgmSwitchSymmetryType		string $brush, string $tool, int $symmetryType	contextXGenToolsMM.mel	missing	
 xgmSwitchWidthBrushMode		int $widthBrushMode	contextXGenWidthToolMM.mel	missing	
 xgmSwitchWidthFallOffType		string $falloffType	contextXGenWidthToolMM.mel	missing	
@@ -15912,14 +15912,14 @@ xgmToggleSelectFilterBackfaces			contextXGenSelectToolMM.mel	missing
 xgmToggleSelectPreselectionHighlight			contextXGenSelectToolMM.mel	missing	
 xgmToggleSelectSelectionHighlight			contextXGenSelectToolMM.mel	missing	
 xgmToggleSelectShowFrozen			contextXGenSelectToolMM.mel	missing	
-xgmToggleSmoothEnableCollide			contextXGenSmoothToolMM.mel	missing	
-xgmToggleSmoothEnableRootToTipFalloff			contextXGenSmoothToolMM.mel	missing	
-xgmToggleSmoothFalloffColor			contextXGenSmoothToolMM.mel	missing	
-xgmToggleSmoothFilterBackfaces			contextXGenSmoothToolMM.mel	missing	
-xgmToggleSmoothInvertFrozenEffect			contextXGenSmoothToolMM.mel	missing	
-xgmToggleSmoothPreselectionHighlight			contextXGenSmoothToolMM.mel	missing	
-xgmToggleSmoothPreserveLength			contextXGenSmoothToolMM.mel	missing	
-xgmToggleSmoothShowFrozen			contextXGenSmoothToolMM.mel	missing	
+xgmToggleSmoothEnableCollide			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
+xgmToggleSmoothEnableRootToTipFalloff			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
+xgmToggleSmoothFalloffColor			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
+xgmToggleSmoothFilterBackfaces			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
+xgmToggleSmoothInvertFrozenEffect			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
+xgmToggleSmoothPreselectionHighlight			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
+xgmToggleSmoothPreserveLength			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
+xgmToggleSmoothShowFrozen			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
 xgmToggleWidthEnableRootToTipFalloff			contextXGenWidthToolMM.mel	missing	
 xgmToggleWidthFalloffColor			contextXGenWidthToolMM.mel	missing	
 xgmToggleWidthFilterBackfaces			contextXGenWidthToolMM.mel	missing	

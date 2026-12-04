@@ -1,0 +1,15 @@
+source contextXGenSmoothToolMM;
+xgmToggleSmoothInvertFrozenEffect;
+xgmToggleSmoothFalloffColor;
+xgmToggleSmoothPreselectionHighlight;
+xgmToggleSmoothShowFrozen;
+xgmToggleSmoothPreserveLength;
+xgmToggleSmoothEnableCollide;
+xgmToggleSmoothEnableRootToTipFalloff;
+xgmToggleSmoothFilterBackfaces;
+xgmSwitchSmoothFallOffType "surface";
+xgmSwitchSmoothBrushMode 1;
+window xsBatchWin;
+menu -label "MM" xsBatchMenu;
+contextXGenSmoothToolMM;
+deleteUI -window xsBatchWin;
