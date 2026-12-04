@@ -468,3 +468,4 @@ the script uses it.
 - UVToolkitPanel: uvTkPanelSeparatorMoved: the host has no scriptable panel separator; the moved state is kept in an optionVar
 - UVToolkitPanel: UVToolkitBuildMenus: the host main menu is not scriptable; the menus are built only when a menu bar is current
 - doBlendShapeFlipTarget, doBlendShapeMirrorTarget: the host blendShape finds symmetry in object space only, so the topological symmetry edges are not stored; the host Shape Editor has no target tree, so picked blend shape nodes and target meshes stand for its selection
+- DopeSheetEdMenu: DopeSheetEdMenu, DopeSheetEdPopulateMenu: the host has no shared animation menu library or Dope Sheet editor menu hook; the popup is built in place, and channel operations that the editor cannot answer warn instead of failing the menu

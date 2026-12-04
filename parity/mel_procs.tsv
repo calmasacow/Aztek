@@ -6031,8 +6031,8 @@ doPerformLoft		string $version, string $args[]	doPerformLoft.mel	missing
 doPerformPolyReduceArgList		string $version, string $args[]	doPerformPolyReduceArgList.mel	missing	
 doPerformPolyRetopo		int $version, string $args[]	doPerformPolyRetopo.mel	missing	
 doPerformSetupLod		string $version, string $args[]	doPerformSetupLod.mel	missing	
-DopeSheetEdMenu		string $dopeSheetEd	DopeSheetEdMenu.mel	missing	
-DopeSheetEdPopulateMenu		string $dopeSheetEd, string $popup	DopeSheetEdMenu.mel	missing	
+DopeSheetEdMenu		string $dopeSheetEd	DopeSheetEdMenu.mel	done	scripts/others/DopeSheetEdMenu.mel; crates/aztek_host/tests/procs_dope_sheet_ed_menu.rs
+DopeSheetEdPopulateMenu		string $dopeSheetEd, string $popup	DopeSheetEdMenu.mel	done	scripts/others/DopeSheetEdMenu.mel; crates/aztek_host/tests/procs_dope_sheet_ed_menu.rs
 dopeSheetFromPanel	string	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 dopeSheetUpdateToolButtons		string $select, string $move, string $scale, string $insert, string $collection	dopeSheetPanel.mel	missing	
 doPinChannel		string $editor, string $selectionConnection, int $newState	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel

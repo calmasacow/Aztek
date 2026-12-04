@@ -1,0 +1,19 @@
+// DopeSheetEdMenu through the bundled script, with no display: the popup, the key commands and the submenus.
+
+source DopeSheetEdMenu;
+
+window dopeBatchWin;
+columnLayout dopeBatchLayout;
+dopeSheetEditor -stk 1 dopeBatchEd;
+DopeSheetEdMenu("dopeBatchEd");
+if (!`popupMenu -exists dopeBatchEdPopup`)
+    error "The Dope Sheet popup was not made.";
+DopeSheetEdPopulateMenu("dopeBatchEd", "dopeBatchEdPopup");
+if (`popupMenu -query -numberOfItems dopeBatchEdPopup` < 12)
+    error "The Dope Sheet popup is too short.";
+foreach ($sub in {"dopeSheetEditMenu", "dopeSheetViewMenu", "dopeSheetChannelsMenu", "dopeSheetKeysMenu"}) {
+    if (!`menuItem -exists $sub`)
+        error ("The Dope Sheet submenu " + $sub + " was not made.");
+}
+
+deleteUI -window dopeBatchWin;
