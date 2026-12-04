@@ -89,6 +89,25 @@ void MEdit::azSetEditData(const MPxEditData* editData) {
 // ---------------------------------------------------------------------------------------------------------------------
 // MAddRemoveAttrEdit
 
+MParentingEdit::MParentingEdit(const void* edit, int editType) : MEdit(edit, editType) {}
+MParentingEdit::MParentingEdit(const MObject& child, const MObject& parent, const MString& childName, const MString& parentName)
+    : MEdit(kParentEdit), child_(child), parent_(parent), childName_(childName), parentName_(parentName) {
+    azSetString(childName + " -> " + parentName);
+}
+MParentingEdit::~MParentingEdit() {}
+MObject MParentingEdit::parentedObject(MStatus* st) const {
+    if (st) *st = child_.isNull() ? MStatus(MS::kFailure) : MStatus(MS::kSuccess);
+    return child_;
+}
+MObject MParentingEdit::parent(MStatus* st) const {
+    if (st) *st = parent_.isNull() ? MStatus(MS::kFailure) : MStatus(MS::kSuccess);
+    return parent_;
+}
+MString MParentingEdit::parentedObjectName(MStatus* st) const { if (st) *st = MS::kSuccess; return childName_; }
+MString MParentingEdit::parentName(MStatus* st) const { if (st) *st = MS::kSuccess; return parentName_; }
+MEdit::EditType MParentingEdit::editType(MStatus* st) const { if (st) *st = MS::kSuccess; return kParentEdit; }
+const char* MParentingEdit::className() { return "MParentingEdit"; }
+
 MAddRemoveAttrEdit::MAddRemoveAttrEdit(const void* edit, int editType, bool isAdd)
     : MEdit(edit, editType), added_(isAdd) {}
 
