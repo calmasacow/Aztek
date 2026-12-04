@@ -1,0 +1,10 @@
+source RenShadersMenu;
+window shadersBatchWin;
+menu -label "Shaders" shadersBatchMenu;
+RenShadersMenu "shadersBatchMenu";
+if (!`menuItem -exists RenShadingAssignNewItem`) error "Assign item missing";
+if (!`menuItem -exists RenShadingAttributesItem`) error "Attributes item missing";
+if (!`menuItem -exists RenLightingSelectShadowLightsItem`) error "Shadow item missing";
+refreshShadingMenu "shadersBatchMenu";
+RenShadersMenu "shadersBatchMenu";
+deleteUI -window shadersBatchWin;

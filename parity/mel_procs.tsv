@@ -12197,8 +12197,8 @@ referenceEditsWindowRemoveSelectedEdits		string $referenceFile, string $referenc
 referenceEdLoadCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceEdLoadRelCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceEdLockCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
-ReferenceEdMenu		string $referenceEd	ReferenceEdMenu.mel	missing	
-ReferenceEdMenuCommand		string $referenceEd	ReferenceEdMenu.mel	missing	
+ReferenceEdMenu		string $referenceEd	ReferenceEdMenu.mel	done	scripts/startup/ReferenceEdMenu.mel; crates/aztek_host/tests/procs_reference_ed_menu.rs
+ReferenceEdMenuCommand		string $referenceEd	ReferenceEdMenu.mel	done	scripts/startup/ReferenceEdMenu.mel; crates/aztek_host/tests/procs_reference_ed_menu.rs
 referenceEdRemoveCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceEdRenameCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceEdReplaceCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
@@ -12259,7 +12259,7 @@ refreshPreviewImage		string $previewPath	fileOptions.mel	done	scripts/others/fil
 refreshRenderNodeTreeLister		string $renderNodeTreeLister, string $postCommand, string $filterString	renderCreateBarUI.mel	missing	
 refreshRenderViewIcons		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 refreshRenderViewPlaneMenu		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
-refreshShadingMenu		string $parent	RenShadersMenu.mel	missing	
+refreshShadingMenu		string $parent	RenShadersMenu.mel	done	scripts/startup/RenShadersMenu.mel; crates/aztek_host/tests/procs_ren_shaders_menu.rs
 refreshSolverMenu		string $outliner	dynRelEditorPane.mel	missing	
 refreshViewCallback			fileListViewer.mel	missing	
 regionSelectKeyProperties			regionSelectKeyProperties.mel	missing	
@@ -12536,7 +12536,7 @@ rendRelPanel		string $panelName	rendRelPanel.mel	missing
 RenLightingSelectLights			RenLightingSelectLights.mel	missing	
 RenLightingSelectObjects			RenLightingSelectObjects.mel	missing	
 RenRenderMenu		string $parent	RenRenderMenu.mel	missing	
-RenShadersMenu		string $parent	RenShadersMenu.mel	missing	
+RenShadersMenu		string $parent	RenShadersMenu.mel	done	scripts/startup/RenShadersMenu.mel; crates/aztek_host/tests/procs_ren_shaders_menu.rs
 RenShadowingSelectLights			RenShadowingSelectLights.mel	done	scripts/startup/RenShadowingSelectLights.mel; crates/aztek_host/tests/procs_ren_shadowing_select_lights.rs
 RenShadowingSelectObjects			RenShadowingSelectObjects.mel	missing	
 RenStereoMenu		string $parent	RenStereoMenu.mel	missing	

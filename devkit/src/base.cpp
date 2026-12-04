@@ -811,6 +811,28 @@ MStatus MString::format(const MString& fmt, const MString& a1, const MString& a2
 MString operator+(const char* a, const MString& b) { return MString(a) + b; }
 std::ostream& operator<<(std::ostream& os, const MString& s) { return os << s.asChar(); }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// MStringResourceId
+
+MStringResourceId::MStringResourceId() {}
+MStringResourceId::MStringResourceId(const char* pluginId, const char* keyString, const MString& defaultValue)
+    : pluginId_(pluginId ? pluginId : ""), keyString_(keyString ? keyString : ""), defaultValue_(defaultValue.asChar()) {}
+MStringResourceId::MStringResourceId(const MStringResourceId& other)
+    : pluginId_(other.pluginId_), keyString_(other.keyString_), defaultValue_(other.defaultValue_) {}
+MStringResourceId::~MStringResourceId() {}
+MStringResourceId& MStringResourceId::operator=(const MStringResourceId& other) {
+    if (this != &other) {
+        pluginId_ = other.pluginId_;
+        keyString_ = other.keyString_;
+        defaultValue_ = other.defaultValue_;
+    }
+    return *this;
+}
+bool MStringResourceId::operator==(const MStringResourceId& other) const {
+    return pluginId_ == other.pluginId_ && keyString_ == other.keyString_ && defaultValue_ == other.defaultValue_;
+}
+bool MStringResourceId::operator!=(const MStringResourceId& other) const { return !(*this == other); }
+
 MString MStringArray::operator[](unsigned int index) const {
     return index < length() ? v_[index] : MString();
 }

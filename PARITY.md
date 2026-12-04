@@ -6164,6 +6164,15 @@ scenes: the same picture but for line edges.
   asks the host's light-link query for shadow links and falls back to ordinary links when no shadow answer is returned.
   Tests are `crates/aztek_host/tests/procs_ren_shadowing_select_lights.rs` and the batch script
   `crates/aztek_host/tests/batch/ren_shadowing_select_lights.mel`. Unchecked against the reference.
+- 04/12/2026: RenShadersMenu (2 procedures): the Render Settings Shaders menu with material assignment, baking, transfer
+  map, light-linking and shadow-selection entries, and its selection-driven refresh. The menu is script UI; entries use
+  the host's shader and light-link commands where present and warn otherwise. Tests are
+  `crates/aztek_host/tests/procs_ren_shaders_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/ren_shaders_menu.mel`. Unchecked against the reference.
+- 04/12/2026: ReferenceEdMenu (2 procedures): the Reference Editor's right-click popup with File, Reference, Proxy and
+  View submenus and the popup refresh command. The submenus use the referenceEditorPanel builders when they are loaded
+  and simple fallbacks otherwise. Tests are `crates/aztek_host/tests/procs_reference_ed_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/reference_ed_menu.mel`. Unchecked against the reference.
 - 04/12/2026: AniConstraintsMenu (2 procedures): the Animate > Constrain menu with point, aim, orient, scale, parent,
   geometry, normal, tangent and pole-vector entries, plus the remove-target entries. The menu is rebuilt in place on each
   call and the pole-vector item can be added on its own. Commands the host lacks keep their entry and warn when chosen;
