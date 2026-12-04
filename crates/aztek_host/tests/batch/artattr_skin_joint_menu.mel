@@ -1,0 +1,24 @@
+// artAttrSkinJointMenu through the bundled script, with no display: cluster lookup, selection and menu.
+
+source artAttrSkinJointMenu;
+
+polyPlane -n artSkinBatchMesh -sx 1 -sy 1;
+joint -n artSkinBatchJ1 -p -1 0 0;
+joint -n artSkinBatchJ2 -p 1 0 0;
+skinCluster -n artSkinBatchCluster artSkinBatchJ1 artSkinBatchJ2 artSkinBatchMesh;
+if (`artSkinFindSkinClusterNode()` == "")
+    error "The skin cluster was not found.";
+if (!`artAttrShowSkinClusterForInfluence("artSkinBatchJ1")`)
+    error "The influence did not find its skin cluster.";
+artAttrSelectSkinClusterForInfluence("artSkinBatchJ1");
+if (`optionVar -query artSkinCurrentInfluence` != "artSkinBatchJ1")
+    error "The current influence was not kept.";
+window artSkinBatchWin;
+columnLayout artSkinBatchLayout;
+menu artSkinBatchMenu;
+artAttrSkinJointMenu("artSkinBatchMenu", "paint");
+if (`menu -query -numberOfItems artSkinBatchMenu` < 2)
+    error "The influence menu is too short.";
+artAttrSkinJointMenuRebuild("paint");
+
+deleteUI -window artSkinBatchWin;

@@ -1,0 +1,20 @@
+// fileListViewer through the bundled script, with no display: the obsolete callbacks and export helper.
+
+source fileListViewer;
+
+refreshViewCallback();
+fileSelected();
+activateCallback();
+deactivateCallback();
+selectCallback();
+moveToCallback();
+removeCallback();
+createReference();
+importReference();
+exportAsReference();
+if (`doExportAsReference("scene.ma", "mayaAscii")` != 1)
+    error "The export helper did not accept the request.";
+if (`optionVar -query fileListViewerExportFile` != "scene.ma")
+    error "The export file was not kept.";
+if (`optionVar -query fileListViewerExportType` != "mayaAscii")
+    error "The export type was not kept.";
