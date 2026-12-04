@@ -355,6 +355,43 @@ public:
     static const char* className() { return "MEventMessage"; }
 };
 
+// A camera set's layers and the camera behind a layer. The kit has no camera-set event to send, so the callback is
+// registered with a valid id that can be removed but is not called.
+class MCameraSetMessage : public MMessage {
+public:
+    static MCallbackId addCameraLayerCallback(MMessage::MCameraLayerFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addCameraChangedCallback(MMessage::MCameraLayerCameraFunction func, void* clientData = 0, MStatus* status = 0);
+    static const char* className() { return "MCameraSetMessage"; }
+};
+
+// Camera manipulation begins and ends around the camera's own moves. The kit has no camera-manipulation event to
+// send, so the callback is registered with a valid id that can be removed but is not called.
+class MCameraMessage : public MMessage {
+public:
+    static MCallbackId addBeginManipulationCallback(const MObject& node, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addEndManipulationCallback(const MObject& node, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static const char* className() { return "MCameraMessage"; }
+};
+
+// A container's published and bound attributes. The kit has no container event to send, so the callback is registered
+// with a valid id that can be removed but is not called.
+class MContainerMessage : public MMessage {
+public:
+    static MCallbackId addPublishAttrCallback(MMessage::MNodeStringBoolFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addBoundAttrCallback(MMessage::MNodeStringBoolFunction func, void* clientData = 0, MStatus* status = 0);
+    static const char* className() { return "MContainerMessage"; }
+};
+
+// A named condition turning on or off. The kit has no condition-change event to send, so a registered callback keeps
+// a valid id that can be removed but is not called. Names and the current state come from the condition system.
+class MConditionMessage : public MMessage {
+public:
+    static MCallbackId addConditionCallback(const MString& conditionName, MMessage::MStateFunction func, void* clientData = 0, MStatus* status = 0);
+    static MStatus getConditionNames(MStringArray& names);
+    static bool getConditionState(const MString& name, MStatus* status = 0);
+    static const char* className() { return "MConditionMessage"; }
+};
+
 // Model events: the active list, duplication, and nodes entering or leaving the model. The kit has no model event to
 // send, so a registered callback keeps a valid id that can be removed but is not called.
 class MModelMessage : public MMessage {

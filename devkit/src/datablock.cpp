@@ -144,13 +144,37 @@ BlockImpl& az::looseStorage() {
 
 static BlockImpl& store(BlockImpl* b) { return b ? *b : looseStorage(); }
 
+namespace {
+struct CurrentContext {
+    MDGContext value;
+};
+thread_local CurrentContext currentContext;
+}
+
+MDGContext az::currentDGContext() { return currentContext.value; }
+void az::setDGContext(const MDGContext& context) { currentContext.value = context; }
+
 MDGContext MDGContext::fsNormal;
 MDGContext::MDGContext() : normal_(true) {}
 MDGContext::MDGContext(const MTime& t) : normal_(false), time_(t) {}
 bool MDGContext::isNormal(MStatus* st) const { if (st) *st = MS::kSuccess; return normal_; }
-bool MDGContext::isCurrent(MStatus* st) const { if (st) *st = MS::kSuccess; return true; }
+bool MDGContext::isCurrent(MStatus* st) const {
+    if (st) *st = MS::kSuccess;
+    const MDGContext current = az::currentDGContext();
+    if (normal_ != current.normal_) return false;
+    return normal_ || time_ == current.time_;
+}
 MStatus MDGContext::getTime(MTime& t) const { t = time_; return MS::kSuccess; }
 MTime MDGContext::getTime(MStatus* st) const { if (st) *st = MS::kSuccess; return time_; }
+
+MDGContextGuard::MDGContextGuard(const MDGContext& tempContext) : saved_(new MDGContext(az::currentDGContext())) {
+    az::setDGContext(tempContext);
+}
+MDGContextGuard::~MDGContextGuard() {
+    if (!saved_) return;
+    az::setDGContext(*static_cast<MDGContext*>(saved_));
+    delete static_cast<MDGContext*>(saved_);
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // MDataHandle

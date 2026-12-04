@@ -1,0 +1,12 @@
+source referenceEditorPanel;
+source ReferenceEdMenu;
+window refMenuBatchWin;
+ReferenceEdMenu "refMenuBatchWin";
+if (!`popupMenu -exists refMenuBatchWinPopup`) error "Popup menu missing";
+if (!`menuItem -exists refMenuBatchWinPopupFileItem`) error "File submenu missing";
+if (!`menuItem -exists refMenuBatchWinPopupReferenceItem`) error "Reference submenu missing";
+if (!`menuItem -exists refMenuBatchWinPopupProxyItem`) error "Proxy submenu missing";
+if (!`menuItem -exists refMenuBatchWinPopupViewItem`) error "View submenu missing";
+ReferenceEdMenuCommand "refMenuBatchWin";
+ReferenceEdMenu "refMenuBatchWin";
+deleteUI -window refMenuBatchWin;
