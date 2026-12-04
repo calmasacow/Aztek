@@ -86,7 +86,7 @@ MFnDoubleArrayData	present	10	19	0			15	1
 MFnDoubleIndexedComponent	missing class	11	0	11	(whole class)		13	13
 MFnEnumAttribute	present	13	63	0			17	0
 MFnExpression	missing class	15	0	15	(whole class)		17	17
-MFnFalloffData	missing class	6	0	6	(whole class)		8	8
+MFnFalloffData	present	6	6	0			8	0
 MFnFloatArrayData	present	10	18	1	operator[]		15	3
 MFnFloatVectorArrayData	missing class	10	0	10	(whole class)		15	15
 MFnGenericAttribute	present	11	58	3	removeDataAccept; removeNumericDataAccept; removeAccept		17	5

@@ -651,6 +651,7 @@ public:
         kPluginShape = 712,
         kPluginIkSolver = 762,
         kPluginData = 602,
+        kWeightFunctionData = 1148,
         kDisplayLayer = 734,
         kTime = 520,
         kUnknown = 532,
