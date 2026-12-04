@@ -548,6 +548,7 @@ public:
         kMatrixData = 589,
         kStringData = 606,
         kGeometryData = 713,
+        kNurbsSurfaceData = 591,
         kNurbsCurveData = 592,
         kDoubleArrayData = 585,
         kFloatArrayData = 1038,
