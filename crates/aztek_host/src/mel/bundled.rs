@@ -13,6 +13,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("AETemplates/AEparticleLayout.mel", include_str!("../../../../scripts/AETemplates/AEparticleLayout.mel")),
     ("AETemplates/AErenderGlobalsTemplate.mel", include_str!("../../../../scripts/AETemplates/AErenderGlobalsTemplate.mel")),
     ("AETemplates/AEsculptTemplate.mel", include_str!("../../../../scripts/AETemplates/AEsculptTemplate.mel")),
+    ("AETemplates/uvControlUtils.mel", include_str!("../../../../scripts/AETemplates/uvControlUtils.mel")),
     ("others/AWNumberOfOccurrencesInStringArray.mel", include_str!("../../../../scripts/others/AWNumberOfOccurrencesInStringArray.mel")),
     ("others/ClipEdMenu.mel", include_str!("../../../../scripts/others/ClipEdMenu.mel")),
     ("others/DopeSheetEdMenu.mel", include_str!("../../../../scripts/others/DopeSheetEdMenu.mel")),
