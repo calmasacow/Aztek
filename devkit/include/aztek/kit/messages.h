@@ -353,3 +353,12 @@ public:
     static void getEventNames(MStringArray& names);
     static const char* className() { return "MEventMessage"; }
 };
+
+// Camera manipulation begins and ends around the camera's own moves. The kit has no camera-manipulation event to
+// send, so the callback is registered with a valid id that can be removed but is not called.
+class MCameraMessage : public MMessage {
+public:
+    static MCallbackId addBeginManipulationCallback(const MObject& node, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addEndManipulationCallback(const MObject& node, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static const char* className() { return "MCameraMessage"; }
+};

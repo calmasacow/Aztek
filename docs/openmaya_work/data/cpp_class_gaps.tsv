@@ -19,7 +19,7 @@ MBoundingBox	present	14	15	1	operator=		17	3
 MCacheConfigRuleRegistry	missing class	5	0	5	(whole class)		5	5
 MCacheFormatDescription	missing class	18	0	18	(whole class)		19	19
 MCallbackIdArray	missing class	20	0	20	(whole class)		26	26
-MCameraMessage	missing class	3	0	3	(whole class)		3	3
+MCameraMessage	present	3	3	0		3	0
 MCameraSetMessage	missing class	3	0	3	(whole class)		3	3
 MColor	present	16	15	5	operator(); operator*=; operator/=; operator+=; set		31	10
 MColorArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
