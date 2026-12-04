@@ -1,0 +1,25 @@
+// ModelingGenerateMenu through the bundled script, with no display: the anchor, the entries and refresh.
+
+source ModelingGenerateMenu;
+
+window generateBatchWin;
+columnLayout generateBatchLayout;
+menu generateBatchMenu;
+ModelingGenerateMenu("generateBatchMenu");
+if (`menu -query -numberOfItems generateBatchMenu` < 3)
+    error "The Generate menu is too short.";
+if (!`menuItem -exists mainGenerateXGenAnchor`)
+    error "The Generate menu anchor was not made.";
+ModelingGenerateMenu("generateBatchMenu");
+if (`menuItem -exists XGenEditorMenuItem`) {
+    if (!`menuItem -exists XGenEditorMenuItem`)
+        error "The loaded XGen plug-in did not get its menu entry.";
+    refreshModelingGenerateMenu();
+} else {
+    menuItem -label "XGen" XGenEditorMenuItem;
+    refreshModelingGenerateMenu();
+    if (`menuItem -exists XGenEditorMenuItem`)
+        error "A stale XGen entry was not removed.";
+}
+
+deleteUI -window generateBatchWin;
