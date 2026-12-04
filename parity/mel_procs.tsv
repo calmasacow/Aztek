@@ -11915,8 +11915,8 @@ preloadRefEdLoadCB			preloadReferenceEditorPanel.mel	missing
 preloadRefEdOpenCB		string $dialogName	preloadReferenceEditorPanel.mel	missing	
 preloadRefEdSwitchCB		string $proxyTag	preloadReferenceEditorPanel.mel	missing	
 preloadRefEdUnloadCB			preloadReferenceEditorPanel.mel	missing	
-PreloadReferenceEdMenu		string $preloadReferenceEd	PreloadReferenceEdMenu.mel	missing	
-PreloadReferenceEdMenuCommand		string $preloadReferenceEd	PreloadReferenceEdMenu.mel	missing	
+PreloadReferenceEdMenu		string $preloadReferenceEd	PreloadReferenceEdMenu.mel	done	scripts/startup/PreloadReferenceEdMenu.mel; crates/aztek_host/tests/procs_preload_reference_ed_menu.rs
+PreloadReferenceEdMenuCommand		string $preloadReferenceEd	PreloadReferenceEdMenu.mel	done	scripts/startup/PreloadReferenceEdMenu.mel; crates/aztek_host/tests/procs_preload_reference_ed_menu.rs
 prepareForLightLinkerCleanup			prepareForLightLinkerCleanup.mel	missing	
 prepareIconGrab		string $editor	saveBrushToShelf.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 prepareSurfacesToStitch	int		prepareSurfacesToStitch.mel	missing	
