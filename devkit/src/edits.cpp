@@ -1,0 +1,127 @@
+// MEdit and the connection/disconnection edit it describes.
+
+#include "internal.h"
+
+#include <string>
+
+namespace az {
+
+struct EditState {
+    MEdit::EditType type = MEdit::kNullEdit;
+    std::string text;
+    bool applied = false;
+    bool failed = false;
+    bool topLevel = true;
+    const MPxEditData* editData = 0;
+};
+
+} // namespace
+
+namespace {
+
+az::EditState* stateOf(const void* state) { return static_cast<az::EditState*>(const_cast<void*>(state)); }
+
+} // namespace
+
+MEdit::MEdit(const void* edit, int editType) : state_(new az::EditState) {
+    stateOf(state_)->type = static_cast<EditType>(editType);
+}
+
+MEdit::MEdit(EditType type) : state_(new az::EditState) { stateOf(state_)->type = type; }
+
+MEdit::~MEdit() { delete stateOf(state_); }
+
+MEdit::EditType MEdit::editType(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return state_ ? stateOf(state_)->type : kNullEdit;
+}
+
+MString MEdit::getString(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return state_ ? MString(stateOf(state_)->text.c_str()) : MString();
+}
+
+bool MEdit::isApplied(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return state_ && stateOf(state_)->applied;
+}
+
+bool MEdit::isFailed(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return state_ && stateOf(state_)->failed;
+}
+
+bool MEdit::isTopLevel(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return !state_ || stateOf(state_)->topLevel;
+}
+
+MStatus MEdit::setApplied(bool isApplied) {
+    if (state_) stateOf(state_)->applied = isApplied;
+    return MS::kSuccess;
+}
+
+MStatus MEdit::setFailed(bool failed) {
+    if (state_) stateOf(state_)->failed = failed;
+    return MS::kSuccess;
+}
+
+bool MEdit::hasEditData() const { return state_ && stateOf(state_)->editData != 0; }
+
+bool MEdit::matches(const MPxEditData* editData) const {
+    return state_ && stateOf(state_)->editData && stateOf(state_)->editData == editData;
+}
+
+const char* MEdit::className() { return "MEdit"; }
+
+void MEdit::azSetString(const MString& text) {
+    if (state_) stateOf(state_)->text = text.asChar();
+}
+
+void MEdit::azSetTopLevel(bool topLevel) {
+    if (state_) stateOf(state_)->topLevel = topLevel;
+}
+
+void MEdit::azSetEditData(const MPxEditData* editData) {
+    if (state_) stateOf(state_)->editData = editData;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MConnectDisconnectAttrEdit
+
+MConnectDisconnectAttrEdit::MConnectDisconnectAttrEdit(const void* edit, int editType, bool isConnect)
+    : MEdit(edit, editType), connection_(isConnect) {}
+
+MConnectDisconnectAttrEdit::MConnectDisconnectAttrEdit(const MPlug& srcPlug, const MPlug& dstPlug, bool isConnection)
+    : MEdit(kConnectDisconnectEdit), srcPlug_(srcPlug), dstPlug_(dstPlug), connection_(isConnection) {}
+
+MConnectDisconnectAttrEdit::~MConnectDisconnectAttrEdit() {}
+
+MPlug MConnectDisconnectAttrEdit::srcPlug(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return srcPlug_;
+}
+
+MPlug MConnectDisconnectAttrEdit::dstPlug(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return dstPlug_;
+}
+
+MString MConnectDisconnectAttrEdit::srcPlugName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return srcPlug_.name();
+}
+
+MString MConnectDisconnectAttrEdit::dstPlugName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return dstPlug_.name();
+}
+
+bool MConnectDisconnectAttrEdit::isConnection() const { return connection_; }
+
+MEdit::EditType MConnectDisconnectAttrEdit::editType(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return kConnectDisconnectEdit;
+}
+
+const char* MConnectDisconnectAttrEdit::className() { return "MConnectDisconnectAttrEdit"; }

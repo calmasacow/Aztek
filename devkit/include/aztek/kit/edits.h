@@ -1,0 +1,63 @@
+// Aztek plug-in kit: edits recorded for references and assemblies.
+#pragma once
+#include "scene.h"
+
+class MPxEditData;
+
+// The state Maya stores for one edit. Derived edit classes fill in the parts they expose.
+class MEdit {
+public:
+    enum EditType {
+        kNullEdit,
+        kSetAttrEdit,
+        kConnectDisconnectEdit,
+        kAddRemoveAttrEdit,
+        kParentEdit,
+        kFcurveEdit
+    };
+
+    virtual ~MEdit();
+    virtual EditType editType(MStatus* ReturnStatus = 0) const;
+    MString getString(MStatus* ReturnStatus = 0) const;
+    bool isApplied(MStatus* ReturnStatus = 0) const;
+    bool isFailed(MStatus* ReturnStatus = 0) const;
+    bool isTopLevel(MStatus* ReturnStatus = 0) const;
+    MStatus setApplied(bool isApplied);
+    MStatus setFailed(bool failed);
+    bool hasEditData() const;
+    bool matches(const MPxEditData* editData) const;
+    static const char* className();
+
+protected:
+    MEdit(const void* edit, int editType);
+    explicit MEdit(EditType type);
+    void azSetString(const MString& text);
+    void azSetTopLevel(bool topLevel);
+    void azSetEditData(const MPxEditData* editData);
+
+private:
+    void* state_;
+};
+
+// A connection or disconnection edit between two plugs.
+class MConnectDisconnectAttrEdit : public MEdit {
+public:
+    ~MConnectDisconnectAttrEdit() override;
+
+    MPlug srcPlug(MStatus* ReturnStatus = 0) const;
+    MPlug dstPlug(MStatus* ReturnStatus = 0) const;
+    MString srcPlugName(MStatus* ReturnStatus = 0) const;
+    MString dstPlugName(MStatus* ReturnStatus = 0) const;
+    bool isConnection() const;
+    EditType editType(MStatus* ReturnStatus = 0) const override;
+    static const char* className();
+
+    // The kit's own: makes an edit the iterator would otherwise hand over.
+    MConnectDisconnectAttrEdit(const MPlug& srcPlug, const MPlug& dstPlug, bool isConnection);
+
+private:
+    MConnectDisconnectAttrEdit(const void* edit, int editType, bool isConnect);
+    MPlug srcPlug_;
+    MPlug dstPlug_;
+    bool connection_;
+};
