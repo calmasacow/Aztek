@@ -633,6 +633,8 @@ public:
         kSet = 471,
         kShadingEngine = 320,
         kLambert = 371,
+        kReflect = 372,
+        kPhong = 374,
         kStandardSurface = 377,
         kMultiplyDivide = 448,
         kPolyCreator = 435,
