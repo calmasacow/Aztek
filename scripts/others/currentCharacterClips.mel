@@ -1,0 +1,12 @@
+// currentCharacterClips: the names of the source clips in the clip libraries of the current character sets, or none
+// when no character set is current.
+
+global proc string[] currentCharacterClips()
+{
+    string $clips[];
+    for ($c in `currentCharacters -query`) {
+        string $these[] = `clip -query -allSourceClips $c`;
+        appendStringArray($clips, $these, size($these));
+    }
+    return $clips;
+}

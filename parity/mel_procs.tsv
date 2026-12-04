@@ -2564,8 +2564,8 @@ alignSurfaceToolScript	string	int $setToTool	alignSurfaceToolScript.mel	done	scr
 alignSurfaceToolSetup		int $forceFactorySettings, string $goToTool	alignSurfaceToolScript.mel	done	scripts/others/alignSurfaceToolScript.mel
 alignSurfaceValues		string $toolName	alignSurfaceToolScript.mel	done	scripts/others/alignSurfaceToolScript.mel
 alignUV		string $action	alignUV.mel	done	scripts/others/alignUV.mel; crates/aztek_host/tests/procs_03_12_uv_driven.rs
-allCharacterClips	string[]		allCharacterClips.mel	missing	
-allCharacterPoses	string[]		allCharacterPoses.mel	missing	
+allCharacterClips	string[]		allCharacterClips.mel	done	scripts/others/allCharacterClips.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
+allCharacterPoses	string[]		allCharacterPoses.mel	done	scripts/others/allCharacterPoses.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
 allViewFit		int $allObjects	allViewFit.mel	done	scripts/others/allViewFit.mel
 alphaBlend_melToUI	string	string $mel	art3dPaintProperties.mel	missing	
 alphaBlend_uiToMel	string	string $ui	art3dPaintProperties.mel	missing	
@@ -3227,7 +3227,7 @@ backburnerExportUpdateTaskSize			performExportToBackburner.mel	missing
 bakeBrushSpringAnim		int $startFrame, int $endFrame	bakeBrushSpringAnim.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 bakeBrushSpringAnimCallback		string $parent, int $doIt	performBakeBrushSpringAnim.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 bakeBrushSpringAnimSetup		string $parent, int $forceFactorySettings	performBakeBrushSpringAnim.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-bakeChannel	int	int $useSE, float $startTime, float $endTime, float $by, int $preserveOutsideKeys, string $selectionConnection, string $options	bakeChannel.mel	missing	
+bakeChannel	int	int $useSE, float $startTime, float $endTime, float $by, int $preserveOutsideKeys, string $selectionConnection, string $options	bakeChannel.mel	done	scripts/others/bakeChannel.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
 bakeClipCallback		string $parent, int $doIt, string $clipEd	performBakeClip.mel	missing	
 bakeClipOptions		string $clipEd	performBakeClip.mel	missing	
 bakeClipSetup		string $parent, int $forceFactorySettings	performBakeClip.mel	missing	
@@ -5436,8 +5436,8 @@ crossSection	string[]	string $surface, int $axis, float $spacing, float $offset	
 crvIntersectCallback		string $parent, int $doIt, string $goToTool	performIntersectCrv.mel	done	scripts/others/performIntersectCrv.mel
 crvIntersectSetup		string $parent, int $forceFactorySettings, string $goToTool	performIntersectCrv.mel	done	scripts/others/performIntersectCrv.mel
 crvIntersectVisibility		string $parent, int $useGlobalTol	performIntersectCrv.mel	done	scripts/others/performIntersectCrv.mel
-currentCharacterClips	string[]		currentCharacterClips.mel	missing	
-currentCharacterPoses	string[]		currentCharacterPoses.mel	missing	
+currentCharacterClips	string[]		currentCharacterClips.mel	done	scripts/others/currentCharacterClips.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
+currentCharacterPoses	string[]		currentCharacterPoses.mel	done	scripts/others/currentCharacterPoses.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
 currentCharacters	string[]		currentCharacters.mel	done	native command
 currentFileDialogSelection	string		fileOptions.mel	done	scripts/others/fileOptions.mel
 currentOperationMode	string		projectViewer.mel	done	scripts/others/projectViewer.mel
@@ -7520,7 +7520,7 @@ getSelectedShotMax	string		sequencerUtils.mel	done	scripts/others/sequencerUtils
 getSelectedShotMin	string		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getSelectedShots	string[]		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getSelectedToons	string[]		getSelectedToons.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-getSelectMode	string		getSelectMode.mel	missing	
+getSelectMode	string		getSelectMode.mel	done	scripts/others/getSelectMode.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
 getSendToCommandForApp	string	string $command, string $app	buildSendToSubMenus.mel	missing	
 getSequenceManager	string		sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getSequencerNode	string		sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
@@ -8533,7 +8533,7 @@ ikFkBlendValue	float	string $selectionList[]	ikFkBlendValue.mel	done	scripts/oth
 ikfkjdsReset			ikfkjdsWin.mel	missing	
 ikfkjdsWin			ikfkjdsWin.mel	missing	
 ikFKSolverState	int	string $selectionList[]	ikFKSolverState.mel	done	scripts/others/ikFKSolverState.mel; crates/aztek_host/tests/procs_04_12_ikfk_save_changes.rs
-ikHandleCycleSticky			ikHandleCycleSticky.mel	missing	
+ikHandleCycleSticky			ikHandleCycleSticky.mel	done	scripts/others/ikHandleCycleSticky.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
 ikHandleHCallback		string $parent, string $whichCallback	ikHandleProperties.mel	missing	
 ikHandleHOptionLayout		string $parentN, int $cl	ikHandleProperties.mel	missing	
 ikHandleHOptionValues		string $toolName, string $ctxCmd	ikHandleValues.mel	missing	
@@ -9862,7 +9862,7 @@ motionTrailSetup		string $parent, int $forceFactorySettings	performMotionTrail.m
 motionTrailToggleBreakdown		string $object, float $time, int $makeBreakdown	dagMenuProc.mel	done	scripts/others/dagMenuProc.mel; crates/aztek_host/tests/procs_dag_menu.rs
 moveCacheToInput		int $displayInput	moveCacheToInput.mel	missing	
 moveIKtoFK			moveIKtoFK.mel	done	native command
-moveJointsMode		int $enable	moveJointsMode.mel	missing	
+moveJointsMode		int $enable	moveJointsMode.mel	done	scripts/others/moveJointsMode.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
 moveJointsToolScript		int $showSettings	moveJointsToolScript.mel	missing	
 moveKeyCtxMoveFunction		string $optMenuGrp, string $context	moveKeyValues.mel	missing	
 moveKeyProperties			moveKeyProperties.mel	missing	
@@ -9884,7 +9884,7 @@ mpBirailHistoryReset	string	string $parent, string $node, string $widget	mpBirai
 mpBirailProperties			mpBirailProperties.mel	missing	
 mpBirailValues		string $toolName	mpBirailValues.mel	missing	
 MSAAchanged			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-mSkinCluster	string[]	string $args	mSkinCluster.mel	missing	
+mSkinCluster	string[]	string $args	mSkinCluster.mel	done	scripts/others/mSkinCluster.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
 MTcbButtonOff		string $parent, string $self	drInit.mel	done	scripts/startup/drInit.mel
 MTcbButtonOn		string $parent, string $self	drInit.mel	done	scripts/startup/drInit.mel
 MTcreateCameraFromView			MTprocs.mel	done	scripts/others/MTprocs.mel
@@ -9963,7 +9963,7 @@ ncveNewValue			nClothVertexEditor.mel	missing
 ncveUpdateAttribute			nClothVertexEditor.mel	missing	
 nearestPointOnMeshInitStrings			nearestPointOnMeshInitStrings.mel	missing	
 needsBaseThreshold	int	string $lodGroup	lodUtils.mel	missing	
-newBindSkin	string[]	string $args	newBindSkin.mel	missing	
+newBindSkin	string[]	string $args	newBindSkin.mel	done	scripts/others/newBindSkin.mel; crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs
 newCluster	string[]	string $args	newCluster.mel	done	scripts/others/newCluster.mel
 newFileCallback		string $parent, int $doIt	performNewScene.mel	done	scripts/startup/performNewScene.mel
 newFileSetup		string $parent, int $forceFactorySettings	performNewScene.mel	done	scripts/startup/performNewScene.mel
@@ -10133,7 +10133,7 @@ nurbsConvertMM		string $parent	nurbsConvertMM.mel	missing
 nurbsCubeCallback		string $parent, int $doIt	performNurbsCube.mel	partial	scripts/others/performNurbsCube.mel; the option box is not checked in a running window
 nurbsCubeSetup		string $parent, int $forceFactorySettings	performNurbsCube.mel	partial	scripts/others/performNurbsCube.mel; the option box is not checked in a running window
 nurbsCurveInformation			nurbsCurveInformation.mel	missing	
-nurbsCurveKnots	float[]		nurbsCurveKnots.mel	missing	
+nurbsCurveKnots	float[]		nurbsCurveKnots.mel	done	scripts/others/nurbsCurveKnots.mel; crates/aztek_host/tests/procs_04_12_knots_bevel.rs
 nurbsCurveTightBox		int $samplesPerSpan	nurbsCurveTightBox.mel	missing	
 nurbsCylinderCallback		string $parent, int $doIt	performNurbsCylinder.mel	partial	scripts/others/performNurbsCylinder.mel; the option box is not checked in a running window
 nurbsCylinderSetup		string $parent, int $forceFactorySettings	performNurbsCylinder.mel	partial	scripts/others/performNurbsCylinder.mel; the option box is not checked in a running window
@@ -10145,8 +10145,8 @@ nurbsSquareCallback		string $parent, int $doIt	performNurbsSquare.mel	partial	sc
 nurbsSquarePreset		float $cx, float $cy, float $cz, int $normalType, float $nx, float $ny, float $nz, float $side1Length, float $side2Length, int $spans, int $degree, int $history	nurbsSquarePreset.mel	done	scripts/others/nurbsSquarePreset.mel
 nurbsSquareSetup		string $parent, int $forceFactorySettings	performNurbsSquare.mel	partial	scripts/others/performNurbsSquare.mel; the option box is not checked in a running window
 nurbsSurfaceInformation			nurbsSurfaceInformation.mel	missing	
-nurbsSurfaceKnotsAlongU	float[]		nurbsSurfaceKnotsAlongU.mel	missing	
-nurbsSurfaceKnotsAlongV	float[]		nurbsSurfaceKnotsAlongV.mel	missing	
+nurbsSurfaceKnotsAlongU	float[]		nurbsSurfaceKnotsAlongU.mel	done	scripts/others/nurbsSurfaceKnotsAlongU.mel; crates/aztek_host/tests/procs_04_12_knots_bevel.rs
+nurbsSurfaceKnotsAlongV	float[]		nurbsSurfaceKnotsAlongV.mel	done	scripts/others/nurbsSurfaceKnotsAlongV.mel; crates/aztek_host/tests/procs_04_12_knots_bevel.rs
 nurbsSurfaceTightBox		int $samplesPerSpan	nurbsSurfaceTightBox.mel	missing	
 nurbsToggleEditUVMode			nurbsToggleEditUVMode.mel	missing	
 nurbsToPolyAddOptions		string $parent	nurbsToPolyAddOptions.mel	done	scripts/others/nurbsToPolyAddOptions.mel
@@ -10554,7 +10554,7 @@ performBendCurvesCallback		string $parent, int $doIt	performBendCurves.mel	missi
 performBendCurvesSetup		string $parent, int $forceFactorySettings	performBendCurves.mel	missing	
 performBestPlaneTexturing		string $map[], string $plane[]	performBestPlaneTexturing.mel	missing	
 performBevel	string	int $action, string $goToTool	performBevel.mel	done	scripts/others/performBevel.mel
-performBevelOrChamfer			performBevelOrChamfer.mel	missing	
+performBevelOrChamfer			performBevelOrChamfer.mel	done	scripts/others/performBevelOrChamfer.mel; crates/aztek_host/tests/procs_04_12_knots_bevel.rs
 performBevelPlus	string	int $action, string $goToTool	performBevelPlus.mel	done	scripts/others/performBevelPlus.mel
 performBindSkin	string	int $action	performBindSkin.mel	done	scripts/others/performBindSkin.mel
 performBirail	string	int $action, int $whichOne, string $goToTool	performBirail.mel	done	scripts/others/performBirail.mel

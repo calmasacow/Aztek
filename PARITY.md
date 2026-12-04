@@ -6135,3 +6135,19 @@ scenes: the same picture but for line edges.
   controlPoint`, `objectType -isAType` and `nodeType -inherited` answer as in the reference (without containerBase and
   entity). They add no attributes. Tests: `crates/aztek_scene/tests/core_cmds.rs`. Not done: particles, locators and the
   other shapes the reference puts under geometryShape or deformableShape still sit straight under shape.
+- 04/12/2026: small rigging and animation procedures. allCharacterPoses and currentCharacterPoses list the poses of every
+  character set or of the current ones, allCharacterClips and currentCharacterClips their libraries' source clips;
+  ikHandleCycleSticky turns the selected handles' stickiness over; getSelectMode names the selection mode; newBindSkin
+  runs skinCluster with the flags given on the selection, mSkinCluster binds each selected piece of geometry to the
+  selected joints with a skin cluster of its own; moveJointsMode turns skinCluster's move joints mode on or off for the
+  clusters of the selected joints or geometry; bakeChannel bakes the Channel Box's picked channels (or all keyable ones)
+  over a range or the playback range. Tests: `crates/aztek_host/tests/procs_04_12_rig_anim_utils.rs`. Not checked
+  against the reference: whether the clip lists hold source clips or the scheduled ones, the order of the poses (each
+  character's by name here), whether bakeChannel simulates, and getSelectMode in hierarchy mode, which is object mode
+  here.
+- 04/12/2026: nurbsCurveKnots, nurbsSurfaceKnotsAlongU and nurbsSurfaceKnotsAlongV give the knots of the selected curve or
+  surface, and performBevelOrChamfer chamfers selected vertices or bevels anything else with each option box's
+  settings. On the way: surfaceInfo's knotsU and knotsV are arrays of numbers, as curveInfo's knots are, and `getAttr`
+  on an output array (its values, `-size`, `-multiIndices`) computes the node first instead of finding it empty. Tests:
+  `crates/aztek_host/tests/procs_04_12_knots_bevel.rs`, `crates/aztek_scene/tests/surfaces.rs`. Not checked against
+  the reference: whether the knot procedures print the knots as well.

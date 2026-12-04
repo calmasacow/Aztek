@@ -1,0 +1,30 @@
+// mSkinCluster: binds each selected piece of geometry to the selected joints with a skin cluster of its own, $args
+// holding the flags to give skinCluster. Gives back the new skin clusters, one for each piece of geometry.
+
+global proc string[] mSkinCluster(string $args)
+{
+    string $joints[] = `ls -selection -type joint`;
+    if (!size($joints))
+        error "Select the joints and the geometry to bind.";
+    string $geometry[];
+    for ($s in `ls -selection -long`) {
+        if (`objectType -isAType joint $s`)
+            continue;
+        string $shapes[] = `listRelatives -shapes -noIntermediate -fullPath $s`;
+        if (size($shapes) || `objectType -isAType shape $s`)
+            $geometry[size($geometry)] = $s;
+    }
+    if (!size($geometry))
+        error "Select the geometry to bind as well as the joints.";
+    string $made[];
+    for ($g in $geometry) {
+        string $cmd = "skinCluster " + $args;
+        for ($j in $joints)
+            $cmd += " \"" + $j + "\"";
+        $cmd += " \"" + $g + "\"";
+        string $result[] = evalEcho($cmd);
+        if (size($result))
+            $made[size($made)] = $result[0];
+    }
+    return $made;
+}
