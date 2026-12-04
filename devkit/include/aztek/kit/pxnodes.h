@@ -489,6 +489,84 @@ private:
     const MString fName_;
 };
 
+// A file translator. A derived translator identifies, reads and writes a format; the kit's base answers that it
+// supports neither direction.
+class MPxFileTranslator {
+public:
+    enum MFileKind { kIsMyFileType, kCouldBeMyFileType, kNotMyFileType };
+    enum FileAccessMode {
+        kUnknownAccessMode,
+        kOpenAccessMode,
+        kReferenceAccessMode,
+        kImportAccessMode,
+        kSaveAccessMode,
+        kExportAccessMode,
+        kExportActiveAccessMode
+    };
+    MPxFileTranslator();
+    virtual ~MPxFileTranslator();
+    virtual MStatus reader(const MFileObject& file, const MString& optionsString, FileAccessMode mode);
+    virtual MStatus writer(const MFileObject& file, const MString& optionsString, FileAccessMode mode);
+    virtual bool haveReadMethod() const;
+    virtual bool haveWriteMethod() const;
+    virtual bool haveNamespaceSupport() const;
+    virtual bool haveReferenceMethod() const;
+    virtual bool allowMultipleFileOptimization() const;
+    virtual MString defaultExtension() const;
+    virtual MString filter() const;
+    virtual bool canBeOpened() const;
+    virtual MPxFileTranslator::MFileKind identifyFile(const MFileObject& file, const char* buffer, short size) const;
+    static MPxFileTranslator::FileAccessMode fileAccessMode();
+};
+
+// The stream a Maya ASCII filter writes its extra blocks to.
+class MPxMayaAsciiFilterOutput {
+public:
+    MPxMayaAsciiFilterOutput(void* outputFile);
+    MPxMayaAsciiFilterOutput& operator<<(const char* data);
+    // The kit's own: the text written so far.
+    const std::string& azText() const { return text_; }
+
+private:
+    void* file_;
+    std::string text_;
+};
+
+// A Maya ASCII file filter: the lines to write and the extra blocks around them.
+class MPxMayaAsciiFilter : public MPxFileTranslator {
+public:
+    MPxMayaAsciiFilter();
+    ~MPxMayaAsciiFilter() override;
+    bool haveWriteMethod() const override;
+    bool haveReadMethod() const override;
+    MStatus reader(const MFileObject& file, const MString& optionsString, FileAccessMode mode) override;
+    MStatus writer(const MFileObject& file, const MString& optionsString, FileAccessMode mode) override;
+
+protected:
+    const MFileObject file() const;
+    virtual MStatus processReadOptions(const MString& optionsString);
+    virtual MStatus processWriteOptions(const MString& optionsString);
+    virtual bool writesRequirements() const;
+    virtual bool writesMetadata() const;
+    virtual bool writesCreateNode(const MObject& node) const;
+    virtual bool writesSetAttr(const MPlug& srcPlug) const;
+    virtual bool writesConnectAttr(const MPlug& srcPlug, const MPlug& destPlug) const;
+    virtual bool writesDisconnectAttr(const MPlug& srcPlug, const MPlug& destPlug) const;
+    virtual bool writesParentNode(const MDagPath& parent, const MDagPath& child) const;
+    virtual bool writesSelectNode(const MObject& node) const;
+    virtual bool writesFileReference(const MFileObject& referenceFile) const;
+    virtual MStatus writePostHeader(MPxMayaAsciiFilterOutput& fileIO);
+    virtual MStatus writePostRequires(MPxMayaAsciiFilterOutput& fileIO);
+    virtual MStatus writePreCreateNodesBlock(MPxMayaAsciiFilterOutput& fileIO);
+    virtual MStatus writePostCreateNodesBlock(MPxMayaAsciiFilterOutput& fileIO);
+    virtual MStatus writePreConnectAttrsBlock(MPxMayaAsciiFilterOutput& fileIO);
+    virtual MStatus writePostConnectAttrsBlock(MPxMayaAsciiFilterOutput& fileIO);
+    virtual MStatus writePreTrailer(MPxMayaAsciiFilterOutput& fileIO);
+
+private:
+    MFileObject fileObject_;
+};
+
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
 class MPxSurfaceShapeUI {
 public:

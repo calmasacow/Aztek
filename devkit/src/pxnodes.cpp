@@ -800,6 +800,59 @@ bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     return (bits_ & o.bits_) != 0;
 }
 
+MPxFileTranslator::MPxFileTranslator() {}
+MPxFileTranslator::~MPxFileTranslator() {}
+MStatus MPxFileTranslator::reader(const MFileObject&, const MString&, FileAccessMode) { return MS::kNotImplemented; }
+MStatus MPxFileTranslator::writer(const MFileObject&, const MString&, FileAccessMode) { return MS::kNotImplemented; }
+bool MPxFileTranslator::haveReadMethod() const { return false; }
+bool MPxFileTranslator::haveWriteMethod() const { return false; }
+bool MPxFileTranslator::haveNamespaceSupport() const { return false; }
+bool MPxFileTranslator::haveReferenceMethod() const { return false; }
+bool MPxFileTranslator::allowMultipleFileOptimization() const { return false; }
+MString MPxFileTranslator::defaultExtension() const { return MString(); }
+MString MPxFileTranslator::filter() const { return MString(); }
+bool MPxFileTranslator::canBeOpened() const { return false; }
+MPxFileTranslator::MFileKind MPxFileTranslator::identifyFile(const MFileObject&, const char*, short) const { return kNotMyFileType; }
+MPxFileTranslator::FileAccessMode MPxFileTranslator::fileAccessMode() { return kUnknownAccessMode; }
+
+MPxMayaAsciiFilterOutput::MPxMayaAsciiFilterOutput(void* outputFile) : file_(outputFile) {}
+MPxMayaAsciiFilterOutput& MPxMayaAsciiFilterOutput::operator<<(const char* data) {
+    if (data) text_ += data;
+    return *this;
+}
+
+MPxMayaAsciiFilter::MPxMayaAsciiFilter() {}
+MPxMayaAsciiFilter::~MPxMayaAsciiFilter() {}
+bool MPxMayaAsciiFilter::haveWriteMethod() const { return true; }
+bool MPxMayaAsciiFilter::haveReadMethod() const { return true; }
+MStatus MPxMayaAsciiFilter::reader(const MFileObject& file, const MString& options, FileAccessMode) {
+    fileObject_ = file;
+    return processReadOptions(options);
+}
+MStatus MPxMayaAsciiFilter::writer(const MFileObject& file, const MString& options, FileAccessMode) {
+    fileObject_ = file;
+    return processWriteOptions(options);
+}
+const MFileObject MPxMayaAsciiFilter::file() const { return fileObject_; }
+MStatus MPxMayaAsciiFilter::processReadOptions(const MString&) { return MS::kSuccess; }
+MStatus MPxMayaAsciiFilter::processWriteOptions(const MString&) { return MS::kSuccess; }
+bool MPxMayaAsciiFilter::writesRequirements() const { return true; }
+bool MPxMayaAsciiFilter::writesMetadata() const { return true; }
+bool MPxMayaAsciiFilter::writesCreateNode(const MObject&) const { return true; }
+bool MPxMayaAsciiFilter::writesSetAttr(const MPlug&) const { return true; }
+bool MPxMayaAsciiFilter::writesConnectAttr(const MPlug&, const MPlug&) const { return true; }
+bool MPxMayaAsciiFilter::writesDisconnectAttr(const MPlug&, const MPlug&) const { return true; }
+bool MPxMayaAsciiFilter::writesParentNode(const MDagPath&, const MDagPath&) const { return true; }
+bool MPxMayaAsciiFilter::writesSelectNode(const MObject&) const { return true; }
+bool MPxMayaAsciiFilter::writesFileReference(const MFileObject&) const { return true; }
+MStatus MPxMayaAsciiFilter::writePostHeader(MPxMayaAsciiFilterOutput&) { return MS::kSuccess; }
+MStatus MPxMayaAsciiFilter::writePostRequires(MPxMayaAsciiFilterOutput&) { return MS::kSuccess; }
+MStatus MPxMayaAsciiFilter::writePreCreateNodesBlock(MPxMayaAsciiFilterOutput&) { return MS::kSuccess; }
+MStatus MPxMayaAsciiFilter::writePostCreateNodesBlock(MPxMayaAsciiFilterOutput&) { return MS::kSuccess; }
+MStatus MPxMayaAsciiFilter::writePreConnectAttrsBlock(MPxMayaAsciiFilterOutput&) { return MS::kSuccess; }
+MStatus MPxMayaAsciiFilter::writePostConnectAttrsBlock(MPxMayaAsciiFilterOutput&) { return MS::kSuccess; }
+MStatus MPxMayaAsciiFilter::writePreTrailer(MPxMayaAsciiFilterOutput&) { return MS::kSuccess; }
+
 MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::~MPxMaterialInformation() {}
