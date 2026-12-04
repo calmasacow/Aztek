@@ -684,3 +684,14 @@ MCallbackId MCameraSetMessage::addCameraChangedCallback(MMessage::MCameraLayerCa
     (void)clientData;
     return local((void*)func, status);
 }
+
+// MCameraMessage
+
+MCallbackId MCameraMessage::addBeginManipulationCallback(const MObject&, MMessage::MNodeFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MCameraMessage::addEndManipulationCallback(const MObject&, MMessage::MNodeFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
