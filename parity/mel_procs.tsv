@@ -15579,7 +15579,7 @@ userCleanUp_ListCleanUps			cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
 userCleanUp_PerformCleanUpScene	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
 userCleanUp_SetOptionVars		int $forceFactorySettings	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
 uvCentricUvLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-uvControlUtils			uvControlUtils.mel	missing	
+uvControlUtils			uvControlUtils.mel	done	scripts/AETemplates/uvControlUtils.mel; crates/aztek_host/tests/procs_uv_control_utils.rs
 uvDimingControl		string $nodeName	AEparticleSamplerInfoTemplate.mel	missing	
 uvDistortionOptionsCallback		string $parent, int $doIt	performUVDistortionOptions.mel	missing	
 uvDistortionOptionsRefresh		string $parent	performUVDistortionOptions.mel	missing	
@@ -15695,15 +15695,15 @@ uvTkUpdateUnfoldOptions			uvTkBuildUnfoldOptions.mel	missing
 uvWireframeOptionsCallback		string $parent, int $doIt	performUVWireframeOptions.mel	missing	
 uvWireframeOptionsRefresh		string $parent	performUVWireframeOptions.mel	missing	
 uvWireframeOptionsSetup		string $parent, int $forceFactorySettings	performUVWireframeOptions.mel	missing	
-uvsChangeUvSet		string $dynNode, string $dynReason, string $dynAttr, int $dynMulti, int $dynIndex, string $newUvSet	uvControlUtils.mel	missing	
-uvsControl	string	string $action, string $dynNode, string $dynReason, int $dynIndex, string $controlName	uvControlUtils.mel	missing	
-uvsDimControl		string $dynNode, string $dynPurpose, int $val, string $controlName	uvControlUtils.mel	missing	
-uvsFindCurUvSet	string	string $node, string $attr, int $multi, int $index	uvControlUtils.mel	missing	
-uvsFindDestAttr	string	string $node, string $attrName, int $multi, int $index	uvControlUtils.mel	missing	
-uvsFindDynPoly	int	string $dynNode, string $dynReason, int $index, string $nodes[]	uvControlUtils.mel	missing	
-uvsIsDynPoly	int	string $dynNode, string $dynReason, int $dynIndex	uvControlUtils.mel	missing	
-uvsListPolyUvSets	int	string $node, string $uvSets[]	uvControlUtils.mel	missing	
-uvsRefreshMenu	int	string $dynNode, string $dynReason, string $dynAttr, int $dynMulti, int $dynIndex, string $aeOptionMenuGrp	uvControlUtils.mel	missing	
+uvsChangeUvSet		string $dynNode, string $dynReason, string $dynAttr, int $dynMulti, int $dynIndex, string $newUvSet	uvControlUtils.mel	done	scripts/AETemplates/uvControlUtils.mel; crates/aztek_host/tests/procs_uv_control_utils.rs
+uvsControl	string	string $action, string $dynNode, string $dynReason, int $dynIndex, string $controlName	uvControlUtils.mel	done	scripts/AETemplates/uvControlUtils.mel; crates/aztek_host/tests/procs_uv_control_utils.rs
+uvsDimControl		string $dynNode, string $dynPurpose, int $val, string $controlName	uvControlUtils.mel	done	scripts/AETemplates/uvControlUtils.mel; crates/aztek_host/tests/procs_uv_control_utils.rs
+uvsFindCurUvSet	string	string $node, string $attr, int $multi, int $index	uvControlUtils.mel	done	scripts/AETemplates/uvControlUtils.mel; crates/aztek_host/tests/procs_uv_control_utils.rs
+uvsFindDestAttr	string	string $node, string $attrName, int $multi, int $index	uvControlUtils.mel	done	scripts/AETemplates/uvControlUtils.mel; crates/aztek_host/tests/procs_uv_control_utils.rs
+uvsFindDynPoly	int	string $dynNode, string $dynReason, int $index, string $nodes[]	uvControlUtils.mel	done	scripts/AETemplates/uvControlUtils.mel; crates/aztek_host/tests/procs_uv_control_utils.rs
+uvsIsDynPoly	int	string $dynNode, string $dynReason, int $dynIndex	uvControlUtils.mel	done	scripts/AETemplates/uvControlUtils.mel; crates/aztek_host/tests/procs_uv_control_utils.rs
+uvsListPolyUvSets	int	string $node, string $uvSets[]	uvControlUtils.mel	done	scripts/AETemplates/uvControlUtils.mel; crates/aztek_host/tests/procs_uv_control_utils.rs
+uvsRefreshMenu	int	string $dynNode, string $dynReason, string $dynAttr, int $dynMulti, int $dynIndex, string $aeOptionMenuGrp	uvControlUtils.mel	done	scripts/AETemplates/uvControlUtils.mel; crates/aztek_host/tests/procs_uv_control_utils.rs
 validAttrForCurrentPreset	int	string $attr	validAttrForCurrentPreset.mel	missing	
 validFontMenuOptionItem	int	string $item, string $optionMenu	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 validModelingPanel	string	string $panelName	HotboxCenterMenu.mel	missing	

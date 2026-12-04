@@ -6447,3 +6447,8 @@ scenes: the same picture but for line edges.
   option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_dyn_rename_attr_win.rs` and the batch script
   `crates/aztek_host/tests/batch/dyn_rename_attr_win.mel`. Unchecked against the reference.
+- 04/12/2026: uvControlUtils (10 procedures): the UV-set option menus, dim control, refresh, set change, destination and
+  current-set lookups, mesh UV-set listing and dynamics-polygon discovery. The host may lack polyUVSet and the selective
+  geometry connections, so the UV-set list and selection fall back to option variables. Tests are
+  `crates/aztek_host/tests/procs_uv_control_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/uv_control_utils.mel`. Unchecked against the reference.
