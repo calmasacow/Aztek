@@ -1,0 +1,24 @@
+// shelf through the bundled script, with no display: tabs, selection and menu.
+
+source shelf;
+buildShelves();
+if (`optionVar -query shelfCount` != 6)
+    error "The shelves were not built.";
+loadShelf(1);
+shelfTabChange();
+if (`optionVar -query shelfSelected` != 1)
+    error "The shelf selection was not kept.";
+jumpToNamedShelf("Rendering");
+if (`optionVar -query shelfCurrentName` != "Rendering")
+    error "The named shelf was not selected.";
+toggleShelfTabs();
+updateShelfLayoutDirection(1);
+addShelfSeparator();
+shelfTabRefresh();
+window shelfBatchWin;
+columnLayout shelfBatchLayout;
+menu shelfBatchMenu;
+buildShelfMenu("shelfBatchMenu");
+if (`menu -query -numberOfItems shelfBatchMenu` < 6)
+    error "The shelf menu is too short.";
+deleteUI -window shelfBatchWin;

@@ -227,6 +227,18 @@ MQuaternion MPxTransformationMatrix::rotateOrientation(MSpace::Space, MStatus* s
     ok(st);
     return rotateOrientationValue;
 }
+MQuaternion MPxTransformationMatrix::preRotation() const { return MQuaternion(); }
+
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation() : MPxTransformationMatrix() {}
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation(const MTransformationMatrix& xform)
+    : MPxTransformationMatrix(xform.asMatrix()), preRotation_(xform.rotationOrientation()) {}
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation(
+    const MPxTransformationMatrixPreRotation& other)
+    : MPxTransformationMatrix(other), preRotation_(other.preRotation_) {}
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation(const MMatrix& matrix)
+    : MPxTransformationMatrix(matrix) {}
+MPxTransformationMatrixPreRotation::~MPxTransformationMatrixPreRotation() {}
+MQuaternion MPxTransformationMatrixPreRotation::preRotation() const { return preRotation_; }
 MStatus MPxTransformationMatrix::setRotateOrientation(const MQuaternion& q, MSpace::Space, bool) {
     rotateOrientationValue = q;
     return MS::kSuccess;
