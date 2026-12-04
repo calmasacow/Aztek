@@ -199,7 +199,7 @@ MPxAnimCurveInterpolator	missing class	4	0	4	(whole class)		4	4
 MPxAssembly	present	52	54	0			52	0
 MPxAttributePatternFactory	missing class	6	0	6	(whole class)		6	6
 MPxBakeEngine	missing class	5	0	5	(whole class)		5	5
-MPxCacheConfigRuleFilter	missing class	3	0	3	(whole class)		3	3
+MPxCacheConfigRuleFilter	present	3	3	0			3	0
 MPxCacheFormat	present	37	37	0			37	0
 MPxCameraSet	missing class	4	0	4	(whole class)		4	4
 MPxCommand	present	26	26	2	setUndoable; getCurrentResult		44	8
