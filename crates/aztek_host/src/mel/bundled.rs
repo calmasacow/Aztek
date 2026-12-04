@@ -67,6 +67,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/attachCrvToolScript.mel", include_str!("../../../../scripts/others/attachCrvToolScript.mel")),
     ("others/attachSrfPreset.mel", include_str!("../../../../scripts/others/attachSrfPreset.mel")),
     ("others/attachSrfToolScript.mel", include_str!("../../../../scripts/others/attachSrfToolScript.mel")),
+    ("others/attrEnumScrollList.mel", include_str!("../../../../scripts/others/attrEnumScrollList.mel")),
     ("others/attributeNiceName.mel", include_str!("../../../../scripts/others/attributeNiceName.mel")),
     ("others/attributeShortName.mel", include_str!("../../../../scripts/others/attributeShortName.mel")),
     ("others/autoLoadPlugin.mel", include_str!("../../../../scripts/others/autoLoadPlugin.mel")),

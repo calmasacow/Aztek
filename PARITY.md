@@ -6160,6 +6160,10 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: attrEnumScrollList (6 procedures): the enum-label list and field, its fill, refresh, clear, string
+  collection and attribute update path. Labels are read from and written back to the attribute with the host's enum
+  attribute commands. Tests are `crates/aztek_host/tests/procs_attr_enum_scroll_list.rs` and the batch script
+  `crates/aztek_host/tests/batch/attr_enum_scroll_list.mel`. Unchecked against the reference.
 - 04/12/2026: animPanelCreateEditorToolbarItems (2 procedures): the Graph Editor, Dope Sheet and Time Editor toolbar
   buttons and their attachment to an animation panel form. The buttons are script UI controls because the host has no
   animation-panel toolbar container. Tests are `crates/aztek_host/tests/procs_anim_panel_toolbar.rs` and the batch
