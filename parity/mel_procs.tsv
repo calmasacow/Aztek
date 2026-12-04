@@ -4831,7 +4831,7 @@ contextXGenClumpToolMM			contextXGenClumpToolMM.mel	missing
 contextXGenCombToolMM			contextXGenCombToolMM.mel	missing	
 contextXGenCutToolMM			contextXGenCutToolMM.mel	missing	
 contextXGenDensityToolMM			contextXGenDensityToolMM.mel	missing	
-contextXGenDirectionToolMM			contextXGenDirectionToolMM.mel	missing	
+contextXGenDirectionToolMM			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 contextXGenFreezeToolMM			contextXGenFreezeToolMM.mel	missing	
 contextXGenGrabToolMM			contextXGenGrabToolMM.mel	missing	
 contextXGenLengthToolMM			contextXGenLengthToolMM.mel	missing	
@@ -15824,10 +15824,10 @@ xgmSwitchClumpSelectionMode		int $selectionMode	contextXGenClumpToolMM.mel	missi
 xgmSwitchCombFallOffType		string $falloffType	contextXGenCombToolMM.mel	missing	
 xgmSwitchCutMode		string $cutMode	contextXGenCutToolMM.mel	missing	
 xgmSwitchDensityInterpolateFrom		int $interpFrom	contextXGenDensityToolMM.mel	missing	
-xgmSwitchDirectionBrushMode		int $DirectionBrushMode	contextXGenDirectionToolMM.mel	missing	
-xgmSwitchDirectionFallOffType		string $falloffType	contextXGenDirectionToolMM.mel	missing	
-xgmSwitchDirectionFloodMode		int $DirectionFloodMode	contextXGenDirectionToolMM.mel	missing	
-xgmSwitchDirectionSelectMode		int $DirectionSelectMode	contextXGenDirectionToolMM.mel	missing	
+xgmSwitchDirectionBrushMode		int $DirectionBrushMode	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmSwitchDirectionFallOffType		string $falloffType	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmSwitchDirectionFloodMode		int $DirectionFloodMode	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmSwitchDirectionSelectMode		int $DirectionSelectMode	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 xgmSwitchFreezeBrushMode		int $newBrushMode	contextXGenFreezeToolMM.mel	missing	
 xgmSwitchFreezeFallOffType		string $falloffType	contextXGenFreezeToolMM.mel	missing	
 xgmSwitchFreezeOperation		int $newOperation	contextXGenFreezeToolMM.mel	missing	
@@ -15865,13 +15865,13 @@ xgmToggleCutInvertFrozenEffect			contextXGenCutToolMM.mel	missing
 xgmToggleCutPreselectionHighlight			contextXGenCutToolMM.mel	missing	
 xgmToggleCutShowFrozen			contextXGenCutToolMM.mel	missing	
 xgmToggleDensityInterpolate			contextXGenDensityToolMM.mel	missing	
-xgmToggleDirectionAlignToSurface			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionEnableRootToTipFalloff			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionFalloffColor			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionFilterBackfaces			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionInvertFrozenEffect			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionPreselectionHighlight			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionShowFrozen			contextXGenDirectionToolMM.mel	missing	
+xgmToggleDirectionAlignToSurface			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionEnableRootToTipFalloff			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionFalloffColor			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionFilterBackfaces			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionInvertFrozenEffect			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionPreselectionHighlight			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionShowFrozen			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 xgmToggleFreezeFilterBackfaces			contextXGenFreezeToolMM.mel	missing	
 xgmToggleFreezePreselectionHighlight			contextXGenFreezeToolMM.mel	missing	
 xgmToggleFreezeShowFrozen			contextXGenFreezeToolMM.mel	missing	
