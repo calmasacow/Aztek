@@ -1,0 +1,28 @@
+// manipScaleProperties through the bundled script, with no display: snap, constraint, axes and the sheet.
+
+source manipScaleProperties;
+
+manipScaleSetSnapMode(1);
+if (`manipScaleGetSnapMode()` != 1)
+    error "The snap mode was not kept.";
+manipScaleToggleSnapMode();
+if (`manipScaleGetSnapMode()` != 0)
+    error "The snap toggle did not turn the mode off.";
+manipScaleSetXformConstraint("surface");
+if (`optionVar -query manipScaleXformConstraint` != "surface")
+    error "The transform constraint was not kept.";
+scaleOrientAxesChanged(0, 45.0);
+window mrBatchWin;
+columnLayout mrBatchLayout;
+menu mrBatchMenu;
+manipScaleBuildOrientMenu("mrBatchMenu");
+manipScaleBuildAxisMenu("mrBatchMenu");
+manipScaleBuildSnapMenu("mrBatchMenu");
+manipScaleBuildXformConstraintMenu("mrBatchMenu");
+if (`menu -query -numberOfItems mrBatchMenu` < 3)
+    error "The rotate menus are too short.";
+manipScaleProperties();
+if (`optionVar -query manipScalePropertiesBuilt` != 1)
+    error "The property sheet was not built.";
+
+deleteUI -window mrBatchWin;

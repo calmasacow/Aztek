@@ -1,0 +1,28 @@
+// manipRotateProperties through the bundled script, with no display: snap, constraint, axes and the sheet.
+
+source manipRotateProperties;
+
+manipRotateSetSnapMode(1);
+if (`manipRotateGetSnapMode()` != 1)
+    error "The snap mode was not kept.";
+manipRotateToggleSnapMode();
+if (`manipRotateGetSnapMode()` != 0)
+    error "The snap toggle did not turn the mode off.";
+manipRotateSetXformConstraint("surface");
+if (`optionVar -query manipRotateXformConstraint` != "surface")
+    error "The transform constraint was not kept.";
+rotateOrientAxesChanged(0, 45.0);
+window mrBatchWin;
+columnLayout mrBatchLayout;
+menu mrBatchMenu;
+manipRotateBuildOrientMenu("mrBatchMenu");
+manipRotateBuildAxisMenu("mrBatchMenu");
+manipRotateBuildSnapMenu("mrBatchMenu");
+manipRotateBuildXformConstraintMenu("mrBatchMenu");
+if (`menu -query -numberOfItems mrBatchMenu` < 3)
+    error "The rotate menus are too short.";
+manipRotateProperties();
+if (`optionVar -query manipRotatePropertiesBuilt` != 1)
+    error "The property sheet was not built.";
+
+deleteUI -window mrBatchWin;
