@@ -1,0 +1,19 @@
+// performPolyCopyUVsToUVset: UV Sets > Copy UVs to UV Set: polyCopyUV copies the selected faces' (or meshes') UVs from
+// $inputUVset to $toUVset, making $toUVset when the mesh doesn't have it. An empty $inputUVset is the current set.
+
+global proc performPolyCopyUVsToUVset(string $inputUVset, string $toUVset)
+{
+    if ($toUVset == "") {
+        warning "Name the UV set to copy to.";
+        return;
+    }
+    string $sel[] = `ls -selection`;
+    if (!size($sel)) {
+        warning "Select the meshes or faces whose UVs to copy.";
+        return;
+    }
+    string $cmd = "polyCopyUV -constructionHistory 1 -uvSetName \"" + $toUVset + "\" -createNewMap 1";
+    if ($inputUVset != "")
+        $cmd += " -uvSetNameInput \"" + $inputUVset + "\"";
+    evalEcho $cmd;
+}

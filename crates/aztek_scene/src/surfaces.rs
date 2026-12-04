@@ -1593,8 +1593,8 @@ impl NodeBehavior for SurfaceInfoNode {
         d.set_output(5, PlugValue::Int(s.form_u.index()));
         d.set_output(6, PlugValue::Int(s.form_v.index()));
         let data = |v: Value| PlugValue::Data(Some(Arc::new(crate::rig::JsonData(v))));
-        d.set_output(7, data(json!(s.knots_u)));
-        d.set_output(8, data(json!(s.knots_v)));
+        d.set_output_elements(7, s.knots_u.iter().enumerate().map(|(i, k)| (i as i32, PlugValue::Float(*k))).collect());
+        d.set_output_elements(8, s.knots_v.iter().enumerate().map(|(i, k)| (i as i32, PlugValue::Float(*k))).collect());
         d.set_output(9, data(json!(s.cvs.iter().map(|p| [p.x, p.y, p.z]).collect::<Vec<_>>())));
     }
     fn as_any(&self) -> &dyn Any {
@@ -1612,7 +1612,7 @@ pub fn register_types() {
     ONCE.call_once(|| {
         crate::curves::register_types();
         crate::plug::data::register_kind("nurbsSurfaceData", Arc::new(|j| Ok(Arc::new(SurfaceData(surface_from_json(j))) as Arc<dyn crate::plug::Data>)));
-        let shape = types::find("shape").expect("shape");
+        let shape = types::find("surfaceShape").expect("shape");
         let stored = flags::INPUT | flags::STORABLE;
         register_one(NodeType {
             name: SHAPE_TYPE.into(),
@@ -1886,8 +1886,8 @@ pub fn register_types() {
                 int_out("spansV", "sv", "Spans along V."),
                 int_out("formU", "fu", "Form along U."),
                 int_out("formV", "fv", "Form along V."),
-                crate::curves::curve_attr("knotsU", "ku", flags::OUTPUT, "Knots along U."),
-                crate::curves::curve_attr("knotsV", "kv", flags::OUTPUT, "Knots along V."),
+                AttrDef { flags: flags::OUTPUT | flags::ARRAY, ..crate::curves::float_out("knotsU", "ku", "Knots along U, as the file writes them.") },
+                AttrDef { flags: flags::OUTPUT | flags::ARRAY, ..crate::curves::float_out("knotsV", "kv", "Knots along V, as the file writes them.") },
                 crate::curves::curve_attr("controlPoints", "cp", flags::OUTPUT, "The CVs."),
             ],
             create: Some(Arc::new(|| Box::new(SurfaceInfoNode))),

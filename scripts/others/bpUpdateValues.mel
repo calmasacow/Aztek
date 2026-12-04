@@ -1,0 +1,351 @@
+// bpUpdateValues: the callbacks behind the Blue Pencil drawing options. Aztek does not carry the Blue Pencil drawing
+// context or its nodes (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes out of scope), so the
+// option values are kept in optionVars here. The procedures keep the tool, colour, ghosting and retime state together
+// and apply it to a context node when one exists; the drawing itself has no host equivalent.
+
+global string $gBpCurrentTool = "pencil";
+global string $gBpToolNames[] = {"pencil", "brush", "eraser", "arrow", "ellipse", "line", "rectangle", "text"};
+
+proc string bpLower(string $text)
+{
+    return tolower($text);
+}
+
+proc int bpHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc string bpOption(string $name, string $fallback)
+{
+    if (`optionVar -exists $name`)
+        return `optionVar -query $name`;
+    return $fallback;
+}
+
+proc int bpOptionInt(string $name, int $fallback)
+{
+    if (`optionVar -exists $name`)
+        return `optionVar -query $name`;
+    return $fallback;
+}
+
+proc float bpOptionFloat(string $name, float $fallback)
+{
+    if (`optionVar -exists $name`)
+        return `optionVar -query $name`;
+    return $fallback;
+}
+
+proc bpSetOption(string $name, string $value)
+{
+    optionVar -stringValue $name $value;
+}
+
+proc bpSetOptionInt(string $name, int $value)
+{
+    optionVar -intValue $name $value;
+}
+
+proc string bpColorValue()
+{
+    string $color = bpOption("bpToolColor", "0.0 0.0 0.0");
+    if (bpHas("bpDrawColorSlider")) {
+        float $rgb[] = `colorSliderGrp -query -rgbValue bpDrawColorSlider`;
+        $color = ($rgb[0] + " " + $rgb[1] + " " + $rgb[2]);
+    }
+    return $color;
+}
+
+proc string bpToolValue(string $tool)
+{
+    string $color = bpColorValue();
+    float $size = bpOptionFloat("bpToolSize", 1.0);
+    float $opacity = bpOptionFloat("bpToolOpacity", 1.0);
+    int $pressure = bpOptionInt("bpToolPressure", 1);
+    string $value = $color + "|" + $size + "|" + $opacity + "|" + $pressure;
+    if ($tool == "brush" || $tool == "pencil")
+        $value = $value + "|" + bpOptionInt("bpToolSpacing", 1);
+    if ($tool == "ellipse" || $tool == "rectangle")
+        $value = $value + "|" + bpOptionInt("bpToolFilled", 0);
+    if ($tool == "line" || $tool == "arrow")
+        $value = $value + "|" + bpOptionFloat("bpToolArrowSize", 1.0);
+    if ($tool == "text")
+        $value = $value + "|" + bpOption("bpToolFont", "plainLabelFont");
+    return $value;
+}
+
+proc bpApply(string $contextName, string $tool, string $value)
+{
+    optionVar -stringValue ("bp" + $tool + "Options") $value;
+    optionVar -stringValue ("bpContext_" + $contextName + "_" + $tool) $value;
+    // A context node made by another script is kept in step when it has the value attributes.
+    if ($contextName != "" && `objExists $contextName`) {
+        string $type = "";
+        catchQuiet($type = `nodeType $contextName`);
+        if (`gmatch $type "*bluePencil*"`) {
+            for ($attr in {"toolValue", "currentToolValue"})
+                if (`attributeExists $attr $contextName`)
+                    catchQuiet(`setAttr ($contextName + "." + $attr) -type "string" $value`);
+        }
+    }
+}
+
+proc bpToolFromName(string $toolName)
+{
+    global string $gBpToolNames[];
+    string $tool = bpLower($toolName);
+    for ($name in $gBpToolNames)
+        if (`gmatch $tool ("*" + $name + "*")`)
+            return $name;
+    return $tool;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The per-tool option callbacks.
+
+global proc bpUpdateBrushOptions(string $contextName)
+{
+    bpApply($contextName, "brush", bpToolValue("brush"));
+}
+
+global proc bpUpdatePencilOptions(string $contextName)
+{
+    bpApply($contextName, "pencil", bpToolValue("pencil"));
+}
+
+global proc bpUpdateEraserOptions(string $contextName)
+{
+    bpApply($contextName, "eraser", bpToolValue("eraser"));
+}
+
+global proc bpUpdateArrowOptions(string $contextName)
+{
+    bpApply($contextName, "arrow", bpToolValue("arrow"));
+}
+
+global proc bpUpdateEllipseOptions(string $contextName)
+{
+    bpApply($contextName, "ellipse", bpToolValue("ellipse"));
+}
+
+global proc bpUpdateLineOptions(string $contextName)
+{
+    bpApply($contextName, "line", bpToolValue("line"));
+}
+
+global proc bpUpdateRectangleOptions(string $contextName)
+{
+    bpApply($contextName, "rectangle", bpToolValue("rectangle"));
+}
+
+global proc bpUpdateTextOptions(string $contextName)
+{
+    bpApply($contextName, "text", bpToolValue("text"));
+}
+
+global proc bpUpdateDrawColor(string $contextName)
+{
+    string $color = bpColorValue();
+    bpSetOption("bpDrawColor", $color);
+    if ($contextName != "" && `objExists $contextName`) {
+        string $type = "";
+        catchQuiet($type = `nodeType $contextName`);
+        if (`gmatch $type "*bluePencil*"` && `attributeExists drawColor $contextName`)
+            catchQuiet(`setAttr ($contextName + ".drawColor") -type "double3" $color`);
+    }
+}
+
+global proc bpUpdateCurrentToolVisibility(string $contextName)
+{
+    global string $gBpCurrentTool;
+    global string $gBpToolNames[];
+    string $tool = bpOption("bpCurrentTool", $gBpCurrentTool);
+    $gBpCurrentTool = $tool;
+    for ($name in $gBpToolNames) {
+        bpSetOptionInt(("bpVisible_" + $name), ($name == $tool ? 1 : 0));
+        string $control = "bp" + $name + "Options";
+        if (bpHas($control))
+            catchQuiet(`control -edit -visible ($name == $tool) $control`);
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Ghosting.
+
+global proc bpUpdateGhostColorOverride(string $contextName)
+{
+    int $on = 0;
+    if (bpHas("bpGhostColorOverrideCheck"))
+        $on = `checkBox -query -value bpGhostColorOverrideCheck`;
+    else
+        $on = bpOptionInt("bpGhostColorOverride", 0);
+    bpSetOptionInt("bpGhostColorOverride", $on);
+}
+
+global proc bpUpdateGhostPreviousEnabled(string $contextName)
+{
+    int $on = 0;
+    if (bpHas("bpGhostPreviousCheck"))
+        $on = `checkBox -query -value bpGhostPreviousCheck`;
+    else
+        $on = bpOptionInt("bpGhostPreviousEnabled", 1);
+    bpSetOptionInt("bpGhostPreviousEnabled", $on);
+}
+
+global proc bpUpdateGhostNextEnabled(string $contextName)
+{
+    int $on = 0;
+    if (bpHas("bpGhostNextCheck"))
+        $on = `checkBox -query -value bpGhostNextCheck`;
+    else
+        $on = bpOptionInt("bpGhostNextEnabled", 1);
+    bpSetOptionInt("bpGhostNextEnabled", $on);
+}
+
+global proc bpUpdateGhostPreFrames(string $contextName)
+{
+    int $frames = 1;
+    if (bpHas("bpGhostPreFramesField"))
+        $frames = `intField -query -value bpGhostPreFramesField`;
+    else
+        $frames = bpOptionInt("bpGhostPreFrames", 1);
+    bpSetOptionInt("bpGhostPreFrames", $frames);
+}
+
+global proc bpUpdateGhostPostFrames(string $contextName)
+{
+    int $frames = 1;
+    if (bpHas("bpGhostPostFramesField"))
+        $frames = `intField -query -value bpGhostPostFramesField`;
+    else
+        $frames = bpOptionInt("bpGhostPostFrames", 1);
+    bpSetOptionInt("bpGhostPostFrames", $frames);
+}
+
+global proc bpUpdateGhostPreColor(string $contextName)
+{
+    string $color = bpOption("bpGhostPreColor", "0.2 0.4 1.0");
+    if (bpHas("bpGhostPreColorSlider")) {
+        float $rgb[] = `colorSliderGrp -query -rgbValue bpGhostPreColorSlider`;
+        $color = ($rgb[0] + " " + $rgb[1] + " " + $rgb[2]);
+    }
+    bpSetOption("bpGhostPreColor", $color);
+}
+
+global proc bpUpdateGhostPostColor(string $contextName)
+{
+    string $color = bpOption("bpGhostPostColor", "1.0 0.4 0.2");
+    if (bpHas("bpGhostPostColorSlider")) {
+        float $rgb[] = `colorSliderGrp -query -rgbValue bpGhostPostColorSlider`;
+        $color = ($rgb[0] + " " + $rgb[1] + " " + $rgb[2]);
+    }
+    bpSetOption("bpGhostPostColor", $color);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Retiming and the current tool.
+
+global proc bpUpdateRetimeFrameRange(string $contextName)
+{
+    int $start = bpOptionInt("bpRetimeStart", 1);
+    int $end = bpOptionInt("bpRetimeEnd", 24);
+    if (bpHas("bpRetimeStartField"))
+        $start = `intField -query -value bpRetimeStartField`;
+    if (bpHas("bpRetimeEndField"))
+        $end = `intField -query -value bpRetimeEndField`;
+    if ($end < $start)
+        $end = $start;
+    bpSetOptionInt("bpRetimeStart", $start);
+    bpSetOptionInt("bpRetimeEnd", $end);
+    int $now = `currentTime -query`;
+    if ($now < $start)
+        catchQuiet(`currentTime $start`);
+    else if ($now > $end)
+        catchQuiet(`currentTime $end`);
+}
+
+global proc bpUpdateMoveToNextFrame(string $contextName)
+{
+    int $on = 0;
+    if (bpHas("bpMoveToNextFrameCheck"))
+        $on = `checkBox -query -value bpMoveToNextFrameCheck`;
+    else
+        $on = bpOptionInt("bpMoveToNextFrame", 1);
+    bpSetOptionInt("bpMoveToNextFrame", $on);
+}
+
+global proc bpRetimeBackward()
+{
+    int $step = bpOptionInt("bpRetimeStep", 1);
+    if ($step < 1)
+        $step = 1;
+    int $now = `currentTime -query`;
+    int $start = bpOptionInt("bpRetimeStart", 1);
+    int $next = $now - $step;
+    if ($next < $start)
+        $next = $start;
+    bpSetOptionInt("bpRetimeDirection", -1);
+    catchQuiet(`currentTime $next`);
+}
+
+global proc bpRetimeForward()
+{
+    int $step = bpOptionInt("bpRetimeStep", 1);
+    if ($step < 1)
+        $step = 1;
+    int $now = `currentTime -query`;
+    int $end = bpOptionInt("bpRetimeEnd", 24);
+    int $next = $now + $step;
+    if ($next > $end)
+        $next = $end;
+    bpSetOptionInt("bpRetimeDirection", 1);
+    catchQuiet(`currentTime $next`);
+}
+
+global proc bpCurrentToolValues(string $contextName)
+{
+    global string $gBpCurrentTool;
+    string $tool = bpOption("bpCurrentTool", $gBpCurrentTool);
+    $gBpCurrentTool = $tool;
+    bpUpdateValues($contextName, $tool);
+}
+
+global proc bpUpdateValues(string $contextName, string $toolName)
+{
+    global string $gBpCurrentTool;
+    string $tool = bpToolFromName($toolName);
+    if ($tool == "")
+        $tool = bpOption("bpCurrentTool", $gBpCurrentTool);
+    $gBpCurrentTool = $tool;
+    bpSetOption("bpCurrentTool", $tool);
+
+    if ($tool == "brush")
+        bpUpdateBrushOptions($contextName);
+    else if ($tool == "eraser")
+        bpUpdateEraserOptions($contextName);
+    else if ($tool == "arrow")
+        bpUpdateArrowOptions($contextName);
+    else if ($tool == "ellipse")
+        bpUpdateEllipseOptions($contextName);
+    else if ($tool == "line")
+        bpUpdateLineOptions($contextName);
+    else if ($tool == "rectangle")
+        bpUpdateRectangleOptions($contextName);
+    else if ($tool == "text")
+        bpUpdateTextOptions($contextName);
+    else
+        bpUpdatePencilOptions($contextName);
+
+    bpUpdateDrawColor($contextName);
+    bpUpdateCurrentToolVisibility($contextName);
+    bpUpdateGhostColorOverride($contextName);
+    bpUpdateGhostPreviousEnabled($contextName);
+    bpUpdateGhostNextEnabled($contextName);
+    bpUpdateGhostPreFrames($contextName);
+    bpUpdateGhostPostFrames($contextName);
+    bpUpdateGhostPreColor($contextName);
+    bpUpdateGhostPostColor($contextName);
+    bpUpdateRetimeFrameRange($contextName);
+    bpUpdateMoveToNextFrame($contextName);
+}

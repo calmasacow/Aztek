@@ -1,0 +1,16 @@
+// getSelectMode: the selection mode in force, by the name of selectMode's flag for it: "component", "object", "root",
+// "leaf", "template", "hierarchical" or "preset". Aztek's hierarchy mode is its object mode, so it answers "object"
+// there.
+
+global proc string getSelectMode()
+{
+    if (`selectMode -query -component`)
+        return "component";
+    if (`selectMode -query -object`)
+        return "object";
+    string $modes[] = {"root", "leaf", "template", "hierarchical", "preset"};
+    for ($m in $modes)
+        if (eval("selectMode -query -" + $m) == 1)
+            return $m;
+    return "object";
+}

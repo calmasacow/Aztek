@@ -1,0 +1,52 @@
+// replaceObjects: Modify > Replace Objects. Each selected object but the last is replaced by a copy (or an instance,
+// with $inst on) of the last, put under the same parent at the same place, taking its rotation with $rot on and its
+// scale with $scale on. The originals stay with $keepOriginal on and are deleted otherwise. The new objects end up
+// selected.
+
+global proc replaceObjects(int $rot, int $scale, int $inst, int $keepOriginal)
+{
+    string $sel[] = `ls -orderedSelection -long -transforms`;
+    if (size($sel) < 2)
+        error "Select the objects to replace, then the object to replace them with.";
+    string $source = $sel[size($sel) - 1];
+    string $made[];
+    for ($i = 0; $i < size($sel) - 1; $i++) {
+        string $target = $sel[$i];
+        string $copy[];
+        if ($inst)
+            $copy = `instance $source`;
+        else
+            $copy = `duplicate -returnRootsOnly $source`;
+        string $node = $copy[0];
+        string $parent[] = `listRelatives -parent -fullPath $target`;
+        string $now[] = `listRelatives -parent -fullPath $node`;
+        if (size($parent)) {
+            if (!size($now) || $now[0] != $parent[0]) {
+                string $moved[] = `parent $node $parent[0]`;
+                $node = $moved[0];
+            }
+        } else if (size($now)) {
+            string $moved[] = `parent -world $node`;
+            $node = $moved[0];
+        }
+        string $long[] = `ls -long $node`;
+        $node = $long[0];
+        if ($rot) {
+            int $order = `getAttr ($target + ".rotateOrder")`;
+            setAttr ($node + ".rotateOrder") $order;
+            float $r[] = `getAttr ($target + ".rotate")`;
+            setAttr ($node + ".rotate") $r[0] $r[1] $r[2];
+        }
+        if ($scale) {
+            float $s[] = `getAttr ($target + ".scale")`;
+            setAttr ($node + ".scale") $s[0] $s[1] $s[2];
+        }
+        float $at[] = `xform -query -worldSpace -translation $target`;
+        xform -worldSpace -translation $at[0] $at[1] $at[2] $node;
+        $made[size($made)] = $node;
+    }
+    if (!$keepOriginal)
+        for ($i = 0; $i < size($sel) - 1; $i++)
+            delete $sel[$i];
+    select -replace $made;
+}

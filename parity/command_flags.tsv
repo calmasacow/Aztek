@@ -5983,10 +5983,10 @@ clearCache	computed	missing
 clearCache	d	missing	
 clearCache	dirty	missing	
 clip	a	missing	
-clip	aa	missing	
+clip	aa	done	auto
 clip	abr	missing	
 clip	abs	done	auto
-clip	absolute	missing	
+clip	absolute	done	auto
 clip	absoluteRotations	missing	
 clip	ac	done	auto
 clip	acr	missing	
@@ -5996,18 +5996,18 @@ clip	allClips	done	auto
 clip	allRelative	done	auto
 clip	allSourceClips	done	auto
 clip	animCurveRange	missing	
-clip	ar	missing	
+clip	ar	done	auto
 clip	asc	done	auto
-clip	c	missing	
+clip	c	done	auto
 clip	ch	done	auto
 clip	character	done	auto
 clip	cn	missing	
 clip	constraint	missing	
-clip	copy	missing	
-clip	d	missing	
+clip	copy	done	auto
+clip	d	done	auto
 clip	da	missing	
 clip	defaultAbsolute	missing	
-clip	duplicate	missing	
+clip	duplicate	done	auto
 clip	e	done	auto
 clip	edit	done	auto
 clip	end	done	auto
@@ -6017,18 +6017,18 @@ clip	expression	missing
 clip	i	missing	
 clip	ignoreSubcharacters	missing	
 clip	isolate	missing	
-clip	leaveOriginal	missing	
-clip	lo	missing	
-clip	mapMethod	missing	
-clip	mm	missing	
+clip	leaveOriginal	done	auto
+clip	lo	done	auto
+clip	mapMethod	partial	byAttrOrder, byAttrName and byNodeName; no character maps (byCharacterMap, byMapOrAttrName, byMapOrNodeName)
+clip	mm	partial	byAttrOrder, byAttrName and byNodeName; no character maps (byCharacterMap, byMapOrAttrName, byMapOrNodeName)
 clip	n	done	auto
 clip	name	done	auto
-clip	newName	missing	
-clip	nn	missing	
-clip	p	missing	
-clip	paste	missing	
-clip	pasteInstance	missing	
-clip	pi	missing	
+clip	newName	done	auto
+clip	nn	done	auto
+clip	p	done	auto
+clip	paste	done	auto
+clip	pasteInstance	done	auto
+clip	pi	done	auto
 clip	q	done	auto
 clip	query	done	auto
 clip	ra	missing	
@@ -6044,13 +6044,13 @@ clip	sc	done	auto
 clip	scheduleClip	done	auto
 clip	scn	done	auto
 clip	sourceClipName	done	auto
-clip	sp	missing	
-clip	split	missing	
+clip	sp	done	auto
+clip	split	done	auto
 clip	startTime	done	auto
 clip	tof	missing	
 clip	translationOffset	missing	
-clip	uc	missing	
-clip	useChannel	missing	
+clip	uc	done	auto
+clip	useChannel	done	auto
 clipEditor	af	done	auto
 clipEditor	aft	done	auto
 clipEditor	autoFit	done	auto
@@ -6165,19 +6165,19 @@ clipMatching	matchRotation	done	auto
 clipMatching	matchTranslation	done	auto
 clipMatching	mr	done	auto
 clipMatching	mt	done	auto
-clipSchedule	aa	missing	
+clipSchedule	aa	done	auto
 clipSchedule	allAbsolute	done	auto
 clipSchedule	allRelative	done	auto
-clipSchedule	ar	missing	
-clipSchedule	b	missing	
-clipSchedule	blend	missing	
+clipSchedule	ar	done	auto
+clipSchedule	b	done	auto
+clipSchedule	blend	done	auto
 clipSchedule	blendNode	missing	
 clipSchedule	blendUsingNode	missing	
 clipSchedule	bn	missing	
 clipSchedule	bun	missing	
 clipSchedule	c	done	auto
-clipSchedule	ch	missing	
-clipSchedule	character	missing	
+clipSchedule	ch	done	auto
+clipSchedule	character	done	auto
 clipSchedule	ci	done	auto
 clipSchedule	clipIndex	done	auto
 clipSchedule	cycle	done	auto
@@ -6200,24 +6200,24 @@ clipSchedule	it	done	auto
 clipSchedule	l	done	auto
 clipSchedule	lc	missing	
 clipSchedule	listCurves	missing	
-clipSchedule	listPairs	missing	
+clipSchedule	listPairs	done	auto
 clipSchedule	lock	done	auto
-clipSchedule	lp	missing	
+clipSchedule	lp	done	auto
 clipSchedule	m	done	auto
 clipSchedule	mute	done	auto
 clipSchedule	n	done	auto
 clipSchedule	name	done	auto
 clipSchedule	ph	done	auto
-clipSchedule	poc	missing	
-clipSchedule	postCycle	missing	
+clipSchedule	poc	done	auto
+clipSchedule	postCycle	done	auto
 clipSchedule	prc	done	auto
 clipSchedule	preCycle	done	auto
 clipSchedule	q	done	auto
 clipSchedule	query	done	auto
 clipSchedule	ra	missing	
-clipSchedule	rb	missing	
+clipSchedule	rb	done	auto
 clipSchedule	remove	done	auto
-clipSchedule	removeBlend	missing	
+clipSchedule	removeBlend	done	auto
 clipSchedule	removeEmptyTracks	done	auto
 clipSchedule	removeTrack	done	auto
 clipSchedule	ret	done	auto
@@ -6227,15 +6227,15 @@ clipSchedule	rt	done	auto
 clipSchedule	s	done	auto
 clipSchedule	sc	done	auto
 clipSchedule	scale	done	auto
-clipSchedule	scn	missing	
+clipSchedule	scn	done	auto
 clipSchedule	se	done	auto
 clipSchedule	sh	done	auto
-clipSchedule	shi	missing	
+clipSchedule	shi	done	auto
 clipSchedule	shift	done	auto
-clipSchedule	shiftIndex	missing	
+clipSchedule	shiftIndex	done	auto
 clipSchedule	so	done	auto
 clipSchedule	solo	done	auto
-clipSchedule	sourceClipName	missing	
+clipSchedule	sourceClipName	done	auto
 clipSchedule	sourceEnd	done	auto
 clipSchedule	sourceStart	done	auto
 clipSchedule	ss	done	auto

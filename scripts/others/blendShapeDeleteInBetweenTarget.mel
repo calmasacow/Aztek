@@ -1,0 +1,14 @@
+// blendShapeDeleteInBetweenTarget: removes in-between item $inBetweenTargetIndex (5000 plus a thousand times its
+// weight, as 5500 for 0.5) from target $heroTargetIndex of blend shape $bsn. The full target, item 6000, stays.
+
+global proc blendShapeDeleteInBetweenTarget(string $bsn, int $heroTargetIndex, int $inBetweenTargetIndex)
+{
+    if (!`objExists $bsn` || `nodeType $bsn` != "blendShape")
+        error ("No blend shape named \"" + $bsn + "\".");
+    if ($inBetweenTargetIndex == 6000 || $inBetweenTargetIndex < 5000 || $inBetweenTargetIndex > 6000)
+        error ("Item " + $inBetweenTargetIndex + " is not an in-between.");
+    string $base[] = `blendShape -query -geometry $bsn`;
+    float $weight = ($inBetweenTargetIndex - 5000) / 1000.0;
+    evalEcho ("blendShape -edit -remove -inBetween -target " + $base[0] + " " + $heroTargetIndex + " " + $base[0]
+        + " " + $weight + " " + $bsn);
+}

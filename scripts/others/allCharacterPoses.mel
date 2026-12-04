@@ -1,0 +1,12 @@
+// allCharacterPoses: the names of the poses kept for every character set in the scene, in the order the characters
+// are listed, as the Apply Pose menus list them.
+
+global proc string[] allCharacterPoses()
+{
+    string $poses[];
+    for ($c in `ls -type character`) {
+        string $these[] = `pose -query $c`;
+        appendStringArray($poses, $these, size($these));
+    }
+    return $poses;
+}

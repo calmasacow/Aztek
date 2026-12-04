@@ -1,0 +1,11 @@
+// newBindSkin: binds the selected geometry to the selected joints with skinCluster, $args holding the flags to give it
+// (as "-toSelectedBones -maximumInfluences 4"). Gives back what skinCluster gives back: the new skin clusters.
+
+global proc string[] newBindSkin(string $args)
+{
+    string $joints[] = `ls -selection -type joint`;
+    if (!size($joints))
+        error "Select the joints and the geometry to bind.";
+    string $result[] = evalEcho("skinCluster " + $args);
+    return $result;
+}

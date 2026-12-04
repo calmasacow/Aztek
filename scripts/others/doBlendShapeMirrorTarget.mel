@@ -1,0 +1,63 @@
+// doBlendShapeMirrorTarget: the Shape Editor's Mirror Target: each blend shape target picked (a blend shape node stands
+// for all its targets, a target mesh for its own) has one side's change mirrored onto the other across the plane of symmetry on $axis (0 X, 1 Y,
+// 2 Z). $direction 0 copies the negative side onto the positive, 1 the positive onto the negative. Symmetry is found in
+// object space; there are no topological symmetry edges to store, so $storeSymmetryEdge changes nothing.
+
+// What a picked or given item stands for, as blend shape and index pairs: a target plug ("blendShape1.3",
+// "blendShape1.weight[3]" or "blendShape1.alias"), every target of a blend shape node, or the target a mesh is, by the
+// alias named after it.
+proc string[] dbsmtTargets(string $item)
+{
+    string $node = `match "^[^.]+" $item`;
+    if ($node == "" || !`objExists $node`)
+        return {};
+    if ($node == $item) {
+        if (`nodeType $node` == "blendShape") {
+            string $all[];
+            for ($i in `getAttr -multiIndices ($node + ".weight")`) {
+                $all[size($all)] = $node;
+                $all[size($all)] = $i;
+            }
+            return $all;
+        }
+        string $leaf = `match "[^|]+$" $node`;
+        for ($bs in `ls -type blendShape`) {
+            string $aliases[] = `aliasAttr -query $bs`;
+            for ($i = 0; $i + 1 < size($aliases); $i += 2)
+                if ($aliases[$i] == $leaf)
+                    return {$bs, `match "[0-9]+" $aliases[$i + 1]`};
+        }
+        return {};
+    }
+    if (`nodeType $node` != "blendShape")
+        return {};
+    string $rest = `substring $item (size($node) + 2) (size($item))`;
+    if (`match "[0-9]+" $rest` == $rest)
+        return {$node, $rest};
+    string $index = `match "weight\\[[0-9]+\\]" $rest`;
+    if ($index != "")
+        return {$node, `match "[0-9]+" $index`};
+    string $aliases[] = `aliasAttr -query $node`;
+    for ($i = 0; $i + 1 < size($aliases); $i += 2)
+        if ($aliases[$i] == $rest)
+            return {$node, `match "[0-9]+" $aliases[$i + 1]`};
+    return {};
+}
+
+global proc doBlendShapeMirrorTarget(int $direction, int $axis, int $storeSymmetryEdge)
+{
+    string $axes[] = {"x", "y", "z"};
+    if ($axis < 0 || $axis > 2)
+        error "doBlendShapeMirrorTarget: the axis is 0 (X), 1 (Y) or 2 (Z).";
+    int $done = 0;
+    for ($item in `ls -selection`) {
+        string $t[] = dbsmtTargets($item);
+        for ($k = 0; $k + 1 < size($t); $k += 2) {
+            evalEcho("blendShape -edit -symmetryAxis " + $axes[$axis] + " -symmetrySpace 1 -mirrorDirection "
+                + ($direction ? 1 : 0) + " -mirrorTarget 0 " + $t[$k + 1] + " " + $t[$k]);
+            $done++;
+        }
+    }
+    if (!$done)
+        warning "Select blend shape targets to mirror.";
+}
