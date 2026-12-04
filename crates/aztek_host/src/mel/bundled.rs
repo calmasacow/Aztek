@@ -718,6 +718,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/polygonConstraint.mel", include_str!("../../../../scripts/others/polygonConstraint.mel")),
     ("others/prefAngleTabBasic.mel", include_str!("../../../../scripts/others/prefAngleTabBasic.mel")),
     ("others/prefWnd.mel", include_str!("../../../../scripts/others/prefWnd.mel")),
+    ("others/preloadReferenceEditorPanel.mel", include_str!("../../../../scripts/others/preloadReferenceEditorPanel.mel")),
     ("others/projectCurvePreset.mel", include_str!("../../../../scripts/others/projectCurvePreset.mel")),
     ("others/projectCurveSetOptionVars.mel", include_str!("../../../../scripts/others/projectCurveSetOptionVars.mel")),
     ("others/projectTangentPreset.mel", include_str!("../../../../scripts/others/projectTangentPreset.mel")),
