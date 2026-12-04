@@ -1,0 +1,96 @@
+// AniConstraintsMenu: the Animate > Constrain menu. Each entry constrains the selected objects to the last selected
+// object and is named after the constraint it makes. The host's constraint commands are used when present; an entry
+// whose command is not in this build stays visible and says what is missing when it is chosen.
+
+// Whether a command can be called in this session.
+proc int _aniConstraintsHas(string $command)
+{
+    return (`exists $command` || `runTimeCommand -exists $command`);
+}
+
+// A menu item that runs a constraint, or warns when the host has no such command.
+proc string _aniConstraintsCommand(string $command)
+{
+    string $call = "if (`exists " + $command + "` || `runTimeCommand -exists " + $command + "`) "
+        + $command + "; else warning \"The " + $command + " command is not in this build.\";";
+    return $call;
+}
+
+// Makes a menu current and empties it, whether it is a pull-down menu or a popup.
+proc _aniConstraintsClear(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    else if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+}
+
+proc _aniConstraintsItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command $command;
+}
+
+// A constraint entry that runs the host's perform procedure, with its no-selection prompt.
+proc string _aniConstraintsPerform(string $procedure, int $mode)
+{
+    return "if (`exists " + $procedure + "`) " + $procedure + " " + $mode + "; else warning \"The " + $procedure + " procedure is not in this build.\";";
+}
+
+proc _aniConstraintsHelpItem(string $menu, string $label)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command ("warning \"The " + $label + " command is not in this build.\";");
+}
+
+global proc AniConstraintsMenu(string $parent)
+{
+    _aniConstraintsClear($parent);
+
+    _aniConstraintsItem($parent, "Parent", _aniConstraintsPerform("performParentConstraint", 2));
+    _aniConstraintsItem($parent, "Point", _aniConstraintsPerform("performPointConstraint", 2));
+    _aniConstraintsItem($parent, "Orient", _aniConstraintsPerform("performOrientConstraint", 2));
+    _aniConstraintsItem($parent, "Scale", _aniConstraintsPerform("performScaleConstraint", 2));
+    _aniConstraintsItem($parent, "Aim", _aniConstraintsPerform("performAimConstraint", 2));
+    AniConstraintsMenuAddPoleVector($parent);
+
+    setParent -menu $parent;
+    menuItem -divider true;
+
+    string $paths = `menuItem -label "Motion Paths" -subMenu true -tearOff true -allowOptionBoxes true`;
+    setParent -menu $paths;
+    _aniConstraintsItem($paths, "Attach to Path", _aniConstraintsPerform("performPathAnimation", 2));
+    _aniConstraintsItem($paths, "Flow Path Object", _aniConstraintsPerform("performFlow", 2));
+    _aniConstraintsItem($paths, "Set Path Key", _aniConstraintsCommand("SetKeyPath"));
+    setParent -menu $parent;
+
+    _aniConstraintsItem($parent, "Closest Point On", _aniConstraintsCommand("ClosestPointOn"));
+    _aniConstraintsItem($parent, "Point On Poly", _aniConstraintsPerform("performPointOnPolyConstraint", 2));
+    _aniConstraintsItem($parent, "Geometry", _aniConstraintsCommand("geometryConstraint"));
+    _aniConstraintsItem($parent, "Normal", _aniConstraintsCommand("normalConstraint"));
+    _aniConstraintsItem($parent, "Tangent", _aniConstraintsCommand("tangentConstraint"));
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    _aniConstraintsItem($parent, "UV Pin", _aniConstraintsCommand("UVPin"));
+    _aniConstraintsItem($parent, "Proximity Pin", _aniConstraintsCommand("ProximityPin"));
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    if (`exists performRemoveConstraintTarget`)
+        _aniConstraintsItem($parent, "Remove Target...", "performRemoveConstraintTarget 2;");
+    else
+        _aniConstraintsHelpItem($parent, "Remove Target");
+    _aniConstraintsItem($parent, "Set Rest Position", _aniConstraintsCommand("SetRestPosition"));
+    _aniConstraintsItem($parent, "Modify Constraint Axis...", _aniConstraintsPerform("performModifyConstraintAxes", 2));
+}
+
+global proc AniConstraintsMenuAddPoleVector(string $parent)
+{
+    setParent -menu $parent;
+    if (_aniConstraintsHas("poleVectorConstraint"))
+        menuItem -label "Pole Vector" -command (_aniConstraintsCommand("poleVectorConstraint")) aniConstraintsPoleVectorItem;
+    else
+        menuItem -label "Pole Vector" -command ("warning \"The poleVectorConstraint command is not in this build.\";") aniConstraintsPoleVectorItem;
+}

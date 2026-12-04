@@ -1,0 +1,25 @@
+// HotboxSouthMenu through the bundled script, with no display: the eight entries, the no-op rebuild and the switch state.
+
+source HotboxSouthMenu;
+
+window southBatchWin;
+columnLayout southBatchLayout;
+menu southBatchMenu;
+HotboxSouthMenu("southBatchMenu");
+if (`menu -query -numberOfItems southBatchMenu` != 8)
+    error "The hotbox south menu does not have eight entries.";
+if (`menuItem -query -label hotboxSouthOutlinerItem` != "Outliner")
+    error "The outliner entry was not made.";
+HotboxSouthMenu("southBatchMenu");
+if (`menu -query -numberOfItems southBatchMenu` != 8)
+    error "The hotbox south menu grew on a second build.";
+
+optionVar -remove hotboxPanelType;
+switchPanelToType("GraphEditor");
+if (`optionVar -query hotboxPanelType` != "GraphEditor")
+    error "The panel switch did not keep the requested type.";
+switchPanelToType("");
+if (`optionVar -query hotboxPanelType` != "GraphEditor")
+    error "An empty type changed the kept panel type.";
+
+deleteUI -window southBatchWin;

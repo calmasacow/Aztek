@@ -1,0 +1,77 @@
+// PolygonsEditUVsMenu: the UV editor's Edit UVs menu. Projections, layout, border editing, relax and the cut/sew group
+// are each a repeatable entry with an option-box partner. An entry whose command is absent warns when chosen instead of
+// preventing the menu from being built.
+
+proc string _polyEditGuard(string $check, string $command)
+{
+    return "if (`exists " + $check + "`) " + $command + "; else warning \"The " + $check + " command is not in this build.\";";
+}
+
+proc _polyEditPair(string $menu, string $label, string $check, string $command, string $optionCommand, string $name)
+{
+    setParent -menu $menu;
+    menuItem -label $label -enableCommandRepeat true -command (_polyEditGuard($check, $command)) $name;
+    string $optionName = $name + "Option";
+    menuItem -optionBox true -enableCommandRepeat false -command (_polyEditGuard($check, $optionCommand)) $optionName;
+}
+
+proc _polyEditItem(string $menu, string $label, string $check, string $command, string $name)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command (_polyEditGuard($check, $command)) $name;
+}
+
+global proc PolygonsEditUVsMenu(string $parent)
+{
+    PolygonsEditTextureMenu($parent, 0, "ls -sl");
+}
+
+global proc PolygonsEditTextureMenu(string $parent, int $creator, string $selectCmd)
+{
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0)
+        return;
+
+    _polyEditPair($parent, "Normalize UVs", "NormalizeUVs", "NormalizeUVs", "NormalizeUVsOptions", "normalizePolyUVsItem");
+
+    string $unitize = "performPolyForceUVArgList \"1\" {\"0\", \"unitize\", \"" + $selectCmd + "\", \""
+        + ($creator ? "1" : "0") + "\"} \"\"";
+    string $unitizeOption = "performPolyForceUVArgList \"1\" {\"1\", \"unitize\", \"" + $selectCmd + "\", \""
+        + ($creator ? "1" : "0") + "\"} \"\"";
+    _polyEditPair($parent, "Unitize UVs", "performPolyForceUVArgList", $unitize, $unitizeOption, "unitizePolyUVsItem");
+
+    _polyEditPair($parent, "Flip UVs", "FlipUVs", "FlipUVs", "FlipUVsOptions", "flipUVItem");
+    _polyEditPair($parent, "Rotate UVs", "RotateUVs", "RotateUVs", "RotateUVsOptions", "rotatePolyUVsUVItem");
+    _polyEditItem($parent, "Layout Rectangle", "LayoutUVRectangle", "LayoutUVRectangle", "layoutUVRectangleTextureItem");
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    _polyEditPair($parent, "Grid UVs", "GridUV", "GridUV", "GridUVOptions", "gridUVItem");
+    _polyEditPair($parent, "Align UVs", "AlignUV", "AlignUV", "AlignUVOptions", "alignUVItem");
+    _polyEditItem($parent, "Warp Image", "WarpImageOptions", "WarpImageOptions", "layoutPolyUVsWarpImageItem");
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    _polyEditPair($parent, "Map UV Border", "MapUVBorder", "MapUVBorder", "MapUVBorderOptions", "mapUVBorderItem");
+    _polyEditPair($parent, "Straighten UV Border", "StraightenUVBorder", "StraightenUVBorder", "StraightenUVBorderOptions", "straightenUVBorderItem");
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    _polyEditPair($parent, "Optimize UVs", "OptimzeUVs", "OptimzeUVs", "OptimzeUVsOptions", "optimizeUVsItem");
+    _polyEditPair($parent, "Unfold UVs", "UnfoldUV", "UnfoldUV", "UnfoldUVOptions", "unfoldPolyUVsItem");
+    _polyEditPair($parent, "Layout UVs", "performPolyLayoutUV", "performPolyLayoutUV 0", "performPolyLayoutUV 1", "layoutUVsItem");
+    _polyEditPair($parent, "Auto Seam UVs", "performPolyAutoSeamUV", "performPolyAutoSeamUV 0", "performPolyAutoSeamUV 1", "autoSeamUVsItem");
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    _polyEditItem($parent, "Cut UVs", "CutUVs", "CutUVs", "cutPolyUVsTextureItem");
+    _polyEditItem($parent, "Split UVs", "polySplitTextureUV", "polySplitTextureUV", "splitPolyUVsTextureItem");
+    _polyEditItem($parent, "Sew UVs", "SewUVs", "SewUVs", "sewPolyUVsTextureItem");
+    _polyEditPair($parent, "Move and Sew UVs", "performPolyMapSewMove", "performPolyMapSewMove 0", "performPolyMapSewMove 1", "moveAndSewUVsItem");
+    _polyEditPair($parent, "Merge UVs", "MergeUV", "MergeUV", "MergeUVOptions", "mergeUVItem");
+    _polyEditItem($parent, "Delete UVs", "DeleteUVs", "DeleteUVs", "delPolyUVsTextureItem");
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    _polyEditItem($parent, "UV Texture Editor", "TextureViewWindow", "TextureViewWindow", "textureViewWindowItem");
+}
