@@ -380,3 +380,13 @@ public:
     static MCallbackId addBoundAttrCallback(MMessage::MNodeStringBoolFunction func, void* clientData = 0, MStatus* status = 0);
     static const char* className() { return "MContainerMessage"; }
 };
+
+// A named condition turning on or off. The kit has no condition-change event to send, so a registered callback keeps
+// a valid id that can be removed but is not called. Names and the current state come from the condition system.
+class MConditionMessage : public MMessage {
+public:
+    static MCallbackId addConditionCallback(const MString& conditionName, MMessage::MStateFunction func, void* clientData = 0, MStatus* status = 0);
+    static MStatus getConditionNames(MStringArray& names);
+    static bool getConditionState(const MString& name, MStatus* status = 0);
+    static const char* className() { return "MConditionMessage"; }
+};
