@@ -1,6 +1,7 @@
 // MFnMesh polygon creation, editing and the smooth mesh, through the public kit header.
 #include <maya/MFnMesh.h>
 #include <maya/MFnMeshData.h>
+#include <maya/MMeshSmoothOptions.h>
 
 #include <cmath>
 #include <cstdio>
@@ -67,10 +68,21 @@ int main() {
     check(options.divisions(&status) == 1 && status == MS::kSuccess, "the smooth options start at one division");
     options.setDivisions(3, &status);
     check(options.divisions(&status) == 3, "the smooth options keep the divisions");
+    options.setSmoothness(0.75f, &status);
+    check(status == MS::kSuccess && options.smoothness(&status) == 0.75f,
+          "the smooth options keep the smoothness");
+    options.setSubdivisionType(MMeshSmoothOptions::kOpenSubdivCatmullClarkAdaptive, &status);
+    check(status == MS::kSuccess
+              && options.subdivisionType(&status) == MMeshSmoothOptions::kOpenSubdivCatmullClarkAdaptive,
+          "the smooth options keep the subdivision type");
     check(mesh.setSmoothMeshDisplayOptions(options) == MS::kSuccess, "setSmoothMeshDisplayOptions succeeds");
     MMeshSmoothOptions read;
     check(mesh.getSmoothMeshDisplayOptions(read) == MS::kSuccess && read.divisions() == 3,
           "getSmoothMeshDisplayOptions returns the settings");
+
+    check(read.smoothness() == 0.75f
+              && read.subdivisionType() == MMeshSmoothOptions::kOpenSubdivCatmullClarkAdaptive,
+          "the copied options keep the smoothness and subdivision type");
 
     MFnMeshData freshData;
     MObject freshObj = freshData.create(&status);
