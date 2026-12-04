@@ -1,0 +1,96 @@
+// performUVSnapshot: the UV snapshot options and command. The filename, size and format are kept in option variables; the
+// command text is returned for the caller.
+
+global proc string performUVSnapshot()
+{
+    string $file = "";
+    int $width = 512, $height = 512;
+    catchQuiet($file = `optionVar -query uvSnapshotFile`);
+    catchQuiet($width = `optionVar -query uvSnapshotWidth`);
+    catchQuiet($height = `optionVar -query uvSnapshotHeight`);
+    if ($file == "") $file = "uvSnapshot.png";
+    if ($width <= 0) $width = 512;
+    if ($height <= 0) $height = 512;
+    string $command = "uvSnapshot -file \"" + $file + "\" -width " + $width + " -height " + $height;
+    if (`optionVar -query uvSnapshotAntiAlias`)
+        $command += " -antiAlias";
+    optionVar -intValue uvSnapshotPerformed (`optionVar -exists uvSnapshotPerformed` ? `optionVar -query uvSnapshotPerformed` + 1 : 1);
+    return $command;
+}
+
+global proc UVSnapshotBrowse()
+{
+    optionVar -intValue uvSnapshotBrowseCount (`optionVar -exists uvSnapshotBrowseCount` ? `optionVar -query uvSnapshotBrowseCount` + 1 : 1);
+}
+
+global proc int UVSnapshotBrowseCallBack(string $fileName, string $fileType)
+{
+    optionVar -stringValue uvSnapshotFile $fileName;
+    optionVar -stringValue uvSnapshotFileType $fileType;
+    return 1;
+}
+
+global proc UVSnapshotCallback(string $parent, int $doIt)
+{
+    if ($doIt == 1)
+        performUVSnapshot();
+    optionVar -intValue uvSnapshotCallbackParent 1;
+}
+
+global proc uvSnapshotCtrlChanged()
+{
+    optionVar -intValue uvSnapshotCtrlChanges (`optionVar -exists uvSnapshotCtrlChanges` ? `optionVar -query uvSnapshotCtrlChanges` + 1 : 1);
+}
+
+global proc UVSnapshotDoDrawUV()
+{
+    int $draw = 0;
+    catchQuiet($draw = `optionVar -query uvSnapshotDrawUV`);
+    optionVar -intValue uvSnapshotDrawUV (!$draw);
+}
+
+global proc UVSnapshotFileNameUpdate()
+{
+    string $file = "";
+    catchQuiet($file = `textFieldGrp -query -text uvSnapshotFileName`);
+    if ($file != "")
+        optionVar -stringValue uvSnapshotFile $file;
+}
+
+global proc UVSnapshotSetup(string $parent, int $forceFactorySettings)
+{
+    if ($forceFactorySettings) {
+        optionVar -stringValue uvSnapshotFile "uvSnapshot.png";
+        optionVar -intValue uvSnapshotWidth 512;
+        optionVar -intValue uvSnapshotHeight 512;
+        optionVar -intValue uvSnapshotAntiAlias 1;
+    }
+    optionVar -stringValue uvSnapshotSetupParent $parent;
+}
+
+global proc UVSnapshotStoreRatio()
+{
+    int $width = 512, $height = 512;
+    catchQuiet($width = `optionVar -query uvSnapshotWidth`);
+    catchQuiet($height = `optionVar -query uvSnapshotHeight`);
+    if ($height > 0)
+        optionVar -floatValue uvSnapshotRatio ((float)$width / (float)$height);
+}
+
+global proc UVSnapshotUpdateX()
+{
+    int $width = 512;
+    catchQuiet($width = `intField -query -value uvSnapshotWidthField`);
+    if ($width > 0)
+        optionVar -intValue uvSnapshotWidth $width;
+    UVSnapshotStoreRatio();
+}
+
+global proc UVSnapshotUpdateY()
+{
+    int $height = 512;
+    catchQuiet($height = `intField -query -value uvSnapshotHeightField`);
+    if ($height > 0)
+        optionVar -intValue uvSnapshotHeight $height;
+    UVSnapshotStoreRatio();
+}
