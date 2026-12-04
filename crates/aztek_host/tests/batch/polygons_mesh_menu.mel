@@ -1,0 +1,20 @@
+// PolygonsMeshMenu through the bundled script, with no display: the groups, transfer-order item and rebuild.
+
+source PolygonsMeshMenu;
+
+window meshBatchWin;
+columnLayout meshBatchLayout;
+menu meshBatchMenu;
+PolygonsMeshMenu("meshBatchMenu");
+if (`menu -query -numberOfItems meshBatchMenu` < 35)
+    error "The Mesh menu is too short.";
+for ($item in {"booleanUnionItem", "combineItem", "remeshItem", "transferVertexOrderMenuItem", "cleanupItem"}) {
+    if (!`menuItem -exists $item`)
+        error ("The Mesh item " + $item + " was not made.");
+}
+transferVertexOrderToggleMenuItem();
+PolygonsMeshMenu("meshBatchMenu");
+if (`menu -query -numberOfItems meshBatchMenu` < 35)
+    error "The Mesh menu lost its entries on a second build.";
+
+deleteUI -window meshBatchWin;

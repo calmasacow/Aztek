@@ -468,3 +468,4 @@ the script uses it.
 - UVToolkitPanel: uvTkPanelSeparatorMoved: the host has no scriptable panel separator; the moved state is kept in an optionVar
 - UVToolkitPanel: UVToolkitBuildMenus: the host main menu is not scriptable; the menus are built only when a menu bar is current
 - doBlendShapeFlipTarget, doBlendShapeMirrorTarget: the host blendShape finds symmetry in object space only, so the topological symmetry edges are not stored; the host Shape Editor has no target tree, so picked blend shape nodes and target meshes stand for its selection
+- PolygonsMeshMenu: PolygonsMeshMenu, transferVertexOrderToggleMenuItem: the host has no polygon-menu icons, drag-menu commands or meshReorder plug-in requirement for every entry; the menu uses plain labels and guarded commands, and the transfer-order item is enabled only when pluginInfo reports the meshReorder plug-in loaded
