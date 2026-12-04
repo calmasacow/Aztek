@@ -6264,6 +6264,11 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: buildShaderMenus (10 procedures): the shader assignment menus, their favourite/template submenus, the
+  material tree-lister hooks, selection checks, disconnect and refresh. The host has no tree-lister or template
+  assignment command, so those states are kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_build_shader_menus.rs` and the batch script
+  `crates/aztek_host/tests/batch/build_shader_menus.mel`. Unchecked against the reference.
 - 04/12/2026: textureWindowCreateToolBar (14 procedures): the UV editor toolbar, its copy/paste mode, nudge factor and
   UV entry fields, the icon toggle, the smudge tool switch, UV copy/paste, the UV entry commands and the poly flip
   action. The toolbar is script UI and the UV operations use the host commands where available. Tests are
