@@ -195,7 +195,7 @@ MPointOnMesh	present	6	12	0			6	0
 MPolyMessage	present	6	6	0		6	0
 MProfiler	present	33	59	0			37	0
 MProfilingScope	present	3	3	0			3	0
-MPxAnimCurveInterpolator	missing class	4	0	4	(whole class)		4	4
+MPxAnimCurveInterpolator	present	4	6	0			4	0
 MPxAssembly	present	52	54	0			52	0
 MPxAttributePatternFactory	missing class	6	0	6	(whole class)		6	6
 MPxBakeEngine	missing class	5	0	5	(whole class)		5	5
