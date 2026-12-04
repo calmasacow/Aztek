@@ -1,0 +1,33 @@
+// doCopySkinWeightsArgList: Skin > Copy Skin Weights run from its arguments: copySkinWeights from the skinned object
+// selected first to the others selected. $args[0] holds copySkinWeights' flags as one string (the surface and influence
+// association, -noMirror and the rest), as the option box builds them; with no arguments the option box's saved
+// settings are used. $version is the argument layout's version.
+
+// The selected objects that have a skin cluster in their history.
+proc string[] dcswSkinned()
+{
+    string $out[];
+    for ($o in `ls -selection -objectsOnly`)
+        if (size(`ls -type skinCluster (listHistory($o))`))
+            $out[size($out)] = $o;
+    return $out;
+}
+
+// Whether the copy can take its source and destinations from the selection: two or more skinned objects selected.
+global proc int canFilterCopySkinWeights()
+{
+    return size(dcswSkinned()) >= 2;
+}
+
+global proc doCopySkinWeightsArgList(int $version, string $args[])
+{
+    if (!size($args) || strip($args[0]) == "") {
+        if (!`exists performCopySkinWeights`)
+            eval("source \"performCopySkinWeights.mel\"");
+        performCopySkinWeights(0);
+        return;
+    }
+    if (size(`ls -selection`) < 2)
+        error "Select the skinned source, then the skinned destinations.";
+    evalEcho("copySkinWeights " + strip($args[0]));
+}

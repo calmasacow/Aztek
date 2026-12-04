@@ -6019,3 +6019,9 @@ scenes: the same picture but for line edges.
   `crates/aztek_host/tests/procs_constraint_key_arglists.rs`. Not checked against the reference: the order of the
   constraint argument lists (taken from the commands the reference echoes; the parent list's eighth entry is not
   read, and the layer override switch is not read), and the numbering of $whichRange and $whichTime.
+- 04/12/2026: the Skin menu's weight argument-list procedures doCopySkinWeightsArgList (with canFilterCopySkinWeights),
+  doMirrorSkinWeightsArgList, doCopyVertexWeightsArgList, doPasteVertexWeightsArgList and doHammerWeightsArgList. The
+  copy and mirror take copySkinWeights' flags as one string in $args[0] and fall back to their option boxes' settings
+  without one; the vertex ones run the Skin menu's procedures. All six are done. Tests:
+  `crates/aztek_host/tests/procs_skin_weight_arglists.rs`. Not checked against the reference: the argument layout's
+  versions and what canFilterCopySkinWeights counts (two or more skinned objects selected here).
