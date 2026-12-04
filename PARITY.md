@@ -6368,6 +6368,30 @@ scenes: the same picture but for line edges.
   Settings window is not scriptable for every control, so the state is kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_manip_move_properties.rs` and the batch script
   `crates/aztek_host/tests/batch/manip_move_properties.mel`. Unchecked against the reference.
+- 04/12/2026: manipRotateProperties (11 procedures): the rotate tool properties. It builds the orient, axis, snap and
+  transform-constraint menus, reads, sets and toggles the snap mode and transform constraint, records the custom orient
+  axes and builds the property sheet. The host Tool Settings window is not scriptable for every control, so the state is
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_manip_rotate_properties.rs` and the batch script
+  `crates/aztek_host/tests/batch/manip_rotate_properties.mel`. Unchecked against the reference.
+- 04/12/2026: manipScaleProperties (11 procedures): the scale tool properties. It builds the orient, axis, snap and
+  transform-constraint menus, reads, sets and toggles the snap mode and transform constraint, records the custom orient
+  axes and builds the property sheet. The host Tool Settings window is not scriptable for every control, so the state is
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_manip_scale_properties.rs` and the batch script
+  `crates/aztek_host/tests/batch/manip_scale_properties.mel`. Unchecked against the reference.
+- 04/12/2026: oneClickUtilities (11 procedures): the one-click transfer helpers. It lists the scene without cameras,
+  validates the previous send list, selects roots and related blend-shape and skin objects, validates constraint targets,
+  builds a temporary send filename, reports the restricted-update choice and records the send and receive choices. The
+  host has no one-click transfer service, so the choices are kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_one_click_utilities.rs` and the batch script
+  `crates/aztek_host/tests/batch/one_click_utilities.mel`. Unchecked against the reference.
+- 04/12/2026: performTextureToGeom (11 procedures): the texture-to-geometry options. It builds the conversion command
+  from the stored file and action, reads and stores the text value, loads an image file, records the setup, browser and
+  callback state, and enables or disables the optional controls. The host has no conversion dialog, so the choices are
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_perform_texture_to_geom.rs` and the batch script
+  `crates/aztek_host/tests/batch/perform_texture_to_geom.mel`. Unchecked against the reference.
 - 04/12/2026: performUVSnapshot (11 procedures): the UV snapshot options. It builds the snapshot command from the stored
   file, size and anti-alias choice, records the browse and callback state, toggles the draw choice, updates the filename
   and size fields and stores the aspect ratio. The host has no snapshot options window, so the choices are kept in option
