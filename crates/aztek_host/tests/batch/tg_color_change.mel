@@ -1,0 +1,8 @@
+source TGcolorChange;
+createNode transform -n tgBatchNode;
+addAttr -ln imageFile -dt string tgBatchNode;
+setAttr -type "string" tgBatchNode.imageFile "docs/attribute-editor.png";
+TGcolorChangeAttr "tgBatchNode.imageFile";
+if (`optionVar -query tgColorChange_tgBatchNode_node` != "tgBatchNode") error "Node not recorded";
+if (`optionVar -query tgColorChange_tgBatchNode_file` != "docs/attribute-editor.png") error "File not recorded";
+TGcolorChange "tgBatchNode";
