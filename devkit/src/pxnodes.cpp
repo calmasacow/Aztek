@@ -788,6 +788,32 @@ bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     return (bits_ & o.bits_) != 0;
 }
 
+MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
+MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
+MPxMaterialInformation::~MPxMaterialInformation() {}
+bool MPxMaterialInformation::useMaterialAsTexture() { return fMaterialType == kTexture; }
+
+static std::map<std::string, MPxPolyTrg::polyTrgFnct>& triangulations() {
+    static std::map<std::string, MPxPolyTrg::polyTrgFnct> functions;
+    return functions;
+}
+MPxPolyTrg::MPxPolyTrg() {}
+MPxPolyTrg::~MPxPolyTrg() {}
+void MPxPolyTrg::postConstructor() {}
+MStatus MPxPolyTrg::compute(const MPlug&, MDataBlock&) { return MS::kNotImplemented; }
+bool MPxPolyTrg::isAbstractClass() const { return true; }
+MStatus MPxPolyTrg::registerTrgFunction(const char* name, polyTrgFnct f) {
+    if (!name || !*name || !f) return MS::kInvalidParameter;
+    std::map<std::string, polyTrgFnct>& functions = triangulations();
+    if (functions.count(name)) return MS::kFailure;
+    functions[name] = f;
+    return MS::kSuccess;
+}
+MStatus MPxPolyTrg::unregisterTrgFunction(const char* name) {
+    if (!name || !*name) return MS::kInvalidParameter;
+    return triangulations().erase(name) ? MS::kSuccess : MStatus(MS::kFailure);
+}
+
 MPxSurfaceShape::MPxSurfaceShape() {}
 MPxSurfaceShape::~MPxSurfaceShape() {}
 MPxNode::Type MPxSurfaceShape::type() const { return kSurfaceShape; }
@@ -807,9 +833,53 @@ MObject MPxSurfaceShape::createFullRenderGroup() const { return MObject(); }
 MSelectionMask MPxSurfaceShape::getShapeSelectionMask() const { return MSelectionMask(MSelectionMask::kSelectObjectsMask); }
 MSelectionMask MPxSurfaceShape::getComponentSelectionMask() const { return MSelectionMask(); }
 bool MPxSurfaceShape::excludeAsPluginShape() const { return true; }
+void MPxSurfaceShape::transformUsing(const MMatrix& matrix, const MObjectArray& componentList) {
+    transformUsing(matrix, componentList, kNormal, 0);
+}
 void MPxSurfaceShape::transformUsing(const MMatrix&, const MObjectArray&, MVertexCachingMode, MPointArray*) {}
 void MPxSurfaceShape::tweakUsing(const MMatrix&, const MObjectArray&, MVertexCachingMode, MPointArray*, MArrayDataHandle&) {}
 void MPxSurfaceShape::childChanged(MBoundingBoxChangedMode) {}
+
+void MPxComponentShape::transformUsing(const MMatrix& matrix, const MObjectArray& componentList) {
+    transformUsing(matrix, componentList, kNormal, 0);
+}
+void MPxComponentShape::transformUsing(const MMatrix& matrix, const MObjectArray& componentList, MVertexCachingMode cachingMode, MPointArray* pointCache) {
+    MPxSurfaceShape::transformUsing(matrix, componentList, cachingMode, pointCache);
+}
+void MPxComponentShape::componentToPlugs(MObject& component, MSelectionList& list) const {
+    if (!component.hasFn(MFn::kSingleIndexedComponent)) return;
+    MFnSingleIndexedComponent elements(component);
+    MPlug plug(thisMObject(), mControlPoints);
+    int count = elements.elementCount();
+    for (int i = 0; i < count; ++i) {
+        int index = elements.element(i);
+        if (index < 0) continue;
+        MPlug at = plug;
+        at.selectAncestorLogicalIndex((unsigned int)index, mControlPoints);
+        list.add(at, false);
+    }
+}
+bool MPxComponentShape::match(const MSelectionMask& mask, const MObjectArray& componentList) const {
+    if (componentList.length() == 0) return mask.intersects(MSelectionMask::kSelectObjectsMask);
+    for (unsigned int i = 0; i < componentList.length(); ++i)
+        if (componentList[i].hasFn(MFn::kMeshVertComponent) && mask.intersects(MSelectionMask::kSelectMeshVerts)) return true;
+    return false;
+}
+MObject MPxComponentShape::createFullVertexGroup() const {
+    MStatus status;
+    MFnSingleIndexedComponent group;
+    MObject all = group.create(MFn::kMeshVertComponent, &status);
+    if (!status) return MObject();
+    group.setCompleteData((int)myfCps.length());
+    return all;
+}
+MObject MPxComponentShape::localShapeInAttr() const { return mControlPoints; }
+MVectorArray* MPxComponentShape::getControlPoints() { return &myfCps; }
+MStatus MPxComponentShape::setControlPoints(MVectorArray* cps) {
+    if (!cps) return MS::kInvalidParameter;
+    myfCps = *cps;
+    return MS::kSuccess;
+}
 
 MPxSurfaceShapeUI::MPxSurfaceShapeUI() {}
 MPxSurfaceShapeUI::~MPxSurfaceShapeUI() {}

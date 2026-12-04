@@ -34,6 +34,34 @@ private:
 };
 
 // Holds an OpenCL object; Aztek never makes one, so these are always empty.
+// The live graph the evaluation manager walks. Aztek evaluates through the DG, so a graph here is a lightweight
+// container for its context, root and mode flags rather than a stored dependency graph.
+class MEvaluationGraph {
+public:
+    virtual ~MEvaluationGraph();
+
+    MDGContext context(MStatus* ReturnStatus) const;
+    bool partialEvaluation() const;
+    MEvaluationNode rootNode() const;
+    bool manipulationActive() const;
+    static MEvaluationGraph ownerGraph(const MEvaluationNode& evalNode);
+    static MEvaluationGraph contextGraph(const MDGContext& context);
+    static const char* className();
+
+    // The kit's own: makes a graph for the queries above.
+    MEvaluationGraph();
+    void setContext(const MDGContext& context);
+    void setPartialEvaluation(bool partial);
+    void setRootNode(const MEvaluationNode& node);
+    void setManipulationActive(bool active);
+
+private:
+    MDGContext context_;
+    bool partial_;
+    MEvaluationNode root_;
+    bool manipulationActive_;
+};
+
 class MAutoCLMem {
 public:
     MAutoCLMem();

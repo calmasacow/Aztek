@@ -1,0 +1,26 @@
+// contextXGenDirectionToolMM through the bundled script, with no display: toggles, choices and menu.
+
+source contextXGenDirectionToolMM;
+
+xgmToggleDirectionInvertFrozenEffect();
+if (`optionVar -query xgmDirectionInvertFrozen` != 1)
+    error "The frozen-effect toggle did not turn on.";
+xgmToggleDirectionAlignToSurface();
+xgmSwitchDirectionBrushMode(1);
+xgmSwitchDirectionSelectMode(0);
+xgmSwitchDirectionFloodMode(2);
+xgmSwitchDirectionFallOffType("volume");
+if (`optionVar -query xgmDirectionBrushMode` != 1)
+    error "The brush mode was not kept.";
+if (`optionVar -query xgmDirectionFalloffType` != "volume")
+    error "The falloff type was not kept.";
+window xgmDirectionBatchWin;
+columnLayout xgmDirectionBatchLayout;
+contextXGenDirectionToolMM();
+if (!`popupMenu -exists xgmDirectionToolMM`)
+    error "The direction menu was not made.";
+if (`popupMenu -query -numberOfItems xgmDirectionToolMM` < 12)
+    error "The direction menu is too short.";
+contextXGenDirectionToolMM();
+
+deleteUI -window xgmDirectionBatchWin;

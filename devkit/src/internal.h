@@ -125,6 +125,7 @@ struct ObjectData {
     std::shared_ptr<AttrSpec> attr;
     std::shared_ptr<MeshData> mesh;
     std::shared_ptr<CurveData> curve;
+    std::shared_ptr<MFalloffFunction> falloff;
     std::vector<double> nums;  // numeric and matrix data
     int numericType = 0;
     std::string str;              // string data; a component's node path
