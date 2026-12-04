@@ -469,3 +469,4 @@ the script uses it.
 - UVToolkitPanel: UVToolkitBuildMenus: the host main menu is not scriptable; the menus are built only when a menu bar is current
 - doBlendShapeFlipTarget, doBlendShapeMirrorTarget: the host blendShape finds symmetry in object space only, so the topological symmetry edges are not stored; the host Shape Editor has no target tree, so picked blend shape nodes and target meshes stand for its selection
 - AniConstraintsMenu: AniConstraintsMenu, AniConstraintsMenuAddPoleVector: the host has no constraint menu hooks or remove-target options window; the menu is a normal pull-down and its entries run the constraint commands, while the remove-target entries warn when their commands are absent
+- DopeSheetEdMenu: DopeSheetEdMenu, DopeSheetEdPopulateMenu: the host has no shared animation menu library or Dope Sheet editor menu hook; the popup is built in place, and channel operations that the editor cannot answer warn instead of failing the menu

@@ -6165,3 +6165,8 @@ scenes: the same picture but for line edges.
   call and the pole-vector item can be added on its own. Commands the host lacks keep their entry and warn when chosen;
   the limitation is in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_ani_constraints_menu.rs` and the
   batch script `crates/aztek_host/tests/batch/ani_constraints_menu.mel`. Unchecked against the reference.
+- 04/12/2026: DopeSheetEdMenu (2 procedures): the Dope Sheet editor right-click menu. It creates the editor popup,
+  rebuilds it when it opens, and offers undo and redo, cut, copy, paste and delete keys, with Edit, View, Channels and
+  Keys submenus. The popup is rebuilt in place so a second open does not duplicate items; operations the host editor
+  cannot answer warn when chosen. Tests are `crates/aztek_host/tests/procs_dope_sheet_ed_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/dope_sheet_ed_menu.mel`. Unchecked against the reference.
