@@ -83,3 +83,19 @@ private:
     MPlug dstPlug_;
     bool connection_;
 };
+
+// An edit to an animation curve in a referenced or assembled file.
+class MFcurveEdit : public MEdit {
+public:
+    MObject fcurve(MStatus* ReturnStatus = 0) const;
+    MString fcurveName(MStatus* ReturnStatus = 0) const;
+    EditType editType(MStatus* ReturnStatus = 0) const override;
+    static const char* className();
+
+    // The kit's own: makes an edit the iterator would otherwise hand over.
+    MFcurveEdit(const MObject& fcurve);
+
+private:
+    MFcurveEdit(const void* edit, bool loaded);
+    MObject fcurve_;
+};
