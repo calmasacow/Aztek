@@ -331,6 +331,19 @@ BUILTIN(MPxSurfaceShape, nodeBoundingBoxSize, "boundingBoxSize")
 
 MPxTransform::MPxTransform() : baseTransformationMatrix(0), limitEnabled_(), limitValues_() {}
 MPxTransform::MPxTransform(MPxTransformationMatrix* tm) : baseTransformationMatrix(tm), limitEnabled_(), limitValues_() {}
+
+MPxTransformPreRotation::MPxTransformPreRotation() : MPxTransform(), preRotation_() {}
+MPxTransformPreRotation::MPxTransformPreRotation(const MPxTransformPreRotation& other)
+    : MPxTransform(other), preRotation_(other.preRotation_) {}
+MPxTransformPreRotation& MPxTransformPreRotation::operator=(const MPxTransformPreRotation& other) {
+    MPxTransform::operator=(other);
+    preRotation_ = other.preRotation_;
+    return *this;
+}
+MPxTransformPreRotation::~MPxTransformPreRotation() {}
+MQuaternion MPxTransformPreRotation::getPreRotation() const { return preRotation_; }
+void MPxTransformPreRotation::setPreRotation(const MQuaternion& preRotation) { preRotation_ = preRotation; }
+MQuaternion MPxTransform::getPreRotation() const { return MQuaternion(); }
 MPxTransform::~MPxTransform() { delete baseTransformationMatrix; }
 MPxNode::Type MPxTransform::type() const { return kTransformNode; }
 void MPxTransform::postConstructor() {}

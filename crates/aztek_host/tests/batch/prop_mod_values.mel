@@ -1,0 +1,18 @@
+source propModValues;
+string $curve = `propModAnimCurveBuild("")`;
+if ($curve == "") error "Anim curve not built";
+propModAnimCurveSet "curveA";
+propModAnimCurveParamSet "curveB";
+propModDirCheckToVec 0 1;
+propModDirCheckToVec 1 1;
+propModLinearDistToSlope 2.0;
+propModLinearParamCutoff 0 4.0;
+propModLinearParamCutoff 1 8.0;
+propModPowerCutoff 0 12.0;
+propModPowerCutoff 1 16.0;
+propModNurbsCurveSet "curveN";
+propModDimmer 1;
+propModDimmer 9;
+propModValues "ctx";
+if (`optionVar -query propModDirection` != "1,1,0") error "Direction not recorded";
+if (`optionVar -query propModLinearParamCutoff` != "4,8") error "Linear cutoff not recorded";
