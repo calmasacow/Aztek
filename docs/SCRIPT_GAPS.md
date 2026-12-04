@@ -459,3 +459,5 @@ the script uses it.
 - cleanUpScene: cleanUp_EnableProgressReporting: the host has no progress bar for Optimize Scene Size; the reporting flag and the summary list are kept instead
 - performPrecompExport: performPrecompExport: the host has no precomp format or render-pass registry; the checked layers, passes and cameras are written as a plain text manifest
 - performPrecompExport: precompExportUpdatePermanentScriptJob, updateLayerChangePrecompExportScriptJobs: the host has no render-layer change event; the script job watches the current renderer instead
+- dynSetOptionVars: setParticleInstancerOptionVars: the host has no particle instancer command; the menu values and optionVars stand in
+- dynSetOptionVars: setParticleRenderCacheOptionVars: the host has no particle render cache command; the cache directory and switches are kept in optionVars

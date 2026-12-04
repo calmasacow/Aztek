@@ -5966,3 +5966,8 @@ scenes: the same picture but for line edges.
   for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no precomp format, render-pass registry or render-layer
   change event, so the export writes a text manifest and the job watches the current renderer. Unchecked against the
   reference.
+- 04/12/2026: dynSetOptionVars (22 procedures): reading the Dynamics option-box controls back into the optionVars
+  performDynamics uses, and the factory values. The field, emitter, collision, goal, rigid (active and passive), soft,
+  nSoft, constraint, spring, particle instancer and render-cache forms and the dispatcher are here. 20 procedures are
+  done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no particle instancer or particle
+  render cache command, so those controls keep their state in optionVars. Unchecked against the reference.
