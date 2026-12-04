@@ -326,6 +326,84 @@ private:
     unsigned int increment_ = 8;
 };
 
+// A URI in the RFC 3986 sense: scheme, authority (user info, host and port), path, query and fragment. Components are
+// kept as given; asString() joins them back in that order. Query pairs keep their order and repeats, and the default
+// separators are '=' between a key and value and '&' between pairs.
+class MURI {
+public:
+    MURI();
+    MURI(const MString& URI);
+    MURI(const MURI& other);
+    ~MURI();
+    MURI& operator=(const MURI& rhs);
+    MURI& operator=(const MString& URI);
+    bool operator==(const MURI& rhs) const;
+    bool operator!=(const MURI& rhs) const;
+    MStatus copy(const MURI& other);
+    MStatus setURI(const MString& URI);
+    MStatus setScheme(const MString& scheme);
+    MStatus setPath(const MString& path);
+    MStatus setFragment(const MString& fragment);
+    MStatus setFileName(const MString& fileName);
+    MStatus setDirectory(const MString& directory);
+    MStatus setAuthority(const MString& authority);
+    MStatus setUserInfo(const MString& userInfo);
+    MStatus setUserName(const MString& userName);
+    MStatus setPassword(const MString& password);
+    MStatus setHost(const MString& host);
+    MStatus setPort(int port);
+    MStatus addQueryItem(const MString& key, const MString& value);
+    MStatus setQueryDelimiters(char valueDelimiter, char pairDelimiter);
+    MString asString() const;
+    MString getScheme() const;
+    MString getPath() const;
+    MString getFragment() const;
+    MString getFileName(bool includeExtension = true) const;
+    MString getDirectory() const;
+    MString getAuthority() const;
+    MString getUserInfo() const;
+    MString getUserName() const;
+    MString getPassword() const;
+    MString getHost() const;
+    int getPort() const;
+    MStringArray getAllQueryItemKeys() const;
+    MString getQueryItemValue(const MString& key) const;
+    MStringArray getAllQueryItemValues(const MString& key) const;
+    char getQueryValueDelimiter() const;
+    char getQueryPairDelimiter() const;
+    MStatus removeQueryItem(const MString& key);
+    MStatus removeAllQueryItems(const MString& key);
+    bool isEmpty() const;
+    bool isValid() const;
+    MStatus clear();
+    static bool isValidURI(const MString& URI);
+    static const char* className();
+
+private:
+    struct QueryItem {
+        std::string key;
+        std::string value;
+        bool hasValue = false;
+    };
+    void parse(const std::string& uri);
+
+    std::string scheme_;
+    std::string userName_;
+    std::string password_;
+    std::string host_;
+    int port_ = -1;
+    std::string path_;
+    std::vector<QueryItem> query_;
+    std::string fragment_;
+    bool hasAuthority_ = false;
+    bool hasQuery_ = false;
+    bool hasFragment_ = false;
+    bool hasPassword_ = false;
+    bool authorityValid_ = true;
+    char valueDelimiter_ = '=';
+    char pairDelimiter_ = '&';
+};
+
 std::ostream& operator<<(std::ostream& os, const MIntArray& a);
 std::ostream& operator<<(std::ostream& os, const MDoubleArray& a);
 
