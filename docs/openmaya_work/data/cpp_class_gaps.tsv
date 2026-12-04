@@ -221,7 +221,7 @@ MPxMultiPolyTweakUVCommand	missing class	6	0	6	(whole class)		6	6
 MPxNode	present	49	25	26	getInternalValue; setInternalValue; internalArrayCount; copyInternalData; legalConnection; legalDisconnection; preEvaluation; postEvaluation; getCacheSetup; configCache; transformInvalidationRange; hasInvalidationRangeTransformation; dependsOn; shouldSave; passThroughToOne; passThroughToMany; isTrackingTopology; getFilesToArchive; getExternalContent; addExternalContentForFileAttr; setExternalContentForFileAttr; setExternalContent; _setMPSafe; _forceCache; getInternalValueInContext; setInternalValueInContext		51	30
 MPxObjectSet	missing class	5	0	5	(whole class)		5	5
 MPxPolyTrg	present	7	7	0		7	0
-MPxPolyTweakUVCommand	missing class	5	0	5	(whole class)		5	5
+MPxPolyTweakUVCommand	present	5	5	0		5	0
 MPxRepresentation	present	8	8	0		8	0
 MPxSurfaceShape	present	41	46	18	evalNodeAffectsDrawDb; convertToTweakNodePlug; weightedTransformUsing; weightedTweakUsing; vertexOffsetDirection; newControlPointComponent; matchComponent; renderGroupComponentType; canMakeLive; closestPoint; pointAtParm; geometryIteratorSetup; acceptsGeometryIterator; activeComponents; hasActiveComponents; isRenderable; setRenderable; getWorldMatrix		44	22
 MPxTopologyEvaluator	missing class	9	0	9	(whole class)		9	9

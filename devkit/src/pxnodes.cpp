@@ -788,6 +788,16 @@ bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     return (bits_ & o.bits_) != 0;
 }
 
+MPxPolyTweakUVCommand::MPxPolyTweakUVCommand() {}
+MPxPolyTweakUVCommand::~MPxPolyTweakUVCommand() {}
+MStatus MPxPolyTweakUVCommand::parseSyntax(MArgDatabase&) { return MS::kSuccess; }
+MStatus MPxPolyTweakUVCommand::getTweakedUVs(const MObject&, MIntArray&, MFloatArray&, MFloatArray&) { return MS::kNotImplemented; }
+MSyntax MPxPolyTweakUVCommand::newSyntax() { return MSyntax(); }
+MStatus MPxPolyTweakUVCommand::doIt(const MArgList&) { return MS::kSuccess; }
+MStatus MPxPolyTweakUVCommand::undoIt() { return MS::kSuccess; }
+MStatus MPxPolyTweakUVCommand::redoIt() { return MS::kSuccess; }
+bool MPxPolyTweakUVCommand::isUndoable() const { return false; }
+
 MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::~MPxMaterialInformation() {}
