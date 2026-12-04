@@ -242,7 +242,7 @@ MStatus	present	13	14	3	pAPIerror; set; setSuccess		18	3
 MStreamUtils	missing class	12	0	12	(whole class)		12	12
 MString	present	40	46	2	setUTF8; setWChar		69	5
 MStringArray	present	20	18	0			29	2
-MStringResource	missing class	4	0	4	(whole class)		4	4
+MStringResource	present	4	4	0			4	0
 MStringResourceId	present	5	5	0		7	0
 MSyntax	present	18	31	0			20	1
 MTemplateAction< ActionClass, CommandName, CommandSyntax >	missing class	5	0	5	(whole class)		5	5

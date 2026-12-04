@@ -839,6 +839,53 @@ bool MStringResourceId::operator==(const MStringResourceId& other) const {
 }
 bool MStringResourceId::operator!=(const MStringResourceId& other) const { return !(*this == other); }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// MStringResource
+
+namespace {
+
+typedef std::map<std::string, std::string> StringResourceTable;
+
+StringResourceTable& stringResources() {
+    static StringResourceTable table;
+    return table;
+}
+
+std::mutex& stringResourceMutex() {
+    static std::mutex mutex;
+    return mutex;
+}
+
+} // namespace
+
+MStringResource::MStringResource() {}
+MStringResource::~MStringResource() {}
+
+MStatus MStringResource::registerString(const MStringResourceId& id) {
+    const std::string key = id.pluginId_ + '\n' + id.keyString_;
+    std::lock_guard<std::mutex> lock(stringResourceMutex());
+    stringResources()[key] = id.defaultValue_;
+    return MS::kSuccess;
+}
+
+const MString MStringResource::getString(const MStringResourceId& id, MStatus& status) {
+    const std::string key = id.pluginId_ + '\n' + id.keyString_;
+    std::string text;
+    {
+        std::lock_guard<std::mutex> lock(stringResourceMutex());
+        StringResourceTable& table = stringResources();
+        StringResourceTable::const_iterator found = table.find(key);
+        if (found != table.end()) text = found->second;
+    }
+    if (text.empty()) {
+        status = MS::kFailure;
+        status.setErrorString(MString("String resource not found"));
+        return MString();
+    }
+    status = MS::kSuccess;
+    return MString(text.c_str());
+}
+
 MString MStringArray::operator[](unsigned int index) const {
     return index < length() ? v_[index] : MString();
 }
