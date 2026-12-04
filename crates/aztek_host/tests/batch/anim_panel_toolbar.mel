@@ -1,0 +1,9 @@
+source animPanelCreateEditorToolbarItems;
+window toolbarBatchWin;
+formLayout toolbarBatchForm;
+string $items[] = animPanelCreateEditorToolbarItems();
+if (size($items) != 3) error "Wrong button count";
+flowLayout toolbarBatchFlow;
+animPanelAttachEditorToolbarItems $items "toolbarBatchForm" "toolbarBatchFlow";
+if (!`control -exists getGraphEditorButton`) error "Graph button missing";
+deleteUI -window toolbarBatchWin;
