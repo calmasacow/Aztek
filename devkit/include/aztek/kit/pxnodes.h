@@ -6,6 +6,19 @@
 
 class MPxEditData;
 
+// The registry of cache rule filters usable by cacheEvaluator rules.
+class MCacheConfigRuleRegistry {
+public:
+    static MStatus registerFilter(const MString& filterName, MCreateCacheConfigRuleFilterFunction creatorFunction);
+    static MStatus unregisterFilter(const MString& filterName);
+    static const char* className();
+    static void setRegisteringCallableScript();
+    static bool registeringCallableScript();
+
+private:
+    static bool registeringCallableScript_;
+};
+
 // A camera set node: the list of camera layers and their per-layer settings.
 class MPxCameraSet : public MPxNode {
 public:
