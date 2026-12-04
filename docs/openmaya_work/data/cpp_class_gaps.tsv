@@ -1,5 +1,5 @@
 class	status	ref_methods	kit_methods	missing_count	missing_methods	signature_mismatches	ref_overloads	unmatched_overloads
-MAddRemoveAttrEdit	missing class	6	0	6	(whole class)		6	6
+MAddRemoveAttrEdit	present	6	7	0			6	0
 MAngle	present	20	17	3	internalToUI; uiToInternal; setInternalUnit	as(ref 2/kit 1); asUnits(ref 2/kit 1)	22	7
 MArgDatabase	present	6	32	0			23	1
 MArgList	present	21	23	1	get		42	14
@@ -24,14 +24,14 @@ MCameraSetMessage	present	3	3	0		3	0
 MColor	present	16	15	5	operator(); operator*=; operator/=; operator+=; set		31	10
 MColorArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
 MCommandMessage	present	5	5	0		5	0
-MCommandResult	missing class	6	0	6	(whole class)		16	16
+MCommandResult	present	6	8	0			16	0
 MCommonSystemUtils	present	4	4	0			5	0
 MComputation	missing class	12	0	12	(whole class)		12	12
 MConditionMessage	present	4	4	0		4	0
-MConnectDisconnectAttrEdit	missing class	7	0	7	(whole class)		7	7
+MConnectDisconnectAttrEdit	present	7	8	0			7	0
 MContainerMessage	present	3	3	0		3	0
 MCurveAttribute	missing class	19	0	19	(whole class)		22	22
-MCustomEvaluatorClusterNode	missing class	7	0	7	(whole class)		7	7
+MCustomEvaluatorClusterNode	present	7	12	0			7	0
 MDAGDrawOverrideInfo	missing class	0	0	0	(whole class)		0	0
 MDGContext	present	9	6	3	operator=; makeCurrent; current		11	5
 MDGContextGuard	present	2	2	0			2	0
@@ -45,15 +45,15 @@ MDataBlock	present	11	10	1	setContext		17	4
 MDataHandle	present	96	76	25	typeId; attribute; asAddr; asDouble4; asNurbsSurface; asSubdSurface; asNurbsSurfaceTransformed; asSubdSurfaceTransformed; set4Double; setMObject; setMPxData; asGenericBool; asGenericChar; asGenericFloat; asGenericShort; asGenericInt; asGenericInt64; setGenericBool; setGenericChar; setGenericDouble; setGenericFloat; setGenericShort; setGenericInt; setGenericInt64; datablock		122	26
 MDistance	present	24	18	6	asYards; asMiles; asKilometers; internalToUI; uiToInternal; setInternalUnit	as(ref 2/kit 1); asUnits(ref 2/kit 1)	26	10
 MDoubleArray	missing class	20	0	20	(whole class)		29	29
-MEdit	missing class	10	0	10	(whole class)		10	10
+MEdit	present	10	10	0			10	0
 MEulerRotation	present	32	26	10	operator=; isZero; inverse; invertIt; boundIt; alternateSolution; setToAlternateSolution; setToClosestSolution; closestCut; setToClosestCut		53	22
-MEvaluationGraph	missing class	6	0	6	(whole class)		6	6
+MEvaluationGraph	present	6	13	0			6	0
 MEvaluationManager	missing class	4	0	4	(whole class)		4	4
 MEvaluationNode	present	15	3	10	parentCount; parent; childCount; child; iterator; dirtyPlug; datablock; connect; skipEvaluation; skippingEvaluation	MEvaluationNode(ref 1/kit 0)	15	13
-MEvaluationNodeIterator	missing class	8	0	8	(whole class)		9	9
+MEvaluationNodeIterator	present	8	9	0		9	0
 MEventMessage	present	3	14	0			3	0
 MExternalContentInfoTable	missing class	7	0	7	(whole class)		12	12
-MExternalContentLocationTable	missing class	6	0	6	(whole class)		7	7
+MExternalContentLocationTable	present	6	6	0			7	0
 MFcurveEdit	missing class	4	0	4	(whole class)		4	4
 MFileIO	present	66	30	36	exportAnimFromReference; exportSelectedAnimFromReference; exportAnim; exportSelectedAnim; exportAsReference; getFiles; getReferenceConnectionsMade; getReferenceConnectionsBroken; mustRenameToSaveMsg; setMustRenameToSaveMsg; beforeOpenFilename; beforeImportFilename; beforeSaveFilename; beforeExportFilename; beforeReferenceFilename; beforeOpenUserFileTranslator; beforeImportUserFileTranslator; beforeSaveUserFileTranslator; beforeExportUserFileTranslator; beforeReferenceUserFileTranslator; exportType; setError; loadReference; loadReferenceByNode; unloadReference; unloadReferenceByNode; getReferenceFileByNode; cleanReference; saveReference; fileCurrentlyLoading; currentlyReadingFileVersion; latestMayaFileVersion; import; metadata; setMetadata; deleteMetadata		76	43
 MFileObject	present	31	26	7	pathCount; ithPath; ithFullName; setResolveMethod; resolveMethod; isAbsolutePath; getResolvedFullName		35	9
@@ -86,7 +86,7 @@ MFnDoubleArrayData	present	10	19	0			15	1
 MFnDoubleIndexedComponent	missing class	11	0	11	(whole class)		13	13
 MFnEnumAttribute	present	13	63	0			17	0
 MFnExpression	missing class	15	0	15	(whole class)		17	17
-MFnFalloffData	missing class	6	0	6	(whole class)		8	8
+MFnFalloffData	present	6	6	0			8	0
 MFnFloatArrayData	present	10	18	1	operator[]		15	3
 MFnFloatVectorArrayData	missing class	10	0	10	(whole class)		15	15
 MFnGenericAttribute	present	11	58	3	removeDataAccept; removeNumericDataAccept; removeAccept		17	5
@@ -96,7 +96,7 @@ MFnLambertShader	missing class	27	0	27	(whole class)		29	29
 MFnLatticeData	missing class	6	0	6	(whole class)		8	8
 MFnLayeredShader	missing class	17	0	17	(whole class)		19	19
 MFnLight	missing class	25	0	25	(whole class)		29	29
-MFnLightDataAttribute	missing class	8	0	8	(whole class)		10	10
+MFnLightDataAttribute	present	8	8	0		10	0
 MFnMatrixArrayData	missing class	10	0	10	(whole class)		15	15
 MFnMatrixAttribute	present	7	56	1	getDefault		11	2
 MFnMatrixData	present	9	18	0			14	1
@@ -109,7 +109,7 @@ MFnNumericAttribute	present	24	71	0			66	16
 MFnNumericData	present	26	35	0			44	0
 MFnNurbsCurve	present	43	48	0			50	26
 MFnNurbsCurveData	present	5	19	0			7	0
-MFnNurbsSurface	present	86	87	57	copy; getDataObject; cv; cvsInU; cvsInV; setCVs; setCV; isBezier; isUniform; isKnotU; isKnotV; isParamOnSurface; numNonZeroSpansInU; numNonZeroSpansInV; setKnotsInU; setKnotsInV; knotInU; knotInV; setKnotInU; setKnotInV; removeKnotInU; removeKnotInV; removeOneKnotInU; removeOneKnotInV; isFoldedOnBispan; distanceToPoint; tesselate; intersect; hasHistoryOnCreate; updateSurface; numRegions; isFlipNorm; numBoundaries; boundaryType; numEdges; edge; isPointInTrimmedRegion; getTrimBoundaries; trimWithBoundaries; projectCurve; trim; numPatches; numPatchesInU; numPatchesInV; numUVs; setUVs; getUVs; setUV; getUV; getPatchUV; getPatchUVs; getPatchUVid; assignUV; assignUVs; clearUVs; getAssignedUVs; getConnectedShaders	create(ref 10/kit 2,3,4)	94	63
+MFnNurbsSurface	present	86	91	53	copy; getDataObject; cv; cvsInU; cvsInV; setCVs; setCV; isBezier; isUniform; isParamOnSurface; numNonZeroSpansInU; numNonZeroSpansInV; setKnotsInU; setKnotsInV; setKnotInU; setKnotInV; removeKnotInU; removeKnotInV; removeOneKnotInU; removeOneKnotInV; isFoldedOnBispan; distanceToPoint; tesselate; intersect; hasHistoryOnCreate; updateSurface; numRegions; isFlipNorm; numBoundaries; boundaryType; numEdges; edge; isPointInTrimmedRegion; getTrimBoundaries; trimWithBoundaries; projectCurve; trim; numPatches; numPatchesInU; numPatchesInV; numUVs; setUVs; getUVs; setUV; getUV; getPatchUV; getPatchUVs; getPatchUVid; assignUV; assignUVs; clearUVs; getAssignedUVs; getConnectedShaders	create(ref 10/kit 2,3,4)	94	59
 MFnNurbsSurfaceData	present	5	5	0			7	0
 MFnPartition	missing class	8	0	8	(whole class)		10	10
 MFnPhongEShader	missing class	11	0	11	(whole class)		13	13
@@ -203,7 +203,7 @@ MPxCacheConfigRuleFilter	missing class	3	0	3	(whole class)		3	3
 MPxCacheFormat	present	37	37	0			37	0
 MPxCameraSet	missing class	4	0	4	(whole class)		4	4
 MPxCommand	present	26	26	2	setUndoable; getCurrentResult		44	8
-MPxComponentShape	missing class	7	0	7	(whole class)		8	8
+MPxComponentShape	present	7	8	0		8	0
 MPxCustomEvaluator	missing class	18	0	18	(whole class)		18	18
 MPxData	present	9	11	0			9	0
 MPxEditData	missing class	5	0	5	(whole class)		5	5
@@ -213,14 +213,14 @@ MPxGeometryData	missing class	12	0	12	(whole class)		14	14
 MPxGeometryIterator	missing class	21	0	21	(whole class)		22	22
 MPxImageFile	missing class	6	0	6	(whole class)		6	6
 MPxImagePlane	missing class	9	0	9	(whole class)		9	9
-MPxMaterialInformation	missing class	7	0	7	(whole class)		7	7
+MPxMaterialInformation	present	7	7	0		7	0
 MPxMayaAsciiFilter	missing class	6	0	6	(whole class)		6	6
 MPxMayaAsciiFilterOutput	missing class	1	0	1	(whole class)		1	1
 MPxMotionPathNode	missing class	11	0	11	(whole class)		11	11
 MPxMultiPolyTweakUVCommand	missing class	6	0	6	(whole class)		6	6
 MPxNode	present	49	25	26	getInternalValue; setInternalValue; internalArrayCount; copyInternalData; legalConnection; legalDisconnection; preEvaluation; postEvaluation; getCacheSetup; configCache; transformInvalidationRange; hasInvalidationRangeTransformation; dependsOn; shouldSave; passThroughToOne; passThroughToMany; isTrackingTopology; getFilesToArchive; getExternalContent; addExternalContentForFileAttr; setExternalContentForFileAttr; setExternalContent; _setMPSafe; _forceCache; getInternalValueInContext; setInternalValueInContext		51	30
 MPxObjectSet	missing class	5	0	5	(whole class)		5	5
-MPxPolyTrg	missing class	7	0	7	(whole class)		7	7
+MPxPolyTrg	present	7	7	0		7	0
 MPxPolyTweakUVCommand	missing class	5	0	5	(whole class)		5	5
 MPxRepresentation	missing class	8	0	8	(whole class)		8	8
 MPxSurfaceShape	present	41	46	18	evalNodeAffectsDrawDb; convertToTweakNodePlug; weightedTransformUsing; weightedTweakUsing; vertexOffsetDirection; newControlPointComponent; matchComponent; renderGroupComponentType; canMakeLive; closestPoint; pointAtParm; geometryIteratorSetup; acceptsGeometryIterator; activeComponents; hasActiveComponents; isRenderable; setRenderable; getWorldMatrix		44	22

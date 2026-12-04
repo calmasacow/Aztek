@@ -183,9 +183,9 @@ fn run_callbacks(c: &mut Core) {
         "fixOldVp2RenderingEnginePreference;", "onPreferredRendererChange;", "updatePreferredRendererSel;",
         "updateRenderLayerSystem;", "renderLayerSystem_PreferenceFromLabel \"Render Setup\";",
         "renderLayerSystem_LabelFromPreference 1;",
-        "onColorMgtEnabledCheckBoxChange;", "onColorMgtConfigFileEnableCheckBoxChange;",
+        "onColorMgtEnabledCheckBoxChange;",
         "onColorMgtOCIORulesEnabledCheckBoxChange;", "onColorMgtConfigFilePathTextFieldChange;",
-        "onColorMgtUserTransformPathTextFieldChange;", "onColorMgtConfigPathBrowse;",
+        "onColorMgtConfigPathBrowse;",
         "onColorMgtUserTransformPathBrowse;", "onColorMgtRenderingSpaceOptionMenuChange;",
         "onColorMgtPrefsViewOptionMenuChange;", "onColorMgtPrefsDisplayOptionMenuChange;",
         "onColorMgtPrefsViewTransformOptionMenuChange;", "colorMgtRemoveTransform \"Test\" \"renderingSpace\";",
@@ -204,9 +204,19 @@ fn run_callbacks(c: &mut Core) {
     ] {
         ok(c, call);
     }
-    // The colour management callbacks keep their state against the host's colour management defaults.
+    // OCIO v2 hides this field. Supply it explicitly to exercise the legacy callback.
+    ok(c, r#"if (!`textField -exists colorManagementUserTransformPathTextField`) textField colorManagementUserTransformPathTextField;"#);
+    ok(c, r#"textField -edit -text "transforms" colorManagementUserTransformPathTextField;"#);
+    ok(c, "onColorMgtUserTransformPathTextFieldChange;");
+    assert_eq!(ok(c, "optionVar -query prefCMUserTransformPath;"), json!("transforms"));
+
+    // The colour management callbacks also update the option variables.
     assert_eq!(ok(c, "optionVar -query prefCMEnabled;"), json!(1));
-    assert_eq!(ok(c, "optionVar -query prefCMConfigFileEnabled;"), json!(1));
+    for enabled in [1, 0] {
+        ok(c, &format!("checkBoxGrp -edit -value1 {enabled} colorManagementEnableConfigurationFileCheckBox;"));
+        ok(c, "onColorMgtConfigFileEnableCheckBoxChange;");
+        assert_eq!(ok(c, "optionVar -query prefCMConfigFileEnabled;"), json!(enabled));
+    }
     assert_eq!(ok(c, "optionVar -query animEdCadenceLineType;"), json!(3));
     assert_eq!(ok(c, "optionVar -query timeEditorGranularity;"), json!(10));
 }
