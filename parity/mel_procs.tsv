@@ -4628,23 +4628,23 @@ cMuscleWeightPruneUICB			cMuscleWeightPruneUI.mel	n/a	out of scope (CLAUDE.md): 
 cnctBumpProjNormal		string $nodeName	cnctBumpProjNormal.mel	missing	
 collapseEmptyNamespaces		string $namespaceName	namespaceEditCmd.mel	missing	
 collapseHwFogTab			createViewport20OptionsUI.mel	missing	
-collectionUI	string	string $parentFormLayout, string $hypershadeName	collectionUI.mel	missing	
-collectionUIAdvancedFilter	string	string $collectionUI	collectionUI.mel	missing	
-collectionUIDelete		string $collectionUI, int $alsoDeleteHypershade	collectionUI.mel	missing	
-collectionUIEnableFilter		string $collectionUI, int $enable	collectionUI.mel	missing	
-collectionUIFilter	string	string $collectionUI	collectionUI.mel	missing	
-collectionUIFilterControls	string[]	string $collectionUI	collectionUI.mel	missing	
-collectionUIHypershadeName	string	string $collectionUI	collectionUI.mel	missing	
-collectionUIIsManaged	int	string $collectionUI	collectionUI.mel	missing	
-collectionUIManage		string $collectionUI, int $manage	collectionUI.mel	missing	
-collectionUIPopupMenuScript	string	string $collectionUI	collectionUI.mel	missing	
-collectionUIReverseOption	string	string $collectionUI	collectionUI.mel	missing	
-collectionUISetAdvancedFilter		string $collectionUI, string $filter, int $frameGraph, string $previousNodeSet[]	collectionUI.mel	missing	
-collectionUISetFilter		string $collectionUI, string $filter	collectionUI.mel	missing	
-collectionUISetFilterControls		string $collectionUI, string $filterBox, string $filterButton	collectionUI.mel	missing	
-collectionUISetPopupMenuScript		string $collectionUI, string $scriptName	collectionUI.mel	missing	
-collectionUISortOption	string	string $collectionUI	collectionUI.mel	missing	
-collectionUIViewOption	string	string $collectionUI	collectionUI.mel	missing	
+collectionUI	string	string $parentFormLayout, string $hypershadeName	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIAdvancedFilter	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIDelete		string $collectionUI, int $alsoDeleteHypershade	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIEnableFilter		string $collectionUI, int $enable	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIFilter	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIFilterControls	string[]	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIHypershadeName	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIIsManaged	int	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIManage		string $collectionUI, int $manage	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIPopupMenuScript	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIReverseOption	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUISetAdvancedFilter		string $collectionUI, string $filter, int $frameGraph, string $previousNodeSet[]	collectionUI.mel	partial	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs; the host has no collection attribute-filter engine; the advanced filter text and previous node set are stored and only the simple name filter is applied
+collectionUISetFilter		string $collectionUI, string $filter	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUISetFilterControls		string $collectionUI, string $filterBox, string $filterButton	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUISetPopupMenuScript		string $collectionUI, string $scriptName	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUISortOption	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIViewOption	string	string $collectionUI	collectionUI.mel	partial	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs; the host list control has no icon view; the view choice is stored and the list stays a text list
 collideMembrane			collideMembrane.mel	missing	
 colorIndexPicker		string $plugToSet, int $firstColorIndex, int $lastColorIndex, int $plugValueOffset, string $title, string $postCmd	colorIndexPicker.mel	missing	
 colorIndexPickerCancelPressed		string $window	colorIndexPicker.mel	missing	
@@ -8416,7 +8416,7 @@ hyperShadeBinSelect		string $binUIFullPath, string $gridLayout	hyperShadeBinsUI.
 hyperShadeBinsUI		string $parentForm	hyperShadeBinsUI.mel	missing	
 hyperShadeBinUIForm	string	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeBuildNEMenus		string $ned	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hypershadeCollectionUIName	string	string $hypershade	collectionUI.mel	missing	
+hypershadeCollectionUIName	string	string $hypershade	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
 hyperShadeCreateAndOrganizeFormName	string		hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeCreateBarForm	string	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeCreateEmptyNewBin		string $gridLayout	hyperShadeMultiBinOperationMenu.mel	missing	
@@ -9510,7 +9510,7 @@ lookThroughSelected	string	int $action, string $panelName	lookThroughSelected.me
 lookThroughSelectedCallback		string $panelName, string $parent, int $doIt	lookThroughSelected.mel	missing	
 lookThroughSelectedOptions		string $panelName	lookThroughSelected.mel	missing	
 lookThroughSelectedSetup		string $parent, int $forceFactorySettings	lookThroughSelected.mel	missing	
-lookupHypershadeName	string	string $collectionUI	collectionUI.mel	missing	
+lookupHypershadeName	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
 lookupTable		string $table[], string $columnLabels[]	lookupTable.mel	missing	
 lookupTableAddRow		string $lookupTable[], string $row[]	lookupTable.mel	missing	
 lookupTableEdit		string $lookupTable[], string $keyColumnLabel, string $keyValue, string $editColumnLabel, string $editValue	lookupTable.mel	missing	
@@ -12273,11 +12273,11 @@ registerMayaSoftwareRenderer			registerMayaSoftwareRenderer.mel	n/a	out of scope
 registerMenuWithMenuEditor	int	string $fileName, string $annotation	menuEditorSetup.mel	missing	
 registerPluginResource		string $pluginId, string $stringId, string $str	registerPluginResource.mel	missing	
 registerRepresentations			registerRepresentations.mel	missing	
-registerReverseOption		string $collectionUI, string $reverseOption	collectionUI.mel	missing	
-registerSortOption		string $collectionUI, string $sortOption	collectionUI.mel	missing	
+registerReverseOption		string $collectionUI, string $reverseOption	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+registerSortOption		string $collectionUI, string $sortOption	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
 registerSVGPath			typeInitPlugin.mel	missing	
 registerUpdateRendererUIProc		string $procName	supportRenderers.mel	done	scripts/others/supportRenderers.mel
-registerViewOption		string $collectionUI, string $viewOption	collectionUI.mel	missing	
+registerViewOption		string $collectionUI, string $viewOption	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
 registerVisorContentCallback		string $tab, string $visorContentCallback	visorPanel.mel	done	scripts/others/visorPanel.mel; crates/aztek_host/tests/procs_visor_panel.rs
 relationshipDisplayCallback		string $editor, string $parent	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 relationshipEditor		string $task, string $leftItemsArray[], string $rightItemsArray[]	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs

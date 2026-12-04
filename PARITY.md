@@ -5971,6 +5971,13 @@ scenes: the same picture but for line edges.
   nSoft, constraint, spring, particle instancer and render-cache forms and the dispatcher are here. 20 procedures are
   done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no particle instancer or particle
   render cache command, so those controls keep their state in optionVars. Unchecked against the reference.
+- 03/12/2026: collectionUI (22 procedures): the Hypershade collection browser. The list of object sets, its filter field
+  and button, the filter enable switch, the sort, reverse and view options, the advanced filter and previous node set,
+  the popup-menu script, the managed state, the Hypershade mapping, deletion and the collection UI lookups are here.
+  20 procedures are done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: there is no collection
+  attribute-filter engine (only the name filter is applied) and the list control has no icon view. Tests are
+  `crates/aztek_host/tests/procs_collection_ui.rs` and the batch script
+  `crates/aztek_host/tests/batch/collection_ui.mel`. Unchecked against the reference.
 - 03/12/2026: graphUI (22 procedures): the Hypershade work-area graph. The nodeEditor is made in the parent layout;
   selected nodes are added and removed, materials are graphed from the selection, and the upstream, downstream and both
   ways graphs are followed; previous and next graph history, the popup-menu script, the managed state, the Hypershade
