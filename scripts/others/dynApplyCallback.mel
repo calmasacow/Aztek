@@ -184,7 +184,11 @@ global proc doDynEmitCallback(string $parent, int $executeCmd, int $createNParti
     `_dynApplyReadControls($parent)`;
     if (!$executeCmd)
         return;
-    performDynamics 1 ($createNParticle ? "nEmitter" : "Emitter") 0;
+    // The option box's own layout says whether this is the Create or the Emit from Object form.
+    int $createFlag = 1;
+    if (`optionVar -exists dynCreateLayoutCreateFlag`)
+        $createFlag = `optionVar -query dynCreateLayoutCreateFlag`;
+    performDynamics $createFlag ($createNParticle ? "nEmitter" : "Emitter") 0;
 }
 
 global proc applyAirCallback(string $parent, int $executeCmd)

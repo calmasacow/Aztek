@@ -1,0 +1,86 @@
+// AEcameraTemplateCommon through the bundled script, with no display: the camera page, the field-of-view and film
+// back arithmetic, the clip, precomp and camera-count controls, the checks and the dimming callbacks.
+
+source AEcameraTemplateCommon;
+
+camera -n aeBatchCam;
+string $aeCamShape[] = `listRelatives -shapes aeBatchCam`;
+string $aeCam = $aeCamShape[0];
+global string $gAEcameraNode;
+$gAEcameraNode = $aeCam;
+
+AEcameraTemplateCommon $aeCam 0;
+AEcameraTemplateCommon $aeCam 1;
+
+window aeCameraBatchWin;
+columnLayout aeCameraBatchLayout;
+
+AEfovNew "AEfocalField" "AEangleField";
+if (!`control -exists AEfocalField`)
+    error "The focal length field was not made.";
+floatFieldGrp -edit -value 50 AEfocalField;
+AEadjustFocal "AEfocalField" "AEangleField" "";
+if (`getAttr ($aeCam + ".focalLength")` < 49.99 || `getAttr ($aeCam + ".focalLength")` > 50.01)
+    error "The focal length was not written.";
+floatFieldGrp -edit -value 60 AEangleField;
+AEadjustFOV "AEfocalField" "AEangleField" "";
+AEfovReplace "AEfocalField" "AEangleField";
+
+setAttr ($aeCam + ".horizontalFilmAperture") 1.5;
+setAttr ($aeCam + ".verticalFilmAperture") 1.0;
+AEcameraFilmAspectNew "horizontalFilmAperture" "verticalFilmAperture";
+float $aeAspect[] = `floatFieldGrp -query -value AEcameraFilmAspectField`;
+if ($aeAspect[0] < 1.49 || $aeAspect[0] > 1.51)
+    error "The film aspect ratio was not worked out.";
+AEcameraFilmAspectReplace "horizontalFilmAperture" "verticalFilmAperture";
+AEcameraFilmbackModified "horizontalFilmAperture" "verticalFilmAperture" "AEcameraFilmAspectField";
+
+setAttr ($aeCam + ".clippingPlanes") 1;
+AEcameraClipNew "clippingPlanes";
+AEcameraClipReplace "clippingPlanes";
+if (!`checkBox -query -value AEcameraClipCheck`)
+    error "The clipping planes check was not set.";
+
+AEcameraNodeCountNew "cameraNodeCount";
+AEcameraNodeCountReplace "cameraNodeCount";
+intFieldGrp -edit -value 3 AEcameraNodeCountField;
+AEchangeCameraNodeCount "aeBatchCam" "AEcameraNodeCountField";
+if (`optionVar -query AEcameraNodeCount_aeBatchCam` != 3)
+    error "The camera count was not kept.";
+
+AEcameraPrecompTemplateFilePathNew "precompTemplate";
+if (!`control -exists AEcameraPrecompField`)
+    error "The precomp field was not made.";
+if (`AEcameraPrecompTemplateFilePathCB "precompTemplate" "/tmp/precomp.mb" "mb"` != 1)
+    error "The precomp file was not set.";
+AEcameraPrecompTemplateFilePathReplace "precompTemplate";
+AEfileCameraPrecompTempBrowser "AEcameraPrecompTemplateFilePathCB";
+if (`optionVar -query ("AEcameraPrecomp_" + $aeCam)` != "/tmp/precomp.mb")
+    error "The precomp file was not kept.";
+
+AEcameraBackgroundColorNew "backgroundColor";
+AEcameraBackgroundColorReplace "backgroundColor";
+AEcameraDisplayGateMaskColorNew "gateMaskColor";
+AEcameraDisplayGateMaskColorReplace "gateMaskColor";
+AEcameraDisplayGateMaskOpacityNew "gateMaskOpacity";
+AEcameraDisplayGateMaskOpacityReplace "gateMaskOpacity";
+
+setAttr ($aeCam + ".orthographic") 1;
+setAttr ($aeCam + ".panZoomEnabled") 1;
+if (!`cameraCheckOrthographic $aeCam`)
+    error "The orthographic camera was not seen.";
+if (!`cameraCheckPanZoom $aeCam`)
+    error "The pan and zoom camera was not seen.";
+
+setAttr ($aeCam + ".depthOfField") 1;
+textField AEcameraDepthNameField;
+AEdepthTypeModified $aeCam;
+AEdgmModified $aeCam;
+AEdofModified $aeCam;
+AEtransBasedDepthModified $aeCam;
+dimFrustum $aeCam;
+dimShake $aeCam;
+dimShakeOverscan $aeCam;
+errAttrLocked ($aeCam + ".focalLength");
+
+deleteUI -window aeCameraBatchWin;

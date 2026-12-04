@@ -6454,19 +6454,13 @@ fn file_command(s: &mut Session, a: &Args) -> CmdResult {
         let Some(path) = path_arg else { fail!("file: -reference needs a path") };
         return crate::references::file_reference(s, a, &path);
     }
-    if let Some(t) = &type_flag {
-        // A file is read by what's in it; the type is what the next save writes.
-        let reading = ["open", "import", "reference"].iter().any(|f| a.bool(f));
-        let format = Format::of_type(t)?;
-        if !reading {
-            s.scene_type = Some(format);
-        }
+    let explicit_format = type_flag.as_deref().map(Format::of_type).transpose()?;
+    let transferring = ["open", "import", "save", "exportAll", "exportSelected"].iter().any(|f| a.bool(f));
+    if let Some(format) = explicit_format.filter(|_| !transferring) {
+        s.scene_type = Some(format);
     }
     let format_for = |s: &Session, path: &str| -> Format {
-        match s.scene_type {
-            Some(f) if extension(path).is_empty() || type_flag.is_some() => f,
-            _ => Format::of_path(path),
-        }
+        explicit_format.or_else(|| s.scene_type.filter(|_| extension(path).is_empty())).unwrap_or_else(|| Format::of_path(path))
     };
     // As the reference: a script has to say -force to throw changes away.
     if (a.bool("new") || a.bool("open")) && !a.bool("force") && s.is_modified() {
@@ -6544,7 +6538,7 @@ fn file_command(s: &mut Session, a: &Args) -> CmdResult {
     }
     if a.bool("save") {
         let Some(path) = path_arg.or_else(|| s.scene_path.clone()) else { fail!("file: the scene has no name; use file -rename first") };
-        let path = with_type_extension(&path, s.scene_type.map(Format::type_name));
+        let path = with_type_extension(&path, explicit_format.or(s.scene_type).map(Format::type_name));
         let format = format_for(s, &path);
         save_scene(s, &path, format).map_err(aztek_ops::CommandError::new)?;
         return Ok(json!(path));

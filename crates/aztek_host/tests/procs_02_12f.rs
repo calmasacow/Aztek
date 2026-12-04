@@ -204,9 +204,9 @@ fn run_callbacks(c: &mut Core) {
     ] {
         ok(c, call);
     }
-    // The colour management callbacks keep their state when the host has no colour service.
+    // The colour management callbacks keep their state against the host's colour management defaults.
     assert_eq!(ok(c, "optionVar -query prefCMEnabled;"), json!(1));
-    assert_eq!(ok(c, "optionVar -query prefCMConfigFileEnabled;"), json!(0));
+    assert_eq!(ok(c, "optionVar -query prefCMConfigFileEnabled;"), json!(1));
     assert_eq!(ok(c, "optionVar -query animEdCadenceLineType;"), json!(3));
     assert_eq!(ok(c, "optionVar -query timeEditorGranularity;"), json!(10));
 }
