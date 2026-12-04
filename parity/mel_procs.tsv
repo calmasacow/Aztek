@@ -6445,7 +6445,7 @@ dynSetGoalShelfCommand	string	string $theCmd	performDynamics.mel	done	scripts/ot
 dynSetMaxDist	string	string $theCmd, string $cmdArgs	performDynamics.mel	done	scripts/others/performDynamics.mel
 dynSetName	string	string $theCmd	performDynamics.mel	done	scripts/others/performDynamics.mel
 dynSetOffset		float $offset, string $nodeName, int $index	AEparticleCollisionNew.mel	missing	
-dynSetOptionControls		string $theCmd, string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+dynSetOptionControls		string $theCmd, string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 dynSetOptionVars		string $theCmd, int $setFactorySettings	dynSetOptionVars.mel	missing	
 dynSetResilience		float $resilience, string $nodeName, int $index	AEparticleCollisionNew.mel	missing	
 dynSetStatus		int $status, string $nodeName, int $index	AEdynObjectGoalWeightNew.mel	missing	
@@ -13047,9 +13047,9 @@ setActiveNucleusNode		string $node	getActiveNucleusNode.mel	missing
 setActiveRigidOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setActiveTabLabel		string $tabLayout	setActiveTabLabel.mel	missing	
 setAirCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
-setAirControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setAirControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setAirOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
-setAllDynamicAttributeOptionMenuGrp			dynSetOptionControls.mel	missing	
+setAllDynamicAttributeOptionMenuGrp			dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setAllMainWindowComponentsVisible		int $visible	setAllMainWindowComponentsVisible.mel	missing	
 setAnimationDetailsVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setArtAttrFilterLabel		string $label	setArtAttrFilterLabel.mel	done	scripts/others/setArtAttrFilterLabel.mel
@@ -13084,7 +13084,7 @@ setChannelsWidth		int $size	initChannels.mel	missing
 setCharacterObject		string $mayaNode, string $hikCharacterNode, int $pNodeCount, int $deletingBone	hikDefinitionUtils.mel	done	native command
 setClipChannelOffsets		int $toWhat, string $clipName, string $charName	AEanimClipTemplate.mel	missing	
 setClipEdTrackHeight		int $height	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
-setCollisionControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setCollisionControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setCollisionOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setColorProfileTypeAttrCB		string $menu, string $colorProfileTypeAttr	colorProfileProcedures.mel	missing	
 setColorSpaceAttrCB		string $menu, string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
@@ -13097,7 +13097,7 @@ setComponentPickMask		string $maskType, int $state	setComponentPickMask.mel	miss
 setComponentTagTestingPrefs		int $old	createPreferencesOptVars.mel	missing	
 setConePaintValue		int $slot, int $index, float $val, float $x, float $y, float $z, float $u, float $v, float $w, float $spX, float $spY, float $spZ	conePaint.mel	missing	
 setConstrainCmdString	string	int $numSelectedItems	performDynamics.mel	done	scripts/others/performDynamics.mel
-setConstrainControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setConstrainControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setConstrainedDragState		string $graphEd, int $stateNumber	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 setConstrainOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setConstraintRestPosition			setConstraintRestPosition.mel	done	native command
@@ -13142,13 +13142,13 @@ setDisplaySmoothness	int	int $smoothness	setDisplaySmoothness.mel	missing
 setDistanceThreshold		int $level, string $lodGroup	lodUtils.mel	missing	
 setDmapAttrs		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
 setDopeSheetOutlinerPaneSize		string $dopeSheetPaneLayout	dopeSheetPanel.mel	missing	
-setDragControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setDragControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setDragGravityCmdString	string	string $which, int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
 setDragOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setDrivenKeyNothingSelected	string		setDrivenKeyWindow.mel	missing	
 setDrivenKeyWindow		string $node, string $attr[]	setDrivenKeyWindow.mel	partial	scripts/others/setDrivenKeyWindow.mel: opens the native window; $node and $attr are not loaded into it
 setDynamicAttrbPaintValue		int $slot, int $index, float $val	dynamicAttrbPaint.mel	missing	
-setDynamicAttributeOptionMenuGrp		string $attributeName	dynSetOptionControls.mel	missing	
+setDynamicAttributeOptionMenuGrp		string $attributeName	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setDynamicConnection	int	string $itemName, int $clickedState	dynRelEditorPane.mel	missing	
 setDynPaintAutoSaveToolbox		int $state	dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setDynPaintModeToolbox		int $mode	dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -13162,7 +13162,7 @@ setEffectorRotatePinState		string $obj, int $pinRotate	loadFullBodyIKFunctions.m
 setEffectorTranslatePinState		string $obj, int $pinTranslate	loadFullBodyIKFunctions.mel	missing	
 setEmitterAttr		int $slot, int $index, float $val	emitterPaint.mel	missing	
 setEmitterCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
-setEmitterControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setEmitterControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setEmitterOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 SetEvaluationManagerHUDVisibility		int $newVisibleState	initHUDScriptsEvaluationManager.mel	missing	
 setEvaluationManagerModeDefaultDG			initHUDScriptsEvaluationManager.mel	missing	
@@ -13220,10 +13220,10 @@ setFullBodyIKKeysSetup		string $parent, int $forceFactorySettings	performSetFull
 setGameVertexCountVisibility		int $vis	gameVertexCountCreateUI.mel	missing	
 setGeometryPaintValue		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z, float $nx, float $ny, float $nz	geometryPaint.mel	missing	
 setGlobalView		string $globalView	showEditor.mel	done	scripts/others/showEditor.mel
-setGoalControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setGoalControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setGoalOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setGraphEditorOutlinerPaneSize		string $graphEdPaneLayout	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
-setGravityControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setGravityControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setGravityOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setHairPaintValue		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z	hairCurvePaint.mel	missing	
 setHelpLineVisible		int $visible	setHelpLineVisible.mel	missing	
@@ -13297,10 +13297,10 @@ setNClothPlayObjects		float $damp, int $ignoreGravity	relaxInitialState.mel	miss
 setNClothRestShape		string $target	setNClothRestShape.mel	missing	
 setNClothStartFromMesh			setNClothStartFromMesh.mel	missing	
 setNComponentMapType		string $attr, int $mapType	setNComponentMapType.mel	missing	
-setnEmitterControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setnEmitterControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setNewBoneFlexorJoint			setNewBoneFlexorJoint.mel	missing	
 setNewtonCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
-setNewtonControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setNewtonControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setNewtonOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setNodeDefaultsForOldPresets		string $node	setNodeDefaultsForOldPresets.mel	missing	
 setNodeKeysDAA		string $attr, string $object	dynAddAttrWin.mel	missing	
@@ -13312,7 +13312,7 @@ setNormalSize			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setNormalsSize		float $val	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 setNotesAttribute		string $nodeName, string $longAttrName, string $shortAttrName, string $attrType, string $newAttrValue	setNotesAttribute.mel	done	scripts/others/setNotesAttribute.mel
 setNotIntermediate		string $shard	includeShatterEffectsGlobals.mel	missing	
-setNSoftControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setNSoftControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setNSoftOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setNumChannelsAttr		string $menu, string $numChannelsAttr	AErenderPassTemplate.mel	missing	
 setNurbsPrimitiveAsToolExitOnComplete		int $state	initNurbsUI.mel	missing	
@@ -13331,10 +13331,10 @@ setParentToPassesTab			createMayaRenderPassTab.mel	done	scripts/others/createMay
 setParentToSoftwareTab			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setParticleCountVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setParticleInstancerCmdString	string		performDynamics.mel	done	scripts/others/performDynamics.mel
-setParticleInstancerControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setParticleInstancerControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	partial	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs; docs/SCRIPT_GAPS.md: the host has no particle instancer command; the controls and optionVars stand in
 setParticleInstancerOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setParticleRenderCacheCmdString	string	int $flag	performDynamics.mel	done	scripts/others/performDynamics.mel
-setParticleRenderCacheControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setParticleRenderCacheControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	partial	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs; docs/SCRIPT_GAPS.md: the host has no particle render cache command; the cache directory and switches are kept in optionVars
 setParticleRenderCacheOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setParticlesAttr		int $slot, int $index, float $val	emitterPaint.mel	missing	
 setPassIDAttr		string $menu, string $passIDAttr	AErenderPassTemplate.mel	missing	
@@ -13380,7 +13380,7 @@ setProxyTag		string $refNode, string $proxyTag	referenceEditorPanel.mel	done	scr
 setQuadDrawClearDots		int $clearDots	initAfter.mel	done	scripts/startup/initAfter.mel
 setQuickFieldMode		string $mode	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 setRadialCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
-setRadialControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setRadialControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setRadialOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setRadiusCallback		float $value	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 setRampAttributeFromOptionVar		string $node, string $rampAttr, string $optionVar	setRampAttributeFromOptionVar.mel	missing	
@@ -13406,7 +13406,7 @@ setRenderViewSaveMode		string $parent	saveImageOptBox.mel	missing
 setResampleFluidControls		string $parent, int $setFactorySettings	dynSetFluidOptionControls.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setResampleFluidOptionVars		int $setFactorySettings	dynSetFluidOptionVars.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setRigidCmdString	string		performDynamics.mel	done	scripts/others/performDynamics.mel
-setRigidControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setRigidControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setRigidKeyframe		int $type	setRigidKeyframe.mel	missing	
 setRigidOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setSceneTimecodeVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
@@ -13450,7 +13450,7 @@ setSmokeCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/per
 setSmokeControls		string $parent, int $setFactorySettings	dynSetClipEffectsOptionControls.mel	missing	
 setSmokeOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars.mel	missing	
 setSmoothSkinInfluence		string $name	setSmoothSkinInfluence.mel	missing	
-setSoftControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setSoftControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setSoftModFalloffMode		string $method	softModValues.mel	missing	
 setSoftModOptionVars		int $forceFactorySettings	performSoftMod.mel	done	scripts/others/performSoftMod.mel
 setSoftOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
@@ -13465,7 +13465,7 @@ setSoundDisplay		string $node, int $state	updateSoundMenu.mel	missing
 setSphereArrayPaintValue		int $slot, int $count, int $indices[], float $vals[], float $xyz[]	sphereArrayPaint.mel	missing	
 setSpherePaintValue		int $slot, int $index, float $val, float $x, float $y, float $z	spherePaint.mel	missing	
 setSpringCmdString	string		performDynamics.mel	done	scripts/others/performDynamics.mel
-setSpringControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setSpringControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setSpringOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setStampDensity		float $stampDensity	setStampDensity.mel	missing	
 setStartPosition		string $furDesc	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
@@ -13515,13 +13515,13 @@ setTRSResetPivotMode		int $mode	setTRSResetPivotMode.mel	missing
 setTRSSnapPivotOri		int $enable	setTRSSnapPivotOri.mel	done	scripts/others/setTRSSnapPivotOri.mel
 setTRSSnapPivotPos		int $enable	setTRSSnapPivotPos.mel	done	scripts/others/setTRSSnapPivotPos.mel
 setTurbulenceCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
-setTurbulenceControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setTurbulenceControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setTurbulenceOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setUIComponentStateCallback		string $componentName, string $callback	UIComponents.mel	done	scripts/startup/UIComponents.mel
 setUIComponentVisibility		string $name, int $visible	UIComponents.mel	done	scripts/startup/UIComponents.mel
 setUIComponentWorkArea		string $name, string $workArea	UIComponents.mel	done	scripts/startup/UIComponents.mel
 setUniformCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
-setUniformControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setUniformControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setUniformOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setupActiveFluidPBCaches			doFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setupActiveHairPBCaches			doHairDiskCache.mel	missing	
@@ -13557,10 +13557,10 @@ setViewNameStrAttrCB		string $viewNameStrAttr, string $menu	colorSpaceProcedures
 setViewNameUsedAttrCB		string $menu, string $viewNameUsedAttr	colorSpaceProcedures.mel	missing	
 setViewportRendererVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setVolumeAxisCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
-setVolumeAxisControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setVolumeAxisControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setVolumeAxisOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setVortexCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
-setVortexControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	missing	
+setVortexControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setVortexOptionVars		int $setFactorySettings	dynSetOptionVars.mel	missing	
 setWalkModeVisibility		int $walkModeHudState	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setWireframeOnShadedOption		int $val, string $editor	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
