@@ -6124,3 +6124,9 @@ scenes: the same picture but for line edges.
   the note is placed and whether it is parented. The Create menu has no Annotation item yet.
 - 04/12/2026: `aliasAttr name node.attr` keeps the plug by its long name (`translateX`, `weight[1]`) and replaces an
   alias the plug already had, so a plug has one alias, as in the reference. Tests: `crates/aztek_scene/tests/core_cmds.rs`.
+- 04/12/2026: blendShapeDeleteInBetweenTarget (an in-between item of a target, by item index), blendShapeChangeInBetweenWeight
+  (an in-between moved to another weight, its shape kept) and blendShapeDuplicateTarget (a copy of a target with its
+  in-betweens and point weights at the next free index, named after the original with a number). Tests:
+  `crates/aztek_host/tests/procs_04_12_blend_items.rs`. Not checked against the reference: the duplicate's name, and
+  that changing a weight onto one an in-between already holds replaces it here; `getAttr -mi` on
+  `inputTarget[0].inputTargetGroup[i].inputTargetItem` does not list items here, so scripts cannot check first.

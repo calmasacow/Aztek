@@ -3424,17 +3424,17 @@ BlendShapeAddTargetCallback		string $parent, int $doIt	performTargetShapeAdd.mel
 BlendShapeAddTargetSetup		string $parent, int $forceFactorySettings	performTargetShapeAdd.mel	missing	
 blendShapeCallback		string $parent, int $doIt	performBlendShape.mel	done	scripts/others/performBlendShape.mel
 blendShapeCanAddAsTarget	int	string $node	blendShapeCanAddAsTarget.mel	done	scripts/others/blendShapeCanAddAsTarget.mel
-blendShapeChangeInBetweenWeight	int	string $bs, int $targetIndex, float $oldIbWeight, float $newIbWeight	blendShapeChangeInBetweenWeight.mel	missing	
+blendShapeChangeInBetweenWeight	int	string $bs, int $targetIndex, float $oldIbWeight, float $newIbWeight	blendShapeChangeInBetweenWeight.mel	done	scripts/others/blendShapeChangeInBetweenWeight.mel; crates/aztek_host/tests/procs_04_12_blend_items.rs
 blendShapeCreateBlendShapeGroup		string $bsdsAndBsdGroups[]	blendShapeCreateBlendShapeGroup.mel	missing	
 blendShapeCreateEmptyDirectory	int	string $bsdName, int $tgtIndex	blendShapeCreateEmptyDirectory.mel	missing	
 blendShapeCreateGroupForSelected			blendShapeCreateGroupForSelected.mel	missing	
 blendShapeCreateTargetGroup	int	string $targetsAndTargetGroups[]	blendShapeCreateTargetGroup.mel	missing	
 blendShapeDeleteCurveWindow			blendShapeDeleteCurveWindow.mel	missing	
-blendShapeDeleteInBetweenTarget		string $bsn, int $heroTargetIndex, int $inBetweenTargetIndex	blendShapeDeleteInBetweenTarget.mel	missing	
+blendShapeDeleteInBetweenTarget		string $bsn, int $heroTargetIndex, int $inBetweenTargetIndex	blendShapeDeleteInBetweenTarget.mel	done	scripts/others/blendShapeDeleteInBetweenTarget.mel; crates/aztek_host/tests/procs_04_12_blend_items.rs
 blendShapeDeleteTarget		string $cmd	blendShapeDeleteTarget.mel	missing	
 blendShapeDeleteTargetGroup	int	string $bsn, int $inTgtGrp	blendShapeDeleteTargetGroup.mel	missing	
 blendShapeDuplicateIBTarget	int	string $bs, int $targetIndex, int $inbetweenIndex, int $newTargetIndex	blendShapeDuplicateTarget.mel	missing	
-blendShapeDuplicateTarget	int	string $bs, int $targetIndex	blendShapeDuplicateTarget.mel	missing	
+blendShapeDuplicateTarget	int	string $bs, int $targetIndex	blendShapeDuplicateTarget.mel	done	scripts/others/blendShapeDuplicateTarget.mel; crates/aztek_host/tests/procs_04_12_blend_items.rs
 blendShapeEditorDuplicateTargets			blendShapeEditorDuplicateTargets.mel	missing	
 blendShapeEditorMergeTarget			blendShapeEditorMergeTarget.mel	missing	
 blendShapeEditorSelectedAncestor	int	string $bsdName, int $tgtIndex, string $selectedTargets[]	getShapeEditorTreeviewSelection.mel	missing	

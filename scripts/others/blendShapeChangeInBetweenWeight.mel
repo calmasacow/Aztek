@@ -1,0 +1,20 @@
+// blendShapeChangeInBetweenWeight: moves the in-between of target $targetIndex of blend shape $bs that sits at weight
+// $oldIbWeight to weight $newIbWeight, keeping its shape. An in-between already at the new weight is replaced.
+// Nothing changes when either weight is the full target's (1) or the rest (0).
+
+global proc blendShapeChangeInBetweenWeight(string $bs, int $targetIndex, float $oldIbWeight, float $newIbWeight)
+{
+    if (!`objExists $bs` || `nodeType $bs` != "blendShape")
+        error ("No blend shape named \"" + $bs + "\".");
+    int $old = 5000 + (int)floor($oldIbWeight * 1000.0 + 0.5);
+    int $new = 5000 + (int)floor($newIbWeight * 1000.0 + 0.5);
+    if ($old == $new)
+        return;
+    if ($old == 6000 || $new == 6000 || $old <= 5000 || $new <= 5000 || $old > 6000 || $new > 6000) {
+        warning "Only an in-between's weight can change, to a weight between 0 and 1.";
+        return;
+    }
+    // Fails when the target has no in-between at the old weight.
+    evalEcho ("blendShape -edit -copyInBetweenDelta 0 " + $targetIndex + " " + $old + " " + $new + " " + $bs);
+    blendShapeDeleteInBetweenTarget($bs, $targetIndex, $old);
+}
