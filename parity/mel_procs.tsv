@@ -2643,8 +2643,8 @@ animLayersExport		string $layers[], int $branch	layerEditor.mel	partial	scripts/
 animLayerSoloCallBack		string $item, int $buttonState	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 animLayersSaveExportClbc		string $file, string $type	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 animLayerWarnNonEmptyAccChange		string $layers[]	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
-animPanelAttachEditorToolbarItems		string $controls[], string $formLayout, string $flowLayout	animPanelCreateEditorToolbarItems.mel	missing	
-animPanelCreateEditorToolbarItems	string[]		animPanelCreateEditorToolbarItems.mel	missing	
+animPanelAttachEditorToolbarItems		string $controls[], string $formLayout, string $flowLayout	animPanelCreateEditorToolbarItems.mel	done	scripts/others/animPanelCreateEditorToolbarItems.mel; crates/aztek_host/tests/procs_anim_panel_toolbar.rs
+animPanelCreateEditorToolbarItems	string[]		animPanelCreateEditorToolbarItems.mel	done	scripts/others/animPanelCreateEditorToolbarItems.mel; crates/aztek_host/tests/procs_anim_panel_toolbar.rs
 animPerf	float		animPerf.mel	missing	
 animPerfcv	float		animPerf.mel	missing	
 animSweep	int	float $minTime, float $maxTime, int $ts, float $by, int $hist, int $deg, int $uniform, int $close, int $poly	animSweep.mel	missing	

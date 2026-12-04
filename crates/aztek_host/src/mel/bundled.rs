@@ -39,6 +39,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/allCharacterClips.mel", include_str!("../../../../scripts/others/allCharacterClips.mel")),
     ("others/allCharacterPoses.mel", include_str!("../../../../scripts/others/allCharacterPoses.mel")),
     ("others/allViewFit.mel", include_str!("../../../../scripts/others/allViewFit.mel")),
+    ("others/animPanelCreateEditorToolbarItems.mel", include_str!("../../../../scripts/others/animPanelCreateEditorToolbarItems.mel")),
     ("others/annotateLocator.mel", include_str!("../../../../scripts/others/annotateLocator.mel")),
     ("others/annotateNode.mel", include_str!("../../../../scripts/others/annotateNode.mel")),
     ("others/applicationName.mel", include_str!("../../../../scripts/others/applicationName.mel")),
