@@ -50,7 +50,7 @@ MEulerRotation	present	32	26	10	operator=; isZero; inverse; invertIt; boundIt; a
 MEvaluationGraph	missing class	6	0	6	(whole class)		6	6
 MEvaluationManager	missing class	4	0	4	(whole class)		4	4
 MEvaluationNode	present	15	3	10	parentCount; parent; childCount; child; iterator; dirtyPlug; datablock; connect; skipEvaluation; skippingEvaluation	MEvaluationNode(ref 1/kit 0)	15	13
-MEvaluationNodeIterator	missing class	8	0	8	(whole class)		9	9
+MEvaluationNodeIterator	present	8	9	0		9	0
 MEventMessage	present	3	14	0			3	0
 MExternalContentInfoTable	missing class	7	0	7	(whole class)		12	12
 MExternalContentLocationTable	missing class	6	0	6	(whole class)		7	7

@@ -14,6 +14,22 @@ bool MEvaluationNode::dirtyPlugExists(const MObject&, MStatus* st) const {
     return true;
 }
 
+MEvaluationNodeIterator::~MEvaluationNodeIterator() {}
+MEvaluationNodeIterator::MEvaluationNodeIterator(const MEvaluationNode& node, MStatus* st) : node_(&node), done_(true) {
+    if (st) *st = MS::kSuccess;
+}
+MEvaluationNodeIterator::MEvaluationNodeIterator(const MEvaluationNodeIterator& it) : node_(it.node_), done_(it.done_) {}
+MEvaluationNodeIterator& MEvaluationNodeIterator::operator=(MEvaluationNodeIterator& it) {
+    node_ = it.node_;
+    done_ = it.done_;
+    return *this;
+}
+MPlug MEvaluationNodeIterator::plug() { return MPlug(); }
+bool MEvaluationNodeIterator::isDone() const { return done_; }
+void MEvaluationNodeIterator::next() { done_ = true; }
+void MEvaluationNodeIterator::reset() { done_ = true; }
+const char* MEvaluationNodeIterator::className() { return "MEvaluationNodeIterator"; }
+
 MAutoCLMem::MAutoCLMem() : mem_(0) {}
 void MAutoCLMem::attach(cl_mem m) { mem_ = m; }
 void MAutoCLMem::reset() { mem_ = 0; }
