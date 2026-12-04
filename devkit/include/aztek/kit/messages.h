@@ -353,3 +353,19 @@ public:
     static void getEventNames(MStringArray& names);
     static const char* className() { return "MEventMessage"; }
 };
+
+// Command, command-output and procedure messages. The kit has no command-message event to send, so a registered
+// callback keeps a valid id that can be removed but is not called.
+class MCommandMessage : public MMessage {
+public:
+    enum MessageType { kHistory, kDisplay, kInfo, kWarning, kError, kResult, kStackTrace };
+    enum MProcType { kMELProc = 0, kMELCommand };
+    typedef void (*MMessageFunction)(const MString& message, MCommandMessage::MessageType messageType, void* clientData);
+    typedef void (*MMessageFilterFunction)(const MString& message, MCommandMessage::MessageType messageType, bool& filterOutput, void* clientData);
+
+    static MCallbackId addCommandCallback(MMessage::MStringFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addCommandOutputCallback(MMessageFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addCommandOutputFilterCallback(MMessageFilterFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addProcCallback(MMessage::MStringIntBoolIntFunction func, void* clientData, MStatus* status);
+    static const char* className() { return "MCommandMessage"; }
+};
