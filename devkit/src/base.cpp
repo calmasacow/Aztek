@@ -1086,3 +1086,27 @@ double MDistance::asFeet() const { return as(kFeet); }
 MDistance::Unit MDistance::uiUnit() { return kCentimeters; }
 MStatus MDistance::setUIUnit(Unit u) { return u == kCentimeters ? MStatus(MS::kSuccess) : MStatus(MS::kNotImplemented); }
 MDistance::Unit MDistance::internalUnit() { return kCentimeters; }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// IFF tags
+
+MIffTag::MIffTag() : value_(0) {}
+MIffTag::MIffTag(unsigned char a, unsigned char b, unsigned char c, unsigned char d)
+    : value_((static_cast<unsigned int>(a) << 24) | (static_cast<unsigned int>(b) << 16) |
+             (static_cast<unsigned int>(c) << 8) | static_cast<unsigned int>(d)) {}
+MIffTag::MIffTag(unsigned int tag) : value_(tag) {}
+MIffTag::~MIffTag() {}
+bool MIffTag::operator==(const MIffTag& tag) const { return value_ == tag.value_; }
+
+const MIffTag MIffTag::kFORM('F', 'O', 'R', 'M');
+const MIffTag MIffTag::kCAT('C', 'A', 'T', ' ');
+const MIffTag MIffTag::kLIST('L', 'I', 'S', 'T');
+const MIffTag MIffTag::kPROP('P', 'R', 'O', 'P');
+const MIffTag MIffTag::kFOR4('F', 'O', 'R', '4');
+const MIffTag MIffTag::kFOR8('F', 'O', 'R', '8');
+const MIffTag MIffTag::kCAT4('C', 'A', 'T', '4');
+const MIffTag MIffTag::kCAT8('C', 'A', 'T', '8');
+const MIffTag MIffTag::kLIS4('L', 'I', 'S', '4');
+const MIffTag MIffTag::kLIS8('L', 'I', 'S', '8');
+const MIffTag MIffTag::kPRO4('P', 'R', 'O', '4');
+const MIffTag MIffTag::kPRO8('P', 'R', 'O', '8');
