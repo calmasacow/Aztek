@@ -144,7 +144,7 @@ MGlobal	present	92	35	57	isCustomVersion; customVersionString; customVersionMajo
 MGraphNodeIterator	missing class	6	0	6	(whole class)		7	7
 MIffFile	missing class	15	0	15	(whole class)		16	16
 MIffTag	missing class	3	0	3	(whole class)		5	5
-MImage	missing class	29	0	29	(whole class)		30	30
+MImage	present	29	50	0			30	0
 MImageFileInfo	missing class	10	0	10	(whole class)		19	19
 MInt64Array	missing class	20	0	20	(whole class)		26	26
 MIntArray	missing class	20	0	20	(whole class)		26	26
