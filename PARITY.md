@@ -6462,6 +6462,11 @@ scenes: the same picture but for line edges.
   option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_dyn_rename_attr_win.rs` and the batch script
   `crates/aztek_host/tests/batch/dyn_rename_attr_win.mel`. Unchecked against the reference.
+- 04/12/2026: preloadReferenceEditorPanel (10 procedures): the file selection display, nested-reference preference, panel
+  creation, cancel and open, load and unload, panel removal, proxy-switch menu and proxy switch. The host may lack the
+  selective-load settings and proxy queries, so reference details fall back to the selected node and panel state is kept
+  in option variables. Tests are `crates/aztek_host/tests/procs_preload_reference_editor_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/preload_reference_editor_panel.mel`. Unchecked against the reference.
 - 04/12/2026: polyReduceUtils (10 procedures): the shared reduce option variables, check-box slider helpers, symmetry and
   quad-weight enablement, setup, callback, options panel and assembled command string. The option box controls may not
   exist, so control edits are guarded and the values live in option variables. Tests are

@@ -1,0 +1,18 @@
+source preloadReferenceEditorPanel;
+window preBatchWin;
+formLayout preBatchForm;
+createPreloadRefEdPanel "preBatchWin";
+preloadRefEdFileSelected "preBatchWin";
+preserveNestedReferencesCB;
+menu -label "Proxy" preBatchProxyMenu;
+buildPreferenceEdProxySwitchMenu "preBatchProxyMenu";
+if (`optionVar -query preloadRefEdProxyCount` != 0) error "Proxy count should be zero";
+optionVar -stringValue preloadRefEdTopLevelFile "scene.ma";
+preloadRefEdOpenCB "preBatchWin";
+optionVar -stringValue preloadRefEdTopLevelFile "scene2.ma";
+preloadRefEdCancelCB "preBatchWin";
+preloadRefEdLoadCB;
+preloadRefEdUnloadCB;
+preloadRefEdSwitchCB "proxyA";
+removePreloadRefEdPanel "preBatchWin";
+if (`optionVar -query preloadRefEdActiveProxy` != "proxyA") error "Proxy not recorded";

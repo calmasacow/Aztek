@@ -4629,7 +4629,7 @@ buildPolyReduceReductionSection		string $parent	performPolyReduce.mel	missing
 buildPolyReduceSettingsSection			performPolyReduce.mel	missing	
 buildPolygonsSubmenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 buildPoseContextHelpItems		string $nameRoot, string $menuParent	createPosePanelMenu.mel	missing	
-buildPreferenceEdProxySwitchMenu		string $parentMenu	preloadReferenceEditorPanel.mel	missing	
+buildPreferenceEdProxySwitchMenu		string $parentMenu	preloadReferenceEditorPanel.mel	done	scripts/others/preloadReferenceEditorPanel.mel; crates/aztek_host/tests/procs_preload_reference_editor_panel.rs
 buildPreferenceMenu		string $parent	buildPreferenceMenu.mel	missing	
 buildPreferencesTangentsMenus			loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildProfilerHelpItems		string $nameRoot, string $menuParent	profilerPanel.mel	missing	
@@ -6149,7 +6149,7 @@ createPoseShapeDialog		string $tpl, string $poseName, int $poseType	performPoseA
 createPoseShapeDialogCallback		string $parent, int $doIt, string $tpl, string $poseName, int $poseType	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
 createPoseShapeDialogSetup		string $parent, int $forceFactorySettings	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
 createPreferencesOptVars			createPreferencesOptVars.mel	missing	
-createPreloadRefEdPanel		string $dialogName	preloadReferenceEditorPanel.mel	missing	
+createPreloadRefEdPanel		string $dialogName	preloadReferenceEditorPanel.mel	done	scripts/others/preloadReferenceEditorPanel.mel; crates/aztek_host/tests/procs_preload_reference_editor_panel.rs
 createPrimitive		string $operation	createPrimitive.mel	missing	
 createPrimitiveContextDrag			createPrimitiveTool.mel	missing	
 createPrimitiveContextPress			createPrimitiveTool.mel	missing	
@@ -12145,16 +12145,16 @@ prefsUpdateSubdivs			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel
 prefsUpdateTrustCenter			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
 prefsUpdateViewCube			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
 prefsUpdateWindows			updatePrefWndUI.mel	done	scripts/others/updatePrefWndUI.mel; crates/aztek_host/tests/procs_update_pref_wnd.rs
-preloadRefEdCancelCB		string $dialogName	preloadReferenceEditorPanel.mel	missing	
-preloadRefEdFileSelected		string $dialogName	preloadReferenceEditorPanel.mel	missing	
-preloadRefEdLoadCB			preloadReferenceEditorPanel.mel	missing	
-preloadRefEdOpenCB		string $dialogName	preloadReferenceEditorPanel.mel	missing	
-preloadRefEdSwitchCB		string $proxyTag	preloadReferenceEditorPanel.mel	missing	
-preloadRefEdUnloadCB			preloadReferenceEditorPanel.mel	missing	
+preloadRefEdCancelCB		string $dialogName	preloadReferenceEditorPanel.mel	done	scripts/others/preloadReferenceEditorPanel.mel; crates/aztek_host/tests/procs_preload_reference_editor_panel.rs
+preloadRefEdFileSelected		string $dialogName	preloadReferenceEditorPanel.mel	done	scripts/others/preloadReferenceEditorPanel.mel; crates/aztek_host/tests/procs_preload_reference_editor_panel.rs
+preloadRefEdLoadCB			preloadReferenceEditorPanel.mel	done	scripts/others/preloadReferenceEditorPanel.mel; crates/aztek_host/tests/procs_preload_reference_editor_panel.rs
+preloadRefEdOpenCB		string $dialogName	preloadReferenceEditorPanel.mel	done	scripts/others/preloadReferenceEditorPanel.mel; crates/aztek_host/tests/procs_preload_reference_editor_panel.rs
+preloadRefEdSwitchCB		string $proxyTag	preloadReferenceEditorPanel.mel	done	scripts/others/preloadReferenceEditorPanel.mel; crates/aztek_host/tests/procs_preload_reference_editor_panel.rs
+preloadRefEdUnloadCB			preloadReferenceEditorPanel.mel	done	scripts/others/preloadReferenceEditorPanel.mel; crates/aztek_host/tests/procs_preload_reference_editor_panel.rs
 prepareForLightLinkerCleanup			prepareForLightLinkerCleanup.mel	missing	
 prepareIconGrab		string $editor	saveBrushToShelf.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 prepareSurfacesToStitch	int		prepareSurfacesToStitch.mel	missing	
-preserveNestedReferencesCB			preloadReferenceEditorPanel.mel	missing	
+preserveNestedReferencesCB			preloadReferenceEditorPanel.mel	done	scripts/others/preloadReferenceEditorPanel.mel; crates/aztek_host/tests/procs_preload_reference_editor_panel.rs
 presetMenuForDir	int	int $numPresetsInMenu[], // arrays pass by reference string $ppath, string $node, int $callWithFullPath, string $createNodeProc, string $deleteNodeProc	presetMenuForDir.mel	missing	
 presetSetPressure		int $pindex, int $mapping, float $min, float $max	presetSetPressure.mel	missing	
 printCharacterArrays		int $fileId, string $ch1, string $ch2	doExportCharacterMapArgList.mel	missing	
@@ -12578,7 +12578,7 @@ removePfxToonOutlines			removePfxToonOutlines.mel	n/a	out of scope (CLAUDE.md): 
 removePolySelConstraintWindow		string $whichPanel	polySelConstraintPanel.mel	done	scripts/others/polySelConstraintPanel.mel
 removePreferedPresets			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 removePreferredHardwareRenderingGlobalsPresets			createViewport20OptionsUI.mel	missing	
-removePreloadRefEdPanel		string $dialogName	preloadReferenceEditorPanel.mel	missing	
+removePreloadRefEdPanel		string $dialogName	preloadReferenceEditorPanel.mel	done	scripts/others/preloadReferenceEditorPanel.mel; crates/aztek_host/tests/procs_preload_reference_editor_panel.rs
 removeRefEdPanel		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 removeRefFile			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 removeRelationshipPanel		string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
