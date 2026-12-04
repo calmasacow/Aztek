@@ -6219,3 +6219,9 @@ scenes: the same picture but for line edges.
   commands for every entry, as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_polygons_mesh_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/polygons_mesh_menu.mel`. Unchecked against the reference.
+- 04/12/2026: PreloadReferenceEdMenu (2 procedures): the preload reference editor popup. It carries Load Reference,
+  Unload Reference and the Set Active Proxy To submenu, rebuilds in place, and its post-menu command selects the popup.
+  The host has no preload reference editor or proxy-switch builder, so the popup can stand alone, load and unload warn,
+  and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
