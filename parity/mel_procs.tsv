@@ -4833,7 +4833,7 @@ contextXGenCutToolMM			contextXGenCutToolMM.mel	missing
 contextXGenDensityToolMM			contextXGenDensityToolMM.mel	missing	
 contextXGenDirectionToolMM			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 contextXGenFreezeToolMM			contextXGenFreezeToolMM.mel	missing	
-contextXGenGrabToolMM			contextXGenGrabToolMM.mel	missing	
+contextXGenGrabToolMM			contextXGenGrabToolMM.mel	done	scripts/others/contextXGenGrabToolMM.mel; crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs
 contextXGenLengthToolMM			contextXGenLengthToolMM.mel	missing	
 contextXGenNoiseToolMM			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 contextXGenPartToolMM			contextXGenPartToolMM.mel	missing	
@@ -15831,7 +15831,7 @@ xgmSwitchDirectionSelectMode		int $DirectionSelectMode	contextXGenDirectionToolM
 xgmSwitchFreezeBrushMode		int $newBrushMode	contextXGenFreezeToolMM.mel	missing	
 xgmSwitchFreezeFallOffType		string $falloffType	contextXGenFreezeToolMM.mel	missing	
 xgmSwitchFreezeOperation		int $newOperation	contextXGenFreezeToolMM.mel	missing	
-xgmSwitchGrabFallOffType		string $falloffType	contextXGenGrabToolMM.mel	missing	
+xgmSwitchGrabFallOffType		string $falloffType	contextXGenGrabToolMM.mel	done	scripts/others/contextXGenGrabToolMM.mel; crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs
 xgmSwitchLengthFallOffType		string $falloffType	contextXGenLengthToolMM.mel	missing	
 xgmSwitchLengthOperation		int $newOperation	contextXGenLengthToolMM.mel	missing	
 xgmSwitchLengthSelectionMode		int $newSelectMode	contextXGenLengthToolMM.mel	missing	
@@ -15876,14 +15876,14 @@ xgmToggleFreezeFilterBackfaces			contextXGenFreezeToolMM.mel	missing
 xgmToggleFreezePreselectionHighlight			contextXGenFreezeToolMM.mel	missing	
 xgmToggleFreezeShowFrozen			contextXGenFreezeToolMM.mel	missing	
 xgmToggleFreezeUnfreeze			contextXGenFreezeToolMM.mel	missing	
-xgmToggleGrabEnableCollide			contextXGenGrabToolMM.mel	missing	
-xgmToggleGrabEnableRootToTipFalloff			contextXGenGrabToolMM.mel	missing	
-xgmToggleGrabFalloffColor			contextXGenGrabToolMM.mel	missing	
-xgmToggleGrabFilterBackfaces			contextXGenGrabToolMM.mel	missing	
-xgmToggleGrabInvertFrozenEffect			contextXGenGrabToolMM.mel	missing	
-xgmToggleGrabLockLength			contextXGenGrabToolMM.mel	missing	
-xgmToggleGrabPreselectionHighlight			contextXGenGrabToolMM.mel	missing	
-xgmToggleGrabShowFrozen			contextXGenGrabToolMM.mel	missing	
+xgmToggleGrabEnableCollide			contextXGenGrabToolMM.mel	done	scripts/others/contextXGenGrabToolMM.mel; crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs
+xgmToggleGrabEnableRootToTipFalloff			contextXGenGrabToolMM.mel	done	scripts/others/contextXGenGrabToolMM.mel; crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs
+xgmToggleGrabFalloffColor			contextXGenGrabToolMM.mel	done	scripts/others/contextXGenGrabToolMM.mel; crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs
+xgmToggleGrabFilterBackfaces			contextXGenGrabToolMM.mel	done	scripts/others/contextXGenGrabToolMM.mel; crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs
+xgmToggleGrabInvertFrozenEffect			contextXGenGrabToolMM.mel	done	scripts/others/contextXGenGrabToolMM.mel; crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs
+xgmToggleGrabLockLength			contextXGenGrabToolMM.mel	done	scripts/others/contextXGenGrabToolMM.mel; crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs
+xgmToggleGrabPreselectionHighlight			contextXGenGrabToolMM.mel	done	scripts/others/contextXGenGrabToolMM.mel; crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs
+xgmToggleGrabShowFrozen			contextXGenGrabToolMM.mel	done	scripts/others/contextXGenGrabToolMM.mel; crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs
 xgmToggleLengthEnableRootToTipFalloff			contextXGenLengthToolMM.mel	missing	
 xgmToggleLengthFalloffColor			contextXGenLengthToolMM.mel	missing	
 xgmToggleLengthFilterBackfaces			contextXGenLengthToolMM.mel	missing	
