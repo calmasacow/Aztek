@@ -1,0 +1,62 @@
+// Aztek plug-in kit: edits recorded for references and assemblies.
+#pragma once
+#include "base.h"
+
+class MPxEditData;
+
+// The state Maya stores for one edit. Derived edit classes fill in the parts they expose.
+class MEdit {
+public:
+    enum EditType {
+        kNullEdit,
+        kSetAttrEdit,
+        kConnectDisconnectEdit,
+        kAddRemoveAttrEdit,
+        kParentEdit,
+        kFcurveEdit
+    };
+
+    virtual ~MEdit();
+    virtual EditType editType(MStatus* ReturnStatus = 0) const;
+    MString getString(MStatus* ReturnStatus = 0) const;
+    bool isApplied(MStatus* ReturnStatus = 0) const;
+    bool isFailed(MStatus* ReturnStatus = 0) const;
+    bool isTopLevel(MStatus* ReturnStatus = 0) const;
+    MStatus setApplied(bool isApplied);
+    MStatus setFailed(bool failed);
+    bool hasEditData() const;
+    bool matches(const MPxEditData* editData) const;
+    static const char* className();
+
+protected:
+    MEdit(const void* edit, int editType);
+    explicit MEdit(EditType type);
+    void azSetString(const MString& text);
+    void azSetTopLevel(bool topLevel);
+    void azSetEditData(const MPxEditData* editData);
+
+private:
+    void* state_;
+};
+
+// An attribute addition or removal on a referenced or assembled node.
+class MAddRemoveAttrEdit : public MEdit {
+public:
+    ~MAddRemoveAttrEdit() override;
+
+    MObject node(MStatus* ReturnStatus = 0) const;
+    MString attributeName(MStatus* ReturnStatus = 0) const;
+    MString nodeName(MStatus* ReturnStatus = 0) const;
+    bool isAttributeAdded() const;
+    EditType editType(MStatus* ReturnStatus = 0) const override;
+    static const char* className();
+
+    // The kit's own: makes an edit the iterator would otherwise hand over.
+    MAddRemoveAttrEdit(const MObject& node, const MString& attributeName, bool isAttributeAdded);
+
+private:
+    MAddRemoveAttrEdit(const void* edit, int editType, bool isAdd);
+    MObject node_;
+    MString attributeName_;
+    bool added_;
+};
