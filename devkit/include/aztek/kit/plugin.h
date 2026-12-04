@@ -3,6 +3,7 @@
 #define AZTEK_KIT_PLUGIN_H
 
 #include "scene.h"
+#include "external_content.h"
 #include <iosfwd>
 
 namespace az {

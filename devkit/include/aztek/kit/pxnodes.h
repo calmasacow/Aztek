@@ -4,6 +4,7 @@
 #include "anim.h"
 
 class MPxEditData;
+class MPxAssembly;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Assemblies
@@ -436,6 +437,31 @@ public:
     bool isAbstractClass() const override;
     MStatus registerTrgFunction(const char* name, polyTrgFnct f);
     MStatus unregisterTrgFunction(const char* name);
+};
+
+// A representation owned by an assembly. A derived representation supplies activation and its type; the base keeps
+// the owning assembly and the name. The kit has no assembly service to inactivate through, so inactivate succeeds
+// without changing a scene.
+class MPxRepresentation {
+public:
+    virtual ~MPxRepresentation();
+    virtual bool activate() = 0;
+    virtual bool inactivate();
+    virtual MString getType() const = 0;
+    MString getName() const;
+    virtual bool canApplyEdits() const;
+    virtual void getExternalContent(MExternalContentInfoTable& table) const;
+    virtual void setExternalContent(const MExternalContentLocationTable& table);
+    MPxAssembly* _getAssembly() const { return getAssembly(); }
+
+protected:
+    MPxRepresentation(MPxAssembly* assembly, const MString& name);
+    MPxAssembly* getAssembly() const;
+
+private:
+    MPxRepresentation& operator=(const MPxRepresentation&);
+    MPxAssembly* const fAssembly_;
+    const MString fName_;
 };
 
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.

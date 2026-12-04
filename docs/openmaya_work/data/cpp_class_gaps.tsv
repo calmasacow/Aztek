@@ -222,7 +222,7 @@ MPxNode	present	49	25	26	getInternalValue; setInternalValue; internalArrayCount;
 MPxObjectSet	missing class	5	0	5	(whole class)		5	5
 MPxPolyTrg	present	7	7	0		7	0
 MPxPolyTweakUVCommand	missing class	5	0	5	(whole class)		5	5
-MPxRepresentation	missing class	8	0	8	(whole class)		8	8
+MPxRepresentation	present	8	8	0		8	0
 MPxSurfaceShape	present	41	46	18	evalNodeAffectsDrawDb; convertToTweakNodePlug; weightedTransformUsing; weightedTweakUsing; vertexOffsetDirection; newControlPointComponent; matchComponent; renderGroupComponentType; canMakeLive; closestPoint; pointAtParm; geometryIteratorSetup; acceptsGeometryIterator; activeComponents; hasActiveComponents; isRenderable; setRenderable; getWorldMatrix		44	22
 MPxTopologyEvaluator	missing class	9	0	9	(whole class)		9	9
 MPxTransform	present	53	69	5	updateMatrixAttrs; copyInternalData; mustCallValidateAndSet; setNonAffineMatricesEnabled; isNonAffineMatricesEnabled		91	71

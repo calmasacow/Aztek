@@ -814,6 +814,15 @@ MStatus MPxPolyTrg::unregisterTrgFunction(const char* name) {
     return triangulations().erase(name) ? MS::kSuccess : MStatus(MS::kFailure);
 }
 
+MPxRepresentation::MPxRepresentation(MPxAssembly* assembly, const MString& name) : fAssembly_(assembly), fName_(name) {}
+MPxRepresentation::~MPxRepresentation() {}
+bool MPxRepresentation::inactivate() { return true; }
+MString MPxRepresentation::getName() const { return fName_; }
+bool MPxRepresentation::canApplyEdits() const { return false; }
+void MPxRepresentation::getExternalContent(MExternalContentInfoTable&) const {}
+void MPxRepresentation::setExternalContent(const MExternalContentLocationTable&) {}
+MPxAssembly* MPxRepresentation::getAssembly() const { return fAssembly_; }
+
 MPxSurfaceShape::MPxSurfaceShape() {}
 MPxSurfaceShape::~MPxSurfaceShape() {}
 MPxNode::Type MPxSurfaceShape::type() const { return kSurfaceShape; }
