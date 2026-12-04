@@ -800,3 +800,22 @@ MStatus MTimerMessage::setSleepCallback(sleepCallbackPtr sleepFunc) {
     return MS::kSuccess;
 }
 MTimerMessage::sleepCallbackPtr MTimerMessage::sleepCallback() { return sleepFn; }
+
+// MCommandMessage
+
+MCallbackId MCommandMessage::addCommandCallback(MMessage::MStringFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MCommandMessage::addCommandOutputCallback(MMessageFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MCommandMessage::addCommandOutputFilterCallback(MMessageFilterFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MCommandMessage::addProcCallback(MMessage::MStringIntBoolIntFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}

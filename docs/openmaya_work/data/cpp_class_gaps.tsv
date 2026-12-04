@@ -23,7 +23,7 @@ MCameraMessage	present	3	3	0		3	0
 MCameraSetMessage	present	3	3	0		3	0
 MColor	present	16	15	5	operator(); operator*=; operator/=; operator+=; set		31	10
 MColorArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
-MCommandMessage	missing class	5	0	5	(whole class)		5	5
+MCommandMessage	present	5	5	0		5	0
 MCommandResult	missing class	6	0	6	(whole class)		16	16
 MCommonSystemUtils	present	4	4	0			5	0
 MComputation	missing class	12	0	12	(whole class)		12	12
