@@ -11279,7 +11279,7 @@ performUntrim	string	int $action, string $goToTool	performUntrim.mel	done	script
 performUpdateBindingSet	string	int $action	performUpdateBindingSet.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 performUpdatePoseShape		string $tpl, string $poseName, string $blendShape	performUpdatePoseShape.mel	missing	
 performUVDistortionOptions	string	int $action	performUVDistortionOptions.mel	missing	
-performUVSnapshot			performUVSnapshot.mel	missing	
+performUVSnapshot			performUVSnapshot.mel	done	scripts/others/performUVSnapshot.mel; crates/aztek_host/tests/procs_perform_uv_snapshot.rs
 performUVWireframeOptions	string	int $action	performUVWireframeOptions.mel	missing	
 performVisualizeMetadataOptions	string	int $action	performVisualizeMetadataOptions.mel	missing	
 performVolumeBind	string	int $action	performVolumeBind.mel	missing	
@@ -15547,16 +15547,16 @@ uvsIsDynPoly	int	string $dynNode, string $dynReason, int $dynIndex	uvControlUtil
 uvsListPolyUvSets	int	string $node, string $uvSets[]	uvControlUtils.mel	missing	
 UVSnapPointsCallback		string $parent, int $doIt	performPolyUVSnapPoints.mel	missing	
 UVSnapPointsSetup		string $parent, int $forceFactorySettings	performPolyUVSnapPoints.mel	missing	
-UVSnapshotBrowse			performUVSnapshot.mel	missing	
-UVSnapshotBrowseCallBack	int	string $fileName, string $fileType	performUVSnapshot.mel	missing	
-UVSnapshotCallback		string $parent, int $doIt	performUVSnapshot.mel	missing	
-uvSnapshotCtrlChanged			performUVSnapshot.mel	missing	
-UVSnapshotDoDrawUV			performUVSnapshot.mel	missing	
-UVSnapshotFileNameUpdate			performUVSnapshot.mel	missing	
-UVSnapshotSetup		string $parent, int $forceFactorySettings	performUVSnapshot.mel	missing	
-UVSnapshotStoreRatio			performUVSnapshot.mel	missing	
-UVSnapshotUpdateX			performUVSnapshot.mel	missing	
-UVSnapshotUpdateY			performUVSnapshot.mel	missing	
+UVSnapshotBrowse			performUVSnapshot.mel	done	scripts/others/performUVSnapshot.mel; crates/aztek_host/tests/procs_perform_uv_snapshot.rs
+UVSnapshotBrowseCallBack	int	string $fileName, string $fileType	performUVSnapshot.mel	done	scripts/others/performUVSnapshot.mel; crates/aztek_host/tests/procs_perform_uv_snapshot.rs
+UVSnapshotCallback		string $parent, int $doIt	performUVSnapshot.mel	done	scripts/others/performUVSnapshot.mel; crates/aztek_host/tests/procs_perform_uv_snapshot.rs
+uvSnapshotCtrlChanged			performUVSnapshot.mel	done	scripts/others/performUVSnapshot.mel; crates/aztek_host/tests/procs_perform_uv_snapshot.rs
+UVSnapshotDoDrawUV			performUVSnapshot.mel	done	scripts/others/performUVSnapshot.mel; crates/aztek_host/tests/procs_perform_uv_snapshot.rs
+UVSnapshotFileNameUpdate			performUVSnapshot.mel	done	scripts/others/performUVSnapshot.mel; crates/aztek_host/tests/procs_perform_uv_snapshot.rs
+UVSnapshotSetup		string $parent, int $forceFactorySettings	performUVSnapshot.mel	done	scripts/others/performUVSnapshot.mel; crates/aztek_host/tests/procs_perform_uv_snapshot.rs
+UVSnapshotStoreRatio			performUVSnapshot.mel	done	scripts/others/performUVSnapshot.mel; crates/aztek_host/tests/procs_perform_uv_snapshot.rs
+UVSnapshotUpdateX			performUVSnapshot.mel	done	scripts/others/performUVSnapshot.mel; crates/aztek_host/tests/procs_perform_uv_snapshot.rs
+UVSnapshotUpdateY			performUVSnapshot.mel	done	scripts/others/performUVSnapshot.mel; crates/aztek_host/tests/procs_perform_uv_snapshot.rs
 uvsRefreshMenu	int	string $dynNode, string $dynReason, string $dynAttr, int $dynMulti, int $dynIndex, string $aeOptionMenuGrp	uvControlUtils.mel	missing	
 UVStitchTogetherCallback		string $parent, int $doIt	performPolyUVStitchTogether.mel	missing	
 UVStitchTogetherSetup		string $parent, int $forceFactorySettings	performPolyUVStitchTogether.mel	missing	
