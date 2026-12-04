@@ -1,0 +1,22 @@
+// nurbsSurfaceKnotsAlongU: the knot vector along U of the first selected NURBS surface (a transform or its shape), as
+// surfaceInfo gives it. Gives back nothing, with a warning, when no surface is selected.
+
+global proc float[] nurbsSurfaceKnotsAlongU()
+{
+    float $knots[];
+    string $surfaces[] = `filterExpand -selectionMask 10 -expand false`;
+    if (!size($surfaces)) {
+        warning "Select a NURBS surface to list its knots.";
+        return $knots;
+    }
+    string $shape = $surfaces[0];
+    if (!`objectType -isAType nurbsSurface $shape`) {
+        string $shapes[] = `listRelatives -shapes -noIntermediate -type nurbsSurface -fullPath $shape`;
+        $shape = $shapes[0];
+    }
+    string $info = `createNode surfaceInfo`;
+    connectAttr ($shape + ".worldSpace[0]") ($info + ".inputSurface");
+    $knots = `getAttr ($info + ".knotsU")`;
+    delete $info;
+    return $knots;
+}

@@ -1,0 +1,31 @@
+// blendShapeDuplicateTarget: a copy of target $targetIndex of blend shape $bs, in-betweens and per point weights with
+// it, at the next free weight index, named after the original with the lowest free number on its end. Returns the new
+// index.
+
+global proc int blendShapeDuplicateTarget(string $bs, int $targetIndex)
+{
+    if (!`objExists $bs` || `nodeType $bs` != "blendShape")
+        error ("No blend shape named \"" + $bs + "\".");
+    int $used[] = `getAttr -multiIndices ($bs + ".weight")`;
+    int $found = 0;
+    int $next = 0;
+    for ($i in $used) {
+        if ($i == $targetIndex)
+            $found = 1;
+        if ($i >= $next)
+            $next = $i + 1;
+    }
+    if (!$found)
+        error ("Blend shape " + $bs + " has no target " + $targetIndex + ".");
+    string $bases[] = `blendShape -query -geometry $bs`;
+    for ($b = 0; $b < size($bases); $b++) {
+        evalEcho ("blendShape -edit -copyDelta " + $b + " " + $targetIndex + " " + $next + " " + $bs);
+        evalEcho ("blendShape -edit -copyWeights " + $b + " " + $targetIndex + " " + $next + " " + $bs);
+    }
+    if (!`exists blendShapeUniqueWeighName`)
+        source "blendShapeRenameTargetAlias.mel";
+    string $name = blendShapeTargetNameFromIndex($bs, $targetIndex);
+    if ($name != "")
+        blendShapeRenameTargetAlias($bs, $next, blendShapeUniqueWeighName($bs, $name));
+    return $next;
+}

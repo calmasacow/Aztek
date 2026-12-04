@@ -1,0 +1,317 @@
+// UVToolkitPanel: the UV Toolkit panel beside the UV editor. It builds the collapsible frames for the toolkit sections,
+// the mode buttons and their selection masks, the frame drag/drop order and the reset/turn-all commands. The toolkit's
+// actual UV operations live in the other uvTk files; this file owns the panel and its state. Gaps are in
+// docs/SCRIPT_GAPS.md.
+
+global string $gUVToolkitFrames[] = { "uvTkFrameTransform", "uvTkFrameProject", "uvTkFrameLayout",
+    "uvTkFrameSelect", "uvTkFrameSettings" };
+global string $gUVToolkitLabels[] = { "Transform", "Project", "Layout", "Select", "Settings" };
+global string $gUVToolkitOrder[] = {};
+
+// --------------------------------------------------------------------------------------------------------------------
+// State helpers
+
+proc int uvTkHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc int uvTkOptionInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -intValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc string uvTkOptionString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -stringValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc uvTkSetInt(string $name, int $value)
+{
+    optionVar -intValue $name $value;
+}
+
+proc uvTkSetString(string $name, string $value)
+{
+    optionVar -stringValue $name $value;
+}
+
+proc string uvTkParent()
+{
+    if (`control -exists uvToolkitLayout`)
+        return "uvToolkitLayout";
+    return `setParent -query`;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Panel and frames
+
+global proc uvTkTurnAllFrames(int $collapse)
+{
+    global string $gUVToolkitFrames[];
+    for ($frame in $gUVToolkitFrames) {
+        if (`frameLayout -exists $frame`)
+            catchQuiet(`frameLayout -edit -collapse ($collapse != 0) $frame`);
+        uvTkSetInt($frame + "_collapse", $collapse);
+    }
+    uvTkSetString("uvToolkitFramesCollapsed", $collapse ? "1" : "0");
+}
+
+global proc uvTkResetLayout()
+{
+    global string $gUVToolkitFrames[];
+    for ($frame in $gUVToolkitFrames) {
+        uvTkSetInt($frame + "_collapse", 0);
+        if (`frameLayout -exists $frame`)
+            catchQuiet(`frameLayout -edit -collapse false $frame`);
+    }
+    uvTkSetInt("uvToolkitSeparator", 0);
+    uvTkSetString("uvToolkitFrameOrder", "");
+}
+
+global proc uvTkResetAllSettings()
+{
+    uvTkSetInt("uvToolkitMode", 0);
+    uvTkSetInt("uvToolkitVisible", 1);
+    uvTkSetString("uvToolkitLastMode", "vertex");
+    uvTkResetLayout();
+    if (`exists uvTkResetSettings`)
+        catchQuiet(`uvTkResetSettings`);
+}
+
+global proc uvTkPanelSeparatorMoved()
+{
+    uvTkSetInt("uvToolkitSeparator", uvTkOptionInt("uvToolkitSeparator", 0) + 1);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Mode buttons
+
+proc uvTkApplyComponentMasks(string $mode)
+{
+    catchQuiet(`selectType -allComponents false`);
+    if ($mode == "vertex")
+        catchQuiet(`selectType -vertex true`);
+    else if ($mode == "edge")
+        catchQuiet(`selectType -polymeshEdge true`);
+    else if ($mode == "face")
+        catchQuiet(`selectType -polymeshFace true`);
+    else if ($mode == "uv")
+        catchQuiet(`selectType -polymeshUV true`);
+    else if ($mode == "shell")
+        catchQuiet(`selectType -meshUVShell true`);
+    uvTkSetString("uvToolkitLastMode", $mode);
+}
+
+proc uvTkModeChanged(string $mode)
+{
+    uvTkSetInt("uvToolkitMode", (($mode == "vertex") ? 0 : (($mode == "edge") ? 1 : (($mode == "face") ? 2 : (($mode == "uv") ? 3 : 4)))));
+    uvTkApplyComponentMasks($mode);
+    if (`button -exists uvTkVertexButton`)
+        catchQuiet(`button -edit -enable ($mode != "vertex") uvTkVertexButton`);
+}
+
+global proc UVToolkitVertexModeCB()
+{
+    uvTkModeChanged("vertex");
+}
+
+global proc UVToolkitEdgeModeCB()
+{
+    uvTkModeChanged("edge");
+}
+
+global proc UVToolkitFaceModeCB()
+{
+    uvTkModeChanged("face");
+}
+
+global proc UVToolkitUVsModeCB()
+{
+    uvTkModeChanged("uv");
+}
+
+global proc UVToolkitUVShellModeCB()
+{
+    uvTkModeChanged("shell");
+}
+
+global proc UVToolkitDeselectVertexCB()
+{
+    uvTkModeChanged("vertex");
+    catchQuiet(`select -cl`);
+}
+
+global proc UVToolkitDeselectEdgeCB()
+{
+    uvTkModeChanged("edge");
+    catchQuiet(`select -cl`);
+}
+
+global proc UVToolkitDeselectFaceCB()
+{
+    uvTkModeChanged("face");
+    catchQuiet(`select -cl`);
+}
+
+global proc UVToolkitDeselectUVsCB()
+{
+    uvTkModeChanged("uv");
+    catchQuiet(`select -cl`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Frame drag and drop
+
+global proc string[] uvTkDragFrameCB(string $dragControl, int $x, int $y, int $mods)
+{
+    uvTkSetString("uvToolkitDragControl", $dragControl);
+    uvTkSetInt("uvToolkitDragX", $x);
+    uvTkSetInt("uvToolkitDragY", $y);
+    string $out[] = { $dragControl };
+    return $out;
+}
+
+global proc uvTkDropFrameCB(string $dragControl, string $dropControl, string $msgs[], int $x, int $y, int $type)
+{
+    global string $gUVToolkitFrames[];
+    if ($dragControl == "" || $dropControl == "" || $dragControl == $dropControl)
+        return;
+    string $order = uvTkOptionString("uvToolkitFrameOrder", "");
+    string $frames[];
+    if ($order != "")
+        tokenize $order "|" $frames;
+    else
+        $frames = $gUVToolkitFrames;
+    string $kept[];
+    for ($frame in $frames) {
+        if ($frame != $dragControl)
+            $kept[size($kept)] = $frame;
+    }
+    string $moved[];
+    int $placed = 0;
+    for ($frame in $kept) {
+        if ($frame == $dropControl && !$placed) {
+            $moved[size($moved)] = $dragControl;
+            $placed = 1;
+        }
+        $moved[size($moved)] = $frame;
+    }
+    if (!$placed)
+        $moved[size($moved)] = $dragControl;
+    uvTkSetString("uvToolkitFrameOrder", stringArrayToString($moved, "|"));
+}
+
+global proc int uvTkIsCtrlHeld()
+{
+    if (!`exists getModifiers`)
+        return 0;
+    int $mods = `getModifiers`;
+    return (($mods / 4) % 2);
+}
+
+global proc int uvTkIsShiftHeld()
+{
+    if (!`exists getModifiers`)
+        return 0;
+    int $mods = `getModifiers`;
+    return ($mods % 2);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Menus and panel
+
+global proc uvTkBuildFrameRMBMenu(string $menu)
+{
+    if (!`menu -exists $menu` && !`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu $menu`);
+    catchQuiet(`menu -edit -deleteAllItems $menu`);
+    catchQuiet(`menuItem -label "Collapse All" -parent $menu -command "uvTkTurnAllFrames 1"`);
+    catchQuiet(`menuItem -label "Expand All" -parent $menu -command "uvTkTurnAllFrames 0"`);
+    catchQuiet(`menuItem -label "Reset Layout" -parent $menu -command "uvTkResetLayout"`);
+}
+
+global proc UVToolkitBuildMenus()
+{
+    string $parent = `setParent -query`;
+    if (`menuBarLayout -exists $parent`) {
+        setParent $parent;
+        menu -label "Frames";
+        menuItem -label "Collapse All" -command "uvTkTurnAllFrames 1";
+        menuItem -label "Expand All" -command "uvTkTurnAllFrames 0";
+        menuItem -label "Reset Layout" -command "uvTkResetLayout";
+        menu -label "Modes";
+        menuItem -label "Vertex" -command "UVToolkitVertexModeCB";
+        menuItem -label "Edge" -command "UVToolkitEdgeModeCB";
+        menuItem -label "Face" -command "UVToolkitFaceModeCB";
+        menuItem -label "UVs" -command "UVToolkitUVsModeCB";
+        menuItem -label "UV Shell" -command "UVToolkitUVShellModeCB";
+        menu -label "Settings";
+        menuItem -label "Reset All Settings" -command "uvTkResetAllSettings";
+        menuItem -label "Help" -command "showHelp \"UV Toolkit\"";
+    }
+}
+
+global proc UVToolkitBuildPanel(int $init)
+{
+    string $parent = uvTkParent();
+    if ($parent == "")
+        return;
+    setParent $parent;
+    if (!`columnLayout -exists uvToolkitLayout`)
+        columnLayout -adjustableColumn true uvToolkitLayout;
+    string $layout = "uvToolkitLayout";
+    global string $gUVToolkitFrames[];
+    global string $gUVToolkitLabels[];
+    for ($i = 0; $i < size($gUVToolkitFrames); $i++) {
+        string $frame = $gUVToolkitFrames[$i];
+        int $collapse = $init ? 0 : uvTkOptionInt($frame + "_collapse", 0);
+        if (!`frameLayout -exists $frame`) {
+            setParent $layout;
+            frameLayout -label $gUVToolkitLabels[$i] -collapsable true -collapse ($collapse != 0) $frame;
+            text -label $gUVToolkitLabels[$i];
+            setParent $layout;
+        }
+    }
+    setParent $layout;
+    if (!`button -exists uvTkVertexButton`) {
+        rowColumnLayout -numberOfColumns 5 uvToolkitModeRow;
+        button -label "Vertex" -command "UVToolkitVertexModeCB" uvTkVertexButton;
+        button -label "Edge" -command "UVToolkitEdgeModeCB" uvTkEdgeButton;
+        button -label "Face" -command "UVToolkitFaceModeCB" uvTkFaceButton;
+        button -label "UVs" -command "UVToolkitUVsModeCB" uvTkUVButton;
+        button -label "Shell" -command "UVToolkitUVShellModeCB" uvTkShellButton;
+        setParent $layout;
+    }
+    if ($init)
+        uvTkSetInt("uvToolkitVisible", 1);
+}
+
+global proc createUVToolkitDockControl()
+{
+    if (`control -exists uvToolkit` || `window -exists uvToolkit`)
+        return;
+    int $made = 0;
+    if (`exists workspaceControl`)
+        catchQuiet($made = `workspaceControl uvToolkit -label "UV Toolkit" -retain false -floating true -initialWidth 280 -ui "UVToolkitBuildPanel 0"`);
+    if (`control -exists uvToolkit` || `window -exists uvToolkit`)
+        return;
+    window -title "UV Toolkit" -widthHeight 280 520 uvToolkit;
+    columnLayout -adjustableColumn true uvToolkitLayout;
+    UVToolkitBuildPanel(1);
+    showWindow uvToolkit;
+}
+
+global proc UVToolkitPanel()
+{
+    createUVToolkitDockControl();
+    UVToolkitBuildMenus();
+    UVToolkitBuildPanel(0);
+    uvTkSetInt("uvToolkitVisible", 1);
+    if (`window -exists uvToolkit`)
+        catchQuiet(`showWindow uvToolkit`);
+}

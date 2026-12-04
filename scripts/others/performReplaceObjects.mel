@@ -1,0 +1,75 @@
+// performReplaceObjects: Modify > Replace Objects, as an action or through its option box. The settings are kept in
+// optionVars.
+
+proc performReplaceObjects_options(int $force)
+{
+    optionVar -init $force -category "Modify.Replace Objects"
+        -iv replaceObjectsRotation 1
+        -iv replaceObjectsScale 1
+        -iv replaceObjectsInstance 0
+        -iv replaceObjectsKeepOriginal 0;
+}
+
+global proc replaceObjectsSetup(string $parent, int $forceFactorySettings)
+{
+    performReplaceObjects_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query replaceObjectsRotation` -value2 `optionVar -query replaceObjectsScale`
+        replaceObjectsTransformControl;
+    radioButtonGrp -edit -select (`optionVar -query replaceObjectsInstance` ? 2 : 1) replaceObjectsTypeControl;
+    checkBoxGrp -edit -value1 `optionVar -query replaceObjectsKeepOriginal` replaceObjectsKeepControl;
+}
+
+global proc replaceObjectsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue replaceObjectsRotation `checkBoxGrp -query -value1 replaceObjectsTransformControl`;
+    optionVar -intValue replaceObjectsScale `checkBoxGrp -query -value2 replaceObjectsTransformControl`;
+    optionVar -intValue replaceObjectsInstance (`radioButtonGrp -query -select replaceObjectsTypeControl` == 2);
+    optionVar -intValue replaceObjectsKeepOriginal `checkBoxGrp -query -value1 replaceObjectsKeepControl`;
+    if ($doIt) {
+        performReplaceObjects 0;
+        addToRecentCommandQueue "performReplaceObjects 0" "ReplaceObjects";
+    }
+}
+
+proc performReplaceObjects_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true replaceObjectsOptions`;
+    checkBoxGrp -label "Transforms:" -numberOfCheckBoxes 2 -label1 "Rotation" -label2 "Scale"
+        replaceObjectsTransformControl;
+    radioButtonGrp -label "Geometry type:" -numberOfRadioButtons 2 -labelArray2 "Copies" "Instances"
+        replaceObjectsTypeControl;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Keep original" replaceObjectsKeepControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Replace" -command ("replaceObjectsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("replaceObjectsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("replaceObjectsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Replace Objects Options");
+    setOptionBoxHelpTag("ReplaceObjects");
+    replaceObjectsSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 replaces the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performReplaceObjects(int $option)
+{
+    if ($option == 1) {
+        performReplaceObjects_optionBox();
+        return "";
+    }
+    performReplaceObjects_options(0);
+    string $cmd = "replaceObjects " + `optionVar -query replaceObjectsRotation` + " "
+        + `optionVar -query replaceObjectsScale` + " " + `optionVar -query replaceObjectsInstance` + " "
+        + `optionVar -query replaceObjectsKeepOriginal`;
+    if ($option == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

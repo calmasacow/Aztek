@@ -1,0 +1,29 @@
+// saveChanges: runs $saveChangeAction (File > New, Open and the like) once the scene's unsaved changes are dealt with:
+// with none it runs at once, otherwise a dialog asks to save them, not save them, or cancel. Saving an untitled scene
+// asks for a name. Returns 1 when the action ran and succeeded, 0 when it was cancelled or failed.
+
+global proc int saveChanges(string $saveChangeAction)
+{
+    if (`file -query -modified`) {
+        string $scene = `file -query -sceneName -shortName`;
+        if ($scene == "")
+            $scene = "untitled scene";
+        string $answer = `confirmDialog -title "Save Changes" -message ("Save changes to " + $scene + "?")
+            -button "Save" -button "Don't Save" -button "Cancel" -defaultButton "Save" -cancelButton "Cancel"
+            -dismissString "Cancel"`;
+        if ($answer == "Cancel")
+            return 0;
+        if ($answer == "Save") {
+            int $saved = 0;
+            if (`file -query -sceneName` == "")
+                $saved = `projectViewer "SaveAs"`;
+            else
+                $saved = !catch(`file -save`);
+            if (!$saved)
+                return 0;
+        }
+    }
+    if ($saveChangeAction == "")
+        return 1;
+    return !catch(eval($saveChangeAction));
+}

@@ -1,0 +1,9 @@
+// escapeCurrentTool: leaves the current tool for the Select tool, as Escape after a file is read does.
+
+global proc escapeCurrentTool()
+{
+    global string $gSelect;
+    string $ctx = ($gSelect != "" && `contextInfo -exists $gSelect`) ? $gSelect : "selectSuperContext";
+    if (`contextInfo -exists $ctx`)
+        setToolTo $ctx;
+}

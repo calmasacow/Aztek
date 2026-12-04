@@ -1,0 +1,98 @@
+// performKeySync: Graph Editor > Curves > Key Sync: filterCurve -filter keySync puts a key on every curve at each time
+// where any of the curves has one, so the curves of a pose stay keyed together. It works on the picked keys' curves
+// when keys are picked (between the picked keys), else on the objects of the selection connection (or the
+// selection). It has no settings of its own; the option box only says what it does. $action is 0 to run and return the
+// command, 1 for the option box and 2 to only return the command.
+
+// True when keys are picked in an editor.
+proc int performKeySync_picked()
+{
+    int $n = 0;
+    if (catchQuiet($n = `keyframe -animation keys -query -keyframeCount`))
+        return 0;
+    return $n > 0;
+}
+
+proc string performKeySync_targets(string $connection)
+{
+    string $items[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($items = `selectionConnection -query -object $connection`);
+    if (!size($items))
+        $items = `ls -selection`;
+    string $out = "";
+    for ($i in $items)
+        $out += " \"" + $i + "\"";
+    return $out;
+}
+
+proc string performKeySync_command(string $connection)
+{
+    string $cmd = "filterCurve -filter keySync";
+    if (performKeySync_picked()) {
+        string $curves[] = `keyframe -animation keys -query -name`;
+        return $cmd + " -selectedKeys 1 " + stringArrayToString($curves, " ");
+    }
+    return $cmd + performKeySync_targets($connection);
+}
+
+global proc keySyncWidgetsEnable(string $selectionConnection)
+{
+    // Key Sync has no fields to turn on or off; the text stays as it is.
+    if (`text -exists keySyncDescription`)
+        text -edit -enable 1 keySyncDescription;
+}
+
+global proc keySyncDoSelectionChanged(string $selectionConnection)
+{
+    keySyncWidgetsEnable($selectionConnection);
+}
+
+global proc keySyncSetup(string $parent, string $selectionConnection, int $forceFactorySettings)
+{
+    setParent $parent;
+    keySyncWidgetsEnable($selectionConnection);
+}
+
+global proc keySyncCallback(string $parent, int $doIt, string $selectionConnection, int $performAction)
+{
+    setParent $parent;
+    if ($doIt && $performAction)
+        performKeySync(0, $selectionConnection);
+}
+
+proc performKeySync_optionBox(string $connection)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    setOptionBoxCommandName("filterCurve");
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true keySyncOptions`;
+    text -align "left" -label "Keys every curve wherever one of the curves has a key." keySyncDescription;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $args = "\"" + $parent + "\" ";
+    string $quoted = "\"" + $connection + "\"";
+    button -edit -label "Apply" -command ("keySyncCallback " + $args + "1 " + $quoted + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("keySyncCallback " + $args + "0 " + $quoted + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("keySyncSetup " + $args + $quoted + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Key Sync Options");
+    setOptionBoxHelpTag("KeySync");
+    keySyncSetup($parent, $connection, 0);
+    showOptionBox();
+}
+
+global proc string performKeySync(int $action, string $selectionConnection)
+{
+    if ($action == 1) {
+        performKeySync_optionBox($selectionConnection);
+        return "";
+    }
+    string $cmd = performKeySync_command($selectionConnection);
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

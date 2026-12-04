@@ -36,6 +36,7 @@ typedef short short2[2];
 typedef short short3[3];
 typedef std::uintptr_t MUintPtrSz;
 typedef MUintPtrSz MCallbackId;
+typedef std::uint64_t MUint64;
 
 namespace az {
 struct ObjectData;
@@ -60,6 +61,7 @@ enum MStatusCode {
 }
 
 class MString;
+class MColor;
 
 class MStatus {
 public:
@@ -441,6 +443,7 @@ public:
         kGeometric = 265,
         kSurface = 293,
         kMesh = 296,
+        kSubdiv = 685,
         kCurve = 266,
         kNurbsCurve = 267,
         kNurbsSurface = 294,
@@ -476,6 +479,7 @@ public:
         kSet = 471,
         kShadingEngine = 320,
         kLambert = 371,
+        kStandardSurface = 377,
         kMultiplyDivide = 448,
         kPolyCreator = 435,
         kPolyPrimitive = 436,
@@ -537,6 +541,7 @@ public:
         kCurveEPComponent = 537,
         kPlugin = 582,
         kWorld = 247,
+        kAssembly = 1082,
     };
 };
 
@@ -696,9 +701,190 @@ private:
     Unit unit_;
 };
 
+// The profiler records named events, counters and categories in this process. There is no sampled profiler in the
+// host, so the times are markers taken from the steady clock and a recording is the kit's own text file. Calls that
+// would sample a running process, such as a per-CPU breakdown, answer with the thread's id and CPU 0.
+class MProfiler {
+public:
+    enum ProfilingColor {
+        kRed = 0,
+        kOrange,
+        kYellow,
+        kGreen,
+        kBlue,
+        kPurple,
+        kCyan,
+        kGrey,
+        kBlack,
+        kWhite,
+        kColorCount
+    };
+
+    static int addCategory(const char* categoryName, const char* categoryInfo);
+    static int addCategory(const char* categoryName);
+    static int registerCategory(const char* categoryName, const char* categoryInfo = 0);
+    static int removeCategory(const char* categoryName);
+    static void getAllCategories(MStringArray& categoryNames, MStringArray& categoryInfo);
+    static void getAllCategories(MStringArray& categoryNames);
+    static int getCategoryIndex(const char* categoryName);
+    static const char* getCategoryName(int categoryId);
+    static const char* getCategoryInfo(int categoryId);
+    static int getCategoryCount();
+    static bool categoryRecording(const char* categoryName);
+    static bool categoryRecording(int categoryId);
+    static void setCategoryRecording(const char* categoryName, bool active);
+    static void setCategoryRecording(int categoryId, bool active);
+
+    static void signalEvent(int categoryId, ProfilingColor colorIndex, const char* eventName, const char* description = 0);
+    static int eventBegin(int categoryId, ProfilingColor colorIndex, const char* eventName, const char* description = 0);
+    static void eventEnd(int eventId);
+    static int begin(int categoryId, ProfilingColor colorIndex, const char* eventName, const char* description = 0);
+    static void end(int eventId);
+    static void beginFrame();
+    static void endFrame();
+
+    static int getEventCount();
+    static MUint64 getEventTime(int eventIndex);
+    static int getEventDuration(int eventIndex);
+    static const char* getEventName(int eventIndex);
+    static const char* getDescription(int eventIndex);
+    static int getEventCategory(int eventIndex);
+    static int getThreadId(int eventIndex);
+    static int getCPUId(int eventIndex);
+    static bool isSignalEvent(int eventIndex);
+    static ProfilingColor getColor(int eventIndex);
+    static int getThreadDuration(int eventIndex);
+
+    static int getSampleCount();
+    static MUint64 getSampleTime(int sampleIndex);
+    static int getSampleDuration(int sampleIndex);
+    static const char* getSampleName(int sampleIndex);
+    static int getSampleCategory(int sampleIndex);
+
+    static int addCounter(const char* counterName, int initialValue = 0);
+    static void setCounter(const char* counterName, int value);
+    static void setCounter(int counterIndex, int value);
+    static int getCounterCount();
+    static const char* getCounterName(int counterIndex);
+    static int getCounterValue(int counterIndex);
+    static int getCounterValue(const char* counterName);
+
+    static int getBufferSize();
+    static MStatus setBufferSize(int sizeInMegabytes);
+    static bool recordingActive();
+    static bool eventDataAvailable();
+    static bool resetRecording();
+    static void setRecordingActive(bool val);
+    static bool saveRecording(const MString& fileName);
+    static bool loadRecording(const MString& fileName);
+    static bool isDataFromFile();
+    static int getNumberOfCPUs();
+    static void enable();
+    static void disable();
+    static bool isEnabled();
+    static void setEnabled(bool val);
+    static const char* className();
+};
+
 class MSpace {
 public:
     enum Space { kInvalid = 0, kTransform, kPreTransform, kPostTransform, kWorld, kObject = kPreTransform, kLast };
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Images
+
+class MImage {
+public:
+    enum MPixelType { kUnknown, kByte, kFloat };
+    enum MImageFilterFormat { kNoFormat, kHeightFieldBumpFormat, kNormalMapBumpFormat, kUnknownFormat };
+
+    static const char* kIffStringDefault;
+    static const char* kIffString;
+    static const char* kJpegString;
+    static const char* kPngString;
+    static const char* kTiffString;
+    static const char* kTgaString;
+    static const char* kBmpString;
+    static const char* kDdsString;
+    static const char* kHdrString;
+    static const char* kNullString;
+
+    MImage();
+    MImage(const MImage& other);
+    MImage& operator=(const MImage& other);
+    ~MImage();
+
+    MStatus create(unsigned int width, unsigned int height, unsigned int channels = 4, MPixelType type = kByte);
+    MStatus readFromFile(MString pathname, MPixelType type = kByte);
+    MStatus readFromTextureNode(const MObject& fileTextureObject, MPixelType type = kByte);
+    MStatus read(const MString& pathname, MPixelType type = kByte);
+    MStatus write(const MString& pathname, const MString& outputFormat = kIffStringDefault) const;
+    MStatus writeToFile(MString pathname, MString outputFormat = kIffStringDefault) const;
+    MStatus writeToFileWithDepth(MString pathname, MString outputFormat = kIffStringDefault, bool writeDepth = false) const;
+
+    bool haveImage() const;
+    bool isRGBA() const;
+    bool isGray() const;
+    bool haveDepth() const;
+    unsigned int width() const;
+    unsigned int height() const;
+    unsigned int channels() const;
+    unsigned int depth() const;
+    MStatus getSize(unsigned int& width, unsigned int& height) const;
+    MPixelType pixelType() const;
+
+    unsigned char* pixels() const;
+    float* floatPixels() const;
+    unsigned char* channel(unsigned int channel) const;
+    float* floatChannel(unsigned int channel) const;
+    unsigned char* pixel(unsigned int x, unsigned int y) const;
+    float* floatPixel(unsigned int x, unsigned int y) const;
+    MStatus getPixel(unsigned int x, unsigned int y, unsigned char rgba[4]) const;
+    MStatus getPixel(unsigned int x, unsigned int y, float rgba[4]) const;
+    MStatus getPixel(unsigned int x, unsigned int y, MColor& color) const;
+    MStatus setPixel(unsigned int x, unsigned int y, const unsigned char rgba[4]);
+    MStatus setPixel(unsigned int x, unsigned int y, const float rgba[4]);
+    MStatus setPixel(unsigned int x, unsigned int y, const MColor& color);
+    void setPixels(unsigned char* pixels, unsigned int width, unsigned int height);
+    void setFloatPixels(float* pixels, unsigned int width, unsigned int height, unsigned int channels = 4);
+
+    MStatus getDepthMapSize(unsigned int& width, unsigned int& height) const;
+    MStatus getDepthMapRange(float& minValue, float& maxValue) const;
+    MStatus setDepthMap(float* depth, unsigned int width, unsigned int height);
+    MStatus setDepthMap(const MFloatArray& depth, unsigned int width, unsigned int height);
+    float* depthMap(MStatus* ReturnStatus = NULL) const;
+    MStatus readDepthMap(MString pathname);
+
+    MStatus resize(int width, int height, bool preserveAspectRatio = true);
+    MStatus filter(MImageFilterFormat sourceFormat, MImageFilterFormat targetFormat, double scale = 1.0, double offset = 0.0);
+    MStatus convertPixelFormat(MPixelType type, double scale = 1.0, double offset = 0.0);
+    MStatus release();
+    void verticalFlip();
+    void setRGBA(bool rgbaFormat);
+
+    static bool filterExists(MImageFilterFormat sourceFormat, MImageFilterFormat targetFormat);
+    static const char* className();
+    static MString formatFromPath(const MString& pathname);
+
+private:
+    void clearPixels();
+    void computeDepthRange();
+    size_t index(unsigned int x, unsigned int y, unsigned int c) const;
+    bool validPixel(unsigned int x, unsigned int y) const;
+
+    unsigned int width_;
+    unsigned int height_;
+    unsigned int channels_;
+    MPixelType type_;
+    bool rgba_;
+    std::vector<unsigned char> bytes_;
+    std::vector<float> floats_;
+    std::vector<float> depth_;
+    unsigned int depthWidth_;
+    unsigned int depthHeight_;
+    float depthMin_;
+    float depthMax_;
 };
 
 #endif
