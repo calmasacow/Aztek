@@ -6262,3 +6262,7 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: hikControlRigUI (11 procedures): the control-rig tab buttons, sliders, update helpers, menu refreshes and
+  FK/IK node selection. The host has no HumanIK character-tool widget, so the tab UI is script controls and its state is
+  kept in optionVars. Tests are `crates/aztek_host/tests/procs_hik_control_rig_ui.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_control_rig_ui.mel`. Unchecked against the reference.

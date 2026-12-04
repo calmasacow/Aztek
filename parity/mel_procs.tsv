@@ -8000,8 +8000,8 @@ hikBakeToControlRigPost		string $character	hikBakeOperation.mel	missing
 hikBakeToControlRigPre		string $character	hikBakeOperation.mel	missing	
 hikBindEffectors2PropState		string $pControlSet, string $pPropState	hikCharacterControlsUtils.mel	missing	
 hikBuildCharacterControlsDockableWindow			hikCharacterControlsUI.mel	missing	
-hikBuildControlRigButtons			hikControlRigUI.mel	missing	
-hikBuildControlRigUI			hikControlRigUI.mel	missing	
+hikBuildControlRigButtons			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
+hikBuildControlRigUI			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
 hikBuildCustomRigButtons			hikCustomRigUI.mel	missing	
 hikBuildCustomRigUI			hikCustomRigUI.mel	missing	
 hikBuildDefinitionButtons			hikDefinitionUI.mel	missing	
@@ -8204,7 +8204,7 @@ hikNavigationPostCustomRig			hikCustomRigOperations.mel	missing
 hikNiceLabel	string	string $attrName	genericHIKLayout.mel	missing	
 hikNoneString	string		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikOnSwitchContextualTabs			hikCharacterControlsUI.mel	missing	
-hikOnSwitchControlRig			hikControlRigUI.mel	missing	
+hikOnSwitchControlRig			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
 hikOnSwitchCustomRig			hikCustomRigUI.mel	missing	
 hikPackage		string $type	hikPackageUtils.mel	missing	
 hikPackageAll			hikPackageUtils.mel	missing	
@@ -8236,8 +8236,8 @@ hikSelectCurrentCharacter		string $pCharacter	hikCharacterControlsUI.mel	done	sc
 hikSelectCustomRigTab			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikSelectDefinitionTab			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikSelectLastTab		string $character	hikCharacterControlsUI.mel	missing	
-hikSelectRigFKNodes		string $pCharacter, int $includeRefNode	hikControlRigUI.mel	missing	
-hikSelectRigIKNodes		string $pCharacter	hikControlRigUI.mel	missing	
+hikSelectRigFKNodes		string $pCharacter, int $includeRefNode	hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
+hikSelectRigIKNodes		string $pCharacter	hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
 hikSelectSkeletonNodes		string $character	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikSelectSkeletonTab			hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikSetCharacterInput		string $pCharacter, string $pNewCharacterSrc	hikInputSourceUtils.mel	done	native command
@@ -8301,11 +8301,11 @@ hikUpdateCharacterList			hikCharacterControlsUI.mel	done	native command
 hikUpdateCharacterListCallback			hikCallbackOperations.mel	missing	
 hikUpdateCharacterMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateContextualUI			hikCharacterControlsUI.mel	done	native command
-hikUpdateControlRigButtonState			hikControlRigUI.mel	missing	
+hikUpdateControlRigButtonState			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
 hikUpdateControlRigConfig			hikControlRigOperations.mel	missing	
-hikUpdateControlRigPinningButtons			hikControlRigUI.mel	missing	
-hikUpdateControlRigSliders			hikControlRigUI.mel	missing	
-hikUpdateControlRigUI			hikControlRigUI.mel	missing	
+hikUpdateControlRigPinningButtons			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
+hikUpdateControlRigSliders			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
+hikUpdateControlRigUI			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
 hikUpdateCreateMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateCurrentCharacterFromScene			hikCharacterControlsUI.mel	missing	
 hikUpdateCurrentCharacterFromUI			hikCharacterControlsUI.mel	done	native command
@@ -8318,12 +8318,12 @@ hikUpdateCustomRigUI			hikCustomRigUI.mel	done	native command
 hikUpdateDefineMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateDefinitionButtonState			hikDefinitionUI.mel	missing	
 hikUpdateDefinitionUI			hikDefinitionUI.mel	done	native command
-hikUpdateEditControlRigMenu			hikControlRigUI.mel	missing	
+hikUpdateEditControlRigMenu			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
 hikUpdateEditCustomRigMenu			hikCustomRigUI.mel	missing	
 hikUpdateEditDefinitionMenu			hikDefinitionUI.mel	missing	
 hikUpdateEditMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateLiveConnectionUI			hikLiveConnectionUI.mel	missing	
-hikUpdateRigLookMenu			hikControlRigUI.mel	missing	
+hikUpdateRigLookMenu			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
 hikUpdateShowHideMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateSkeletonFromSkeletonGeneratorNode		string $pCharacter, float $characterScale	hikSkeletonOperations.mel	missing	
 hikUpdateSkeletonGeneratorCharacterScale			hikSkeletonUI.mel	missing	
