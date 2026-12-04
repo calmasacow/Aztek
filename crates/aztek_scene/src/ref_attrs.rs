@@ -1465,7 +1465,13 @@ pub fn register(c: &mut Commands<Session>) {
             if s.graph.node(p.node).unwrap().ty().attr_index(alias).is_some() {
                 fail!("aliasAttr: '{alias}' is already an attribute");
             }
-            s.graph.set_alias(p.node, alias, Some(attr.to_string()));
+            // Kept by the plug's long name, and one alias to a plug: a new one replaces the old.
+            let long = s.graph.plug_name(&p).split_once('.').map_or(attr.to_string(), |x| x.1.to_string());
+            let before: Vec<String> = s.graph.node(p.node).unwrap().aliases().iter().filter(|(al, t)| al.as_str() != alias.as_str() && (t.as_str() == long || t.as_str() == attr)).map(|x| x.0.clone()).collect();
+            for al in before {
+                s.graph.set_alias(p.node, &al, None);
+            }
+            s.graph.set_alias(p.node, alias, Some(long));
             Ok(json!(true))
         })
         .positional("alias plug, or a node with -q")

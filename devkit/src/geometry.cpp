@@ -846,44 +846,6 @@ MObject MFnNurbsCurve::rebuild(unsigned int spans, unsigned int degree, unsigned
 
 // ---------------------------------------------------------------------------------------------------------------------
 
-MTesselationParams::MTesselationParams(TessFormat format, PolyType outputType)
-    : format_(format), outputType_(outputType) {}
-void MTesselationParams::setFormatType(TessFormat type) { format_ = type; }
-void MTesselationParams::setOutputType(PolyType type) { outputType_ = type; }
-void MTesselationParams::setTriangleCount(int count) { triangleCount_ = count; }
-void MTesselationParams::setStdChordHeightRatio(double ratio) { stdChordHeightRatio_ = ratio; }
-void MTesselationParams::setStdFractionalTolerance(double tolerance) { stdFractionalTolerance_ = tolerance; }
-void MTesselationParams::setStdMinEdgeLength(double length) { stdMinEdgeLength_ = length; }
-void MTesselationParams::setSubdivisionFlag(SubdivisionType type, bool use) {
-    if (type >= kUseFractionalTolerance && type < kLastFlag)
-        subdivisionFlags_[type] = use;
-}
-void MTesselationParams::setFitTolerance(double tolerance) { fitTolerance_ = tolerance; }
-void MTesselationParams::setChordHeightRatio(double ratio) { chordHeightRatio_ = ratio; }
-void MTesselationParams::setMinEdgeLength(double length) { minEdgeLength_ = length; }
-void MTesselationParams::setMaxEdgeLength(double length) { maxEdgeLength_ = length; }
-void MTesselationParams::setMaxNumberPolys(int count) { maxNumberPolys_ = count; }
-void MTesselationParams::setMaxSubdivisionLevel(double level) { maxSubdivisionLevel_ = level; }
-void MTesselationParams::setMinScreenSize(double width, double height) {
-    minScreenWidth_ = width;
-    minScreenHeight_ = height;
-}
-void MTesselationParams::setWorldspaceToScreenTransform(MMatrix& transform) { worldspaceToScreenTransform_ = transform; }
-void MTesselationParams::setMaxUVRectangleSize(double width, double height) {
-    maxUVWidth_ = width;
-    maxUVHeight_ = height;
-}
-void MTesselationParams::setRelativeFitTolerance(double tolerance) { relativeFitTolerance_ = tolerance; }
-void MTesselationParams::setEdgeSmoothFactor(double factor) { edgeSmoothFactor_ = factor; }
-void MTesselationParams::set3DDelta(double delta) { delta3D_ = delta; }
-void MTesselationParams::setUIsoparmType(IsoparmType type) { uIsoparmType_ = type; }
-void MTesselationParams::setVIsoparmType(IsoparmType type) { vIsoparmType_ = type; }
-void MTesselationParams::setUNumber(int count) { uNumber_ = count; }
-void MTesselationParams::setVNumber(int count) { vNumber_ = count; }
-void MTesselationParams::setBoundingBoxDiagonal(double distance) { boundingBoxDiagonal_ = distance; }
-void MTesselationParams::setUDistanceFraction(double value) { uDistanceFraction_ = value; }
-void MTesselationParams::setVDistanceFraction(double value) { vDistanceFraction_ = value; }
-
 MMeshSmoothOptions::MMeshSmoothOptions()
     : azDivisions(1), azSmoothness(1.0f), azSmoothUVs(false), azPropEdgeHardness(false), azKeepBorderEdge(false),
       azKeepHardEdge(false), azSmoothTriangles(true), azBoundaryRule(kLegacy), azVertexBoundary(kNone),
@@ -913,6 +875,7 @@ void MMeshSmoothOptions::setOpenSubdivCreaseMethod(OpenSubdivCreaseMethod m, MSt
 MMeshSmoothOptions::OpenSubdivCreaseMethod MMeshSmoothOptions::openSubdivCreaseMethod(MStatus* st) const { if (st) *st = MS::kSuccess; return azCreaseMethod; }
 void MMeshSmoothOptions::setSubdivisionType(SubdivisionType t, MStatus* st) { azSubdivisionType = t; if (st) *st = MS::kSuccess; }
 MMeshSmoothOptions::SubdivisionType MMeshSmoothOptions::subdivisionType(MStatus* st) const { if (st) *st = MS::kSuccess; return azSubdivisionType; }
+void MMeshSmoothOptions::copy(const MMeshSmoothOptions& other) { *this = other; }
 
 static MObject localMeshObject(const MeshData& from) {
     std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();

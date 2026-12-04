@@ -1,0 +1,26 @@
+// doBlendShapeAddInBetweenTarget: the shapes given become in-betweens of target $heroTargetIndex of the blend shape, at
+// $inBetweenWeight, through blendShape -edit -inBetween. $inBetweenType 0 takes each shape as it is (absolute), 1 as a
+// change on top of the full target (relative). $checkTopo turns the point count check on. The base is the first
+// geometry the blend shape deforms.
+
+global proc doBlendShapeAddInBetweenTarget(string $bsNodeName, int $checkTopo, int $heroTargetIndex,
+    float $inBetweenWeight, int $inBetweenType, string $targetShapes[])
+{
+    if (!`objExists $bsNodeName` || `nodeType $bsNodeName` != "blendShape")
+        error ("doBlendShapeAddInBetweenTarget: " + $bsNodeName + " is not a blend shape.");
+    if ($inBetweenWeight <= 0.0 || $inBetweenWeight >= 1.0)
+        warning ("An in-between at weight " + $inBetweenWeight + " lies outside its target's 0 to 1.");
+    string $geometry[] = `blendShape -query -geometry $bsNodeName`;
+    if (!size($geometry))
+        error ("doBlendShapeAddInBetweenTarget: " + $bsNodeName + " deforms nothing.");
+    string $base[] = `listRelatives -parent -path $geometry[0]`;
+    string $baseName = size($base) ? $base[0] : $geometry[0];
+    string $type = $inBetweenType ? "relative" : "absolute";
+    for ($shape in $targetShapes) {
+        if ($shape == "" || $shape == $baseName)
+            continue;
+        evalEcho("blendShape -edit -topologyCheck " + ($checkTopo ? 1 : 0) + " -inBetween -inBetweenType " + $type
+            + " -target " + $baseName + " " + $heroTargetIndex + " " + $shape + " " + $inBetweenWeight + " "
+            + $bsNodeName);
+    }
+}

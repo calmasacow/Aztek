@@ -1,0 +1,31 @@
+// doPasteKey: Edit > Paste Keys run from its arguments: pasteKey onto the objects of the selection connection (or the
+// selection). $whichTime 1 pastes at the current time, 2 at the start of $timeRange ("start:end"), 3 over the whole of
+// $timeRange (as -option fitReplace and the like use it). $copies is how many times over, $option pasteKey's -option
+// value and $connect 1 joins the pasted keys onto the curve's value.
+
+global proc doPasteKey(string $timeRange, int $copies, int $whichTime, string $option, int $connect,
+    string $selectionConnection)
+{
+    string $objects[];
+    if ($selectionConnection != "" && `selectionConnection -exists $selectionConnection`)
+        catchQuiet($objects = `selectionConnection -query -object $selectionConnection`);
+    if (!size($objects))
+        $objects = `ls -selection`;
+    if (!size($objects))
+        error "Nothing selected to paste keys to.";
+    string $time;
+    if ($whichTime == 1 || $timeRange == "") {
+        $time = `currentTime -query`;
+    } else if ($whichTime == 2) {
+        string $parts[];
+        tokenize $timeRange ":" $parts;
+        $time = $parts[0];
+    } else {
+        $time = $timeRange;
+    }
+    string $cmd = "pasteKey -time \"" + $time + "\" -copies " + max(1, $copies) + " -option "
+        + ($option == "" ? "insert" : $option) + " -connect " + $connect;
+    for ($o in $objects)
+        $cmd += " \"" + $o + "\"";
+    evalEcho $cmd;
+}

@@ -68,7 +68,7 @@ MFnAmbientLight	missing class	11	0	11	(whole class)		16	16
 MFnAnisotropyShader	missing class	21	0	21	(whole class)		23	23
 MFnAreaLight	missing class	5	0	5	(whole class)		10	10
 MFnArrayAttrsData	missing class	17	0	17	(whole class)		19	19
-MFnAssembly	missing class	31	0	31	(whole class)		36	36
+MFnAssembly	present	31	38	0			36	0
 MFnAttribute	present	59	51	19	indexMatters; isIndeterminant; isRenderSource; isExtension; isWorldSpace; isAffectsWorldSpace; isUsedAsFilename; affectsAppearance; isProxyAttribute; disconnectBehavior; internal; setIndeterminant; setProxyAttribute; acceptsAttribute; accepts; getAddAttrCmd; removeFromCategory; hasCategory; getCategories		62	21
 MFnBase	present	8	8	2	typeString; isValid		10	2
 MFnBlinnShader	missing class	9	0	9	(whole class)		11	11
@@ -124,10 +124,10 @@ MFnSet	missing class	19	0	19	(whole class)		29	29
 MFnSingleIndexedComponent	present	12	26	1	elementMax		14	1
 MFnSphereData	missing class	7	0	7	(whole class)		9	9
 MFnSpotLight	missing class	21	0	21	(whole class)		26	26
-MFnStandardSurfaceShader	missing class	83	0	83	(whole class)		85	85
+MFnStandardSurfaceShader	present	83	85	0			85	0
 MFnStringArrayData	present	10	18	1	operator[]		15	3
 MFnStringData	present	7	16	0			10	0
-MFnSubd	missing class	80	0	80	(whole class)		84	84
+MFnSubd	present	80	89	0			84	0
 MFnSubdData	missing class	5	0	5	(whole class)		7	7
 MFnSubdNames	missing class	25	0	25	(whole class)		25	25
 MFnToolContext	missing class	6	0	6	(whole class)		8	8
@@ -144,7 +144,7 @@ MGlobal	present	92	35	57	isCustomVersion; customVersionString; customVersionMajo
 MGraphNodeIterator	missing class	6	0	6	(whole class)		7	7
 MIffFile	missing class	15	0	15	(whole class)		16	16
 MIffTag	missing class	3	0	3	(whole class)		5	5
-MImage	missing class	29	0	29	(whole class)		30	30
+MImage	present	29	50	0			30	0
 MImageFileInfo	missing class	10	0	10	(whole class)		19	19
 MInt64Array	missing class	20	0	20	(whole class)		26	26
 MIntArray	missing class	20	0	20	(whole class)		26	26
@@ -169,7 +169,7 @@ MLockMessage	missing class	4	0	4	(whole class)		5	5
 MMatrix	present	25	23	2	operator+=; operator-=	operator()(ref 0/kit 2)	33	3
 MMatrixArray	present	19	2	15	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		24	20
 MMeshIntersector	present	6	11	0		MMeshIntersector(ref 1/kit 0); ~MMeshIntersector(ref 1/kit 0); create(ref 3/kit 2); isCreated(ref 1/kit 0)	6	5
-MMeshSmoothOptions	present	27	27	0			27	0
+MMeshSmoothOptions	present	27	28	0			27	0
 MMessage	present	8	12	0			10	0
 MModelMessage	missing class	6	0	6	(whole class)		6	6
 MMutexLock	missing class	5	0	5	(whole class)		5	5
@@ -193,14 +193,14 @@ MPoint	present	21	24	0		operator()(ref 0/kit 1)	44	1
 MPointArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
 MPointOnMesh	present	6	12	0			6	0
 MPolyMessage	missing class	6	0	6	(whole class)		6	6
-MProfiler	missing class	33	0	33	(whole class)		37	37
+MProfiler	present	33	59	0			37	0
 MProfilingScope	missing class	3	0	3	(whole class)		3	3
 MPxAnimCurveInterpolator	missing class	4	0	4	(whole class)		4	4
 MPxAssembly	missing class	52	0	52	(whole class)		52	52
 MPxAttributePatternFactory	missing class	6	0	6	(whole class)		6	6
 MPxBakeEngine	missing class	5	0	5	(whole class)		5	5
 MPxCacheConfigRuleFilter	missing class	3	0	3	(whole class)		3	3
-MPxCacheFormat	missing class	37	0	37	(whole class)		37	37
+MPxCacheFormat	present	37	37	0			37	0
 MPxCameraSet	missing class	4	0	4	(whole class)		4	4
 MPxCommand	present	26	26	2	setUndoable; getCurrentResult		44	8
 MPxComponentShape	missing class	7	0	7	(whole class)		8	8
@@ -248,7 +248,7 @@ MSyntax	present	18	31	0			20	1
 MTemplateAction< ActionClass, CommandName, CommandSyntax >	missing class	5	0	5	(whole class)		5	5
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >	missing class	1	0	1	(whole class)		1	1
 MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >	missing class	3	0	3	(whole class)		3	3
-MTesselationParams	present	30	30	0			31	0
+MTesselationParams	present	30	59	0			31	0
 MThreadAsync	missing class	4	0	4	(whole class)		4	4
 MThreadPool	present	6	7	0			6	1
 MThreadUtils	present	3	2	2	syncNumOpenMPThreads; getCacheLineSize		3	2

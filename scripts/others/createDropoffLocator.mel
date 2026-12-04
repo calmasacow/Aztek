@@ -1,0 +1,42 @@
+// createDropoffLocator and whichWire: Deform > Wire Dropoff Locator puts a dropoffLocator on each selected point of a
+// wire curve (curve.u[...]), with the envelope and percentage given.
+
+// The wire deformer the selected curve points' curve drives, or "" when it drives none.
+global proc string whichWire()
+{
+    string $sel[] = `ls -selection -flatten`;
+    for ($s in $sel) {
+        if (!`gmatch $s "*.u\\[*"`)
+            continue;
+        string $curve = `match "^[^.]+" $s`;
+        string $shapes[] = `listRelatives -shapes -path $curve`;
+        string $nodes[] = {$curve};
+        appendStringArray($nodes, $shapes, size($shapes));
+        for ($n in $nodes) {
+            string $wires[] = `listConnections -source false -destination true -type wire $n`;
+            if (size($wires))
+                return $wires[0];
+        }
+    }
+    return "";
+}
+
+// A locator on every selected curve point. $wire, when given, must be the wire the curve drives.
+global proc createDropoffLocator(float $env, float $perc, string $wire)
+{
+    string $points[];
+    for ($s in `ls -selection -flatten`) {
+        if (`gmatch $s "*.u\\[*"`)
+            $points[size($points)] = $s;
+    }
+    if (!size($points)) {
+        warning "Select points on a wire's curve (curve.u[...]).";
+        return;
+    }
+    if ($wire != "" && whichWire() != $wire) {
+        warning ("The points selected aren't on a curve " + $wire + " follows.");
+        return;
+    }
+    for ($p in $points)
+        evalEcho ("dropoffLocator " + $env + " " + $perc + " " + $p);
+}

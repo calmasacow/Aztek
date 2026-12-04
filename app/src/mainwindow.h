@@ -264,7 +264,6 @@ private:
     QWidget* dope_window_ = nullptr;
     QWidget* node_window_ = nullptr;
     QWidget* hypershade_window_ = nullptr;
-    QWidget* sdk_window_ = nullptr;
     CommandLine* command_line_ = nullptr;
     TimeSlider* time_slider_ = nullptr;
     RangeSlider* range_slider_ = nullptr;

@@ -452,3 +452,19 @@ the script uses it.
 - spriteWizard: spriteWizardMenu: the host main menu is not scriptable; the menu is built under the current window only
 - spriteWizard: spriteWizardVisor: the host Visor is not scriptable for a sprite image; the wizard opens with the image selected
 - spriteWizard: updateInvertRampCheckbox: the host has no sprite ramp attribute; the invert state is kept in optionVars
+- imageWindowPanel: addImageWindowPanel, createImageWindowPanel, getImageWindowPanel, getImageWindowPanelFormLayout, imageWindowPanel, raiseImageViewWindow, removeImageWindowPanel: the host has no imageWindow editor panel type; a script image window and its layout stand in
+- dynSetOptionControls: setParticleInstancerControls: the host has no particle instancer command; the control values and optionVars stand in
+- dynSetOptionControls: setParticleRenderCacheControls: the host has no particle render cache command; the cache directory and switches are kept in optionVars
+- bpUpdateValues: all procedures: Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a); the tool, colour, ghosting and retime callbacks keep their values in optionVars and cannot change drawings
+- cleanUpScene: cleanUp_EnableProgressReporting: the host has no progress bar for Optimize Scene Size; the reporting flag and the summary list are kept instead
+- performPrecompExport: performPrecompExport: the host has no precomp format or render-pass registry; the checked layers, passes and cameras are written as a plain text manifest
+- performPrecompExport: precompExportUpdatePermanentScriptJob, updateLayerChangePrecompExportScriptJobs: the host has no render-layer change event; the script job watches the current renderer instead
+- dynSetOptionVars: setParticleInstancerOptionVars: the host has no particle instancer command; the menu values and optionVars stand in
+- dynSetOptionVars: setParticleRenderCacheOptionVars: the host has no particle render cache command; the cache directory and switches are kept in optionVars
+- collectionUI: collectionUISetAdvancedFilter: the host has no collection attribute-filter engine; the advanced filter text and previous node set are stored and only the simple name filter is applied
+- collectionUI: collectionUIViewOption: the host list control has no icon view; the view choice is stored and the list stays a text list
+- graphUI: graphUICreateContainer, graphUICollapseContainer, graphUIExpandContainer, graphUIRemoveContainer, graphUIRearrangeGraph: the host Node Editor has no graph containers or arrange command; container membership and collapse state are kept in optionVars, and frameAll is accepted but the editor lays itself out
+- UVToolkitPanel: uvTkDragFrameCB, uvTkDropFrameCB: the host has no draggable frame reordering; the dragged control and drop order are kept in optionVars
+- UVToolkitPanel: uvTkPanelSeparatorMoved: the host has no scriptable panel separator; the moved state is kept in an optionVar
+- UVToolkitPanel: UVToolkitBuildMenus: the host main menu is not scriptable; the menus are built only when a menu bar is current
+- doBlendShapeFlipTarget, doBlendShapeMirrorTarget: the host blendShape finds symmetry in object space only, so the topological symmetry edges are not stored; the host Shape Editor has no target tree, so picked blend shape nodes and target meshes stand for its selection

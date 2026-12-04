@@ -1,0 +1,41 @@
+// incrementalSaveScene: File > Save with incremental save on (Preferences > Files/Projects). The scene as it was on
+// disk is copied into incrementalSave/<file name>/ beside it, numbered one past the last copy there
+// (<name>.0001.<ext> and on), then the scene is saved. With incrementalSaveLimitBackups on, only the newest
+// incrementalSaveMaxBackups copies are kept.
+
+global proc incrementalSaveScene()
+{
+    string $scene = `file -query -sceneName`;
+    if ($scene == "") {
+        projectViewer("SaveAs");
+        return;
+    }
+    string $p[] = incrementalSaveProcessPath();
+    string $dir = $p[0] + $p[5] + "/";
+    if (`filetest -f $scene`) {
+        if (!`filetest -d $dir`)
+            sysFile -makeDir $dir;
+        // The next number: one past the highest copy there.
+        int $last = 0;
+        string $files[] = `getFileList -folder $dir -filespec ($p[3] + ".*" + $p[2])`;
+        for ($f in $files) {
+            string $digits = `match "\\.[0-9]+\\." $f`;
+            if ($digits != "") {
+                int $n = (int)substring($digits, 2, size($digits) - 1);
+                if ($n > $last)
+                    $last = $n;
+            }
+        }
+        string $number = $last + 1;
+        while (size($number) < 4)
+            $number = "0" + $number;
+        sysFile -copy ($dir + $p[3] + "." + $number + $p[2]) $scene;
+        if (`optionVar -exists incrementalSaveLimitBackups` && `optionVar -query incrementalSaveLimitBackups`) {
+            int $keep = `optionVar -exists incrementalSaveMaxBackups` ? `optionVar -query incrementalSaveMaxBackups` : 20;
+            string $all[] = sort(`getFileList -folder $dir -filespec ($p[3] + ".*" + $p[2])`);
+            for ($i = 0; $i < size($all) - $keep; $i++)
+                sysFile -delete ($dir + $all[$i]);
+        }
+    }
+    evalEcho "file -save";
+}

@@ -1,0 +1,34 @@
+// doSimplify: simplify on the picked keys of an editor, or on the objects of a selection connection (the selection
+// when there is none), with the tolerances given. $timeRange is "start:end", or "" for all keys; $options is any
+// more flags for simplify. Returns 1 when simplify ran, 0 when there was nothing to simplify or it failed.
+
+global proc int doSimplify(string $timeRange, float $timeTolerance, float $valueTolerance, string $selectionConnection,
+    string $options)
+{
+    string $cmd = "simplify -timeTolerance " + $timeTolerance + " -valueTolerance " + $valueTolerance;
+    if ($timeRange != "")
+        $cmd += " -time \"" + $timeRange + "\"";
+    if ($options != "")
+        $cmd += " " + $options;
+    int $picked = 0;
+    if (catchQuiet($picked = `keyframe -animation keys -query -keyframeCount`))
+        $picked = 0;
+    if ($picked > 0) {
+        $cmd += " -animation keys";
+    } else {
+        string $items[];
+        if ($selectionConnection != "" && `selectionConnection -exists $selectionConnection`)
+            catchQuiet($items = `selectionConnection -query -object $selectionConnection`);
+        if (!size($items))
+            $items = `ls -selection`;
+        if (!size($items)) {
+            warning "Select the animated objects or keys to simplify.";
+            return 0;
+        }
+        for ($i in $items)
+            $cmd += " \"" + $i + "\"";
+    }
+    if (catch(evalEcho($cmd)))
+        return 0;
+    return 1;
+}

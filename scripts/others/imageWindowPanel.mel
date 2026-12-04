@@ -1,0 +1,483 @@
+// imageWindowPanel: the Image Window, which shows the last rendered picture, renders a snapshot through a camera
+// and can redo it, including over a region. Aztek has no image-window editor of its own, so the panel is a script
+// window with a picture control and its own menus; the render view supplies the pictures through hrender and the
+// render-window commands. The state behind the menus is kept in optionVars and globals.
+
+global string $gImageWindowPanelName = "";
+global string $gImageWindowFormLayout = "";
+global string $gImageWindowLastImage = "";
+global string $gImageWindowLastCamera = "";
+global int $gImageWindowLastResX = 640;
+global int $gImageWindowLastResY = 480;
+global int $gImageWindowRegionTop = 0;
+global int $gImageWindowRegionLeft = 0;
+global int $gImageWindowRegionBottom = 0;
+global int $gImageWindowRegionRight = 0;
+global int $gImageWindowResolutions[] = {0, 10, 25, 50, 75, 100, 110, 125, 150, 200};
+
+proc int iwpHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc int iwpOption(string $name, int $fallback)
+{
+    if (`optionVar -exists $name`)
+        return `optionVar -query $name`;
+    return $fallback;
+}
+
+proc int iwpInitInt(string $name, int $value)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -intValue $name $value;
+    return `optionVar -query $name`;
+}
+
+proc string iwpPath(string $name, string $fallback)
+{
+    if (`optionVar -exists $name`)
+        return `optionVar -query $name`;
+    return $fallback;
+}
+
+proc string iwpJoin(string $folder, string $name)
+{
+    if ($folder == "")
+        return $name;
+    if (substring($folder, size($folder), size($folder)) == "/")
+        return $folder + $name;
+    return $folder + "/" + $name;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// State.
+
+global proc setImageOptionVars()
+{
+    iwpInitInt("imageWindowTestResolution", 1);
+    iwpInitInt("imageWindowAutoRegion", 0);
+    iwpInitInt("imageWindowShowRegion", 0);
+    iwpInitInt("imageWindowRegionTop", 0);
+    iwpInitInt("imageWindowRegionLeft", 0);
+    iwpInitInt("imageWindowRegionBottom", 0);
+    iwpInitInt("imageWindowRegionRight", 0);
+    if (!`optionVar -exists imageWindowLastImage`)
+        optionVar -stringValue imageWindowLastImage "";
+    if (!`optionVar -exists imageWindowLastCamera`)
+        optionVar -stringValue imageWindowLastCamera "";
+    if (!`optionVar -exists imageWindowLastResX`)
+        optionVar -intValue imageWindowLastResX 640;
+    if (!`optionVar -exists imageWindowLastResY`)
+        optionVar -intValue imageWindowLastResY 480;
+    global int $gImageWindowLastResX;
+    global int $gImageWindowLastResY;
+    $gImageWindowLastResX = `optionVar -query imageWindowLastResX`;
+    $gImageWindowLastResY = `optionVar -query imageWindowLastResY`;
+}
+
+global proc int[] getGlobalsResolution()
+{
+    int $res[] = {640, 480};
+    catchQuiet($res[0] = `getAttr defaultResolution.width`);
+    catchQuiet($res[1] = `getAttr defaultResolution.height`);
+    return $res;
+}
+
+global proc setImageTestResolutionVar(int $choice)
+{
+    global int $gImageWindowResolutions[];
+    optionVar -intValue imageWindowTestResolution $choice;
+    optionVar -intValue renderViewTestResolution $choice;
+    if (iwpHas("imageWindowResolutionLabel")) {
+        string $label = "Render Settings";
+        if ($choice == 0)
+            $label = "Current View";
+        else if ($choice > 0 && $choice < size($gImageWindowResolutions))
+            $label = ($gImageWindowResolutions[$choice] + "%");
+        text -edit -label $label imageWindowResolutionLabel;
+    }
+    updateImageWindow(3);
+}
+
+global proc switchAutoImageRegionVar()
+{
+    int $on = iwpOption("imageWindowAutoRegion", 0);
+    optionVar -intValue imageWindowAutoRegion (!$on);
+    updateImageWindow(4);
+}
+
+global proc showImageGlobals()
+{
+    global string $gImageWindowLastImage;
+    global string $gImageWindowLastCamera;
+    global int $gImageWindowLastResX;
+    global int $gImageWindowLastResY;
+    print ("Image Window: " + $gImageWindowLastImage + " " + $gImageWindowLastCamera
+        + " " + $gImageWindowLastResX + "x" + $gImageWindowLastResY + "\n");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The picture.
+
+global proc updateImageWindow(int $reason)
+{
+    global string $gImageWindowLastImage;
+    global string $gImageWindowPanelName;
+    global string $gImageWindowLastCamera;
+    if ($gImageWindowLastImage == "")
+        $gImageWindowLastImage = iwpPath("imageWindowLastImage", "");
+    if ($gImageWindowLastCamera == "")
+        $gImageWindowLastCamera = iwpPath("imageWindowLastCamera", "");
+    if (iwpHas("imageWindowPicture")) {
+        if ($gImageWindowLastImage != "" && `filetest -f $gImageWindowLastImage`)
+            catchQuiet(`picture -edit -image $gImageWindowLastImage imageWindowPicture`);
+        else
+            catchQuiet(`picture -edit -image "" imageWindowPicture`);
+    }
+    if (iwpHas("imageWindowPathField"))
+        textFieldGrp -edit -text $gImageWindowLastImage imageWindowPathField;
+    if (iwpHas("imageWindowInfoText")) {
+        int $res[] = getGlobalsResolution();
+        text -edit -label ("Camera: " + ($gImageWindowLastCamera == "" ? "last render" : $gImageWindowLastCamera)
+            + "   Resolution: " + $res[0] + "x" + $res[1]) imageWindowInfoText;
+    }
+    if (iwpHas("imageWindowAutoRegionItem"))
+        menuItem -edit -checkBox (iwpOption("imageWindowAutoRegion", 0) != 0) imageWindowAutoRegionItem;
+}
+
+global proc imageWindowOpenImage()
+{
+    global string $gImageWindowLastImage;
+    string $file = "";
+    if (`exists fileDialog2`)
+        catchQuiet($file = `fileDialog2 -fileMode 1 -caption "Open Image"`);
+    if ($file == "")
+        return;
+    $gImageWindowLastImage = $file;
+    optionVar -stringValue imageWindowLastImage $file;
+    updateImageWindow(1);
+}
+
+global proc launchImageOutside()
+{
+    global string $gImageWindowLastImage;
+    if ($gImageWindowLastImage == "" || !`filetest -f $gImageWindowLastImage`) {
+        warning "There is no image to open.";
+        return;
+    }
+    if (`exists launchImageEditor`)
+        catchQuiet(`launchImageEditor -editImageFile $gImageWindowLastImage`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Snapshot and region rendering.
+
+proc string iwpRender(int $width, int $height, string $camera, int $useRegion)
+{
+    global int $gImageWindowRegionTop;
+    global int $gImageWindowRegionLeft;
+    global int $gImageWindowRegionBottom;
+    global int $gImageWindowRegionRight;
+    string $cam = $camera;
+    if ($cam == "" && `exists getCurrentCamera`)
+        catchQuiet($cam = getCurrentCamera());
+    string $image = "";
+    if ($useRegion)
+        catchQuiet($image = `hrender -width $width -height $height -region $gImageWindowRegionLeft $gImageWindowRegionTop $gImageWindowRegionRight $gImageWindowRegionBottom $cam`);
+    else
+        catchQuiet($image = `hrender -width $width -height $height $cam`);
+    if ($image == "" && `exists render`)
+        catchQuiet($image = `render $cam`);
+    return $image;
+}
+
+global proc imageWindowTakeSnapshot(int $resX, int $resY, string $camera)
+{
+    global string $gImageWindowLastImage;
+    global string $gImageWindowLastCamera;
+    global int $gImageWindowLastResX;
+    global int $gImageWindowLastResY;
+    int $res[] = getGlobalsResolution();
+    int $width = ($resX > 0 ? $resX : $res[0]);
+    int $height = ($resY > 0 ? $resY : $res[1]);
+    string $image = iwpRender($width, $height, $camera, 0);
+    if ($image == "") {
+        warning "The image window could not render a snapshot.";
+        return;
+    }
+    $gImageWindowLastImage = $image;
+    $gImageWindowLastCamera = $camera;
+    $gImageWindowLastResX = $width;
+    $gImageWindowLastResY = $height;
+    optionVar -stringValue imageWindowLastImage $image;
+    optionVar -stringValue imageWindowLastCamera $camera;
+    optionVar -intValue imageWindowLastResX $width;
+    optionVar -intValue imageWindowLastResY $height;
+    updateImageWindow(2);
+}
+
+global proc redoLastImage(int $forceRegion)
+{
+    global string $gImageWindowLastImage;
+    global string $gImageWindowLastCamera;
+    global int $gImageWindowLastResX;
+    global int $gImageWindowLastResY;
+    if ($gImageWindowLastCamera == "" && $gImageWindowLastImage == "") {
+        warning "There is no last image to redo.";
+        return;
+    }
+    int $region = ($forceRegion != 0 || iwpOption("imageWindowAutoRegion", 0) != 0);
+    if ($region) {
+        string $image = iwpRender($gImageWindowLastResX, $gImageWindowLastResY, $gImageWindowLastCamera, 1);
+        if ($image != "") {
+            $gImageWindowLastImage = $image;
+            optionVar -stringValue imageWindowLastImage $image;
+        }
+    } else {
+        imageWindowTakeSnapshot($gImageWindowLastResX, $gImageWindowLastResY, $gImageWindowLastCamera);
+    }
+    updateImageWindow(2);
+}
+
+global proc checkAndRedoLastImage(int $forceRegion)
+{
+    global string $gImageWindowLastImage;
+    if ($gImageWindowLastImage != "" && !`filetest -f $gImageWindowLastImage`) {
+        warning "The last image is gone; rendering a new one.";
+        $gImageWindowLastImage = "";
+    }
+    redoLastImage($forceRegion);
+}
+
+global proc imageWindowCheckAndImageRegion(float $top, float $left, float $bottom, float $right)
+{
+    global int $gImageWindowRegionTop;
+    global int $gImageWindowRegionLeft;
+    global int $gImageWindowRegionBottom;
+    global int $gImageWindowRegionRight;
+    $gImageWindowRegionTop = (int)$top;
+    $gImageWindowRegionLeft = (int)$left;
+    $gImageWindowRegionBottom = (int)$bottom;
+    $gImageWindowRegionRight = (int)$right;
+    optionVar -intValue imageWindowRegionTop $gImageWindowRegionTop;
+    optionVar -intValue imageWindowRegionLeft $gImageWindowRegionLeft;
+    optionVar -intValue imageWindowRegionBottom $gImageWindowRegionBottom;
+    optionVar -intValue imageWindowRegionRight $gImageWindowRegionRight;
+    if (iwpOption("imageWindowAutoRegion", 0))
+        redoLastImage(1);
+    else
+        updateImageWindow(5);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Camera and resolution menus.
+
+global proc imageWindowSetCamera(string $camera, string $panelName)
+{
+    global string $gImageWindowLastCamera;
+    $gImageWindowLastCamera = $camera;
+    optionVar -stringValue imageWindowLastCamera $camera;
+    updateImageWindow(6);
+}
+
+global proc imageWindowMakeCameraAction(string $subMenuName, string $panelName, string $commandeName)
+{
+    if (!`menu -exists $subMenuName`)
+        return;
+    string $previous = `setParent -query`;
+    setParent -menu $subMenuName;
+    menuItem -label $commandeName
+        -command ("imageWindowSetCamera \"" + `encodeString $commandeName` + "\" \"" + `encodeString $panelName` + "\"");
+    setParent -menu $previous;
+}
+
+global proc imageWindowMakeResolutionItem(string $subMenuName, string $panelName)
+{
+    global int $gImageWindowResolutions[];
+    if (!`menu -exists $subMenuName`)
+        return;
+    string $previous = `setParent -query`;
+    setParent -menu $subMenuName;
+    int $count = size($gImageWindowResolutions);
+    for ($i = 0; $i < $count; $i++) {
+        string $label = ($i == 0 ? "Current View" : ($gImageWindowResolutions[$i] + "%"));
+        menuItem -radioButton true -label $label -command ("setImageTestResolutionVar " + $i);
+    }
+    setParent -menu $previous;
+}
+
+global proc imageWindowMakeTestSettings(string $subMenuName, string $panelName)
+{
+    if (!`menu -exists $subMenuName`)
+        return;
+    string $previous = `setParent -query`;
+    setParent -menu $subMenuName;
+    menuItem -label "Use Render Settings" -command "setImageTestResolutionVar 1";
+    menuItem -label "Use Current View" -command "setImageTestResolutionVar 0";
+    menuItem -label "Use Half Resolution" -command "setImageTestResolutionVar 3";
+    menuItem -label "Use Quarter Resolution" -command "setImageTestResolutionVar 2";
+    setParent -menu $previous;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Menus.
+
+global proc imageWindowCreateMenubar(string $editor, string $editorCmd)
+{
+    if (!`window -exists $editor`)
+        return;
+    if (`menu -exists ($editor + "FileMenu")`)
+        return;
+    window -edit -menuBar true $editor;
+    setParent -menu $editor;
+    menu -label "File" ($editor + "FileMenu");
+    menuItem -label "Open Image..." -command "imageWindowOpenImage";
+    menuItem -label "Open Outside..." -command "launchImageOutside";
+    menuItem -divider true;
+    menuItem -label "Close" -command ("deleteUI " + $editor);
+    setParent -menu ..;
+
+    menu -label "View" ($editor + "ViewMenu");
+    menu -label "Camera" ($editor + "CameraMenu");
+    string $previous = `setParent -query`;
+    setParent -menu ($editor + "CameraMenu");
+    string $cameras[] = `ls -type camera`;
+    string $cameraNames[] = {};
+    for ($camera in $cameras) {
+        string $shape = $camera;
+        string $parents[] = `listRelatives -parent $camera`;
+        string $label = size($parents) ? $parents[0] : $camera;
+        imageWindowMakeCameraAction(($editor + "CameraMenu"), $editor, $label);
+    }
+    setParent -menu $previous;
+    setParent -menu ..;
+
+    menu -label "Resolution" ($editor + "ResolutionMenu");
+    imageWindowMakeResolutionItem(($editor + "ResolutionMenu"), $editor);
+    setParent -menu ..;
+    menu -label "Test Settings" ($editor + "TestMenu");
+    imageWindowMakeTestSettings(($editor + "TestMenu"), $editor);
+    setParent -menu ..;
+    setParent -menu ..;
+
+    menu -label "Render" ($editor + "RenderMenu");
+    menuItem -label "Redo Last Image" -command "redoLastImage 0";
+    menuItem -label "Redo Region" -command "redoLastImage 1";
+    menuItem -label "Auto Region" -checkBox (iwpOption("imageWindowAutoRegion", 0) != 0)
+        -command "switchAutoImageRegionVar" imageWindowAutoRegionItem;
+    menuItem -label "Show Globals" -command "showImageGlobals";
+    setParent -menu ..;
+
+    menu -label "Help" ($editor + "HelpMenu");
+    menuItem -label "Image Window Help" -command "showHelp \"ImageWindow\"";
+    setParent -menu ..;
+}
+
+global proc imageWindowCreatePopup(string $editor, string $editorCmd)
+{
+    string $control = $editor;
+    if (!iwpHas($control))
+        $control = "";
+    if ($control == "")
+        return;
+    if (`popupMenu -exists ($editor + "Popup")`)
+        return;
+    setParent $control;
+    popupMenu -button 3 ($editor + "Popup");
+    menuItem -label "Redo Last Image" -command "redoLastImage 0";
+    menuItem -label "Open Outside..." -command "launchImageOutside";
+    menuItem -label "Show Globals" -command "showImageGlobals";
+    setParent ..;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The panel.
+
+global proc string getImageWindowPanel()
+{
+    global string $gImageWindowPanelName;
+    if ($gImageWindowPanelName != "" && `window -exists $gImageWindowPanelName`)
+        return $gImageWindowPanelName;
+    return "";
+}
+
+global proc string getImageWindowPanelFormLayout()
+{
+    global string $gImageWindowFormLayout;
+    if ($gImageWindowFormLayout != "" && iwpHas($gImageWindowFormLayout))
+        return $gImageWindowFormLayout;
+    return "";
+}
+
+global proc int raiseImageViewWindow()
+{
+    string $panel = getImageWindowPanel();
+    if ($panel == "" || !`window -exists $panel`)
+        return 0;
+    showWindow $panel;
+    return 1;
+}
+
+global proc string createImageWindowPanel(string $whichPanel)
+{
+    global string $gImageWindowPanelName;
+    string $panel = ($whichPanel == "" ? "imageWindowPanel1" : $whichPanel);
+    if (!`window -exists $panel`)
+        window -title "Image Window" -widthHeight 560 520 $panel;
+    $gImageWindowPanelName = $panel;
+    return $panel;
+}
+
+global proc addImageWindowPanel(string $whichPanel)
+{
+    global string $gImageWindowFormLayout;
+    string $panel = ($whichPanel == "" ? getImageWindowPanel() : $whichPanel);
+    if ($panel == "" || !`window -exists $panel`)
+        return;
+    string $layout = $panel + "FormLayout";
+    if (iwpHas($layout))
+        return;
+    setParent $panel;
+    formLayout $layout;
+    columnLayout -adjustableColumn true;
+    image -image "" -width 520 -height 300 imageWindowPicture;
+    textFieldGrp -label "Image" -text (iwpPath("imageWindowLastImage", "")) -editable false imageWindowPathField;
+    text -label "" imageWindowInfoText;
+    rowLayout -numberOfColumns 4;
+    button -label "Snapshot" -command "imageWindowTakeSnapshot 0 0 \"\"";
+    button -label "Redo" -command "checkAndRedoLastImage 0";
+    button -label "Redo Region" -command "checkAndRedoLastImage 1";
+    button -label "Open Outside" -command "launchImageOutside";
+    setParent ..;
+    text -label "Use the View menu for the camera and the resolution." imageWindowHint;
+    setParent ..;
+    setParent ..;
+    $gImageWindowFormLayout = $layout;
+    imageWindowCreateMenubar($panel, "");
+    imageWindowCreatePopup("imageWindowPicture", "");
+    updateImageWindow(0);
+}
+
+global proc removeImageWindowPanel(string $whichPanel)
+{
+    global string $gImageWindowPanelName;
+    global string $gImageWindowFormLayout;
+    string $panel = ($whichPanel == "" ? $gImageWindowPanelName : $whichPanel);
+    if ($panel != "" && `window -exists $panel`)
+        deleteUI $panel;
+    if ($panel == $gImageWindowPanelName) {
+        $gImageWindowPanelName = "";
+        $gImageWindowFormLayout = "";
+    }
+}
+
+global proc string imageWindowPanel(string $panelName)
+{
+    setImageOptionVars();
+    string $panel = createImageWindowPanel($panelName);
+    addImageWindowPanel($panel);
+    showWindow $panel;
+    updateImageWindow(0);
+    return $panel;
+}
