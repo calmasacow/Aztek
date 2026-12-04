@@ -107,6 +107,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/bsTargetIndex.mel", include_str!("../../../../scripts/others/bsTargetIndex.mel")),
     ("others/buildKeyframeTangentMM.mel", include_str!("../../../../scripts/others/buildKeyframeTangentMM.mel")),
     ("others/callPython.mel", include_str!("../../../../scripts/others/callPython.mel")),
+    ("others/cameraBookmarkEditor.mel", include_str!("../../../../scripts/others/cameraBookmarkEditor.mel")),
     ("others/cameraImagePlaneUpdate.mel", include_str!("../../../../scripts/others/cameraImagePlaneUpdate.mel")),
     ("others/cameraSetNotes.mel", include_str!("../../../../scripts/others/cameraSetNotes.mel")),
     ("others/changeLinearUnit.mel", include_str!("../../../../scripts/others/changeLinearUnit.mel")),

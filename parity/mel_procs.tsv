@@ -5067,15 +5067,15 @@ callUpdateSoftbodyUI		string $nodeName	AEbulletSoftBodyShapeTemplate.mel	missing
 callUpdateUseMayaFields		string $nodeName	AEbulletSolverShapeTemplate.mel	missing	
 callbackTexWindowEditorCheckerDensityChanged			performTextureViewCheckerMapOptions.mel	missing	
 callbackTexWindowEditorImageBaseColorChanged			performTextureViewDimImageOptions.mel	missing	
-cameraBookmarkApplyCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
-cameraBookmarkDelCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
-cameraBookmarkDescCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
-cameraBookmarkEditor		string $camera	cameraBookmarkEditor.mel	missing	
-cameraBookmarkListCB		string $parent	cameraBookmarkEditor.mel	missing	
-cameraBookmarkNameCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
-cameraBookmarkNew2DCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
-cameraBookmarkNewCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
-cameraBookmarkShelfCB		string $parent, string $camera	cameraBookmarkEditor.mel	missing	
+cameraBookmarkApplyCB		string $parent, string $camera	cameraBookmarkEditor.mel	done	scripts/others/cameraBookmarkEditor.mel; crates/aztek_host/tests/procs_camera_bookmark_editor.rs
+cameraBookmarkDelCB		string $parent, string $camera	cameraBookmarkEditor.mel	done	scripts/others/cameraBookmarkEditor.mel; crates/aztek_host/tests/procs_camera_bookmark_editor.rs
+cameraBookmarkDescCB		string $parent, string $camera	cameraBookmarkEditor.mel	done	scripts/others/cameraBookmarkEditor.mel; crates/aztek_host/tests/procs_camera_bookmark_editor.rs
+cameraBookmarkEditor		string $camera	cameraBookmarkEditor.mel	done	scripts/others/cameraBookmarkEditor.mel; crates/aztek_host/tests/procs_camera_bookmark_editor.rs
+cameraBookmarkListCB		string $parent	cameraBookmarkEditor.mel	done	scripts/others/cameraBookmarkEditor.mel; crates/aztek_host/tests/procs_camera_bookmark_editor.rs
+cameraBookmarkNameCB		string $parent, string $camera	cameraBookmarkEditor.mel	done	scripts/others/cameraBookmarkEditor.mel; crates/aztek_host/tests/procs_camera_bookmark_editor.rs
+cameraBookmarkNew2DCB		string $parent, string $camera	cameraBookmarkEditor.mel	done	scripts/others/cameraBookmarkEditor.mel; crates/aztek_host/tests/procs_camera_bookmark_editor.rs
+cameraBookmarkNewCB		string $parent, string $camera	cameraBookmarkEditor.mel	done	scripts/others/cameraBookmarkEditor.mel; crates/aztek_host/tests/procs_camera_bookmark_editor.rs
+cameraBookmarkShelfCB		string $parent, string $camera	cameraBookmarkEditor.mel	done	scripts/others/cameraBookmarkEditor.mel; crates/aztek_host/tests/procs_camera_bookmark_editor.rs
 cameraCallback		string $parent, int $doIt	performCamera.mel	done	scripts/others/performCamera.mel
 cameraCheckOrthographic		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 cameraCheckPanZoom		string $nodeName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs

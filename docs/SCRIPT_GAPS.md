@@ -522,6 +522,7 @@ the script uses it.
 - buildViewMenu: all procedures: the host has no scriptable workspace list, output-window registry or z-order menu; workspace names and the current layout are kept in option variables, the menus are rebuilt in place, and the reset/delete actions record their updates
 - contextXGenClumpToolMM: all procedures: the host has no XGen clump brush context; the toggles, modes and falloff type are kept in option variables, and the marking menu reads that state and writes it back
 - contextXGenFreezeToolMM: all procedures: the host has no XGen freeze brush context; the toggles, modes and falloff type are kept in option variables, and the marking menu reads that state and writes it back
+- cameraBookmarkEditor: the camera bookmark editor: bookmark descriptions that the cameraView node cannot store are kept in option variables, shelf buttons fall back to a recorded item when there is no shelf layout, and cameraView calls are guarded
 - contextXGenGrabToolMM: all procedures: the host has no XGen grab brush context; the toggles, modes and falloff type are kept in option variables, and the marking menu reads that state and writes it back
 - contextXGenLengthToolMM: all procedures: the host has no XGen length brush context; the toggles, modes and falloff type are kept in option variables, and the marking menu reads that state and writes it back
 - contextXGenPartToolMM: all procedures: the host has no XGen part brush context; the toggles, modes and falloff type are kept in option variables, and the marking menu reads that state and writes it back

@@ -6447,6 +6447,10 @@ scenes: the same picture but for line edges.
   falloff type are stored in option variables, and the menu is rebuilt with checked toggles and choice items. The host has
   no XGen freeze brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs` and the batch script `crates/aztek_host/tests/batch/contextxgenfreezetoolmm.mel`. Unchecked against the reference.
+- 04/12/2026: cameraBookmarkEditor (9 procedures): the camera bookmark list, selection, name and description editing,
+  apply, shelf placement, 3D and 2D creation, deletion and editor window. Descriptions fall back to option variables and
+  cameraView calls are guarded. Tests are `crates/aztek_host/tests/procs_camera_bookmark_editor.rs` and the batch script
+  `crates/aztek_host/tests/batch/camera_bookmark_editor.mel`. Unchecked against the reference.
 - 04/12/2026: contextXGenGrabToolMM (10 procedures): the Grab tool marking menu. The toggles, numeric modes and
   falloff type are stored in option variables, and the menu is rebuilt with checked toggles and choice items. The host has
   no XGen grab brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
