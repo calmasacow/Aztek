@@ -9,7 +9,7 @@ screen's parity bar is read from it.
 | --- | --- |
 | `areas.tsv` | The areas: the columns that name a row (`key`), how it is ticked (`check`), its `weight` in the overall figure |
 | `<area>.tsv` | One row per item of that area: the reference's columns, then `status` and `evidence` |
-| `summary.tsv` | Each area's counts and percentage, and `all`, the overall figure. Built, never edited |
+| `summary.tsv` | Optional local export of the counts and percentages. Cargo embeds a generated summary in the app |
 | `data/` | Reference data that isn't ticked: the inventory's `about.tsv` (which version), `node_affects.tsv`, `colors.tsv`, `ae_templates.tsv`, the default hotkey file, `inventory.json` (row counts and any part that failed) |
 
 Tab-separated, UTF-8, LF line endings, a header row. Tabs, newlines and backslashes inside a cell are written `\t`,
@@ -40,9 +40,10 @@ After adding a command, flag, node type or attribute, or ticking anything by han
 
     cargo run -p aztek_host --example parity -- --write
 
-It rewrites the checked rows and `summary.tsv`. The `parity_ledger` tests fail while either is stale or a status is
-not one of the four. Without `--write` it lists what is stale and prints the summary; `--missing <area>` lists that
-area's missing rows.
+It rewrites the checked rows and exports a local `summary.tsv`. Commit the changed ledger rows. Git ignores the local
+summary, and Cargo builds the embedded summary from the ledger on each relevant change. The `parity_ledger` tests
+check the tracked rows and the embedded summary. Without `--write` the checker prints the summary and lists
+changes it would write. Use `--missing <area>` to list that area's missing rows.
 
 ## The figure
 
