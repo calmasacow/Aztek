@@ -539,6 +539,7 @@ public:
         kCurveEPComponent = 537,
         kPlugin = 582,
         kWorld = 247,
+        kAssembly = 1082,
     };
 };
 
