@@ -6164,3 +6164,64 @@ scenes: the same picture but for line edges.
   global records the removal command when the menu is already built, or a callback when the item must wait for the
   menu's post command. Tests are `crates/aztek_host/tests/procs_add_menu_item_safe.rs` and the batch script
   `crates/aztek_host/tests/batch/add_menu_item_safe.mel`. Unchecked against the reference.
+- 04/12/2026: AniConstraintsMenu (2 procedures): the Animate > Constrain menu with point, aim, orient, scale, parent,
+  geometry, normal, tangent and pole-vector entries, plus the remove-target entries. The menu is rebuilt in place on each
+  call and the pole-vector item can be added on its own. Commands the host lacks keep their entry and warn when chosen;
+  the limitation is in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_ani_constraints_menu.rs` and the
+  batch script `crates/aztek_host/tests/batch/ani_constraints_menu.mel`. Unchecked against the reference.
+- 04/12/2026: DopeSheetEdMenu (2 procedures): the Dope Sheet editor right-click menu. It creates the editor popup,
+  rebuilds it when it opens, and offers undo and redo, cut, copy, paste and delete keys, with Edit, View, Channels and
+  Keys submenus. The popup is rebuilt in place so a second open does not duplicate items; operations the host editor
+  cannot answer warn when chosen. Tests are `crates/aztek_host/tests/procs_dope_sheet_ed_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/dope_sheet_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: HotboxMenus (2 procedures): the five hotbox region menus. North carries panel layouts and panel types,
+  south shares the panel-type menu, east carries selection masks, west carries modelling commands and center carries
+  view changes and framing. Rebuilding removes the previous set first. The host has no hotbox customization or saved
+  marking-menu menu editor, so the regions are ordinary hidden menus, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_hotbox_menus.rs` and the batch script `crates/aztek_host/tests/batch/hotbox_menus.mel`.
+  Unchecked against the reference.
+- 04/12/2026: HotboxSouthMenu (2 procedures): the south hotbox entries for Outliner, Graph Editor, Dope Sheet,
+  Hypergraph, Node Editor, Hypershade, Render View and Set Editor, plus the panel switch behind them. A menu already holding
+  the entries is left alone. The switch replaces the focused panel with a panel of the requested type when one exists and
+  remembers the choice in an option variable otherwise; radial item placement and the panel-type quota are host gaps in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hotbox_south_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/hotbox_south_menu.mel`. Unchecked against the reference.
+- 04/12/2026: ModObjectsMenu (2 procedures): the Modify > Objects menu. It carries the transformation and default
+  object manipulator submenus, make-live and no-longer-live, the IK solver toggle, the polygon type entry, freeze, reset,
+  center-pivot and pivot edits. The update pass sets the live label from the geometry and live-object state, the IK
+  checkbox from the solver and the type entry from the plug-in state. Tool labels are plain because the host has no
+  runtime-command annotations or icons for them, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_mod_objects_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/mod_objects_menu.mel`. Unchecked against the reference.
+- 04/12/2026: ModelingGenerateMenu (2 procedures): the Modeling > Generate menu. It keeps the XGen anchor divider,
+  builds the Paint Effects entries or delegates to the creator menu when present, and refreshes the generated-content
+  entries from the plug-in state. The host has no MayaCreator or XGen plug-ins, so those entries are placeholders and
+  stale XGen entries are removed; the limitation is in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_modeling_generate_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/modeling_generate_menu.mel`. Unchecked against the reference.
+- 04/12/2026: PolygonsCreateUVsMenu (2 procedures): the UV editor Create UVs menu. Planar, cylindrical, spherical,
+  automatic, camera-based, contour and best-plane projections carry repeatable and option-box commands; empty UV sets,
+  copy-current, set-current, rename and delete follow, with the UV Set Editor and per-instance actions. The creator
+  variant omits the shader toggle and the option boxes it cannot use. The host has no projection icons or drag-menu
+  commands, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_polygons_create_uvs_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/polygons_create_uvs_menu.mel`. Unchecked against the reference.
+- 04/12/2026: PolygonsEditUVsMenu (2 procedures): the UV editor Edit UVs menu. Normalize, unitize, flip, rotate, layout
+  rectangle, grid, align, warp image, map and straighten border, optimize, unfold, layout, auto seam, cut, split, sew, move
+  and sew, merge and delete each carry their repeatable and option-box forms, with the UV Texture Editor at the end. The
+  host has no UV-editor icons or drag-menu commands, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_polygons_edit_uvs_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/polygons_edit_uvs_menu.mel`. Unchecked against the reference.
+- 04/12/2026: PolygonsMeshMenu (2 procedures): the Modeling > Mesh menu. Booleans, combine and separate, conform and
+  fill hole, reduce, remesh, retopologize, smooth and unsmooth, triangulate, quadrangulate and mirror are followed by the
+  mesh clipboard, transfer attributes and shading sets, transfer vertex order, cleanup and the proxy group. The menu
+  rebuilds in place and the transfer-order entry follows the plug-in state. The host has no polygon-menu icons or drag
+  commands for every entry, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_polygons_mesh_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/polygons_mesh_menu.mel`. Unchecked against the reference.
+- 04/12/2026: PreloadReferenceEdMenu (2 procedures): the preload reference editor popup. It carries Load Reference,
+  Unload Reference and the Set Active Proxy To submenu, rebuilds in place, and its post-menu command selects the popup.
+  The host has no preload reference editor or proxy-switch builder, so the popup can stand alone, load and unload warn,
+  and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.

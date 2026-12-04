@@ -1,0 +1,106 @@
+// PolygonsMeshMenu: the Modeling > Mesh menu. The Boolean, remesh, mirror, clipboard, transfer, cleanup and proxy groups
+// are built from the host's polygon commands; an entry whose command is absent warns when chosen.
+
+proc string _polyMeshGuard(string $check, string $command)
+{
+    return "if (`exists " + $check + "`) " + $command + "; else warning \"The " + $check + " command is not in this build.\";";
+}
+
+proc _polyMeshItem(string $menu, string $label, string $check, string $command, string $name)
+{
+    setParent -menu $menu;
+    if ($name == "")
+        menuItem -label $label -command (_polyMeshGuard($check, $command));
+    else
+        menuItem -label $label -command (_polyMeshGuard($check, $command)) $name;
+}
+
+proc _polyMeshPair(string $menu, string $label, string $check, string $command, string $option, string $name)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command (_polyMeshGuard($check, $command)) $name;
+    string $optionName = $name + "Option";
+    menuItem -optionBox true -enableCommandRepeat false -command (_polyMeshGuard($check, $option)) $optionName;
+}
+
+global proc transferVertexOrderToggleMenuItem()
+{
+    int $loaded = 0;
+    if (`exists pluginInfo`)
+        catchQuiet($loaded = `pluginInfo -query -loaded "meshReorder"`);
+    if (`menuItem -exists transferVertexOrderMenuItem`)
+        menuItem -edit -enable $loaded transferVertexOrderMenuItem;
+}
+
+global proc PolygonsMeshMenu(string $parent)
+{
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0) {
+        transferVertexOrderToggleMenuItem();
+        return;
+    }
+
+    setParent -menu $parent;
+    menuItem -divider true;
+
+    string $booleans = `menuItem -label "Booleans" -subMenu true -allowOptionBoxes true -tearOff true`;
+    setParent -menu $booleans;
+    _polyMeshPair($booleans, "Union", "PolygonBooleanUnion", "PolygonBooleanUnion", "PolygonBooleanUnionOptions", "booleanUnionItem");
+    _polyMeshPair($booleans, "Difference", "PolygonBooleanDifference", "PolygonBooleanDifference", "PolygonBooleanDifferenceOptions", "booleanDifferenceItem");
+    _polyMeshPair($booleans, "Difference (B-A)", "PolygonBooleanDifferenceBA", "PolygonBooleanDifferenceBA", "PolygonBooleanDifferenceBAOptions", "booleanDifferenceBAItem");
+    _polyMeshPair($booleans, "Intersection", "PolygonBooleanIntersection", "PolygonBooleanIntersection", "PolygonBooleanIntersectionOptions", "booleanIntersectionItem");
+    _polyMeshPair($booleans, "Slice", "PolygonBooleanSlice", "PolygonBooleanSlice", "PolygonBooleanSliceOptions", "booleanSliceItem");
+    _polyMeshPair($booleans, "Hole Punch", "PolygonBooleanHolePunch", "PolygonBooleanHolePunch", "PolygonBooleanHolePunchOptions", "booleanHolePunchItem");
+    _polyMeshPair($booleans, "Cut Out", "PolygonBooleanCutOut", "PolygonBooleanCutOut", "PolygonBooleanCutOutOptions", "booleanCutOutItem");
+    _polyMeshPair($booleans, "Split Edges", "PolygonBooleanSplitEdges", "PolygonBooleanSplitEdges", "PolygonBooleanSplitEdgesOptions", "booleanSplitEdgesItem");
+
+    setParent -menu $parent;
+    _polyMeshPair($parent, "Combine", "CombinePolygons", "CombinePolygons", "CombinePolygonsOptions", "combineItem");
+    _polyMeshItem($parent, "Separate", "SeparatePolygon", "SeparatePolygon", "separateItem");
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    _polyMeshItem($parent, "Conform", "ConformPolygon", "ConformPolygon", "conformItem");
+    _polyMeshItem($parent, "Fill Hole", "FillHole", "FillHole", "fillHoleItem");
+    _polyMeshPair($parent, "Reduce", "ReducePolygon", "ReducePolygon", "ReducePolygonOptions", "reductionItem");
+    _polyMeshPair($parent, "Remesh", "PolyRemesh", "PolyRemesh", "PolyRemeshOptions", "remeshItem");
+    _polyMeshPair($parent, "Retopologize", "PolyRetopo", "PolyRetopo", "PolyRetopoOptions", "retopoItem");
+    _polyMeshPair($parent, "Smooth", "SmoothPolygon", "SmoothPolygon", "SmoothPolygonOptions", "smoothItem");
+    _polyMeshPair($parent, "Unsmooth", "UnsmoothPolygon", "UnsmoothPolygon", "UnsmoothPolygonOptions", "unsmoothItem");
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    _polyMeshItem($parent, "Triangulate", "Triangulate", "Triangulate", "triangulateItem");
+    _polyMeshPair($parent, "Quadrangulate", "Quadrangulate", "Quadrangulate", "QuadrangulateOptions", "quadrangulateItem");
+    _polyMeshPair($parent, "Mirror", "MirrorPolygonGeometry", "MirrorPolygonGeometry", "MirrorPolygonGeometryOptions", "mirrorItem");
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    string $clipboard = `menuItem -label "Mesh Clipboard" -subMenu true -tearOff true -allowOptionBoxes true`;
+    setParent -menu $clipboard;
+    _polyMeshPair($clipboard, "Copy Attributes", "PolygonCopy", "PolygonCopy", "PolygonCopyOptions", "polygonCopyItem");
+    _polyMeshPair($clipboard, "Paste Attributes", "PolygonPaste", "PolygonPaste", "PolygonPasteOptions", "polygonPasteItem");
+    _polyMeshPair($clipboard, "Clear Clipboard", "PolygonClearClipboard", "PolygonClearClipboard", "PolygonClearClipboardOptions", "polygonClearItem");
+
+    setParent -menu $parent;
+    _polyMeshPair($parent, "Transfer Attributes", "TransferAttributes", "TransferAttributes", "performTransferAttributes 1", "transferAttributesItem");
+    _polyMeshPair($parent, "Transfer Shading Sets", "TransferShadingSets", "TransferShadingSets", "performTransferShadingSets 1", "transferShadingSetsItem");
+    _polyMeshItem($parent, "Transfer Vertex Order", "TransferVertexOrder", "TransferVertexOrder", "transferVertexOrderMenuItem");
+    transferVertexOrderToggleMenuItem();
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    _polyMeshPair($parent, "Cleanup", "CleanupPolygon", "CleanupPolygon", "CleanupPolygonOptions", "cleanupItem");
+
+    setParent -menu $parent;
+    menuItem -divider true;
+    string $proxy = `menuItem -label "Proxy" -subMenu true -tearOff true -allowOptionBoxes true`;
+    setParent -menu $proxy;
+    _polyMeshPair($proxy, "Smooth Proxy", "SmoothProxy", "SmoothProxy", "SmoothProxyOptions", "smoothProxyItem");
+    _polyMeshPair($proxy, "Unmirror Smooth Proxy", "UnmirrorSmoothProxy", "UnmirrorSmoothProxy", "UnmirrorSmoothProxyOptions", "unmirrorProxyItem");
+    _polyMeshPair($proxy, "Crease Tool", "PolyCreaseTool", "PolyCreaseTool", "PolyCreaseToolOptions", "creaseToolItem");
+    _polyMeshItem($proxy, "Smoothing Display Toggle", "SmoothingDisplayToggle", "SmoothingDisplayToggle", "smoothingDisplayToggleItem");
+    _polyMeshItem($proxy, "Smoothing Display: Show Both", "SmoothingDisplayShowBoth", "SmoothingDisplayShowBoth", "smoothingDisplayBothItem");
+
+    setParent -menu $parent;
+}

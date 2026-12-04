@@ -1,0 +1,19 @@
+// PreloadReferenceEdMenu through the bundled script, with no display: the popup, its entries and the proxy submenu.
+
+source PreloadReferenceEdMenu;
+
+window preloadBatchWin;
+columnLayout preloadBatchLayout;
+PreloadReferenceEdMenu("preloadBatchEd");
+if (!`popupMenu -exists preloadBatchEdPopup`)
+    error "The preload reference popup was not made.";
+if (`popupMenu -query -numberOfItems preloadBatchEdPopup` != 4)
+    error "The preload reference popup does not have four entries.";
+if (!`menuItem -exists preloadReferenceEdProxyMenu`)
+    error "The proxy submenu was not made.";
+PreloadReferenceEdMenuCommand("preloadBatchEd");
+PreloadReferenceEdMenu("preloadBatchEd");
+if (`popupMenu -query -numberOfItems preloadBatchEdPopup` != 4)
+    error "The preload reference popup grew on a second build.";
+
+deleteUI preloadBatchEdPopup;
