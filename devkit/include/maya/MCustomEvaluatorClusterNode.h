@@ -1,3 +1,3 @@
-// Aztek plug-in kit. MCustomEvaluatorClusterNode is defined in aztek/kit/custom_evaluator.h.
+// Aztek plug-in kit: MCustomEvaluatorClusterNode is only used through a pointer by the graph iterator.
 #pragma once
-#include <aztek/kit/custom_evaluator.h>
+class MCustomEvaluatorClusterNode;

@@ -7,6 +7,9 @@
 #include "plugin.h"
 #include <clew/clew_cl.h>
 
+class MCustomEvaluatorClusterNode;
+class MTopologyClusterNode;
+
 class MEvaluationNode {
 public:
     MEvaluationNode();
@@ -30,6 +33,25 @@ public:
 
 private:
     const MEvaluationNode* node_;
+    bool done_;
+};
+
+// Walks the evaluation nodes of an evaluator or topology cluster. The kit's clusters hold no graph node list, so the
+// traversal is empty and reports itself done.
+class MGraphNodeIterator {
+public:
+    ~MGraphNodeIterator();
+    MGraphNodeIterator(const MCustomEvaluatorClusterNode* cluster, MStatus* status);
+    MGraphNodeIterator(const MTopologyClusterNode* topoCluster, MStatus* status);
+    MGraphNodeIterator(const MGraphNodeIterator& iterator, MStatus* status = 0);
+    MGraphNodeIterator& operator=(const MGraphNodeIterator& it);
+    bool isDone(MStatus* status = 0) const;
+    MEvaluationNode currentEvaluationNode(MStatus* status = 0) const;
+    void next(MStatus* status = 0) const;
+    void reset(MStatus* status = 0);
+    static const char* className();
+
+private:
     bool done_;
 };
 
