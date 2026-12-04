@@ -1,0 +1,193 @@
+// filterUIUpdateDefaultFilters: the default and custom object and attribute filter lists.
+// The lists are kept in globals for the session; custom filters are registered with the host filter command when it
+// can take the requested flags, and their bookkeeping stays in script arrays.
+
+global string $gFilterUIDefaultObjectFilterList[];
+global string $gFilterUIDefaultAttributeFilterList[];
+global string $gFilterUICustomObjectFilterList[];
+global string $gFilterUICustomAttributeFilterList[];
+global string $gFilterUIViewList[];
+global string $gFilterUIPluginCustomObjectFilterList[];
+global string $gFilterUIPluginCustomObjectFilterTypeList[];
+global string $gFilterUIPluginCustomObjectFilterTextList[];
+global string $gFilterUIPluginCustomObjectFilterNameList[];
+global string $gFilterUIPluginCustomObjectFilterByScriptList[];
+global string $gFilterUIPluginCustomObjectFilterSecondScriptList[];
+global string $gFilterUIPluginCustomObjectFilterInsertBelowList[];
+global int    $gFilterUIPluginCustomObjectFilterRegCountList[];
+
+proc string[] filterUIAppendUnique(string $add[], string $base[])
+{
+    string $out[];
+    for ($item in $base) $out[size($out)] = $item;
+    for ($item in $add) {
+        int $found = 0;
+        for ($have in $out) if ($have == $item) $found = 1;
+        if (!$found) $out[size($out)] = $item;
+    }
+    return $out;
+}
+
+global proc int filterUIClearDefaultFilters()
+{
+    global string $gFilterUIDefaultObjectFilterList[];
+    global string $gFilterUIDefaultAttributeFilterList[];
+    $gFilterUIDefaultObjectFilterList = {};
+    $gFilterUIDefaultAttributeFilterList = {};
+    return 1;
+}
+
+global proc int filterUIUpdateDefaultFilters()
+{
+    return filterUIClearDefaultFilters();
+}
+
+global proc filterUIClearAllViews()
+{
+    global string $gFilterUIViewList[];
+    for ($view in $gFilterUIViewList)
+        if (`exists filterUIClearFilter`) catchQuiet(`filterUIClearFilter $view`);
+}
+
+global proc filterUIClearNonMenuFilters()
+{
+    global string $gFilterUIViewList[];
+    for ($view in $gFilterUIViewList)
+        if (`exists filterUIClearNonMenuFilter`) catchQuiet(`filterUIClearNonMenuFilter $view`);
+}
+
+global proc int filterUIAddDefaultObjectFilters(string $filters[])
+{
+    global string $gFilterUIDefaultObjectFilterList[];
+    $gFilterUIDefaultObjectFilterList = filterUIAppendUnique($filters, $gFilterUIDefaultObjectFilterList);
+    return 1;
+}
+
+global proc int filterUIAddDefaultAttributeFilters(string $filters[])
+{
+    global string $gFilterUIDefaultAttributeFilterList[];
+    $gFilterUIDefaultAttributeFilterList = filterUIAppendUnique($filters, $gFilterUIDefaultAttributeFilterList);
+    return 1;
+}
+
+global proc int filterUIUpdateCustomFilters()
+{
+    global string $gFilterUICustomObjectFilterList[];
+    global string $gFilterUICustomAttributeFilterList[];
+
+    $gFilterUICustomObjectFilterList = {};
+    $gFilterUICustomAttributeFilterList = {};
+
+    if (`exists itemFilter`) {
+        string $filters[];
+        if (catchQuiet($filters = `itemFilter -query -listUserFilters`))
+            for ($filter in $filters) $gFilterUICustomObjectFilterList[size($gFilterUICustomObjectFilterList)] = $filter;
+    }
+    if (`exists itemFilterAttr`) {
+        string $filters[];
+        if (catchQuiet($filters = `itemFilterAttr -query -listUserFilters`))
+            for ($filter in $filters) $gFilterUICustomAttributeFilterList[size($gFilterUICustomAttributeFilterList)] = $filter;
+    }
+    return 1;
+}
+
+global proc deleteCustomOutlinerFilter(string $filterName)
+{
+    global string $gFilterUIPluginCustomObjectFilterList[];
+    global string $gFilterUIPluginCustomObjectFilterTypeList[];
+    global string $gFilterUIPluginCustomObjectFilterTextList[];
+    global string $gFilterUIPluginCustomObjectFilterNameList[];
+    global string $gFilterUIPluginCustomObjectFilterByScriptList[];
+    global string $gFilterUIPluginCustomObjectFilterSecondScriptList[];
+    global string $gFilterUIPluginCustomObjectFilterInsertBelowList[];
+    global int    $gFilterUIPluginCustomObjectFilterRegCountList[];
+
+    int $index = -1;
+    for ($i = 0; $i < size($gFilterUIPluginCustomObjectFilterList); $i++)
+        if ($gFilterUIPluginCustomObjectFilterList[$i] == $filterName) { $index = $i; break; }
+    if ($index < 0) return;
+
+    if ($index < size($gFilterUIPluginCustomObjectFilterRegCountList))
+        $gFilterUIPluginCustomObjectFilterRegCountList[$index] -= 1;
+    if ($index < size($gFilterUIPluginCustomObjectFilterRegCountList)
+        && $gFilterUIPluginCustomObjectFilterRegCountList[$index] > 0) return;
+
+    $gFilterUIPluginCustomObjectFilterList = stringArrayRemove({$filterName}, $gFilterUIPluginCustomObjectFilterList);
+    if (`exists itemFilter` && `itemFilter -exists $filterName`) catchQuiet(`delete $filterName`);
+    $gFilterUIPluginCustomObjectFilterTypeList = stringArrayRemoveAtIndex($index, $gFilterUIPluginCustomObjectFilterTypeList);
+    $gFilterUIPluginCustomObjectFilterTextList = stringArrayRemoveAtIndex($index, $gFilterUIPluginCustomObjectFilterTextList);
+    $gFilterUIPluginCustomObjectFilterNameList = stringArrayRemoveAtIndex($index, $gFilterUIPluginCustomObjectFilterNameList);
+    $gFilterUIPluginCustomObjectFilterByScriptList = stringArrayRemoveAtIndex($index, $gFilterUIPluginCustomObjectFilterByScriptList);
+    $gFilterUIPluginCustomObjectFilterSecondScriptList = stringArrayRemoveAtIndex($index, $gFilterUIPluginCustomObjectFilterSecondScriptList);
+    $gFilterUIPluginCustomObjectFilterInsertBelowList = stringArrayRemoveAtIndex($index, $gFilterUIPluginCustomObjectFilterInsertBelowList);
+    $gFilterUIPluginCustomObjectFilterRegCountList = intArrayRemoveAtIndex($index, $gFilterUIPluginCustomObjectFilterRegCountList);
+    if (`exists filterUIDeleteFilterMenu`) catchQuiet(`filterUIDeleteFilterMenu`);
+}
+
+proc int filterUIRegistrationIndex(string $filterName)
+{
+    global string $gFilterUIPluginCustomObjectFilterList[];
+    for ($i = 0; $i < size($gFilterUIPluginCustomObjectFilterList); $i++)
+        if ($gFilterUIPluginCustomObjectFilterList[$i] == $filterName) return $i;
+    return -1;
+}
+
+proc filterUIStoreCustomFilter(string $filterName, string $type, string $label,
+                                string $byScript, string $secondScript, string $insertBelow)
+{
+    global string $gFilterUIPluginCustomObjectFilterList[];
+    global string $gFilterUIPluginCustomObjectFilterTypeList[];
+    global string $gFilterUIPluginCustomObjectFilterTextList[];
+    global string $gFilterUIPluginCustomObjectFilterNameList[];
+    global string $gFilterUIPluginCustomObjectFilterByScriptList[];
+    global string $gFilterUIPluginCustomObjectFilterSecondScriptList[];
+    global string $gFilterUIPluginCustomObjectFilterInsertBelowList[];
+    global int    $gFilterUIPluginCustomObjectFilterRegCountList[];
+
+    int $index = filterUIRegistrationIndex($filterName);
+    if ($index >= 0) {
+        $gFilterUIPluginCustomObjectFilterRegCountList[$index] += 1;
+        return;
+    }
+    $gFilterUIPluginCustomObjectFilterList[size($gFilterUIPluginCustomObjectFilterList)] = $filterName;
+    $gFilterUIPluginCustomObjectFilterTypeList[size($gFilterUIPluginCustomObjectFilterTypeList)] = $type;
+    $gFilterUIPluginCustomObjectFilterTextList[size($gFilterUIPluginCustomObjectFilterTextList)] = $label;
+    $gFilterUIPluginCustomObjectFilterNameList[size($gFilterUIPluginCustomObjectFilterNameList)] = $filterName;
+    $gFilterUIPluginCustomObjectFilterByScriptList[size($gFilterUIPluginCustomObjectFilterByScriptList)] = $byScript;
+    $gFilterUIPluginCustomObjectFilterSecondScriptList[size($gFilterUIPluginCustomObjectFilterSecondScriptList)] = $secondScript;
+    $gFilterUIPluginCustomObjectFilterInsertBelowList[size($gFilterUIPluginCustomObjectFilterInsertBelowList)] = $insertBelow;
+    $gFilterUIPluginCustomObjectFilterRegCountList[size($gFilterUIPluginCustomObjectFilterRegCountList)] = 1;
+}
+
+global proc addCustomOutlinerFilter(string $nodeTypeName, string $filterName,
+                                    string $menuItemLabel, string $insertBelow)
+{
+    if (filterUIRegistrationIndex($filterName) >= 0) {
+        filterUIStoreCustomFilter($filterName, $nodeTypeName, $menuItemLabel, "", "", $insertBelow);
+        return;
+    }
+    if (`exists itemFilter`)
+        catchQuiet(`itemFilter -byType $nodeTypeName -text $menuItemLabel -category "Modeling" -classification "builtIn" $filterName`);
+    filterUIStoreCustomFilter($filterName, $nodeTypeName, $menuItemLabel, "", "", $insertBelow);
+}
+
+global proc addCustomOutlinerFilterWithScript(string $filterName, string $menuItemLabel,
+                                               string $category, string $byScript,
+                                               string $secondScript, string $insertBelow)
+{
+    if (filterUIRegistrationIndex($filterName) >= 0) {
+        filterUIStoreCustomFilter($filterName, "", $menuItemLabel, $byScript, $secondScript, $insertBelow);
+        return;
+    }
+    string $namespace = ":";
+    if (`exists namespaceInfo`) catchQuiet($namespace = `namespaceInfo -current`);
+    if ($namespace != ":" && `exists namespace`) catchQuiet(`namespace -set ":"`);
+    if (`exists itemFilter`)
+        catchQuiet(`itemFilter -byScript $byScript -text $menuItemLabel -category $category -classification "builtIn" $filterName`);
+    if (`exists itemFilter`)
+        catchQuiet(`itemFilter -edit -uniqueNodeNames true $filterName`);
+    if ($namespace != ":" && `exists namespace`) catchQuiet(`namespace -set $namespace`);
+    if ($secondScript != "" && `exists itemFilter`)
+        catchQuiet(`itemFilter -edit -secondScript $secondScript $filterName`);
+    filterUIStoreCustomFilter($filterName, "", $menuItemLabel, $byScript, $secondScript, $insertBelow);
+}

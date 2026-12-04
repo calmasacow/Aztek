@@ -1,0 +1,202 @@
+// initChannelBox: the Channel Box visibility, name and speed controls, its object menu and its empty/active layouts.
+// The host channel box may not exist while the startup script runs, so every control edit and query is guarded.
+
+global string $gCBStackLayout = "";
+global string $gCBEmptyLayout = "";
+global int $gChannelFcurveEdSyncCallback = -1;
+
+proc int channelBoxExistsAndNamed()
+{
+    if (`exists control` && `control -exists mainChannelBox`) return 1;
+    return 0;
+}
+
+proc int channelBoxQuery(string $flag, int $fallback)
+{
+    if (!channelBoxExistsAndNamed()) return $fallback;
+    int $value = $fallback;
+    if (catchQuiet($value = `channelBox -query $flag mainChannelBox`)) return $value;
+    return $fallback;
+}
+
+global proc int channelBoxVisibilityStateChange(int $newState, string $layout)
+{
+    if (`exists evalDeferred` && `exists restoreLastPanelWithFocus`) catchQuiet(`evalDeferred "restoreLastPanelWithFocus"`);
+    return 1;
+}
+
+global proc syncChannelBoxFcurveEd()
+{
+    string $attributes[];
+    if (`exists selectedChannelBoxPlugs`) catchQuiet($attributes = `selectedChannelBoxPlugs`);
+    if (`exists selectionConnection` && `selectionConnection -exists graphEditor1FromOutliner`)
+        catchQuiet(`selectionConnection -edit -clear graphEditor1FromOutliner`);
+    if (size($attributes) > 0) {
+        for ($attribute in $attributes)
+            if (`exists selectionConnection` && `selectionConnection -exists graphEditor1FromOutliner`)
+                catchQuiet(`selectionConnection -edit -select $attribute graphEditor1FromOutliner`);
+        return;
+    }
+    string $objects[];
+    if (`exists channelBoxObjects`) catchQuiet($objects = `channelBoxObjects`);
+    for ($object in $objects)
+        if (`exists selectionConnection` && `selectionConnection -exists graphEditor1FromOutliner`)
+            catchQuiet(`selectionConnection -edit -select $object graphEditor1FromOutliner`);
+}
+
+proc float channelBoxSpeedValue(string $speed, int $fallback)
+{
+    if ($speed == "slowest") return 0.01;
+    if ($speed == "slow") return 0.1;
+    if ($speed == "medium") return 1.0;
+    if ($speed == "fast") return 10.0;
+    return $fallback;
+}
+
+proc string channelBoxNextSpeed(string $speed, int $useManips)
+{
+    if ($speed == "slowest") return "slow";
+    if ($speed == "slow") return "medium";
+    if ($speed == "medium") return "fast";
+    if ($speed == "fast") return "slowest";
+    return "medium";
+}
+
+global proc checkSpeedButton(string $speed, int $useManips)
+{
+    float $value = channelBoxSpeedValue($speed, 1.0);
+    optionVar -stringValue channelBoxSpeedMode $speed;
+    optionVar -intValue channelBoxSpeedUseManips $useManips;
+    if (channelBoxExistsAndNamed()) catchQuiet(`channelBox -edit -speed $value mainChannelBox`);
+    if (`exists symbolButton` && `control -exists cbSpeedButton`) {
+        string $next = channelBoxNextSpeed($speed, $useManips);
+        catchQuiet(`symbolButton -edit -command ("channelBoxSettings \"" + $next + "\" " + $useManips + ")") cbSpeedButton`);
+    }
+}
+
+global proc checkManipButton(int $state)
+{
+    optionVar -intValue channelBoxManipState $state;
+    if (`exists symbolButton` && `control -exists cbManipsButton`) {
+        int $next = ($state + 1) % 3;
+        catchQuiet(`symbolButton -edit -command ("channelBoxSettings useManips " + $next + ")") cbManipsButton`);
+    }
+}
+
+global proc initChannelBoxButtons()
+{
+    string $manip = "standard";
+    if (channelBoxExistsAndNamed()) catchQuiet($manip = `channelBox -query -useManips mainChannelBox`);
+    int $state = 2;
+    if ($manip == "none") $state = 0;
+    else if ($manip == "invisible") $state = 1;
+
+    float $speed = 1.0;
+    if (channelBoxExistsAndNamed()) catchQuiet($speed = `channelBox -query -speed mainChannelBox`);
+    string $mode = "unknown";
+    if ($speed == 0.01) $mode = "slowest";
+    else if ($speed == 0.1) $mode = "slow";
+    else if ($speed == 1.0) $mode = "medium";
+    else if ($speed == 10.0) $mode = "fast";
+
+    int $hyperbolic = channelBoxQuery("hyperbolic", 0);
+    if (`exists symbolButton` && `control -exists cbManipsButton`) catchQuiet(`symbolButton -edit -enable true cbManipsButton`);
+    checkManipButton($state);
+    if (`exists symbolButton` && `control -exists cbSpeedButton`) catchQuiet(`symbolButton -edit -enable ($state > 0) cbSpeedButton`);
+    checkSpeedButton($mode, $state);
+    if (`exists symbolCheckBox` && `control -exists cbHyperbolicButton`)
+        catchQuiet(`symbolCheckBox -edit -value $hyperbolic -enable ($state > 0) cbHyperbolicButton`);
+}
+
+global proc channelBoxSettings(string $cmd, int $state)
+{
+    optionVar -stringValue channelBoxLastSetting $cmd;
+    optionVar -intValue channelBoxLastSettingState $state;
+    switch ($cmd) {
+        case "slowest":
+        case "slow":
+        case "medium":
+        case "fast":
+            checkSpeedButton($cmd, $state);
+            break;
+        case "hyperbolic":
+            if (channelBoxExistsAndNamed()) catchQuiet(`channelBox -edit -hyperbolic $state mainChannelBox`);
+            if (`exists symbolCheckBox` && `control -exists cbHyperbolicButton`) catchQuiet(`symbolCheckBox -edit -value $state cbHyperbolicButton`);
+            break;
+        case "showNamespace":
+            if (channelBoxExistsAndNamed()) catchQuiet(`channelBox -edit -showNamespace $state mainChannelBox`);
+            break;
+        case "useManips":
+            checkManipButton($state);
+            if ($state == 0) {
+                if (`exists symbolButton` && `control -exists cbSpeedButton`) catchQuiet(`symbolButton -edit -enable false cbSpeedButton`);
+                if (`exists symbolCheckBox` && `control -exists cbHyperbolicButton`) catchQuiet(`symbolCheckBox -edit -enable false cbHyperbolicButton`);
+                if (channelBoxExistsAndNamed()) catchQuiet(`channelBox -edit -useManips "none" mainChannelBox`);
+            } else if ($state == 1) {
+                if (`exists symbolButton` && `control -exists cbSpeedButton`) catchQuiet(`symbolButton -edit -enable true cbSpeedButton`);
+                if (`exists symbolCheckBox` && `control -exists cbHyperbolicButton`) catchQuiet(`symbolCheckBox -edit -enable true cbHyperbolicButton`);
+                if (channelBoxExistsAndNamed()) catchQuiet(`channelBox -edit -useManips "invisible" mainChannelBox`);
+            } else {
+                if (`exists symbolButton` && `control -exists cbSpeedButton`) catchQuiet(`symbolButton -edit -enable true cbSpeedButton`);
+                if (`exists symbolCheckBox` && `control -exists cbHyperbolicButton`) catchQuiet(`symbolCheckBox -edit -enable true cbHyperbolicButton`);
+                if (channelBoxExistsAndNamed()) catchQuiet(`channelBox -edit -useManips "standard" mainChannelBox`);
+            }
+            break;
+    }
+}
+
+proc addChannelBoxObjectToMenu(string $object)
+{
+    menuItem -label $object -command ("select -add \"" + $object + "\"");
+    menuItem -optionBox true -command ("select -add \"" + $object + "\"; editSelected");
+}
+
+global proc buildChannelObjectMenu(string $parent)
+{
+    if (!`exists menu` || !`menu -exists $parent`) return;
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    string $selected[];
+    catchQuiet($selected = `ls -selection`);
+    int $count = size($selected);
+    int $first = ($count > 10) ? $count - 10 : 0;
+    if ($count == 0) {
+        menuItem -label "Nothing selected";
+    } else {
+        for ($i = $count - 1; $i >= $first; $i--) {
+            addChannelBoxObjectToMenu($selected[$i]);
+            if ($i == $count - 1 && $count > 1) menuItem -divider true;
+        }
+    }
+    setParent -menu ..;
+}
+
+global proc CBselectionChanged()
+{
+    int $selected = 0;
+    if (`exists isTrue`) catchQuiet($selected = `isTrue SomethingSelected`);
+    if ($selected) CBsetDisplayActive();
+    else CBsetDisplayEmpty();
+}
+
+global proc CBsetDisplayEmpty()
+{
+    global string $gCBStackLayout;
+    global string $gCBEmptyLayout;
+    if (`exists tabLayout` && $gCBStackLayout != "" && `tabLayout -exists $gCBStackLayout`)
+        catchQuiet(`tabLayout -edit -manage false $gCBStackLayout`);
+    if (`exists formLayout` && $gCBEmptyLayout != "" && `formLayout -exists $gCBEmptyLayout`)
+        catchQuiet(`formLayout -edit -manage true $gCBEmptyLayout`);
+    optionVar -intValue channelBoxEmptyLayout 1;
+}
+
+global proc CBsetDisplayActive()
+{
+    global string $gCBStackLayout;
+    global string $gCBEmptyLayout;
+    if (`exists tabLayout` && $gCBStackLayout != "" && `tabLayout -exists $gCBStackLayout`)
+        catchQuiet(`tabLayout -edit -manage true $gCBStackLayout`);
+    if (`exists formLayout` && $gCBEmptyLayout != "" && `formLayout -exists $gCBEmptyLayout`)
+        catchQuiet(`formLayout -edit -manage false $gCBEmptyLayout`);
+    optionVar -intValue channelBoxEmptyLayout 0;
+}

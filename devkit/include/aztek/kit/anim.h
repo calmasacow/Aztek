@@ -84,6 +84,25 @@ private:
     std::string azName() const;
 };
 
+// A plug-in animation curve interpolator: evaluates between the keyframes of a curve.
+class MPxAnimCurveInterpolator {
+public:
+    enum InterpolatorFlags { kEvaluateAtKey = 0x001, kLockType = 0x002 };
+
+    virtual ~MPxAnimCurveInterpolator();
+    virtual void initialize(const MObject& animCurve, unsigned int keyIndex);
+    virtual double evaluate(const MTime& val) = 0;
+    MFnAnimCurve::TangentType typeId() const;
+    MString typeName() const;
+
+    // The kit's own: sets the tangent type and name a registration would supply.
+    void setTypeInfo(MFnAnimCurve::TangentType tangentType, const MString& name);
+
+private:
+    MFnAnimCurve::TangentType typeId_ = MFnAnimCurve::kTangentGlobal;
+    MString typeName_;
+};
+
 class MFnSkinCluster : public MFnGeometryFilter {
 public:
     MFnSkinCluster();

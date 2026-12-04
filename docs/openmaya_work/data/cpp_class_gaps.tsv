@@ -48,13 +48,13 @@ MDoubleArray	missing class	20	0	20	(whole class)		29	29
 MEdit	present	10	10	0			10	0
 MEulerRotation	present	32	26	10	operator=; isZero; inverse; invertIt; boundIt; alternateSolution; setToAlternateSolution; setToClosestSolution; closestCut; setToClosestCut		53	22
 MEvaluationGraph	present	6	13	0			6	0
-MEvaluationManager	missing class	4	0	4	(whole class)		4	4
+MEvaluationManager	present	4	4	0			4	0
 MEvaluationNode	present	15	3	10	parentCount; parent; childCount; child; iterator; dirtyPlug; datablock; connect; skipEvaluation; skippingEvaluation	MEvaluationNode(ref 1/kit 0)	15	13
 MEvaluationNodeIterator	present	8	9	0		9	0
 MEventMessage	present	3	14	0			3	0
 MExternalContentInfoTable	present	7	7	0			12	0
 MExternalContentLocationTable	present	6	6	0			7	0
-MFcurveEdit	missing class	4	0	4	(whole class)		4	4
+MFcurveEdit	present	4	5	0			4	0
 MFileIO	present	66	30	36	exportAnimFromReference; exportSelectedAnimFromReference; exportAnim; exportSelectedAnim; exportAsReference; getFiles; getReferenceConnectionsMade; getReferenceConnectionsBroken; mustRenameToSaveMsg; setMustRenameToSaveMsg; beforeOpenFilename; beforeImportFilename; beforeSaveFilename; beforeExportFilename; beforeReferenceFilename; beforeOpenUserFileTranslator; beforeImportUserFileTranslator; beforeSaveUserFileTranslator; beforeExportUserFileTranslator; beforeReferenceUserFileTranslator; exportType; setError; loadReference; loadReferenceByNode; unloadReference; unloadReferenceByNode; getReferenceFileByNode; cleanReference; saveReference; fileCurrentlyLoading; currentlyReadingFileVersion; latestMayaFileVersion; import; metadata; setMetadata; deleteMetadata		76	43
 MFileObject	present	31	26	7	pathCount; ithPath; ithFullName; setResolveMethod; resolveMethod; isAbsolutePath; getResolvedFullName		35	9
 MFloatArray	missing class	20	0	20	(whole class)		29	29
@@ -165,7 +165,7 @@ MItSubdFace	missing class	10	0	10	(whole class)		10	10
 MItSubdVertex	missing class	10	0	10	(whole class)		10	10
 MItSurfaceCV	missing class	17	0	17	(whole class)		20	20
 MIteratorType	present	9	10	0		10	0
-MLockMessage	missing class	4	0	4	(whole class)		5	5
+MLockMessage	present	4	4	0			5	0
 MMatrix	present	25	23	2	operator+=; operator-=	operator()(ref 0/kit 2)	33	3
 MMatrixArray	present	19	2	15	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		24	20
 MMeshIntersector	present	6	11	0		MMeshIntersector(ref 1/kit 0); ~MMeshIntersector(ref 1/kit 0); create(ref 3/kit 2); isCreated(ref 1/kit 0)	6	5
@@ -183,7 +183,7 @@ MObjectHandle	present	11	9	2	operator=; objectHashCode		16	4
 MObjectSetMessage	present	2	2	0			2	0
 MOpenCLBuffer	present	8	9	0		12	0
 MOpenCLInfo	present	10	9	3	createOpenCLCommandQueue; appendMessage; supportsDoublePrecision		11	4
-MPaintMessage	missing class	2	0	2	(whole class)		2	2
+MPaintMessage	present	2	2	0			2	0
 MParentingEdit	missing class	6	0	6	(whole class)		6	6
 MPlane	present	6	6	0		9	0
 MPlug	present	90	85	17	getSetAttrCmds; isProcedural; connectionByPhysicalIndex; destinationsWithConversions; isChannelBoxFlagSet; isCachingFlagSet; setCaching; isFromReferencedFile; isIgnoredWhenRendering; isDefaultValue; constructHandle; destructHandle; setMPxData; setMDataHandle; setNumElements; operator MObject; operator!	setAttribute(ref 1/kit 2); setLocked(ref 1/kit 2)	148	46
@@ -195,13 +195,13 @@ MPointOnMesh	present	6	12	0			6	0
 MPolyMessage	present	6	6	0		6	0
 MProfiler	present	33	59	0			37	0
 MProfilingScope	present	3	3	0			3	0
-MPxAnimCurveInterpolator	missing class	4	0	4	(whole class)		4	4
+MPxAnimCurveInterpolator	present	4	6	0			4	0
 MPxAssembly	present	52	54	0			52	0
 MPxAttributePatternFactory	missing class	6	0	6	(whole class)		6	6
 MPxBakeEngine	missing class	5	0	5	(whole class)		5	5
-MPxCacheConfigRuleFilter	missing class	3	0	3	(whole class)		3	3
+MPxCacheConfigRuleFilter	present	3	3	0			3	0
 MPxCacheFormat	present	37	37	0			37	0
-MPxCameraSet	missing class	4	0	4	(whole class)		4	4
+MPxCameraSet	present	4	4	0			4	0
 MPxCommand	present	26	26	2	setUndoable; getCurrentResult		44	8
 MPxComponentShape	present	7	8	0		8	0
 MPxCustomEvaluator	missing class	18	0	18	(whole class)		18	18
@@ -226,9 +226,9 @@ MPxRepresentation	present	8	8	0		8	0
 MPxSurfaceShape	present	41	46	18	evalNodeAffectsDrawDb; convertToTweakNodePlug; weightedTransformUsing; weightedTweakUsing; vertexOffsetDirection; newControlPointComponent; matchComponent; renderGroupComponentType; canMakeLive; closestPoint; pointAtParm; geometryIteratorSetup; acceptsGeometryIterator; activeComponents; hasActiveComponents; isRenderable; setRenderable; getWorldMatrix		44	22
 MPxTopologyEvaluator	missing class	9	0	9	(whole class)		9	9
 MPxTransform	present	53	69	5	updateMatrixAttrs; copyInternalData; mustCallValidateAndSet; setNonAffineMatricesEnabled; isNonAffineMatricesEnabled		91	71
-MPxTransformPreRotation	missing class	4	0	4	(whole class)		5	5
+MPxTransformPreRotation	present	4	5	0			5	0
 MPxTransformationMatrix	present	50	52	8	asScaleMatrixInverse; asRotateMatrixInverse; asInterpolationMatrix; eulerRotateOrientation; unSquishIt; unSquishMatrix; convertTransformationRotationOrder; convertEulerRotationOrder	transformBy(ref 1/kit 3); rotation(ref 2/kit 1); eulerRotation(ref 2/kit 1)	66	11
-MPxTransformationMatrixPreRotation	missing class	3	0	3	(whole class)		6	6
+MPxTransformationMatrixPreRotation	present	3	3	0			6	0
 MQuaternion	present	30	30	4	get; negateIt; scaleIt; operator MMatrix		40	4
 MRampAttribute	present	25	16	9	setColorAtIndex; setValueAtIndex; setPositionAtIndex; setInterpolationAtIndex; sampleColorRamp; sampleValueRamp; hasIndex; sort; pack	setRamp(ref 3/kit 4); createRamp(ref 7/kit 4)	40	22
 MRichSelection	missing class	9	0	9	(whole class)		11	11
