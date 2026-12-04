@@ -6051,3 +6051,9 @@ scenes: the same picture but for line edges.
   procedures. All 8 are done. Tests: `crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs`. Not checked against
   the reference: doSimplifyArgList's argument order (taken as doSimplify's), what doSimplify returns, and whether
   performPolySmartExtrude starts a manipulator as well.
+- 04/12/2026: performFlow (Flow Path Object, with flowSetup, flowCallback, flowEnabling and flowTickBoxControl),
+  performPolyCut (Cut Faces, with its setup, callback and the four offset helpers; the plane goes through the middle
+  of the selection's bounding box, turned to the YZ, ZX or XY plane or facing Z for Interactive) and performSound (an
+  audio node from a file, or a change to one, with soundSetup, soundCallback and soundUpdateFilename). All 16 are
+  done. Tests: `crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs`. Not checked against the reference: the
+  optionVar and control names, the option boxes' layouts, and that Interactive starts no plane manipulator here.

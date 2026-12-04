@@ -5775,7 +5775,7 @@ disableImagePlanes			disableImagePlanes.mel	missing
 disableNclothDiskCacheAttrs		string $parent	performCreateNclothCache.mel	missing	
 disableOffsetForNonParticles		string $nodeName	AEgeoConnectorTemplate.mel	missing	
 disableOfSelected		int $future, int $disable	disableOfSelected.mel	missing	
-disablePerformPolyCutOffset			performPolyCut.mel	missing	
+disablePerformPolyCutOffset			performPolyCut.mel	done	scripts/others/performPolyCut.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
 disablePrefsUILanguageForEnv	int		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 disableRelationshipsChangedScript		string $panel, string $task	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 disableRenderabilityAttrs		string $shapeName	disableRenderabilityAttrs.mel	missing	
@@ -6632,7 +6632,7 @@ enableHGOrientationControls		string $editor, int $enable	HyperGraphEdMenu.mel	do
 enableIsolateSelect		string $editor, int $enable	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 enableLanguageItem	int	string $locale	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 enableMappingDirection			performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
-enablePerformPolyCutOffset			performPolyCut.mel	missing	
+enablePerformPolyCutOffset			performPolyCut.mel	done	scripts/others/performPolyCut.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
 enableTab		int $whichTab	preferencesWnd.mel	missing	
 enableTypeAEFilter		string $nodeType	typeUtilityScriptsMEL.mel	missing	
 enableVisorButtonsCB			performDuplicateClip.mel	done	scripts/others/performDuplicateClip.mel
@@ -6989,12 +6989,12 @@ floatingPointRenderTargetFormatChangedCM			createPrefWndUI.mel	done	scripts/star
 flowAlongCurves	string[]	string $setName, int $controlSegmentCount, int $subSegmentCount, int $attachEmitterToCurve, float $emitterRate, float $randomMotionSpeed, float $lifespan, float $goalWeight	flowAlongCurves.mel	missing	
 flowAlongSurface	string	string $name, string $flowObject, string $existingParticleObject, int $createParticleObject, float $lifespan, string $type, int $controlResolution, int $subControlResolution, int $manipResolution, float $goalWeight, float $emitterRate, float $minAgeRatio, float $maxAgeRatio	flowAlongSurface.mel	missing	
 flowAlongSurfaces	string[]	string $name, int $createParticle, float $lifespan, int $createParticleForEachFlow, string $type, int $controlResolution, int $subControlResolution, int $manipResolution, float $goalWeight, float $emitterRate, float $minAgeRatio, float $maxAgeRatio	flowAlongSurfaces.mel	missing	
-flowCallback		string $parent, int $doIt	performFlow.mel	missing	
-flowEnabling		string $parent, int $state	performFlow.mel	missing	
+flowCallback		string $parent, int $doIt	performFlow.mel	done	scripts/others/performFlow.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
+flowEnabling		string $parent, int $state	performFlow.mel	done	scripts/others/performFlow.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
 flowObject	int	string $object, int $front, int $up, int $side, int $aroundObject, int $localEffect, int $localFront, int $localUp, int $localSide	flowObjects.mel	missing	
 flowObjects	int	int $front, int $up, int $side, int $aroundObject, int $localEffect, int $localFront, int $localUp, int $localSide	flowObjects.mel	missing	
-flowSetup		string $parent, int $forceFactorySettings	performFlow.mel	missing	
-flowTickBoxControl		string $parent	performFlow.mel	missing	
+flowSetup		string $parent, int $forceFactorySettings	performFlow.mel	done	scripts/others/performFlow.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
+flowTickBoxControl		string $parent	performFlow.mel	done	scripts/others/performFlow.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
 flSetAttributeDimming		string $attrName	AEfluidEmitterTemplate.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 flSpeedMethod		string $nodeName	AEfluidEmitterTemplate.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 fltColorJobCleanup			fltLightPointColorEditor.mel	missing	
@@ -10723,7 +10723,7 @@ performFileReferenceAction	int	string $theFile	performFileReferenceAction.mel	mi
 performFileSilentImportAction	int	string $theFile	performFileImportAction.mel	missing	
 performFilletCurve	string	int $action, string $goToTool	performFilletCurve.mel	done	scripts/others/performFilletCurve.mel
 performFitBspline	string	int $action, string $goToTool	performFitBspline.mel	done	scripts/others/performFitBspline.mel
-performFlow	string	int $action	performFlow.mel	missing	
+performFlow	string	int $action	performFlow.mel	done	scripts/others/performFlow.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
 performFluidGradients	string	int $action	performFluidGradients.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performFluidGradientsCallback		string $parent, int $doIt	performFluidGradients.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performFluidGradientsEnabling			performFluidGradients.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -10919,9 +10919,9 @@ performPolyCountOptions	string	int $action	performPolyCountOptions.mel	missing
 performPolyCreateCreaseSet	string	int $option	performPolyCreateCreaseSet.mel	missing	
 performPolyCreateCreaseSetCallback		string $parent, int $doIt	performPolyCreateCreaseSet.mel	missing	
 performPolyCreateCreaseSetSetup		string $parent, int $forceFactorySettings	performPolyCreateCreaseSet.mel	missing	
-performPolyCut	string	int $option	performPolyCut.mel	missing	
-performPolyCutCallback		string $parent, int $doIt	performPolyCut.mel	missing	
-performPolyCutSetup		string $parent, int $forceFactorySettings	performPolyCut.mel	missing	
+performPolyCut	string	int $option	performPolyCut.mel	done	scripts/others/performPolyCut.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
+performPolyCutCallback		string $parent, int $doIt	performPolyCut.mel	done	scripts/others/performPolyCut.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
+performPolyCutSetup		string $parent, int $forceFactorySettings	performPolyCut.mel	done	scripts/others/performPolyCut.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
 performPolyDeleteElements			performPolyDeleteElements.mel	done	scripts/others/performPolyDeleteElements.mel
 performPolyDisc	string	int $action	performPolyDisc.mel	missing	
 performPolyDistributeShells	string	int $action	performPolyDistributeShells.mel	done	scripts/others/performPolyDistributeShells.mel
@@ -11186,7 +11186,7 @@ performSnapPtToPtCallback		string $parent, int $doIt	performSnapPtToPt.mel	missi
 performSnapPtToPtSetup		string $parent, int $forceFactorySettings	performSnapPtToPt.mel	missing	
 performSnapshot	string	int $action	performSnapshot.mel	done	scripts/others/performSnapshot.mel
 performSoftMod	string[]	int $action, int $tryToReuse, int $useSuppliedCenter, float $suppliedCenter[]	performSoftMod.mel	done	scripts/others/performSoftMod.mel
-performSound		int $showOptionBox, string $node	performSound.mel	missing	
+performSound		int $showOptionBox, string $node	performSound.mel	done	scripts/others/performSound.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
 performSplitClip	string	int $action, string $editor	performSplitClip.mel	missing	
 performSplitMeshWithProjectedCurve	string	int $operation	performSplitMeshWithProjectedCurve.mel	done	scripts/others/performSplitMeshWithProjectedCurve.mel
 performSplitMeshWithProjectedCurveCallback		string $parent, int $doIt	performSplitMeshWithProjectedCurve.mel	done	scripts/others/performSplitMeshWithProjectedCurve.mel
@@ -13875,9 +13875,9 @@ soloSelectedMaterial			soloSelectedMaterial.mel	missing
 sortHierarchically	string[]	string $character, string $mems[]	mapcharWindow.mel	missing	
 sortLayers	string[]	string $layerArray[]	sortLayers.mel	done	scripts/others/sortLayers.mel
 sortShotlist		string $shotlist[]	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
-soundCallback		string $parent, string $node	performSound.mel	missing	
-soundSetup		string $parent, int $forceFactorySettings, string $node	performSound.mel	missing	
-soundUpdateFilename	int	string $filename, string $fileType	performSound.mel	missing	
+soundCallback		string $parent, string $node	performSound.mel	done	scripts/others/performSound.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
+soundSetup		string $parent, int $forceFactorySettings, string $node	performSound.mel	done	scripts/others/performSound.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
+soundUpdateFilename	int	string $filename, string $fileType	performSound.mel	done	scripts/others/performSound.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
 sourceNodeNameFromConnection	string	string $dest	sourceNodeNameFromConnection.mel	done	scripts/others/sourceNodeNameFromConnection.mel
 sp_createAndSetDefaultProject	int	string $projectLocation, int $createDirectories	setProject.mel	missing	
 sp_createChooseFolderRightPanel		string $parent	setProject.mel	missing	
@@ -15341,8 +15341,8 @@ updatePartitionCallback			performBindSkin.mel	missing
 updatePartitionNameWidget			updatePartitionNameWidget.mel	missing	
 updatePassTabScriptJobs			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 updatePasteOptionsEnable			performPasteKeyArgList.mel	done	scripts/others/performPasteKeyArgList.mel
-updatePerformPolyCutOffset			performPolyCut.mel	missing	
-updatePerformPolyCutTRS			performPolyCut.mel	missing	
+updatePerformPolyCutOffset			performPolyCut.mel	done	scripts/others/performPolyCut.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
+updatePerformPolyCutTRS			performPolyCut.mel	done	scripts/others/performPolyCut.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
 updatePerParticleGoalPointAttr		string $node, int $goalIndex, string $attrName, string $dataType, string $buttonName	AEdynObjectGoalWeightNew.mel	missing	
 updatePivotUVArea		int $enable	uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the area/selection mode is kept in an optionVar
 updatePlatonicSolidType			performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
