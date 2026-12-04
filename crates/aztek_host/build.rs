@@ -1,6 +1,19 @@
 //! Python 3.13 only, the VFX Reference Platform CY2027 version: a build against any other stops here, naming the one it found.
 
+#[allow(dead_code)] // The host also uses Area's check and key fields.
+#[path = "src/mel/parity_summary.rs"]
+mod parity_summary;
+
 fn main() {
+    let dir = std::path::Path::new("../../parity");
+    println!("cargo:rerun-if-changed=../../parity");
+    println!("cargo:rerun-if-changed=src/mel/parity_summary.rs");
+    println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-env-changed=PYO3_PYTHON");
+    let summary = parity_summary::summarize(dir, &[]).unwrap_or_else(|e| panic!("{e}"));
+    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
+    std::fs::write(out.join("parity-summary.tsv"), summary).expect("write parity summary");
+
     // The build's date and stamp, for about -date and -cutIdentifier.
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
     let (y, m, d) = civil(secs.div_euclid(86_400));

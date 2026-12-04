@@ -101,6 +101,7 @@ public:
     typedef void (*MNodeModifierFunction)(MObject& node, MDGModifier& modifier, void* clientData);
     typedef void (*MObjArray)(MObjectArray& objects, void* clientData);
     typedef void (*MNodeObjArray)(MObject& node, MObjectArray& objects, void* clientData);
+    typedef void (*MBasicListOfPairsFunction)(MObjectArray& objects, MObjectArray& duplicates, void* clientData);
     typedef void (*MStringNode)(const MString& str, MObject& node, void* clientData);
     typedef void (*MCameraLayerFunction)(MObject& cameraSetNode, unsigned int multiIndex, bool added, void* clientData);
     typedef void (*MCameraLayerCameraFunction)(MObject& cameraSetNode, unsigned int multiIndex, MObject& oldCamera, MObject& newCamera, void* clientData);
@@ -127,6 +128,80 @@ public:
     static const char* className() { return "MMessage"; }
     // The kit's own: an id for a callback the host never calls.
     static MCallbackId azNewId();
+};
+
+// Node and plug lock queries.
+class MLockMessage : public MMessage {
+public:
+    enum LockPlugEvent {
+        kInvalidPlug = 0,
+        kPlugLockAttr,
+        kPlugUnlockAttr,
+        kPlugAttrValChange,
+        kPlugRemoveAttr,
+        kPlugRenameAttr,
+        kPlugConnect,
+        kPlugDisconnect,
+        kLastPlug
+    };
+    enum LockDAGEvent {
+        kInvalidDAG = 0,
+        kGroup,
+        kUnGroup,
+        kReparent,
+        kChildReorder,
+        kCreateNodeInstance,
+        kCreateChildInstance,
+        kCreateParentInstance,
+        kLastDAG
+    };
+    enum LockEvent {
+        kInvalid = 0,
+        kRename,
+        kDelete,
+        kLockNode,
+        kUnlockNode,
+        kAddAttr,
+        kRemoveAttr,
+        kRenameAttr,
+        kUnlockAttr,
+        kLockAttr,
+        kLast
+    };
+    typedef void (*MLockEventFunction)(MObject& node, MObject& aux, void* clientData, LockEvent eventType,
+                                       bool& decision);
+    typedef void (*MLockDagEventFunction)(MDagPath& dagPath, MDagPath& otherPath, void* clientData,
+                                          LockDAGEvent eventType, bool& decision);
+    typedef void (*MLockPlugEventFunction)(MPlug& plug, MPlug& otherPlug, void* clientData,
+                                           LockPlugEvent eventType, bool& decision);
+
+    static MCallbackId setNodeLockQueryCallback(MObject& node, MLockEventFunction func, void* clientData = 0,
+                                                MStatus* status = 0);
+    static MCallbackId setNodeLockDAGQueryCallback(MDagPath& path, MLockDagEventFunction func, void* clientData = 0,
+                                                   MStatus* status = 0);
+    static MCallbackId setPlugLockQueryCallback(MPlug& plug, MLockPlugEventFunction func, void* clientData = 0,
+                                                MStatus* status = 0);
+    static MCallbackId setPlugLockQueryCallback(MObject& node, MLockPlugEventFunction func, void* clientData = 0,
+                                                MStatus* status = 0);
+    static const char* className();
+};
+
+// Set-membership messages for one object set node.
+class MObjectSetMessage : public MMessage {
+public:
+    static MCallbackId addSetMembersModifiedCallback(MObject& node, MMessage::MNodeFunction func,
+                                                     void* clientData = 0, MStatus* ReturnStatus = 0);
+    static const char* className();
+};
+
+// Paint messages: vertex colour changes and the values that were written.
+class MPaintMessage : public MMessage {
+public:
+    typedef void (*MPathObjectPlugColorsFunction)(MDagPath& path, MObject& object, MPlug& plug, MColorArray& colors,
+                                                  void* clientData);
+    static MCallbackId addVertexColorCallback(MPathObjectPlugColorsFunction func, void* clientData = 0,
+                                              MStatus* ReturnStatus = 0);
+    static const char* className();
 };
 
 class MSceneMessage : public MMessage {
@@ -352,4 +427,108 @@ public:
     static MCallbackId addEventCallback(const MString& event, MMessage::MBasicFunction func, void* clientData = 0, MStatus* status = 0);
     static void getEventNames(MStringArray& names);
     static const char* className() { return "MEventMessage"; }
+};
+
+// A camera set's layers and the camera behind a layer. The kit has no camera-set event to send, so the callback is
+// registered with a valid id that can be removed but is not called.
+class MCameraSetMessage : public MMessage {
+public:
+    static MCallbackId addCameraLayerCallback(MMessage::MCameraLayerFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addCameraChangedCallback(MMessage::MCameraLayerCameraFunction func, void* clientData = 0, MStatus* status = 0);
+    static const char* className() { return "MCameraSetMessage"; }
+};
+
+// Camera manipulation begins and ends around the camera's own moves. The kit has no camera-manipulation event to
+// send, so the callback is registered with a valid id that can be removed but is not called.
+class MCameraMessage : public MMessage {
+public:
+    static MCallbackId addBeginManipulationCallback(const MObject& node, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addEndManipulationCallback(const MObject& node, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static const char* className() { return "MCameraMessage"; }
+};
+
+// A container's published and bound attributes. The kit has no container event to send, so the callback is registered
+// with a valid id that can be removed but is not called.
+class MContainerMessage : public MMessage {
+public:
+    static MCallbackId addPublishAttrCallback(MMessage::MNodeStringBoolFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addBoundAttrCallback(MMessage::MNodeStringBoolFunction func, void* clientData = 0, MStatus* status = 0);
+    static const char* className() { return "MContainerMessage"; }
+};
+
+// A named condition turning on or off. The kit has no condition-change event to send, so a registered callback keeps
+// a valid id that can be removed but is not called. Names and the current state come from the condition system.
+class MConditionMessage : public MMessage {
+public:
+    static MCallbackId addConditionCallback(const MString& conditionName, MMessage::MStateFunction func, void* clientData = 0, MStatus* status = 0);
+    static MStatus getConditionNames(MStringArray& names);
+    static bool getConditionState(const MString& name, MStatus* status = 0);
+    static const char* className() { return "MConditionMessage"; }
+};
+
+// Model events: the active list, duplication, and nodes entering or leaving the model. The kit has no model event to
+// send, so a registered callback keeps a valid id that can be removed but is not called.
+class MModelMessage : public MMessage {
+public:
+    enum Message { kActiveListModified };
+
+    static MCallbackId addCallback(Message msg, MMessage::MBasicFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addBeforeDuplicateCallback(MMessage::MBasicFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addPostDuplicateNodeListCallback(MMessage::MBasicListOfPairsFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addAfterDuplicateCallback(MMessage::MBasicFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addNodeAddedToModelCallback(const MObject& dagNode, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addNodeRemovedFromModelCallback(const MObject& dagNode, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static const char* className() { return "MModelMessage"; }
+};
+
+// Poly component ids, topology, UV sets and colour sets. The kit has no poly event to send, so a registered callback
+// keeps a valid id that can be removed but is not called. deletedId marks a component that has gone.
+class MPolyMessage : public MMessage {
+public:
+    enum {
+        kVertexIndex = 0,
+        kEdgeIndex = 1,
+        kFaceIndex = 2,
+        kLastErrorIndex = 3
+    };
+    enum MessageType { kUVSetAdded, kUVSetDeleted, kCurrentUVSetChanged };
+    enum ColorSetMessageType { kColorSetAdded, kColorSetDeleted, kCurrentColorSetChanged };
+    typedef void (*MNodeStringTypeFunction)(MObject& node, const MString& name, MPolyMessage::MessageType type, void* clientData);
+    typedef void (*MNodeStringTypeColorSetFunction)(MObject& node, const MString& name, MPolyMessage::ColorSetMessageType type, void* clientData);
+
+    static MCallbackId addPolyComponentIdChangedCallback(MObject& node, bool wantIdModifications[], unsigned int count,
+                                                        MMessage::MComponentFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addPolyTopologyChangedCallback(MObject& node, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addUVSetChangedCallback(MObject& node, MPolyMessage::MNodeStringTypeFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addColorSetChangedCallback(MObject& node, MPolyMessage::MNodeStringTypeColorSetFunction func, void* clientData = 0, MStatus* status = 0);
+    static unsigned int deletedId();
+    static const char* className() { return "MPolyMessage"; }
+};
+
+// A callback on a fixed interval. The kit has no periodic event to send yet, so a registered timer keeps a valid id
+// that can be removed but is not called. The sleep callback is kept for the obsolete pair of calls that sets it.
+class MTimerMessage : public MMessage {
+public:
+    typedef void (*sleepCallbackPtr)();
+
+    static MCallbackId addTimerCallback(float period, MMessage::MElapsedTimeFunction func, void* clientData = 0, MStatus* status = 0);
+    static MStatus setSleepCallback(sleepCallbackPtr sleepFunc);
+    static MTimerMessage::sleepCallbackPtr sleepCallback();
+    static const char* className() { return "MTimerMessage"; }
+};
+
+// Command, command-output and procedure messages. The kit has no command-message event to send, so a registered
+// callback keeps a valid id that can be removed but is not called.
+class MCommandMessage : public MMessage {
+public:
+    enum MessageType { kHistory, kDisplay, kInfo, kWarning, kError, kResult, kStackTrace };
+    enum MProcType { kMELProc = 0, kMELCommand };
+    typedef void (*MMessageFunction)(const MString& message, MCommandMessage::MessageType messageType, void* clientData);
+    typedef void (*MMessageFilterFunction)(const MString& message, MCommandMessage::MessageType messageType, bool& filterOutput, void* clientData);
+
+    static MCallbackId addCommandCallback(MMessage::MStringFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addCommandOutputCallback(MMessageFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addCommandOutputFilterCallback(MMessageFilterFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addProcCallback(MMessage::MStringIntBoolIntFunction func, void* clientData, MStatus* status);
+    static const char* className() { return "MCommandMessage"; }
 };

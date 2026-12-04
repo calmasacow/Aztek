@@ -19,6 +19,10 @@ namespace az {
 extern const AzHost* host;
 extern void* pluginToken;
 
+// The dependency-graph context a thread evaluates in. MDGContextGuard swaps it and puts it back.
+MDGContext currentDGContext();
+void setDGContext(const MDGContext& context);
+
 // ---------------------------------------------------------------------------------------------------------------------
 // JSON
 
@@ -101,6 +105,7 @@ struct AttrSpec {
     int components = 1;  // 2 or 3 for numeric compounds
     std::vector<double> def = std::vector<double>(1, 0.0);
     std::string defString;
+    void* blind = 0;
     bool readable = true, writable = true, storable = true, keyable = false, hidden = false, array = false;
     bool connectable = true, channelBox = false, color = false, builder = false, cached = true;
     bool point = false;  // made by createPoint: its numbers are named X, Y and Z
@@ -121,6 +126,7 @@ struct ObjectData {
     std::shared_ptr<AttrSpec> attr;
     std::shared_ptr<MeshData> mesh;
     std::shared_ptr<CurveData> curve;
+    std::shared_ptr<MFalloffFunction> falloff;
     std::vector<double> nums;  // numeric and matrix data
     int numericType = 0;
     std::string str;              // string data; a component's node path

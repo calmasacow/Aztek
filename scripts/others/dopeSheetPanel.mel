@@ -1,0 +1,147 @@
+// dopeSheetPanel: the Dope Sheet panel's editors, menus and saved state. The editors are created in the current layout;
+// panel state that the host cannot keep on the editors is stored in option variables.
+
+proc string _dopeSheetEditorName(string $whichPanel)
+{
+    return $whichPanel + "DopeSheetEd";
+}
+
+proc string _dopeSheetOutlineName(string $whichPanel)
+{
+    return $whichPanel + "OutlineEd";
+}
+
+global proc initDopeSheetEditor(string $dopeSheetEd, string $outlineEd)
+{
+    if (`outlinerEditor -exists $outlineEd`) {
+        catchQuiet(`outlinerEditor -edit -showShapes true -showAttributes true -showConnected true -showAnimCurvesOnly true $outlineEd`);
+    }
+    if (`dopeSheetEditor -exists $dopeSheetEd`) {
+        int $autoFit = 1, $summary = 1, $scene = 1;
+        catchQuiet($autoFit = `optionVar -query dopeSheetAutoFit`);
+        catchQuiet($summary = `optionVar -query dopeSheetShowSummary`);
+        catchQuiet($scene = `optionVar -query dopeSheetShowSceneSummary`);
+        catchQuiet(`dopeSheetEditor -edit -autoFit $autoFit -showSummary $summary -showScene $scene $dopeSheetEd`);
+        if ($outlineEd != "" && `outlinerEditor -exists $outlineEd`)
+            catchQuiet(`dopeSheetEditor -edit -outliner $outlineEd $dopeSheetEd`);
+    }
+}
+
+global proc buildDopeSheetEdViewMenu(string $dopeSheetEd, string $parentMenu)
+{
+    setParent -menu $parentMenu;
+    menuItem -label "Frame All" -command ("if (`dopeSheetEditor -exists $dopeSheetEd`) dopeSheetEditor -edit -frameAll $dopeSheetEd;");
+    menuItem -label "Frame Selected" -command ("if (`dopeSheetEditor -exists $dopeSheetEd`) dopeSheetEditor -edit -frameSelected $dopeSheetEd;");
+    menuItem -label "Frame Playback Range" -command ("if (`dopeSheetEditor -exists $dopeSheetEd`) dopeSheetEditor -edit -frameRange $dopeSheetEd;");
+    menuItem -divider true;
+    menuItem -label "Auto Fit" -checkBox true -command "optionVar -intValue dopeSheetAutoFit (!`optionVar -query dopeSheetAutoFit`);";
+    menuItem -label "Show Summary" -checkBox true -command "optionVar -intValue dopeSheetShowSummary (!`optionVar -query dopeSheetShowSummary`);";
+    menuItem -label "Show Scene Summary" -checkBox true -command "optionVar -intValue dopeSheetShowSceneSummary (!`optionVar -query dopeSheetShowSceneSummary`);";
+    menuItem -label "Show Channel Sets" -checkBox true -command "optionVar -intValue dopeSheetShowChannelSets (!`optionVar -query dopeSheetShowChannelSets`);";
+}
+
+global proc buildDopeSheetEdKeysMenu(string $outlineEd, string $dopeSheetEd, string $parentMenu)
+{
+    setParent -menu $parentMenu;
+    menuItem -label "Set Key" -command "setKeyframe;";
+    menuItem -label "Delete Keys" -command "deleteKey;";
+    menuItem -label "Cut Keys" -command "cutKey;";
+    menuItem -label "Copy Keys" -command "copyKey;";
+    menuItem -label "Paste Keys" -command "pasteKey;";
+    menuItem -divider true;
+    menuItem -label "Scale Keys" -command "scaleKey;";
+    menuItem -label "Snap Keys" -command "snapKey;";
+    menuItem -label "Bake Keys" -command "bakeResults;";
+    menuItem -divider true;
+    menuItem -label "Select All Keys" -command "selectKey -add -all;";
+    menuItem -label "Deselect All Keys" -command "selectKey -clear;";
+}
+
+global proc setHierarchyBelow(int $below, string $dopeSheetEd, string $toolbarLayout)
+{
+    if (`dopeSheetEditor -exists $dopeSheetEd`)
+        catchQuiet(`dopeSheetEditor -edit -hierarchyBelow $below $dopeSheetEd`);
+    optionVar -intValue dopeSheetHierarchyBelow $below;
+    if ($toolbarLayout != "")
+        catchQuiet(`iconTextCheckBox -edit -value ($below != 0) hierButton`);
+}
+
+global proc buildDopeSheetContextHelpItems(string $nameRoot, string $menuParent)
+{
+    setParent -menu $menuParent;
+    menuItem -label "Dope Sheet Help" -command "if (`exists showHelp`) showHelp DopeSheet; else warning \"The Dope Sheet help is not in this build.\";" ($nameRoot + "HelpItem");
+}
+
+global proc createDopeSheetPanel(string $whichPanel)
+{
+    string $dopeSheetEd = _dopeSheetEditorName($whichPanel);
+    string $outlineEd = _dopeSheetOutlineName($whichPanel);
+    if (!`outlinerEditor -exists $outlineEd`)
+        catchQuiet(`outlinerEditor -stk 1 $outlineEd`);
+    if (!`dopeSheetEditor -exists $dopeSheetEd`)
+        catchQuiet(`dopeSheetEditor -stk 1 $dopeSheetEd`);
+    initDopeSheetEditor($dopeSheetEd, $outlineEd);
+    optionVar -stringValue dopeSheetPanelEditors ($dopeSheetEd + " " + $outlineEd);
+}
+
+global proc dopeSheetUpdateToolButtons(string $select, string $move, string $scale, string $insert, string $collection)
+{
+    string $current = "";
+    catchQuiet($current = `currentCtx`);
+    string $button = "";
+    if ($current == "selectSuperContext") $button = $select;
+    else if ($current == "moveSuperContext") $button = $move;
+    else if ($current == "scaleSuperContext") $button = $scale;
+    else if ($current == "insertKeySuperContext") $button = $insert;
+    if ($button != "" && `toolButton -exists $button`)
+        catchQuiet(`toolButton -edit -select $button`);
+    else if ($collection != "" && `toolCollection -exists $collection`)
+        catchQuiet(`toolCollection -edit -clear $collection`);
+}
+
+global proc addDopeSheetPanel(string $whichPanel)
+{
+    createDopeSheetPanel($whichPanel);
+    optionVar -stringValue dopeSheetPanelName $whichPanel;
+}
+
+global proc removeDopeSheetPanel(string $whichPanel)
+{
+    string $dopeSheetEd = _dopeSheetEditorName($whichPanel);
+    string $outlineEd = _dopeSheetOutlineName($whichPanel);
+    if (`outlinerEditor -exists $outlineEd`)
+        catchQuiet(`outlinerEditor -edit -unParent $outlineEd`);
+    if (`dopeSheetEditor -exists $dopeSheetEd`)
+        catchQuiet(`dopeSheetEditor -edit -unParent $dopeSheetEd`);
+    optionVar -stringValue dopeSheetPanelName "";
+}
+
+global proc deleteDopeSheetPanel(string $whichPanel)
+{
+    string $dopeSheetEd = _dopeSheetEditorName($whichPanel);
+    string $outlineEd = _dopeSheetOutlineName($whichPanel);
+    if (`outlinerEditor -exists $outlineEd`)
+        catchQuiet(`deleteUI $outlineEd`);
+    if (`dopeSheetEditor -exists $dopeSheetEd`)
+        catchQuiet(`deleteUI $dopeSheetEd`);
+}
+
+global proc string saveStateDopeSheetPanel(string $whichPanel)
+{
+    string $dopeSheetEd = _dopeSheetEditorName($whichPanel);
+    string $outlineEd = _dopeSheetOutlineName($whichPanel);
+    string $state = "dopeSheetPanel " + $whichPanel;
+    if (`outlinerEditor -exists $outlineEd`)
+        catchQuiet($state += " outline " + `outlinerEditor -query -stateString $outlineEd`);
+    if (`dopeSheetEditor -exists $dopeSheetEd`)
+        catchQuiet($state += " dope " + `dopeSheetEditor -query -stateString $dopeSheetEd`);
+    return $state;
+}
+
+global proc setDopeSheetOutlinerPaneSize(string $dopeSheetPaneLayout)
+{
+    int $width = 0;
+    catchQuiet($width = `formLayout -query -width $dopeSheetPaneLayout`);
+    if ($width > 0)
+        optionVar -intValue dopeSheetOutlinerWidth $width;
+}

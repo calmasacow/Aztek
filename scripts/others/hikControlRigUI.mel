@@ -1,0 +1,70 @@
+// hikControlRigUI: the HumanIK control-rig tab's buttons, sliders and update helpers. The host has no HumanIK
+// character-tool widget, so the tab state and toggle values are kept in optionVars and the UI is script controls.
+
+global proc hikBuildControlRigButtons()
+{
+    if (`control -exists hikControlRigButtons`) return;
+    rowLayout -numberOfColumns 4 hikControlRigButtons;
+    for ($name in {"IK", "FK", "Skeleton", "Full Body", "Body Part", "Selected", "Pin T", "Pin R"})
+        checkBox -label $name -value false ("hikControlRig" + $name + "Toggle");
+    setParent ..;
+}
+
+global proc hikBuildControlRigUI()
+{
+    columnLayout -adjustableColumn true hikControlRigLayout;
+    hikBuildControlRigButtons();
+    if (!`floatSliderGrp -exists hikControlRigSliderReachT`)
+        floatSliderGrp -label "Reach T" -minValue 0 -maxValue 1 -value 0 hikControlRigSliderReachT;
+    if (!`floatSliderGrp -exists hikControlRigSliderReachR`)
+        floatSliderGrp -label "Reach R" -minValue 0 -maxValue 1 -value 0 hikControlRigSliderReachR;
+    if (!`floatSliderGrp -exists hikControlRigSliderPull`)
+        floatSliderGrp -label "Pull" -minValue 0 -maxValue 1 -value 0 hikControlRigSliderPull;
+    setParent ..;
+    optionVar -intValue hikControlRigBuilt 1;
+}
+
+global proc hikOnSwitchControlRig() { optionVar -intValue hikControlRigSwitched 1; }
+
+global proc hikUpdateControlRigUI()
+{
+    hikUpdateControlRigSliders();
+    hikUpdateControlRigButtonState();
+    hikUpdateControlRigPinningButtons();
+}
+
+global proc hikUpdateControlRigButtonState()
+{
+    for ($control in {"hikControlRigIKToggle", "hikControlRigFKToggle", "hikControlRigSkeletonToggle"})
+        if (`control -exists $control`) control -edit -enable true $control;
+}
+
+global proc hikUpdateControlRigSliders()
+{
+    for ($slider in {"hikControlRigSliderReachT", "hikControlRigSliderReachR", "hikControlRigSliderPull"})
+        if (`floatSliderGrp -exists $slider`) floatSliderGrp -edit -enable true $slider;
+}
+
+global proc hikUpdateControlRigPinningButtons()
+{
+    for ($control in {"hikControlRigPin TToggle", "hikControlRigPin RToggle"})
+        if (`control -exists $control`) control -edit -enable true $control;
+}
+
+global proc hikUpdateEditControlRigMenu() { optionVar -intValue hikEditControlRigMenu 1; }
+global proc hikUpdateRigLookMenu() { optionVar -intValue hikRigLookMenu 1; }
+
+global proc hikSelectRigFKNodes(string $pCharacter, int $includeRefNode)
+{
+    string $nodes[] = `ls -selection`;
+    optionVar -stringValue hikRigFKCharacter $pCharacter;
+    optionVar -intValue hikRigFKIncludeRef $includeRefNode;
+    if (size($nodes) > 0) catchQuiet(`select -r $nodes`);
+}
+
+global proc hikSelectRigIKNodes(string $pCharacter)
+{
+    optionVar -stringValue hikRigIKCharacter $pCharacter;
+    string $nodes[] = `ls -selection`;
+    if (size($nodes) > 0) catchQuiet(`select -r $nodes`);
+}

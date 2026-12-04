@@ -14,8 +14,11 @@ fn dir() -> PathBuf {
 fn the_ledger_is_up_to_date() {
     let c = Core::new();
     let changed = parity::check(&c.s, &dir()).unwrap();
-    let names: Vec<String> = changed.iter().map(|(p, _)| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+    let names: Vec<_> = changed.iter().filter(|(p, _)| !p.ends_with("summary.tsv")).map(|(p, _)| p.file_name().unwrap()).collect();
     assert!(names.is_empty(), "stale: {names:?}; run cargo run -p aztek_host --example parity -- --write");
+    let summary = changed.into_iter().find(|(p, _)| p.ends_with("summary.tsv")).map(|(_, text)| text)
+        .unwrap_or_else(|| std::fs::read_to_string(dir().join("summary.tsv")).unwrap());
+    assert_eq!(include_str!(concat!(env!("OUT_DIR"), "/parity-summary.tsv")), summary);
 }
 
 /// Every area file has the area's key columns, a status from the four, and no key twice.

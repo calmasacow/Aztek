@@ -1,5 +1,6 @@
 // Geometry function sets: MFnMesh over a mesh a compute was given, MFnNurbsCurve over a curve it was given.
 #pragma once
+#include <float.h>
 #include "plugin.h"
 
 struct AzCurve;
@@ -18,6 +19,24 @@ struct CurveData {
 };
 MObject curveObject(AzCurve* handle);
 }
+
+// A plane as the four coefficients of a*x + b*y + c*z + d = 0. The default plane has a zero normal and distance one;
+// a point's distance is the absolute value, while the directed distance keeps the side's sign.
+class MPlane {
+public:
+    MPlane();
+    MPlane(const MPlane& other);
+    MVector normal() const;
+    double distance() const;
+    void setPlane(double a, double b, double c, double d);
+    void setPlane(const MVector& normal, double d);
+    double distance(const MVector& point) const;
+    double directedDistance(const MVector& point) const;
+    static const char* className();
+
+private:
+    double a_, b_, c_, d_;
+};
 
 // The parameters a NURBS surface tessellates with: format and polygon type, the standard and fitted tolerances,
 // subdivision switches and isoparm choices. The type only holds values; the host mesh commands read them.
@@ -143,6 +162,44 @@ public:
     virtual MFn::Type type() const;
     // An empty curve data object; a compute writes the curve an attribute holds.
     MObject create(MStatus* status = 0);
+};
+
+class MFnNurbsSurfaceData : public MFnGeometryData {
+public:
+    MFnNurbsSurfaceData();
+    MFnNurbsSurfaceData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnNurbsSurfaceData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnNurbsSurfaceData();
+    virtual MFn::Type type() const;
+    static const char* className();
+    // An empty surface data object; a compute fills the surface an attribute holds.
+    MObject create(MStatus* ReturnStatus = 0);
+};
+
+class MFnSubdData : public MFnGeometryData {
+public:
+    MFnSubdData();
+    MFnSubdData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnSubdData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnSubdData();
+    virtual MFn::Type type() const;
+    static const char* className();
+    // An empty subdivision surface data object; a compute fills the surface an attribute holds.
+    MObject create(MStatus* ReturnStatus = 0);
+};
+
+class MFnSphereData : public MFnData {
+public:
+    MFnSphereData();
+    MFnSphereData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnSphereData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnSphereData();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    MObject create(double rad = 1, MStatus* ReturnStatus = 0);
+    double radius(MStatus* ReturnStatus = 0) const;
+    MStatus setRadius(double rad);
 };
 
 class MFnNurbsCurve : public MFnBase {
@@ -452,6 +509,42 @@ private:
 
 // A NURBS surface shape in the scene, read through the host. Parameters are the surface's own; CVs go along V first for
 // each U, as the reference orders them.
+// A point found on a NURBS surface, with its parameter pair.
+class MPointOnNurbs {
+public:
+    MPointOnNurbs();
+    MPointOnNurbs(const MPointOnNurbs& other);
+    MPointOnNurbs& operator=(const MPointOnNurbs& other);
+    MPoint& getPoint();
+    MPoint& getUV();
+
+private:
+    friend class MNurbsIntersector;
+    MPoint point_;
+    MPoint uv_;
+};
+
+// Closest-point and ray queries on a NURBS surface. The surface is sampled for rays; closest points use the surface's
+// own search. The matrix maps the surface's space to the space the queries are in.
+class MNurbsIntersector {
+public:
+    MNurbsIntersector();
+    virtual ~MNurbsIntersector();
+    MStatus create(MObject& nurbsObject, const MMatrix& matrix = MMatrix::identity);
+    bool isCreated() const;
+    MStatus getClosestPoint(const MPoint& point, MPointOnNurbs& nurbsPoint, double maxDistance = DBL_MAX) const;
+    MStatus getIntersects(const MPoint& rayStartingPoint, const MVector& alongThisDirection, MDoubleArray& uArray,
+                          MDoubleArray& vArray, MPointArray& points, double tolerance) const;
+    MStatus getIntersect(const MPoint& rayStartingPoint, const MVector& alongThisDirection, double& u, double& v,
+                         MPoint& pointOfIntersection, double tolerance) const;
+    static const char* className();
+
+private:
+    MObject surface_;
+    MMatrix matrix_;
+    bool created_;
+};
+
 class MFnNurbsSurface : public MFnDagNode {
 public:
     enum Form { kInvalid = 0, kOpen, kClosed, kPeriodic, kLast };
@@ -472,6 +565,11 @@ public:
     int numKnotsInV(MStatus* status = 0) const;
     MStatus getKnotsInU(MDoubleArray& out) const;
     MStatus getKnotsInV(MDoubleArray& out) const;
+    // Read a knot by index, or check whether a parameter in the domain is a knot.
+    double knotInU(unsigned int index, MStatus* status = 0) const;
+    double knotInV(unsigned int index, MStatus* status = 0) const;
+    bool isKnotU(double param, MStatus* status = 0) const;
+    bool isKnotV(double param, MStatus* status = 0) const;
     MStatus getKnotDomain(double& startU, double& endU, double& startV, double& endV) const;
     bool isTrimmedSurface(MStatus* status = 0) const;
     MStatus getCVs(MPointArray& out, MSpace::Space space = MSpace::kObject) const;

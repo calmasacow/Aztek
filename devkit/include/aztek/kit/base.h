@@ -2,10 +2,12 @@
 #ifndef AZTEK_KIT_BASE_H
 #define AZTEK_KIT_BASE_H
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <iosfwd>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 // As the reference's headers do on Linux, where its builds define REQUIRE_IOSTREAM: cout, endl and ios at file scope.
@@ -37,6 +39,7 @@ typedef short short3[3];
 typedef std::uintptr_t MUintPtrSz;
 typedef MUintPtrSz MCallbackId;
 typedef std::uint64_t MUint64;
+typedef long long MInt64;
 
 namespace az {
 struct ObjectData;
@@ -221,6 +224,87 @@ private:
 
 MString operator+(const char* a, const MString& b);
 std::ostream& operator<<(std::ostream& os, const MString& s);
+
+// Atomic operations on a plain int shared between threads.
+class MAtomic {
+public:
+    static int preIncrement(volatile int* variable);
+    static int postIncrement(volatile int* variable);
+    static int increment(volatile int* variable, int incrementValue);
+    static int preDecrement(volatile int* variable);
+    static int postDecrement(volatile int* variable);
+    static int decrement(volatile int* variable, int decrementValue);
+    static int set(volatile int* variable, int newValue);
+    static int compareAndSwap(volatile int* variable, int compareValue, int swapValue);
+};
+
+// A lightweight spin lock for very short critical sections.
+class MSpinLock {
+public:
+    MSpinLock();
+    ~MSpinLock();
+    void lock();
+    void unlock();
+    bool tryLock();
+
+private:
+    MSpinLock(const MSpinLock&);
+    MSpinLock& operator=(const MSpinLock&);
+    std::atomic_flag flag_ = ATOMIC_FLAG_INIT;
+};
+
+// A mutual-exclusion lock for threads of a plug-in.
+class MMutexLock {
+public:
+    MMutexLock();
+    ~MMutexLock();
+    void lock();
+    void unlock();
+    bool tryLock();
+
+private:
+    MMutexLock(const MMutexLock&);
+    MMutexLock& operator=(const MMutexLock&);
+    std::mutex mutex_;
+};
+
+// Operating-system conveniences: environment variables and directory creation.
+class MCommonSystemUtils {
+public:
+    static MString getEnv(const MString& variable, MStatus* ResultStatus = 0);
+    static MStatus putEnv(const MString& variable, const MString& value);
+    static MStatus makeDirectory(const MString& path);
+    static MStatus getEnv(const MString& variable, MString& result);
+    static const char* className();
+};
+
+// A key into a plug-in's string resource table: the plug-in id, the key and the text shown when no translation exists.
+// Two ids are equal only when all three agree.
+class MStringResourceId {
+public:
+    MStringResourceId();
+    MStringResourceId(const char* pluginId, const char* keyString, const MString& defaultValue);
+    MStringResourceId(const MStringResourceId& other);
+    ~MStringResourceId();
+    MStringResourceId& operator=(const MStringResourceId& other);
+    bool operator==(const MStringResourceId& other) const;
+    bool operator!=(const MStringResourceId& other) const;
+
+private:
+    friend class MStringResource;
+    std::string pluginId_;
+    std::string keyString_;
+    std::string defaultValue_;
+};
+
+// Localizable string values registered by a plug-in and looked up by resource id.
+class MStringResource {
+public:
+    MStringResource();
+    ~MStringResource();
+    static const MString getString(const MStringResourceId& id, MStatus& status);
+    static MStatus registerString(const MStringResourceId& id);
+};
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Arrays: each array class of the reference is a class of its own over one template, so plug-ins may forward-declare them.
@@ -409,6 +493,75 @@ private:
 std::ostream& operator<<(std::ostream& os, const MIntArray& a);
 std::ostream& operator<<(std::ostream& os, const MDoubleArray& a);
 
+class MVector;
+class MVectorArray;
+
+// The value a MEL command returned, kept in the type the command produced.
+class MCommandResult {
+public:
+    enum Type {
+        kInvalid = 0,
+        kInt,
+        kInt64,
+        kIntArray,
+        kInt64Array,
+        kDouble,
+        kDoubleArray,
+        kString,
+        kStringArray,
+        kVector,
+        kVectorArray,
+        kMatrix,
+        kMatrixArray
+    };
+
+    MCommandResult(MStatus* ReturnStatus = 0);
+    virtual ~MCommandResult();
+    Type resultType(MStatus* ReturnStatus = 0) const;
+    MStatus getResult(int& result) const;
+    MStatus getResult(MInt64& result) const;
+    MStatus getResult(MIntArray& result) const;
+    MStatus getResult(MInt64Array& result) const;
+    MStatus getResult(double& result) const;
+    MStatus getResult(MDoubleArray& result) const;
+    MString stringResult(MStatus* ReturnResult = 0) const;
+    MStatus getResult(MString& result) const;
+    MStatus getResult(MStringArray& result) const;
+    MStatus getResult(MVector& result) const;
+    MStatus getResult(MVectorArray& result) const;
+    MStatus getResult(MDoubleArray& result, int& numRows, int& numColumns) const;
+    static const char* className();
+
+    // The kit's own: fills the result the way a command would have.
+    void setResult(int value);
+    void setResult(MInt64 value);
+    void setResult(const MIntArray& value);
+    void setResult(const MInt64Array& value);
+    void setResult(double value);
+    void setResult(const MDoubleArray& value);
+    void setResult(const MString& value);
+    void setResult(const MStringArray& value);
+    void setResult(const MVector& value);
+    void setResult(const MVectorArray& value);
+    void setMatrixResult(const MDoubleArray& value, int numRows, int numColumns);
+
+private:
+    Type type_;
+    int intValue_;
+    MInt64 int64Value_;
+    MIntArray intArray_;
+    MInt64Array int64Array_;
+    double doubleValue_;
+    MDoubleArray doubleArray_;
+    MString stringValue_;
+    MStringArray stringArray_;
+    double vectorValue_[3];
+    std::vector<double> vectorArrayValues_;
+    MDoubleArray matrixValues_;
+    int matrixRows_;
+    int matrixColumns_;
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 
 class MTypeId {
@@ -444,12 +597,17 @@ public:
         kSurface = 293,
         kMesh = 296,
         kSubdiv = 685,
+        kSubdivData = 812,
         kCurve = 266,
         kNurbsCurve = 267,
         kNurbsSurface = 294,
         kLocator = 281,
         kCamera = 250,
         kLight = 302,
+        kNonAmbientLight = 304,
+        kAreaLight = 305,
+        kNonExtendedLight = 307,
+        kPointLight = 309,
         kLattice = 279,
         kGeometryFilt = 334,
         kWeightGeometryFilt = 346,
@@ -479,6 +637,8 @@ public:
         kSet = 471,
         kShadingEngine = 320,
         kLambert = 371,
+        kReflect = 372,
+        kPhong = 374,
         kStandardSurface = 377,
         kMultiplyDivide = 448,
         kPolyCreator = 435,
@@ -489,6 +649,7 @@ public:
         kPolyCone = 437,
         kPolyMesh = 440,
         kPolyTorus = 442,
+        kPartition = 456,
         kPluginDependNode = 459,
         kPluginDeformerNode = 616,
         kPluginLocatorNode = 460,
@@ -497,6 +658,8 @@ public:
         kPluginShape = 712,
         kPluginIkSolver = 762,
         kPluginData = 602,
+        kSphereData = 605,
+        kWeightFunctionData = 1148,
         kDisplayLayer = 734,
         kTime = 520,
         kUnknown = 532,
@@ -506,6 +669,7 @@ public:
         kTypedAttribute = 574,
         kEnumAttribute = 572,
         kCompoundAttribute = 575,
+        kLightDataAttribute = 577,
         kMatrixAttribute = 578,
         kMessageAttribute = 580,
         kGenericAttribute = 576,
@@ -520,8 +684,10 @@ public:
         kMatrixData = 589,
         kStringData = 606,
         kGeometryData = 713,
+        kNurbsSurfaceData = 591,
         kNurbsCurveData = 592,
         kDoubleArrayData = 585,
+        kLatticeData = 588,
         kFloatArrayData = 1038,
         kIntArrayData = 586,
         kStringArrayData = 607,
@@ -786,6 +952,22 @@ public:
     static const char* className();
 };
 
+// A block of code measured as one profiler event. Building the scope starts the event and destroying it ends the
+// event, so the measurement follows the block even when it leaves through an early return.
+class MProfilingScope {
+public:
+    MProfilingScope(int categoryId, MProfiler::ProfilingColor colorIndex, const char* eventName,
+                    const char* description = 0, const MObject& associatedNode = MObject::kNullObj,
+                    MStatus* ReturnStatus = 0);
+    ~MProfilingScope();
+    static const char* className();
+
+private:
+    MProfilingScope(const MProfilingScope&);
+    MProfilingScope& operator=(const MProfilingScope&);
+    int eventId_;
+};
+
 class MSpace {
 public:
     enum Space { kInvalid = 0, kTransform, kPreTransform, kPostTransform, kWorld, kObject = kPreTransform, kLast };
@@ -793,6 +975,33 @@ public:
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Images
+
+// A four-character IFF block tag. The four bytes are held most significant first, so a tag built from a word reads
+// the same as the equivalent integer.
+class MIffTag {
+public:
+    MIffTag();
+    MIffTag(unsigned char a, unsigned char b, unsigned char c, unsigned char d);
+    MIffTag(unsigned int tag);
+    ~MIffTag();
+    bool operator==(const MIffTag& tag) const;
+
+    static const MIffTag kFORM;
+    static const MIffTag kCAT;
+    static const MIffTag kLIST;
+    static const MIffTag kPROP;
+    static const MIffTag kFOR4;
+    static const MIffTag kFOR8;
+    static const MIffTag kCAT4;
+    static const MIffTag kCAT8;
+    static const MIffTag kLIS4;
+    static const MIffTag kLIS8;
+    static const MIffTag kPRO4;
+    static const MIffTag kPRO8;
+
+private:
+    unsigned int value_;
+};
 
 class MImage {
 public:

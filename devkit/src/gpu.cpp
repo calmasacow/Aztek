@@ -14,6 +14,22 @@ bool MEvaluationNode::dirtyPlugExists(const MObject&, MStatus* st) const {
     return true;
 }
 
+MEvaluationNodeIterator::~MEvaluationNodeIterator() {}
+MEvaluationNodeIterator::MEvaluationNodeIterator(const MEvaluationNode& node, MStatus* st) : node_(&node), done_(true) {
+    if (st) *st = MS::kSuccess;
+}
+MEvaluationNodeIterator::MEvaluationNodeIterator(const MEvaluationNodeIterator& it) : node_(it.node_), done_(it.done_) {}
+MEvaluationNodeIterator& MEvaluationNodeIterator::operator=(MEvaluationNodeIterator& it) {
+    node_ = it.node_;
+    done_ = it.done_;
+    return *this;
+}
+MPlug MEvaluationNodeIterator::plug() { return MPlug(); }
+bool MEvaluationNodeIterator::isDone() const { return done_; }
+void MEvaluationNodeIterator::next() { done_ = true; }
+void MEvaluationNodeIterator::reset() { done_ = true; }
+const char* MEvaluationNodeIterator::className() { return "MEvaluationNodeIterator"; }
+
 MAutoCLMem::MAutoCLMem() : mem_(0) {}
 void MAutoCLMem::attach(cl_mem m) { mem_ = m; }
 void MAutoCLMem::reset() { mem_ = 0; }
@@ -30,11 +46,85 @@ cl_kernel MAutoCLKernel::get() const { return kernel_; }
 const cl_kernel* MAutoCLKernel::getReadOnlyRef() const { return &kernel_; }
 
 MAutoCLEvent::MAutoCLEvent() : event_(0) {}
+void MAutoCLEvent::attach(cl_event e) { event_ = e; }
 void MAutoCLEvent::reset() { event_ = 0; }
 bool MAutoCLEvent::isNull() const { return event_ == 0; }
 cl_event MAutoCLEvent::get() const { return event_; }
 const cl_event* MAutoCLEvent::getReadOnlyRef() const { return &event_; }
 cl_event* MAutoCLEvent::getReferenceForAssignment() { return &event_; }
+
+MOpenCLBuffer::MOpenCLBuffer() : context_(0), flags_(0), size_(0) {}
+MOpenCLBuffer::MOpenCLBuffer(cl_context context, cl_mem_flags flags) : context_(context), flags_(flags), size_(0) {}
+MOpenCLBuffer::MOpenCLBuffer(cl_context context, cl_mem_flags flags, size_t size, void* hostPtr, cl_int* err)
+    : context_(context), flags_(flags), size_(0) {
+    if (size == 0) {
+        if (err) *err = CL_SUCCESS;
+        return;
+    }
+    cl_int result = CL_INVALID_VALUE;
+    cl_mem_flags use = flags | (hostPtr ? CL_MEM_COPY_HOST_PTR : 0);
+    cl_mem made = clCreateBuffer(context, use, size, hostPtr, &result);
+    if (err) *err = result;
+    if (result == CL_SUCCESS && made) {
+        mem_.attach(made);
+        size_ = size;
+    }
+}
+MOpenCLBuffer::MOpenCLBuffer(MOpenCLBuffer&& other)
+    : context_(other.context_), flags_(other.flags_), size_(other.size_), mem_(other.mem_), event_(other.event_) {
+    other.context_ = 0;
+    other.flags_ = 0;
+    other.size_ = 0;
+    other.mem_.reset();
+    other.event_.reset();
+}
+MOpenCLBuffer::~MOpenCLBuffer() { reset(); }
+MOpenCLBuffer& MOpenCLBuffer::operator=(MOpenCLBuffer&& other) {
+    if (this != &other) {
+        reset();
+        context_ = other.context_;
+        flags_ = other.flags_;
+        size_ = other.size_;
+        mem_ = other.mem_;
+        event_ = other.event_;
+        other.context_ = 0;
+        other.flags_ = 0;
+        other.size_ = 0;
+        other.mem_.reset();
+        other.event_.reset();
+    }
+    return *this;
+}
+void MOpenCLBuffer::reset() {
+    if (!mem_.isNull()) clReleaseMemObject(mem_.get());
+    mem_.reset();
+    event_.reset();
+    size_ = 0;
+}
+cl_int MOpenCLBuffer::uploadDataToGPU(cl_command_queue queue, cl_bool blocking, size_t offset, size_t size, void* hostPtr,
+                                     cl_uint numEvents, const cl_event* events) {
+    cl_int result = ensureBufferSize(offset + size);
+    if (result != CL_SUCCESS) return result;
+    cl_event event = 0;
+    result = clEnqueueWriteBuffer(queue, mem_.get(), blocking, offset, size, hostPtr, numEvents, events, &event);
+    if (result == CL_SUCCESS) event_.attach(event);
+    return result;
+}
+cl_int MOpenCLBuffer::ensureBufferSize(size_t size) {
+    if (size <= size_) return CL_SUCCESS;
+    if (!context_ || size == 0) return CL_INVALID_VALUE;
+    cl_int result = CL_INVALID_VALUE;
+    cl_mem made = clCreateBuffer(context_, flags_, size, 0, &result);
+    if (result != CL_SUCCESS || !made) return result == CL_SUCCESS ? CL_INVALID_VALUE : result;
+    if (!mem_.isNull()) clReleaseMemObject(mem_.get());
+    mem_.attach(made);
+    size_ = size;
+    return CL_SUCCESS;
+}
+size_t MOpenCLBuffer::bufferSize() const { return size_; }
+MAutoCLMem MOpenCLBuffer::buffer() { return mem_; }
+const MAutoCLMem MOpenCLBuffer::buffer() const { return mem_; }
+MAutoCLEvent MOpenCLBuffer::bufferReadyEvent() { return event_; }
 
 MGPUDeformerBuffer::MGPUDeformerBuffer() {}
 bool MGPUDeformerBuffer::isValid() const { return false; }

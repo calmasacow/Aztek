@@ -3,6 +3,7 @@
 #define AZTEK_KIT_PLUGIN_H
 
 #include "scene.h"
+#include "external_content.h"
 #include <iosfwd>
 
 namespace az {
@@ -14,6 +15,9 @@ struct CommandClass;
 class MDataBlock;
 class MPxData;
 class MItGeometry;
+class MPxCacheConfigRuleFilter;
+
+typedef MPxCacheConfigRuleFilter* (*MCreateCacheConfigRuleFilterFunction)(const MString& param);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Data
@@ -46,6 +50,7 @@ public:
         kNObject,
         kNId,
         kAny,
+        kFalloffFunction,
         kLast
     };
     static const char* className() { return "MFnData"; }
@@ -243,6 +248,18 @@ public:
     MObject create(MStatus* status = 0);
 };
 
+class MFnLatticeData : public MFnGeometryData {
+public:
+    MFnLatticeData();
+    MFnLatticeData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnLatticeData();
+    virtual MFn::Type type() const;
+    MObject create(MStatus* status = 0);
+    // The lattice geometry a data object holds. The kit's data object holds none, so this reports that.
+    MObject lattice(MStatus* status = 0);
+    static const char* className() { return "MFnLatticeData"; }
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Attributes
 
@@ -414,6 +431,26 @@ public:
     MStatus removeChild(const MObject& child);
     unsigned int numChildren(MStatus* status = 0) const;
     MObject child(unsigned int i, MStatus* status = 0) const;
+};
+
+// A compound attribute describing one light source: direction, intensity, the three contributions, shadow values and
+// blind data. The kit keeps its default values and children with the attribute.
+class MFnLightDataAttribute : public MFnAttribute {
+public:
+    MFnLightDataAttribute();
+    MFnLightDataAttribute(const MObject& o, MStatus* status = 0);
+    virtual ~MFnLightDataAttribute();
+    virtual MFn::Type type() const;
+    MObject create(const MString& fullName, const MString& briefName, const MObject& direction, const MObject& intensity,
+                   const MObject& ambient, const MObject& diffuse, const MObject& specular, const MObject& shadowFraciton,
+                   const MObject& preShadowIntensity, const MObject& blindData, MStatus* status = 0);
+    MStatus getDefault(float& defDirectionX, float& defDirectionY, float& defDirectionZ, float& defIntensityR,
+                       float& defIntensityG, float& defIntensityB, bool& defAmbient, bool& defDiffuse, bool& defSpecular,
+                       float& defShadowFraction, float& defPreShadowIntensity, void*& defBlindData);
+    MStatus setDefault(float defDirectionX, float defDirectionY, float defDirectionZ, float defIntensityR,
+                       float defIntensityG, float defIntensityB, bool defAmbient, bool defDiffuse, bool defSpecular,
+                       float defShadowFraction, float defPreShadowIntensity, void* defBlindData);
+    MObject child(unsigned int index, MStatus* returnStatus = 0);
 };
 
 class MFnMatrixAttribute : public MFnAttribute {
@@ -914,14 +951,14 @@ public:
     virtual MStatus connectionMade(const MPlug& plug, const MPlug& other, bool asSrc);
     virtual MStatus connectionBroken(const MPlug& plug, const MPlug& other, bool asSrc);
     virtual Type type() const;
-    MObject thisMObject() const;
-    MString name(MStatus* status = 0) const;
-    MTypeId typeId() const;
-    MString typeName() const;
-    MStatus setExistWithoutInConnections(bool on);
-    bool existWithoutInConnections(MStatus* status = 0) const;
-    MStatus setExistWithoutOutConnections(bool on);
-    bool existWithoutOutConnections(MStatus* status = 0) const;
+    virtual MObject thisMObject() const;
+    virtual MString name() const;
+    virtual MTypeId typeId() const;
+    virtual MString typeName() const;
+    virtual MStatus setExistWithoutInConnections(bool on);
+    virtual bool existWithoutInConnections(MStatus* status = 0) const;
+    virtual MStatus setExistWithoutOutConnections(bool on);
+    virtual bool existWithoutOutConnections(MStatus* status = 0) const;
     static MStatus addAttribute(const MObject& attr);
     static MStatus attributeAffects(const MObject& whenChanges, const MObject& isAffected);
     static MStatus inheritAttributesFrom(const MString& parentClassName);

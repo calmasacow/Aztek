@@ -1,0 +1,88 @@
+// HotboxSouthMenu: the south edge of the hotbox, where the panel-type entries sit, and the panel switch behind them.
+// The entries keep their panel types in the order a hotbox user expects; a type the host has no spare panel for is
+// remembered in an option variable so the choice is not lost.
+
+// The first panel of a type, or "" when the host has none.
+proc string _hotboxPanelOfType(string $panelType)
+{
+    string $panels[];
+    if ($panelType == "Outliner")
+        catchQuiet($panels = `getPanel -typ outlinerPanel`);
+    else if ($panelType == "GraphEditor")
+        catchQuiet($panels = `getPanel -sty graphEditor`);
+    else if ($panelType == "DopeSheet")
+        catchQuiet($panels = `getPanel -sty dopeSheetPanel`);
+    else if ($panelType == "NodeEditor")
+        catchQuiet($panels = `getPanel -sty nodeEditorPanel`);
+    else if ($panelType == "Hypershade")
+        catchQuiet($panels = `getPanel -sty hyperShadePanel`);
+    else if ($panelType == "RenderView")
+        catchQuiet($panels = `getPanel -sty renderWindowPanel`);
+    else if ($panelType == "SetEditor")
+        catchQuiet($panels = `getPanel -sty relationshipPanel`);
+    else if ($panelType == "Hypergraph")
+        catchQuiet($panels = `getPanel -sty hyperGraphPanel`);
+    if (size($panels) == 0)
+        return "";
+    return $panels[0];
+}
+
+proc _hotboxSouthItem(string $menu, string $label, string $panelType)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command ("switchPanelToType \"" + $panelType + "\";") ("hotboxSouth" + $panelType + "Item");
+}
+
+global proc switchPanelToType(string $panelType)
+{
+    if ($panelType == "")
+        return;
+
+    string $current = "";
+    catchQuiet($current = `getPanel -withFocus`);
+    if ($current == "")
+        return;
+
+    // A torn-off panel is left alone: replacing it would close the tear-off.
+    int $tornOff = 0;
+    catchQuiet($tornOff = `panel -query -tearOff $current`);
+    if ($tornOff) {
+        optionVar -stringValue hotboxPanelType $panelType;
+        return;
+    }
+
+    string $target = _hotboxPanelOfType($panelType);
+    if ($target != "" && $target != $current) {
+        int $replaced = 0;
+        if ($panelType == "Outliner") {
+            catchQuiet(`outlinerPanel -edit -replacePanel $current $target`);
+            $replaced = 1;
+        } else {
+            catchQuiet(`scriptedPanel -edit -replacePanel $current $target`);
+            $replaced = 1;
+        }
+        optionVar -stringValue hotboxPanelType $panelType;
+        if ($replaced)
+            return;
+    }
+
+    // No spare panel of the type: keep the choice for the hotbox to show.
+    optionVar -stringValue hotboxPanelType $panelType;
+}
+
+global proc HotboxSouthMenu(string $parent)
+{
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0)
+        return;
+
+    _hotboxSouthItem($parent, "Outliner", "Outliner");
+    _hotboxSouthItem($parent, "Graph Editor", "GraphEditor");
+    _hotboxSouthItem($parent, "Dope Sheet", "DopeSheet");
+    _hotboxSouthItem($parent, "Hypergraph", "Hypergraph");
+    _hotboxSouthItem($parent, "Node Editor", "NodeEditor");
+    _hotboxSouthItem($parent, "Hypershade", "Hypershade");
+    _hotboxSouthItem($parent, "Render View", "RenderView");
+    _hotboxSouthItem($parent, "Set Editor", "SetEditor");
+    setParent -menu ..;
+}

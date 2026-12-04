@@ -1,0 +1,125 @@
+// hyperViewer: the Hypergraph bookmark window and its menu actions. Bookmarks are kept in optionVars because the host
+// has no hyperGraph bookmark command; the window lists them and offers create, rename, delete, delete-all and select.
+
+global string $gHyperBookmarks[];
+global int $gHyperBookmarksInitialized = 0;
+
+proc string hyperBookmarkKey() { return "hyperBookmarks"; }
+proc string hyperBookmarkData() { return `optionVar -exists hyperBookmarks` ? `optionVar -query hyperBookmarks` : ""; }
+proc hyperBookmarkStore(string $data) { optionVar -stringValue hyperBookmarks $data; }
+
+global proc hyperBookmarkCreateUI(string $editor)
+{
+    if (`window -exists hyperBookmarkWindow`) return;
+    window -title "Bookmarks" -widthHeight 180 400 -menuBar true hyperBookmarkWindow;
+    hyperBookmarkMakeMenuBar($editor);
+    formLayout hyperBookmarkEditorForm;
+    textScrollList -height 320 hyperViewerTextScrollList;
+    formLayout -edit -attachForm hyperViewerTextScrollList "top" 0 -attachForm hyperViewerTextScrollList "left" 0
+        -attachForm hyperViewerTextScrollList "right" 0 -attachForm hyperViewerTextScrollList "bottom" 35 hyperBookmarkEditorForm;
+    button -label "Create" -command ("hyperBookmarkAddCallback \"" + `encodeString $editor` + "\" \"later\"") addBookmarkButton;
+    formLayout -edit -attachForm addBookmarkButton "left" 0 -attachForm addBookmarkButton "right" 0
+        -attachForm addBookmarkButton "bottom" 0 -attachControl addBookmarkButton "top" 0 hyperViewerTextScrollList hyperBookmarkEditorForm;
+    showWindow hyperBookmarkWindow;
+    hyperBookmarkUpdate($editor);
+}
+
+global proc hyperBookmarkMakeMenuBar(string $editor)
+{
+    setParent -menu hyperBookmarkWindow;
+    menu -label "Edit";
+    menuItem -label "Create Bookmark" -command ("hyperBookmarkAddCallback \"" + `encodeString $editor` + "\" \"later\"");
+    menuItem -label "Delete Bookmark" -command ("hyperBookmarkDeleteCallback \"" + `encodeString $editor` + "\"");
+    menuItem -label "Delete All Bookmarks" -command ("hyperBookmarkDeleteAllCallback \"" + `encodeString $editor` + "\"");
+    menuItem -label "Rename Bookmark" -command ("hyperBookmarkRenameCallback \"" + `encodeString $editor` + "\"");
+    setParent -menu ..
+}
+
+global proc hyperBookmarkUpdate(string $editor)
+{
+    global string $gHyperBookmarks[];
+    $gHyperBookmarks = stringToStringArray(hyperBookmarkData(), "|");
+    if (`textScrollList -exists hyperViewerTextScrollList`) {
+        textScrollList -edit -removeAll hyperViewerTextScrollList;
+        for ($item in $gHyperBookmarks) {
+            string $name = $item;
+            string $parts[]; tokenize $item "=" $parts;
+            if (size($parts) > 1) $name = $parts[1];
+            textScrollList -edit -append $name hyperViewerTextScrollList;
+        }
+        textScrollList -edit -selectCommand ("hyperBookmarkSelectCallback \"" + `encodeString $editor` + "\"")
+            -doubleClickCommand ("hyperBookmarkRenameCallback \"" + `encodeString $editor` + "\"") hyperViewerTextScrollList;
+    }
+}
+
+global proc hyperBookmarkSelectCallback(string $editor)
+{
+    int $index[] = `textScrollList -query -selectIndexedItem hyperViewerTextScrollList`;
+    if (size($index) > 0) optionVar -intValue hyperBookmarkSelected $index[0];
+}
+
+global proc hyperBookmarkRenameCallback(string $editor)
+{
+    int $index[] = `textScrollList -query -selectIndexedItem hyperViewerTextScrollList`;
+    if (size($index) == 0) return;
+    string $items[] = stringToStringArray(hyperBookmarkData(), "|");
+    string $name = "";
+    if ($index[0] > 0 && $index[0] <= size($items)) {
+        string $parts[]; tokenize $items[$index[0]-1] "=" $parts;
+        $name = size($parts) ? $parts[0] : "";
+    }
+    optionVar -stringValue hyperBookmarkRename $name;
+    optionVar -intValue hyperBookmarkRenameIndex $index[0];
+}
+
+global proc hyperBookmarkDeleteCallback(string $editor)
+{
+    int $index[] = `textScrollList -query -selectIndexedItem hyperViewerTextScrollList`;
+    if (size($index) == 0) return;
+    string $items[] = stringToStringArray(hyperBookmarkData(), "|");
+    string $kept[];
+    for ($i = 0; $i < size($items); $i++) if ($i != $index[0]-1) $kept[size($kept)] = $items[$i];
+    hyperBookmarkStore(stringArrayToString($kept, "|"));
+    hyperBookmarkUpdate($editor);
+}
+
+global proc hyperBookmarkDeleteAllCallback(string $editor)
+{
+    hyperBookmarkStore("");
+    hyperBookmarkUpdate($editor);
+}
+
+global proc hyperBookmarkAddCallback(string $editor, string $renameWhen)
+{
+    string $items[] = stringToStringArray(hyperBookmarkData(), "|");
+    string $name = "Bookmark" + (size($items) + 1);
+    $items[size($items)] = "bookmark" + (size($items)+1) + "=" + $name;
+    hyperBookmarkStore(stringArrayToString($items, "|"));
+    optionVar -stringValue hyperBookmarkRenameWhen $renameWhen;
+    hyperBookmarkUpdate($editor);
+}
+
+global proc hyperBookmarkRenameMenuCallback(string $editor, string $nodeName)
+{
+    optionVar -stringValue hyperBookmarkRename $nodeName;
+}
+
+global proc hyperBookmarkBuildMenu(string $editor, string $parent, int $disableDAGbookmarks)
+{
+    if ($parent == "" || !`menu -exists $parent`) return;
+    setParent -menu $parent;
+    menuItem -label "Create Bookmark" -command ("hyperBookmarkAddCallback \"" + `encodeString $editor` + "\" \"later\"");
+    menuItem -label "Delete Bookmark" -command ("hyperBookmarkDeleteCallback \"" + `encodeString $editor` + "\"");
+    menuItem -label "Delete All Bookmarks" -command ("hyperBookmarkDeleteAllCallback \"" + `encodeString $editor` + "\"");
+    setParent -menu ..
+}
+
+global proc hyperViewer(string $editor)
+{
+    global int $gHyperBookmarksInitialized;
+    if (`window -exists hyperBookmarkWindow`) {
+        showWindow hyperBookmarkWindow;
+        hyperBookmarkUpdate($editor);
+    } else hyperBookmarkCreateUI($editor);
+    if (!$gHyperBookmarksInitialized) $gHyperBookmarksInitialized = 1;
+}

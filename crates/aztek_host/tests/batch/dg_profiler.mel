@@ -1,0 +1,20 @@
+// dgProfiler through the bundled script, with no display: window, filters and output state.
+
+source dgProfiler;
+dgProfiler();
+if (!`window -exists dgProfilerWindow`)
+    error "The profiler window was not made.";
+filterGraphTable(1, "sheet1");
+highlightGraphTable(1, "sheet1");
+profile("sheet1");
+if (`optionVar -query dgProfileRuns` != 1)
+    error "The profile run was not counted.";
+optionVar -stringValue dgProfileSelectedNode "node1";
+if (`graphSelectedNode("sheet1")` != "node1")
+    error "The selected node was not read.";
+saveSpreadsheetDataWindow("sheet2");
+writeProfileData("profile.txt", "sheet2");
+resetDGTable("sheet1");
+if (`optionVar -query dgProfileOutputFile` != "profile.txt")
+    error "The profile output file was not kept.";
+deleteUI -window dgProfilerWindow;

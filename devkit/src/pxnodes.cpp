@@ -227,6 +227,18 @@ MQuaternion MPxTransformationMatrix::rotateOrientation(MSpace::Space, MStatus* s
     ok(st);
     return rotateOrientationValue;
 }
+MQuaternion MPxTransformationMatrix::preRotation() const { return MQuaternion(); }
+
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation() : MPxTransformationMatrix() {}
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation(const MTransformationMatrix& xform)
+    : MPxTransformationMatrix(xform.asMatrix()), preRotation_(xform.rotationOrientation()) {}
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation(
+    const MPxTransformationMatrixPreRotation& other)
+    : MPxTransformationMatrix(other), preRotation_(other.preRotation_) {}
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation(const MMatrix& matrix)
+    : MPxTransformationMatrix(matrix) {}
+MPxTransformationMatrixPreRotation::~MPxTransformationMatrixPreRotation() {}
+MQuaternion MPxTransformationMatrixPreRotation::preRotation() const { return preRotation_; }
 MStatus MPxTransformationMatrix::setRotateOrientation(const MQuaternion& q, MSpace::Space, bool) {
     rotateOrientationValue = q;
     return MS::kSuccess;
@@ -319,6 +331,19 @@ BUILTIN(MPxSurfaceShape, nodeBoundingBoxSize, "boundingBoxSize")
 
 MPxTransform::MPxTransform() : baseTransformationMatrix(0), limitEnabled_(), limitValues_() {}
 MPxTransform::MPxTransform(MPxTransformationMatrix* tm) : baseTransformationMatrix(tm), limitEnabled_(), limitValues_() {}
+
+MPxTransformPreRotation::MPxTransformPreRotation() : MPxTransform(), preRotation_() {}
+MPxTransformPreRotation::MPxTransformPreRotation(const MPxTransformPreRotation& other)
+    : MPxTransform(other), preRotation_(other.preRotation_) {}
+MPxTransformPreRotation& MPxTransformPreRotation::operator=(const MPxTransformPreRotation& other) {
+    MPxTransform::operator=(other);
+    preRotation_ = other.preRotation_;
+    return *this;
+}
+MPxTransformPreRotation::~MPxTransformPreRotation() {}
+MQuaternion MPxTransformPreRotation::getPreRotation() const { return preRotation_; }
+void MPxTransformPreRotation::setPreRotation(const MQuaternion& preRotation) { preRotation_ = preRotation; }
+MQuaternion MPxTransform::getPreRotation() const { return MQuaternion(); }
 MPxTransform::~MPxTransform() { delete baseTransformationMatrix; }
 MPxNode::Type MPxTransform::type() const { return kTransformNode; }
 void MPxTransform::postConstructor() {}
@@ -788,6 +813,78 @@ bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     return (bits_ & o.bits_) != 0;
 }
 
+MPxBakeEngine::MPxBakeEngine() : needTransparency_(false), minUV_(2, 0.0f), maxUV_(2, 1.0f) {}
+MPxBakeEngine::~MPxBakeEngine() {}
+void MPxBakeEngine::setNeedTransparency(bool t) { needTransparency_ = t; }
+void MPxBakeEngine::getUVRange(MFloatArray minUV, MFloatArray maxUV) {
+    minUV = minUV_;
+    maxUV = maxUV_;
+}
+
+MObject MPxObjectSet::dagSetMembers;
+MObject MPxObjectSet::DNSetMembers;
+MObject MPxObjectSet::memberWireframeColor;
+MObject MPxObjectSet::annotation;
+MObject MPxObjectSet::isLayer;
+MObject MPxObjectSet::verticesOnlySet;
+MObject MPxObjectSet::edgesOnlySet;
+MObject MPxObjectSet::facetsOnlySet;
+MObject MPxObjectSet::editPointsOnlySet;
+MObject MPxObjectSet::renderableOnlySet;
+MObject MPxObjectSet::partition;
+MObject MPxObjectSet::groupNodes;
+MObject MPxObjectSet::usedByNodes;
+MPxObjectSet::MPxObjectSet() {}
+MPxObjectSet::~MPxObjectSet() {}
+MPxNode::Type MPxObjectSet::type() const { return kObjectSet; }
+bool MPxObjectSet::canBeDeleted(bool) { return true; }
+MObject MPxObjectSet::thisMObject() const { return MPxNode::thisMObject(); }
+
+MPxPolyTweakUVCommand::MPxPolyTweakUVCommand() {}
+MPxPolyTweakUVCommand::~MPxPolyTweakUVCommand() {}
+MStatus MPxPolyTweakUVCommand::parseSyntax(MArgDatabase&) { return MS::kSuccess; }
+MStatus MPxPolyTweakUVCommand::getTweakedUVs(const MObject&, MIntArray&, MFloatArray&, MFloatArray&) { return MS::kNotImplemented; }
+MSyntax MPxPolyTweakUVCommand::newSyntax() { return MSyntax(); }
+MStatus MPxPolyTweakUVCommand::doIt(const MArgList&) { return MS::kSuccess; }
+MStatus MPxPolyTweakUVCommand::undoIt() { return MS::kSuccess; }
+MStatus MPxPolyTweakUVCommand::redoIt() { return MS::kSuccess; }
+bool MPxPolyTweakUVCommand::isUndoable() const { return false; }
+
+MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
+MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
+MPxMaterialInformation::~MPxMaterialInformation() {}
+bool MPxMaterialInformation::useMaterialAsTexture() { return fMaterialType == kTexture; }
+
+static std::map<std::string, MPxPolyTrg::polyTrgFnct>& triangulations() {
+    static std::map<std::string, MPxPolyTrg::polyTrgFnct> functions;
+    return functions;
+}
+MPxPolyTrg::MPxPolyTrg() {}
+MPxPolyTrg::~MPxPolyTrg() {}
+void MPxPolyTrg::postConstructor() {}
+MStatus MPxPolyTrg::compute(const MPlug&, MDataBlock&) { return MS::kNotImplemented; }
+bool MPxPolyTrg::isAbstractClass() const { return true; }
+MStatus MPxPolyTrg::registerTrgFunction(const char* name, polyTrgFnct f) {
+    if (!name || !*name || !f) return MS::kInvalidParameter;
+    std::map<std::string, polyTrgFnct>& functions = triangulations();
+    if (functions.count(name)) return MS::kFailure;
+    functions[name] = f;
+    return MS::kSuccess;
+}
+MStatus MPxPolyTrg::unregisterTrgFunction(const char* name) {
+    if (!name || !*name) return MS::kInvalidParameter;
+    return triangulations().erase(name) ? MS::kSuccess : MStatus(MS::kFailure);
+}
+
+MPxRepresentation::MPxRepresentation(MPxAssembly* assembly, const MString& name) : fAssembly_(assembly), fName_(name) {}
+MPxRepresentation::~MPxRepresentation() {}
+bool MPxRepresentation::inactivate() { return true; }
+MString MPxRepresentation::getName() const { return fName_; }
+bool MPxRepresentation::canApplyEdits() const { return false; }
+void MPxRepresentation::getExternalContent(MExternalContentInfoTable&) const {}
+void MPxRepresentation::setExternalContent(const MExternalContentLocationTable&) {}
+MPxAssembly* MPxRepresentation::getAssembly() const { return fAssembly_; }
+
 MPxSurfaceShape::MPxSurfaceShape() {}
 MPxSurfaceShape::~MPxSurfaceShape() {}
 MPxNode::Type MPxSurfaceShape::type() const { return kSurfaceShape; }
@@ -807,9 +904,53 @@ MObject MPxSurfaceShape::createFullRenderGroup() const { return MObject(); }
 MSelectionMask MPxSurfaceShape::getShapeSelectionMask() const { return MSelectionMask(MSelectionMask::kSelectObjectsMask); }
 MSelectionMask MPxSurfaceShape::getComponentSelectionMask() const { return MSelectionMask(); }
 bool MPxSurfaceShape::excludeAsPluginShape() const { return true; }
+void MPxSurfaceShape::transformUsing(const MMatrix& matrix, const MObjectArray& componentList) {
+    transformUsing(matrix, componentList, kNormal, 0);
+}
 void MPxSurfaceShape::transformUsing(const MMatrix&, const MObjectArray&, MVertexCachingMode, MPointArray*) {}
 void MPxSurfaceShape::tweakUsing(const MMatrix&, const MObjectArray&, MVertexCachingMode, MPointArray*, MArrayDataHandle&) {}
 void MPxSurfaceShape::childChanged(MBoundingBoxChangedMode) {}
+
+void MPxComponentShape::transformUsing(const MMatrix& matrix, const MObjectArray& componentList) {
+    transformUsing(matrix, componentList, kNormal, 0);
+}
+void MPxComponentShape::transformUsing(const MMatrix& matrix, const MObjectArray& componentList, MVertexCachingMode cachingMode, MPointArray* pointCache) {
+    MPxSurfaceShape::transformUsing(matrix, componentList, cachingMode, pointCache);
+}
+void MPxComponentShape::componentToPlugs(MObject& component, MSelectionList& list) const {
+    if (!component.hasFn(MFn::kSingleIndexedComponent)) return;
+    MFnSingleIndexedComponent elements(component);
+    MPlug plug(thisMObject(), mControlPoints);
+    int count = elements.elementCount();
+    for (int i = 0; i < count; ++i) {
+        int index = elements.element(i);
+        if (index < 0) continue;
+        MPlug at = plug;
+        at.selectAncestorLogicalIndex((unsigned int)index, mControlPoints);
+        list.add(at, false);
+    }
+}
+bool MPxComponentShape::match(const MSelectionMask& mask, const MObjectArray& componentList) const {
+    if (componentList.length() == 0) return mask.intersects(MSelectionMask::kSelectObjectsMask);
+    for (unsigned int i = 0; i < componentList.length(); ++i)
+        if (componentList[i].hasFn(MFn::kMeshVertComponent) && mask.intersects(MSelectionMask::kSelectMeshVerts)) return true;
+    return false;
+}
+MObject MPxComponentShape::createFullVertexGroup() const {
+    MStatus status;
+    MFnSingleIndexedComponent group;
+    MObject all = group.create(MFn::kMeshVertComponent, &status);
+    if (!status) return MObject();
+    group.setCompleteData((int)myfCps.length());
+    return all;
+}
+MObject MPxComponentShape::localShapeInAttr() const { return mControlPoints; }
+MVectorArray* MPxComponentShape::getControlPoints() { return &myfCps; }
+MStatus MPxComponentShape::setControlPoints(MVectorArray* cps) {
+    if (!cps) return MS::kInvalidParameter;
+    myfCps = *cps;
+    return MS::kSuccess;
+}
 
 MPxSurfaceShapeUI::MPxSurfaceShapeUI() {}
 MPxSurfaceShapeUI::~MPxSurfaceShapeUI() {}
