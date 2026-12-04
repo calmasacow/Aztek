@@ -85,6 +85,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/blendShapeWeightRoundoff.mel", include_str!("../../../../scripts/others/blendShapeWeightRoundoff.mel")),
     ("others/blindDataEditor.mel", include_str!("../../../../scripts/others/blindDataEditor.mel")),
     ("others/boundaryToolScript.mel", include_str!("../../../../scripts/others/boundaryToolScript.mel")),
+    ("others/bpUpdateValues.mel", include_str!("../../../../scripts/others/bpUpdateValues.mel")),
     ("others/breakTangent.mel", include_str!("../../../../scripts/others/breakTangent.mel")),
     ("others/bsTargetIndex.mel", include_str!("../../../../scripts/others/bsTargetIndex.mel")),
     ("others/callPython.mel", include_str!("../../../../scripts/others/callPython.mel")),
