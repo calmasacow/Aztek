@@ -1,0 +1,72 @@
+// RenShadersMenu: the Render Settings Shaders menu. It offers material assignment, baking and transfer-map entries,
+// the light-linking actions and the shadow-selection entries, and refreshes its enabled state from the selection each
+// time the menu opens. Menus are script UI; the commands behind them use the host's shader and light-link commands when
+// they exist and report their unavailability otherwise.
+
+proc int renShadersMenuHas(string $item)
+{
+    return ($item != "" && `menuItem -exists $item`);
+}
+
+proc renShadersEnable(string $item, int $on)
+{
+    if (renShadersMenuHas($item))
+        catchQuiet(`menuItem -edit -enable $on $item`);
+}
+
+global proc refreshShadingMenu(string $parent)
+{
+    if ($parent == "" || !`menu -exists $parent`)
+        return;
+    int $hasSelection = (size(`ls -selection`) > 0);
+    for ($item in {"RenShadingAssignNewItem", "RenShadingAssignExistingItem", "RenShadingAttributesItem",
+                   "RenShadingTemplateNewItem", "RenShadingTemplateExistingItem", "RenShadingDisconnectItem"})
+        renShadersEnable($item, $hasSelection);
+    int $one = (size(`ls -selection`) == 1);
+    for ($item in {"RenLightingSelectObjectsItem", "RenLightingSelectLightsItem",
+                   "RenLightingSelectShadowObjectsItem", "RenLightingSelectShadowLightsItem"})
+        renShadersEnable($item, $one);
+    if (`exists callbacks`)
+        catchQuiet(`callbacks -executeCallbacks -hook "addBakingMenuItems" "RenBakingMenuItemsAnchorPoint"`);
+}
+
+global proc RenShadersMenu(string $parent)
+{
+    if ($parent == "" || !`menu -exists $parent`)
+        return;
+    if (`menu -query -numberOfItems $parent` != 0) {
+        refreshShadingMenu($parent);
+        return;
+    }
+    menu -edit -postMenuCommand ("refreshShadingMenu \"" + `encodeString $parent` + "\"") $parent;
+    setParent -menu $parent;
+
+    menuItem -divider true -dividerLabel "Shading Materials";
+    menuItem -label "Assign New Material" -command "if (`exists hyperShade`) catchQuiet(`hyperShade -assign (ls -sl)`); else warning \"Material assignment is not available.\";" RenShadingAssignNewItem;
+    menuItem -label "Assign Existing Material" -command "if (`exists hyperShade`) catchQuiet(`hyperShade -assign (ls -sl)`); else warning \"Material assignment is not available.\";" RenShadingAssignExistingItem;
+    menuItem -label "Show Material Attributes" -command "if (`exists ShowShadingGroupAttributeEditor`) ShowShadingGroupAttributeEditor(); else if (`exists hyperShade`) catchQuiet(`hyperShade -shaderNetworksSelectMaterialNodes`);" RenShadingAttributesItem;
+    menuItem -label "Assign New Material Template" -command "warning \"Material templates are not available.\";" RenShadingTemplateNewItem;
+    menuItem -label "Assign Existing Material Template" -command "warning \"Material templates are not available.\";" RenShadingTemplateExistingItem;
+    menuItem -label "Disconnect Material" -command "if (`exists hyperShade`) catchQuiet(`hyperShade -assign \"\"`);" RenShadingDisconnectItem;
+
+    menuItem -divider true -dividerLabel "Baking" RenBakingMenuItemsAnchorPoint;
+    menuItem -label "Transfer Maps" -command "if (`exists performSurfaceSampling`) performSurfaceSampling(1); else warning \"Transfer maps are not available.\";" transferMapsItem;
+
+    menuItem -divider true -dividerLabel "Light Linking";
+    string $lightMenu = $parent + "LightLinkMenu";
+    menuItem -label "Light Linking" -subMenu true -tearOff true $lightMenu;
+    setParent -menu $lightMenu;
+    menuItem -label "Make Light Links" -command "if (`exists lightlink`) catchQuiet(`lightlink -make`); else warning \"Light linking is not available.\";";
+    menuItem -label "Break Light Links" -command "if (`exists lightlink`) catchQuiet(`lightlink -break`); else warning \"Light linking is not available.\";";
+    menuItem -label "Select Objects Illuminated by Light" -command "if (`exists RenSelectionSelectObjects`) RenSelectionSelectObjects(); else warning \"Light-link selection is not available.\";";
+    menuItem -label "Select Lights Illuminating Object" -command "if (`exists RenSelectionSelectLights`) RenSelectionSelectLights(); else warning \"Light-link selection is not available.\";";
+    setParent -menu $parent;
+
+    menuItem -divider true;
+    menuItem -label "Select Objects Shadowed by Light" -command "if (`exists RenShadowingSelectObjects`) RenShadowingSelectObjects(); else warning \"Shadow selection is not available.\";" RenLightingSelectShadowObjectsItem;
+    menuItem -label "Select Lights Shadowing Object" -command "if (`exists RenShadowingSelectLights`) RenShadowingSelectLights(); else warning \"Shadow selection is not available.\";" RenLightingSelectShadowLightsItem;
+    menuItem -label "Select Objects Illuminated by Light" -command "if (`exists RenSelectionSelectObjects`) RenSelectionSelectObjects();" RenLightingSelectObjectsItem;
+    menuItem -label "Select Lights Illuminating Object" -command "if (`exists RenSelectionSelectLights`) RenSelectionSelectLights();" RenLightingSelectLightsItem;
+
+    refreshShadingMenu($parent);
+}

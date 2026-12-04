@@ -1,0 +1,5 @@
+source addCustomPrefsTab;
+addCustomPrefsTab "batchCreate" "batchFrame" "batchUpdate" "batchHold" "batchDefaults" "Batch Title" "Batch Tab";
+if (size($gCustomPrefsTabCreate) != 1) error "Tab not registered";
+deleteCustomPrefsTab "batchCreate";
+if (size($gCustomPrefsTabCreate) != 0) error "Tab not removed";

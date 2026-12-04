@@ -19,6 +19,10 @@ namespace az {
 extern const AzHost* host;
 extern void* pluginToken;
 
+// The dependency-graph context a thread evaluates in. MDGContextGuard swaps it and puts it back.
+MDGContext currentDGContext();
+void setDGContext(const MDGContext& context);
+
 // ---------------------------------------------------------------------------------------------------------------------
 // JSON
 

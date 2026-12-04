@@ -1,0 +1,95 @@
+// initChannels: the Channel Box component's initial layout. The host has its own Channel Box widget, so this keeps the
+// component width and visibility preferences, creates the button and box form layouts when a parent form is supplied,
+// and exposes the show, raise and width calls the rest of the UI uses.
+
+global string $gChannelsForm = "ChannelsForm";
+global string $gChannelBoxForm = "ChannelBoxForm";
+global string $gChannelButtonForm = "ChannelButtonForm";
+global int $gChannelsWidth = 230;
+
+global proc setChannelsWidth(int $size)
+{
+    global string $gChannelBoxForm;
+    global string $gChannelButtonForm;
+    global int $gChannelsWidth;
+    if ($size <= 0) {
+        warning "The Channel Box width must be greater than zero.";
+        return;
+    }
+    if ($size < 134)
+        $size = 134;
+    else if ($size > 398)
+        $size = 398;
+    $gChannelsWidth = $size;
+    optionVar -intValue channelsWidth $size;
+    if (`control -exists $gChannelBoxForm`)
+        catchQuiet(`control -edit -width $size $gChannelBoxForm`);
+    if (`control -exists $gChannelButtonForm`)
+        catchQuiet(`control -edit -width $size $gChannelButtonForm`);
+}
+
+global proc createChannels(string $parent)
+{
+    global string $gChannelsForm;
+    global string $gChannelBoxForm;
+    global string $gChannelButtonForm;
+    global int $gChannelsWidth;
+    if ($parent == "" || !`control -exists $parent`)
+        return;
+    if (`optionVar -exists channelsWidth`)
+        $gChannelsWidth = `optionVar -query channelsWidth`;
+    else
+        optionVar -intValue channelsWidth $gChannelsWidth;
+    setParent $parent;
+    if (!`formLayout -exists $gChannelButtonForm`)
+        formLayout $gChannelButtonForm;
+    if (!`formLayout -exists $gChannelBoxForm`)
+        formLayout $gChannelBoxForm;
+    if (`formLayout -exists $gChannelBoxForm`) {
+        setParent $gChannelBoxForm;
+        if (!`control -exists channelBoxMain`)
+            catchQuiet(`channelBox channelBoxMain`);
+    }
+    formLayout -edit
+        -attachForm $gChannelButtonForm "top" 0
+        -attachForm $gChannelButtonForm "left" 0
+        -attachNone $gChannelButtonForm "bottom"
+        -attachForm $gChannelButtonForm "right" 0
+        -attachControl $gChannelBoxForm "top" 0 $gChannelButtonForm
+        -attachForm $gChannelBoxForm "left" 0
+        -attachForm $gChannelBoxForm "bottom" 0
+        -attachForm $gChannelBoxForm "right" 0
+        $parent;
+    setChannelsWidth($gChannelsWidth);
+}
+
+global proc setChannelsVisible(int $visible)
+{
+    global string $gChannelBoxForm;
+    global string $gChannelButtonForm;
+    optionVar -intValue channelsVisible $visible;
+    for ($control in {$gChannelBoxForm, $gChannelButtonForm})
+        if (`control -exists $control`)
+            catchQuiet(`control -edit -visible $visible $control`);
+}
+
+global proc showChannels(int $visible)
+{
+    global string $gChannelsForm;
+    if (`control -exists $gChannelsForm`)
+        setParent $gChannelsForm;
+    setChannelsVisible($visible);
+}
+
+global proc raiseChannels()
+{
+    optionVar -intValue channelsRaised 1;
+    setChannelsVisible(1);
+}
+
+global proc int isChannelsRaised()
+{
+    if (`optionVar -exists channelsRaised`)
+        return `optionVar -query channelsRaised`;
+    return 1;
+}
