@@ -145,6 +145,7 @@ public:
     OpenSubdivCreaseMethod openSubdivCreaseMethod(MStatus* status = 0) const;
     void setSubdivisionType(SubdivisionType subdivision, MStatus* status = 0);
     SubdivisionType subdivisionType(MStatus* status = 0) const;
+    void copy(const MMeshSmoothOptions& other);
     static const char* className() { return "MMeshSmoothOptions"; }
 
     // The kit's own: the values as last set.
