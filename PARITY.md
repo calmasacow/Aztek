@@ -6452,3 +6452,8 @@ scenes: the same picture but for line edges.
   option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_dyn_rename_attr_win.rs` and the batch script
   `crates/aztek_host/tests/batch/dyn_rename_attr_win.mel`. Unchecked against the reference.
+- 04/12/2026: hairCurvePaint (10 procedures): the paint option reset, brush array check, tool setup and editor callbacks,
+  tool entry and cleanup, stroke initialization and finish, and painted-value set and get. The host has no Artisan paint
+  context, so painted values, slots and settings are kept in option variables. Tests are
+  `crates/aztek_host/tests/procs_hair_curve_paint.rs` and the batch script
+  `crates/aztek_host/tests/batch/hair_curve_paint.mel`. Unchecked against the reference.

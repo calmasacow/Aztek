@@ -5438,7 +5438,7 @@ cleanUp_StartProgress		int $count, string $uiString, int $interruptable	cleanUp_
 cleanUp_Summary		string $short, string $long	cleanUp_Summary.mel	missing	
 cleanupEmitterPaint		string $context	emitterPaint.mel	missing	
 cleanupGeometryPaint		string $context	geometryPaint.mel	missing	
-cleanupHairPaint		string $context	hairCurvePaint.mel	missing	
+cleanupHairPaint		string $context	hairCurvePaint.mel	done	scripts/others/hairCurvePaint.mel; crates/aztek_host/tests/procs_hair_curve_paint.rs
 cleanupModelPanelBar		string $modelEditor	updateModelPanelBar.mel	missing	
 clearAndRemoveTrack		int $trackToRemove, string $sch	clearAndRemoveTrack.mel	missing	
 clearBrushMultiAttributes		string $brush	brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -7645,7 +7645,7 @@ finishConePaint		int $slot	conePaint.mel	missing
 finishDynamicAttrbPaint		int $slot	dynamicAttrbPaint.mel	missing	
 finishEmitterPaint		int $slot	emitterPaint.mel	missing	
 finishGeometryPaint		int $slot	geometryPaint.mel	missing	
-finishHairPaint		int $slot	hairCurvePaint.mel	missing	
+finishHairPaint		int $slot	hairCurvePaint.mel	done	scripts/others/hairCurvePaint.mel; crates/aztek_host/tests/procs_hair_curve_paint.rs
 finishSphereArrayPaint		int $slot	sphereArrayPaint.mel	missing	
 finishSpherePaint		int $slot	spherePaint.mel	missing	
 fireEffect	string	string $fireParticleName, string $fireObj, string $emitterType	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
@@ -8019,7 +8019,7 @@ getGhostShapeForClip	string	string $clip	getGhostShapeForClip.mel	missing
 getGlobalsResolution	int[]		imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 getGpuCacheExportNodeList	string[]		performGpuCacheExport.mel	missing	
 getGroupShots	string[]	string $group	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
-getHairPaintValue	float	int $slot, int $index	hairCurvePaint.mel	missing	
+getHairPaintValue	float	int $slot, int $index	hairCurvePaint.mel	done	scripts/others/hairCurvePaint.mel; crates/aztek_host/tests/procs_hair_curve_paint.rs
 getHairSystemGroups	string[]	string $hsys, int $create	getHairSystemGroups.mel	missing	
 getHeroTargetIndexForAddInBetweenTarget	int		createShapePanelMenu.mel	missing	
 getHighlightedCharacters	string[]	string $editor	getCharactersForAction.mel	missing	
@@ -8356,10 +8356,10 @@ groupLocatorReference	string	string $refNode, string $grpName	groupLocatorRefere
 groupObjectsByName	string[]	string $objectList[], string $token	groupObjectsByName.mel	missing	
 groupReference	string	string $refNode, string $grpName	groupReference.mel	missing	
 groupSetup		string $parent, int $forceFactorySettings	performGroup.mel	done	scripts/others/performGroup.mel
-hairCurvePaint		string $context	hairCurvePaint.mel	missing	
-hairCurvePaintCheckArray			hairCurvePaint.mel	missing	
-hairCurvePaintEditorCallback		string $parent	hairCurvePaint.mel	missing	
-hairCurvePaintSetupUI		string $parent	hairCurvePaint.mel	missing	
+hairCurvePaint		string $context	hairCurvePaint.mel	done	scripts/others/hairCurvePaint.mel; crates/aztek_host/tests/procs_hair_curve_paint.rs
+hairCurvePaintCheckArray			hairCurvePaint.mel	done	scripts/others/hairCurvePaint.mel; crates/aztek_host/tests/procs_hair_curve_paint.rs
+hairCurvePaintEditorCallback		string $parent	hairCurvePaint.mel	done	scripts/others/hairCurvePaint.mel; crates/aztek_host/tests/procs_hair_curve_paint.rs
+hairCurvePaintSetupUI		string $parent	hairCurvePaint.mel	done	scripts/others/hairCurvePaint.mel; crates/aztek_host/tests/procs_hair_curve_paint.rs
 hairCurvesFromSystem	string[]	string $hsys	hairCurvesFromSystem.mel	missing	
 hairDiskCacheCallback		string $parent	performHairDiskCache.mel	missing	
 hairDiskCacheSetup		string $parent, int $forceFactorySettings	performHairDiskCache.mel	missing	
@@ -9345,7 +9345,7 @@ initExtrudeCurvePreset			createTypeFalloffCurve.mel	missing
 initGeometryPaint	string	string $name	geometryPaint.mel	missing	
 initGraphEditor		string $graphEd, string $outlineEd	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 initHairCurveDisplay		string $curve, string $type	initHairCurveDisplay.mel	missing	
-initHairPaint	string	string $name	hairCurvePaint.mel	missing	
+initHairPaint	string	string $name	hairCurvePaint.mel	done	scripts/others/hairCurvePaint.mel; crates/aztek_host/tests/procs_hair_curve_paint.rs
 initHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
 initHyperShadePanel		string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 initHypershadeOptionVars			initHypershadeOptionVars.mel	missing	
@@ -12809,7 +12809,7 @@ resetFontAttr		string $inputFont, string $parent, string $fontName	AEmakeTextCur
 resetFontFieldText		string $parent, string $fontName	resetFontFieldText.mel	missing	
 resetGridToDefault			resetGridToDefault.mel	missing	
 resetGroupMembersWeight			createShapePanelMenu.mel	missing	
-resetHairCurvePaintOptionVars		string $parent	hairCurvePaint.mel	missing	
+resetHairCurvePaintOptionVars		string $parent	hairCurvePaint.mel	done	scripts/others/hairCurvePaint.mel; crates/aztek_host/tests/procs_hair_curve_paint.rs
 resetHyperGraphOpenMode		string $parent, string $type	hyperGraphOptions.mel	missing	
 resetMetadataMenuOptions			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 resetMetadataOptionBox			performVisualizeMetadataOptions.mel	missing	
@@ -13405,7 +13405,7 @@ setHGDepth		string $hypergraphEd	hyperGraphPanel.mel	missing
 setHUD3DCutSewUVActiveMesh		int $visible, string $name	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setHUDActiveSculptMesh		int $visible, string $name	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setHUDBlendShapeEdit		int $visible, string $name	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-setHairPaintValue		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z	hairCurvePaint.mel	missing	
+setHairPaintValue		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z	hairCurvePaint.mel	done	scripts/others/hairCurvePaint.mel; crates/aztek_host/tests/procs_hair_curve_paint.rs
 setHelpLineVisible		int $visible	setHelpLineVisible.mel	missing	
 setHierSelectMode		string $mode	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 setHierarchyBelow		int $below, string $dopeSheetEd, string $toolbarLayout	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
