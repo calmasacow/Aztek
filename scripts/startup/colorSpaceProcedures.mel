@@ -1,0 +1,4 @@
+global proc string[] getInputColorSpaceNames()
+{
+    return `colorManagementPrefs -query -inputSpaceNames`;
+}
