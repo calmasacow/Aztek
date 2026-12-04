@@ -6,3 +6,28 @@ global proc string[] createSkinCluster(string $args)
     string $result[] = `eval ("skinCluster " + $args)`;
     return $result;
 }
+
+// getSkinningShapes: the shapes Bind Skin would bind: the selected shapes and the shapes under the selected objects
+// that a skin cluster can deform, intermediate shapes and joints left out, each once.
+global proc string[] getSkinningShapes()
+{
+    string $shapes[];
+    for ($s in `ls -selection -long`) {
+        if (`objectType -isAType joint $s`)
+            continue;
+        string $found[] = {};
+        if (`objectType -isAType shape $s`)
+            $found[0] = $s;
+        else
+            $found = `listRelatives -shapes -noIntermediate -fullPath $s`;
+        for ($f in $found) {
+            if (`getAttr ($f + ".intermediateObject")`)
+                continue;
+            if (!`objectType -isAType controlPoint $f`)
+                continue;
+            if (!stringArrayContains($f, $shapes))
+                $shapes[size($shapes)] = $f;
+        }
+    }
+    return $shapes;
+}
