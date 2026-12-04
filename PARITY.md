@@ -6264,3 +6264,9 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: jointTemplateUtils (12 procedures): the joint Attribute Editor helpers. It sets the joint degrees of
+  freedom from the three type attributes, creates and replaces the joint-type check boxes and the minimum and maximum
+  damping range and strength controls, and dims the puppet other-type control. The host has no template attribute-field
+  controls for every entry, so the chosen attribute names and dim state are kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_joint_template_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/joint_template_utils.mel`. Unchecked against the reference.
