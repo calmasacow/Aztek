@@ -3568,9 +3568,9 @@ buildAnimLayerArray	string[]		layerEditor.mel	done	scripts/others/layerEditor.me
 buildAnimLayerArrayRecursive		string $layer, string $layerArray[]	layerEditor.mel	done	scripts/others/layerEditor.mel
 buildAssetContextHelpItems		string $nameRoot, string $menuParent	assetWindow.mel	done	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs
 buildAssetsMenu		string $assetInfo, string $parent	buildAssetsMenu.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-buildAssignFavouriteMenu		string $parent, string $item	buildShaderMenus.mel	missing	
-buildAssignShaderMenu		string $parent, string $item, string $RMBItem	buildShaderMenus.mel	missing	
-buildAssignTemplateMenu		string $parent, string $item	buildShaderMenus.mel	missing	
+buildAssignFavouriteMenu		string $parent, string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
+buildAssignShaderMenu		string $parent, string $item, string $RMBItem	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
+buildAssignTemplateMenu		string $parent, string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 buildBlendShapeContextHelpItems		string $nameRoot, string $menuParent	createBlendShapePanelMenu.mel	missing	
 buildBlindDataEditorContextHelpItems		string $nameRoot, string $menuParent	blindDataEditor.mel	done	scripts/others/blindDataEditor.mel
 buildCacheClipMenuItems		string $editor, string $menu, string $clip	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; cache clips and cacheFileTrack are not in Aztek, so the cache items warn
@@ -3806,7 +3806,7 @@ buildSetCharacterMenu		string $menu	buildSetCharacterMenu.mel	missing
 buildSetContainerMenu		string $menu	buildSetContainerMenu.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 buildSetDrivenKeyContextHelpItems		string $nameRoot, string $menuParent	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 buildSettingsMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
-buildShaderMenus		string $item	buildShaderMenus.mel	missing	
+buildShaderMenus		string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 buildShadingMM			buildShadingMM.mel	missing	
 buildShapeContextHelpItems		string $nameRoot, string $menuParent	createShapePanelMenu.mel	missing	
 buildShelfMenu		string $parent	shelf.mel	missing	
@@ -4141,8 +4141,8 @@ checkGeomAntialiasingOverride		string $nodeName	AEgeometryShapeTemplate.mel	miss
 checkGeomMaxVisSamplesOverride		string $nodeName	AEgeometryShapeTemplate.mel	missing	
 checkGeomShadingSamplesOverride		string $nodeName	AEgeometryShapeTemplate.mel	missing	
 checkGeomVolumeSamplesOverride		string $nodeName	AEgeometryShapeTemplate.mel	missing	
-checkHasMaterialAssigner	int		buildShaderMenus.mel	missing	
-checkHasSelectedComponents	int		buildShaderMenus.mel	missing	
+checkHasMaterialAssigner	int		buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
+checkHasSelectedComponents	int		buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 checkHDRMapping		string $nodeName	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 checkHelpLanguageMismatch	int		initHelp.mel	done	scripts/startup/initHelp.mel
 checkHelpPrefs			initHelp.mel	done	scripts/startup/initHelp.mel
@@ -4923,8 +4923,8 @@ createAnimLayerEditor		string $parentLayout, string $toolName	layerEditor.mel	do
 createAnnotation		string $annotation	createAnnotation.mel	done	scripts/others/createAnnotation.mel; crates/aztek_host/tests/procs_04_12_annotation.rs
 createareaLightTabUI		string $tabLayout	performAreaLight.mel	done	scripts/others/performAreaLight.mel
 createArtAttrMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
-createAssignNewMaterialTemplate		string $item	buildShaderMenus.mel	missing	
-createAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	missing	
+createAssignNewMaterialTemplate		string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
+createAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 createATOMTemplate	string	int $action	createATOMTemplate.mel	missing	
 createAttachmentTab		string $tabs	deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 createAttrPreset	string	string $nodeName	saveAttrPreset.mel	missing	
@@ -5783,7 +5783,7 @@ disableStackedCurves		string $graphEd	disableStackedCurves.mel	missing
 disableTab		int $whichTab	preferencesWnd.mel	missing	
 disableVisorButtonsCB			performDuplicateClip.mel	done	scripts/others/performDuplicateClip.mel
 disconnectCallback		string $editor, string $srcAttr, string $dstAttr	hyperUserInit.mel	missing	
-disconnectMaterial		string $item	buildShaderMenus.mel	missing	
+disconnectMaterial		string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 DisplacementEnabled	int	string $nodeName	AEmeshTemplate.mel	partial	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs; docs/SCRIPT_GAPS.md: mesh has no displacement attribute; the state is kept in optionVars
 displayControlBuild		string $parent	performDisplayControl.mel	missing	
 displayControlBuildButtons		string $parent	performDisplayControl.mel	missing	
@@ -12226,7 +12226,7 @@ refreshAE			refreshAE.mel	missing
 refreshAllCharacterLists			fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 refreshAssetEditor		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 refreshAssetWindows		string $triggerInfo, string $container	assetWindow.mel	partial	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs; drops dead editors, the rebuild of a matching editor waits on rebuildRightWin
-refreshAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	missing	
+refreshAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 refreshCaptureOptionsFromFileType		string $type	fileOptions.mel	done	scripts/others/fileOptions.mel
 refreshChannelsSDK			setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 refreshColorSetEditor		string $parent	colorSetEditor.mel	missing	
@@ -15104,7 +15104,7 @@ updateAnimLayerEditor		string $toolName	layerEditor.mel	done	scripts/others/laye
 updateAnimLayerRemoveObjectsWidgetsCB			performAnimLayerRemoveObjects.mel	done	scripts/others/performAnimLayerRemoveObjects.mel
 updateAPEWinNodetype		string $nodeType	attrPresetEditWin.mel	missing	
 updateApplyCommand			editMetadataWindow.mel	missing	
-updateAssignShaderMenu			buildShaderMenus.mel	missing	
+updateAssignShaderMenu			buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 updateAttachmentCallback			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 updateAutoUnwrapMethodAndInitProjection			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 updateAutoUnwrapNodeAnchorVertices			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel

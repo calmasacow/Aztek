@@ -869,6 +869,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/WindowMenu.mel", include_str!("../../../../scripts/startup/WindowMenu.mel")),
     ("startup/addCustomPrefsTab.mel", include_str!("../../../../scripts/startup/addCustomPrefsTab.mel")),
     ("startup/buildDisplayMenu.mel", include_str!("../../../../scripts/startup/buildDisplayMenu.mel")),
+    ("startup/buildShaderMenus.mel", include_str!("../../../../scripts/startup/buildShaderMenus.mel")),
     ("startup/colorManagementNonLinearSliderUtilities.mel", include_str!("../../../../scripts/startup/colorManagementNonLinearSliderUtilities.mel")),
     ("startup/colorManagementRenderViewUtilities.mel", include_str!("../../../../scripts/startup/colorManagementRenderViewUtilities.mel")),
     ("startup/colorManagementUtilities.mel", include_str!("../../../../scripts/startup/colorManagementUtilities.mel")),
