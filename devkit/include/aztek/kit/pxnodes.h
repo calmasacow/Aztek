@@ -266,6 +266,7 @@ public:
     virtual MQuaternion getRotateOrientation(MSpace::Space apiSpace = MSpace::kTransform, MStatus* status = 0);
     virtual MStatus setRotateOrientation(const MQuaternion& q, MSpace::Space apiSpace = MSpace::kTransform,
                                          bool balance = true);
+    virtual MQuaternion getPreRotation() const;
     // Limits are kept on the proxy; a translate, scale, shear or rotate that would pass one is held at it.
     virtual MStatus clearLimits();
     bool isLimited(MFnTransform::LimitType type, MStatus* status = 0) const;
@@ -305,6 +306,22 @@ private:
 // Constraints
 
 // A constraint node: in the DAG, under the object it drives. Its compute makes the outputs the command connects.
+// A transform that carries a separate pre-rotation.
+class MPxTransformPreRotation : public MPxTransform {
+public:
+    MPxTransformPreRotation();
+    MPxTransformPreRotation(const MPxTransformPreRotation& other);
+    MPxTransformPreRotation& operator=(const MPxTransformPreRotation& other);
+    ~MPxTransformPreRotation() override;
+    virtual MQuaternion getPreRotation() const;
+
+    // The kit's own: sets the carried pre-rotation.
+    void setPreRotation(const MQuaternion& preRotation);
+
+private:
+    MQuaternion preRotation_;
+};
+
 class MPxConstraint : public MPxNode {
 public:
     enum TargetType { kTargetTypeNone, kTargetTypeTransform, kTargetTypeGeometry };
