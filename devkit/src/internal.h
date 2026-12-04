@@ -105,6 +105,7 @@ struct AttrSpec {
     int components = 1;  // 2 or 3 for numeric compounds
     std::vector<double> def = std::vector<double>(1, 0.0);
     std::string defString;
+    void* blind = 0;
     bool readable = true, writable = true, storable = true, keyable = false, hidden = false, array = false;
     bool connectable = true, channelBox = false, color = false, builder = false, cached = true;
     bool point = false;  // made by createPoint: its numbers are named X, Y and Z

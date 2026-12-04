@@ -661,6 +661,7 @@ public:
         kTypedAttribute = 574,
         kEnumAttribute = 572,
         kCompoundAttribute = 575,
+        kLightDataAttribute = 577,
         kMatrixAttribute = 578,
         kMessageAttribute = 580,
         kGenericAttribute = 576,
