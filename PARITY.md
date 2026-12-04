@@ -5941,3 +5941,9 @@ scenes: the same picture but for line edges.
   panel type, so a script image window and its layout stand in. The three already done rows (getCameraPanel,
   getCurrentCamera, getTestResolution) are unchanged. Tests are `crates/aztek_host/tests/procs_image_window_panel.rs`
   and the batch script `crates/aztek_host/tests/batch/image_window_panel.mel`. Unchecked against the reference.
+- 04/12/2026: dynSetOptionControls (23 procedures): filling the Dynamics option-box controls from their optionVars and
+  putting the factory values back. The air, drag, gravity, newton, radial, turbulence, uniform, vortex and volume-axis
+  fields; the emitter, nEmitter, collision, goal, rigid, soft, nSoft, constraint and spring forms; the particle
+  instancer and render-cache controls; the dynamic-attribute option menus and the dispatcher are here. 21 procedures are
+  done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no particle instancer or particle
+  render cache command, so those controls keep their state in optionVars. Unchecked against the reference.

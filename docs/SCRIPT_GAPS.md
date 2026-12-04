@@ -453,3 +453,5 @@ the script uses it.
 - spriteWizard: spriteWizardVisor: the host Visor is not scriptable for a sprite image; the wizard opens with the image selected
 - spriteWizard: updateInvertRampCheckbox: the host has no sprite ramp attribute; the invert state is kept in optionVars
 - imageWindowPanel: addImageWindowPanel, createImageWindowPanel, getImageWindowPanel, getImageWindowPanelFormLayout, imageWindowPanel, raiseImageViewWindow, removeImageWindowPanel: the host has no imageWindow editor panel type; a script image window and its layout stand in
+- dynSetOptionControls: setParticleInstancerControls: the host has no particle instancer command; the control values and optionVars stand in
+- dynSetOptionControls: setParticleRenderCacheControls: the host has no particle render cache command; the cache directory and switches are kept in optionVars
