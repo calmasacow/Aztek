@@ -414,55 +414,12 @@ proc string pbCommand(string $setups[], string $ids[], string $values[])
          + pbQuoted($values, ",") + " };";
 }
 
-// Without the installation's doPlayblastArgList, the same values passed to Aztek's playblast command. Depth, partial
-// files and the camera setups have no flags there yet.
-proc pbRun(string $v[])
-{
-    string $cmd = "playblast";
-    if ($v[10] == "1") {
-        $cmd += " -startTime " + $v[11] + " -endTime " + $v[12];
-    } else {
-        // The highlighted part of the Time Slider when there is one, else the playback range.
-        global string $gPlayBackSlider;
-        int $range = 0;
-        if ($gPlayBackSlider != "" && `exists timeControl` && !catchQuiet(`timeControl -query -rangeVisible $gPlayBackSlider`))
-            $range = `timeControl -query -rangeVisible $gPlayBackSlider`;
-        if ($range) {
-            float $r[] = `timeControl -query -rangeArray $gPlayBackSlider`;
-            $cmd += " -startTime " + $r[0] + " -endTime " + ($r[1] - 1);
-        } else {
-            $cmd += " -startTime " + `playbackOptions -query -minTime` + " -endTime " + `playbackOptions -query -maxTime`;
-        }
-    }
-    $cmd += " -format \"" + $v[3] + "\"";
-    if ($v[6] != "" && $v[6] != "none" && $v[6] != "global")
-        $cmd += " -compression \"" + $v[6] + "\"";
-    $cmd += " -quality " + $v[17] + " -percent " + (int)((float)$v[5] * 100 + 0.5);
-    $cmd += " -viewer " + $v[2] + " -showOrnaments " + $v[4] + " -offScreen " + $v[14];
-    $cmd += " -clearCache " + $v[13] + " -sequenceTime " + $v[16] + " -framePadding " + $v[15];
-    if ($v[7] == "3") {
-        $cmd += " -widthHeight " + $v[8] + " " + $v[9];
-    } else if ($v[7] == "2") {
-        if (!catchQuiet(`getAttr defaultResolution.width`))
-            $cmd += " -widthHeight " + `getAttr defaultResolution.width` + " " + `getAttr defaultResolution.height`;
-    }
-    if ($v[0] == "1")
-        $cmd += " -forceOverwrite -filename \"" + encodeString($v[1]) + "\"";
-    if ($v[20] != "")
-        $cmd += " -editorPanelName \"" + $v[20] + "\"";
-    evalEcho($cmd);
-}
-
 proc string pbBuildAndRun(string $setups[], string $ids[], int $run, int $timeSliderHighlight)
 {
     string $v[] = pbValues($timeSliderHighlight);
     string $cmd = pbCommand($setups, $ids, $v);
-    if ($run) {
-        if (`exists doPlayblastArgList`)
-            eval($cmd);
-        else
-            pbRun($v);
-    }
+    if ($run)
+        eval($cmd);
     return $cmd;
 }
 

@@ -1,0 +1,58 @@
+// doPlayblastArgList: makes a playblast from the 21 settings File > Playblast's option box keeps (performPlayblast
+// builds the call). $cameraSetups and $cameraIds pair a setup procedure with each camera to capture through. $args
+// (version 7): [0] save to a file, [1] the file, [2] show it in a viewer, [3] the format, [4] show ornaments, [5] the
+// scale (0 to 1), [6] the compression, [7] the size from 1 the window, 2 the render settings or 3 [8] by [9], [10]
+// use [11] start and [12] end time (else the Time Slider's highlight or the playback range), [13] clear the cache, [14]
+// off screen, [15] frame padding, [16] use sequence time, [17] quality, [18] save depth, [19] partial saves, [20] the
+// panel to capture ("" for the current one). Returns what playblast does: the file, movie or image pattern written.
+
+global proc string doPlayblastArgList(int $version, string $cameraSetups[], string $cameraIds[], string $args[])
+{
+    string $v[] = $args;
+    for ($i = size($v); $i < 21; $i++)
+        $v[$i] = "";
+    string $cmd = "playblast";
+    if ($v[10] == "1") {
+        $cmd += " -startTime " + $v[11] + " -endTime " + $v[12];
+    } else {
+        // The highlighted part of the Time Slider when there is one, else the playback range.
+        global string $gPlayBackSlider;
+        int $range = 0;
+        if ($gPlayBackSlider != "" && `exists timeControl` && !catchQuiet(`timeControl -query -rangeVisible $gPlayBackSlider`))
+            $range = `timeControl -query -rangeVisible $gPlayBackSlider`;
+        if ($range) {
+            float $r[] = `timeControl -query -rangeArray $gPlayBackSlider`;
+            $cmd += " -startTime " + $r[0] + " -endTime " + ($r[1] - 1);
+        } else {
+            $cmd += " -startTime " + `playbackOptions -query -minTime` + " -endTime " + `playbackOptions -query -maxTime`;
+        }
+    }
+    if ($v[3] != "")
+        $cmd += " -format \"" + $v[3] + "\"";
+    if ($v[6] != "" && $v[6] != "none" && $v[6] != "global")
+        $cmd += " -compression \"" + $v[6] + "\"";
+    if ($v[17] != "")
+        $cmd += " -quality " + $v[17];
+    if ($v[5] != "")
+        $cmd += " -percent " + (int)((float)$v[5] * 100 + 0.5);
+    $cmd += " -viewer " + ($v[2] == "1") + " -showOrnaments " + ($v[4] != "0") + " -offScreen " + ($v[14] == "1");
+    $cmd += " -clearCache " + ($v[13] != "0") + " -sequenceTime " + ($v[16] == "1");
+    if ($v[15] != "")
+        $cmd += " -framePadding " + $v[15];
+    if ($v[7] == "3") {
+        $cmd += " -widthHeight " + $v[8] + " " + $v[9];
+    } else if ($v[7] == "2") {
+        if (!catchQuiet(`getAttr defaultResolution.width`))
+            $cmd += " -widthHeight " + `getAttr defaultResolution.width` + " " + `getAttr defaultResolution.height`;
+    }
+    if ($v[0] == "1" && $v[1] != "")
+        $cmd += " -forceOverwrite -filename \"" + encodeString($v[1]) + "\"";
+    if ($v[20] != "")
+        $cmd += " -editorPanelName \"" + $v[20] + "\"";
+    for ($i = 0; $i < size($cameraSetups) && $i < size($cameraIds); $i++) {
+        if ($cameraSetups[$i] != "")
+            $cmd += " -cameraSetup \"" + $cameraSetups[$i] + "\" \"" + $cameraIds[$i] + "\"";
+    }
+    string $result = `evalEcho $cmd`;
+    return $result;
+}

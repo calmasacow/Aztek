@@ -1,0 +1,109 @@
+// performSound: makes an audio node from a file with sound, or changes the one named, from the settings an option box
+// keeps in optionVars: the file, the frame it starts at and the node's name.
+
+proc performSound_options(int $force)
+{
+    optionVar -init $force -category "Animation.Audio"
+        -sv soundFile ""
+        -fv soundOffset 1.0
+        -sv soundName "";
+}
+
+// The command for the current settings: an edit of $node when it is an audio node, else a new one.
+proc string performSound_command(string $node)
+{
+    performSound_options(0);
+    string $cmd = "sound";
+    int $edit = ($node != "" && `objExists $node` && `nodeType $node` == "audio");
+    if ($edit)
+        $cmd += " -edit";
+    $cmd += " -offset " + `optionVar -query soundOffset`;
+    string $file = `optionVar -query soundFile`;
+    if ($file != "")
+        $cmd += " -file \"" + encodeString($file) + "\"";
+    string $name = `optionVar -query soundName`;
+    if (!$edit && $name != "")
+        $cmd += " -name \"" + $name + "\"";
+    if ($edit)
+        $cmd += " \"" + $node + "\"";
+    return $cmd;
+}
+
+// The file browser's callback: puts the file picked in the option box's field. Returns 1, so the browser closes.
+global proc int soundUpdateFilename(string $filename, string $fileType)
+{
+    if (`textFieldButtonGrp -exists soundFileField`)
+        textFieldButtonGrp -edit -text $filename soundFileField;
+    else
+        optionVar -stringValue soundFile $filename;
+    return 1;
+}
+
+global proc soundSetup(string $parent, int $forceFactorySettings, string $node)
+{
+    performSound_options($forceFactorySettings);
+    setParent $parent;
+    string $file = `optionVar -query soundFile`;
+    float $offset = `optionVar -query soundOffset`;
+    string $name = `optionVar -query soundName`;
+    // Changing a node starts from what it has.
+    if (!$forceFactorySettings && $node != "" && `objExists $node` && `nodeType $node` == "audio") {
+        $file = `sound -query -file $node`;
+        $offset = `sound -query -offset $node`;
+        $name = $node;
+    }
+    textFieldButtonGrp -edit -text $file soundFileField;
+    floatFieldGrp -edit -value1 $offset soundOffsetField;
+    textFieldGrp -edit -text $name soundNameField;
+}
+
+// Keeps what the option box shows and makes or changes the node.
+global proc soundCallback(string $parent, string $node)
+{
+    setParent $parent;
+    optionVar -stringValue soundFile `textFieldButtonGrp -query -text soundFileField`;
+    optionVar -floatValue soundOffset `floatFieldGrp -query -value1 soundOffsetField`;
+    optionVar -stringValue soundName `textFieldGrp -query -text soundNameField`;
+    performSound 0 $node;
+}
+
+proc performSound_optionBox(string $node)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true soundOptions`;
+    textFieldButtonGrp -label "File:" -buttonLabel "Browse"
+        -buttonCommand "fileBrowser \"soundUpdateFilename\" \"Open\" \"audio\" 0" soundFileField;
+    floatFieldGrp -label "Offset:" -numberOfFields 1 soundOffsetField;
+    textFieldGrp -label "Name:" soundNameField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $apply = ($node == "" ? "Create" : "Apply");
+    button -edit -label $apply -command ("soundCallback " + $parent + " \"" + $node + "\"") (getOptionBoxApplyBtn());
+    button -edit -command ("soundCallback " + $parent + " \"" + $node + "\"; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("soundSetup " + $parent + " 1 \"" + $node + "\"") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Audio Options");
+    setOptionBoxHelpTag("Audio");
+    soundSetup($parent, 0, $node);
+    showOptionBox();
+}
+
+// With $showOptionBox, opens the option box for $node ("" for a new node); otherwise makes the node, or changes
+// $node, from the saved settings.
+global proc performSound(int $showOptionBox, string $node)
+{
+    if ($showOptionBox) {
+        performSound_optionBox($node);
+        return;
+    }
+    string $cmd = performSound_command($node);
+    if (!`gmatch $cmd "* -file *"` && !`gmatch $cmd "sound -edit*"`) {
+        warning "Choose the audio file first.";
+        return;
+    }
+    evalEcho $cmd;
+}

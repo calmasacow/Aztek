@@ -39,11 +39,7 @@ global proc string performDuplicateClip(int $action, string $clip)
         performDuplicateClip_options(0);
         string $cmd = performDuplicateClip_command();
         if ($cmd != "") {
-            // The copying itself lives in doDuplicateClipArgList, which Aztek doesn't have yet.
-            if (`exists doDuplicateClipArgList`)
-                eval $cmd;
-            else
-                warning "Duplicating clips isn't available yet.";
+            eval $cmd;
         }
         return $cmd;
     }

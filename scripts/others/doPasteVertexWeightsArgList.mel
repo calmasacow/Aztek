@@ -1,0 +1,9 @@
+// doPasteVertexWeightsArgList: Skin > Paste Vertex Weights: the copied weights go onto the selected skinned vertices, through
+// performPasteVertexWeights. $version is the argument layout's version, 1; no arguments are read.
+
+global proc doPasteVertexWeightsArgList(int $version, string $args[])
+{
+    if (!`exists performPasteVertexWeights`)
+        eval("source \"performPasteVertexWeights.mel\"");
+    performPasteVertexWeights(0);
+}

@@ -1,0 +1,13 @@
+// doSimplifyArgList: doSimplify from an argument list. $args (version "1", the only one): [0] the time range
+// ("start:end", or "" for all keys), [1] the time tolerance, [2] the value tolerance, [3] the selection connection,
+// [4] more flags for simplify. Returns what doSimplify does.
+
+global proc int doSimplifyArgList(string $version, string $args[])
+{
+    string $range = size($args) > 0 ? $args[0] : "";
+    float $timeTolerance = size($args) > 1 ? (float)$args[1] : 0.05;
+    float $valueTolerance = size($args) > 2 ? (float)$args[2] : 0.01;
+    string $connection = size($args) > 3 ? $args[3] : "";
+    string $options = size($args) > 4 ? $args[4] : "";
+    return doSimplify($range, $timeTolerance, $valueTolerance, $connection, $options);
+}

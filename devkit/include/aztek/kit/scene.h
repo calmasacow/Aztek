@@ -13,6 +13,21 @@ class MSelectionList;
 class MFnDagNode;
 class MDataHandle;
 class MPxNode;
+class MDGContext;
+
+// Changes the current dependency-graph evaluation context for the lifetime of the guard. Guards nest: each one
+// restores the context that was current when it was built.
+class MDGContextGuard {
+public:
+    MDGContextGuard(const MDGContext& tempContext);
+    ~MDGContextGuard();
+
+private:
+    MDGContextGuard();
+    MDGContextGuard(const MDGContextGuard&);
+    MDGContextGuard& operator=(const MDGContextGuard&);
+    void* saved_;
+};
 
 class MFnBase {
 public:
@@ -475,6 +490,60 @@ public:
 
 protected:
     MDagPath path_;
+};
+
+class MFnAssembly : public MFnDagNode {
+public:
+    MFnAssembly();
+    MFnAssembly(MObject& object, MStatus* ReturnStatus = 0);
+    MFnAssembly(const MObject& object, MStatus* ReturnStatus = 0);
+    MFnAssembly(const MDagPath& object, MStatus* ret = 0);
+    virtual ~MFnAssembly();
+    virtual MFn::Type type() const;
+    static const char* className() { return "MFnAssembly"; }
+
+    // The kit's way to make an assembly: a transform node that the assembly function set manages.
+    MObject create(const MString& name = MString(), MStatus* status = 0);
+    MObject create(const MString& name, const MObject& parent, MStatus* status = 0);
+
+    MString createRepresentation(const MString& input, const MString& type, MDagModifier* undoRedo = 0, MStatus* status = 0);
+    MString createRepresentation(const MString& input, const MString& type, const MString& representation,
+                                 MDagModifier* undoRedo = 0, MStatus* status = 0);
+    MStatus postLoad();
+    MStatus activate(const MString& representation);
+    MString getActive(MStatus* status = 0) const;
+    MStatus activateNonRecursive(const MString& representation);
+    bool canActivate(MStatus* status = 0) const;
+    bool isActive(const MString& representation, MStatus* status = 0) const;
+    MString getInitialRep(MStatus* status = 0) const;
+    MString getInitialRep(bool& hasInitialRep, MStatus* status = 0) const;
+    MStringArray getRepresentations(MStatus* status = 0) const;
+    MString getRepType(const MString& representation, MStatus* status = 0) const;
+    MString getRepLabel(const MString& representation, MStatus* status = 0) const;
+    MStringArray repTypes(MStatus* status = 0) const;
+    MStatus deleteRepresentation(const MString& representation);
+    MStatus deleteAllRepresentations();
+    MString getRepNamespace(MStatus* status = 0) const;
+    MString setRepName(const MString& representation, const MString& newName, MStatus* status = 0);
+    MStatus setRepLabel(const MString& representation, const MString& label);
+    MStatus importFile(const MString& fileName, const char* type = 0, bool preserveReferences = false,
+                       const char* nameSpace = 0, bool ignoreVersion = false);
+    MString getAbsoluteRepNamespace(MStatus* status = 0) const;
+    bool isTopLevel(MStatus* status = 0) const;
+    bool supportsEdits(MStatus* status = 0) const;
+    bool supportsMemberChanges(MStatus* status = 0) const;
+    bool canRepApplyEdits(const MString& representation, MStatus* status = 0) const;
+    bool handlesAddEdits(MStatus* status = 0) const;
+    MObject getParentAssembly(MStatus* status = 0) const;
+    MObjectArray getSubAssemblies(MStatus* status = 0) const;
+
+    // The issue's convenience spellings: the active representation and the assembly's own node.
+    MString getRepresentation(MStatus* status = 0) const;
+    MStatus setRepresentation(const MString& representation);
+    bool isProxy(MStatus* status = 0) const;
+    MObject getAssembly(MStatus* status = 0) const;
+
+    static MObjectArray getTopLevelAssemblies();
 };
 
 class MFnTransform : public MFnDagNode {

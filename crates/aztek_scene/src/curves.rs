@@ -1451,7 +1451,7 @@ pub fn register_types() {
     ONCE.call_once(|| {
         types::register_builtins();
         crate::plug::data::register_kind("nurbsCurveData", Arc::new(|j| Ok(Arc::new(CurveData(curve_from_json(j))) as Arc<dyn crate::plug::Data>)));
-        let shape = types::find("shape").expect("shape");
+        let shape = types::find("curveShape").expect("shape");
         let stored = flags::INPUT | flags::STORABLE;
         types::register_type(NodeType {
             name: SHAPE_TYPE.into(),

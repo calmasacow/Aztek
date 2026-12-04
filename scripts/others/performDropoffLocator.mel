@@ -1,0 +1,70 @@
+// performDropoffLocator: Deform > Wire Dropoff Locator and its option box: createDropoffLocator on the selected points
+// of a wire's curve, with the envelope and percentage kept in optionVars.
+
+proc performDropoffLocator_options(int $force)
+{
+    optionVar -init $force -category "Deform.Wire Dropoff Locator"
+        -fv dropoffLocatorEnvelope 1.0
+        -fv dropoffLocatorPercentage 1.0;
+}
+
+proc string performDropoffLocator_command()
+{
+    performDropoffLocator_options(0);
+    return "createDropoffLocator " + `optionVar -query dropoffLocatorEnvelope` + " "
+        + `optionVar -query dropoffLocatorPercentage` + " \"\"";
+}
+
+global proc dropoffLocatorSetup(string $parent, int $forceFactorySettings)
+{
+    performDropoffLocator_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query dropoffLocatorEnvelope` dropoffLocatorEnvelopeSlider;
+    floatSliderGrp -edit -value `optionVar -query dropoffLocatorPercentage` dropoffLocatorPercentageSlider;
+}
+
+global proc dropoffLocatorCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue dropoffLocatorEnvelope `floatSliderGrp -query -value dropoffLocatorEnvelopeSlider`;
+    optionVar -floatValue dropoffLocatorPercentage `floatSliderGrp -query -value dropoffLocatorPercentageSlider`;
+    if ($doIt) {
+        performDropoffLocator 0;
+        addToRecentCommandQueue "performDropoffLocator 0" "WireDropoffLocator";
+    }
+}
+
+proc performDropoffLocator_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true dropoffLocatorOptions`;
+    floatSliderGrp -label "Envelope:" -field true -minValue 0 -maxValue 1 dropoffLocatorEnvelopeSlider;
+    floatSliderGrp -label "Percentage:" -field true -minValue 0 -maxValue 1 dropoffLocatorPercentageSlider;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("dropoffLocatorCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("dropoffLocatorCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("dropoffLocatorSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Wire Dropoff Locator Options");
+    setOptionBoxHelpTag("WireDropoffLocator");
+    dropoffLocatorSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 makes the locators and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performDropoffLocator(int $action)
+{
+    if ($action == 1) {
+        performDropoffLocator_optionBox();
+        return "";
+    }
+    string $cmd = performDropoffLocator_command();
+    if ($action == 0)
+        eval $cmd;
+    return $cmd;
+}

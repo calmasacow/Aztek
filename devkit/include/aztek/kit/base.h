@@ -2,10 +2,12 @@
 #ifndef AZTEK_KIT_BASE_H
 #define AZTEK_KIT_BASE_H
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <iosfwd>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 // As the reference's headers do on Linux, where its builds define REQUIRE_IOSTREAM: cout, endl and ios at file scope.
@@ -36,6 +38,7 @@ typedef short short2[2];
 typedef short short3[3];
 typedef std::uintptr_t MUintPtrSz;
 typedef MUintPtrSz MCallbackId;
+typedef std::uint64_t MUint64;
 
 namespace az {
 struct ObjectData;
@@ -60,6 +63,7 @@ enum MStatusCode {
 }
 
 class MString;
+class MColor;
 
 class MStatus {
 public:
@@ -219,6 +223,87 @@ private:
 
 MString operator+(const char* a, const MString& b);
 std::ostream& operator<<(std::ostream& os, const MString& s);
+
+// Atomic operations on a plain int shared between threads.
+class MAtomic {
+public:
+    static int preIncrement(volatile int* variable);
+    static int postIncrement(volatile int* variable);
+    static int increment(volatile int* variable, int incrementValue);
+    static int preDecrement(volatile int* variable);
+    static int postDecrement(volatile int* variable);
+    static int decrement(volatile int* variable, int decrementValue);
+    static int set(volatile int* variable, int newValue);
+    static int compareAndSwap(volatile int* variable, int compareValue, int swapValue);
+};
+
+// A lightweight spin lock for very short critical sections.
+class MSpinLock {
+public:
+    MSpinLock();
+    ~MSpinLock();
+    void lock();
+    void unlock();
+    bool tryLock();
+
+private:
+    MSpinLock(const MSpinLock&);
+    MSpinLock& operator=(const MSpinLock&);
+    std::atomic_flag flag_ = ATOMIC_FLAG_INIT;
+};
+
+// A mutual-exclusion lock for threads of a plug-in.
+class MMutexLock {
+public:
+    MMutexLock();
+    ~MMutexLock();
+    void lock();
+    void unlock();
+    bool tryLock();
+
+private:
+    MMutexLock(const MMutexLock&);
+    MMutexLock& operator=(const MMutexLock&);
+    std::mutex mutex_;
+};
+
+// Operating-system conveniences: environment variables and directory creation.
+class MCommonSystemUtils {
+public:
+    static MString getEnv(const MString& variable, MStatus* ResultStatus = 0);
+    static MStatus putEnv(const MString& variable, const MString& value);
+    static MStatus makeDirectory(const MString& path);
+    static MStatus getEnv(const MString& variable, MString& result);
+    static const char* className();
+};
+
+// A key into a plug-in's string resource table: the plug-in id, the key and the text shown when no translation exists.
+// Two ids are equal only when all three agree.
+class MStringResourceId {
+public:
+    MStringResourceId();
+    MStringResourceId(const char* pluginId, const char* keyString, const MString& defaultValue);
+    MStringResourceId(const MStringResourceId& other);
+    ~MStringResourceId();
+    MStringResourceId& operator=(const MStringResourceId& other);
+    bool operator==(const MStringResourceId& other) const;
+    bool operator!=(const MStringResourceId& other) const;
+
+private:
+    friend class MStringResource;
+    std::string pluginId_;
+    std::string keyString_;
+    std::string defaultValue_;
+};
+
+// Localizable string values registered by a plug-in and looked up by resource id.
+class MStringResource {
+public:
+    MStringResource();
+    ~MStringResource();
+    static const MString getString(const MStringResourceId& id, MStatus& status);
+    static MStatus registerString(const MStringResourceId& id);
+};
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Arrays: each array class of the reference is a class of its own over one template, so plug-ins may forward-declare them.
@@ -441,6 +526,8 @@ public:
         kGeometric = 265,
         kSurface = 293,
         kMesh = 296,
+        kSubdiv = 685,
+        kSubdivData = 812,
         kCurve = 266,
         kNurbsCurve = 267,
         kNurbsSurface = 294,
@@ -476,6 +563,7 @@ public:
         kSet = 471,
         kShadingEngine = 320,
         kLambert = 371,
+        kStandardSurface = 377,
         kMultiplyDivide = 448,
         kPolyCreator = 435,
         kPolyPrimitive = 436,
@@ -516,6 +604,7 @@ public:
         kMatrixData = 589,
         kStringData = 606,
         kGeometryData = 713,
+        kNurbsSurfaceData = 591,
         kNurbsCurveData = 592,
         kDoubleArrayData = 585,
         kFloatArrayData = 1038,
@@ -537,6 +626,7 @@ public:
         kCurveEPComponent = 537,
         kPlugin = 582,
         kWorld = 247,
+        kAssembly = 1082,
     };
 };
 
@@ -696,9 +786,233 @@ private:
     Unit unit_;
 };
 
+// The profiler records named events, counters and categories in this process. There is no sampled profiler in the
+// host, so the times are markers taken from the steady clock and a recording is the kit's own text file. Calls that
+// would sample a running process, such as a per-CPU breakdown, answer with the thread's id and CPU 0.
+class MProfiler {
+public:
+    enum ProfilingColor {
+        kRed = 0,
+        kOrange,
+        kYellow,
+        kGreen,
+        kBlue,
+        kPurple,
+        kCyan,
+        kGrey,
+        kBlack,
+        kWhite,
+        kColorCount
+    };
+
+    static int addCategory(const char* categoryName, const char* categoryInfo);
+    static int addCategory(const char* categoryName);
+    static int registerCategory(const char* categoryName, const char* categoryInfo = 0);
+    static int removeCategory(const char* categoryName);
+    static void getAllCategories(MStringArray& categoryNames, MStringArray& categoryInfo);
+    static void getAllCategories(MStringArray& categoryNames);
+    static int getCategoryIndex(const char* categoryName);
+    static const char* getCategoryName(int categoryId);
+    static const char* getCategoryInfo(int categoryId);
+    static int getCategoryCount();
+    static bool categoryRecording(const char* categoryName);
+    static bool categoryRecording(int categoryId);
+    static void setCategoryRecording(const char* categoryName, bool active);
+    static void setCategoryRecording(int categoryId, bool active);
+
+    static void signalEvent(int categoryId, ProfilingColor colorIndex, const char* eventName, const char* description = 0);
+    static int eventBegin(int categoryId, ProfilingColor colorIndex, const char* eventName, const char* description = 0);
+    static void eventEnd(int eventId);
+    static int begin(int categoryId, ProfilingColor colorIndex, const char* eventName, const char* description = 0);
+    static void end(int eventId);
+    static void beginFrame();
+    static void endFrame();
+
+    static int getEventCount();
+    static MUint64 getEventTime(int eventIndex);
+    static int getEventDuration(int eventIndex);
+    static const char* getEventName(int eventIndex);
+    static const char* getDescription(int eventIndex);
+    static int getEventCategory(int eventIndex);
+    static int getThreadId(int eventIndex);
+    static int getCPUId(int eventIndex);
+    static bool isSignalEvent(int eventIndex);
+    static ProfilingColor getColor(int eventIndex);
+    static int getThreadDuration(int eventIndex);
+
+    static int getSampleCount();
+    static MUint64 getSampleTime(int sampleIndex);
+    static int getSampleDuration(int sampleIndex);
+    static const char* getSampleName(int sampleIndex);
+    static int getSampleCategory(int sampleIndex);
+
+    static int addCounter(const char* counterName, int initialValue = 0);
+    static void setCounter(const char* counterName, int value);
+    static void setCounter(int counterIndex, int value);
+    static int getCounterCount();
+    static const char* getCounterName(int counterIndex);
+    static int getCounterValue(int counterIndex);
+    static int getCounterValue(const char* counterName);
+
+    static int getBufferSize();
+    static MStatus setBufferSize(int sizeInMegabytes);
+    static bool recordingActive();
+    static bool eventDataAvailable();
+    static bool resetRecording();
+    static void setRecordingActive(bool val);
+    static bool saveRecording(const MString& fileName);
+    static bool loadRecording(const MString& fileName);
+    static bool isDataFromFile();
+    static int getNumberOfCPUs();
+    static void enable();
+    static void disable();
+    static bool isEnabled();
+    static void setEnabled(bool val);
+    static const char* className();
+};
+
+// A block of code measured as one profiler event. Building the scope starts the event and destroying it ends the
+// event, so the measurement follows the block even when it leaves through an early return.
+class MProfilingScope {
+public:
+    MProfilingScope(int categoryId, MProfiler::ProfilingColor colorIndex, const char* eventName,
+                    const char* description = 0, const MObject& associatedNode = MObject::kNullObj,
+                    MStatus* ReturnStatus = 0);
+    ~MProfilingScope();
+    static const char* className();
+
+private:
+    MProfilingScope(const MProfilingScope&);
+    MProfilingScope& operator=(const MProfilingScope&);
+    int eventId_;
+};
+
 class MSpace {
 public:
     enum Space { kInvalid = 0, kTransform, kPreTransform, kPostTransform, kWorld, kObject = kPreTransform, kLast };
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Images
+
+// A four-character IFF block tag. The four bytes are held most significant first, so a tag built from a word reads
+// the same as the equivalent integer.
+class MIffTag {
+public:
+    MIffTag();
+    MIffTag(unsigned char a, unsigned char b, unsigned char c, unsigned char d);
+    MIffTag(unsigned int tag);
+    ~MIffTag();
+    bool operator==(const MIffTag& tag) const;
+
+    static const MIffTag kFORM;
+    static const MIffTag kCAT;
+    static const MIffTag kLIST;
+    static const MIffTag kPROP;
+    static const MIffTag kFOR4;
+    static const MIffTag kFOR8;
+    static const MIffTag kCAT4;
+    static const MIffTag kCAT8;
+    static const MIffTag kLIS4;
+    static const MIffTag kLIS8;
+    static const MIffTag kPRO4;
+    static const MIffTag kPRO8;
+
+private:
+    unsigned int value_;
+};
+
+class MImage {
+public:
+    enum MPixelType { kUnknown, kByte, kFloat };
+    enum MImageFilterFormat { kNoFormat, kHeightFieldBumpFormat, kNormalMapBumpFormat, kUnknownFormat };
+
+    static const char* kIffStringDefault;
+    static const char* kIffString;
+    static const char* kJpegString;
+    static const char* kPngString;
+    static const char* kTiffString;
+    static const char* kTgaString;
+    static const char* kBmpString;
+    static const char* kDdsString;
+    static const char* kHdrString;
+    static const char* kNullString;
+
+    MImage();
+    MImage(const MImage& other);
+    MImage& operator=(const MImage& other);
+    ~MImage();
+
+    MStatus create(unsigned int width, unsigned int height, unsigned int channels = 4, MPixelType type = kByte);
+    MStatus readFromFile(MString pathname, MPixelType type = kByte);
+    MStatus readFromTextureNode(const MObject& fileTextureObject, MPixelType type = kByte);
+    MStatus read(const MString& pathname, MPixelType type = kByte);
+    MStatus write(const MString& pathname, const MString& outputFormat = kIffStringDefault) const;
+    MStatus writeToFile(MString pathname, MString outputFormat = kIffStringDefault) const;
+    MStatus writeToFileWithDepth(MString pathname, MString outputFormat = kIffStringDefault, bool writeDepth = false) const;
+
+    bool haveImage() const;
+    bool isRGBA() const;
+    bool isGray() const;
+    bool haveDepth() const;
+    unsigned int width() const;
+    unsigned int height() const;
+    unsigned int channels() const;
+    unsigned int depth() const;
+    MStatus getSize(unsigned int& width, unsigned int& height) const;
+    MPixelType pixelType() const;
+
+    unsigned char* pixels() const;
+    float* floatPixels() const;
+    unsigned char* channel(unsigned int channel) const;
+    float* floatChannel(unsigned int channel) const;
+    unsigned char* pixel(unsigned int x, unsigned int y) const;
+    float* floatPixel(unsigned int x, unsigned int y) const;
+    MStatus getPixel(unsigned int x, unsigned int y, unsigned char rgba[4]) const;
+    MStatus getPixel(unsigned int x, unsigned int y, float rgba[4]) const;
+    MStatus getPixel(unsigned int x, unsigned int y, MColor& color) const;
+    MStatus setPixel(unsigned int x, unsigned int y, const unsigned char rgba[4]);
+    MStatus setPixel(unsigned int x, unsigned int y, const float rgba[4]);
+    MStatus setPixel(unsigned int x, unsigned int y, const MColor& color);
+    void setPixels(unsigned char* pixels, unsigned int width, unsigned int height);
+    void setFloatPixels(float* pixels, unsigned int width, unsigned int height, unsigned int channels = 4);
+
+    MStatus getDepthMapSize(unsigned int& width, unsigned int& height) const;
+    MStatus getDepthMapRange(float& minValue, float& maxValue) const;
+    MStatus setDepthMap(float* depth, unsigned int width, unsigned int height);
+    MStatus setDepthMap(const MFloatArray& depth, unsigned int width, unsigned int height);
+    float* depthMap(MStatus* ReturnStatus = NULL) const;
+    MStatus readDepthMap(MString pathname);
+
+    MStatus resize(int width, int height, bool preserveAspectRatio = true);
+    MStatus filter(MImageFilterFormat sourceFormat, MImageFilterFormat targetFormat, double scale = 1.0, double offset = 0.0);
+    MStatus convertPixelFormat(MPixelType type, double scale = 1.0, double offset = 0.0);
+    MStatus release();
+    void verticalFlip();
+    void setRGBA(bool rgbaFormat);
+
+    static bool filterExists(MImageFilterFormat sourceFormat, MImageFilterFormat targetFormat);
+    static const char* className();
+    static MString formatFromPath(const MString& pathname);
+
+private:
+    void clearPixels();
+    void computeDepthRange();
+    size_t index(unsigned int x, unsigned int y, unsigned int c) const;
+    bool validPixel(unsigned int x, unsigned int y) const;
+
+    unsigned int width_;
+    unsigned int height_;
+    unsigned int channels_;
+    MPixelType type_;
+    bool rgba_;
+    std::vector<unsigned char> bytes_;
+    std::vector<float> floats_;
+    std::vector<float> depth_;
+    unsigned int depthWidth_;
+    unsigned int depthHeight_;
+    float depthMin_;
+    float depthMax_;
 };
 
 #endif

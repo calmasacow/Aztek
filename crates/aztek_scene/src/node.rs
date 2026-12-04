@@ -370,6 +370,16 @@ pub mod types {
             }
             let dag = register_type(crate::transform::DagNode::make_type()).expect("dagNode");
             let shape = register_type(crate::transform::Shape::make_type(dag.clone())).expect("shape");
+            // The reference's abstract shapes between shape and the geometry types, so `ls -type controlPoint`,
+            // `objectType -isAType deformableShape` and `nodeType -inherited` answer as there. They add no attributes.
+            let abstract_type = |name: &str, base: &Arc<NodeType>, doc: &str| {
+                register_type(NodeType { name: name.into(), base: Some(base.clone()), dag: true, doc: doc.into(), ..Default::default() }).expect(name)
+            };
+            let geometry = abstract_type("geometryShape", &shape, "A shape that is geometry. Abstract.");
+            let deformable = abstract_type("deformableShape", &geometry, "Geometry deformers can act on. Abstract.");
+            let control = abstract_type("controlPoint", &deformable, "Geometry made of points: vertices or CVs. Abstract.");
+            abstract_type("surfaceShape", &control, "A surface: a mesh or a NURBS surface. Abstract.");
+            abstract_type("curveShape", &control, "A curve. Abstract.");
             register_type(crate::transform::Transform::make_type(dag)).expect("transform");
             register_type(crate::transform::Locator::make_type(shape)).expect("locator");
             crate::mesh_nodes::register_types();

@@ -195,8 +195,6 @@ global proc FileMenu_SaveItem()
             && `exists incrementalSaveScene`) {
             eval("incrementalSaveScene");
         } else {
-            if (`optionVar -exists isIncrementalSaveEnabled` && `optionVar -query isIncrementalSaveEnabled`)
-                warning "Incremental save isn't available here; the scene is saved as it is.";
             string $cmd = "file -save";
             // Aztek's file command writes no compressed scenes yet; the scene is saved plain rather than not at all.
             if (`optionVar -exists isCompressedSaveEnabled` && `optionVar -query isCompressedSaveEnabled` == 1)

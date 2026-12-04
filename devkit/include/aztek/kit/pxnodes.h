@@ -3,6 +3,101 @@
 #include "viewport.h"
 #include "anim.h"
 
+class MPxEditData;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Assemblies
+
+// An assembly: a node whose active representation supplies its members. The representation store, activation and
+// representation properties are provided by the plug-in; this base supplies the activation flow, namespace, edit and
+// lifecycle hooks and the node queries Maya calls.
+class MPxAssembly : public MPxNode {
+public:
+    MPxAssembly();
+    ~MPxAssembly() override;
+    MPxNode::Type type() const override;
+
+    virtual MString createRepresentation(const MString& input, const MString& type, const MString& representation,
+                                         MDagModifier* undoRedo = 0, MStatus* ReturnStatus = 0) = 0;
+    virtual bool activate(const MString& representation);
+    virtual MString getActive() const = 0;
+    virtual bool isActive(const MString& representation) const;
+    virtual MStringArray getRepresentations(MStatus* ReturnStatus = 0) const = 0;
+    virtual MString getRepType(const MString& representation) const = 0;
+    virtual MString getRepLabel(const MString& representation) const = 0;
+    virtual MStringArray repTypes() const = 0;
+    virtual MStatus deleteRepresentation(const MString& representation) = 0;
+    virtual MStatus deleteAllRepresentations() = 0;
+    virtual MString getRepNamespace() const;
+    virtual void updateRepNamespace(const MString& repNamespace);
+    virtual MString setRepName(const MString& representation, const MString& newName, MStatus* ReturnStatus = 0) = 0;
+    virtual MStatus setRepLabel(const MString& representation, const MString& label) = 0;
+
+    virtual bool supportsEdits() const;
+    virtual bool supportsMemberChanges() const;
+    virtual bool canRepApplyEdits(const MString& representation) const;
+    virtual bool handlesAddEdits() const;
+    virtual MStatus addEdits();
+    virtual void beforeSave();
+    virtual void postLoad();
+    virtual void memberAdded(MObject& member);
+    virtual void memberRemoved(MObject& member);
+
+    bool performActivate(const MString& representation);
+    bool performInactivate();
+    virtual bool activateRep(const MString& representation) = 0;
+    virtual bool inactivateRep();
+    virtual void postActivateRep(const MString& representation);
+    virtual void preApplyEdits();
+    virtual void preUnapplyEdits();
+    virtual void postApplyEdits();
+    virtual void postUnapplyEdits();
+    virtual MString getInitialRep(const MObject& assembly, bool& hasInitialRep, MStatus* ReturnStatus = 0) const;
+
+    static const char* className();
+
+    void* getInstancePtr();
+    void setInstancePtr(void* ptr);
+
+    bool activating() const;
+
+    MTypeId typeId() const override;
+    MString typeName() const override;
+    MString name() const override;
+    MObject thisMObject() const override;
+    MStatus setExistWithoutInConnections(bool flag) override;
+    bool existWithoutInConnections(MStatus* ReturnStatus = 0) const override;
+    MStatus setExistWithoutOutConnections(bool flag) override;
+    bool existWithoutOutConnections(MStatus* ReturnStatus = 0) const override;
+
+    MStatus addSetAttrEdit(const MString& targetAssembly, const MString& plugName, const MString& parameters,
+                           MPxEditData* editData = 0);
+    MStatus addConnectAttrEdit(const MString& targetAssembly, const MString& srcPlugName, const MString& dstPlugName,
+                               MPxEditData* editData = 0);
+    MStatus addDisconnectAttrEdit(const MString& targetAssembly, const MString& srcPlugName,
+                                  const MString& dstPlugName, MPxEditData* editData = 0);
+    MStatus addDeleteAttrEdit(const MString& targetAssembly, const MString& nodeName, const MString& attributeName,
+                              MPxEditData* editData = 0);
+    MStatus addAddAttrEdit(const MString& targetAssembly, const MString& nodeName, const MString& longAttributeName,
+                           const MString& shortAttributeName, const MString& parameters, MPxEditData* editData = 0);
+    MStatus addParentEdit(const MString& targetAssembly, const MString& childNodeName, const MString& parentNodeName,
+                          const MString& parameters, MPxEditData* editData = 0);
+
+protected:
+    MDataBlock forceCache();
+    MStatus setDoNotWrite(bool flag);
+    bool doNotWrite(MStatus* ReturnStatus = 0) const;
+    void setMPSafe(bool flag);
+    virtual MString getInitialRep(const MObject& assembly, MStatus* ReturnStatus = 0) const;
+
+private:
+    std::string azRepNamespace_;
+    bool azRepNamespaceSet_;
+    bool azActivating_;
+    bool azDoNotWrite_;
+    void* azInstancePtr_;
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Transforms
 
@@ -303,6 +398,105 @@ public:
     MPxData* data(MStatus* status = 0);
     const MPxData* constData(MStatus* status = 0) const;
     MObject create(const MTypeId& id, MStatus* status = 0);
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Cache formats
+
+class MCacheFormatDescription;
+
+// A cache file format. A plug-in format derives from this and overrides the reads and writes it supports; the kit's
+// default keeps a small binary stream, writing it to the file named in open() when close() is called.
+class MPxCacheFormat {
+public:
+    enum FileAccessMode { kRead, kWrite, kReadWrite };
+
+    MPxCacheFormat();
+    virtual ~MPxCacheFormat();
+    virtual MStatus open(const MString& fileName, FileAccessMode mode);
+    virtual void close();
+    virtual MStatus isValid();
+    virtual MStatus rewind();
+    virtual MString extension();
+    virtual MStatus readHeader();
+    virtual MStatus writeHeader(const MString& version, MTime& startTime, MTime& endTime);
+    virtual void beginWriteChunk();
+    virtual void endWriteChunk();
+    virtual MStatus beginReadChunk();
+    virtual void endReadChunk();
+    virtual MStatus writeTime(MTime& time);
+    virtual MStatus readTime(MTime& time);
+    virtual MStatus findTime(MTime& time, MTime& foundTime);
+    virtual MStatus readNextTime(MTime& foundTime);
+    virtual unsigned readArraySize();
+    virtual MStatus writeDoubleArray(const MDoubleArray& array);
+    virtual MStatus writeFloatArray(const MFloatArray& array);
+    virtual MStatus writeIntArray(const MIntArray& array);
+    virtual MStatus writeDoubleVectorArray(const MVectorArray& array);
+    virtual MStatus writeFloatVectorArray(const MFloatVectorArray& array);
+    virtual MStatus writeInt32(int value);
+    virtual MStatus readDoubleArray(MDoubleArray& array, unsigned size);
+    virtual MStatus readFloatArray(MFloatArray& array, unsigned size);
+    virtual MStatus readIntArray(MIntArray& array, unsigned size);
+    virtual MStatus readDoubleVectorArray(MVectorArray& array, unsigned arraySize);
+    virtual MStatus readFloatVectorArray(MFloatVectorArray& array, unsigned arraySize);
+    virtual int readInt32();
+    virtual MStatus writeChannelName(const MString& name);
+    virtual MStatus findChannelName(const MString& name);
+    virtual MStatus readChannelName(MString& name);
+    virtual bool handlesDescription();
+    virtual MStatus readDescription(MCacheFormatDescription& description, const MString& descriptionFileLocation,
+                                    const MString& baseFileName);
+    virtual MStatus writeDescription(const MCacheFormatDescription& description, const MString& descriptionFileLocation,
+                                     const MString& baseFileName);
+    static const char* className();
+
+    // The kit's own: string records and a raw byte skip for formats built on the default stream. The 2022 surface
+    // spells its string calls as channel names; these cover a format that stores free strings.
+    virtual MStatus writeString(const MString& value);
+    virtual MStatus readString(MString& value);
+    virtual MStatus writeStringArray(const MStringArray& array);
+    virtual MStatus readStringArray(MStringArray& array, unsigned size);
+    virtual MStatus skip(unsigned int bytes);
+
+    // The kit's own: the header's version and times as last written or read, for a format's own diagnostics.
+    MString version() const;
+    MTime startTime() const;
+    MTime endTime() const;
+
+private:
+    enum StreamTag {
+        kHeaderTag = 1,
+        kBeginChunkTag,
+        kEndChunkTag,
+        kTimeTag,
+        kIntTag,
+        kDoubleArrayTag,
+        kFloatArrayTag,
+        kIntArrayTag,
+        kDoubleVectorArrayTag,
+        kFloatVectorArrayTag,
+        kChannelTag,
+        kStringTag,
+        kStringArrayTag
+    };
+    bool putRecord(unsigned char tag, const std::vector<unsigned char>& payload);
+    bool nextRecord(unsigned char& tag, std::vector<unsigned char>& payload);
+    bool getRecord(unsigned char tag, std::vector<unsigned char>& payload);
+    static bool isArrayTag(int tag);
+
+    std::string fileName_;
+    FileAccessMode mode_ = kRead;
+    std::vector<unsigned char> data_;
+    size_t pos_ = 0;
+    bool open_ = false;
+    bool valid_ = false;
+    std::string headerVersion_;
+    MTime headerStart_;
+    MTime headerEnd_;
+    std::vector<unsigned char> pendingArray_;
+    unsigned pendingCount_ = 0;
+    int pendingTag_ = 0;
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
