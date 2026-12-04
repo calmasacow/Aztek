@@ -8026,14 +8026,14 @@ hikCharacterToolCreateCallback		string $characterTool	hikCallbackOperations.mel	
 hikCheckDefinitionLocked	int	string $character	hikDefinitionOperations.mel	missing	
 hikCleanupAuxPivots		string $parentEff	hikControlRigUtils.mel	missing	
 hikConfigureMirrorMatching			hikDefinitionOperations.mel	missing	
-hikConnectArrayAttribute		string $pNodeOut, string $pAttrOut, int $pIndexOut, string $pNodeIn, string $pAttrIn, int $pIndexIn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
-hikConnectAttribute		string $pNodeOut, string $pAttrOut, string $pNodeIn, string $pAttrIn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
-hikConnectAttributeInv		string $pNodeIn, string $pAttrIn, string $pNodeOut, string $pAttrOut	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikConnectArrayAttribute		string $pNodeOut, string $pAttrOut, int $pIndexOut, string $pNodeIn, string $pAttrIn, int $pIndexIn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
+hikConnectAttribute		string $pNodeOut, string $pAttrOut, string $pNodeIn, string $pAttrIn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
+hikConnectAttributeInv		string $pNodeIn, string $pAttrIn, string $pNodeOut, string $pAttrOut	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikConnectCharacterDefinition		string $pOutput, string $pInput	hikDefinitionUtils.mel	missing	
 hikConnectCharacterStateObject		string $pOutput, string $pInput	hikCharacterControlsUtils.mel	missing	
 hikConnectEffectorStateObject		string $pOutput, string $pInput	hikCharacterControlsUtils.mel	missing	
 hikConnectEffectorsToPinningState		string $pPinningState, string $pControlSet	hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
-hikConnectPropState		string $pOutput, string $pInput	hikGlobalUtils.mel	missing	
+hikConnectPropState		string $pOutput, string $pInput	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikConnectSkFromCharacterState		string $pState, string $pCharacter, int $bakeMode	hikSkeletonUtils.mel	missing	
 hikControlRigAddAlignSupport		string $ctrlSet	hikRigCreationUtils.mel	missing	
 hikControlRigAddDoubleEvalSupport		string $ctrlSet	hikRigCreationUtils.mel	missing	
@@ -8046,9 +8046,9 @@ hikCreateAuxEffector		string $effector	hikRigCreationUtils.mel	missing
 hikCreateAuxEffectorFromNode		string $character, int $effId, string $aux	hikRigCreationUtils.mel	missing	
 hikCreateAuxPivot		string $parentEff	hikRigCreationUtils.mel	missing	
 hikCreateAuxPivotFromNode		string $character, int $effId, string $auxPivot	hikRigCreationUtils.mel	missing	
-hikCreateCharacter	string	string $nameHint	hikGlobalUtils.mel	done	native command
+hikCreateCharacter	string	string $nameHint	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikCreateCharacterControlsDockableWindow			hikCharacterControlsUI.mel	missing	
-hikCreateCharacterNoUpdateOfCurrent	string		hikGlobalUtils.mel	missing	
+hikCreateCharacterNoUpdateOfCurrent	string		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikCreateControlRig			hikControlRigOperations.mel	done	native command
 hikCreateControlRigNode	string		hikRigCreationUtils.mel	missing	
 hikCreateControlRigWithScale			hikRigCreationUtils.mel	missing	
@@ -8056,7 +8056,7 @@ hikCreateCustomRig		string $character	hikCustomRigOperations.mel	missing
 hikCreateDefinition			hikDefinitionOperations.mel	done	native command
 hikCreateKeyingGroups		string $pCharacter, string $keyingGroups[]	hikKeyingModeOperation.mel	done	scripts/others/hikKeyingModeOperation.mel
 hikCreatePinningNode	string		hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
-hikCreatePropertyState	string		hikGlobalUtils.mel	missing	
+hikCreatePropertyState	string		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikCreateSkeleton			hikSkeletonOperations.mel	done	native command
 hikCustomRigAddRemoveMapping		string $type, int $state	hikCustomRigOperations.mel	missing	
 hikCustomRigAssignEffector		int $inx	hikCustomRigOperations.mel	missing	
@@ -8100,7 +8100,7 @@ hikEnableCustomRigSliders		string $type, int $show	hikCustomRigUI.mel	done	scrip
 hikEnableDisableFingerNumBones			hikSkeletonUI.mel	missing	
 hikEnableDisableLiveConnectionButton		int $enable, string $specificCharacter	hikLiveConnectionUI.mel	missing	
 hikEnableDisableToeNumBones			hikSkeletonUI.mel	missing	
-hikExecuteDelayedCommand		int $runTime, string $command	hikGlobalUtils.mel	missing	
+hikExecuteDelayedCommand		int $runTime, string $command	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikExportCustomRigMapping		string $character	hikCustomRigOperations.mel	missing	
 hikExportDefinition			hikDefinitionOperations.mel	missing	
 hikExportSkeleton			hikSkeletonOperations.mel	missing	
@@ -8110,15 +8110,15 @@ hikFKIKSync		string $pControlSet, string $FKWriter, string $pSolverNode, string 
 hikGetBaseEffector	string	string $effector	hikControlRigUtils.mel	missing	
 hikGetBodyPartSelectionMask	int	string $controlSet, int $warnOnEmpty	hikControlRigUtils.mel	missing	
 hikGetCharacterDefinition	string	string $pObject	hikDefinitionUtils.mel	missing	
-hikGetCharacterInputString	string	string $character	hikGlobalUtils.mel	done	native command
+hikGetCharacterInputString	string	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikGetCharacterizedLinkCount	int	string $character, string $prefix	hikCustomRigUtils.mel	missing	
 hikGetCharacterScale	float	string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikGetControlRig	string	string $pCharacter	hikControlRigUtils.mel	missing	
 hikGetControlRigFromEffector	string	string $pEffector	hikControlRigUtils.mel	missing	
 hikGetControlRigFromRigElement	string	string $pRigElement	hikControlRigUtils.mel	missing	
-hikGetCurrentCharacter	string		hikGlobalUtils.mel	done	native command
-hikGetCurrentSource	string		hikGlobalUtils.mel	done	native command
-hikGetDefaultResourcesDir	string		hikGlobalUtils.mel	missing	
+hikGetCurrentCharacter	string		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
+hikGetCurrentSource	string		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
+hikGetDefaultResourcesDir	string		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikGetEff2StateFromCharacter	string	string $pCharacter	hikCharacterControlsUtils.mel	missing	
 hikGetEffectorFromCharacterStateFromCharacter	string[]	string $pCharacter	hikRigCreationUtils.mel	missing	
 hikGetEffectorID	int	string $node	hikControlRigUtils.mel	missing	
@@ -8131,26 +8131,26 @@ hikGetIKWriter	string	string $ctrlset	hikControlRigUtils.mel	missing
 hikGetInputType	int	string $pCharacter	hikInputSourceUtils.mel	missing	
 hikGetLastSelectedRigStyle	int		hikRigDisplayUtils.mel	missing	
 hikGetLiveStateClient	string	string $pCharacter, int $pCreate	hikLiveConnectionUtils.mel	missing	
-hikGetNodeNameFromNode	string	string $node	hikGlobalUtils.mel	missing	
+hikGetNodeNameFromNode	string	string $node	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikGetOrBuildSolverNode	string	string $pCharacter	hikControlRigUtils.mel	missing	
 hikGetOrBuildStateFromSk	string	string $pCharacter	hikSkeletonUtils.mel	missing	
 hikGetPinning2StateFromCharacter	string	string $pCharacter	hikCharacterControlsUtils.mel	missing	
 hikGetProperty2StateFromCharacter	string	string $pCharacter	hikCharacterControlsUtils.mel	missing	
-hikGetRawRemoteCharacters	string[]	int $onlyLiveClients	hikGlobalUtils.mel	missing	
-hikGetRemoteCharacters	string[]		hikGlobalUtils.mel	missing	
+hikGetRawRemoteCharacters	string[]	int $onlyLiveClients	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
+hikGetRemoteCharacters	string[]		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikGetRetargetCharacterInput	string	string $pCharacter	hikInputSourceUtils.mel	missing	
 hikGetRetargetCharacters	string[]	string $pCharacter, int $pGetLayers	hikInputSourceUtils.mel	missing	
-hikGetRetargeterFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikGetRetargeterFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikGetRigFKNodes	string[]	string $character, int $includeRefNode	hikControlRigUtils.mel	missing	
 hikGetRigFkNodes	string[]	string $pCharacter, int $includeRefNode	hikControlRigUtils.mel	missing	
 hikGetRigIkNodes	string[]	string $pCharacter	hikCharacterControlsUtils.mel	missing	
 hikGetRigIKNodes	string[]	string $character	hikControlRigUtils.mel	missing	
 hikGetRigStyleName	string	int $style	hikRigDisplayUtils.mel	missing	
-hikGetSceneCharacters	string[]		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikGetSceneCharacters	string[]		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikGetSkeletonGeneratorNode	string	string $pCharacter	hikSkeletonUtils.mel	missing	
 hikGetSkeletonNodes	string[]	string $pCharacter	hikSkeletonUtils.mel	done	native command
 hikGetSkNode	string	string $pCharacterOrRig, int $nodeId	hikSkeletonUtils.mel	done	native command
-hikGetSolverFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikGetSolverFromCharacter	string[]	string $pCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikGetSolverFromNode	string	string $node	hikControlRigUtils.mel	missing	
 hikGetSolverNodeFromCharacter	string	string $pCharacter	hikCharacterControlsUtils.mel	missing	
 hikGetSrcOnEffector	string	string $plug	hikControlRigUtils.mel	missing	
@@ -8158,9 +8158,9 @@ hikGetState2SKFromCharacter	string[]	string $pCharacter	hikCharacterControlsUtil
 hikGetStateToGlobalSk	string	string $pCharacter, int $pCreate	hikCharacterControlsUtils.mel	missing	
 hikGoToStancePose		string $pCharacterOrRigElem	hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikHasControlRig	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
-hikHasCustomRig	int	string $character	hikGlobalUtils.mel	missing	
+hikHasCustomRig	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikHasDefinition	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
-hikHasSkeletonGenerator	int	string $character	hikGlobalUtils.mel	missing	
+hikHasSkeletonGenerator	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikHIKDefinition			hikDefinitionOperations.mel	missing	
 hikImportCustomRigMapping		string $character	hikCustomRigOperations.mel	missing	
 hikImportExamples		string $exampleFile	hikCharacterControlsUI.mel	missing	
@@ -8177,13 +8177,13 @@ hikIsCharacterInputTypeRig	int	string $character	hikInputSourceUtils.mel	missing
 hikIsCharacterInputTypeStance	int	string $character	hikInputSourceUtils.mel	missing	
 hikIsCharacterizationInValidOrWarningState	int		hikDefinitionUtils.mel	missing	
 hikIsCharacterizationToolUICmdPluginLoaded	int		hikDefinitionUtils.mel	missing	
-hikIsCharacterLiveActive	int	string $character	hikGlobalUtils.mel	missing	
+hikIsCharacterLiveActive	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikIsCharacterSkeletonVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
 hikIsControlRigTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikIsCustomRigTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
-hikIsDefinitionLocked	int	string $character	hikGlobalUtils.mel	done	native command
+hikIsDefinitionLocked	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikIsDefinitionTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
-hikIsNoneCharacter	int	string $lNewCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikIsNoneCharacter	int	string $lNewCharacter	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikIsRigAuxiliaryNodesVisible	int	string $character, int $auxType	hikRigDisplayUtils.mel	missing	
 hikIsRigFKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
 hikIsRigIKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
@@ -8202,7 +8202,7 @@ hikMirrorSkeleton			hikSkeletonOperations.mel	missing
 hikNameMatching			hikDefinitionOperations.mel	missing	
 hikNavigationPostCustomRig			hikCustomRigOperations.mel	missing	
 hikNiceLabel	string	string $attrName	genericHIKLayout.mel	missing	
-hikNoneString	string		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikNoneString	string		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikOnSwitchContextualTabs			hikCharacterControlsUI.mel	missing	
 hikOnSwitchControlRig			hikControlRigUI.mel	done	scripts/others/hikControlRigUI.mel; crates/aztek_host/tests/procs_hik_control_rig_ui.rs
 hikOnSwitchCustomRig			hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
@@ -8226,7 +8226,7 @@ hikResetDefinition			hikDefinitionOperations.mel	missing
 hikResetSkeleton			hikSkeletonOperations.mel	missing	
 hikResizeContextualTabRelative		int $delta	hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikResizeTabLayout			hikCharacterControlsUI.mel	missing	
-hikRestoreUndo		int $undoOn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikRestoreUndo		int $undoOn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikRetargeterPackage	string	string $pRetargeterNode	hikPackageUtils.mel	missing	
 hikRetargetersPackageAll			hikPackageUtils.mel	missing	
 hikSaveSkeleton			hikSkeletonOperations.mel	missing	
@@ -8291,7 +8291,7 @@ hikSyncSkeletonGeneratorFromUI			hikSkeletonUI.mel	missing
 hikToggleCharacterControlsReleaseAllPinning			hikCharacterControlsUI.mel	missing	
 hikToggleLockDefinition			hikDefinitionOperations.mel	done	native command
 hikToggleWidget			hikCharacterControlsUI.mel	missing	
-hikTurnOffUndo	int		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
+hikTurnOffUndo	int		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikUnparentCharNodes		string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikUpdateBakeMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateCharacterControlsUI		int $updateCurrentSource	hikCharacterControlsUI.mel	missing	
