@@ -452,3 +452,4 @@ the script uses it.
 - spriteWizard: spriteWizardMenu: the host main menu is not scriptable; the menu is built under the current window only
 - spriteWizard: spriteWizardVisor: the host Visor is not scriptable for a sprite image; the wizard opens with the image selected
 - spriteWizard: updateInvertRampCheckbox: the host has no sprite ramp attribute; the invert state is kept in optionVars
+- cleanUpScene: cleanUp_EnableProgressReporting: the host has no progress bar for Optimize Scene Size; the reporting flag and the summary list are kept instead

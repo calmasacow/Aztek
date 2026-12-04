@@ -5933,3 +5933,9 @@ scenes: the same picture but for line edges.
   from a particle shape, reset and the visor entry point are here. 20 procedures are done. Three are partial for host
   reasons recorded in docs/SCRIPT_GAPS.md: the main menu and Visor are not scriptable, and the host has no sprite ramp
   attribute, so those entry points and the invert state are local. Unchecked against the reference.
+- 04/12/2026: cleanUpScene (23 missing procedures): the Optimize Scene Size option box. The category checks and
+  optionVars, the shared option box and tab, setup/callback/reset, the one-cleanup runner, summary arrays and progress
+  flag, and the user-cleanup registry with its labels, commands, defaults, optionVars, UI listing and performance are
+  here. 22 procedures are done. One is partial for the host reason recorded in docs/SCRIPT_GAPS.md: the host has no
+  progress bar, so the reporting flag and summary list stand in. The 17 previously done procedures are unchanged.
+  Unchecked against the reference.
