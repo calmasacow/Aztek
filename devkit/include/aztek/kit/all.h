@@ -9,6 +9,7 @@
 #include "geometry.h"
 #include "gpu.h"
 #include "iterators.h"
+#include "lights.h"
 #include "math.h"
 #include "messages.h"
 #include "plugin.h"

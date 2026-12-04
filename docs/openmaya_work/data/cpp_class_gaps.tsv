@@ -66,7 +66,7 @@ MFloatVectorArray	present	20	2	16	operator[]; set; setLength; length; remove; in
 MFn	present	1	0	1	MFn		1	1
 MFnAmbientLight	missing class	11	0	11	(whole class)		16	16
 MFnAnisotropyShader	missing class	21	0	21	(whole class)		23	23
-MFnAreaLight	missing class	5	0	5	(whole class)		10	10
+MFnAreaLight	present	5	5	0			10	0
 MFnArrayAttrsData	missing class	17	0	17	(whole class)		19	19
 MFnAssembly	present	31	38	0			36	0
 MFnAttribute	present	59	51	19	indexMatters; isIndeterminant; isRenderSource; isExtension; isWorldSpace; isAffectsWorldSpace; isUsedAsFilename; affectsAppearance; isProxyAttribute; disconnectBehavior; internal; setIndeterminant; setProxyAttribute; acceptsAttribute; accepts; getAddAttrCmd; removeFromCategory; hasCategory; getCategories		62	21
