@@ -2,6 +2,10 @@
 #include "internal.h"
 #include <algorithm>
 
+#if defined(_MSC_VER)
+#include <intrin.h>
+#endif
+
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -1086,3 +1090,71 @@ double MDistance::asFeet() const { return as(kFeet); }
 MDistance::Unit MDistance::uiUnit() { return kCentimeters; }
 MStatus MDistance::setUIUnit(Unit u) { return u == kCentimeters ? MStatus(MS::kSuccess) : MStatus(MS::kNotImplemented); }
 MDistance::Unit MDistance::internalUnit() { return kCentimeters; }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Atomic integer operations
+
+int MAtomic::preIncrement(volatile int* variable) {
+#if defined(_MSC_VER)
+    return static_cast<int>(_InterlockedIncrement(reinterpret_cast<volatile long*>(variable)));
+#else
+    return __atomic_add_fetch(variable, 1, __ATOMIC_SEQ_CST);
+#endif
+}
+
+int MAtomic::postIncrement(volatile int* variable) {
+#if defined(_MSC_VER)
+    return static_cast<int>(_InterlockedExchangeAdd(reinterpret_cast<volatile long*>(variable), 1));
+#else
+    return __atomic_fetch_add(variable, 1, __ATOMIC_SEQ_CST);
+#endif
+}
+
+int MAtomic::increment(volatile int* variable, int incrementValue) {
+#if defined(_MSC_VER)
+    return static_cast<int>(_InterlockedExchangeAdd(reinterpret_cast<volatile long*>(variable), incrementValue));
+#else
+    return __atomic_fetch_add(variable, incrementValue, __ATOMIC_SEQ_CST);
+#endif
+}
+
+int MAtomic::preDecrement(volatile int* variable) {
+#if defined(_MSC_VER)
+    return static_cast<int>(_InterlockedDecrement(reinterpret_cast<volatile long*>(variable)));
+#else
+    return __atomic_sub_fetch(variable, 1, __ATOMIC_SEQ_CST);
+#endif
+}
+
+int MAtomic::postDecrement(volatile int* variable) {
+#if defined(_MSC_VER)
+    return static_cast<int>(_InterlockedExchangeAdd(reinterpret_cast<volatile long*>(variable), -1));
+#else
+    return __atomic_fetch_sub(variable, 1, __ATOMIC_SEQ_CST);
+#endif
+}
+
+int MAtomic::decrement(volatile int* variable, int decrementValue) {
+#if defined(_MSC_VER)
+    return static_cast<int>(_InterlockedExchangeAdd(reinterpret_cast<volatile long*>(variable), -decrementValue));
+#else
+    return __atomic_fetch_sub(variable, decrementValue, __ATOMIC_SEQ_CST);
+#endif
+}
+
+int MAtomic::set(volatile int* variable, int newValue) {
+#if defined(_MSC_VER)
+    return static_cast<int>(_InterlockedExchange(reinterpret_cast<volatile long*>(variable), newValue));
+#else
+    return __atomic_exchange_n(variable, newValue, __ATOMIC_SEQ_CST);
+#endif
+}
+
+int MAtomic::compareAndSwap(volatile int* variable, int compareValue, int swapValue) {
+#if defined(_MSC_VER)
+    return _InterlockedCompareExchange(reinterpret_cast<volatile long*>(variable), swapValue, compareValue) ==
+           compareValue;
+#else
+    return __atomic_compare_exchange_n(variable, &compareValue, swapValue, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+#endif
+}

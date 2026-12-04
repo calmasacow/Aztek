@@ -222,6 +222,19 @@ private:
 MString operator+(const char* a, const MString& b);
 std::ostream& operator<<(std::ostream& os, const MString& s);
 
+// Atomic operations on a plain int shared between threads.
+class MAtomic {
+public:
+    static int preIncrement(volatile int* variable);
+    static int postIncrement(volatile int* variable);
+    static int increment(volatile int* variable, int incrementValue);
+    static int preDecrement(volatile int* variable);
+    static int postDecrement(volatile int* variable);
+    static int decrement(volatile int* variable, int decrementValue);
+    static int set(volatile int* variable, int newValue);
+    static int compareAndSwap(volatile int* variable, int compareValue, int swapValue);
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Arrays: each array class of the reference is a class of its own over one template, so plug-ins may forward-declare them.
 
