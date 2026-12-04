@@ -178,6 +178,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/dynApplyCallback.mel", include_str!("../../../../scripts/others/dynApplyCallback.mel")),
     ("others/dynCreateLayout.mel", include_str!("../../../../scripts/others/dynCreateLayout.mel")),
     ("others/dynSetOptionControls.mel", include_str!("../../../../scripts/others/dynSetOptionControls.mel")),
+    ("others/dynSetOptionVars.mel", include_str!("../../../../scripts/others/dynSetOptionVars.mel")),
     ("others/editAttrLimits.mel", include_str!("../../../../scripts/others/editAttrLimits.mel")),
     ("others/editorNameFromPanel.mel", include_str!("../../../../scripts/others/editorNameFromPanel.mel")),
     ("others/eventEdWin.mel", include_str!("../../../../scripts/others/eventEdWin.mel")),
