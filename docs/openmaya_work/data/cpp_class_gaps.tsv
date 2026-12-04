@@ -165,7 +165,7 @@ MItSubdFace	missing class	10	0	10	(whole class)		10	10
 MItSubdVertex	missing class	10	0	10	(whole class)		10	10
 MItSurfaceCV	missing class	17	0	17	(whole class)		20	20
 MIteratorType	present	9	10	0		10	0
-MLockMessage	missing class	4	0	4	(whole class)		5	5
+MLockMessage	present	4	4	0			5	0
 MMatrix	present	25	23	2	operator+=; operator-=	operator()(ref 0/kit 2)	33	3
 MMatrixArray	present	19	2	15	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		24	20
 MMeshIntersector	present	6	11	0		MMeshIntersector(ref 1/kit 0); ~MMeshIntersector(ref 1/kit 0); create(ref 3/kit 2); isCreated(ref 1/kit 0)	6	5
@@ -195,7 +195,7 @@ MPointOnMesh	present	6	12	0			6	0
 MPolyMessage	present	6	6	0		6	0
 MProfiler	present	33	59	0			37	0
 MProfilingScope	present	3	3	0			3	0
-MPxAnimCurveInterpolator	missing class	4	0	4	(whole class)		4	4
+MPxAnimCurveInterpolator	present	4	6	0			4	0
 MPxAssembly	present	52	54	0			52	0
 MPxAttributePatternFactory	missing class	6	0	6	(whole class)		6	6
 MPxBakeEngine	missing class	5	0	5	(whole class)		5	5

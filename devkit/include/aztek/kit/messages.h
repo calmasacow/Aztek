@@ -130,6 +130,62 @@ public:
     static MCallbackId azNewId();
 };
 
+// Node and plug lock queries.
+class MLockMessage : public MMessage {
+public:
+    enum LockPlugEvent {
+        kInvalidPlug = 0,
+        kPlugLockAttr,
+        kPlugUnlockAttr,
+        kPlugAttrValChange,
+        kPlugRemoveAttr,
+        kPlugRenameAttr,
+        kPlugConnect,
+        kPlugDisconnect,
+        kLastPlug
+    };
+    enum LockDAGEvent {
+        kInvalidDAG = 0,
+        kGroup,
+        kUnGroup,
+        kReparent,
+        kChildReorder,
+        kCreateNodeInstance,
+        kCreateChildInstance,
+        kCreateParentInstance,
+        kLastDAG
+    };
+    enum LockEvent {
+        kInvalid = 0,
+        kRename,
+        kDelete,
+        kLockNode,
+        kUnlockNode,
+        kAddAttr,
+        kRemoveAttr,
+        kRenameAttr,
+        kUnlockAttr,
+        kLockAttr,
+        kLast
+    };
+    typedef void (*MLockEventFunction)(MObject& node, MObject& aux, void* clientData, LockEvent eventType,
+                                       bool& decision);
+    typedef void (*MLockDagEventFunction)(MDagPath& dagPath, MDagPath& otherPath, void* clientData,
+                                          LockDAGEvent eventType, bool& decision);
+    typedef void (*MLockPlugEventFunction)(MPlug& plug, MPlug& otherPlug, void* clientData,
+                                           LockPlugEvent eventType, bool& decision);
+
+    static MCallbackId setNodeLockQueryCallback(MObject& node, MLockEventFunction func, void* clientData = 0,
+                                                MStatus* status = 0);
+    static MCallbackId setNodeLockDAGQueryCallback(MDagPath& path, MLockDagEventFunction func, void* clientData = 0,
+                                                   MStatus* status = 0);
+    static MCallbackId setPlugLockQueryCallback(MPlug& plug, MLockPlugEventFunction func, void* clientData = 0,
+                                                MStatus* status = 0);
+    static MCallbackId setPlugLockQueryCallback(MObject& node, MLockPlugEventFunction func, void* clientData = 0,
+                                                MStatus* status = 0);
+    static const char* className();
+};
+
 // Set-membership messages for one object set node.
 class MObjectSetMessage : public MMessage {
 public:
