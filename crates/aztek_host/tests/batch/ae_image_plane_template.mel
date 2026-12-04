@@ -1,0 +1,108 @@
+// AEimagePlaneTemplate through the bundled script, with no display: the page, its source and depth fields, the fit
+// and aspect controls, the camera menu and the view callbacks.
+
+source AEimagePlaneTemplate;
+
+camera -n ipBatchCam;
+string $made[] = `imagePlane -camera ipBatchCam -fileName "docs/attribute-editor.png" -name ipBatch`;
+string $ip = $made[1];
+global string $gAEimagePlaneNode;
+$gAEimagePlaneNode = $ip;
+
+AEimagePlaneTemplate $ip;
+
+window ipBatchWin;
+columnLayout ipBatchLayout;
+
+AEimagePlaneNameNew "0" "imageName";
+if (!`control -exists AEimagePlaneNameField`)
+    error "The image name field was not made.";
+textField -edit -text "/tmp/ipBatch.png" AEimagePlaneNameField;
+AEimagePlaneNameChanged;
+if (`getAttr ($ip + ".imageName")` != "/tmp/ipBatch.png")
+    error "The image name was not written.";
+AEimagePlaneNameReplace "0" "imageName";
+if (`AEassignImageCB "0" "imageName" "docs/attribute-editor.png" "png"` != 1)
+    error "The image was not assigned.";
+if (`AEassignImageCB "1" "texture" "/tmp/tex.png" "png"` != 1)
+    error "The texture was not assigned.";
+AEimagePlaneNameNew "1" "texture";
+if (!`control -exists AEimagePlaneTextureField`)
+    error "The texture field was not made.";
+textField -edit -text "/tmp/tex2.png" AEimagePlaneTextureField;
+AEimagePlaneTextureChanged;
+AEsourceTextureNew "1" "texture";
+AEsourceTextureReplace "1" "texture";
+
+AEimagePlaneDepthNameNew "depthName";
+if (`AEassignDepthCB "depthName" "/tmp/depth.png" "png"` != 1)
+    error "The depth file was not assigned.";
+textField -edit -text "/tmp/depth2.png" AEimagePlaneDepthField;
+AEimagePlaneDepthNameChanged;
+AEimagePlaneDepthNameReplace "depthName";
+AEimagePlaneDepthDimControl 0;
+AEimagePlaneDepthDimControl 1;
+checkBox -value true AEimagePlaneWantDepthCheck;
+AEimagePlaneWantDepthCallback $ip;
+checkBox -value true AEimagePlaneSeparateDepthCheck;
+AEimagePlaneSeparateDepthCallback $ip;
+
+AEdisplayCurrentNew "displayOnlyIfCurrent";
+checkBox -edit -value true AEimagePlaneDisplayCurrentCheck;
+AEdisplayCurrentChanged $ip;
+if (!`getAttr ($ip + ".displayOnlyIfCurrent")`)
+    error "The display-only-if-current flag was not written.";
+AEdisplayCurrentReplace "displayOnlyIfCurrent";
+checkImageShadingSamplesOverride $ip;
+
+AEfitGate "AEimagePlaneSizeX" "AEimagePlaneSizeY";
+if (!`control -exists AEimagePlaneSizeX`)
+    error "The size fields were not made.";
+AEinvokeFitFilmGate "AEimagePlaneSizeX" "AEimagePlaneSizeY";
+AEinvokeFitRezGate "AEimagePlaneSizeX" "AEimagePlaneSizeY";
+AErepFitGate "AEimagePlaneSizeX" "AEimagePlaneSizeY";
+if (`getAttr ($ip + ".fit")` != 4)
+    error "The fit was not set to To Size.";
+
+AEmaintainImageAspectRatioNew "AEimagePlaneMaintainRatioCheck" "AEimagePlaneWidth" "AEimagePlaneHeight";
+if (!`checkMaintainRatio $ip`)
+    error "The maintain-ratio flag was not read.";
+floatFieldGrp -edit -value 2.0 AEimagePlaneWidth;
+changeImageSize "AEimagePlaneMaintainRatioCheck" "AEimagePlaneWidth" "AEimagePlaneHeight" 0;
+float $height[] = `floatFieldGrp -query -value AEimagePlaneHeight`;
+if ($height[0] <= 0)
+    error "The height was not worked out.";
+floatFieldGrp -edit -value 2.0 AEimagePlaneHeight;
+changeImageSize "AEimagePlaneMaintainRatioCheck" "AEimagePlaneHeight" "AEimagePlaneWidth" 1;
+AEmaintainImageAspectRatioEdit "AEimagePlaneMaintainRatioCheck" "AEimagePlaneWidth" "AEimagePlaneHeight";
+checkBox -value true AEimagePlaneLockedCheck;
+updateLockedPositionControls "1";
+updateLockedPositionControls "0";
+
+AEimagePlaneCameraNew "lookThroughCamera";
+AEimagePlaneCameraReplace "lookThroughCamera";
+optionMenu -edit -select 1 AEimagePlaneCameraMenu;
+AEchangeLookThroughCamera $ip;
+if (`imagePlane -query -camera $ip` != "")
+    error "The image plane was not detached.";
+
+string $shapes[] = `listRelatives -shapes ipBatchCam`;
+int $found = 0;
+global string $gAEimagePlaneCameras[];
+int $index = 2;
+for ($camera in $gAEimagePlaneCameras) {
+    if ($camera == $shapes[0])
+        $found = $index;
+    $index++;
+}
+if ($found > 0) {
+    optionMenu -edit -select $found AEimagePlaneCameraMenu;
+    AEchangeLookThroughCamera $ip;
+}
+
+AEimagePlaneFitUpdateCallback $ip;
+AEimagePlaneViewUpdateCallback $ip;
+AEimagePlaneBrowser "AEassignImageCB" $ip;
+AEimagePlaneBrowser "AEassignDepthCB" $ip;
+
+deleteUI -window ipBatchWin;

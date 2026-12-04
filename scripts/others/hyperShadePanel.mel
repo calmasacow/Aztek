@@ -1,0 +1,1886 @@
+// hyperShadePanel: the Hypershade panel: its browser and create bar, the scene and disk tabs, the work-area node
+// editor, the material viewer and property editor, the create/edit/display/tab/bookmark menus, the filters, the shader
+// ball environments and the source viewers. Aztek has its own Hypershade window, so the panel can open it and fall back
+// to a script window for the parts it has no window for. The state is kept in optionVars; gaps are in
+// docs/SCRIPT_GAPS.md.
+
+global string $gHyperShadePanelName = "hyperShadePanel1";
+global string $gHyperShadeConstructing[] = {};
+global string $gHyperShadeCreateParent = "";
+global string $gHyperShadeCreateCallback = "";
+global string $gShaderBallRendererMenu = "";
+global string $gShaderBallGeometryMenu = "";
+global string $gShaderBallEnvironmentMenu = "";
+
+// --------------------------------------------------------------------------------------------------------------------
+// Small helpers
+
+proc int hspHas(string $command)
+{
+    return (`exists $command` || `runTimeCommand -exists $command`);
+}
+
+proc string hspKey(string $panel, string $name)
+{
+    return ("hyperShade_" + $panel + "_" + $name);
+}
+
+proc string hspGet(string $panel, string $name, string $fallback)
+{
+    string $key = hspKey($panel, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc int hspGetInt(string $panel, string $name, int $fallback)
+{
+    string $key = hspKey($panel, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc hspSet(string $panel, string $name, string $value)
+{
+    optionVar -stringValue (hspKey($panel, $name)) $value;
+}
+
+proc hspSetInt(string $panel, string $name, int $value)
+{
+    optionVar -intValue (hspKey($panel, $name)) $value;
+}
+
+proc int hspToggle(string $panel, string $name)
+{
+    int $on = (hspGetInt($panel, $name, 0) == 0);
+    hspSetInt($panel, $name, $on);
+    return $on;
+}
+
+proc string hspPanel()
+{
+    global string $gHyperShadePanelName;
+    if (`optionVar -exists hyperShadePanelName`)
+        $gHyperShadePanelName = `optionVar -query hyperShadePanelName`;
+    return $gHyperShadePanelName;
+}
+
+proc string hspNed(string $panel)
+{
+    return ($panel + "NodeEditorEd");
+}
+
+proc hspNedEdit(string $panel, string $flag, string $value)
+{
+    string $editor = hspNed($panel);
+    if (!`nodeEditor -exists $editor`)
+        return;
+    string $call = "nodeEditor -edit -" + $flag;
+    if ($value != "")
+        $call += " " + $value;
+    $call += " \"" + $editor + "\"";
+    catchQuiet(eval($call));
+}
+
+proc hspEnsureMenu(string $menu)
+{
+    if ($menu == "")
+        return;
+    if (!`menu -exists $menu`)
+        catchQuiet(`menu $menu`);
+}
+
+proc hspMenuClear(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    else
+        hspEnsureMenu($menu);
+}
+
+proc hspItem(string $menu, string $label, string $command)
+{
+    hspEnsureMenu($menu);
+    setParent -menu $menu;
+    catchQuiet(`menuItem -label $label -command $command`);
+}
+
+proc hspCheck(string $menu, string $label, string $command, int $on)
+{
+    hspEnsureMenu($menu);
+    setParent -menu $menu;
+    catchQuiet(`menuItem -label $label -command $command -checkBox $on`);
+}
+
+proc hspDivider(string $menu)
+{
+    hspEnsureMenu($menu);
+    setParent -menu $menu;
+    catchQuiet(`menuItem -divider true`);
+}
+
+proc string hspSub(string $parent, string $name, string $label)
+{
+    hspEnsureMenu($parent);
+    setParent -menu $parent;
+    catchQuiet(`menuItem -label $label -subMenu true $name`);
+    return $name;
+}
+
+proc string hspClassTypes(string $classification)
+{
+    if ($classification == "Materials")
+        return "lambert phong blinn anisotropic phongE surfaceShader useBackground";
+    if ($classification == "Textures")
+        return "file checker ramp bulge cloth fractal grid mountain noise ocean water marble granite leather wood";
+    if ($classification == "Utilities")
+        return "place2dTexture place3dTexture multiplyDivide reverse bump2d bump3d condition distanceBetween lightInfo project samplerInfo setRange vectorProduct";
+    if ($classification == "Lights")
+        return "ambientLight directionalLight pointLight spotLight areaLight";
+    if ($classification == "Rendering")
+        return "renderGlobals renderPartition renderLayer";
+    return $classification;
+}
+
+proc string[] hspNodesFor(string $classification)
+{
+    string $nodes[];
+    if ($classification == "Materials") {
+        catchQuiet($nodes = `ls -materials`);
+    } else if ($classification == "Textures") {
+        catchQuiet($nodes = `ls -textures`);
+    } else if ($classification == "Lights") {
+        catchQuiet($nodes = `ls -lights`);
+    } else if ($classification == "Utilities" || $classification == "Rendering") {
+        string $typeText = hspClassTypes($classification);
+        string $types[];
+        tokenize $typeText $types;
+        for ($type in $types) {
+            string $made[];
+            catchQuiet($made = `ls -type $type`);
+            for ($node in $made)
+                if (!stringArrayContains($node, $nodes))
+                    $nodes[size($nodes)] = $node;
+        }
+    } else if ($classification == "All") {
+        string $parts[] = { "Materials", "Textures", "Utilities", "Lights" };
+        for ($part in $parts) {
+            string $made[] = hspNodesFor($part);
+            for ($node in $made)
+                if (!stringArrayContains($node, $nodes))
+                    $nodes[size($nodes)] = $node;
+        }
+    } else {
+        catchQuiet($nodes = `ls -type $classification`);
+    }
+    return $nodes;
+}
+
+proc string[] hspAllShaderNodes()
+{
+    string $nodes[] = hspNodesFor("Materials");
+    string $textures[] = hspNodesFor("Textures");
+    string $utilities[] = hspNodesFor("Utilities");
+    string $lights[] = hspNodesFor("Lights");
+    for ($each in $textures)
+        $nodes[size($nodes)] = $each;
+    for ($each in $utilities)
+        $nodes[size($nodes)] = $each;
+    for ($each in $lights)
+        $nodes[size($nodes)] = $each;
+    return $nodes;
+}
+
+proc string hspActiveNode(string $panel)
+{
+    string $node = hspGet($panel, "activeNode", "");
+    if ($node != "" && `objExists $node`)
+        return $node;
+    string $selected[] = `ls -sl`;
+    if (size($selected) > 0)
+        return $selected[0];
+    return "";
+}
+
+proc hspSetActiveNode(string $panel, string $node)
+{
+    hspSet($panel, "activeNode", $node);
+    string $key = hspKey($panel, "activeNode");
+    optionVar -stringValue $key $node;
+}
+
+proc hspControlExists(string $control)
+{
+    if ($control == "")
+        return 0;
+    return `control -exists $control`;
+}
+
+proc hspShowWindow(string $window)
+{
+    if (`window -exists $window`)
+        catchQuiet(`showWindow $window`);
+}
+
+proc hspDeleteWindow(string $window)
+{
+    if (`window -exists $window`)
+        catchQuiet(`deleteUI -window $window`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Tabs and browser
+
+proc string hspTabs(string $panel)
+{
+    string $tabs = hspGet($panel, "tabs", "Scene|Disk");
+    return $tabs;
+}
+
+proc hspSetTabs(string $panel, string $tabs)
+{
+    hspSet($panel, "tabs", $tabs);
+}
+
+proc string hspActiveTab(string $panel)
+{
+    string $tabs[];
+    string $tabText = hspTabs($panel);
+    tokenize $tabText "|" $tabs;
+    int $index = hspGetInt($panel, "activeTab", 0);
+    if ($index < 0 || $index >= size($tabs))
+        $index = 0;
+    if (size($tabs) == 0)
+        return "Scene";
+    return $tabs[$index];
+}
+
+proc hspRefreshBrowser(string $panel)
+{
+    string $list = $panel + "BrowserList";
+    if (!`control -exists $list`)
+        return;
+    textScrollList -edit -removeAll $list;
+    string $classification = hspGet($panel, "browserType", "Materials");
+    if (`optionMenu -exists ($panel + "BrowserMenu")`) {
+        string $chosen = "";
+        catchQuiet($chosen = `optionMenu -query -value ($panel + "BrowserMenu")`);
+        if ($chosen != "")
+            $classification = $chosen;
+    }
+    string $filter = hspGet($panel, "filter", "");
+    string $nodes[] = hspNodesFor($classification);
+    for ($node in $nodes) {
+        if ($filter == "" || `gmatch $node ("*" + $filter + "*")`)
+            textScrollList -edit -append $node $list;
+    }
+}
+
+proc hspRefreshProperty(string $panel)
+{
+    string $node = hspActiveNode($panel);
+    string $list = $panel + "PropertyList";
+    string $text = $panel + "PropertyText";
+    if (`control -exists $list`) {
+        textScrollList -edit -removeAll $list;
+        if ($node != "" && `objExists $node`) {
+            string $attrs[];
+            catchQuiet($attrs = `listAttr $node`);
+            for ($attr in $attrs)
+                textScrollList -edit -append $attr $list;
+        }
+    }
+    if (`control -exists $text`) {
+        string $body = "";
+        if ($node != "" && `objExists $node`) {
+            $body = "Node: " + $node + "\nType: " + `nodeType $node` + "\n";
+            string $attrs[];
+            catchQuiet($attrs = `listAttr $node`);
+            for ($attr in $attrs)
+                $body += $attr + "\n";
+        }
+        scrollField -edit -text $body $text;
+    }
+    if (`control -exists ($panel + "ActiveNodeText")`)
+        catchQuiet(`text -edit -label ("Active: " + $node) ($panel + "ActiveNodeText")`);
+}
+
+proc hspRefreshSource(string $panel)
+{
+    string $text = $panel + "SourceText";
+    if (`control -exists $text`)
+        scrollField -edit -text (hspGet($panel, "sourceText", "")) $text;
+}
+
+proc string[] hspBrowserTypes()
+{
+    return { "Materials", "Textures", "Utilities", "Lights", "Rendering", "All" };
+}
+
+proc hspFillBrowserMenu(string $panel)
+{
+    string $menu = $panel + "BrowserMenu";
+    if (!`optionMenu -exists $menu`)
+        return;
+    string $types[] = hspBrowserTypes();
+    catchQuiet(`optionMenu -edit -deleteAllItems $menu`);
+    catchQuiet(`optionMenu -edit -itemListLong $types $menu`);
+    string $active = hspGet($panel, "browserType", "Materials");
+    catchQuiet(`optionMenu -edit -value $active $menu`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Menus
+
+global proc string buildCreateSubMenu(string $classification, string $callback)
+{
+    global string $gHyperShadeCreateParent;
+    string $label = $classification;
+    string $menu = "";
+    if ($gHyperShadeCreateParent != "") {
+        $menu = $gHyperShadeCreateParent + $classification + "Sub";
+        hspSub($gHyperShadeCreateParent, $menu, $label);
+    } else {
+        $menu = $classification + "CreateSubMenu";
+        hspEnsureMenu($menu);
+    }
+    hspMenuClear($menu);
+    string $typeText = hspClassTypes($classification);
+        string $types[];
+        tokenize $typeText $types;
+    for ($type in $types) {
+        string $command = "";
+        if ($callback != "")
+            $command = $callback + " \"" + $type + "\"";
+        else
+            $command = "hyperShadePanelCreate \"" + $classification + "\" \"" + $type + "\"";
+        hspItem($menu, $type, $command);
+    }
+    hspDivider($menu);
+    hspItem($menu, "Create...", "hyperShadePanelCreate \"" + $classification + "\" \"\"");
+    return $menu;
+}
+
+global proc hyperShadePanelBuildCreateMenu(string $panel, string $parent)
+{
+    global string $gHyperShadeCreateParent;
+    global string $gHyperShadeCreateCallback;
+    hspMenuClear($parent);
+    $gHyperShadeCreateParent = $parent;
+    $gHyperShadeCreateCallback = "hyperShadePanelCreate \"material\"";
+    buildCreateSubMenu("Materials", $gHyperShadeCreateCallback);
+    $gHyperShadeCreateCallback = "hyperShadePanelCreate \"texture\"";
+    buildCreateSubMenu("Textures", $gHyperShadeCreateCallback);
+    $gHyperShadeCreateCallback = "hyperShadePanelCreate \"utility\"";
+    buildCreateSubMenu("Utilities", $gHyperShadeCreateCallback);
+    $gHyperShadeCreateCallback = "hyperShadePanelCreate \"light\"";
+    buildCreateSubMenu("Lights", $gHyperShadeCreateCallback);
+    $gHyperShadeCreateCallback = "hyperShadePanelCreate \"rendering\"";
+    buildCreateSubMenu("Rendering", $gHyperShadeCreateCallback);
+    $gHyperShadeCreateParent = "";
+    $gHyperShadeCreateCallback = "";
+    hspDivider($parent);
+    hspItem($parent, "Create Render Node...", "hypershadeOpenCreateWindow \"" + $panel + "\" 1");
+    hspItem($parent, "Create Node...", "hyperShadePanelCreate \"utility\" \"\"");
+}
+
+global proc hyperShadePanelBuildEditMenu(string $panel, string $parent)
+{
+    hspMenuClear($parent);
+    hspItem($parent, "Delete Selected", "delete");
+    hspItem($parent, "Delete Unused Nodes", "if (`exists MLdeleteUnused`) MLdeleteUnused;");
+    hspDivider($parent);
+    hspItem($parent, "Duplicate Shading Network", "hyperShade -duplicate");
+    hspItem($parent, "Select Network", "hyperShade -shaderNetwork");
+    hspDivider($parent);
+    hspItem($parent, "Assign Material to Selection", "hyperShade -assign (ls -sl)");
+    hspItem($parent, "Select Objects with Material", "hyperShade -objects \"\"");
+    hspItem($parent, "Select Materials from Objects", "hyperShade -shaderNetworksSelectMaterialNodes");
+    hspDivider($parent);
+    hspItem($parent, "Edit Texture...", "EditTexture");
+    hspItem($parent, "Frame Selected", "hyperShadePanelFrameSelected \"" + $panel + "\"");
+    hspItem($parent, "Frame All", "hyperShadePanelFrameAll \"" + $panel + "\"");
+}
+
+global proc hyperShadePanelBuildDisplayOptionsMenu(string $panel, string $menuParent)
+{
+    hspMenuClear($menuParent);
+    hspCheck($menuParent, "Grid", "hyperShadeToggleGridButtons " + (1 - hspGetInt($panel, "grid", 0)), hspGetInt($panel, "grid", 0));
+    hspCheck($menuParent, "Grid Snapping", ("optionVar -intValue " + hspKey($panel, "gridSnap") + " 1"), hspGetInt($panel, "gridSnap", 0));
+    hspCheck($menuParent, "Layout Buttons", "hyperShadeToggleLayoutButtons " + (1 - hspGetInt($panel, "layout", 0)), hspGetInt($panel, "layout", 0));
+    hspCheck($menuParent, "LOD Buttons", "hyperShadeToggleLODButtons " + (1 - hspGetInt($panel, "lod", 0)), hspGetInt($panel, "lod", 0));
+    hspDivider($menuParent);
+    hspCheck($menuParent, "Swatch Icons", "hyperShadeToggleSwatchIcons " + (1 - hspGetInt($panel, "swatchIcons", 1)), hspGetInt($panel, "swatchIcons", 1));
+    hspCheck($menuParent, "Swatch Size", "hyperShadeToggleSwatchSizeIcons " + (1 - hspGetInt($panel, "swatchSize", 0)), hspGetInt($panel, "swatchSize", 0));
+    hspCheck($menuParent, "Swatch Sort", "hyperShadeToggleSwatchSortIcons " + (1 - hspGetInt($panel, "swatchSort", 0)), hspGetInt($panel, "swatchSort", 0));
+    hspCheck($menuParent, "Pause Swatches", "hyperShadeToggleSwatchPauseButton " + (1 - hspGetInt($panel, "swatchPause", 0)), hspGetInt($panel, "swatchPause", 0));
+    hspDivider($menuParent);
+    hspCheck($menuParent, "Merge Connections", "hyperShadeSetMergeConnectionsCallback \"\" \"" + $panel + "\"", hspGetInt($panel, "mergeConnections", 0));
+    hspCheck($menuParent, "Opaque Containers", "hyperShadeSetOpaqueContainersCallback \"\" \"" + $panel + "\"", hspGetInt($panel, "opaqueContainers", 0));
+    hspCheck($menuParent, "Show Relationships", "hyperShadeSetShowRelationshipsCallback \"\" \"" + $panel + "\"", hspGetInt($panel, "relationships", 1));
+    hspDivider($menuParent);
+    hspCheck($menuParent, "Color Management", "hypershadeUpdateColorManagement", hspGetInt($panel, "colorManagement", 1));
+    hspItem($menuParent, "Frame All", "hyperShadePanelFrameAll \"" + $panel + "\"");
+    hspItem($menuParent, "Frame Selected", "hyperShadePanelFrameSelected \"" + $panel + "\"");
+    hspItem($menuParent, "Refresh", "hyperShadeRefreshActiveNode");
+}
+
+global proc hyperShadePanelBuildTabOptionsMenu(string $panel, string $menuParent)
+{
+    hspMenuClear($menuParent);
+    hspItem($menuParent, "New Tab...", "hyperShadePanelRefreshCreateNewTabWindow");
+    hspItem($menuParent, "Rename Tab...", "hyperShadePanelRenameTabFinish \"" + $panel + "\"");
+    hspItem($menuParent, "Delete Tab", "hyperShadePanelMenuCommand \"" + $panel + "\" \"hyperShadePanelDeleteTab\"");
+    hspDivider($menuParent);
+    hspItem($menuParent, "Scene Tab", "hyperShadePanelSetActiveTabLayout \"" + $panel + "\" \"" + $panel + "Tabs\" 1");
+    hspItem($menuParent, "Disk Tab", "hyperShadePanelSetActiveTabLayout \"" + $panel + "\" \"" + $panel + "Tabs\" 1");
+    hspDivider($menuParent);
+    hspCheck($menuParent, "Show Scene Tab Filter", "hyperShadeToggleSceneTabFilter " + (1 - hspGetInt($panel, "sceneTabFilter", 0)), hspGetInt($panel, "sceneTabFilter", 0));
+    hspItem($menuParent, "Show Filter", "showFilter \"" + $panel + "\" \"" + hspActiveTab($panel) + "\" 1");
+    hspItem($menuParent, "Hide Filter", "dimCurrentFilterBoxAndButton");
+}
+
+global proc hyperShadePanelBuildBookmarksMenu(string $panel, string $parent)
+{
+    hspMenuClear($parent);
+    string $bookmarks = hspGet($panel, "bookmarks", "");
+    if ($bookmarks != "") {
+        string $items[];
+        tokenize $bookmarks "|" $items;
+        for ($bookmark in $items)
+            hspItem($parent, $bookmark, "hyperShadePanelGraphNodeNetwork \"" + $panel + "\" \"\" \"" + $bookmark + "\"");
+        hspDivider($parent);
+    }
+    hspItem($parent, "Add Bookmark...", "hyperShadePanelAddBookmark");
+    hspItem($parent, "Remove Bookmark...", "hyperShadePanelRemoveBookmark");
+    hspDivider($parent);
+    hspItem($parent, "Set Root Directory...", "hyperShadePanelRootDirectoryBrowse");
+    hspItem($parent, "Refresh Bookmarks", "hyperShadePanelRefreshMenu \"" + $panel + "\" \"" + $parent + "\"");
+}
+
+global proc hyperShadePanelBuildContextHelpItems(string $nameRoot, string $menuParent)
+{
+    hspItem($menuParent, "Hypershade Help...", "showHelp hypershade");
+    hspItem($menuParent, "Panel Help...", "showHelp " + $nameRoot);
+}
+
+proc hspBuildMenus(string $panel)
+{
+    hyperShadePanelBuildCreateMenu($panel, $panel + "CreateMenu");
+    hyperShadePanelBuildEditMenu($panel, $panel + "EditMenu");
+    hyperShadePanelBuildDisplayOptionsMenu($panel, $panel + "DisplayMenu");
+    hyperShadePanelBuildTabOptionsMenu($panel, $panel + "TabOptionsMenu");
+    hyperShadePanelBuildBookmarksMenu($panel, $panel + "BookmarksMenu");
+    hyperShadePanelBuildContextHelpItems($panel, $panel + "HelpMenu");
+}
+
+global proc hyperShadePanelRefreshMenu(string $panel, string $menu)
+{
+    if (`gmatch $menu "*CreateMenu"`)
+        hyperShadePanelBuildCreateMenu($panel, $menu);
+    else if (`gmatch $menu "*EditMenu"`)
+        hyperShadePanelBuildEditMenu($panel, $menu);
+    else if (`gmatch $menu "*Display*"`)
+        hyperShadePanelBuildDisplayOptionsMenu($panel, $menu);
+    else if (`gmatch $menu "*TabOptions*"`)
+        hyperShadePanelBuildTabOptionsMenu($panel, $menu);
+    else if (`gmatch $menu "*Bookmarks*"`)
+        hyperShadePanelBuildBookmarksMenu($panel, $menu);
+    else if (`gmatch $menu "*Help*"`)
+        hyperShadePanelBuildContextHelpItems($panel, $menu);
+    else {
+        hspMenuClear($menu);
+        hspItem($menu, "Refresh", "hyperShadeRefreshActiveNode");
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Panel lifecycle
+
+global proc string hyperShadePanelName()
+{
+    return hspPanel();
+}
+
+global proc hyperShadeStartConstruction(string $panel)
+{
+    global string $gHyperShadeConstructing[];
+    if (!stringArrayContains($panel, $gHyperShadeConstructing))
+        $gHyperShadeConstructing[size($gHyperShadeConstructing)] = $panel;
+}
+
+global proc int hyperShadeIsInConstruction(string $panel)
+{
+    global string $gHyperShadeConstructing[];
+    return stringArrayContains($panel, $gHyperShadeConstructing);
+}
+
+global proc hyperShadeEndConstruction(string $panel, int $stillAround)
+{
+    global string $gHyperShadeConstructing[];
+    string $kept[];
+    for ($each in $gHyperShadeConstructing) {
+        if ($each != $panel)
+            $kept[size($kept)] = $each;
+    }
+    $gHyperShadeConstructing = $kept;
+    if (!$stillAround)
+        hyperShadeRefreshActiveNode();
+}
+
+global proc createHyperShadePanel(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    optionVar -stringValue hyperShadePanelName $panel;
+    if (`window -exists $panel`) {
+        hspShowWindow($panel);
+        return;
+    }
+    hyperShadeStartConstruction($panel);
+    window -title "Hypershade" -widthHeight 960 640 $panel;
+    menuBarLayout;
+    menu -label "Create" ($panel + "CreateMenu");
+    menu -label "Edit" ($panel + "EditMenu");
+    menu -label "Display" ($panel + "DisplayMenu");
+    menu -label "Tabs" ($panel + "TabOptionsMenu");
+    menu -label "Bookmarks" ($panel + "BookmarksMenu");
+    menu -label "Help" ($panel + "HelpMenu");
+    setParent ..;
+    columnLayout -adjustableColumn true;
+    tabLayout -height 220 -childResizable true ($panel + "Tabs");
+    columnLayout ($panel + "SceneTab");
+    rowLayout -numberOfColumns 3;
+    text -label "Browse";
+    optionMenu -changeCommand ("hyperShadePanelRefreshMenu \"" + $panel + "\" \"" + $panel + "BrowserMenu\"") ($panel + "BrowserMenu");
+    textField -changeCommand ("hyperShadePanelRefreshMenu \"" + $panel + "\" \"" + $panel + "FilterField\"") ($panel + "FilterField");
+    setParent ..;
+    textScrollList -height 150 -selectCommand ("hyperShadePropertyPanelActiveNodeCallback \"" + $panel + "\"") ($panel + "BrowserList");
+    setParent ..;
+    columnLayout ($panel + "DiskTab");
+    rowLayout -numberOfColumns 3;
+    textField -text "" ($panel + "RootDirField");
+    button -label "Browse..." -command ("hyperShadePanelRootDirectoryBrowse") ($panel + "RootDirButton");
+    button -label "Refresh" -command ("hyperShadePanelRefreshMenu \"" + $panel + "\" \"" + $panel + "DiskList\"") ($panel + "DiskRefreshButton");
+    setParent ..;
+    textScrollList -height 150 ($panel + "DiskList");
+    setParent ..;
+    setParent ..;
+    rowColumnLayout -numberOfColumns 6 ($panel + "CreateBar");
+    button -label "Material" -command ("hyperShadePanelCreate \"material\" \"lambert\"") ($panel + "CreateMaterialButton");
+    button -label "Texture" -command ("hyperShadePanelCreate \"texture\" \"file\"") ($panel + "CreateTextureButton");
+    button -label "Utility" -command ("hyperShadePanelCreate \"utility\" \"multiplyDivide\"") ($panel + "CreateUtilityButton");
+    button -label "Light" -command ("hyperShadePanelCreate \"light\" \"pointLight\"") ($panel + "CreateLightButton");
+    button -label "Create..." -command ("hypershadeOpenCreateWindow \"" + $panel + "\" 1") ($panel + "CreateButton");
+    text -label "" ($panel + "CreateBarLabel");
+    setParent ..;
+    formLayout ($panel + "WorkAreaForm");
+    nodeEditor ($panel + "NodeEditorEd");
+    setParent ..;
+    rowColumnLayout -numberOfColumns 6 ($panel + "ViewerBar");
+    text -label "Material Viewer" ($panel + "ViewerLabel");
+    optionMenu -changeCommand "shaderBallRendererMenuUpdate" ($panel + "ShaderBallRendererMenu");
+    optionMenu -changeCommand "shaderballGeometryMenuChanged" ($panel + "ShaderBallGeometryMenu");
+    text -label "" ($panel + "ViewerState");
+    checkBox -label "Pause" -value 0 -changeCommand "hyperShadePanelPauseButtonCommand \"" + $panel + "\"" ($panel + "PauseButton");
+    button -label "Options" -command ("hyperShadeToggleMaterialViewerOptions 1 \"" + $panel + "ShaderBallRendererMenu\" \"" + $panel + "ShaderBallGeometryMenu\" \"\" \"\" \"" + $panel + "PauseButton\"") ($panel + "ViewerOptionsButton");
+    setParent ..;
+    textScrollList -height 110 ($panel + "PropertyList");
+    scrollField -height 80 -wordWrap false ($panel + "PropertyText");
+    scrollField -height 100 -wordWrap false ($panel + "SourceText");
+    setParent ..;
+    showWindow $panel;
+    initHyperShadePanel($panel);
+    hyperShadeEndConstruction($panel, 1);
+}
+
+global proc initHyperShadePanel(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    if (!`optionVar -exists (hspKey($panel, "browserType"))`)
+        hspSet($panel, "browserType", "Materials");
+    if (!`optionVar -exists (hspKey($panel, "tabs"))`)
+        hspSet($panel, "tabs", "Scene|Disk");
+    if (!`optionVar -exists (hspKey($panel, "root"))`) {
+        string $root = "";
+        catchQuiet($root = `workspace -query -rootDirectory`);
+        hspSet($panel, "root", $root);
+    }
+    if (`control -exists ($panel + "RootDirField")`)
+        catchQuiet(`textField -edit -text (hspGet($panel, "root", "")) ($panel + "RootDirField")`);
+    hspFillBrowserMenu($panel);
+    shaderBallRendererMenuUpdate();
+    shaderBallEnvironmentMenuUpdate($panel + "EnvironmentMenu");
+    hspBuildMenus($panel);
+    hypershadeBuildNEMenus(hspNed($panel));
+    hspRefreshBrowser($panel);
+    hspRefreshProperty($panel);
+    hspRefreshSource($panel);
+    hyperShadePanelSetActiveTabLayout($panel, $panel + "Tabs", 1);
+}
+
+global proc hyperShadePanel(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    if (!`window -exists $panel`)
+        createHyperShadePanel($panel);
+    else
+        hspShowWindow($panel);
+}
+
+global proc addHyperShadePanel(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    createHyperShadePanel($panel);
+    hspShowWindow($panel);
+}
+
+global proc removeHyperShadePanel(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    hspDeleteWindow($panel);
+    hyperShadeEndConstruction($panel, 0);
+}
+
+global proc deleteHyperShadePanel(string $panel)
+{
+    removeHyperShadePanel($panel);
+}
+
+global proc closeHypershade()
+{
+    removeHyperShadePanel(hspPanel());
+    optionVar -stringValue hyperShadePanelName "";
+}
+
+global proc hideHypershadeWindow(string $window)
+{
+    if (`window -exists $window`)
+        catchQuiet(`hideWindow $window`);
+}
+
+global proc onCloseHypershadeDockWindow(string $win)
+{
+    hyperShadeEndConstruction($win, 0);
+    hideHypershadeWindow($win);
+}
+
+global proc hyperShadePanelRefreshCreateNewTabWindow()
+{
+    string $panel = hspPanel();
+    string $win = $panel + "NewTabWindow";
+    if (!`window -exists $win`) {
+        window -title "Create New Tab" -widthHeight 360 160 $win;
+        columnLayout;
+        textFieldGrp -label "Tab Name" ($panel + "NewTabField");
+        button -label "Create" -command ("hyperShadePanelCreateNewTabFinish \"" + $panel + "\" 1") ($panel + "NewTabCreate");
+        button -label "Cancel" -command ("hyperShadePanelCreateNewTabFinish \"" + $panel + "\" 0") ($panel + "NewTabCancel");
+        showWindow $win;
+    } else {
+        hspShowWindow($win);
+    }
+    if (`control -exists ($panel + "NewTabField")`)
+        catchQuiet(`textFieldGrp -edit -text ("Tab" + (hspGetInt($panel, "tabCount", 2) + 1)) ($panel + "NewTabField")`);
+}
+
+global proc hyperShadePanelCreateNewTabFinish(string $panel, int $dismiss)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    string $name = "";
+    if (`control -exists ($panel + "NewTabField")`)
+        catchQuiet($name = `textFieldGrp -query -text ($panel + "NewTabField")`);
+    if ($name == "")
+        $name = "Tab" + (hspGetInt($panel, "tabCount", 2) + 1);
+    string $tabText = hspTabs($panel);
+    string $tabs[];
+    tokenize $tabText "|" $tabs;
+    if (!stringArrayContains($name, $tabs)) {
+        $tabs[size($tabs)] = $name;
+        hspSetTabs($panel, stringArrayToString($tabs, "|"));
+        hspSetInt($panel, "tabCount", size($tabs));
+        string $layout = $panel + "Tabs";
+        if (`tabLayout -exists $layout`) {
+            setParent $layout;
+            columnLayout ($panel + "Tab_" + $name);
+            text -label $name;
+            setParent ..;
+            int $count = `tabLayout -query -numberOfChildren $layout`;
+            catchQuiet(`tabLayout -edit -tabLabelIndex $count $name $layout`);
+        }
+    }
+    if ($dismiss)
+        hspDeleteWindow($panel + "NewTabWindow");
+}
+
+global proc hyperShadePanelRenameTabFinish(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    string $old = hspActiveTab($panel);
+    string $new = $old;
+    if (`control -exists ($panel + "RenameTabField")`)
+        catchQuiet($new = `textFieldGrp -query -text ($panel + "RenameTabField")`);
+    string $tabText = hspTabs($panel);
+    string $tabs[];
+    tokenize $tabText "|" $tabs;
+    string $kept[];
+    for ($tab in $tabs) {
+        if ($tab == $old)
+            $kept[size($kept)] = $new;
+        else
+            $kept[size($kept)] = $tab;
+    }
+    hspSetTabs($panel, stringArrayToString($kept, "|"));
+    int $index = hspGetInt($panel, "activeTab", 0) + 1;
+    string $layout = $panel + "Tabs";
+    if (`tabLayout -exists $layout`)
+        catchQuiet(`tabLayout -edit -tabLabelIndex $index $new $layout`);
+}
+
+global proc hyperShadePanelSetActiveTabLayout(string $panel, string $tabLayout, string $refreshFrontPane)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    string $tabText = hspTabs($panel);
+    string $tabs[];
+    tokenize $tabText "|" $tabs;
+    int $index = 0;
+    string $wanted = hspActiveTab($panel);
+    int $at = 0;
+    for ($tab in $tabs) {
+        if ($tab == $wanted)
+            $index = $at;
+        $at++;
+    }
+    if (`tabLayout -exists $tabLayout`) {
+        catchQuiet(`tabLayout -edit -selectTabIndex ($index + 1) $tabLayout`);
+        catchQuiet(`tabLayout -edit -tabLabelIndex ($index + 1) $wanted $tabLayout`);
+    }
+    hspSetInt($panel, "activeTab", $index);
+    if ($refreshFrontPane)
+        hspRefreshBrowser($panel);
+}
+
+global proc string hyperShadePaneSceneTabsCurrentView(string $tabLayout)
+{
+    string $panel = $tabLayout;
+    if (`gmatch $panel "*Tabs"`)
+        $panel = `substring $panel 1 (size($panel) - 4)`;
+    return hspActiveTab($panel);
+}
+
+global proc activateCorrespondingTabLayout(string $collectionUI)
+{
+    string $panel = hspPanel();
+    string $wanted = "Scene";
+    if (`gmatch $collectionUI "*Disk*"` || `gmatch $collectionUI "*disk*"`)
+        $wanted = "Disk";
+    string $tabText = hspTabs($panel);
+    string $tabs[];
+    tokenize $tabText "|" $tabs;
+    int $at = 0;
+    for ($tab in $tabs) {
+        if ($tab == $wanted) {
+            hspSetInt($panel, "activeTab", $at);
+            break;
+        }
+        $at++;
+    }
+    hyperShadePanelSetActiveTabLayout($panel, $panel + "Tabs", 1);
+}
+
+global proc int hyperShadePanelRefreshRootDirectoryBrowseField(string $directory, string $type)
+{
+    string $panel = hspPanel();
+    hspSet($panel, "root", $directory);
+    if (`control -exists ($panel + "RootDirField")`)
+        catchQuiet(`textField -edit -text $directory ($panel + "RootDirField")`);
+    hspSet($panel, "rootType", $type);
+    return 1;
+}
+
+global proc hyperShadePanelRootDirectoryBrowse()
+{
+    string $panel = hspPanel();
+    string $directory = hspGet($panel, "root", "");
+    if (`optionVar -exists hyperShadeAllowDialogs && hspHas("fileDialog2")`) {
+        string $chosen = "";
+        catchQuiet($chosen = `fileDialog2 -caption "Root Directory" -fileMode 2 -okCaption "Choose"`);
+        if ($chosen != "")
+            $directory = $chosen;
+    }
+    if ($directory == "")
+        catchQuiet($directory = `workspace -query -rootDirectory`);
+    hyperShadePanelRefreshRootDirectoryBrowseField($directory, "folder");
+}
+
+global proc hyperShadePanelDiskTabPopupMenu(string $panel, string $editor, string $popupMenu)
+{
+    hspMenuClear($popupMenu);
+    hspItem($popupMenu, "Refresh", "hyperShadePanelMenuCommand \"" + $panel + "\" \"hyperShadePanelRefreshMenu\"");
+    hspItem($popupMenu, "Set Root Directory...", "hyperShadePanelRootDirectoryBrowse");
+    hspItem($popupMenu, "Add Bookmark", "hyperShadePanelAddBookmark");
+    hspDivider($popupMenu);
+    hspItem($popupMenu, "Frame All", "hyperShadePanelFrameAll \"" + $panel + "\"");
+    hspItem($popupMenu, "Frame Selected", "hyperShadePanelFrameSelected \"" + $panel + "\"");
+}
+
+global proc hyperShadePanelSceneAndGraphTabPopupMenu(string $panel, string $hypershade, string $popupMenuName)
+{
+    hspMenuClear($popupMenuName);
+    hspItem($popupMenuName, "Frame All", "hyperShadePanelFrameAll \"" + $panel + "\"");
+    hspItem($popupMenuName, "Frame Selected", "hyperShadePanelFrameSelected \"" + $panel + "\"");
+    hspItem($popupMenuName, "Graph Selected", "hyperShadePanelGraphCommand \"" + $panel + "\" \"graphSelection\"");
+    hspDivider($popupMenuName);
+    hspItem($popupMenuName, "Select All", "hyperShadePanelGraphCommand \"" + $panel + "\" \"selectAll\"");
+    hspItem($popupMenuName, "Delete Selected", "hyperShadePanelGraphCommand \"" + $panel + "\" \"deleteSelected\"");
+    hspDivider($popupMenuName);
+    hspItem($popupMenuName, "Create Node...", "hyperShadePanelCreate \"utility\" \"\"");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Create and graph
+
+global proc string hyperShadePanelCreate(string $as, string $type)
+{
+    string $panel = hspPanel();
+    if ($type == "")
+        $type = "lambert";
+    string $flag = "-asShader";
+    if ($as == "texture")
+        $flag = "-asTexture";
+    else if ($as == "utility")
+        $flag = "-asUtility";
+    else if ($as == "light")
+        $flag = "-asLight";
+    else if ($as == "rendering")
+        $flag = "-asRendering";
+    string $base = $type;
+    int $number = 1;
+    string $name = $base;
+    while (`objExists $name`) {
+        $name = $base + $number;
+        $number++;
+    }
+    string $made = "";
+    if (hspHas("shadingNode")) {
+        string $result[];
+        catchQuiet($result = `eval ("shadingNode " + $flag + " " + $type + " -name \"" + $name + "\"")`);
+        if (size($result) > 0)
+            $made = $result[0];
+    }
+    if ($made == "") {
+        catchQuiet($made = `createNode $type -n $name`);
+    }
+    if ($made != "") {
+        hspSetActiveNode($panel, $made);
+        hyperShadeRefreshActiveNode();
+        hspRefreshBrowser($panel);
+        hspSet($panel, "lastCreated", $made);
+    }
+    return $made;
+}
+
+global proc hyperShadePanelFrameAll(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    hspNedEdit($panel, "frameAll", "");
+}
+
+global proc hyperShadePanelFrameSelected(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    hspNedEdit($panel, "frameSelected", "");
+}
+
+global proc hyperShadePanelGraphCommand(string $panel, string $command)
+{
+    if ($command == "frameAll") {
+        hyperShadePanelFrameAll($panel);
+        return;
+    }
+    if ($command == "frameSelected") {
+        hyperShadePanelFrameSelected($panel);
+        return;
+    }
+    if ($command == "selectAll") {
+        hspNedEdit($panel, "selectAll", "");
+        return;
+    }
+    if ($command == "deleteSelected") {
+        hspNedEdit($panel, "deleteSelected", "");
+        return;
+    }
+    if ($command == "graphSelection") {
+        hspNedEdit($panel, "graphSelection", "");
+        return;
+    }
+    if (`gmatch $command "-*"`)
+        hspNedEdit($panel, `substring $command 2 (size($command))`, "");
+    else
+        catchQuiet(eval($command));
+}
+
+global proc hyperShadePanelGraphNodeNetwork(string $panel, string $hypershade, string $node)
+{
+    if ($node == "")
+        $node = hspActiveNode($panel);
+    if ($node == "" || !`objExists $node`)
+        return;
+    string $up[];
+    string $down[];
+    catchQuiet($up = `hyperShade -listUpstreamNodes $node`);
+    catchQuiet($down = `hyperShade -listDownstreamNodes $node`);
+    string $nodes[] = { $node };
+    for ($each in $up)
+        if (!stringArrayContains($each, $nodes))
+            $nodes[size($nodes)] = $each;
+    for ($each in $down)
+        if (!stringArrayContains($each, $nodes))
+            $nodes[size($nodes)] = $each;
+    select -replace $nodes;
+    hspNedEdit($panel, "graphSelection", "");
+}
+
+global proc int hyperShadePanelKeyPressCmd(string $ned, string $key)
+{
+    string $panel = hspPanel();
+    if ($key == "f" || $key == "F")
+        hyperShadePanelFrameSelected($panel);
+    else if ($key == "a" || $key == "A")
+        hyperShadePanelFrameAll($panel);
+    else if ($key == "Delete" || $key == "BackSpace")
+        hspNedEdit($panel, "deleteSelected", "");
+    else if ($key == "Escape")
+        select -cl;
+    else
+        return 0;
+    hspSet($panel, "lastKey", $key);
+    return 1;
+}
+
+global proc int hyperShadePanelKeyReleaseCmd(string $ned, string $key)
+{
+    hspSet(hspPanel(), "lastKeyReleased", $key);
+    return 0;
+}
+
+global proc hyperShadePanelMenuCommand(string $panel, string $command)
+{
+    if ($command == "hyperShadePanelRefreshMenu") {
+        hspRefreshBrowser($panel);
+        hspRefreshProperty($panel);
+        return;
+    }
+    if ($command == "hyperShadePanelDeleteTab") {
+        string $tabText = hspTabs($panel);
+    string $tabs[];
+    tokenize $tabText "|" $tabs;
+        int $index = hspGetInt($panel, "activeTab", 0);
+        string $kept[];
+        int $at = 0;
+        for ($tab in $tabs) {
+            if ($at != $index)
+                $kept[size($kept)] = $tab;
+            $at++;
+        }
+        hspSetTabs($panel, stringArrayToString($kept, "|"));
+        return;
+    }
+    catchQuiet(eval($command));
+    hspRefreshBrowser($panel);
+}
+
+global proc hypershadeBuildNEMenus(string $ned)
+{
+    string $menu = $ned + "Menu";
+    hspMenuClear($menu);
+    string $panel = hspPanel();
+    hspItem($menu, "Frame All", "hyperShadePanelFrameAll \"" + $panel + "\"");
+    hspItem($menu, "Frame Selected", "hyperShadePanelFrameSelected \"" + $panel + "\"");
+    hspDivider($menu);
+    hspItem($menu, "Graph Selected", "hyperShadePanelGraphCommand \"" + $panel + "\" \"graphSelection\"");
+    hspItem($menu, "Select All", "hyperShadePanelGraphCommand \"" + $panel + "\" \"selectAll\"");
+    hspItem($menu, "Delete Selected", "hyperShadePanelGraphCommand \"" + $panel + "\" \"deleteSelected\"");
+}
+
+global proc hypershadeNodeEdTabChanged(string $ned)
+{
+    hspSet(hspPanel(), "currentNed", $ned);
+    shaderBallRendererMenuUpdate();
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Filters
+
+global proc addFilter(string $panel, string $tab, string $implicit)
+{
+    string $filters = hspGet($panel, "filters_" + $tab, "");
+    if ($filters != "")
+        $filters += "|";
+    $filters += $implicit;
+    hspSet($panel, "filters_" + $tab, $filters);
+    hspSet($panel, "filter", $implicit);
+    hspRefreshBrowser($panel);
+}
+
+global proc showFilter(string $panel, string $tab, string $implicit)
+{
+    hspSet($panel, "filterVisible", 1);
+    hspSet($panel, "filterTab", $tab);
+    hspSet($panel, "filter", $implicit);
+    if (`control -exists ($panel + "FilterField")`) {
+        catchQuiet(`control -edit -enable true ($panel + "FilterField")`);
+        catchQuiet(`textField -edit -text $implicit ($panel + "FilterField")`);
+    }
+    hspRefreshBrowser($panel);
+}
+
+global proc showCurrentFilterBoxAndButton(string $panel, string $tab)
+{
+    hspSet($panel, "filterVisible", 1);
+    hspSet($panel, "filterTab", $tab);
+    if (`control -exists ($panel + "FilterField")`)
+        catchQuiet(`control -edit -enable true ($panel + "FilterField")`);
+    if (`control -exists ($panel + "FilterButton")`)
+        catchQuiet(`control -edit -enable true ($panel + "FilterButton")`);
+}
+
+global proc dimCurrentFilterBoxAndButton()
+{
+    string $panel = hspPanel();
+    hspSet($panel, "filterVisible", 0);
+    if (`control -exists ($panel + "FilterField")`)
+        catchQuiet(`control -edit -enable false ($panel + "FilterField")`);
+    if (`control -exists ($panel + "FilterButton")`)
+        catchQuiet(`control -edit -enable false ($panel + "FilterButton")`);
+}
+
+global proc hypershadeNEToggleFilterUI(int $arg)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "filterUI", $arg);
+    if ($arg)
+        showCurrentFilterBoxAndButton($panel, hspActiveTab($panel));
+    else
+        dimCurrentFilterBoxAndButton();
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Display toggles and callbacks
+
+global proc hyperShadeToggleGridButtons(int $arg)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "grid", $arg);
+    hspNedEdit($panel, "gridVisibility", ($arg != 0) ? "true" : "false");
+}
+
+global proc hyperShadeToggleLayoutButtons(int $arg)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "layout", $arg);
+    hspNedEdit($panel, "layout", ($arg != 0) ? "true" : "false");
+}
+
+global proc hyperShadeToggleLODButtons(int $arg)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "lod", $arg);
+    hspNedEdit($panel, "showShapes", ($arg != 0) ? "true" : "false");
+}
+
+global proc hyperShadeToggleRegraphButtons(int $arg)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "regraph", $arg);
+    if ($arg) {
+        hspNedEdit($panel, "graphSelection", "");
+        hyperShadeRefreshActiveNode();
+    }
+}
+
+global proc hyperShadeToggleSceneTabFilter(int $arg)
+{
+    hypershadeNEToggleFilterUI($arg);
+}
+
+global proc hyperShadeToggleSwatchIcons(int $arg)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "swatchIcons", $arg);
+    hspNedEdit($panel, "nodeViewMode", ($arg != 0) ? "1" : "0");
+    hspRefreshBrowser($panel);
+}
+
+global proc hyperShadeToggleSwatchPauseButton(int $arg)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "swatchPause", $arg);
+    refreshPauseButtonCmd($arg);
+}
+
+global proc hyperShadeToggleSwatchSizeIcons(int $arg)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "swatchSize", $arg);
+    hspNedEdit($panel, "nodeSwatchSize", ($arg != 0) ? "1" : "0");
+    hspRefreshBrowser($panel);
+}
+
+global proc hyperShadeToggleSwatchSortIcons(int $arg)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "swatchSort", $arg);
+    hspRefreshBrowser($panel);
+}
+
+global proc hyperShadeToggleCM(int $arg, string $formLayout1, string $formLayout2, string $formLayout3)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "colorManagement", $arg);
+    string $forms[] = { $formLayout1, $formLayout2, $formLayout3 };
+    for ($form in $forms) {
+        if ($form != "" && `control -exists $form`)
+            catchQuiet(`control -edit -visible ($arg != 0) $form`);
+    }
+    hypershadeUpdateColorManagement();
+}
+
+global proc hyperShadeToggleMaterialViewerOptions(int $arg, string $shaderBallRendererMenu, string $geomMenu, string $envMenu, string $resetButton, string $pauseButton)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "viewerOptions", $arg);
+    global string $gShaderBallRendererMenu;
+    global string $gShaderBallGeometryMenu;
+    global string $gShaderBallEnvironmentMenu;
+    $gShaderBallRendererMenu = $shaderBallRendererMenu;
+    $gShaderBallGeometryMenu = $geomMenu;
+    $gShaderBallEnvironmentMenu = $envMenu;
+    string $controls[] = { $shaderBallRendererMenu, $geomMenu, $envMenu, $resetButton, $pauseButton };
+    for ($control in $controls) {
+        if ($control != "" && `control -exists $control`)
+            catchQuiet(`control -edit -enable ($arg != 0) $control`);
+    }
+    shaderBallRendererMenuUpdate();
+    shaderballGeometryUpdate(hspGetInt($panel, "geometry", 0));
+}
+
+global proc hyperShadeSetMergeConnectionsCallback(string $itemName, string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    int $on = hspToggle($panel, "mergeConnections");
+    hspSetInt($panel, "mergeConnections", $on);
+}
+
+global proc hyperShadeSetOpaqueContainersCallback(string $itemName, string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    int $on = hspToggle($panel, "opaqueContainers");
+    hspSetInt($panel, "opaqueContainers", $on);
+}
+
+global proc hyperShadeSetShowRelationshipsCallback(string $itemName, string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    int $on = hspToggle($panel, "relationships");
+    hspSetInt($panel, "relationships", $on);
+}
+
+global proc hyperShadeToggleSwatchPauseButtonOnly(int $arg)
+{
+    hyperShadeToggleSwatchPauseButton($arg);
+}
+
+global proc refreshPauseButtonCmd(int $state)
+{
+    string $panel = hspPanel();
+    hspSetInt($panel, "swatchPause", $state);
+    if (`control -exists ($panel + "PauseButton")`) {
+        string $label = $state ? "Play" : "Pause";
+        catchQuiet(`button -edit -label $label ($panel + "PauseButton")`);
+    }
+}
+
+global proc toggleShaderBallPauseButton()
+{
+    string $panel = hspPanel();
+    int $state = 1 - hspGetInt($panel, "swatchPause", 0);
+    refreshPauseButtonCmd($state);
+}
+
+global proc hyperShadePanelPauseButtonCommand(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    int $state = 1 - hspGetInt($panel, "swatchPause", 0);
+    refreshPauseButtonCmd($state);
+    hspSetInt($panel, "swatchPause", $state);
+}
+
+global proc refreshHyperShadeAfterIconSizeChange(string $iconSizeName)
+{
+    string $panel = hspPanel();
+    hspSet($panel, "iconSize", $iconSizeName);
+    hspRefreshBrowser($panel);
+    hspRefreshProperty($panel);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Property editor and selection
+
+global proc hyperShadePropertyPanelActiveNodeCallback(string $node)
+{
+    string $panel = hspPanel();
+    hspSetActiveNode($panel, $node);
+    hspRefreshProperty($panel);
+}
+
+global proc string[] hyperShadePropertyPanelSelectionCallback()
+{
+    string $selected[];
+    catchQuiet($selected = `ls -sl`);
+    return $selected;
+}
+
+global proc hyperShadeRefreshActiveNode()
+{
+    string $panel = hspPanel();
+    hspRefreshBrowser($panel);
+    hspRefreshProperty($panel);
+    hspRefreshSource($panel);
+}
+
+global proc hyperShadeSelectionChangedCallback()
+{
+    hyperShadeRefreshActiveNode();
+}
+
+global proc hyperShadeNodeDeletedCallback(string $node)
+{
+    string $panel = hspPanel();
+    if (hspGet($panel, "activeNode", "") == $node)
+        hspSetActiveNode($panel, "");
+    hyperShadeRefreshActiveNode();
+}
+
+global proc hyperShadeNodeNameChangedCallback(string $newName, string $oldName)
+{
+    string $panel = hspPanel();
+    if (hspGet($panel, "activeNode", "") == $oldName)
+        hspSetActiveNode($panel, $newName);
+    hyperShadeRefreshActiveNode();
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Plug-ins, source views and lookdev
+
+global proc hyperShadePanelLoadPluginCallback(string $panel, string $pluginName)
+{
+    hspSet($panel, "lastPlugin", $pluginName);
+    hspSetInt($panel, "pluginLoaded", 1);
+    shaderBallRendererMenuUpdate();
+    hspRefreshBrowser($panel);
+}
+
+global proc hyperShadePanelUnloadPluginCallback(string $panel, string $pluginName)
+{
+    hspSet($panel, "lastPlugin", $pluginName);
+    hspSetInt($panel, "pluginLoaded", 0);
+    shaderBallRendererMenuUpdate();
+    hspRefreshBrowser($panel);
+}
+
+global proc hypershadeUpdateShaderSourceView(string $selNode)
+{
+    string $panel = hspPanel();
+    if ($selNode == "")
+        $selNode = hspActiveNode($panel);
+    string $body = "";
+    if ($selNode != "" && `objExists $selNode`) {
+        $body = "// " + $selNode + " (" + `nodeType $selNode` + ")\n";
+        string $attrs[];
+        catchQuiet($attrs = `listAttr $selNode`);
+        for ($attr in $attrs)
+            $body += $attr + ";\n";
+    }
+    hspSet($panel, "sourceText", $body);
+    hspSet($panel, "sourceNode", $selNode);
+    if (`control -exists ($panel + "SourceText")`)
+        catchQuiet(`scrollField -edit -text $body ($panel + "SourceText")`);
+}
+
+global proc hypershadeUpdateFragmentSourceName()
+{
+    string $panel = hspPanel();
+    string $panelName = hspGet($panel, "fragmentName", "");
+    hspSet($panel, "fragmentName", $panelName);
+}
+
+global proc hypershadeUpdateFragmentSourceView()
+{
+    string $panel = hspPanel();
+    string $body = hspGet($panel, "fragmentSource", "// no fragment source");
+    if (`control -exists ($panel + "FragmentSourceText")`)
+        catchQuiet(`scrollField -edit -text $body ($panel + "FragmentSourceText")`);
+}
+
+global proc hypershadeUpdateColorManagement()
+{
+    string $panel = hspPanel();
+    int $on = hspGetInt($panel, "colorManagement", 1);
+    string $view = hspGet($panel, "colorView", "");
+    if ($view == "")
+        catchQuiet($view = `colorManagementPrefs -query -viewTransformName`);
+    hspSet($panel, "colorView", $view);
+    if (`control -exists ($panel + "ColorManagementText")`)
+        catchQuiet(`text -edit -label ("Color management: " + ($on ? "on" : "off") + " " + $view) ($panel + "ColorManagementText")`);
+}
+
+global proc hypershadeUpdateLookdevSelection(string $results[])
+{
+    string $panel = hspPanel();
+    hspSet($panel, "lookdevSelection", stringArrayToString($results, "|"));
+    if (`control -exists ($panel + "LookdevList")`) {
+        textScrollList -edit -removeAll ($panel + "LookdevList");
+        for ($result in $results)
+            textScrollList -edit -append $result ($panel + "LookdevList");
+    }
+}
+
+global proc lookdevNodeTypes(string $typesIn[])
+{
+    string $knownText = hspClassTypes("Materials") + " " + hspClassTypes("Textures") + " " + hspClassTypes("Lights");
+    string $known[];
+    tokenize $knownText $known;
+    string $types[];
+    for ($type in $typesIn) {
+        if (stringArrayContains($type, $known) || `gmatch $type "*Light"` || `gmatch $type "*light"`
+            || $type == "environment" || $type == "shader" || `gmatch $type "*Shader"`
+            || `gmatch $type "*Texture"` || `gmatch $type "*Material"`)
+            $types[size($types)] = $type;
+    }
+    return $types;
+}
+
+global proc getLookdevNodes(string $node)
+{
+    string $nodes[];
+    if ($node == "" || !`objExists $node`)
+        return $nodes;
+    string $related[];
+    catchQuiet($related = `hyperShade -listUpstreamNodes $node`);
+    string $down[];
+    catchQuiet($down = `hyperShade -listDownstreamNodes $node`);
+    for ($each in $related)
+        $nodes[size($nodes)] = $each;
+    for ($each in $down)
+        if (!stringArrayContains($each, $nodes))
+            $nodes[size($nodes)] = $each;
+    string $connections[];
+    catchQuiet($connections = `listConnections -source true -destination true $node`);
+    for ($each in $connections)
+        if (!stringArrayContains($each, $nodes))
+            $nodes[size($nodes)] = $each;
+    string $kept[];
+    for ($each in $nodes) {
+        string $type = "";
+        catchQuiet($type = `nodeType $each`);
+        string $types[] = { $type };
+        if (size(lookdevNodeTypes($types)) > 0)
+            $kept[size($kept)] = $each;
+    }
+    return $kept;
+}
+
+global proc hyperShadeEditTexture(string $node)
+{
+    string $panel = hspPanel();
+    if ($node == "")
+        $node = hspActiveNode($panel);
+    if ($node == "" || !`objExists $node`)
+        return;
+    select -replace $node;
+    hspSet($panel, "editedTexture", $node);
+    if (hspHas("TextureViewWindow"))
+        catchQuiet(`TextureViewWindow`);
+    else if (hspHas("textureWindow"))
+        catchQuiet(`textureWindow`);
+    hypershadeUpdateShaderSourceView($node);
+}
+
+global proc EditTexture()
+{
+    hyperShadeEditTexture("");
+}
+
+global proc hyperShadePanelAddBookmark()
+{
+    string $panel = hspPanel();
+    string $node = hspActiveNode($panel);
+    if ($node == "" || !`objExists $node`)
+        return;
+    string $bookmarks = hspGet($panel, "bookmarks", "");
+    string $items[];
+    if ($bookmarks != "")
+        tokenize $bookmarks "|" $items;
+    if (!stringArrayContains($node, $items)) {
+        $items[size($items)] = $node;
+        hspSet($panel, "bookmarks", stringArrayToString($items, "|"));
+    }
+}
+
+global proc hyperShadePanelRemoveBookmark()
+{
+    string $panel = hspPanel();
+    string $node = hspActiveNode($panel);
+    string $bookmarks = hspGet($panel, "bookmarks", "");
+    string $items[];
+    if ($bookmarks != "")
+        tokenize $bookmarks "|" $items;
+    string $kept[];
+    for ($item in $items) {
+        if ($item != $node)
+            $kept[size($kept)] = $item;
+    }
+    hspSet($panel, "bookmarks", stringArrayToString($kept, "|"));
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Shader ball environments and menus
+
+global proc string[] shaderballGetEnvironments()
+{
+    string $text = "Studio|Outdoor|Indoor";
+    if (`optionVar -exists shaderBallEnvironments`)
+        $text = `optionVar -query shaderBallEnvironments`;
+    string $envs[];
+    if ($text != "")
+        tokenize $text "|" $envs;
+    return $envs;
+}
+
+global proc shaderBallEnvironmentMenuUpdate(string $optionMenu)
+{
+    if ($optionMenu == "" || !`optionMenu -exists $optionMenu`)
+        return;
+    string $envs[] = shaderballGetEnvironments();
+    catchQuiet(`optionMenu -edit -deleteAllItems $optionMenu`);
+    catchQuiet(`optionMenu -edit -itemListLong $envs $optionMenu`);
+    string $current = "Studio";
+    if (`optionVar -exists shaderBallEnvironment`)
+        $current = `optionVar -query shaderBallEnvironment`;
+    catchQuiet(`optionMenu -edit -value $current $optionMenu`);
+}
+
+global proc shaderballEnvironmentUpdateEditor(string $scrollList, string $imageField)
+{
+    string $envs[] = shaderballGetEnvironments();
+    if ($scrollList != "" && `control -exists $scrollList`) {
+        textScrollList -edit -removeAll $scrollList;
+        for ($env in $envs)
+            textScrollList -edit -append $env $scrollList;
+    }
+    string $current = "Studio";
+    if (`optionVar -exists shaderBallEnvironment`)
+        $current = `optionVar -query shaderBallEnvironment`;
+    string $file = "";
+    if (`optionVar -exists ("shaderBallEnvironmentFile_" + $current)`)
+        $file = `optionVar -query ("shaderBallEnvironmentFile_" + $current)`;
+    if ($imageField != "" && `control -exists $imageField`)
+        catchQuiet(`textField -edit -text $file $imageField`);
+    if ($scrollList != "" && `control -exists $scrollList`)
+        catchQuiet(`textScrollList -edit -selectItem $current $scrollList`);
+}
+
+global proc shaderballEnvironmentSelectCB(string $scrollList, string $imageField)
+{
+    string $selected[];
+    if ($scrollList != "" && `control -exists $scrollList`)
+        catchQuiet($selected = `textScrollList -query -selectItem $scrollList`);
+    if (size($selected) > 0) {
+        optionVar -stringValue shaderBallEnvironment $selected[0];
+        optionVar -stringValue shaderBallEnvironmentEditing $selected[0];
+    }
+    shaderballEnvironmentUpdateEditor($scrollList, $imageField);
+}
+
+global proc shaderballEnvironmentNewCB(string $scrollList, string $imageField)
+{
+    string $envs[] = shaderballGetEnvironments();
+    string $name = "Environment" + (size($envs) + 1);
+    $envs[size($envs)] = $name;
+    optionVar -stringValue shaderBallEnvironments (stringArrayToString($envs, "|"));
+    optionVar -stringValue shaderBallEnvironment $name;
+    shaderballEnvironmentUpdateEditor($scrollList, $imageField);
+    shaderBallEnvironmentMenuUpdate("");
+}
+
+global proc shaderballEnvironmentDeleteCB(string $scrollList, string $imageField)
+{
+    string $selected[];
+    if ($scrollList != "" && `control -exists $scrollList`)
+        catchQuiet($selected = `textScrollList -query -selectItem $scrollList`);
+    if (size($selected) == 0)
+        return;
+    string $envs[] = shaderballGetEnvironments();
+    string $kept[];
+    for ($env in $envs) {
+        if ($env != $selected[0])
+            $kept[size($kept)] = $env;
+    }
+    optionVar -stringValue shaderBallEnvironments (stringArrayToString($kept, "|"));
+    if (size($kept) > 0)
+        optionVar -stringValue shaderBallEnvironment $kept[0];
+    shaderballEnvironmentUpdateEditor($scrollList, $imageField);
+    shaderBallEnvironmentMenuUpdate("");
+}
+
+global proc shaderballEnvironmentSetFileCB(string $scrollList, string $imageField)
+{
+    string $current = "Studio";
+    if (`optionVar -exists shaderBallEnvironment`)
+        $current = `optionVar -query shaderBallEnvironment`;
+    string $file = "";
+    if ($imageField != "" && `control -exists $imageField`)
+        catchQuiet($file = `textField -query -text $imageField`);
+    optionVar -stringValue ("shaderBallEnvironmentFile_" + $current) $file;
+}
+
+global proc shaderballEnvironmentSaveCB(string $scrollList, string $imageField)
+{
+    shaderballEnvironmentSetFileCB($scrollList, $imageField);
+    optionVar -stringValue shaderBallEnvironmentSaved "1";
+}
+
+global proc shaderballEnvironmentSaveCloseCB(string $optionMenu)
+{
+    optionVar -stringValue shaderBallEnvironmentSaved "1";
+    shaderBallEnvironmentMenuUpdate($optionMenu);
+    hspDeleteWindow("shaderBallEnvironmentEditor");
+}
+
+global proc shaderballEnvironmentCancelCB()
+{
+    hspDeleteWindow("shaderBallEnvironmentEditor");
+}
+
+global proc shaderballEnvironmentMenuChanged(string $optionMenu)
+{
+    if ($optionMenu != "" && `optionMenu -exists $optionMenu`) {
+        string $value = "";
+        catchQuiet($value = `optionMenu -query -value $optionMenu`);
+        if ($value != "")
+            optionVar -stringValue shaderBallEnvironment $value;
+    }
+    shaderballEnvironmentUpdateEditor("shaderBallEnvironmentList", "shaderBallEnvironmentImageField");
+}
+
+global proc shaderballEnvironmentShowEditor(string $optionMenu)
+{
+    string $win = "shaderBallEnvironmentEditor";
+    if (!`window -exists $win`) {
+        window -title "Shader Ball Environments" -widthHeight 460 320 $win;
+        columnLayout;
+        textScrollList -height 150 shaderBallEnvironmentList;
+        textField -text "" shaderBallEnvironmentImageField;
+        rowColumnLayout -numberOfColumns 4;
+        button -label "New" -command "shaderballEnvironmentNewCB shaderBallEnvironmentList shaderBallEnvironmentImageField";
+        button -label "Delete" -command "shaderballEnvironmentDeleteCB shaderBallEnvironmentList shaderBallEnvironmentImageField";
+        button -label "Set File" -command "shaderballEnvironmentSetFileCB shaderBallEnvironmentList shaderBallEnvironmentImageField";
+        button -label "Save" -command "shaderballEnvironmentSaveCB shaderBallEnvironmentList shaderBallEnvironmentImageField";
+        setParent ..;
+        rowColumnLayout -numberOfColumns 2;
+        button -label "Save and Close" -command "shaderballEnvironmentSaveCloseCB \"" + $optionMenu + "\"";
+        button -label "Cancel" -command "shaderballEnvironmentCancelCB";
+        setParent ..;
+        showWindow $win;
+        catchQuiet(`textScrollList -edit -changeCommand ("shaderballEnvironmentSelectCB shaderBallEnvironmentList shaderBallEnvironmentImageField") shaderBallEnvironmentList`);
+    } else {
+        hspShowWindow($win);
+    }
+    shaderballEnvironmentUpdateEditor("shaderBallEnvironmentList", "shaderBallEnvironmentImageField");
+    shaderBallEnvironmentMenuUpdate($optionMenu);
+}
+
+global proc string shaderballGeometryMenuChanged(string $optionMenu)
+{
+    string $value = "Sphere";
+    if ($optionMenu != "" && `optionMenu -exists $optionMenu`) {
+        string $chosen = "";
+        catchQuiet($chosen = `optionMenu -query -value $optionMenu`);
+        if ($chosen != "")
+            $value = $chosen;
+    }
+    optionVar -stringValue shaderBallGeometry $value;
+    shaderballGeometryUpdate(0);
+    return $value;
+}
+
+global proc shaderballGeometryUpdate(int $sel)
+{
+    optionVar -intValue shaderBallGeometryIndex $sel;
+    string $panel = hspPanel();
+    if (`control -exists ($panel + "ViewerState")`)
+        catchQuiet(`text -edit -label ("Geometry: " + hspGet($panel, "geometryName", "Sphere")) ($panel + "ViewerState")`);
+}
+
+global proc shaderballRendererMenuChanged(string $optionMenu)
+{
+    string $value = "Viewport 2.0";
+    if ($optionMenu != "" && `optionMenu -exists $optionMenu`) {
+        string $chosen = "";
+        catchQuiet($chosen = `optionMenu -query -value $optionMenu`);
+        if ($chosen != "")
+            $value = $chosen;
+    }
+    optionVar -stringValue shaderBallRenderer $value;
+    return $value;
+}
+
+global proc shaderBallRendererMenuUpdate()
+{
+    global string $gShaderBallRendererMenu;
+    string $menu = $gShaderBallRendererMenu;
+    if ($menu == "") {
+        string $panel = hspPanel();
+        if (`optionMenu -exists ($panel + "ShaderBallRendererMenu")`)
+            $menu = $panel + "ShaderBallRendererMenu";
+    }
+    string $renderers[] = { "Viewport 2.0" };
+    string $registered[];
+    catchQuiet($registered = `renderer -query -namesOfAvailableRenderers`);
+    for ($renderer in $registered)
+        if (!stringArrayContains($renderer, $renderers))
+            $renderers[size($renderers)] = $renderer;
+    if ($menu != "" && `optionMenu -exists $menu`) {
+        catchQuiet(`optionMenu -edit -deleteAllItems $menu`);
+        catchQuiet(`optionMenu -edit -itemListLong $renderers $menu`);
+        string $current = "Viewport 2.0";
+        if (`optionVar -exists shaderBallRenderer`)
+            $current = `optionVar -query shaderBallRenderer`;
+        catchQuiet(`optionMenu -edit -value $current $menu`);
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Detached windows
+
+proc string hspOpenWindow(string $panel, int $floating, string $kind, string $title, string $command)
+{
+    string $win = $panel + $kind + "Window";
+    if ($command != "" && hspHas($command)) {
+        catchQuiet(eval($command));
+        optionVar -intValue ("hyperShadeOpened" + $kind) 1;
+        if ($floating)
+            optionVar -intValue ("hyperShadeFloating" + $kind) 1;
+        return $win;
+    }
+    if (!`window -exists $win`) {
+        window -title $title -widthHeight 520 400 $win;
+        columnLayout;
+        text -label ($title + " for " + $panel) ($win + "Label");
+        if ($kind == "SpreadSheet" && hspHas("spreadSheetEditor")) {
+            catchQuiet(`spreadSheetEditor ($win + "SpreadSheet")`);
+        } else if ($kind == "ShaderSource" || $kind == "FragmentSource") {
+            scrollField -height 300 ($win + "Text");
+        } else if ($kind == "ModelEditor" && hspHas("modelPanel")) {
+            catchQuiet(`modelPanel ($win + "ModelPanel")`);
+        } else {
+            textScrollList -height 220 ($win + "List");
+        }
+        setParent ..;
+        showWindow $win;
+    } else {
+        hspShowWindow($win);
+    }
+    if ($kind == "ShaderSource")
+        hypershadeUpdateShaderSourceView("");
+    else if ($kind == "FragmentSource")
+        hypershadeUpdateFragmentSourceView();
+    optionVar -intValue ("hyperShadeOpened" + $kind) 1;
+    if ($floating)
+        optionVar -intValue ("hyperShadeFloating" + $kind) 1;
+    return $win;
+}
+
+global proc hypershadeOpenBinsWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "Bins", "Hypershade Bins", "HypershadeWindow");
+}
+
+global proc hypershadeOpenBrowserWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "Browser", "Hypershade Browser", "HypershadeWindow");
+}
+
+global proc hypershadeOpenCreateWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "Create", "Create Render Node", "HypershadeWindow");
+}
+
+global proc hypershadeOpenFragmentSourceWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "FragmentSource", "Fragment Source", "");
+}
+
+global proc hypershadeOpenGraphEditorWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "GraphEditor", "Node Editor", "NodeEditorWindow");
+}
+
+global proc hypershadeOpenMaterialViewerWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "MaterialViewer", "Material Viewer", "HypershadeWindow");
+}
+
+global proc hypershadeOpenModelEditorWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "ModelEditor", "Model Editor", "");
+}
+
+global proc hypershadeOpenOutlinerWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "Outliner", "Outliner", "OutlinerWindow");
+}
+
+global proc hypershadeOpenPropertyEditorWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "PropertyEditor", "Property Editor", "HypershadeWindow");
+}
+
+global proc hypershadeOpenRenderViewWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "RenderView", "Render View", "RenderViewWindow");
+}
+
+global proc hypershadeOpenShaderSourceWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "ShaderSource", "Shader Source", "");
+}
+
+global proc hypershadeOpenSpreadSheetWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "SpreadSheet", "Spreadsheet", "");
+}
+
+global proc hypershadeOpenUVEditorWindow(string $panel, int $floating)
+{
+    hspOpenWindow($panel, $floating, "UVEditor", "UV Editor", "TextureViewWindow");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// State and sizes
+
+global proc string saveStateHyperShadePanel(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    string $state = "tabs=" + hspTabs($panel) + ";active=" + hspGetInt($panel, "activeTab", 0)
+        + ";browser=" + hspGet($panel, "browserType", "Materials")
+        + ";root=" + hspGet($panel, "root", "")
+        + ";grid=" + hspGetInt($panel, "grid", 0)
+        + ";swatch=" + hspGetInt($panel, "swatchIcons", 1);
+    optionVar -stringValue (hspKey($panel, "state")) $state;
+    return $state;
+}
+
+global proc saveHyperShadePaneSizes(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    hspSet($panel, "sizeBrowser", "220");
+    hspSet($panel, "sizeWorkArea", "300");
+    hspSet($panel, "sizeProperty", "180");
+}
+
+global proc setHyperShadePaneSizes(string $panel, string $workAreaPane)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    if ($workAreaPane != "" && `control -exists $workAreaPane`)
+        catchQuiet(`control -edit -height (hspGetInt($panel, "sizeWorkArea", 300)) $workAreaPane`);
+    saveHyperShadePaneSizes($panel);
+}
+
+global proc updateHyperShadePanelState()
+{
+    string $panel = hspPanel();
+    hspRefreshBrowser($panel);
+    hspRefreshProperty($panel);
+    hspRefreshSource($panel);
+    shaderBallRendererMenuUpdate();
+    saveStateHyperShadePanel($panel);
+}
+
+global proc hyperShadePanelShapeDisplay()
+{
+    string $panel = hspPanel();
+    hspNedEdit($panel, "showShapes", "true");
+    hspSetInt($panel, "shapeDisplay", 1);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Small forms
+
+global proc string hyperShadeBinUIForm(string $panel)
+{
+    string $form = $panel + "BinForm";
+    if (!`formLayout -exists $form`) {
+        formLayout $form;
+        columnLayout ($panel + "BinContents");
+        textScrollList -height 120 ($panel + "BinList");
+        setParent ..;
+        setParent ..;
+    }
+    return $form;
+}
+
+global proc string hyperShadeCreateAndOrganizeFormName()
+{
+    string $form = "hyperShadeCreateAndOrganizeForm";
+    if (!`formLayout -exists $form`)
+        formLayout $form;
+    return $form;
+}
+
+global proc string hyperShadeCreateBarForm(string $panel)
+{
+    string $form = $panel + "CreateBarForm";
+    if (!`formLayout -exists $form`) {
+        formLayout $form;
+        rowColumnLayout -numberOfColumns 3;
+        button -label "Material" -command ("hyperShadePanelCreate \"material\" \"lambert\"");
+        button -label "Texture" -command ("hyperShadePanelCreate \"texture\" \"file\"");
+        button -label "Utility" -command ("hyperShadePanelCreate \"utility\" \"multiplyDivide\"");
+        setParent ..;
+        setParent ..;
+    }
+    return $form;
+}
+
+global proc hyperShadePanelRebuildCreateBarUI(string $panel)
+{
+    if ($panel == "")
+        $panel = hspPanel();
+    hspSetInt($panel, "createBarBuilt", 1);
+    if (`control -exists ($panel + "CreateBarLabel")`)
+        catchQuiet(`text -edit -label ("New " + hspGet($panel, "browserType", "Materials")) ($panel + "CreateBarLabel")`);
+    hspFillBrowserMenu($panel);
+}
+
+global proc hyperShadePanelRefreshCreateNewTabWindowOnly()
+{
+    hyperShadePanelRefreshCreateNewTabWindow();
+}
