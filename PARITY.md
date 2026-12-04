@@ -6160,3 +6160,8 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: RenShadersMenu (2 procedures): the Render Settings Shaders menu with material assignment, baking, transfer
+  map, light-linking and shadow-selection entries, and its selection-driven refresh. The menu is script UI; entries use
+  the host's shader and light-link commands where present and warn otherwise. Tests are
+  `crates/aztek_host/tests/procs_ren_shaders_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/ren_shaders_menu.mel`. Unchecked against the reference.

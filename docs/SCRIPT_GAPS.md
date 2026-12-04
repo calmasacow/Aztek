@@ -468,3 +468,4 @@ the script uses it.
 - UVToolkitPanel: uvTkPanelSeparatorMoved: the host has no scriptable panel separator; the moved state is kept in an optionVar
 - UVToolkitPanel: UVToolkitBuildMenus: the host main menu is not scriptable; the menus are built only when a menu bar is current
 - doBlendShapeFlipTarget, doBlendShapeMirrorTarget: the host blendShape finds symmetry in object space only, so the topological symmetry edges are not stored; the host Shape Editor has no target tree, so picked blend shape nodes and target meshes stand for its selection
+- RenShadersMenu: RenShadersMenu/refreshShadingMenu: the host has no shader-template, transfer-map or light-link menu commands; the items are built and kept enabled from the selection, call the host's shader and light-link commands where present, and warn where a command is unavailable
