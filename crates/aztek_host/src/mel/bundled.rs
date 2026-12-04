@@ -389,6 +389,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/offsetCurveToolScript.mel", include_str!("../../../../scripts/others/offsetCurveToolScript.mel")),
     ("others/offsetSurfacePreset.mel", include_str!("../../../../scripts/others/offsetSurfacePreset.mel")),
     ("others/offsetSurfaceToolScript.mel", include_str!("../../../../scripts/others/offsetSurfaceToolScript.mel")),
+    ("others/oneClickUtilities.mel", include_str!("../../../../scripts/others/oneClickUtilities.mel")),
     ("others/openSelectionConstraintWindow.mel", include_str!("../../../../scripts/others/openSelectionConstraintWindow.mel")),
     ("others/parentPreset.mel", include_str!("../../../../scripts/others/parentPreset.mel")),
     ("others/performAddInfluence.mel", include_str!("../../../../scripts/others/performAddInfluence.mel")),
