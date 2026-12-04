@@ -32,6 +32,12 @@ proc _aniConstraintsItem(string $menu, string $label, string $command)
     menuItem -label $label -command $command;
 }
 
+// A constraint entry that runs the host's perform procedure, with its no-selection prompt.
+proc string _aniConstraintsPerform(string $procedure, int $mode)
+{
+    return "if (`exists " + $procedure + "`) " + $procedure + " " + $mode + "; else warning \"The " + $procedure + " procedure is not in this build.\";";
+}
+
 proc _aniConstraintsHelpItem(string $menu, string $label)
 {
     setParent -menu $menu;
@@ -42,27 +48,42 @@ global proc AniConstraintsMenu(string $parent)
 {
     _aniConstraintsClear($parent);
 
-    _aniConstraintsItem($parent, "Point", _aniConstraintsCommand("pointConstraint"));
-    _aniConstraintsItem($parent, "Aim", _aniConstraintsCommand("aimConstraint"));
-    _aniConstraintsItem($parent, "Orient", _aniConstraintsCommand("orientConstraint"));
-    _aniConstraintsItem($parent, "Scale", _aniConstraintsCommand("scaleConstraint"));
-    _aniConstraintsItem($parent, "Parent", _aniConstraintsCommand("parentConstraint"));
+    _aniConstraintsItem($parent, "Parent", _aniConstraintsPerform("performParentConstraint", 2));
+    _aniConstraintsItem($parent, "Point", _aniConstraintsPerform("performPointConstraint", 2));
+    _aniConstraintsItem($parent, "Orient", _aniConstraintsPerform("performOrientConstraint", 2));
+    _aniConstraintsItem($parent, "Scale", _aniConstraintsPerform("performScaleConstraint", 2));
+    _aniConstraintsItem($parent, "Aim", _aniConstraintsPerform("performAimConstraint", 2));
+    AniConstraintsMenuAddPoleVector($parent);
+
+    setParent -menu $parent;
+    menuItem -divider true;
+
+    string $paths = `menuItem -label "Motion Paths" -subMenu true -tearOff true -allowOptionBoxes true`;
+    setParent -menu $paths;
+    _aniConstraintsItem($paths, "Attach to Path", _aniConstraintsPerform("performPathAnimation", 2));
+    _aniConstraintsItem($paths, "Flow Path Object", _aniConstraintsPerform("performFlow", 2));
+    _aniConstraintsItem($paths, "Set Path Key", _aniConstraintsCommand("SetKeyPath"));
+    setParent -menu $parent;
+
+    _aniConstraintsItem($parent, "Closest Point On", _aniConstraintsCommand("ClosestPointOn"));
+    _aniConstraintsItem($parent, "Point On Poly", _aniConstraintsPerform("performPointOnPolyConstraint", 2));
     _aniConstraintsItem($parent, "Geometry", _aniConstraintsCommand("geometryConstraint"));
     _aniConstraintsItem($parent, "Normal", _aniConstraintsCommand("normalConstraint"));
     _aniConstraintsItem($parent, "Tangent", _aniConstraintsCommand("tangentConstraint"));
 
     setParent -menu $parent;
     menuItem -divider true;
-    AniConstraintsMenuAddPoleVector($parent);
+    _aniConstraintsItem($parent, "UV Pin", _aniConstraintsCommand("UVPin"));
+    _aniConstraintsItem($parent, "Proximity Pin", _aniConstraintsCommand("ProximityPin"));
 
     setParent -menu $parent;
     menuItem -divider true;
     if (`exists performRemoveConstraintTarget`)
-        _aniConstraintsItem($parent, "Remove Target...", "performRemoveConstraintTarget 1;");
+        _aniConstraintsItem($parent, "Remove Target...", "performRemoveConstraintTarget 2;");
     else
         _aniConstraintsHelpItem($parent, "Remove Target");
-    if (`exists removeTargetSetup`)
-        _aniConstraintsItem($parent, "Remove Target Options", "removeTargetSetup removeTargetOptions 1;");
+    _aniConstraintsItem($parent, "Set Rest Position", _aniConstraintsCommand("SetRestPosition"));
+    _aniConstraintsItem($parent, "Modify Constraint Axis...", _aniConstraintsPerform("performModifyConstraintAxes", 2));
 }
 
 global proc AniConstraintsMenuAddPoleVector(string $parent)
