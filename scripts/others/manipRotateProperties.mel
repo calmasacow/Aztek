@@ -1,0 +1,145 @@
+// manipRotateProperties: the rotate tool's property sheet and menus. Snap mode, transform constraint and custom orient
+// axes are kept in option variables, and the rotate context is updated when it is present.
+
+global string $currManipRotatePropertiesCtx = "Rotate";
+
+proc _manipRotateClear(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    else if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+}
+
+proc _manipRotateItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command $command;
+}
+
+global proc manipRotateBuildAxisMenu(string $menu)
+{
+    _manipRotateClear($menu);
+    _manipRotateItem($menu, "Object", "if (`exists manipRotateContext`) manipRotateContext -edit -mode 0 $currManipRotatePropertiesCtx;");
+    _manipRotateItem($menu, "World", "if (`exists manipRotateContext`) manipRotateContext -edit -mode 2 $currManipRotatePropertiesCtx;");
+    _manipRotateItem($menu, "Local", "if (`exists manipRotateContext`) manipRotateContext -edit -mode 1 $currManipRotatePropertiesCtx;");
+    _manipRotateItem($menu, "Normal", "if (`exists manipRotateContext`) manipRotateContext -edit -mode 3 $currManipRotatePropertiesCtx;");
+    _manipRotateItem($menu, "Along Rotation Axis", "if (`exists manipRotateContext`) manipRotateContext -edit -mode 4 $currManipRotatePropertiesCtx;");
+    _manipRotateItem($menu, "Custom Axis Orientation", "if (`exists manipRotateContext`) manipRotateContext -edit -mode 6 $currManipRotatePropertiesCtx;");
+}
+
+global proc manipRotateBuildOrientMenu(string $menu)
+{
+    _manipRotateClear($menu);
+    _manipRotateItem($menu, "Object", "if (`exists manipRotateOrient`) manipRotateOrient 5;");
+    _manipRotateItem($menu, "Component", "if (`exists manipRotateOrient`) manipRotateOrient 4;");
+    _manipRotateItem($menu, "Vertex", "if (`exists manipRotateOrient`) manipRotateOrient 1;");
+    _manipRotateItem($menu, "Edge", "if (`exists manipRotateOrient`) manipRotateOrient 2;");
+    _manipRotateItem($menu, "Face", "if (`exists manipRotateOrient`) manipRotateOrient 3;");
+    _manipRotateItem($menu, "Reset Orientation", "if (`exists manipRotateOrient`) manipRotateOrient 0;");
+}
+
+global proc int manipRotateGetSnapMode()
+{
+    int $mode = 0;
+    catchQuiet($mode = `optionVar -query manipRotateSnapMode`);
+    return $mode;
+}
+
+global proc manipRotateSetSnapMode(int $mode)
+{
+    if ($mode < 0 || $mode > 2)
+        $mode = 0;
+    if ($mode != 0)
+        optionVar -intValue manipRotatePrevSnapMode $mode;
+    optionVar -intValue manipRotateSnapMode $mode;
+    if (`exists manipRotateContext`) {
+        if ($mode == 0)
+            catchQuiet(`manipRotateContext -edit -snap 0 $currManipRotatePropertiesCtx`);
+        else if ($mode == 1)
+            catchQuiet(`manipRotateContext -edit -snap 1 -snapRelative 1 $currManipRotatePropertiesCtx`);
+        else
+            catchQuiet(`manipRotateContext -edit -snap 1 -snapRelative 0 $currManipRotatePropertiesCtx`);
+    }
+}
+
+global proc manipRotateToggleSnapMode()
+{
+    int $mode = manipRotateGetSnapMode();
+    if ($mode == 0) {
+        int $previous = 1;
+        catchQuiet($previous = `optionVar -query manipRotatePrevSnapMode`);
+        manipRotateSetSnapMode($previous);
+    } else
+        manipRotateSetSnapMode(0);
+}
+
+global proc manipRotateBuildSnapMenu(string $menu)
+{
+    _manipRotateClear($menu);
+    _manipRotateItem($menu, "Off", "manipRotateSetSnapMode 0");
+    _manipRotateItem($menu, "Relative", "manipRotateSetSnapMode 1");
+    _manipRotateItem($menu, "Absolute", "manipRotateSetSnapMode 2");
+}
+
+global proc manipRotateSetXformConstraint(string $mode)
+{
+    if ($mode != "none")
+        optionVar -stringValue manipRotatePrevXformConstraint $mode;
+    optionVar -stringValue manipRotateXformConstraint $mode;
+    if (`exists setXformConstraint`)
+        catchQuiet(`setXformConstraint $mode`);
+}
+
+global proc manipRotateToggleXformConstraint()
+{
+    string $mode = "none";
+    catchQuiet($mode = `optionVar -query manipRotateXformConstraint`);
+    if ($mode == "none") {
+        string $previous = "surface";
+        catchQuiet($previous = `optionVar -query manipRotatePrevXformConstraint`);
+        manipRotateSetXformConstraint($previous);
+    } else
+        manipRotateSetXformConstraint("none");
+}
+
+global proc manipRotateBuildXformConstraintMenu(string $menu)
+{
+    _manipRotateClear($menu);
+    _manipRotateItem($menu, "None", "manipRotateSetXformConstraint none");
+    _manipRotateItem($menu, "Edge", "manipRotateSetXformConstraint edge");
+    _manipRotateItem($menu, "Surface", "manipRotateSetXformConstraint surface");
+}
+
+global proc rotateOrientAxesChanged(int $i, float $value)
+{
+    optionVar -floatValue ("manipRotateOrientAxis" + $i) (deg_to_rad($value));
+    if (`exists manipRotateContext`) {
+        float $axes[] = {0, 0, 0};
+        for ($axis = 0; $axis < 3; ++$axis)
+            catchQuiet($axes[$axis] = `optionVar -query ("manipRotateOrientAxis" + $axis)`);
+        $axes[$i] = deg_to_rad($value);
+        catchQuiet(`manipRotateContext -edit -mode 6 -orientAxes $axes[0] $axes[1] $axes[2] $currManipRotatePropertiesCtx`);
+    }
+}
+
+global proc manipRotateProperties()
+{
+    optionVar -intValue manipRotatePropertiesBuilt 1;
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    if ($parent == "")
+        $parent = `setParent -query`;
+    setParent $parent;
+    string $layout = `columnLayout -adjustableColumn true manipRotatePropertiesLayout`;
+    setParent $layout;
+    text -label "Rotate Settings";
+    textField -editable false -width 190 manipRotateAxisField;
+    floatField -value 0 -changeCommand "rotateOrientAxesChanged 0 #1" manipRotateOrientFieldX;
+    floatField -value 0 -changeCommand "rotateOrientAxesChanged 1 #1" manipRotateOrientFieldY;
+    floatField -value 0 -changeCommand "rotateOrientAxesChanged 2 #1" manipRotateOrientFieldZ;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Snap Pivot Position" manipRotateSnapPivot;
+    setParent ..;
+    optionVar -stringValue manipRotatePropertiesLayout $layout;
+}

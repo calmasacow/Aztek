@@ -1,0 +1,20 @@
+// performTextureToGeom through the bundled script, with no display: options and conversion text.
+
+source performTextureToGeom;
+string $cmd = `performTextureToGeom(0)`;
+if (!`gmatch $cmd "*convertLightmap*"`)
+    error "The conversion command was not built.";
+textureToGeomImageFileLoad("", "image.png", "png");
+if (`optionVar -query textureToGeomFile` != "image.png")
+    error "The image file was not kept.";
+window ttgBatchWin;
+columnLayout ttgBatchLayout;
+textFieldGrp -text "value" ttgBatchField;
+if (`setTextureToGeomValues("ttgBatchField")` != "value")
+    error "The text-field value was not read.";
+textureToGeomOptions();
+textureToGeomSetup("ttgBatchLayout", 0);
+textureToGeomSetupOptionMenus("ttgBatchLayout");
+textureToGeomCallback("ttgBatchLayout", 1);
+TGdisableFloatTxtUI("", "", "ttgBatchField", 0);
+deleteUI -window ttgBatchWin;

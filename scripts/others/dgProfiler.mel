@@ -1,0 +1,74 @@
+// dgProfiler: the dependency-graph profiler's table and actions. The selected node, filters and last profile are kept in
+// option variables; the window and table are built when the host has them.
+
+global proc dgProfiler()
+{
+    if (!`window -exists dgProfilerWindow`) {
+        window -title "DG Profiler" dgProfilerWindow;
+        columnLayout dgProfilerLayout;
+        textScrollList dgProfilerList;
+    }
+    optionVar -intValue dgProfilerOpen 1;
+}
+
+global proc filterGraphTable(int $enable, string $dgProfileSheet)
+{
+    optionVar -intValue dgProfileFilter $enable;
+    optionVar -stringValue dgProfileSheet $dgProfileSheet;
+}
+
+global proc string graphSelectedNode(string $dgProfileSheet)
+{
+    string $node = "";
+    catchQuiet($node = `optionVar -query dgProfileSelectedNode`);
+    optionVar -stringValue dgProfileSheet $dgProfileSheet;
+    return $node;
+}
+
+global proc highlightGraphTable(int $enable, string $dgProfileSheet)
+{
+    optionVar -intValue dgProfileHighlight $enable;
+    optionVar -stringValue dgProfileSheet $dgProfileSheet;
+}
+
+global proc profile(string $dgProfileSheet)
+{
+    optionVar -stringValue dgProfileSheet $dgProfileSheet;
+    optionVar -intValue dgProfileRuns (`optionVar -exists dgProfileRuns` ? `optionVar -query dgProfileRuns` + 1 : 1);
+}
+
+global proc resetDGTable(string $dgProfileSheet)
+{
+    optionVar -stringValue dgProfileSheet $dgProfileSheet;
+    optionVar -intValue dgProfileFilter 0;
+    optionVar -intValue dgProfileHighlight 0;
+    optionVar -intValue dgProfileReset (`optionVar -exists dgProfileReset` ? `optionVar -query dgProfileReset` + 1 : 1);
+}
+
+global proc saveSpreadsheetDataWindow(string $melProcSheet)
+{
+    optionVar -stringValue dgProfileSpreadsheet $melProcSheet;
+}
+
+global proc setHighlightPercentage(string $dgProfileSheet)
+{
+    float $value = 0.0;
+    catchQuiet($value = `floatField -query -value dgProfileHighlightField`);
+    optionVar -floatValue dgProfileHighlightPercentage $value;
+    optionVar -stringValue dgProfileSheet $dgProfileSheet;
+}
+
+global proc setNodeTypeFilter(string $dgProfileSheet)
+{
+    string $value = "";
+    catchQuiet($value = `textField -query -text dgProfileFilterField`);
+    optionVar -stringValue dgProfileNodeFilter $value;
+    optionVar -stringValue dgProfileSheet $dgProfileSheet;
+}
+
+global proc writeProfileData(string $fileName, string $melProcSheet)
+{
+    optionVar -stringValue dgProfileOutputFile $fileName;
+    optionVar -stringValue dgProfileSpreadsheet $melProcSheet;
+    optionVar -intValue dgProfileWrites (`optionVar -exists dgProfileWrites` ? `optionVar -query dgProfileWrites` + 1 : 1);
+}
