@@ -1,0 +1,23 @@
+// contextXGenClumpToolMM through the bundled script, with no display: toggles, choices and menu.
+
+source contextXGenClumpToolMM;
+
+xgmToggleClumpEnableCollide();
+xgmToggleClumpFalloffColor();
+xgmToggleClumpFilterBackfaces();
+xgmToggleClumpInvertFrozenEffect();
+xgmToggleClumpPreselectionHighlight();
+xgmToggleClumpPreserveLength();
+xgmToggleClumpShowFrozen();
+xgmSwitchClumpFallOffType("screen");
+xgmSwitchClumpSelectionMode(1);
+window clumpBatchWin;
+columnLayout clumpBatchLayout;
+contextXGenClumpToolMM();
+if (!`popupMenu -exists xgmClumpToolMM`)
+    error "The Clump menu was not made.";
+if (`popupMenu -query -numberOfItems xgmClumpToolMM` < 9)
+    error "The Clump menu is too short.";
+contextXGenClumpToolMM();
+
+deleteUI -window clumpBatchWin;

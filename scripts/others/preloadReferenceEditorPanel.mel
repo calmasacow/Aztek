@@ -1,0 +1,170 @@
+// preloadReferenceEditorPanel: the preload reference editor panel, its file display, open/cancel actions, load and
+// unload callbacks and its proxy-switch menu. References are handled by the host selective-load command when present;
+// the panel state is kept in optionVars.
+
+global string $gPreloadRefEdSelectedNodes[];
+
+proc int preloadControlExists(string $kind, string $name)
+{
+    if (!`exists $kind`) return 0;
+    return `eval ($kind + " -exists " + $name)`;
+}
+
+proc preloadSetText(string $name, string $value)
+{
+    if (preloadControlExists("text", $name))
+        catchQuiet(`text -edit -label $value -annotation $value $name`);
+}
+
+global proc preloadRefEdFileSelected(string $dialogName)
+{
+    global string $gPreloadRefEdSelectedNodes[];
+    $gPreloadRefEdSelectedNodes = {};
+    string $panel = $dialogName + "preloadReferenceEditorPanel";
+    if (`exists preloadRefEd` && `preloadRefEd -exists $panel`)
+        catchQuiet($gPreloadRefEdSelectedNodes = `preloadRefEd -query -selectFileNode $panel`);
+    if (size($gPreloadRefEdSelectedNodes) == 1 && $gPreloadRefEdSelectedNodes[0] == "0")
+        $gPreloadRefEdSelectedNodes = {};
+    if (size($gPreloadRefEdSelectedNodes) > 0) {
+        string $raw[];
+        string $real[];
+        if (`exists selLoadSettings`) {
+            catchQuiet($raw = `selLoadSettings -query -unresolvedName -fileName $gPreloadRefEdSelectedNodes`);
+            catchQuiet($real = `selLoadSettings -query -fileName $gPreloadRefEdSelectedNodes`);
+        }
+        if (size($raw) == 0) $raw[0] = $gPreloadRefEdSelectedNodes[0];
+        if (size($real) == 0) $real[0] = $raw[0];
+        preloadSetText("preloadUnresolvedFileNameValue", $raw[0]);
+        preloadSetText("preloadResolvedFileNameValue", $real[0]);
+        optionVar -stringValue preloadRefEdUnresolvedName $raw[0];
+        optionVar -stringValue preloadRefEdResolvedName $real[0];
+        optionVar -stringValue preloadRefEdSelectedFile $raw[0];
+    } else {
+        preloadSetText("preloadUnresolvedFileNameValue", "N/A");
+        preloadSetText("preloadResolvedFileNameValue", "N/A");
+        optionVar -stringValue preloadRefEdUnresolvedName "N/A";
+        optionVar -stringValue preloadRefEdResolvedName "N/A";
+    }
+}
+
+global proc preserveNestedReferencesCB()
+{
+    int $state = 0;
+    if (preloadControlExists("menuItem", "chkPreserve"))
+        catchQuiet($state = `menuItem -query -checkBox chkPreserve`);
+    optionVar -intValue preserveNestedReferences $state;
+}
+
+global proc createPreloadRefEdPanel(string $dialogName)
+{
+    int $preserve = 0;
+    if (`optionVar -exists preserveNestedReferences`) $preserve = `optionVar -query preserveNestedReferences`;
+    else optionVar -intValue preserveNestedReferences 0;
+
+    string $parent = `setParent -query`;
+    string $panel = $dialogName + "preloadReferenceEditorPanel";
+    formLayout preloadForm;
+    string $preloadMenuBar = `menuBarLayout`;
+    menu -label "Options" -parent $preloadMenuBar;
+    menuItem -label "Preserve Nested References" -checkBox $preserve -command "preserveNestedReferencesCB" chkPreserve;
+    setParent preloadForm;
+
+    frameLayout -label "File Options" preloadFileInfoFrame;
+    text -label "Unresolved Name" preloadUnresolvedFileNameLabel;
+    text -label "N/A" preloadUnresolvedFileNameValue;
+    text -label "Resolved Name" preloadResolvedFileNameLabel;
+    text -label "N/A" preloadResolvedFileNameValue;
+    setParent preloadForm;
+
+    if (`exists preloadRefEd`)
+        catchQuiet(`preloadRefEd -unParent -selectCommand ("preloadRefEdFileSelected \"" + $dialogName + "\"") $panel`);
+    setParent preloadForm;
+    button -label "Open" -command ("preloadRefEdOpenCB \"" + $dialogName + "\"") preloadOpenButton;
+    button -label "Cancel" -command ("preloadRefEdCancelCB \"" + $dialogName + "\"") preloadCancelButton;
+    setParent $parent;
+    preloadRefEdFileSelected($dialogName);
+}
+
+global proc preloadRefEdCancelCB(string $dialogName)
+{
+    optionVar -stringValue preloadRefEdCancelled $dialogName;
+    if (`exists window` && `window -exists $dialogName`) catchQuiet(`deleteUI -window $dialogName`);
+}
+
+global proc preloadRefEdOpenCB(string $dialogName)
+{
+    string $file = "";
+    if (`optionVar -exists preloadRefEdTopLevelFile`) $file = `optionVar -query preloadRefEdTopLevelFile`;
+    optionVar -stringValue preloadRefEdOpenedFile $file;
+    if (`exists window` && `window -exists $dialogName`) catchQuiet(`deleteUI -window $dialogName`);
+    if ($file != "" && `exists file` && `exists evalDeferred` && `filetest -e $file`)
+        catchQuiet(`evalDeferred ("file -force -open -loadSettings implicitLoadSettings \"" + $file + "\"")`);
+}
+
+global proc preloadRefEdUnloadCB()
+{
+    global string $gPreloadRefEdSelectedNodes[];
+    if (size($gPreloadRefEdSelectedNodes) > 0 && `exists selLoadSettings`)
+        catchQuiet(`selLoadSettings -edit -deferReference 1 $gPreloadRefEdSelectedNodes`);
+    optionVar -intValue preloadRefEdDeferred 1;
+}
+
+global proc preloadRefEdLoadCB()
+{
+    global string $gPreloadRefEdSelectedNodes[];
+    if (size($gPreloadRefEdSelectedNodes) > 0 && `exists selLoadSettings`)
+        catchQuiet(`selLoadSettings -edit -deferReference 0 $gPreloadRefEdSelectedNodes`);
+    optionVar -intValue preloadRefEdDeferred 0;
+}
+
+global proc removePreloadRefEdPanel(string $dialogName)
+{
+    optionVar -stringValue preloadRefEdTopLevelFile "";
+    string $panel = $dialogName + "preloadReferenceEditorPanel";
+    if (`exists preloadRefEd` && `preloadRefEd -exists $panel`) catchQuiet(`preloadRefEd -edit -unParent $panel`);
+    optionVar -stringValue preloadRefEdRemovedPanel $panel;
+}
+
+global proc buildPreferenceEdProxySwitchMenu(string $parentMenu)
+{
+    global string $gPreloadRefEdSelectedNodes[];
+    if (!`menu -exists $parentMenu`) return;
+    string $menu = $parentMenu + "|preloadReferenceEdProxySwitchItem";
+    string $old = `setParent -query -menu`;
+    setParent -menu $parentMenu;
+    if (!`menu -exists $menu`) {
+        catchQuiet(`menuItem -label "Switch Proxy" -subMenu true -parent $parentMenu preloadReferenceEdProxySwitchItem`);
+    }
+    if (`menu -exists $menu`) catchQuiet(`menu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+    if (size($gPreloadRefEdSelectedNodes) == 0) {
+        menuItem -label "Select a reference to switch" -enable false;
+        setParent -menu $old;
+        optionVar -intValue preloadRefEdProxyCount 0;
+        return;
+    }
+    string $tags[];
+    string $shortNames[];
+    if (`exists selLoadSettings`) {
+        catchQuiet($tags = `selLoadSettings -query -proxySetTags $gPreloadRefEdSelectedNodes`);
+        catchQuiet($shortNames = `selLoadSettings -query -shortName -proxySetFiles $gPreloadRefEdSelectedNodes`);
+    }
+    int $count = 0;
+    for ($tag in $tags) {
+        string $label = $tag;
+        if (size($shortNames) > $count) $label = $tag + " (" + $shortNames[$count] + ")";
+        menuItem -label $label -command ("preloadRefEdSwitchCB \"" + $tag + "\"");
+        $count++;
+    }
+    if ($count == 0) menuItem -label "No proxies" -enable false;
+    setParent -menu $old;
+    optionVar -intValue preloadRefEdProxyCount $count;
+}
+
+global proc preloadRefEdSwitchCB(string $proxyTag)
+{
+    global string $gPreloadRefEdSelectedNodes[];
+    if (size($gPreloadRefEdSelectedNodes) > 0 && `exists selLoadSettings`)
+        catchQuiet(`selLoadSettings -edit -activeProxy $proxyTag $gPreloadRefEdSelectedNodes`);
+    optionVar -stringValue preloadRefEdActiveProxy $proxyTag;
+}
