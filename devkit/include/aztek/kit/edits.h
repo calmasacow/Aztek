@@ -99,3 +99,20 @@ private:
     MFcurveEdit(const void* edit, bool loaded);
     MObject fcurve_;
 };
+
+// An attribute-value edit on a referenced or assembled plug.
+class MSetAttrEdit : public MEdit {
+public:
+    ~MSetAttrEdit() override;
+    MPlug plug(MStatus* ReturnStatus = 0) const;
+    MString plugName(MStatus* ReturnStatus = 0) const;
+    EditType editType(MStatus* ReturnStatus = 0) const override;
+    static const char* className();
+
+    // The kit's own: makes an edit the iterator would otherwise hand over.
+    MSetAttrEdit(const MPlug& plug);
+
+private:
+    MSetAttrEdit(const void* edit, int editType);
+    MPlug plug_;
+};

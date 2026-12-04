@@ -1,0 +1,16 @@
+source skinBindValues;
+setSkinBindOptionVars(1);
+skinBindReflectionValues;
+skinBindColorRampKeyChanged;
+skinBindSetColorRampKey;
+skinBindListSelectUpdate "";
+createNode transform -n skinBatchInfl;
+skinBindInflMenuColorPostCallBack "tree" "skinBatchInfl";
+skinBindInflMenuColorCallBack "tree" "skinBatchInfl" 0;
+skinBindSelectionSetup "";
+skinBindValues "skinBindBatch";
+skinBindToolReset;
+optionVar -intValue skinBindReflectOption 0;
+skinBindReflectionValues;
+if (`optionVar -query skinBindReflectOption` != 0) error "Reflection option not recorded";
+if (`optionVar -query skinBindLastTool` != "skinBindBatch") error "Tool not recorded";

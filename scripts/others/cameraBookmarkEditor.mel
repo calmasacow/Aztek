@@ -1,0 +1,233 @@
+// cameraBookmarkEditor: the camera bookmark list and its create, rename, describe, apply, shelf and delete actions.
+// Bookmarks are cameraView nodes; descriptions that the node cannot hold are kept in optionVars.
+
+global string $gCameraBookmarkPanZoomSuffix = " (Pan/Zoom)";
+
+proc string cameraBookmarkShape(string $camera)
+{
+    string $shapes[];
+    if (`exists listRelatives`) catchQuiet($shapes = `listRelatives -shapes -type "camera" $camera`);
+    if (size($shapes) > 0) return $shapes[0];
+    return $camera;
+}
+
+proc string cameraBookmarkDescription(string $bookmark)
+{
+    if (`exists attributeExists` && `attributeExists "description" $bookmark`) {
+        string $value = "";
+        if (catchQuiet($value = `getAttr ($bookmark + ".description")`)) return $value;
+    }
+    if (`optionVar -exists ("cameraBookmarkDesc_" + $bookmark)`)
+        return `optionVar -query ("cameraBookmarkDesc_" + $bookmark)`;
+    return "";
+}
+
+proc cameraBookmarkSetDescription(string $bookmark, string $description)
+{
+    optionVar -stringValue ("cameraBookmarkDesc_" + $bookmark) $description;
+    if (`exists attributeExists` && `attributeExists "description" $bookmark`)
+        catchQuiet(`setAttr ($bookmark + ".description") -type "string" $description`);
+}
+
+proc buildBookmarkList(string $camera)
+{
+    global string $gCameraBookmarkPanZoomSuffix;
+    int $selected[] = `textScrollList -query -selectIndexedItem list`;
+    textScrollList -edit -removeAll list;
+
+    string $bookmarks[];
+    catchQuiet($bookmarks = `listConnections (cameraBookmarkShape($camera) + ".bookmarks")`);
+    string $threeD[];
+    string $twoD[];
+    for ($item in $bookmarks) {
+        int $viewType = 0;
+        catchQuiet($viewType = `getAttr ($item + ".viewType")`);
+        if ($viewType == 1) $twoD[size($twoD)] = $item + $gCameraBookmarkPanZoomSuffix;
+        else $threeD[size($threeD)] = $item;
+    }
+    for ($item in $threeD) textScrollList -edit -append $item list;
+    for ($item in $twoD) textScrollList -edit -append $item list;
+
+    if (size($selected) > 0 && size($bookmarks) > 0) {
+        int $index = min($selected[0], size($bookmarks));
+        textScrollList -edit -selectIndexedItem $index list;
+    }
+}
+
+proc string selectedBookmark()
+{
+    global string $gCameraBookmarkPanZoomSuffix;
+    string $items[] = `textScrollList -query -selectItem list`;
+    if (size($items) == 0) return "";
+    string $item = $items[0];
+    if (endsWith($item, $gCameraBookmarkPanZoomSuffix))
+        return substring($item, 1, size($item) - size($gCameraBookmarkPanZoomSuffix));
+    return $item;
+}
+
+proc cameraBookmarkRefreshFields(string $item)
+{
+    if (`exists textFieldGrp` && `textFieldGrp -exists name`)
+        catchQuiet(`textFieldGrp -edit -text $item name`);
+    if (`exists textFieldGrp` && `textFieldGrp -exists desc`)
+        catchQuiet(`textFieldGrp -edit -text (cameraBookmarkDescription($item)) desc`);
+}
+
+global proc cameraBookmarkListCB(string $parent)
+{
+    setParent $parent;
+    string $item = selectedBookmark();
+    if ($item != "") {
+        if (`exists textFieldGrp` && `textFieldGrp -exists name`) catchQuiet(`textFieldGrp -edit -text $item name`);
+        if (`exists textFieldGrp` && `textFieldGrp -exists desc`) catchQuiet(`textFieldGrp -edit -text (cameraBookmarkDescription($item)) desc`);
+    } else {
+        if (`exists textFieldGrp` && `textFieldGrp -exists name`) catchQuiet(`textFieldGrp -edit -text "" name`);
+        if (`exists textFieldGrp` && `textFieldGrp -exists desc`) catchQuiet(`textFieldGrp -edit -text "" desc`);
+    }
+}
+
+global proc cameraBookmarkNameCB(string $parent, string $camera)
+{
+    global string $gCameraBookmarkPanZoomSuffix;
+    setParent $parent;
+    string $item = selectedBookmark();
+    string $name = "";
+    if (`exists textFieldGrp` && `textFieldGrp -exists name`) catchQuiet($name = `textFieldGrp -query -text name`);
+    if ($name == "") return;
+    if ($item == "") {
+        catchQuiet($item = `cameraView -addBookmark -camera $camera`);
+        string $renamed = $item;
+        catchQuiet($renamed = `rename $item $name`);
+        buildBookmarkList($camera);
+        if (`exists textScrollList` && `textScrollList -exists list`) catchQuiet(`textScrollList -edit -selectItem $renamed list`);
+        cameraBookmarkRefreshFields($renamed);
+    } else {
+        string $renamed = $item;
+        catchQuiet($renamed = `rename $item $name`);
+        buildBookmarkList($camera);
+        int $viewType = 0;
+        catchQuiet($viewType = `getAttr ($renamed + ".viewType")`);
+        if ($viewType == 1) $renamed = $renamed + $gCameraBookmarkPanZoomSuffix;
+        if (`exists textScrollList` && `textScrollList -exists list`) catchQuiet(`textScrollList -edit -selectItem $renamed list`);
+        cameraBookmarkRefreshFields($name);
+    }
+}
+
+global proc cameraBookmarkDescCB(string $parent, string $camera)
+{
+    setParent $parent;
+    string $item = selectedBookmark();
+    string $description = "";
+    if (`exists textFieldGrp` && `textFieldGrp -exists desc`) catchQuiet($description = `textFieldGrp -query -text desc`);
+    if ($item == "") {
+        catchQuiet($item = `cameraView -addBookmark -camera $camera`);
+        cameraBookmarkSetDescription($item, $description);
+        buildBookmarkList($camera);
+        if (`exists textScrollList` && `textScrollList -exists list`) catchQuiet(`textScrollList -edit -selectItem $item list`);
+        cameraBookmarkRefreshFields($item);
+    } else {
+        cameraBookmarkSetDescription($item, $description);
+    }
+}
+
+global proc cameraBookmarkApplyCB(string $parent, string $camera)
+{
+    setParent $parent;
+    string $item = selectedBookmark();
+    if ($item == "") return;
+    catchQuiet(`cameraView -edit -camera $camera -setCamera $item`);
+    string $name = $item;
+    string $description = cameraBookmarkDescription($item);
+    if (`exists textFieldGrp` && `textFieldGrp -exists name`) catchQuiet($name = `textFieldGrp -query -text name`);
+    if (`exists textFieldGrp` && `textFieldGrp -exists desc`) catchQuiet($description = `textFieldGrp -query -text desc`);
+    if ($name != "") catchQuiet(`rename $item $name`);
+    cameraBookmarkSetDescription($name, $description);
+    buildBookmarkList($camera);
+    cameraBookmarkRefreshFields($name);
+}
+
+global proc cameraBookmarkShelfCB(string $parent, string $camera)
+{
+    setParent $parent;
+    string $item = selectedBookmark();
+    if ($item == "") return;
+    global string $gShelfTopLevel;
+    if (`exists tabLayout` && $gShelfTopLevel != "" && `tabLayout -exists $gShelfTopLevel`
+        && `exists shelfButton`) {
+        string $shelf = "";
+        catchQuiet($shelf = `tabLayout -query -selectTab $gShelfTopLevel`);
+        if ($shelf != "") {
+            string $command = "cameraView -edit -camera " + $camera + " -setCamera " + $item;
+            catchQuiet(`shelfButton -parent ($gShelfTopLevel + "|" + $shelf) -label $item -command $command`);
+            optionVar -stringValue cameraBookmarkShelfItem $item;
+        }
+    } else {
+        optionVar -stringValue cameraBookmarkShelfItem $item;
+    }
+}
+
+global proc cameraBookmarkNewCB(string $parent, string $camera)
+{
+    setParent $parent;
+    string $item = "";
+    catchQuiet($item = `cameraView -addBookmark -camera $camera`);
+    buildBookmarkList($camera);
+    if ($item != "") {
+        if (`exists textScrollList` && `textScrollList -exists list`) catchQuiet(`textScrollList -edit -selectItem $item list`);
+        cameraBookmarkRefreshFields($item);
+    }
+}
+
+global proc cameraBookmarkNew2DCB(string $parent, string $camera)
+{
+    global string $gCameraBookmarkPanZoomSuffix;
+    setParent $parent;
+    string $item = "";
+    catchQuiet($item = `cameraView -addBookmark -camera $camera -bookmarkType 1`);
+    buildBookmarkList($camera);
+    if ($item != "") {
+        string $withSuffix = $item + $gCameraBookmarkPanZoomSuffix;
+        if (`exists textScrollList` && `textScrollList -exists list`) catchQuiet(`textScrollList -edit -selectItem $withSuffix list`);
+        cameraBookmarkRefreshFields($item);
+    }
+}
+
+global proc cameraBookmarkDelCB(string $parent, string $camera)
+{
+    setParent $parent;
+    string $item = selectedBookmark();
+    if ($item == "") return;
+    catchQuiet(`delete $item`);
+    buildBookmarkList($camera);
+    cameraBookmarkListCB($parent);
+}
+
+global proc cameraBookmarkEditor(string $camera)
+{
+    global string $gCameraBookmarkPanZoomSuffix;
+    string $window = "cameraBookmarkWindow";
+    if (`exists window` && `window -exists $window`) catchQuiet(`deleteUI -window $window`);
+    window -title ("Bookmark Editor: " + $camera) -widthHeight 300 330 $window;
+    formLayout cameraBookmarkForm;
+    textScrollList -height 180 list;
+    columnLayout -adjustableColumn true cameraBookmarkColumn;
+    textFieldGrp -label "Name" name;
+    textFieldGrp -label "Description" desc;
+    rowLayout -numberOfColumns 3;
+    button -label "Apply" -command ("cameraBookmarkApplyCB \"" + $window + "\" \"" + $camera + "\"") apply;
+    button -label "Add to Shelf" -command ("cameraBookmarkShelfCB \"" + $window + "\" \"" + $camera + "\"") shelf;
+    button -label "New Bookmark" -command ("cameraBookmarkNewCB \"" + $window + "\" \"" + $camera + "\"") newBookmark;
+    button -label "New 2D Bookmark" -command ("cameraBookmarkNew2DCB \"" + $window + "\" \"" + $camera + "\"") new2D;
+    button -label "Delete" -command ("cameraBookmarkDelCB \"" + $window + "\" \"" + $camera + "\"") deleteBookmark;
+    setParent ..;
+    button -label "Close" -command ("deleteUI -window \"" + $window + "\"") closeBookmark;
+    setParent ..;
+
+    buildBookmarkList($camera);
+    catchQuiet(`textScrollList -edit -selectCommand ("cameraBookmarkListCB \"" + $window + "\"") list`);
+    catchQuiet(`textScrollList -edit -doubleClickCommand ("cameraBookmarkApplyCB \"" + $window + "\" \"" + $camera + "\"") list`);
+    catchQuiet(`textScrollList -edit -deleteKeyCommand ("cameraBookmarkDelCB \"" + $window + "\" \"" + $camera + "\"") list`);
+    catchQuiet(`textFieldGrp -edit -changeCommand ("cameraBookmarkNameCB \"" + $window + "\" \"" + $camera + "\"") name`);
+    catchQuiet(`textFieldGrp -edit -changeCommand ("cameraBookmarkDescCB \"" + $window + "\" \"" + $camera + "\"") desc`);
+    catchQuiet(`showWindow $window`);
+}
