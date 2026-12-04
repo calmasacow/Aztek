@@ -222,6 +222,16 @@ private:
 MString operator+(const char* a, const MString& b);
 std::ostream& operator<<(std::ostream& os, const MString& s);
 
+// Operating-system conveniences: environment variables and directory creation.
+class MCommonSystemUtils {
+public:
+    static MString getEnv(const MString& variable, MStatus* ResultStatus = 0);
+    static MStatus putEnv(const MString& variable, const MString& value);
+    static MStatus makeDirectory(const MString& path);
+    static MStatus getEnv(const MString& variable, MString& result);
+    static const char* className();
+};
+
 // A key into a plug-in's string resource table: the plug-in id, the key and the text shown when no translation exists.
 // Two ids are equal only when all three agree.
 class MStringResourceId {
