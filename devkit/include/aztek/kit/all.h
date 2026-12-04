@@ -2,6 +2,7 @@
 #pragma once
 #include "anim.h"
 #include "base.h"
+#include "falloff.h"
 #include "geometry.h"
 #include "gpu.h"
 #include "iterators.h"
