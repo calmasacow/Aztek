@@ -1,0 +1,23 @@
+// contextXGenLengthToolMM through the bundled script, with no display: toggles, choices and menu.
+
+source contextXGenLengthToolMM;
+
+xgmToggleLengthEnableRootToTipFalloff();
+xgmToggleLengthFalloffColor();
+xgmToggleLengthFilterBackfaces();
+xgmToggleLengthInvertFrozenEffect();
+xgmToggleLengthPreselectionHighlight();
+xgmToggleLengthShowFrozen();
+xgmSwitchLengthFallOffType("screen");
+xgmSwitchLengthOperation(1);
+xgmSwitchLengthSelectionMode(1);
+window lengthBatchWin;
+columnLayout lengthBatchLayout;
+contextXGenLengthToolMM();
+if (!`popupMenu -exists xgmLengthToolMM`)
+    error "The Length menu was not made.";
+if (`popupMenu -query -numberOfItems xgmLengthToolMM` < 9)
+    error "The Length menu is too short.";
+contextXGenLengthToolMM();
+
+deleteUI -window lengthBatchWin;
