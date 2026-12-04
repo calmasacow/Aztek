@@ -1,0 +1,725 @@
+// AEimagePlaneTemplate: the Attribute Editor page for an image plane. It lays out the source, the frame extension,
+// the display and depth settings, the colour balance, the placement and the camera it is shown on, then the free
+// plane's size. The callbacks read and write the image plane's attributes; the values the node does not carry (a
+// separate depth file, a texture source and the shading samples override) are kept in optionVars.
+
+global string $gAEimagePlaneNode = "";
+global string $gAEimagePlaneCameras[];
+
+proc int aeipHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc string aeipNodeName(string $nodeName)
+{
+    global string $gAEimagePlaneNode;
+    string $node = $nodeName;
+    if ($node == "")
+        $node = $gAEimagePlaneNode;
+    if ($node == "") {
+        string $selected[] = `ls -selection`;
+        if (size($selected) > 0)
+            $node = $selected[0];
+    }
+    if ($node == "" || !`objExists $node`)
+        return $node;
+    string $type = "";
+    catchQuiet($type = `nodeType $node`);
+    if ($type == "imagePlane") {
+        $gAEimagePlaneNode = $node;
+        return $node;
+    }
+    string $shapes[];
+    catchQuiet($shapes = `listRelatives -shapes $node`);
+    for ($shape in $shapes) {
+        string $shapeType = "";
+        catchQuiet($shapeType = `nodeType $shape`);
+        if ($shapeType == "imagePlane") {
+            $gAEimagePlaneNode = $shape;
+            return $shape;
+        }
+    }
+    $gAEimagePlaneNode = $node;
+    return $node;
+}
+
+proc string aeipNode()
+{
+    return aeipNodeName("");
+}
+
+proc int aeipExists(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    return `attributeExists $attr $node`;
+}
+
+proc string aeipString(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aeipExists($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc int aeipInt(string $node, string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (aeipExists($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc float aeipFloat(string $node, string $attr, float $fallback)
+{
+    float $value = $fallback;
+    if (aeipExists($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc aeipSetInt(string $node, string $attr, int $value)
+{
+    if (aeipExists($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+proc aeipSetFloat(string $node, string $attr, float $value)
+{
+    if (aeipExists($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+proc aeipSetString(string $node, string $attr, string $value)
+{
+    if (aeipExists($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) -type "string" $value`);
+}
+
+proc string aeipKey(string $node, string $name)
+{
+    return ("AEimagePlane_" + $name + "_" + $node);
+}
+
+proc string aeipOption(string $node, string $name, string $fallback)
+{
+    string $key = aeipKey($node, $name);
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    return $fallback;
+}
+
+proc int aeipOptionInt(string $node, string $name, int $fallback)
+{
+    string $key = aeipKey($node, $name);
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    return $fallback;
+}
+
+proc float aeipImageAspect(string $node)
+{
+    float $size[];
+    catchQuiet($size = `imagePlane -query -imageSize $node`);
+    if (size($size) >= 2 && $size[0] > 0 && $size[1] > 0)
+        return $size[0] / $size[1];
+    float $width = aeipFloat($node, "width", 0.0);
+    float $height = aeipFloat($node, "height", 0.0);
+    if ($width > 0 && $height > 0)
+        return $width / $height;
+    return 1.0;
+}
+
+proc string aeipSourceType(string $type)
+{
+    if ($type == "1" || $type == "Texture")
+        return "Texture";
+    if ($type == "2" || $type == "Movie")
+        return "Movie";
+    return "Image File";
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Source, depth file and colour controls.
+
+global proc AEsourceTextureNew(string $type, string $texture)
+{
+    if (aeipSourceType($type) != "Texture")
+        return;
+    string $node = aeipNode();
+    if (!aeipHas("AEimagePlaneTextureField")) {
+        string $value = aeipOption($node, "texture", "");
+        textField -text $value -width 240 -changeCommand "AEimagePlaneTextureChanged" AEimagePlaneTextureField;
+    }
+}
+
+global proc AEsourceTextureReplace(string $type, string $texture)
+{
+    if (aeipSourceType($type) != "Texture")
+        return;
+    if (aeipHas("AEimagePlaneTextureField"))
+        textField -edit -text (aeipOption(aeipNode(), "texture", "")) AEimagePlaneTextureField;
+}
+
+global proc AEimagePlaneTextureChanged()
+{
+    string $node = aeipNode();
+    if ($node != "" && aeipHas("AEimagePlaneTextureField"))
+        optionVar -stringValue (aeipKey($node, "texture")) (`textField -query -text AEimagePlaneTextureField`);
+}
+
+global proc AEimagePlaneNameNew(string $type, string $fileAttribute)
+{
+    string $node = aeipNode();
+    if (aeipSourceType($type) == "Texture") {
+        if (aeipHas("AEimagePlaneNameField"))
+            control -edit -visible false AEimagePlaneNameField;
+        if (aeipHas("AEimagePlaneNameBrowse"))
+            control -edit -visible false AEimagePlaneNameBrowse;
+        AEsourceTextureNew($type, $fileAttribute);
+        return;
+    }
+    if (aeipHas("AEimagePlaneTextureField"))
+        control -edit -visible false AEimagePlaneTextureField;
+    if (aeipHas("AEimagePlaneNameField")) {
+        control -edit -visible true AEimagePlaneNameField;
+        textField -edit -text (aeipString($node, "imageName", "")) AEimagePlaneNameField;
+    } else {
+        textField -text (aeipString($node, "imageName", "")) -width 240
+            -changeCommand "AEimagePlaneNameChanged" AEimagePlaneNameField;
+    }
+    if (aeipHas("AEimagePlaneNameBrowse")) {
+        control -edit -visible true AEimagePlaneNameBrowse;
+    } else {
+        button -label "..." -width 30
+            -command ("AEimagePlaneBrowser \"AEassignImageCB\" \"" + `encodeString $node` + "\"") AEimagePlaneNameBrowse;
+    }
+}
+
+global proc AEimagePlaneNameReplace(string $type, string $fileAttribute)
+{
+    string $node = aeipNode();
+    if (aeipSourceType($type) == "Texture") {
+        if (aeipHas("AEimagePlaneNameField"))
+            control -edit -visible false AEimagePlaneNameField;
+        if (aeipHas("AEimagePlaneNameBrowse"))
+            control -edit -visible false AEimagePlaneNameBrowse;
+        AEsourceTextureReplace($type, $fileAttribute);
+        return;
+    }
+    if (aeipHas("AEimagePlaneTextureField"))
+        control -edit -visible false AEimagePlaneTextureField;
+    if (aeipHas("AEimagePlaneNameField")) {
+        control -edit -visible true AEimagePlaneNameField;
+        textField -edit -text (aeipString($node, "imageName", "")) AEimagePlaneNameField;
+    }
+    if (aeipHas("AEimagePlaneNameBrowse"))
+        control -edit -visible true AEimagePlaneNameBrowse;
+}
+
+global proc AEimagePlaneNameChanged()
+{
+    string $node = aeipNode();
+    if ($node == "" || !aeipHas("AEimagePlaneNameField"))
+        return;
+    string $text = `textField -query -text AEimagePlaneNameField`;
+    AEassignImageCB((aeipInt($node, "type", 0) + ""), "imageName", $text, "");
+}
+
+global proc AEimagePlaneDepthNameNew(string $fileAttribute)
+{
+    string $node = aeipNode();
+    if (!aeipHas("AEimagePlaneDepthField")) {
+        string $value = aeipOption($node, "depthName", "");
+        textField -text $value -width 240 -changeCommand "AEimagePlaneDepthNameChanged" AEimagePlaneDepthField;
+    }
+    if (!aeipHas("AEimagePlaneDepthBrowse"))
+        button -label "..." -width 30
+            -command ("AEimagePlaneBrowser \"AEassignDepthCB\" \"" + `encodeString $node` + "\"") AEimagePlaneDepthBrowse;
+}
+
+global proc AEimagePlaneDepthNameReplace(string $fileAttribute)
+{
+    string $node = aeipNode();
+    string $value = aeipOption($node, "depthName", aeipString($node, "depthName", ""));
+    if (aeipHas("AEimagePlaneDepthField"))
+        textField -edit -text $value AEimagePlaneDepthField;
+}
+
+global proc AEimagePlaneDepthNameChanged()
+{
+    string $node = aeipNode();
+    if ($node == "" || !aeipHas("AEimagePlaneDepthField"))
+        return;
+    AEassignDepthCB("depthName", `textField -query -text AEimagePlaneDepthField`, "");
+}
+
+global proc AEassignImageCB(string $type, string $fileAttribute, string $filename, string $fileType)
+{
+    if ($filename == "")
+        return 0;
+    string $node = aeipNode();
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    string $attr = ($fileAttribute == "" ? "imageName" : $fileAttribute);
+    if ($attr == "texture")
+        optionVar -stringValue (aeipKey($node, "texture")) $filename;
+    else if (aeipExists($node, $attr))
+        aeipSetString($node, $attr, $filename);
+    else
+        optionVar -stringValue (aeipKey($node, $attr)) $filename;
+    if (aeipHas("AEimagePlaneNameField") && $attr == "imageName")
+        textField -edit -text $filename AEimagePlaneNameField;
+    if (aeipHas("AEimagePlaneTextureField") && $attr == "texture")
+        textField -edit -text $filename AEimagePlaneTextureField;
+    return 1;
+}
+
+global proc AEassignDepthCB(string $fileAttribute, string $filename, string $fileType)
+{
+    if ($filename == "")
+        return 0;
+    string $node = aeipNode();
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    string $attr = ($fileAttribute == "" ? "depthName" : $fileAttribute);
+    if (aeipExists($node, $attr))
+        aeipSetString($node, $attr, $filename);
+    optionVar -stringValue (aeipKey($node, "depthName")) $filename;
+    if (aeipHas("AEimagePlaneDepthField"))
+        textField -edit -text $filename AEimagePlaneDepthField;
+    return 1;
+}
+
+global proc AEimagePlaneBrowser(string $cmd, string $imgPlane)
+{
+    string $node = aeipNodeName($imgPlane);
+    if ($node == "" || !`objExists $node`)
+        return;
+    string $file = "";
+    if (`exists fileDialog2`)
+        catchQuiet($file = `fileDialog2 -fileMode 0 -caption "Image Plane"`);
+    if ($file == "")
+        return;
+    if (stringArrayContains($cmd, {"AEassignDepthCB"}))
+        eval($cmd + " \"depthName\" \"" + `encodeString $file` + "\" \"\"");
+    else
+        eval($cmd + " " + (aeipInt($node, "type", 0) + "") + " \"imageName\" \"" + `encodeString $file` + "\" \"\"");
+    AEimagePlaneViewUpdateCallback($node);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Display, depth and free-plane state.
+
+global proc AEdisplayCurrentNew(string $displayOnlyIfCurrent)
+{
+    string $node = aeipNode();
+    if (!aeipHas("AEimagePlaneDisplayCurrentCheck"))
+        checkBox -label "Display Only If Current" -value (aeipInt($node, "displayOnlyIfCurrent", 0))
+            -changeCommand ("AEdisplayCurrentChanged \"" + `encodeString $node` + "\"") AEimagePlaneDisplayCurrentCheck;
+}
+
+global proc AEdisplayCurrentReplace(string $displayOnlyIfCurrent)
+{
+    string $node = aeipNode();
+    if (aeipHas("AEimagePlaneDisplayCurrentCheck"))
+        checkBox -edit -value (aeipInt($node, "displayOnlyIfCurrent", 0)) AEimagePlaneDisplayCurrentCheck;
+}
+
+global proc AEdisplayCurrentChanged(string $nodeName)
+{
+    string $node = aeipNodeName($nodeName);
+    if ($node == "" || !aeipHas("AEimagePlaneDisplayCurrentCheck"))
+        return;
+    int $on = `checkBox -query -value AEimagePlaneDisplayCurrentCheck`;
+    aeipSetInt($node, "displayOnlyIfCurrent", $on);
+    AEimagePlaneViewUpdateCallback($node);
+}
+
+global proc AEimagePlaneDepthDimControl(int $status)
+{
+    for ($control in {"AEimagePlaneDepthField", "AEimagePlaneDepthBrowse"})
+        if (aeipHas($control))
+            control -edit -enable ($status != 0) $control;
+}
+
+global proc AEimagePlaneSeparateDepthCallback(string $imgPlane)
+{
+    string $node = aeipNodeName($imgPlane);
+    if ($node == "")
+        return;
+    int $on = 0;
+    if (aeipHas("AEimagePlaneSeparateDepthCheck"))
+        $on = `checkBox -query -value AEimagePlaneSeparateDepthCheck`;
+    optionVar -intValue (aeipKey($node, "separateDepth")) $on;
+    AEimagePlaneDepthDimControl($on);
+}
+
+global proc AEimagePlaneWantDepthCallback(string $imgPlane)
+{
+    string $node = aeipNodeName($imgPlane);
+    if ($node == "")
+        return;
+    int $on = 0;
+    if (aeipHas("AEimagePlaneWantDepthCheck"))
+        $on = `checkBox -query -value AEimagePlaneWantDepthCheck`;
+    optionVar -intValue (aeipKey($node, "wantDepth")) $on;
+    AEimagePlaneDepthDimControl($on);
+}
+
+global proc AEimagePlaneDepthControlsNew(string $depthAttribute)
+{
+    string $node = aeipNode();
+    if (!aeipHas("AEimagePlaneSeparateDepthCheck"))
+        checkBox -label "Separate Depth" -value (aeipOptionInt($node, "separateDepth", 0))
+            -changeCommand ("AEimagePlaneSeparateDepthCallback \"" + `encodeString $node` + "\"") AEimagePlaneSeparateDepthCheck;
+    if (!aeipHas("AEimagePlaneWantDepthCheck"))
+        checkBox -label "Want Depth" -value (aeipOptionInt($node, "wantDepth", 0))
+            -changeCommand ("AEimagePlaneWantDepthCallback \"" + `encodeString $node` + "\"") AEimagePlaneWantDepthCheck;
+    AEimagePlaneDepthDimControl(aeipOptionInt($node, "wantDepth", 0));
+}
+
+global proc AEimagePlaneDepthControlsReplace(string $depthAttribute)
+{
+    string $node = aeipNode();
+    if (aeipHas("AEimagePlaneSeparateDepthCheck"))
+        checkBox -edit -value (aeipOptionInt($node, "separateDepth", 0)) AEimagePlaneSeparateDepthCheck;
+    if (aeipHas("AEimagePlaneWantDepthCheck"))
+        checkBox -edit -value (aeipOptionInt($node, "wantDepth", 0)) AEimagePlaneWantDepthCheck;
+    AEimagePlaneDepthDimControl(aeipOptionInt($node, "wantDepth", 0));
+}
+
+global proc int checkImageShadingSamplesOverride(string $nodeName)
+{
+    string $node = aeipNodeName($nodeName);
+    return aeipInt($node, "shadingSamplesOverride", 0);
+}
+
+global proc int checkMaintainRatio(string $imgplane)
+{
+    string $node = aeipNodeName($imgplane);
+    if (aeipHas("AEimagePlaneMaintainRatioCheck"))
+        return `checkBox -query -value AEimagePlaneMaintainRatioCheck`;
+    return aeipInt($node, "maintainRatio", 1);
+}
+
+global proc updateLockedPositionControls(string $lockedToCamera)
+{
+    string $node = aeipNode();
+    int $locked = 1;
+    if (aeipHas("AEimagePlaneLockedCheck"))
+        $locked = `checkBox -query -value AEimagePlaneLockedCheck`;
+    else if ($lockedToCamera != "")
+        $locked = (int)$lockedToCamera;
+    else
+        $locked = aeipInt($node, "lockedToCamera", 1);
+    for ($control in {"AEimagePlaneSizeX", "AEimagePlaneSizeY", "AEimagePlaneDepthField", "AEimagePlaneDepthBrowse"})
+        if (aeipHas($control))
+            control -edit -enable ($locked != 0) $control;
+    for ($control in {"AEimagePlaneWidth", "AEimagePlaneHeight", "AEimagePlaneMaintainRatioCheck"})
+        if (aeipHas($control))
+            control -edit -enable ($locked == 0) $control;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Fit, size and aspect ratio.
+
+global proc AEfitGate(string $sizeX, string $sizeY)
+{
+    string $node = aeipNode();
+    float $sx = aeipFloat($node, "sizeX", 1.41732);
+    float $sy = aeipFloat($node, "sizeY", 0.94488);
+    if (!aeipHas($sizeX))
+        floatFieldGrp -label "Size X" -value $sx $sizeX;
+    if (!aeipHas($sizeY))
+        floatFieldGrp -label "Size Y" -value $sy $sizeY;
+    if (!aeipHas("AEimagePlaneFitFilmGateButton"))
+        button -label "Fit to Film Gate"
+            -command ("AEinvokeFitFilmGate \"" + $sizeX + "\" \"" + $sizeY + "\"") AEimagePlaneFitFilmGateButton;
+    if (!aeipHas("AEimagePlaneFitRezGateButton"))
+        button -label "Fit to Resolution Gate"
+            -command ("AEinvokeFitRezGate \"" + $sizeX + "\" \"" + $sizeY + "\"") AEimagePlaneFitRezGateButton;
+}
+
+global proc AErepFitGate(string $sizeX, string $sizeY)
+{
+    string $node = aeipNode();
+    float $sx = aeipFloat($node, "sizeX", 1.41732);
+    float $sy = aeipFloat($node, "sizeY", 0.94488);
+    if (aeipHas($sizeX))
+        floatFieldGrp -edit -value $sx $sizeX;
+    if (aeipHas($sizeY))
+        floatFieldGrp -edit -value $sy $sizeY;
+}
+
+global proc AEinvokeFitFilmGate(string $sizeX, string $sizeY)
+{
+    string $node = aeipNode();
+    if ($node == "")
+        return;
+    float $sx = 1.41732;
+    float $sy = 0.94488;
+    string $camera = "";
+    catchQuiet($camera = `imagePlane -query -camera $node`);
+    if ($camera != "") {
+        string $shapes[];
+        catchQuiet($shapes = `listRelatives -shapes $camera`);
+        string $cameraShape = size($shapes) > 0 ? $shapes[0] : $camera;
+        $sx = aeipFloat($cameraShape, "horizontalFilmAperture", $sx);
+        $sy = aeipFloat($cameraShape, "verticalFilmAperture", $sy);
+    }
+    aeipSetInt($node, "fit", 4);
+    aeipSetFloat($node, "sizeX", $sx);
+    aeipSetFloat($node, "sizeY", $sy);
+    if (!aeipExists($node, "sizeX"))
+        catchQuiet(`setAttr ($node + ".size") $sx $sy 0`);
+    if (aeipHas($sizeX))
+        floatFieldGrp -edit -value $sx $sizeX;
+    if (aeipHas($sizeY))
+        floatFieldGrp -edit -value $sy $sizeY;
+    AEimagePlaneViewUpdateCallback($node);
+}
+
+global proc AEinvokeFitRezGate(string $sizeX, string $sizeY)
+{
+    string $node = aeipNode();
+    if ($node == "")
+        return;
+    float $gateWidth = 1.41732;
+    float $gateHeight = 0.94488;
+    string $camera = "";
+    catchQuiet($camera = `imagePlane -query -camera $node`);
+    if ($camera != "") {
+        string $shapes[];
+        catchQuiet($shapes = `listRelatives -shapes $camera`);
+        string $cameraShape = size($shapes) > 0 ? $shapes[0] : $camera;
+        $gateWidth = aeipFloat($cameraShape, "horizontalFilmAperture", $gateWidth);
+        $gateHeight = aeipFloat($cameraShape, "verticalFilmAperture", $gateHeight);
+    }
+    int $resWidth = 1920;
+    int $resHeight = 1080;
+    float $pixelAspect = 1.0;
+    catchQuiet($resWidth = `getAttr defaultResolution.width`);
+    catchQuiet($resHeight = `getAttr defaultResolution.height`);
+    catchQuiet($pixelAspect = `getAttr defaultResolution.pixelAspectRatio`);
+    float $rezAspect = ($resHeight > 0 ? ($resWidth + 0.0) / $resHeight : 1.0) * $pixelAspect;
+    float $gateAspect = ($gateHeight > 0 ? $gateWidth / $gateHeight : 1.0);
+    float $sx = $gateWidth;
+    float $sy = $gateHeight;
+    if ($rezAspect > $gateAspect)
+        $sy = $gateWidth / $rezAspect;
+    else
+        $sx = $gateHeight * $rezAspect;
+    aeipSetInt($node, "fit", 4);
+    aeipSetFloat($node, "sizeX", $sx);
+    aeipSetFloat($node, "sizeY", $sy);
+    if (!aeipExists($node, "sizeX"))
+        catchQuiet(`setAttr ($node + ".size") $sx $sy 0`);
+    if (aeipHas($sizeX))
+        floatFieldGrp -edit -value $sx $sizeX;
+    if (aeipHas($sizeY))
+        floatFieldGrp -edit -value $sy $sizeY;
+    AEimagePlaneViewUpdateCallback($node);
+}
+
+global proc AEmaintainImageAspectRatioNew(string $maintainRatio, string $width, string $height)
+{
+    string $node = aeipNode();
+    float $w = aeipFloat($node, "width", 1.0);
+    float $h = aeipFloat($node, "height", 1.0);
+    if (!aeipHas($maintainRatio))
+        checkBox -label "Maintain Image Aspect Ratio" -value (aeipInt($node, "maintainRatio", 1)) $maintainRatio;
+    if (!aeipHas($width))
+        floatFieldGrp -label "Width" -value $w
+            -changeCommand ("changeImageSize \"" + $maintainRatio + "\" \"" + $width + "\" \"" + $height + "\" 0") $width;
+    if (!aeipHas($height))
+        floatFieldGrp -label "Height" -value $h
+            -changeCommand ("changeImageSize \"" + $maintainRatio + "\" \"" + $height + "\" \"" + $width + "\" 1") $height;
+    updateLockedPositionControls((aeipInt($node, "lockedToCamera", 1) + ""));
+}
+
+global proc AEmaintainImageAspectRatioEdit(string $maintainRatio, string $width, string $height)
+{
+    string $node = aeipNode();
+    if (aeipHas($maintainRatio))
+        checkBox -edit -value (aeipInt($node, "maintainRatio", 1)) $maintainRatio;
+    if (aeipHas($width))
+        floatFieldGrp -edit -value (aeipFloat($node, "width", 1.0)) $width;
+    if (aeipHas($height))
+        floatFieldGrp -edit -value (aeipFloat($node, "height", 1.0)) $height;
+}
+
+global proc changeImageSize(string $maintainRatio, string $value1, string $value2, int $invert)
+{
+    string $node = aeipNode();
+    if ($node == "")
+        return;
+    int $maintain = aeipInt($node, "maintainRatio", 1);
+    if (aeipHas($maintainRatio))
+        $maintain = `checkBox -query -value $maintainRatio`;
+    if ($maintain == 0)
+        return;
+    if (!aeipHas($value1))
+        return;
+    float $aspect = aeipImageAspect($node);
+    float $edited = `floatFieldGrp -query -value $value1`;
+    float $width = $edited;
+    float $height = $edited;
+    if ($invert == 0) {
+        $width = $edited;
+        $height = ($aspect > 0 ? $edited / $aspect : $edited);
+        aeipSetFloat($node, "width", $width);
+        aeipSetFloat($node, "height", $height);
+    } else {
+        $height = $edited;
+        $width = $edited * $aspect;
+        aeipSetFloat($node, "width", $width);
+        aeipSetFloat($node, "height", $height);
+    }
+    if (aeipHas($value2))
+        floatFieldGrp -edit -value ($invert == 0 ? $height : $width) $value2;
+}
+
+global proc AEimagePlaneFitUpdateCallback(string $imgPlane)
+{
+    string $node = aeipNodeName($imgPlane);
+    if ($node == "")
+        return;
+    int $fit = aeipInt($node, "fit", 1);
+    for ($control in {"AEimagePlaneSizeX", "AEimagePlaneSizeY", "AEimagePlaneFitFilmGateButton", "AEimagePlaneFitRezGateButton"})
+        if (aeipHas($control))
+            control -edit -enable ($fit == 4) $control;
+    AErepFitGate("AEimagePlaneSizeX", "AEimagePlaneSizeY");
+    AEimagePlaneViewUpdateCallback($node);
+}
+
+global proc AEimagePlaneViewUpdateCallback(string $imgPlane)
+{
+    string $node = aeipNodeName($imgPlane);
+    if ($node == "" || !`objExists $node`)
+        return;
+    catchQuiet(`refresh -force`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The camera menu and the page.
+
+global proc AEimagePlaneCameraReplace(string $cameraAttribute)
+{
+    global string $gAEimagePlaneCameras[];
+    string $node = aeipNode();
+    string $camera = "";
+    catchQuiet($camera = `imagePlane -query -camera $node`);
+    if (!aeipHas("AEimagePlaneCameraMenu"))
+        return;
+    if ($camera == "") {
+        optionMenu -edit -select 1 AEimagePlaneCameraMenu;
+        return;
+    }
+    string $cameraShape = $camera;
+    string $shapes[];
+    catchQuiet($shapes = `listRelatives -shapes $camera`);
+    if (size($shapes) > 0)
+        $cameraShape = $shapes[0];
+    int $index = 2;
+    for ($name in $gAEimagePlaneCameras) {
+        if ($name == $camera || $name == $cameraShape)
+            optionMenu -edit -select $index AEimagePlaneCameraMenu;
+        $index++;
+    }
+}
+
+global proc AEchangeLookThroughCamera(string $imgPlane)
+{
+    global string $gAEimagePlaneCameras[];
+    string $node = aeipNodeName($imgPlane);
+    if ($node == "" || !aeipHas("AEimagePlaneCameraMenu"))
+        return;
+    int $selected = `optionMenu -query -select AEimagePlaneCameraMenu`;
+    if ($selected <= 1)
+        catchQuiet(`imagePlane -edit -detach $node`);
+    else {
+        int $index = $selected - 2;
+        if ($index >= 0 && $index < size($gAEimagePlaneCameras))
+            catchQuiet(`imagePlane -edit -camera $gAEimagePlaneCameras[$index] $node`);
+    }
+    AEimagePlaneViewUpdateCallback($node);
+}
+
+global proc AEimagePlaneCameraNew(string $cameraAttribute)
+{
+    global string $gAEimagePlaneCameras[];
+    if (aeipHas("AEimagePlaneCameraMenu"))
+        return;
+    optionMenu -label "Look Through Camera"
+        -changeCommand ("AEchangeLookThroughCamera \"" + `encodeString (aeipNode())` + "\"") AEimagePlaneCameraMenu;
+    menuItem -label "None";
+    clear $gAEimagePlaneCameras;
+    string $cameras[] = `ls -type camera`;
+    for ($camera in $cameras) {
+        menuItem -label $camera;
+        $gAEimagePlaneCameras[size($gAEimagePlaneCameras)] = $camera;
+    }
+}
+
+global proc AEimagePlaneTemplate(string $nodeName)
+{
+    global string $gAEimagePlaneNode;
+    string $node = aeipNodeName($nodeName);
+    if ($node == "" || !`objExists $node`)
+        return;
+    $gAEimagePlaneNode = $node;
+
+    editorTemplate -beginLayout "Image Plane Attributes" -collapse 0;
+    editorTemplate -addControl "type";
+    editorTemplate -callCustom "AEimagePlaneNameNew" "AEimagePlaneNameReplace" "type" "imageName";
+    editorTemplate -addControl "useFrameExtension";
+    editorTemplate -addControl "frameExtension";
+    editorTemplate -addControl "frameOffset";
+    editorTemplate -addControl "frameCache";
+    editorTemplate -addControl "depth";
+    editorTemplate -addControl "displayMode";
+    editorTemplate -callCustom "AEdisplayCurrentNew" "AEdisplayCurrentReplace" "displayOnlyIfCurrent";
+    editorTemplate -addControl "shadingSamplesOverride";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Color Balance" -collapse 1;
+    editorTemplate -addControl "defaultColor";
+    editorTemplate -addControl "colorGain";
+    editorTemplate -addControl "colorOffset";
+    editorTemplate -addControl "alphaGain";
+    editorTemplate -addControl "alphaIsLuminance";
+    editorTemplate -addControl "alreadyPremult";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Placement" -collapse 0;
+    editorTemplate -addControl "fit";
+    editorTemplate -callCustom "AEfitGate" "AErepFitGate" "AEimagePlaneSizeX" "AEimagePlaneSizeY";
+    editorTemplate -addControl "offset";
+    editorTemplate -addControl "rotate";
+    editorTemplate -addControl "squeezeCorrection";
+    editorTemplate -addControl "flipInX";
+    editorTemplate -addControl "flipInY";
+    editorTemplate -callCustom "AEmaintainImageAspectRatioNew" "AEmaintainImageAspectRatioEdit" "AEimagePlaneMaintainRatioCheck" "AEimagePlaneWidth" "AEimagePlaneHeight";
+    editorTemplate -addControl "imageCenter";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Camera" -collapse 0;
+    editorTemplate -addControl "lockedToCamera";
+    editorTemplate -callCustom "AEimagePlaneCameraNew" "AEimagePlaneCameraReplace" "lookThroughCamera";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Depth" -collapse 1;
+    editorTemplate -callCustom "AEimagePlaneDepthControlsNew" "AEimagePlaneDepthControlsReplace" "depthName";
+    editorTemplate -callCustom "AEimagePlaneDepthNameNew" "AEimagePlaneDepthNameReplace" "depthName";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Node Behavior" -collapse 1;
+    editorTemplate -addControl "caching";
+    editorTemplate -addControl "nodeState";
+    editorTemplate -endLayout;
+
+    editorTemplate -addExtraControls;
+}

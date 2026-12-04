@@ -1,0 +1,76 @@
+// projectWindow through the bundled script, with no display: the window, its controls, a new project, the rule
+// helpers and the secondary and translator location callbacks.
+
+source projectWindow;
+
+projectWindow;
+if (!`control -exists npProjectNameField`)
+    error "The project name field was not made.";
+if (`np_getProjectNameControl` != "npProjectNameField")
+    error "The project name control was not reported.";
+if (`np_getProjectLocationControl` != "npProjectLocationField")
+    error "The project location control was not reported.";
+if (`np_isEditModeForProjectWindow`)
+    error "The window did not start in new mode.";
+np_newButtonCallback;
+
+if (!`np_checkIfFileRuleEntryExist "scenes"`)
+    error "The default scenes rule was not seen.";
+if (`np_checkIfFileRuleEntryExist "notThere"`)
+    error "A missing rule was reported.";
+if (!`np_validateFileRuleAndVariableName "good_name-1"`)
+    error "A good rule name was refused.";
+if (`np_validateFileRuleAndVariableName "bad name"`)
+    error "A rule name with a space was accepted.";
+if (`np_validateFileRuleAndVariableName ""`)
+    error "An empty rule name was accepted.";
+
+textFieldGrp -edit -text "aztek_project_window_batch" npProjectNameField;
+textFieldGrp -edit -text "/tmp/opencode" npProjectLocationField;
+np_createNewProjectCallback;
+if (`workspace -query -rootDirectory` != "/tmp/opencode/aztek_project_window_batch/")
+    error "The project was not opened.";
+if (`workspace -fileRuleEntry scenes` != "scenes")
+    error "The scenes rule was not set.";
+if (!`filetest -d "/tmp/opencode/aztek_project_window_batch/scenes"`)
+    error "The scenes folder was not made.";
+np_editCurrentProjectCallback;
+
+np_addNewFileRuleEntry "batchRule";
+if (!`np_checkIfFileRuleEntryExist "batchRule"`)
+    error "The new rule was not added.";
+np_blankAllFileRulesTextFields;
+np_resetAllFileRulesTextFields;
+np_removeCustomFileRule "batchRule";
+if (`np_checkIfFileRuleEntryExist "batchRule"`)
+    error "The custom rule was not removed.";
+np_addNewFileRule;
+if (!`np_checkIfFileRuleEntryExist "customFileRule1"`)
+    error "The generated rule was not added.";
+np_removeFileRuleEntry "customFileRule1";
+np_addNewFileRuleEntry "bad name";
+
+checkBox -edit -value true npSecondaryLocationsCheck;
+np_editCallbackForSecondaryProjectLocations;
+np_useDefaultForSecondaryProjectLocations;
+if (`textFieldGrp -query -text npSecondaryLocationField` == "")
+    error "The secondary location default was not set.";
+checkBox -edit -value true npTranslatorDataCheck;
+np_editCallbackForTranslatorDataLocations;
+np_useDefaultForTranslatorDataLocations;
+np_updateTranslatorDataLocations;
+if (`textFieldGrp -query -text npTranslatorDataField` == "")
+    error "The translator data default was not set.";
+
+np_fileBrowserForWorkspaceLocation "";
+np_fileBrowserForFileRulesLocation "npSecondaryLocationField";
+np_fileBrowserForTranslatorData "npTranslatorDataField";
+
+np_callbackForView 1;
+if (!`np_isEditModeForProjectWindow`)
+    error "The window did not enter edit mode.";
+if (`textFieldGrp -query -text npProjectNameField` == "")
+    error "The current project name was not shown.";
+np_callbackForView 0;
+
+deleteUI projectWindow;
