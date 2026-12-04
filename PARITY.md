@@ -6397,3 +6397,28 @@ scenes: the same picture but for line edges.
   may lack the UV editor buttons and shell tools, so actions are guarded and the state is kept in option variables. Tests
   are `crates/aztek_host/tests/procs_uv_tk_align_snap.rs` and the batch script
   `crates/aztek_host/tests/batch/uv_tk_align_snap.mel`. Unchecked against the reference.
+- 04/12/2026: performUVSnapshot (11 procedures): the UV snapshot options. It builds the snapshot command from the stored
+  file, size and anti-alias choice, records the browse and callback state, toggles the draw choice, updates the filename
+  and size fields and stores the aspect ratio. The host has no snapshot options window, so the choices are kept in option
+  variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_perform_uv_snapshot.rs` and the batch script
+  `crates/aztek_host/tests/batch/perform_uv_snapshot.mel`. Unchecked against the reference.
+- 04/12/2026: shelf (11 procedures): the shelf tabs and layout. It builds the shelf names, selects by index or name,
+  steps the selection, records tab changes and refreshes, toggles tab visibility, sets the layout direction and adds a shelf
+  separator, and builds the shelf menu. The host shelf tabs are not scriptable for every control, so the state is kept in
+  option variables as recorded in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_shelf.rs` and the batch
+  script `crates/aztek_host/tests/batch/shelf.mel`. Unchecked against the reference.
+- 04/12/2026: buildViewMenu (10 procedures): the view menu. It builds the workspace, output-window and z-order submenus,
+  lists and selects workspaces, rebuilds the workspace action and list menus, records delete/reset updates and builds the
+  output and z-order menu state. The host has no scriptable workspace list or output/z-order registry, so the state is
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_build_view_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/build_view_menu.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenClumpToolMM (10 procedures): the Clump tool marking menu. The toggles, numeric modes and
+  falloff type are stored in option variables, and the menu is rebuilt with checked toggles and choice items. The host has
+  no XGen clump brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs` and the batch script `crates/aztek_host/tests/batch/contextxgenclumptoolmm.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenFreezeToolMM (10 procedures): the Freeze tool marking menu. The toggles, numeric modes and
+  falloff type are stored in option variables, and the menu is rebuilt with checked toggles and choice items. The host has
+  no XGen freeze brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs` and the batch script `crates/aztek_host/tests/batch/contextxgenfreezetoolmm.mel`. Unchecked against the reference.
