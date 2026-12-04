@@ -1,0 +1,18 @@
+source uvControlUtils;
+createNode transform -n uvBatchT;
+createNode mesh -n uvBatchS -p uvBatchT;
+optionVar -stringValue uvSets_uvBatchS "map1,uvSet1";
+string $sets[];
+uvsListPolyUvSets "uvBatchS" $sets;
+if (size($sets) != 2) error "UV set list wrong";
+if (!uvsIsDynPoly("uvBatchS", "goal", 0)) error "Mesh should count as a goal poly";
+createNode particle -n uvBatchParticle;
+window uvBatchWin;
+columnLayout uvBatchCol;
+string $ctrl = `uvsControl "create" "uvBatchParticle" "goal" 0 "uvBatchGoalMenu"`;
+uvsDimControl "uvBatchParticle" "goal" 1 "uvBatchGoalMenu";
+uvsChangeUvSet "uvBatchS" "goal" "goalUvSetName" 1 0 "uvSet1";
+uvsRefreshMenu "uvBatchS" "goal" "goalUvSetName" 1 0 "uvBatchGoalMenu";
+if (uvsFindCurUvSet("uvBatchS", "goalUvSetName", 1, 0) != "uvSet1") error "UV set not recorded";
+uvsChangeUvSet "uvBatchS" "goal" "goalUvSetName" 1 0 "Use Current UV Set";
+deleteUI -window uvBatchWin;

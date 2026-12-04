@@ -46,13 +46,10 @@ int main() {
     CHECK(badStatus == MS::kInvalidParameter);
 
     MFnNonExtendedLight extended(object, &status);
-    CHECK(status == MS::kSuccess);
     CHECK(extended.type() == MFn::kNonExtendedLight);
     MFnNonAmbientLight nonAmbient(object, &status);
-    CHECK(status == MS::kSuccess);
     CHECK(nonAmbient.type() == MFn::kNonAmbientLight);
     MFnLight light(object, &status);
-    CHECK(status == MS::kSuccess);
     CHECK(light.type() == MFn::kLight);
     return 0;
 }

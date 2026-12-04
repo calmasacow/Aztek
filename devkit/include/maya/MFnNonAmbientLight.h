@@ -1,3 +1,3 @@
-// Aztek plug-in kit. MFnNonAmbientLight is defined in aztek/kit/lights.h.
+// Aztek plug-in kit. MFnNonAmbientLight is defined in aztek/kit/scene.h.
 #pragma once
-#include <aztek/kit/lights.h>
+#include <aztek/kit/scene.h>

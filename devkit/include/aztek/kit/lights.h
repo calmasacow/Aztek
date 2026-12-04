@@ -1,36 +1,6 @@
-// Aztek plug-in kit: the light function sets.
+// Aztek plug-in kit: the area-light function set.
 #pragma once
 #include "scene.h"
-
-class MFnLight : public MFnDagNode {
-public:
-    MFnLight();
-    MFnLight(const MObject& object, MStatus* ReturnStatus = 0);
-    MFnLight(const MDagPath& path, MStatus* ReturnStatus = 0);
-    virtual ~MFnLight();
-    virtual MFn::Type type() const;
-    static const char* className();
-};
-
-class MFnNonAmbientLight : public MFnLight {
-public:
-    MFnNonAmbientLight();
-    MFnNonAmbientLight(const MObject& object, MStatus* ReturnStatus = 0);
-    MFnNonAmbientLight(const MDagPath& path, MStatus* ReturnStatus = 0);
-    virtual ~MFnNonAmbientLight();
-    virtual MFn::Type type() const;
-    static const char* className();
-};
-
-class MFnNonExtendedLight : public MFnNonAmbientLight {
-public:
-    MFnNonExtendedLight();
-    MFnNonExtendedLight(const MObject& object, MStatus* ReturnStatus = 0);
-    MFnNonExtendedLight(const MDagPath& path, MStatus* ReturnStatus = 0);
-    virtual ~MFnNonExtendedLight();
-    virtual MFn::Type type() const;
-    static const char* className();
-};
 
 class MFnAreaLight : public MFnNonExtendedLight {
 public:

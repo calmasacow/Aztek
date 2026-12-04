@@ -471,6 +471,35 @@ MCallbackId local(void* fn, MStatus* status) {
 static std::atomic<long long> nextOwnId(1LL << 40);
 MCallbackId MMessage::azNewId() { return (MCallbackId)nextOwnId++; }
 
+MCallbackId MLockMessage::setNodeLockQueryCallback(MObject&, MLockEventFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+MCallbackId MLockMessage::setNodeLockDAGQueryCallback(MDagPath&, MLockDagEventFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+MCallbackId MLockMessage::setPlugLockQueryCallback(MPlug&, MLockPlugEventFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+MCallbackId MLockMessage::setPlugLockQueryCallback(MObject&, MLockPlugEventFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+const char* MLockMessage::className() { return "MLockMessage"; }
+MCallbackId MObjectSetMessage::addSetMembersModifiedCallback(MObject&, MMessage::MNodeFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+const char* MObjectSetMessage::className() { return "MObjectSetMessage"; }
+
+MCallbackId MPaintMessage::addVertexColorCallback(MPathObjectPlugColorsFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+const char* MPaintMessage::className() { return "MPaintMessage"; }
+
 MStatus MMessage::removeCallback(MCallbackId id) {
     Reg* r = 0;
     {

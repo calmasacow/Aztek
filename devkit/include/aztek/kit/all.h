@@ -16,5 +16,6 @@
 #include "script_util.h"
 #include "scene.h"
 #include "shading.h"
+#include "topology_cluster.h"
 #include "viewport.h"
 #include "pxnodes.h"
