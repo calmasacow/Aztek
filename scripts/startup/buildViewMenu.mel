@@ -1,0 +1,109 @@
+// buildViewMenu: the view menu's workspace, output-window and z-order entries. Workspace names and the current layout are
+// kept in option variables, and each menu is rebuilt in place when it opens.
+
+proc _viewMenuClear(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    else if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+}
+
+proc string[] _viewWorkspaces()
+{
+    string $names = "";
+    catchQuiet($names = `optionVar -query viewWorkspaceNames`);
+    if ($names == "")
+        $names = "Maya Classic";
+    string $parts[];
+    tokenize $names "|" $parts;
+    return $parts;
+}
+
+global proc buildWorkspaceMenuItems(string $layouts[], string $currentLayout, int $index)
+{
+    string $menu = `optionVar -query viewWorkspaceMenu`;
+    if ($menu == "") $menu = "viewWorkspaceItems";
+    _viewMenuClear($menu);
+    for ($layout in $layouts)
+        menuItem -label $layout -command ("setNamedPanelLayout \"" + $layout + "\";");
+    optionVar -stringValue viewWorkspaceCurrent $currentLayout;
+    return size($layouts);
+}
+
+global proc buildWorkspaceMenuItems2(string $layouts[], string $currentLayout, int $index, int $addCheckBoxesAndRadioButtons)
+{
+    int $count = buildWorkspaceMenuItems($layouts, $currentLayout, $index);
+    optionVar -intValue viewWorkspaceChecks $addCheckBoxesAndRadioButtons;
+    return $count;
+}
+
+global proc rebuildWorkspaceActionsList(string $parent, int $addLockItem, int $shorterWidth)
+{
+    _viewMenuClear($parent);
+    menuItem -label "Save Current Workspace" -command "if (`exists saveWorkspace`) saveWorkspace;";
+    menuItem -label "Delete Workspace" -command "updateWorkspaceDeleteMenu();";
+    menuItem -label "Reset Workspace" -command "updateWorkspaceResetMenu(0);";
+    if ($addLockItem)
+        menuItem -label "Lock Workspace" -checkBox false -command "optionVar -intValue viewWorkspaceLocked (!`optionVar -query viewWorkspaceLocked`);";
+    optionVar -intValue viewWorkspaceShorter $shorterWidth;
+}
+
+global proc rebuildWorkspaceList(string $parent, int $addCheckBoxesAndRadioButtons, int $displayDividerLabel)
+{
+    _viewMenuClear($parent);
+    string $workspaces[] = `_viewWorkspaces`;
+    for ($workspace in $workspaces)
+        menuItem -label $workspace -command ("if (`exists setNamedPanelLayout`) setNamedPanelLayout \"" + $workspace + "\";");
+    optionVar -intValue viewWorkspaceChecks $addCheckBoxesAndRadioButtons;
+    optionVar -intValue viewWorkspaceDivider $displayDividerLabel;
+}
+
+global proc rebuildWorkspaceListMenu(string $parent)
+{
+    optionVar -stringValue viewWorkspaceMenu $parent;
+    rebuildWorkspaceList($parent, 0, 0);
+}
+
+global proc buildViewMenu(string $parent)
+{
+    _viewMenuClear($parent);
+    string $workspace = `menuItem -label "Workspaces" -subMenu true -tearOff true`;
+    optionVar -stringValue viewWorkspaceMenu $workspace;
+    rebuildWorkspaceList($workspace, 1, 0);
+    setParent -menu $parent;
+    string $output = `menuItem -label "Output Window" -subMenu true`;
+    windowOutputWindowCommandsMenu();
+    setParent -menu $output;
+    menuItem -label "Output Window" -command "if (`exists scriptEditorPanel`) scriptEditorPanel;";
+    setParent -menu $parent;
+    string $zorder = `menuItem -label "Z-Order" -subMenu true`;
+    windowZorderCommandsMenu();
+    setParent -menu $zorder;
+    menuItem -label "Bring to Front" -command "warning \"Z-order is not in this build.\";";
+    setParent -menu $parent;
+    menuItem -divider true;
+    menuItem -label "Reset View" -command "if (`exists viewSet`) viewSet -home;";
+}
+
+global proc updateWorkspaceDeleteMenu()
+{
+    optionVar -intValue viewWorkspaceDeleteUpdates (`optionVar -exists viewWorkspaceDeleteUpdates` ? `optionVar -query viewWorkspaceDeleteUpdates` + 1 : 1);
+}
+
+global proc updateWorkspaceResetMenu(int $shorterWidth)
+{
+    optionVar -intValue viewWorkspaceResetUpdates (`optionVar -exists viewWorkspaceResetUpdates` ? `optionVar -query viewWorkspaceResetUpdates` + 1 : 1);
+    optionVar -intValue viewWorkspaceShorter $shorterWidth;
+}
+
+global proc windowOutputWindowCommandsMenu()
+{
+    optionVar -intValue viewOutputMenuBuilt 1;
+}
+
+global proc windowZorderCommandsMenu()
+{
+    optionVar -intValue viewZorderMenuBuilt 1;
+}
