@@ -1,0 +1,26 @@
+// createAnnotation: Create > Annotation with the text given. Each selected object gets an annotation pointing at it,
+// placed just above the top corner of its bounding box and parented under it so it follows; with nothing selected
+// one annotation stands at the origin. The annotations' transforms end up selected.
+
+global proc createAnnotation(string $annotation)
+{
+    string $sel[] = `ls -selection -long -transforms`;
+    string $made[];
+    if (!size($sel)) {
+        string $shape = `annotate -text $annotation -point 0 0 0`;
+        string $up[] = `listRelatives -parent -fullPath $shape`;
+        $made[0] = $up[0];
+    }
+    for ($obj in $sel) {
+        float $box[] = `exactWorldBoundingBox $obj`;
+        float $size = $box[4] - $box[1];
+        if ($size < 1.0)
+            $size = 1.0;
+        string $shape = `annotate -text $annotation -point $box[3] ($box[4] + 0.5 * $size) $box[5] $obj`;
+        string $up[] = `listRelatives -parent -fullPath $shape`;
+        string $parented[] = `parent $up[0] $obj`;
+        string $long[] = `ls -long $parented[0]`;
+        $made[size($made)] = $long[0];
+    }
+    select -replace $made;
+}

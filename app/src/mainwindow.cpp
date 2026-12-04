@@ -2238,10 +2238,8 @@ void MainWindow::show_dope_sheet() {
 }
 
 void MainWindow::show_set_driven_key() {
-    if (!sdk_window_) sdk_window_ = new SetDrivenKeyWindow(this);
-    sdk_window_->show();
-    sdk_window_->raise();
-    sdk_window_->activateWindow();
+    // The window is built in script (scripts/others/setDrivenKeyWindow.mel), as the reference's is.
+    mel_action("setDrivenKeyWindow \"\" {}");
 }
 
 void MainWindow::create_bookmark(bool quick) {

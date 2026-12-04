@@ -1,0 +1,32 @@
+// doMirrorSkinWeightsArgList: Skin > Mirror Skin Weights run from its arguments: copySkinWeights mirrors the weights of
+// each selected skinned object (or of its selected points) from one side to the other. $args[0] holds copySkinWeights'
+// flags as one string (-mirrorMode, -mirrorInverse, the surface and influence association), as the option box builds
+// them; with no arguments the option box's saved settings are used. $version is the argument layout's version.
+
+global proc doMirrorSkinWeightsArgList(int $version, string $args[])
+{
+    if (!size($args) || strip($args[0]) == "") {
+        if (!`exists performMirrorSkinWeights`)
+            eval("source \"performMirrorSkinWeights.mel\"");
+        performMirrorSkinWeights(0);
+        return;
+    }
+    string $flags = strip($args[0]);
+    if (!`gmatch $flags "*-mirrorMode*"` && !`gmatch $flags "*-mm *"`)
+        $flags = "-mirrorMode YZ " + $flags;
+    int $done = 0;
+    for ($o in `ls -selection -objectsOnly`) {
+        if (!size(`ls -type skinCluster (listHistory($o))`))
+            continue;
+        // Points picked on the object limit the mirror to them.
+        string $points[];
+        clear $points;
+        for ($item in `ls -selection`)
+            if (`gmatch $item "*.*"` && `match "^[^.]+" $item` == `match "[^|]+$" $o`)
+                $points[size($points)] = $item;
+        evalEcho("copySkinWeights " + $flags + " " + (size($points) ? stringArrayToString($points, " ") : $o));
+        $done++;
+    }
+    if (!$done)
+        warning "Select the skinned objects to mirror the weights of.";
+}

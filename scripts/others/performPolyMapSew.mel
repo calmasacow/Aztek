@@ -1,0 +1,11 @@
+// performPolyMapSew: UV > Sew: polyMapSew on the selected edges, joining the UVs either side of each into one.
+
+global proc performPolyMapSew()
+{
+    string $edges[] = `filterExpand -expand false -selectionMask 32`;
+    if (!size($edges)) {
+        warning "Select the edges whose UVs to sew.";
+        return;
+    }
+    evalEcho "polyMapSew";
+}

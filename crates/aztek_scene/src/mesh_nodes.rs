@@ -1240,7 +1240,7 @@ pub fn register_types() {
     if types::find("mesh").is_some() {
         return;
     }
-    let shape = types::find("shape").expect("shape registered first");
+    let shape = types::find("surfaceShape").expect("shape registered first");
     types::register_type(MeshNode::make_type(shape)).expect("mesh");
     for p in primitives() {
         let mut own = p.attrs;

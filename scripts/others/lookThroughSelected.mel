@@ -1,0 +1,105 @@
+// lookThroughSelected: a view's Panels > Look Through Selected and its option box. The view looks through the first
+// selected camera or other object; an object that isn't a camera (a light, say) is looked through with the near and
+// far clipping planes the option box keeps in optionVars.
+
+proc lookThroughSelected_options(int $force)
+{
+    optionVar -init $force -category "Panels.Look Through Selected"
+        -fv lookThroughSelectedNearClip 0.1
+        -fv lookThroughSelectedFarClip 1000.0;
+}
+
+// The panel to use: the one given, else the one with focus, else the first model panel.
+proc string lookThroughSelected_panel(string $panelName)
+{
+    if ($panelName != "" && `modelPanel -exists $panelName`)
+        return $panelName;
+    string $focus = `getPanel -withFocus`;
+    if ($focus != "" && `modelPanel -exists $focus`)
+        return $focus;
+    string $panels[] = `getPanel -type modelPanel`;
+    return (size($panels) ? $panels[0] : "");
+}
+
+proc string lookThroughSelected_command(string $panelName)
+{
+    lookThroughSelected_options(0);
+    string $panel = lookThroughSelected_panel($panelName);
+    return "lookThroughModelPanelClipped \"#OBJECT#\" \"" + $panel + "\" " + `optionVar -query lookThroughSelectedNearClip`
+        + " " + `optionVar -query lookThroughSelectedFarClip`;
+}
+
+global proc lookThroughSelectedSetup(string $parent, int $forceFactorySettings)
+{
+    lookThroughSelected_options($forceFactorySettings);
+    setParent $parent;
+    floatFieldGrp -edit -value1 `optionVar -query lookThroughSelectedNearClip` lookThroughSelectedNearField;
+    floatFieldGrp -edit -value1 `optionVar -query lookThroughSelectedFarClip` lookThroughSelectedFarField;
+}
+
+global proc lookThroughSelectedCallback(string $panelName, string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue lookThroughSelectedNearClip `floatFieldGrp -query -value1 lookThroughSelectedNearField`;
+    optionVar -floatValue lookThroughSelectedFarClip `floatFieldGrp -query -value1 lookThroughSelectedFarField`;
+    if ($doIt) {
+        lookThroughSelected 0 $panelName;
+        addToRecentCommandQueue ("lookThroughSelected 0 \"" + $panelName + "\"") "LookThroughSelected";
+    }
+}
+
+global proc lookThroughSelectedOptions(string $panelName)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true lookThroughSelectedLayout`;
+    floatFieldGrp -label "Near clip plane:" -numberOfFields 1 lookThroughSelectedNearField;
+    floatFieldGrp -label "Far clip plane:" -numberOfFields 1 lookThroughSelectedFarField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Look Through" -command ("lookThroughSelectedCallback \"" + $panelName + "\" " + $parent + " 1")
+        (getOptionBoxApplyBtn());
+    button -edit -command ("lookThroughSelectedCallback \"" + $panelName + "\" " + $parent + " 0; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("lookThroughSelectedSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Look Through Selected Options");
+    setOptionBoxHelpTag("LookThroughSelected");
+    lookThroughSelectedSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 looks through the first selected object and returns the command, 1 opens the option box, 2 only
+// returns the command. A camera is looked through as it is; anything else with the option box's clipping planes.
+global proc string lookThroughSelected(int $action, string $panelName)
+{
+    if ($action == 1) {
+        lookThroughSelectedOptions($panelName);
+        return "";
+    }
+    string $cmd = lookThroughSelected_command($panelName);
+    if ($action != 0)
+        return $cmd;
+    string $sel[] = `ls -selection -transforms`;
+    if (!size($sel))
+        $sel = `ls -selection`;
+    if (!size($sel)) {
+        warning "Select a camera or another object to look through.";
+        return $cmd;
+    }
+    string $panel = lookThroughSelected_panel($panelName);
+    if ($panel == "") {
+        warning "There is no view to look through.";
+        return $cmd;
+    }
+    string $object = $sel[0];
+    string $cameras[] = `listRelatives -shapes -type camera $object`;
+    if (`nodeType $object` == "camera" || size($cameras))
+        evalEcho ("lookThru \"" + $object + "\" \"" + $panel + "\"");
+    else
+        evalEcho (substitute("#OBJECT#", $cmd, $object));
+    return $cmd;
+}

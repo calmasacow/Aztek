@@ -306,6 +306,105 @@ public:
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Cache formats
+
+class MCacheFormatDescription;
+
+// A cache file format. A plug-in format derives from this and overrides the reads and writes it supports; the kit's
+// default keeps a small binary stream, writing it to the file named in open() when close() is called.
+class MPxCacheFormat {
+public:
+    enum FileAccessMode { kRead, kWrite, kReadWrite };
+
+    MPxCacheFormat();
+    virtual ~MPxCacheFormat();
+    virtual MStatus open(const MString& fileName, FileAccessMode mode);
+    virtual void close();
+    virtual MStatus isValid();
+    virtual MStatus rewind();
+    virtual MString extension();
+    virtual MStatus readHeader();
+    virtual MStatus writeHeader(const MString& version, MTime& startTime, MTime& endTime);
+    virtual void beginWriteChunk();
+    virtual void endWriteChunk();
+    virtual MStatus beginReadChunk();
+    virtual void endReadChunk();
+    virtual MStatus writeTime(MTime& time);
+    virtual MStatus readTime(MTime& time);
+    virtual MStatus findTime(MTime& time, MTime& foundTime);
+    virtual MStatus readNextTime(MTime& foundTime);
+    virtual unsigned readArraySize();
+    virtual MStatus writeDoubleArray(const MDoubleArray& array);
+    virtual MStatus writeFloatArray(const MFloatArray& array);
+    virtual MStatus writeIntArray(const MIntArray& array);
+    virtual MStatus writeDoubleVectorArray(const MVectorArray& array);
+    virtual MStatus writeFloatVectorArray(const MFloatVectorArray& array);
+    virtual MStatus writeInt32(int value);
+    virtual MStatus readDoubleArray(MDoubleArray& array, unsigned size);
+    virtual MStatus readFloatArray(MFloatArray& array, unsigned size);
+    virtual MStatus readIntArray(MIntArray& array, unsigned size);
+    virtual MStatus readDoubleVectorArray(MVectorArray& array, unsigned arraySize);
+    virtual MStatus readFloatVectorArray(MFloatVectorArray& array, unsigned arraySize);
+    virtual int readInt32();
+    virtual MStatus writeChannelName(const MString& name);
+    virtual MStatus findChannelName(const MString& name);
+    virtual MStatus readChannelName(MString& name);
+    virtual bool handlesDescription();
+    virtual MStatus readDescription(MCacheFormatDescription& description, const MString& descriptionFileLocation,
+                                    const MString& baseFileName);
+    virtual MStatus writeDescription(const MCacheFormatDescription& description, const MString& descriptionFileLocation,
+                                     const MString& baseFileName);
+    static const char* className();
+
+    // The kit's own: string records and a raw byte skip for formats built on the default stream. The 2022 surface
+    // spells its string calls as channel names; these cover a format that stores free strings.
+    virtual MStatus writeString(const MString& value);
+    virtual MStatus readString(MString& value);
+    virtual MStatus writeStringArray(const MStringArray& array);
+    virtual MStatus readStringArray(MStringArray& array, unsigned size);
+    virtual MStatus skip(unsigned int bytes);
+
+    // The kit's own: the header's version and times as last written or read, for a format's own diagnostics.
+    MString version() const;
+    MTime startTime() const;
+    MTime endTime() const;
+
+private:
+    enum StreamTag {
+        kHeaderTag = 1,
+        kBeginChunkTag,
+        kEndChunkTag,
+        kTimeTag,
+        kIntTag,
+        kDoubleArrayTag,
+        kFloatArrayTag,
+        kIntArrayTag,
+        kDoubleVectorArrayTag,
+        kFloatVectorArrayTag,
+        kChannelTag,
+        kStringTag,
+        kStringArrayTag
+    };
+    bool putRecord(unsigned char tag, const std::vector<unsigned char>& payload);
+    bool nextRecord(unsigned char& tag, std::vector<unsigned char>& payload);
+    bool getRecord(unsigned char tag, std::vector<unsigned char>& payload);
+    static bool isArrayTag(int tag);
+
+    std::string fileName_;
+    FileAccessMode mode_ = kRead;
+    std::vector<unsigned char> data_;
+    size_t pos_ = 0;
+    bool open_ = false;
+    bool valid_ = false;
+    std::string headerVersion_;
+    MTime headerStart_;
+    MTime headerEnd_;
+    std::vector<unsigned char> pendingArray_;
+    unsigned pendingCount_ = 0;
+    int pendingTag_ = 0;
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
 // IK solvers
 
 class MIkHandleGroup {

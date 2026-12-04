@@ -1,0 +1,72 @@
+// bpUpdateValues through the bundled script, with no display: the tool values, colour, ghosting, visibility and
+// retime callbacks, with optionVars standing in for the drawing context.
+
+source bpUpdateValues;
+
+optionVar -stringValue bpToolColor "0.2 0.3 0.4";
+optionVar -floatValue bpToolSize 2.0;
+optionVar -floatValue bpToolOpacity 0.5;
+optionVar -intValue bpToolPressure 1;
+
+bpUpdateBrushOptions "";
+bpUpdatePencilOptions "";
+bpUpdateEraserOptions "";
+bpUpdateArrowOptions "";
+bpUpdateEllipseOptions "";
+bpUpdateLineOptions "";
+bpUpdateRectangleOptions "";
+bpUpdateTextOptions "";
+if (`optionVar -query bpbrushOptions` == "")
+    error "The brush options were not kept.";
+bpUpdateDrawColor "";
+if (`optionVar -query bpDrawColor` != "0.2 0.3 0.4")
+    error "The draw colour was not kept.";
+
+optionVar -stringValue bpCurrentTool "brush";
+bpCurrentToolValues "";
+if (!`optionVar -query bpVisible_brush`)
+    error "The current tool was not made visible.";
+bpUpdateCurrentToolVisibility "";
+bpUpdateValues "" "ellipse";
+
+window bpBatchWin;
+columnLayout bpBatchLayout;
+checkBox -value true bpGhostColorOverrideCheck;
+checkBox -value false bpGhostPreviousCheck;
+checkBox -value true bpGhostNextCheck;
+checkBox -value true bpMoveToNextFrameCheck;
+intField -value 2 bpGhostPreFramesField;
+intField -value 3 bpGhostPostFramesField;
+colorSliderGrp -rgbValue 0.9 0.1 0.2 bpGhostPreColorSlider;
+colorSliderGrp -rgbValue 0.2 0.8 0.3 bpGhostPostColorSlider;
+colorSliderGrp -rgbValue 0.4 0.5 0.6 bpDrawColorSlider;
+
+bpUpdateGhostColorOverride "";
+bpUpdateGhostPreviousEnabled "";
+bpUpdateGhostNextEnabled "";
+bpUpdateGhostPreFrames "";
+bpUpdateGhostPostFrames "";
+bpUpdateGhostPreColor "";
+bpUpdateGhostPostColor "";
+bpUpdateDrawColor "";
+if (`optionVar -query bpGhostPreFrames` != 2)
+    error "The pre-ghost frames were not kept.";
+if (`optionVar -query bpGhostPostFrames` != 3)
+    error "The post-ghost frames were not kept.";
+if (`optionVar -query bpGhostPreviousEnabled`)
+    error "The previous ghost was not turned off.";
+
+intField -value 1 bpRetimeStartField;
+intField -value 20 bpRetimeEndField;
+currentTime 10;
+bpUpdateRetimeFrameRange "";
+optionVar -intValue bpRetimeStep 2;
+bpRetimeForward;
+if (`currentTime -query` != 12)
+    error "The retime did not move forward.";
+bpRetimeBackward;
+if (`currentTime -query` != 10)
+    error "The retime did not move back.";
+bpUpdateMoveToNextFrame "";
+
+deleteUI -window bpBatchWin;

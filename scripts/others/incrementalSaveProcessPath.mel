@@ -1,0 +1,17 @@
+// incrementalSaveProcessPath: where the incremental saves of the open scene go. [0] the scene's folder with a slash,
+// [1] its file name, [2] its extension with the dot, [3] its name without the extension, [4] "", [5] the folder of
+// its increments under [0]: incrementalSave/<file name>.
+
+global proc string[] incrementalSaveProcessPath()
+{
+    string $scene = `file -query -sceneName`;
+    string $short = `file -query -sceneName -shortName`;
+    string $p[];
+    $p[0] = dirname($scene) + "/";
+    $p[1] = $short;
+    $p[2] = "." + fileExtension($scene);
+    $p[3] = basenameEx($scene);
+    $p[4] = "";
+    $p[5] = "incrementalSave/" + $short;
+    return $p;
+}

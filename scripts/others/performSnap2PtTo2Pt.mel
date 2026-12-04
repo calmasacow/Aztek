@@ -1,0 +1,59 @@
+// performSnap2PtTo2Pt: Modify > Snap Align > Snap 2 Points to 2 Points, as an action or through its option box. The setting, whether the top of
+// the object's hierarchy moves rather than the object, is kept in the optionVar snap2PointsTo2PointsMoveParent.
+
+proc performSnap2PtTo2Pt_options(int $force)
+{
+    optionVar -init $force -category "Modify.Snap Align.Snap 2 Points to 2 Points" -iv snap2PointsTo2PointsMoveParent 0;
+}
+
+global proc performSnap2PtTo2PtSetup(string $parent, int $forceFactorySettings)
+{
+    performSnap2PtTo2Pt_options($forceFactorySettings);
+    setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query snap2PointsTo2PointsMoveParent` snap2PtTo2PtMoveParent;
+}
+
+global proc performSnap2PtTo2PtCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue snap2PointsTo2PointsMoveParent `checkBoxGrp -query -value1 snap2PtTo2PtMoveParent`;
+    if ($doIt) {
+        performSnap2PtTo2Pt 0;
+        addToRecentCommandQueue "performSnap2PtTo2Pt 0" "Snap2PointsTo2Points";
+    }
+}
+
+proc performSnap2PtTo2Pt_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true performSnap2PtTo2PtOptions`;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Move top parent" snap2PtTo2PtMoveParent;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Snap" -command ("performSnap2PtTo2PtCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performSnap2PtTo2PtCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performSnap2PtTo2PtSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Snap 2 Points to 2 Points Options");
+    setOptionBoxHelpTag("Snap2PointsTo2Points");
+    performSnap2PtTo2PtSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 snaps the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performSnap2PtTo2Pt(int $action)
+{
+    if ($action == 1) {
+        performSnap2PtTo2Pt_optionBox();
+        return "";
+    }
+    performSnap2PtTo2Pt_options(0);
+    string $cmd = "snap2PointsTo2Points " + `optionVar -query snap2PointsTo2PointsMoveParent` + " 0";
+    if ($action == 0)
+        evalEcho $cmd;
+    return $cmd;
+}

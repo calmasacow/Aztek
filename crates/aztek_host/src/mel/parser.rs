@@ -552,7 +552,13 @@ impl Parser {
                     _ => {}
                 }
             }
-            let closes = matches!(self.peek(), Ok(Token::Punct(";" | "}" | "`")) | Ok(Token::Eof));
+            // A backtick ends the call only when it closes a capture; one that opens a capture is the next command
+            // argument: `setAttr ($n + ".tx") `getAttr a.ty`;`.
+            let closes = match self.peek() {
+                Ok(Token::Punct(";" | "}")) | Ok(Token::Eof) => true,
+                Ok(Token::Punct("`")) => !self.lx.skip_space(self.pos).is_ok_and(|i| self.backtick_opens(i)),
+                _ => false,
+            };
             if !closes && self.operator_follows() {
                 self.pos = start;
                 return self.expr();

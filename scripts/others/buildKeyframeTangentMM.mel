@@ -1,0 +1,146 @@
+// buildKeyframeTangentMM: the keyframe marking menu: tangent types around the ring, key cut, copy, paste and delete and
+// key or breakdown in the list below it. It is built under the current popup menu. Each item works on the keys picked
+// in an editor when there are any; otherwise on the keys inside the time slider's range, through the time slider's own
+// procedures (TimeSliderMenu).
+
+// The time slider's key procedures, from its script.
+proc kttmSourceTimeSlider()
+{
+    if (!`exists timeSliderSetTangent`)
+        catchQuiet(eval("source \"TimeSliderMenu.mel\""));
+}
+
+// True when keys are picked in the Graph Editor, Dope Sheet or another key editor.
+proc int kttmPickedKeys()
+{
+    int $n = 0;
+    if (catchQuiet($n = `keyframe -animation keys -query -keyframeCount`))
+        return 0;
+    return $n > 0;
+}
+
+// Fills $points with the picked motion trail points, $shapes with the motion trails they or the selection belong to and
+// $transforms with those trails' transforms. True when any motion trail is picked.
+global proc int isMotionTrailSelected(string $points[], string $transforms[], string $shapes[])
+{
+    clear $points;
+    clear $transforms;
+    clear $shapes;
+    string $picked[] = `ls -selection -flatten`;
+    for ($item in $picked) {
+        string $parts[];
+        tokenize $item "." $parts;
+        string $node = $parts[0];
+        if (!`objExists $node`)
+            continue;
+        string $shape = "";
+        if (`nodeType $node` == "motionTrailShape") {
+            $shape = $node;
+        } else {
+            string $children[] = `listRelatives -fullPath -shapes -type motionTrailShape $node`;
+            if (size($children))
+                $shape = $children[0];
+        }
+        if ($shape == "")
+            continue;
+        if (size($parts) > 1)
+            $points[size($points)] = $item;
+        if (stringArrayFind($shape, 0, $shapes) < 0) {
+            $shapes[size($shapes)] = $shape;
+            string $parent[] = `listRelatives -fullPath -parent $shape`;
+            if (size($parent))
+                $transforms[size($transforms)] = $parent[0];
+        }
+    }
+    return size($shapes) > 0;
+}
+
+// Picked keys or the time slider's: 0 cuts, 1 copies, 2 deletes.
+global proc keyOperationFromMM(int $whichOperation)
+{
+    if (kttmPickedKeys()) {
+        if ($whichOperation == 0)
+            evalEcho "cutKey -animation keys";
+        else if ($whichOperation == 1)
+            evalEcho "copyKey -animation keys";
+        else if ($whichOperation == 2)
+            evalEcho "cutKey -clear -animation keys";
+        return;
+    }
+    kttmSourceTimeSlider();
+    if ($whichOperation == 0)
+        timeSliderCutKey();
+    else if ($whichOperation == 1)
+        timeSliderCopyKey();
+    else if ($whichOperation == 2)
+        timeSliderClearKey();
+}
+
+// Pastes the clipboard's keys: over the picked keys' time, else as the time slider pastes.
+global proc pasteKeyFromMM()
+{
+    if (kttmPickedKeys()) {
+        float $times[] = `keyframe -animation keys -query -timeChange`;
+        float $start = $times[0];
+        for ($t in $times)
+            $start = min($start, $t);
+        string $curves[] = `keyframe -animation keys -query -name`;
+        evalEcho("pasteKey -option replace -time " + $start + " " + stringArrayToString($curves, " "));
+        return;
+    }
+    kttmSourceTimeSlider();
+    timeSliderPasteKey(0);
+}
+
+// Makes the keys breakdowns (1) or keys again (0).
+global proc keyTypeChangeFromMM(int $toBreakdown)
+{
+    if (kttmPickedKeys()) {
+        evalEcho("keyframe -animation keys -breakdown " + ($toBreakdown ? "true" : "false"));
+        return;
+    }
+    kttmSourceTimeSlider();
+    timeSliderEditKeys($toBreakdown ? "makeBreakdown" : "makeKey");
+}
+
+// Gives the keys $tangentType tangents in and out; step only applies going out of a key.
+global proc setTangentFromMM(string $tangentType)
+{
+    if (kttmPickedKeys()) {
+        string $cmd = "keyTangent -animation keys";
+        if ($tangentType != "step" && $tangentType != "stepnext")
+            $cmd += " -inTangentType " + $tangentType;
+        $cmd += " -outTangentType " + $tangentType;
+        evalEcho $cmd;
+        return;
+    }
+    kttmSourceTimeSlider();
+    timeSliderSetTangent($tangentType);
+}
+
+global proc buildKeyframeTangentMM()
+{
+    string $parent = `setParent -query -menu`;
+    if ($parent == "" || $parent == "NONE")
+        return;
+    popupMenu -edit -deleteAllItems $parent;
+    setParent -menu $parent;
+
+    menuItem -label "Spline" -radialPosition "N" -command "setTangentFromMM spline" kttmSplineItem;
+    menuItem -label "Auto" -radialPosition "NE" -command "setTangentFromMM auto" kttmAutoItem;
+    menuItem -label "Linear" -radialPosition "E" -command "setTangentFromMM linear" kttmLinearItem;
+    menuItem -label "Clamped" -radialPosition "SE" -command "setTangentFromMM clamped" kttmClampedItem;
+    menuItem -label "Stepped" -radialPosition "S" -command "setTangentFromMM step" kttmSteppedItem;
+    menuItem -label "Flat" -radialPosition "SW" -command "setTangentFromMM flat" kttmFlatItem;
+    menuItem -label "Plateau" -radialPosition "W" -command "setTangentFromMM plateau" kttmPlateauItem;
+    menuItem -label "Stepped Next" -radialPosition "NW" -command "setTangentFromMM stepnext" kttmSteppedNextItem;
+
+    menuItem -label "Cut Keys" -command "keyOperationFromMM 0" kttmCutItem;
+    menuItem -label "Copy Keys" -command "keyOperationFromMM 1" kttmCopyItem;
+    menuItem -label "Paste Keys" -command "pasteKeyFromMM" kttmPasteItem;
+    menuItem -label "Delete Keys" -command "keyOperationFromMM 2" kttmDeleteItem;
+    menuItem -divider true;
+    menuItem -label "Convert to Key" -command "keyTypeChangeFromMM 0" kttmToKeyItem;
+    menuItem -label "Convert to Breakdown" -command "keyTypeChangeFromMM 1" kttmToBreakdownItem;
+    setParent -menu ..;
+}

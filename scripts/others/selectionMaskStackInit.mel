@@ -1,0 +1,78 @@
+// selectionMaskStackInit: a store of the selection mode and masks, so a task select mode (animation, polygons and the
+// rest) can be left for the mode and masks there were before it. selectionMaskSaveOnce keeps them the first time
+// after the store was emptied, selectionMaskRestoreOnce puts them back and empties it, selectionMaskReset empties it
+// without restoring, and selectionMaskResetAll also puts every mask back on in object mode. currentSelectionMask
+// describes the mode and masks on now.
+
+global string $gSelectionMaskSaved = "";
+
+// The masks kept and put back: object and component masks alike.
+proc string[] smsMasks()
+{
+    return {"handle", "ikHandle", "ikEndEffector", "joint", "nurbsCurve", "nurbsSurface", "curveOnSurface", "polymesh",
+        "subdiv", "plane", "stroke", "light", "camera", "imagePlane", "texture", "lattice", "cluster", "sculpt",
+        "nonlinear", "particleShape", "emitter", "field", "spring", "rigidBody", "fluid", "hairSystem", "follicle",
+        "nCloth", "nRigid", "dynamicConstraint", "rigidConstraint", "collisionModel", "nParticleShape", "locator",
+        "orientationLocator", "dimension", "implicitGeometry", "selectHandle", "localRotationAxis", "rotatePivot",
+        "scalePivot", "jointPivot", "controlVertex", "editPoint", "hull", "isoparm", "curveParameterPoint",
+        "surfaceParameterPoint", "curveKnot", "surfaceKnot", "surfaceRange", "surfaceEdge", "surfaceFace", "surfaceUV",
+        "latticePoint", "particle", "springComponent", "vertex", "edge", "facet", "polymeshVertex", "polymeshEdge",
+        "polymeshFace", "polymeshFreeEdge", "polymeshUV", "polymeshVtxFace", "meshUVShell", "subdivMeshPoint",
+        "subdivMeshEdge", "subdivMeshFace", "subdivMeshUV"};
+}
+
+// "mode mask mask ...": the select mode (component, template, leaf, root, object or hierarchical), then each mask on.
+global proc string currentSelectionMask()
+{
+    string $mode = "object";
+    for ($m in {"component", "template", "leaf", "root", "object", "hierarchical"}) {
+        int $on = 0;
+        catchQuiet($on = eval("selectMode -query -" + $m));
+        if ($on) {
+            $mode = $m;
+            break;
+        }
+    }
+    string $text = $mode;
+    for ($mask in smsMasks()) {
+        int $on = 0;
+        if (!catchQuiet($on = eval("selectType -query -" + $mask)) && $on)
+            $text += " " + $mask;
+    }
+    return $text;
+}
+
+global proc selectionMaskSaveOnce()
+{
+    global string $gSelectionMaskSaved;
+    if ($gSelectionMaskSaved == "")
+        $gSelectionMaskSaved = currentSelectionMask();
+}
+
+global proc selectionMaskRestoreOnce()
+{
+    global string $gSelectionMaskSaved;
+    if ($gSelectionMaskSaved == "")
+        return;
+    string $words[];
+    tokenize $gSelectionMaskSaved " " $words;
+    $gSelectionMaskSaved = "";
+    if (!size($words))
+        return;
+    catchQuiet(eval("selectMode -" + $words[0]));
+    for ($mask in smsMasks())
+        catchQuiet(eval("selectType -" + $mask + " " + (stringArrayContains($mask, $words) ? "true" : "false")));
+}
+
+global proc selectionMaskReset()
+{
+    global string $gSelectionMaskSaved;
+    $gSelectionMaskSaved = "";
+}
+
+global proc selectionMaskResetAll()
+{
+    selectionMaskReset();
+    catchQuiet(eval("selectMode -object"));
+    catchQuiet(eval("selectType -allObjects true"));
+}
