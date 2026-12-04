@@ -6045,3 +6045,9 @@ scenes: the same picture but for line edges.
   Not done: character maps for -mapMethod, splitting a cycling clip, a blend's weight curve (always linear), saving
   blends to .ma, and -active. Not checked against the reference: where a split, duplicate or paste puts its clips,
   their names, what -listPairs returns, and that -split and -duplicate name the clip with -name.
+- 04/12/2026: doRemoveJoint and doDisconnectJoint (removeJoint and disconnectJoint on the selected joints), doSimplify
+  and doSimplifyArgList (simplify on the picked keys or the objects of a selection connection), performPolyMapSew,
+  performPolySmartExtrude, and performPolyForceUV and performPolyProjection, which forward to their ArgList
+  procedures. All 8 are done. Tests: `crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs`. Not checked against
+  the reference: doSimplifyArgList's argument order (taken as doSimplify's), what doSimplify returns, and whether
+  performPolySmartExtrude starts a manipulator as well.

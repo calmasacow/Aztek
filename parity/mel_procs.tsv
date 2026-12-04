@@ -5924,7 +5924,7 @@ doDeleteHairPB			doDeleteHairPB.mel	missing
 doDeleteNclothCacheFrames		int $timeMode, float $startTime, float $endTime, string $rename, int $noBackups	doDeleteNclothCacheFrames.mel	missing	
 doDeleteNClothHistory		string $version, string $args[]	doDeleteNClothHistory.mel	missing	
 doDetachSkin	int	int $version, string $args[]	doDetachSkin.mel	done	scripts/others/doDetachSkin.mel
-doDisconnectJoint			doDisconnectJoint.mel	missing	
+doDisconnectJoint			doDisconnectJoint.mel	done	scripts/others/doDisconnectJoint.mel; crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs
 doDuplicateClipArgList	string	string $version, string $args[]	doDuplicateClipArgList.mel	missing	
 doDynEmitCallback		string $parent, int $executeCmd, int $createNParticle	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel; crates/aztek_host/tests/procs_03_12_dyn_apply_callback.rs
 doEditCharacterArgList		string $version, string $args[]	doEditCharacterArgList.mel	missing	
@@ -6058,7 +6058,7 @@ doRemoveConstraintTarget		string $version, string $args[]	doRemoveConstraintTarg
 doRemoveDuplicateShadingNetworks	int	string $toRemove[], string $toKeep[]	removeDuplicateNetworksUtils.mel	missing	
 doRemoveFromContainer		int $version, string $args[]	doRemoveFromContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 doRemoveInfluenceArgList		int $version, string $args[]	doRemoveInfluenceArgList.mel	done	scripts/others/doRemoveInfluenceArgList.mel
-doRemoveJoint			doRemoveJoint.mel	missing	
+doRemoveJoint			doRemoveJoint.mel	done	scripts/others/doRemoveJoint.mel; crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs
 doRemoveShotArgList		string $version, string $args[]	doRemoveShotArgList.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 doRemoveUnusedInfluencesArgList	int	int $version, string $args[]	doRemoveUnusedInfluencesArgList.mel	done	scripts/others/doRemoveUnusedInfluencesArgList.mel
 doReplaceNclothCacheFrames		int $timeMode, float $startTime, float $endTime, int $replaceFramesWithSimulation, int $interpType, float $interpStart, float $interpEnd, string $inTangent, string $outTangent, string $rename, float $simRate, int $sampleMult, int $noBackups	doReplaceNclothCacheFrames.mel	missing	
@@ -6083,8 +6083,8 @@ doSetNClothRestShape		string $target	doSetNClothRestShape.mel	missing
 doShadingMenuStyle		string $mode, int $isActiveOnly	buildShadingMM.mel	missing	
 doShowBufferCurvesArgList		string $version, string $args[]	doShowBufferCurvesArgList.mel	missing	
 doShowResultsArgList		string $version, string $args[]	doShowResultsArgList.mel	missing	
-doSimplify	int	string $timeRange, float $timeTolerance, float $valueTolerance, string $selectionConnection, string $options	doSimplify.mel	missing	
-doSimplifyArgList	int	string $version, string $args[]	doSimplifyArgList.mel	missing	
+doSimplify	int	string $timeRange, float $timeTolerance, float $valueTolerance, string $selectionConnection, string $options	doSimplify.mel	done	scripts/others/doSimplify.mel; crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs
+doSimplifyArgList	int	string $version, string $args[]	doSimplifyArgList.mel	done	scripts/others/doSimplifyArgList.mel; crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs
 doSmoothSkinWeightsArgList		int $version, string $args[]	doSmoothSkinWeightsArgList.mel	done	scripts/others/doSmoothSkinWeightsArgList.mel
 doSnapKeyArgList	int	string $version, string $args[]	doSnapKeyArgList.mel	missing	
 doSoundImportArgList	string	string $version, string $args[]	doSoundImportArgList.mel	missing	
@@ -10937,7 +10937,7 @@ performPolyExtrudeVertex	string	int $option	performPolyExtrudeVertex.mel	done	sc
 performPolyExtrudeVertexCallback		string $parent, int $doIt	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
 performPolyExtrudeVertexSetup		string $parent, int $forceFactorySettings	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
 performPolyFlipUV		int $flipType	textureWindowCreateToolBar.mel	done	scripts/others/performPolyFlipUV.mel
-performPolyForceUV	string	string $function, int $action	performPolyForceUV.mel	missing	
+performPolyForceUV	string	string $function, int $action	performPolyForceUV.mel	done	scripts/others/performPolyForceUV.mel; crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs
 performPolyForceUVArgList	string	string $version, string $args[], string $uvSetName	performPolyForceUVArgList.mel	done	scripts/others/performPolyForceUVArgList.mel
 performPolyGear	string	int $action	performPolyGear.mel	missing	
 performPolyGridUV	string	int $action	performPolyGridUV.mel	missing	
@@ -10949,7 +10949,7 @@ performPolyLayoutUVDirectional	string	int $action	performPolyLayoutUVDirectional
 performPolyLayoutUVSetup		string $parent, int $forceFactorySettings	performPolyLayoutUV.mel	done	scripts/others/performPolyLayoutUV.mel
 performPolyMapBorderCallback		string $parent, int $doIt	performPolyUntangleUV.mel	missing	
 performPolyMapBorderSetup		string $parent, int $forceFactorySettings	performPolyUntangleUV.mel	missing	
-performPolyMapSew			performPolyMapSew.mel	missing	
+performPolyMapSew			performPolyMapSew.mel	done	scripts/others/performPolyMapSew.mel; crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs
 performPolyMapSewMove	string	int $option	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
 performPolyMapSewMoveCallback		string $parent, int $doIt	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
 performPolyMapSewMoveSetup		string $parent, int $forceFactorySettings	performPolyMapSewMove.mel	done	scripts/others/performPolyMapSewMove.mel
@@ -10984,7 +10984,7 @@ performPolyPokeSetup		string $parent, int $forceFactorySettings	performPolyPoke.
 performPolyPrimitive	string	string $operation, int $option	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 performPolyPrimitiveCallback		string $op, string $parent, int $doIt	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 performPolyPrimitiveSetup		string $op, string $parent, int $forceFactorySettings	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
-performPolyProjection	string	string $primitive, int $option	performPolyProjection.mel	missing	
+performPolyProjection	string	string $primitive, int $option	performPolyProjection.mel	done	scripts/others/performPolyProjection.mel; crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs
 performPolyProjectionArgList	string	string $version, string $args[], string $uvSetName	performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
 performPolyProjectionCallback		string $primitive, string $args[], string $uvSetName, string $parent, int $doIt	performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
 performPolyProjectionSetup		string $primitive, string $parent, int $forceFactorySettings	performPolyProjectionArgList.mel	done	scripts/others/performPolyProjectionArgList.mel
@@ -11025,7 +11025,7 @@ performPolyShellSeparate			performPolyShellSeparate.mel	missing
 performPolySmartBevel	string	int $option	performPolySmartBevel.mel	missing	
 performPolySmartBevelCallback		string $parent, int $doIt	performPolySmartBevel.mel	missing	
 performPolySmartBevelSetup		string $parent, int $forceFactorySettings	performPolySmartBevel.mel	missing	
-performPolySmartExtrude	string	int $option	performPolySmartExtrude.mel	missing	
+performPolySmartExtrude	string	int $option	performPolySmartExtrude.mel	done	scripts/others/performPolySmartExtrude.mel; crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs
 performPolySmooth	string	int $option	performPolySmooth.mel	done	scripts/others/performPolySmooth.mel
 performPolySmoothCallback		string $parent, int $doIt	performPolySmooth.mel	done	scripts/others/performPolySmooth.mel
 performPolySmoothSetup		string $parent, int $forceFactorySettings	performPolySmooth.mel	done	scripts/others/performPolySmooth.mel
