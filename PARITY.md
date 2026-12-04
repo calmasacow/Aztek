@@ -6417,6 +6417,11 @@ scenes: the same picture but for line edges.
   kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_perform_texture_to_geom.rs` and the batch script
   `crates/aztek_host/tests/batch/perform_texture_to_geom.mel`. Unchecked against the reference.
+- 04/12/2026: uvTkBuildAlignSnapOptions (10 procedures): the UV align and snap option variables, panel refresh, align and
+  linear align, normalize direction toggles, shell, together and stack snaps, normalize action and options panel. The host
+  may lack the UV editor buttons and shell tools, so actions are guarded and the state is kept in option variables. Tests
+  are `crates/aztek_host/tests/procs_uv_tk_align_snap.rs` and the batch script
+  `crates/aztek_host/tests/batch/uv_tk_align_snap.mel`. Unchecked against the reference.
 - 04/12/2026: performUVSnapshot (11 procedures): the UV snapshot options. It builds the snapshot command from the stored
   file, size and anti-alias choice, records the browse and callback state, toggles the draw choice, updates the filename
   and size fields and stores the aspect ratio. The host has no snapshot options window, so the choices are kept in option
