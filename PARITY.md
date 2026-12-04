@@ -6368,3 +6368,8 @@ scenes: the same picture but for line edges.
   Settings window is not scriptable for every control, so the state is kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_manip_move_properties.rs` and the batch script
   `crates/aztek_host/tests/batch/manip_move_properties.mel`. Unchecked against the reference.
+- 04/12/2026: initChannelBox (10 procedures): the Channel Box visibility change, fcurve-editor sync, speed and manipulator
+  buttons, initial button state, settings dispatch, object menu and empty/active layouts. The host Channel Box may not
+  exist while the startup script runs, so queries and control edits are guarded and the state is kept in option
+  variables. Tests are `crates/aztek_host/tests/procs_init_channel_box.rs` and the batch script
+  `crates/aztek_host/tests/batch/init_channel_box.mel`. Unchecked against the reference.
