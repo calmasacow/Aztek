@@ -226,7 +226,7 @@ MPxRepresentation	present	8	8	0		8	0
 MPxSurfaceShape	present	41	46	18	evalNodeAffectsDrawDb; convertToTweakNodePlug; weightedTransformUsing; weightedTweakUsing; vertexOffsetDirection; newControlPointComponent; matchComponent; renderGroupComponentType; canMakeLive; closestPoint; pointAtParm; geometryIteratorSetup; acceptsGeometryIterator; activeComponents; hasActiveComponents; isRenderable; setRenderable; getWorldMatrix		44	22
 MPxTopologyEvaluator	missing class	9	0	9	(whole class)		9	9
 MPxTransform	present	53	69	5	updateMatrixAttrs; copyInternalData; mustCallValidateAndSet; setNonAffineMatricesEnabled; isNonAffineMatricesEnabled		91	71
-MPxTransformPreRotation	missing class	4	0	4	(whole class)		5	5
+MPxTransformPreRotation	present	4	5	0			5	0
 MPxTransformationMatrix	present	50	52	8	asScaleMatrixInverse; asRotateMatrixInverse; asInterpolationMatrix; eulerRotateOrientation; unSquishIt; unSquishMatrix; convertTransformationRotationOrder; convertEulerRotationOrder	transformBy(ref 1/kit 3); rotation(ref 2/kit 1); eulerRotation(ref 2/kit 1)	66	11
 MPxTransformationMatrixPreRotation	missing class	3	0	3	(whole class)		6	6
 MQuaternion	present	30	30	4	get; negateIt; scaleIt; operator MMatrix		40	4
