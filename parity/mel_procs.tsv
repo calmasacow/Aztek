@@ -5444,7 +5444,7 @@ currentOperationMode	string		projectViewer.mel	done	scripts/others/projectViewer
 currentProjectParentDir	string		currentProjectParentDir.mel	done	scripts/others/currentProjectParentDir.mel
 currentRenderer	string		supportRenderers.mel	done	scripts/others/supportRenderers.mel
 currentRenderLayerLabel	string		currentRenderLayerLabel.mel	missing	
-currentSelectionMask	string		selectionMaskStackInit.mel	missing	
+currentSelectionMask	string		selectionMaskStackInit.mel	done	scripts/others/selectionMaskStackInit.mel; crates/aztek_host/tests/procs_04_12_selection_mask_stack.rs
 currentTimeProperties			currentTimeProperties.mel	missing	
 currentTimeUnitToDisplayFPSString	string		currentTimeUnitToDisplayFPSString.mel	done	scripts/others/currentTimeUnitToDisplayFPSString.mel
 currentTimeUnitToFPS	float		currentTimeUnitToFPS.mel	done	scripts/others/currentTimeUnitToFPS.mel
@@ -6487,7 +6487,7 @@ editRampNodeSetVertical		string $rampWidget, string $win, int $vertical	AErampTe
 editRampSetVertical		string $rampWidget, string $win, int $vertical	editRampAttribute.mel	missing	
 editRampWinResizeCallback		string $win, string $form, string $interp, string $scc, string $spc, string $gc, string $verticalButton	editRampAttribute.mel	missing	
 editRenderGlobalsRW			editRenderGlobalsRW.mel	missing	
-editSelected			editSelected.mel	missing	
+editSelected			editSelected.mel	done	scripts/others/editSelected.mel; crates/aztek_host/tests/procs_04_12_selection_mask_stack.rs
 EditTexture			hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no node texture editor; opens the UV editor
 editTypeFalloffCurve		string $nodeAttr	createTypeFalloffCurve.mel	missing	
 EEactiveListChanged			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
@@ -6646,7 +6646,7 @@ equivalent	int	float $a, float $b	equivalent.mel	done	native command
 equivalentTol	int	float $a, float $b, float $tol	equivalentTol.mel	done	native command
 errAttrLocked		string $attrName	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 errorNotFlowObject		string $object	includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
-escapeCurrentTool			escapeCurrentTool.mel	missing	
+escapeCurrentTool			escapeCurrentTool.mel	done	scripts/others/escapeCurrentTool.mel; crates/aztek_host/tests/procs_04_12_selection_mask_stack.rs
 eventCentricInteractionEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 eventCentricSingleNodeRelationship		string $eventName, string $actionName	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 eventEdWin			eventEdWin.mel	missing	
@@ -12948,10 +12948,10 @@ selectionChangedCBBase		int $poseOnly	teCreateContainer.mel	n/a	out of scope (de
 selectionChangedCBPose			teCreateContainer.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 selectionCmd		string $assetInfo, int $mode, int $isSelected, int $isFromTemplate, string $row	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 selectionListOk	int	string $clipEffect	performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
-selectionMaskReset			selectionMaskStackInit.mel	missing	
-selectionMaskResetAll			selectionMaskStackInit.mel	missing	
-selectionMaskRestoreOnce			selectionMaskStackInit.mel	missing	
-selectionMaskSaveOnce			selectionMaskStackInit.mel	missing	
+selectionMaskReset			selectionMaskStackInit.mel	done	scripts/others/selectionMaskStackInit.mel; crates/aztek_host/tests/procs_04_12_selection_mask_stack.rs
+selectionMaskResetAll			selectionMaskStackInit.mel	done	scripts/others/selectionMaskStackInit.mel; crates/aztek_host/tests/procs_04_12_selection_mask_stack.rs
+selectionMaskRestoreOnce			selectionMaskStackInit.mel	done	scripts/others/selectionMaskStackInit.mel; crates/aztek_host/tests/procs_04_12_selection_mask_stack.rs
+selectionMaskSaveOnce			selectionMaskStackInit.mel	done	scripts/others/selectionMaskStackInit.mel; crates/aztek_host/tests/procs_04_12_selection_mask_stack.rs
 selectionToGPUCacheCreate			performSelectionToGpuCache.mel	missing	
 selectionToGPUCacheReset			performSelectionToGpuCache.mel	missing	
 selectionToGPUCacheSave			performSelectionToGpuCache.mel	missing	

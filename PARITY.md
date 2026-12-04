@@ -6083,3 +6083,8 @@ scenes: the same picture but for line edges.
   selection), and saveChanges (save, don't save or cancel before File > New and the like; New Scene now runs through
   it). All 6 are done. Tests: `crates/aztek_host/tests/procs_04_12_ikfk_save_changes.rs`. Not checked against the
   reference: which menu item the reference keeps in step, what counts as mixed, and the dialog's wording.
+- 04/12/2026: the selection mask store (currentSelectionMask, selectionMaskSaveOnce, selectionMaskRestoreOnce,
+  selectionMaskReset, selectionMaskResetAll; setSelectMode's task modes now keep and bring back the mode and masks),
+  escapeCurrentTool and editSelected. All 7 are done. Tests:
+  `crates/aztek_host/tests/procs_04_12_selection_mask_stack.rs`. Not checked against the reference: whether priorities
+  and selection preferences are kept with the masks (they are not here), and the format currentSelectionMask returns.
