@@ -34,3 +34,13 @@ void MEvaluationGraph::setPartialEvaluation(bool partial) { partial_ = partial; 
 void MEvaluationGraph::setRootNode(const MEvaluationNode& node) { root_ = node; }
 
 void MEvaluationGraph::setManipulationActive(bool active) { manipulationActive_ = active; }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MEvaluationManager
+
+MEvaluationManager::MEvaluationManager() {}
+MEvaluationManager::~MEvaluationManager() {}
+bool MEvaluationManager::graphConstructionActive() { return false; }
+bool MEvaluationManager::evaluationManagerActive(const MDGContext&) { return false; }
+bool MEvaluationManager::evaluationInExecution(const MDGContext&) { return false; }
+const char* MEvaluationManager::className() { return "MEvaluationManager"; }
