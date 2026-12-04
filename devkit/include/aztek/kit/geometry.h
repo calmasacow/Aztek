@@ -332,6 +332,82 @@ private:
     int64_t node_ = -1;
 };
 
+// Tessellation options that can be configured and copied before use by a surface function set.
+class MTesselationParams {
+public:
+    enum TessFormat { kTriangleCountFormat, kStandardFitFormat, kGeneralFormat };
+    enum PolyType { kTriangles, kQuads };
+    enum IsoparmType { kSurface3DDistance, kSurface3DEquiSpaced, kSurfaceEquiSpaced, kSpanEquiSpaced };
+    enum SubdivisionType { kUseFractionalTolerance, kUseChordHeightRatio, kUseMinEdgeLength, kUseMaxEdgeLength,
+                           kUseMaxNumberPolys, kUseMaxSubdivisionLevel, kUseMinScreenSize, kUseMaxUVRectangleSize,
+                           kUseTriangleEdgeSwapping, kUseRelativeTolerance, kUseEdgeSmooth, kLastFlag };
+
+    MTesselationParams(TessFormat format = kStandardFitFormat, PolyType outputType = kTriangles);
+    MTesselationParams(const MTesselationParams&) = default;
+    ~MTesselationParams() = default;
+    MTesselationParams& operator=(const MTesselationParams&) = default;
+    static const char* className() { return "MTesselationParams"; }
+
+    void setFormatType(TessFormat type);
+    void setOutputType(PolyType type);
+    void setTriangleCount(int count);
+    void setStdChordHeightRatio(double ratio);
+    void setStdFractionalTolerance(double tolerance);
+    void setStdMinEdgeLength(double length);
+    void setSubdivisionFlag(SubdivisionType type, bool use);
+    void setFitTolerance(double tolerance);
+    void setChordHeightRatio(double ratio);
+    void setMinEdgeLength(double length);
+    void setMaxEdgeLength(double length);
+    void setMaxNumberPolys(int count);
+    void setMaxSubdivisionLevel(double level);
+    void setMinScreenSize(double width, double height);
+    void setWorldspaceToScreenTransform(MMatrix& transform);
+    void setMaxUVRectangleSize(double width, double height);
+    void setRelativeFitTolerance(double tolerance);
+    void setEdgeSmoothFactor(double factor);
+    void set3DDelta(double delta);
+    void setUIsoparmType(IsoparmType type);
+    void setVIsoparmType(IsoparmType type);
+    void setUNumber(int count);
+    void setVNumber(int count);
+    void setBoundingBoxDiagonal(double distance);
+    void setUDistanceFraction(double value);
+    void setVDistanceFraction(double value);
+
+private:
+    friend class MFnNurbsSurface;
+
+    TessFormat format_;
+    PolyType outputType_;
+    int triangleCount_ = 0;
+    double stdChordHeightRatio_ = 0.1;
+    double stdFractionalTolerance_ = 0.01;
+    double stdMinEdgeLength_ = 0.001;
+    bool subdivisionFlags_[kLastFlag] = {};
+    double fitTolerance_ = 0.0;
+    double chordHeightRatio_ = 0.0;
+    double minEdgeLength_ = 0.0;
+    double maxEdgeLength_ = 0.0;
+    int maxNumberPolys_ = 0;
+    double maxSubdivisionLevel_ = 0.0;
+    double minScreenWidth_ = 0.0;
+    double minScreenHeight_ = 0.0;
+    MMatrix worldspaceToScreenTransform_;
+    double maxUVWidth_ = 0.0;
+    double maxUVHeight_ = 0.0;
+    double relativeFitTolerance_ = 0.0;
+    double edgeSmoothFactor_ = 0.0;
+    double delta3D_ = 0.1;
+    IsoparmType uIsoparmType_ = kSurface3DDistance;
+    IsoparmType vIsoparmType_ = kSurface3DDistance;
+    int uNumber_ = 4;
+    int vNumber_ = 4;
+    double boundingBoxDiagonal_ = 0.0;
+    double uDistanceFraction_ = 0.1;
+    double vDistanceFraction_ = 0.1;
+};
+
 // A NURBS surface shape in the scene, read through the host. Parameters are the surface's own; CVs go along V first for
 // each U, as the reference orders them.
 class MFnNurbsSurface : public MFnDagNode {
