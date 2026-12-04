@@ -1,0 +1,22 @@
+// blendShapeExportTargets: writes the targets of blend shape $bs named in $tgts (their weight names), for every base it
+// deforms, to $filePath, which blendShape -import reads back. With $tgts empty, every target is written.
+
+global proc blendShapeExportTargets(string $filePath, string $bs, string $tgts[])
+{
+    if (!`objExists $bs` || `nodeType $bs` != "blendShape")
+        error ("No blend shape named \"" + $bs + "\".");
+    if ($filePath == "")
+        error "No file to export the targets to.";
+    if (!`exists blendShapeTargetIndexFromName`)
+        source "blendShapeTargetIndexFromName.mel";
+    string $bases[] = `blendShape -query -geometry $bs`;
+    string $pairs = "";
+    for ($t in $tgts) {
+        int $index = blendShapeTargetIndexFromName($bs, $t);
+        if ($index < 0)
+            error ("Blend shape " + $bs + " has no target named \"" + $t + "\".");
+        for ($b = 0; $b < size($bases); $b++)
+            $pairs += " -exportTarget " + $b + " " + $index;
+    }
+    evalEcho("blendShape -edit -export \"" + encodeString($filePath) + "\"" + $pairs + " " + $bs);
+}
