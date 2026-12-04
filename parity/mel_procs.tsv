@@ -102,7 +102,7 @@ addSelectedToIsolation			dagMenuProc.mel	missing
 addSelectTypeItem		string $maskGroup, string $selTypeName, string $menuLabel	addSelectTypeItem.mel	missing	
 addSequenceEditorPanel		string $whichPanel	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 addSharedOutlinerEditor	string	string $parent, string $outliner	addSharedOutlinerEditor.mel	missing	
-addShelfSeparator			shelf.mel	missing	
+addShelfSeparator			shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
 addShot			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 addShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 addSkinRelatedToSelection			oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
@@ -3809,8 +3809,8 @@ buildSettingsMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu
 buildShaderMenus		string $item	buildShaderMenus.mel	done	scripts/startup/buildShaderMenus.mel; crates/aztek_host/tests/procs_build_shader_menus.rs
 buildShadingMM			buildShadingMM.mel	missing	
 buildShapeContextHelpItems		string $nameRoot, string $menuParent	createShapePanelMenu.mel	missing	
-buildShelfMenu		string $parent	shelf.mel	missing	
-buildShelves			shelf.mel	missing	
+buildShelfMenu		string $parent	shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
+buildShelves			shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
 buildShiftPopupMenuItems		string $editor, string $menuName	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 buildShotList		string $shots[], int $mode, int $track	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 buildShowSubmenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
@@ -8910,7 +8910,7 @@ incrementalSaveScene			incrementalSaveScene.mel	done	scripts/others/incrementalS
 incrementalSaveUpdateControls			fileOptions.mel	done	scripts/others/fileOptions.mel
 incrementAndSaveScene		int $force	incrementAndSaveScene.mel	done	scripts/startup/incrementAndSaveScene.mel
 incrementDynamicPropertyField		string $nameOfView, string $nameOfProperty, string $nameOfFieldItem, float $deltaValue	colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
-incrementSelectedShelf		int $increment	shelf.mel	missing	
+incrementSelectedShelf		int $increment	shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
 indexInIntegerList	int	int $item, int $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 indexInList	int	string $item, string $list[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 inflRowIncrementDialogCallback			skinClusterInflMenu.mel	missing	
@@ -9236,7 +9236,7 @@ jointToolProperties			jointToolProperties.mel	missing
 jointToolSetCallbacks		string $parent	jointToolProperties.mel	missing	
 jointToolValues		string $toolName	jointToolValues.mel	missing	
 jtsOrBonesCB			createFlexorWin.mel	missing	
-jumpToNamedShelf		string $name	shelf.mel	missing	
+jumpToNamedShelf		string $name	shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
 keyChannelsEnabling		string $parent, int $state	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
 keyClip		string $character, string $offset, string $clip	verifyClipsAreValid.mel	missing	
 keyEnabling		string $parent, int $state	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
@@ -9454,7 +9454,7 @@ loadHyperGraphImageCallback	int	string $fileAttribute, string $theFile, string $
 loadHyperGraphImageCB	int	string $theFile	AEhyperLayoutTemplate.mel	missing	
 loadImage		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 loadImageCallback	int	string $editor, string $theFile	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
-loadNamedShelf		string $shelfName	shelf.mel	missing	
+loadNamedShelf		string $shelfName	shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
 loadNewShelf		string $file	loadNewShelf.mel	missing	
 loadNodePresets		string $name	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 loadPlayblastCutView			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
@@ -9468,7 +9468,7 @@ loadRelatedReference	int	string $strNode	loadRelatedReference.mel	done	scripts/o
 loadRelatedReferences	int		loadRelatedReferences.mel	done	scripts/others/loadRelatedReferences.mel
 loadRenderLayerFilters			loadRenderLayerFilters.mel	missing	
 loadSamples		string $editor	loadSamples.mel	missing	
-loadShelf		int $index	shelf.mel	missing	
+loadShelf		int $index	shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
 loadTypeCurvePreset		string $attr, string $curveName, string $value	createTypeFalloffCurve.mel	missing	
 loadUnloadReference		int $load, int $force	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 localizedFactoryWorkspaceLabel	string	string $wsNameEN	localizedFactoryWorkspaceLabel.mel	missing	
@@ -13640,8 +13640,8 @@ shelfInitCallback		string $shelfWorkspaceControl	initShelf.mel	missing
 shelfLabel_melToUI	string	string $melLabel	shelfLabel.mel	missing	
 shelfLabel_uiToMel	string	string $uiLabel	shelfLabel.mel	missing	
 shelfStyle		string $style, string $size, string $shelfLayout	shelfStyle.mel	missing	
-shelfTabChange			shelf.mel	missing	
-shelfTabRefresh			shelf.mel	missing	
+shelfTabChange			shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
+shelfTabRefresh			shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
 shelfVisibilityStateChange	int	int $newState, string $layout	initShelf.mel	missing	
 shellWnd			shellWnd.mel	missing	
 ShiftClickSmartDupe		int $dupType	ShiftClickSmartDupe.mel	missing	
@@ -14848,7 +14848,7 @@ toggleSelMode			toggleSelMode.mel	done	scripts/others/toggleSelMode.mel
 toggleShadeMode			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 toggleShaderBallPauseButton			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 toggleShapeEditHUD			createShapePanelMenu.mel	missing	
-toggleShelfTabs			shelf.mel	missing	
+toggleShelfTabs			shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
 toggleSMPState			polysDisplaySetup.mel	done	scripts/startup/polysDisplaySetup.mel
 toggleSnapIcons		int $arg	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 toggleSnapToCurve		string $nodeAttr	createTypeFalloffCurve.mel	missing	
@@ -15445,7 +15445,7 @@ updateShadowMapsCallback		string $window	updateShadowMaps.mel	missing
 updateShelfInitialHeight		string $shelfWorkspaceControl	initShelf.mel	missing	
 updateShelfInitialSize		string $shelfWorkspaceControl	initShelf.mel	missing	
 updateShelfInitialWidth		string $shelfWorkspaceControl	initShelf.mel	missing	
-updateShelfLayoutDirection		int $shelfIsHorz	shelf.mel	missing	
+updateShelfLayoutDirection		int $shelfIsHorz	shelf.mel	done	scripts/startup/shelf.mel; crates/aztek_host/tests/procs_shelf.rs
 updateShellPadding			performPolyDistributeShells.mel	done	scripts/others/performPolyDistributeShells.mel
 updateShotState	int	string $shot	updateShotState.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 updateShowAnimatedShapesMenu		string $outlinerEditor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
