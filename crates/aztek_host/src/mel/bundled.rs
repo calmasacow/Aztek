@@ -220,6 +220,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/doSimplify.mel", include_str!("../../../../scripts/others/doSimplify.mel")),
     ("others/doSimplifyArgList.mel", include_str!("../../../../scripts/others/doSimplifyArgList.mel")),
     ("others/doSmoothSkinWeightsArgList.mel", include_str!("../../../../scripts/others/doSmoothSkinWeightsArgList.mel")),
+    ("others/dopeSheetPanel.mel", include_str!("../../../../scripts/others/dopeSheetPanel.mel")),
     ("others/duplicateCurvePreset.mel", include_str!("../../../../scripts/others/duplicateCurvePreset.mel")),
     ("others/duplicateCurveToolScript.mel", include_str!("../../../../scripts/others/duplicateCurveToolScript.mel")),
     ("others/duplicatePreset.mel", include_str!("../../../../scripts/others/duplicatePreset.mel")),

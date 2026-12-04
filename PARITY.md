@@ -6283,3 +6283,9 @@ scenes: the same picture but for line edges.
   The host has no direction brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md.
   Tests are `crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs` and the batch script
   `crates/aztek_host/tests/batch/context_xgen_direction_tool_mm.mel`. Unchecked against the reference.
+- 04/12/2026: dopeSheetPanel (12 procedures): the Dope Sheet panel editors and menus. It creates and initialises the
+  outliner and Dope Sheet editors, builds the view, keys and help menus, updates the tool buttons, sets hierarchy-below
+  and the outliner width, and saves and removes the panel state. The host has no disposable panel template or option
+  listener, so the editors are made in the current layout and the state is kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_dope_sheet_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/dope_sheet_panel.mel`. Unchecked against the reference.
