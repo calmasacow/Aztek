@@ -604,6 +604,7 @@ public:
         kLocator = 281,
         kCamera = 250,
         kLight = 302,
+        kNonAmbientLight = 304,
         kLattice = 279,
         kGeometryFilt = 334,
         kWeightGeometryFilt = 346,

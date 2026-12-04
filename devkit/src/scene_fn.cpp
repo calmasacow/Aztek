@@ -660,6 +660,121 @@ MStatus MFnPartition::removeMember(const MObject& set) {
     return MS::kSuccess;
 }
 
+namespace {
+std::map<std::pair<const void*, std::string>, float>& lightValues() {
+    static std::map<std::pair<const void*, std::string>, float> values;
+    return values;
+}
+const void* lightKey(const MObject& object) { return object.azData().get(); }
+float lightValue(const MObject& object, const char* name, float fallback) {
+    if (nodeOf(object) < 0) {
+        std::map<std::pair<const void*, std::string>, float>::const_iterator it = lightValues().find(std::make_pair(lightKey(object), std::string(name)));
+        return it == lightValues().end() ? fallback : it->second;
+    }
+    MFnDependencyNode node(object);
+    MPlug plug = node.findPlug(name);
+    MStatus status;
+    float value = plug.asFloat(&status);
+    return status ? value : fallback;
+}
+MStatus setLightValue(const MObject& object, const char* name, float value) {
+    if (nodeOf(object) < 0) {
+        if (!object.azData()) return MS::kInvalidParameter;
+        lightValues()[std::make_pair(lightKey(object), std::string(name))] = value;
+        return MS::kSuccess;
+    }
+    MFnDependencyNode node(object);
+    MPlug plug = node.findPlug(name);
+    return plug.setFloat(value);
+}
+bool lightFlag(const MObject& object, const char* name, bool fallback) {
+    return lightValue(object, name, fallback ? 1.0f : 0.0f) != 0.0f;
+}
+MStatus setLightFlag(const MObject& object, const char* name, bool value) { return setLightValue(object, name, value ? 1.0f : 0.0f); }
+MColor lightColor(const MObject& object, const char* prefix, const MColor& fallback) {
+    return MColor(lightValue(object, (std::string(prefix) + "R").c_str(), fallback.r),
+                  lightValue(object, (std::string(prefix) + "G").c_str(), fallback.g),
+                  lightValue(object, (std::string(prefix) + "B").c_str(), fallback.b));
+}
+MStatus setLightColor(const MObject& object, const char* prefix, const MColor& color) {
+    MStatus status = setLightValue(object, (std::string(prefix) + "R").c_str(), color.r);
+    if (!status) return status;
+    status = setLightValue(object, (std::string(prefix) + "G").c_str(), color.g);
+    if (!status) return status;
+    return setLightValue(object, (std::string(prefix) + "B").c_str(), color.b);
+}
+}
+
+MFnLight::MFnLight() {}
+MFnLight::MFnLight(const MObject& o, MStatus* st) : MFnDagNode(o, st) {}
+MFnLight::MFnLight(const MDagPath& path, MStatus* st) : MFnDagNode(path, st) {}
+MFnLight::~MFnLight() {}
+MFn::Type MFnLight::type() const { return MFn::kLight; }
+MColor MFnLight::color(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightColor(obj_, "color", MColor(1.0f, 1.0f, 1.0f));
+}
+MStatus MFnLight::setColor(const MColor& color) { return setLightColor(obj_, "color", color); }
+float MFnLight::intensity(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "intensity", 1.0f);
+}
+MStatus MFnLight::setIntensity(const float& value) { return setLightValue(obj_, "intensity", value); }
+bool MFnLight::useRayTraceShadows(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightFlag(obj_, "useRayTraceShadows", false);
+}
+MStatus MFnLight::setUseRayTraceShadows(const bool& use) { return setLightFlag(obj_, "useRayTraceShadows", use); }
+MColor MFnLight::shadowColor(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightColor(obj_, "shadowColor", MColor(0.0f, 0.0f, 0.0f));
+}
+MStatus MFnLight::setShadowColor(const MColor& color) { return setLightColor(obj_, "shadowColor", color); }
+double MFnLight::centerOfIllumination(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "centerOfIllumination", 0.0f);
+}
+MStatus MFnLight::setCenterOfIllumination(const double& distance) { return setLightValue(obj_, "centerOfIllumination", (float)distance); }
+short MFnLight::numShadowSamples(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return (short)lightValue(obj_, "numShadowSamples", 1.0f);
+}
+MStatus MFnLight::setNumShadowSamples(const short& samples) { return setLightValue(obj_, "numShadowSamples", samples); }
+short MFnLight::rayDepthLimit(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return (short)lightValue(obj_, "rayDepthLimit", 1.0f);
+}
+MStatus MFnLight::setRayDepthLimit(const short& limit) { return setLightValue(obj_, "rayDepthLimit", limit); }
+MColor MFnLight::opticalFXvisibility(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightColor(obj_, "opticalFXvisibility", MColor(1.0f, 1.0f, 1.0f));
+}
+MStatus MFnLight::setOpticalFXvisibility(const MColor& visibility) { return setLightColor(obj_, "opticalFXvisibility", visibility); }
+MColor MFnLight::lightIntensity(MStatus* st) const {
+    MColor c = color(st);
+    float i = intensity(st);
+    return MColor(c.r * i, c.g * i, c.b * i);
+}
+MFloatVector MFnLight::lightDirection(int, MSpace::Space, MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return MFloatVector(0.0f, 0.0f, -1.0f);
+}
+MFloatVector MFnLight::lightDirection(MStatus* st) const { return lightDirection(0, MSpace::kWorld, st); }
+bool MFnLight::lightAmbient(MStatus* st) const { if (st) *st = MS::kSuccess; return true; }
+bool MFnLight::lightDiffuse(MStatus* st) const { if (st) *st = MS::kSuccess; return true; }
+bool MFnLight::lightSpecular(MStatus* st) const { if (st) *st = MS::kSuccess; return true; }
+
+MFnNonAmbientLight::MFnNonAmbientLight() {}
+MFnNonAmbientLight::MFnNonAmbientLight(const MObject& o, MStatus* st) : MFnLight(o, st) {}
+MFnNonAmbientLight::MFnNonAmbientLight(const MDagPath& path, MStatus* st) : MFnLight(path, st) {}
+MFnNonAmbientLight::~MFnNonAmbientLight() {}
+MFn::Type MFnNonAmbientLight::type() const { return MFn::kNonAmbientLight; }
+short MFnNonAmbientLight::decayRate(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return (short)lightValue(obj_, "decayRate", 2.0f);
+}
+MStatus MFnNonAmbientLight::setDecayRate(const short& rate) { return setLightValue(obj_, "decayRate", rate); }
+
 MFnDagNode::MFnDagNode() {}
 MFnDagNode::MFnDagNode(const MObject& o, MStatus* st) { MStatus s = setObject(o); if (st) *st = s; }
 MFnDagNode::MFnDagNode(const MDagPath& p, MStatus* st) { MStatus s = setObject(p); if (st) *st = s; }
