@@ -1,0 +1,57 @@
+// createMayaRenderPassTab through the bundled script, with no display: the Passes tab, its lists, a created pass,
+// layer and map associations, precomp files and the renderable state.
+
+source createMayaRenderPassTab;
+
+createMayaRenderPassTab();
+if (!`window -exists renderPassTabWindow`)
+    error "The Passes tab window was not made.";
+if (!`textScrollList -exists renderPassesList`)
+    error "The render pass list was not made.";
+
+optionVar -stringValue renderPassTabPasses "";
+optionVar -stringValue renderPassTabSelected "";
+renderPassesCreateRenderPassDialog();
+textFieldGrp -edit -text "batch" renderPassPrefixField;
+textFieldGrp -edit -text "Pass" renderPassSuffixField;
+renderPassesCreateRenderPassDialogCreateButtonCallback("renderPassPrefixField", "renderPassSuffixField",
+    "renderPassPassSetCheck", "renderPassPassSetNameField");
+if (`optionVar -query renderPassTabPasses` == "")
+    error "The render pass was not created.";
+createMayaRenderPassTab();
+if (`textScrollList -query -numberOfItems renderPassesList` != 1)
+    error "The render pass list did not show the created pass.";
+
+optionVar -stringValue renderPassTabCurrentLayer "layer1";
+renderPassesAdjustLayerConnection(1, "renderPass");
+if (`optionVar -query renderPassTabLayer_batchrenderPassPass` != "layer1")
+    error "The pass was not associated with the layer.";
+renderPassesSetRenderable(0, 1, "renderPass");
+updateRenderPassesRenderableState();
+
+if (!`renderPassesFilterPassesInLayer("batchrenderPassPass")`)
+    error "The pass was not filtered into its layer.";
+if (!`renderPassesFilterPassesNotInMap("batchrenderPassPass")`)
+    error "The pass should not be in a map.";
+
+if (!`renderPassesPrecompFileBrowserCB("renderPassTabPrecomp", "/tmp/precomp.exr", "exr")`)
+    error "The precomp file was not set.";
+if (`optionVar -query renderPassTabPrecomp` != "/tmp/precomp.exr")
+    error "The precomp file did not persist.";
+
+createNewPassContMap();
+if (`optionVar -query renderPassTabContMaps` == "")
+    error "The contribution map was not made.";
+deleteCurrentPassContMap();
+
+window renderPassBatchWin;
+columnLayout renderPassBatchLayout;
+menu renderPassBatchMenu;
+menu renderPassBatchContributionMenu;
+updateRenderPassesListMenu("renderPass", "renderPassBatchMenu");
+passesTabUpdatePassContributionMenu();
+updateMayaRenderPassTab();
+renderPassesDeleteSelected("renderPass");
+
+deleteUI -window renderPassTabWindow;
+deleteUI -window renderPassBatchWin;

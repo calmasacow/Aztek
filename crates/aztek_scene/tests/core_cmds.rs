@@ -267,7 +267,7 @@ fn types_and_existence() {
     assert_eq!(run(&mut s, "objExists", json!({"args": ["a.nope"]})), false);
     assert_eq!(run(&mut s, "objExists", json!({"args": ["nope"]})), false);
     assert_eq!(run(&mut s, "nodeType", json!({"args": ["a"]})), "transform");
-    assert_eq!(run(&mut s, "nodeType", json!({"args": ["aShape"], "i": true})), json!(["dagNode", "shape", "mesh"]));
+    assert_eq!(run(&mut s, "nodeType", json!({"args": ["aShape"], "i": true})), json!(["dagNode", "shape", "geometryShape", "deformableShape", "controlPoint", "surfaceShape", "mesh"]));
     assert_eq!(run(&mut s, "nodeType", json!({"args": ["a"], "api": true})), "kTransform");
     let d = run(&mut s, "nodeType", json!({"args": ["transform"], "d": true, "itn": true}));
     assert!(d.as_array().unwrap().contains(&json!("joint")));
@@ -275,6 +275,14 @@ fn types_and_existence() {
     assert_eq!(run(&mut s, "objectType", json!({"args": ["a"], "isType": "transform"})), true);
     assert_eq!(run(&mut s, "objectType", json!({"args": ["aShape"], "isType": "shape"})), false);
     assert_eq!(run(&mut s, "objectType", json!({"args": ["aShape"], "isa": "shape"})), true);
+    // The abstract shapes between shape and the geometry, as in the reference.
+    run(&mut s, "polyCube", json!({"n": "box"}));
+    run(&mut s, "curve", json!({"d": 1, "p": [[0, 0, 0], [1, 0, 0]], "n": "crv"}));
+    for (shape, isa) in [("boxShape", "controlPoint"), ("boxShape", "surfaceShape"), ("boxShape", "deformableShape"), ("crvShape", "curveShape"), ("crvShape", "geometryShape")] {
+        assert_eq!(run(&mut s, "objectType", json!({"args": [shape], "isa": isa})), true, "{shape} {isa}");
+    }
+    assert_eq!(run(&mut s, "objectType", json!({"args": ["crvShape"], "isa": "surfaceShape"})), false);
+    assert_eq!(run(&mut s, "ls", json!({"type": "controlPoint"})), json!(["aShape", "bShape", "boxShape", "crvShape"]));
 }
 
 #[test]
@@ -288,7 +296,11 @@ fn rename_alias_and_connections() {
     run(&mut s, "aliasAttr", json!({"args": ["slide", "keep.tx"]}));
     set(&mut s, "keep.slide", json!(4.0));
     close(&get(&mut s, "keep.tx"), 4.0);
-    assert_eq!(run(&mut s, "aliasAttr", json!({"args": ["keep"], "query": true})), json!(["slide", "tx"]));
+    assert_eq!(run(&mut s, "aliasAttr", json!({"args": ["keep"], "query": true})), json!(["slide", "translateX"]));
+    // A plug has one alias: naming it again replaces the old one, whichever way the plug is written.
+    run(&mut s, "aliasAttr", json!({"args": ["glide", "keep.translateX"]}));
+    assert_eq!(run(&mut s, "aliasAttr", json!({"args": ["keep"], "query": true})), json!(["glide", "translateX"]));
+    run(&mut s, "aliasAttr", json!({"args": ["slide", "keep.tx"]}));
     let doc = scene_file::serialize(&s.graph, false);
     let mut t = Session::new();
     scene_file::deserialize(&mut t.graph, &doc).unwrap();

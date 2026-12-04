@@ -1,0 +1,18 @@
+// extendCurvePreset: extends each selected curve (extendCurve) with the settings given, whatever Extend Curve's option
+// box holds: $method 0 by $distance, 2 to the point ($toPointX, $toPointY, $toPointZ); $extendType 0 linear, 1 circular,
+// 2 extrapolated; $start 0 the end, 1 the start, 2 both.
+
+global proc extendCurvePreset(int $history, int $method, int $extendType, float $distance, float $toPointX,
+    float $toPointY, float $toPointZ, int $start, int $join, int $removeMultKnots, int $replaceOriginal)
+{
+    string $curves[] = `filterExpand -selectionMask 9 -expand 1`;
+    if (!size($curves))
+        error "Select the curves to extend.";
+    string $cmd = "extendCurve -constructionHistory " + $history + " -replaceOriginal " + $replaceOriginal
+        + " -extendMethod " + $method + " -extensionType " + $extendType + " -distance " + $distance
+        + " -start " + $start + " -join " + $join + " -removeMultipleKnots " + $removeMultKnots;
+    if ($method == 2)
+        $cmd += " -pointX " + $toPointX + " -pointY " + $toPointY + " -pointZ " + $toPointZ;
+    for ($c in $curves)
+        evalEcho ($cmd + " " + $c);
+}

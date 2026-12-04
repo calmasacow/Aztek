@@ -1,0 +1,480 @@
+// setDrivenKeyWindow: the Set Driven Key window, built in script. A driver half and a driven half each hold a list of
+// objects and a list of the attributes of the objects picked in it; Key runs setDrivenKeyframe with the picked driver
+// attribute as the current driver for every picked driven attribute. The Load menu and buttons take the selection,
+// Options sets how channels are named and what loading does, Key steps the driver to the next or previous driven key,
+// and Select picks the objects in either half.
+//
+// The settings are kept in optionVars: sdkChannelNames (1 nice, 2 long, 3 short), sdkClearOnLoad, sdkLoadShapes and
+// sdkAutoSelect.
+
+proc sdk_options(int $force)
+{
+    optionVar -init $force -category "Animation.Key.Set Driven Key"
+        -iv sdkChannelNames 1
+        -iv sdkClearOnLoad 1
+        -iv sdkLoadShapes 0
+        -iv sdkAutoSelect 0;
+}
+
+// The controls of one half: "driver" or "driven".
+proc string sdk_objects(string $which)
+{
+    return ($which == "driver" ? "sdkDriverObjects" : "sdkDrivenObjects");
+}
+
+proc string sdk_channels(string $which)
+{
+    return ($which == "driver" ? "sdkDriverChannels" : "sdkDrivenChannels");
+}
+
+proc string sdk_long(string $which)
+{
+    return ($which == "driver" ? "sdkDriverLong" : "sdkDrivenLong");
+}
+
+// Whether the window is up.
+proc int sdk_open()
+{
+    return `window -exists setDrivenWnd`;
+}
+
+// The long names of the attributes picked in one half.
+proc string[] sdk_picked_attrs(string $which)
+{
+    string $result[];
+    if (!sdk_open())
+        return $result;
+    int $picked[] = `textScrollList -query -selectIndexedItem (sdk_channels($which))`;
+    string $long[] = `textScrollList -query -allItems (sdk_long($which))`;
+    for ($i in $picked) {
+        if ($i >= 1 && $i <= size($long))
+            $result[size($result)] = $long[$i - 1];
+    }
+    return $result;
+}
+
+// The objects picked in one half; every object listed when none is picked.
+proc string[] sdk_picked_objects(string $which, int $allWhenNone)
+{
+    string $result[];
+    if (!sdk_open())
+        return $result;
+    string $list = sdk_objects($which);
+    $result = `textScrollList -query -selectItem $list`;
+    if (!size($result) && $allWhenNone)
+        $result = `textScrollList -query -allItems $list`;
+    return $result;
+}
+
+// "pCube1.translateX" gives "pCube1"; a name without an attribute is returned as it is.
+global proc string getNodeName(string $object)
+{
+    string $parts[];
+    tokenize $object "." $parts;
+    return (size($parts) ? $parts[0] : $object);
+}
+
+global proc int isStringInList(string $str, string $list[])
+{
+    for ($item in $list) {
+        if ($item == $str)
+            return 1;
+    }
+    return 0;
+}
+
+// Takes repeats out of $list, keeping the first of each in its place.
+global proc removeDuplicateStringsInList(string $list[])
+{
+    string $kept[];
+    for ($item in $list) {
+        if (!isStringInList($item, $kept))
+            $kept[size($kept)] = $item;
+    }
+    clear $list;
+    for ($i = 0; $i < size($kept); $i++)
+        $list[$i] = $kept[$i];
+}
+
+// The listAttr command for the attributes a half lists for $object: for a driver, every scalar attribute that is
+// keyable or shown in the channel box; for the driven side, the keyable ones that aren't locked.
+global proc string genListAttrString(int $driver, string $object)
+{
+    if ($driver)
+        return ("listAttr -scalar -keyable -visible \"" + $object + "\"; listAttr -scalar -channelBox \"" + $object + "\"");
+    return ("listAttr -scalar -keyable -unlocked \"" + $object + "\"");
+}
+
+// The attributes the driven side lists for $object.
+global proc string[] sdkGetAttr(string $object)
+{
+    string $attrs[] = `listAttr -scalar -keyable -unlocked $object`;
+    return $attrs;
+}
+
+// How the window shows $node.$attr: its nice, long or short name, as Options > Channel Names says.
+global proc string channelNameSDK(string $node, string $attr)
+{
+    sdk_options(0);
+    int $style = `optionVar -query sdkChannelNames`;
+    string $name = $attr;
+    if ($style == 1)
+        catchQuiet($name = `attributeQuery -node $node -niceName $attr`);
+    else if ($style == 3)
+        catchQuiet($name = `attributeQuery -node $node -shortName $attr`);
+    return ($name == "" ? $attr : $name);
+}
+
+// The attribute list of a half for the objects picked in its object list (the first object's when several are
+// picked, as the attributes are keyed on each): the names shown in $channelListUI and the long names, in the same
+// order, in $channelListLong. Attributes picked before stay picked.
+global proc updateChannels(string $list, string $channelListLong, string $channelListUI)
+{
+    if (!`textScrollList -exists $list`)
+        return;
+    int $driver = ($list == "sdkDriverObjects");
+    string $before[] = sdk_picked_attrs($driver ? "driver" : "driven");
+    textScrollList -edit -removeAll $channelListUI;
+    textScrollList -edit -removeAll $channelListLong;
+    string $objects[] = `textScrollList -query -selectItem $list`;
+    if (!size($objects)) {
+        string $all[] = `textScrollList -query -allItems $list`;
+        if (size($all) == 1)
+            $objects = $all;
+    }
+    if (!size($objects) || !`objExists $objects[0]`) {
+        updateKeyButton;
+        return;
+    }
+    string $object = $objects[0];
+    string $attrs[];
+    if ($driver) {
+        $attrs = `listAttr -scalar -keyable -visible $object`;
+        string $extra[] = `listAttr -scalar -channelBox $object`;
+        appendStringArray($attrs, $extra, size($extra));
+        removeDuplicateStringsInList($attrs);
+    } else {
+        $attrs = sdkGetAttr($object);
+    }
+    for ($attr in $attrs) {
+        textScrollList -edit -append $attr $channelListLong;
+        textScrollList -edit -append (channelNameSDK($object, $attr)) $channelListUI;
+    }
+    for ($i = 0; $i < size($attrs); $i++) {
+        if (isStringInList($attrs[$i], $before))
+            textScrollList -edit -selectIndexedItem ($i + 1) $channelListUI;
+    }
+    updateKeyButton;
+}
+
+// Lists the attributes of both halves again, as after a change to how channels are named.
+global proc refreshChannelsSDK()
+{
+    if (!sdk_open())
+        return;
+    for ($which in {"driver", "driven"})
+        updateChannels(sdk_objects($which), sdk_long($which), sdk_channels($which));
+}
+
+// The Key button works only with a driver attribute and a driven attribute picked.
+global proc updateKeyButton()
+{
+    if (!sdk_open())
+        return;
+    int $ready = size(sdk_picked_attrs("driver")) == 1 && size(sdk_picked_attrs("driven")) > 0
+        && size(sdk_picked_objects("driven", 1)) > 0;
+    button -edit -enable $ready sdkKeyButton;
+}
+
+// What the window says when Load is used with nothing selected.
+global proc string setDrivenKeyNothingSelected()
+{
+    return "Select the objects to load into the Set Driven Key window.";
+}
+
+// Loads $node, or the selection when $node is "", into one half ("driver" or "driven") and picks $attr in it. With
+// sdkLoadShapes on, a transform's shapes come with it.
+global proc updateSetDrivenWnd(string $which, string $node, string $attr[])
+{
+    sdk_options(0);
+    if (!sdk_open())
+        setDrivenKeyWindow("", {});
+    string $objects[];
+    if ($node != "") {
+        $objects[0] = getNodeName($node);
+    } else {
+        string $sel[] = `ls -selection`;
+        for ($s in $sel)
+            $objects[size($objects)] = getNodeName($s);
+    }
+    if (`optionVar -query sdkLoadShapes`) {
+        string $more[];
+        for ($o in $objects) {
+            $more[size($more)] = $o;
+            string $shapes[] = `listRelatives -shapes -path $o`;
+            appendStringArray($more, $shapes, size($shapes));
+        }
+        $objects = $more;
+    }
+    removeDuplicateStringsInList($objects);
+    if (!size($objects)) {
+        warning (setDrivenKeyNothingSelected());
+        return;
+    }
+    string $list = sdk_objects($which);
+    if (`optionVar -query sdkClearOnLoad`)
+        textScrollList -edit -removeAll $list;
+    string $listed[] = `textScrollList -query -allItems $list`;
+    for ($o in $objects) {
+        if (!isStringInList($o, $listed))
+            textScrollList -edit -append $o $list;
+    }
+    textScrollList -edit -deselectAll $list;
+    textScrollList -edit -selectItem $objects[0] $list;
+    updateChannels($list, sdk_long($which), sdk_channels($which));
+    if (size($attr)) {
+        string $long[] = `textScrollList -query -allItems (sdk_long($which))`;
+        textScrollList -edit -deselectAll (sdk_channels($which));
+        for ($a in $attr) {
+            string $full = $a;
+            catchQuiet($full = `attributeQuery -node $objects[0] -longName $a`);
+            for ($i = 0; $i < size($long); $i++) {
+                if ($long[$i] == $full)
+                    textScrollList -edit -selectIndexedItem ($i + 1) (sdk_channels($which));
+            }
+        }
+    }
+    updateKeyButton;
+}
+
+// Load > Current Driver: loads the driver of the driven attributes picked (of every keyable attribute of the driven
+// objects when none is picked) and picks its attribute.
+global proc loadCurrentDriver()
+{
+    string $objects[] = sdk_picked_objects("driven", 1);
+    string $attrs[] = sdk_picked_attrs("driven");
+    string $drivers[];
+    for ($o in $objects) {
+        string $plugs[];
+        if (size($attrs)) {
+            for ($a in $attrs)
+                $plugs[size($plugs)] = $o + "." + $a;
+        } else {
+            $plugs[0] = $o;
+        }
+        for ($p in $plugs) {
+            string $found[];
+            catchQuiet($found = `setDrivenKeyframe -query -driver $p`);
+            appendStringArray($drivers, $found, size($found));
+        }
+    }
+    removeDuplicateStringsInList($drivers);
+    if (!size($drivers)) {
+        warning "No driver found for the driven attributes.";
+        return;
+    }
+    string $parts[];
+    tokenize $drivers[0] "." $parts;
+    updateSetDrivenWnd("driver", $parts[0], {$parts[size($parts) - 1]});
+}
+
+// Empties both halves.
+global proc clearSDKwindow()
+{
+    if (!sdk_open())
+        return;
+    for ($which in {"driver", "driven"}) {
+        textScrollList -edit -removeAll (sdk_objects($which));
+        textScrollList -edit -removeAll (sdk_channels($which));
+        textScrollList -edit -removeAll (sdk_long($which));
+    }
+    updateKeyButton;
+}
+
+// Selects the objects picked in $list (all of them when none is picked).
+global proc selectListItems(string $list)
+{
+    if (!`textScrollList -exists $list`)
+        return;
+    string $items[] = `textScrollList -query -selectItem $list`;
+    if (!size($items))
+        $items = `textScrollList -query -allItems $list`;
+    string $existing[];
+    for ($i in $items) {
+        if (`objExists $i`)
+            $existing[size($existing)] = $i;
+    }
+    if (size($existing))
+        select -replace $existing;
+    else
+        select -clear;
+}
+
+global proc selectDriven()
+{
+    selectListItems("sdkDrivenObjects");
+}
+
+// The Key button: a driven key on every picked driven attribute of every picked driven object (every listed one when
+// none is picked), at the driver's current value.
+global proc generateSetDrivenCommand()
+{
+    string $driverObjects[] = sdk_picked_objects("driver", 1);
+    string $driverAttrs[] = sdk_picked_attrs("driver");
+    if (size($driverObjects) == 0 || size($driverAttrs) != 1) {
+        warning "Pick one driver attribute.";
+        return;
+    }
+    string $objects[] = sdk_picked_objects("driven", 1);
+    string $attrs[] = sdk_picked_attrs("driven");
+    if (!size($objects) || !size($attrs)) {
+        warning "Pick the driven attributes.";
+        return;
+    }
+    string $driver = $driverObjects[0] + "." + $driverAttrs[0];
+    for ($o in $objects) {
+        for ($a in $attrs) {
+            if (`attributeQuery -node $o -exists $a`)
+                evalEcho ("setDrivenKeyframe -currentDriver " + $driver + " " + $o + "." + $a);
+        }
+    }
+    if (`optionVar -query sdkAutoSelect`)
+        selectDriven;
+}
+
+// Key > Go to Next and Go to Previous ("next" or "prev"): sets the driver to the next or previous driver value the
+// picked driven attributes have a key at.
+global proc goToDrivenKeyCallback(string $advanceFlag)
+{
+    string $driverObjects[] = sdk_picked_objects("driver", 1);
+    string $driverAttrs[] = sdk_picked_attrs("driver");
+    if (!size($driverObjects) || size($driverAttrs) != 1)
+        return;
+    string $driver = $driverObjects[0] + "." + $driverAttrs[0];
+    float $now = `getAttr $driver`;
+    string $objects[] = sdk_picked_objects("driven", 1);
+    string $attrs[] = sdk_picked_attrs("driven");
+    int $found = 0;
+    float $best = 0;
+    for ($o in $objects) {
+        string $plugs[];
+        clear $plugs;
+        if (size($attrs)) {
+            for ($a in $attrs)
+                $plugs[size($plugs)] = $o + "." + $a;
+        } else {
+            $plugs = `listAttr -scalar -keyable -unlocked $o`;
+            for ($i = 0; $i < size($plugs); $i++)
+                $plugs[$i] = $o + "." + $plugs[$i];
+        }
+        for ($p in $plugs) {
+            string $drivers[];
+            clear $drivers;
+            catchQuiet($drivers = `setDrivenKeyframe -query -driver $p`);
+            if (!isStringInList($driver, $drivers))
+                continue;
+            float $values[];
+            clear $values;
+            catchQuiet($values = `keyframe -query -floatChange $p`);
+            for ($v in $values) {
+                int $after = ($advanceFlag == "next" && $v > $now + 0.00001);
+                int $before = ($advanceFlag != "next" && $v < $now - 0.00001);
+                if (!$after && !$before)
+                    continue;
+                if (!$found || ($after && $v < $best) || ($before && $v > $best)) {
+                    $best = $v;
+                    $found = 1;
+                }
+            }
+        }
+    }
+    if ($found)
+        setAttr $driver $best;
+}
+
+global proc buildSetDrivenKeyContextHelpItems(string $nameRoot, string $menuParent)
+{
+    setParent -menu $menuParent;
+    menuItem -label "Help on Set Driven Key..." -enableCommandRepeat false -command "showHelp SetDrivenKey";
+}
+
+proc sdk_half(string $label, string $which, int $multiObjects, int $multiAttrs)
+{
+    string $objects = sdk_objects($which);
+    string $channels = sdk_channels($which);
+    string $long = sdk_long($which);
+    frameLayout -label $label -collapsable false;
+        paneLayout -configuration "vertical2";
+            textScrollList -allowMultiSelection $multiObjects
+                -selectCommand ("updateChannels " + $objects + " " + $long + " " + $channels) $objects;
+            textScrollList -allowMultiSelection $multiAttrs -selectCommand "updateKeyButton" $channels;
+        setParent ..;
+        textScrollList -visible false -height 1 $long;
+    setParent ..;
+}
+
+// Opens the window, built the first time. With $node, loads it as the driven object and picks $attr; without, a new
+// window takes the selection as the driven objects.
+global proc setDrivenKeyWindow(string $node, string $attr[])
+{
+    sdk_options(0);
+    int $made = 0;
+    if (!sdk_open()) {
+        $made = 1;
+        window -title "Set Driven Key" -menuBar true -widthHeight 520 480 setDrivenWnd;
+        menu -label "Load" -tearOff true sdkLoadMenu;
+            menuItem -label "Selected as Driver" -command "updateSetDrivenWnd driver \"\" {}";
+            menuItem -label "Selected as Driven" -command "updateSetDrivenWnd driven \"\" {}";
+            menuItem -label "Current Driver" -command "loadCurrentDriver";
+            menuItem -divider true;
+            menuItem -label "Clear" -command "clearSDKwindow";
+        menu -label "Options" -tearOff true sdkOptionsMenu;
+            menuItem -label "Channel Names" -subMenu true;
+                radioMenuItemCollection;
+                menuItem -label "Nice" -radioButton (`optionVar -query sdkChannelNames` == 1)
+                    -command "optionVar -iv sdkChannelNames 1; refreshChannelsSDK";
+                menuItem -label "Long" -radioButton (`optionVar -query sdkChannelNames` == 2)
+                    -command "optionVar -iv sdkChannelNames 2; refreshChannelsSDK";
+                menuItem -label "Short" -radioButton (`optionVar -query sdkChannelNames` == 3)
+                    -command "optionVar -iv sdkChannelNames 3; refreshChannelsSDK";
+            setParent -menu ..;
+            menuItem -label "Clear on Load" -checkBox `optionVar -query sdkClearOnLoad`
+                -command "optionVar -iv sdkClearOnLoad #1";
+            menuItem -label "Load Shapes" -checkBox `optionVar -query sdkLoadShapes`
+                -command "optionVar -iv sdkLoadShapes #1";
+            menuItem -label "Auto Select" -checkBox `optionVar -query sdkAutoSelect`
+                -command "optionVar -iv sdkAutoSelect #1";
+        menu -label "Key" -tearOff true sdkKeyMenu;
+            menuItem -label "Set" -command "generateSetDrivenCommand";
+            menuItem -label "Go to Previous" -command "goToDrivenKeyCallback prev";
+            menuItem -label "Go to Next" -command "goToDrivenKeyCallback next";
+        menu -label "Select" -tearOff true sdkSelectMenu;
+            menuItem -label "Driver Items" -command "selectListItems sdkDriverObjects";
+            menuItem -label "Driven Items" -command "selectDriven";
+        menu -label "Help" -helpMenu true sdkHelpMenu;
+        buildSetDrivenKeyContextHelpItems("sdk", "sdkHelpMenu");
+
+        string $form = `formLayout setDrivenForm`;
+        string $panes = `paneLayout -configuration "horizontal2" sdkPanes`;
+            sdk_half("Driver", "driver", false, false);
+            sdk_half("Driven", "driven", true, true);
+        setParent ..;
+        string $buttons = `rowLayout -numberOfColumns 4 sdkButtons`;
+            button -label "Key" -enable false -command "generateSetDrivenCommand" sdkKeyButton;
+            button -label "Load Driver" -command "updateSetDrivenWnd driver \"\" {}";
+            button -label "Load Driven" -command "updateSetDrivenWnd driven \"\" {}";
+            button -label "Close" -command "deleteUI -window setDrivenWnd";
+        setParent ..;
+        formLayout -edit
+            -attachForm $panes "top" 4 -attachForm $panes "left" 4 -attachForm $panes "right" 4
+            -attachControl $panes "bottom" 4 $buttons
+            -attachForm $buttons "left" 4 -attachForm $buttons "right" 4 -attachForm $buttons "bottom" 4
+            $form;
+    }
+    showWindow setDrivenWnd;
+    // Opened afresh with something selected, the selection is loaded as the driven objects.
+    if ($node != "")
+        updateSetDrivenWnd("driven", $node, $attr);
+    else if ($made && size(`ls -selection`))
+        updateSetDrivenWnd("driven", "", $attr);
+}

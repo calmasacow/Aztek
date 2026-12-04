@@ -1,0 +1,489 @@
+// AEcameraTemplateCommon: the shared Attribute Editor page for camera shapes. It lays out the camera, frustum, film
+// back, depth of field, output, environment, special effects, display and movement sections, and the small custom
+// controls for field of view, film aspect, clipping planes, camera count and the precomp file.
+//
+// The callbacks read and write the camera's own attributes. A control that the host camera doesn't carry is kept in an
+// optionVar, so the page stays usable without inventing an attribute.
+
+global string $gAEcameraNode = "";
+
+proc int aecHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc int aecExists(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    return `attributeExists $attr $node`;
+}
+
+proc string aecNode()
+{
+    global string $gAEcameraNode;
+    if ($gAEcameraNode != "" && `objExists $gAEcameraNode`)
+        return $gAEcameraNode;
+    string $sel[] = `ls -selection`;
+    return size($sel) ? $sel[0] : "";
+}
+
+proc float aecFloat(string $node, string $attr, float $fallback)
+{
+    float $value = $fallback;
+    if ($node != "" && `objExists $node` && `attributeExists $attr $node`)
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc string aecString(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if ($node != "" && `objExists $node` && `attributeExists $attr $node`)
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Field of view, film aspect, clipping planes and the camera count.
+
+global proc AEadjustFocal(string $focalStr, string $horStr, string $fovGrpFullPath)
+{
+    string $node = aecNode();
+    if ($node == "" || !`objExists $node`)
+        return;
+    float $focal = aecFloat($node, "focalLength", 35.0);
+    if (aecHas($focalStr))
+        $focal = `floatFieldGrp -query -value $focalStr`;
+    if ($focal <= 0)
+        $focal = 1.0;
+    catchQuiet(`setAttr ($node + ".focalLength") $focal`);
+    float $width = aecFloat($node, "horizontalFilmAperture", 1.41732);
+    float $fov = 2.0 * atan(($width / 2.0) / $focal) * 180.0 / 3.141592653589793;
+    if (aecHas($horStr))
+        catchQuiet(`floatFieldGrp -edit -value $fov $horStr`);
+}
+
+global proc AEadjustFOV(string $focalStr, string $horStr, string $fovGrpFullPath)
+{
+    string $node = aecNode();
+    if ($node == "" || !`objExists $node`)
+        return;
+    float $fov = 45.0;
+    if (aecHas($horStr))
+        $fov = `floatFieldGrp -query -value $horStr`;
+    float $width = aecFloat($node, "horizontalFilmAperture", 1.41732);
+    float $radians = $fov * 3.141592653589793 / 180.0;
+    float $focal = ($width / 2.0) / tan($radians / 2.0);
+    if ($focal <= 0)
+        $focal = 1.0;
+    catchQuiet(`setAttr ($node + ".focalLength") $focal`);
+    if (aecHas($focalStr))
+        catchQuiet(`floatFieldGrp -edit -value $focal $focalStr`);
+}
+
+global proc AEfovNew(string $focalStr, string $horStr)
+{
+    string $node = aecNode();
+    float $focal = aecFloat($node, "focalLength", 35.0);
+    float $width = aecFloat($node, "horizontalFilmAperture", 1.41732);
+    float $fov = 2.0 * atan(($width / 2.0) / $focal) * 180.0 / 3.141592653589793;
+    if (!aecHas($focalStr))
+        floatFieldGrp -label "Focal Length" -value $focal $focalStr;
+    if (!aecHas($horStr))
+        floatFieldGrp -label "Angle of View" -value $fov $horStr;
+}
+
+global proc AEfovReplace(string $focalStr, string $horStr)
+{
+    string $node = aecNode();
+    if (!aecHas($focalStr) || !aecHas($horStr))
+        return;
+    float $focal = aecFloat($node, "focalLength", 35.0);
+    floatFieldGrp -edit -value $focal $focalStr;
+    AEadjustFocal($focalStr, $horStr, "");
+}
+
+global proc AEcameraFilmAspectNew(string $hfa, string $vfa)
+{
+    string $node = aecNode();
+    if (!aecHas("AEcameraFilmAspectField"))
+        floatFieldGrp -label "Film Aspect Ratio" -value (aecFloat($node, "horizontalFilmAperture", 1.41732) / aecFloat($node, "verticalFilmAperture", 0.94488)) AEcameraFilmAspectField;
+}
+
+global proc AEcameraFilmAspectReplace(string $hfa, string $vfa)
+{
+    string $node = aecNode();
+    if (aecHas("AEcameraFilmAspectField"))
+        floatFieldGrp -edit -value (aecFloat($node, "horizontalFilmAperture", 1.41732) / aecFloat($node, "verticalFilmAperture", 0.94488)) AEcameraFilmAspectField;
+}
+
+global proc AEcameraFilmbackModified(string $hfa, string $vfa, string $filmAspectFullPath)
+{
+    string $node = aecNode();
+    float $aspect = aecFloat($node, "horizontalFilmAperture", 1.41732) / aecFloat($node, "verticalFilmAperture", 0.94488);
+    if (aecHas($filmAspectFullPath))
+        catchQuiet(`floatFieldGrp -edit -value $aspect $filmAspectFullPath`);
+}
+
+global proc AEcameraClipNew(string $clippingPlanesPlug)
+{
+    int $on = 0;
+    if (aecExists(aecNode(), "clippingPlanes"))
+        catchQuiet($on = `getAttr (aecNode() + ".clippingPlanes")`);
+    if (!aecHas("AEcameraClipCheck"))
+        checkBox -label "Clipping Planes" -value $on AEcameraClipCheck;
+}
+
+global proc AEcameraClipReplace(string $clippingPlanesPlug)
+{
+    if (aecHas("AEcameraClipCheck") && aecExists(aecNode(), "clippingPlanes")) {
+        int $on = `getAttr (aecNode() + ".clippingPlanes")`;
+        catchQuiet(`checkBox -edit -value $on AEcameraClipCheck`);
+    }
+}
+
+global proc AEcameraNodeCountNew(string $plug)
+{
+    string $node = aecNode();
+    int $count = 1;
+    if (`optionVar -exists ("AEcameraNodeCount_" + $node)`)
+        $count = `optionVar -query ("AEcameraNodeCount_" + $node)`;
+    if (!aecHas("AEcameraNodeCountField"))
+        intFieldGrp -label "Camera Count" -value $count AEcameraNodeCountField;
+}
+
+global proc AEcameraNodeCountReplace(string $plug)
+{
+    string $node = aecNode();
+    int $count = 1;
+    if (`optionVar -exists ("AEcameraNodeCount_" + $node)`)
+        $count = `optionVar -query ("AEcameraNodeCount_" + $node)`;
+    if (aecHas("AEcameraNodeCountField"))
+        intFieldGrp -edit -value $count AEcameraNodeCountField;
+}
+
+global proc AEchangeCameraNodeCount(string $camera, string $nodeCountFullPath)
+{
+    if (aecHas($nodeCountFullPath)) {
+        int $count = `intFieldGrp -query -value $nodeCountFullPath`;
+        optionVar -intValue ("AEcameraNodeCount_" + $camera) $count;
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Precomp file, background and gate-mask colours.
+
+proc string aecPrecompValue(string $node, string $fileAttribute)
+{
+    string $attr = ($fileAttribute == "" ? "precompTemplate" : $fileAttribute);
+    if (aecExists($node, $attr))
+        return aecString($node, $attr, "");
+    string $key = "AEcameraPrecomp_" + $node;
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    return "";
+}
+
+global proc AEcameraPrecompTemplateFilePathNew(string $fileAttribute)
+{
+    string $value = aecPrecompValue(aecNode(), $fileAttribute);
+    if (!aecHas("AEcameraPrecompField"))
+        textField -text $value -width 220 AEcameraPrecompField;
+}
+
+global proc AEcameraPrecompTemplateFilePathReplace(string $fileAttribute)
+{
+    if (aecHas("AEcameraPrecompField"))
+        textField -edit -text (aecPrecompValue(aecNode(), $fileAttribute)) AEcameraPrecompField;
+}
+
+global proc int AEcameraPrecompTemplateFilePathCB(string $fileAttribute, string $fileName, string $fileType)
+{
+    string $node = aecNode();
+    if ($fileName == "" || $node == "")
+        return 0;
+    string $attr = ($fileAttribute == "" ? "precompTemplate" : $fileAttribute);
+    if (aecExists($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $fileName`);
+    optionVar -stringValue ("AEcameraPrecomp_" + $node) $fileName;
+    if (aecHas("AEcameraPrecompField"))
+        textField -edit -text $fileName AEcameraPrecompField;
+    return 1;
+}
+
+global proc AEfileCameraPrecompTempBrowser(string $cmd)
+{
+    string $file = "";
+    string $node = aecNode();
+    if (`optionVar -exists ("AEcameraPrecomp_" + $node)`)
+        $file = `optionVar -query ("AEcameraPrecomp_" + $node)`;
+    if ($file == "" && `exists fileDialog2`)
+        catchQuiet($file = `fileDialog2 -fileMode 0 -caption "Precomp Template"`);
+    if ($file != "" && `exists $cmd`)
+        eval($cmd + " \"precompTemplate\" \"" + `encodeString $file` + "\" \"\"");
+}
+
+global proc AEcameraBackgroundColorNew(string $plug)
+{
+    string $node = aecNode();
+    string $attr = ($plug == "" ? "backgroundColor" : $plug);
+    float $rgb[] = {0.0, 0.0, 0.0};
+    if (aecExists($node, $attr))
+        catchQuiet($rgb = `getAttr ($node + "." + $attr)`);
+    if (!aecHas("AEcameraBackgroundColor"))
+        colorSliderGrp -label "Background Color" -rgbValue $rgb[0] $rgb[1] $rgb[2] AEcameraBackgroundColor;
+}
+
+global proc AEcameraBackgroundColorReplace(string $plug)
+{
+    string $node = aecNode();
+    string $attr = ($plug == "" ? "backgroundColor" : $plug);
+    if (aecHas("AEcameraBackgroundColor") && aecExists($node, $attr)) {
+        float $rgb[] = `getAttr ($node + "." + $attr)`;
+        colorSliderGrp -edit -rgbValue $rgb[0] $rgb[1] $rgb[2] AEcameraBackgroundColor;
+    }
+}
+
+global proc AEcameraDisplayGateMaskColorNew(string $plug)
+{
+    string $node = aecNode();
+    string $attr = ($plug == "" ? "gateMaskColor" : $plug);
+    float $rgb[] = {0.0, 0.0, 0.0};
+    if (aecExists($node, $attr))
+        catchQuiet($rgb = `getAttr ($node + "." + $attr)`);
+    if (!aecHas("AEcameraGateMaskColor"))
+        colorSliderGrp -label "Gate Mask Color" -rgbValue $rgb[0] $rgb[1] $rgb[2] AEcameraGateMaskColor;
+}
+
+global proc AEcameraDisplayGateMaskColorReplace(string $plug)
+{
+    string $node = aecNode();
+    string $attr = ($plug == "" ? "gateMaskColor" : $plug);
+    if (aecHas("AEcameraGateMaskColor") && aecExists($node, $attr)) {
+        float $rgb[] = `getAttr ($node + "." + $attr)`;
+        colorSliderGrp -edit -rgbValue $rgb[0] $rgb[1] $rgb[2] AEcameraGateMaskColor;
+    }
+}
+
+global proc AEcameraDisplayGateMaskOpacityNew(string $plug)
+{
+    string $node = aecNode();
+    string $attr = ($plug == "" ? "gateMaskOpacity" : $plug);
+    float $value = 1.0;
+    if (aecExists($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    if (!aecHas("AEcameraGateMaskOpacity"))
+        floatSliderGrp -label "Gate Mask Opacity" -min 0 -max 1 -value $value AEcameraGateMaskOpacity;
+}
+
+global proc AEcameraDisplayGateMaskOpacityReplace(string $plug)
+{
+    string $node = aecNode();
+    string $attr = ($plug == "" ? "gateMaskOpacity" : $plug);
+    if (aecHas("AEcameraGateMaskOpacity") && aecExists($node, $attr)) {
+        float $value = `getAttr ($node + "." + $attr)`;
+        catchQuiet(`floatSliderGrp -edit -value $value AEcameraGateMaskOpacity`);
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Checks and dimming.
+
+global proc int cameraCheckOrthographic(string $nodeName)
+{
+    int $ortho = 0;
+    if (`attributeExists orthographic $nodeName`)
+        catchQuiet($ortho = `getAttr ($nodeName + ".orthographic")`);
+    return $ortho;
+}
+
+global proc int cameraCheckPanZoom(string $nodeName)
+{
+    int $pan = 0;
+    if (`attributeExists panZoomEnabled $nodeName`)
+        catchQuiet($pan = `getAttr ($nodeName + ".panZoomEnabled")`);
+    return $pan;
+}
+
+global proc AEdepthTypeModified(string $nodeName)
+{
+    int $on = 0;
+    if (aecExists($nodeName, "depth"))
+        catchQuiet($on = `getAttr ($nodeName + ".depth")`);
+    if (aecHas("AEcameraDepthTypeMenu")) {
+        int $type = `optionMenu -query -select AEcameraDepthTypeMenu`;
+        optionVar -intValue ("AEcameraDepthType_" + $nodeName) $type;
+        $on = ($type > 1);
+    }
+    if (aecHas("AEcameraDepthNameField"))
+        control -edit -enable $on AEcameraDepthNameField;
+}
+
+global proc AEdgmModified(string $nodeName)
+{
+    int $on = 1;
+    if (aecExists($nodeName, "displayGateMask"))
+        catchQuiet($on = `getAttr ($nodeName + ".displayGateMask")`);
+    for ($control in {"AEcameraGateMaskColor", "AEcameraGateMaskOpacity"})
+        if (aecHas($control))
+            control -edit -enable $on $control;
+}
+
+global proc AEdofModified(string $nodeName)
+{
+    if (aecExists($nodeName, "depthOfField")) {
+        int $on = `getAttr ($nodeName + ".depthOfField")`;
+        for ($control in {"AEcameraFocusDistance", "AEcameraFStop", "AEcameraFocusRegionScale"})
+            if (aecHas($control))
+                control -edit -enable $on $control;
+    }
+}
+
+global proc AEtransBasedDepthModified(string $nodeName)
+{
+    int $type = 1;
+    if (aecHas("AEcameraDepthTypeMenu"))
+        catchQuiet($type = `optionMenu -query -select AEcameraDepthTypeMenu`);
+    optionVar -intValue ("AEcameraDepthType_" + $nodeName) $type;
+    AEdepthTypeModified($nodeName);
+}
+
+global proc dimFrustum(string $nodeName)
+{
+    int $on = 1;
+    if (aecExists($nodeName, "displayCameraFrustum"))
+        catchQuiet($on = `getAttr ($nodeName + ".displayCameraFrustum")`);
+    for ($control in {"AEcameraNearClip", "AEcameraFarClip"})
+        if (aecHas($control))
+            control -edit -enable $on $control;
+}
+
+global proc dimShake(string $nodeName)
+{
+    int $on = 0;
+    if (aecExists($nodeName, "shakeEnabled"))
+        catchQuiet($on = `getAttr ($nodeName + ".shakeEnabled")`);
+    for ($control in {"AEcameraHorizontalShake", "AEcameraVerticalShake"})
+        if (aecHas($control))
+            control -edit -enable $on $control;
+}
+
+global proc dimShakeOverscan(string $nodeName)
+{
+    int $on = 0;
+    if (aecExists($nodeName, "shakeOverscanEnabled"))
+        catchQuiet($on = `getAttr ($nodeName + ".shakeOverscanEnabled")`);
+    if (aecHas("AEcameraShakeOverscan"))
+        control -edit -enable $on AEcameraShakeOverscan;
+}
+
+global proc errAttrLocked(string $attrName)
+{
+    int $locked = 0;
+    if ($attrName != "")
+        catchQuiet($locked = `getAttr -lock $attrName`);
+    if ($locked)
+        warning ($attrName + " is locked.");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The page.
+
+global proc AEcameraTemplateCommon(string $nodeName, int $isStereo)
+{
+    global string $gAEcameraNode;
+    $gAEcameraNode = $nodeName;
+
+    editorTemplate -beginLayout "Camera Attributes" -collapse 0;
+    editorTemplate -addControl "focalLength";
+    editorTemplate -callCustom "AEfovNew" "AEfovReplace" "focalLength" "horizontalFilmAperture";
+    editorTemplate -addControl "cameraScale";
+    editorTemplate -addControl "bestFitClippingPlanes";
+    editorTemplate -addControl "nearClipPlane";
+    editorTemplate -addControl "farClipPlane";
+    editorTemplate -callCustom "AEcameraClipNew" "AEcameraClipReplace" "clippingPlanes";
+    editorTemplate -callCustom "AEcameraNodeCountNew" "AEcameraNodeCountReplace" "cameraNodeCount";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Frustum Display Controls" -collapse 1;
+    editorTemplate -addControl "displayCameraNearClip";
+    editorTemplate -addControl "displayCameraFarClip";
+    editorTemplate -addControl "displayCameraFrustum";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Film Back" -collapse 0;
+    editorTemplate -addControl "horizontalFilmAperture";
+    editorTemplate -addControl "verticalFilmAperture";
+    editorTemplate -callCustom "AEcameraFilmAspectNew" "AEcameraFilmAspectReplace" "horizontalFilmAperture" "verticalFilmAperture";
+    editorTemplate -addControl "lensSqueezeRatio";
+    editorTemplate -addControl "filmFit";
+    editorTemplate -addControl "filmFitOffset";
+    editorTemplate -addControl "horizontalFilmOffset";
+    editorTemplate -addControl "verticalFilmOffset";
+    editorTemplate -addControl "shakeEnabled";
+    editorTemplate -addControl "horizontalShake";
+    editorTemplate -addControl "verticalShake";
+    editorTemplate -addControl "shakeOverscanEnabled";
+    editorTemplate -addControl "shakeOverscan";
+    editorTemplate -addControl "preScale";
+    editorTemplate -addControl "postScale";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Depth of Field" -collapse 1;
+    editorTemplate -addControl "depthOfField";
+    editorTemplate -addControl "focusDistance";
+    editorTemplate -addControl "fStop";
+    editorTemplate -addControl "focusRegionScale";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Output Settings" -collapse 1;
+    editorTemplate -addControl "renderable";
+    editorTemplate -addControl "image";
+    editorTemplate -addControl "mask";
+    editorTemplate -addControl "depth";
+    editorTemplate -addControl "threshold";
+    editorTemplate -callCustom "AEcameraPrecompTemplateFilePathNew" "AEcameraPrecompTemplateFilePathReplace" "precompTemplate";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Environment" -collapse 1;
+    editorTemplate -addControl "imagePlane";
+    editorTemplate -callCustom "AEcameraBackgroundColorNew" "AEcameraBackgroundColorReplace" "backgroundColor";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Special Effects" -collapse 1;
+    editorTemplate -addControl "shutterAngle";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Display Options" -collapse 1;
+    editorTemplate -addControl "displayFilmGate";
+    editorTemplate -addControl "displayResolution";
+    editorTemplate -addControl "displayGateMask";
+    editorTemplate -callCustom "AEcameraDisplayGateMaskColorNew" "AEcameraDisplayGateMaskColorReplace" "gateMaskColor";
+    editorTemplate -callCustom "AEcameraDisplayGateMaskOpacityNew" "AEcameraDisplayGateMaskOpacityReplace" "gateMaskOpacity";
+    editorTemplate -addControl "displaySafeAction";
+    editorTemplate -addControl "displaySafeTitle";
+    editorTemplate -addControl "displayFieldChart";
+    editorTemplate -addControl "displayFilmOrigin";
+    editorTemplate -addControl "displayFilmPivot";
+    editorTemplate -addControl "overscan";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Movement Options" -collapse 1;
+    editorTemplate -addControl "journalCommand";
+    editorTemplate -addControl "centerOfInterest";
+    editorTemplate -addControl "panZoomEnabled";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Orthographic Views" -collapse 1;
+    editorTemplate -addControl "orthographic";
+    editorTemplate -addControl "orthographicWidth";
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Node Behavior" -collapse 1;
+    editorTemplate -addControl "caching";
+    editorTemplate -addControl "nodeState";
+    editorTemplate -endLayout;
+
+    editorTemplate -addExtraControls;
+}

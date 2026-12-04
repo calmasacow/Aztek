@@ -305,10 +305,8 @@ global proc skinClusterListUpdateOptionVars(string $operation)
 // Copies one operation's remembered clusters to another's.
 global proc skinClusterListCopyOptionVars(string $srcOperation, string $dstOperation)
 {
-    if (`exists setSkinClusterOptionVars`) {
-        eval ("setSkinClusterOptionVars \"" + $srcOperation + "\" 0");
-        eval ("setSkinClusterOptionVars \"" + $dstOperation + "\" 0");
-    }
+    setSkinClusterOptionVars($srcOperation, 0);
+    setSkinClusterOptionVars($dstOperation, 0);
     string $src = sclOperationPrefix($srcOperation);
     string $dst = sclOperationPrefix($dstOperation);
     optionVar -stringValue ($dst + "Selected") (`optionVar -query ($src + "Selected")`);

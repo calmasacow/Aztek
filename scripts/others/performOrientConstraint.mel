@@ -30,7 +30,7 @@ proc string performOrientConstraint_command()
 }
 
 // Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
-proc performOrientConstraint_setup(string $parent, int $forceFactorySettings)
+global proc orientConstraintSetup(string $parent, int $forceFactorySettings)
 {
     performOrientConstraint_options($forceFactorySettings);
     setParent $parent;
@@ -50,7 +50,7 @@ proc performOrientConstraint_setup(string $parent, int $forceFactorySettings)
 }
 
 // Keeps what the option box under $parent shows, and constrains when $doIt.
-global proc performOrientConstraint_callback(string $parent, int $doIt)
+global proc orientConstraintCallback(string $parent, int $doIt)
 {
     setParent $parent;
     optionVar -intValue orientConstraintMaintainOffset `checkBoxGrp -query -value1 orientConstraintMaintainOffset`;
@@ -89,15 +89,15 @@ proc performOrientConstraint_optionBox()
     if ($template)
         setUITemplate -popTemplate;
 
-    button -edit -label "Add" -command ("performOrientConstraint_callback " + $parent + " 1")
+    button -edit -label "Add" -command ("orientConstraintCallback " + $parent + " 1")
         (getOptionBoxApplyBtn());
-    button -edit -command ("performOrientConstraint_callback " + $parent + " 0; hideOptionBox")
+    button -edit -command ("orientConstraintCallback " + $parent + " 0; hideOptionBox")
         (getOptionBoxSaveBtn());
     button -edit -command ("performOrientConstraint 3") (getOptionBoxResetBtn());
     setOptionBoxTitle("Orient Constraint Options");
     setOptionBoxHelpTag("OrientConstraint");
 
-    performOrientConstraint_setup($parent, 0);
+    orientConstraintSetup($parent, 0);
     showOptionBox();
 }
 
@@ -111,7 +111,7 @@ global proc string performOrientConstraint(int $action)
     }
     if ($action == 3) {
         if (`columnLayout -exists orientConstraintOptions`)
-            performOrientConstraint_setup("orientConstraintOptions", 1);
+            orientConstraintSetup("orientConstraintOptions", 1);
         return "";
     }
     string $cmd = performOrientConstraint_command();

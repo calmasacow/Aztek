@@ -108,6 +108,9 @@ class _MeshData:
         self._ve = None
         self._ef = None
         self._nid = None
+        self._tangents = {}
+        self._tid = {}
+        self._colors = {}
 
     def compact(self, fn, ids):
         at = {MFn.kMeshVertComponent: self.point_at, MFn.kMeshEdgeComponent: self.edge_at, MFn.kMeshPolygonComponent: self.face_at}.get(fn)
@@ -244,6 +247,56 @@ class _MeshData:
     def uv_of_corner(self, c):
         m = self.corner_maps[c]
         return self.map_uvs[m * 2], self.map_uvs[m * 2 + 1]
+
+    def uv_set(self):
+        return (_cmds.polyUVSet(self.shape, q=True, currentUVSet=True) or ["map1"])[0]
+
+    def tangents(self, uv_set=None):
+        """Four numbers per corner: the tangent xyz and the bitangent sign, for one UV set."""
+        name = uv_set or self.uv_set()
+        if name not in self._tangents:
+            try:
+                self._tangents[name] = _api("mesh.tangents", id=self.shape, set=name)["tangents"]
+            except RuntimeError:
+                self._tangents[name] = []
+        return self._tangents[name]
+
+    def tangent_at(self, c, uv_set=None):
+        t = self.tangents(uv_set)
+        if not t:
+            return None
+        return t[c * 4], t[c * 4 + 1], t[c * 4 + 2], t[c * 4 + 3]
+
+    def tangent_ids(self, uv_set=None):
+        """Per corner the id of its tangent: corners of a point with the same tangent share one."""
+        name = uv_set or self.uv_set()
+        if name not in self._tid:
+            t = self.tangents(name)
+            ids = [-1] * self.num_corners
+            seen = {}
+            if t:
+                for c in range(self.num_corners):
+                    key = (self.connects[c], round(t[c * 4], 5), round(t[c * 4 + 1], 5), round(t[c * 4 + 2], 5), round(t[c * 4 + 3], 5))
+                    i = seen.get(key)
+                    if i is None:
+                        i = seen[key] = len(seen)
+                    ids[c] = i
+            self._tid[name] = ids
+        return self._tid[name]
+
+    def colors(self, color_set=None):
+        """A colour set's names, current name, and four numbers per corner in face order."""
+        key = color_set or ""
+        if key not in self._colors:
+            self._colors[key] = _api("mesh.colors", id=self.shape, set=color_set or "")
+        return self._colors[key]
+
+    def color_at(self, c, color_set=None):
+        d = self.colors(color_set)
+        v = d["values"]
+        if not v:
+            return None
+        return v[c * 4], v[c * 4 + 1], v[c * 4 + 2], v[c * 4 + 3]
 
 
 def _mesh_data(shape):
@@ -523,6 +576,9 @@ def _make_dag(type_name, name, parent):
 
 class MFnDagNode(MFnDependencyNode):
     kNextPos = 0xFF
+    kUseDefaultColor = 0
+    kUseIndexColor = 1
+    kUseRGBColor = 2
 
     def setObject(self, obj):
         if isinstance(obj, MDagPath):
@@ -653,9 +709,95 @@ class MFnDagNode(MFnDependencyNode):
     def isInstanceable(self):
         return _CBool(True)
 
+    # Object colour and drawing overrides. The attribute names are the reference's; the colour itself is an index into
+    # the eight user colours, or an RGB value when objectColorType says so. The Python 1.0 names sit on top of these.
+
+    def _attr(self, name):
+        return self._nm() + "." + name
+
+    def _get(self, name, default=0):
+        try:
+            return _cmds.getAttr(self._attr(name))
+        except RuntimeError:
+            return default
+
+    def _set(self, name, value):
+        _cmds.setAttr(self._attr(name), value)
+
+    def objectColorIndex(self):
+        return _CInt(self._get("objectColor"))
+
     @property
     def objectColor(self):
-        return 0
+        return _CInt(self.objectColorIndex())
+
+    def setObjectColor(self, color):
+        if isinstance(color, MColor):
+            _set_vec_attr(self._attr("objectColorRGB"), color)
+        else:
+            self._set("objectColor", int(color))
+        return self
+
+    def objectColorType(self):
+        return _CInt(self._get("useObjectColor"))
+
+    def setObjectColorType(self, type):
+        self._set("useObjectColor", int(type))
+        return self
+
+    def usingObjectColor(self):
+        return self.objectColorType() != self.kUseDefaultColor
+
+    def setUseObjectColor(self, useObjectColor):
+        return self.setObjectColorType(self.kUseIndexColor if useObjectColor else self.kUseDefaultColor)
+
+    def _colors(self):
+        return _api("dag.colors", id=self._id())
+
+    def hiliteColor(self):
+        return MColor(*self._colors()["hilite"])
+
+    def usingHiliteColor(self):
+        return bool(self._colors()["usingHilite"])
+
+    def dormantColor(self):
+        return MColor(*self._colors()["dormant"])
+
+    def activeColor(self):
+        return MColor(*self._colors()["active"])
+
+    def _override(self):
+        return _api("dag.override", id=self._id())
+
+    def drawOverrideEnabled(self):
+        return bool(self._override()["enabled"])
+
+    def drawOverrideIsReference(self):
+        o = self._override()
+        return bool(o["enabled"] and o["displayType"] == 2)
+
+    def drawOverrideIsTemplate(self):
+        o = self._override()
+        return bool(o["enabled"] and o["displayType"] == 1)
+
+    def drawOverrideColor(self):
+        o = self._override()
+        return (True, MColor(*o["color"])) if o["hasColor"] else (False, MColor())
+
+    def getConnectedSetsAndMembers(self, instanceNumber=0, renderableSetsOnly=False):
+        got = _api("dag.sets", id=self._id(), instance=int(instanceNumber), renderable=bool(renderableSetsOnly))
+        sets = MObjectArray()
+        comps = MObjectArray()
+        kinds = {"vertex": MFn.kMeshVertComponent, "edge": MFn.kMeshEdgeComponent, "face": MFn.kMeshPolygonComponent, "vtxFace": MFn.kMeshVtxFaceComponent}
+        for item in got:
+            sets.append(_node_object(item["set"]))
+            if item["kind"] is None:
+                comps.append(MObject())
+            elif item["kind"] in kinds:
+                comps.append(_component_object(kinds[item["kind"]], item["ids"]))
+            else:
+                comps.append(MObject())
+        return sets, comps
 
 
 # ---------------------------------------------------------------------------------------------------------------------

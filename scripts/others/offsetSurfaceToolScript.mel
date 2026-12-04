@@ -1,0 +1,65 @@
+// offsetSurfaceToolScript: Surfaces > Offset as an action or as a tool. Its argument says what to do: 0 run it, 1 show
+// its option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With the
+// modelWithToolOffsetSurface preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc offsetSurfaceToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Offset"
+        -intValue offsetSurfaceEuc 0
+        -intValue offsetSurfaceLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query offsetSurfaceEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query offsetSurfaceLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc offsetSurfaceValues(string $toolName)
+{
+    performOffsetSurface(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc offsetSurfaceProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc offsetSurfaceToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    offsetSurfaceToolSetup(0, "");
+    scriptCtx
+        -title "Offset Surfaces Tool"
+        -baseClassName "offsetSurface"
+        -exitUponCompletion `optionVar -query offsetSurfaceEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "offsetSurfaceToolScript 0"
+        -setNoSelectionPrompt "Select surfaces to offset."
+        -setSelectionPrompt "Select more surfaces, or press Enter to offset them."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query offsetSurfaceLac`
+        -setAllowExcessCount true
+        -setSelectionCount 0
+        -nurbsSurface true
+        $toolName;
+}
+
+global proc string offsetSurfaceToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolOffsetSurface`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "offsetSurfaceContext";
+            offsetSurfaceToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performOffsetSurface", $setToTool, $toolName);
+}

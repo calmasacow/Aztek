@@ -1,0 +1,74 @@
+// graphUI through the bundled script, with no display: the nodeEditor, root-node list, material and connection
+// graphs, history, popup script, containers and deletion.
+
+source graphUI;
+
+window guiBatchWin;
+formLayout guiBatchForm;
+string $graph = graphUI("guiBatchForm", "hyperShadePanel1");
+if (!`nodeEditor -exists $graph`)
+    error "The graph's node editor was not made.";
+if (`graphUIHypershadeName $graph` != "hyperShadePanel1")
+    error "The Hypershade name was not kept.";
+if (!`graphUIIsManaged $graph`)
+    error "The graph did not start managed.";
+graphUIManage $graph 0;
+if (`graphUIIsManaged $graph`)
+    error "The graph was not unmanaged.";
+graphUIManage $graph 1;
+
+graphUISetPopupMenuScript $graph "guiBatchPopup";
+if (`graphUIPopupMenuScript $graph` != "guiBatchPopup")
+    error "The popup script was not kept.";
+optionVar -intValue graphUIShowUpstream 1;
+if (`graphUIGetDisplayFlags` == "")
+    error "The display flags were not reported.";
+
+createNode lambert -n guiBatchMat;
+createNode file -n guiBatchTex;
+connectAttr guiBatchTex.outColor guiBatchMat.color;
+select guiBatchTex;
+graphUIAddSelected $graph;
+if (`optionVar -query ("graphUINodes_" + $graph)` != "guiBatchTex")
+    error "The selected node was not added.";
+graphUIShowDownstream $graph;
+if (`optionVar -query ("graphUINodes_" + $graph)` != "guiBatchMat")
+    error "The downstream graph was not shown.";
+graphUIShowPreviousGraph $graph;
+if (`optionVar -query ("graphUINodes_" + $graph)` != "guiBatchTex")
+    error "The previous graph was not restored.";
+graphUIShowNextGraph $graph;
+if (`optionVar -query ("graphUINodes_" + $graph)` != "guiBatchMat")
+    error "The next graph was not restored.";
+select guiBatchMat;
+graphUIShowUpstream $graph;
+if (`optionVar -query ("graphUINodes_" + $graph)` != "guiBatchTex")
+    error "The upstream graph was not shown.";
+select guiBatchTex;
+graphUIShowUpAndDownstream $graph;
+graphUIRemoveSelected $graph;
+graphUIClearGraph $graph;
+if (`optionVar -query ("graphUINodes_" + $graph)` != "")
+    error "The graph was not cleared.";
+
+polyCube -n guiBatchCube;
+select guiBatchCube;
+hyperShade -assign guiBatchMat;
+graphUIGraphMaterials $graph;
+
+select guiBatchMat;
+graphUICreateContainer $graph;
+if (`optionVar -query ("graphUIContainerCount_" + $graph)` != 1)
+    error "The container was not made.";
+graphUICollapseContainer $graph;
+if (!`optionVar -query ("graphUIContainerCollapsed_" + $graph)`)
+    error "The container was not collapsed.";
+graphUIExpandContainer $graph;
+graphUIRemoveContainer $graph;
+graphUIRearrangeGraph $graph;
+
+graphUIDelete $graph 0;
+if (`nodeEditor -exists $graph`)
+    error "The graph was not deleted.";
+
+deleteUI -window guiBatchWin;

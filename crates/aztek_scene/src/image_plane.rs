@@ -330,7 +330,17 @@ pub fn register(c: &mut Commands<Session>) {
                             fail!("imagePlane: query what?")
                         });
                     }
-                    if a.bool("detach") {
+                    let attach_to = if a.bool("edit") { a.get("camera").and_then(Value::as_str).map(str::to_string) } else { None };
+                    let attach_cam = match &attach_to {
+                        Some(c) => {
+                            let id = s.graph.find(c)?.ok_or_else(|| aztek_ops::CommandError::new(format!("imagePlane: no camera {c}")))?;
+                            Some(crate::cameras::shape_of(&s.graph, id).ok_or_else(|| aztek_ops::CommandError::new(format!("imagePlane: {c} is not a camera")))?)
+                        }
+                        None => None,
+                    };
+                    // Moving to another camera: off the one it is on first.
+                    let moving = attach_cam.is_some() && attach_cam != camera_of(&s.graph, shape);
+                    if a.bool("detach") || moving {
                         if let Some(c) = camera_of(&s.graph, shape) {
                             let cp = s.graph.path(c);
                             let msg = format!("{sp}.message");
@@ -344,8 +354,21 @@ pub fn register(c: &mut Commands<Session>) {
                             let tr = s.graph.path(s.graph.parent(shape));
                             let _ = s.run("parent", json!({"args": [tr], "world": true}));
                         }
-                        return Ok(Value::Null);
+                        if !moving {
+                            return Ok(Value::Null);
+                        }
                     }
+                    if let (true, Some(c)) = (moving, attach_cam) {
+                        let cp = s.graph.path(c);
+                        let tr = s.graph.path(s.graph.parent(shape));
+                        let cam_tr = s.graph.path(s.graph.parent(c));
+                        s.run("parent", json!({"args": [tr, cam_tr], "relative": true}))?;
+                        let sp = s.graph.path(shape);
+                        s.run("connectAttr", json!({"args": [format!("{sp}.message"), format!("{cp}.imagePlane")], "nextAvailable": true}))?;
+                        s.run("connectAttr", json!({"args": [format!("{cp}.message"), format!("{sp}.lookThroughCamera")], "force": true}))?;
+                        s.run("setAttr", json!({"args": [format!("{sp}.lockedToCamera"), true]}))?;
+                    }
+                    let sp = s.graph.path(shape);
                     apply_flags(s, &sp, &a)?;
                     return Ok(Value::Null);
                 }

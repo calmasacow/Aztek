@@ -1,0 +1,11 @@
+// reverseSetOptionVars: makes the Reverse Direction optionVars of curves and surfaces that are missing, or puts them all
+// back to their defaults with $forceFactorySettings.
+
+global proc reverseSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Reverse Direction"
+        -iv reverseCurveKeepOriginal 0;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Reverse Direction"
+        -iv reverseSurfaceDirection 0
+        -iv reverseSurfaceKeepOriginal 0;
+}

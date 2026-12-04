@@ -55,7 +55,7 @@ MEventMessage	present	3	14	0			3	0
 MExternalContentInfoTable	missing class	7	0	7	(whole class)		12	12
 MExternalContentLocationTable	missing class	6	0	6	(whole class)		7	7
 MFcurveEdit	missing class	4	0	4	(whole class)		4	4
-MFileIO	missing class	66	0	66	(whole class)		76	76
+MFileIO	present	66	30	36	exportAnimFromReference; exportSelectedAnimFromReference; exportAnim; exportSelectedAnim; exportAsReference; getFiles; getReferenceConnectionsMade; getReferenceConnectionsBroken; mustRenameToSaveMsg; setMustRenameToSaveMsg; beforeOpenFilename; beforeImportFilename; beforeSaveFilename; beforeExportFilename; beforeReferenceFilename; beforeOpenUserFileTranslator; beforeImportUserFileTranslator; beforeSaveUserFileTranslator; beforeExportUserFileTranslator; beforeReferenceUserFileTranslator; exportType; setError; loadReference; loadReferenceByNode; unloadReference; unloadReferenceByNode; getReferenceFileByNode; cleanReference; saveReference; fileCurrentlyLoading; currentlyReadingFileVersion; latestMayaFileVersion; import; metadata; setMetadata; deleteMetadata		76	43
 MFileObject	present	31	26	7	pathCount; ithPath; ithFullName; setResolveMethod; resolveMethod; isAbsolutePath; getResolvedFullName		35	9
 MFloatArray	missing class	20	0	20	(whole class)		29	29
 MFloatMatrix	present	24	11	12	operator=; setToProduct; operator+=; operator+; operator-=; operator-; operator*=; adjoint; homogenize; det4x4; det3x3; isEquivalent	operator()(ref 0/kit 2)	32	15
@@ -68,11 +68,11 @@ MFnAmbientLight	missing class	11	0	11	(whole class)		16	16
 MFnAnisotropyShader	missing class	21	0	21	(whole class)		23	23
 MFnAreaLight	missing class	5	0	5	(whole class)		10	10
 MFnArrayAttrsData	missing class	17	0	17	(whole class)		19	19
-MFnAssembly	missing class	31	0	31	(whole class)		36	36
+MFnAssembly	present	31	38	0			36	0
 MFnAttribute	present	59	51	19	indexMatters; isIndeterminant; isRenderSource; isExtension; isWorldSpace; isAffectsWorldSpace; isUsedAsFilename; affectsAppearance; isProxyAttribute; disconnectBehavior; internal; setIndeterminant; setProxyAttribute; acceptsAttribute; accepts; getAddAttrCmd; removeFromCategory; hasCategory; getCategories		62	21
 MFnBase	present	8	8	2	typeString; isValid		10	2
 MFnBlinnShader	missing class	9	0	9	(whole class)		11	11
-MFnCamera	present	137	71	126	centerOfInterestPoint; set; setEyePoint; setCenterOfInterestPoint; hasSamePerspective; copyViewFrom; getFilmFrustum; getPortFieldOfView; getViewParameters; getViewingFrustum; getRenderingFrustum; projectionMatrix; setHorizontalFilmAperture; horizontalFilmAperture; setVerticalFilmAperture; verticalFilmAperture; getFilmApertureLimits; setAspectRatio; aspectRatio; getAspectRatioLimits; setVerticalLock; isVerticalLock; horizontalFilmOffset; setHorizontalFilmOffset; verticalFilmOffset; setVerticalFilmOffset; shakeEnabled; setShakeEnabled; horizontalShake; setHorizontalShake; verticalShake; setVerticalShake; shakeOverscanEnabled; setShakeOverscanEnabled; shakeOverscan; setShakeOverscan; panZoomEnabled; setPanZoomEnabled; renderPanZoom; setRenderPanZoom; horizontalPan; setHorizontalPan; verticalPan; setVerticalPan; zoom; setZoom; stereoHITEnabled; setStereoHITEnabled; stereoHIT; setStereoHIT; setFilmFit; filmFit; setFilmFitOffset; filmFitOffset; setOverscan; overscan; setHorizontalRollPivot; horizontalRollPivot; setVerticalRollPivot; verticalRollPivot; setFilmRollValue; filmRollValue; setFilmRollOrder; filmRollOrder; setPreScale; preScale; setPostScale; postScale; setFilmTranslateH; filmTranslateH; setFilmTranslateV; filmTranslateV; postProjectionMatrix; setDisplayGateMask; isDisplayGateMask; setDisplayFilmGate; isDisplayFilmGate; setHorizontalFieldOfView; horizontalFieldOfView; setVerticalFieldOfView; verticalFieldOfView; setFocalLength; getFocalLengthLimits; setLensSqueezeRatio; lensSqueezeRatio; setClippingPlanes; isClippingPlanes; setNearClippingPlane; nearClippingPlane; setFarClippingPlane; farClippingPlane; setNearFarClippingPlanes; setDepthOfField; isDepthOfField; setFStop; fStop; setFocusDistance; focusDistance; setNearFocusDistance; nearFocusDistance; setFarFocusDistance; farFocusDistance; computeDepthOfField; setMotionBlur; isMotionBlur; setShutterAngle; shutterAngle; setCenterOfInterest; centerOfInterest; setIsOrtho; setOrthoWidth; orthoWidth; setCameraScale; cameraScale; setTumblePivot; tumblePivot; unnormalizedNearClippingPlane; unnormalizedFarClippingPlane; setStereo; isStereo; setParallelView; isParallelView; setEyeOffset; eyeOffset; setUsePivotAsLocalSpace; usePivotAsLocalSpace		147	133
+MFnCamera	present	137	95	105	setHorizontalFilmAperture; horizontalFilmAperture; setVerticalFilmAperture; verticalFilmAperture; getFilmApertureLimits; setAspectRatio; aspectRatio; getAspectRatioLimits; setVerticalLock; isVerticalLock; horizontalFilmOffset; setHorizontalFilmOffset; verticalFilmOffset; setVerticalFilmOffset; shakeEnabled; setShakeEnabled; horizontalShake; setHorizontalShake; verticalShake; setVerticalShake; shakeOverscanEnabled; setShakeOverscanEnabled; shakeOverscan; setShakeOverscan; panZoomEnabled; setPanZoomEnabled; renderPanZoom; setRenderPanZoom; horizontalPan; setHorizontalPan; verticalPan; setVerticalPan; zoom; setZoom; stereoHITEnabled; setStereoHITEnabled; stereoHIT; setStereoHIT; setFilmFit; filmFit; setFilmFitOffset; filmFitOffset; setOverscan; overscan; setHorizontalRollPivot; horizontalRollPivot; setVerticalRollPivot; verticalRollPivot; setFilmRollValue; filmRollValue; setFilmRollOrder; filmRollOrder; setPreScale; preScale; setPostScale; postScale; setFilmTranslateH; filmTranslateH; setFilmTranslateV; filmTranslateV; postProjectionMatrix; setDisplayGateMask; isDisplayGateMask; setDisplayFilmGate; isDisplayFilmGate; setHorizontalFieldOfView; horizontalFieldOfView; setVerticalFieldOfView; verticalFieldOfView; getFocalLengthLimits; setLensSqueezeRatio; lensSqueezeRatio; setClippingPlanes; isClippingPlanes; setDepthOfField; isDepthOfField; setFStop; fStop; setFocusDistance; focusDistance; setNearFocusDistance; nearFocusDistance; setFarFocusDistance; farFocusDistance; computeDepthOfField; setMotionBlur; isMotionBlur; setShutterAngle; shutterAngle; setCenterOfInterest; centerOfInterest; setCameraScale; cameraScale; setTumblePivot; tumblePivot; unnormalizedNearClippingPlane; unnormalizedFarClippingPlane; setStereo; isStereo; setParallelView; isParallelView; setEyeOffset; eyeOffset; setUsePivotAsLocalSpace; usePivotAsLocalSpace		147	109
 MFnCameraSet	missing class	21	0	21	(whole class)		29	29
 MFnComponent	present	14	17	4	hasWeights; weight; setWeight; setWeights		17	5
 MFnComponentListData	missing class	11	0	11	(whole class)		14	14
@@ -100,7 +100,7 @@ MFnLightDataAttribute	missing class	8	0	8	(whole class)		10	10
 MFnMatrixArrayData	missing class	10	0	10	(whole class)		15	15
 MFnMatrixAttribute	present	7	56	1	getDefault		11	2
 MFnMatrixData	present	9	18	0			14	1
-MFnMesh	present	214	94	182	generateSmoothMesh; getSmoothMeshDisplayOptions; setSmoothMeshDisplayOptions; addPolygon; addHoles; deleteFace; deleteEdge; deleteVertex; split; subdivideFaces; subdivideEdges; extrudeFaces; extrudeEdges; duplicateFaces; extractFaces; collapseFaces; collapseEdges; numColors; numNormals; hasColorChannels; hasAlphaChannels; getColorRepresentation; isColorClamped; setIsColorClamped; getTriangleOffsets; booleanOp; booleanOps; anyIntersection; allIntersections; sortIntersectionFaceTriIds; freeCachedIntersectionAccelerator; cachedIntersectionAcceleratorInfo; intersect; getClosestPointAndNormal; getClosestUVs; intersectFaceAtUV; getConnectedShaders; copy; updateSurface; syncObject; getRawPoints; getRawDoublePoints; getRawNormals; setNormals; getFaceVertexNormal; getFaceVertexNormals; getNormalIds; getFaceNormalIds; setFaceVertexNormal; setVertexNormal; setFaceVertexNormals; setVertexNormals; isNormalLocked; lockVertexNormals; lockFaceVertexNormals; unlockVertexNormals; unlockFaceVertexNormals; getTangentId; getTangents; getFaceVertexTangent; getFaceVertexTangents; getBinormals; getFaceVertexBinormal; getFaceVertexBinormals; isRightHandedTangent; isPolygonConvex; isEdgeSmooth; setEdgeSmoothing; setEdgeSmoothings; cleanupEdgeSmoothing; getCreaseEdges; setCreaseEdges; getInvisibleFaces; setInvisibleFaces; getCreaseVertices; setCreaseVertices; numUVSets; createUVSetWithName; copyUVSetWithName; renameUVSet; deleteUVSet; setCurrentUVSetName; currentUVSetName; getUVSetNames; getUVSetFamilyNames; getUVSetsInFamily; isUVSetPerInstance; getFaceUVSetNames; getAssociatedUVSetTextures; getAssociatedUVSetInstances; setUVs; setSomeUVs; setUV; getUV; getPointAtUV; getPointsAtUV; getUVAtPoint; getAxisAtPoint; assignUV; assignUVs; clearUVs; getAssignedUVs; getUvShellsIds; getPinUVs; setPinUVs; isPolygonUVReversed; numColorSets; createColorSetWithName; deleteColorSet; setCurrentColorSetName; currentColorSetName; getColorSetNames; getColorSetFamilyNames; getColorSetsInFamily; isColorSetPerInstance; getAssociatedColorSetInstances; setFaceColor; setVertexColor; setFaceVertexColor; setFaceColors; setVertexColors; setFaceVertexColors; removeFaceColors; removeVertexColors; removeFaceVertexColors; getVertexColors; getFaceVertexColors; getFaceVertexColorIndex; setColors; setSomeColors; getColors; getColorIndex; setColor; getColor; assignColor; assignColors; clearColors; displayColors; setDisplayColors; getHoles; onBoundary; isBlindDataTypeUsed; createBlindDataType; hasBlindDataComponentId; hasBlindData; getBlindDataTypes; getBlindDataAttrNames; getFaceVertexBlindDataIndex; getBlindDataFaceVertexIndices; getIntBlindData; getFloatBlindData; getDoubleBlindData; getBoolBlindData; stringBlindDataComponentId; getStringBlindData; binaryBlindDataComponentId; getBinaryBlindData; setIntBlindData; setFloatBlindData; setDoubleBlindData; setBoolBlindData; setStringBlindData; setBinaryBlindData; clearBlindData; setCheckSamePointTwice; getCheckSamePointTwice; createInPlace; copyInPlace; createUVSet; createUVSetDataMesh; copyUVSet; getCurrentUVSetName; createColorSet; getCurrentColorSetName; metadata; setMetadata; validateMetadata; globalIntersectionAcceleratorsInfo; clearGlobalIntersectionAcceleratorInfo; componentTypeName; componentTypeFromName; polyTriangulate	create(ref 7,8,9/kit 2,3,4); getClosestPoint(ref 5/kit 4); getClosestNormal(ref 5/kit 4)	277	242
+MFnMesh	present	214	165	111	numColors; hasColorChannels; hasAlphaChannels; getColorRepresentation; isColorClamped; setIsColorClamped; getTriangleOffsets; booleanOp; booleanOps; anyIntersection; allIntersections; sortIntersectionFaceTriIds; freeCachedIntersectionAccelerator; cachedIntersectionAcceleratorInfo; intersect; getClosestPointAndNormal; getClosestUVs; intersectFaceAtUV; getConnectedShaders; copy; updateSurface; syncObject; getRawPoints; getRawDoublePoints; isPolygonConvex; isEdgeSmooth; setEdgeSmoothing; setEdgeSmoothings; cleanupEdgeSmoothing; getCreaseEdges; setCreaseEdges; getInvisibleFaces; setInvisibleFaces; getCreaseVertices; setCreaseVertices; numColorSets; createColorSetWithName; deleteColorSet; setCurrentColorSetName; currentColorSetName; getColorSetNames; getColorSetFamilyNames; getColorSetsInFamily; isColorSetPerInstance; getAssociatedColorSetInstances; setFaceColor; setVertexColor; setFaceVertexColor; setFaceColors; setVertexColors; setFaceVertexColors; removeFaceColors; removeVertexColors; removeFaceVertexColors; getVertexColors; getFaceVertexColors; getFaceVertexColorIndex; setColors; setSomeColors; getColors; getColorIndex; setColor; getColor; assignColor; assignColors; clearColors; displayColors; setDisplayColors; getHoles; onBoundary; isBlindDataTypeUsed; createBlindDataType; hasBlindDataComponentId; hasBlindData; getBlindDataTypes; getBlindDataAttrNames; getFaceVertexBlindDataIndex; getBlindDataFaceVertexIndices; getIntBlindData; getFloatBlindData; getDoubleBlindData; getBoolBlindData; stringBlindDataComponentId; getStringBlindData; binaryBlindDataComponentId; getBinaryBlindData; setIntBlindData; setFloatBlindData; setDoubleBlindData; setBoolBlindData; setStringBlindData; setBinaryBlindData; clearBlindData; setCheckSamePointTwice; getCheckSamePointTwice; createInPlace; copyInPlace; createUVSet; createUVSetDataMesh; copyUVSet; getCurrentUVSetName; createColorSet; getCurrentColorSetName; metadata; setMetadata; validateMetadata; globalIntersectionAcceleratorsInfo; clearGlobalIntersectionAcceleratorInfo; componentTypeName; componentTypeFromName; polyTriangulate	create(ref 7,8,9/kit 2,3,4); getClosestPoint(ref 5/kit 4); getClosestNormal(ref 5/kit 4)	277	242
 MFnMeshData	present	5	19	0			7	0
 MFnMessageAttribute	present	5	55	0			7	0
 MFnNonAmbientLight	missing class	6	0	6	(whole class)		9	9
@@ -124,10 +124,10 @@ MFnSet	missing class	19	0	19	(whole class)		29	29
 MFnSingleIndexedComponent	present	12	26	1	elementMax		14	1
 MFnSphereData	missing class	7	0	7	(whole class)		9	9
 MFnSpotLight	missing class	21	0	21	(whole class)		26	26
-MFnStandardSurfaceShader	missing class	83	0	83	(whole class)		85	85
+MFnStandardSurfaceShader	present	83	85	0			85	0
 MFnStringArrayData	present	10	18	1	operator[]		15	3
 MFnStringData	present	7	16	0			10	0
-MFnSubd	missing class	80	0	80	(whole class)		84	84
+MFnSubd	present	80	89	0			84	0
 MFnSubdData	missing class	5	0	5	(whole class)		7	7
 MFnSubdNames	missing class	25	0	25	(whole class)		25	25
 MFnToolContext	missing class	6	0	6	(whole class)		8	8
@@ -140,11 +140,11 @@ MFnUintArrayData	missing class	10	0	10	(whole class)		15	15
 MFnUnitAttribute	present	20	59	7	hasSoftMin; hasSoftMax; getMin; getMax; getSoftMin; getSoftMax; getDefault		55	22
 MFnVectorArrayData	present	10	18	1	operator[]		15	3
 MFnVolumeLight	missing class	19	0	19	(whole class)		24	24
-MGlobal	present	92	32	60	isCustomVersion; customVersionString; customVersionMajor; customVersionMinor; customVersionClient; customVersion; getAbsolutePathToResources; isDefaultLanguage; getUILanguage; getFunctionSetList; getAssociatedSets; getRichSelection; getHiliteList; setHiliteList; setRichSelection; setDisplayCVs; selectCommand; unselectByName; unselect; selectFromScreen; selectionMethod; objectSelectionMask; setObjectSelectionMask; componentSelectionMask; setComponentSelectionMask; animSelectionMask; setAnimSelectionMask; miscSelectionMask; setMiscSelectionMask; isSelected; trackSelectionOrderEnabled; setTrackSelectionOrderEnabled; getPreselectionHiliteList; setPreselectionHiliteList; currentToolContext; executeTaskOnIdle; callPythonFunction; catchAndReportPythonException; formatPythonError; addToModel; addToModelAt; removeFromModel; deleteNode; setYAxisUp; setZAxisUp; isYAxisUp; isZAxisUp; upAxis; setDisableStow; disableStow; optionVarExists; resetToDefaultErrorLogPathName; setErrorLogPathName; errorLogPathName; startErrorLogging; errorLoggingIsOn; stopErrorLogging; closeErrorLog; doErrorLogEntry; getOptionVarValue		116	67
+MGlobal	present	92	35	57	isCustomVersion; customVersionString; customVersionMajor; customVersionMinor; customVersionClient; customVersion; getFunctionSetList; getAssociatedSets; getRichSelection; getHiliteList; setHiliteList; setRichSelection; setDisplayCVs; selectCommand; unselectByName; unselect; selectFromScreen; selectionMethod; objectSelectionMask; setObjectSelectionMask; componentSelectionMask; setComponentSelectionMask; animSelectionMask; setAnimSelectionMask; miscSelectionMask; setMiscSelectionMask; isSelected; trackSelectionOrderEnabled; setTrackSelectionOrderEnabled; getPreselectionHiliteList; setPreselectionHiliteList; currentToolContext; executeTaskOnIdle; callPythonFunction; catchAndReportPythonException; formatPythonError; addToModel; addToModelAt; removeFromModel; deleteNode; setYAxisUp; setZAxisUp; isYAxisUp; isZAxisUp; upAxis; setDisableStow; disableStow; optionVarExists; resetToDefaultErrorLogPathName; setErrorLogPathName; errorLogPathName; startErrorLogging; errorLoggingIsOn; stopErrorLogging; closeErrorLog; doErrorLogEntry; getOptionVarValue		116	64
 MGraphNodeIterator	missing class	6	0	6	(whole class)		7	7
 MIffFile	missing class	15	0	15	(whole class)		16	16
 MIffTag	missing class	3	0	3	(whole class)		5	5
-MImage	missing class	29	0	29	(whole class)		30	30
+MImage	present	29	50	0			30	0
 MImageFileInfo	missing class	10	0	10	(whole class)		19	19
 MInt64Array	missing class	20	0	20	(whole class)		26	26
 MIntArray	missing class	20	0	20	(whole class)		26	26
@@ -169,7 +169,7 @@ MLockMessage	missing class	4	0	4	(whole class)		5	5
 MMatrix	present	25	23	2	operator+=; operator-=	operator()(ref 0/kit 2)	33	3
 MMatrixArray	present	19	2	15	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		24	20
 MMeshIntersector	present	6	11	0		MMeshIntersector(ref 1/kit 0); ~MMeshIntersector(ref 1/kit 0); create(ref 3/kit 2); isCreated(ref 1/kit 0)	6	5
-MMeshSmoothOptions	missing class	27	0	27	(whole class)		27	27
+MMeshSmoothOptions	present	27	28	0			27	0
 MMessage	present	8	12	0			10	0
 MModelMessage	missing class	6	0	6	(whole class)		6	6
 MMutexLock	missing class	5	0	5	(whole class)		5	5
@@ -193,14 +193,14 @@ MPoint	present	21	24	0		operator()(ref 0/kit 1)	44	1
 MPointArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
 MPointOnMesh	present	6	12	0			6	0
 MPolyMessage	missing class	6	0	6	(whole class)		6	6
-MProfiler	missing class	33	0	33	(whole class)		37	37
+MProfiler	present	33	59	0			37	0
 MProfilingScope	missing class	3	0	3	(whole class)		3	3
 MPxAnimCurveInterpolator	missing class	4	0	4	(whole class)		4	4
 MPxAssembly	missing class	52	0	52	(whole class)		52	52
 MPxAttributePatternFactory	missing class	6	0	6	(whole class)		6	6
 MPxBakeEngine	missing class	5	0	5	(whole class)		5	5
 MPxCacheConfigRuleFilter	missing class	3	0	3	(whole class)		3	3
-MPxCacheFormat	missing class	37	0	37	(whole class)		37	37
+MPxCacheFormat	present	37	37	0			37	0
 MPxCameraSet	missing class	4	0	4	(whole class)		4	4
 MPxCommand	present	26	26	2	setUndoable; getCurrentResult		44	8
 MPxComponentShape	missing class	7	0	7	(whole class)		8	8
@@ -233,7 +233,7 @@ MQuaternion	present	30	30	4	get; negateIt; scaleIt; operator MMatrix		40	4
 MRampAttribute	present	25	16	9	setColorAtIndex; setValueAtIndex; setPositionAtIndex; setInterpolationAtIndex; sampleColorRamp; sampleValueRamp; hasIndex; sort; pack	setRamp(ref 3/kit 4); createRamp(ref 7/kit 4)	40	22
 MRichSelection	missing class	9	0	9	(whole class)		11	11
 MSceneMessage	present	9	20	0			12	0
-MScriptUtil	missing class	103	0	103	(whole class)		119	119
+MScriptUtil	present	103	103	2	createIntArrayFromList; createFloatArrayFromList		119	1
 MSelectionList	present	19	20	3	replace; hasItemPartly; intersect		31	8
 MSetAttrEdit	missing class	4	0	4	(whole class)		4	4
 MSharedPtr< T >	missing class	7	0	7	(whole class)		11	11
@@ -248,7 +248,7 @@ MSyntax	present	18	31	0			20	1
 MTemplateAction< ActionClass, CommandName, CommandSyntax >	missing class	5	0	5	(whole class)		5	5
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >	missing class	1	0	1	(whole class)		1	1
 MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >	missing class	3	0	3	(whole class)		3	3
-MTesselationParams	missing class	30	0	30	(whole class)		31	31
+MTesselationParams	present	30	59	0			31	0
 MThreadAsync	missing class	4	0	4	(whole class)		4	4
 MThreadPool	present	6	7	0			6	1
 MThreadUtils	present	3	2	2	syncNumOpenMPThreads; getCacheLineSize		3	2
@@ -260,7 +260,7 @@ MTopologyClusterNode	missing class	4	0	4	(whole class)		4	4
 MTransformationMatrix	present	44	40	9	operator=; addRotationQuaternion; addRotation; setToRotationAxis; addShear; scalePivotTranslation; setScalePivotTranslation; rotatePivotTranslation; setRotatePivotTranslation		54	16
 MTrimBoundaryArray	missing class	18	0	18	(whole class)		21	21
 MTypeId	present	7	6	0			10	2
-MURI	missing class	44	0	44	(whole class)		47	47
+MURI	present	44	44	0			47	0
 MUint64Array	missing class	20	0	20	(whole class)		26	26
 MUintArray	missing class	20	0	20	(whole class)		26	26
 MUniqueString	missing class	12	0	12	(whole class)		18	18

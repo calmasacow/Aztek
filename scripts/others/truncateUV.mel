@@ -1,0 +1,16 @@
+// truncateUV: rounds the selected UVs' coordinates to $precision decimal places.
+
+global proc truncateUV(int $precision)
+{
+    string $uvs[] = `polyListComponentConversion -toUV`;
+    $uvs = `ls -flatten $uvs`;
+    if (!size($uvs))
+        error "Select the UVs to round.";
+    float $scale = pow(10, max(0, $precision));
+    for ($uv in $uvs) {
+        float $at[] = `polyEditUV -query $uv`;
+        float $u = (float)floor($at[0] * $scale + 0.5) / $scale;
+        float $v = (float)floor($at[1] * $scale + 0.5) / $scale;
+        polyEditUV -relative false -uValue $u -vValue $v $uv;
+    }
+}

@@ -55,6 +55,8 @@ pub struct Session {
     pub buffer_curves: std::collections::HashMap<NodeId, crate::anim::Keys>,
     /// The characters keys go to when nothing is selected (currentCharacters).
     pub current_characters: Vec<NodeId>,
+    /// What clip -copy took, for clip -paste.
+    pub clip_clipboard: Option<serde_json::Value>,
     /// The live surface: what Quad Draw and snapping draw on.
     pub live_surface: Vec<NodeId>,
     /// optionVar's values.
@@ -101,6 +103,7 @@ impl Session {
             key_selection: Vec::new(),
             buffer_curves: Default::default(),
             current_characters: Vec::new(),
+            clip_clipboard: None,
             live_surface: Vec::new(),
             option_vars: BTreeMap::new(),
             snap_modes: BTreeMap::new(),
@@ -117,6 +120,7 @@ impl Session {
         crate::modifiers::register(&mut s.commands);
         crate::modifiers::register_stack_commands(&mut s.commands);
         crate::instancing::register(&mut s.commands);
+        crate::prop_move::register(&mut s.commands);
         crate::mesh_nodes::register(&mut s.commands);
         crate::component_query::register(&mut s.commands);
         crate::mesh_edit::register(&mut s.commands);
@@ -254,6 +258,7 @@ impl Session {
             extras: Default::default(),
             buffer_curves: Default::default(),
             current_characters: Default::default(),
+            clip_clipboard: None,
             option_vars: BTreeMap::new(),
             snap_modes: BTreeMap::new(),
             new_nodes_from: None,

@@ -1,0 +1,61 @@
+// doClearKey: Edit > Delete Keys run from its arguments: cutKey -clear on the objects of the selection connection (or the
+// selection). $whichRange 1 takes all keys, 2 the range $timeRange gives ("start:end"), 3 the playback range.
+// $option is cutKey -clear's -option value, $hierarchy none or below. $doControlPoints and $doShapes take in the shapes' control
+// points and attributes, $useChannelBox only the attributes picked in the Channel Box.
+// $allAnimCurves 1 clears every animation curve in the scene instead of the selection's. $fromDeleteChannels 1 is
+// Edit > Delete by Type > Channels: the curves of the channels go along with their keys.
+
+proc string doClearKey_targets(string $connection)
+{
+    string $objects[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($objects = `selectionConnection -query -object $connection`);
+    if (!size($objects))
+        $objects = `ls -selection`;
+    string $text = "";
+    for ($o in $objects)
+        $text += " \"" + $o + "\"";
+    return $text;
+}
+
+proc string doClearKey_range(int $whichRange, string $timeRange)
+{
+    if ($whichRange == 2 && $timeRange != "")
+        return " -time \"" + $timeRange + "\"";
+    if ($whichRange == 3)
+        return " -time \"" + `playbackOptions -query -minTime` + ":" + `playbackOptions -query -maxTime` + "\"";
+    return "";
+}
+
+proc string doClearKey_channels(int $useChannelBox)
+{
+    string $text = "";
+    if ($useChannelBox && `exists selectedChannelBoxAttributes`)
+        for ($a in selectedChannelBoxAttributes())
+            $text += " -attribute " + $a;
+    return $text;
+}
+
+global proc doClearKey(int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints,
+    int $doShapes, int $useChannelBox, int $allAnimCurves, string $selectionConnection, int $fromDeleteChannels)
+{
+    string $targets;
+    if ($allAnimCurves) {
+        for ($c in `ls -type animCurve`)
+            $targets += " \"" + $c + "\"";
+    } else {
+        $targets = doClearKey_targets($selectionConnection);
+    }
+    if ($targets == "")
+        error "Nothing selected to delete keys from.";
+    if ($fromDeleteChannels && !$allAnimCurves) {
+        evalEcho("delete -channels" + " -hierarchy " + ($hierarchy == "" ? "none" : $hierarchy) + " -controlPoints "
+            + $doControlPoints + " -shape " + $doShapes + doClearKey_channels($useChannelBox) + $targets);
+        return;
+    }
+    string $cmd = "cutKey -clear" + doClearKey_range($whichRange, $timeRange);
+    if (!$allAnimCurves)
+        $cmd += " -hierarchy " + ($hierarchy == "" ? "none" : $hierarchy) + " -controlPoints " + $doControlPoints
+            + " -shape " + $doShapes + doClearKey_channels($useChannelBox);
+    evalEcho($cmd + " -option " + ($option == "" ? "keys" : $option) + $targets);
+}

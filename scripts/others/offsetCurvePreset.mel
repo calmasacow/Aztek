@@ -1,0 +1,15 @@
+// offsetCurvePreset: offsets each selected curve (offsetCurve) with the settings given, whatever Offset Curve's option
+// box holds. $curvePartial and $normal are taken and not used: curves here are offset whole, in their own plane.
+
+global proc offsetCurvePreset(int $history, int $curvePartial, int $connectBreaks, int $stitch, int $cutLoop,
+    float $cutRadius, float $distance, float $tolerance, int $subdivisionDensity, int $normal)
+{
+    string $curves[] = `filterExpand -selectionMask 9 -expand 1`;
+    if (!size($curves))
+        error "Select the curves to offset.";
+    string $cmd = "offsetCurve -constructionHistory " + $history + " -range 0 -distance " + $distance
+        + " -connectBreaks " + $connectBreaks + " -stitch " + $stitch + " -cutLoop " + $cutLoop
+        + " -cutRadius " + $cutRadius + " -subdivisionDensity " + $subdivisionDensity + " -tolerance " + $tolerance;
+    for ($c in $curves)
+        evalEcho ($cmd + " " + $c);
+}

@@ -1,0 +1,75 @@
+// createPrefWndUI through the bundled script, with no display: the preferences pages build, the up axis and
+// working units move, and the small conversion helpers answer.
+
+window -title "Preferences" prefsParityWindow;
+global string $gPreferenceWindow;
+$gPreferenceWindow = "prefsParityWindow";
+global string $gMainWindow;
+$gMainWindow = "prefsParityWindow";
+global string $gPlayBackSlider;
+$gPlayBackSlider = "timeControl1";
+global string $gChannelBoxName;
+$gChannelBoxName = "mainChannelBox";
+global string $gHelpLanguage;
+$gHelpLanguage = "en_US";
+global string $gAvailableLanguages[];
+$gAvailableLanguages = {"en_US:English"};
+global string $gMayaVersionYear;
+$gMayaVersionYear = "2026";
+global string $gSelItems[];
+$gSelItems = {"handle", "joint", "light", "camera", "polymesh"};
+
+source createPrefWndUI;
+
+setUpAxis "z";
+if (`upAxis -query -axis` != "z")
+    error "setUpAxis did not make the session Z up.";
+setUpAxis "y";
+if (`upAxis -query -axis` != "y")
+    error "setUpAxis did not make the session Y up.";
+
+if (`linearUnits_uiToMel "Centimeter"` != "centimeter")
+    error "linearUnits_uiToMel did not know the centimetre.";
+if (`textureMakePowerOfTwo 500` != 512)
+    error "textureMakePowerOfTwo did not round 500 to 512.";
+
+prefsCreateSettings;
+prefsCreateAppearance;
+prefsCreateElements;
+prefsCreateWindows;
+prefsCreateDisplay;
+prefsCreateManips;
+prefsCreateAnim;
+prefsCreateModeling;
+prefsCreateKeys;
+prefsCreateSelect;
+prefsCreateColorManagement;
+prefsCreateAdvanced;
+prefsCreateFileIO;
+prefsCreateTrustCenter;
+prefsExternalApplications;
+
+optionMenuGrp -edit -select 2 linearOpts;
+prefWndUnitsChanged "linear";
+if (`currentUnit -query -linear` != "cm")
+    error "prefWndUnitsChanged did not set the centimetre.";
+
+optionMenuGrp -edit -select 2 angularOpts;
+prefWndUnitsChanged "angular";
+if (`currentUnit -query -angle` != "rad")
+    error "prefWndUnitsChanged did not set the radian.";
+
+radioButtonGrp -edit -select 2 upAxisRBG;
+currentTime -time 5;
+playbackOptions -minTime 1.4 -maxTime 24.6 -animationStartTime 1.4 -animationEndTime 24.6;
+RoundCurrentTimeAndPlaybackAnimationRanges;
+if (`playbackOptions -query -minTime` != 1 || `playbackOptions -query -maxTime` != 25)
+    error "RoundCurrentTimeAndPlaybackAnimationRanges did not round the range.";
+
+optionMenuGrp -edit -select 2 defaultTangentsWeight;
+prefAnimDefaultTangentWeightChanged;
+if (`keyTangent -query -global -weightedTangents` != 1)
+    error "prefAnimDefaultTangentWeightChanged did not turn weighted tangents on.";
+
+if (`getPreferredRenderingEngine()` == "")
+    error "getPreferredRenderingEngine answered nothing.";

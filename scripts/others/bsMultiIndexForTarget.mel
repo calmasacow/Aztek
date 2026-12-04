@@ -1,0 +1,12 @@
+// bsMultiIndexForTarget: the weight index of a blend shape's target counted in order: $wc 0 is the first target the
+// node has, whatever index it sits at. -1 past the last.
+
+global proc int bsMultiIndexForTarget(string $bsn, int $wc)
+{
+    if (!`objExists $bsn` || `nodeType $bsn` != "blendShape")
+        error ("bsMultiIndexForTarget: " + $bsn + " is not a blend shape.");
+    int $indices[] = `getAttr -multiIndices ($bsn + ".weight")`;
+    if ($wc < 0 || $wc >= size($indices))
+        return -1;
+    return $indices[$wc];
+}

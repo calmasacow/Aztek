@@ -1,0 +1,144 @@
+// performBlendShape: Deform > Blend Shape: blendShape makes the objects selected first targets of the object selected
+// last, with the name, envelope, origin, in-between, topology check and deformation order its option box keeps in
+// optionVars. $action is 0 to make the blend shape and return the command, 1 for the option box, 2 to only return the
+// command. With $respectOptions 0 the factory settings are used and the kept ones are left as they are.
+
+proc performBlendShape_options(int $force)
+{
+    optionVar -init $force -category "Deform.Blend Shape"
+        -sv blendShapeName ""
+        -fv blendShapeEnvelope 1.0
+        -iv blendShapeOrigin 1
+        -iv blendShapeInBetween 0
+        -iv blendShapeTopologyCheck 1
+        -iv blendShapeDeformationOrder 1;
+}
+
+proc string performBlendShape_command(int $respectOptions)
+{
+    performBlendShape_options(0);
+    string $name = "";
+    float $envelope = 1.0;
+    int $origin = 1;
+    int $inBetween = 0;
+    int $topology = 1;
+    int $order = 1;
+    if ($respectOptions) {
+        $name = `optionVar -query blendShapeName`;
+        $envelope = `optionVar -query blendShapeEnvelope`;
+        $origin = `optionVar -query blendShapeOrigin`;
+        $inBetween = `optionVar -query blendShapeInBetween`;
+        $topology = `optionVar -query blendShapeTopologyCheck`;
+        $order = `optionVar -query blendShapeDeformationOrder`;
+    }
+    string $cmd = "blendShape";
+    if ($name != "")
+        $cmd += " -name \"" + $name + "\"";
+    $cmd += " -envelope " + $envelope + " -origin " + ($origin == 2 ? "world" : "local");
+    string $orders[] = {"", " -after", " -before", " -split", " -parallel", " -frontOfChain"};
+    if ($order >= 1 && $order <= 6)
+        $cmd += $orders[$order - 1];
+    if ($inBetween)
+        $cmd += " -inBetween";
+    return $cmd + " -topologyCheck " + $topology;
+}
+
+// The set of points a deformer acts on, when it keeps one; "" when it doesn't.
+global proc string getDeformerSet(string $deformerName)
+{
+    if (!`objExists $deformerName`)
+        return "";
+    string $sets[] = `listConnections -type objectSet $deformerName`;
+    return size($sets) ? $sets[0] : "";
+}
+
+// Builds the option box's two tabs, Basic and Advanced, into $tabLayout.
+global proc createBlendShapeTabUI(string $tabLayout)
+{
+    setParent $tabLayout;
+    string $basic = `columnLayout -adjustableColumn true blendShapeBasicTab`;
+    textFieldGrp -label "Blend shape node:" blendShapeNameControl;
+    floatSliderGrp -label "Envelope:" -field true -minValue 0 -maxValue 1 blendShapeEnvelopeControl;
+    radioButtonGrp -label "Origin:" -numberOfRadioButtons 2 -labelArray2 "Local" "World" blendShapeOriginControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "In-between" blendShapeInBetweenControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Check topology" blendShapeTopologyCheckControl;
+    setParent $tabLayout;
+    string $advanced = `columnLayout -adjustableColumn true blendShapeAdvancedTab`;
+    optionMenuGrp -label "Deformation order:" blendShapeDeformationOrderControl;
+        menuItem -label "Default";
+        menuItem -label "After";
+        menuItem -label "Before";
+        menuItem -label "Split";
+        menuItem -label "Parallel";
+        menuItem -label "Front of chain";
+    setParent $tabLayout;
+    tabLayout -edit -tabLabel $basic "Basic" -tabLabel $advanced "Advanced" $tabLayout;
+}
+
+// Shows the kept settings; $tabIndex, when 1 or more, picks that tab.
+global proc blendShapeSetup(string $parent, int $forceFactorySettings, int $tabIndex)
+{
+    performBlendShape_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query blendShapeName` blendShapeNameControl;
+    floatSliderGrp -edit -value `optionVar -query blendShapeEnvelope` blendShapeEnvelopeControl;
+    radioButtonGrp -edit -select `optionVar -query blendShapeOrigin` blendShapeOriginControl;
+    checkBoxGrp -edit -value1 `optionVar -query blendShapeInBetween` blendShapeInBetweenControl;
+    checkBoxGrp -edit -value1 `optionVar -query blendShapeTopologyCheck` blendShapeTopologyCheckControl;
+    optionMenuGrp -edit -select `optionVar -query blendShapeDeformationOrder` blendShapeDeformationOrderControl;
+    if ($tabIndex > 0 && `tabLayout -exists blendShapeTabs`)
+        tabLayout -edit -selectTabIndex $tabIndex blendShapeTabs;
+}
+
+// Keeps what the option box shows, and makes the blend shape when $doIt.
+global proc blendShapeCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue blendShapeName `textFieldGrp -query -text blendShapeNameControl`;
+    optionVar -floatValue blendShapeEnvelope `floatSliderGrp -query -value blendShapeEnvelopeControl`;
+    optionVar -intValue blendShapeOrigin `radioButtonGrp -query -select blendShapeOriginControl`;
+    optionVar -intValue blendShapeInBetween `checkBoxGrp -query -value1 blendShapeInBetweenControl`;
+    optionVar -intValue blendShapeTopologyCheck `checkBoxGrp -query -value1 blendShapeTopologyCheckControl`;
+    optionVar -intValue blendShapeDeformationOrder `optionMenuGrp -query -select blendShapeDeformationOrderControl`;
+    if ($doIt) {
+        performBlendShape(0, 1);
+        addToRecentCommandQueue "performBlendShape(0, 1)" "BlendShape";
+    }
+}
+
+proc performBlendShape_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $tabs = `tabLayout -innerMarginWidth 5 -innerMarginHeight 5 blendShapeTabs`;
+    createBlendShapeTabUI($tabs);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create" -command ("blendShapeCallback " + $tabs + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("blendShapeCallback " + $tabs + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("blendShapeSetup " + $tabs + " 1 0") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Blend Shape Options");
+    setOptionBoxHelpTag("BlendShape");
+    blendShapeSetup($tabs, 0, 1);
+    showOptionBox();
+}
+
+global proc string performBlendShape(int $action, int $respectOptions)
+{
+    if ($action == 1) {
+        performBlendShape_optionBox();
+        return "";
+    }
+    string $cmd = performBlendShape_command($respectOptions);
+    if ($action == 0) {
+        string $objects[] = `ls -selection -transforms`;
+        if (!size($objects))
+            error "Select the target shapes, then the base object last.";
+        evalEcho ($cmd + " " + stringArrayToString($objects, " "));
+    }
+    return $cmd;
+}

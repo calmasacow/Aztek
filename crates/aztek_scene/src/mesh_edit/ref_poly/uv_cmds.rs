@@ -106,18 +106,26 @@ pub(super) fn register(c: &mut Commands<Session>) {
     extend(c, "polyFlipUV", "polyFlipUV", &[], |_, _| None);
     c.register(ref_cmd(
         "polyCopyUV",
-        "Copy one UV set onto the current UVs: -uvi the set to read. Returns the node.",
+        "Copy the UVs of the faces given from one UV set to another: -uvi the set to read, -uvs the set to write (both the \
+         current one by default), -cnm making -uvs when the mesh hasn't got it. Returns the node.",
         &[],
         |s, a| {
-            let from = a.string("uvSetNameInput", "");
-            if from.is_empty() {
-                fail!("polyCopyUV: name the set to copy with -uvi");
-            }
+            let from_flag = a.string("uvSetNameInput", "");
+            let to_flag = a.string("uvSetName", "");
+            let create_new = a.bool("createNewMap");
             uv_ops::each(s, a, "polyCopyUV", "Copy UVs", "polyCopyUV", move |m, target, tp| {
                 let corners = corners_of(m, target, tp);
+                let from = if from_flag.is_empty() { crate::uv_sets::current(m) } else { from_flag.clone() };
+                let to = if to_flag.is_empty() { crate::uv_sets::current(m) } else { to_flag.clone() };
                 let Some(layer) = crate::uv_sets::layer(m, &from) else { return };
                 let src: Vec<[f32; 2]> = m.corner_attrs().get::<[f32; 2]>(&layer).to_vec();
-                let name = names::uv(0);
+                if crate::uv_sets::layer(m, &to).is_none() {
+                    if !create_new {
+                        return;
+                    }
+                    crate::uv_sets::create(m, &to);
+                }
+                let Some(name) = crate::uv_sets::layer(m, &to) else { return };
                 let uv = m.corner_attrs_mut().get_or_add::<[f32; 2]>(name.as_str());
                 for c in corners {
                     if let Some(v) = src.get(c as usize) {

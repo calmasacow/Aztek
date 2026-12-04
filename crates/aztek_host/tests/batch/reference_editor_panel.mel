@@ -1,0 +1,50 @@
+// referenceEditorPanel through the bundled script, with no display: a reference is made, listed, unloaded, loaded,
+// tagged and its menus built.
+
+$scene = "/tmp/aztek_refed_batch.ma";
+polyCube -name refedBatchBox;
+file -force -save -type "mayaAscii" $scene;
+file -new -force;
+file -reference -namespace "x" $scene;
+
+source referenceEditorPanel;
+createRefEdPanel("refEdBatchPanel");
+if (`textScrollList -query -numberOfItems refEdBatchPanelReferenceList` != 1)
+    error "The reference list did not show the one reference.";
+optionVar -stringValue refEdSelected "xRN";
+
+referenceEdUnloadCB(0);
+if (`objExists x:refedBatchBox`)
+    error "Unload left the reference nodes in the scene.";
+referenceEdLoadCB();
+if (!`objExists x:refedBatchBox`)
+    error "Load did not bring the reference nodes back.";
+
+setProxyTag("xRN", "batchProxy");
+if (`getAttr xRN.proxyTag` != "batchProxy")
+    error "The proxy tag was not set.";
+
+window refEdBatchWin;
+columnLayout refEdBatchLayout;
+menu refEdBatchFileMenu;
+menu refEdBatchReferenceMenu;
+menu refEdBatchProxyMenu;
+menu refEdBatchEditMenu;
+buildReferenceFileMenu("refEdBatchFileMenu");
+buildReferenceReferenceMenu("refEdBatchReferenceMenu");
+buildReferenceProxyMenu("refEdBatchProxyMenu");
+buildReferenceProxyActionMenu("refEdBatchProxyMenu", "Active");
+buildSwitchActiveProxyTagMenu("refEdBatchProxyMenu");
+buildSwitchNodeProxyTagMenu("refEdBatchProxyMenu", "refEdBatchProxyMenu", "xRN");
+buildSwitchSelectedProxyTagMenu("refEdBatchProxyMenu");
+updateReferenceFileMenu("refEdBatchFileMenu");
+updateReferenceReferenceMenu("refEdBatchReferenceMenu");
+updateReferenceProxyMenu("refEdBatchProxyMenu");
+updateReferenceEditMenu("refEdBatchEditMenu");
+if (`menu -query -numberOfItems refEdBatchFileMenu` < 5)
+    error "The file menu is empty.";
+
+if (`referenceEdSaveReference()` != 1)
+    error "The reference was not saved.";
+removeRefEdPanel("refEdBatchPanel");
+deleteUI -window refEdBatchWin;

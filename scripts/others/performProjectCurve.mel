@@ -3,19 +3,9 @@
 // optionVars. $action is 0 to run on the selection and return the command, 1 for the option box, 2 to only return the
 // command, 3 for the option box of the tool named $goToTool.
 
-proc performProjectCurve_options(int $force)
-{
-    optionVar -init $force -category "Modeling.Surfaces.Project Curve on Surface"
-        -iv projectCurveUseNormal 0
-        -fv projectCurveDirectionX 0.0
-        -fv projectCurveDirectionY 0.0
-        -fv projectCurveDirectionZ 1.0
-        -fv projectCurveTolerance 0.01;
-}
-
 proc string performProjectCurve_command()
 {
-    performProjectCurve_options(0);
+    projectCurveSetOptionVars(0);
     return "projectCurve -constructionHistory " + `constructionHistory` + " -range 0"
         + " -useNormal " + `optionVar -query projectCurveUseNormal`
         + " -directionX " + `optionVar -query projectCurveDirectionX`
@@ -31,7 +21,7 @@ proc string[] performProjectCurve_targets()
 
 global proc projectCurveSetup(string $parent, int $forceFactorySettings, string $goToTool)
 {
-    performProjectCurve_options($forceFactorySettings);
+    projectCurveSetOptionVars($forceFactorySettings);
     setParent $parent;
     checkBoxGrp -edit -value1 `optionVar -query projectCurveUseNormal` projectCurveUseNormalControl;
     floatFieldGrp -edit -value1 `optionVar -query projectCurveDirectionX` projectCurveDirectionXControl;

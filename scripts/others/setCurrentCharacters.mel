@@ -1,0 +1,14 @@
+// setCurrentCharacters: makes the character sets named the current ones, which keys go to when nothing is selected;
+// an empty list leaves none current.
+
+global proc setCurrentCharacters(string $characters[])
+{
+    if (!size($characters)) {
+        currentCharacters -clear;
+        return;
+    }
+    string $cmd = "currentCharacters";
+    for ($c in $characters)
+        $cmd += " " + $c;
+    eval $cmd;
+}

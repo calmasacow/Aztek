@@ -1,0 +1,81 @@
+// performPolyToCurve: Modify > Convert > Polygon Edges to Curve. polyToCurve makes a curve through the chain of
+// selected edges, kept live on the mesh, with the option box's degree and form. The settings are kept in optionVars.
+
+proc performPolyToCurve_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Modify.Convert.Polygon Edges to Curve"
+        -iv polyToCurveForm 2
+        -iv polyToCurveDegree 3
+        -iv polyToCurveConformToSmoothMeshPreview 1;
+}
+
+proc string performPolyToCurve_command()
+{
+    performPolyToCurve_options(0);
+    int $degree = `optionVar -query polyToCurveDegree` == 1 ? 1 : 3;
+    return "polyToCurve -form " + `optionVar -query polyToCurveForm` + " -degree " + $degree
+        + " -conformToSmoothMeshPreview " + `optionVar -query polyToCurveConformToSmoothMeshPreview`;
+}
+
+global proc performPolyToCurveSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyToCurve_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query polyToCurveDegree` == 1 ? 1 : 2) polyToCurveDegree;
+    radioButtonGrp -edit -select (`optionVar -query polyToCurveForm` + 1) polyToCurveForm;
+    checkBoxGrp -edit -value1 `optionVar -query polyToCurveConformToSmoothMeshPreview` polyToCurveConform;
+}
+
+global proc performPolyToCurveCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyToCurveDegree (`radioButtonGrp -query -select polyToCurveDegree` == 1 ? 1 : 3);
+    optionVar -intValue polyToCurveForm (`radioButtonGrp -query -select polyToCurveForm` - 1);
+    optionVar -intValue polyToCurveConformToSmoothMeshPreview `checkBoxGrp -query -value1 polyToCurveConform`;
+    if ($doIt) {
+        performPolyToCurve 0;
+        addToRecentCommandQueue "performPolyToCurve 0" "Polygon Edges to Curve";
+    }
+}
+
+proc performPolyToCurve_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyToCurveOptions`;
+    radioButtonGrp -label "Degree:" -numberOfRadioButtons 2 -labelArray2 "1 Linear" "3 Cubic" polyToCurveDegree;
+    radioButtonGrp -label "Form:" -numberOfRadioButtons 3 -labelArray3 "Open" "Periodic" "Best guess" polyToCurveForm;
+    checkBoxGrp -label "" -label1 "Conform to Smooth Mesh Preview" -numberOfCheckBoxes 1 polyToCurveConform;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Convert" -command ("performPolyToCurveCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyToCurveCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyToCurveSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Polygon Edges to Curve Options");
+    setOptionBoxHelpTag("PolyEdgesToCurve");
+    performPolyToCurveSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 makes the curve from the selected edges, selected, and returns the command, 1 opens the option box, 2
+// only returns the command.
+global proc string performPolyToCurve(int $option)
+{
+    if ($option == 1) {
+        performPolyToCurve_optionBox();
+        return "";
+    }
+    string $cmd = performPolyToCurve_command();
+    if ($option == 0) {
+        if (!size(`filterExpand -selectionMask 32`))
+            error "Select a chain of polygon edges to make a curve from.";
+        string $made[] = `evalEcho $cmd`;
+        if (size($made))
+            select -replace $made[0];
+    }
+    return $cmd;
+}

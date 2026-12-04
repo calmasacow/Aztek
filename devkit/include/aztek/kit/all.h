@@ -8,6 +8,8 @@
 #include "math.h"
 #include "messages.h"
 #include "plugin.h"
+#include "script_util.h"
 #include "scene.h"
+#include "shading.h"
 #include "viewport.h"
 #include "pxnodes.h"

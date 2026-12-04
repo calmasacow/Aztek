@@ -1,0 +1,14 @@
+// globalStitchPreset: stitches the selected surfaces together (globalStitch) with the settings given, whatever Global
+// Stitch's option box holds. $stitchInteriors is taken and not used: Aztek's globalStitch has no flag for it.
+
+global proc globalStitchPreset(int $history, int $replaceOriginal, int $stitchCorners, int $stitchEdges,
+    int $stitchSmoothness, int $stitchInteriors, float $maxSeparaion, float $modificationResistance, int $sampling)
+{
+    string $surfaces[] = `filterExpand -selectionMask 10 -expand 1`;
+    if (size($surfaces) < 2)
+        error "Select the surfaces to stitch.";
+    evalEcho ("globalStitch -constructionHistory " + $history + " -stitchCorners " + $stitchCorners
+        + " -stitchEdges " + $stitchEdges + " -stitchSmoothness " + $stitchSmoothness
+        + " -maxSeparation " + $maxSeparaion + " -modificationResistance " + $modificationResistance
+        + " -sampling " + $sampling + " " + stringArrayToString($surfaces, " "));
+}

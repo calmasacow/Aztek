@@ -1,0 +1,129 @@
+// performExtendCurve: Curves > Extend > Extend Curve: extendCurve lengthens the selected curves past one end or both,
+// by a distance, as a line, an arc or the curve carried on, with the settings of its option box kept in optionVars.
+// $action is 0 to run on the selection and return the command, 1 for the option box, 2 to only return the command,
+// 3 for the option box of the tool named $goToTool.
+
+proc performExtendCurve_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Curves.Extend Curve"
+        -iv extendCurveMethod 0
+        -iv extendCurveType 0
+        -fv extendCurveDistance 1.0
+        -iv extendCurveStart 0
+        -iv extendCurveJoin 1
+        -iv extendCurveRemoveMultipleKnots 0
+        -iv extendCurveKeepOriginals 1;
+}
+
+proc string performExtendCurve_command()
+{
+    performExtendCurve_options(0);
+    return "extendCurve -constructionHistory " + `constructionHistory`
+        + " -replaceOriginal " + (!`optionVar -query extendCurveKeepOriginals`)
+        + " -extendMethod " + `optionVar -query extendCurveMethod`
+        + " -extensionType " + `optionVar -query extendCurveType`
+        + " -distance " + `optionVar -query extendCurveDistance`
+        + " -start " + `optionVar -query extendCurveStart`
+        + " -join " + `optionVar -query extendCurveJoin`
+        + " -removeMultipleKnots " + `optionVar -query extendCurveRemoveMultipleKnots`;
+}
+
+// Turns on the controls that only apply to a joined curve: removing multiple knots and keeping the originals.
+// $methodWidget, $endWidget and $priorityEnd are taken and not used.
+global proc extendCurveEnableBoth(string $joinWidget, string $methodWidget, string $endWidget, string $knotsWidget,
+    string $originalsWidget, int $priorityEnd)
+{
+    int $join = `checkBoxGrp -query -value1 $joinWidget`;
+    checkBoxGrp -edit -enable $join $knotsWidget;
+    checkBoxGrp -edit -enable $join $originalsWidget;
+}
+
+global proc extendCurveSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performExtendCurve_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query extendCurveMethod` == 2 ? 2 : 1) extendCurveMethodControl;
+    radioButtonGrp -edit -select (`optionVar -query extendCurveType` + 1) extendCurveTypeControl;
+    floatSliderGrp -edit -value `optionVar -query extendCurveDistance` extendCurveDistanceControl;
+    radioButtonGrp -edit -select (`optionVar -query extendCurveStart` + 1) extendCurveStartControl;
+    checkBoxGrp -edit -value1 `optionVar -query extendCurveJoin` extendCurveJoinControl;
+    checkBoxGrp -edit -value1 `optionVar -query extendCurveRemoveMultipleKnots` extendCurveKnotsControl;
+    checkBoxGrp -edit -value1 `optionVar -query extendCurveKeepOriginals` extendCurveOriginalsControl;
+    extendCurveEnableBoth("extendCurveJoinControl", "extendCurveMethodControl", "extendCurveStartControl",
+        "extendCurveKnotsControl", "extendCurveOriginalsControl", 1);
+}
+
+// Keeps what the option box shows. $doIt 1 then extends, 3 enters the tool $goToTool, 0 only keeps.
+global proc extendCurveCallback(string $parent, int $doIt, string $goToTool)
+{
+    setParent $parent;
+    optionVar -intValue extendCurveMethod (`radioButtonGrp -query -select extendCurveMethodControl` == 2 ? 2 : 0);
+    optionVar -intValue extendCurveType (`radioButtonGrp -query -select extendCurveTypeControl` - 1);
+    optionVar -floatValue extendCurveDistance `floatSliderGrp -query -value extendCurveDistanceControl`;
+    optionVar -intValue extendCurveStart (`radioButtonGrp -query -select extendCurveStartControl` - 1);
+    optionVar -intValue extendCurveJoin `checkBoxGrp -query -value1 extendCurveJoinControl`;
+    optionVar -intValue extendCurveRemoveMultipleKnots `checkBoxGrp -query -value1 extendCurveKnotsControl`;
+    optionVar -intValue extendCurveKeepOriginals `checkBoxGrp -query -value1 extendCurveOriginalsControl`;
+    if ($doIt == 1) {
+        performExtendCurve(0, $goToTool);
+        addToRecentCommandQueue("performExtendCurve(0, \"" + $goToTool + "\")", "ExtendCurve");
+    } else if ($doIt == 3 && $goToTool != "") {
+        setToolTo $goToTool;
+    }
+}
+
+proc performExtendCurve_optionBox(int $inTool, string $goToTool)
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true extendCurveOptions`;
+    string $settle = "extendCurveEnableBoth extendCurveJoinControl extendCurveMethodControl extendCurveStartControl"
+        + " extendCurveKnotsControl extendCurveOriginalsControl ";
+    radioButtonGrp -label "Extend method:" -numberOfRadioButtons 2 -labelArray2 "Distance" "Point" extendCurveMethodControl;
+    radioButtonGrp -label "Extension type:" -numberOfRadioButtons 3 -labelArray3 "Linear" "Circular" "Extrapolate"
+        extendCurveTypeControl;
+    floatSliderGrp -label "Distance:" -field true -minValue 0 -maxValue 10 -fieldMaxValue 1000000
+        extendCurveDistanceControl;
+    radioButtonGrp -label "Extend curve at:" -numberOfRadioButtons 3 -labelArray3 "End" "Start" "Both" extendCurveStartControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Join to original" -changeCommand ($settle + "1")
+        extendCurveJoinControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Remove multiple knots" extendCurveKnotsControl;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep originals" extendCurveOriginalsControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    string $tool = "\"" + $goToTool + "\"";
+    if ($inTool)
+        button -edit -label "Extend Tool" -command ("extendCurveCallback " + $parent + " 3 " + $tool)
+            (getOptionBoxApplyBtn());
+    else
+        button -edit -label "Extend" -command ("extendCurveCallback " + $parent + " 1 " + $tool)
+            (getOptionBoxApplyBtn());
+    button -edit -command ("extendCurveCallback " + $parent + " 0 " + $tool + "; hideOptionBox")
+        (getOptionBoxSaveBtn());
+    button -edit -command ("extendCurveSetup " + $parent + " 1 " + $tool) (getOptionBoxResetBtn());
+    setOptionBoxTitle($inTool ? "Extend Curve Tool Options" : "Extend Curve Options");
+    setOptionBoxHelpTag("ExtendCurve");
+    extendCurveSetup($parent, 0, $goToTool);
+    showOptionBox();
+}
+
+global proc string performExtendCurve(int $action, string $goToTool)
+{
+    if ($action == 1 || $action == 3) {
+        performExtendCurve_optionBox($action == 3, $goToTool);
+        return "";
+    }
+    string $cmd = performExtendCurve_command();
+    if ($action == 0) {
+        string $curves[] = `filterExpand -selectionMask 9 -expand 1`;
+        if (!size($curves))
+            error "Select the curves to extend.";
+        for ($c in $curves)
+            evalEcho ($cmd + " " + $c);
+    }
+    return $cmd;
+}

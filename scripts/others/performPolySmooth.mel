@@ -43,7 +43,7 @@ proc string performPolySmooth_command()
 }
 
 // The exponential and linear controls are only live for their own method.
-proc performPolySmooth_enable()
+global proc polySmoothVisibility()
 {
     int $linear = `radioButtonGrp -query -select polySmoothMethodRadio` == 2;
     intSliderGrp -edit -enable (!$linear) polySmoothDivisionsSlider;
@@ -51,6 +51,20 @@ proc performPolySmooth_enable()
     intSliderGrp -edit -enable $linear polySmoothDivisionsPerEdgeSlider;
     floatSliderGrp -edit -enable $linear polySmoothPushStrengthSlider;
     floatSliderGrp -edit -enable $linear polySmoothRoundnessSlider;
+    polySmoothSubdivisionTypeChanged();
+}
+
+// OpenSubdiv's Catmull-Clark has no continuity, edge hardness to carry or selection and hard edge borders to keep: those
+// controls are only live for the other subdivision type.
+global proc polySmoothSubdivisionTypeChanged()
+{
+    if (!`radioButtonGrp -exists polySmoothTypeRadio`)
+        return;
+    int $openSubdiv = `radioButtonGrp -query -select polySmoothTypeRadio` == 1;
+    int $linear = `radioButtonGrp -query -select polySmoothMethodRadio` == 2;
+    floatSliderGrp -edit -enable (!$linear && !$openSubdiv) polySmoothContinuitySlider;
+    checkBoxGrp -edit -enable2 (!$openSubdiv) polySmoothSmoothBoxes;
+    checkBoxGrp -edit -enable2 (!$openSubdiv) -enable3 (!$openSubdiv) polySmoothKeepBoxes;
 }
 
 global proc performPolySmoothSetup(string $parent, int $forceFactorySettings)
@@ -74,7 +88,7 @@ global proc performPolySmoothSetup(string $parent, int $forceFactorySettings)
         -value3 `optionVar -query polySmoothKeepHardEdge`
         -value4 `optionVar -query polySmoothKeepMapBorders`
         polySmoothKeepBoxes;
-    performPolySmooth_enable();
+    polySmoothVisibility();
 }
 
 global proc performPolySmoothCallback(string $parent, int $doIt)
@@ -108,10 +122,9 @@ proc performPolySmooth_optionBox()
         setUITemplate -pushTemplate OptionBoxTemplate;
     string $parent = `columnLayout -adjustableColumn true polySmoothOptions`;
     radioButtonGrp -label "Add divisions:" -numberOfRadioButtons 2 -labelArray2 "Exponentially" "Linearly"
-        -changeCommand ("performPolySmoothCallback " + $parent + " 0; performPolySmoothSetup " + $parent + " 0")
-        polySmoothMethodRadio;
+        -changeCommand "polySmoothVisibility" polySmoothMethodRadio;
     radioButtonGrp -label "Subdivision type:" -numberOfRadioButtons 2 -labelArray2 "OpenSubdiv Catmull-Clark" "Catmull-Clark"
-        polySmoothTypeRadio;
+        -changeCommand "polySmoothSubdivisionTypeChanged" polySmoothTypeRadio;
     intSliderGrp -label "Division levels:" -field true -minValue 0 -maxValue 4 polySmoothDivisionsSlider;
     floatSliderGrp -label "Continuity:" -field true -minValue 0 -maxValue 1 polySmoothContinuitySlider;
     intSliderGrp -label "Divisions per face:" -field true -minValue 1 -maxValue 10 polySmoothDivisionsPerEdgeSlider;

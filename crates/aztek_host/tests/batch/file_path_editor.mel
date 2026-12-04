@@ -1,0 +1,71 @@
+// filePathEditorWin through the bundled script, with no display: the path list, selection, repath and replace.
+
+source filePathEditorWin;
+
+string $root = "/tmp/aztek_fpe_batch";
+catchQuiet(`sysFile -delete ($root + "/textures/unique.png")`);
+catchQuiet(`sysFile -delete ($root + "/old/oldTex.png")`);
+catchQuiet(`sysFile -removeEmptyDir ($root + "/textures")`);
+catchQuiet(`sysFile -removeEmptyDir ($root + "/old")`);
+catchQuiet(`sysFile -removeEmptyDir $root`);
+sysFile -makeDir ($root + "/textures");
+sysFile -makeDir ($root + "/old");
+string $file = `fopen ($root + "/textures/unique.png") "w"`;
+fprint $file "png";
+fclose $file;
+$file = `fopen ($root + "/old/oldTex.png") "w"`;
+fprint $file "png";
+fclose $file;
+
+createNode file -n tex;
+setAttr -type "string" tex.fileTextureName "missing/unique.png";
+filePathEditorWin;
+if (`size(`treeView -q -children "Files" fpeTree`)` != 1)
+    error "The File Path Editor did not list the file node.";
+FPEupdateTreeView 1;
+if (`size(`treeView -q -children "Files" fpeTree`)` != 1)
+    error "The unresolved filter did not show the missing file.";
+
+FPEselectAllCB;
+optionVar -stringValue fpeRepathPath ($root + "/textures");
+FPERepathRepathBtnCB 0 0;
+string $now = `getAttr tex.fileTextureName`;
+if (!`gmatch $now "*textures/unique.png"`)
+    error "Repath did not write the new path.";
+
+setAttr -type "string" tex.fileTextureName "old/oldTex.png";
+FPERefreshCB;
+FPEselectAllCB;
+optionVar -stringValue fpeReplaceSearch "old";
+optionVar -stringValue fpeReplaceString "textures";
+optionVar -stringValue fpeReplaceField "pathOnly";
+FPEReplaceButtonCB 0 0;
+if (`getAttr tex.fileTextureName` != "textures/oldTex.png")
+    error "Replace wrote the wrong path.";
+
+setAttr -type "string" tex.fileTextureName "missing/unique.png";
+FPERefreshCB;
+FPEselectAllCB;
+optionVar -stringValue fpeAutoResolvePath $root;
+FPEAutoResolveCB 0 0;
+$now = `getAttr tex.fileTextureName`;
+if (!`gmatch $now "*textures/unique.png"`)
+    error "Auto Resolve wrote the wrong path.";
+
+popupMenu batchFPEPopup;
+FPEBuildPopupMenu "batchFPEPopup";
+if (`menu -q -numberOfItems batchFPEPopup` != 8)
+    error "The File Path Editor popup did not build.";
+
+FPEselectNoneCB;
+FPEselectUnresolvedCB;
+FPEinvertSelectionCB;
+FPEselectByTypeCB "file";
+FPEClearAll;
+FPEDestroyCB;
+
+sysFile -delete ($root + "/textures/unique.png");
+sysFile -delete ($root + "/old/oldTex.png");
+sysFile -removeEmptyDir ($root + "/textures");
+sysFile -removeEmptyDir ($root + "/old");
+sysFile -removeEmptyDir $root;

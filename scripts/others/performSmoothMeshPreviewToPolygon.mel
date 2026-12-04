@@ -1,0 +1,21 @@
+// performSmoothMeshPreviewToPolygon: Modify > Convert > Smooth Mesh Preview to Polygons: each selected mesh shown with
+// smooth preview is smoothed for real (polySmooth to its preview's level) and shown plainly again. Meshes without
+// smooth preview are left alone.
+
+global proc performSmoothMeshPreviewToPolygon()
+{
+    string $meshes[] = `ls -selection -dag -type mesh -noIntermediate`;
+    if (!size($meshes))
+        error "Select the meshes shown with smooth preview to convert.";
+    int $done = 0;
+    for ($m in $meshes) {
+        if (!`getAttr ($m + ".displaySmoothMesh")`)
+            continue;
+        int $level = `getAttr ($m + ".smoothLevel")`;
+        evalEcho ("polySmooth -divisions " + $level + " " + $m);
+        evalEcho ("setAttr " + $m + ".displaySmoothMesh 0");
+        $done++;
+    }
+    if (!$done)
+        warning "None of the selected meshes are shown with smooth preview.";
+}

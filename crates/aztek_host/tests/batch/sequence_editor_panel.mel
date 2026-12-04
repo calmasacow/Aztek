@@ -1,0 +1,62 @@
+// sequenceEditorPanel through the bundled script, with no display: the shot records, the queries, playback and the
+// panel.
+
+source sequenceEditorPanel;
+
+sequencerCreateShot 10 20;
+sequencerCreateShot 30 40;
+if (`size(`getShotsOnTrack(0)`)` != 2)
+    error "sequencerCreateShot did not make two shots.";
+string $shots[] = `getShotsOnTrack(0)`;
+if (`size(`getShotsBeforeSeqTime($shots, 25, 0)`)` != 1)
+    error "getShotsBeforeSeqTime did not find the first shot.";
+if (`size(`getShotsAfterSeqTime($shots, 25, 0)`)` != 1)
+    error "getShotsAfterSeqTime did not find the second shot.";
+if (`size(`getShotsAtSeqTime($shots, 15, 0, "")`)` != 1)
+    error "getShotsAtSeqTime did not find the shot at 15.";
+
+moveShot "shot1" 5;
+if (`size(`getShotsAtSeqTime($shots, 15, 0, "")`)` != 1)
+    error "moveShot did not move the shot.";
+swapShots "shot1" "shot2";
+shotSnap 0 0;
+shotExpand 0 0;
+shotCompress 0 0;
+
+frameSequenceRange "seq";
+if (`playbackOptions -q -minTime` > 20)
+    error "frameSequenceRange did not frame the shots.";
+sequencerGotoStart;
+sequencerStepOneFrame 1;
+sequencerGotoEnd;
+
+sequencerControllingPlayback 1;
+if (`isSequencerControllingPlayback` != 1)
+    error "sequencerControllingPlayback did not turn control on.";
+sequencerPlayForward;
+if (`optionVar -q sequencePlaying` != 1)
+    error "sequencerPlayForward did not mark playback.";
+sequencerPlayStop;
+if (`optionVar -q sequencePlaying` != 0)
+    error "sequencerPlayStop did not stop playback.";
+
+sequenceEditorPanel "seqBatch";
+if (!`window -exists seqBatchWindow`)
+    error "sequenceEditorPanel did not make its window.";
+string $list[] = `getShotsOnTrack(0)`;
+buildShotList $list 0 0;
+if (`textScrollList -q -numberOfItems seqShotList` != 2)
+    error "buildShotList did not list the shots.";
+
+popupMenu seqBatchMenu;
+createCreateShotMenu "seqBatch" "seqBatchMenu";
+if (`menu -q -numberOfItems seqBatchMenu` != 3)
+    error "createCreateShotMenu did not build its items.";
+buildSequenceContextHelpItems "seq" "seqBatchMenu";
+updateCreateShotButton "range";
+if (`optionVar -q sequenceCreateShotMethod` != "range")
+    error "updateCreateShotButton did not keep the method.";
+
+string $state = `saveStateSequenceEditorPanel "seqBatch"`;
+if (!`gmatch $state "seqBatch:*"`)
+    error "saveStateSequenceEditorPanel did not save the state.";

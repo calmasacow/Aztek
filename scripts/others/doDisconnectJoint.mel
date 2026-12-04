@@ -1,0 +1,13 @@
+// doDisconnectJoint: Skeleton > Disconnect Joint: each selected joint and what is below it is split from its parent
+// joint, as disconnectJoint does.
+
+global proc doDisconnectJoint()
+{
+    string $joints[] = `ls -selection -type joint`;
+    if (!size($joints)) {
+        warning "Select the joints to disconnect.";
+        return;
+    }
+    for ($j in $joints)
+        evalEcho ("disconnectJoint \"" + $j + "\"");
+}

@@ -30,7 +30,7 @@ proc string performPointConstraint_command()
 }
 
 // Shows the saved settings in the option box under $parent; forced, puts the defaults back first.
-proc performPointConstraint_setup(string $parent, int $forceFactorySettings)
+global proc pointConstraintSetup(string $parent, int $forceFactorySettings)
 {
     performPointConstraint_options($forceFactorySettings);
     setParent $parent;
@@ -50,7 +50,7 @@ proc performPointConstraint_setup(string $parent, int $forceFactorySettings)
 }
 
 // Keeps what the option box under $parent shows, and constrains when $doIt.
-global proc performPointConstraint_callback(string $parent, int $doIt)
+global proc pointConstraintCallback(string $parent, int $doIt)
 {
     setParent $parent;
     optionVar -intValue pointConstraintMaintainOffset `checkBoxGrp -query -value1 pointConstraintMaintainOffset`;
@@ -89,15 +89,15 @@ proc performPointConstraint_optionBox()
     if ($template)
         setUITemplate -popTemplate;
 
-    button -edit -label "Add" -command ("performPointConstraint_callback " + $parent + " 1")
+    button -edit -label "Add" -command ("pointConstraintCallback " + $parent + " 1")
         (getOptionBoxApplyBtn());
-    button -edit -command ("performPointConstraint_callback " + $parent + " 0; hideOptionBox")
+    button -edit -command ("pointConstraintCallback " + $parent + " 0; hideOptionBox")
         (getOptionBoxSaveBtn());
     button -edit -command ("performPointConstraint 3") (getOptionBoxResetBtn());
     setOptionBoxTitle("Point Constraint Options");
     setOptionBoxHelpTag("PointConstraint");
 
-    performPointConstraint_setup($parent, 0);
+    pointConstraintSetup($parent, 0);
     showOptionBox();
 }
 
@@ -111,7 +111,7 @@ global proc string performPointConstraint(int $action)
     }
     if ($action == 3) {
         if (`columnLayout -exists pointConstraintOptions`)
-            performPointConstraint_setup("pointConstraintOptions", 1);
+            pointConstraintSetup("pointConstraintOptions", 1);
         return "";
     }
     string $cmd = performPointConstraint_command();

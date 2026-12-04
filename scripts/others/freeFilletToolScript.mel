@@ -1,0 +1,67 @@
+// freeFilletToolScript: Surfaces > Surface Fillet > Freeform Fillet as an action or as a tool. Its argument says what
+// to do: 0 run it, 1 show its option box, 2 hand back its command, 3 show the tool's option box, 4 enter the tool. With
+// the modelWithToolFreeFillet preference off, 3 and 4 fall back to 1 and 0.
+
+// The tool's own settings: whether it quits once it has run, and whether it runs as soon as enough is picked. Zero for
+// $forceFactorySettings only fills in those not yet set; non-zero puts them back to their defaults.
+global proc freeFilletToolSetup(int $forceFactorySettings, string $goToTool)
+{
+    global int $gStartWithAutoComplete;
+    optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Surface Fillet.Freeform Fillet"
+        -intValue freeFilletEuc 0
+        -intValue freeFilletLac $gStartWithAutoComplete;
+    if ($goToTool != "" && `scriptCtx -exists $goToTool`) {
+        scriptCtx -edit -exitUponCompletion `optionVar -query freeFilletEuc` $goToTool;
+        scriptCtx -edit -lastAutoComplete `optionVar -query freeFilletLac` $goToTool;
+    }
+}
+
+// The tool settings sheet asks for the values to show.
+global proc freeFilletValues(string $toolName)
+{
+    performFreeFormFillet(3, $toolName);
+    scriptCtxCommonValues($toolName);
+}
+
+// The tool settings sheet asks for the controls to build.
+global proc freeFilletProperties()
+{
+    scriptCtxCommonProperties();
+}
+
+proc freeFilletToolMakeContext(string $toolName)
+{
+    if (`scriptCtx -exists $toolName`)
+        return;
+    freeFilletToolSetup(0, "");
+    scriptCtx
+        -title "Freeform Fillet Tool"
+        -baseClassName "freeFillet"
+        -exitUponCompletion `optionVar -query freeFilletEuc`
+        -totalSelectionSets 1
+        -finalCommandScript "freeFilletToolScript 0"
+        -setNoSelectionPrompt "Select an isoparm, curve on surface or edge on the first surface."
+        -setSelectionPrompt "Select one on the second surface."
+        -setAutoToggleSelection true
+        -setAutoComplete `optionVar -query freeFilletLac`
+        -setAllowExcessCount false
+        -setSelectionCount 2
+        -isoparm true
+        -curveOnSurface true
+        -surfaceEdge true
+        $toolName;
+}
+
+global proc string freeFilletToolScript(int $setToTool)
+{
+    string $toolName = "";
+    if ($setToTool > 2) {
+        if (!`optionVar -query modelWithToolFreeFillet`) {
+            $setToTool = 4 - $setToTool;
+        } else {
+            $toolName = "freeFilletContext";
+            freeFilletToolMakeContext($toolName);
+        }
+    }
+    return scriptToolScript("performFreeFormFillet", $setToTool, $toolName);
+}

@@ -1,0 +1,9 @@
+// addPrefixToName: $nodeName with $prefix put before its own name, after any path and namespace it has:
+// "|grp|ns:arm" with "L_" gives "|grp|ns:L_arm". Nothing is renamed.
+
+global proc string addPrefixToName(string $prefix, string $nodeName)
+{
+    string $head = `match "^.*[|:]" $nodeName`;
+    string $leaf = `substring $nodeName (size($head) + 1) (size($nodeName))`;
+    return $head + $prefix + $leaf;
+}

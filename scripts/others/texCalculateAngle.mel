@@ -1,0 +1,8 @@
+// texCalculateAngle: the angle in degrees from the U axis to the line from UV $uv1 to UV $uv2, between -180 and 180.
+
+global proc float texCalculateAngle(string $uv1, string $uv2)
+{
+    float $a[] = `polyEditUV -query $uv1`;
+    float $b[] = `polyEditUV -query $uv2`;
+    return rad_to_deg(atan2($b[1] - $a[1], $b[0] - $a[0]));
+}

@@ -58,6 +58,13 @@ pub(crate) fn parse_item(g: &mut crate::graph::Graph, text: &str) -> CmdResult<I
     let kind = &tail[..open];
     let parts: Vec<&str> = tail[open..].trim_start_matches('[').trim_end_matches(']').split("][").collect();
     if kind == "cv" {
+        // A surface's CVs are a grid, cv[u][v], kept as one id each, u by v.
+        if let Some(sh) = crate::surfaces::as_surface(g, id) {
+            g.evaluate();
+            let inner = tail[open..].trim_start_matches('[').trim_end_matches(']');
+            let ids = crate::surfaces::parse_cv_ranges(g, sh, inner).unwrap_or_default();
+            return Ok(Item::Cv(id, ids));
+        }
         return Ok(Item::Cv(id, range(parts[0], Index::MAX / 2)));
     }
     let Some(mesh) = components::as_mesh(g, id) else { fail!("{head} is not a mesh") };
@@ -795,6 +802,8 @@ fn conversion(s: &mut Session, a: &Args) -> CmdResult {
         let item = parse_item(g, &text)?;
         // Components of a kind the -f flags leave out stay out.
         let allowed = |flag: &str| !from_any || a.bool(flag);
+        // UVs named: -uvShell grows from them rather than from every UV at their points.
+        let mut from_maps: Option<Vec<Index>> = None;
         let (mesh, from, ids): (NodeId, K, Vec<Index>) = match item {
             Item::Mesh(m) => {
                 let Some(c) = crate::modifiers::cage(g, m) else { continue };
@@ -813,6 +822,7 @@ fn conversion(s: &mut Session, a: &Args) -> CmdResult {
             Item::Face(m, i) if allowed("fromFace") => (m, K::Face, i),
             Item::Map(m, i) if allowed("fromUV") => {
                 let Some(c) = crate::modifiers::cage(g, m) else { continue };
+                from_maps = Some(i.clone());
                 let t = crate::uv_ops::topo(&c);
                 let corners = corners_of_maps(&t, &i);
                 let p: Vec<Index> = corners.iter().map(|&k| c.corner_point(k)).collect();
@@ -863,6 +873,20 @@ fn conversion(s: &mut Session, a: &Args) -> CmdResult {
                         maps.insert(t.corner_map[c.find_corner(f, p) as usize]);
                     }
                 }
+                // -uvShell: the whole UV shells of those UVs.
+                if a.bool("uvShell") {
+                    if let Some(named) = &from_maps {
+                        maps = named.iter().copied().collect();
+                    }
+                    let shells: BTreeSet<Index> = maps.iter().filter_map(|&m| t.maps.get(m as usize)).flatten().filter_map(|&k| t.face_shell.get(c.corner_face(k) as usize).copied()).collect();
+                    maps = shells.iter().filter_map(|&sh| t.shells.get(sh as usize)).flatten().flat_map(|&f| c.face_corners(f)).map(|k| t.corner_map[k as usize]).collect();
+                }
+                // -border: only those on a UV border, an edge where the UVs split or the mesh ends.
+                if a.bool("border") {
+                    let on_split = |k: Index| [c.corner_edge(k), c.corner_edge(c.corner_prev(k))].iter().any(|&e| t.split.get(e as usize).copied().unwrap_or(false));
+                    maps.retain(|&m| t.maps.get(m as usize).is_some_and(|ks| ks.iter().any(|&k| on_split(k))));
+                }
+                maps.remove(&aztek_geo::INVALID);
                 let list: Vec<Index> = maps.into_iter().collect();
                 out.extend(component_list(&s.graph, mesh, "map", &list, false));
             } else {
@@ -916,6 +940,14 @@ fn filter_expand(s: &mut Session, a: &Args) -> CmdResult {
             Item::Edge(n, i) if wants(32) => comp(g, n, "e", &i),
             Item::Face(n, i) if wants(34) => comp(g, n, "f", &i),
             Item::Map(n, i) if wants(35) => comp(g, n, "map", &i),
+            // A surface's CVs are named by their place in the grid, cv[u][v].
+            Item::Cv(n, i) if wants(28) && crate::surfaces::as_surface(g, n).is_some() => {
+                let sh = crate::surfaces::as_surface(g, n).unwrap_or(n);
+                let stride = crate::surfaces::id_stride(g, sh).unwrap_or(1);
+                let head = path_of(g, n);
+                let list = if expand { crate::surfaces::format_cvs_flat(&i, stride) } else { crate::surfaces::format_cvs(&i, stride) };
+                out.extend(list.into_iter().map(|c| format!("{head}.{c}")));
+            }
             Item::Cv(n, i) if wants(28) => comp(g, n, "cv", &i),
             Item::VtxFace(n, v, f) if wants(70) => {
                 let head = path_of(g, n);

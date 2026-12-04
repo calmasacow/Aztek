@@ -1,0 +1,161 @@
+// performExportDeformerWeights: Deform > Export Weights: deformerWeights -export writes the weights of the deformers on
+// the selected objects (or the one named in the option box) to an XML or JSON file. The file and the format are kept in
+// optionVars; with no file given, the weights go to the project's data folder under the deformer's name. $action is 0
+// to run and return the command, 1 for the option box, 2 to only return the command.
+
+proc performExportDeformerWeights_options(int $force)
+{
+    optionVar -init $force -category "Deform.Export Weights"
+        -sv exportDeformerWeightsFile ""
+        -iv exportDeformerWeightsFormat 1
+        -sv exportDeformerWeightsDeformer "";
+}
+
+proc string performExportDeformerWeights_format()
+{
+    return (`optionVar -query exportDeformerWeightsFormat` == 2) ? "JSON" : "XML";
+}
+
+// The deformers to export: the one the option box names, or every deformer on the selected objects.
+proc string[] performExportDeformerWeights_deformers()
+{
+    string $named = `optionVar -query exportDeformerWeightsDeformer`;
+    if ($named != "")
+        return {$named};
+    string $found[];
+    for ($obj in `ls -selection -objectsOnly`)
+        for ($d in `findDeformers $obj`)
+            if (!stringArrayContains($d, $found))
+                $found[size($found)] = $d;
+    return $found;
+}
+
+proc string performExportDeformerWeights_command(string $deformers[])
+{
+    performExportDeformerWeights_options(0);
+    string $format = performExportDeformerWeights_format();
+    string $file = `optionVar -query exportDeformerWeightsFile`;
+    if ($file == "" && size($deformers)) {
+        string $root = `workspace -query -rootDirectory`;
+        $file = $root + "data/" + $deformers[0] + "." + tolower($format);
+    }
+    string $dir = dirname($file);
+    string $cmd = "deformerWeights -export";
+    for ($d in $deformers)
+        $cmd += " -deformer " + $d;
+    if ($dir != "")
+        $cmd += " -path \"" + $dir + "\"";
+    return $cmd + " -format " + $format + " \"" + basename($file, "") + "\"";
+}
+
+// Puts $fullPath in the option box's file field, and the format of $type (a file dialog's filter, which may say JSON)
+// in its format menu. Returns 1, as a file dialog's callback.
+global proc int exportDefWeightSetFile(string $fullPath, string $type)
+{
+    if (`textFieldButtonGrp -exists exportDeformerWeightsFileControl`)
+        textFieldButtonGrp -edit -text $fullPath exportDeformerWeightsFileControl;
+    if (`optionMenuGrp -exists exportDeformerWeightsFormatControl` && $type != "")
+        optionMenuGrp -edit -select (gmatch(tolower($type), "*json*") ? 2 : 1) exportDeformerWeightsFormatControl;
+    exportDefWeightFileNameChanged();
+    return 1;
+}
+
+global proc exportDefWeightBrowse()
+{
+    string $picked[] = `fileDialog2 -fileMode 0 -caption "Export Weights" -okCaption "Select"
+        -fileFilter "XML (*.xml);;JSON (*.json)"`;
+    if (size($picked))
+        exportDefWeightSetFile($picked[0], "");
+}
+
+// A file named .json or .xml sets the format to match.
+global proc exportDefWeightFileNameChanged()
+{
+    if (!`textFieldButtonGrp -exists exportDeformerWeightsFileControl`)
+        return;
+    string $file = tolower(`textFieldButtonGrp -query -text exportDeformerWeightsFileControl`);
+    if (`gmatch $file "*.json"`)
+        optionMenuGrp -edit -select 2 exportDeformerWeightsFormatControl;
+    else if (`gmatch $file "*.xml"`)
+        optionMenuGrp -edit -select 1 exportDeformerWeightsFormatControl;
+}
+
+// A change of format changes the file's extension to match.
+global proc fileExtensionCallback()
+{
+    if (!`textFieldButtonGrp -exists exportDeformerWeightsFileControl`)
+        return;
+    string $file = `textFieldButtonGrp -query -text exportDeformerWeightsFileControl`;
+    if ($file == "")
+        return;
+    string $ext = (`optionMenuGrp -query -select exportDeformerWeightsFormatControl` == 2) ? ".json" : ".xml";
+    string $stem = `match "^.*[.](xml|json|XML|JSON)$" $file` != "" ? `substitute "[.][^.]*$" $file ""` : $file;
+    textFieldButtonGrp -edit -text ($stem + $ext) exportDeformerWeightsFileControl;
+}
+
+global proc exportDeformerWeightsSetup(string $parent, int $forceFactorySettings)
+{
+    performExportDeformerWeights_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query exportDeformerWeightsDeformer` exportDeformerWeightsDeformerControl;
+    textFieldButtonGrp -edit -text `optionVar -query exportDeformerWeightsFile` exportDeformerWeightsFileControl;
+    optionMenuGrp -edit -select `optionVar -query exportDeformerWeightsFormat` exportDeformerWeightsFormatControl;
+}
+
+// Keeps what the option box shows, and exports when $doIt.
+global proc exportDeformerWeightsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue exportDeformerWeightsDeformer
+        `textFieldGrp -query -text exportDeformerWeightsDeformerControl`;
+    optionVar -stringValue exportDeformerWeightsFile `textFieldButtonGrp -query -text exportDeformerWeightsFileControl`;
+    optionVar -intValue exportDeformerWeightsFormat `optionMenuGrp -query -select exportDeformerWeightsFormatControl`;
+    if ($doIt) {
+        performExportDeformerWeights 0;
+        addToRecentCommandQueue "performExportDeformerWeights 0" "ExportDeformerWeights";
+    }
+}
+
+// Builds the option box and shows it.
+global proc exportDeformerWeightsOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true exportDeformerWeightsOptionsLayout`;
+    textFieldGrp -label "Deformer:" exportDeformerWeightsDeformerControl;
+    textFieldButtonGrp -label "File:" -buttonLabel "Browse..." -buttonCommand "exportDefWeightBrowse"
+        -changeCommand "exportDefWeightFileNameChanged" exportDeformerWeightsFileControl;
+    optionMenuGrp -label "Format:" -changeCommand "fileExtensionCallback" exportDeformerWeightsFormatControl;
+        menuItem -label "XML";
+        menuItem -label "JSON";
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Export" -command ("exportDeformerWeightsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("exportDeformerWeightsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("exportDeformerWeightsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Export Weights Options");
+    setOptionBoxHelpTag("ExportDeformerWeights");
+    exportDeformerWeightsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performExportDeformerWeights(int $action)
+{
+    if ($action == 1) {
+        exportDeformerWeightsOptions();
+        return "";
+    }
+    performExportDeformerWeights_options(0);
+    string $deformers[] = performExportDeformerWeights_deformers();
+    string $cmd = performExportDeformerWeights_command($deformers);
+    if ($action == 0) {
+        if (!size($deformers))
+            error "Select an object with deformers, or name a deformer, to export its weights.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}

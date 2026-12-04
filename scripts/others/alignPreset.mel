@@ -1,0 +1,34 @@
+// alignPreset: aligns the two selected curves, or surfaces, with the settings given as arguments, whatever the Align
+// option box holds. $positionalType is alignCurve's -positionalContinuityType (1 move the first, 2 the second, 3 both;
+// 4 to 6 change the end instead) and $tangentType its -tangentContinuityType (1 the first, 2 the second).
+
+global proc alignPreset(int $history, int $replaceOriginal, int $attach, int $keepMultKnots, int $positionalType,
+    int $doTangent, int $tangentType, int $doCurvature, float $tangentScale1, float $tangentScale2,
+    float $curvatureScale1, float $curvatureScale2)
+{
+    string $cmd;
+    string $picked[] = `filterExpand -selectionMask 9 -selectionMask 11 -expand 1`;
+    if (size($picked) >= 2) {
+        $cmd = "alignCurve";
+    } else {
+        $picked = `filterExpand -selectionMask 10 -selectionMask 45 -expand 1`;
+        $cmd = "alignSurface";
+    }
+    string $objects[];
+    for ($p in $picked) {
+        string $parts[];
+        tokenize $p "." $parts;
+        if (stringArrayCount($parts[0], $objects) == 0)
+            $objects[size($objects)] = $parts[0];
+    }
+    if (size($objects) != 2)
+        error "Select two curves or two surfaces to align.";
+    evalEcho ($cmd + " -constructionHistory " + $history + " -replaceOriginal " + $replaceOriginal
+        + " -attach " + $attach + " -keepMultipleKnots " + $keepMultKnots
+        + " -positionalContinuity 1 -positionalContinuityType " + $positionalType
+        + " -tangentContinuity " + $doTangent + " -tangentContinuityType " + $tangentType
+        + " -curvatureContinuity " + $doCurvature
+        + " -tangentScale1 " + $tangentScale1 + " -tangentScale2 " + $tangentScale2
+        + " -curvatureScale1 " + $curvatureScale1 + " -curvatureScale2 " + $curvatureScale2
+        + " " + stringArrayToString($objects, " "));
+}

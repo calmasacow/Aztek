@@ -1,0 +1,103 @@
+// performPolyWedgeFace: Edit Mesh > Wedge. polyWedgeFace turns the selected faces round a selected edge that borders
+// them, through the option box's angle, in that many divisions. The settings are kept in optionVars.
+
+proc performPolyWedgeFace_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Edit Mesh.Wedge"
+        -fv polyWedgeFaceAngle 90.0
+        -iv polyWedgeFaceDivisions 4;
+}
+
+proc string performPolyWedgeFace_command()
+{
+    performPolyWedgeFace_options(0);
+    return "polyWedgeFace -wedgeAngle " + `optionVar -query polyWedgeFaceAngle`
+        + " -divisions " + `optionVar -query polyWedgeFaceDivisions` + " -constructionHistory 1";
+}
+
+// Wedges each mesh's selected faces round its selected edge. Returns the history nodes made.
+proc string[] performPolyWedgeFace_run(string $cmd)
+{
+    string $faces[] = `filterExpand -selectionMask 34 -expand 1`;
+    string $edges[] = `filterExpand -selectionMask 32 -expand 1`;
+    if (!size($faces) || !size($edges))
+        error "Select faces and one edge on their border to wedge round.";
+    string $made[];
+    string $done[];
+    for ($e in $edges) {
+        string $object = `match "^[^.]*" $e`;
+        if (stringArrayContains($object, $done))
+            continue;
+        string $own[];
+        clear $own;
+        for ($f in $faces) {
+            if (`match "^[^.]*" $f` == $object)
+                $own[size($own)] = $f;
+        }
+        if (!size($own))
+            continue;
+        $done[size($done)] = $object;
+        string $bracket = match("\\[[0-9]+\\]", $e);
+        string $index = match("[0-9]+", $bracket);
+        string $run = $cmd + " -edge " + $index + " " + stringArrayToString($own, " ");
+        string $nodes[] = `evalEcho $run`;
+        appendStringArray($made, $nodes, size($nodes));
+    }
+    if (!size($done))
+        error "The selected edge has to be on the same mesh as the selected faces.";
+    return $made;
+}
+
+global proc performPolyWedgeFaceSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyWedgeFace_options($forceFactorySettings);
+    setParent $parent;
+    floatSliderGrp -edit -value `optionVar -query polyWedgeFaceAngle` polyWedgeFaceAngle;
+    intSliderGrp -edit -value `optionVar -query polyWedgeFaceDivisions` polyWedgeFaceDivisions;
+}
+
+global proc performPolyWedgeFaceCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -floatValue polyWedgeFaceAngle `floatSliderGrp -query -value polyWedgeFaceAngle`;
+    optionVar -intValue polyWedgeFaceDivisions `intSliderGrp -query -value polyWedgeFaceDivisions`;
+    if ($doIt) {
+        performPolyWedgeFace 0;
+        addToRecentCommandQueue "performPolyWedgeFace 0" "Wedge";
+    }
+}
+
+proc performPolyWedgeFace_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyWedgeFaceOptions`;
+    floatSliderGrp -label "Arc angle:" -field true -minValue 0 -maxValue 180 -fieldMinValue -360 -fieldMaxValue 360 polyWedgeFaceAngle;
+    intSliderGrp -label "Divisions:" -field true -minValue 1 -maxValue 50 -fieldMinValue 1 -fieldMaxValue 1000 polyWedgeFaceDivisions;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Wedge" -command ("performPolyWedgeFaceCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyWedgeFaceCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyWedgeFaceSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Wedge Options");
+    setOptionBoxHelpTag("WedgeFace");
+    performPolyWedgeFaceSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 wedges the selection and returns the command, 1 opens the option box, 2 only returns the command.
+global proc string performPolyWedgeFace(int $option)
+{
+    if ($option == 1) {
+        performPolyWedgeFace_optionBox();
+        return "";
+    }
+    string $cmd = performPolyWedgeFace_command();
+    if ($option == 0)
+        performPolyWedgeFace_run($cmd);
+    return $cmd;
+}

@@ -1241,6 +1241,15 @@ MGlobal::MMayaState MGlobal::mayaState(MStatus* st) {
 }
 int MGlobal::apiVersion() { return MAYA_API_VERSION; }
 MString MGlobal::mayaVersion() { return MString("2024"); }
+MString MGlobal::getAbsolutePathToResources() {
+    return MString(query("app.resourcesDir", Json::object()).str());
+}
+bool MGlobal::isDefaultLanguage() {
+    return getUILanguage() == "en_US";
+}
+MString MGlobal::getUILanguage() {
+    return MString(command("about", Json::array(), Json::object().set("uiLanguage", true)).str());
+}
 MString MGlobal::mayaName() { return MString("Aztek"); }
 MString MGlobal::defaultErrorLogPathName(MStatus* st) { ok(st); return MString(); }
 static Json optionVar(const MString& name, bool* exists) {

@@ -1,0 +1,127 @@
+// performCreateSubcharacter: Key > Create Subcharacter Set. Makes a character set of the selected objects' channels as
+// Create Character Set does, puts it under the current character set and makes it the current one. The settings are
+// kept in optionVars.
+
+proc performCreateSubcharacter_options(int $force)
+{
+    optionVar -init $force -category "Animation.Key.Create Subcharacter Set"
+        -sv createSubCharacterName "subCharacter1"
+        -iv createSubCharacterAttributes 1
+        -iv createSubCharacterExcludeTranslate 0
+        -iv createSubCharacterExcludeRotate 0
+        -iv createSubCharacterExcludeScale 0
+        -iv createSubCharacterExcludeVisibility 1;
+}
+
+proc string performCreateSubcharacter_command()
+{
+    performCreateSubcharacter_options(0);
+    string $cmd = "character -name \"" + `optionVar -query createSubCharacterName` + "\"";
+    if (`optionVar -query createSubCharacterAttributes` == 3) {
+        if (`optionVar -query createSubCharacterExcludeTranslate`)
+            $cmd += " -excludeTranslate";
+        if (`optionVar -query createSubCharacterExcludeRotate`)
+            $cmd += " -excludeRotate";
+        if (`optionVar -query createSubCharacterExcludeScale`)
+            $cmd += " -excludeScale";
+        if (`optionVar -query createSubCharacterExcludeVisibility`)
+            $cmd += " -excludeVisibility";
+    }
+    return $cmd;
+}
+
+global proc subcharAllKeyableOnCB()
+{
+    checkBoxGrp -edit -enable 1 createSubCharacterExclude;
+}
+
+global proc subcharAllKeyableOffCB()
+{
+    checkBoxGrp -edit -enable 0 createSubCharacterExclude;
+}
+
+global proc updateSubCharWidgetsCB()
+{
+    if (`radioButtonGrp -query -select createSubCharacterAttributesGrp` == 3)
+        subcharAllKeyableOnCB();
+    else
+        subcharAllKeyableOffCB();
+}
+
+global proc createSubCharacterSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateSubcharacter_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query createSubCharacterName` createSubCharacterNameField;
+    radioButtonGrp -edit -select `optionVar -query createSubCharacterAttributes` createSubCharacterAttributesGrp;
+    checkBoxGrp -edit
+        -value1 `optionVar -query createSubCharacterExcludeTranslate`
+        -value2 `optionVar -query createSubCharacterExcludeRotate`
+        -value3 `optionVar -query createSubCharacterExcludeScale`
+        -value4 `optionVar -query createSubCharacterExcludeVisibility`
+        createSubCharacterExclude;
+    updateSubCharWidgetsCB();
+}
+
+global proc createSubCharacterCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue createSubCharacterName `textFieldGrp -query -text createSubCharacterNameField`;
+    optionVar -intValue createSubCharacterAttributes `radioButtonGrp -query -select createSubCharacterAttributesGrp`;
+    optionVar -intValue createSubCharacterExcludeTranslate `checkBoxGrp -query -value1 createSubCharacterExclude`;
+    optionVar -intValue createSubCharacterExcludeRotate `checkBoxGrp -query -value2 createSubCharacterExclude`;
+    optionVar -intValue createSubCharacterExcludeScale `checkBoxGrp -query -value3 createSubCharacterExclude`;
+    optionVar -intValue createSubCharacterExcludeVisibility `checkBoxGrp -query -value4 createSubCharacterExclude`;
+    if ($doIt) {
+        performCreateSubcharacter 0;
+        addToRecentCommandQueue "performCreateSubcharacter 0" "Create Subcharacter Set";
+    }
+}
+
+global proc createSubCharacterOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true createSubCharacterOptionsLayout`;
+    textFieldGrp -label "Name:" createSubCharacterNameField;
+    radioButtonGrp -label "Attributes:" -numberOfRadioButtons 3
+        -labelArray3 "All keyable" "From Channel Box" "All keyable except"
+        -changeCommand "updateSubCharWidgetsCB" createSubCharacterAttributesGrp;
+    checkBoxGrp -label "" -numberOfCheckBoxes 4 -labelArray4 "Translate" "Rotate" "Scale" "Visibility" createSubCharacterExclude;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create Subcharacter Set" -command ("createSubCharacterCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("createSubCharacterCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createSubCharacterSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Create Subcharacter Set Options");
+    setOptionBoxHelpTag("CreateSubCharacter");
+    createSubCharacterSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 makes the subcharacter set under the current character set, 1 opens the option box.
+global proc performCreateSubcharacter(int $action)
+{
+    if ($action == 1) {
+        createSubCharacterOptions();
+        return;
+    }
+    string $current[] = `currentCharacters -query`;
+    if (!size($current))
+        error "Set a current character set to put the subcharacter set under.";
+    string $members[];
+    if (`optionVar -query createSubCharacterAttributes` == 2)
+        $members = selectedChannelBoxPlugs();
+    else
+        $members = `ls -selection -long -objectsOnly`;
+    if (!size($members))
+        error "Select the objects or channels for the subcharacter set.";
+    string $run = performCreateSubcharacter_command() + " " + stringArrayToString($members, " ");
+    string $made = `evalEcho $run`;
+    evalEcho ("character -forceElement " + $current[0] + " " + $made);
+    currentCharacters $made;
+}

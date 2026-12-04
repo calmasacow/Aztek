@@ -1,0 +1,44 @@
+// doDuplicateClipArgList: Trax's Duplicate Clip from its settings (performDuplicateClip builds the call). $args
+// (version 2): [0] 1 puts the copy on the schedule as well as in the library, 0 only in the library; [1] the time
+// warp choice and [2] duplicate input connections, which Aztek's clips have neither of; [3] the clip to copy. The copy
+// has a source of its own. Returns the new clip (or, kept in the library only, its source clip).
+
+global proc string doDuplicateClipArgList(string $version, string $args[])
+{
+    string $clip = size($args) > 3 ? $args[3] : "";
+    if ($clip == "") {
+        warning "Name the clip to duplicate.";
+        return "";
+    }
+    int $schedule = size($args) > 0 ? (int)$args[0] : 1;
+    // The source clips before, to find the copy's among them after.
+    string $before[];
+    for ($c in `ls -type character`) {
+        string $s[] = `clip -query -allSourceClips $c`;
+        appendStringArray($before, $s, size($s));
+    }
+    string $made[] = `clip -duplicate -name $clip`;
+    if (!size($made))
+        return "";
+    if ($schedule)
+        return $made[0];
+    // Kept in the library only: the copy comes off the schedule, its source stays.
+    for ($sched in `ls -type clipScheduler`) {
+        string $lines[] = `clipSchedule -query $sched`;
+        for ($line in $lines) {
+            string $fields[];
+            tokenize $line "," $fields;
+            if (size($fields) && $fields[0] == $made[0]) {
+                clipSchedule -edit -name $made[0] -remove $sched;
+                for ($c in `ls -type character`) {
+                    for ($s in `clip -query -allSourceClips $c`) {
+                        if (!stringArrayContains($s, $before))
+                            return $s;
+                    }
+                }
+                return "";
+            }
+        }
+    }
+    return $made[0];
+}

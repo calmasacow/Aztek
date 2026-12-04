@@ -1,0 +1,14 @@
+// threePointArcToolScript: the Create > Curve Tools > Three Point Arc tool: three clicks place an arc through them.
+// Makes the tool's context, threePointArcContext, the first time and enters it; $setToTool 3 also opens the tool's
+// settings. Gives back the context's name.
+
+global proc string threePointArcToolScript(int $setToTool)
+{
+    string $context = "threePointArcContext";
+    if (!`threePointArcCtx -exists $context`)
+        threePointArcCtx $context;
+    setToolTo $context;
+    if ($setToTool == 3)
+        toolPropertyWindow;
+    return $context;
+}

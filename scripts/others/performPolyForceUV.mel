@@ -1,0 +1,8 @@
+// performPolyForceUV: Normalize, Flip, Create UVs Based on Camera and Unitize, by name ($function: normalize, flip,
+// camera or unitize), on the selection. $action: 0 runs it, 1 opens its option box, 2 returns its command.
+// performPolyForceUVArgList does the work.
+
+global proc string performPolyForceUV(string $function, int $action)
+{
+    return performPolyForceUVArgList("1", {("" + $action), $function, "ls -selection", "0"}, "");
+}

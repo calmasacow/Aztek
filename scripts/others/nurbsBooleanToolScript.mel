@@ -71,10 +71,6 @@ global proc string nurbsBooleanToolScript(int $action, int $which)
         return "";
     }
 
-    if (!`exists performBoolean`) {
-        warning "NURBS booleans aren't available: performBoolean is missing.";
-        return "";
-    }
     // performBoolean's third argument is the selection to work on; two blanks stand for "use the selection".
     string $result = `eval ("performBoolean " + $action + " " + $which + " {\" \", \" \"} \"" + $ctx + "\"")`;
     return $result;

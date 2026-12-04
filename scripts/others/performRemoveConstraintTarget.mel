@@ -1,0 +1,138 @@
+// performRemoveConstraintTarget: Constrain > Remove Target: takes the selected targets off the constraints of the
+// object selected last, for the constraint types its option box ticks (all of them by default), kept in optionVars.
+// Removing a constraint's last target deletes it. $action is 0 to remove and return the commands, 1 for the option
+// box, 2 to only return them; the commands are joined by "; ".
+
+proc string[] performRemoveConstraintTarget_types()
+{
+    return {"pointConstraint", "aimConstraint", "orientConstraint", "scaleConstraint", "parentConstraint",
+        "geometryConstraint", "normalConstraint", "tangentConstraint", "poleVectorConstraint"};
+}
+
+proc string[] performRemoveConstraintTarget_labels()
+{
+    return {"Point", "Aim", "Orient", "Scale", "Parent", "Geometry", "Normal", "Tangent", "Pole vector"};
+}
+
+proc performRemoveConstraintTarget_options(int $force)
+{
+    optionVar -init $force -category "Animation.Constrain.Remove Target" -iv removeTargetAll 1;
+    for ($t in performRemoveConstraintTarget_types())
+        optionVar -init $force -category "Animation.Constrain.Remove Target" -iv ("removeTarget_" + $t) 1;
+}
+
+// The constraint types ticked, all of them when "All" is.
+proc string[] performRemoveConstraintTarget_chosen()
+{
+    performRemoveConstraintTarget_options(0);
+    string $chosen[];
+    int $all = `optionVar -query removeTargetAll`;
+    for ($t in performRemoveConstraintTarget_types())
+        if ($all || `optionVar -query ("removeTarget_" + $t)`)
+            $chosen[size($chosen)] = $t;
+    return $chosen;
+}
+
+// "All" ticked ($state 1) greys out the single types; unticked, they can be picked.
+global proc dimAllConstraintsCallback(string $parent, int $state)
+{
+    setParent $parent;
+    string $types[] = performRemoveConstraintTarget_types();
+    for ($i = 0; $i < size($types); $i++)
+        checkBoxGrp -edit -enable (!$state) ("removeTargetType" + $i);
+}
+
+global proc removeTargetSetup(string $parent, int $forceFactorySettings)
+{
+    performRemoveConstraintTarget_options($forceFactorySettings);
+    setParent $parent;
+    int $all = `optionVar -query removeTargetAll`;
+    checkBoxGrp -edit -value1 $all removeTargetAllControl;
+    string $types[] = performRemoveConstraintTarget_types();
+    for ($i = 0; $i < size($types); $i++)
+        checkBoxGrp -edit -value1 `optionVar -query ("removeTarget_" + $types[$i])` ("removeTargetType" + $i);
+    dimAllConstraintsCallback($parent, $all);
+}
+
+// Keeps what the option box shows, and removes the targets when $doIt.
+global proc removeTargetCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue removeTargetAll `checkBoxGrp -query -value1 removeTargetAllControl`;
+    string $types[] = performRemoveConstraintTarget_types();
+    for ($i = 0; $i < size($types); $i++)
+        optionVar -intValue ("removeTarget_" + $types[$i]) `checkBoxGrp -query -value1 ("removeTargetType" + $i)`;
+    if ($doIt) {
+        performRemoveConstraintTarget 0;
+        addToRecentCommandQueue "performRemoveConstraintTarget 0" "RemoveConstraintTarget";
+    }
+}
+
+proc performRemoveConstraintTarget_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true removeTargetOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Constraint type:" -label1 "All"
+        -changeCommand ("dimAllConstraintsCallback " + $parent + " `checkBoxGrp -query -value1 removeTargetAllControl`")
+        removeTargetAllControl;
+    string $labels[] = performRemoveConstraintTarget_labels();
+    for ($i = 0; $i < size($labels); $i++)
+        checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 $labels[$i] ("removeTargetType" + $i);
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Remove" -command ("removeTargetCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("removeTargetCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("removeTargetSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Remove Target Options");
+    setOptionBoxHelpTag("RemoveConstraintTarget");
+    removeTargetSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performRemoveConstraintTarget(int $action)
+{
+    if ($action == 1) {
+        performRemoveConstraintTarget_optionBox();
+        return "";
+    }
+    string $chosen[] = performRemoveConstraintTarget_chosen();
+    string $cmds[];
+    for ($t in $chosen)
+        $cmds[size($cmds)] = $t + " -edit -remove";
+    if ($action != 0)
+        return stringArrayToString($cmds, "; ");
+
+    string $sel[] = `ls -selection -objectsOnly`;
+    if (size($sel) < 2)
+        error "Select the targets to remove, then the constrained object.";
+    string $object = $sel[size($sel) - 1];
+    string $targets[] = $sel;
+    stringArrayRemoveAtIndex(size($targets) - 1, $targets);
+    string $ran[];
+    for ($t in $chosen) {
+        for ($c in `listRelatives -children -type $t -path $object`) {
+            string $have[] = eval($t + " -query -targetList " + $c);
+            string $haveLong[] = `ls -long $have`;
+            string $take[];
+            clear $take;
+            for ($target in $targets) {
+                string $long[] = `ls -long $target`;
+                if (size($long) && stringArrayContains($long[0], $haveLong))
+                    $take[size($take)] = $target;
+            }
+            if (!size($take))
+                continue;
+            string $cmd = $t + " -edit -remove " + stringArrayToString($take, " ") + " " + $object;
+            evalEcho $cmd;
+            $ran[size($ran)] = $cmd;
+        }
+    }
+    if (!size($ran))
+        warning "None of the selected targets drive a constraint of the chosen types on the object selected last.";
+    return stringArrayToString($ran, "; ");
+}

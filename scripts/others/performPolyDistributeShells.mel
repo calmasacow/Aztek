@@ -1,0 +1,82 @@
+// performPolyDistributeShells: UV > Distribute: texDistributeShells spaces the selected UV shells along U or V, in the
+// order they lie, a padding apart, as its option box keeps them in optionVars. $action is 0 to distribute and return
+// the command, 1 for the option box, 2 to only return the command.
+
+proc performPolyDistributeShells_options(int $force)
+{
+    optionVar -init $force -category "UV.Distribute"
+        -iv distributeShellsDirection 1
+        -fv distributeShellsPadding 0.0;
+}
+
+proc string performPolyDistributeShells_command()
+{
+    performPolyDistributeShells_options(0);
+    return "texDistributeShells -direction " + (`optionVar -query distributeShellsDirection` == 2 ? "v" : "u")
+        + " -spacing " + `optionVar -query distributeShellsPadding`;
+}
+
+// Keeps the padding as soon as its field changes, so the next Distribute uses it.
+global proc updateShellPadding()
+{
+    if (`floatSliderGrp -exists distributeShellsPaddingControl`)
+        optionVar -floatValue distributeShellsPadding `floatSliderGrp -query -value distributeShellsPaddingControl`;
+}
+
+global proc DistributeShellsSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyDistributeShells_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query distributeShellsDirection` distributeShellsDirectionControl;
+    floatSliderGrp -edit -value `optionVar -query distributeShellsPadding` distributeShellsPaddingControl;
+}
+
+// Keeps what the option box shows, and distributes when $doIt.
+global proc DistributeShellsCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue distributeShellsDirection `radioButtonGrp -query -select distributeShellsDirectionControl`;
+    updateShellPadding();
+    if ($doIt) {
+        performPolyDistributeShells 0;
+        addToRecentCommandQueue "performPolyDistributeShells 0" "DistributeShells";
+    }
+}
+
+proc performPolyDistributeShells_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true distributeShellsOptions`;
+    radioButtonGrp -label "Direction:" -numberOfRadioButtons 2 -labelArray2 "U" "V" distributeShellsDirectionControl;
+    floatSliderGrp -label "Padding:" -field true -minValue 0 -maxValue 0.1 -fieldMaxValue 1
+        -changeCommand "updateShellPadding" distributeShellsPaddingControl;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Distribute" -command ("DistributeShellsCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("DistributeShellsCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("DistributeShellsSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Distribute Shells Options");
+    setOptionBoxHelpTag("DistributeShells");
+    DistributeShellsSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performPolyDistributeShells(int $action)
+{
+    if ($action == 1) {
+        performPolyDistributeShells_optionBox();
+        return "";
+    }
+    string $cmd = performPolyDistributeShells_command();
+    if ($action == 0) {
+        if (!size(`ls -selection`))
+            error "Select the UV shells, faces or meshes to distribute.";
+        evalEcho $cmd;
+    }
+    return $cmd;
+}

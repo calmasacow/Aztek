@@ -1,0 +1,471 @@
+// projectWindow: the Project Window, where a project is made or its file rules are edited. It shows the project's
+// name and folder, the file rules and their folders, the secondary project locations and the translator data folder.
+// The callbacks read and write the project through the workspace command; the window's own state is kept in globals
+// and optionVars so a callback can run without reading the controls it came from.
+
+global string $gProjectWindowName = "projectWindow";
+global string $gProjectNameField = "npProjectNameField";
+global string $gProjectLocationField = "npProjectLocationField";
+global string $gProjectRulesParent = "npProjectRulesParent";
+global string $gProjectRulesColumn = "npProjectRulesColumn";
+global string $gProjectSecondaryField = "npSecondaryLocationField";
+global string $gProjectTranslatorField = "npTranslatorDataField";
+global string $gProjectRuleNames[];
+global string $gProjectRuleFields[];
+global string $gProjectCustomRules[];
+global int $gProjectEditMode = 0;
+global string $gProjectLastRulesRoot = "";
+
+proc int np_has(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc string np_parentDir(string $path)
+{
+    string $dir = $path;
+    while (size($dir) > 1 && substring($dir, size($dir), size($dir)) == "/")
+        $dir = substring($dir, 1, size($dir) - 1);
+    int $i = size($dir);
+    while ($i > 0 && substring($dir, $i, $i) != "/")
+        $i--;
+    if ($i <= 1)
+        return ".";
+    return substring($dir, 1, $i - 1);
+}
+
+proc string np_join(string $folder, string $name)
+{
+    if ($folder == "")
+        return $name;
+    if (substring($folder, size($folder), size($folder)) == "/")
+        return $folder + $name;
+    return $folder + "/" + $name;
+}
+
+proc np_defaultFileRules()
+{
+    global string $gProjectRuleNames[];
+    $gProjectRuleNames = {"scenes", "images", "sourceImages", "data", "particles", "cache", "scripts",
+        "sound", "movies", "masks", "depth", "iprImages", "renderData", "textures", "3dPaintTextures",
+        "alembic", "audio", "diskCache", "nCloth", "paintEffects"};
+}
+
+proc string np_projectRoot()
+{
+    string $root = "";
+    catchQuiet($root = `workspace -query -rootDirectory`);
+    while (size($root) > 1 && substring($root, size($root), size($root)) == "/")
+        $root = substring($root, 1, size($root) - 1);
+    return $root;
+}
+
+proc string np_ruleValue(string $name)
+{
+    global int $gProjectEditMode;
+    string $value = "";
+    if ($gProjectEditMode)
+        catchQuiet($value = `workspace -fileRuleEntry $name`);
+    if ($value == "")
+        $value = $name;
+    return $value;
+}
+
+proc string[] np_ruleNames()
+{
+    global string $gProjectRuleNames[];
+    global int $gProjectEditMode;
+    if ($gProjectEditMode) {
+        string $names[];
+        catchQuiet($names = `workspace -query -fileRuleList`);
+        if (size($names) == 0)
+            np_defaultFileRules();
+        else
+            $gProjectRuleNames = $names;
+    }
+    return $gProjectRuleNames;
+}
+
+proc np_rebuildRuleFields()
+{
+    global string $gProjectRulesParent;
+    global string $gProjectRulesColumn;
+    global string $gProjectRuleNames[];
+    global string $gProjectRuleFields[];
+    if (!np_has($gProjectRulesColumn))
+        return;
+    deleteUI $gProjectRulesColumn;
+    setParent $gProjectRulesParent;
+    columnLayout -adjustableColumn true $gProjectRulesColumn;
+    clear $gProjectRuleFields;
+    int $count = size($gProjectRuleNames);
+    for ($i = 0; $i < $count; $i++) {
+        string $name = $gProjectRuleNames[$i];
+        string $field = "npFileRuleField" + $i;
+        textFieldGrp -label $name -text (np_ruleValue($name)) $field;
+        $gProjectRuleFields[size($gProjectRuleFields)] = $field;
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The helpers the page asks about.
+
+global proc string np_getProjectNameControl()
+{
+    global string $gProjectNameField;
+    return $gProjectNameField;
+}
+
+global proc string np_getProjectLocationControl()
+{
+    global string $gProjectLocationField;
+    return $gProjectLocationField;
+}
+
+global proc int np_isEditModeForProjectWindow()
+{
+    global int $gProjectEditMode;
+    return $gProjectEditMode;
+}
+
+global proc int np_validateFileRuleAndVariableName(string $name)
+{
+    if ($name == "")
+        return 0;
+    if (`gmatch $name "* *"` || `gmatch $name "*/*"` || `gmatch $name "*\\*"`)
+        return 0;
+    if (substring($name, 1, 1) == "." || substring($name, 1, 1) == "-")
+        return 0;
+    return 1;
+}
+
+global proc int np_checkIfFileRuleEntryExist(string $fileRuleName)
+{
+    global string $gProjectRuleNames[];
+    if ($fileRuleName == "")
+        return 0;
+    for ($name in $gProjectRuleNames)
+        if ($name == $fileRuleName)
+            return 1;
+    string $value = "";
+    catchQuiet($value = `workspace -fileRuleEntry $fileRuleName`);
+    return ($value != "");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// File rules.
+
+global proc np_addNewFileRuleEntry(string $fileRuleName)
+{
+    global string $gProjectRuleNames[];
+    global string $gProjectCustomRules[];
+    if (!np_validateFileRuleAndVariableName($fileRuleName))
+        return;
+    if (np_checkIfFileRuleEntryExist($fileRuleName))
+        return;
+    $gProjectRuleNames[size($gProjectRuleNames)] = $fileRuleName;
+    $gProjectCustomRules[size($gProjectCustomRules)] = $fileRuleName;
+    np_rebuildRuleFields();
+}
+
+global proc np_addNewFileRule()
+{
+    global string $gProjectCustomRules[];
+    int $n = 1;
+    string $name = "customFileRule" + $n;
+    while (np_checkIfFileRuleEntryExist($name)) {
+        $n++;
+        $name = "customFileRule" + $n;
+    }
+    np_addNewFileRuleEntry($name);
+}
+
+global proc np_removeFileRuleEntry(string $fileRuleName)
+{
+    global string $gProjectRuleNames[];
+    if ($fileRuleName == "")
+        return;
+    catchQuiet(`workspace -removeFileRuleEntry $fileRuleName`);
+    string $kept[];
+    for ($name in $gProjectRuleNames)
+        if ($name != $fileRuleName)
+            $kept[size($kept)] = $name;
+    $gProjectRuleNames = $kept;
+    np_rebuildRuleFields();
+}
+
+global proc np_removeCustomFileRule(string $fileRuleName)
+{
+    global string $gProjectCustomRules[];
+    int $custom = 0;
+    for ($name in $gProjectCustomRules)
+        if ($name == $fileRuleName)
+            $custom = 1;
+    if (!$custom)
+        return;
+    np_removeFileRuleEntry($fileRuleName);
+}
+
+global proc np_blankAllFileRulesTextFields()
+{
+    global string $gProjectRuleFields[];
+    for ($field in $gProjectRuleFields)
+        if (np_has($field))
+            textFieldGrp -edit -text "" $field;
+}
+
+global proc np_resetAllFileRulesTextFields()
+{
+    global string $gProjectRuleNames[];
+    np_ruleNames();
+    np_rebuildRuleFields();
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Browsers.
+
+proc np_browseFolder(string $control, string $caption)
+{
+    if (!np_has($control))
+        return;
+    string $folder = "";
+    if (`exists fileDialog2`)
+        catchQuiet($folder = `fileDialog2 -fileMode 2 -caption $caption`);
+    if ($folder != "")
+        textFieldGrp -edit -text $folder $control;
+}
+
+global proc np_fileBrowserForWorkspaceLocation(string $controlName)
+{
+    global string $gProjectLocationField;
+    string $control = ($controlName == "" ? $gProjectLocationField : $controlName);
+    np_browseFolder($control, "Set Project");
+}
+
+global proc np_fileBrowserForFileRulesLocation(string $controlName)
+{
+    np_browseFolder($controlName, "Set File Rule Location");
+}
+
+global proc np_fileBrowserForTranslatorData(string $controlName)
+{
+    np_browseFolder($controlName, "Set Translator Data Location");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Secondary project locations and translator data.
+
+global proc np_editCallbackForSecondaryProjectLocations()
+{
+    global string $gProjectSecondaryField;
+    int $on = 0;
+    if (np_has("npSecondaryLocationsCheck"))
+        $on = `checkBox -query -value npSecondaryLocationsCheck`;
+    if (np_has($gProjectSecondaryField))
+        control -edit -enable ($on != 0) $gProjectSecondaryField;
+    optionVar -intValue "npSecondaryProjectLocations" $on;
+}
+
+global proc np_editCallbackForTranslatorDataLocations()
+{
+    global string $gProjectTranslatorField;
+    int $on = 0;
+    if (np_has("npTranslatorDataCheck"))
+        $on = `checkBox -query -value npTranslatorDataCheck`;
+    if (np_has($gProjectTranslatorField))
+        control -edit -enable ($on != 0) $gProjectTranslatorField;
+    optionVar -intValue "npTranslatorDataLocations" $on;
+}
+
+global proc np_useDefaultForSecondaryProjectLocations()
+{
+    global string $gProjectSecondaryField;
+    if (np_has($gProjectSecondaryField))
+        textFieldGrp -edit -text (np_join(np_parentDir(np_projectRoot()), "assets")) $gProjectSecondaryField;
+}
+
+global proc np_useDefaultForTranslatorDataLocations()
+{
+    global string $gProjectTranslatorField;
+    if (np_has($gProjectTranslatorField))
+        textFieldGrp -edit -text (np_join(np_projectRoot(), "data")) $gProjectTranslatorField;
+}
+
+global proc np_updateTranslatorDataLocations()
+{
+    global string $gProjectTranslatorField;
+    string $value = "";
+    catchQuiet($value = `workspace -variableEntry translatorData`);
+    if ($value == "")
+        catchQuiet($value = `workspace -variableEntry translatorDataLocation`);
+    if ($value == "")
+        $value = np_join(np_projectRoot(), "data");
+    if (np_has($gProjectTranslatorField))
+        textFieldGrp -edit -text $value $gProjectTranslatorField;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Creating and editing the project.
+
+proc np_applyRules(string $root)
+{
+    global string $gProjectRuleNames[];
+    global string $gProjectRuleFields[];
+    int $count = size($gProjectRuleNames);
+    for ($i = 0; $i < $count; $i++) {
+        string $name = $gProjectRuleNames[$i];
+        string $value = $name;
+        if ($i < size($gProjectRuleFields) && np_has($gProjectRuleFields[$i]))
+            $value = `textFieldGrp -query -text $gProjectRuleFields[$i]`;
+        if ($value == "")
+            $value = $name;
+        catchQuiet(`sysFile -makeDir (np_join($root, $value))`);
+        catchQuiet(`workspace -fileRule $name $value`);
+    }
+    catchQuiet(`workspace -saveWorkspace`);
+}
+
+global proc np_createNewProjectCallback()
+{
+    global string $gProjectNameField;
+    global string $gProjectLocationField;
+    global int $gProjectEditMode;
+    string $name = "";
+    string $folder = "";
+    if (np_has($gProjectNameField))
+        $name = `textFieldGrp -query -text $gProjectNameField`;
+    if (np_has($gProjectLocationField))
+        $folder = `textFieldGrp -query -text $gProjectLocationField`;
+    if ($name == "" || $folder == "") {
+        warning "A project needs a name and a location.";
+        return;
+    }
+    if (!np_validateFileRuleAndVariableName($name)) {
+        warning ("Not a project name: " + $name);
+        return;
+    }
+    string $root = np_join($folder, $name);
+    if (!`sysFile -makeDir $root`) {
+        warning ("Could not make the project folder: " + $root);
+        return;
+    }
+    catchQuiet(`workspace -openWorkspace $root`);
+    np_applyRules($root);
+}
+
+global proc np_editCurrentProjectCallback()
+{
+    string $root = np_projectRoot();
+    if ($root == "") {
+        warning "There is no project to edit.";
+        return;
+    }
+    np_applyRules($root);
+}
+
+global proc np_newButtonCallback()
+{
+    np_callbackForView(0);
+}
+
+global proc np_callbackForView(int $mode)
+{
+    global string $gProjectNameField;
+    global string $gProjectLocationField;
+    global string $gProjectRuleNames[];
+    global string $gProjectCustomRules[];
+    global int $gProjectEditMode;
+    $gProjectEditMode = $mode;
+    clear $gProjectCustomRules;
+    string $root = np_projectRoot();
+    if ($mode) {
+        string $short = "";
+        catchQuiet($short = `workspace -query -shortName`);
+        if ($short == "")
+            $short = basenameEx($root);
+        if (np_has($gProjectNameField))
+            textFieldGrp -edit -text $short $gProjectNameField;
+        if (np_has($gProjectLocationField))
+            textFieldGrp -edit -text (np_parentDir($root)) $gProjectLocationField;
+        if (np_has("npModeLabel"))
+            text -edit -label "Edit Project" npModeLabel;
+    } else {
+        if (np_has($gProjectNameField))
+            textFieldGrp -edit -text "" $gProjectNameField;
+        if (np_has($gProjectLocationField))
+            textFieldGrp -edit -text (np_parentDir($root)) $gProjectLocationField;
+        if (np_has("npModeLabel"))
+            text -edit -label "New Project" npModeLabel;
+        np_defaultFileRules();
+    }
+    np_resetAllFileRulesTextFields();
+    np_updateTranslatorDataLocations();
+    np_editCallbackForSecondaryProjectLocations();
+    np_editCallbackForTranslatorDataLocations();
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The window.
+
+global proc projectWindow()
+{
+    global string $gProjectWindowName;
+    global string $gProjectNameField;
+    global string $gProjectLocationField;
+    global string $gProjectRulesParent;
+    global string $gProjectRulesColumn;
+    global string $gProjectSecondaryField;
+    global string $gProjectTranslatorField;
+    if (`window -exists $gProjectWindowName`)
+        deleteUI $gProjectWindowName;
+    window -title "Project Window" -widthHeight 560 560 $gProjectWindowName;
+    columnLayout -adjustableColumn true;
+    text -label "New Project" npModeLabel;
+    textFieldGrp -label "Project Name" -text "" $gProjectNameField;
+    rowLayout -numberOfColumns 3;
+    text -label "Location";
+    textFieldGrp -text "" $gProjectLocationField;
+    button -label "Browse..." -command "np_fileBrowserForWorkspaceLocation \"\"";
+    setParent ..;
+    separator;
+    text -label "File Rules";
+    columnLayout -adjustableColumn true $gProjectRulesParent;
+    columnLayout -adjustableColumn true $gProjectRulesColumn;
+    setParent ..;
+    rowLayout -numberOfColumns 3;
+    button -label "Add File Rule" -command "np_addNewFileRule";
+    button -label "Reset Locations" -command "np_resetAllFileRulesTextFields";
+    button -label "Blank Locations" -command "np_blankAllFileRulesTextFields";
+    setParent ..;
+    separator;
+    text -label "Project Locations";
+    int $secondary = 0;
+    if (`optionVar -exists npSecondaryProjectLocations`)
+        $secondary = `optionVar -query npSecondaryProjectLocations`;
+    checkBox -label "Secondary Project Locations" -value $secondary -changeCommand "np_editCallbackForSecondaryProjectLocations" npSecondaryLocationsCheck;
+    rowLayout -numberOfColumns 3;
+    text -label "Location";
+    textFieldGrp -text "" $gProjectSecondaryField;
+    button -label "Browse..." -command "np_fileBrowserForFileRulesLocation \"npSecondaryLocationField\"";
+    setParent ..;
+    button -label "Use Defaults" -command "np_useDefaultForSecondaryProjectLocations";
+    int $translator = 0;
+    if (`optionVar -exists npTranslatorDataLocations`)
+        $translator = `optionVar -query npTranslatorDataLocations`;
+    checkBox -label "Translator Data Locations" -value $translator -changeCommand "np_editCallbackForTranslatorDataLocations" npTranslatorDataCheck;
+    rowLayout -numberOfColumns 3;
+    text -label "Location";
+    textFieldGrp -text "" $gProjectTranslatorField;
+    button -label "Browse..." -command "np_fileBrowserForTranslatorData \"npTranslatorDataField\"";
+    setParent ..;
+    button -label "Use Defaults" -command "np_useDefaultForTranslatorDataLocations";
+    separator;
+    rowLayout -numberOfColumns 4;
+    button -label "New" -command "np_newButtonCallback";
+    button -label "Create" -command "np_createNewProjectCallback";
+    button -label "Edit Current" -command "np_editCurrentProjectCallback";
+    button -label "Close" -command "deleteUI projectWindow";
+    setParent ..;
+    showWindow $gProjectWindowName;
+    np_callbackForView(0);
+}

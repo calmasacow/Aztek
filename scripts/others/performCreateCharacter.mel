@@ -1,0 +1,150 @@
+// performCreateCharacter: Key > Create Character Set. character makes a character set of the selected objects (or
+// them and everything below them), taking all their keyable channels, all but the kinds left out, or only the
+// channels selected in the Channel Box. The new set becomes the current character set. The settings are kept in
+// optionVars.
+
+proc performCreateCharacter_options(int $force)
+{
+    optionVar -init $force -category "Animation.Key.Create Character Set"
+        -sv createCharacterName "character1"
+        -iv createCharacterHierarchy 1
+        -iv createCharacterAttributes 1
+        -iv createCharacterExcludeTranslate 0
+        -iv createCharacterExcludeRotate 0
+        -iv createCharacterExcludeScale 0
+        -iv createCharacterExcludeVisibility 1;
+}
+
+// The objects the set is made of: those selected, and with "Below" every transform under them.
+proc string[] performCreateCharacter_objects(int $below)
+{
+    string $objects[] = `ls -selection -long -objectsOnly`;
+    if (!$below)
+        return $objects;
+    string $all[] = $objects;
+    for ($o in $objects) {
+        string $kids[] = `listRelatives -allDescendents -fullPath $o`;
+        for ($k in $kids) {
+            if (`objectType -isAType "transform" $k` && !stringArrayContains($k, $all))
+                $all[size($all)] = $k;
+        }
+    }
+    return $all;
+}
+
+proc string performCreateCharacter_command()
+{
+    performCreateCharacter_options(0);
+    string $cmd = "character -name \"" + `optionVar -query createCharacterName` + "\"";
+    if (`optionVar -query createCharacterAttributes` == 3) {
+        if (`optionVar -query createCharacterExcludeTranslate`)
+            $cmd += " -excludeTranslate";
+        if (`optionVar -query createCharacterExcludeRotate`)
+            $cmd += " -excludeRotate";
+        if (`optionVar -query createCharacterExcludeScale`)
+            $cmd += " -excludeScale";
+        if (`optionVar -query createCharacterExcludeVisibility`)
+            $cmd += " -excludeVisibility";
+    }
+    return $cmd;
+}
+
+// The exclusions only apply to "All keyable except".
+global proc charAllKeyableOnCB()
+{
+    checkBoxGrp -edit -enable 1 createCharacterExclude;
+}
+
+global proc charAllKeyableOffCB()
+{
+    checkBoxGrp -edit -enable 0 createCharacterExclude;
+}
+
+global proc updateCharWidgetsCB()
+{
+    if (`radioButtonGrp -query -select createCharacterAttributesGrp` == 3)
+        charAllKeyableOnCB();
+    else
+        charAllKeyableOffCB();
+}
+
+global proc createCharacterSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateCharacter_options($forceFactorySettings);
+    setParent $parent;
+    textFieldGrp -edit -text `optionVar -query createCharacterName` createCharacterNameField;
+    radioButtonGrp -edit -select `optionVar -query createCharacterHierarchy` createCharacterHierarchyGrp;
+    radioButtonGrp -edit -select `optionVar -query createCharacterAttributes` createCharacterAttributesGrp;
+    checkBoxGrp -edit
+        -value1 `optionVar -query createCharacterExcludeTranslate`
+        -value2 `optionVar -query createCharacterExcludeRotate`
+        -value3 `optionVar -query createCharacterExcludeScale`
+        -value4 `optionVar -query createCharacterExcludeVisibility`
+        createCharacterExclude;
+    updateCharWidgetsCB();
+}
+
+global proc createCharacterCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -stringValue createCharacterName `textFieldGrp -query -text createCharacterNameField`;
+    optionVar -intValue createCharacterHierarchy `radioButtonGrp -query -select createCharacterHierarchyGrp`;
+    optionVar -intValue createCharacterAttributes `radioButtonGrp -query -select createCharacterAttributesGrp`;
+    optionVar -intValue createCharacterExcludeTranslate `checkBoxGrp -query -value1 createCharacterExclude`;
+    optionVar -intValue createCharacterExcludeRotate `checkBoxGrp -query -value2 createCharacterExclude`;
+    optionVar -intValue createCharacterExcludeScale `checkBoxGrp -query -value3 createCharacterExclude`;
+    optionVar -intValue createCharacterExcludeVisibility `checkBoxGrp -query -value4 createCharacterExclude`;
+    if ($doIt) {
+        performCreateCharacter 0;
+        addToRecentCommandQueue "performCreateCharacter 0" "Create Character Set";
+    }
+}
+
+global proc createCharacterOptions()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true createCharacterOptionsLayout`;
+    textFieldGrp -label "Name:" createCharacterNameField;
+    radioButtonGrp -label "Hierarchy:" -numberOfRadioButtons 2 -labelArray2 "Selected" "Below" createCharacterHierarchyGrp;
+    radioButtonGrp -label "Attributes:" -numberOfRadioButtons 3
+        -labelArray3 "All keyable" "From Channel Box" "All keyable except"
+        -changeCommand "updateCharWidgetsCB" createCharacterAttributesGrp;
+    checkBoxGrp -label "" -numberOfCheckBoxes 4 -labelArray4 "Translate" "Rotate" "Scale" "Visibility" createCharacterExclude;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Create Character Set" -command ("createCharacterCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("createCharacterCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createCharacterSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Create Character Set Options");
+    setOptionBoxHelpTag("CreateCharacter");
+    createCharacterSetup($parent, 0);
+    showOptionBox();
+}
+
+// $action: 0 makes the character set from the selection and makes it current, 1 opens the option box.
+global proc performCreateCharacter(int $action)
+{
+    if ($action == 1) {
+        createCharacterOptions();
+        return;
+    }
+    string $cmd = performCreateCharacter_command();
+    string $members[];
+    if (`optionVar -query createCharacterAttributes` == 2) {
+        $members = selectedChannelBoxPlugs();
+        if (!size($members))
+            error "Select the channels for the character set in the Channel Box.";
+    } else {
+        $members = performCreateCharacter_objects(`optionVar -query createCharacterHierarchy` == 2);
+        if (!size($members))
+            error "Select the objects for the character set.";
+    }
+    string $run = $cmd + " " + stringArrayToString($members, " ");
+    string $made = `evalEcho $run`;
+    currentCharacters $made;
+}
