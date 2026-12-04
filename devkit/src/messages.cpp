@@ -784,3 +784,19 @@ MCallbackId MPolyMessage::addColorSetChangedCallback(MObject&, MPolyMessage::MNo
     return local((void*)func, status);
 }
 unsigned int MPolyMessage::deletedId() { return 0xffffffffu; }
+
+// MTimerMessage
+
+namespace {
+MTimerMessage::sleepCallbackPtr sleepFn = 0;
+}
+
+MCallbackId MTimerMessage::addTimerCallback(float, MMessage::MElapsedTimeFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MStatus MTimerMessage::setSleepCallback(sleepCallbackPtr sleepFunc) {
+    sleepFn = sleepFunc;
+    return MS::kSuccess;
+}
+MTimerMessage::sleepCallbackPtr MTimerMessage::sleepCallback() { return sleepFn; }
