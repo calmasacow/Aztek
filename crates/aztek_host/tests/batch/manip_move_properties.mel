@@ -3,10 +3,10 @@
 source manipMoveProperties;
 
 manipMoveSetSnapMode(1);
-if (`manipMoveGetSnapMode() != 1)
+if (`manipMoveGetSnapMode()` != 1)
     error "The snap mode was not kept.";
 manipMoveToggleSnapMode();
-if (`manipMoveGetSnapMode() != 0)
+if (`manipMoveGetSnapMode()` != 0)
     error "The snap toggle did not turn the mode off.";
 manipMoveSetXformConstraint("surface");
 if (`optionVar -query manipMoveXformConstraint` != "surface")
