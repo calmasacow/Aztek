@@ -1,0 +1,183 @@
+// artAttrSkinJointMenu: the influence menu of the skin paint tool. It reads the skin clusters in the scene, lets one be
+// chosen for an influence, and keeps the current influence and selection in option variables when the paint tool has no
+// list to ask.
+
+proc string[] _artSkinClusters()
+{
+    string $found[];
+    catchQuiet($found = `ls -type skinCluster`);
+    string $selected[] = `ls -selection`;
+    for ($node in $selected) {
+        string $type = "";
+        catchQuiet($type = `nodeType $node`);
+        if ($type == "joint") {
+            string $clusters[];
+            catchQuiet($clusters = `listConnections -source false -destination true -type skinCluster $node`);
+            for ($cluster in $clusters)
+                if (!stringArrayContains($cluster, $found))
+                    $found[size($found)] = $cluster;
+        }
+    }
+    return $found;
+}
+
+proc string[] _artSkinInfluences(string $skinCluster)
+{
+    string $influences[];
+    if ($skinCluster != "" && `objExists $skinCluster`)
+        catchQuiet($influences = `skinCluster -query -influence $skinCluster`);
+    return $influences;
+}
+
+global proc string artSkinFindSkinClusterNode()
+{
+    string $clusters[] = `_artSkinClusters`;
+    if (size($clusters) > 0)
+        return $clusters[0];
+    string $stored = "";
+    catchQuiet($stored = `optionVar -query artSkinCurrentCluster`);
+    return $stored;
+}
+
+global proc artAttrSkinSetNormalizationMethod(string $skinCluster)
+{
+    int $mode = 0;
+    if ($skinCluster != "" && `objExists $skinCluster`) {
+        string $attr = $skinCluster + ".nw";
+        if (`attributeExists "nw" $skinCluster`)
+            catchQuiet($mode = `getAttr $attr`);
+    }
+    optionVar -intValue artSkinNormalizationMode $mode;
+    if (`optionMenuGrp -exists artAttrSkinNormalizationMode`)
+        optionMenuGrp -edit -select ($mode + 1) artAttrSkinNormalizationMode;
+}
+
+global proc int artAttrShowSkinClusterForInfluence(string $influence)
+{
+    if ($influence == "")
+        return 0;
+    string $clusters[] = `_artSkinClusters`;
+    for ($cluster in $clusters) {
+        string $influences[] = `_artSkinInfluences($cluster)`;
+        if (stringArrayContains($influence, $influences)) {
+            optionVar -stringValue artSkinCurrentCluster $cluster;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+global proc artAttrSelectSkinClusterForInfluence(string $influence)
+{
+    string $selected[];
+    string $clusters[] = `_artSkinClusters`;
+    for ($cluster in $clusters) {
+        string $influences[] = `_artSkinInfluences($cluster)`;
+        if (stringArrayContains($influence, $influences))
+            $selected[size($selected)] = $cluster;
+    }
+    if (size($selected) > 0) {
+        optionVar -stringValue skinClusterPaintSelected (stringArrayToString($selected, " "));
+        optionVar -stringValue artSkinCurrentCluster $selected[0];
+    }
+    optionVar -stringValue artSkinCurrentInfluence $influence;
+}
+
+global proc string artSkinInflGetSelection(string $softSelection[], int $addHardSelectToSoftSelect)
+{
+    string $found[];
+    for ($item in $softSelection)
+        if (!stringArrayContains($item, $found))
+            $found[size($found)] = $item;
+    if ($addHardSelectToSoftSelect) {
+        string $selected[] = `ls -selection`;
+        for ($item in $selected)
+            if (!stringArrayContains($item, $found))
+                $found[size($found)] = $item;
+    }
+    if (size($found) == 0) {
+        string $stored = "";
+        catchQuiet($stored = `optionVar -query artSkinInflSelection`);
+        if ($stored != "")
+            return $stored;
+    }
+    return stringArrayToString($found, " ");
+}
+
+global proc artSkinInflListChanged(string $artCommand)
+{
+    optionVar -stringValue artSkinInflListCommand $artCommand;
+    artSkinUpdateSelectionStateAfterListRebuild();
+}
+
+global proc int artSkinInflListChanging(string $item, int $state)
+{
+    optionVar -stringValue artSkinInflChanging $item;
+    optionVar -intValue artSkinInflChangingState $state;
+    return 1;
+}
+
+global proc artSkinInflSceneSelectionChanged()
+{
+    string $selected[] = `ls -selection`;
+    optionVar -stringValue artSkinSceneSelection (stringArrayToString($selected, " "));
+    artSkinUpdateSelectionStateAfterListRebuild();
+}
+
+global proc artSkinPaintInflChanged(string $influence)
+{
+    optionVar -stringValue artSkinCurrentInfluence $influence;
+    artAttrSelectSkinClusterForInfluence($influence);
+}
+
+global proc artSkinUpdateSelectionStateAfterListRebuild()
+{
+    string $influence = "";
+    catchQuiet($influence = `optionVar -query artSkinCurrentInfluence`);
+    if ($influence != "")
+        artAttrShowSkinClusterForInfluence($influence);
+}
+
+proc _artSkinMenuClear(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    else if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+}
+
+global proc artAttrSkinJointMenuRebuild(string $artCommand)
+{
+    string $menu = "";
+    catchQuiet($menu = `optionVar -query artSkinJointMenu`);
+    if ($menu == "" || (!`menu -exists $menu` && !`popupMenu -exists $menu`))
+        return;
+    artAttrSkinJointMenu($menu, $artCommand);
+}
+
+global proc artAttrSkinJointMenu(string $parent, string $artCommand)
+{
+    optionVar -stringValue artSkinJointMenu $parent;
+    optionVar -stringValue artSkinJointMenuCommand $artCommand;
+    _artSkinMenuClear($parent);
+
+    string $clusters[] = `_artSkinClusters`;
+    string $influences[];
+    for ($cluster in $clusters) {
+        string $found[] = `_artSkinInfluences($cluster)`;
+        for ($influence in $found)
+            if (!stringArrayContains($influence, $influences))
+                $influences[size($influences)] = $influence;
+    }
+    if (size($influences) == 0) {
+        setParent -menu $parent;
+        menuItem -label "No Skin Clusters" -enable false;
+        return;
+    }
+    for ($influence in $influences) {
+        setParent -menu $parent;
+        menuItem -label $influence -command ("artSkinPaintInflChanged \"" + $influence + "\";");
+    }
+    optionVar -stringValue artSkinMenuInfluences (stringArrayToString($influences, " "));
+}
