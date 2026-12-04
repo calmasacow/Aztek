@@ -5933,3 +5933,9 @@ scenes: the same picture but for line edges.
   from a particle shape, reset and the visor entry point are here. 20 procedures are done. Three are partial for host
   reasons recorded in docs/SCRIPT_GAPS.md: the main menu and Visor are not scriptable, and the host has no sprite ramp
   attribute, so those entry points and the invert state are local. Unchecked against the reference.
+- 04/12/2026: dynSetOptionControls (23 procedures): filling the Dynamics option-box controls from their optionVars and
+  putting the factory values back. The air, drag, gravity, newton, radial, turbulence, uniform, vortex and volume-axis
+  fields; the emitter, nEmitter, collision, goal, rigid, soft, nSoft, constraint and spring forms; the particle
+  instancer and render-cache controls; the dynamic-attribute option menus and the dispatcher are here. 21 procedures are
+  done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no particle instancer or particle
+  render cache command, so those controls keep their state in optionVars. Unchecked against the reference.
