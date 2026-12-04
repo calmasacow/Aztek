@@ -6160,6 +6160,47 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: initChannels (6 procedures): the Channel Box width, visibility, raise and show calls and the button/box form
+  layouts. The host has a native Channel Box dock, so the state is kept in optionVars and the script layouts are created
+  when a parent form is supplied. Tests are `crates/aztek_host/tests/procs_init_channels.rs` and the batch script
+  `crates/aztek_host/tests/batch/init_channels.mel`. Unchecked against the reference.
+- 04/12/2026: attrEnumScrollList (6 procedures): the enum-label list and field, its fill, refresh, clear, string
+  collection and attribute update path. Labels are read from and written back to the attribute with the host's enum
+  attribute commands. Tests are `crates/aztek_host/tests/procs_attr_enum_scroll_list.rs` and the batch script
+  `crates/aztek_host/tests/batch/attr_enum_scroll_list.mel`. Unchecked against the reference.
+- 04/12/2026: animPanelCreateEditorToolbarItems (2 procedures): the Graph Editor, Dope Sheet and Time Editor toolbar
+  buttons and their attachment to an animation panel form. The buttons are script UI controls because the host has no
+  animation-panel toolbar container. Tests are `crates/aztek_host/tests/procs_anim_panel_toolbar.rs` and the batch
+  script `crates/aztek_host/tests/batch/anim_panel_toolbar.mel`. Unchecked against the reference.
+- 04/12/2026: addMenuItemSafe (2 procedures): adding and removing a plug-in menu item without duplicates. The named
+  global records the removal command when the menu is already built, or a callback when the item must wait for the
+  menu's post command. Tests are `crates/aztek_host/tests/procs_add_menu_item_safe.rs` and the batch script
+  `crates/aztek_host/tests/batch/add_menu_item_safe.mel`. Unchecked against the reference.
+- 04/12/2026: addCustomPrefsTab (2 procedures): registering and removing a custom Preferences tab. The tab callback set,
+  title and name are kept in script globals because the host Preferences window is native and exposes no custom-tab
+  registration command. Tests are `crates/aztek_host/tests/procs_add_custom_prefs_tab.rs` and the batch script
+  `crates/aztek_host/tests/batch/add_custom_prefs_tab.mel`. Unchecked against the reference.
+- 04/12/2026: TGcolorChange (2 procedures): the texture-to-geometry colour change callback and its attribute form. The
+  node, readable image file and basename are recorded, and the host's segmentation helpers are used when present. Tests
+  are `crates/aztek_host/tests/procs_tg_color_change.rs` and the batch script
+  `crates/aztek_host/tests/batch/tg_color_change.mel`. Unchecked against the reference.
+- 04/12/2026: RenShadowingSelectObjects (2 procedures): selecting the objects shadowed by the active light. The procedure
+  asks the host's light-link query for shadow links and falls back to ordinary links when no shadow answer is returned.
+  Tests are `crates/aztek_host/tests/procs_ren_shadowing_select_objects.rs` and the batch script
+  `crates/aztek_host/tests/batch/ren_shadowing_select_objects.mel`. Unchecked against the reference.
+- 04/12/2026: RenShadowingSelectLights (2 procedures): selecting the lights that shadow the active object. The procedure
+  asks the host's light-link query for shadow links and falls back to ordinary links when no shadow answer is returned.
+  Tests are `crates/aztek_host/tests/procs_ren_shadowing_select_lights.rs` and the batch script
+  `crates/aztek_host/tests/batch/ren_shadowing_select_lights.mel`. Unchecked against the reference.
+- 04/12/2026: RenShadersMenu (2 procedures): the Render Settings Shaders menu with material assignment, baking, transfer
+  map, light-linking and shadow-selection entries, and its selection-driven refresh. The menu is script UI; entries use
+  the host's shader and light-link commands where present and warn otherwise. Tests are
+  `crates/aztek_host/tests/procs_ren_shaders_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/ren_shaders_menu.mel`. Unchecked against the reference.
+- 04/12/2026: ReferenceEdMenu (2 procedures): the Reference Editor's right-click popup with File, Reference, Proxy and
+  View submenus and the popup refresh command. The submenus use the referenceEditorPanel builders when they are loaded
+  and simple fallbacks otherwise. Tests are `crates/aztek_host/tests/procs_reference_ed_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/reference_ed_menu.mel`. Unchecked against the reference.
 - 04/12/2026: AniConstraintsMenu (2 procedures): the Animate > Constrain menu with point, aim, orient, scale, parent,
   geometry, normal, tangent and pole-vector entries, plus the remove-target entries. The menu is rebuilt in place on each
   call and the pole-vector item can be added on its own. Commands the host lacks keep their entry and warn when chosen;
@@ -6195,3 +6236,29 @@ scenes: the same picture but for line edges.
   stale XGen entries are removed; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_modeling_generate_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/modeling_generate_menu.mel`. Unchecked against the reference.
+- 04/12/2026: PolygonsCreateUVsMenu (2 procedures): the UV editor Create UVs menu. Planar, cylindrical, spherical,
+  automatic, camera-based, contour and best-plane projections carry repeatable and option-box commands; empty UV sets,
+  copy-current, set-current, rename and delete follow, with the UV Set Editor and per-instance actions. The creator
+  variant omits the shader toggle and the option boxes it cannot use. The host has no projection icons or drag-menu
+  commands, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_polygons_create_uvs_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/polygons_create_uvs_menu.mel`. Unchecked against the reference.
+- 04/12/2026: PolygonsEditUVsMenu (2 procedures): the UV editor Edit UVs menu. Normalize, unitize, flip, rotate, layout
+  rectangle, grid, align, warp image, map and straighten border, optimize, unfold, layout, auto seam, cut, split, sew, move
+  and sew, merge and delete each carry their repeatable and option-box forms, with the UV Texture Editor at the end. The
+  host has no UV-editor icons or drag-menu commands, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_polygons_edit_uvs_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/polygons_edit_uvs_menu.mel`. Unchecked against the reference.
+- 04/12/2026: PolygonsMeshMenu (2 procedures): the Modeling > Mesh menu. Booleans, combine and separate, conform and
+  fill hole, reduce, remesh, retopologize, smooth and unsmooth, triangulate, quadrangulate and mirror are followed by the
+  mesh clipboard, transfer attributes and shading sets, transfer vertex order, cleanup and the proxy group. The menu
+  rebuilds in place and the transfer-order entry follows the plug-in state. The host has no polygon-menu icons or drag
+  commands for every entry, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_polygons_mesh_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/polygons_mesh_menu.mel`. Unchecked against the reference.
+- 04/12/2026: PreloadReferenceEdMenu (2 procedures): the preload reference editor popup. It carries Load Reference,
+  Unload Reference and the Set Active Proxy To submenu, rebuilds in place, and its post-menu command selects the popup.
+  The host has no preload reference editor or proxy-switch builder, so the popup can stand alone, load and unload warn,
+  and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
