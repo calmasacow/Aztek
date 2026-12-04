@@ -6264,6 +6264,11 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: stereoCameraCustomPanelSetup (12 procedures): the Stereo scripted panel type, its setup, create, init,
+  add, remove, delete and save-state callbacks, the runtime command forwarding and the menu callback. The host has no
+  stereo view command, so the panel state is kept in optionVars where needed. Tests are
+  `crates/aztek_host/tests/procs_stereo_camera_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/stereo_camera_panel.mel`. Unchecked against the reference.
 - 04/12/2026: UIComponentsExample (12 procedures): the example window component callbacks for the status line, shelf,
   layer bar, time line, playback range, command line, help line, toolbox, channel box, attribute editor and option box.
   Each callback keeps its state, adds a simple first-time label to its layout, and returns true; the display-menu pass

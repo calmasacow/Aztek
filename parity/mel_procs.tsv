@@ -12824,7 +12824,7 @@ scOpt_saveAndClearOptionVars		int $clear	cleanUpScene.mel	done	scripts/others/cl
 scOpt_setOptionVars		string $which[]	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
 scriptCtxCommonProperties			scriptCtxCommonProperties.mel	done	scripts/others/scriptCtxCommonProperties.mel
 scriptCtxCommonValues		string $toolName	scriptCtxCommonValues.mel	done	scripts/others/scriptCtxCommonValues.mel
-scriptedPanelRunTimeCmd		string $rootCmd, string $currentPanel	stereoCameraCustomPanelSetup.mel	missing	
+scriptedPanelRunTimeCmd		string $rootCmd, string $currentPanel	stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
 scriptedPanelRunTimeCmdBackfaceCulling		string $currentPanel	defaultRunTimeCommands.mel	missing	
 scriptToolProperties			scriptToolProperties.mel	missing	
 scriptToolScript	string	string $command, int $setToTool, string $goToTool	scriptToolScript.mel	done	scripts/others/scriptToolScript.mel
@@ -13963,24 +13963,24 @@ statusLineUpdateInputField			statusLine.mel	done	scripts/others/statusLine.mel; 
 statusLineUpdateMakeLive			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 statusLineUpdateVPPaused			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 statusLineVisibilityStateChange	int	int $newState, string $layout	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
-stereoCameraAddCallback		string $panelName	stereoCameraCustomPanelSetup.mel	missing	
+stereoCameraAddCallback		string $panelName	stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
 stereoCameraCBwrapper		string $module, string $callback	stereoCameraCBwrapper.mel	missing	
-stereoCameraCreateCallback		string $panelName	stereoCameraCustomPanelSetup.mel	missing	
-stereoCameraCustomPanelCleanup			stereoCameraCustomPanelSetup.mel	missing	
-stereoCameraCustomPanelSetup		string $panelName	stereoCameraCustomPanelSetup.mel	missing	
-stereoCameraCustomPanelType			stereoCameraCustomPanelSetup.mel	missing	
-stereoCameraCustomPanelTypeClear			stereoCameraCustomPanelSetup.mel	missing	
-stereoCameraDeleteCallback		string $panelName	stereoCameraCustomPanelSetup.mel	missing	
-stereoCameraInitCallback		string $panelName	stereoCameraCustomPanelSetup.mel	missing	
+stereoCameraCreateCallback		string $panelName	stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
+stereoCameraCustomPanelCleanup			stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
+stereoCameraCustomPanelSetup		string $panelName	stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
+stereoCameraCustomPanelType			stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
+stereoCameraCustomPanelTypeClear			stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
+stereoCameraDeleteCallback		string $panelName	stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
+stereoCameraInitCallback		string $panelName	stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
 stereoCameraInitStrings			stereoCameraInitStrings.mel	missing	
 stereoCameraLookThroughSelected		string $panelEditor	buildStereoLookthruMenu.mel	missing	
 stereoCameraMenuScript		string $panelName	stereoCameraMenuScript.mel	missing	
-stereoCameraRemoveCallback		string $panelName	stereoCameraCustomPanelSetup.mel	missing	
-stereoCameraSaveStateCallback	string	string $panelName	stereoCameraCustomPanelSetup.mel	missing	
+stereoCameraRemoveCallback		string $panelName	stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
+stereoCameraSaveStateCallback	string	string $panelName	stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
 stereoCameraSetSwitchToCameraSet		string $cameraSet, string $panel	buildCameraSetLookthruMenu.mel	missing	
 stereoCameraSimpleRig	string[]		stereoCameraSimpleRig.mel	missing	
 stereoCameraSwitchToCamera		string $camera, string $panel	buildStereoLookthruMenu.mel	missing	
-stereoMenuCallback		string $parent, string $editor	stereoCameraCustomPanelSetup.mel	missing	
+stereoMenuCallback		string $parent, string $editor	stereoCameraCustomPanelSetup.mel	done	scripts/others/stereoCameraCustomPanelSetup.mel; crates/aztek_host/tests/procs_stereo_camera_panel.rs
 StingrayPBSOpenNew		string $attrName	AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 StingrayPBSOpenReplace		string $attrName	AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 stitchAndExplodeShell	string[]		stitchAndExplodeShell.mel	missing	

@@ -815,6 +815,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/squareSrfPreset.mel", include_str!("../../../../scripts/others/squareSrfPreset.mel")),
     ("others/squareSrfToolScript.mel", include_str!("../../../../scripts/others/squareSrfToolScript.mel")),
     ("others/statusLine.mel", include_str!("../../../../scripts/others/statusLine.mel")),
+    ("others/stereoCameraCustomPanelSetup.mel", include_str!("../../../../scripts/others/stereoCameraCustomPanelSetup.mel")),
     ("others/stitchSurfacePointsPreset.mel", include_str!("../../../../scripts/others/stitchSurfacePointsPreset.mel")),
     ("others/stringArrayAddOrRemoveItem.mel", include_str!("../../../../scripts/others/stringArrayAddOrRemoveItem.mel")),
     ("others/stringArrayMoveItem.mel", include_str!("../../../../scripts/others/stringArrayMoveItem.mel")),
