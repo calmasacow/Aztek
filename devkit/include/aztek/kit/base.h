@@ -222,6 +222,24 @@ private:
 MString operator+(const char* a, const MString& b);
 std::ostream& operator<<(std::ostream& os, const MString& s);
 
+// A key into a plug-in's string resource table: the plug-in id, the key and the text shown when no translation exists.
+// Two ids are equal only when all three agree.
+class MStringResourceId {
+public:
+    MStringResourceId();
+    MStringResourceId(const char* pluginId, const char* keyString, const MString& defaultValue);
+    MStringResourceId(const MStringResourceId& other);
+    ~MStringResourceId();
+    MStringResourceId& operator=(const MStringResourceId& other);
+    bool operator==(const MStringResourceId& other) const;
+    bool operator!=(const MStringResourceId& other) const;
+
+private:
+    std::string pluginId_;
+    std::string keyString_;
+    std::string defaultValue_;
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Arrays: each array class of the reference is a class of its own over one template, so plug-ins may forward-declare them.
 
