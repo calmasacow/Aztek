@@ -6368,3 +6368,9 @@ scenes: the same picture but for line edges.
   Settings window is not scriptable for every control, so the state is kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_manip_move_properties.rs` and the batch script
   `crates/aztek_host/tests/batch/manip_move_properties.mel`. Unchecked against the reference.
+- 04/12/2026: dgProfiler (10 procedures): the dependency-graph profiler. It builds a simple window and list, records
+  the filter and highlight choices, reports the selected node, profiles, resets, sets the highlight percentage and node
+  filter, and records the spreadsheet and output path. The host has no profiler table or graph selection, so the state is
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_dg_profiler.rs` and the batch script `crates/aztek_host/tests/batch/dg_profiler.mel`.
+  Unchecked against the reference.

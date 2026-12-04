@@ -5740,7 +5740,7 @@ deviceEditorUI			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input
 DeviceEdMenu		string $theDeviceEditor	DeviceEdMenu.mel	n/a	out of scope (decided 02/12/2026): input devices
 dgaInitStrings			dgaInitStrings.mel	missing	
 dgHistoryPopupFill		string $nameItem, int $future	dgHistoryPopupFill.mel	missing	
-dgProfiler			dgProfiler.mel	missing	
+dgProfiler			dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 dgProfilerInitStrings			dgProfilerInitStrings.mel	missing	
 dimAllConstraintsCallback		string $parent, int $state	performRemoveConstraintTarget.mel	done	scripts/others/performRemoveConstraintTarget.mel
 dimCurrentFilterBoxAndButton			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
@@ -6820,7 +6820,7 @@ filteredCollection_ListTypes	string[]		filteredCollection.mel	missing
 filteredCollection_RealFilterName	string	string $internalName	filteredCollection.mel	missing	
 filteredCollection_RelatedFilters	string[]	string $internalFilterName	filteredCollection.mel	missing	
 filterForHikEffectors	string	string $selectionConnection, int $wantHikEffectors	loadFullBodyIKFunctions.mel	missing	
-filterGraphTable		int $enable, string $dgProfileSheet	dgProfiler.mel	missing	
+filterGraphTable		int $enable, string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 filterKeyReducerTool	string		filterKeyReducerTool.mel	done	scripts/others/filterKeyReducerTool.mel
 filterNucleusNodes	string[]	string $prefNode, // Node flagged as preferred, if // any. string $nNodes[], // List of nodes string $alwaysTypes[], // Types always displayed int $optional	filterNucleusNodes.mel	missing	
 filterPeakRemoverTool	string		filterPeakRemoverTool.mel	missing	
@@ -7678,7 +7678,7 @@ graphEditorSetToolbarType		int $simple, string $graphEd	graphEditorPanel.mel	don
 graphEditorSetViewMode		string $graphEd, int $viewmode	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 graphEditorUpdateSelectedSculptKeyToolButton			graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 graphEditorUpdateToolButtons			graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
-graphSelectedNode		string $dgProfileSheet	dgProfiler.mel	missing	
+graphSelectedNode		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 graphSnap		string $state, string $graphEd	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 graphUI	string	string $parentFormLayout, string $hypershadeName	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
 graphUIAddSelected		string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
@@ -7982,7 +7982,7 @@ hideShow		string $type, string $state	buildDisplayMenu.mel	done	scripts/startup/
 hideShowDeformingGeom		string $state	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 hideShowLayer		string $state, string $hideShow	hideShowLayer.mel	missing	
 hierarchyFlags	string	int $includeHier	containerOperations.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-highlightGraphTable		int $enable, string $dgProfileSheet	dgProfiler.mel	missing	
+highlightGraphTable		int $enable, string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 hikAddCharacterToLayer		string $pCharacter, string $controlRigLayerName, int $addExtraAttributes	hikCharacterControlsUtils.mel	missing	
 hikAddFkToControlRig		string $pControlSet, string $pFkNode, int $pNodeId	hikRigCreationUtils.mel	missing	
 hikAddIkToControlRig		string $pControlSet, string $pIkEffector, int $pEffectorId, int $pEffectorSetId	hikRigCreationUtils.mel	missing	
@@ -11935,7 +11935,7 @@ printUIComponentBarInfo			UIComponents.mel	done	scripts/startup/UIComponents.mel
 processOriginalObject		string $original, string $newObject, int $op, string $postOp, int $makeRigid	includeShatterEffectsGlobals.mel	missing	
 ProcessStatus		int $statusPercentage	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 processWire	string	string $curve, string $wn, string $holder, int $parent	doWireEdit.mel	missing	
-profile		string $dgProfileSheet	dgProfiler.mel	missing	
+profile		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 profileProc		string $melProcSheet	melProfilerWindow.mel	missing	
 profileScriptFile		string $melScriptFile, string $melProcSheet	melProfilerWindow.mel	missing	
 profileScriptFileHelper		string $melProcSheet	melProfilerWindow.mel	missing	
@@ -12593,7 +12593,7 @@ resetDefaultShadingGroup		string $geometry	deleteShadingGroupsAndMaterials.mel	d
 resetDefaultWeightsCallback		string $parent, int $doIt	performResetToDefault.mel	missing	
 resetDefaultWeightsOptions			performResetToDefault.mel	missing	
 resetDefaultWeightsSetup		string $parent, int $forceFactorySettings	performResetToDefault.mel	missing	
-resetDGTable		string $dgProfileSheet	dgProfiler.mel	missing	
+resetDGTable		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 resetDRA			dynRenameAttrWin.mel	missing	
 resetEditMetadataWindow			editMetadataWindow.mel	missing	
 resetFontAttr		string $inputFont, string $parent, string $fontName	AEmakeTextCurvesTemplate.mel	missing	
@@ -12776,7 +12776,7 @@ saveOptionBoxSize			getOptionBox.mel	done	scripts/others/getOptionBox.mel
 savePrefsChanges			preferencesWnd.mel	missing	
 saveRefEdits		string $refFile	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 saveScriptEditorTabs			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-saveSpreadsheetDataWindow		string $melProcSheet	dgProfiler.mel	missing	
+saveSpreadsheetDataWindow		string $melProcSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 saveStateClipEditorPanel	string	string $whichPanel	clipEditorPanel.mel	missing	
 saveStateDopeSheetPanel	string	string $whichPanel	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 saveStateGraphEditor	string	string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
@@ -13230,7 +13230,7 @@ setHelpLineVisible		int $visible	setHelpLineVisible.mel	missing
 setHGDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
 setHierarchyBelow		int $below, string $dopeSheetEd, string $toolbarLayout	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 setHierSelectMode		string $mode	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
-setHighlightPercentage		string $dgProfileSheet	dgProfiler.mel	missing	
+setHighlightPercentage		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 setHikDetailsVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setHUD3DCutSewUVActiveMesh		int $visible, string $name	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setHUDActiveSculptMesh		int $visible, string $name	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
@@ -13307,7 +13307,7 @@ setNodeKeysDAA		string $attr, string $object	dynAddAttrWin.mel	missing
 setNodeNiceNameResource		string $nodeType, string $str	setNodeNiceNameResource.mel	missing	
 setNodeOutlinerAttrAlphaOrder		int $force, string $state	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 setNodeOutlinerDisplayNames		int $force, int $state	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
-setNodeTypeFilter		string $dgProfileSheet	dgProfiler.mel	missing	
+setNodeTypeFilter		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 setNormalSize			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setNormalsSize		float $val	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 setNotesAttribute		string $nodeName, string $longAttrName, string $shortAttrName, string $attrType, string $newAttrValue	setNotesAttribute.mel	done	scripts/others/setNotesAttribute.mel
@@ -15812,7 +15812,7 @@ wrinkleWiresCreatedMsg			wrinkleProperties.mel	missing
 writeAnimationScriptNode			writeAnimationScriptNode.mel	missing	
 writeCallGraphData		string $fileName, string $melProcSheet	melProfilerWindow.mel	missing	
 writeIntoSegmentedCache			writeIntoSegmentedCache.mel	missing	
-writeProfileData		string $fileName, string $melProcSheet	dgProfiler.mel	missing	
+writeProfileData		string $fileName, string $melProcSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 xformManipulatorOptionsPopup			xformManipulatorOptionsPopup.mel	missing	
 xformManipulatorProperties			xformManipulatorProperties.mel	missing	
 xformManipulatorValues		string $toolName	xformManipulatorProperties.mel	missing	
