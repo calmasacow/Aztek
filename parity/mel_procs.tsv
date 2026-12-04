@@ -10508,7 +10508,7 @@ performAlignObjects	string	int $option	performAlignObjects.mel	done	scripts/othe
 performAlignObjectsCallback		string $parent, int $doIt	performAlignObjects.mel	done	scripts/others/performAlignObjects.mel
 performAlignObjectsSetup		string $parent, int $forceFactSettings	performAlignObjects.mel	done	scripts/others/performAlignObjects.mel
 performAlignSurface	string	int $action, string $goToTool	alignSurfaceToolScript.mel	done	scripts/others/alignSurfaceToolScript.mel
-performAlignUV		string $action	uvTkBuildAlignSnapOptions.mel	missing	
+performAlignUV		string $action	uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 performAmbientLight	string	int $action	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 performance_diagnostic		int $numTri	renderChecker.mel	missing	
 performanceSettingsMenuCallback		string $widget, string $flag	performanceSettingsWin.mel	missing	
@@ -10774,7 +10774,7 @@ performKeySync	string	int $action, string $selectionConnection	performKeySync.me
 performLayer	string	int $action	performLayer.mel	missing	
 performLightPoints	string	int $action	performLightPoints.mel	missing	
 performLightsOnCurve	string	int $action	performLightsOnCurve.mel	missing	
-performLinearAlignUV			uvTkBuildAlignSnapOptions.mel	missing	
+performLinearAlignUV			uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 performLODGenerateMeshes	string	int $option	performLODGenerateMeshes.mel	missing	
 performLODGenerateMeshesCallback		string $parent, int $doIt	performLODGenerateMeshes.mel	missing	
 performLODGenerateMeshesSetup		string $parent, int $forceFactorySettings	performLODGenerateMeshes.mel	missing	
@@ -14817,7 +14817,7 @@ toggleMetadata			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 toggleModelEditorBarsInAllPanels		int $state	toggleModelEditorBarsInAllPanels.mel	missing	
 toggleNameText		int $state	performCreateContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 toggleNormalDisplay		string $type	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
-toggleNormalizeDirection		string $direction, int $status	uvTkBuildAlignSnapOptions.mel	missing	
+toggleNormalizeDirection		string $direction, int $status	uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 toggleNotes		int $showNotes	showEditor.mel	done	scripts/others/showEditor.mel
 toggleNurbsCurvesOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 toggleNurbsPrimitiveAsToolExitOnComplete			initNurbsUI.mel	missing	
@@ -15564,7 +15564,7 @@ uvTbBuildTextureMenu		string $menu, string $editor	textureWindowToolbar.mel	miss
 uvTbImageDimmingCallback			textureWindowToolbar.mel	missing	
 uvTbImageDimmingChangedCallback			textureWindowToolbar.mel	missing	
 uvTbUpdateTextureItems		string $editor	textureWindowToolbar.mel	missing	
-uvTkBuildAlignSnapOptions	string	string $parentForm	uvTkBuildAlignSnapOptions.mel	missing	
+uvTkBuildAlignSnapOptions	string	string $parentForm	uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 uvTkBuildArrangeLayoutOptions	string	string $parentForm	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkBuildCreateOptions	string	string $parentForm	uvTkBuildCreateOptions.mel	missing	
 uvTkBuildCutSewOptions	string	string $parentForm	uvTkBuildCutSewOptions.mel	missing	
@@ -15589,16 +15589,16 @@ uvTkDoFlipUVs		int $space	uvTkBuildTransformOptions.mel	done	scripts/others/uvTk
 uvTkDoGetTexelDensity			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoLayoutAlong			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoMeasure			uvTkBuildArrangeLayoutOptions.mel	missing	
-uvTkDoNormalizeUV			uvTkBuildAlignSnapOptions.mel	missing	
+uvTkDoNormalizeUV			uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 uvTkDoOrientToEdges			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoPlanarProjection		int $dir	uvTkBuildCreateOptions.mel	missing	
 uvTkDoPropagateUVSet			uvTkBuildUVSetsOptions.mel	missing	
 uvTkDoRotate		int $clockwise, float $angle	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoScale		int $inverted	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoSetTexelDensity			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkDoSnapShells		string $action	uvTkBuildAlignSnapOptions.mel	missing	
-uvTkDoSnapStack			uvTkBuildAlignSnapOptions.mel	missing	
-uvTkDoSnapTogether			uvTkBuildAlignSnapOptions.mel	missing	
+uvTkDoSnapShells		string $action	uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
+uvTkDoSnapStack			uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
+uvTkDoSnapTogether			uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 uvTkDoStackAndOrient			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoStackShells			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoStitchTogether			uvTkBuildCutSewOptions.mel	missing	
@@ -15624,7 +15624,7 @@ uvTkRotateFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvT
 uvTkSaveToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkScaleFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkSelectionChanged			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkSetAlignSnapOptionVars		int $forceFactorySettings	uvTkBuildAlignSnapOptions.mel	missing	
+uvTkSetAlignSnapOptionVars		int $forceFactorySettings	uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 uvTkSetArrangeLayoutOptionVars		int $forceFactorySettings	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkSetCutSewOptionVars		int $forceFactorySettings	uvTkBuildCutSewOptions.mel	missing	
 uvTkSetTransformOptionVars		int $forceFactorySettings	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
@@ -15637,7 +15637,7 @@ uvTkToggleSymmetryMenu			uvTkBuildSelectionOptions.mel	missing
 uvTkToggleSymmetrySet		string $type	uvTkBuildSelectionOptions.mel	missing	
 uvTkToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkTurnAllFrames		int $collapse	UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
-uvTkUpdateAlignSnapOptions			uvTkBuildAlignSnapOptions.mel	missing	
+uvTkUpdateAlignSnapOptions			uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 uvTkUpdateArrangeLayoutOptions			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkUpdateCompSpacingOptions			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateCutSewOptions			uvTkBuildCutSewOptions.mel	missing	
