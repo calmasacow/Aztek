@@ -605,6 +605,7 @@ public:
         kCamera = 250,
         kLight = 302,
         kNonAmbientLight = 304,
+        kAreaLight = 305,
         kNonExtendedLight = 307,
         kPointLight = 309,
         kLattice = 279,
