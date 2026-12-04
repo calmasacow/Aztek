@@ -1,0 +1,81 @@
+// ReferenceEdMenu: the Reference Editor's right-click menu. The menu shows File, Reference, Proxy and View submenus;
+// each rebuilds itself when opened so it follows the selected reference. The menu-building procedures come from the
+// Reference Editor when it is loaded; simple fallbacks keep the menu usable when only this file is sourced.
+
+proc int refEdMenuHere(string $name)
+{
+    return ($name != "" && `menu -exists $name`);
+}
+
+global proc ReferenceEdMenuCommand(string $referenceEd)
+{
+    if ($referenceEd == "")
+        return;
+    string $popup = $referenceEd + "Popup";
+    if (refEdMenuHere($popup))
+        setParent -menu $popup;
+}
+
+global proc ReferenceEdMenu(string $referenceEd)
+{
+    if ($referenceEd == "" || !`window -exists $referenceEd`)
+        return;
+    string $popup = $referenceEd + "Popup";
+    if (`popupMenu -exists $popup`)
+        catchQuiet(`deleteUI $popup`);
+
+    popupMenu -button 3 -parent $referenceEd
+        -postMenuCommand ("ReferenceEdMenuCommand \"" + `encodeString $referenceEd` + "\"") $popup;
+    setParent -menu $popup;
+
+    string $file = $popup + "FileItem";
+    menuItem -label "File" -subMenu true -tearOff true $file;
+    if (`exists buildReferenceFileMenu`)
+        buildReferenceFileMenu($file);
+    else {
+        setParent -menu $file;
+        menuItem -label "New Reference..." -command "if (`exists fileDialog2`) { string $f[] = `fileDialog2 -fileMode 1 -caption \"Reference\"`; if (size($f)) catchQuiet(`file -reference $f[0]`); }";
+        menuItem -label "Import Reference..." -command "if (`exists referenceEdImportCB`) referenceEdImportCB();";
+        setParent -menu ..
+    }
+    setParent -menu $popup;
+
+    menuItem -divider true;
+    string $reference = $popup + "ReferenceItem";
+    menuItem -label "Reference" -subMenu true -tearOff true $reference;
+    if (`exists buildReferenceReferenceMenu`)
+        buildReferenceReferenceMenu($reference);
+    else {
+        setParent -menu $reference;
+        menuItem -label "Load" -command "if (`exists referenceEdLoadCB`) referenceEdLoadCB();";
+        menuItem -label "Unload" -command "if (`exists referenceEdUnloadCB`) referenceEdUnloadCB(0);";
+        menuItem -label "Remove" -command "if (`exists referenceEdRemoveCB`) referenceEdRemoveCB();";
+        setParent -menu ..
+    }
+    setParent -menu $popup;
+
+    menuItem -divider true;
+    string $proxy = $popup + "ProxyItem";
+    menuItem -label "Proxy" -subMenu true -tearOff true $proxy;
+    if (`exists buildReferenceProxyMenu`)
+        buildReferenceProxyMenu($proxy);
+    else {
+        setParent -menu $proxy;
+        menuItem -label "Add Proxy" -command "if (`exists referenceProxyAddCB`) referenceProxyAddCB();";
+        menuItem -label "Add Proxy Options..." -command "if (`exists referenceProxyAddOptionsCB`) referenceProxyAddOptionsCB();";
+        setParent -menu ..
+    }
+    setParent -menu $popup;
+
+    menuItem -divider true;
+    string $view = $popup + "ViewItem";
+    menuItem -label "View" -subMenu true -tearOff true $view;
+    if (`exists buildReferenceViewMenu`)
+        buildReferenceViewMenu($view);
+    else {
+        setParent -menu $view;
+        menuItem -label "Frame All" -command "if (`exists fitPanel`) fitPanel();";
+        menuItem -label "Frame Selected" -command "if (`exists frameSelected`) frameSelected();";
+        setParent -menu ..
+    }
+}

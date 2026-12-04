@@ -1,0 +1,9 @@
+source RenShadowingSelectObjects;
+createNode pointLight -n shadowObjectBatchLight;
+createNode mesh -n shadowObjectBatchMesh;
+lightlink -make -light shadowObjectBatchLight -object shadowObjectBatchMesh;
+select -r shadowObjectBatchLight;
+RenShadowingSelectObjects;
+string $picked[] = `ls -selection`;
+if (size($picked) == 0) error "No shadowed object was selected";
+selectObjectsShadowedBy "shadowObjectBatchLight";

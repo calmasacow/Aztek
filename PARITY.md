@@ -6164,6 +6164,39 @@ scenes: the same picture but for line edges.
   collection and attribute update path. Labels are read from and written back to the attribute with the host's enum
   attribute commands. Tests are `crates/aztek_host/tests/procs_attr_enum_scroll_list.rs` and the batch script
   `crates/aztek_host/tests/batch/attr_enum_scroll_list.mel`. Unchecked against the reference.
+- 04/12/2026: animPanelCreateEditorToolbarItems (2 procedures): the Graph Editor, Dope Sheet and Time Editor toolbar
+  buttons and their attachment to an animation panel form. The buttons are script UI controls because the host has no
+  animation-panel toolbar container. Tests are `crates/aztek_host/tests/procs_anim_panel_toolbar.rs` and the batch
+  script `crates/aztek_host/tests/batch/anim_panel_toolbar.mel`. Unchecked against the reference.
+- 04/12/2026: addMenuItemSafe (2 procedures): adding and removing a plug-in menu item without duplicates. The named
+  global records the removal command when the menu is already built, or a callback when the item must wait for the
+  menu's post command. Tests are `crates/aztek_host/tests/procs_add_menu_item_safe.rs` and the batch script
+  `crates/aztek_host/tests/batch/add_menu_item_safe.mel`. Unchecked against the reference.
+- 04/12/2026: addCustomPrefsTab (2 procedures): registering and removing a custom Preferences tab. The tab callback set,
+  title and name are kept in script globals because the host Preferences window is native and exposes no custom-tab
+  registration command. Tests are `crates/aztek_host/tests/procs_add_custom_prefs_tab.rs` and the batch script
+  `crates/aztek_host/tests/batch/add_custom_prefs_tab.mel`. Unchecked against the reference.
+- 04/12/2026: TGcolorChange (2 procedures): the texture-to-geometry colour change callback and its attribute form. The
+  node, readable image file and basename are recorded, and the host's segmentation helpers are used when present. Tests
+  are `crates/aztek_host/tests/procs_tg_color_change.rs` and the batch script
+  `crates/aztek_host/tests/batch/tg_color_change.mel`. Unchecked against the reference.
+- 04/12/2026: RenShadowingSelectObjects (2 procedures): selecting the objects shadowed by the active light. The procedure
+  asks the host's light-link query for shadow links and falls back to ordinary links when no shadow answer is returned.
+  Tests are `crates/aztek_host/tests/procs_ren_shadowing_select_objects.rs` and the batch script
+  `crates/aztek_host/tests/batch/ren_shadowing_select_objects.mel`. Unchecked against the reference.
+- 04/12/2026: RenShadowingSelectLights (2 procedures): selecting the lights that shadow the active object. The procedure
+  asks the host's light-link query for shadow links and falls back to ordinary links when no shadow answer is returned.
+  Tests are `crates/aztek_host/tests/procs_ren_shadowing_select_lights.rs` and the batch script
+  `crates/aztek_host/tests/batch/ren_shadowing_select_lights.mel`. Unchecked against the reference.
+- 04/12/2026: RenShadersMenu (2 procedures): the Render Settings Shaders menu with material assignment, baking, transfer
+  map, light-linking and shadow-selection entries, and its selection-driven refresh. The menu is script UI; entries use
+  the host's shader and light-link commands where present and warn otherwise. Tests are
+  `crates/aztek_host/tests/procs_ren_shaders_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/ren_shaders_menu.mel`. Unchecked against the reference.
+- 04/12/2026: ReferenceEdMenu (2 procedures): the Reference Editor's right-click popup with File, Reference, Proxy and
+  View submenus and the popup refresh command. The submenus use the referenceEditorPanel builders when they are loaded
+  and simple fallbacks otherwise. Tests are `crates/aztek_host/tests/procs_reference_ed_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/reference_ed_menu.mel`. Unchecked against the reference.
 - 04/12/2026: AniConstraintsMenu (2 procedures): the Animate > Constrain menu with point, aim, orient, scale, parent,
   geometry, normal, tangent and pole-vector entries, plus the remove-target entries. The menu is rebuilt in place on each
   call and the pole-vector item can be added on its own. Commands the host lacks keep their entry and warn when chosen;
