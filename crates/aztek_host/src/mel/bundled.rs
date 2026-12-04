@@ -805,6 +805,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/showAttributeEditor.mel", include_str!("../../../../scripts/others/showAttributeEditor.mel")),
     ("others/showChannelBox.mel", include_str!("../../../../scripts/others/showChannelBox.mel")),
     ("others/showEditor.mel", include_str!("../../../../scripts/others/showEditor.mel")),
+    ("others/skinBindValues.mel", include_str!("../../../../scripts/others/skinBindValues.mel")),
     ("others/skinClusterChain.mel", include_str!("../../../../scripts/others/skinClusterChain.mel")),
     ("others/skinClusterInfluence.mel", include_str!("../../../../scripts/others/skinClusterInfluence.mel")),
     ("others/skinClusterList.mel", include_str!("../../../../scripts/others/skinClusterList.mel")),
