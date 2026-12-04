@@ -6262,3 +6262,10 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: UIComponentsExample (12 procedures): the example window component callbacks for the status line, shelf,
+  layer bar, time line, playback range, command line, help line, toolbox, channel box, attribute editor and option box.
+  Each callback keeps its state, adds a simple first-time label to its layout, and returns true; the display-menu pass
+  updates the matching check-box items. The host has no example window or visibility query, so the state lives in option
+  variables, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_ui_components_example.rs` and the batch script
+  `crates/aztek_host/tests/batch/ui_components_example.mel`. Unchecked against the reference.
