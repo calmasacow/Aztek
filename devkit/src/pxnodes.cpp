@@ -227,6 +227,18 @@ MQuaternion MPxTransformationMatrix::rotateOrientation(MSpace::Space, MStatus* s
     ok(st);
     return rotateOrientationValue;
 }
+MQuaternion MPxTransformationMatrix::preRotation() const { return MQuaternion(); }
+
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation() : MPxTransformationMatrix() {}
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation(const MTransformationMatrix& xform)
+    : MPxTransformationMatrix(xform.asMatrix()), preRotation_(xform.rotationOrientation()) {}
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation(
+    const MPxTransformationMatrixPreRotation& other)
+    : MPxTransformationMatrix(other), preRotation_(other.preRotation_) {}
+MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation(const MMatrix& matrix)
+    : MPxTransformationMatrix(matrix) {}
+MPxTransformationMatrixPreRotation::~MPxTransformationMatrixPreRotation() {}
+MQuaternion MPxTransformationMatrixPreRotation::preRotation() const { return preRotation_; }
 MStatus MPxTransformationMatrix::setRotateOrientation(const MQuaternion& q, MSpace::Space, bool) {
     rotateOrientationValue = q;
     return MS::kSuccess;
@@ -319,6 +331,19 @@ BUILTIN(MPxSurfaceShape, nodeBoundingBoxSize, "boundingBoxSize")
 
 MPxTransform::MPxTransform() : baseTransformationMatrix(0), limitEnabled_(), limitValues_() {}
 MPxTransform::MPxTransform(MPxTransformationMatrix* tm) : baseTransformationMatrix(tm), limitEnabled_(), limitValues_() {}
+
+MPxTransformPreRotation::MPxTransformPreRotation() : MPxTransform(), preRotation_() {}
+MPxTransformPreRotation::MPxTransformPreRotation(const MPxTransformPreRotation& other)
+    : MPxTransform(other), preRotation_(other.preRotation_) {}
+MPxTransformPreRotation& MPxTransformPreRotation::operator=(const MPxTransformPreRotation& other) {
+    MPxTransform::operator=(other);
+    preRotation_ = other.preRotation_;
+    return *this;
+}
+MPxTransformPreRotation::~MPxTransformPreRotation() {}
+MQuaternion MPxTransformPreRotation::getPreRotation() const { return preRotation_; }
+void MPxTransformPreRotation::setPreRotation(const MQuaternion& preRotation) { preRotation_ = preRotation; }
+MQuaternion MPxTransform::getPreRotation() const { return MQuaternion(); }
 MPxTransform::~MPxTransform() { delete baseTransformationMatrix; }
 MPxNode::Type MPxTransform::type() const { return kTransformNode; }
 void MPxTransform::postConstructor() {}
@@ -786,6 +811,14 @@ bool MSelectionMask::intersects(SelectionType t, MStatus* st) const {
 bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     ok(st);
     return (bits_ & o.bits_) != 0;
+}
+
+MPxBakeEngine::MPxBakeEngine() : needTransparency_(false), minUV_(2, 0.0f), maxUV_(2, 1.0f) {}
+MPxBakeEngine::~MPxBakeEngine() {}
+void MPxBakeEngine::setNeedTransparency(bool t) { needTransparency_ = t; }
+void MPxBakeEngine::getUVRange(MFloatArray minUV, MFloatArray maxUV) {
+    minUV = minUV_;
+    maxUV = maxUV_;
 }
 
 MObject MPxObjectSet::dagSetMembers;

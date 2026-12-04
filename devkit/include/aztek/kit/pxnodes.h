@@ -2,8 +2,48 @@
 #pragma once
 #include "viewport.h"
 #include "anim.h"
+#include "gpu.h"
 
 class MPxEditData;
+
+// The registry of cache rule filters usable by cacheEvaluator rules.
+class MCacheConfigRuleRegistry {
+public:
+    static MStatus registerFilter(const MString& filterName, MCreateCacheConfigRuleFilterFunction creatorFunction);
+    static MStatus unregisterFilter(const MString& filterName);
+    static const char* className();
+    static void setRegisteringCallableScript();
+    static bool registeringCallableScript();
+
+private:
+    static bool registeringCallableScript_;
+};
+
+// A camera set node: the list of camera layers and their per-layer settings.
+class MPxCameraSet : public MPxNode {
+public:
+    MPxCameraSet();
+    ~MPxCameraSet() override;
+    MPxNode::Type type() const override;
+
+    static MObject cameraLayer;
+    static MObject camera;
+    static MObject sceneData;
+    static MObject active;
+    static MObject order;
+
+    static const char* className();
+    MObject thisMObject() const override;
+};
+
+// A custom cache rule filter: decides whether an evaluation node matches a caching rule.
+class MPxCacheConfigRuleFilter {
+public:
+    virtual ~MPxCacheConfigRuleFilter();
+    virtual void preRulesExecution();
+    virtual void postRulesExecution();
+    virtual bool isMatch(const MEvaluationNode& evalNode);
+};
 class MPxAssembly;
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -151,6 +191,7 @@ public:
     virtual MVector rotatePivotTranslation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0) const;
     virtual MStatus setRotatePivotTranslation(const MVector& v, MSpace::Space space = MSpace::kTransform);
     virtual MQuaternion rotateOrientation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0) const;
+    virtual MQuaternion preRotation() const;
     virtual MStatus setRotateOrientation(const MQuaternion& q, MSpace::Space space = MSpace::kTransform, bool balance = true);
     virtual MStatus setRotateOrientation(const MEulerRotation& e, MSpace::Space space = MSpace::kTransform, bool balance = true);
     MTransformationMatrix asTransformationMatrix() const;
@@ -170,6 +211,20 @@ protected:
     MVector scalePivotTranslationValue;
     MPoint rotatePivotValue;
     MVector rotatePivotTranslationValue;
+};
+
+// A transformation matrix that carries a separate pre-rotation.
+class MPxTransformationMatrixPreRotation : public MPxTransformationMatrix {
+public:
+    MPxTransformationMatrixPreRotation();
+    MPxTransformationMatrixPreRotation(const MTransformationMatrix& xform);
+    MPxTransformationMatrixPreRotation(const MPxTransformationMatrixPreRotation& other);
+    MPxTransformationMatrixPreRotation(const MMatrix& matrix);
+    ~MPxTransformationMatrixPreRotation() override;
+    virtual MQuaternion preRotation() const;
+
+private:
+    MQuaternion preRotation_;
 };
 
 class MPxTransform : public MPxNode {
@@ -224,6 +279,7 @@ public:
     virtual MQuaternion getRotateOrientation(MSpace::Space apiSpace = MSpace::kTransform, MStatus* status = 0);
     virtual MStatus setRotateOrientation(const MQuaternion& q, MSpace::Space apiSpace = MSpace::kTransform,
                                          bool balance = true);
+    virtual MQuaternion getPreRotation() const;
     // Limits are kept on the proxy; a translate, scale, shear or rotate that would pass one is held at it.
     virtual MStatus clearLimits();
     bool isLimited(MFnTransform::LimitType type, MStatus* status = 0) const;
@@ -263,6 +319,22 @@ private:
 // Constraints
 
 // A constraint node: in the DAG, under the object it drives. Its compute makes the outputs the command connects.
+// A transform that carries a separate pre-rotation.
+class MPxTransformPreRotation : public MPxTransform {
+public:
+    MPxTransformPreRotation();
+    MPxTransformPreRotation(const MPxTransformPreRotation& other);
+    MPxTransformPreRotation& operator=(const MPxTransformPreRotation& other);
+    ~MPxTransformPreRotation() override;
+    virtual MQuaternion getPreRotation() const;
+
+    // The kit's own: sets the carried pre-rotation.
+    void setPreRotation(const MQuaternion& preRotation);
+
+private:
+    MQuaternion preRotation_;
+};
+
 class MPxConstraint : public MPxNode {
 public:
     enum TargetType { kTargetTypeNone, kTargetTypeTransform, kTargetTypeGeometry };
@@ -462,6 +534,22 @@ private:
     MPxRepresentation& operator=(const MPxRepresentation&);
     MPxAssembly* const fAssembly_;
     const MString fName_;
+};
+
+// A plug-in baking engine for a shader's viewport appearance. The base keeps the transparency request and the UV
+// range; the derived engine bakes into the image it is given.
+class MPxBakeEngine {
+public:
+    MPxBakeEngine();
+    virtual ~MPxBakeEngine();
+    void setNeedTransparency(bool t);
+    void getUVRange(MFloatArray minUV, MFloatArray maxUV);
+    virtual MStatus bake(const MDagPath& objectPath, const MDagPath& cameraPath, const MPlug& samplePlug, MImage& bakeResult) = 0;
+
+private:
+    bool needTransparency_;
+    MFloatArray minUV_;
+    MFloatArray maxUV_;
 };
 
 // The parent class of a plug-in set. The attributes are the set's documented inputs; the kit keeps them as objects,

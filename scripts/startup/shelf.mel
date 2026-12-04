@@ -1,0 +1,99 @@
+// shelf: the shelf tabs and their layout. Selected shelf, direction and tab visibility are kept in option variables; the
+// menu and the shelf controls are updated when they exist.
+
+global proc addShelfSeparator()
+{
+    int $count = 0;
+    catchQuiet($count = `optionVar -query shelfSeparatorCount`);
+    optionVar -intValue shelfSeparatorCount ($count + 1);
+    if (`exists shelfLayout`)
+        catchQuiet(`separator -style "shelf"`);
+}
+
+global proc buildShelfMenu(string $parent)
+{
+    if (`menu -exists $parent`)
+        catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    string $shelves[] = {"General", "Curves", "Surfaces", "Deformers", "Animation", "Rendering"};
+    for ($shelf in $shelves)
+        menuItem -label $shelf -command ("loadNamedShelf \"" + $shelf + "\";");
+}
+
+global proc buildShelves()
+{
+    string $shelves[] = {"General", "Curves", "Surfaces", "Deformers", "Animation", "Rendering"};
+    optionVar -stringValue shelfNames (stringArrayToString($shelves, " "));
+    optionVar -intValue shelfCount (size($shelves));
+    int $selected = 0;
+    catchQuiet($selected = `optionVar -query shelfSelected`);
+    if ($selected < 0 || $selected >= size($shelves))
+        optionVar -intValue shelfSelected 0;
+    if (!`optionVar -exists shelfShowTabs`)
+        optionVar -intValue shelfShowTabs 1;
+}
+
+global proc incrementSelectedShelf(int $increment)
+{
+    int $index = 0, $count = 1;
+    catchQuiet($index = `optionVar -query shelfSelected`);
+    catchQuiet($count = `optionVar -query shelfCount`);
+    if ($count < 1) $count = 1;
+    $index = ($index + $increment) % $count;
+    if ($index < 0) $index += $count;
+    optionVar -intValue shelfSelected $index;
+}
+
+global proc jumpToNamedShelf(string $name)
+{
+    string $names = "";
+    catchQuiet($names = `optionVar -query shelfNames`);
+    string $parts[];
+    tokenize $names " " $parts;
+    for ($i = 0; $i < size($parts); ++$i)
+        if ($parts[$i] == $name) { optionVar -intValue shelfSelected $i; break; }
+    optionVar -stringValue shelfCurrentName $name;
+}
+
+global proc loadNamedShelf(string $shelfName)
+{
+    optionVar -stringValue shelfCurrentName $shelfName;
+    jumpToNamedShelf($shelfName);
+}
+
+global proc loadShelf(int $index)
+{
+    optionVar -intValue shelfSelected $index;
+}
+
+global proc shelfTabChange()
+{
+    int $index = 0;
+    catchQuiet($index = `optionVar -query shelfSelected`);
+    string $names = "";
+    catchQuiet($names = `optionVar -query shelfNames`);
+    string $parts[];
+    tokenize $names " " $parts;
+    if ($index >= 0 && $index < size($parts))
+        optionVar -stringValue shelfCurrentName $parts[$index];
+    optionVar -intValue shelfTabChanges (`optionVar -exists shelfTabChanges` ? `optionVar -query shelfTabChanges` + 1 : 1);
+}
+
+global proc shelfTabRefresh()
+{
+    optionVar -intValue shelfTabRefreshes (`optionVar -exists shelfTabRefreshes` ? `optionVar -query shelfTabRefreshes` + 1 : 1);
+}
+
+global proc toggleShelfTabs()
+{
+    int $show = 1;
+    catchQuiet($show = `optionVar -query shelfShowTabs`);
+    optionVar -intValue shelfShowTabs (!$show);
+}
+
+global proc updateShelfLayoutDirection(int $shelfIsHorz)
+{
+    optionVar -intValue shelfHorizontal $shelfIsHorz;
+    if (`exists shelfLayout`)
+        catchQuiet(`shelfLayout -edit -horizontal ($shelfIsHorz != 0)`);
+}
