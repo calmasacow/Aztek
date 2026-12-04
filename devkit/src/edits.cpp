@@ -1,4 +1,4 @@
-// MEdit and the attribute add/remove edit it describes.
+// MEdit and the edit classes it describes.
 
 #include "internal.h"
 
@@ -121,3 +121,43 @@ MEdit::EditType MAddRemoveAttrEdit::editType(MStatus* ReturnStatus) const {
 }
 
 const char* MAddRemoveAttrEdit::className() { return "MAddRemoveAttrEdit"; }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MConnectDisconnectAttrEdit
+
+MConnectDisconnectAttrEdit::MConnectDisconnectAttrEdit(const void* edit, int editType, bool isConnect)
+    : MEdit(edit, editType), connection_(isConnect) {}
+
+MConnectDisconnectAttrEdit::MConnectDisconnectAttrEdit(const MPlug& srcPlug, const MPlug& dstPlug, bool isConnection)
+    : MEdit(kConnectDisconnectEdit), srcPlug_(srcPlug), dstPlug_(dstPlug), connection_(isConnection) {}
+
+MConnectDisconnectAttrEdit::~MConnectDisconnectAttrEdit() {}
+
+MPlug MConnectDisconnectAttrEdit::srcPlug(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return srcPlug_;
+}
+
+MPlug MConnectDisconnectAttrEdit::dstPlug(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return dstPlug_;
+}
+
+MString MConnectDisconnectAttrEdit::srcPlugName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return srcPlug_.name();
+}
+
+MString MConnectDisconnectAttrEdit::dstPlugName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return dstPlug_.name();
+}
+
+bool MConnectDisconnectAttrEdit::isConnection() const { return connection_; }
+
+MEdit::EditType MConnectDisconnectAttrEdit::editType(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return kConnectDisconnectEdit;
+}
+
+const char* MConnectDisconnectAttrEdit::className() { return "MConnectDisconnectAttrEdit"; }

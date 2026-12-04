@@ -1,6 +1,6 @@
 // Aztek plug-in kit: edits recorded for references and assemblies.
 #pragma once
-#include "base.h"
+#include "scene.h"
 
 class MPxEditData;
 
@@ -59,4 +59,27 @@ private:
     MObject node_;
     MString attributeName_;
     bool added_;
+};
+
+// A connection or disconnection edit between two plugs.
+class MConnectDisconnectAttrEdit : public MEdit {
+public:
+    ~MConnectDisconnectAttrEdit() override;
+
+    MPlug srcPlug(MStatus* ReturnStatus = 0) const;
+    MPlug dstPlug(MStatus* ReturnStatus = 0) const;
+    MString srcPlugName(MStatus* ReturnStatus = 0) const;
+    MString dstPlugName(MStatus* ReturnStatus = 0) const;
+    bool isConnection() const;
+    EditType editType(MStatus* ReturnStatus = 0) const override;
+    static const char* className();
+
+    // The kit's own: makes an edit the iterator would otherwise hand over.
+    MConnectDisconnectAttrEdit(const MPlug& srcPlug, const MPlug& dstPlug, bool isConnection);
+
+private:
+    MConnectDisconnectAttrEdit(const void* edit, int editType, bool isConnect);
+    MPlug srcPlug_;
+    MPlug dstPlug_;
+    bool connection_;
 };
