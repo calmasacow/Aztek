@@ -6368,3 +6368,9 @@ scenes: the same picture but for line edges.
   Settings window is not scriptable for every control, so the state is kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_manip_move_properties.rs` and the batch script
   `crates/aztek_host/tests/batch/manip_move_properties.mel`. Unchecked against the reference.
+- 04/12/2026: dynRenameAttrWin (10 procedures): the dynamic-attribute rename window. It builds the window and fields,
+  records the objects, new name, min/max choices and rename counts, lists the selection, resets the fields, updates the
+  UI and closes the window. The host has no dynamic-attribute rename window or min/max query, so the state is kept in
+  option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_dyn_rename_attr_win.rs` and the batch script
+  `crates/aztek_host/tests/batch/dyn_rename_attr_win.mel`. Unchecked against the reference.
