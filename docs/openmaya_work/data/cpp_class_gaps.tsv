@@ -169,7 +169,7 @@ MLockMessage	missing class	4	0	4	(whole class)		5	5
 MMatrix	present	25	23	2	operator+=; operator-=	operator()(ref 0/kit 2)	33	3
 MMatrixArray	present	19	2	15	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		24	20
 MMeshIntersector	present	6	11	0		MMeshIntersector(ref 1/kit 0); ~MMeshIntersector(ref 1/kit 0); create(ref 3/kit 2); isCreated(ref 1/kit 0)	6	5
-MMeshSmoothOptions	present	27	27	0			27	0
+MMeshSmoothOptions	present	27	28	0			27	0
 MMessage	present	8	12	0			10	0
 MModelMessage	missing class	6	0	6	(whole class)		6	6
 MMutexLock	missing class	5	0	5	(whole class)		5	5
