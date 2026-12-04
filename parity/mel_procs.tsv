@@ -2657,7 +2657,7 @@ AnimTurntableSetup		string $parent, int $forceFactorySettings	performAnimTurntab
 AniPlaybackMenu		string $parent	AniPlaybackMenu.mel	missing	
 AniVisualizeMenu		string $parent	AniVisualizeMenu.mel	missing	
 annotateLocator	string	string $locator, string $annotationText, string $annotationName	annotateLocator.mel	done	scripts/others/annotateLocator.mel
-annotateNode			annotateNode.mel	missing	
+annotateNode			annotateNode.mel	done	scripts/others/annotateNode.mel; crates/aztek_host/tests/procs_04_12_annotation.rs
 appendArrayToFloatArray	float[]	float $base[], float $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 appendArrayToIntArray	int[]	int $base[], int $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 appendArrayToStringArray	string[]	string $base[], string $add[]	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
@@ -4920,7 +4920,7 @@ createAndExportContainerProxy		string $fileName, string $fileType, string $origF
 createAnimCurvesParamPopup			propModProperties.mel	missing	
 createAnimCurvesPopup			propModProperties.mel	missing	
 createAnimLayerEditor		string $parentLayout, string $toolName	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
-createAnnotation		string $annotation	createAnnotation.mel	missing	
+createAnnotation		string $annotation	createAnnotation.mel	done	scripts/others/createAnnotation.mel; crates/aztek_host/tests/procs_04_12_annotation.rs
 createareaLightTabUI		string $tabLayout	performAreaLight.mel	done	scripts/others/performAreaLight.mel
 createArtAttrMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
 createAssignNewMaterialTemplate		string $item	buildShaderMenus.mel	missing	

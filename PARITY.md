@@ -6118,3 +6118,7 @@ scenes: the same picture but for line edges.
   `crates/aztek_host/tests/procs_04_12_inter_objects.rs`. Not checked against the reference: how it tells which shapes
   were intermediate when hiding them again. Found on the way: a mesh is not a controlPoint to `objectType -isAType`
   and `ls -type controlPoint` here, as it is in the reference; not fixed.
+- 04/12/2026: Create > Annotation's procedures: annotateNode asks for the text and createAnnotation annotates each
+  selected object, the note above the top corner of its bounding box and parented under it, or one at the origin with
+  nothing selected. Tests: `crates/aztek_host/tests/procs_04_12_annotation.rs`. Not checked against the reference: where
+  the note is placed and whether it is parented. The Create menu has no Annotation item yet.
