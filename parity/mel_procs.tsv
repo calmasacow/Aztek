@@ -11520,8 +11520,8 @@ polygonConstraintVtx		string $vtxLayoutName, string $scrollFormName	polygonConst
 PolygonsBuildMenu		string $parent	PolygonsBuildMenu.mel	missing	
 PolygonsBuildToolsMenu		string $parent	PolygonsBuildToolsMenu.mel	missing	
 PolygonsColorMenu		string $parent	PolygonsColorMenu.mel	missing	
-PolygonsCreateTextureMenu		string $parent, int $creator, string $selectCmd	PolygonsCreateUVsMenu.mel	missing	
-PolygonsCreateUVsMenu		string $parent	PolygonsCreateUVsMenu.mel	missing	
+PolygonsCreateTextureMenu		string $parent, int $creator, string $selectCmd	PolygonsCreateUVsMenu.mel	done	scripts/startup/PolygonsCreateUVsMenu.mel; crates/aztek_host/tests/procs_polygons_create_uvs_menu.rs
+PolygonsCreateUVsMenu		string $parent	PolygonsCreateUVsMenu.mel	done	scripts/startup/PolygonsCreateUVsMenu.mel; crates/aztek_host/tests/procs_polygons_create_uvs_menu.rs
 PolygonsEditTextureMenu		string $parent, int $creator, string $selectCmd	PolygonsEditUVsMenu.mel	missing	
 PolygonsEditUVsMenu		string $parent	PolygonsEditUVsMenu.mel	missing	
 polygonSelectionPropagateSet			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel

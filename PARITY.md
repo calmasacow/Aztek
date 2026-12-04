@@ -6195,3 +6195,10 @@ scenes: the same picture but for line edges.
   stale XGen entries are removed; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_modeling_generate_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/modeling_generate_menu.mel`. Unchecked against the reference.
+- 04/12/2026: PolygonsCreateUVsMenu (2 procedures): the UV editor Create UVs menu. Planar, cylindrical, spherical,
+  automatic, camera-based, contour and best-plane projections carry repeatable and option-box commands; empty UV sets,
+  copy-current, set-current, rename and delete follow, with the UV Set Editor and per-instance actions. The creator
+  variant omits the shader toggle and the option boxes it cannot use. The host has no projection icons or drag-menu
+  commands, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_polygons_create_uvs_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/polygons_create_uvs_menu.mel`. Unchecked against the reference.
