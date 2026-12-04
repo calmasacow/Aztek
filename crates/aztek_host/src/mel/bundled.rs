@@ -268,6 +268,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/filterButterworthTool.mel", include_str!("../../../../scripts/others/filterButterworthTool.mel")),
     ("others/filterKeyReducerTool.mel", include_str!("../../../../scripts/others/filterKeyReducerTool.mel")),
     ("others/filterUI.mel", include_str!("../../../../scripts/others/filterUI.mel")),
+    ("others/filterUIUpdateDefaultFilters.mel", include_str!("../../../../scripts/others/filterUIUpdateDefaultFilters.mel")),
     ("others/findAnimCurves.mel", include_str!("../../../../scripts/others/findAnimCurves.mel")),
     ("others/findSkinClusterFromSelectedComponent.mel", include_str!("../../../../scripts/others/findSkinClusterFromSelectedComponent.mel")),
     ("others/findStartUpCamera.mel", include_str!("../../../../scripts/others/findStartUpCamera.mel")),
