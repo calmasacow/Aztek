@@ -4835,7 +4835,7 @@ contextXGenDirectionToolMM			contextXGenDirectionToolMM.mel	missing
 contextXGenFreezeToolMM			contextXGenFreezeToolMM.mel	missing	
 contextXGenGrabToolMM			contextXGenGrabToolMM.mel	missing	
 contextXGenLengthToolMM			contextXGenLengthToolMM.mel	missing	
-contextXGenNoiseToolMM			contextXGenNoiseToolMM.mel	missing	
+contextXGenNoiseToolMM			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 contextXGenPartToolMM			contextXGenPartToolMM.mel	missing	
 contextXGenPlaceToolMM			contextXGenPlaceToolMM.mel	missing	
 contextXGenSelectToolMM			contextXGenSelectToolMM.mel	missing	
@@ -15835,8 +15835,8 @@ xgmSwitchGrabFallOffType		string $falloffType	contextXGenGrabToolMM.mel	missing
 xgmSwitchLengthFallOffType		string $falloffType	contextXGenLengthToolMM.mel	missing	
 xgmSwitchLengthOperation		int $newOperation	contextXGenLengthToolMM.mel	missing	
 xgmSwitchLengthSelectionMode		int $newSelectMode	contextXGenLengthToolMM.mel	missing	
-xgmSwitchNoiseBrushMode		int $newBrushMode	contextXGenNoiseToolMM.mel	missing	
-xgmSwitchNoiseFallOffType		string $falloffType	contextXGenNoiseToolMM.mel	missing	
+xgmSwitchNoiseBrushMode		int $newBrushMode	contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
+xgmSwitchNoiseFallOffType		string $falloffType	contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 xgmSwitchPartAxis		int $alongStroke	contextXGenPartToolMM.mel	missing	
 xgmSwitchPartFallOffType		string $falloffType	contextXGenPartToolMM.mel	missing	
 xgmSwitchPlaceInterpolateFrom		int $interpolateFrom	contextXGenPlaceToolMM.mel	missing	
@@ -15890,14 +15890,14 @@ xgmToggleLengthFilterBackfaces			contextXGenLengthToolMM.mel	missing
 xgmToggleLengthInvertFrozenEffect			contextXGenLengthToolMM.mel	missing	
 xgmToggleLengthPreselectionHighlight			contextXGenLengthToolMM.mel	missing	
 xgmToggleLengthShowFrozen			contextXGenLengthToolMM.mel	missing	
-xgmToggleNoiseEnableCollide			contextXGenNoiseToolMM.mel	missing	
-xgmToggleNoiseEnableRootToTipFalloff			contextXGenNoiseToolMM.mel	missing	
-xgmToggleNoiseFalloffColor			contextXGenNoiseToolMM.mel	missing	
-xgmToggleNoiseFilterBackfaces			contextXGenNoiseToolMM.mel	missing	
-xgmToggleNoiseInvertFrozenEffect			contextXGenNoiseToolMM.mel	missing	
-xgmToggleNoiseLockLength			contextXGenNoiseToolMM.mel	missing	
-xgmToggleNoisePreselectionHighlight			contextXGenNoiseToolMM.mel	missing	
-xgmToggleNoiseShowFrozen			contextXGenNoiseToolMM.mel	missing	
+xgmToggleNoiseEnableCollide			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
+xgmToggleNoiseEnableRootToTipFalloff			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
+xgmToggleNoiseFalloffColor			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
+xgmToggleNoiseFilterBackfaces			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
+xgmToggleNoiseInvertFrozenEffect			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
+xgmToggleNoiseLockLength			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
+xgmToggleNoisePreselectionHighlight			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
+xgmToggleNoiseShowFrozen			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 xgmTogglePartEnableCollide			contextXGenPartToolMM.mel	missing	
 xgmTogglePartEnableRootToTipFalloff			contextXGenPartToolMM.mel	missing	
 xgmTogglePartFalloffColor			contextXGenPartToolMM.mel	missing	
