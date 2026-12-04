@@ -545,8 +545,8 @@ After any command, flag, node type or attribute change, and after any hand tick:
 cargo run -p aztek_host --example parity -- --write
 ```
 
-The checker rewrites the auto-ticked rows and `parity/summary.tsv`. The MEL procedure rows are hand-ticked, so the
-command does not change them. `cargo test -p aztek_host parity_ledger` fails while the ledger or summary is stale.
+The checker rewrites the auto-ticked rows and exports a local `parity/summary.tsv`. Commit the ledger rows. Cargo
+generates the embedded summary from the ledger. Use `cargo test -p aztek_host --test parity_ledger` to check both.
 
 ### The per-folder report
 
