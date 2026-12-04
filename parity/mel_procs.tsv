@@ -13614,7 +13614,7 @@ setShowEditorInMainWindow		int $state	createPrefWndUI.mel	done	scripts/startup/c
 setShowFlowerTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setShowLeafTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setShowTubeTools			dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-setSkinBindOptionVars		int $forceFactorySettings	skinBindValues.mel	missing	
+setSkinBindOptionVars		int $forceFactorySettings	skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
 setSkinClusterOptionVars		string $operation, int $forceFactorySettings	setSkinClusterOptionVars.mel	done	scripts/others/setSkinClusterOptionVars.mel
 setSkinMapAspectRatio			performExportSkinMap.mel	missing	
 setSmokeCmdString	string		performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
@@ -13923,16 +13923,16 @@ simplifySetup		string $parent, string $selectionConnection, int $forceFactorySet
 simplifyStrokes		float $skip	simplifyStrokes.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 simplifyWidgetsEnable		string $selectionConnection	performSimplify.mel	done	scripts/others/performSimplify.mel
 simulationTypeDimControl			performCreateHair.mel	missing	
-skinBindColorRampKeyChanged			skinBindValues.mel	missing	
-skinBindInflMenuColorCallBack		string $treeView, string $item, int $buttonState	skinBindValues.mel	missing	
-skinBindInflMenuColorPostCallBack		string $treeView, string $infl	skinBindValues.mel	missing	
-skinBindListSelectUpdate		string $currContext	skinBindValues.mel	missing	
+skinBindColorRampKeyChanged			skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
+skinBindInflMenuColorCallBack		string $treeView, string $item, int $buttonState	skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
+skinBindInflMenuColorPostCallBack		string $treeView, string $infl	skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
+skinBindListSelectUpdate		string $currContext	skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
 skinBindProperties			skinBindProperties.mel	missing	
-skinBindReflectionValues			skinBindValues.mel	missing	
-skinBindSelectionSetup		string $currContext	skinBindValues.mel	missing	
-skinBindSetColorRampKey			skinBindValues.mel	missing	
-skinBindToolReset			skinBindValues.mel	missing	
-skinBindValues		string $toolName	skinBindValues.mel	missing	
+skinBindReflectionValues			skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
+skinBindSelectionSetup		string $currContext	skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
+skinBindSetColorRampKey			skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
+skinBindToolReset			skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
+skinBindValues		string $toolName	skinBindValues.mel	done	scripts/others/skinBindValues.mel; crates/aztek_host/tests/procs_skin_bind_values.rs
 skinClusterBuildList	string	int $listWidth, int $listHeight	skinClusterInflMenu.mel	missing	
 skinClusterChain	string[]	string $obj	skinClusterChain.mel	done	scripts/others/skinClusterChain.mel
 skinClusterFilterList	string[]	string $clusters[], string $filter	skinClusterFilterList.mel	missing	
