@@ -552,6 +552,32 @@ private:
     MFloatArray maxUV_;
 };
 
+// The parent class of a plug-in set. The attributes are the set's documented inputs; the kit keeps them as objects,
+// with the host's set node answering their values.
+class MPxObjectSet : public MPxNode {
+public:
+    MPxObjectSet();
+    ~MPxObjectSet() override;
+    MPxNode::Type type() const override;
+    virtual bool canBeDeleted(bool isSrcNode);
+    static const char* className() { return "MPxObjectSet"; }
+    MObject thisMObject() const override;
+
+    static MObject dagSetMembers;
+    static MObject DNSetMembers;
+    static MObject memberWireframeColor;
+    static MObject annotation;
+    static MObject isLayer;
+    static MObject verticesOnlySet;
+    static MObject edgesOnlySet;
+    static MObject facetsOnlySet;
+    static MObject editPointsOnlySet;
+    static MObject renderableOnlySet;
+    static MObject partition;
+    static MObject groupNodes;
+    static MObject usedByNodes;
+};
+
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
 class MPxSurfaceShapeUI {
 public:
