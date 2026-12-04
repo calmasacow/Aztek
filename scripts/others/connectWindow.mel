@@ -1,0 +1,503 @@
+// connectWindow: the Connect window and its node outliners. Two lists of nodes stand on either side, each with the
+// connectable attributes of its chosen node; Make connects the chosen attributes, Break disconnects them, and the
+// configuration and popup menus add, replace, remove and sort nodes.
+//
+// Aztek's node outliners are text lists here, so a script can build and drive the window without a panel. The chosen
+// sides and the two node lists are held in optionVars, so a window rebuilt later comes back as it was.
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc string cwCap(string $side)
+{
+    if ($side == "")
+        return "";
+    return toupper(substring($side, 1, 1)) + substring($side, 2, size($side));
+}
+
+proc string cwNodesVar(string $side)
+{
+    return "connectWindow" + cwCap($side) + "Nodes";
+}
+
+proc string cwList(string $side)
+{
+    return "connectWindow" + cwCap($side) + "List";
+}
+
+proc string cwAttrList(string $side)
+{
+    return "connectWindow" + cwCap($side) + "AttrList";
+}
+
+proc string[] cwNodes(string $side)
+{
+    string $items[];
+    string $var = cwNodesVar($side);
+    if (`optionVar -exists $var`) {
+        string $text = `optionVar -query $var`;
+        if ($text != "")
+            tokenize $text "|" $items;
+    }
+    return $items;
+}
+
+proc cwSetNodes(string $side, string $nodes[])
+{
+    optionVar -stringValue (cwNodesVar($side)) (stringArrayToString($nodes, "|"));
+}
+
+proc cwAddNode(string $side, string $node)
+{
+    if ($node == "")
+        return;
+    string $nodes[] = cwNodes($side);
+    if (!stringArrayContains($node, $nodes))
+        $nodes[size($nodes)] = $node;
+    cwSetNodes($side, $nodes);
+}
+
+proc cwReplaceNode(string $side, string $node)
+{
+    string $nodes[];
+    if ($node != "")
+        $nodes[0] = $node;
+    cwSetNodes($side, $nodes);
+}
+
+proc string cwSelectedNode(string $side)
+{
+    string $list = cwList($side);
+    if (!`textScrollList -exists $list`)
+        return "";
+    string $picked[] = `textScrollList -query -selectItem $list`;
+    return size($picked) ? $picked[0] : "";
+}
+
+proc string cwSelectedAttr(string $side)
+{
+    string $list = cwAttrList($side);
+    if (!`textScrollList -exists $list`)
+        return "";
+    string $picked[] = `textScrollList -query -selectItem $list`;
+    return size($picked) ? $picked[0] : "";
+}
+
+proc string cwPlug(string $side)
+{
+    string $node = cwSelectedNode($side);
+    string $attr = cwSelectedAttr($side);
+    if ($node == "" || $attr == "")
+        return "";
+    if (`gmatch $attr "*. *"` || `gmatch $attr "*.*"`)
+        return $attr;
+    return $node + "." + $attr;
+}
+
+proc cwRefreshNodes(string $side)
+{
+    string $list = cwList($side);
+    if (!`textScrollList -exists $list`)
+        return;
+    textScrollList -edit -removeAll $list;
+    int $names = 1;
+    if (`optionVar -exists connectWindowDisplayNames`)
+        $names = `optionVar -query connectWindowDisplayNames`;
+    for ($node in cwNodes($side)) {
+        string $label = $node;
+        if (!$names)
+            $label = `match "[^|]*$" $node`;
+        textScrollList -edit -append $label $list;
+    }
+    string $active = cwSelectedNode($side);
+    if ($active != "")
+        catchQuiet(`textScrollList -edit -selectItem $active $list`);
+}
+
+proc cwRefreshAttrs(string $side)
+{
+    string $list = cwAttrList($side);
+    if (!`textScrollList -exists $list`)
+        return;
+    textScrollList -edit -removeAll $list;
+    string $node = cwSelectedNode($side);
+    $node = `match "^[^.]+" $node`;
+    if ($node == "" || !`objExists $node`)
+        return;
+    string $attrs[];
+    catchQuiet($attrs = `listAttr -connectable -scalarAndArray $node`);
+    if (`optionVar -exists connectWindowAttrAlphaOrder` && `optionVar -query connectWindowAttrAlphaOrder`)
+        $attrs = sort($attrs);
+    for ($attr in $attrs)
+        textScrollList -edit -append $attr $list;
+}
+
+proc cwRefresh(string $side)
+{
+    cwRefreshNodes($side);
+    cwRefreshAttrs($side);
+}
+
+proc cwClearMenu(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The window
+
+global proc string connectWindowValues(string $windowName)
+{
+    string $left = cwPlug("left");
+    string $right = cwPlug("right");
+    if ($left == "" && $right == "")
+        return "";
+    return $left + " -> " + $right;
+}
+
+global proc int connectWindow(int $selectOutput, string $outputPlug, string $command)
+{
+    if (`window -exists connectWindow`)
+        deleteUI -window connectWindow;
+    window -title "Connect" -widthHeight 900 520 connectWindow;
+    string $form = `formLayout connectWindowForm`;
+    string $column = `columnLayout -adjustableColumn true`;
+    rowLayout -numberOfColumns 3 -columnWidth3 380 90 380 -adjustableColumn 1;
+        columnLayout -adjustableColumn true;
+            text -label "Left side";
+            textScrollList -height 180 -allowMultiSelection false
+                -selectCommand "connectWindowAttrRefresh(\"left\")" connectWindowLeftList;
+            text -label "Attributes";
+            textScrollList -height 180 -allowMultiSelection false connectWindowLeftAttrList;
+        setParent ..;
+        columnLayout -adjustableColumn true;
+            button -label "Add Selected" -command "connectWindowFillFromActiveList 0";
+            button -label "Remove" -command "connectWindowRemoveCmd";
+            button -label "Clear" -command "connectWindowClearCmd";
+            button -label "Swap Sides" -command "connectWindowSwitchCmd \"connectWindowLeftList\"";
+            separator -style "in";
+            button -label "Make" -command "connectWindowMakeCmd";
+            button -label "Break" -command "connectWindowBreakCmd";
+        setParent ..;
+        columnLayout -adjustableColumn true;
+            text -label "Right side";
+            textScrollList -height 180 -allowMultiSelection false
+                -selectCommand "connectWindowAttrRefresh(\"right\")" connectWindowRightList;
+            text -label "Attributes";
+            textScrollList -height 180 -allowMultiSelection false connectWindowRightAttrList;
+        setParent ..;
+    setParent ..;
+    text -label (connectWindowValues("connectWindow"));
+    button -label "Close" -command "deleteUI -window connectWindow;";
+    formLayout -edit -attachForm $column "top" 5 -attachForm $column "left" 5
+        -attachForm $column "right" 5 -attachForm $column "bottom" 5 $form;
+    optionVar -stringValue connectWindowCommand $command;
+    if ($selectOutput && $outputPlug != "") {
+        string $node = `match "^[^.]+" $outputPlug`;
+        cwAddNode("right", $node);
+        cwRefresh("right");
+        string $attr = `match "[^.]+$" $outputPlug`;
+        if (`textScrollList -exists connectWindowRightAttrList`)
+            catchQuiet(`textScrollList -edit -selectItem $attr connectWindowRightAttrList`);
+    }
+    populateConnectWindow();
+    showWindow connectWindow;
+    return 1;
+}
+
+// A helper the list selection calls: fill the attribute list beside the picked node.
+global proc connectWindowAttrRefresh(string $side)
+{
+    cwRefreshAttrs($side);
+}
+
+global proc populateConnectWindow()
+{
+    cwRefresh("left");
+    cwRefresh("right");
+}
+
+global proc connectWinModalCmd(string $topWindow)
+{
+    if ($topWindow != "" && `window -exists $topWindow`)
+        catchQuiet(`window -edit -visible true $topWindow`);
+    if (!`window -exists connectWindow`)
+        connectWindow(0, "", "");
+    if (`window -exists connectWindow`)
+        showWindow connectWindow;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Node lists
+
+global proc connectWindowAddToLeft(string $nodeName)
+{
+    cwAddNode("left", $nodeName);
+    cwRefresh("left");
+}
+
+global proc connectWindowAddToRight(string $nodeName)
+{
+    cwAddNode("right", $nodeName);
+    cwRefresh("right");
+}
+
+global proc connectWindowReplaceLeft(string $nodeName)
+{
+    cwReplaceNode("left", $nodeName);
+    cwRefresh("left");
+}
+
+global proc connectWindowReplaceRight(string $nodeName)
+{
+    cwReplaceNode("right", $nodeName);
+    cwRefresh("right");
+}
+
+global proc connectWindowFillFromActiveList(int $side)
+{
+    string $which = $side ? "right" : "left";
+    for ($node in `ls -selection`)
+        cwAddNode($which, $node);
+    cwRefresh($which);
+}
+
+global proc connectWindowRemoveCmd()
+{
+    string $left = cwSelectedNode("left");
+    string $right = cwSelectedNode("right");
+    string $nodes[] = cwNodes("left");
+    string $kept[];
+    for ($node in $nodes)
+        if ($node != $left)
+            $kept[size($kept)] = $node;
+    cwSetNodes("left", $kept);
+    $nodes = cwNodes("right");
+    clear $kept;
+    for ($node in $nodes)
+        if ($node != $right)
+            $kept[size($kept)] = $node;
+    cwSetNodes("right", $kept);
+    cwRefresh("left");
+    cwRefresh("right");
+}
+
+global proc connectWindowClearCmd()
+{
+    cwSetNodes("left", {});
+    cwSetNodes("right", {});
+    cwRefresh("left");
+    cwRefresh("right");
+}
+
+global proc connectWindowSwitchCmd(string $controlName)
+{
+    string $left[] = cwNodes("left");
+    string $right[] = cwNodes("right");
+    cwSetNodes("left", $right);
+    cwSetNodes("right", $left);
+    cwRefresh("left");
+    cwRefresh("right");
+}
+
+global proc connectWindowSetLeftLabel(string $label)
+{
+    if (`text -exists connectWindowLeftLabel`)
+        text -edit -label $label connectWindowLeftLabel;
+    else
+        optionVar -stringValue connectWindowLeftLabel $label;
+}
+
+global proc connectWindowSetRightLabel(string $label)
+{
+    if (`text -exists connectWindowRightLabel`)
+        text -edit -label $label connectWindowRightLabel;
+    else
+        optionVar -stringValue connectWindowRightLabel $label;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Connecting
+
+global proc connectWindowMakeCmd()
+{
+    string $left = cwPlug("left");
+    string $right = cwPlug("right");
+    if ($left == "" || $right == "") {
+        warning "Choose an attribute on each side first.";
+        return;
+    }
+    if (catchQuiet(`connectAttr -force $left $right`))
+        warning ("Could not connect " + $left + " to " + $right + ".");
+    else if (`optionVar -exists connectWindowCommand`) {
+        string $command = `optionVar -query connectWindowCommand`;
+        if ($command != "")
+            catchQuiet(eval($command));
+    }
+}
+
+global proc connectWindowBreakCmd()
+{
+    string $left = cwPlug("left");
+    string $right = cwPlug("right");
+    if ($left == "" || $right == "") {
+        warning "Choose the connected attributes on each side first.";
+        return;
+    }
+    if (catchQuiet(`disconnectAttr $left $right`))
+        warning ("Could not break " + $left + " from " + $right + ".");
+}
+
+// A menu's item: the item's label picks what it does.
+global proc connectWindowMenuCmd(string $itemName)
+{
+    if ($itemName == "Add Selected")
+        connectWindowFillFromActiveList 0;
+    else if ($itemName == "Remove")
+        connectWindowRemoveCmd();
+    else if ($itemName == "Clear")
+        connectWindowClearCmd();
+    else if ($itemName == "Swap Sides")
+        connectWindowSwitchCmd("");
+    else if ($itemName == "Make")
+        connectWindowMakeCmd();
+    else if ($itemName == "Break")
+        connectWindowBreakCmd();
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Menus for a node outliner
+
+global proc buildCWConfigureMenu(string $menu, string $outLinerName, string $idString)
+{
+    cwClearMenu($menu);
+    setParent -menu $menu;
+    menuItem -label "Add Selected" -command ("connectWindowFillFromActiveList " + ($idString == "right") + ";");
+    menuItem -label "Remove" -command "connectWindowRemoveCmd";
+    menuItem -label "Clear" -command "connectWindowClearCmd";
+    menuItem -divider true;
+    menuItem -label "Sort Attributes" -checkBox (`optionVar -query connectWindowAttrAlphaOrder`)
+        -command "setNodeOutlinerAttrAlphaOrder 0 (!`optionVar -query connectWindowAttrAlphaOrder`)";
+    menuItem -label "Display Full Names" -checkBox (`optionVar -query connectWindowDisplayNames`)
+        -command "setNodeOutlinerDisplayNames 0 (!`optionVar -query connectWindowDisplayNames`)";
+}
+
+global proc CWpopupMenuCB(string $nodeOutliner)
+{
+    string $side = ($nodeOutliner == "connectWindowRightList") ? "right" : "left";
+    string $menu = $nodeOutliner + "Popup";
+    if (!`popupMenu -exists $menu`)
+        popupMenu -parent $nodeOutliner -button 3 $menu;
+    buildCWConfigureMenu($menu, $nodeOutliner, $side);
+}
+
+global proc CWpropagateMenu(string $side, string $menu, string $otherMenu)
+{
+    cwClearMenu($menu);
+    setParent -menu $menu;
+    menuItem -label ("Copy to " + cwCap($side)) -command ("CWpropagateMenuCB \"" + $side + "\" \"\" \"" + $menu + "\" \"" + $otherMenu + "\";");
+    menuItem -label "Add Selected" -command ("connectWindowFillFromActiveList " + ($side == "right") + ";");
+}
+
+global proc CWpropagateMenuCB(string $side, string $nodes, string $menu1, string $menu2)
+{
+    string $which = $side;
+    if ($which != "left" && $which != "right")
+        $which = "left";
+    string $other = ($which == "left") ? "right" : "left";
+    string $list[] = cwNodes($other);
+    for ($node in $list)
+        cwAddNode($which, $node);
+    cwRefresh($which);
+}
+
+global proc CWpropagateButtonCB(string $type, string $menu, string $otherMenu)
+{
+    string $side = ($type == "right") ? "right" : "left";
+    CWpropagateMenu($side, $menu, $otherMenu);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Modal outliners
+
+global proc modalNodeOutlinerDeleteWindow(string $win)
+{
+    if ($win != "" && `window -exists $win`)
+        catchQuiet(`deleteUI -window $win`);
+}
+
+global proc nodeOutlinerInputsCmd(string $outWin, string $inWin)
+{
+    string $node = "";
+    string $picked[] = `ls -selection`;
+    if (size($picked))
+        $node = $picked[0];
+    if ($node == "") {
+        warning "Select a node first.";
+        return;
+    }
+    string $sources[];
+    catchQuiet($sources = `listConnections -source true -destination false $node`);
+    textScrollList -edit -removeAll $outWin;
+    for ($source in $sources)
+        textScrollList -edit -append $source $outWin;
+}
+
+global proc nodeOutlinerOutputsCmd(string $outWin, string $inWin)
+{
+    string $node = "";
+    string $picked[] = `ls -selection`;
+    if (size($picked))
+        $node = $picked[0];
+    if ($node == "") {
+        warning "Select a node first.";
+        return;
+    }
+    string $targets[];
+    catchQuiet($targets = `listConnections -source false -destination true $node`);
+    textScrollList -edit -removeAll $outWin;
+    for ($target in $targets)
+        textScrollList -edit -append $target $outWin;
+}
+
+global proc modalNodeOutlinerInputsCmd(string $inWin)
+{
+    nodeOutlinerInputsCmd($inWin, $inWin);
+}
+
+global proc modalNodeOutlinerOutputsCmd(string $outWin)
+{
+    nodeOutlinerOutputsCmd($outWin, $outWin);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The shared outliner settings
+
+global proc setNodeOutlinerAttrAlphaOrder(int $force, string $state)
+{
+    optionVar -intValue connectWindowAttrAlphaOrder ($state == "0" ? 0 : 1);
+    cwRefreshAttrs("left");
+    cwRefreshAttrs("right");
+}
+
+global proc setNodeOutlinerDisplayNames(int $force, int $state)
+{
+    optionVar -intValue connectWindowDisplayNames $state;
+    cwRefreshNodes("left");
+    cwRefreshNodes("right");
+}
+
+global proc buildConnectContextHelpItems(string $nameRoot, string $menuParent)
+{
+    if ($menuParent == "")
+        return;
+    setParent -menu $menuParent;
+    menuItem -label "Connect Window Help..." -command "showHelp \"Connect Window\";" ($nameRoot + "Help");
+}
+
+// The optionVars the window reads have defaults even before it is built.
+if (!`optionVar -exists connectWindowLeftNodes`) optionVar -stringValue connectWindowLeftNodes "";
+if (!`optionVar -exists connectWindowRightNodes`) optionVar -stringValue connectWindowRightNodes "";
+if (!`optionVar -exists connectWindowAttrAlphaOrder`) optionVar -intValue connectWindowAttrAlphaOrder 1;
+if (!`optionVar -exists connectWindowDisplayNames`) optionVar -intValue connectWindowDisplayNames 0;

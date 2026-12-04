@@ -1,0 +1,652 @@
+// referenceEditorPanel: the Reference Editor panel. It lists the scene's references, follows the one picked, and gives
+// the file, reference and proxy menus that load, unload, remove, replace, import, lock, save and retag them. The panel
+// keeps the picked reference in an optionVar and works with the file and reference commands Aztek has.
+//
+// The lists and menus are made by script so a headless session can build and drive them. A file dialog is opened only
+// by the menu items that ask for a file; the callbacks read the optionVars a dialog or another script sets.
+
+global string $gReferenceEditorModelEditor;
+global string $gRefEdPanels[];
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc string refEdPanel()
+{
+    string $panel = "";
+    if (`optionVar -exists refEdActivePanel`)
+        $panel = `optionVar -query refEdActivePanel`;
+    if ($panel == "") {
+        string $panels[] = refEdPanels();
+        if (size($panels))
+            $panel = $panels[0];
+    }
+    return $panel;
+}
+
+proc string[] refEdPanels()
+{
+    global string $gRefEdPanels[];
+    string $out[];
+    for ($panel in $gRefEdPanels)
+        if ($panel != "" && `window -exists $panel`)
+            $out[size($out)] = $panel;
+    return $out;
+}
+
+proc string refEdList(string $panel)
+{
+    return $panel + "ReferenceList";
+}
+
+proc string[] refEdReferences()
+{
+    string $rfns[];
+    string $files[] = `file -query -reference`;
+    for ($file in $files) {
+        string $rfn = "";
+        catchQuiet($rfn = `referenceQuery -rfn $file`);
+        if ($rfn != "")
+            $rfns[size($rfns)] = $rfn;
+    }
+    return $rfns;
+}
+
+proc string refEdSelected()
+{
+    string $panel = refEdPanel();
+    string $picked = "";
+    string $list = refEdList($panel);
+    if ($panel != "" && `textScrollList -exists $list`) {
+        string $items[] = `textScrollList -query -selectItem $list`;
+        if (size($items))
+            $picked = `match "^[^ ]+" $items[0]`;
+    }
+    if ($picked == "" && `optionVar -exists refEdSelected`)
+        $picked = `optionVar -query refEdSelected`;
+    return $picked;
+}
+
+proc refEdSetSelected(string $rfn)
+{
+    optionVar -stringValue refEdSelected $rfn;
+}
+
+proc string refEdLabel(string $rfn)
+{
+    string $ns = "";
+    string $file = "";
+    catchQuiet($ns = `referenceQuery -namespace $rfn`);
+    catchQuiet($file = `referenceQuery -filename $rfn`);
+    if ($file == "")
+        $file = $rfn;
+    string $short = `match "[^/\\\\]*$" $file`;
+    int $loaded = 1;
+    catchQuiet($loaded = `referenceQuery -isLoaded $rfn`);
+    return $rfn + " " + $ns + " " + $short + ($loaded ? "" : " (unloaded)");
+}
+
+proc refEdRefreshList(string $panel)
+{
+    string $list = refEdList($panel);
+    if (!`textScrollList -exists $list`)
+        return;
+    textScrollList -edit -removeAll $list;
+    for ($rfn in refEdReferences())
+        textScrollList -edit -append (refEdLabel($rfn)) $list;
+    string $selected = refEdSelected();
+    if ($selected != "") {
+        string $want = refEdLabel($selected);
+        catchQuiet(`textScrollList -edit -selectItem $want $list`);
+    }
+}
+
+proc refEdClearMenu(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The panel
+
+global proc referenceEditorPanel(string $panelName)
+{
+    if ($panelName == "")
+        return;
+    optionVar -stringValue refEdActivePanel $panelName;
+    if (`window -exists $panelName` || `control -exists $panelName`) {
+        refEdRefreshList($panelName);
+        return;
+    }
+
+    window -title "Reference Editor" -widthHeight 760 520 $panelName;
+    string $form = `formLayout ($panelName + "Form")`;
+    string $column = `columnLayout -adjustableColumn true`;
+    setParent $column;
+    string $list = refEdList($panelName);
+    string $selectCmd = "referenceEdFileSelected \"" + $panelName + "\"";
+    textScrollList -height 300 -allowMultiSelection true -selectCommand $selectCmd $list;
+    rowLayout -numberOfColumns 3 -columnWidth3 120 120 120;
+        button -label "Load" -command "referenceEdLoadCB";
+        button -label "Unload" -command "referenceEdUnloadCB 0";
+        button -label "Remove" -command "referenceEdRemoveCB";
+    setParent ..;
+    text -label "The picked reference is the first one listed.";
+    setParent ..;
+    formLayout -edit -attachForm $column "top" 5 -attachForm $column "left" 5
+        -attachForm $column "right" 5 -attachForm $column "bottom" 5 $form;
+    referenceEdUpdateList("", "");
+    showWindow $panelName;
+}
+
+global proc createRefEdPanel(string $whichPanel)
+{
+    global string $gRefEdPanels[];
+    int $have = 0;
+    for ($panel in $gRefEdPanels)
+        if ($panel == $whichPanel)
+            $have = 1;
+    if (!$have)
+        $gRefEdPanels[size($gRefEdPanels)] = $whichPanel;
+    referenceEditorPanel($whichPanel);
+}
+
+global proc addRefEdPanel(string $whichPanel)
+{
+    createRefEdPanel($whichPanel);
+}
+
+global proc addRefEdPanelImp(string $whichPanel)
+{
+    createRefEdPanel($whichPanel);
+}
+
+global proc removeRefEdPanel(string $whichPanel)
+{
+    global string $gRefEdPanels[];
+    string $kept[];
+    for ($panel in $gRefEdPanels)
+        if ($panel != $whichPanel)
+            $kept[size($kept)] = $panel;
+    clear $gRefEdPanels;
+    for ($panel in $kept)
+        $gRefEdPanels[size($gRefEdPanels)] = $panel;
+    if (`window -exists $whichPanel`)
+        catchQuiet(`deleteUI -window $whichPanel`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The list and its callbacks
+
+global proc referenceEdUpdateList(string $addFile, string $refNode)
+{
+    if ($addFile != "")
+        optionVar -stringValue refEdLastFile $addFile;
+    string $panel = refEdPanel();
+    if ($panel != "")
+        refEdRefreshList($panel);
+    if ($refNode != "")
+        refEdSetSelected($refNode);
+}
+
+global proc referenceEdSelectedUpdateList()
+{
+    string $panel = refEdPanel();
+    if ($panel != "")
+        refEdRefreshList($panel);
+}
+
+global proc referenceEdFileSelected(string $whichPanel)
+{
+    optionVar -stringValue refEdActivePanel $whichPanel;
+    string $picked = "";
+    string $items[] = `textScrollList -query -selectItem (refEdList($whichPanel))`;
+    if (size($items))
+        $picked = `match "^[^ ]+" $items[0]`;
+    if ($picked != "")
+        refEdSetSelected($picked);
+    updateReferenceFileMenu($whichPanel + "FileMenu");
+    updateReferenceReferenceMenu($whichPanel + "ReferenceMenu");
+    updateReferenceProxyMenu($whichPanel + "ProxyMenu");
+    updateReferenceEditMenu($whichPanel + "EditMenu");
+}
+
+global proc referenceEdLoadCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    catchQuiet(`file -loadReference $rfn`);
+    referenceEdUpdateList("", $rfn);
+}
+
+global proc referenceEdUnloadCB(int $force)
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    catchQuiet(`file -unloadReference $rfn`);
+    referenceEdUpdateList("", $rfn);
+}
+
+global proc referenceEdLoadRelCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    if (`exists loadRelatedReference`)
+        catchQuiet(`loadRelatedReference $rfn`);
+    else
+        catchQuiet(`file -loadReference $rfn`);
+    referenceEdUpdateList("", $rfn);
+}
+
+global proc referenceEdUnloadRelCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    if (`exists unloadRelatedReference`)
+        catchQuiet(`unloadRelatedReference $rfn`);
+    else
+        catchQuiet(`file -unloadReference $rfn`);
+    referenceEdUpdateList("", $rfn);
+}
+
+global proc referenceEdRemoveCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    catchQuiet(`file -removeReference $rfn`);
+    refEdSetSelected("");
+    referenceEdUpdateList("", "");
+}
+
+global proc referenceEdImportCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    catchQuiet(`file -importReference $rfn`);
+    refEdSetSelected("");
+    referenceEdUpdateList("", "");
+}
+
+global proc referenceEdCleanUpCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    catchQuiet(`file -cleanReference $rfn`);
+    referenceEdUpdateList("", $rfn);
+}
+
+global proc referenceEdLockCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    if (`attributeQuery -exists -node $rfn "locked"`)
+        catchQuiet(`setAttr ($rfn + ".locked") 1`);
+    catchQuiet(`file -lockReference $rfn`);
+    referenceEdUpdateList("", $rfn);
+}
+
+global proc referenceEdUnlockCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    if (`attributeQuery -exists -node $rfn "locked"`)
+        catchQuiet(`setAttr ($rfn + ".locked") 0`);
+    referenceEdUpdateList("", $rfn);
+}
+
+global proc referenceEdRenameCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    if (`window -exists refEdRenameWindow`)
+        deleteUI -window refEdRenameWindow;
+    window -title "Rename Reference Namespace" -widthHeight 320 110 refEdRenameWindow;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "Namespace" -text (`referenceQuery -namespace $rfn`) refEdRenameField;
+    rowLayout -numberOfColumns 2;
+    button -label "Rename" -command
+        "string $n = `textFieldGrp -query -text refEdRenameField`; if ($n != \"\") { string $r = `optionVar -query refEdSelected`; if ($r != \"\") catchQuiet(`file -edit -namespace $n $r`); } deleteUI -window refEdRenameWindow; referenceEdSelectedUpdateList();";
+    button -label "Cancel" -command "deleteUI -window refEdRenameWindow;";
+    showWindow refEdRenameWindow;
+}
+
+global proc referenceEdEditNamespaceCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    if (`window -exists refEdNamespaceWindow`)
+        deleteUI -window refEdNamespaceWindow;
+    window -title "Edit Reference Namespace" -widthHeight 320 110 refEdNamespaceWindow;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "Namespace" -text (`referenceQuery -namespace $rfn`) refEdNamespaceField;
+    rowLayout -numberOfColumns 2;
+    button -label "Apply" -command
+        "string $n = `textFieldGrp -query -text refEdNamespaceField`; string $r = `optionVar -query refEdSelected`; if ($n != \"\" && $r != \"\") catchQuiet(`file -edit -namespace $n $r`); deleteUI -window refEdNamespaceWindow; referenceEdSelectedUpdateList();";
+    button -label "Cancel" -command "deleteUI -window refEdNamespaceWindow;";
+    showWindow refEdNamespaceWindow;
+}
+
+global proc referenceEdReplaceCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    string $newFile = "";
+    if (`optionVar -exists refEdReplaceFile`)
+        $newFile = `optionVar -query refEdReplaceFile`;
+    if ($newFile == "") {
+        warning "Set refEdReplaceFile or choose the file in the Replace dialog first.";
+        return;
+    }
+    string $namespace = `referenceQuery -namespace $rfn`;
+    catchQuiet(`file -removeReference $rfn`);
+    string $newRfn = "";
+    catchQuiet(`file -reference -namespace $namespace $newFile`);
+    catchQuiet($newRfn = `referenceQuery -rfn $newFile`);
+    refEdSetSelected($newRfn);
+    referenceEdUpdateList($newFile, $newRfn);
+}
+
+global proc referenceEdSelectCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    string $nodes[];
+    catchQuiet($nodes = `referenceQuery -nodes $rfn`);
+    if (size($nodes))
+        catchQuiet(`select -replace $nodes`);
+}
+
+global proc int referenceEdSaveReference()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "") {
+        warning "Pick a reference first.";
+        return 0;
+    }
+    if (catchQuiet(`file -saveReference $rfn`))
+        return 0;
+    return 1;
+}
+
+global proc int referenceEdExportAsReference(string $theFile, string $fileType)
+{
+    if ($theFile == "")
+        return 0;
+    string $rfn = "";
+    if (catchQuiet($rfn = `file -force -exportAsReference -type $fileType $theFile`))
+        return 0;
+    if ($rfn != "")
+        referenceEdUpdateList($theFile, $rfn);
+    return ($rfn != "");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Proxy tags
+
+global proc setProxyTag(string $refNode, string $proxyTag)
+{
+    if ($refNode == "")
+        return;
+    if (`attributeQuery -exists -node $refNode "proxyTag"`)
+        catchQuiet(`setAttr ($refNode + ".proxyTag") $proxyTag`);
+    else
+        optionVar -stringValue ("refEdProxyTag_" + $refNode) $proxyTag;
+}
+
+global proc referenceProxyDefineNewTagCB(string $refNode)
+{
+    if ($refNode == "") {
+        warning "Pick a reference first.";
+        return;
+    }
+    if (`window -exists refEdProxyTagWindow`)
+        deleteUI -window refEdProxyTagWindow;
+    window -title "New Proxy Tag" -widthHeight 300 100 refEdProxyTagWindow;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "Tag" -text "" refEdProxyTagField;
+    rowLayout -numberOfColumns 2;
+    button -label "Set" -command
+        "string $t = `textFieldGrp -query -text refEdProxyTagField`; string $r = `optionVar -query refEdProxyRef`; if ($t != \"\" && $r != \"\") setProxyTag($r, $t); deleteUI -window refEdProxyTagWindow;";
+    button -label "Cancel" -command "deleteUI -window refEdProxyTagWindow;";
+    optionVar -stringValue refEdProxyRef $refNode;
+    showWindow refEdProxyTagWindow;
+}
+
+global proc referenceProxyAddCB()
+{
+    string $rfn = refEdSelected();
+    if ($rfn == "")
+        $rfn = `optionVar -query refEdProxyRef`;
+    string $manager = "";
+    string $tag = "";
+    string $file = "";
+    if (`optionVar -exists refEdProxyManager`) $manager = `optionVar -query refEdProxyManager`;
+    if (`optionVar -exists refEdProxyTag`) $tag = `optionVar -query refEdProxyTag`;
+    if (`optionVar -exists refEdProxyFile`) $file = `optionVar -query refEdProxyFile`;
+    if ($file == "") {
+        warning "Set refEdProxyFile, refEdProxyManager and refEdProxyTag first.";
+        return;
+    }
+    string $cmd = "file -reference -proxyManager " + $manager + " -proxyTag \"" + `encodeString $tag` + "\" \"" + `encodeString $file` + "\"";
+    catchQuiet(eval($cmd));
+    referenceEdUpdateList($file, "");
+}
+
+global proc referenceProxyAddOptionsCB()
+{
+    if (`window -exists refEdProxyAddWindow`)
+        deleteUI -window refEdProxyAddWindow;
+    window -title "Add Proxy Options" -widthHeight 360 170 refEdProxyAddWindow;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "Proxy Manager" -text "" refEdProxyManagerField;
+    textFieldGrp -label "Tag" -text "" refEdProxyTagField2;
+    textFieldGrp -label "File" -text "" refEdProxyFileField;
+    button -label "Add" -command
+        "optionVar -stringValue refEdProxyManager (`textFieldGrp -query -text refEdProxyManagerField`); optionVar -stringValue refEdProxyTag (`textFieldGrp -query -text refEdProxyTagField2`); optionVar -stringValue refEdProxyFile (`textFieldGrp -query -text refEdProxyFileField`); referenceProxyAddCB(); deleteUI -window refEdProxyAddWindow;";
+    button -label "Cancel" -command "deleteUI -window refEdProxyAddWindow;";
+    showWindow refEdProxyAddWindow;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Menus
+
+global proc buildReferenceEdRecentMenu(string $parentMenu)
+{
+    refEdClearMenu($parentMenu);
+    setParent -menu $parentMenu;
+    string $recent[];
+    if (`optionVar -exists refEdRecentFiles`) {
+        string $text = `optionVar -query refEdRecentFiles`;
+        if ($text != "")
+            tokenize $text "|" $recent;
+    }
+    if (size($recent) == 0) {
+        menuItem -label "No recent references" -enable false;
+        return;
+    }
+    for ($file in $recent)
+        menuItem -label $file -command ("referenceEdUpdateList \"" + `encodeString $file` + "\" \"\";");
+}
+
+global proc buildReferenceFileMenu(string $parentMenu)
+{
+    refEdClearMenu($parentMenu);
+    setParent -menu $parentMenu;
+    menuItem -label "New Reference..." -command
+        "if (`exists fileDialog2`) { string $f[] = `fileDialog2 -fileMode 1 -caption \"Reference\"`; if (size($f)) { catchQuiet(`file -reference $f[0]`); referenceEdUpdateList($f[0], \"\"); } }";
+    menuItem -label "Import Reference..." -command referenceEdImportCB;
+    menuItem -label "Export As Reference..." -command
+        "if (`exists fileDialog2`) { string $f[] = `fileDialog2 -fileMode 0 -caption \"Export As Reference\"`; if (size($f)) referenceEdExportAsReference($f[0], \"mayaAscii\"); }";
+    menuItem -label "Save Reference" -command referenceEdSaveReference;
+    menuItem -label "Recent References" -subMenu true ($parentMenu + "RecentMenu");
+    buildReferenceEdRecentMenu($parentMenu + "RecentMenu");
+    setParent -menu $parentMenu;
+}
+
+global proc buildReferenceReferenceMenu(string $parentMenu)
+{
+    refEdClearMenu($parentMenu);
+    setParent -menu $parentMenu;
+    menuItem -label "Load" -command referenceEdLoadCB;
+    menuItem -label "Unload" -command "referenceEdUnloadCB 0";
+    menuItem -label "Load Related" -command referenceEdLoadRelCB;
+    menuItem -label "Unload Related" -command referenceEdUnloadRelCB;
+    menuItem -divider true;
+    menuItem -label "Remove" -command referenceEdRemoveCB;
+    menuItem -label "Replace..." -command referenceEdReplaceCB;
+    menuItem -label "Import" -command referenceEdImportCB;
+    menuItem -label "Clean Up" -command referenceEdCleanUpCB;
+    menuItem -label "Edit Namespace..." -command referenceEdEditNamespaceCB;
+    menuItem -divider true;
+    menuItem -label "Lock" -command referenceEdLockCB;
+    menuItem -label "Unlock" -command referenceEdUnlockCB;
+    menuItem -label "Select Reference Nodes" -command referenceEdSelectCB;
+}
+
+global proc buildReferenceProxyActionMenu(string $parentMenu, string $action)
+{
+    refEdClearMenu($parentMenu);
+    setParent -menu $parentMenu;
+    menuItem -label "Add Proxy" -command referenceProxyAddCB;
+    menuItem -label "Add Proxy Options..." -command referenceProxyAddOptionsCB;
+    string $selected = refEdSelected();
+    menuItem -label "Define New Tag..." -command ("referenceProxyDefineNewTagCB \"" + `encodeString $selected` + "\"");
+    menuItem -divider true;
+    menuItem -label ("Set " + $action + " Tag...") -command "referenceProxyAddOptionsCB";
+}
+
+global proc buildReferenceProxyMenu(string $parentMenu)
+{
+    refEdClearMenu($parentMenu);
+    setParent -menu $parentMenu;
+    string $add = $parentMenu + "AddMenu";
+    menuItem -label "Add Proxy" -subMenu true $add;
+    buildReferenceProxyActionMenu($add, "Proxy");
+    setParent -menu $parentMenu;
+    string $active = $parentMenu + "ActiveTagMenu";
+    menuItem -label "Switch Active Proxy Tag" -subMenu true $active;
+    buildSwitchActiveProxyTagMenu($active);
+    setParent -menu $parentMenu;
+    string $selected = $parentMenu + "SelectedTagMenu";
+    menuItem -label "Switch Selected Proxy Tag" -subMenu true $selected;
+    buildSwitchSelectedProxyTagMenu($selected);
+    setParent -menu $parentMenu;
+}
+
+global proc buildSwitchActiveProxyTagMenu(string $parentMenu)
+{
+    refEdClearMenu($parentMenu);
+    setParent -menu $parentMenu;
+    string $rfn = refEdSelected();
+    string $tags[];
+    if ($rfn != "" && `exists proxyUsedTags`)
+        catchQuiet($tags = `proxyUsedTags $rfn`);
+    if (size($tags) == 0) {
+        menuItem -label "No proxy tags" -enable false;
+        return;
+    }
+    for ($tag in $tags)
+        menuItem -label $tag -command ("optionVar -stringValue refEdActiveProxyTag \"" + `encodeString $tag` + "\";");
+}
+
+global proc buildSwitchNodeProxyTagMenu(string $parentMenu, string $menuName, string $refNode)
+{
+    refEdClearMenu($parentMenu);
+    setParent -menu $parentMenu;
+    string $tags[];
+    if ($refNode != "" && `exists proxyUsedTags`)
+        catchQuiet($tags = `proxyUsedTags $refNode`);
+    if (size($tags) == 0) {
+        menuItem -label "No proxy tags" -enable false;
+        return;
+    }
+    for ($tag in $tags) {
+        string $r = `encodeString $refNode`;
+        string $t = `encodeString $tag`;
+        menuItem -label $tag -command ("setProxyTag \"" + $r + "\" \"" + $t + "\";");
+    }
+}
+
+global proc buildSwitchSelectedProxyTagMenu(string $parentMenu)
+{
+    buildSwitchNodeProxyTagMenu($parentMenu, $parentMenu, refEdSelected());
+}
+
+global proc updateReferenceFileMenu(string $parentMenu)
+{
+    if (`menu -exists $parentMenu`)
+        buildReferenceFileMenu($parentMenu);
+}
+
+global proc updateReferenceReferenceMenu(string $parentMenu)
+{
+    if (`menu -exists $parentMenu`)
+        buildReferenceReferenceMenu($parentMenu);
+}
+
+global proc updateReferenceProxyMenu(string $parentMenu)
+{
+    if (`menu -exists $parentMenu`)
+        buildReferenceProxyMenu($parentMenu);
+}
+
+global proc updateReferenceEditMenu(string $parentMenu)
+{
+    if ($parentMenu == "" || !`menu -exists $parentMenu`)
+        return;
+    refEdClearMenu($parentMenu);
+    setParent -menu $parentMenu;
+    menuItem -label "Edit Namespace..." -command referenceEdEditNamespaceCB;
+    menuItem -label "Rename..." -command referenceEdRenameCB;
+    menuItem -label "Clean Up" -command referenceEdCleanUpCB;
+}
+
+global proc buildReferenceContextHelpItems(string $nameRoot, string $menuParent)
+{
+    if ($menuParent == "")
+        return;
+    setParent -menu $menuParent;
+    menuItem -label "Reference Editor Help..." -command "showHelp \"Reference Editor\";" ($nameRoot + "Help");
+}
+
+if (!`optionVar -exists refEdSelected`) optionVar -stringValue refEdSelected "";

@@ -4,7 +4,7 @@
 //! duplicate networks, names), how an open loads references, -selectAll, -saveReference and the queries that go with
 //! them. The scripts that run around a save and the snapshot callback are run by the host, which can run scripts.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -59,6 +59,26 @@ impl Default for State {
 
 thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
+    static FILE_ACTIVITY: Cell<Option<&'static str>> = const { Cell::new(None) };
+}
+
+// The active operation is visible to plug-in callbacks inside translators and scene I/O.
+struct FileActivity(Option<&'static str>);
+
+impl Drop for FileActivity {
+    fn drop(&mut self) {
+        FILE_ACTIVITY.set(self.0);
+    }
+}
+
+pub fn file_activity(flag: &str) -> bool {
+    let Some(operation) = FILE_ACTIVITY.get() else { return false };
+    match flag {
+        "read" => matches!(operation, "open" | "import" | "reference" | "loadReference"),
+        "write" => operation.starts_with("export") || matches!(operation, "save" | "saveReference"),
+        "reference" => matches!(operation, "reference" | "loadReference"),
+        _ => flag == operation,
+    }
 }
 
 fn st<R>(f: impl FnOnce(&mut State) -> R) -> R {
@@ -511,15 +531,13 @@ fn save(s: &mut Session, a: &Args) -> Option<CmdResult> {
         if st(|x| x.rename_to_save) && given.is_none() {
             fail!("file: the scene has to be renamed before it can be saved");
         }
-        if let Some(t) = ty {
-            s.scene_type = Some(Format::of_type(t)?);
-        }
+        let save_type = ty.map(Format::of_type).transpose()?.or(s.scene_type);
         let Some(path) = given.or_else(|| s.scene_path.clone()) else { fail!("file: the scene has no name; use file -rename first") };
-        let path = match s.scene_type {
+        let path = match save_type {
             Some(f) => with_extension(&path, f),
             None => path,
         };
-        let format = match s.scene_type {
+        let format = match save_type {
             Some(f) if extension(&path).is_empty() || ty.is_some() => f,
             _ => Format::of_path(path.trim_end_matches(".gz")),
         };
@@ -1269,6 +1287,8 @@ fn run(s: &mut Session, given: &Args, prev: &RunFn<Session>) -> CmdResult {
     if set && !action {
         return Ok(Value::Null);
     }
+    let _activity = ACTIONS.iter().copied().find(|f| a.has(f) && a.get(f) != Some(&Value::Bool(false)))
+        .map(|operation| FileActivity(FILE_ACTIVITY.replace(Some(operation))));
     let r = act(s, &a, prev);
     if r.is_err() && ["open", "import", "reference", "loadReference"].iter().any(|f| a.has(f) && a.get(f) != Some(&Value::Bool(false))) {
         st(|x| x.error = true);

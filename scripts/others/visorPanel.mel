@@ -1,0 +1,433 @@
+// visorPanel: the Visor browser panel. It keeps a tab list, the active tab, a root folder and the content callbacks a
+// tab registers, and turns them into the panel's tab layout, lists and menus. Aztek has no Visor control, so the
+// contents are plain lists and the panel state is kept in optionVars.
+
+global string $gVisorPanelName = "Visor";
+global string $gVisorDefaultTabs[] = {"scene", "disk", "paintEffects", "sculptStamps"};
+
+// --------------------------------------------------------------------------------------------------------------------
+// State
+
+proc string visorTabsVar(string $panel)
+{
+    return "visorTabs_" + $panel;
+}
+
+proc string[] visorPanelTabs(string $panel)
+{
+    string $tabs[];
+    string $var = visorTabsVar($panel);
+    if (`optionVar -exists $var`) {
+        string $text = `optionVar -query $var`;
+        if ($text != "")
+            tokenize $text "|" $tabs;
+    }
+    return $tabs;
+}
+
+proc visorSetTabs(string $panel, string $tabs[])
+{
+    optionVar -stringValue (visorTabsVar($panel)) (stringArrayToString($tabs, "|"));
+}
+
+proc string visorActiveTab(string $panel)
+{
+    string $var = "visorActiveTab_" + $panel;
+    if (!`optionVar -exists $var`)
+        optionVar -stringValue $var "";
+    string $active = `optionVar -query $var`;
+    if ($active == "") {
+        string $tabs[] = visorPanelTabs($panel);
+        if (size($tabs))
+            $active = $tabs[0];
+    }
+    return $active;
+}
+
+proc string visorTabLabel(string $tab)
+{
+    if ($tab == "paintEffects") return "Paint Effects";
+    if ($tab == "sculptStamps") return "Sculpt Stamps";
+    if ($tab == "disk") return "Disk";
+    if ($tab == "scene") return "Scene";
+    return $tab;
+}
+
+global proc string visorPanelName()
+{
+    global string $gVisorPanelName;
+    if (`optionVar -exists visorPanelName`)
+        $gVisorPanelName = `optionVar -query visorPanelName`;
+    return $gVisorPanelName;
+}
+
+proc string visorTabLayout(string $panel)
+{
+    return $panel + "TabLayout";
+}
+
+proc string visorActivePanel()
+{
+    if (`optionVar -exists visorActivePanel`)
+        return `optionVar -query visorActivePanel`;
+    return "";
+}
+
+proc visorRefreshTabs(string $panel)
+{
+    string $layout = visorTabLayout($panel);
+    if (!`tabLayout -exists $layout`)
+        return;
+    setParent $layout;
+    string $active = visorActiveTab($panel);
+    string $tabs[] = visorPanelTabs($panel);
+    int $i = 0;
+    for ($tab in $tabs) {
+        $i++;
+        string $child = $layout + "|" + $panel + "Tab_" + $tab;
+        if (!`layout -exists $child`) {
+            string $made = `columnLayout ($panel + "Tab_" + $tab)`;
+            text -label (visorTabLabel($tab));
+            string $content = `textScrollList -height 120 ($panel + "List_" + $tab)`;
+        }
+        catchQuiet(`tabLayout -edit -tabLabelIndex $i (visorTabLabel($tab)) $layout`);
+        if ($tab == $active)
+            catchQuiet(`tabLayout -edit -selectTabIndex $i $layout`);
+    }
+}
+
+proc string visorRootVar(string $panel)
+{
+    return "visorRoot_" + $panel;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Panel creation
+
+global proc createVisorPanel(string $panel)
+{
+    global string $gVisorDefaultTabs[];
+    if ($panel == "")
+        $panel = visorPanelName();
+    optionVar -stringValue visorActivePanel $panel;
+    if (`window -exists $panel` || `control -exists $panel`) {
+        visorRefreshTabs($panel);
+        return;
+    }
+    window -title "Visor" -widthHeight 640 520 $panel;
+    columnLayout -adjustableColumn true;
+    string $tabs = `tabLayout -height 440 -childResizable true (visorTabLayout($panel))`;
+    if (!`optionVar -exists (visorTabsVar($panel))`)
+        visorSetTabs($panel, $gVisorDefaultTabs);
+    if (!`optionVar -exists (visorRootVar($panel))`)
+        optionVar -stringValue (visorRootVar($panel)) `workspace -query -dir`;
+    visorRefreshTabs($panel);
+    showWindow $panel;
+}
+
+global proc addVisorPanel(string $panel)
+{
+    createVisorPanel($panel);
+}
+
+global proc initVisorPanel(string $panel)
+{
+    global string $gVisorDefaultTabs[];
+    if (!`optionVar -exists (visorTabsVar($panel))`)
+        visorSetTabs($panel, $gVisorDefaultTabs);
+    if (!`optionVar -exists (visorRootVar($panel))`)
+        optionVar -stringValue (visorRootVar($panel)) `workspace -query -dir`;
+    visorRefreshTabs($panel);
+}
+
+global proc visorPanel(string $panel)
+{
+    if ($panel == "")
+        $panel = visorActivePanel();
+    if (!`window -exists $panel` && !`control -exists $panel`)
+        createVisorPanel($panel);
+    else
+        visorRefreshTabs($panel);
+}
+
+global proc removeVisorPanel(string $panel)
+{
+    if (`window -exists $panel`)
+        catchQuiet(`deleteUI -window $panel`);
+}
+
+global proc deleteVisorPanel(string $panel)
+{
+    removeVisorPanel($panel);
+    optionVar -remove (visorTabsVar($panel));
+    optionVar -remove ("visorActiveTab_" + $panel);
+    optionVar -remove (visorRootVar($panel));
+}
+
+global proc string saveStateVisorPanel(string $panel)
+{
+    string $tabs[] = visorPanelTabs($panel);
+    string $root = "";
+    if (`optionVar -exists (visorRootVar($panel))`)
+        $root = `optionVar -query (visorRootVar($panel))`;
+    return $panel + "|" + (stringArrayToString($tabs, ";")) + "|" + visorActiveTab($panel) + "|" + $root;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Tabs and callbacks
+
+global proc registerVisorContentCallback(string $tab, string $visorContentCallback)
+{
+    optionVar -stringValue ("visorCallback_" + $tab) $visorContentCallback;
+}
+
+global proc string callRegisteredVisorContentCallback(string $tab)
+{
+    string $var = "visorCallback_" + $tab;
+    if (!`optionVar -exists $var`)
+        return "";
+    string $callback = `optionVar -query $var`;
+    if ($callback == "" || !`exists $callback`)
+        return "";
+    string $result = "";
+    catchQuiet($result = `eval($callback)`);
+    return $result;
+}
+
+global proc removeActiveTab(string $panel)
+{
+    string $active = visorActiveTab($panel);
+    string $kept[];
+    for ($tab in visorPanelTabs($panel))
+        if ($tab != $active)
+            $kept[size($kept)] = $tab;
+    visorSetTabs($panel, $kept);
+    optionVar -stringValue ("visorActiveTab_" + $panel) "";
+    visorRefreshTabs($panel);
+}
+
+global proc revertToDefaultTabs(string $panel)
+{
+    global string $gVisorDefaultTabs[];
+    visorSetTabs($panel, $gVisorDefaultTabs);
+    optionVar -stringValue ("visorActiveTab_" + $panel) "scene";
+    visorRefreshTabs($panel);
+}
+
+global proc string visorPanelTabs_melToUI(string $orig)
+{
+    return visorTabLabel($orig);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Stamps
+
+global proc useSelectedStamp(string $path)
+{
+    optionVar -stringValue visorSelectedStamp $path;
+}
+
+global proc useSelectedStampForMode(string $path, string $mode)
+{
+    optionVar -stringValue visorSelectedStamp $path;
+    optionVar -stringValue visorSelectedStampMode $mode;
+}
+
+global proc visorPanelBrushPressCallback(string $hypergraphEditor, string $fileName)
+{
+    if ($fileName == "")
+        $fileName = "";
+    useSelectedStamp($fileName);
+}
+
+global proc visorPanelSculptStampsPressCallback(string $hypergraphEditor, string $fileName)
+{
+    useSelectedStampForMode($fileName, "sculpt");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Disk and tab windows
+
+global proc int visorPanelRefreshRootDirectoryBrowseField(string $directory, string $type)
+{
+    string $panel = visorActivePanel();
+    if ($panel == "")
+        $panel = visorPanelName();
+    optionVar -stringValue (visorRootVar($panel)) $directory;
+    if (`textField -exists "visorRootDirectoryField"`)
+        textField -edit -text $directory visorRootDirectoryField;
+    return ($directory != "");
+}
+
+global proc visorPanelRootDirectoryBrowse()
+{
+    string $dir = "";
+    if (`exists fileDialog2`)
+        catchQuiet($dir = `fileDialog2 -fileMode 3 -caption "Visor Root"`);
+    if ($dir == "") {
+        string $panel = visorActivePanel();
+        if ($panel == "")
+            $panel = visorPanelName();
+        if (`optionVar -exists (visorRootVar($panel))`)
+            $dir = `optionVar -query (visorRootVar($panel))`;
+    }
+    if ($dir != "")
+        visorPanelRefreshRootDirectoryBrowseField($dir, "folder");
+}
+
+global proc visorPanelRefreshFilteredTabs(string $panel, string $filter)
+{
+    if ($filter == "") {
+        visorRefreshTabs($panel);
+        return;
+    }
+    string $layout = visorTabLayout($panel);
+    if (!`tabLayout -exists $layout`)
+        return;
+    int $i = 0;
+    for ($tab in visorPanelTabs($panel)) {
+        $i++;
+        if (`gmatch $tab ("*" + $filter + "*")`)
+            catchQuiet(`tabLayout -edit -selectTabIndex $i $layout`);
+    }
+}
+
+global proc visorPanelCreateNewTabFinish(string $panel, int $dismiss)
+{
+    string $name = "";
+    if (`textField -exists "visorNewTabNameField"`)
+        $name = `textField -query -text visorNewTabNameField`;
+    if ($name == "")
+        $name = "newTab" + (size(visorPanelTabs($panel)) + 1);
+    string $tabs[] = visorPanelTabs($panel);
+    $tabs[size($tabs)] = $name;
+    visorSetTabs($panel, $tabs);
+    optionVar -stringValue ("visorActiveTab_" + $panel) $name;
+    if ($dismiss && `window -exists "visorCreateTabWindow"`)
+        deleteUI -window visorCreateTabWindow;
+    visorRefreshTabs($panel);
+}
+
+global proc visorPanelRenameTabFinish(string $panel)
+{
+    string $active = visorActiveTab($panel);
+    string $name = "";
+    if (`textField -exists "visorRenameTabField"`)
+        $name = `textField -query -text visorRenameTabField`;
+    if ($name == "" || $active == "")
+        return;
+    string $tabs[];
+    for ($tab in visorPanelTabs($panel))
+        $tabs[size($tabs)] = ($tab == $active) ? $name : $tab;
+    visorSetTabs($panel, $tabs);
+    optionVar -stringValue ("visorActiveTab_" + $panel) $name;
+    if (`window -exists "visorRenameTabWindow"`)
+        deleteUI -window visorRenameTabWindow;
+    visorRefreshTabs($panel);
+}
+
+global proc visorPanelRefreshCreateNewTabWindow()
+{
+    if (`window -exists "visorCreateTabWindow"`)
+        catchQuiet(`deleteUI -window visorCreateTabWindow`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Menus
+
+proc visorMenuClear(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+}
+
+global proc visorPanelBuildContextHelpItems(string $nameRoot, string $menuParent)
+{
+    if ($menuParent == "")
+        return;
+    setParent -menu $menuParent;
+    menuItem -label "Visor Help..." -command "showHelp \"Visor\";" ($nameRoot + "Help");
+}
+
+global proc visorPanelBuildTabOptionsMenu(string $panel, string $menuParent)
+{
+    visorMenuClear($menuParent);
+    setParent -menu $menuParent;
+    string $arg = `encodeString $panel`;
+    menuItem -label "New Tab..." -command ("visorPanelCreateNewTabFinish \"" + $arg + "\" 1");
+    menuItem -label "Rename Tab..." -command ("visorPanelRenameTabFinish \"" + $arg + "\"");
+    menuItem -label "Remove Tab" -command ("removeActiveTab \"" + $arg + "\"");
+    menuItem -label "Default Tabs" -command ("revertToDefaultTabs \"" + $arg + "\"");
+}
+
+global proc visorPanelDiskTabPopupMenu(string $panel, string $editor, string $popupMenu)
+{
+    visorMenuClear($popupMenu);
+    setParent -menu $popupMenu;
+    menuItem -label "Set Root Folder..." -command "visorPanelRootDirectoryBrowse";
+    string $arg = `encodeString $panel`;
+    menuItem -label "Refresh" -command ("visorPanelRefreshFilteredTabs \"" + $arg + "\" \"\"");
+}
+
+global proc visorPanelPaintEffectsTabPopupMenu(string $panel, string $editor, string $popupMenu)
+{
+    visorMenuClear($popupMenu);
+    setParent -menu $popupMenu;
+    menuItem -label "Use Selected Brush" -command "if (`exists getSelectedPaintEffectsBrush`) useSelectedStamp (getSelectedPaintEffectsBrush);";
+    string $arg = `encodeString $panel`;
+    menuItem -label "Refresh" -command ("visorPanelRefreshFilteredTabs \"" + $arg + "\" \"\"");
+}
+
+global proc visorPanelSceneTabPopupMenu(string $panel, string $hypershade, string $popupMenu)
+{
+    visorMenuClear($popupMenu);
+    setParent -menu $popupMenu;
+    string $arg = `encodeString $panel`;
+    menuItem -label "Frame All" -command ("visorPanelFrameAll \"" + $arg + "\"");
+    menuItem -label "Frame Selected" -command ("visorPanelFrameSelected \"" + $arg + "\"");
+}
+
+global proc visorPanelSculptStampsTabPopupMenu(string $panel, string $editor, string $popupMenu)
+{
+    visorMenuClear($popupMenu);
+    setParent -menu $popupMenu;
+    string $arg = `encodeString $panel`;
+    menuItem -label "Use Selected Stamp" -command ("visorPanelSculptStampsPressCallback \"\" \"\"");
+    menuItem -label "Frame All" -command ("visorPanelFrameAll \"" + $arg + "\"");
+}
+
+global proc visorPanelMenuCommand(string $panel, string $command)
+{
+    if ($command == "newTab")
+        visorPanelCreateNewTabFinish($panel, 0);
+    else if ($command == "removeTab")
+        removeActiveTab($panel);
+    else if ($command == "defaults")
+        revertToDefaultTabs($panel);
+    else if ($command == "frameAll")
+        visorPanelFrameAll($panel);
+    else if ($command == "frameSelected")
+        visorPanelFrameSelected($panel);
+    else if ($command == "browse")
+        visorPanelRootDirectoryBrowse();
+}
+
+global proc visorPanelFrameAll(string $panel)
+{
+    string $layout = visorTabLayout($panel);
+    if (`tabLayout -exists $layout`)
+        catchQuiet(`tabLayout -edit -selectTabIndex 1 $layout`);
+    if (`exists fitPanel`)
+        catchQuiet(`fitPanel "visorPanel" 1`);
+}
+
+global proc visorPanelFrameSelected(string $panel)
+{
+    string $layout = visorTabLayout($panel);
+    if (`tabLayout -exists $layout`)
+        catchQuiet(`tabLayout -edit -selectTabIndex 1 $layout`);
+    if (`exists fitPanel`)
+        catchQuiet(`fitPanel "visorPanel" 0`);
+}
+
+if (!`optionVar -exists visorPanelName`) optionVar -stringValue visorPanelName "Visor";

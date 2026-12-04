@@ -1,0 +1,297 @@
+// dynApplyCallback: the Dynamics option box's Apply/Create callbacks. Each callback reads the controls under its
+// layout into the optionVars performDynamics builds its command from, then runs the matching Create form. The path
+// checks guard the particle disk cache. The UI layouts themselves are in dynCreateLayout.mel and dynSetOptionVars.mel,
+// which Aztek does not have yet; a control is read when one exists, and the saved optionVars are used otherwise.
+
+// ---- Local helpers ----
+
+proc string _dynApplyLeaf(string $path)
+{
+    string $prefix = `match ".*\\|" $path`;
+    if ($prefix != "")
+        return `substring $path (size($prefix) + 1) (size($path))`;
+    return $path;
+}
+
+proc string[] _dynApplyControls(string $parent)
+{
+    if ($parent == "" || !`control -exists $parent`)
+        return {};
+    string $all[] = `lsUI -long -controls`;
+    string $out[];
+    string $prefix = $parent + "|";
+    string $inside = "*|" + $parent + "|*";
+    for ($control in $all) {
+        if (`startsWith $control $prefix` || `gmatch $control $inside`)
+            $out[size($out)] = $control;
+    }
+    return $out;
+}
+
+proc _dynApplyInt(string $control, string $name, int $value)
+{
+    if ($name == "")
+        return;
+    optionVar -intValue $name $value;
+}
+
+proc _dynApplyReadControl(string $control)
+{
+    string $name = `_dynApplyLeaf($control)`;
+    if ($name == "")
+        return;
+    string $type = `objectTypeUI $control`;
+    if ($type == "checkBox") {
+        int $value = `checkBox -q -value $control`;
+        `_dynApplyInt($control, $name, $value)`;
+    } else if ($type == "checkBoxGrp") {
+        int $value = `checkBoxGrp -q -value1 $control`;
+        `_dynApplyInt($control, $name, $value)`;
+    } else if ($type == "intField" || $type == "intSlider") {
+        int $value = `eval ($type + " -q -value " + $control)`;
+        `_dynApplyInt($control, $name, $value)`;
+    } else if ($type == "intFieldGrp" || $type == "intSliderGrp") {
+        int $value = `eval ($type + " -q -value1 " + $control)`;
+        `_dynApplyInt($control, $name, $value)`;
+    } else if ($type == "floatField" || $type == "floatSlider") {
+        float $value = `eval ($type + " -q -value " + $control)`;
+        optionVar -floatValue $name $value;
+    } else if ($type == "floatFieldGrp" || $type == "floatSliderGrp") {
+        float $value = `eval ($type + " -q -value1 " + $control)`;
+        optionVar -floatValue $name $value;
+    } else if ($type == "textField") {
+        string $value = `textField -q -text $control`;
+        optionVar -stringValue $name $value;
+    } else if ($type == "textFieldGrp") {
+        string $value = `textFieldGrp -q -text $control`;
+        optionVar -stringValue $name $value;
+    } else if ($type == "optionMenu") {
+        int $value = `optionMenu -q -select $control`;
+        `_dynApplyInt($control, $name, $value)`;
+    } else if ($type == "optionMenuGrp") {
+        int $value = `optionMenuGrp -q -select $control`;
+        `_dynApplyInt($control, $name, $value)`;
+    } else if ($type == "radioButton") {
+        int $value = `radioButton -q -select $control`;
+        `_dynApplyInt($control, $name, $value)`;
+    } else if ($type == "radioButtonGrp") {
+        int $value = `radioButtonGrp -q -select $control`;
+        `_dynApplyInt($control, $name, $value)`;
+    }
+}
+
+proc _dynApplyReadControls(string $parent)
+{
+    string $controls[] = `_dynApplyControls($parent)`;
+    for ($control in $controls)
+        `_dynApplyReadControl($control)`;
+}
+
+proc string _dynApplyType(string $theCmd)
+{
+    if ($theCmd == "Rigid") {
+        int $active = `optionVar -exists rigidCollisionType` ? `optionVar -q rigidCollisionType` : 1;
+        return $active ? "ActiveRigid" : "PassiveRigid";
+    }
+    return $theCmd;
+}
+
+// ---- OptionVar updates for the instancer's per-particle attributes ----
+
+global proc updateDynamicAttributeOptionVar(string $name)
+{
+    if ($name == "")
+        return;
+    if (`optionMenuGrp -exists $name`) {
+        string $value = `optionMenuGrp -q -value $name`;
+        optionVar -stringValue $name $value;
+        return;
+    }
+    if (`optionMenu -exists $name`) {
+        string $value = `optionMenu -q -value $name`;
+        optionVar -stringValue $name $value;
+    }
+}
+
+global proc updateAllDynamicAttributeOptionVar()
+{
+    string $attributes[] = {"positionOM", "rotationOM", "scaleOM", "shearOM", "aimDirectionOM", "aimPositionOM",
+        "aimAxisOM", "aimWorldUpOM", "rotationTypeOM", "objectIndexOM", "cycleStartObjectOM", "ageOM", "visibilityOM"};
+    for ($attribute in $attributes) {
+        string $option = "PI" + $attribute;
+        updateDynamicAttributeOptionVar $option;
+    }
+}
+
+// ---- Cache path checks ----
+
+global proc int dynVerifyPath(string $path)
+{
+    if ($path == "")
+        return 0;
+    if (`filetest -d $path`)
+        return 1;
+    catchQuiet(`sysFile -makeDir $path`);
+    return `filetest -d $path`;
+}
+
+global proc int dynCheckOverwriteCacheDirectory(string $path)
+{
+    if ($path == "" || !`filetest -d $path`)
+        return 1;
+    string $files[] = `getFileList -folder $path`;
+    if (size($files) == 0)
+        return 1;
+    string $answer = `confirmDialog -title "Confirm"
+        -message ("The cache folder \"" + $path + "\" already has files. Their old cache will be replaced.")
+        -button "Overwrite" -button "Cancel" -defaultButton "Overwrite" -cancelButton "Cancel" -dismissString "Cancel"`;
+    return ($answer != "Cancel");
+}
+
+global proc dynCleanCacheDirectory(string $dir)
+{
+    if ($dir == "" || !`filetest -d $dir`)
+        return;
+    string $files[] = `getFileList -folder $dir`;
+    for ($name in $files) {
+        string $path = $dir + "/" + $name;
+        if (`filetest -f $path`)
+            catchQuiet(`sysFile -delete $path`);
+    }
+}
+
+// ---- The shared callback and the per-type entry points ----
+
+global proc dynApplyCallback(string $theCmd, string $parent, int $executeCmd)
+{
+    `_dynApplyReadControls($parent)`;
+    if (!$executeCmd)
+        return;
+    if ($theCmd == "Emitter") {
+        doDynEmitCallback $parent 1 0;
+        return;
+    }
+    if ($theCmd == "nEmitter") {
+        doDynEmitCallback $parent 1 1;
+        return;
+    }
+    string $type = `_dynApplyType($theCmd)`;
+    performDynamics 1 $type 0;
+}
+
+global proc doDynEmitCallback(string $parent, int $executeCmd, int $createNParticle)
+{
+    `_dynApplyReadControls($parent)`;
+    if (!$executeCmd)
+        return;
+    // The option box's own layout says whether this is the Create or the Emit from Object form.
+    int $createFlag = 1;
+    if (`optionVar -exists dynCreateLayoutCreateFlag`)
+        $createFlag = `optionVar -query dynCreateLayoutCreateFlag`;
+    performDynamics $createFlag ($createNParticle ? "nEmitter" : "Emitter") 0;
+}
+
+global proc applyAirCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Air" $parent $executeCmd;
+}
+
+global proc applyCollisionCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Collision" $parent $executeCmd;
+}
+
+global proc applyConstrainCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Constrain" $parent $executeCmd;
+}
+
+global proc applyDragCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Drag" $parent $executeCmd;
+}
+
+global proc applyEmitterCallback(string $parent, int $executeCmd)
+{
+    doDynEmitCallback $parent $executeCmd 0;
+}
+
+global proc applyGoalCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Goal" $parent $executeCmd;
+}
+
+global proc applyGravityCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Gravity" $parent $executeCmd;
+}
+
+global proc applynEmitterCallback(string $parent, int $executeCmd)
+{
+    doDynEmitCallback $parent $executeCmd 1;
+}
+
+global proc applyNewtonCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Newton" $parent $executeCmd;
+}
+
+global proc applyNSoftCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "NSoft" $parent $executeCmd;
+}
+
+global proc applyParticleInstancerCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "ParticleInstancer" $parent $executeCmd;
+}
+
+global proc applyParticleRenderCacheCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "ParticleRenderCache" $parent $executeCmd;
+}
+
+global proc applyRadialCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Radial" $parent $executeCmd;
+}
+
+global proc applyRigidCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Rigid" $parent $executeCmd;
+}
+
+global proc applySoftCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Soft" $parent $executeCmd;
+}
+
+global proc applySoftOptionVars(string $parent)
+{
+    `_dynApplyReadControls($parent)`;
+}
+
+global proc applySpringCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Spring" $parent $executeCmd;
+}
+
+global proc applyTurbulenceCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Turbulence" $parent $executeCmd;
+}
+
+global proc applyUniformCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Uniform" $parent $executeCmd;
+}
+
+global proc applyVolumeAxisCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "VolumeAxis" $parent $executeCmd;
+}
+
+global proc applyVortexCallback(string $parent, int $executeCmd)
+{
+    dynApplyCallback "Vortex" $parent $executeCmd;
+}

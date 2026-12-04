@@ -1,0 +1,499 @@
+// artAttrSkinCallback: the paint skin weights tool's callbacks and its UI state. It reads the tool's controls into
+// artAttrSkinPaintCtx, selects and locks influences, picks the vertices an influence moves, and sets a weight on the
+// selection. The skin weights themselves are read and written with skinCluster and skinPercent.
+
+global string $gArtSkinLockedInfluences[] = {};
+global string $gArtSkinCollapsedInfluences[] = {};
+
+proc int artSkinGetInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+proc string artSkinGetString(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`) {
+        return $fallback;
+    }
+    return `optionVar -query $name`;
+}
+
+// The object part of a component name.
+proc string artSkinObjectName(string $name)
+{
+    string $parts[];
+    if (`tokenize $name "." $parts` > 0) {
+        return $parts[0];
+    }
+    return $name;
+}
+
+proc string artSkinClusterOfSelection()
+{
+    string $selected[] = `ls -sl`;
+    if (size($selected) == 0) {
+        return "";
+    }
+    string $object = artSkinObjectName($selected[0]);
+    string $shapes[] = `listRelatives -shapes $object`;
+    string $mesh = size($shapes) > 0 ? $shapes[0] : $object;
+    return `findRelatedSkinCluster $mesh`;
+}
+
+proc string artSkinCurrentInfluence()
+{
+    return `artAttrSkinPaintCtx -query -influence artAttrSkinContext`;
+}
+
+proc string artSkinMeshOfCluster(string $cluster)
+{
+    string $mesh[] = `skinCluster -query -geometry $cluster`;
+    if (size($mesh) > 0) {
+        return $mesh[0];
+    }
+    return "";
+}
+
+proc int artSkinLocked(string $influence)
+{
+    global string $gArtSkinLockedInfluences[];
+    int $at = 0;
+    while ($at < size($gArtSkinLockedInfluences)) {
+        if ($gArtSkinLockedInfluences[$at] == $influence) {
+            return 1;
+        }
+        $at++;
+    }
+    return 0;
+}
+
+proc artSkinRememberLock(string $influence, int $lock)
+{
+    global string $gArtSkinLockedInfluences[];
+    string $next[];
+    int $at = 0;
+    while ($at < size($gArtSkinLockedInfluences)) {
+        if ($gArtSkinLockedInfluences[$at] != $influence) {
+            $next[size($next)] = $gArtSkinLockedInfluences[$at];
+        }
+        $at++;
+    }
+    if ($lock) {
+        $next[size($next)] = $influence;
+    }
+    $gArtSkinLockedInfluences = $next;
+    optionVar -stringArray artSkinLockedInfluences $gArtSkinLockedInfluences;
+}
+
+proc int artSkinReadCheck(string $control, string $name, int $fallback)
+{
+    if (`control -exists $control`) {
+        return `checkBoxGrp -query -v1 $control`;
+    }
+    return artSkinGetInt($name, $fallback);
+}
+
+proc float artSkinReadFloat(string $control, string $name, float $fallback)
+{
+    if (`control -exists $control`) {
+        float $value = `floatFieldGrp -query -value $control`;
+        return $value;
+    }
+    return artSkinGetInt($name, $fallback);
+}
+
+proc int artSkinReadMenu(string $control, string $name, int $fallback)
+{
+    if (`control -exists $control`) {
+        return `optionMenuGrp -query -select $control`;
+    }
+    return artSkinGetInt($name, $fallback);
+}
+
+proc string artSkinOperation(int $index)
+{
+    if ($index == 2) {
+        return "additive";
+    }
+    if ($index == 3) {
+        return "scale";
+    }
+    if ($index == 4) {
+        return "smooth";
+    }
+    return "absolute";
+}
+
+proc string artSkinStamp(int $index)
+{
+    if ($index == 2) {
+        return "poly";
+    }
+    if ($index == 3) {
+        return "solid";
+    }
+    if ($index == 4) {
+        return "square";
+    }
+    return "gaussian";
+}
+
+// Hammer all the selected vertices flat.
+global proc artAttrHammerVerts()
+{
+    int $on = artSkinGetInt("artAttrSkinHammerVerts", 0);
+    $on = !$on;
+    optionVar -intValue artAttrSkinHammerVerts $on;
+    if ($on) {
+        string $selected[] = `ls -sl`;
+        if (size($selected) > 0) {
+            string $shapes[] = `listRelatives -shapes $selected[0]`;
+            if (size($shapes) > 0) {
+                select -r ($shapes[0] + ".vtx[*]");
+            }
+        }
+    }
+}
+
+// Move the painted influence on to the next joint of the skin.
+global proc artAttrMoveInfluence()
+{
+    string $cluster = artSkinClusterOfSelection();
+    if ($cluster == "") {
+        return;
+    }
+    string $influences[] = `skinCluster -query -influence $cluster`;
+    if (size($influences) == 0) {
+        return;
+    }
+    string $current = artSkinCurrentInfluence();
+    int $at = 0;
+    int $next = 0;
+    while ($at < size($influences)) {
+        if ($influences[$at] == $current) {
+            $next = ($at + 1) % size($influences);
+        }
+        $at++;
+    }
+    artAttrSkinPaintCtx -edit -influence $influences[$next] artAttrSkinContext;
+    select -r $influences[$next];
+}
+
+global proc artAttrShowInfluences(string $artCommand)
+{
+    int $show = artSkinReadCheck("artAttrShowInfluencesChk", "artAttrShowInfluences", 1);
+    optionVar -intValue artAttrShowInfluences $show;
+    if ($artCommand != "" && `contextInfo -exists $artCommand`) {
+        eval ("artAttrSkinPaintCtx -edit -colorfeedback " + $show + " " + $artCommand);
+    }
+}
+
+// Read the tool's controls into the context and its option vars.
+global proc artAttrSkinCallback(string $artCommand)
+{
+    float $value = artSkinReadFloat("artAttrSkinValueField", "artAttrSkinValue", 1);
+    float $opacity = artSkinReadFloat("artAttrSkinOpacityField", "artAttrSkinOpacity", 1);
+    float $radius = artSkinReadFloat("artAttrSkinRadiusField", "artAttrSkinRadius", 1);
+    int $operation = artSkinReadMenu("artAttrSkinOperationMenu", "artAttrSkinOperation", 1);
+    int $stamp = artSkinReadMenu("artAttrSkinStampMenu", "artAttrSkinStamp", 1);
+    int $mode = 1;
+    if (`control -exists artAttrSkinPaintModeRadio`) {
+        $mode = `radioButtonGrp -query -select artAttrSkinPaintModeRadio` - 1;
+    }
+    optionVar -floatValue artAttrSkinValue $value;
+    optionVar -floatValue artAttrSkinOpacity $opacity;
+    optionVar -floatValue artAttrSkinRadius $radius;
+    optionVar -intValue artAttrSkinOperation $operation;
+    optionVar -intValue artAttrSkinStamp $stamp;
+    optionVar -intValue artAttrSkinPaintMode $mode;
+    string $context = $artCommand == "" ? "artAttrSkinContext" : $artCommand;
+    if (`contextInfo -exists $context`) {
+        artAttrSkinPaintCtx -edit -value $value -opacity $opacity -radius $radius
+            -selectedattroper (artSkinOperation($operation)) -stampProfile (artSkinStamp($stamp))
+            -skinPaintMode $mode $context;
+    }
+    artSkinPaintEnableDisable($context);
+}
+
+global proc artAttrSkinNextPaintMode()
+{
+    int $mode = `artAttrSkinPaintCtx -query -skinPaintMode artAttrSkinContext`;
+    $mode = ($mode + 1) % 3;
+    artAttrSkinPaintCtx -edit -skinPaintMode $mode artAttrSkinContext;
+}
+
+global proc artAttrSkinPrevPaintMode()
+{
+    int $mode = `artAttrSkinPaintCtx -query -skinPaintMode artAttrSkinContext`;
+    $mode = ($mode + 2) % 3;
+    artAttrSkinPaintCtx -edit -skinPaintMode $mode artAttrSkinContext;
+}
+
+global proc artAttrSkinNormalizeModeCallback(string $artCommand)
+{
+    int $normalize = artSkinReadCheck("artAttrSkinNormalizeChk", "artAttrSkinNormalize", 1);
+    optionVar -intValue artAttrSkinNormalize $normalize;
+    if ($normalize) {
+        string $cluster = artSkinClusterOfSelection();
+        if ($cluster != "") {
+            skinCluster -edit -forceNormalizeWeights $cluster;
+        }
+    }
+}
+
+global proc artAttrSkinPaintModePaintSelect(int $paintMode, string $artCommand)
+{
+    string $context = $artCommand == "" ? "artAttrSkinContext" : $artCommand;
+    artAttrSkinPaintCtx -edit -skinPaintMode 2 -paintSelectMode $paintMode $context;
+    optionVar -intValue artAttrSkinPaintSelectMode $paintMode;
+}
+
+global proc artAttrSkinPaintSelectModeChange(int $paintSelectMode, string $artCommand)
+{
+    string $context = $artCommand == "" ? "artAttrSkinContext" : $artCommand;
+    artAttrSkinPaintCtx -edit -paintSelectMode $paintSelectMode $context;
+    optionVar -intValue artAttrSkinPaintSelectMode $paintSelectMode;
+}
+
+global proc artAttrSkinSelectGeometry(string $artCommand)
+{
+    string $selected[] = `ls -sl`;
+    if (size($selected) == 0) {
+        return;
+    }
+    string $object = artSkinObjectName($selected[0]);
+    string $shapes[] = `listRelatives -shapes $object`;
+    if (size($shapes) > 0) {
+        select -r ($shapes[0] + ".vtx[*]");
+    }
+}
+
+global proc artAttrSkinSetPaintMode(int $paintMode)
+{
+    artAttrSkinPaintCtx -edit -skinPaintMode $paintMode artAttrSkinContext;
+    optionVar -intValue artAttrSkinPaintMode $paintMode;
+}
+
+global proc artAttrSkinWeightTypeCallback(string $artCommand)
+{
+    int $type = artSkinReadMenu("artAttrSkinWeightTypeMenu", "artAttrSkinWeightType", 1);
+    optionVar -intValue artAttrSkinWeightType $type;
+}
+
+global proc artSkinInflCollapseCB(string $infl, int $state)
+{
+    global string $gArtSkinCollapsedInfluences[];
+    string $next[];
+    int $at = 0;
+    while ($at < size($gArtSkinCollapsedInfluences)) {
+        if ($gArtSkinCollapsedInfluences[$at] != $infl) {
+            $next[size($next)] = $gArtSkinCollapsedInfluences[$at];
+        }
+        $at++;
+    }
+    if ($state) {
+        $next[size($next)] = $infl;
+    }
+    $gArtSkinCollapsedInfluences = $next;
+    optionVar -stringArray artSkinCollapsedInfluences $gArtSkinCollapsedInfluences;
+}
+
+global proc artSkinInvertSelectionCallback(string $artCommand)
+{
+    string $selected[] = `ls -sl`;
+    if (size($selected) == 0) {
+        return;
+    }
+    string $object = artSkinObjectName($selected[0]);
+    string $shapes[] = `listRelatives -shapes $object`;
+    if (size($shapes) == 0) {
+        return;
+    }
+    string $all[] = `ls -fl ($shapes[0] + ".vtx[*]")`;
+    string $remaining[] = stringArrayRemove($selected, $all);
+    if (size($remaining) > 0) {
+        select -r $remaining;
+    }
+}
+
+global proc artSkinInvLockInf(string $artCommand, int $lockValue)
+{
+    string $cluster = artSkinClusterOfSelection();
+    if ($cluster == "") {
+        return;
+    }
+    skinCluster -edit -lockWeights $lockValue $cluster;
+    global string $gArtSkinLockedInfluences[];
+    $gArtSkinLockedInfluences = {};
+    optionVar -stringArray artSkinLockedInfluences $gArtSkinLockedInfluences;
+    artSkinLockRefreshUI("");
+}
+
+global proc artSkinLockInf(string $artCommand, int $lockValue)
+{
+    artSkinLockInfPassedIn(artSkinCurrentInfluence(), $lockValue);
+}
+
+global proc artSkinLockInfPassedIn(string $infl, int $lockValue)
+{
+    if ($infl == "") {
+        return;
+    }
+    string $cluster = artSkinClusterOfSelection();
+    if ($cluster != "") {
+        skinCluster -edit -lockWeights $lockValue -influence $infl $cluster;
+    }
+    artSkinRememberLock($infl, $lockValue);
+    artSkinLockRefreshUI($infl);
+}
+
+global proc artSkinLockRefreshUI(string $infl)
+{
+    if (`control -exists artSkinInflLockChk`) {
+        if ($infl == "") {
+            checkBoxGrp -edit -v1 0 artSkinInflLockChk;
+        } else {
+            checkBoxGrp -edit -v1 (artSkinLocked($infl) != 0) artSkinInflLockChk;
+        }
+    }
+}
+
+global proc artSkinPaintCallback(string $artCommand, string $currTool)
+{
+    artAttrSkinCallback($artCommand);
+    artSkinPaintEnableDisable($artCommand);
+}
+
+// Controls that only matter in one paint mode are enabled there.
+global proc artSkinPaintEnableDisable(string $artCommand)
+{
+    int $mode = artSkinGetInt("artAttrSkinPaintMode", 1);
+    string $paint[] = { "artAttrSkinValueField", "artAttrSkinOpacityField", "artAttrSkinRadiusField", "artAttrSkinOperationMenu", "artAttrSkinStampMenu" };
+    for ($control in $paint) {
+        if (`control -exists $control`) {
+            control -edit -enable ($mode == 1) $control;
+        }
+    }
+    if (`control -exists artAttrSkinPaintSelectRadio`) {
+        control -edit -enable ($mode == 2) artAttrSkinPaintSelectRadio;
+    }
+}
+
+global proc artSkinRevealSelected(string $artCommand)
+{
+    global string $gArtSkinCollapsedInfluences[];
+    string $influence = artSkinCurrentInfluence();
+    string $next[];
+    int $at = 0;
+    while ($at < size($gArtSkinCollapsedInfluences)) {
+        if ($gArtSkinCollapsedInfluences[$at] != $influence) {
+            $next[size($next)] = $gArtSkinCollapsedInfluences[$at];
+        }
+        $at++;
+    }
+    $gArtSkinCollapsedInfluences = $next;
+    optionVar -stringArray artSkinCollapsedInfluences $gArtSkinCollapsedInfluences;
+}
+
+global proc artSkinSelectInfluence(string $artCommand, string $influence)
+{
+    if (`objExists $influence`) {
+        select -r $influence;
+    }
+}
+
+global proc artSkinSelectInfluenceForCluster(string $artCommand, string $influence, string $cluster)
+{
+    if (`objExists $influence`) {
+        select -r $influence;
+    }
+}
+
+// Select the points an influence holds any weight on.
+proc artSkinVerticesForInfluence(string $cluster, string $influence, string $mesh)
+{
+    string $chosen[];
+    string $vertices[] = `ls -fl ($mesh + ".vtx[*]")`;
+    int $at = 0;
+    while ($at < size($vertices)) {
+        float $weight = `skinPercent -query -transform $influence $cluster $vertices[$at]`;
+        if ($weight > 0.0001) {
+            $chosen[size($chosen)] = $vertices[$at];
+        }
+        $at++;
+    }
+    return $chosen;
+}
+
+global proc artSkinSelectVertices(string $artCommand, int $add, int $remove)
+{
+    artSkinSelectVerticesForInfluence(artSkinCurrentInfluence(), $add, $remove);
+}
+
+global proc artSkinSelectVerticesForInfluence(string $infl, int $add, int $remove)
+{
+    string $cluster = artSkinClusterOfSelection();
+    if ($cluster == "" || $infl == "") {
+        return;
+    }
+    string $mesh = artSkinMeshOfCluster($cluster);
+    if ($mesh == "") {
+        return;
+    }
+    string $vertices[] = artSkinVerticesForInfluence($cluster, $infl, $mesh);
+    if (size($vertices) == 0) {
+        return;
+    }
+    if ($remove) {
+        select -d $vertices;
+    } else if ($add) {
+        select -add $vertices;
+    } else {
+        select -r $vertices;
+    }
+}
+
+global proc artSkinSetSelectionValue(float $value, int $intermediateChange, string $artCommand, string $currTool)
+{
+    string $cluster = artSkinClusterOfSelection();
+    string $infl = artSkinCurrentInfluence();
+    string $selected[] = `ls -sl`;
+    if ($cluster == "" || $infl == "" || size($selected) == 0) {
+        return;
+    }
+    skinPercent -transformValue $infl $value $cluster $selected;
+    optionVar -floatValue artAttrSkinLastValue $value;
+    optionVar -intValue artAttrSkinIntermediate $intermediateChange;
+}
+
+global proc artSkinSetSelectionValueIntermediate(float $value, string $artCommand, string $currTool)
+{
+    artSkinSetSelectionValue($value, 1, $artCommand, $currTool);
+}
+
+global proc artSkinUpdateWeightFieldFromSelection(string $artCommand)
+{
+    string $cluster = artSkinClusterOfSelection();
+    string $infl = artSkinCurrentInfluence();
+    string $selected[] = `ls -sl`;
+    if ($cluster == "" || $infl == "" || size($selected) == 0) {
+        return;
+    }
+    float $weight = `skinPercent -query -transform $infl $cluster $selected[0]`;
+    if (`control -exists artSkinWeightValueField`) {
+        floatFieldGrp -edit -value $weight artSkinWeightValueField;
+    }
+    optionVar -floatValue artAttrSkinSelectionValue $weight;
+}
+
+// Put a right-click component choice on an object.
+global proc setSelectModeOnObject(string $item, string $mask)
+{
+    select -r $item;
+    selectMode -component;
+    selectType -allComponents false;
+    eval ("selectType -" + $mask + " true");
+}

@@ -1,0 +1,343 @@
+// AEnClothTemplate: the Attribute Editor page for a cloth node: the cloth and collision settings, the dynamic
+// properties, the force-field and pressure sections and the per-attribute map controls. Aztek's Attribute Editor is
+// native, so the template records the same sections and controls through editorTemplate; map names and the section
+// enable states are kept in optionVars. Gaps are in docs/SCRIPT_GAPS.md.
+
+global string $gAEnClothCurrentNode = "";
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc string nClothLeaf(string $node)
+{
+    string $parts[];
+    tokenize $node "|" $parts;
+    return (size($parts) > 0) ? $parts[size($parts) - 1] : $node;
+}
+
+proc string nClothNode(string $nodeName)
+{
+    global string $gAEnClothCurrentNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAEnClothCurrentNode;
+    if ($name == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected) > 0)
+            $name = $selected[0];
+    }
+    $gAEnClothCurrentNode = $name;
+    return $name;
+}
+
+proc string nClothKey(string $nodeName, string $name)
+{
+    return ("AEnCloth_" + nClothLeaf($nodeName) + "_" + $name);
+}
+
+proc string nClothGet(string $nodeName, string $name, string $fallback)
+{
+    string $key = nClothKey($nodeName, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc int nClothGetInt(string $nodeName, string $name, int $fallback)
+{
+    string $key = nClothKey($nodeName, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc nClothSet(string $nodeName, string $name, string $value)
+{
+    optionVar -stringValue (nClothKey($nodeName, $name)) $value;
+}
+
+proc nClothSetInt(string $nodeName, string $name, int $value)
+{
+    optionVar -intValue (nClothKey($nodeName, $name)) $value;
+}
+
+proc int nClothHas(string $nodeName, string $attr)
+{
+    string $node = nClothNode($nodeName);
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attr`);
+    return $has;
+}
+
+proc string nClothAttrString(string $nodeName, string $attr, string $fallback)
+{
+    string $value = nClothGet($nodeName, $attr, $fallback);
+    if (nClothHas($nodeName, $attr))
+        catchQuiet($value = `getAttr (nClothNode($nodeName) + "." + $attr)`);
+    return $value;
+}
+
+proc int nClothAttrInt(string $nodeName, string $attr, int $fallback)
+{
+    int $value = nClothGetInt($nodeName, $attr, $fallback);
+    if (nClothHas($nodeName, $attr))
+        catchQuiet($value = `getAttr (nClothNode($nodeName) + "." + $attr)`);
+    return $value;
+}
+
+proc nClothSetAttrInt(string $nodeName, string $attr, int $value)
+{
+    nClothSetInt($nodeName, $attr, $value);
+    if (nClothHas($nodeName, $attr))
+        catchQuiet(`setAttr (nClothNode($nodeName) + "." + $attr) $value`);
+}
+
+proc nClothControl(string $control)
+{
+    return `control -exists $control`;
+}
+
+proc nClothEnable(string $control, int $on)
+{
+    if (`control -exists $control`)
+        catchQuiet(`control -edit -enable ($on != 0) $control`);
+}
+
+proc string nClothMapField(string $attrName)
+{
+    return ("AEnClothMap_" + $attrName + "Field");
+}
+
+proc string nClothMapAttr(string $name)
+{
+    if ($name == "bend" || $name == "AEbendMap")
+        return "bendResistance";
+    if ($name == "compression")
+        return "compressionResistance";
+    if ($name == "deform")
+        return "deformResistance";
+    if ($name == "inputAttract")
+        return "inputMeshAttract";
+    if ($name == "stretch")
+        return "stretchResistance";
+    if ($name == "tangentialDrag")
+        return "tangentialDrag";
+    if ($name == "thickness")
+        return "thickness";
+    return $name;
+}
+
+proc nClothMapApply(string $nodeName, string $attrName)
+{
+    string $node = nClothNode($nodeName);
+    string $mapped = nClothGet($node, $attrName + "Map", "");
+    string $field = nClothMapField($attrName);
+    if (`control -exists $field`)
+        catchQuiet($mapped = `textField -query -text $field`);
+    nClothSet($node, $attrName + "Map", $mapped);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Generic map controls
+
+global proc AEnClothMapNew(string $attrName)
+{
+    string $field = nClothMapField($attrName);
+    if (!`textField -exists $field`) {
+        textField -text "" -changeCommand ("AEnClothMapCB \"" + $attrName + "\"") $field;
+        symbolButton -image "renderCreateNode.png" -command ("AEnClothMapCB \"" + $attrName + "\"") ($field + "Button");
+        setParent("..");
+    }
+    AEnClothMapReplace($attrName);
+}
+
+global proc AEnClothMapReplace(string $attrName)
+{
+    string $node = nClothNode("");
+    string $field = nClothMapField($attrName);
+    if (`textField -exists $field`)
+        catchQuiet(`textField -edit -text (nClothGet($node, $attrName + "Map", "")) $field`);
+}
+
+global proc AEnClothMapCB(string $attrName)
+{
+    nClothMapApply("", $attrName);
+}
+
+global proc AEmapTypeCB(string $node, string $attr)
+{
+    string $type = nClothGet($node, $attr + "MapType", "none");
+    if (`optionMenu -exists ($attr + "MapTypeMenu")`)
+        catchQuiet($type = `optionMenu -query -value ($attr + "MapTypeMenu")`);
+    nClothSet($node, $attr + "MapType", $type);
+    nClothMapApply($node, $attr);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The per-attribute map callbacks
+
+global proc AEbendAngleDropoffMapCB(string $node) { nClothMapApply($node, "bendAngleDropoff"); }
+global proc AEbendMapCB(string $node) { nClothMapApply($node, "bend"); }
+global proc AEbounceMapCB(string $node) { nClothMapApply($node, "bounce"); }
+global proc AEcollideStrengthMapCB(string $node) { nClothMapApply($node, "collideStrength"); }
+global proc AEcompressionMapCB(string $node) { nClothMapApply($node, "compression"); }
+global proc AEdampMapCB(string $node) { nClothMapApply($node, "damp"); }
+global proc AEdeformMapCB(string $node) { nClothMapApply($node, "deform"); }
+global proc AEdragMapCB(string $node) { nClothMapApply($node, "drag"); }
+global proc AEfieldMagnitudeMapCB(string $node) { nClothMapApply($node, "fieldMagnitude"); }
+global proc AEfrictionMapCB(string $node) { nClothMapApply($node, "friction"); }
+global proc AEinputAttractMapCB(string $node) { nClothMapApply($node, "inputAttract"); }
+global proc AEliftMapCB(string $node) { nClothMapApply($node, "lift"); }
+global proc AEmassMapCB(string $node) { nClothMapApply($node, "mass"); }
+global proc AErestitutionAngleMapCB(string $node) { nClothMapApply($node, "restitutionAngle"); }
+global proc AErestLengthScaleMapCB(string $node) { nClothMapApply($node, "restLengthScale"); }
+global proc AErigidityMapCB(string $node) { nClothMapApply($node, "rigidity"); }
+global proc AEstickinessMapCB(string $node) { nClothMapApply($node, "stickiness"); }
+global proc AEstretchMapCB(string $node) { nClothMapApply($node, "stretch"); }
+global proc AEtangentialDragMapCB(string $node) { nClothMapApply($node, "tangentialDrag"); }
+global proc AEthicknessMapCB(string $node) { nClothMapApply($node, "thickness"); }
+global proc AEwrinkleMapCB(string $node) { nClothMapApply($node, "wrinkle"); }
+
+// --------------------------------------------------------------------------------------------------------------------
+// Section states
+
+global proc AEnClothDimForce(string $nodeName)
+{
+    string $node = nClothNode($nodeName);
+    int $on = nClothGetInt($node, "force", 1);
+    nClothEnable("AEforceMagnitude", $on);
+    nClothEnable("AEforceDirection", $on);
+    nClothEnable("AEfieldMagnitudeMap", $on);
+}
+
+global proc AEnClothDimHierarchy(string $nodeName)
+{
+    string $node = nClothNode($nodeName);
+    int $on = nClothGetInt($node, "hierarchy", 1);
+    nClothEnable("AEhierarchyEnabled", $on);
+    nClothEnable("AEhierarchyStrength", $on);
+}
+
+global proc AEnClothDimSelfCol(string $nodeName)
+{
+    string $node = nClothNode($nodeName);
+    int $on = 1;
+    if (nClothHas($node, "selfCollide"))
+        catchQuiet($on = `getAttr (nClothNode($node) + ".selfCollide")`);
+    else
+        $on = nClothGetInt($node, "selfCollide", 1);
+    nClothEnable("AEselfCollisionWidth", $on);
+    nClothEnable("AEselfCollisionMap", $on);
+    nClothSetInt($node, "selfCollide", $on);
+}
+
+global proc AEnClothDimWindDist(string $nodeName)
+{
+    string $node = nClothNode($nodeName);
+    int $on = nClothGetInt($node, "windDistance", 0);
+    nClothEnable("AEwindDistance", $on);
+    nClothEnable("AEwindDirection", $on);
+}
+
+global proc AEnClothUpdateDisplayThickness(string $nodeName)
+{
+    string $node = nClothNode($nodeName);
+    float $thickness = 0.1;
+    if (nClothHas($node, "thickness"))
+        catchQuiet($thickness = `getAttr (nClothNode($node) + ".thickness")`);
+    else
+        string $value = nClothGet($node, "thickness", "0.1");
+    nClothSet($node, "displayThickness", $thickness);
+}
+
+global proc AEnClothUpdateInputAttract(string $nodeName)
+{
+    string $node = nClothNode($nodeName);
+    float $attract = 0.0;
+    if (nClothHas($node, "inputMeshAttract"))
+        catchQuiet($attract = `getAttr (nClothNode($node) + ".inputMeshAttract")`);
+    else
+        string $value = nClothGet($node, "inputMeshAttract", "0.0");
+    nClothSet($node, "displayInputAttract", $attract);
+}
+
+global proc AEnClothUpdatePressure(string $nodeName)
+{
+    string $node = nClothNode($nodeName);
+    float $pressure = 0.0;
+    if (nClothHas($node, "pressure"))
+        catchQuiet($pressure = `getAttr (nClothNode($node) + ".pressure")`);
+    else
+        string $value = nClothGet($node, "pressure", "0.0");
+    nClothSet($node, "displayPressure", $pressure);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The template
+
+global proc AEnClothTemplate(string $nodeName)
+{
+    global string $gAEnClothCurrentNode;
+    $gAEnClothCurrentNode = nClothNode($nodeName);
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Cloth" -collapse 0;
+    editorTemplate -addControl "thickness";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "thickness";
+    editorTemplate -addControl "stretchResistance";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "stretch";
+    editorTemplate -addControl "compressionResistance";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "compression";
+    editorTemplate -addControl "bendResistance";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "bend";
+    editorTemplate -addControl "bendAngleDropoff";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "bendAngleDropoff";
+    editorTemplate -addControl "deformResistance";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "deform";
+    editorTemplate -addControl "rigidity";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "rigidity";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Collisions" -collapse 0;
+    editorTemplate -addControl "thickness";
+    editorTemplate -addControl "selfCollide";
+    editorTemplate -addControl "selfCollideWidthScale";
+    editorTemplate -addControl "bounce";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "bounce";
+    editorTemplate -addControl "friction";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "friction";
+    editorTemplate -addControl "stickiness";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "stickiness";
+    editorTemplate -addControl "restitutionAngle";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "restitutionAngle";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Dynamic Properties" -collapse 0;
+    editorTemplate -addControl "density";
+    editorTemplate -addControl "pointMass";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "mass";
+    editorTemplate -addControl "damp";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "damp";
+    editorTemplate -addControl "drag";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "drag";
+    editorTemplate -addControl "tangentialDrag";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "tangentialDrag";
+    editorTemplate -addControl "inputMeshAttract";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "inputAttract";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Force Field" -collapse 1;
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "fieldMagnitude";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "lift";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Pressure" -collapse 1;
+    editorTemplate -addControl "pressure";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "wrinkle";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Quality" -collapse 1;
+    editorTemplate -addControl "restLengthScale";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "restLengthScale";
+    editorTemplate -addControl "collideStrength";
+    editorTemplate -callCustom "AEnClothMapNew" "AEnClothMapReplace" "collideStrength";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

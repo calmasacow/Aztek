@@ -1,0 +1,1289 @@
+// drInit: the transform-tool initialization, HUD, marking menus, selection modes and Modeling Toolkit/NEX panel.
+// Aztek's transform contexts, polySelectConstraint, selectType/selectPref and manipPivot carry the work; the panel and
+// shelf pieces are MEL. Host features that are absent are named in SCRIPT_GAPS.md.
+
+global int $gDRCtrlHeld = 0;
+global int $gDRShiftHeld = 0;
+global int $gDRStepSnapMode = 0;
+global float $gDRStepSnapStep = 1.0;
+global int $gDRSymmetryMode = 0;
+global int $gDRCameraSelection = 0;
+global int $gDRSelectionConstraint = 0;
+global float $gDRSelectionAngle = 30;
+global int $gDRSlideMode = 0;
+global string $gDRSlideType = "edge";
+global int $gDRRelaxAffects = 0;
+global int $gDRTransformHandle = 0;
+global int $gDRTransformAxis = 0;
+global string $gDRNexPanel = "";
+global string $gDRShelves[];
+
+// ---- Helpers ----
+
+proc int _drOptInt(string $name, int $fallback)
+{
+    return (`optionVar -exists $name`) ? `optionVar -q $name` : $fallback;
+}
+
+proc float _drOptFloat(string $name, float $fallback)
+{
+    return (`optionVar -exists $name`) ? `optionVar -q $name` : $fallback;
+}
+
+proc string _drOptString(string $name, string $fallback)
+{
+    return (`optionVar -exists $name`) ? `optionVar -q $name` : $fallback;
+}
+
+proc _drSetInt(string $name, int $value)
+{
+    optionVar -intValue $name $value;
+}
+
+proc string _drCtx()
+{
+    string $ctx = "";
+    catchQuiet($ctx = `currentCtx`);
+    return $ctx;
+}
+
+proc string _drCtxClass()
+{
+    string $ctx = `_drCtx`;
+    if (`gmatch $ctx "move*"` || `gmatch $ctx "*Move*"`) return "move";
+    if (`gmatch $ctx "rotate*"` || `gmatch $ctx "*Rotate*"`) return "rotate";
+    if (`gmatch $ctx "scale*"` || `gmatch $ctx "*Scale*"`) return "scale";
+    if (`gmatch $ctx "select*"` || `gmatch $ctx "*Select*"`) return "select";
+    return "";
+}
+
+proc string[] _drSelection()
+{
+    string $selection[] = `ls -sl`;
+    return $selection;
+}
+
+proc string _drFirstNode()
+{
+    string $selection[] = `_drSelection`;
+    if (size($selection) == 0)
+        return "";
+    return $selection[0];
+}
+
+proc string _drManipContext(string $class)
+{
+    if ($class == "move") return "manipMoveContext";
+    if ($class == "rotate") return "manipRotateContext";
+    if ($class == "scale") return "manipScaleContext";
+    return "";
+}
+
+proc int _drManipMode(string $class)
+{
+    int $mode = 0;
+    string $ctx = `_drManipContext($class)`;
+    if ($ctx != "")
+        catchQuiet($mode = `eval ($ctx + " -q -mode " + (($class == "move") ? "Move" : (($class == "rotate") ? "Rotate" : "Scale")))`);
+    return $mode;
+}
+
+// ---- General utilities ----
+
+global proc float gbl_float_round(float $f, int $n)
+{
+    float $scale = pow(10, $n);
+    return `round ($f * $scale) / $scale`;
+}
+
+global proc string modelingToolkit_melToUI(string $mel, string $controlLabel)
+{
+    float $value = $mel;
+    if (`gmatch $controlLabel "*Percent*"`)
+        return "" + ($value * 100) + "%";
+    if (`gmatch $controlLabel "*Angle*"`)
+        return "" + $value + "°";
+    return "" + $value;
+}
+
+global proc string modelingToolkit_uiToMel(string $ui, string $controlLabel, string $additionalOperation)
+{
+    string $text = $ui;
+    if (`gmatch $text "*%*"`)
+        $text = `substituteAllString $text "%" ""`;
+    if (`gmatch $text "*°*"`)
+        $text = `substituteAllString $text "°" ""`;
+    float $value = 0;
+    catchQuiet($value = (float)$text);
+    if ($additionalOperation == "*2" || $additionalOperation == "double")
+        $value *= 2;
+    else if ($additionalOperation == "/2" || $additionalOperation == "half")
+        $value *= 0.5;
+    else if ($additionalOperation == "percent")
+        $value *= 0.01;
+    return "" + $value;
+}
+
+global proc string dR_xpmToPng(string $xpmFileStr)
+{
+    string $png = $xpmFileStr;
+    if (`gmatch $png "*.xpm"`)
+        $png = `substring $png 1 (size($png) - 4)` + ".png";
+    return $png;
+}
+
+global proc string dR_getParent(string $child)
+{
+    string $parents[] = `listRelatives -parent -path $child`;
+    return (size($parents) > 0) ? $parents[0] : "";
+}
+
+global proc string[] dR_execObjStrings(string $objStrings[], string $cmd, string $extraCmd)
+{
+    string $out[];
+    for ($object in $objStrings) {
+        string $run = $cmd + " " + $object;
+        if ($extraCmd != "")
+            $run += " " + $extraCmd;
+        catchQuiet($out[size($out)] = `evalEcho($run)`);
+    }
+    return $out;
+}
+
+// ---- Context and axis state ----
+
+global proc dR_init()
+{
+    _drSetTransformOptionVars;
+    optionVar -intValue dRInitialized 1;
+}
+
+global proc int dR_isMoveCtx()
+{
+    return `_drCtxClass` == "move";
+}
+
+global proc int dR_isRotateCtx()
+{
+    return `_drCtxClass` == "rotate";
+}
+
+global proc int dR_isScaleCtx()
+{
+    return `_drCtxClass` == "scale";
+}
+
+global proc int dR_isSelCtx()
+{
+    return `_drCtxClass` == "select";
+}
+
+global proc int dR_isTransformCtx()
+{
+    string $class = `_drCtxClass`;
+    return ($class == "move" || $class == "rotate" || $class == "scale");
+}
+
+global proc int dR_isTransformManipVisible()
+{
+    string $class = `_drCtxClass`;
+    if ($class == "")
+        return 0;
+    int $visible = 0;
+    string $ctx = `_drManipContext($class)`;
+    catchQuiet($visible = `eval ($ctx + " -q -manipVisible " + (($class == "move") ? "Move" : (($class == "rotate") ? "Rotate" : "Scale")))`);
+    return $visible;
+}
+
+global proc int dR_getActiveHandle()
+{
+    global int $gDRTransformHandle;
+    string $class = `_drCtxClass`;
+    if ($class == "")
+        return $gDRTransformHandle;
+    int $handle = 0;
+    string $ctx = `_drManipContext($class)`;
+    catchQuiet($handle = `eval ($ctx + " -q -activeHandle " + (($class == "move") ? "Move" : (($class == "rotate") ? "Rotate" : "Scale")))`);
+    $gDRTransformHandle = $handle;
+    return $handle;
+}
+
+global proc int dR_isAxisActive(int $axis)
+{
+    return (`dR_getActiveHandle` == $axis);
+}
+
+global proc int dR_isTransformAxisActive(int $axis)
+{
+    return `dR_isAxisActive($axis)`;
+}
+
+global proc int[] dR_getAxisStates(int $activeHandle)
+{
+    return {(($activeHandle == 0) ? 1 : 0), (($activeHandle == 1) ? 1 : 0), (($activeHandle == 2) ? 1 : 0)};
+}
+
+global proc int dR_getHandleFromAxisStates(int $axis[], string $manipType, int $axisChange)
+{
+    int $count = 0;
+    int $last = 0;
+    for ($i = 0; $i < size($axis); $i++) {
+        if ($axis[$i]) {
+            $count++;
+            $last = $i;
+        }
+    }
+    if ($axisChange >= 0 && $axisChange < size($axis) && $axis[$axisChange])
+        return $axisChange;
+    return ($count == 1) ? $last : 0;
+}
+
+global proc dR_setActiveHandle(int $newAxis)
+{
+    global int $gDRTransformHandle;
+    $gDRTransformHandle = $newAxis;
+    string $class = `_drCtxClass`;
+    if ($class == "") return;
+    string $ctx = `_drManipContext($class)`;
+    catchQuiet(`eval ($ctx + " -e -activeHandle " + $newAxis + " " + (($class == "move") ? "Move" : (($class == "rotate") ? "Rotate" : "Scale")))`);
+}
+
+global proc dR_setActiveHandleRunCmd(int $handleNum)
+{
+    dR_setActiveHandle $handleNum;
+}
+
+global proc dR_setActiveAxis(int $axisChange)
+{
+    dR_setActiveHandle $axisChange;
+}
+
+global proc dR_setActiveTransformAxis(int $axisChange)
+{
+    dR_setActiveHandle $axisChange;
+}
+
+global proc dR_manipEntered()
+{
+    dR_getActiveHandle;
+}
+
+global proc dR_adjustPivotPress()
+{
+    _drSetInt("dRAdjustingPivot", 1);
+}
+
+global proc dR_adjustPivotRelease()
+{
+    _drSetInt("dRAdjustingPivot", 0);
+}
+
+global proc dR_adjustPivotToggle()
+{
+    _drSetInt("dRAdjustingPivot", !`_drOptInt("dRAdjustingPivot", 0)`);
+}
+
+global proc int dR_isEditingPivot()
+{
+    int $editing = 0;
+    string $class = `_drCtxClass`;
+    if ($class != "") {
+        string $ctx = `_drManipContext($class)`;
+        catchQuiet($editing = `eval ($ctx + " -q -editPivotMode " + (($class == "move") ? "Move" : (($class == "rotate") ? "Rotate" : "Scale")))`);
+    }
+    return $editing;
+}
+
+// ---- Transform values and snap ----
+
+global proc float[] dR_getTransformValues()
+{
+    string $node = `_drFirstNode`;
+    if ($node == "")
+        return {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    float $t[] = `xform -q -ws -translation $node`;
+    float $r[] = `xform -q -ws -rotation $node`;
+    float $s[] = `xform -q -ws -scale $node`;
+    return {$t[0], $t[1], $t[2], $r[0], $r[1], $r[2], $s[0], $s[1], $s[2]};
+}
+
+global proc dR_setTransformValue(int $index, float $newValue)
+{
+    string $node = `_drFirstNode`;
+    if ($node == "" || $index < 0 || $index > 8)
+        return;
+    float $v[] = `dR_getTransformValues`;
+    $v[$index] = $newValue;
+    if ($index < 3)
+        catchQuiet(`xform -ws -translation $v[0] $v[1] $v[2] $node`);
+    else if ($index < 6)
+        catchQuiet(`xform -ws -rotation $v[3] $v[4] $v[5] $node`);
+    else
+        catchQuiet(`xform -ws -scale $v[6] $v[7] $v[8] $node`);
+}
+
+global proc dR_transformFloat(string $axis, float $newVal)
+{
+    string $node = `_drFirstNode`;
+    if ($node == "")
+        return;
+    float $v[] = `dR_getTransformValues`;
+    int $i = ($axis == "x") ? 0 : (($axis == "y") ? 1 : 2);
+    $v[$i] = $newVal;
+    catchQuiet(`xform -ws -translation $v[0] $v[1] $v[2] $node`);
+}
+
+global proc dR_numericalInputChangeCommand(string $mode)
+{
+    if (!`textField -exists dRNumericalInput`)
+        return;
+    float $value = `textField -q -text dRNumericalInput`;
+    if ($mode == "x") dR_transformFloat "x" $value;
+    else if ($mode == "y") dR_transformFloat "y" $value;
+    else if ($mode == "z") dR_transformFloat "z" $value;
+}
+
+global proc int dR_transformStepSnapMode()
+{
+    global int $gDRStepSnapMode;
+    return $gDRStepSnapMode;
+}
+
+global proc float dR_transformStepSnapStep()
+{
+    global float $gDRStepSnapStep;
+    return $gDRStepSnapStep;
+}
+
+global proc dR_setTransformStepSnapMode(int $mode)
+{
+    global int $gDRStepSnapMode;
+    $gDRStepSnapMode = ($mode != 0);
+    _drSetInt("dRStepSnapMode", $gDRStepSnapMode);
+}
+
+global proc dR_setTransformStepSnapStep(float $value)
+{
+    global float $gDRStepSnapStep;
+    if ($value <= 0) return;
+    $gDRStepSnapStep = $value;
+    optionVar -floatValue dRStepSnapStep $value;
+}
+
+global proc dR_toggleTransformStepSnapMode()
+{
+    global int $gDRStepSnapMode;
+    dR_setTransformStepSnapMode (!$gDRStepSnapMode);
+}
+
+proc _drSetTransformOptionVars()
+{
+    if (!`optionVar -exists dRStepSnapMode`) optionVar -intValue dRStepSnapMode 0;
+    if (!`optionVar -exists dRStepSnapStep`) optionVar -floatValue dRStepSnapStep 1.0;
+    if (!`optionVar -exists dRSymmetryMode`) optionVar -intValue dRSymmetryMode 0;
+    if (!`optionVar -exists dRCameraSelection`) optionVar -intValue dRCameraSelection 0;
+    if (!`optionVar -exists dRSlideMode`) optionVar -intValue dRSlideMode 0;
+    if (!`optionVar -exists dRRelaxAffects`) optionVar -intValue dRRelaxAffects 0;
+}
+
+global proc dR_manipSizeOptionCB()
+{
+    _drSetInt("dRMatchManipSize", !`_drOptInt("dRMatchManipSize", 0)`);
+}
+
+global proc dR_matchManipSize()
+{
+    float $size = `_drOptFloat("dRManipSize", 1.0)`;
+    string $class = `_drCtxClass`;
+    if ($class == "")
+        return;
+    string $ctx = `_drManipContext($class)`;
+    catchQuiet(`eval ($ctx + " -e -mode " + `_drManipMode($class)` + " " + (($class == "move") ? "Move" : (($class == "rotate") ? "Rotate" : "Scale")))`);
+}
+
+global proc dR_snapOptionCB()
+{
+    _drSetInt("dRSnap", !`_drOptInt("dRSnap", 0)`);
+}
+
+global proc int dR_isCtrlHeld()
+{
+    global int $gDRCtrlHeld;
+    return $gDRCtrlHeld;
+}
+
+global proc int dR_isShiftHeld()
+{
+    global int $gDRShiftHeld;
+    return $gDRShiftHeld;
+}
+
+global proc dR_enterForSnap()
+{
+    _drSetInt("dRSnapping", 1);
+}
+
+global proc dR_exitForSnap()
+{
+    _drSetInt("dRSnapping", 0);
+}
+
+global proc dR_enableTweakMarquee()
+{
+    catchQuiet(`selectPref -tweakMarquee true`);
+}
+
+global proc dR_disableTweakMarquee()
+{
+    catchQuiet(`selectPref -tweakMarquee false`);
+}
+
+global proc dR_releaseAllStickies()
+{
+    catchQuiet(`manipPivot -unpin`);
+}
+
+global proc dR_brushResizeKeysCB()
+{
+    _drSetInt("dRBrushResizeKeys", !`_drOptInt("dRBrushResizeKeys", 0)`);
+}
+
+global proc dR_toolEditKeysCB()
+{
+    _drSetInt("dRToolEditKeys", !`_drOptInt("dRToolEditKeys", 0)`);
+}
+
+// ---- Selection modes and constraints ----
+
+global proc string dR_getComponentSelType()
+{
+    string $flags[] = {"pv", "pe", "pf", "puv"};
+    string $names[] = {"vertex", "edge", "facet", "uv"};
+    for ($i = 0; $i < size($flags); $i++) {
+        int $on = 0;
+        catchQuiet($on = `eval ("selectType -q -" + $flags[$i])`);
+        if ($on) return $names[$i];
+    }
+    return "object";
+}
+
+global proc string dR_getSelType()
+{
+    return `dR_getComponentSelType`;
+}
+
+global proc string dR_getSelCurve()
+{
+    string $curves[] = `ls -type animCurve`;
+    return (size($curves) > 0) ? $curves[0] : "";
+}
+
+global proc int dR_haveSelectedComponents()
+{
+    string $selection[] = `_drSelection`;
+    for ($item in $selection)
+        if (`gmatch $item "*.*"`) return 1;
+    return 0;
+}
+
+global proc string[] dR_convertSelection(string $newSelectionMode)
+{
+    string $converted[];
+    catchQuiet($converted = `polyListComponentConversion -to $newSelectionMode`);
+    if (size($converted) > 0) {
+        select -replace $converted;
+        return $converted;
+    }
+    return {};
+}
+
+global proc dR_setSelType(string $newSelectionMode)
+{
+    string $flags[] = {"pv", "pe", "pf", "puv"};
+    string $names[] = {"vertex", "edge", "facet", "uv"};
+    for ($i = 0; $i < size($flags); $i++) {
+        int $on = ($names[$i] == $newSelectionMode) ? 1 : 0;
+        catchQuiet(`eval ("selectType -" + $flags[$i] + " " + $on)`);
+    }
+    optionVar -stringValue dRSelType $newSelectionMode;
+}
+
+global proc dR_selTypeChanged(string $mask)
+{
+    dR_setSelType $mask;
+}
+
+global proc int dR_toggleSelectionMode(string $newSelMode, int $convertSelection, int $allowToggle)
+{
+    string $current = `dR_getSelType`;
+    if ($allowToggle && $current == $newSelMode) {
+        dR_setSelType "object";
+        return 1;
+    }
+    if ($convertSelection)
+        dR_convertSelection $newSelMode;
+    dR_setSelType $newSelMode;
+    return 0;
+}
+
+global proc dR_setSelConst(string $selType)
+{
+    optionVar -stringValue dRSelConstraintType $selType;
+    int $mode = 0;
+    if ($selType == "shell") $mode = 3;
+    else if ($selType == "border") $mode = 2;
+    else if ($selType == "contiguous") $mode = 1;
+    catchQuiet(`polySelectConstraint -mode $mode`);
+}
+
+global proc dR_setSelConstAngle(float $angle)
+{
+    global float $gDRSelectionAngle;
+    $gDRSelectionAngle = $angle;
+    optionVar -floatValue dRSelConstraintAngle $angle;
+}
+
+global proc dR_toggleSelConst()
+{
+    global int $gDRSelectionConstraint;
+    $gDRSelectionConstraint = !$gDRSelectionConstraint;
+    if ($gDRSelectionConstraint)
+        catchQuiet(`polySelectConstraint -mode 3`);
+    else
+        catchQuiet(`polySelectConstraint -mode 0`);
+}
+
+global proc dR_updateSelConstAngle()
+{
+    if (`floatField -exists dRSelConstAngle`)
+        floatField -edit -value `_drOptFloat("dRSelConstraintAngle", 30)` dRSelConstAngle;
+}
+
+global proc dR_updateSelConstField()
+{
+    dR_updateSelConstAngle;
+}
+
+global proc string dR_getCameraBasedSelection()
+{
+    global int $gDRCameraSelection;
+    return (($gDRCameraSelection != 0) ? "camera" : "off");
+}
+
+global proc dR_setCameraBasedSelection(string $mode)
+{
+    global int $gDRCameraSelection;
+    $gDRCameraSelection = ($mode != "off");
+    _drSetInt("dRCameraSelection", $gDRCameraSelection);
+}
+
+global proc dR_toggleCameraBasedSelection()
+{
+    global int $gDRCameraSelection;
+    dR_setCameraBasedSelection (($gDRCameraSelection) ? "off" : "camera");
+}
+
+global proc dR_updateCameraBasedSelectionField()
+{
+    global int $gDRCameraSelection;
+    if (`checkBox -exists dRCameraSelectionBox`)
+        checkBox -edit -value $gDRCameraSelection dRCameraSelectionBox;
+}
+
+global proc dR_selPrefChanged()
+{
+    optionVar -intValue dRSelPrefChanged 1;
+}
+
+global proc dR_selTransformKeysCB()
+{
+    _drSetInt("dRSelTransformKeys", !`_drOptInt("dRSelTransformKeys", 0)`);
+}
+
+global proc dR_setExtend(int $extendType)
+{
+    optionVar -intValue dRExtendType $extendType;
+}
+
+global proc dR_updateExtendField()
+{
+    if (`intField -exists dRExtendField`)
+        intField -edit -value `_drOptInt("dRExtendType", 0)` dRExtendField;
+}
+
+// ---- Symmetry ----
+
+global proc int dR_symmetryEnabled()
+{
+    global int $gDRSymmetryMode;
+    return ($gDRSymmetryMode != 0);
+}
+
+global proc string dR_getSymmetryMode()
+{
+    string $modes[] = {"off", "object", "topology", "uv"};
+    int $mode = `_drOptInt("dRSymmetryMode", 0)` % 4;
+    return $modes[$mode];
+}
+
+global proc string dR_getSymmetryLabel()
+{
+    return "Symmetry: " + `dR_getSymmetryMode`;
+}
+
+global proc dR_setSymmetryMode(string $mode)
+{
+    global int $gDRSymmetryMode;
+    string $modes[] = {"off", "object", "topology", "uv"};
+    for ($i = 0; $i < size($modes); $i++)
+        if ($modes[$i] == $mode) { $gDRSymmetryMode = ($i != 0); _drSetInt("dRSymmetryMode", $i); }
+}
+
+global proc dR_toggleSym()
+{
+    global int $gDRSymmetryMode;
+    dR_setSymmetryMode (($gDRSymmetryMode) ? "off" : "object");
+}
+
+global proc dR_doToggleSymmetry()
+{
+    dR_toggleSym;
+}
+
+global proc int dR_shouldAllowSymmetry()
+{
+    return `dR_haveSelectedComponents`;
+}
+
+global proc int dR_validSymmetrySelection()
+{
+    return `dR_shouldAllowSymmetry`;
+}
+
+global proc dR_validateSymMesh()
+{
+    optionVar -intValue dRSymMeshValid `dR_validSymmetrySelection`;
+}
+
+global proc dR_setSymMesh()
+{
+    string $node = `_drFirstNode`;
+    optionVar -stringValue dRSymMesh $node;
+}
+
+global proc dR_performSymmetrize()
+{
+    warning "Symmetrize has no host command; the selection is unchanged.";
+}
+
+global proc dR_performSymmetryFlip()
+{
+    warning "Symmetry Flip has no host command; the selection is unchanged.";
+}
+
+// ---- Slide, relax, model editor ----
+
+global proc dR_toggleSlide()
+{
+    global int $gDRSlideMode;
+    $gDRSlideMode = !$gDRSlideMode;
+    _drSetInt("dRSlideMode", $gDRSlideMode);
+}
+
+global proc dR_setSlideType(string $slideType)
+{
+    global string $gDRSlideType;
+    $gDRSlideType = $slideType;
+    optionVar -stringValue dRSlideType $slideType;
+}
+
+global proc dR_updateSlideField()
+{
+    global string $gDRSlideType;
+    if (`textField -exists dRSlideField`)
+        textField -edit -text $gDRSlideType dRSlideField;
+}
+
+global proc dR_setRelaxAffects(int $relaxAffects)
+{
+    global int $gDRRelaxAffects;
+    $gDRRelaxAffects = $relaxAffects;
+    _drSetInt("dRRelaxAffects", $relaxAffects);
+}
+
+global proc dR_updateRelaxAffectsField()
+{
+    global int $gDRRelaxAffects;
+    if (`optionMenu -exists dRRelaxAffects`)
+        optionMenu -edit -select $gDRRelaxAffects dRRelaxAffects;
+}
+
+global proc dR_setModelEditorTypes()
+{
+    string $panel = "";
+    catchQuiet($panel = `getPanel -withFocus`);
+    if ($panel != "" && `getPanel -typeOf $panel` == "modelPanel") {
+        catchQuiet(`modelEditor -edit -wireframeOnShaded true $panel`);
+    }
+}
+
+global proc dR_tglSafeFrame()
+{
+    _drSetInt("dRSafeFrame", !`_drOptInt("dRSafeFrame", 0)`);
+}
+
+global proc dR_ToggleCommandPanel()
+{
+    if (`window -exists modelingToolkitWindow`)
+        catchQuiet(`deleteUI -window modelingToolkitWindow`);
+    else
+        showModelingToolkit;
+}
+
+global proc dR_updateCommandPanel()
+{
+    if (`window -exists modelingToolkitWindow`)
+        showModelingToolkit;
+}
+
+global proc dR_contextPanel()
+{
+    optionVar -intValue dRContextPanel (!`_drOptInt("dRContextPanel", 0)`);
+}
+
+global proc dR_ctxHelp()
+{
+    if (`exists showHelp`)
+        catchQuiet(`showHelp "Modeling Toolkit"`);
+}
+
+global proc int dR_isPanelVisible()
+{
+    if (!`window -exists modelingToolkitWindow`)
+        return 0;
+    return `window -q -visible modelingToolkitWindow`;
+}
+
+global proc int dR_isTexturePanelVisible()
+{
+    string $panel = "";
+    catchQuiet($panel = `getPanel -withFocus`);
+    return ($panel != "" && `getPanel -typeOf $panel` == "polyTexturePlacementPanel");
+}
+
+// ---- Marking menus ----
+
+proc string _drMenu(string $name)
+{
+    if (!`popupMenu -exists $name`)
+        popupMenu $name;
+    return $name;
+}
+
+global proc dR_buildTransformModeMenu(string $menu)
+{
+    `_drMenu($menu)`;
+    setParent -menu $menu;
+    menuItem -label "Move" -command "setToolTo Move";
+    menuItem -label "Rotate" -command "setToolTo Rotate";
+    menuItem -label "Scale" -command "setToolTo Scale";
+    menuItem -label "Select" -command "setToolTo Select";
+}
+
+global proc dR_toggleTransformModeMenu(string $menu)
+{
+    if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    `dR_buildTransformModeMenu($menu)`;
+}
+
+global proc dR_buildTransformMM(string $useMode)
+{
+    string $menu = "dRTransformMM";
+    `_drMenu($menu)`;
+    setParent -menu $menu;
+    menuItem -label "Move" -command "setToolTo Move";
+    menuItem -label "Rotate" -command "setToolTo Rotate";
+    menuItem -label "Scale" -command "setToolTo Scale";
+    menuItem -label "Pivot" -command "dR_adjustPivotToggle";
+    menuItem -label "Snap" -command "dR_snapOptionCB";
+}
+
+global proc int dR_buildRightMM(string $parentName)
+{
+    string $menu = ($parentName == "") ? "dRRightMM" : $parentName;
+    `dR_buildTransformMM("")`;
+    if (`popupMenu -exists $menu`) {
+        setParent -menu $menu;
+        menuItem -label "Transform" -subMenu true -command "";
+        menuItem -label "Selection" -subMenu true -command "";
+    }
+    return 1;
+}
+
+global proc dR_buildExtendMenu(string $theMenu)
+{
+    `_drMenu($theMenu)`;
+    setParent -menu $theMenu;
+    menuItem -label "Extend" -command "dR_setExtend 1";
+    menuItem -label "Reduce" -command "dR_setExtend 0";
+}
+
+global proc dR_buildManipCoordSpaceMenu(string $theMenu)
+{
+    `_drMenu($theMenu)`;
+    setParent -menu $theMenu;
+    menuItem -label "World" -command "manipPivot -moveToolOri 0 -rotateToolOri 0 -scaleToolOri 0";
+    menuItem -label "Object" -command "manipPivot -moveToolOri 1 -rotateToolOri 1 -scaleToolOri 1";
+    menuItem -label "Normal" -command "manipPivot -moveToolOri 2 -rotateToolOri 2 -scaleToolOri 2";
+}
+
+global proc dR_buildSelConstMenu(string $theMenu)
+{
+    `_drMenu($theMenu)`;
+    setParent -menu $theMenu;
+    menuItem -label "Off" -command "dR_toggleSelConst";
+    menuItem -label "Shell" -command "dR_setSelConst \"shell\"";
+    menuItem -label "Border" -command "dR_setSelConst \"border\"";
+    menuItem -label "Contiguous" -command "dR_setSelConst \"contiguous\"";
+}
+
+global proc dR_buildSlideMenu(string $menu)
+{
+    `_drMenu($menu)`;
+    setParent -menu $menu;
+    menuItem -label "Edge" -command "dR_setSlideType \"edge\"";
+    menuItem -label "Surface" -command "dR_setSlideType \"surface\"";
+}
+
+global proc dR_buildStepSnapMenu(string $menu)
+{
+    `_drMenu($menu)`;
+    setParent -menu $menu;
+    menuItem -label "Off" -command "dR_setTransformStepSnapMode 0";
+    menuItem -label "On" -command "dR_setTransformStepSnapMode 1";
+}
+
+global proc dR_buildSymMenu(string $menu)
+{
+    `_drMenu($menu)`;
+    setParent -menu $menu;
+    menuItem -label "Off" -command "dR_setSymmetryMode \"off\"";
+    menuItem -label "Object" -command "dR_setSymmetryMode \"object\"";
+    menuItem -label "Topology" -command "dR_setSymmetryMode \"topology\"";
+    menuItem -label "UV" -command "dR_setSymmetryMode \"uv\"";
+}
+
+global proc dR_buildCameraBasedSelectionMenu(string $menu)
+{
+    `_drMenu($menu)`;
+    setParent -menu $menu;
+    menuItem -label "Off" -command "dR_setCameraBasedSelection \"off\"";
+    menuItem -label "Camera" -command "dR_setCameraBasedSelection \"camera\"";
+}
+
+global proc dR_buildRelaxAffectsMenu(string $theMenu)
+{
+    `_drMenu($theMenu)`;
+    setParent -menu $theMenu;
+    menuItem -label "Vertices" -command "dR_setRelaxAffects 0";
+    menuItem -label "Edges" -command "dR_setRelaxAffects 1";
+}
+
+global proc string dR_addModeBtn(string $modeBtn)
+{
+    return $modeBtn;
+}
+
+global proc dR_addRepeatManip(string $manipType)
+{
+    optionVar -stringValue dRRepeatManip $manipType;
+}
+
+global proc dR_repeatManip(string $manipType)
+{
+    if ($manipType == "") $manipType = `_drOptString("dRRepeatManip", "Move")`;
+    catchQuiet(`setToolTo $manipType`);
+}
+
+global proc dR_TranslateToolMarkingMenuPopDown()
+{
+    `dR_buildTransformMM("")`;
+}
+
+global proc dR_RotateToolMarkingMenuPopDown()
+{
+    `dR_buildTransformMM("")`;
+}
+
+global proc dR_ScaleToolMarkingMenuPopDown()
+{
+    `dR_buildTransformMM("")`;
+}
+
+global proc dR_SelectToolMarkingMenuPopDown()
+{
+    `dR_buildTransformMM("")`;
+}
+
+
+// ---- Transform mode and HUD ----
+
+global proc string dR_getTransformMode()
+{
+    string $class = `_drCtxClass`;
+    if ($class == "move") return "Move";
+    if ($class == "rotate") return "Rotate";
+    if ($class == "scale") return "Scale";
+    if ($class == "select") return "Select";
+    return "Move";
+}
+
+global proc string dR_getTransformOptionsLabel()
+{
+    return `dR_getTransformMode` + " Tool";
+}
+
+global proc int dR_createHUDElements()
+{
+    headsUpMessage ("Transform: " + `dR_getTransformMode`);
+    _drSetInt("dRHudCreated", 1);
+    return 1;
+}
+
+global proc dR_updateHUD()
+{
+    string $mode = `dR_getTransformMode`;
+    catchQuiet(`headsUpMessage ("Transform: " + $mode)`);
+    if (`textField -exists dRTransformHUD`)
+        textField -edit -text $mode dRTransformHUD;
+}
+
+global proc dR_refreshHUD()
+{
+    dR_updateHUD;
+}
+
+global proc dR_updateCounter()
+{
+    string $text = "Selected: " + size(`_drSelection`);
+    if (`textField -exists dRCounterField`)
+        textField -edit -text $text dRCounterField;
+}
+
+// ---- Cut, bevel, extrude and bridge prompts ----
+
+global proc dR_bevelPrompt(string $bevelNode, string $bevelNodesStr)
+{
+    optionVar -stringValue dRBevelPrompt ("Bevel " + $bevelNode + " (" + $bevelNodesStr + ")");
+    string $msg = `optionVar -q dRBevelPrompt`;
+    catchQuiet(`inViewMessage -message $msg`);
+}
+
+global proc dR_extrudePrompt(string $extrudeNode, string $extrudeNodesStr)
+{
+    optionVar -stringValue dRExtrudePrompt ("Extrude " + $extrudeNode + " (" + $extrudeNodesStr + ")");
+    string $msg = `optionVar -q dRExtrudePrompt`;
+    catchQuiet(`inViewMessage -message $msg`);
+}
+
+global proc dR_vertExtrudePrompt(string $extrudeNode, string $extrudeNodesStr)
+{
+    optionVar -stringValue dRVertExtrudePrompt ("Extrude Vertex " + $extrudeNode + " (" + $extrudeNodesStr + ")");
+    string $msg = `optionVar -q dRVertExtrudePrompt`;
+    catchQuiet(`inViewMessage -message $msg`);
+}
+
+global proc dR_noMeshDeformerWarning()
+{
+    warning "Select a mesh with a deformer first.";
+}
+
+global proc dr_polyCut(int $idx)
+{
+    string $made[];
+    catchQuiet($made = `polyCut`);
+    optionVar -intValue dRLastPolyCutCount (size($made));
+}
+
+global proc dR_doMeshConnect()
+{
+    catchQuiet(`polyConnectComponents`);
+}
+
+global proc dR_performBridge()
+{
+    catchQuiet(`polyBridgeEdge`);
+}
+
+global proc string[] nPolyBridgeFaces()
+{
+    string $faces[];
+    catchQuiet($faces = `polyListComponentConversion -toFace`);
+    return $faces;
+}
+
+global proc string[] nPerformPolyBridgeEdge()
+{
+    string $made[];
+    catchQuiet($made = `polyBridgeEdge`);
+    return $made;
+}
+
+global proc dR_multiCutManipBaseAndSmooth()
+{
+    _drSetInt("dRMultiCutBaseAndSmooth", !`_drOptInt("dRMultiCutBaseAndSmooth", 0)`);
+}
+
+global proc dR_multiCutManipForceBaseAndSmoothToggle(int $newValue)
+{
+    _drSetInt("dRMultiCutForceBaseAndSmooth", ($newValue != 0));
+}
+
+global proc dR_setSliceMode(string $mode, int $enable)
+{
+    optionVar -stringValue dRSliceMode $mode;
+    _drSetInt("dRSliceEnabled", ($enable != 0));
+}
+
+global proc dR_resetCutColorSliders()
+{
+    optionVar -floatValue dRCutColorR 0.0;
+    optionVar -floatValue dRCutColorG 1.0;
+    optionVar -floatValue dRCutColorB 0.0;
+}
+
+global proc dR_adjustColorSliderOpt(string $colorSlider, string $optName)
+{
+    if (`colorSliderGrp -exists $colorSlider`) {
+        float $rgb[] = `colorSliderGrp -q -rgb $colorSlider`;
+        optionVar -floatValue ($optName + "R") $rgb[0];
+        optionVar -floatValue ($optName + "G") $rgb[1];
+        optionVar -floatValue ($optName + "B") $rgb[2];
+    }
+}
+
+global proc dR_reloadTexture(string $ftn)
+{
+    catchQuiet(`textureWindow -edit -reload $ftn`);
+    optionVar -stringValue dRReloadedTexture $ftn;
+}
+
+// ---- Live surface and quad draw ----
+
+global proc dR_conformToLiveSurface()
+{
+    if (`exists makeLive`)
+        catchQuiet(`makeLive`);
+    _drSetInt("dRLiveSurface", 1);
+}
+
+global proc int dR_liveSurfaceActive()
+{
+    return `_drOptInt("dRLiveSurface", 0)`;
+}
+
+global proc dR_setQuadDrawMeshAlpha()
+{
+    optionVar -floatValue dRQuadDrawAlpha `_drOptFloat("dRQuadDrawAlpha", 0.5)`;
+}
+
+global proc dR_setQuadDrawMeshColorOverride()
+{
+    _drSetInt("dRQuadDrawColorOverride", !`_drOptInt("dRQuadDrawColorOverride", 0)`);
+}
+
+global proc dR_setQuadDrawSnapToBackfaces()
+{
+    _drSetInt("dRQuadDrawSnapBackfaces", !`_drOptInt("dRQuadDrawSnapBackfaces", 0)`);
+}
+
+global proc dR_updateToolSettings()
+{
+    if (`window -exists ToolSettingsWindow`)
+        catchQuiet(`showWindow ToolSettingsWindow`);
+    else if (`exists ToolSettingsWindow`)
+        catchQuiet(`ToolSettingsWindow`);
+}
+
+// ---- Menus and shelves ----
+
+global proc drBuildCustomMenus()
+{
+    if (!`popupMenu -exists dRCustomMenu`)
+        popupMenu dRCustomMenu;
+    setParent -menu dRCustomMenu;
+    menuItem -label "Transform" -subMenu true -command "";
+    menuItem -label "Selection" -subMenu true -command "";
+}
+
+global proc DRBuildMenus()
+{
+    if (!`popupMenu -exists dRMainMenu`)
+        popupMenu dRMainMenu;
+    catchQuiet(`popupMenu -edit -deleteAllItems dRMainMenu`);
+    setParent -menu dRMainMenu;
+    `dR_buildTransformModeMenu("dRModeMenu")`;
+    `dR_buildManipCoordSpaceMenu("dRCoordMenu")`;
+    `dR_buildSelConstMenu("dRSelConstMenu")`;
+    menuItem -label "Transform" -subMenu true -command "";
+    menuItem -label "Selection" -subMenu true -command "";
+}
+
+global proc DRRebuildHotboxMenus()
+{
+    DRBuildMenus;
+}
+
+global proc int DRUseModelingToolkitMM(string $parentName)
+{
+    if (`popupMenu -exists $parentName`) {
+        setParent -menu $parentName;
+        menuItem -label "Modeling Toolkit" -command "showModelingToolkit";
+    }
+    return 1;
+}
+
+global proc dRSaveShelves()
+{
+    global string $gDRShelves[];
+    $gDRShelves = `lsUI -type shelfLayout`;
+    optionVar -stringValue dRSavedShelves (stringArrayToString($gDRShelves, ";"));
+}
+
+global proc dRRestoreShelves()
+{
+    global string $gDRShelves[];
+    string $saved = `_drOptString("dRSavedShelves", "")`;
+    if ($saved == "")
+        return;
+    tokenize $saved ";" $gDRShelves;
+}
+
+global proc dRShelfSizeChanged(string $parent)
+{
+    optionVar -intValue dRShelfSizeChanged 1;
+    optionVar -stringValue dRShelfChangedParent $parent;
+}
+
+global proc dRSetSoftSelFalloffType(int $type)
+{
+    catchQuiet(`softSelect -ssf $type`);
+    _drSetInt("dRSoftSelFalloff", $type);
+}
+
+// ---- Modeling Toolkit and NEX ----
+
+global proc MTcbButtonOn(string $parent, string $self)
+{
+    if (`control -exists $self`)
+        catchQuiet(`button -edit -enable true $self`);
+    optionVar -stringValue dRMTLastButton $self;
+}
+
+global proc MTcbButtonOff(string $parent, string $self)
+{
+    if (`control -exists $self`)
+        catchQuiet(`button -edit -enable false $self`);
+}
+
+global proc mtkBtnCmd(string $cmd)
+{
+    if ($cmd != "")
+        catchQuiet(`eval $cmd`);
+}
+
+global proc mtkBtnCmd2(string $cmd, string $optCmd)
+{
+    mtkBtnCmd $cmd;
+    mtkBtnCmd $optCmd;
+}
+
+global proc string nexBuildLiveSurfaceFrame(string $parent, string $suffix)
+{
+    setParent $parent;
+    string $frame = "nexLiveSurface" + $suffix;
+    frameLayout -label "Live Surface" -collapse false $frame;
+    columnLayout -adjustableColumn true;
+    checkBox -label "Conform" -value `dR_liveSurfaceActive` -onCommand "dR_conformToLiveSurface" nexConformBox;
+    setParent ..;
+    return $frame;
+}
+
+global proc nexBuildPanel(string $parentForm)
+{
+    global string $gDRNexPanel;
+    string $parent = $parentForm;
+    if ($parent == "")
+        $parent = `columnLayout -adjustableColumn true nexPanel`;
+    else
+        setParent $parent;
+    frameLayout -label "Modeling Toolkit" -collapse false nexToolkitFrame;
+    columnLayout -adjustableColumn true;
+    button -label "Quad Draw" -command "mtkBtnCmd \"setToolTo quadDrawCtx\"";
+    button -label "Multi-Cut" -command "mtkBtnCmd \"setToolTo polyCutCtx\"";
+    button -label "Connect" -command "dR_doMeshConnect";
+    button -label "Bridge" -command "dR_performBridge";
+    checkBox -label "Symmetry" -value `dR_symmetryEnabled` -onCommand "dR_toggleSym" nexSymmetryBox;
+    setParent ..;
+    $gDRNexPanel = $parent;
+}
+
+global proc nexDockPanel(int $doDock)
+{
+    int $has = 0;
+    catchQuiet($has = `workspaceControl -exists NEXDockControl`);
+    if ($doDock) {
+        if (!$has)
+            catchQuiet(`workspaceControl -create NEXDockControl -label "Modeling Toolkit" -retain true`);
+        catchQuiet($has = `workspaceControl -exists NEXDockControl`);
+        if ($has)
+            catchQuiet(`workspaceControl -edit -visible true NEXDockControl`);
+        return;
+    }
+    if ($has)
+        catchQuiet(`deleteUI -workspaceControl NEXDockControl`);
+}
+
+global proc dR_createNEXDockControl()
+{
+    `nexDockPanel(1)`;
+}
+
+global proc dR_exitNex()
+{
+    `nexDockPanel(0)`;
+}
+
+global proc showModelingToolkit()
+{
+    if (`window -exists modelingToolkitWindow`) {
+        showWindow modelingToolkitWindow;
+        return;
+    }
+    window -title "Modeling Toolkit" -widthHeight 300 420 modelingToolkitWindow;
+    columnLayout -adjustableColumn true;
+    nexBuildPanel "";
+    showWindow modelingToolkitWindow;
+}
+
+global proc reloadNex()
+{
+    if (`window -exists modelingToolkitWindow`)
+        catchQuiet(`deleteUI -window modelingToolkitWindow`);
+    showModelingToolkit;
+}
+
+global proc reloadNexPanel()
+{
+    reloadNex;
+}
+
+global proc nexBuildDockMenu(string $dockMenu)
+{
+    if (!`popupMenu -exists $dockMenu`)
+        popupMenu $dockMenu;
+    setParent -menu $dockMenu;
+    menuItem -label "Dock" -command "dR_createNEXDockControl";
+    menuItem -label "Undock" -command "dR_exitNex";
+}

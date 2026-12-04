@@ -1,0 +1,98 @@
+// dynCreateLayout through the bundled script, with no display: every layout builds, the callbacks keep their state,
+// and the instancer object-list helpers work.
+
+source dynCreateLayout;
+
+window dynBatchWin;
+columnLayout dynBatchLayout;
+string $dl;
+
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Air", 1);
+if (!`control -exists airMagnitude`)
+    error "The Air layout did not build.";
+dynAirEnableSpreadCB(1);
+dynAirPresetsCB(2);
+
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Collision", 1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Constrain", 1);
+dynConstraintPositionCB(1);
+dynConstraintOrientationCB(1);
+dynConstraintTypeCB();
+dynConstraintEnableInterpenetrate(1);
+dynConstraintEnableSpring(1);
+dynConstrainSpringRestLengthCB(1);
+
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Drag", 1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Emitter", 1);
+dynEmitterOptionChoice("dynBatchLayout");
+dynEmitterCycleOptionChoice("dynBatchLayout");
+emitterMaxDistCB();
+emitterMinDistCB();
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Goal", 1);
+softGoalCB(1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Gravity", 1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Newton", 1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "NSoft", 1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "ParticleInstancer", 1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "ParticleRenderCache", 1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Radial", 1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Rigid", 1);
+dynRigidPositionCB(1);
+dynRigidOrientCB(1);
+dynRigidComCB(1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Soft", 1);
+softCBoxCB();
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Spring", 1);
+springAddCB(1);
+springUseRestLengthPSCB(1);
+springUseStiffnessPSCB(1);
+springUseDampingPSCB(1);
+dynSpringOptionChoiceCB("dynBatchLayout");
+springMinDistCB();
+springMaxDistCB();
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Turbulence", 1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Uniform", 1);
+$dl = `columnLayout`;
+dynCreateLayout($dl, "VolumeAxis", 1);
+dynVolumeFieldShapeOptionChoice("dynBatchLayout", "emitter");
+setDimmingForVolumeEmitterAttributes("dynBatchLayout");
+$dl = `columnLayout`;
+dynCreateLayout($dl, "Vortex", 1);
+
+PIcreateParticleObjectList();
+PIcreateSelectedObjectList();
+__INST_OBJ_LIST_setItemList({"a", "b", "c"});
+__INST_OBJ_LIST_addItemsFromList({"d"});
+__INST_OBJ_LIST_fillItemList();
+__INST_OBJ_LIST_moveSelectedItemsUp();
+__INST_OBJ_LIST_moveSelectedItemsDown();
+__INST_OBJ_LIST_removeSelectedItems();
+PIcreateDynamicAttrOptionMenus();
+PIeditDynamicAttrOptionMenus();
+PIupdateDynamicAttributeOptionVar("positionOM");
+PIparticleOptionChanged("dynBatchLayout");
+PIwatchCycleOption();
+
+if (`instancerOptionsValues_uiToMel("None")` != "none")
+    error "The instancer option conversion is wrong.";
+if (`instancerOptionsValues_melToUI("none")` != "None")
+    error "The instancer option conversion back is wrong.";
+
+deleteUI -window dynBatchWin;

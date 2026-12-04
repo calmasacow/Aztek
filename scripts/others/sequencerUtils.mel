@@ -1,0 +1,888 @@
+// sequencerUtils: the helpers behind the Camera Sequencer: shots from cameras, their images and groups, the active
+// shot, the track states, the custom animation layers and the playblast folder. The sequencer, shot and track commands
+// are not in Aztek, so the helpers keep the same information on scene nodes of their own and call a command only when
+// it exists; the gaps are listed in docs/SCRIPT_GAPS.md.
+
+global string $gSequencerShotPrefix = "seqShot_";
+
+proc int seqHas(string $command)
+{
+    return (`exists $command` || `runTimeCommand -exists $command`);
+}
+
+proc string seqShort(string $name)
+{
+    if ($name == "")
+        return "";
+    return `shortNameOf $name`;
+}
+
+proc string seqValue(string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`)
+        return $fallback;
+    return `optionVar -query $name`;
+}
+
+proc int seqInt(string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`)
+        return $fallback;
+    return `optionVar -query $name`;
+}
+
+proc float seqFloat(string $name, float $fallback)
+{
+    if (!`optionVar -exists $name`)
+        return $fallback;
+    return `optionVar -query $name`;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The shots
+
+proc string[] sequencerAllShots()
+{
+    string $shots[];
+    catchQuiet($shots = `ls -type shot`);
+    string $registered = seqValue("sequencerUtilsShots", "");
+    if ($registered != "") {
+        string $names[] = stringToStringArray($registered, ",");
+        for ($name in $names) {
+            if (`objExists $name` && !stringArrayContains($name, $shots))
+                $shots[size($shots)] = $name;
+        }
+    }
+    return $shots;
+}
+
+proc seqRememberShot(string $shot)
+{
+    string $shots[] = sequencerAllShots();
+    if (stringArrayContains($shot, $shots))
+        return;
+    $shots[size($shots)] = $shot;
+    optionVar -stringValue sequencerUtilsShots (stringArrayToString($shots, ","));
+}
+
+proc seqForgetShot(string $shot)
+{
+    string $shots[] = sequencerAllShots();
+    string $kept[];
+    for ($each in $shots) {
+        if ($each != $shot)
+            $kept[size($kept)] = $each;
+    }
+    optionVar -stringValue sequencerUtilsShots (stringArrayToString($kept, ","));
+}
+
+proc int seqShotHas(string $shot, string $attribute)
+{
+    if ($shot == "" || !`objExists $shot`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $shot $attribute`);
+    return $has;
+}
+
+proc string seqShotValue(string $shot, string $attribute, string $fallback)
+{
+    string $value = $fallback;
+    if (seqShotHas($shot, $attribute))
+        catchQuiet($value = `getAttr ($shot + "." + $attribute)`);
+    return $value;
+}
+
+proc int seqShotInt(string $shot, string $attribute, int $fallback)
+{
+    int $value = $fallback;
+    if (seqShotHas($shot, $attribute))
+        catchQuiet($value = `getAttr ($shot + "." + $attribute)`);
+    return $value;
+}
+
+proc float seqShotFloat(string $shot, string $attribute, float $fallback)
+{
+    float $value = $fallback;
+    if (seqShotHas($shot, $attribute))
+        catchQuiet($value = `getAttr ($shot + "." + $attribute)`);
+    return $value;
+}
+
+proc seqSetShotValue(string $shot, string $attribute, string $value)
+{
+    if (seqShotHas($shot, $attribute))
+        catchQuiet(`setAttr ($shot + "." + $attribute) $value`);
+}
+
+proc seqSetShotInt(string $shot, string $attribute, int $value)
+{
+    if (seqShotHas($shot, $attribute))
+        catchQuiet(`setAttr ($shot + "." + $attribute) $value`);
+}
+
+proc seqSetShotFloat(string $shot, string $attribute, float $value)
+{
+    if (seqShotHas($shot, $attribute))
+        catchQuiet(`setAttr ($shot + "." + $attribute) $value`);
+}
+
+proc seqAddShotAttributes(string $shot)
+{
+    if (!seqShotHas($shot, "startTime"))
+        catchQuiet(`addAttr -ln startTime -at double $shot`);
+    if (!seqShotHas($shot, "endTime"))
+        catchQuiet(`addAttr -ln endTime -at double $shot`);
+    if (!seqShotHas($shot, "handles"))
+        catchQuiet(`addAttr -ln handles -at long $shot`);
+    if (!seqShotHas($shot, "camera"))
+        catchQuiet(`addAttr -ln camera -dt "string" $shot`);
+    if (!seqShotHas($shot, "imagePlane"))
+        catchQuiet(`addAttr -ln imagePlane -dt "string" $shot`);
+    if (!seqShotHas($shot, "clip"))
+        catchQuiet(`addAttr -ln clip -dt "string" $shot`);
+    if (!seqShotHas($shot, "sequencerGroup"))
+        catchQuiet(`addAttr -ln sequencerGroup -dt "string" $shot`);
+    if (!seqShotHas($shot, "audio"))
+        catchQuiet(`addAttr -ln audio -dt "string" $shot`);
+    if (!seqShotHas($shot, "active"))
+        catchQuiet(`addAttr -ln active -at bool $shot`);
+    if (!seqShotHas($shot, "locked"))
+        catchQuiet(`addAttr -ln locked -at bool $shot`);
+    if (!seqShotHas($shot, "muted"))
+        catchQuiet(`addAttr -ln muted -at bool $shot`);
+    if (!seqShotHas($shot, "favorite"))
+        catchQuiet(`addAttr -ln favorite -at bool $shot`);
+    if (!seqShotHas($shot, "trackState"))
+        catchQuiet(`addAttr -ln trackState -at long $shot`);
+}
+
+proc string seqNewShotNode(string $name)
+{
+    string $node = `createNode transform -n $name -skipSelect`;
+    seqAddShotAttributes($node);
+    seqRememberShot($node);
+    return $node;
+}
+
+proc string seqSelectedCamera()
+{
+    string $camera = "";
+    for ($node in `ls -sl`) {
+        string $type = "";
+        catchQuiet($type = `nodeType $node`);
+        if ($type == "camera") {
+            $camera = $node;
+        } else if (seqShotHas($node, "camera")) {
+            $camera = seqShotValue($node, "camera", "");
+        } else {
+            string $children[] = `listRelatives -children $node`;
+            for ($child in $children) {
+                string $childType = "";
+                catchQuiet($childType = `nodeType $child`);
+                if ($childType == "camera")
+                    $camera = $node;
+            }
+        }
+    }
+    if ($camera == "") {
+        string $cameras[] = `ls -cameras`;
+        if (size($cameras) > 0)
+            $camera = $cameras[0];
+    }
+    return $camera;
+}
+
+proc string seqCameraTransform(string $camera)
+{
+    if ($camera == "" || !`objExists $camera`)
+        return $camera;
+    string $parents[] = `listRelatives -parent $camera`;
+    if (size($parents) > 0)
+        return $parents[0];
+    return $camera;
+}
+
+global proc string getShotCameraName(string $camera)
+{
+    return seqShort(seqCameraTransform($camera));
+}
+
+global proc string[] getSelectedShots()
+{
+    string $picked[];
+    string $all[] = sequencerAllShots();
+    for ($node in `ls -sl`) {
+        if (stringArrayContains($node, $all))
+            $picked[size($picked)] = $node;
+    }
+    return $picked;
+}
+
+global proc string getShotsCamera(string $shot)
+{
+    return seqShotValue($shot, "camera", "");
+}
+
+global proc string getShotCurrentCamera(string $shot)
+{
+    if (isShotActive($shot)) {
+        string $current = "";
+        catchQuiet($current = `lookThru -query`);
+        if ($current != "")
+            return $current;
+    }
+    return getShotsCamera($shot);
+}
+
+global proc string getShotsImagePlane(string $shot)
+{
+    return seqShotValue($shot, "imagePlane", "");
+}
+
+global proc string getShotsClip(string $shot)
+{
+    string $clip = seqShotValue($shot, "clip", "");
+    if ($clip == "")
+        $clip = getShotsImagePlane($shot);
+    return $clip;
+}
+
+global proc string getShotsGroup(string $shot)
+{
+    return seqShotValue($shot, "sequencerGroup", "");
+}
+
+global proc int isShotActive(string $shot)
+{
+    return seqShotInt($shot, "active", 0);
+}
+
+global proc int isShotInactive(string $shot)
+{
+    return (isShotActive($shot) == 0);
+}
+
+global proc setShotActive(string $shot)
+{
+    if (!stringArrayContains($shot, sequencerAllShots()))
+        return;
+    string $group = getShotsGroup($shot);
+    if ($group != "") {
+        for ($each in getGroupShots($group))
+            seqSetShotInt($each, "active", 0);
+    } else {
+        for ($each in sequencerAllShots())
+            seqSetShotInt($each, "active", 0);
+    }
+    seqSetShotInt($shot, "active", 1);
+    optionVar -stringValue sequencerUtilsActiveShot $shot;
+    if (seqHas("shot"))
+        catchQuiet(`shot -edit -active true $shot`);
+}
+
+global proc string getActiveShot(string $group)
+{
+    for ($shot in getGroupShots($group)) {
+        if (isShotActive($shot))
+            return $shot;
+    }
+    return "";
+}
+
+global proc changeActiveShot(string $group, int $newActiveShotIndex)
+{
+    string $shots[] = getGroupShots($group);
+    if (size($shots) == 0 || $newActiveShotIndex < 0 || $newActiveShotIndex >= size($shots))
+        return;
+    for ($each in $shots)
+        seqSetShotInt($each, "active", 0);
+    seqSetShotInt($shots[$newActiveShotIndex], "active", 1);
+    optionVar -stringValue sequencerUtilsActiveShot $shots[$newActiveShotIndex];
+}
+
+global proc addShot()
+{
+    string $camera = seqSelectedCamera();
+    if ($camera == "") {
+        string $made[] = `camera`;
+        if (size($made) > 0)
+            $camera = $made[0];
+    }
+    if (seqHas("shot")) {
+        catchQuiet(`shot -create -camera $camera`);
+        return;
+    }
+    string $name = legalizeShotName("shot", getShotCameraName($camera), "");
+    string $shot = seqNewShotNode($name);
+    float $start = `currentTime -query`;
+    seqSetShotValue($shot, "camera", seqCameraTransform($camera));
+    seqSetShotFloat($shot, "startTime", $start);
+    seqSetShotFloat($shot, "endTime", $start + 1);
+    seqSetShotInt($shot, "active", 0);
+    select -replace $shot;
+    optionVar -stringValue sequencerUtilsLastShot $shot;
+}
+
+global proc removeShotByName(string $shot)
+{
+    if ($shot == "" || !`objExists $shot`)
+        return;
+    if (seqHas("shot"))
+        catchQuiet(`shot -edit -delete $shot`);
+    string $plane = getShotsImagePlane($shot);
+    if ($plane != "" && `objExists $plane`)
+        catchQuiet(`delete $plane`);
+    seqForgetShot($shot);
+    catchQuiet(`delete $shot`);
+    optionVar -stringValue sequencerUtilsLastShot "";
+}
+
+global proc removeShot()
+{
+    for ($shot in getSelectedShots())
+        removeShotByName($shot);
+}
+
+global proc removeImageplane(string $shot)
+{
+    string $plane = getShotsImagePlane($shot);
+    if ($plane != "" && `objExists $plane`)
+        catchQuiet(`delete $plane`);
+    seqSetShotValue($shot, "imagePlane", "");
+    seqSetShotValue($shot, "clip", "");
+}
+
+global proc lockSelectedShots()
+{
+    for ($shot in getSelectedShots()) {
+        seqSetShotInt($shot, "locked", 1);
+        catchQuiet(`lockNode -lock true $shot`);
+    }
+}
+
+global proc unlockSelectedShots()
+{
+    for ($shot in getSelectedShots()) {
+        seqSetShotInt($shot, "locked", 0);
+        catchQuiet(`lockNode -lock false $shot`);
+    }
+}
+
+global proc muteSelectedShots()
+{
+    for ($shot in getSelectedShots()) {
+        seqSetShotInt($shot, "muted", 1);
+        seqSetShotInt($shot, "trackState", 0);
+        if (seqHas("shot"))
+            catchQuiet(`shot -edit -mute true $shot`);
+    }
+}
+
+global proc unmuteSelectedShots()
+{
+    for ($shot in getSelectedShots()) {
+        seqSetShotInt($shot, "muted", 0);
+        seqSetShotInt($shot, "trackState", 1);
+        if (seqHas("shot"))
+            catchQuiet(`shot -edit -mute false $shot`);
+    }
+}
+
+global proc favorSelectedShots()
+{
+    for ($shot in getSelectedShots())
+        seqSetShotInt($shot, "favorite", 1);
+}
+
+global proc unfavorSelectedShots()
+{
+    for ($shot in getSelectedShots())
+        seqSetShotInt($shot, "favorite", 0);
+}
+
+global proc setShotTrackStates(string $shots[], int $trackStates[])
+{
+    int $count = size($shots);
+    if (size($trackStates) < $count)
+        $count = size($trackStates);
+    int $at = 0;
+    while ($at < $count) {
+        seqSetShotInt($shots[$at], "trackState", $trackStates[$at]);
+        if (seqHas("shot"))
+            catchQuiet(`shot -edit -trackState $trackStates[$at] $shots[$at]`);
+        $at++;
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Groups
+
+proc int seqIsGroup(string $group)
+{
+    if ($group == "" || !`objExists $group`)
+        return 0;
+    return seqShotHas($group, "sequencerGroupName");
+}
+
+proc string seqNewGroup(string $name)
+{
+    string $group = `createNode transform -n $name -skipSelect`;
+    catchQuiet(`addAttr -ln sequencerGroupName -at bool $group`);
+    catchQuiet(`addAttr -ln locked -at bool $group`);
+    catchQuiet(`addAttr -ln muted -at bool $group`);
+    return $group;
+}
+
+global proc string[] getGroupShots(string $group)
+{
+    string $shots[];
+    for ($shot in sequencerAllShots()) {
+        if (getShotsGroup($shot) == $group)
+            $shots[size($shots)] = $shot;
+    }
+    return $shots;
+}
+
+global proc seqCreateGroup()
+{
+    string $group = seqNewGroup("seqGroup");
+    for ($shot in getSelectedShots())
+        seqSetShotValue($shot, "sequencerGroup", $group);
+    optionVar -stringValue sequencerUtilsLastGroup $group;
+}
+
+global proc seqCreateGroupByName(string $shot)
+{
+    string $name = removeIllegalCharacters($shot);
+    if ($name == "")
+        $name = "seqGroup";
+    string $group = seqNewGroup($name + "_group");
+    string $selected[] = getSelectedShots();
+    if (size($selected) == 0 && `objExists $shot`)
+        $selected[0] = $shot;
+    for ($each in $selected)
+        seqSetShotValue($each, "sequencerGroup", $group);
+    optionVar -stringValue sequencerUtilsLastGroup $group;
+}
+
+global proc seqDeleteGroupAndContents(string $selected)
+{
+    if (!`objExists $selected`)
+        return;
+    for ($shot in getGroupShots($selected))
+        removeShotByName($shot);
+    catchQuiet(`delete $selected`);
+    optionVar -stringValue sequencerUtilsLastGroup "";
+}
+
+global proc seqUngroup(string $selected)
+{
+    for ($shot in getGroupShots($selected))
+        seqSetShotValue($shot, "sequencerGroup", "");
+    if (`objExists $selected`)
+        catchQuiet(`delete $selected`);
+}
+
+global proc seqLockGroup(string $group)
+{
+    if (`objExists $group`)
+        seqSetShotInt($group, "locked", 1);
+    for ($shot in getGroupShots($group)) {
+        seqSetShotInt($shot, "locked", 1);
+        catchQuiet(`lockNode -lock true $shot`);
+    }
+}
+
+global proc seqUnlockGroup(string $group)
+{
+    if (`objExists $group`)
+        seqSetShotInt($group, "locked", 0);
+    for ($shot in getGroupShots($group)) {
+        seqSetShotInt($shot, "locked", 0);
+        catchQuiet(`lockNode -lock false $shot`);
+    }
+}
+
+global proc seqMuteGroup(string $group)
+{
+    if (`objExists $group`)
+        seqSetShotInt($group, "muted", 1);
+    for ($shot in getGroupShots($group))
+        seqSetShotInt($shot, "muted", 1);
+}
+
+global proc seqUnmuteGroup(string $group)
+{
+    if (`objExists $group`)
+        seqSetShotInt($group, "muted", 0);
+    for ($shot in getGroupShots($group))
+        seqSetShotInt($shot, "muted", 0);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Time, names and camera choices
+
+global proc float getSequenceTime()
+{
+    float $time = 0;
+    catchQuiet($time = `currentTime -query`);
+    return $time;
+}
+
+global proc string getSequenceManager()
+{
+    string $managers[] = `ls -type sequenceManager`;
+    if (size($managers) > 0)
+        return $managers[0];
+    return "sequenceManager1";
+}
+
+global proc redrawSequencer()
+{
+    optionVar -intValue sequencerUtilsRedraw (seqInt("sequencerUtilsRedraw", 0) + 1);
+    if (seqHas("sequenceManager"))
+        catchQuiet(`sequenceManager -edit -refresh`);
+    if (seqHas("refresh"))
+        catchQuiet(`refresh -force`);
+}
+
+global proc int[] isolateShot(string $inShot, string $shots[])
+{
+    int $indices[];
+    if (!`objExists $inShot`)
+        return $indices;
+    float $start = seqShotFloat($inShot, "startTime", 0);
+    float $end = seqShotFloat($inShot, "endTime", 0);
+    int $at = 0;
+    while ($at < size($shots)) {
+        float $otherStart = seqShotFloat($shots[$at], "startTime", 0);
+        float $otherEnd = seqShotFloat($shots[$at], "endTime", 0);
+        if ($otherStart < $end && $otherEnd > $start)
+            $indices[size($indices)] = $at;
+        $at++;
+    }
+    return $indices;
+}
+
+global proc string removeIllegalCharacters(string $name)
+{
+    string $illegal[] = { " ", ":", "|", "[", "]", ".", "/", "\\", "@", "#", "%", "^", "&", "*", "(", ")", "+", "=",
+        "~", "`", "\"", "'", ",", ";", "$", "<", ">", "?", "!" };
+    string $clean = "";
+    int $at = 1;
+    while ($at <= size($name)) {
+        string $character = `substring $name $at $at`;
+        if (!stringArrayContains($character, $illegal))
+            $clean = $clean + $character;
+        $at++;
+    }
+    return $clean;
+}
+
+global proc string legalizeShotName(string $shot, string $camera, string $template)
+{
+    string $name = $template;
+    if ($name == "")
+        $name = "<camera>_<shot>";
+    $name = substituteAllString($name, "<camera>", getShotCameraName($camera));
+    $name = substituteAllString($name, "<shot>", $shot);
+    $name = removeIllegalCharacters($name);
+    if ($name == "")
+        $name = "shot";
+    string $unique = $name;
+    int $number = 1;
+    while (`objExists $unique`) {
+        $unique = $name + $number;
+        $number++;
+    }
+    return $unique;
+}
+
+global proc string[] getCameraChoicesForShotsExceptCurrent(string $shot)
+{
+    string $current = getShotsCamera($shot);
+    string $cameras[];
+    for ($camera in `ls -cameras`) {
+        string $transform = seqCameraTransform($camera);
+        if (seqShort($transform) != seqShort($current) && !stringArrayContains($transform, $cameras))
+            $cameras[size($cameras)] = $transform;
+    }
+    return $cameras;
+}
+
+global proc string[] getCameraChoicesForShots()
+{
+    string $cameras[];
+    for ($camera in `ls -cameras`) {
+        string $transform = seqCameraTransform($camera);
+        if (!stringArrayContains($transform, $cameras))
+            $cameras[size($cameras)] = $transform;
+    }
+    return $cameras;
+}
+
+global proc string[] getCamerasImagePlanes(string $camera)
+{
+    string $planes[];
+    string $wanted = seqShort(seqCameraTransform($camera));
+    for ($shape in `ls -type imagePlane`) {
+        string $owner = "";
+        catchQuiet($owner = `imagePlane -query -camera $shape`);
+        string $plane = $shape;
+        string $parents[] = `listRelatives -parent $shape`;
+        if (size($parents) > 0)
+            $plane = $parents[0];
+        if (seqShort(seqCameraTransform($owner)) == $wanted && !stringArrayContains($plane, $planes))
+            $planes[size($planes)] = $plane;
+    }
+    return $planes;
+}
+
+global proc string getClipsShot(string $imagePlane)
+{
+    for ($shot in sequencerAllShots()) {
+        if (seqShort(getShotsImagePlane($shot)) == seqShort($imagePlane))
+            return $shot;
+    }
+    return "";
+}
+
+global proc string getLinkedShot(string $audio)
+{
+    for ($shot in sequencerAllShots()) {
+        if (seqShort(seqShotValue($shot, "audio", "")) == seqShort($audio))
+            return $shot;
+    }
+    return "";
+}
+
+global proc string getDefaultPlayblastDirectory()
+{
+    string $dir = "";
+    catchQuiet($dir = `workspace -query -fileRuleEntry "playblast"`);
+    if ($dir == "")
+        catchQuiet($dir = `workspace -query -rootDirectory`);
+    return $dir;
+}
+
+global proc string getSelectedShotMin()
+{
+    int $found = 0;
+    float $min = 0;
+    for ($shot in getSelectedShots()) {
+        float $start = seqShotFloat($shot, "startTime", 0);
+        if (!$found || $start < $min) {
+            $min = $start;
+            $found = 1;
+        }
+    }
+    string $out = $min;
+    return $out;
+}
+
+global proc string getSelectedShotMax()
+{
+    int $found = 0;
+    float $max = 0;
+    for ($shot in getSelectedShots()) {
+        float $end = seqShotFloat($shot, "endTime", 0);
+        if (!$found || $end > $max) {
+            $max = $end;
+            $found = 1;
+        }
+    }
+    string $out = $max;
+    return $out;
+}
+
+global proc string[] sortShotlist(string $shotlist[])
+{
+    string $sorted[] = $shotlist;
+    int $count = size($sorted);
+    int $at = 1;
+    while ($at < $count) {
+        string $value = $sorted[$at];
+        float $start = seqShotFloat($value, "startTime", 0);
+        int $before = $at - 1;
+        while ($before >= 0 && seqShotFloat($sorted[$before], "startTime", 0) > $start) {
+            $sorted[$before + 1] = $sorted[$before];
+            $before--;
+        }
+        $sorted[$before + 1] = $value;
+        $at++;
+    }
+    return $sorted;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Shots on the time line
+
+global proc sequencerShiftShotByOne(int $dir)
+{
+    float $amount = ($dir < 0) ? -1 : 1;
+    for ($shot in getSelectedShots()) {
+        float $start = seqShotFloat($shot, "startTime", 0);
+        float $end = seqShotFloat($shot, "endTime", 0);
+        seqSetShotFloat($shot, "startTime", $start + $amount);
+        seqSetShotFloat($shot, "endTime", $end + $amount);
+        if (seqHas("shot"))
+            catchQuiet(`shot -edit -startTime ($start + $amount) -endTime ($end + $amount) $shot`);
+    }
+    redrawSequencer();
+}
+
+global proc sequencerTrimShotByOne()
+{
+    for ($shot in getSelectedShots()) {
+        float $start = seqShotFloat($shot, "startTime", 0);
+        float $end = seqShotFloat($shot, "endTime", 0);
+        if ($end - 1 > $start)
+            $end = $end - 1;
+        else
+            $end = $start + 1;
+        seqSetShotFloat($shot, "endTime", $end);
+        if (seqHas("shot"))
+            catchQuiet(`shot -edit -endTime $end $shot`);
+    }
+    redrawSequencer();
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Image planes
+
+global proc alignShotImagePlaneCamera(string $camera, string $ip)
+{
+    if ($ip == "" || !`objExists $ip`)
+        return;
+    if ($camera != "")
+        catchQuiet(`imagePlane -edit -lookThrough $camera $ip`);
+    seqSetShotValue(getClipsShot($ip), "camera", seqCameraTransform($camera));
+}
+
+global proc alignShotImagePlaneRatio(string $shot, string $ip)
+{
+    if ($ip == "" || !`objExists $ip`)
+        return;
+    string $camera = getShotsCamera($shot);
+    float $ratio = 1.7777778;
+    if ($camera != "" && `objExists $camera`) {
+        float $width = 0;
+        float $height = 0;
+        catchQuiet($width = `camera -query -horizontalFilmAperture $camera`);
+        catchQuiet($height = `camera -query -verticalFilmAperture $camera`);
+        if ($height > 0 && $width > 0)
+            $ratio = $width / $height;
+    }
+    float $planeWidth = 0;
+    catchQuiet($planeWidth = `imagePlane -query -width $ip`);
+    if ($planeWidth > 0)
+        catchQuiet(`imagePlane -edit -height ($planeWidth / $ratio) $ip`);
+}
+
+global proc buildDepthExpr(string $shot, string $newIP)
+{
+    string $expr = "// image plane depth for " + $shot + "\n";
+    optionVar -stringValue ("sequencerUtilsDepthExpr_" + seqShort($shot)) $expr;
+    if ($newIP != "" && `objExists $newIP` && seqShotHas($newIP, "depth")) {
+        catchQuiet(`expression -name (seqShort($shot) + "DepthExpr") -string ($newIP + ".depth = 1;")`);
+        optionVar -stringValue ("sequencerUtilsDepthExprNode_" + seqShort($shot)) (seqShort($shot) + "DepthExpr");
+    }
+}
+
+global proc buildFrameExtensionExpr(string $shot, string $newIP)
+{
+    string $expr = "// frame extension for " + $shot + "\n";
+    optionVar -stringValue ("sequencerUtilsFrameExpr_" + seqShort($shot)) $expr;
+    if ($newIP != "" && `objExists $newIP` && seqShotHas($newIP, "frameExtension")) {
+        catchQuiet(`expression -name (seqShort($shot) + "FrameExtensionExpr") -string ($newIP + ".frameExtension = 0;")`);
+        optionVar -stringValue ("sequencerUtilsFrameExprNode_" + seqShort($shot)) (seqShort($shot) + "FrameExtensionExpr");
+    }
+}
+
+global proc seqDisconnectImagePlane(string $imagePlane, string $camera)
+{
+    if ($imagePlane == "" || !`objExists $imagePlane`)
+        return;
+    catchQuiet(`imagePlane -edit -detach $imagePlane`);
+    string $shot = getClipsShot($imagePlane);
+    if ($shot != "")
+        seqSetShotValue($shot, "imagePlane", "");
+}
+
+global proc seqRestoreImagePlane(string $oldIP, string $camera, string $oldImage, float $oldVisibility, int $oldType)
+{
+    string $made[] = `imagePlane -camera $camera -fileName $oldImage -name $oldIP`;
+    if (size($made) > 0) {
+        setAttr ($made[0] + ".visibility") ($oldVisibility != 0);
+        string $shot = getClipsShot($made[0]);
+        if ($shot != "")
+            seqSetShotValue($shot, "imagePlane", $made[0]);
+    }
+    optionVar -intValue sequencerUtilsImagePlaneType $oldType;
+}
+
+global proc setupShotImagePlane(string $shot, int $handles, float $start, float $end, string $image, float $opacity)
+{
+    string $camera = getShotsCamera($shot);
+    if ($camera == "" || !`objExists $camera`)
+        return;
+    string $name = removeIllegalCharacters($shot) + "_imagePlane";
+    string $made[] = `imagePlane -camera $camera -fileName $image -name $name`;
+    if (size($made) == 0)
+        return;
+    string $plane = $made[0];
+    if (seqShotHas($plane, "opacity"))
+        catchQuiet(`setAttr ($plane + ".opacity") $opacity`);
+    seqSetShotValue($shot, "imagePlane", $plane);
+    seqSetShotValue($shot, "clip", $plane);
+    seqSetShotInt($shot, "handles", $handles);
+    seqSetShotFloat($shot, "startTime", $start);
+    seqSetShotFloat($shot, "endTime", $end);
+    optionVar -floatValue ("sequencerUtilsImagePlaneOpacity_" + seqShort($shot)) $opacity;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Custom animation layers
+
+global proc string createCustomAnimLayer(string $shot)
+{
+    if (!seqHas("animLayer"))
+        return "";
+    string $layer = "";
+    catchQuiet($layer = `animLayer -override 1`);
+    if ($layer == "")
+        return "";
+    string $name = removeIllegalCharacters($shot) + "_custom";
+    catchQuiet(`rename $layer $name`);
+    string $actual = $name;
+    if (!`objExists $actual`)
+        $actual = $layer;
+    optionVar -stringValue ("sequencerUtilsAnimLayer_" + seqShort($shot)) $actual;
+    return $actual;
+}
+
+global proc deleteCustomAnimLayer(string $currentShot)
+{
+    string $layer = seqValue("sequencerUtilsAnimLayer_" + seqShort($currentShot), "");
+    if ($layer == "") {
+        string $found[] = `ls -type animLayer`;
+        string $wanted = removeIllegalCharacters($currentShot) + "_custom";
+        for ($each in $found) {
+            if (seqShort($each) == $wanted)
+                $layer = $each;
+        }
+    }
+    if ($layer != "" && `objExists $layer`)
+        catchQuiet(`delete $layer`);
+    optionVar -stringValue ("sequencerUtilsAnimLayer_" + seqShort($currentShot)) "";
+}
+
+global proc updateCustomAnimLayerWeights(string $currentShot)
+{
+    string $layer = seqValue("sequencerUtilsAnimLayer_" + seqShort($currentShot), "");
+    if ($layer == "" || !`objExists $layer`)
+        return;
+    float $weight = isShotActive($currentShot) ? 1.0 : 0.0;
+    catchQuiet(`animLayer -edit -weight $weight $layer`);
+}

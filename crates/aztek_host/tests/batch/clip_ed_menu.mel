@@ -1,0 +1,63 @@
+// ClipEdMenu through the bundled script, with no display: the menu builders, the frame and trim actions and the
+// per-editor state.
+
+source ClipEdMenu;
+
+window -title "Clips" clipBatchWindow;
+popupMenu -button 3 batchClipMenu;
+buildClipEditorFileMenu "ed" "batchClipMenu";
+buildClipEditorEditMenu "ed" "batchClipMenu";
+buildClipEditorViewMenu "ed" "batchClipMenu";
+buildClipEditorCreateMenu "ed" "batchClipMenu";
+buildClipEditorLibraryMenu "ed" "batchClipMenu";
+if (`menu -q -numberOfItems batchClipMenu` != 5)
+    error "The Clip Editor menu did not build its five menus.";
+
+polyCube -n p;
+character -n hero p.tx;
+setKeyframe -t 1 -v 0 p.tx;
+setKeyframe -t 10 -v 10 p.tx;
+clip -n walk -s 1 -end 10 hero;
+if (`size(`clipSchedule -q hero`)` != 1)
+    error "The character did not schedule its clip.";
+
+string $all = `frameAllSceneClips "ed"`;
+if (!`gmatch $all "*frameRange*"`)
+    error "frameAllSceneClips did not frame the scene's clips.";
+string $range = `frameTimelineRange "ed"`;
+if (!`gmatch $range "*frameRange*"`)
+    error "frameTimelineRange did not frame the timeline.";
+
+select -cl;
+selectTraxCharacter {"walk"};
+string $selected[] = `ls -sl`;
+if (size($selected) != 1 || $selected[0] != "hero")
+    error "selectTraxCharacter did not select the character.";
+
+currentTime 5;
+if (`traxTrim 1 {"walk"}` != 1)
+    error "traxTrim did not trim the clip.";
+if (`setClipEdTrackHeight 80` != 1 || `optionVar -q clipEdTrackHeight` != 80)
+    error "setClipEdTrackHeight did not keep the height.";
+if (`setCurrentCharacterList "ed" 1` != "1" || `toggleCurrentCharacterList "" "ed"` != "0")
+    error "The current character list did not toggle.";
+
+string $summary[] = `createCharacterSummary {"walk"}`;
+if (size($summary) != 1 || $summary[0] != "hero")
+    error "createCharacterSummary did not find the character.";
+removeFromCharacterSummary {"walk"};
+if (size($gClipEdSummary) != 0)
+    error "removeFromCharacterSummary did not remove the character.";
+
+popupMenu -button 3 batchClipLibrary;
+createClipLibraryMenu "characters" batchClipLibrary;
+if (`menu -q -numberOfItems batchClipLibrary` != 1)
+    error "createClipLibraryMenu did not build the character's library.";
+popupMenu -button 3 batchClipItems;
+buildClipMenuItems "ed" "batchClipItems" "walk";
+if (`menu -q -numberOfItems batchClipItems` != 17)
+    error "buildClipMenuItems did not build the clip menu.";
+
+ClipEdMenu "batchClipEd";
+if (!`popupMenu -exists batchClipEdMenu`)
+    error "ClipEdMenu did not make its menu.";

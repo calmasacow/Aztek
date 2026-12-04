@@ -1,0 +1,457 @@
+// cutView: the Cut View beside the Time Slider: its pipeline clip and step state, the shot start time, shot handles,
+// live edit and mute AIC, the context it loads a playblast into, the clip, load and recent menus, the version chooser
+// and the small windows the buttons open.
+//
+// The Time Editor and the shot commands are out of scope here, so the view keeps its state in optionVars and calls a
+// host command only when it exists. A playblast is shown in a window of its own; an image is drawn, a movie is named.
+
+// --------------------------------------------------------------------------------------------------------------------
+// State
+
+proc cutViewInit()
+{
+    if (!`optionVar -exists cutViewPipelineStep`) optionVar -stringValue cutViewPipelineStep "";
+    if (!`optionVar -exists cutViewContext`) optionVar -stringValue cutViewContext "";
+    if (!`optionVar -exists cutViewCutLayout`) optionVar -stringValue cutViewCutLayout "";
+    if (!`optionVar -exists cutViewNoContextLayout`) optionVar -stringValue cutViewNoContextLayout "";
+    if (!`optionVar -exists cutViewRecentMenu`) optionVar -stringValue cutViewRecentMenu "";
+    if (!`optionVar -exists cutViewClip`) optionVar -intValue cutViewClip 0;
+    if (!`optionVar -exists cutViewTrack`) optionVar -intValue cutViewTrack 0;
+    if (!`optionVar -exists cutViewTrackCurrentVersion`) optionVar -intValue cutViewTrackCurrentVersion 0;
+    if (!`optionVar -exists cutViewLiveEdit`) optionVar -intValue cutViewLiveEdit 0;
+    if (!`optionVar -exists cutViewShotHandles`) optionVar -intValue cutViewShotHandles 1;
+    if (!`optionVar -exists cutViewMuteAic`) optionVar -intValue cutViewMuteAic 0;
+    if (!`optionVar -exists cutViewShotStartTime`) optionVar -intValue cutViewShotStartTime 1;
+}
+
+proc int cutViewCheckBox(string $control)
+{
+    return (`checkBox -exists $control` || `checkBoxGrp -exists $control` || `iconTextCheckBox -exists $control`);
+}
+
+proc cutViewSetCheckBox(string $control, int $value)
+{
+    if (`checkBox -exists $control`)
+        checkBox -edit -value $value $control;
+    else if (`checkBoxGrp -exists $control`)
+        checkBoxGrp -edit -value1 $value $control;
+    else if (`iconTextCheckBox -exists $control`)
+        iconTextCheckBox -edit -value $value $control;
+}
+
+proc cutViewSetOptionMenu(string $control, string $value)
+{
+    if (`optionMenu -exists $control`)
+        catchQuiet(`optionMenu -edit -value $value $control`);
+    else if (`optionMenuGrp -exists $control`)
+        catchQuiet(`optionMenuGrp -edit -value $value $control`);
+}
+
+proc cutViewSetButtonEnabled(string $control, int $value)
+{
+    if (`button -exists $control`)
+        button -edit -enable $value $control;
+    else if (`iconTextButton -exists $control`)
+        iconTextButton -edit -enable $value $control;
+    else if (`checkBox -exists $control`)
+        checkBox -edit -enable $value $control;
+    else if (`checkBoxGrp -exists $control`)
+        checkBoxGrp -edit -enable $value $control;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Recent playblasts
+
+proc string cutViewRecentString()
+{
+    if (!`optionVar -exists cutViewRecentPlayblasts`)
+        return "";
+    return `optionVar -query cutViewRecentPlayblasts`;
+}
+
+proc string[] cutViewRecentFiles()
+{
+    string $files[];
+    string $text = cutViewRecentString();
+    if ($text != "")
+        tokenize $text "|" $files;
+    return $files;
+}
+
+proc cutViewRecentAdd(string $filename)
+{
+    if ($filename == "")
+        return;
+    string $files[] = cutViewRecentFiles();
+    string $kept[];
+    $kept[0] = $filename;
+    for ($file in $files) {
+        if ($file == $filename || size($kept) >= 10)
+            continue;
+        $kept[size($kept)] = $file;
+    }
+    optionVar -stringValue cutViewRecentPlayblasts (stringArrayToString($kept, "|"));
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Layouts and the AIC buttons
+
+global proc aicContextHasChangedCutView(string $cutSliderLayout, string $noContextLayout)
+{
+    cutViewInit();
+    optionVar -stringValue cutViewCutLayout $cutSliderLayout;
+    optionVar -stringValue cutViewNoContextLayout $noContextLayout;
+    int $hasContext = (`optionVar -query cutViewContext` != "");
+    if ($cutSliderLayout != "" && `control -exists $cutSliderLayout`)
+        catchQuiet(`control -edit -visible $hasContext $cutSliderLayout`);
+    if ($noContextLayout != "" && `control -exists $noContextLayout`)
+        catchQuiet(`control -edit -visible (!$hasContext) $noContextLayout`);
+}
+
+global proc configUpdateNoContextLayout(string $arg)
+{
+    cutViewInit();
+    int $hasContext = (`optionVar -query cutViewContext` != "" || $arg != "");
+    string $layout = `optionVar -query cutViewNoContextLayout`;
+    if ($layout != "" && `control -exists $layout`)
+        catchQuiet(`control -edit -visible (!$hasContext) $layout`);
+}
+
+global proc updateNoContextLayout()
+{
+    cutViewInit();
+    int $hasContext = (`optionVar -query cutViewContext` != "");
+    string $cut = `optionVar -query cutViewCutLayout`;
+    string $noContext = `optionVar -query cutViewNoContextLayout`;
+    if ($cut != "" && `control -exists $cut`)
+        catchQuiet(`control -edit -visible $hasContext $cut`);
+    if ($noContext != "" && `control -exists $noContext`)
+        catchQuiet(`control -edit -visible (!$hasContext) $noContext`);
+}
+
+global proc updateAicLiveEditButton(string $button)
+{
+    cutViewInit();
+    cutViewSetCheckBox($button, `optionVar -query cutViewLiveEdit`);
+}
+
+global proc updateLoadContextAicButton(string $button)
+{
+    cutViewInit();
+    int $has = (`optionVar -query cutViewContext` != "" || size(cutViewRecentFiles()) > 0);
+    cutViewSetButtonEnabled($button, $has);
+}
+
+global proc updateMuteAicButton(string $button)
+{
+    cutViewInit();
+    cutViewSetCheckBox($button, `optionVar -query cutViewMuteAic`);
+}
+
+global proc updatePlayblastAicButton(string $button)
+{
+    cutViewInit();
+    cutViewSetButtonEnabled($button, (`optionVar -query cutViewContext` != "" || size(cutViewRecentFiles()) > 0));
+}
+
+global proc updateStepSelectorAicButton(string $button)
+{
+    cutViewInit();
+    cutViewSetOptionMenu($button, `optionVar -query cutViewPipelineStep`);
+}
+
+global proc updateZoomAicButton(string $button)
+{
+    cutViewInit();
+    int $zoomed = 0;
+    if (`exists cutViewZoomState`)
+        $zoomed = (`cutViewZoomState()` != "full");
+    cutViewSetCheckBox($button, $zoomed);
+}
+
+global proc aicButtonPressed()
+{
+    cutViewInit();
+    int $mute = `optionVar -query cutViewMuteAic`;
+    optionVar -intValue cutViewMuteAic (!$mute);
+    updateMuteAicButton("cutViewMuteAicButton");
+}
+
+global proc setMuteAicState(int $mute)
+{
+    cutViewInit();
+    optionVar -intValue cutViewMuteAic $mute;
+    updateMuteAicButton("cutViewMuteAicButton");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Pipeline clip, step and shot time
+
+global proc cutViewChangePipelineClip(int $clip, int $track, int $trackCurrentVersion)
+{
+    cutViewInit();
+    optionVar -intValue cutViewClip $clip;
+    optionVar -intValue cutViewTrack $track;
+    optionVar -intValue cutViewTrackCurrentVersion $trackCurrentVersion;
+}
+
+global proc cutViewChangePipelineStep(string $pipelineStepName, int $clip, int $track, int $trackCurrentVersion)
+{
+    cutViewInit();
+    optionVar -stringValue cutViewPipelineStep $pipelineStepName;
+    cutViewChangePipelineClip($clip, $track, $trackCurrentVersion);
+    updateStepSelectorAicButton("cutViewStepSelectorMenu");
+}
+
+global proc changePipelineStepDialog()
+{
+    if (`window -exists cutViewStepWindow`)
+        deleteUI -window cutViewStepWindow;
+    window -title "Change Pipeline Step" -widthHeight 300 110 cutViewStepWindow;
+    columnLayout -adjustableColumn true;
+    textFieldGrp -label "Step" -text `optionVar -query cutViewPipelineStep` cutViewStepNameField;
+    rowLayout -numberOfColumns 2;
+    button -label "Apply" -command
+        "if (`textFieldGrp -exists cutViewStepNameField`) cutViewChangePipelineStep (`textFieldGrp -query -text cutViewStepNameField`) 0 0 0; deleteUI -window cutViewStepWindow;";
+    button -label "Cancel" -command "deleteUI -window cutViewStepWindow;";
+    showWindow cutViewStepWindow;
+}
+
+global proc cutViewSetShotStartTime(int $time)
+{
+    cutViewInit();
+    optionVar -intValue cutViewShotStartTime $time;
+    // The shot command owns the scene side; the view keeps the time either way.
+    if (`exists shot`)
+        catchQuiet(`shot -edit -startTime $time`);
+}
+
+global proc cutViewSetShotStartTimeUI()
+{
+    if (`window -exists cutViewShotStartWindow`)
+        deleteUI -window cutViewShotStartWindow;
+    window -title "Shot Start Time" -widthHeight 280 100 cutViewShotStartWindow;
+    columnLayout -adjustableColumn true;
+    intFieldGrp -numberOfFields 1 -label "Start Time" -value1 `optionVar -query cutViewShotStartTime` cutViewShotStartField;
+    button -label "Set" -command
+        "if (`intFieldGrp -exists cutViewShotStartField`) cutViewSetShotStartTime (`intFieldGrp -query -value1 cutViewShotStartField`); deleteUI -window cutViewShotStartWindow;";
+    showWindow cutViewShotStartWindow;
+}
+
+global proc cutViewSetShotStartTimeDialog()
+{
+    if (`window -exists cutViewShotDialog`)
+        deleteUI -window cutViewShotDialog;
+    window -title "Set Shot Start Time" -widthHeight 300 120 cutViewShotDialog;
+    columnLayout -adjustableColumn true;
+    text -label "Set the current shot's start time.";
+    intFieldGrp -numberOfFields 1 -label "Frame" -value1 `optionVar -query cutViewShotStartTime` cutViewShotDialogField;
+    rowLayout -numberOfColumns 2;
+    button -label "OK" -command
+        "if (`intFieldGrp -exists cutViewShotDialogField`) cutViewSetShotStartTime (`intFieldGrp -query -value1 cutViewShotDialogField`); deleteUI -window cutViewShotDialog;";
+    button -label "Cancel" -command "deleteUI -window cutViewShotDialog;";
+    showWindow cutViewShotDialog;
+}
+
+global proc clearLoadedContext()
+{
+    cutViewInit();
+    optionVar -stringValue cutViewContext "";
+    updateNoContextLayout();
+    updateLoadContextAicButton("cutViewLoadContextButton");
+    updatePlayblastAicButton("cutViewPlayblastButton");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Menus
+
+proc cutViewClearMenu(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    else if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+}
+
+global proc createCutViewClipMenu(string $menu, int $clip)
+{
+    cutViewInit();
+    if (!`menu -exists $menu` && !`popupMenu -exists $menu`)
+        popupMenu $menu;
+    cutViewClearMenu($menu);
+    int $track = `optionVar -query cutViewTrack`;
+    int $current = `optionVar -query cutViewTrackCurrentVersion`;
+    setParent -menu $menu;
+    menuItem -label ("Clip " + $clip) -enable false;
+    for ($version = 1; $version <= 3; $version++)
+        menuItem -label ("Version " + $version) -radioButton ($version == $current)
+            -command ("cutViewChangePipelineClip " + $clip + " " + $track + " " + $version + ";");
+    menuItem -divider true;
+    menuItem -label "Set Shot Start Time..." -command "cutViewSetShotStartTimeDialog";
+    menuItem -label "Toggle Shot Handles" -command "cutViewToggleShotHandles";
+}
+
+global proc createLoadContextMenu(string $menu)
+{
+    cutViewInit();
+    if (!`menu -exists $menu` && !`popupMenu -exists $menu`)
+        popupMenu $menu;
+    cutViewClearMenu($menu);
+    setParent -menu $menu;
+    menuItem -label "Load Playblast..." -command "loadPlayblastCutView";
+    string $files[] = cutViewRecentFiles();
+    if (size($files) == 0) {
+        menuItem -label "No recent playblasts" -enable false;
+        return;
+    }
+    menuItem -divider true;
+    for ($file in $files)
+        menuItem -label $file -command ("showPlayblastCutView \"" + `encodeString $file` + "\";");
+}
+
+global proc createRecentPlayblastMenu()
+{
+    cutViewInit();
+    string $menu = `optionVar -query cutViewRecentMenu`;
+    if ($menu == "") {
+        $menu = "cutViewRecentPlayblastMenu";
+        optionVar -stringValue cutViewRecentMenu $menu;
+    }
+    if (!`menu -exists $menu` && !`popupMenu -exists $menu`)
+        popupMenu $menu;
+    cutViewClearMenu($menu);
+    setParent -menu $menu;
+
+    string $files[] = cutViewRecentFiles();
+    if (size($files) == 0) {
+        menuItem -label "No recent playblasts" -enable false;
+        return;
+    }
+    for ($file in $files)
+        menuItem -label $file -command ("showPlayblastCutView \"" + `encodeString $file` + "\";");
+}
+
+global proc createPlayblastCutViewMenu(string $menu)
+{
+    cutViewInit();
+    if (!`menu -exists $menu` && !`popupMenu -exists $menu`)
+        popupMenu $menu;
+    cutViewClearMenu($menu);
+    setParent -menu $menu;
+    menuItem -label "Playblast..." -command "if (`exists performPlayblast`) performPlayblast 0;";
+    menuItem -label "Load Playblast..." -command "loadPlayblastCutView";
+    string $recent = $menu + "RecentMenu";
+    menuItem -label "Recent Playblasts" -subMenu true $recent;
+    optionVar -stringValue cutViewRecentMenu $recent;
+    createRecentPlayblastMenu();
+    setParent -menu $menu;
+    int $live = `optionVar -query cutViewLiveEdit`;
+    int $handles = `optionVar -query cutViewShotHandles`;
+    menuItem -divider true;
+    menuItem -label "Live Edit" -checkBox $live
+        -command ("cutViewToggleLiveEdit \"cutViewLiveEditItem\" " + (!$live) + ";");
+    menuItem -label "Shot Handles" -checkBox $handles -command "cutViewToggleShotHandles";
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Toggles and visibility
+
+global proc cutViewToggleLiveEdit(string $button, int $on)
+{
+    cutViewInit();
+    optionVar -intValue cutViewLiveEdit $on;
+    cutViewSetCheckBox($button, $on);
+}
+
+global proc cutViewToggleShotHandles()
+{
+    cutViewInit();
+    int $on = `optionVar -query cutViewShotHandles`;
+    optionVar -intValue cutViewShotHandles (!$on);
+    updateAicLiveEditButton("cutViewShotHandlesButton");
+}
+
+global proc cutViewVisibilityStateChange(int $newState, string $layout)
+{
+    optionVar -intValue cutViewVisibility $newState;
+    if ($layout != "" && `control -exists $layout`)
+        catchQuiet(`control -edit -visible $newState $layout`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Playblasts and versions
+
+global proc showPlayblastCutView(string $filename)
+{
+    cutViewInit();
+    if ($filename == "")
+        $filename = `optionVar -query cutViewLastPlayblast`;
+    if ($filename == "") {
+        warning "No playblast has been chosen.";
+        return;
+    }
+    optionVar -stringValue cutViewLastPlayblast $filename;
+    cutViewRecentAdd($filename);
+
+    if (`window -exists cutViewPlayblastWindow`)
+        deleteUI -window cutViewPlayblastWindow;
+    window -title ("Cut View: " + `basenameEx $filename`) -widthHeight 640 400 cutViewPlayblastWindow;
+    columnLayout -adjustableColumn true;
+    string $ext = tolower(`fileExtension $filename`);
+    if (`filetest -e $filename` && ($ext == "png" || $ext == "jpg" || $ext == "jpeg" || $ext == "tif" ||
+        $ext == "tiff" || $ext == "bmp" || $ext == "exr")) {
+        image -image $filename -width 620 -height 340;
+    } else {
+        text -label $filename;
+        text -label "The playblast is a movie; it opens in the system's player.";
+    }
+    button -label "Close" -command "deleteUI -window cutViewPlayblastWindow;";
+    showWindow cutViewPlayblastWindow;
+}
+
+global proc loadPlayblastCutView()
+{
+    cutViewInit();
+    string $filename = "";
+    if (`optionVar -exists cutViewPlayblastFile`)
+        $filename = `optionVar -query cutViewPlayblastFile`;
+    if ($filename == "") {
+        warning "Choose a playblast file first: set the cutViewPlayblastFile optionVar or use the browser.";
+        if (`exists fileBrowserDialog`)
+            catchQuiet(`fileBrowserDialog -mode 0 -fileMode 0 -title "Load Playblast"`);
+        return;
+    }
+    showPlayblastCutView($filename);
+}
+
+global proc showShotVersionSelection(int $clip, int $currentVersion, int $currentTrack, string $trackName, string $availableVersions[])
+{
+    if (`window -exists cutViewVersionWindow`)
+        deleteUI -window cutViewVersionWindow;
+    window -title ("Versions: " + $trackName) -widthHeight 300 160 cutViewVersionWindow;
+    columnLayout -adjustableColumn true;
+    text -label ("Clip " + $clip + ", track " + $currentTrack);
+    int $i = 0;
+    for ($version in $availableVersions) {
+        $i++;
+        int $value = ($version == "" ? $i : (int)$version);
+        button -label ("Version " + $version) -command
+            ("cutViewChangePipelineClip " + $clip + " " + $currentTrack + " " + $value + "; deleteUI -window cutViewVersionWindow;");
+    }
+    button -label "Cancel" -command "deleteUI -window cutViewVersionWindow;";
+    showWindow cutViewVersionWindow;
+}
+
+global proc showCutViewDemoDlg()
+{
+    if (`window -exists cutViewDemoWindow`)
+        deleteUI -window cutViewDemoWindow;
+    window -title "Cut View" -widthHeight 380 170 cutViewDemoWindow;
+    columnLayout -adjustableColumn true;
+    text -label "The Cut View shows the pipeline clip and step for the current shot.";
+    text -label "Load a playblast to compare versions, set the shot start time or turn shot handles on.";
+    button -label "Close" -command "deleteUI -window cutViewDemoWindow;";
+    showWindow cutViewDemoWindow;
+}
+
+cutViewInit();

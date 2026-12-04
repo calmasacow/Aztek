@@ -1,0 +1,70 @@
+// showEditor through the bundled script, with no display: node helpers, views, menus and the AE windows.
+
+source showEditor;
+
+window -title "AE" aeBatchWin;
+columnLayout aeBatchCol;
+polyCube -n box;
+showEditor "box";
+string $sel[] = `ls -sl`;
+if (size($sel) != 1 || $sel[0] != "box")
+    error "showEditor did not select the node.";
+AEbuildTabHeader "box" aeBatchCol;
+if (!`control -exists aeTabHeader`)
+    error "AEbuildTabHeader did not make its header.";
+
+if (`size(`AEgetRelatedNodes("box")`)` == 0)
+    error "AEgetRelatedNodes did not find related nodes.";
+string $filtered[] = `AEfilterUnwantedNodes({"box", "boxShape"}, 0)`;
+if (size($filtered) != 2 || $filtered[0] != "box" || $filtered[1] != "boxShape")
+    error "AEfilterUnwantedNodes did not filter.";
+if (`AENodeTypeFormName("box", "mesh")` != "meshForm")
+    error "AENodeTypeFormName did not make the form name.";
+string $template = `AEvalidatedTemplateName("box", "")`;
+if (!`gmatch $template "*Template"`)
+    error "AEvalidatedTemplateName did not answer a template.";
+if (`AEIsNodeUfePathString("|a|b")` != 1 || `AEUFENodeName("|a|b")` != "b")
+    error "The UFE path helpers did not answer.";
+
+setGlobalView "Object";
+setLocalView "Shape" "box" 1;
+if (`getLocalView "Object" "box"` != "Shape")
+    error "getLocalView did not find the local view.";
+popupMenu aeBatchGlobal;
+AEbuildGlobalViewsMenu "aeBatchGlobal";
+if (`menu -q -numberOfItems aeBatchGlobal` != 3)
+    error "AEbuildGlobalViewsMenu did not build its items.";
+popupMenu aeBatchViews;
+AEbuildViewsMenu "aeBatchViews";
+if (`menu -q -numberOfItems aeBatchViews` != 4)
+    error "AEbuildViewsMenu did not build its items.";
+
+AEsetDisplayToEmpty;
+if (`AEisDisplayEmpty` != 1)
+    error "AEsetDisplayToEmpty did not set the flag.";
+AEsetDisplayToNodes;
+
+createAEWindow "box" "selected";
+if (!`window -exists aeWindow1`)
+    error "createAEWindow did not make its window.";
+button aeBatchButton;
+updateAEButtons "aeBatchButton";
+updateTearOffTitle "aeWindow1" aeBatchCol;
+
+createNode file -n tex;
+AEfilenameAttrCB "tex.fileTextureName" "/tmp/texture.png" "png";
+if (`getAttr tex.fileTextureName` != "/tmp/texture.png")
+    error "AEfilenameAttrCB did not set the path.";
+
+popupMenu aeBatchDeformers;
+buildAEdeformersSubMenu "aeBatchDeformers" "" "";
+if (`menu -q -numberOfItems aeBatchDeformers` != 3)
+    error "buildAEdeformersSubMenu did not build its items.";
+
+showAddAttrWin;
+if (!`window -exists aeAddAttrWindow`)
+    error "showAddAttrWin did not make its window.";
+showEditorCreateMenu;
+showEditorHelpMenu;
+autoUpdateAttrEd;
+resetAEGlobalVariables;
