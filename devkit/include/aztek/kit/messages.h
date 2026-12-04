@@ -353,3 +353,12 @@ public:
     static void getEventNames(MStringArray& names);
     static const char* className() { return "MEventMessage"; }
 };
+
+// A container's published and bound attributes. The kit has no container event to send, so the callback is registered
+// with a valid id that can be removed but is not called.
+class MContainerMessage : public MMessage {
+public:
+    static MCallbackId addPublishAttrCallback(MMessage::MNodeStringBoolFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addBoundAttrCallback(MMessage::MNodeStringBoolFunction func, void* clientData = 0, MStatus* status = 0);
+    static const char* className() { return "MContainerMessage"; }
+};
