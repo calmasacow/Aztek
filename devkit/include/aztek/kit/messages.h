@@ -101,6 +101,7 @@ public:
     typedef void (*MNodeModifierFunction)(MObject& node, MDGModifier& modifier, void* clientData);
     typedef void (*MObjArray)(MObjectArray& objects, void* clientData);
     typedef void (*MNodeObjArray)(MObject& node, MObjectArray& objects, void* clientData);
+    typedef void (*MBasicListOfPairsFunction)(MObjectArray& objects, MObjectArray& duplicates, void* clientData);
     typedef void (*MStringNode)(const MString& str, MObject& node, void* clientData);
     typedef void (*MCameraLayerFunction)(MObject& cameraSetNode, unsigned int multiIndex, bool added, void* clientData);
     typedef void (*MCameraLayerCameraFunction)(MObject& cameraSetNode, unsigned int multiIndex, MObject& oldCamera, MObject& newCamera, void* clientData);
@@ -389,4 +390,19 @@ public:
     static MStatus getConditionNames(MStringArray& names);
     static bool getConditionState(const MString& name, MStatus* status = 0);
     static const char* className() { return "MConditionMessage"; }
+};
+
+// Model events: the active list, duplication, and nodes entering or leaving the model. The kit has no model event to
+// send, so a registered callback keeps a valid id that can be removed but is not called.
+class MModelMessage : public MMessage {
+public:
+    enum Message { kActiveListModified };
+
+    static MCallbackId addCallback(Message msg, MMessage::MBasicFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addBeforeDuplicateCallback(MMessage::MBasicFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addPostDuplicateNodeListCallback(MMessage::MBasicListOfPairsFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addAfterDuplicateCallback(MMessage::MBasicFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addNodeAddedToModelCallback(const MObject& dagNode, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addNodeRemovedFromModelCallback(const MObject& dagNode, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static const char* className() { return "MModelMessage"; }
 };

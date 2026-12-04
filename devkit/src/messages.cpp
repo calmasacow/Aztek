@@ -737,3 +737,30 @@ bool MConditionMessage::getConditionState(const MString& name, MStatus* status) 
     if (status) *status = st;
     return st && r.truth();
 }
+
+// MModelMessage
+
+MCallbackId MModelMessage::addCallback(Message, MMessage::MBasicFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MModelMessage::addBeforeDuplicateCallback(MMessage::MBasicFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MModelMessage::addPostDuplicateNodeListCallback(MMessage::MBasicListOfPairsFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MModelMessage::addAfterDuplicateCallback(MMessage::MBasicFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MModelMessage::addNodeAddedToModelCallback(const MObject&, MMessage::MNodeFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MModelMessage::addNodeRemovedFromModelCallback(const MObject&, MMessage::MNodeFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
