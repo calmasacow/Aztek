@@ -573,6 +573,7 @@ public:
         kPolyCone = 437,
         kPolyMesh = 440,
         kPolyTorus = 442,
+        kPartition = 456,
         kPluginDependNode = 459,
         kPluginDeformerNode = 616,
         kPluginLocatorNode = 460,
