@@ -6160,3 +6160,7 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: addCustomPrefsTab (2 procedures): registering and removing a custom Preferences tab. The tab callback set,
+  title and name are kept in script globals because the host Preferences window is native and exposes no custom-tab
+  registration command. Tests are `crates/aztek_host/tests/procs_add_custom_prefs_tab.rs` and the batch script
+  `crates/aztek_host/tests/batch/add_custom_prefs_tab.mel`. Unchecked against the reference.
