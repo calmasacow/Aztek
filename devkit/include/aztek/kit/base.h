@@ -222,6 +222,16 @@ private:
 MString operator+(const char* a, const MString& b);
 std::ostream& operator<<(std::ostream& os, const MString& s);
 
+// Operating-system conveniences: environment variables and directory creation.
+class MCommonSystemUtils {
+public:
+    static MString getEnv(const MString& variable, MStatus* ResultStatus = 0);
+    static MStatus putEnv(const MString& variable, const MString& value);
+    static MStatus makeDirectory(const MString& path);
+    static MStatus getEnv(const MString& variable, MString& result);
+    static const char* className();
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Arrays: each array class of the reference is a class of its own over one template, so plug-ins may forward-declare them.
 
