@@ -1,0 +1,29 @@
+// hikCustomRigUI through the bundled script, with no display: controls, mapping modes and state.
+
+source hikCustomRigUI;
+
+window hikCustomRigBatchWin;
+columnLayout hikCustomRigBatchLayout;
+hikCustomRigSetDefaultUIConfig();
+hikBuildCustomRigUI();
+if (!`iconTextCheckBox -exists hikCustomRigTranslateButton`)
+    error "The translate button was not made.";
+hikSetCustomRigMapMode("T", 1);
+if (`optionVar -query hikCustomRigMapT` != 1)
+    error "The translate mapping mode was not kept.";
+hikEnableCustomRigSliders("T", 0);
+if (`optionVar -query hikCustomRigSlidersT` != 0)
+    error "The slider state was not kept.";
+hikUpdateCustomRigAssignedMappings("hikBatchChar");
+if (`optionVar -query hikCustomRigLastCharacter` != "hikBatchChar")
+    error "The assigned mapping character was not kept.";
+menu hikCustomRigBatchEditMenu;
+hikUpdateEditCustomRigMenu();
+hikUpdateCustomRigConfigFromFile("config.xml");
+if (`optionVar -query hikCustomRigUIPath` != "config.xml")
+    error "The configuration file was not kept.";
+hikCustomRigUndoRedoImp(0);
+hikCustomRigUndoRedo();
+hikOnSwitchCustomRig();
+
+deleteUI -window hikCustomRigBatchWin;

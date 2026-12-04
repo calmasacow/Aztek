@@ -29,6 +29,7 @@ public:
     static MEvaluationGraph contextGraph(const MDGContext& context);
     static const char* className();
 
+    // The kit's own: makes a graph for the queries above.
     MEvaluationGraph();
     void setContext(const MDGContext& context);
     void setPartialEvaluation(bool partial);

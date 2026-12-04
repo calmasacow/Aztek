@@ -46,6 +46,7 @@ public:
         kNObject,
         kNId,
         kAny,
+        kFalloffFunction,
         kLast
     };
     static const char* className() { return "MFnData"; }

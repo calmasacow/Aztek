@@ -1,0 +1,108 @@
+// hikCustomRigUI: the Humanoid IK custom-rig controls. The schematic widget and buttons are built in the current layout;
+// mapping modes, slider visibility, assigned mappings and the configuration file are kept in option variables.
+
+global proc buildCustomRigSchematicWidget()
+{
+    string $layout = `columnLayout -adjustableColumn true hikCustomRigSchematicLayout`;
+    setParent $layout;
+    text -label "Custom Rig";
+    separator;
+    optionVar -stringValue hikCustomRigSchematic $layout;
+}
+
+global proc hikBuildCustomRigButtons()
+{
+    string $row = `rowLayout -numberOfColumns 7 hikCustomRigButtons`;
+    setParent $row;
+    iconTextCheckBox -value false -style "iconOnly" -changeCommand "hikSetCustomRigMapMode(\"T\", `iconTextCheckBox -query -value hikCustomRigTranslateButton`)" hikCustomRigTranslateButton;
+    iconTextCheckBox -value false -style "iconOnly" -changeCommand "hikSetCustomRigMapMode(\"R\", `iconTextCheckBox -query -value hikCustomRigRotateButton`)" hikCustomRigRotateButton;
+    iconTextButton -style "iconOnly" -command "hikUpdateCustomRigConfigFromFile(\"\")" hikCustomRigOpenButton;
+    iconTextButton -style "iconOnly" -command "hikCustomRigSetDefaultUIConfig()" hikCustomRigSaveButton;
+    checkBox -value false -label "T" hikCustomRigCheckBoxTrans;
+    checkBox -value false -label "R" hikCustomRigCheckBoxRot;
+}
+
+global proc hikBuildCustomRigUI()
+{
+    string $layout = `columnLayout -adjustableColumn true hikCustomRigLayout`;
+    setParent $layout;
+    buildCustomRigSchematicWidget();
+    hikBuildCustomRigButtons();
+    setParent ..;
+    optionVar -stringValue hikCustomRigUILayout $layout;
+}
+
+global proc hikCustomRigSetDefaultUIConfig()
+{
+    optionVar -stringValue hikCustomRigUIPath "";
+    optionVar -intValue hikCustomRigMapT 0;
+    optionVar -intValue hikCustomRigMapR 0;
+    optionVar -intValue hikCustomRigSlidersT 1;
+    optionVar -intValue hikCustomRigSlidersR 1;
+    catchQuiet(`iconTextCheckBox -edit -value false hikCustomRigTranslateButton`);
+    catchQuiet(`iconTextCheckBox -edit -value false hikCustomRigRotateButton`);
+}
+
+global proc hikOnSwitchCustomRig()
+{
+    int $width = 0;
+    catchQuiet($width = `optionVar -query hikCustomRigTabWidth`);
+    if ($width <= 0)
+        optionVar -intValue hikCustomRigTabWidth 260;
+    optionVar -intValue hikCustomRigSwitched 1;
+}
+
+global proc hikSetCustomRigMapMode(string $type, int $val)
+{
+    optionVar -intValue ("hikCustomRigMap" + $type) $val;
+    if ($type == "T") {
+        catchQuiet(`iconTextCheckBox -edit -value ($val != 0) hikCustomRigTranslateButton`);
+        catchQuiet(`checkBox -edit -value ($val != 0) hikCustomRigCheckBoxTrans`);
+    } else if ($type == "R") {
+        catchQuiet(`iconTextCheckBox -edit -value ($val != 0) hikCustomRigRotateButton`);
+        catchQuiet(`checkBox -edit -value ($val != 0) hikCustomRigCheckBoxRot`);
+    }
+}
+
+global proc hikEnableCustomRigSliders(string $type, int $show)
+{
+    optionVar -intValue ("hikCustomRigSliders" + $type) $show;
+}
+
+global proc hikUpdateCustomRigAssignedMappings(string $character)
+{
+    optionVar -stringValue ("hikCustomRigMappings_" + $character) $character;
+    optionVar -stringValue hikCustomRigLastCharacter $character;
+}
+
+global proc hikUpdateEditCustomRigMenu()
+{
+    if (`menu -exists hikCustomRigEditMenu`) {
+        catchQuiet(`menu -edit -deleteAllItems hikCustomRigEditMenu`);
+        setParent -menu hikCustomRigEditMenu;
+        menuItem -label "Refresh Custom Rig" -command "hikUpdateCustomRigConfigFromFile(\"\");";
+        menuItem -label "Default UI" -command "hikCustomRigSetDefaultUIConfig();";
+    }
+}
+
+global proc hikUpdateCustomRigConfigFromFile(string $configFilename)
+{
+    if ($configFilename == "")
+        catchQuiet($configFilename = `optionVar -query hikCustomRigUIPath`);
+    if ($configFilename != "")
+        optionVar -stringValue hikCustomRigUIPath $configFilename;
+    hikOnSwitchCustomRig();
+}
+
+global proc hikCustomRigUndoRedoImp(int $hasRig)
+{
+    optionVar -intValue hikCustomRigUndoHasRig $hasRig;
+}
+
+global proc hikCustomRigUndoRedo()
+{
+    int $hasRig = 0;
+    catchQuiet($hasRig = `optionVar -query hikCustomRigUndoHasRig`);
+    hikCustomRigUndoRedoImp($hasRig);
+    catchQuiet(`undo`);
+}
