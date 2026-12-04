@@ -1,0 +1,21 @@
+// PolygonsCreateUVsMenu through the bundled script, with no display: the projections, UV sets and creator variant.
+
+source PolygonsCreateUVsMenu;
+
+window createUVsBatchWin;
+columnLayout createUVsBatchLayout;
+menu createUVsBatchMenu;
+PolygonsCreateUVsMenu("createUVsBatchMenu");
+if (`menu -query -numberOfItems createUVsBatchMenu` < 12)
+    error "The Create UVs menu is too short.";
+for ($item in {"planarMappingItem", "cylindricMappingItem", "sphericMappingItem", "createUVSetItem", "setCurrentUVSet"}) {
+    if (!`menuItem -exists $item`)
+        error ("The Create UVs item " + $item + " was not made.");
+}
+deleteUI createUVsBatchMenu;
+menu createUVsCreatorMenu;
+PolygonsCreateTextureMenu("createUVsCreatorMenu", 1, "ls -selection");
+if (`menu -query -numberOfItems createUVsCreatorMenu` < 10)
+    error "The creator Create UVs menu is too short.";
+
+deleteUI -window createUVsBatchWin;
