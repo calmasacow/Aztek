@@ -19,6 +19,24 @@ struct CurveData {
 MObject curveObject(AzCurve* handle);
 }
 
+// A plane as the four coefficients of a*x + b*y + c*z + d = 0. The default plane has a zero normal and distance one;
+// a point's distance is the absolute value, while the directed distance keeps the side's sign.
+class MPlane {
+public:
+    MPlane();
+    MPlane(const MPlane& other);
+    MVector normal() const;
+    double distance() const;
+    void setPlane(double a, double b, double c, double d);
+    void setPlane(const MVector& normal, double d);
+    double distance(const MVector& point) const;
+    double directedDistance(const MVector& point) const;
+    static const char* className();
+
+private:
+    double a_, b_, c_, d_;
+};
+
 // The parameters a NURBS surface tessellates with: format and polygon type, the standard and fitted tolerances,
 // subdivision switches and isoparm choices. The type only holds values; the host mesh commands read them.
 class MTesselationParams {

@@ -2764,3 +2764,28 @@ bool MFnNurbsSurface::isPointOnSurface(const MPoint& at, double tolerance, MSpac
 double MFnNurbsSurface::area(MSpace::Space, double, MStatus* st) const {
     return surfaceEval(azShape(st), "area", 0, 0, st).num();
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MPlane
+
+MPlane::MPlane() : a_(0.0), b_(0.0), c_(0.0), d_(1.0) {}
+MPlane::MPlane(const MPlane& other) : a_(other.a_), b_(other.b_), c_(other.c_), d_(other.d_) {}
+MVector MPlane::normal() const { return MVector(a_, b_, c_); }
+double MPlane::distance() const { return d_; }
+void MPlane::setPlane(double a, double b, double c, double d) {
+    a_ = a;
+    b_ = b;
+    c_ = c;
+    d_ = d;
+}
+void MPlane::setPlane(const MVector& normal, double d) {
+    a_ = normal.x;
+    b_ = normal.y;
+    c_ = normal.z;
+    d_ = d;
+}
+double MPlane::directedDistance(const MVector& point) const {
+    return a_ * point.x + b_ * point.y + c_ * point.z + d_;
+}
+double MPlane::distance(const MVector& point) const { return std::fabs(directedDistance(point)); }
+const char* MPlane::className() { return "MPlane"; }

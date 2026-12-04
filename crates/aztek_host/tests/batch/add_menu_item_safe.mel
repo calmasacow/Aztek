@@ -1,0 +1,11 @@
+source addMenuItemSafe;
+global string $gSafeBatchMenu = "";
+global proc string safeBatchAddItem() { menuItem -label "Safe Batch" safeBatchItem; return "deleteUI safeBatchItem"; }
+window safeBatchWin;
+menu -label "Test" safeBatchMenu;
+menuItem -label "Existing" safeBatchExisting;
+addMenuItemSafe "safeBatchMenu" "safeBatchAddItem" "gSafeBatchMenu";
+if (!`menuItem -exists safeBatchItem`) error "Item not added";
+removeMenuItemSafe "safeBatchMenu" "gSafeBatchMenu";
+if (`menuItem -exists safeBatchItem`) error "Item not removed";
+deleteUI -window safeBatchWin;
