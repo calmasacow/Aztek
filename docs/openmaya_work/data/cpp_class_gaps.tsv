@@ -6,7 +6,7 @@ MArgList	present	21	23	1	get		42	14
 MArgParser	present	27	32	0			41	4
 MArrayDataBuilder	present	12	13	2	addLastArray; addElementArray		14	3
 MArrayDataHandle	present	16	23	0			17	1
-MAtomic	missing class	8	0	8	(whole class)		8	8
+MAtomic	present	8	8	0			8	0
 MAttributeIndex	missing class	19	0	19	(whole class)		28	28
 MAttributePattern	missing class	13	0	13	(whole class)		16	16
 MAttributePatternArray	missing class	19	0	19	(whole class)		24	24
