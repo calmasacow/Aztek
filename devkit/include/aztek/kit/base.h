@@ -36,6 +36,7 @@ typedef short short2[2];
 typedef short short3[3];
 typedef std::uintptr_t MUintPtrSz;
 typedef MUintPtrSz MCallbackId;
+typedef std::uint64_t MUint64;
 
 namespace az {
 struct ObjectData;
@@ -694,6 +695,91 @@ public:
 private:
     double cm_;
     Unit unit_;
+};
+
+// The profiler records named events, counters and categories in this process. There is no sampled profiler in the
+// host, so the times are markers taken from the steady clock and a recording is the kit's own text file. Calls that
+// would sample a running process, such as a per-CPU breakdown, answer with the thread's id and CPU 0.
+class MProfiler {
+public:
+    enum ProfilingColor {
+        kRed = 0,
+        kOrange,
+        kYellow,
+        kGreen,
+        kBlue,
+        kPurple,
+        kCyan,
+        kGrey,
+        kBlack,
+        kWhite,
+        kColorCount
+    };
+
+    static int addCategory(const char* categoryName, const char* categoryInfo);
+    static int addCategory(const char* categoryName);
+    static int registerCategory(const char* categoryName, const char* categoryInfo = 0);
+    static int removeCategory(const char* categoryName);
+    static void getAllCategories(MStringArray& categoryNames, MStringArray& categoryInfo);
+    static void getAllCategories(MStringArray& categoryNames);
+    static int getCategoryIndex(const char* categoryName);
+    static const char* getCategoryName(int categoryId);
+    static const char* getCategoryInfo(int categoryId);
+    static int getCategoryCount();
+    static bool categoryRecording(const char* categoryName);
+    static bool categoryRecording(int categoryId);
+    static void setCategoryRecording(const char* categoryName, bool active);
+    static void setCategoryRecording(int categoryId, bool active);
+
+    static void signalEvent(int categoryId, ProfilingColor colorIndex, const char* eventName, const char* description = 0);
+    static int eventBegin(int categoryId, ProfilingColor colorIndex, const char* eventName, const char* description = 0);
+    static void eventEnd(int eventId);
+    static int begin(int categoryId, ProfilingColor colorIndex, const char* eventName, const char* description = 0);
+    static void end(int eventId);
+    static void beginFrame();
+    static void endFrame();
+
+    static int getEventCount();
+    static MUint64 getEventTime(int eventIndex);
+    static int getEventDuration(int eventIndex);
+    static const char* getEventName(int eventIndex);
+    static const char* getDescription(int eventIndex);
+    static int getEventCategory(int eventIndex);
+    static int getThreadId(int eventIndex);
+    static int getCPUId(int eventIndex);
+    static bool isSignalEvent(int eventIndex);
+    static ProfilingColor getColor(int eventIndex);
+    static int getThreadDuration(int eventIndex);
+
+    static int getSampleCount();
+    static MUint64 getSampleTime(int sampleIndex);
+    static int getSampleDuration(int sampleIndex);
+    static const char* getSampleName(int sampleIndex);
+    static int getSampleCategory(int sampleIndex);
+
+    static int addCounter(const char* counterName, int initialValue = 0);
+    static void setCounter(const char* counterName, int value);
+    static void setCounter(int counterIndex, int value);
+    static int getCounterCount();
+    static const char* getCounterName(int counterIndex);
+    static int getCounterValue(int counterIndex);
+    static int getCounterValue(const char* counterName);
+
+    static int getBufferSize();
+    static MStatus setBufferSize(int sizeInMegabytes);
+    static bool recordingActive();
+    static bool eventDataAvailable();
+    static bool resetRecording();
+    static void setRecordingActive(bool val);
+    static bool saveRecording(const MString& fileName);
+    static bool loadRecording(const MString& fileName);
+    static bool isDataFromFile();
+    static int getNumberOfCPUs();
+    static void enable();
+    static void disable();
+    static bool isEnabled();
+    static void setEnabled(bool val);
+    static const char* className();
 };
 
 class MSpace {
