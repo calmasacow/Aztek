@@ -6409,3 +6409,7 @@ scenes: the same picture but for line edges.
   kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_build_view_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/build_view_menu.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenClumpToolMM (10 procedures): the Clump tool marking menu. The toggles, numeric modes and
+  falloff type are stored in option variables, and the menu is rebuilt with checked toggles and choice items. The host has
+  no XGen clump brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs` and the batch script `crates/aztek_host/tests/batch/contextxgenclumptoolmm.mel`. Unchecked against the reference.
