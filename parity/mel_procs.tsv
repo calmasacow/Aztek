@@ -11522,8 +11522,8 @@ PolygonsBuildToolsMenu		string $parent	PolygonsBuildToolsMenu.mel	missing
 PolygonsColorMenu		string $parent	PolygonsColorMenu.mel	missing	
 PolygonsCreateTextureMenu		string $parent, int $creator, string $selectCmd	PolygonsCreateUVsMenu.mel	missing	
 PolygonsCreateUVsMenu		string $parent	PolygonsCreateUVsMenu.mel	missing	
-PolygonsEditTextureMenu		string $parent, int $creator, string $selectCmd	PolygonsEditUVsMenu.mel	missing	
-PolygonsEditUVsMenu		string $parent	PolygonsEditUVsMenu.mel	missing	
+PolygonsEditTextureMenu		string $parent, int $creator, string $selectCmd	PolygonsEditUVsMenu.mel	done	scripts/startup/PolygonsEditUVsMenu.mel; crates/aztek_host/tests/procs_polygons_edit_uvs_menu.rs
+PolygonsEditUVsMenu		string $parent	PolygonsEditUVsMenu.mel	done	scripts/startup/PolygonsEditUVsMenu.mel; crates/aztek_host/tests/procs_polygons_edit_uvs_menu.rs
 polygonSelectionPropagateSet			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 polygonSelectionPropagateSetAngle		float $angle	polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 polygonsMenuItemToShelf	string	string $item	initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
