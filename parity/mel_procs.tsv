@@ -8529,10 +8529,10 @@ iiWindowWriteImageProc		string $editor, string $editorCmd	iiWindowEditor.mel	mis
 ik2Bsolver			ik2Bsolver.mel	missing	
 ik2BsolverCreate			ik2Bsolver.mel	missing	
 ikFK		int $mode, string $sl[]	ikFK.mel	done	scripts/others/ikFK.mel
-ikFkBlendValue	float	string $selectionList[]	ikFkBlendValue.mel	missing	
+ikFkBlendValue	float	string $selectionList[]	ikFkBlendValue.mel	done	scripts/others/ikFkBlendValue.mel; crates/aztek_host/tests/procs_04_12_ikfk_save_changes.rs
 ikfkjdsReset			ikfkjdsWin.mel	missing	
 ikfkjdsWin			ikfkjdsWin.mel	missing	
-ikFKSolverState	int	string $selectionList[]	ikFKSolverState.mel	missing	
+ikFKSolverState	int	string $selectionList[]	ikFKSolverState.mel	done	scripts/others/ikFKSolverState.mel; crates/aztek_host/tests/procs_04_12_ikfk_save_changes.rs
 ikHandleCycleSticky			ikHandleCycleSticky.mel	missing	
 ikHandleHCallback		string $parent, string $whichCallback	ikHandleProperties.mel	missing	
 ikHandleHOptionLayout		string $parentN, int $cl	ikHandleProperties.mel	missing	
@@ -8547,7 +8547,7 @@ ikHandleValues		string $toolName	ikHandleValues.mel	missing
 ikHdsReset			ikHdsWin.mel	missing	
 ikHdsWin			ikHdsWin.mel	missing	
 ikListSolverTypes			AEikSystemTemplate.mel	missing	
-ikSelectionChanged		string $menu	setUpIKSelectionScriptJob.mel	missing	
+ikSelectionChanged		string $menu	setUpIKSelectionScriptJob.mel	done	scripts/others/setUpIKSelectionScriptJob.mel; crates/aztek_host/tests/procs_04_12_ikfk_save_changes.rs
 ikSolverLocalize	string	string $solver	ikSolverLocalize.mel	missing	
 ikSolverUnlocalize	string	string $solver	ikSolverUnlocalize.mel	missing	
 ikSplineHandlePropCallback		string $parent, string $whichCallback	ikSplineHandleProperties.mel	missing	
@@ -12744,7 +12744,7 @@ saveAttrPresetWin		string $nodeName	saveAttrPresetWin.mel	missing
 saveBrushPreset			saveBrushToShelf.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 saveBrushToShelf			saveBrushToShelf.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 saveCallGraphWindow		string $melProcSheet	melProfilerWindow.mel	missing	
-saveChanges	int	string $saveChangeAction	saveChanges.mel	missing	
+saveChanges	int	string $saveChangeAction	saveChanges.mel	done	scripts/others/saveChanges.mel; crates/aztek_host/tests/procs_04_12_ikfk_save_changes.rs
 saveCollapseStatus			pluginWin.mel	done	scripts/others/pluginWin.mel
 saveCommandExecuterIfDirty		string $commandExecuter	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 saveCommandReporterOptionVars		string $reporter	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -13535,7 +13535,7 @@ setupFluidShaderForParticles		string $fluid	initNParticleShader.mel	missing
 setupHairPBCache		string $hair	doHairDiskCache.mel	missing	
 setupHotkeyForSymmetrizeUVContext			texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 setupHotkeyForUnfold3DContext			texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
-setUpIKSelectionScriptJob		string $menu	setUpIKSelectionScriptJob.mel	missing	
+setUpIKSelectionScriptJob		string $menu	setUpIKSelectionScriptJob.mel	done	scripts/others/setUpIKSelectionScriptJob.mel; crates/aztek_host/tests/procs_04_12_ikfk_save_changes.rs
 setupLodCallback		string $parent, int $doIt	performSetupLod.mel	missing	
 setupLodSetup		string $parent, int $forceFactorySettings	performSetupLod.mel	missing	
 setupNewMesh			setupNewMesh.mel	done	scripts/others/setupNewMesh.mel
@@ -15221,7 +15221,7 @@ updateHWInstancing		string $controlName, string $callBackName	createMayaHardware
 updateHWRendererInteractiveSubOptions		string $editor, int $isHighQualityMode	interactiveShadingOptions.mel	missing	
 updateHyperShadeBinList			updateHyperShadeBinList.mel	missing	
 updateHyperShadePanelState			hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-updateIKFKCheckBox		int $state	setUpIKSelectionScriptJob.mel	missing	
+updateIKFKCheckBox		int $state	setUpIKSelectionScriptJob.mel	done	scripts/others/setUpIKSelectionScriptJob.mel; crates/aztek_host/tests/procs_04_12_ikfk_save_changes.rs
 updateIKFKState			updateIKFKState.mel	missing	
 updateIkWorldUpObject		string $nodeName, string $plug, string $worldUpObjectControl	AEikHandleTemplate.mel	missing	
 updateImageWindow		int $reason	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs

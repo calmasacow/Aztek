@@ -6077,3 +6077,9 @@ scenes: the same picture but for line edges.
   the library only, but Aztek's clips have no time warps or input connections to copy and no clip selection, so the
   clip must be named. Tests: `crates/aztek_host/tests/procs_04_12_playblast_clip_dup.rs`. Not checked against the
   reference: doPlayblast's defaults for what it doesn't take, and what doDuplicateClipArgList returns.
+- 04/12/2026: ikFKSolverState and ikFkBlendValue (whether the selection's IK handles solve, a selected joint standing
+  for the handles of its chains, in the codes the Animation Details heads-up display reads), setUpIKSelectionScriptJob,
+  ikSelectionChanged and updateIKFKCheckBox (a check box menu item and the ikFKSwitchState optionVar following the
+  selection), and saveChanges (save, don't save or cancel before File > New and the like; New Scene now runs through
+  it). All 6 are done. Tests: `crates/aztek_host/tests/procs_04_12_ikfk_save_changes.rs`. Not checked against the
+  reference: which menu item the reference keeps in step, what counts as mixed, and the dialog's wording.

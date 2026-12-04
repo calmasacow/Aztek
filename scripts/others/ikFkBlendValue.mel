@@ -1,0 +1,49 @@
+// ikFkBlendValue: the IK blend of the first IK handle of a selection (a selected joint stands for the handles whose
+// chains it is in), 0 when it has none.
+
+// The IK handles $item is or is in the chain of.
+proc string[] ikFkBlendValue_handles(string $item)
+{
+    string $found[];
+    if (!`objExists $item`)
+        return $found;
+    if (`nodeType $item` == "ikHandle") {
+        $found[0] = $item;
+        return $found;
+    }
+    if (`nodeType $item` != "joint")
+        return $found;
+    string $long[] = `ls -long $item`;
+    for ($h in `ls -type ikHandle`) {
+        string $joints[] = `ikHandle -query -jointList $h`;
+        for ($j in $joints) {
+            string $jl[] = `ls -long $j`;
+            if (size($jl) && size($long) && $jl[0] == $long[0]) {
+                $found[size($found)] = $h;
+                break;
+            }
+        }
+    }
+    return $found;
+}
+
+// Every IK handle of the selection list, once each.
+proc string[] ikFkBlendValue_all(string $selectionList[])
+{
+    string $handles[];
+    for ($s in $selectionList) {
+        for ($h in ikFkBlendValue_handles($s)) {
+            if (!stringArrayContains($h, $handles))
+                $handles[size($handles)] = $h;
+        }
+    }
+    return $handles;
+}
+
+global proc float ikFkBlendValue(string $selectionList[])
+{
+    string $handles[] = ikFkBlendValue_all($selectionList);
+    if (!size($handles))
+        return 0;
+    return `getAttr ($handles[0] + ".ikBlend")`;
+}

@@ -1,0 +1,62 @@
+// ikFKSolverState: whether the IK handles of a selection solve: 0 nothing selected, 1 every handle's IK blend is on,
+// 2 every one is off, 3 nothing selected has an IK handle, 4 some on and some off. A selected joint stands for the
+// handles whose chains it is in.
+
+// The IK handles $item is or is in the chain of.
+proc string[] ikFKSolverState_handles(string $item)
+{
+    string $found[];
+    if (!`objExists $item`)
+        return $found;
+    if (`nodeType $item` == "ikHandle") {
+        $found[0] = $item;
+        return $found;
+    }
+    if (`nodeType $item` != "joint")
+        return $found;
+    string $long[] = `ls -long $item`;
+    for ($h in `ls -type ikHandle`) {
+        string $joints[] = `ikHandle -query -jointList $h`;
+        for ($j in $joints) {
+            string $jl[] = `ls -long $j`;
+            if (size($jl) && size($long) && $jl[0] == $long[0]) {
+                $found[size($found)] = $h;
+                break;
+            }
+        }
+    }
+    return $found;
+}
+
+// Every IK handle of the selection list, once each.
+proc string[] ikFKSolverState_all(string $selectionList[])
+{
+    string $handles[];
+    for ($s in $selectionList) {
+        for ($h in ikFKSolverState_handles($s)) {
+            if (!stringArrayContains($h, $handles))
+                $handles[size($handles)] = $h;
+        }
+    }
+    return $handles;
+}
+
+global proc int ikFKSolverState(string $selectionList[])
+{
+    if (!size($selectionList))
+        return 0;
+    string $handles[] = ikFKSolverState_all($selectionList);
+    if (!size($handles))
+        return 3;
+    int $on = 0;
+    int $off = 0;
+    for ($h in $handles) {
+        if (`getAttr ($h + ".ikBlend")` > 0)
+            $on++;
+        else
+            $off++;
+    }
+    if ($on && $off)
+        return 4;
+    return ($on ? 1 : 2);
+}
