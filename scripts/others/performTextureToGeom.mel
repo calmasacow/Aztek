@@ -1,0 +1,86 @@
+// performTextureToGeom: the texture-to-geometry conversion options and command. The conversion choices are kept in option
+// variables; the command is returned as text when the host has no direct conversion command.
+
+global proc string performTextureToGeom(int $action)
+{
+    string $file = "";
+    catchQuiet($file = `optionVar -query textureToGeomFile`);
+    if ($file == "")
+        $file = "texture.png";
+    string $command = "convertLightmap -file \"" + $file + "\"";
+    if ($action == 1)
+        $command = "convertLightmap -file \"" + $file + "\" -apply";
+    else if ($action == 2)
+        $command = "";
+    optionVar -intValue textureToGeomAction $action;
+    return $command;
+}
+
+global proc string setTextureToGeomValues(string $cnv)
+{
+    string $value = "";
+    catchQuiet($value = `textFieldGrp -query -text $cnv`);
+    optionVar -stringValue textureToGeomValues $value;
+    return $value;
+}
+
+global proc textureToGeomCallback(string $parent, int $doIt)
+{
+    if ($doIt == 1)
+        performTextureToGeom(1);
+    else
+        performTextureToGeom(2);
+    optionVar -intValue textureToGeomCallbackParent 1;
+}
+
+global proc textureToGeomFileBrowser(string $layout, string $type)
+{
+    optionVar -stringValue textureToGeomFileType $type;
+    optionVar -stringValue textureToGeomBrowserLayout $layout;
+}
+
+global proc textureToGeomImageFileLoad(string $layout, string $filename, string $fileType)
+{
+    optionVar -stringValue textureToGeomFile $filename;
+    optionVar -stringValue textureToGeomFileType $fileType;
+    if (`textFieldGrp -exists textureToGeomFileName`)
+        catchQuiet(`textFieldGrp -edit -text $filename textureToGeomFileName`);
+}
+
+global proc textureToGeomOptions()
+{
+    optionVar -intValue textureToGeomOptionsBuilt 1;
+    textureToGeomSetup("textureToGeomOptions", 0);
+}
+
+global proc textureToGeomSetup(string $parent, int $forceFactorySettings)
+{
+    if ($forceFactorySettings) {
+        optionVar -stringValue textureToGeomFile "texture.png";
+        optionVar -stringValue textureToGeomFileType "png";
+        optionVar -floatValue textureToGeomScale 1.0;
+    }
+    optionVar -stringValue textureToGeomSetupParent $parent;
+    textureToGeomSetupOptionMenus($parent);
+}
+
+global proc textureToGeomSetupOptionMenus(string $parent)
+{
+    optionVar -stringValue textureToGeomOptionParent $parent;
+}
+
+global proc TGdisableFloatTxtUI(string $parent, string $uifloat, string $uitxt, int $state)
+{
+    if ($uifloat != "") catchQuiet(`floatField -edit -enable $state $uifloat`);
+    if ($uitxt != "") catchQuiet(`textField -edit -enable $state $uitxt`);
+}
+
+global proc TGdisableFloatUI(string $parent, string $ui, int $state)
+{
+    if ($ui != "") catchQuiet(`floatField -edit -enable $state $ui`);
+}
+
+global proc TGdisableIntUI(string $parent, string $ui, int $state)
+{
+    if ($ui != "") catchQuiet(`intField -edit -enable $state $ui`);
+}

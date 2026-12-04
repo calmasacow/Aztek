@@ -1,0 +1,94 @@
+// contextXGenClumpToolMM: the clump tool marking menu. The brush state is kept in option variables, so every
+// toggle and choice works whether or not a brush context is active, and the menu reads that state.
+
+proc int _xgmClumpGet(string $name)
+{
+    int $value = 0;
+    catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc string _xgmClumpGetString(string $name)
+{
+    string $value = "";
+    catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc _xgmClumpToggle(string $name)
+{
+    int $value = !_xgmClumpGet($name);
+    optionVar -intValue $name $value;
+    return $value;
+}
+
+proc _xgmClumpItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command $command;
+}
+
+global proc xgmSwitchClumpFallOffType(string $falloffType)
+{
+    optionVar -stringValue xgmSwitchClumpFallOffType $falloffType;
+}
+
+global proc xgmSwitchClumpSelectionMode(int $value)
+{
+    optionVar -intValue xgmSwitchClumpSelectionMode $value;
+}
+
+global proc xgmToggleClumpEnableCollide()
+{
+    _xgmClumpToggle("xgmToggleClumpEnableCollide");
+}
+
+global proc xgmToggleClumpFalloffColor()
+{
+    _xgmClumpToggle("xgmToggleClumpFalloffColor");
+}
+
+global proc xgmToggleClumpFilterBackfaces()
+{
+    _xgmClumpToggle("xgmToggleClumpFilterBackfaces");
+}
+
+global proc xgmToggleClumpInvertFrozenEffect()
+{
+    _xgmClumpToggle("xgmToggleClumpInvertFrozenEffect");
+}
+
+global proc xgmToggleClumpPreselectionHighlight()
+{
+    _xgmClumpToggle("xgmToggleClumpPreselectionHighlight");
+}
+
+global proc xgmToggleClumpPreserveLength()
+{
+    _xgmClumpToggle("xgmToggleClumpPreserveLength");
+}
+
+global proc xgmToggleClumpShowFrozen()
+{
+    _xgmClumpToggle("xgmToggleClumpShowFrozen");
+}
+
+global proc contextXGenClumpToolMM()
+{
+    string $menu = "xgmClumpToolMM";
+    if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    else
+        popupMenu $menu;
+    setParent -menu $menu;
+    menuItem -label "xgmSwitchClumpFallOffType" -command "xgmSwitchClumpFallOffType \"screen\";";
+    menuItem -label "xgmSwitchClumpSelectionMode" -command "xgmSwitchClumpSelectionMode 0;";
+    menuItem -label "xgmToggleClumpEnableCollide" -checkBox (_xgmClumpGet("xgmToggleClumpEnableCollide")) -command "xgmToggleClumpEnableCollide;";
+    menuItem -label "xgmToggleClumpFalloffColor" -checkBox (_xgmClumpGet("xgmToggleClumpFalloffColor")) -command "xgmToggleClumpFalloffColor;";
+    menuItem -label "xgmToggleClumpFilterBackfaces" -checkBox (_xgmClumpGet("xgmToggleClumpFilterBackfaces")) -command "xgmToggleClumpFilterBackfaces;";
+    menuItem -label "xgmToggleClumpInvertFrozenEffect" -checkBox (_xgmClumpGet("xgmToggleClumpInvertFrozenEffect")) -command "xgmToggleClumpInvertFrozenEffect;";
+    menuItem -label "xgmToggleClumpPreselectionHighlight" -checkBox (_xgmClumpGet("xgmToggleClumpPreselectionHighlight")) -command "xgmToggleClumpPreselectionHighlight;";
+    menuItem -label "xgmToggleClumpPreserveLength" -checkBox (_xgmClumpGet("xgmToggleClumpPreserveLength")) -command "xgmToggleClumpPreserveLength;";
+    menuItem -label "xgmToggleClumpShowFrozen" -checkBox (_xgmClumpGet("xgmToggleClumpShowFrozen")) -command "xgmToggleClumpShowFrozen;";
+    setParent -menu ..;
+}
