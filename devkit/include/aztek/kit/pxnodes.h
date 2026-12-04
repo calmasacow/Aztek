@@ -364,7 +364,8 @@ public:
     virtual MSelectionMask getShapeSelectionMask() const;
     virtual MSelectionMask getComponentSelectionMask() const;
     virtual bool excludeAsPluginShape() const;
-    virtual void transformUsing(const MMatrix& mat, const MObjectArray& componentList, MVertexCachingMode cachingMode = kNormal, MPointArray* pointCache = 0);
+    virtual void transformUsing(const MMatrix& mat, const MObjectArray& componentList);
+    virtual void transformUsing(const MMatrix& mat, const MObjectArray& componentList, MVertexCachingMode cachingMode, MPointArray* pointCache);
     virtual void tweakUsing(const MMatrix& mat, const MObjectArray& componentList, MVertexCachingMode cachingMode, MPointArray* pointCache, MArrayDataHandle& handle);
     void childChanged(MBoundingBoxChangedMode mode = kBoundingBoxChanged);
 
@@ -372,6 +373,23 @@ public:
     static MObject mControlPoints, mControlValueX, mControlValueY, mControlValueZ;
     static MObject mHasHistoryOnCreate;
     static MObject nodeBoundingBox, nodeBoundingBoxMin, nodeBoundingBoxMax, nodeBoundingBoxSize;
+};
+
+// A shape whose geometry is a list of component control points. The list is the plug-in's; the component and selection
+// helpers read and select those points, and nothing draws them yet.
+class MPxComponentShape : public MPxSurfaceShape {
+public:
+    void transformUsing(const MMatrix& matrix, const MObjectArray& componentList) override;
+    void transformUsing(const MMatrix& mat, const MObjectArray& componentList, MPxSurfaceShape::MVertexCachingMode cachingMode, MPointArray* pointCache) override;
+    void componentToPlugs(MObject& component, MSelectionList& list) const override;
+    bool match(const MSelectionMask& mask, const MObjectArray& componentList) const override;
+    MObject createFullVertexGroup() const override;
+    MObject localShapeInAttr() const override;
+    MVectorArray* getControlPoints();
+    MStatus setControlPoints(MVectorArray* cps);
+
+protected:
+    MVectorArray myfCps;
 };
 
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
