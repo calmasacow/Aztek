@@ -7680,28 +7680,28 @@ graphEditorUpdateSelectedSculptKeyToolButton			graphEditorPanel.mel	done	scripts
 graphEditorUpdateToolButtons			graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 graphSelectedNode		string $dgProfileSheet	dgProfiler.mel	missing	
 graphSnap		string $state, string $graphEd	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
-graphUI	string	string $parentFormLayout, string $hypershadeName	graphUI.mel	missing	
-graphUIAddSelected		string $graphUI	graphUI.mel	missing	
-graphUIClearGraph		string $graphUI	graphUI.mel	missing	
-graphUICollapseContainer		string $graphUI	graphUI.mel	missing	
-graphUICreateContainer		string $graphUI	graphUI.mel	missing	
-graphUIDelete		string $graphUI, int $alsoDeleteHypershade	graphUI.mel	missing	
-graphUIExpandContainer		string $graphUI	graphUI.mel	missing	
-graphUIGetDisplayFlags	string		graphUI.mel	missing	
-graphUIGraphMaterials		string $graphUI	graphUI.mel	missing	
-graphUIHypershadeName	string	string $graphUI	graphUI.mel	missing	
-graphUIIsManaged	int	string $graphUI	graphUI.mel	missing	
-graphUIManage		string $graphUI, int $manage	graphUI.mel	missing	
-graphUIPopupMenuScript	string	string $graphUI	graphUI.mel	missing	
-graphUIRearrangeGraph		string $graphUI	graphUI.mel	missing	
-graphUIRemoveContainer		string $graphUI	graphUI.mel	missing	
-graphUIRemoveSelected		string $graphUI	graphUI.mel	missing	
-graphUISetPopupMenuScript		string $graphUI, string $scriptName	graphUI.mel	missing	
-graphUIShowDownstream		string $graphUI	graphUI.mel	missing	
-graphUIShowNextGraph		string $graphUI	graphUI.mel	missing	
-graphUIShowPreviousGraph		string $graphUI	graphUI.mel	missing	
-graphUIShowUpAndDownstream		string $graphUI	graphUI.mel	missing	
-graphUIShowUpstream		string $graphUI	graphUI.mel	missing	
+graphUI	string	string $parentFormLayout, string $hypershadeName	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIAddSelected		string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIClearGraph		string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUICollapseContainer		string $graphUI	graphUI.mel	partial	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs; the host Node Editor has no graph containers or arrange command; container membership and collapse state are kept in optionVars, and frameAll is accepted but the editor lays itself out
+graphUICreateContainer		string $graphUI	graphUI.mel	partial	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs; the host Node Editor has no graph containers or arrange command; container membership and collapse state are kept in optionVars, and frameAll is accepted but the editor lays itself out
+graphUIDelete		string $graphUI, int $alsoDeleteHypershade	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIExpandContainer		string $graphUI	graphUI.mel	partial	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs; the host Node Editor has no graph containers or arrange command; container membership and collapse state are kept in optionVars, and frameAll is accepted but the editor lays itself out
+graphUIGetDisplayFlags	string		graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIGraphMaterials		string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIHypershadeName	string	string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIIsManaged	int	string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIManage		string $graphUI, int $manage	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIPopupMenuScript	string	string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIRearrangeGraph		string $graphUI	graphUI.mel	partial	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs; the host Node Editor has no graph containers or arrange command; container membership and collapse state are kept in optionVars, and frameAll is accepted but the editor lays itself out
+graphUIRemoveContainer		string $graphUI	graphUI.mel	partial	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs; the host Node Editor has no graph containers or arrange command; container membership and collapse state are kept in optionVars, and frameAll is accepted but the editor lays itself out
+graphUIRemoveSelected		string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUISetPopupMenuScript		string $graphUI, string $scriptName	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIShowDownstream		string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIShowNextGraph		string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIShowPreviousGraph		string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIShowUpAndDownstream		string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
+graphUIShowUpstream		string $graphUI	graphUI.mel	done	scripts/others/graphUI.mel; crates/aztek_host/tests/procs_graph_ui.rs
 gridCallback		string $parent, int $doIt	performGridOptions.mel	missing	
 gridLayoutRowDragAndDrop		string $gridLayout, string $dragControl, string $dropControl	gridLayoutRowDragAndDrop.mel	missing	
 gridMenuUpdate			buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel

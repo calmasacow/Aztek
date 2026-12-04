@@ -459,3 +459,4 @@ the script uses it.
 - cleanUpScene: cleanUp_EnableProgressReporting: the host has no progress bar for Optimize Scene Size; the reporting flag and the summary list are kept instead
 - performPrecompExport: performPrecompExport: the host has no precomp format or render-pass registry; the checked layers, passes and cameras are written as a plain text manifest
 - performPrecompExport: precompExportUpdatePermanentScriptJob, updateLayerChangePrecompExportScriptJobs: the host has no render-layer change event; the script job watches the current renderer instead
+- graphUI: graphUICreateContainer, graphUICollapseContainer, graphUIExpandContainer, graphUIRemoveContainer, graphUIRearrangeGraph: the host Node Editor has no graph containers or arrange command; container membership and collapse state are kept in optionVars, and frameAll is accepted but the editor lays itself out
