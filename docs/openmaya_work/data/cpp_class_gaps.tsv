@@ -172,7 +172,7 @@ MMeshIntersector	present	6	11	0		MMeshIntersector(ref 1/kit 0); ~MMeshIntersecto
 MMeshSmoothOptions	present	27	28	0			27	0
 MMessage	present	8	12	0			10	0
 MModelMessage	missing class	6	0	6	(whole class)		6	6
-MMutexLock	missing class	5	0	5	(whole class)		5	5
+MMutexLock	present	5	5	0			5	0
 MNamespace	missing class	18	0	18	(whole class)		19	19
 MNodeClass	missing class	15	0	15	(whole class)		17	17
 MNodeMessage	present	11	22	0			15	0

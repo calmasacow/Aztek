@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <iosfwd>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 // As the reference's headers do on Linux, where its builds define REQUIRE_IOSTREAM: cout, endl and ios at file scope.
@@ -221,6 +222,21 @@ private:
 
 MString operator+(const char* a, const MString& b);
 std::ostream& operator<<(std::ostream& os, const MString& s);
+
+// A mutual-exclusion lock for threads of a plug-in.
+class MMutexLock {
+public:
+    MMutexLock();
+    ~MMutexLock();
+    void lock();
+    void unlock();
+    bool tryLock();
+
+private:
+    MMutexLock(const MMutexLock&);
+    MMutexLock& operator=(const MMutexLock&);
+    std::mutex mutex_;
+};
 
 // Operating-system conveniences: environment variables and directory creation.
 class MCommonSystemUtils {

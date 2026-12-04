@@ -1117,6 +1117,15 @@ MStatus MDistance::setUIUnit(Unit u) { return u == kCentimeters ? MStatus(MS::kS
 MDistance::Unit MDistance::internalUnit() { return kCentimeters; }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Thread locks
+
+MMutexLock::MMutexLock() {}
+MMutexLock::~MMutexLock() {}
+void MMutexLock::lock() { mutex_.lock(); }
+void MMutexLock::unlock() { mutex_.unlock(); }
+bool MMutexLock::tryLock() { return mutex_.try_lock(); }
+
+// ---------------------------------------------------------------------------------------------------------------------
 // IFF tags
 
 MIffTag::MIffTag() : value_(0) {}
