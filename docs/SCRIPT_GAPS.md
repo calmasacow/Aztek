@@ -449,3 +449,5 @@ the script uses it.
 - AEparticleLayout: checkForSoftBody, AEdeformPosReplace: the host has no soft-body particle mode or deform position; the state follows isDynamic and optionVars
 - AEparticleLayout: AEinputGeometrySpaceNew, AEinputGeometrySpaceReplace, AEtargetGeometrySpaceNew, AEtargetGeometrySpaceReplace: the host has no particle instancer or geometry target; the spaces are kept in optionVars
 - AEparticleLayout: particleExpressionEditor, particleSelColorShaderCB: the host expression editor is not tied to a particle attribute and particles have no colour shader; the attribute name and selected material are kept in optionVars
+- dynSetOptionControls: setParticleInstancerControls: the host has no particle instancer command; the control values and optionVars stand in
+- dynSetOptionControls: setParticleRenderCacheControls: the host has no particle render cache command; the cache directory and switches are kept in optionVars
