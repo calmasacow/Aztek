@@ -845,6 +845,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/visorPanel.mel", include_str!("../../../../scripts/others/visorPanel.mel")),
     ("others/workingTimeUtil.mel", include_str!("../../../../scripts/others/workingTimeUtil.mel")),
     ("others/workspaceHelperProcs.mel", include_str!("../../../../scripts/others/workspaceHelperProcs.mel")),
+    ("startup/AniConstraintsMenu.mel", include_str!("../../../../scripts/startup/AniConstraintsMenu.mel")),
     ("startup/ChaSkeletonsMenu.mel", include_str!("../../../../scripts/startup/ChaSkeletonsMenu.mel")),
     ("startup/ContextHelp.mel", include_str!("../../../../scripts/startup/ContextHelp.mel")),
     ("startup/FileMenu.mel", include_str!("../../../../scripts/startup/FileMenu.mel")),
