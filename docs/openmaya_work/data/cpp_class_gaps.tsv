@@ -96,7 +96,7 @@ MFnLambertShader	missing class	27	0	27	(whole class)		29	29
 MFnLatticeData	missing class	6	0	6	(whole class)		8	8
 MFnLayeredShader	missing class	17	0	17	(whole class)		19	19
 MFnLight	missing class	25	0	25	(whole class)		29	29
-MFnLightDataAttribute	missing class	8	0	8	(whole class)		10	10
+MFnLightDataAttribute	present	8	8	0		10	0
 MFnMatrixArrayData	missing class	10	0	10	(whole class)		15	15
 MFnMatrixAttribute	present	7	56	1	getDefault		11	2
 MFnMatrixData	present	9	18	0			14	1

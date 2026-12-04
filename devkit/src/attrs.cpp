@@ -849,6 +849,78 @@ MObject MFnCompoundAttribute::child(unsigned int i, MStatus* st) const {
     return attrObject(s->children[i]);
 }
 
+// Light data
+
+MFnLightDataAttribute::MFnLightDataAttribute() {}
+MFnLightDataAttribute::MFnLightDataAttribute(const MObject& o, MStatus* st) : MFnAttribute(o, st) {}
+MFnLightDataAttribute::~MFnLightDataAttribute() {}
+MFn::Type MFnLightDataAttribute::type() const { return MFn::kLightDataAttribute; }
+MObject MFnLightDataAttribute::create(const MString& ln, const MString& sn, const MObject& direction, const MObject& intensity,
+                                     const MObject& ambient, const MObject& diffuse, const MObject& specular, const MObject& shadowFraction,
+                                     const MObject& preShadowIntensity, const MObject& blindData, MStatus* st) {
+    azNew(MFn::kLightDataAttribute, ln, sn, "lightData", st);
+    AttrSpec* s = azSpec();
+    if (!s) return obj_;
+    s->def.assign(12, 0.0);
+    const MObject* children[] = { &direction, &intensity, &ambient, &diffuse, &specular, &shadowFraction, &preShadowIntensity, &blindData };
+    for (size_t i = 0; i < sizeof(children) / sizeof(children[0]); ++i) {
+        if (children[i]->isNull()) continue;
+        const std::shared_ptr<ObjectData>& d = children[i]->azData();
+        if (!d || !d->attr) continue;
+        d->attr->parent = s;
+        s->children.push_back(d->attr);
+    }
+    return obj_;
+}
+MStatus MFnLightDataAttribute::getDefault(float& dx, float& dy, float& dz, float& ir, float& ig, float& ib, bool& ambient,
+                                          bool& diffuse, bool& specular, float& shadowFraction, float& preShadowIntensity,
+                                          void*& blindData) {
+    AttrSpec* s = azSpec();
+    if (!s || s->def.size() < 12) return MS::kInvalidParameter;
+    dx = (float)s->def[0];
+    dy = (float)s->def[1];
+    dz = (float)s->def[2];
+    ir = (float)s->def[3];
+    ig = (float)s->def[4];
+    ib = (float)s->def[5];
+    ambient = s->def[6] != 0.0;
+    diffuse = s->def[7] != 0.0;
+    specular = s->def[8] != 0.0;
+    shadowFraction = (float)s->def[9];
+    preShadowIntensity = (float)s->def[10];
+    blindData = s->blind;
+    return MS::kSuccess;
+}
+MStatus MFnLightDataAttribute::setDefault(float dx, float dy, float dz, float ir, float ig, float ib, bool ambient,
+                                          bool diffuse, bool specular, float shadowFraction, float preShadowIntensity,
+                                          void* blindData) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    s->def.assign(12, 0.0);
+    s->def[0] = dx;
+    s->def[1] = dy;
+    s->def[2] = dz;
+    s->def[3] = ir;
+    s->def[4] = ig;
+    s->def[5] = ib;
+    s->def[6] = ambient ? 1.0 : 0.0;
+    s->def[7] = diffuse ? 1.0 : 0.0;
+    s->def[8] = specular ? 1.0 : 0.0;
+    s->def[9] = shadowFraction;
+    s->def[10] = preShadowIntensity;
+    s->def[11] = 0.0;
+    s->blind = blindData;
+    return MS::kSuccess;
+}
+MObject MFnLightDataAttribute::child(unsigned int index, MStatus* st) {
+    AttrSpec* s = azSpec(st);
+    if (!s || index >= s->children.size()) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    return attrObject(s->children[index]);
+}
+
 // Matrix, message, generic
 
 MFnMatrixAttribute::MFnMatrixAttribute() {}
