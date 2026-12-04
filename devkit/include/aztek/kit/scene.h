@@ -449,6 +449,29 @@ protected:
     int64_t azId(MStatus* status) const;
 };
 
+// A partition: a named list of sets that share no members. Render partitions hold only render sets. The kit keeps the
+// membership itself; when the host is there the partition command also sees it.
+class MFnPartition : public MFnDependencyNode {
+public:
+    enum Restriction {
+        kNone,
+        kVerticesOnly,
+        kEdgesOnly,
+        kFacetsOnly,
+        kEditPointsOnly,
+        kRenderableOnly
+    };
+
+    MFnPartition();
+    MFnPartition(const MObject& o, MStatus* status = 0);
+    virtual ~MFnPartition();
+    virtual MFn::Type type() const;
+    MObject create(bool isRenderPartition = false, MStatus* status = 0);
+    bool isRenderPartition(MStatus* status = 0) const;
+    MStatus addMember(const MObject& set);
+    MStatus removeMember(const MObject& set);
+};
+
 class MFnDagNode : public MFnDependencyNode {
 public:
     enum { kNextPos = 0xFFFFFFFF };

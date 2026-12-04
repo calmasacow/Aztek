@@ -1,0 +1,16 @@
+source hikControlRigUI;
+window hikBatchWin;
+columnLayout hikBatchLayout;
+hikBuildControlRigUI;
+hikBuildControlRigButtons;
+hikUpdateControlRigUI;
+hikUpdateControlRigButtonState;
+hikUpdateControlRigSliders;
+hikUpdateControlRigPinningButtons;
+hikUpdateEditControlRigMenu;
+hikUpdateRigLookMenu;
+hikOnSwitchControlRig;
+hikSelectRigFKNodes "char" 1;
+hikSelectRigIKNodes "char";
+if (`optionVar -query hikRigFKIncludeRef` != 1) error "FK state not recorded";
+deleteUI -window hikBatchWin;

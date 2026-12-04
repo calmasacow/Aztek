@@ -2,6 +2,10 @@
 #pragma once
 #include "anim.h"
 #include "base.h"
+#include "custom_evaluator.h"
+#include "edits.h"
+#include "external_content.h"
+#include "falloff.h"
 #include "geometry.h"
 #include "gpu.h"
 #include "iterators.h"

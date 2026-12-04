@@ -2,6 +2,7 @@
 #include "internal.h"
 
 #include <cmath>
+#include <set>
 
 using namespace az;
 
@@ -543,6 +544,121 @@ MString MFnDependencyNode::classification(const MString&) { return MString(); }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // MFnDagNode
+
+namespace {
+struct PartitionState {
+    bool render;
+    std::set<std::string> members;
+};
+std::string objectKey(const MObject& o) {
+    if (o.isNull()) return std::string();
+    int64_t id = nodeOf(o);
+    if (id >= 0) return "n" + std::to_string((long long)id);
+    return "o" + std::to_string((unsigned long long)(uintptr_t)o.azData().get());
+}
+std::map<std::string, PartitionState>& partitions() {
+    static std::map<std::string, PartitionState> state;
+    return state;
+}
+PartitionState& partitionState(const MObject& o) {
+    return partitions()[objectKey(o)];
+}
+}
+
+MFnPartition::MFnPartition() {}
+MFnPartition::MFnPartition(const MObject& o, MStatus* st) : MFnDependencyNode(o, st) {
+    if (st && *st && !o.hasFn(MFn::kPartition)) *st = MS::kInvalidParameter;
+}
+MFnPartition::~MFnPartition() {}
+MFn::Type MFnPartition::type() const { return MFn::kPartition; }
+MObject MFnPartition::create(bool isRender, MStatus* st) {
+    if (host) {
+        Json flags = Json::object();
+        if (isRender) flags.set("render", Json(true));
+        MStatus status;
+        Json made = command("partition", Json::array(), flags, &status);
+        if (status) obj_ = nodeObject(idNamed(made));
+    }
+    if (obj_.isNull()) {
+        std::shared_ptr<ObjectData> data = std::make_shared<ObjectData>();
+        data->type = MFn::kPartition;
+        obj_ = MObject(data);
+    }
+    PartitionState& state = partitionState(obj_);
+    state.render = isRender;
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+bool MFnPartition::isRenderPartition(MStatus* st) const {
+    if (obj_.isNull()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    std::map<std::string, PartitionState>::const_iterator it = partitions().find(objectKey(obj_));
+    if (it != partitions().end()) {
+        if (st) *st = MS::kSuccess;
+        return it->second.render;
+    }
+    if (host) {
+        MStatus nameStatus;
+        MString name = MFnDependencyNode::name(&nameStatus);
+        if (nameStatus) {
+            Json args = Json::array();
+            args.push(name);
+            Json flags = Json::object();
+            flags.set("query", Json(true));
+            flags.set("render", Json(true));
+            MStatus status;
+            Json result = command("partition", args, flags, &status);
+            if (status) {
+                if (st) *st = MS::kSuccess;
+                return result.truth();
+            }
+        }
+    }
+    if (st) *st = MS::kFailure;
+    return false;
+}
+MStatus MFnPartition::addMember(const MObject& set) {
+    if (obj_.isNull() || set.isNull()) return MS::kInvalidParameter;
+    PartitionState& state = partitionState(obj_);
+    std::string key = objectKey(set);
+    if (!state.members.insert(key).second) return MS::kFailure;
+    if (host) {
+        MStatus nameStatus;
+        MString partitionName = MFnDependencyNode::name(&nameStatus);
+        MStatus setNameStatus;
+        MString setName = MFnDependencyNode(set, &setNameStatus).name(&setNameStatus);
+        if (nameStatus && setNameStatus) {
+            Json args = Json::array();
+            args.push(setName);
+            Json flags = Json::object();
+            flags.set("addSet", partitionName);
+            command("partition", args, flags, 0);
+        }
+    }
+    return MS::kSuccess;
+}
+MStatus MFnPartition::removeMember(const MObject& set) {
+    if (obj_.isNull() || set.isNull()) return MS::kInvalidParameter;
+    PartitionState& state = partitionState(obj_);
+    std::string key = objectKey(set);
+    if (!state.members.erase(key)) return MS::kFailure;
+    if (host) {
+        MStatus nameStatus;
+        MString partitionName = MFnDependencyNode::name(&nameStatus);
+        MStatus setNameStatus;
+        MString setName = MFnDependencyNode(set, &setNameStatus).name(&setNameStatus);
+        if (nameStatus && setNameStatus) {
+            Json args = Json::array();
+            args.push(setName);
+            Json flags = Json::object();
+            flags.set("removeSet", partitionName);
+            command("partition", args, flags, 0);
+        }
+    }
+    return MS::kSuccess;
+}
 
 MFnDagNode::MFnDagNode() {}
 MFnDagNode::MFnDagNode(const MObject& o, MStatus* st) { MStatus s = setObject(o); if (st) *st = s; }
