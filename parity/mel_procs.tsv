@@ -5877,7 +5877,7 @@ doCacheConnect	string	string $cacheBlend, string $cacheFileNode, string $objects
 doCanvasClear		string $editor	dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 doChangeNamespaces		string $animSources[], string $oldNS[], string $newNS[], string $createClipsCmd	teAnimSourceNamespace.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 doClearFBIKKeysArgList		string $version, string $args[]	doClearFBIKKeysArgList.mel	missing	
-doClearKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, int $allAnimCurves, string $selectionConnection, int $fromDeleteChannels	doClearKey.mel	missing	
+doClearKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, int $allAnimCurves, string $selectionConnection, int $fromDeleteChannels	doClearKey.mel	done	scripts/others/doClearKey.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doClearKeyArgList	int	string $version, string $args[]	doClearKeyArgList.mel	missing	
 doCloseCurveArgList		string $version, string $args[]	doCloseCurveArgList.mel	missing	
 doCloseSurfaceArgList		string $version, string $args[]	doCloseSurfaceArgList.mel	missing	
@@ -5887,11 +5887,11 @@ doCommonCutCopyKeyArgList	int	string $cmdName, string $areaOption, string $nothi
 doConnectJointArgList		string $version, string $args[]	doConnectJointArgList.mel	missing	
 doContextHelpProc		string $object, string $menuParent	ContextHelp.mel	done	scripts/startup/ContextHelp.mel
 doCopyClipArgList		string $version, string $args[]	doCopyClipArgList.mel	missing	
-doCopyKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, string $selectionConnection	doCopyKey.mel	missing	
+doCopyKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, string $selectionConnection	doCopyKey.mel	done	scripts/others/doCopyKey.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCopyKeyArgList	int	string $version, string $args[]	doCopyKeyArgList.mel	missing	
 doCopySkinWeightsArgList		int $version, string $args[]	doCopySkinWeightsArgList.mel	missing	
 doCopyVertexWeightsArgList		int $version, string $args[]	doCopyVertexWeightsArgList.mel	missing	
-doCreateAimConstraintArgList		string $version, string $args[]	doCreateAimConstraintArgList.mel	missing	
+doCreateAimConstraintArgList		string $version, string $args[]	doCreateAimConstraintArgList.mel	done	scripts/others/doCreateAimConstraintArgList.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCreateAssignNewMaterialTreeLister		string $item	doCreateAssignNewMaterialTreeLister.mel	missing	
 doCreateBindingSet		int $version, string $args[]	doCreateBindingSet.mel	missing	
 doCreateCacheClipWeightCurve		string $clips[]	doCreateCacheClipWeightCurve.mel	missing	
@@ -5906,16 +5906,16 @@ doCreateHair		int $uCount, int $vCount, int $numCvs, int $createRestCurves, int 
 doCreateNCloth		int $worldSpace	doCreateNCloth.mel	missing	
 doCreateNclothCache	string[]	int $version, string $args[]	doCreateNclothCache.mel	missing	
 doCreateNConstraint		string $type, int $doSets	doCreateNConstraint.mel	missing	
-doCreateOrientConstraintArgList		string $version, string $args[]	doCreateOrientConstraintArgList.mel	missing	
-doCreateParentConstraintArgList		string $version, string $args[]	doCreateParentConstraintArgList.mel	missing	
-doCreatePointConstraintArgList		string $version, string $args[]	doCreatePointConstraintArgList.mel	missing	
+doCreateOrientConstraintArgList		string $version, string $args[]	doCreateOrientConstraintArgList.mel	done	scripts/others/doCreateOrientConstraintArgList.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
+doCreateParentConstraintArgList		string $version, string $args[]	doCreateParentConstraintArgList.mel	done	scripts/others/doCreateParentConstraintArgList.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
+doCreatePointConstraintArgList		string $version, string $args[]	doCreatePointConstraintArgList.mel	done	scripts/others/doCreatePointConstraintArgList.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCreatePointOnPolyConstraintArgList		string $version, string $args[]	doCreatePointOnPolyConstraintArgList.mel	missing	
 doCreatePoseArgList		string $version, string $args[]	doCreatePoseArgList.mel	missing	
-doCreateScaleConstraintArgList		string $version, string $args[]	doCreateScaleConstraintArgList.mel	missing	
+doCreateScaleConstraintArgList		string $version, string $args[]	doCreateScaleConstraintArgList.mel	done	scripts/others/doCreateScaleConstraintArgList.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCreateShotArgList		string $version, string $args[]	doCreateShotArgList.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 doCreateSubcharacterArgList	string	string $version, string $args[]	doCreateSubcharacterArgList.mel	missing	
 doCutClipArgList		string $version, string $args[]	doCutClipArgList.mel	missing	
-doCutKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, string $selectionConnection	doCutKey.mel	missing	
+doCutKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, string $selectionConnection	doCutKey.mel	done	scripts/others/doCutKey.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCutKeyArgList	int	string $version, string $args[]	doCutKeyArgList.mel	missing	
 doDelete			doDelete.mel	done	scripts/others/doDelete.mel
 doDeleteFluidsIC		int $version, string $args[]	doDeleteFluidsIC.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -6021,7 +6021,7 @@ doPaintEffectsToPoly	int	int $constructionHistory, int $vertColorMode, int $quad
 doParticleFill		int $resolution, float $maxX, float $maxY, float $maxZ, float $minX, float $minY, float $minZ, float $density, int $closePack, int $doubleWall	doParticleFill.mel	missing	
 doParticleToPoly			doParticleToPoly.mel	missing	
 doPasteClipArgList		string $version, string $args[]	doPasteClipArgList.mel	missing	
-doPasteKey	int	string $timeRange, int $copies, int $whichTime, string $option, int $connect, string $selectionConnection	doPasteKey.mel	missing	
+doPasteKey	int	string $timeRange, int $copies, int $whichTime, string $option, int $connect, string $selectionConnection	doPasteKey.mel	done	scripts/others/doPasteKey.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doPasteKeyArgList	int	string $version, string $args[]	doPasteKeyArgList.mel	missing	
 doPasteVertexWeightsArgList		int $version, string $args[]	doPasteVertexWeightsArgList.mel	missing	
 doPeakRemoverArgList	int	string $version, string $args[]	doPeakRemoverArgList.mel	missing	
