@@ -15,6 +15,9 @@ struct CommandClass;
 class MDataBlock;
 class MPxData;
 class MItGeometry;
+class MPxCacheConfigRuleFilter;
+
+typedef MPxCacheConfigRuleFilter* (*MCreateCacheConfigRuleFilterFunction)(const MString& param);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Data
