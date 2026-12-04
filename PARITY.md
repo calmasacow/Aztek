@@ -6117,7 +6117,7 @@ scenes: the same picture but for line edges.
   it again on each shape that nothing drives, that sits beside another shape and whose geometry feeds history. Tests:
   `crates/aztek_host/tests/procs_04_12_inter_objects.rs`. Not checked against the reference: how it tells which shapes
   were intermediate when hiding them again. Found on the way: a mesh is not a controlPoint to `objectType -isAType`
-  and `ls -type controlPoint` here, as it is in the reference; not fixed.
+  and `ls -type controlPoint` here, as it is in the reference; fixed the same day (the abstract shapes, below).
 - 04/12/2026: Create > Annotation's procedures: annotateNode asks for the text and createAnnotation annotates each
   selected object, the note above the top corner of its bounding box and parented under it, or one at the origin with
   nothing selected. Tests: `crates/aztek_host/tests/procs_04_12_annotation.rs`. Not checked against the reference: where
@@ -6130,3 +6130,8 @@ scenes: the same picture but for line edges.
   `crates/aztek_host/tests/procs_04_12_blend_items.rs`. Not checked against the reference: the duplicate's name, and
   that changing a weight onto one an in-between already holds replaces it here; `getAttr -mi` on
   `inputTarget[0].inputTargetGroup[i].inputTargetItem` does not list items here, so scripts cannot check first.
+- 04/12/2026: the reference's abstract shapes between shape and the geometry types: geometryShape, deformableShape,
+  controlPoint, surfaceShape (mesh, nurbsSurface) and curveShape (nurbsCurve); lattice is a controlPoint. `ls -type
+  controlPoint`, `objectType -isAType` and `nodeType -inherited` answer as in the reference (without containerBase and
+  entity). They add no attributes. Tests: `crates/aztek_scene/tests/core_cmds.rs`. Not done: particles, locators and the
+  other shapes the reference puts under geometryShape or deformableShape still sit straight under shape.
