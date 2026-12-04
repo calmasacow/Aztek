@@ -6160,3 +6160,7 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: TGcolorChange (2 procedures): the texture-to-geometry colour change callback and its attribute form. The
+  node, readable image file and basename are recorded, and the host's segmentation helpers are used when present. Tests
+  are `crates/aztek_host/tests/procs_tg_color_change.rs` and the batch script
+  `crates/aztek_host/tests/batch/tg_color_change.mel`. Unchecked against the reference.
