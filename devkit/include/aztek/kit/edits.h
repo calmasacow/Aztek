@@ -2,7 +2,23 @@
 #pragma once
 #include "scene.h"
 
-class MPxEditData;
+// Data a plug-in attaches to one edit. A derived class supplies the two comparisons; the base forwards to them.
+class MPxEditData {
+public:
+    MPxEditData();
+    virtual ~MPxEditData();
+    bool isEqual(const MPxEditData* other) const;
+    bool isLessThan(const MPxEditData* other) const;
+    static const char* className();
+
+protected:
+    virtual bool performIsEqual(const MPxEditData* other) const = 0;
+    virtual bool performIsLessThan(const MPxEditData* other) const = 0;
+
+public:
+    void* _dataValue;
+    char* _dataStringValue;
+};
 
 // The state Maya stores for one edit. Derived edit classes fill in the parts they expose.
 class MEdit {
