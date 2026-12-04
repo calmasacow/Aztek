@@ -372,3 +372,127 @@ public:
 private:
     int64_t azShape(MStatus* status) const;
 };
+
+// A subdivision surface: a base polygon mesh, its control vertices, edits, creases and per-level queries. Aztek has no
+// subdivision node, so the kit keeps the base mesh and the edit state itself; conversion makes an empty mesh or NURBS
+// object with the host's node type and the query methods work from the stored base mesh.
+class MFnSubd : public MFnDagNode {
+public:
+    MFnSubd();
+    MFnSubd(MObject& object, MStatus* ReturnStatus = 0);
+    MFnSubd(const MDagPath& object, MStatus* ret = 0);
+    MFnSubd(const MObject& object, MStatus* ret = 0);
+    virtual ~MFnSubd();
+    virtual MFn::Type type() const;
+    static const char* className() { return "MFnSubd"; }
+
+    MObject create(MStatus* status = 0);
+    MObject cube(int level = 1, MStatus* status = 0);
+    MObject sphere(int level = 1, MStatus* status = 0);
+    MObject torus(int level = 1, MStatus* status = 0);
+    MObject plane(int level = 1, MStatus* status = 0);
+    MObject cone(int level = 1, MStatus* status = 0);
+    MObject cylinder(int level = 1, MStatus* status = 0);
+
+    MObject createBaseMesh(bool reverseNormal, int numVertices, int numPolygons, const MPointArray& vertexArray,
+                           const MIntArray& polygonCounts, const MIntArray& polygonConnects,
+                           MObject parentOrOwner = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    MObject copy(const MObject& source, MObject parentOrOwner = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    MObject collapse(const int level, bool makeNewNodeInvisible, MStatus* ReturnStatus = 0);
+
+    int vertexBaseMeshAdd(double x, double y, double z, MStatus* ReturnStatus = 0);
+    MUint64 polygonBaseMeshAdd(int vertexCount, const int vertexIds[], MStatus* ReturnStatus = 0);
+    MUint64 polygonBaseMeshAddWithUVs(int vertexCount, const int vertexIds[], const double uValues[],
+                                      const double vValues[], MStatus* ReturnStatus = 0);
+    int editsPending(MStatus* ReturnStatus = 0) const;
+    void editsUpdateAll(MStatus* ReturnStatus = 0);
+    unsigned int levelMaxCurrent(MStatus* ReturnStatus = 0) const;
+    unsigned int levelMaxAllowed(MStatus* ReturnStatus = 0) const;
+    void levelFullySubdivideTo(int level, MStatus* ReturnStatus = 0);
+
+    unsigned int vertexCount(int level = 0, MStatus* ReturnStatus = 0) const;
+    MUint64 vertexIdFromBaseVertexIndex(int baseVertexIndex, MStatus* ReturnStatus = 0) const;
+    int vertexBaseIndexFromVertexId(MUint64 vertexId, MStatus* ReturnStatus = 0) const;
+    MStatus vertexEditsGetAllNonBase(MUint64Array& vertexIds, MVectorArray& edits,
+                                     MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexEditsSetAllNonBase(const MUint64Array& vertexIds, const MVectorArray& edits,
+                                     MSpace::Space space = MSpace::kObject);
+    MStatus vertexEditsClearAllNonBase();
+    MStatus vertexPositionGet(MUint64 vertId, MPoint& position, MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexEditGet(MUint64 vertId, MVector& edit, MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexPositionGetNoEdit(MUint64 vertId, MPoint& position, MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexPositionSet(MUint64 vertId, const MPoint& position, bool updateEdits,
+                              MSpace::Space space = MSpace::kObject);
+    MStatus vertexEditSet(MUint64 vertId, const MVector& edit, bool updateEdits,
+                          MSpace::Space space = MSpace::kObject);
+    MStatus vertexBaseMeshGet(MPointArray& positions, MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexBaseMeshSet(const MPointArray& positions, MSpace::Space space = MSpace::kObject);
+    MStatus vertexBaseMeshGetWithId(MPointArray& positions, MUint64Array& vertexIds,
+                                    MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexBaseMeshSetWithId(const MPointArray& positions, const MUint64Array& vertexIds,
+                                    MSpace::Space space = MSpace::kObject);
+    int vertexValence(MUint64 vertId, MStatus* ReturnStatus = 0) const;
+    MStatus vertexNormal(MUint64 vertId, MVector& normal) const;
+    MStatus vertexAdjacentVertices(MUint64 vertId, MUint64Array& vertList) const;
+    MStatus vertexIncidentEdges(MUint64 vertId, MUint64Array& edgeList) const;
+    MStatus vertexIncidentPolygons(MUint64 vertId, MUint64Array& polyList) const;
+    bool vertexIsBoundary(MUint64 vertId, MStatus* ReturnStatus = 0) const;
+    bool vertexIsValid(MUint64 vertId, MStatus* ReturnStatus = 0) const;
+    bool vertexIsCreased(MUint64 vertId, MStatus* ReturnStatus = 0) const;
+    bool vertexCreaseRelevant(MUint64 vertId, MStatus* ReturnStatus = 0) const;
+    MStatus vertexSetCrease(MUint64 vertId, bool creased) const;
+    MStatus vertexChildren(MUint64 vertId, MUint64Array& children) const;
+
+    MStatus creasesGetAll(MUint64Array& vertexIds, MUint64Array& edgeIds) const;
+    MStatus creasesSetAll(const MUint64Array& vertexIds, const MUint64Array& edgeIds);
+    MStatus creasesClearAll() const;
+    MStatus updateAllEditsAndCreases();
+
+    unsigned int edgeCount(int level = 0, MStatus* ReturnStatus = 0) const;
+    MUint64 edgeBetween(MUint64 vertex1, MUint64 vertex2, MStatus* ReturnStatus = 0) const;
+    MStatus edgeVertices(MUint64 edge, MUint64& v1, MUint64& v2) const;
+    MStatus edgeAdjacentPolygon(MUint64 edge, MUint64Array& polys) const;
+    bool edgeIsBoundary(MUint64 edge, MStatus* ReturnStatus = 0) const;
+    bool edgeIsValid(MUint64 edgeId, MStatus* ReturnStatus = 0) const;
+    bool edgeIsCreased(MUint64 edgeId, MStatus* ReturnStatus = 0) const;
+    bool edgeCreaseRelevant(MUint64 edgeId, MStatus* ReturnStatus = 0) const;
+    MStatus edgeSetCrease(MUint64 edgeId, bool creased) const;
+    MStatus edgeChildren(MUint64 edgeId, MUint64Array& children) const;
+
+    unsigned int polygonCount(int level = 0, MStatus* ReturnStatus = 0) const;
+    int polygonCountMaxWithGivenBaseMesh(int level = 1, MStatus* ReturnStatus = 0) const;
+    unsigned int polygonVertexCount(MUint64 polyId, MStatus* ReturnStatus = 0) const;
+    MStatus polygonVertices(MUint64 polyId, MUint64Array& vertIds) const;
+    unsigned int polygonEdgeCount(MUint64 polyId, MStatus* ReturnStatus = 0) const;
+    MStatus polygonEdges(MUint64 polyId, MUint64Array& edgeIds) const;
+    bool polygonIsValid(MUint64 polyId, MStatus* ReturnStatus = 0) const;
+    bool polygonHasChildren(MUint64 polyId, MStatus* ReturnStatus = 0) const;
+    MStatus polygonChildren(MUint64 polyId, MUint64Array& children) const;
+    MStatus polygonSubdivide(MUint64 polyId);
+    MStatus polygonSetUseUVs(MUint64 polyId, bool useThem);
+    bool polygonHasVertexUVs(MUint64 polyId, MStatus* ReturnStatus = 0);
+    MStatus polygonGetVertexUVs(MUint64 polyId, MDoubleArray& uValues, MDoubleArray& vValues) const;
+    MStatus polygonSetVertexUVs(MUint64 polyId, const MDoubleArray& uValues, const MDoubleArray& vValues);
+    MStatus polygonGetCenterUV(MUint64 polyId, double& u, double& v) const;
+
+    MStatus evaluatePosition(MUint64 polyId, double u, double v, bool uvNormalized, MPoint& position) const;
+    MStatus evaluateNormal(MUint64 polyId, double u, double v, bool uvNormalized, MVector& nrml) const;
+    MStatus evaluatePositionAndNormal(MUint64 polyId, double u, double v, bool uvNormalized, MPoint& pos,
+                                      MVector& nrml) const;
+    bool getCubicSpline(MUint64 polyId, MPointArray vertices, MStatus* ReturnStatus = 0);
+    bool getCubicSpline(MUint64 polyId, MPoint vertices[16], MStatus* ReturnStatus = 0);
+    MStatus getConnectedShaders(unsigned int instanceNumber, MObjectArray& shaders, MUint64Array& faces,
+                                MIntArray& indices) const;
+    MObject tesselate(bool uniform, int depth, int sample, MObject parentOrOwner = MObject::kNullObj,
+                      MStatus* ReturnStatus = 0);
+    MObject tessellateViaNurbs(MObject parentOrOwner = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    MStatus convertToNurbs(MObjectArray& newNurbsSurfaces);
+    MStatus updateSubdSurface();
+    MStatus vertexBaseMeshAddWithIndex(double x, double y, double z, int index);
+
+    MObject convertToPolygon(MObject parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    MBoundingBox boundingBox(MStatus* status = 0) const;
+
+private:
+    int64_t azNode(MStatus* status) const;
+};
