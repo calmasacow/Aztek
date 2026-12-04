@@ -1,0 +1,84 @@
+// dynExpressions: the particle expression helpers used by the Expression Editor. The editor falls back to option variables
+// when the host has no particle expression command.
+
+global proc EEapplyParticleExpression(string $expression)
+{
+    optionVar -stringValue eeParticleExpression $expression;
+    EErestoreParticleExpression();
+}
+
+global proc EEdisplayParticleExpression(string $objAttrName, string $expression)
+{
+    optionVar -stringValue eeParticleDisplayAttr $objAttrName;
+    optionVar -stringValue eeParticleExpression $expression;
+}
+
+global proc EEdynExpressionCmd(int $expressionType, string $expression, string $particleObj)
+{
+    optionVar -intValue eeParticleExpressionType $expressionType;
+    optionVar -stringValue eeParticleExpression $expression;
+    optionVar -stringValue eeParticleObject $particleObj;
+    if ($particleObj != "" && `objExists $particleObj`) {
+        if ($expressionType == 0)
+            catchQuiet(`dynExpression -string $expression -creation $particleObj`);
+        else if ($expressionType == 1)
+            catchQuiet(`dynExpression -string $expression -runtimeBefore $particleObj`);
+        else
+            catchQuiet(`dynExpression -string $expression -runtimeAfter $particleObj`);
+    }
+}
+
+global proc string EEgetParticleExpression(string $nodeName, string $attrName)
+{
+    string $expression = "";
+    if ($nodeName != "" && `objExists $nodeName`)
+        catchQuiet($expression = `dynExpression -query -string $nodeName`);
+    if ($expression == "")
+        catchQuiet($expression = `optionVar -query eeParticleExpression`);
+    return $expression;
+}
+
+global proc int EEisDynExpression(string $objAttrName)
+{
+    return (`exists dynExpression` && $objAttrName != "");
+}
+
+global proc int EEisParticle(string $nodeName)
+{
+    if ($nodeName == "" || !`objExists $nodeName`)
+        return 0;
+    string $shape = "";
+    catchQuiet($shape = `listRelatives -shapes $nodeName`);
+    string $particles[] = `ls -type particle`;
+    string $nParticles[] = `ls -type nParticle`;
+    if (stringArrayContains($nodeName, $particles) || stringArrayContains($nodeName, $nParticles))
+        return 1;
+    if ($shape != "" && (stringArrayContains($shape, $particles) || stringArrayContains($shape, $nParticles)))
+        return 1;
+    return 0;
+}
+
+global proc int EEisValidDynAttr(string $attribute)
+{
+    return ($attribute != "");
+}
+
+global proc EEonlyLaunchParticleEditor(string $nodeName, string $attrName)
+{
+    optionVar -stringValue eeParticleEditorNode $nodeName;
+    optionVar -stringValue eeParticleEditorAttr $attrName;
+    if (`exists expressionEditor`)
+        catchQuiet(`expressionEditor`);
+}
+
+global proc EEparticleListChanged(string $nodeName)
+{
+    optionVar -stringValue eeParticleListNode $nodeName;
+}
+
+global proc EErestoreParticleExpression()
+{
+    string $expression = "";
+    catchQuiet($expression = `optionVar -query eeParticleExpression`);
+    optionVar -stringValue eeParticleRestored $expression;
+}

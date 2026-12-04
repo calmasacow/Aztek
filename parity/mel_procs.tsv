@@ -6495,7 +6495,7 @@ EEaddNodeToList		string $nodeName	expressionEditor.mel	done	scripts/others/expre
 EEanimatedCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEapplyCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEapplyExpression	string	string $expression	expressions.mel	missing	
-EEapplyParticleExpression		string $expression	dynExpressions.mel	missing	
+EEapplyParticleExpression		string $expression	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEapplyScript	string	string $script	scriptNodes.mel	missing	
 EEarrayFuncCB		int $index	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEattrFilterCB		string $whichFilter	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
@@ -6522,10 +6522,10 @@ EEdeleteStringElement	string[]	string $array[], int $i	expressionEdTextEditor.me
 EEdisplayAttrExpr		string $objAttrName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EEdisplayExpression		string $exprName	expressions.mel	missing	
 EEdisplayNoExpression		string $objAttrName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
-EEdisplayParticleExpression		string $objAttrName, string $expression	dynExpressions.mel	missing	
+EEdisplayParticleExpression		string $objAttrName, string $expression	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEdisplayScript		string $scriptNode	scriptNodes.mel	missing	
 EEdoLaunch		string $exprFile, string $expression	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
-EEdynExpressionCmd	string	int $expressionType, string $expression, string $particleObj	dynExpressions.mel	missing	
+EEdynExpressionCmd	string	int $expressionType, string $expression, string $particleObj	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEeditorCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEexecuteOnCB		string $enum	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEexpressionCmd	string	int $isCreate, string $theText, int $anValue, int $unitConvPref, string $defaultObj, string $newName	expressions.mel	missing	
@@ -6542,14 +6542,14 @@ EEgetExpressionList	string[]		expressionEditor.mel	done	scripts/others/expressio
 EEgetFileExpression		string $fileName	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
 EEgetFullScriptName	string	string $scriptNode	scriptNodes.mel	missing	
 EEgetInternalFileName	string	string $fileName	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
-EEgetParticleExpression	string	string $nodeName, string $attrName	dynExpressions.mel	missing	
+EEgetParticleExpression	string	string $nodeName, string $attrName	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEgetScriptList	string[]		scriptNodes.mel	missing	
 EEinitializeFunctionTables			expressionEditor.mel	done	scripts/others/expressionEditor.mel
-EEisDynExpression	int	string $objAttrName	dynExpressions.mel	missing	
+EEisDynExpression	int	string $objAttrName	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEisExpression	int	string $nodeName	expressions.mel	missing	
-EEisParticle	int	string $nodeName	dynExpressions.mel	missing	
+EEisParticle	int	string $nodeName	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEisScriptNode	int	string $nodeName	scriptNodes.mel	missing	
-EEisValidDynAttr	int	string $attribute	dynExpressions.mel	missing	
+EEisValidDynAttr	int	string $attribute	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEisValidNodeName	int	string $nodeName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EElaunchEditor		string $fileName, string $expression, string $expressionName	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
 EElaunchParticleEditor		string $expression, string $particleName	expressionEdTextEditor.mel	done	scripts/others/expressionEdTextEditor.mel
@@ -6569,11 +6569,11 @@ EEnodeRemoved		string $nodeName	expressionEdCallbacks.mel	done	scripts/others/ex
 EEobjectListChanged		string $nodeName	expressions.mel	missing	
 EEobjFilterCB		string $whichFilter	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEonlyLaunchEditor		string $nodeName, string $attrName	expressions.mel	missing	
-EEonlyLaunchParticleEditor		string $nodeName, string $attrName	dynExpressions.mel	missing	
+EEonlyLaunchParticleEditor		string $nodeName, string $attrName	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEparticleExpressionCreated		string $which, string $nodeName	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEparticleExpressionDeleted		string $which, string $nodeName	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEparticleExpressionEdited		string $which, string $nodeName	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
-EEparticleListChanged		string $nodeName	dynExpressions.mel	missing	
+EEparticleListChanged		string $nodeName	dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EEpostConfirm		string $theMessage	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EErandFuncCB		int $index	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EErebuildAttrList		string $nodeName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
@@ -6587,7 +6587,7 @@ EEresetFilterToAll		string $nodeName	expressionEditor.mel	done	scripts/others/ex
 EEresetNodeControls		string $nodeName	expressionEditor.mel	done	scripts/others/expressionEditor.mel
 EErestoreCB			expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EErestoreExpression			expressions.mel	missing	
-EErestoreParticleExpression			dynExpressions.mel	missing	
+EErestoreParticleExpression			dynExpressions.mel	done	scripts/others/dynExpressions.mel; crates/aztek_host/tests/procs_dyn_expressions.rs
 EErestoreScript			scriptNodes.mel	missing	
 EErulesCB		string $whichRule	expressionEdCallbacks.mel	done	scripts/others/expressionEdCallbacks.mel; crates/aztek_host/tests/procs_expression_ed_callbacks.rs
 EEscriptListChanged		string $scriptNode	scriptNodes.mel	missing	
