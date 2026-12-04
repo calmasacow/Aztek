@@ -674,6 +674,17 @@ void MEventMessage::getEventNames(MStringArray& names) {
     for (const Json& v : r.items()) names.append(MString(v.str().c_str()));
 }
 
+// MCameraSetMessage
+
+MCallbackId MCameraSetMessage::addCameraLayerCallback(MMessage::MCameraLayerFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MCameraSetMessage::addCameraChangedCallback(MMessage::MCameraLayerCameraFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+
 // MCameraMessage
 
 MCallbackId MCameraMessage::addBeginManipulationCallback(const MObject&, MMessage::MNodeFunction func, void* clientData, MStatus* status) {
