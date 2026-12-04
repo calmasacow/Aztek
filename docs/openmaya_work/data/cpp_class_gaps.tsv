@@ -19,7 +19,7 @@ MBoundingBox	present	14	15	1	operator=		17	3
 MCacheConfigRuleRegistry	missing class	5	0	5	(whole class)		5	5
 MCacheFormatDescription	missing class	18	0	18	(whole class)		19	19
 MCallbackIdArray	missing class	20	0	20	(whole class)		26	26
-MCameraMessage	missing class	3	0	3	(whole class)		3	3
+MCameraMessage	present	3	3	0		3	0
 MCameraSetMessage	missing class	3	0	3	(whole class)		3	3
 MColor	present	16	15	5	operator(); operator*=; operator/=; operator+=; set		31	10
 MColorArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
@@ -34,7 +34,7 @@ MCurveAttribute	missing class	19	0	19	(whole class)		22	22
 MCustomEvaluatorClusterNode	missing class	7	0	7	(whole class)		7	7
 MDAGDrawOverrideInfo	missing class	0	0	0	(whole class)		0	0
 MDGContext	present	9	6	3	operator=; makeCurrent; current		11	5
-MDGContextGuard	missing class	2	0	2	(whole class)		2	2
+MDGContextGuard	present	2	2	0			2	0
 MDGMessage	present	9	21	0			9	0
 MDGModifier	present	36	28	9	renameAttribute; addExtensionAttribute; removeExtensionAttribute; removeExtensionAttributeIfUnset; linkExtensionAttributeToPlugin; unlinkExtensionAttributeFromPlugin; removeMultiInstance; setMetadata; deleteMetadata		42	13
 MDagMessage	present	21	32	0			32	0
@@ -143,7 +143,7 @@ MFnVolumeLight	missing class	19	0	19	(whole class)		24	24
 MGlobal	present	92	35	57	isCustomVersion; customVersionString; customVersionMajor; customVersionMinor; customVersionClient; customVersion; getFunctionSetList; getAssociatedSets; getRichSelection; getHiliteList; setHiliteList; setRichSelection; setDisplayCVs; selectCommand; unselectByName; unselect; selectFromScreen; selectionMethod; objectSelectionMask; setObjectSelectionMask; componentSelectionMask; setComponentSelectionMask; animSelectionMask; setAnimSelectionMask; miscSelectionMask; setMiscSelectionMask; isSelected; trackSelectionOrderEnabled; setTrackSelectionOrderEnabled; getPreselectionHiliteList; setPreselectionHiliteList; currentToolContext; executeTaskOnIdle; callPythonFunction; catchAndReportPythonException; formatPythonError; addToModel; addToModelAt; removeFromModel; deleteNode; setYAxisUp; setZAxisUp; isYAxisUp; isZAxisUp; upAxis; setDisableStow; disableStow; optionVarExists; resetToDefaultErrorLogPathName; setErrorLogPathName; errorLogPathName; startErrorLogging; errorLoggingIsOn; stopErrorLogging; closeErrorLog; doErrorLogEntry; getOptionVarValue		116	64
 MGraphNodeIterator	missing class	6	0	6	(whole class)		7	7
 MIffFile	missing class	15	0	15	(whole class)		16	16
-MIffTag	missing class	3	0	3	(whole class)		5	5
+MIffTag	present	3	3	0			5	0
 MImage	present	29	50	0			30	0
 MImageFileInfo	missing class	10	0	10	(whole class)		19	19
 MInt64Array	missing class	20	0	20	(whole class)		26	26
@@ -185,7 +185,7 @@ MOpenCLBuffer	missing class	8	0	8	(whole class)		12	12
 MOpenCLInfo	present	10	9	3	createOpenCLCommandQueue; appendMessage; supportsDoublePrecision		11	4
 MPaintMessage	missing class	2	0	2	(whole class)		2	2
 MParentingEdit	missing class	6	0	6	(whole class)		6	6
-MPlane	missing class	6	0	6	(whole class)		9	9
+MPlane	present	6	6	0		9	0
 MPlug	present	90	85	17	getSetAttrCmds; isProcedural; connectionByPhysicalIndex; destinationsWithConversions; isChannelBoxFlagSet; isCachingFlagSet; setCaching; isFromReferencedFile; isIgnoredWhenRendering; isDefaultValue; constructHandle; destructHandle; setMPxData; setMDataHandle; setNumElements; operator MObject; operator!	setAttribute(ref 1/kit 2); setLocked(ref 1/kit 2)	148	46
 MPlugArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; get; begin; end; cbegin; cend		26	21
 MPluginCallableInfo	missing class	0	0	0	(whole class)		0	0
