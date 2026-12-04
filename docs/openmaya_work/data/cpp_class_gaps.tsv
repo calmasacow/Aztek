@@ -48,7 +48,7 @@ MDoubleArray	missing class	20	0	20	(whole class)		29	29
 MEdit	present	10	10	0			10	0
 MEulerRotation	present	32	26	10	operator=; isZero; inverse; invertIt; boundIt; alternateSolution; setToAlternateSolution; setToClosestSolution; closestCut; setToClosestCut		53	22
 MEvaluationGraph	present	6	13	0			6	0
-MEvaluationManager	missing class	4	0	4	(whole class)		4	4
+MEvaluationManager	present	4	4	0			4	0
 MEvaluationNode	present	15	3	10	parentCount; parent; childCount; child; iterator; dirtyPlug; datablock; connect; skipEvaluation; skippingEvaluation	MEvaluationNode(ref 1/kit 0)	15	13
 MEvaluationNodeIterator	present	8	9	0		9	0
 MEventMessage	present	3	14	0			3	0
