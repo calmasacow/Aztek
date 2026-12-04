@@ -6264,6 +6264,25 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: UIComponentsExample (12 procedures): the example window component callbacks for the status line, shelf,
+  layer bar, time line, playback range, command line, help line, toolbox, channel box, attribute editor and option box.
+  Each callback keeps its state, adds a simple first-time label to its layout, and returns true; the display-menu pass
+  updates the matching check-box items. The host has no example window or visibility query, so the state lives in option
+  variables, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_ui_components_example.rs` and the batch script
+  `crates/aztek_host/tests/batch/ui_components_example.mel`. Unchecked against the reference.
+- 04/12/2026: artAttrSkinJointMenu (12 procedures): the skin paint influence menu. It finds the scene skin clusters,
+  reports and selects the cluster for an influence, sets the normalisation menu, and keeps the influence-list changes and
+  scene selection in option variables. The menu lists the clusters' influences and can be rebuilt. The host paint
+  context has no influence list, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/artattr_skin_joint_menu.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenDirectionToolMM (12 procedures): the direction brush marking menu. It toggles the frozen
+  effect, falloff colour, preselection, frozen display, align-to-surface, root-to-tip falloff and backface filter, stores
+  the brush, select and flood modes and the falloff type, and builds the menu with checked toggles and grouped choices.
+  The host has no direction brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md.
+  Tests are `crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_direction_tool_mm.mel`. Unchecked against the reference.
 - 04/12/2026: dopeSheetPanel (12 procedures): the Dope Sheet panel editors and menus. It creates and initialises the
   outliner and Dope Sheet editors, builds the view, keys and help menus, updates the tool buttons, sets hierarchy-below
   and the outliner width, and saves and removes the panel state. The host has no disposable panel template or option
