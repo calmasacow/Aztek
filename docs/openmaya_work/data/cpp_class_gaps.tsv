@@ -92,7 +92,7 @@ MFnFloatVectorArrayData	missing class	10	0	10	(whole class)		15	15
 MFnGenericAttribute	present	11	58	3	removeDataAccept; removeNumericDataAccept; removeAccept		17	5
 MFnGeometryData	present	32	16	27	getMatrix; matrixIsIdentity; matrixIsNotIdentity; hasObjectGroup; addObjectGroup; removeObjectGroup; changeObjectGroupId; objectGroupCount; objectGroup; objectGroupType; objectGroupComponent; setObjectGroupComponent; addObjectGroupComponent; removeObjectGroupComponent; objectGroupSubsetState; copyObjectGroups; componentTags; hasComponentTag; addComponentTag; removeComponentTag; renameComponentTag; componentTagContents; setComponentTagContents; componentTagType; componentTagCategory; componentTagExpressionSubsetState; resolveComponentTagExpression		34	27
 MFnIntArrayData	present	10	19	0			15	1
-MFnLambertShader	missing class	27	0	27	(whole class)		29	29
+MFnLambertShader	present	27	27	0			29	0
 MFnLatticeData	missing class	6	0	6	(whole class)		8	8
 MFnLayeredShader	missing class	17	0	17	(whole class)		19	19
 MFnLight	missing class	25	0	25	(whole class)		29	29
@@ -113,13 +113,13 @@ MFnNurbsSurface	present	86	87	57	copy; getDataObject; cv; cvsInU; cvsInV; setCVs
 MFnNurbsSurfaceData	present	5	5	0			7	0
 MFnPartition	missing class	8	0	8	(whole class)		10	10
 MFnPhongEShader	missing class	11	0	11	(whole class)		13	13
-MFnPhongShader	missing class	7	0	7	(whole class)		9	9
+MFnPhongShader	present	7	7	0			9	0
 MFnPlugin	present	70	35	42	registerControlCommand; deregisterControlCommand; registerModelEditorCommand; deregisterModelEditorCommand; registerContextCommand; deregisterContextCommand; registerEvaluator; deregisterEvaluator; registerTopologyEvaluator; deregisterTopologyEvaluator; registerDevice; deregisterDevice; registerFileTranslator; deregisterFileTranslator; registerURIFileResolver; deregisterURIFileResolver; registerCacheFormat; deregisterCacheFormat; registerDragAndDropBehavior; deregisterDragAndDropBehavior; registerImageFile; deregisterImageFile; registerRenderPassImpl; deregisterRenderPassImpl; registerAttributePatternFactory; deregisterAttributePatternFactory; registerAnimCurveInterpolator; deregisterAnimCurveInterpolator; registerDisplayFilter; deregisterDisplayFilter; registerRenderer; deregisterRenderer; addMenuItem; removeMenuItem; registerMaterialInfo; unregisterMaterialInfo; registerBakeEngine; unregisterBakeEngine; setCallableInfo; getCallableInfo; setRegisteringCallableScript; registeringCallableScript		78	47
 MFnPluginData	present	8	17	0			10	0
 MFnPointArrayData	present	10	18	1	operator[]		15	3
 MFnPointLight	missing class	5	0	5	(whole class)		10	10
 MFnReference	missing class	18	0	18	(whole class)		20	20
-MFnReflectShader	missing class	12	0	12	(whole class)		14	14
+MFnReflectShader	present	12	12	0			14	0
 MFnSet	missing class	19	0	19	(whole class)		29	29
 MFnSingleIndexedComponent	present	12	26	1	elementMax		14	1
 MFnSphereData	missing class	7	0	7	(whole class)		9	9

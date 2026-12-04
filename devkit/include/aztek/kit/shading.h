@@ -5,6 +5,76 @@
 #include "scene.h"
 #include "math.h"
 
+// The Lambert material's function set.
+class MFnLambertShader : public MFnDependencyNode {
+public:
+    MFnLambertShader();
+    MFnLambertShader(MObject& object, MStatus* ReturnStatus = 0);
+    MFnLambertShader(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnLambertShader();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    MObject create(bool UIvisible = true, MStatus* ReturnStatus = 0);
+    short refractedRayDepthLimit(MStatus* ReturnStatus = 0) const;
+    MStatus setRefractedRayDepthLimit(const short& new_limit);
+    float refractiveIndex(MStatus* ReturnStatus = 0) const;
+    MStatus setRefractiveIndex(const float& refractive_index);
+    bool rtRefractedColor(MStatus* ReturnStatus = 0) const;
+    MStatus setRtRefractedColor(const bool& rt_refracted_color);
+    float diffuseCoeff(MStatus* ReturnStatus = 0) const;
+    MStatus setDiffuseCoeff(const float& diffuse_coeff);
+    MColor color(MStatus* ReturnStatus = 0) const;
+    MStatus setColor(const MColor& col);
+    MColor transparency(MStatus* ReturnStatus = 0) const;
+    MStatus setTransparency(const MColor& transp);
+    MColor ambientColor(MStatus* ReturnStatus = 0) const;
+    MStatus setAmbientColor(const MColor& ambient_color);
+    MColor incandescence(MStatus* ReturnStatus = 0) const;
+    MStatus setIncandescence(const MColor& incand);
+    float translucenceCoeff(MStatus* ReturnStatus = 0) const;
+    MStatus setTranslucenceCoeff(const float& translucence_coeff);
+    float glowIntensity(MStatus* ReturnStatus = 0) const;
+    MStatus setGlowIntensity(const float& glow_intensity);
+    bool hideSource(MStatus* ReturnStatus = 0) const;
+    MStatus setHideSource(const bool& hide_source);
+};
+
+// The reflective material's function set, shared by Phong and Blinn.
+class MFnReflectShader : public MFnLambertShader {
+public:
+    MFnReflectShader();
+    MFnReflectShader(MObject& object, MStatus* ReturnStatus = 0);
+    MFnReflectShader(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnReflectShader();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    short reflectedRayDepthLimit(MStatus* ReturnStatus = 0) const;
+    MStatus setReflectedRayDepthLimit(const short& new_limit);
+    MColor specularColor(MStatus* ReturnStatus = 0) const;
+    MStatus setSpecularColor(const MColor& specular_color);
+    float reflectivity(MStatus* ReturnStatus = 0) const;
+    MStatus setReflectivity(const float& reflectivity);
+    MColor reflectedColor(MStatus* ReturnStatus = 0) const;
+    MStatus setReflectedColor(const MColor& reflected_color);
+};
+
+// The Phong material's function set.
+class MFnPhongShader : public MFnReflectShader {
+public:
+    MFnPhongShader();
+    MFnPhongShader(MObject& object, MStatus* ReturnStatus = 0);
+    MFnPhongShader(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnPhongShader();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    MObject create(bool UIvisible = true, MStatus* ReturnStatus = 0);
+    float cosPower(MStatus* ReturnStatus = 0) const;
+    MStatus setCosPower(const float& cos_power);
+};
+
 class MFnStandardSurfaceShader : public MFnDependencyNode {
 public:
     MFnStandardSurfaceShader();
