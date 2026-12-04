@@ -6264,12 +6264,10 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
-<<<<<<< HEAD
 - 04/12/2026: gameVertexUnityCreateUI (11 procedures): the Game Vertex Unity option variables, evaluator options UI,
   setup, callback and change handlers, delete hook and command-flag assembly. The controls are script UI and the values
   live in optionVars. Tests are `crates/aztek_host/tests/procs_game_vertex_unity.rs` and the batch script
   `crates/aztek_host/tests/batch/game_vertex_unity.mel`. Unchecked against the reference.
-=======
 - 04/12/2026: UIComponentsExample (12 procedures): the example window component callbacks for the status line, shelf,
   layer bar, time line, playback range, command line, help line, toolbox, channel box, attribute editor and option box.
   Each callback keeps its state, adds a simple first-time label to its layout, and returns true; the display-menu pass
@@ -6295,4 +6293,3 @@ scenes: the same picture but for line edges.
   listener, so the editors are made in the current layout and the state is kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_dope_sheet_panel.rs` and the batch script
   `crates/aztek_host/tests/batch/dope_sheet_panel.mel`. Unchecked against the reference.
->>>>>>> origin/main
