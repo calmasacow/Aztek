@@ -87,8 +87,8 @@ Other checks CI runs, worth running when you touch their area:
   did. Scene files in tests are
   small `.ma` text written by hand; rig files and textures from elsewhere stay out of the repository.
 - **The parity ledger**, when you add a command, flag, node type or attribute: run
-  `cargo run -p aztek_host --example parity -- --write` and commit what it changes. Update PARITY.md when the change
-  alters behaviour it describes, with the date.
+  `cargo run -p aztek_host --example parity -- --write` and commit the changed ledger rows. Cargo builds the parity
+  summary from those rows. Update PARITY.md when the change alters behaviour it describes, with the date.
 - **Plain writing.** Comments and docs are dry and plain, with no em dashes and dates as DD/MM/YYYY. Outside names
   that scripts and files depend on (`maya.cmds`, `mayaAscii`, the `.ma` header and the like), the reference
   application is called "the reference" everywhere: code, comments, docs, tests and the interface.
@@ -134,7 +134,8 @@ Parallel changes meet in a few places: command registration in `crates/aztek_sce
 ledger under `parity/`, and PARITY.md. Add entries one per line in the existing order so that two additions don't
 touch the same line. To resolve, merge `main` into your branch (no rebase or force-push once others have seen it), keep
 both sides' entries, and regenerate the ledger with `cargo run -p aztek_host --example parity -- --write` rather than
-merging its files by hand.
+merging its files by hand. If an older branch conflicts on `parity/summary.tsv`, accept its deletion. Cargo generates
+the summary from the merged ledger.
 
 ## After you send it
 
