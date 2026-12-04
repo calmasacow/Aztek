@@ -5,7 +5,7 @@ proc string[] moveJointsMode_clusters()
 {
     string $clusters[];
     for ($s in `ls -selection`) {
-        string $found[];
+        string $found[] = {};
         if (`objectType -isAType joint $s`)
             $found = `listConnections -source false -destination true -type skinCluster ($s + ".worldMatrix")`;
         else {
