@@ -353,3 +353,15 @@ public:
     static void getEventNames(MStringArray& names);
     static const char* className() { return "MEventMessage"; }
 };
+
+// A callback on a fixed interval. The kit has no periodic event to send yet, so a registered timer keeps a valid id
+// that can be removed but is not called. The sleep callback is kept for the obsolete pair of calls that sets it.
+class MTimerMessage : public MMessage {
+public:
+    typedef void (*sleepCallbackPtr)();
+
+    static MCallbackId addTimerCallback(float period, MMessage::MElapsedTimeFunction func, void* clientData = 0, MStatus* status = 0);
+    static MStatus setSleepCallback(sleepCallbackPtr sleepFunc);
+    static MTimerMessage::sleepCallbackPtr sleepCallback();
+    static const char* className() { return "MTimerMessage"; }
+};
