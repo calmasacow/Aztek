@@ -6071,3 +6071,9 @@ scenes: the same picture but for line edges.
   `crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs`. Not checked against the reference: the option boxes'
   controls, defaults and optionVar names, and what polyCopyUV does without -createNewMap when the target set is missing
   (nothing here).
+- 04/12/2026: doPlayblastArgList (the 21 settings of File > Playblast's option box, and the camera setups, onto
+  playblast; performPlayblast now always runs through it) and doPlayblast (the older one-by-one form) are done.
+  doDuplicateClipArgList is partial: it copies the clip named, with a source of its own, onto the schedule or into
+  the library only, but Aztek's clips have no time warps or input connections to copy and no clip selection, so the
+  clip must be named. Tests: `crates/aztek_host/tests/procs_04_12_playblast_clip_dup.rs`. Not checked against the
+  reference: doPlayblast's defaults for what it doesn't take, and what doDuplicateClipArgList returns.

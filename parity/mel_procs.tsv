@@ -5925,7 +5925,7 @@ doDeleteNclothCacheFrames		int $timeMode, float $startTime, float $endTime, stri
 doDeleteNClothHistory		string $version, string $args[]	doDeleteNClothHistory.mel	missing	
 doDetachSkin	int	int $version, string $args[]	doDetachSkin.mel	done	scripts/others/doDetachSkin.mel
 doDisconnectJoint			doDisconnectJoint.mel	done	scripts/others/doDisconnectJoint.mel; crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs
-doDuplicateClipArgList	string	string $version, string $args[]	doDuplicateClipArgList.mel	missing	
+doDuplicateClipArgList	string	string $version, string $args[]	doDuplicateClipArgList.mel	partial	scripts/others/doDuplicateClipArgList.mel; crates/aztek_host/tests/procs_04_12_playblast_clip_dup.rs; no time warps or input connections to duplicate, and no clip selection: the clip must be named
 doDynEmitCallback		string $parent, int $executeCmd, int $createNParticle	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel; crates/aztek_host/tests/procs_03_12_dyn_apply_callback.rs
 doEditCharacterArgList		string $version, string $args[]	doEditCharacterArgList.mel	missing	
 doEditDefaultTangent		int $outTangent, string $tanType	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
@@ -6037,8 +6037,8 @@ dopeSheetFromPanel	string	string $panel	customChannelSets.mel	done	scripts/other
 dopeSheetUpdateToolButtons		string $select, string $move, string $scale, string $insert, string $collection	dopeSheetPanel.mel	missing	
 doPinChannel		string $editor, string $selectionConnection, int $newState	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doPinHikEffectors		string $version, string $args[]	doPinHikEffectors.mel	missing	
-doPlayblast		string $saveIt, string $movie, int $isViewer, string $format, int $showOrnaments, float $scale, string $compression, int $displaySource, int $displayWidth, int $displayHeight	doPlayblast.mel	missing	
-doPlayblastArgList	string	int $version, string $cameraSetups[], string $cameraIds[], string $args[]	doPlayblastArgList.mel	missing	
+doPlayblast		string $saveIt, string $movie, int $isViewer, string $format, int $showOrnaments, float $scale, string $compression, int $displaySource, int $displayWidth, int $displayHeight	doPlayblast.mel	done	scripts/others/doPlayblast.mel; crates/aztek_host/tests/procs_04_12_playblast_clip_dup.rs
+doPlayblastArgList	string	int $version, string $cameraSetups[], string $cameraIds[], string $args[]	doPlayblastArgList.mel	done	scripts/others/doPlayblastArgList.mel; crates/aztek_host/tests/procs_04_12_playblast_clip_dup.rs
 doPlayblastCutViewArgList	string	int $version, string $args[]	doPlayblastCutViewArgList.mel	missing	
 doPlayblastSequenceArgList		int $version, string $args[]	doPlayblastSequenceArgList.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 doPlayblastShotArgList		string $version, string $args[], string $shots	doPlayblastShotArgList.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
