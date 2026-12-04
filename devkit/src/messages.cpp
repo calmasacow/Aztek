@@ -471,6 +471,12 @@ MCallbackId local(void* fn, MStatus* status) {
 static std::atomic<long long> nextOwnId(1LL << 40);
 MCallbackId MMessage::azNewId() { return (MCallbackId)nextOwnId++; }
 
+MCallbackId MObjectSetMessage::addSetMembersModifiedCallback(MObject&, MMessage::MNodeFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+const char* MObjectSetMessage::className() { return "MObjectSetMessage"; }
+
 MStatus MMessage::removeCallback(MCallbackId id) {
     Reg* r = 0;
     {

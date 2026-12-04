@@ -180,7 +180,7 @@ MNurbsIntersector	present	8	8	0		8	0
 MObject	present	9	11	0			10	0
 MObjectArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; get; begin; end; cbegin; cend		26	21
 MObjectHandle	present	11	9	2	operator=; objectHashCode		16	4
-MObjectSetMessage	missing class	2	0	2	(whole class)		2	2
+MObjectSetMessage	present	2	2	0			2	0
 MOpenCLBuffer	present	8	9	0		12	0
 MOpenCLInfo	present	10	9	3	createOpenCLCommandQueue; appendMessage; supportsDoublePrecision		11	4
 MPaintMessage	missing class	2	0	2	(whole class)		2	2
