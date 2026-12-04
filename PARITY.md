@@ -6318,3 +6318,9 @@ scenes: the same picture but for line edges.
   controls for every entry, so the chosen attribute names and dim state are kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_joint_template_utils.rs` and the batch script
   `crates/aztek_host/tests/batch/joint_template_utils.mel`. Unchecked against the reference.
+- 04/12/2026: manipMoveProperties (12 procedures): the move tool properties. It builds the orient, axis, snap and
+  transform-constraint menus, reads and sets the snap mode and toggles it, sets and toggles the transform constraint,
+  records the custom orient axes, updates the joint-orient preference control and builds the property sheet. The host Tool
+  Settings window is not scriptable for every control, so the state is kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_manip_move_properties.rs` and the batch script
+  `crates/aztek_host/tests/batch/manip_move_properties.mel`. Unchecked against the reference.

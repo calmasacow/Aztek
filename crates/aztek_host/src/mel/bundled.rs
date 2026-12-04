@@ -342,6 +342,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/mSkinCluster.mel", include_str!("../../../../scripts/others/mSkinCluster.mel")),
     ("others/makeCameraRenderable.mel", include_str!("../../../../scripts/others/makeCameraRenderable.mel")),
     ("others/manipMoveOrient.mel", include_str!("../../../../scripts/others/manipMoveOrient.mel")),
+    ("others/manipMoveProperties.mel", include_str!("../../../../scripts/others/manipMoveProperties.mel")),
     ("others/manipRotateOrient.mel", include_str!("../../../../scripts/others/manipRotateOrient.mel")),
     ("others/manipScaleOrient.mel", include_str!("../../../../scripts/others/manipScaleOrient.mel")),
     ("others/moveJointsMode.mel", include_str!("../../../../scripts/others/moveJointsMode.mel")),
