@@ -6264,3 +6264,9 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: hikCustomRigUI (12 procedures): the Humanoid IK custom-rig controls. It builds the schematic widget,
+  buttons and edit menu, sets the default UI configuration, stores the translation and rotation mapping modes, slider
+  visibility, assigned character mappings and configuration file, switches the custom rig, and wraps undo/redo. The host
+  has no custom-rig tool widget or retargeter mapping query, so the state is kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hik_custom_rig_ui.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_custom_rig_ui.mel`. Unchecked against the reference.

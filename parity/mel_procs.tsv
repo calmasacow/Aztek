@@ -3607,7 +3607,7 @@ buildConvertMM		string $parent	buildConvertMM.mel	missing
 buildCopyUVsToUVSetMenu		string $parentMenu, string $prefix, int $hasStaticItems, string $inputObj	buildCopyUVsToUVSetMenu.mel	missing	
 buildCreateSubMenu		string $classification, string $callback	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 buildCreatorMenu		string $parent	buildCreatorMenu.mel	missing	
-buildCustomRigSchematicWidget			hikCustomRigUI.mel	missing	
+buildCustomRigSchematicWidget			hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 buildCWConfigureMenu		string $menu, string $outLinerName, string $idString	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 buildDefaultHotBoxMenu		string $region, string $parent	HotboxMenus.mel	done	scripts/startup/HotboxMenus.mel; crates/aztek_host/tests/procs_hotbox_menus.rs
 buildDefaultMayaOpenFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
@@ -8002,8 +8002,8 @@ hikBindEffectors2PropState		string $pControlSet, string $pPropState	hikCharacter
 hikBuildCharacterControlsDockableWindow			hikCharacterControlsUI.mel	missing	
 hikBuildControlRigButtons			hikControlRigUI.mel	missing	
 hikBuildControlRigUI			hikControlRigUI.mel	missing	
-hikBuildCustomRigButtons			hikCustomRigUI.mel	missing	
-hikBuildCustomRigUI			hikCustomRigUI.mel	missing	
+hikBuildCustomRigButtons			hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
+hikBuildCustomRigUI			hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 hikBuildDefinitionButtons			hikDefinitionUI.mel	missing	
 hikBuildDefinitionUI			hikDefinitionUI.mel	missing	
 hikBuildEffectorFromCharacterState	string	string $pCharacterState, string $pControlSet, string $layerName	hikRigCreationUtils.mel	missing	
@@ -8067,12 +8067,12 @@ hikCustomRigElementNameFromId	string	string $character, int $id	hikCustomRigUtil
 hikCustomRigElementTypeFromId	string	int $id	hikCustomRigUtils.mel	missing	
 hikCustomRigRemoveRetargeter		string $retargeter	hikCustomRigOperations.mel	missing	
 hikCustomRigReplaceEffector		int $inx	hikCustomRigOperations.mel	missing	
-hikCustomRigSetDefaultUIConfig			hikCustomRigUI.mel	missing	
+hikCustomRigSetDefaultUIConfig			hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 hikCustomRigSetOffset		string $type	hikCustomRigOperations.mel	missing	
 hikCustomRigSetSourceToNone			hikCustomRigOperations.mel	missing	
 hikCustomRigSetSourceToRemote			hikCustomRigOperations.mel	missing	
-hikCustomRigUndoRedo			hikCustomRigUI.mel	missing	
-hikCustomRigUndoRedoImp		int $hasRig	hikCustomRigUI.mel	missing	
+hikCustomRigUndoRedo			hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
+hikCustomRigUndoRedoImp		int $hasRig	hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 hikDefinitionFileNewCallback			hikCallbackOperations.mel	missing	
 hikDefinitionInvertBone		int $nodeId, int $invertedState	hikDefinitionUtils.mel	missing	
 hikDefinitionPostSceneReadCallback			hikCallbackOperations.mel	missing	
@@ -8096,7 +8096,7 @@ hikDoLiveSendAndConnectCharacter		string $character	hikLiveConnectionOperations.
 hikEditDefinition			hikDefinitionOperations.mel	missing	
 HIKEffector2StateAddControl		string $nodeName	AEHIKEffector2StateTemplate.mel	missing	
 hikEnableCharacter		string $pCharacter, int $activateAndDirtyFlags	hikCharacterControlsUtils.mel	done	native command
-hikEnableCustomRigSliders		string $type, int $show	hikCustomRigUI.mel	missing	
+hikEnableCustomRigSliders		string $type, int $show	hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 hikEnableDisableFingerNumBones			hikSkeletonUI.mel	missing	
 hikEnableDisableLiveConnectionButton		int $enable, string $specificCharacter	hikLiveConnectionUI.mel	missing	
 hikEnableDisableToeNumBones			hikSkeletonUI.mel	missing	
@@ -8205,7 +8205,7 @@ hikNiceLabel	string	string $attrName	genericHIKLayout.mel	missing
 hikNoneString	string		hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikOnSwitchContextualTabs			hikCharacterControlsUI.mel	missing	
 hikOnSwitchControlRig			hikControlRigUI.mel	missing	
-hikOnSwitchCustomRig			hikCustomRigUI.mel	missing	
+hikOnSwitchCustomRig			hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 hikPackage		string $type	hikPackageUtils.mel	missing	
 hikPackageAll			hikPackageUtils.mel	missing	
 HIKPinning2StateAddControl		string $nodeName	AEHIKPinning2StateTemplate.mel	missing	
@@ -8245,7 +8245,7 @@ hikSetCharacterObject		string $mayaNode, string $hikCharacterNode, int $pNodeCou
 hikSetCurrentCharacter		string $character	hikGlobalUtils.mel	done	native command
 hikSetCurrentSource		string $source	hikGlobalUtils.mel	done	native command
 hikSetCurrentSourceFromCharacter		string $character	hikGlobalUtils.mel	done	native command
-hikSetCustomRigMapMode		string $type, int $val	hikCustomRigUI.mel	missing	
+hikSetCustomRigMapMode		string $type, int $val	hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 hikSetDirectCharacterInputNoRetarget		string $pCharacter, string $pNewCharacterSrc	hikInputSourceUtils.mel	missing	
 hikSetInactiveStanceInput		string $pCharacter	hikInputSourceUtils.mel	missing	
 hikSetKeyframeCB			hikControlRigUtils.mel	missing	
@@ -8311,15 +8311,15 @@ hikUpdateCurrentCharacterFromScene			hikCharacterControlsUI.mel	missing
 hikUpdateCurrentCharacterFromUI			hikCharacterControlsUI.mel	done	native command
 hikUpdateCurrentSkeleton			hikSkeletonUI.mel	missing	
 hikUpdateCurrentSourceFromUI			hikCharacterControlsUI.mel	done	native command
-hikUpdateCustomRigAssignedMappings		string $character	hikCustomRigUI.mel	missing	
+hikUpdateCustomRigAssignedMappings		string $character	hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 hikUpdateCustomRigConfig			hikCustomRigOperations.mel	missing	
-hikUpdateCustomRigConfigFromFile		string $configFilename	hikCustomRigUI.mel	missing	
+hikUpdateCustomRigConfigFromFile		string $configFilename	hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 hikUpdateCustomRigUI			hikCustomRigUI.mel	done	native command
 hikUpdateDefineMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateDefinitionButtonState			hikDefinitionUI.mel	missing	
 hikUpdateDefinitionUI			hikDefinitionUI.mel	done	native command
 hikUpdateEditControlRigMenu			hikControlRigUI.mel	missing	
-hikUpdateEditCustomRigMenu			hikCustomRigUI.mel	missing	
+hikUpdateEditCustomRigMenu			hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 hikUpdateEditDefinitionMenu			hikDefinitionUI.mel	missing	
 hikUpdateEditMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateLiveConnectionUI			hikLiveConnectionUI.mel	missing	
