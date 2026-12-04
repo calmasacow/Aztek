@@ -6435,3 +6435,9 @@ scenes: the same picture but for line edges.
   kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_dg_profiler.rs` and the batch script `crates/aztek_host/tests/batch/dg_profiler.mel`.
   Unchecked against the reference.
+- 04/12/2026: dynExpressions (10 procedures): the particle expression helpers. They apply, display and create particle
+  expressions by type, query an expression, recognise particles, dynamic attributes and expression commands, launch the
+  particle editor and remember the particle list and restored expression. The host editor is not tied to a particle
+  attribute, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_dyn_expressions.rs` and the batch script
+  `crates/aztek_host/tests/batch/dyn_expressions.mel`. Unchecked against the reference.
