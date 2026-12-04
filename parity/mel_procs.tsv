@@ -12668,7 +12668,7 @@ retargeterNodesInitStrings			retargeterNodesInitStrings.mel	missing
 RetargeterReadFromFile	int	string $retargeter, string $filename	retargeter.mel	missing	
 RetargeterRemoveInvalidMappings		string $name, string $bodies[]	retargeter.mel	missing	
 RetargeterSetMappingOffsets		string $retargeter, string $body, string $type, string $x, string $y, string $z	retargeter.mel	missing	
-RetargeterTypeEnumToString	string	int $i	retargeter.mel	missing	
+RetargeterTypeEnumToString	string	int $i	retargeter.mel	done	scripts/others/retargeter.mel
 RetargeterValidateMapping	int	string $name, string $body, string $type, string $dest	retargeter.mel	missing	
 RetargeterWriteToFile		string $retargeter, string $filename	retargeter.mel	missing	
 retargetingLimbLabel		string $limb	ChaSkeletonsMenu.mel	done	scripts/startup/ChaSkeletonsMenu.mel
