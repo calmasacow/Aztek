@@ -5935,6 +5935,14 @@ scenes: the same picture but for line edges.
   from a particle shape, reset and the visor entry point are here. 20 procedures are done. Three are partial for host
   reasons recorded in docs/SCRIPT_GAPS.md: the main menu and Visor are not scriptable, and the host has no sprite ramp
   attribute, so those entry points and the invert state are local. Unchecked against the reference.
+- 03/12/2026: imageWindowPanel (26 procedures): the Image Window. The window and its picture, image path and info
+  fields; the File, View, Camera, Resolution, Test Settings, Render and Help menus and the picture's popup; camera and
+  resolution menu items; the option variables, test resolution and auto region state; snapshots through a camera,
+  redoing the last image, region redraws and opening the image outside are here. Sixteen of the 23 missing procedures
+  are done. Seven are partial for the host reason recorded in docs/SCRIPT_GAPS.md: the host has no imageWindow editor
+  panel type, so a script image window and its layout stand in. The three already done rows (getCameraPanel,
+  getCurrentCamera, getTestResolution) are unchanged. Tests are `crates/aztek_host/tests/procs_image_window_panel.rs`
+  and the batch script `crates/aztek_host/tests/batch/image_window_panel.mel`. Unchecked against the reference.
 - 04/12/2026: dynSetOptionControls (23 procedures): filling the Dynamics option-box controls from their optionVars and
   putting the factory values back. The air, drag, gravity, newton, radial, turbulence, uniform, vortex and volume-axis
   fields; the emitter, nEmitter, collision, goal, rigid, soft, nSoft, constraint and spring forms; the particle

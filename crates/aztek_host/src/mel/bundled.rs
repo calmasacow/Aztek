@@ -243,6 +243,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/hyperGraphWindow.mel", include_str!("../../../../scripts/others/hyperGraphWindow.mel")),
     ("others/hyperShadePanel.mel", include_str!("../../../../scripts/others/hyperShadePanel.mel")),
     ("others/ikFK.mel", include_str!("../../../../scripts/others/ikFK.mel")),
+    ("others/imageWindowPanel.mel", include_str!("../../../../scripts/others/imageWindowPanel.mel")),
     ("others/importAnimSharedOptions.mel", include_str!("../../../../scripts/others/importAnimSharedOptions.mel")),
     ("others/importImagePlane.mel", include_str!("../../../../scripts/others/importImagePlane.mel")),
     ("others/importMovieImagePlane.mel", include_str!("../../../../scripts/others/importMovieImagePlane.mel")),
