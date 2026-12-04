@@ -493,3 +493,18 @@ bool MProfiler::isEnabled() { return state().enabled; }
 void MProfiler::setEnabled(bool val) { state().enabled = val; }
 
 const char* MProfiler::className() { return "MProfiler"; }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Scopes.
+
+MProfilingScope::MProfilingScope(int categoryId, MProfiler::ProfilingColor colorIndex, const char* eventName,
+                                 const char* description, const MObject&, MStatus* ReturnStatus)
+    : eventId_(MProfiler::eventBegin(categoryId, colorIndex, eventName, description)) {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+}
+
+MProfilingScope::~MProfilingScope() {
+    if (eventId_ >= 0) MProfiler::eventEnd(eventId_);
+}
+
+const char* MProfilingScope::className() { return "MProfilingScope"; }

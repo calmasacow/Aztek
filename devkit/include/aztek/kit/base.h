@@ -814,6 +814,22 @@ public:
     static const char* className();
 };
 
+// A block of code measured as one profiler event. Building the scope starts the event and destroying it ends the
+// event, so the measurement follows the block even when it leaves through an early return.
+class MProfilingScope {
+public:
+    MProfilingScope(int categoryId, MProfiler::ProfilingColor colorIndex, const char* eventName,
+                    const char* description = 0, const MObject& associatedNode = MObject::kNullObj,
+                    MStatus* ReturnStatus = 0);
+    ~MProfilingScope();
+    static const char* className();
+
+private:
+    MProfilingScope(const MProfilingScope&);
+    MProfilingScope& operator=(const MProfilingScope&);
+    int eventId_;
+};
+
 class MSpace {
 public:
     enum Space { kInvalid = 0, kTransform, kPreTransform, kPostTransform, kWorld, kObject = kPreTransform, kLast };
