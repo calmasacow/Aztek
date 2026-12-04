@@ -5,14 +5,16 @@ source oneClickUtilities;
 polyCube -n ocBatchRoot;
 group -n ocBatchGroup;
 parent ocBatchRoot ocBatchGroup;
-if (`size(`getEntireSceneNoCameras())` < 2)
+string $scene[] = `getEntireSceneNoCameras`;
+if (`size($scene)` < 2)
     error "The scene list is too short.";
 string $kept[] = `validatePreviousSendList({"ocBatchRoot", "missingNode"})`;
 if (`size($kept)` != 1 || $kept[0] != "ocBatchRoot")
     error "The previous send list was not validated.";
 select -clear;
 oneClickSelectRoot("ocBatchGroup");
-if (`size(`ls -selection *)` == 0)
+string $selected[] = `ls -selection`;
+if (`size($selected)` == 0)
     error "Selecting the root did not select anything.";
 string $file = `getOneClickSendFilename("oneClickBatch")`;
 if (!`gmatch $file "*oneClickBatch*"`)
