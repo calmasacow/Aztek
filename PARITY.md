@@ -5960,6 +5960,12 @@ scenes: the same picture but for line edges.
   here. 22 procedures are done. One is partial for the host reason recorded in docs/SCRIPT_GAPS.md: the host has no
   progress bar, so the reporting flag and summary list stand in. The 17 previously done procedures are unchanged.
   Unchecked against the reference.
+- 04/12/2026: performPrecompExport (22 procedures): the Precomp Export dialog. The layer/pass/camera tree, its buttons
+  and checked states, the tree callbacks and initialisation, the identifier/label/rename helpers, the file browse and
+  callback, the dialog, editor update, script jobs and the export are here. 19 procedures are done. Three are partial
+  for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no precomp format, render-pass registry or render-layer
+  change event, so the export writes a text manifest and the job watches the current renderer. Unchecked against the
+  reference.
 - 04/12/2026: dynSetOptionVars (22 procedures): reading the Dynamics option-box controls back into the optionVars
   performDynamics uses, and the factory values. The field, emitter, collision, goal, rigid (active and passive), soft,
   nSoft, constraint, spring, particle instancer and render-cache forms and the dispatcher are here. 20 procedures are
