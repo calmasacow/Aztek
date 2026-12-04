@@ -4267,10 +4267,10 @@ cleanDuplicateAdjustments			fixRenderLayerOutAdjustmentErrors.mel	missing
 cleanPerFace			cleanPerFace.mel	missing	
 cleanUp_AddUserCleanUp		string $name, string $label, int $default, string $cmd	cleanUp_AddUserCleanUp.mel	missing	
 cleanUp_CheckInterrupt	int		cleanUp_CheckInterrupt.mel	missing	
-cleanUp_EnableProgressReporting		int $enable	cleanUpScene.mel	missing	
+cleanUp_EnableProgressReporting		int $enable	cleanUpScene.mel	partial	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs; docs/SCRIPT_GAPS.md: the host has no progress bar; the reporting flag and the summary list are kept instead
 cleanUp_EndProgress			cleanUp_EndProgress.mel	missing	
-cleanUp_GetSummary		string $summary[], string $steps[]	cleanUpScene.mel	missing	
-cleanUp_Initialize			cleanUpScene.mel	missing	
+cleanUp_GetSummary		string $summary[], string $steps[]	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+cleanUp_Initialize			cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
 cleanUp_RegisterUserCleanUps			cleanUp_RegisterUserCleanUps.mel	missing	
 cleanUp_SetProgress	int	int $cur	cleanUp_SetProgress.mel	missing	
 cleanUp_ShouldReportProgress	int		cleanUp_ShouldReportProgress.mel	missing	
@@ -4281,10 +4281,10 @@ cleanupEmitterPaint		string $context	emitterPaint.mel	missing
 cleanupGeometryPaint		string $context	geometryPaint.mel	missing	
 cleanupHairPaint		string $context	hairCurvePaint.mel	missing	
 cleanupModelPanelBar		string $modelEditor	updateModelPanelBar.mel	missing	
-cleanUpOptions			cleanUpScene.mel	missing	
+cleanUpOptions			cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
 cleanUpScene		int $option	cleanUpScene.mel	done	native command
-cleanUpSceneCallback		string $parent, int $doIt	cleanUpScene.mel	missing	
-cleanUpSceneSetup		string $parent, int $forceFactorySettings	cleanUpScene.mel	missing	
+cleanUpSceneCallback		string $parent, int $doIt	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+cleanUpSceneSetup		string $parent, int $forceFactorySettings	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
 cleanUpSpuriousLightLinks			cleanUpSpuriousLightLinks.mel	missing	
 clearAndRemoveTrack		int $trackToRemove, string $sch	clearAndRemoveTrack.mel	missing	
 clearBrushMultiAttributes		string $brush	brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -4964,7 +4964,7 @@ createCharacterQuickSelect			ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.me
 createCharacterSetup		string $parent, int $forceFactorySettings	performCreateCharacter.mel	done	scripts/others/performCreateCharacter.mel
 createCharacterSummary		string $clipList[]	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 createCheckUVResultWindow			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
-createCleanUpSceneTabUI		string $tabLayout	cleanUpScene.mel	missing	
+createCleanUpSceneTabUI		string $tabLayout	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
 createClipCallback		string $parent, int $doIt	performCreateClip.mel	missing	
 createClipEditorPanel		string $whichPanel	clipEditorPanel.mel	missing	
 createClipEffectsOptions	int	string $clipEffect	performDynamicsClipEffects.mel	done	scripts/others/performDynamicsClipEffects.mel; crates/aztek_host/tests/procs_dynamics_clip_effects.rs
@@ -12819,9 +12819,9 @@ scenePreCreateUIProc	string		assemblyDefinitionUtil.mel	n/a	out of scope (decide
 sceneTimeWarp	string	string $action	sceneTimeWarp.mel	missing	
 scInfluenceNew		string $emptyAttributeName	AEtransformSkinCluster.mel	missing	
 scInfluenceReplace		string $emptyAttributeName	AEtransformSkinCluster.mel	missing	
-scOpt_performOneCleanup		string $which[]	cleanUpScene.mel	missing	
-scOpt_saveAndClearOptionVars		int $clear	cleanUpScene.mel	missing	
-scOpt_setOptionVars		string $which[]	cleanUpScene.mel	missing	
+scOpt_performOneCleanup		string $which[]	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+scOpt_saveAndClearOptionVars		int $clear	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+scOpt_setOptionVars		string $which[]	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
 scriptCtxCommonProperties			scriptCtxCommonProperties.mel	done	scripts/others/scriptCtxCommonProperties.mel
 scriptCtxCommonValues		string $toolName	scriptCtxCommonValues.mel	done	scripts/others/scriptCtxCommonValues.mel
 scriptedPanelRunTimeCmd		string $rootCmd, string $currentPanel	stereoCameraCustomPanelSetup.mel	missing	
@@ -15506,19 +15506,19 @@ useDirectionControls		string $nodeName	AEcurveIntersectTemplate.mel	missing
 usedTag	int	string $proxyManager, string $tag	proxyUtils.mel	done	scripts/others/proxyUtils.mel
 useParticleDiskCacheCallback		string $nodeName	AEdynGlobalsTemplate.mel	missing	
 useProfileNormalControls		string $nodeName	AEextrudeTemplate.mel	missing	
-userCleanUp_CleanUpSceneCallback		string $parent, string $doIt	cleanUpScene.mel	missing	
-userCleanUp_CleanUpSceneSetup		string $parent, string $forceFactorySettings	cleanUpScene.mel	missing	
-userCleanUp_CreateUI			cleanUpScene.mel	missing	
-userCleanUp_GetCommand	string	int $cleanUpNum	cleanUpScene.mel	missing	
-userCleanUp_GetControlName	string	int $cleanUpNum	cleanUpScene.mel	missing	
-userCleanUp_GetDefaultValue	int	int $cleanUpNum	cleanUpScene.mel	missing	
-userCleanUp_GetLabel	string	int $cleanUpNum	cleanUpScene.mel	missing	
-userCleanUp_GetNumCleanUps	int		cleanUpScene.mel	missing	
-userCleanUp_GetOptionVarName	string	int $cleanUpNum	cleanUpScene.mel	missing	
-userCleanUp_GetOptionVars	string[]		cleanUpScene.mel	missing	
-userCleanUp_ListCleanUps			cleanUpScene.mel	missing	
-userCleanUp_PerformCleanUpScene	int		cleanUpScene.mel	missing	
-userCleanUp_SetOptionVars		int $forceFactorySettings	cleanUpScene.mel	missing	
+userCleanUp_CleanUpSceneCallback		string $parent, string $doIt	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_CleanUpSceneSetup		string $parent, string $forceFactorySettings	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_CreateUI			cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_GetCommand	string	int $cleanUpNum	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_GetControlName	string	int $cleanUpNum	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_GetDefaultValue	int	int $cleanUpNum	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_GetLabel	string	int $cleanUpNum	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_GetNumCleanUps	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_GetOptionVarName	string	int $cleanUpNum	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_GetOptionVars	string[]		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_ListCleanUps			cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_PerformCleanUpScene	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
+userCleanUp_SetOptionVars		int $forceFactorySettings	cleanUpScene.mel	done	scripts/others/cleanUpScene.mel; crates/aztek_host/tests/procs_clean_up_scene.rs
 useRenderRegion	int		useRenderRegion.mel	done	scripts/others/useRenderRegion.mel
 useSameBrush	string		useSameBrush.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 useSelectedStamp		string $path	visorPanel.mel	done	scripts/others/visorPanel.mel; crates/aztek_host/tests/procs_visor_panel.rs
