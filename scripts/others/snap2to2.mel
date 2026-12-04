@@ -1,0 +1,164 @@
+// snap2to2: moves and turns the object of the first two items so they land on the last two: the first point on the
+// third, and the line through the first two along the line through the last two.
+
+// What follows is shared by the snapping procedures: points and the matrix that carries one set onto another.
+
+proc float[] snapAlign_point(string $item)
+{
+    if (`gmatch $item "*.*"`)
+        return `pointPosition -world $item`;
+    return `xform -query -worldSpace -rotatePivot $item`;
+}
+
+// The transform an item moves: its own, its shape's parent, or the top of its hierarchy when $moveParent is on.
+proc string snapAlign_object(string $item, int $moveParent)
+{
+    string $node = $item;
+    if (`gmatch $item "*.*"`) {
+        string $parts[];
+        tokenize $item "." $parts;
+        $node = $parts[0];
+    }
+    string $long[] = `ls -long $node`;
+    if (!size($long))
+        error ("Nothing named " + $node + ".");
+    $node = $long[0];
+    if (!`objectType -isAType "transform" $node`) {
+        string $up[] = `listRelatives -parent -fullPath $node`;
+        $node = $up[0];
+    }
+    if ($moveParent) {
+        string $up[] = `listRelatives -parent -fullPath $node`;
+        while (size($up)) {
+            $node = $up[0];
+            $up = `listRelatives -parent -fullPath $node`;
+        }
+    }
+    return $node;
+}
+
+proc float[] snapAlign_sub(float $a[], float $b[])
+{
+    return { $a[0] - $b[0], $a[1] - $b[1], $a[2] - $b[2] };
+}
+
+proc float[] snapAlign_cross(float $a[], float $b[])
+{
+    return { $a[1] * $b[2] - $a[2] * $b[1], $a[2] * $b[0] - $a[0] * $b[2], $a[0] * $b[1] - $a[1] * $b[0] };
+}
+
+proc float snapAlign_length(float $a[])
+{
+    return sqrt($a[0] * $a[0] + $a[1] * $a[1] + $a[2] * $a[2]);
+}
+
+proc float[] snapAlign_unit(float $a[])
+{
+    float $l = snapAlign_length($a);
+    if ($l < 1e-12)
+        return { 0.0, 0.0, 0.0 };
+    return { $a[0] / $l, $a[1] / $l, $a[2] / $l };
+}
+
+// Rows x, y, z of an orthonormal frame with x along $x. With $plane on, $planeOrAxis is a second direction in the frame's
+// xy plane; off, it is the frame's y.
+proc float[] snapAlign_frame(float $x[], float $planeOrAxis[], int $plane)
+{
+    float $ux[] = snapAlign_unit($x);
+    float $uy[];
+    float $uz[];
+    if ($plane) {
+        $uz = snapAlign_unit(snapAlign_cross($x, $planeOrAxis));
+        $uy = snapAlign_cross($uz, $ux);
+    } else {
+        $uy = snapAlign_unit($planeOrAxis);
+        $uz = snapAlign_cross($ux, $uy);
+    }
+    return { $ux[0], $ux[1], $ux[2], $uy[0], $uy[1], $uy[2], $uz[0], $uz[1], $uz[2] };
+}
+
+proc float[] snapAlign_mult(float $a[], float $b[])
+{
+    float $m[16];
+    for ($i = 0; $i < 4; $i++)
+        for ($j = 0; $j < 4; $j++) {
+            float $s = 0;
+            for ($k = 0; $k < 4; $k++)
+                $s += $a[$i * 4 + $k] * $b[$k * 4 + $j];
+            $m[$i * 4 + $j] = $s;
+        }
+    return $m;
+}
+
+// Moves the object of $items[0] so that its $count points (the first $count items) land on the next $count: one point
+// moves it, two also turn it so the lines match, three so the planes match.
+proc snapAlign_apply(string $items[], int $count, int $moveParent)
+{
+    float $s[];
+    float $t[];
+    for ($i = 0; $i < $count; $i++) {
+        float $p[] = snapAlign_point($items[$i]);
+        float $q[] = snapAlign_point($items[$count + $i]);
+        for ($k = 0; $k < 3; $k++) {
+            $s[$i * 3 + $k] = $p[$k];
+            $t[$i * 3 + $k] = $q[$k];
+        }
+    }
+    float $s0[] = { $s[0], $s[1], $s[2] };
+    float $t0[] = { $t[0], $t[1], $t[2] };
+    float $r[] = { 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 };
+    if ($count > 1) {
+        float $s1[] = { $s[3], $s[4], $s[5] };
+        float $t1[] = { $t[3], $t[4], $t[5] };
+        float $ds[] = snapAlign_sub($s1, $s0);
+        float $dt[] = snapAlign_sub($t1, $t0);
+        if (snapAlign_length($ds) < 1e-9 || snapAlign_length($dt) < 1e-9)
+            error "The points of each pair must be apart.";
+        float $fs[];
+        float $ft[];
+        if ($count == 2) {
+            float $axis[] = snapAlign_cross(snapAlign_unit($ds), snapAlign_unit($dt));
+            if (snapAlign_length($axis) < 1e-9) {
+                // Already parallel, or opposite: any axis across the line will do.
+                $axis = snapAlign_cross($ds, { 1.0, 0.0, 0.0 });
+                if (snapAlign_length($axis) < 1e-9 * snapAlign_length($ds))
+                    $axis = snapAlign_cross($ds, { 0.0, 1.0, 0.0 });
+            }
+            $fs = snapAlign_frame($ds, $axis, 0);
+            $ft = snapAlign_frame($dt, $axis, 0);
+        } else {
+            float $s2[] = { $s[6], $s[7], $s[8] };
+            float $t2[] = { $t[6], $t[7], $t[8] };
+            float $es[] = snapAlign_sub($s2, $s0);
+            float $et[] = snapAlign_sub($t2, $t0);
+            if (snapAlign_length(snapAlign_cross($ds, $es)) < 1e-9 || snapAlign_length(snapAlign_cross($dt, $et)) < 1e-9)
+                error "Each set of three points must not lie on one line.";
+            $fs = snapAlign_frame($ds, $es, 1);
+            $ft = snapAlign_frame($dt, $et, 1);
+        }
+        // R = Fs transposed times Ft: the source frame's rows onto the target's.
+        for ($i = 0; $i < 3; $i++)
+            for ($j = 0; $j < 3; $j++)
+                $r[$i * 3 + $j] = $fs[$i] * $ft[$j] + $fs[3 + $i] * $ft[3 + $j] + $fs[6 + $i] * $ft[6 + $j];
+    }
+    // Points are rows: p * A = (p - s0) * R + t0.
+    float $a[16];
+    for ($i = 0; $i < 3; $i++)
+        for ($j = 0; $j < 3; $j++)
+            $a[$i * 4 + $j] = $r[$i * 3 + $j];
+    for ($j = 0; $j < 3; $j++)
+        $a[12 + $j] = $t0[$j] - ($s0[0] * $r[$j] + $s0[1] * $r[3 + $j] + $s0[2] * $r[6 + $j]);
+    $a[15] = 1.0;
+    string $node = snapAlign_object($items[0], $moveParent);
+    float $w[] = `xform -query -worldSpace -matrix $node`;
+    float $m[] = snapAlign_mult($w, $a);
+    xform -worldSpace -matrix $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12]
+        $m[13] $m[14] $m[15] $node;
+}
+
+global proc snap2to2(string $objectList[])
+{
+    if (size($objectList) != 4)
+        error "Give two points on the object to move, then the two points to snap them to.";
+    snapAlign_apply($objectList, 2, 0);
+}

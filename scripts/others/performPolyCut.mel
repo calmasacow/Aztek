@@ -1,0 +1,149 @@
+// performPolyCut: Mesh Tools > Cut Faces and its option box. polyCut cuts the selected faces (or whole meshes) with a
+// plane through the middle of what is selected: one the user turns (interactive, facing Z until moved) or one of the
+// YZ, ZX and XY planes. The side the plane faces can be deleted, or pulled off by an offset. The settings are kept in
+// optionVars.
+
+proc performPolyCut_options(int $force)
+{
+    optionVar -init $force -category "Polygons.Cut Faces"
+        -iv polyCutDirection 1
+        -iv polyCutDeleteFaces 0
+        -iv polyCutExtractFaces 0
+        -fv polyCutExtractOffsetX 0.5
+        -fv polyCutExtractOffsetY 0.5
+        -fv polyCutExtractOffsetZ 0.5;
+}
+
+// The plane's rotation for a cut direction: 1 interactive and 4 XY face Z, 2 YZ faces X, 3 ZX faces Y.
+proc string performPolyCut_rotation(int $direction)
+{
+    if ($direction == 2)
+        return "0 90 0";
+    if ($direction == 3)
+        return "-90 0 0";
+    return "0 0 0";
+}
+
+proc string performPolyCut_command()
+{
+    performPolyCut_options(0);
+    string $cmd = "polyCut -constructionHistory 1 -cutPlaneRotate "
+        + performPolyCut_rotation(`optionVar -query polyCutDirection`);
+    $cmd += " -deleteFaces " + `optionVar -query polyCutDeleteFaces`;
+    $cmd += " -extractFaces " + `optionVar -query polyCutExtractFaces`;
+    if (`optionVar -query polyCutExtractFaces`)
+        $cmd += " -extractOffset " + `optionVar -query polyCutExtractOffsetX` + " "
+            + `optionVar -query polyCutExtractOffsetY` + " " + `optionVar -query polyCutExtractOffsetZ`;
+    return $cmd;
+}
+
+// The offset only counts when the faces are pulled off.
+global proc enablePerformPolyCutOffset()
+{
+    if (`floatFieldGrp -exists polyCutOffsetField`)
+        floatFieldGrp -edit -enable 1 polyCutOffsetField;
+}
+
+global proc disablePerformPolyCutOffset()
+{
+    if (`floatFieldGrp -exists polyCutOffsetField`)
+        floatFieldGrp -edit -enable 0 polyCutOffsetField;
+}
+
+global proc updatePerformPolyCutOffset()
+{
+    if (!`checkBoxGrp -exists polyCutExtractBox`)
+        return;
+    if (`checkBoxGrp -query -value1 polyCutExtractBox`)
+        enablePerformPolyCutOffset();
+    else
+        disablePerformPolyCutOffset();
+}
+
+// Deleting and pulling off the cut faces don't go together: turning one on turns the other off.
+global proc updatePerformPolyCutTRS()
+{
+    if (!`checkBoxGrp -exists polyCutDeleteBox`)
+        return;
+    if (`checkBoxGrp -query -value1 polyCutDeleteBox` && `checkBoxGrp -query -value1 polyCutExtractBox`)
+        checkBoxGrp -edit -value1 0 polyCutExtractBox;
+    updatePerformPolyCutOffset();
+}
+
+global proc performPolyCutSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyCut_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select `optionVar -query polyCutDirection` polyCutDirectionButtons;
+    checkBoxGrp -edit -value1 `optionVar -query polyCutDeleteFaces` polyCutDeleteBox;
+    checkBoxGrp -edit -value1 `optionVar -query polyCutExtractFaces` polyCutExtractBox;
+    floatFieldGrp -edit -value1 `optionVar -query polyCutExtractOffsetX` -value2 `optionVar -query polyCutExtractOffsetY`
+        -value3 `optionVar -query polyCutExtractOffsetZ` polyCutOffsetField;
+    updatePerformPolyCutOffset();
+}
+
+global proc performPolyCutCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyCutDirection `radioButtonGrp -query -select polyCutDirectionButtons`;
+    optionVar -intValue polyCutDeleteFaces `checkBoxGrp -query -value1 polyCutDeleteBox`;
+    optionVar -intValue polyCutExtractFaces `checkBoxGrp -query -value1 polyCutExtractBox`;
+    optionVar -floatValue polyCutExtractOffsetX `floatFieldGrp -query -value1 polyCutOffsetField`;
+    optionVar -floatValue polyCutExtractOffsetY `floatFieldGrp -query -value2 polyCutOffsetField`;
+    optionVar -floatValue polyCutExtractOffsetZ `floatFieldGrp -query -value3 polyCutOffsetField`;
+    if ($doIt) {
+        performPolyCut 0;
+        addToRecentCommandQueue "performPolyCut 0" "CutFaces";
+    }
+}
+
+proc performPolyCut_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyCutOptions`;
+    radioButtonGrp -label "Cut direction:" -numberOfRadioButtons 4
+        -labelArray4 "Interactive" "YZ plane" "ZX plane" "XY plane" polyCutDirectionButtons;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Delete cut faces" -changeCommand "updatePerformPolyCutTRS"
+        polyCutDeleteBox;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Extract cut faces"
+        -onCommand "checkBoxGrp -edit -value1 0 polyCutDeleteBox; enablePerformPolyCutOffset"
+        -offCommand "disablePerformPolyCutOffset" polyCutExtractBox;
+    floatFieldGrp -label "Extract offset:" -numberOfFields 3 polyCutOffsetField;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Cut" -command ("performPolyCutCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyCutCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyCutSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Cut Faces Options");
+    setOptionBoxHelpTag("CutFaces");
+    performPolyCutSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 cuts the selection and returns the command, 1 opens the option box, 2 only returns the command. The plane
+// goes through the middle of the selection's bounding box.
+global proc string performPolyCut(int $option)
+{
+    if ($option == 1) {
+        performPolyCut_optionBox();
+        return "";
+    }
+    string $cmd = performPolyCut_command();
+    if ($option != 0)
+        return $cmd;
+    string $sel[] = `ls -selection`;
+    if (!size($sel)) {
+        warning "Select the meshes or faces to cut.";
+        return $cmd;
+    }
+    float $bb[] = `exactWorldBoundingBox`;
+    string $run = $cmd + " -cutPlaneCenter " + (($bb[0] + $bb[3]) / 2) + " " + (($bb[1] + $bb[4]) / 2) + " "
+        + (($bb[2] + $bb[5]) / 2);
+    evalEcho $run;
+    return $cmd;
+}

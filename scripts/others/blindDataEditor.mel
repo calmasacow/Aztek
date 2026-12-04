@@ -1,0 +1,814 @@
+// blindDataEditor: the Blind Data Editor. Templates, presets, query rows and the apply/query actions are kept in
+// session arrays and optionVars over blindDataType, polyBlindData and polyQueryBlindData. The host holds numbers only
+// and has no false-colour or preset-file store; those rows are partial in SCRIPT_GAPS.md.
+
+global string $gBdeIds[];
+global string $gBdeNames[];
+global string $gBdeAssocs[];
+global string $gBdeData[];
+global string $gBdePresets[];
+global string $gBdeQuery[];
+global string $gBdeView[];
+global int $gBdeCurrent = -1;
+global int $gBdeQueryCurrent = -1;
+global int $gBdeApplyType = 0;
+global string $gBdePresetLayout = "";
+global int $gBdeFreeSet = 0;
+
+proc int _bdeIndex(string $id)
+{
+    global string $gBdeIds[];
+    for ($i = 0; $i < size($gBdeIds); $i++)
+        if ($gBdeIds[$i] == $id) return $i;
+    return -1;
+}
+
+proc string _bdeCurrentId()
+{
+    global string $gBdeIds[];
+    global int $gBdeCurrent;
+    return ($gBdeCurrent >= 0 && $gBdeCurrent < size($gBdeIds)) ? $gBdeIds[$gBdeCurrent] : "";
+}
+
+proc string _bdeCurrentAssoc()
+{
+    global string $gBdeAssocs[];
+    global int $gBdeCurrent;
+    return ($gBdeCurrent >= 0 && $gBdeCurrent < size($gBdeAssocs)) ? $gBdeAssocs[$gBdeCurrent] : "face";
+}
+
+proc string _bdeAttrField(string $entry, int $field)
+{
+    string $parts[];
+    tokenize $entry ":" $parts;
+    return ($field < size($parts)) ? $parts[$field] : "";
+}
+
+proc int _bdeAttrCount(int $index)
+{
+    global string $gBdeData[];
+    if ($index < 0 || $index >= size($gBdeData)) return 0;
+    string $entries[];
+    tokenize $gBdeData[$index] "|" $entries;
+    return size($entries);
+}
+
+proc string _bdeSerialize()
+{
+    global string $gBdeIds[];
+    global string $gBdeNames[];
+    global string $gBdeAssocs[];
+    global string $gBdeData[];
+    global string $gBdePresets[];
+    string $out = "";
+    for ($i = 0; $i < size($gBdeIds); $i++)
+        $out += $gBdeIds[$i] + "\\t" + $gBdeNames[$i] + "\\t" + $gBdeAssocs[$i] + "\\t" + $gBdeData[$i] + "\\n";
+    optionVar -stringValue bdeTemplates $out;
+    optionVar -stringValue bdePresets (stringArrayToString($gBdePresets, "\\n"));
+}
+
+proc _bdeDeserialize()
+{
+    global string $gBdeIds[];
+    global string $gBdeNames[];
+    global string $gBdeAssocs[];
+    global string $gBdeData[];
+    global string $gBdePresets[];
+    clear $gBdeIds; clear $gBdeNames; clear $gBdeAssocs; clear $gBdeData; clear $gBdePresets;
+    string $text = "";
+    catchQuiet($text = `optionVar -q bdeTemplates`);
+    if ($text == "") return;
+    string $lines[];
+    tokenize $text "\\n" $lines;
+    for ($line in $lines) {
+        string $f[];
+        tokenize $line "\\t" $f;
+        if (size($f) >= 4) {
+            $gBdeIds[size($gBdeIds)] = $f[0];
+            $gBdeNames[size($gBdeNames)] = $f[1];
+            $gBdeAssocs[size($gBdeAssocs)] = $f[2];
+            $gBdeData[size($gBdeData)] = $f[3];
+        }
+    }
+    string $p = "";
+    catchQuiet($p = `optionVar -q bdePresets`);
+    if ($p != "") tokenize $p "\\n" $gBdePresets;
+}
+
+// ---- Editor lifecycle ----
+
+global proc initBlindDataEditor()
+{
+    _bdeDeserialize;
+    if (!`optionVar -exists bdeApplyType`) optionVar -intValue bdeApplyType 0;
+    if (!`optionVar -exists bdeFreeSet`) optionVar -intValue bdeFreeSet 0;
+    $gBdeApplyType = `optionVar -q bdeApplyType`;
+    $gBdeFreeSet = `optionVar -q bdeFreeSet`;
+}
+
+global proc bdeInitCallback(string $panel)
+{
+    initBlindDataEditor;
+}
+
+global proc bdeCreateCallback(string $panel)
+{
+    blindDataEditor;
+}
+
+global proc bdeAddCallback(string $panel)
+{
+    bdeNewTemplate 0;
+    bdeRebuild;
+}
+
+global proc bdeDeleteCallback(string $panel)
+{
+    bdeClosedWindow;
+}
+
+global proc bdeRemoveCallback(string $panel)
+{
+    bdeClosedWindow;
+}
+
+global proc bdeClosedWindow()
+{
+    catchQuiet(`deleteUI -window blindDataEditorWindow`);
+}
+
+global proc blindDataEditor()
+{
+    initBlindDataEditor;
+    if (`window -exists blindDataEditorWindow`) {
+        showWindow blindDataEditorWindow;
+        bdeRebuild;
+        return;
+    }
+    window -title "Blind Data Editor" -widthHeight 720 520 blindDataEditorWindow;
+    tabLayout -innerMarginWidth 4 -innerMarginHeight 4 bdeTabs;
+    columnLayout -adjustableColumn true;
+    textScrollList -numberOfRows 10 -allowMultiSelection false bdeTemplateList;
+    rowLayout -numberOfColumns 3 -columnWidth3 120 120 120;
+    textFieldGrp -label "Id" bdeIdField;
+    textFieldGrp -label "Name" bdeNameField;
+    optionMenuGrp -label "Assoc" bdeAssocMenu;
+    menuItem -label "face";
+    menuItem -label "vertex";
+    menuItem -label "edge";
+    menuItem -label "object";
+    setParent ..;
+    textScrollList -numberOfRows 8 -allowMultiSelection false bdeDescriptorList;
+    rowLayout -numberOfColumns 3 -columnWidth3 100 100 100;
+    button -label "New Descriptor" -command "bdeNewDescriptor";
+    button -label "Remove Descriptor" -command "bdeRemoveDescriptor";
+    button -label "Save Template" -command "bdeSaveTemplate";
+    setParent ..;
+    button -label "Apply" -command "bdeApplyData";
+    setParent ..;
+    columnLayout -adjustableColumn true;
+    textScrollList -numberOfRows 12 -allowMultiSelection false bdeQueryList;
+    rowLayout -numberOfColumns 3 -columnWidth3 100 100 100;
+    button -label "Query" -command "bdeQuery";
+    button -label "Color" -command "bdeColor";
+    button -label "New Query Row" -command "bdeNewQcRow";
+    setParent ..;
+    setParent ..;
+    columnLayout -adjustableColumn true;
+    textScrollList -numberOfRows 14 -allowMultiSelection false bdeViewList;
+    rowLayout -numberOfColumns 2 -columnWidth2 120 120;
+    button -label "Refresh Selected" -command "bdeRefreshViewSelected";
+    button -label "Clear" -command "bdeClearViewSelected";
+    setParent ..;
+    bdeRebuild;
+    showWindow blindDataEditorWindow;
+}
+
+global proc buildBlindDataEditorContextHelpItems(string $nameRoot, string $menuParent)
+{
+    setParent -menu $menuParent;
+    menuItem -label "Help on Blind Data Editor" -command "showHelp BlindDataEditor";
+}
+
+// ---- Templates ----
+
+global proc bdeNewTemplate(int $clearType)
+{
+    global string $gBdeIds[];
+    global string $gBdeNames[];
+    global string $gBdeAssocs[];
+    global string $gBdeData[];
+    global int $gBdeCurrent;
+    int $id = 9000 + size($gBdeIds);
+    while (`_bdeIndex("" + $id)` >= 0) $id++;
+    $gBdeIds[size($gBdeIds)] = "" + $id;
+    $gBdeNames[size($gBdeNames)] = "blindData" + (size($gBdeIds));
+    $gBdeAssocs[size($gBdeAssocs)] = "face";
+    $gBdeData[size($gBdeData)] = "";
+    $gBdeCurrent = size($gBdeIds) - 1;
+    if ($clearType) bdeTCollapseAndClearDescriptors;
+}
+
+global proc bdeNewDescriptor()
+{
+    global string $gBdeData[];
+    global int $gBdeCurrent;
+    if ($gBdeCurrent < 0) return;
+    string $entry = "attribute:attribute:double:0";
+    string $current = $gBdeData[$gBdeCurrent];
+    $gBdeData[$gBdeCurrent] = ($current == "") ? $entry : ($current + "|" + $entry);
+}
+
+global proc bdeRemoveDescriptor()
+{
+    global string $gBdeData[];
+    global int $gBdeCurrent;
+    if ($gBdeCurrent < 0) return;
+    string $entries[];
+    tokenize $gBdeData[$gBdeCurrent] "|" $entries;
+    if (size($entries) > 0) $entries[size($entries) - 1] = "";
+    $gBdeData[$gBdeCurrent] = stringArrayToString($entries, "|");
+}
+
+global proc bdeChangeApplyType(int $id)
+{
+    global int $gBdeApplyType;
+    $gBdeApplyType = $id;
+    optionVar -intValue bdeApplyType $id;
+}
+
+
+proc string[] _bdeExpand(string $selection[], string $assoc)
+{
+    int $mask = 34;
+    if ($assoc == "vertex") $mask = 31;
+    else if ($assoc == "edge") $mask = 32;
+    string $out[];
+    for ($item in $selection) {
+        string $range = `match "\\[[0-9]+:[0-9]+\\]" $item`;
+        if ($range != "") {
+            string $head = `substring $item 1 (size($item) - size($range))`;
+            string $dot = `match "\\.[^.]*$" $head`;
+            string $kind = ($dot != "") ? `substring $dot 2 (size($dot))` : "f";
+            string $obj = ($dot != "") ? `substring $head 1 (size($head) - size($dot))` : $head;
+            string $nums = `match "[0-9]+:[0-9]+" $range`;
+            string $parts[];
+            tokenize $nums ":" $parts;
+            if (size($parts) == 2) {
+                int $a = (int)$parts[0];
+                int $b = (int)$parts[1];
+                for ($i = $a; $i <= $b; $i++)
+                    $out[size($out)] = $obj + "." + $kind + "[" + $i + "]";
+                continue;
+            }
+        }
+        if (`gmatch $item "*.*"`) {
+            string $expanded[];
+            catchQuiet($expanded = `filterExpand -sm $mask $item`);
+            for ($e in $expanded) $out[size($out)] = $e;
+        } else
+            $out[size($out)] = $item;
+    }
+    return $out;
+}
+
+global proc bdeApplyDynamicAttr(string $bdt, string $applyType)
+{
+    global string $gBdeData[];
+    int $index = `_bdeIndex($bdt)`;
+    if ($index < 0) return;
+    int $typeId = (int)$bdt;
+    string $assoc = `_bdeCurrentAssoc`;
+    string $entries[];
+    tokenize $gBdeData[$index] "|" $entries;
+    string $selection[] = `ls -sl`;
+    for ($entry in $entries) {
+        if ($entry == "") continue;
+        string $long = `_bdeAttrField($entry, 0)`;
+        string $type = `_bdeAttrField($entry, 2)`;
+        string $value = `_bdeAttrField($entry, 3)`;
+        if ($type == "string" || $type == "binary") {
+            warning "The host holds numeric blind data only; " + $long + " is not applied.";
+            continue;
+        }
+        string $flag = ($type == "int" || $type == "hex" || $type == "boolean") ? "-ind" : "-dbd";
+        string $run = "polyBlindData -id " + $typeId + " -at \"" + $assoc + "\" -ldn \"" + $long + "\" " + $flag + " " + $value + " " + stringArrayToString($selection, " ");
+        catchQuiet(`eval $run`);
+    }
+}
+
+global proc bdeApplyData()
+{
+    global string $gBdeIds[];
+    global int $gBdeCurrent;
+    if ($gBdeCurrent < 0) return;
+    string $id = $gBdeIds[$gBdeCurrent];
+    bdeApplyDynamicAttr $id ("absolute");
+}
+
+global proc bdeSaveTemplate()
+{
+    global string $gBdeIds[];
+    global string $gBdeNames[];
+    global string $gBdeAssocs[];
+    global string $gBdeData[];
+    global int $gBdeCurrent;
+    if ($gBdeCurrent < 0) return;
+    string $id = $gBdeIds[$gBdeCurrent];
+    string $entries[];
+    tokenize $gBdeData[$gBdeCurrent] "|" $entries;
+    // Make or edit the blind data type on the host from the descriptors.
+    string $args = "blindDataType -id " + $id;
+    for ($entry in $entries) {
+        if ($entry == "") continue;
+        string $long = `_bdeAttrField($entry, 0)`;
+        string $short = `_bdeAttrField($entry, 1)`;
+        string $type = `_bdeAttrField($entry, 2)`;
+        if ($type == "hex") $type = "int";
+        $args += " -dt \"" + $type + "\" -longDataName \"" + $long + "\" -shortDataName \"" + $short + "\"";
+    }
+    catchQuiet(`eval $args`);
+    `_bdeSerialize`;
+}
+
+global proc bdeEditTemplate()
+{
+    global int $gBdeCurrent;
+    bdeTFillDescriptor $gBdeCurrent;
+}
+
+global proc bdeSaveEditedTemplate()
+{
+    bdeSaveTemplate;
+}
+
+global proc bdeDumpTemplates()
+{
+    global string $gBdeIds[];
+    global string $gBdeNames[];
+    for ($i = 0; $i < size($gBdeIds); $i++)
+        print ($gBdeIds[$i] + " " + $gBdeNames[$i] + "\n");
+}
+
+global proc bdeExportTemplates()
+{
+    `_bdeSerialize`;
+}
+
+global proc int bdeTextExport(string $fileName, string $fileType)
+{
+    `_bdeSerialize`;
+    string $text = "";
+    catchQuiet($text = `optionVar -q bdeTemplates`);
+    int $file = `fopen $fileName "w"`;
+    if ($file == 0) return 0;
+    fprint $file $text;
+    fclose $file;
+    return 1;
+}
+
+global proc bdeRefreshFromOptionVars()
+{
+    _bdeDeserialize;
+}
+
+// ---- Descriptor and preset editing ----
+
+global proc bdeTBuildDescriptor(int $i)
+{
+    global string $gBdeData[];
+    global int $gBdeCurrent;
+    if ($gBdeCurrent < 0) return;
+    string $entries[];
+    tokenize $gBdeData[$gBdeCurrent] "|" $entries;
+    if ($i < 0 || $i >= size($entries)) return;
+    string $entry = $entries[$i];
+    bdeTClearDescriptor $i;
+    string $long = `_bdeAttrField($entry, 0)`;
+    string $short = `_bdeAttrField($entry, 1)`;
+    string $type = `_bdeAttrField($entry, 2)`;
+    string $value = `_bdeAttrField($entry, 3)`;
+    string $field = "bdeDescriptor" + $i;
+    if (`control -exists bdeDescriptorList`)
+        textScrollList -edit -append ($long + " : " + $type + " = " + $value) bdeDescriptorList;
+}
+
+global proc bdeTClearDescriptor(int $i)
+{
+    if (`control -exists bdeDescriptorList`)
+        catchQuiet(`textScrollList -edit -removeAll bdeDescriptorList`);
+}
+
+global proc bdeTCollapseAndClearDescriptors()
+{
+    if (`control -exists bdeDescriptorList`)
+        catchQuiet(`textScrollList -edit -removeAll bdeDescriptorList`);
+}
+
+global proc bdeTFillDescriptor(int $i)
+{
+    bdeTBuildDescriptor $i;
+}
+
+global proc bdeTFreeSetChanged()
+{
+    global int $gBdeFreeSet;
+    $gBdeFreeSet = !$gBdeFreeSet;
+    optionVar -intValue bdeFreeSet $gBdeFreeSet;
+}
+
+global proc bdeTIdChange()
+{
+    if (`textFieldGrp -exists bdeIdField`) {
+        string $id = `textFieldGrp -q -text bdeIdField`;
+        global string $gBdeIds[];
+        global int $gBdeCurrent;
+        if ($gBdeCurrent >= 0 && $id != "") $gBdeIds[$gBdeCurrent] = $id;
+    }
+}
+
+global proc bdeTNameListChange()
+{
+    if (`textFieldGrp -exists bdeNameField`) {
+        global string $gBdeNames[];
+        global int $gBdeCurrent;
+        if ($gBdeCurrent >= 0) $gBdeNames[$gBdeCurrent] = `textFieldGrp -q -text bdeNameField`;
+    }
+}
+
+global proc bdeTNewPreset()
+{
+    global string $gBdePresets[];
+    $gBdePresets[size($gBdePresets)] = "preset" + (size($gBdePresets) + 1) + "||";
+}
+
+global proc bdeTRebuildPresets()
+{
+    if (`control -exists bdePresetList`)
+        catchQuiet(`textScrollList -edit -removeAll bdePresetList`);
+}
+
+global proc bdeTFillPresets()
+{
+    global string $gBdePresets[];
+    for ($p in $gBdePresets)
+        if (`control -exists bdePresetList`)
+            catchQuiet(`textScrollList -edit -append $p bdePresetList`);
+}
+
+global proc bdeTDestroyPresets()
+{
+    global string $gBdePresets[];
+    clear $gBdePresets;
+}
+
+global proc bdeTDeletePreset(string $layout)
+{
+    global string $gBdePresets[];
+    if (size($gBdePresets) > 0) $gBdePresets[size($gBdePresets) - 1] = "";
+}
+
+global proc bdeChangedPreset(int $id)
+{
+    global string $gBdePresets[];
+    if ($id >= 0 && $id < size($gBdePresets)) optionVar -stringValue bdeCurrentPreset $gBdePresets[$id];
+}
+
+global proc bdeTRangeCheck(int $i, int $fill)
+{
+}
+
+global proc bdeTTypeNameChange()
+{
+    bdeTNameListChange;
+}
+
+global proc bdeTValueChanged(int $i)
+{
+    if (`floatField -exists ("bdeValue" + $i)`) {
+        global string $gBdeData[];
+        global int $gBdeCurrent;
+        if ($gBdeCurrent >= 0) {
+            string $entries[];
+            tokenize $gBdeData[$gBdeCurrent] "|" $entries;
+            if ($i >= 0 && $i < size($entries)) {
+                string $f[];
+                tokenize $entries[$i] ":" $f;
+                if (size($f) >= 4) $f[3] = "" + `floatField -q -value ("bdeValue" + $i)`;
+                $entries[$i] = stringArrayToString($f, ":");
+                $gBdeData[$gBdeCurrent] = stringArrayToString($entries, "|");
+            }
+        }
+    }
+}
+
+global proc bdeTOpenDescriptor(int $i)
+{
+    bdeTBuildDescriptor $i;
+}
+
+global proc bdeTDisableButtons()
+{
+    for ($b in {"bdeNewDescriptorButton", "bdeRemoveDescriptorButton"})
+        if (`button -exists $b`) catchQuiet(`button -edit -enable false $b`);
+}
+
+global proc bdeTEnableButtons()
+{
+    for ($b in {"bdeNewDescriptorButton", "bdeRemoveDescriptorButton"})
+        if (`button -exists $b`) catchQuiet(`button -edit -enable true $b`);
+}
+
+// ---- Apply and query UI ----
+
+global proc bdeRebuild()
+{
+    global string $gBdeIds[];
+    global string $gBdeNames[];
+    global int $gBdeCurrent;
+    if (`control -exists bdeTemplateList`) {
+        catchQuiet(`textScrollList -edit -removeAll bdeTemplateList`);
+        for ($i = 0; $i < size($gBdeIds); $i++)
+            catchQuiet(`textScrollList -edit -append ($gBdeIds[$i] + "  " + $gBdeNames[$i]) bdeTemplateList`);
+    }
+    if ($gBdeCurrent >= 0) bdeTBuildDescriptor 0;
+    bdeTFillPresets;
+}
+
+global proc bdeForceRebuild()
+{
+    bdeRebuild;
+}
+
+global proc bdeForceRefresh(string $windowName)
+{
+    bdeRebuild;
+}
+
+global proc bdeRebuildApply()
+{
+    bdeRebuild;
+}
+
+global proc string bdeRebuildApplyTab(int $id)
+{
+    bdeRebuild;
+    return "bdeApply" + $id;
+}
+
+global proc bdeDeleteApplyUI()
+{
+    if (`control -exists bdeApplyList`) catchQuiet(`textScrollList -edit -removeAll bdeApplyList`);
+}
+
+global proc bdeRebuildPopups()
+{
+    bdeRebuild;
+}
+
+global proc bdeRebuildTextScrollLists()
+{
+    bdeRebuild;
+}
+
+global proc bdeRebuildViewSelected()
+{
+    bdeRefreshViewSelected;
+}
+
+global proc bdeRebuildQueryColor()
+{
+    bdeNewQcRow;
+}
+
+// ---- Query and colour ----
+
+global proc bdeNewQcRow()
+{
+    global string $gBdeQuery[];
+    $gBdeQuery[size($gBdeQuery)] = "||0|0|1";
+}
+
+global proc string bdeAddQueryColorRow(string $parent)
+{
+    bdeNewQcRow;
+    if (`control -exists bdeQueryList`)
+        catchQuiet(`textScrollList -edit -append "query" bdeQueryList`);
+    return "query";
+}
+
+global proc bdeAddQcPopup(string $layout)
+{
+    if (`popupMenu -exists $layout`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $layout`);
+    else
+        popupMenu $layout;
+    setParent -menu $layout;
+    menuItem -label "Type Id" -command "bdeQcChangeType \"\"";
+    menuItem -label "Name" -command "bdeQcChangeType \"\"";
+}
+
+global proc bdeChangedQcPopup(string $layout, int $id)
+{
+    global int $gBdeQueryCurrent;
+    $gBdeQueryCurrent = $id;
+}
+
+global proc string bdeQcCGetTab(string $selectType)
+{
+    return "tab" + $selectType;
+}
+
+global proc bdeQcCDeleteTabs(string $parent)
+{
+    if (`tabLayout -exists $parent`)
+        catchQuiet(`tabLayout -edit -deleteAllTabs $parent`);
+}
+
+global proc int bdeQcBuildMultiList(string $parent)
+{
+    setParent $parent;
+    textScrollList -numberOfRows 6 bdeQcMultiList;
+    return 1;
+}
+
+global proc bdeQcDeleteMultiList(string $layout)
+{
+    catchQuiet(`deleteUI -control bdeQcMultiList`);
+}
+
+global proc bdeQcDeleteRow(string $layout)
+{
+    global string $gBdeQuery[];
+    if (size($gBdeQuery) > 0) $gBdeQuery[size($gBdeQuery) - 1] = "";
+}
+
+global proc bdeQcChangedValue(string $parent)
+{
+    bdeSetQcValues $parent;
+}
+
+global proc bdeQcChangeType(string $parent)
+{
+    string $value = "typeId";
+    if (`optionMenu -exists bdeQcType`)
+        $value = `optionMenu -q -value bdeQcType`;
+    optionVar -stringValue bdeQcType $value;
+}
+
+global proc bdeQcChangeValueEnable(string $parent)
+{
+    if (`floatField -exists bdeQcMin`) catchQuiet(`floatField -edit -enable true bdeQcMin`);
+}
+
+global proc bdeQcDoColorSwap(string $parent)
+{
+    string $a = (`optionVar -exists bdeQcColorA`) ? `optionVar -q bdeQcColorA` : "0,1,0";
+    string $b = (`optionVar -exists bdeQcColorB`) ? `optionVar -q bdeQcColorB` : "0,0,1";
+    optionVar -stringValue bdeQcColorA $b;
+    optionVar -stringValue bdeQcColorB $a;
+}
+
+global proc bdeQcOpenValueChooser(string $parent)
+{
+    if (`window -exists bdeValueChooserWindow`) catchQuiet(`deleteUI -window bdeValueChooserWindow`);
+    window -title "Choose Value" -widthHeight 300 140 bdeValueChooserWindow;
+    columnLayout -adjustableColumn true;
+    textField bdeValueChooser;
+    button -label "Set" -command "bdeQcSetValue \"\" 0 `textField -q -text bdeValueChooser`";
+    showWindow bdeValueChooserWindow;
+}
+
+global proc bdeQcOpenValueTab(string $parent, int $setValues)
+{
+    if (`tabLayout -exists $parent`) {
+        setParent $parent;
+        columnLayout -adjustableColumn true bdeValueTab;
+        floatField bdeQcValue;
+    }
+}
+
+global proc bdeQcSetSelectOptions(string $parent)
+{
+    optionVar -stringValue bdeQcSelectOptions $parent;
+}
+
+global proc bdeQcSetValue(string $parent, int $index, string $value)
+{
+    global string $gBdeQuery[];
+    if ($index >= 0 && $index < size($gBdeQuery)) $gBdeQuery[$index] = $value;
+}
+
+global proc bdeSetQcValues(string $parent)
+{
+    global int $gBdeQueryCurrent;
+    global string $gBdeQuery[];
+    if ($gBdeQueryCurrent >= 0 && $gBdeQueryCurrent < size($gBdeQuery))
+        optionVar -stringValue bdeQcValues $gBdeQuery[$gBdeQueryCurrent];
+}
+
+global proc bdeChangeCanvas(string $parent)
+{
+    optionVar -stringValue bdeCanvas $parent;
+}
+
+global proc int bdeChangeNamedCanvas(string $canvasName)
+{
+    optionVar -stringValue bdeCanvas $canvasName;
+    return 1;
+}
+
+global proc bdeChangeColorData(int $id)
+{
+    optionVar -intValue bdeColorData $id;
+}
+
+global proc bdeChangedValue(int $id)
+{
+    bdeTValueChanged $id;
+}
+
+global proc bdeDoQueryColor(int $doColor)
+{
+    bdeQuery;
+    if ($doColor) bdeColor;
+}
+
+global proc bdeQuery()
+{
+    global string $gBdeView[];
+    global string $gBdeIds[];
+    global string $gBdeData[];
+    global int $gBdeCurrent;
+    clear $gBdeView;
+    string $selection[] = `ls -sl`;
+    if ($gBdeCurrent < 0 || size($selection) == 0) return;
+    int $id = (int)$gBdeIds[$gBdeCurrent];
+    string $assoc = `_bdeCurrentAssoc`;
+    string $entries[];
+    tokenize $gBdeData[$gBdeCurrent] "|" $entries;
+    string $long = (size($entries) > 0) ? `_bdeAttrField($entries[0], 0)` : "attribute";
+    for ($component in $selection) {
+        string $values[];
+        catchQuiet($values = `polyQueryBlindData -id $id -at $assoc -ldn $long -sc ($component)`);
+        for ($line in $values) $gBdeView[size($gBdeView)] = $line;
+    }
+    if (`control -exists bdeViewList`) {
+        catchQuiet(`textScrollList -edit -removeAll bdeViewList`);
+        for ($line in $gBdeView) catchQuiet(`textScrollList -edit -append $line bdeViewList`);
+    }
+}
+
+global proc bdeColor()
+{
+    warning "False colouring blind data is not in the host; the query is unchanged.";
+}
+
+global proc bdeRemoveColor()
+{
+    optionVar -intValue bdeColor 0;
+}
+
+global proc bdePaintOptions()
+{
+    optionVar -intValue bdePaintOptions 1;
+}
+
+global proc bdePaintValues()
+{
+    bdeApplyData;
+}
+
+// ---- View selected ----
+
+global proc bdeClearViewSelected()
+{
+    global string $gBdeView[];
+    clear $gBdeView;
+    if (`control -exists bdeViewList`) catchQuiet(`textScrollList -edit -removeAll bdeViewList`);
+}
+
+global proc bdeRefreshViewSelected()
+{
+    bdeQuery;
+}
+
+global proc bdeStartViewSelectedSJ()
+{
+    optionVar -intValue bdeViewSelectedSJ 1;
+}
+
+global proc bdeKillViewSelectedSJ()
+{
+    optionVar -intValue bdeViewSelectedSJ 0;
+}
+
+global proc bdeFacetMask()
+{
+    catchQuiet(`selectType -pf 1`);
+}
+
+global proc bdeVertexMask()
+{
+    catchQuiet(`selectType -pv 1`);
+}

@@ -1,0 +1,14 @@
+// ikHandleCycleSticky: turns the stickiness of each selected IK handle over, off to sticky and sticky to off.
+
+global proc ikHandleCycleSticky()
+{
+    string $handles[] = `ls -selection -type ikHandle`;
+    if (!size($handles)) {
+        warning "Select an IK handle to change its stickiness.";
+        return;
+    }
+    for ($h in $handles) {
+        int $sticky = `getAttr ($h + ".stickiness")`;
+        evalEcho("setAttr \"" + $h + ".stickiness\" " + ($sticky ? 0 : 1));
+    }
+}

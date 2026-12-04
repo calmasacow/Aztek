@@ -35,6 +35,18 @@ global proc deleteStaticChannelsSetup(string $parent, int $forceFactorySettings)
     checkBoxGrp -edit -value1 `optionVar -query deleteStaticChannelsDriven` deleteStaticChannelsDriven;
     checkBoxGrp -edit -value1 `optionVar -query deleteStaticChannelsControlPoints` deleteStaticChannelsControlPoints;
     checkBoxGrp -edit -value1 `optionVar -query deleteStaticChannelsShapes` deleteStaticChannelsShapes;
+    deleteStaticChannelsWidgetsEnable();
+}
+
+// Control points and shapes only count when all keyable channels are taken: with the channel box's channels, those
+// are what is deleted. Works on the option box that is the current parent.
+global proc deleteStaticChannelsWidgetsEnable()
+{
+    if (!`radioButtonGrp -exists deleteStaticChannelsChannels`)
+        return;
+    int $all = `radioButtonGrp -query -select deleteStaticChannelsChannels` != 2;
+    checkBoxGrp -edit -enable $all deleteStaticChannelsControlPoints;
+    checkBoxGrp -edit -enable $all deleteStaticChannelsShapes;
 }
 
 // Keeps what the option box under $parent shows, and deletes when $doIt.
@@ -63,7 +75,7 @@ proc performDeleteStaticChannels_optionBox()
     string $parent = `columnLayout -adjustableColumn true deleteStaticChannelsOptions`;
     radioButtonGrp -numberOfRadioButtons 2 -label "Hierarchy:" -labelArray2 "Selected" "Below" deleteStaticChannelsHierarchy;
     radioButtonGrp -numberOfRadioButtons 2 -label "Channels:" -labelArray2 "All keyable" "From channel box"
-        deleteStaticChannelsChannels;
+        -changeCommand "deleteStaticChannelsWidgetsEnable" deleteStaticChannelsChannels;
     checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Driven channels" deleteStaticChannelsDriven;
     checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Control points" deleteStaticChannelsControlPoints;
     checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Shapes" deleteStaticChannelsShapes;

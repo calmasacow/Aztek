@@ -1,0 +1,12 @@
+// allCharacterClips: the names of the source clips in the clip libraries of every character set in the scene, in the
+// order the characters are listed.
+
+global proc string[] allCharacterClips()
+{
+    string $clips[];
+    for ($c in `ls -type character`) {
+        string $these[] = `clip -query -allSourceClips $c`;
+        appendStringArray($clips, $these, size($these));
+    }
+    return $clips;
+}

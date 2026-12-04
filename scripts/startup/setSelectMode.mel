@@ -20,8 +20,8 @@ proc ssmMasksOn(string $masks[])
         catchQuiet(eval("selectType -" + $m + " true"));
 }
 
-// Leaving a task mode for a standard one, and the other way, saves or brings back the mode, masks and preferences
-// once; selectionMaskStackInit holds the two procedures. Aztek doesn't have that script yet, so nothing is saved.
+// Leaving a task mode for a standard one, and the other way, saves or brings back the mode and masks once;
+// selectionMaskStackInit holds the two procedures.
 proc ssmRestoreOnce()
 {
     if (!`exists selectionMaskRestoreOnce` && !`exists selectionMaskSaveOnce`)

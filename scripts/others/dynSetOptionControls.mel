@@ -1,0 +1,371 @@
+// dynSetOptionControls: fills the Dynamics option-box controls from the optionVars that dynCreateLayout built them
+// from, or puts the factory values back. Each set*Controls procedure handles one form; the controls are updated only
+// when they exist, so the same call suits a built form and a headless one. Gaps are in docs/SCRIPT_GAPS.md.
+
+// --------------------------------------------------------------------------------------------------------------------
+// Value helpers
+
+proc float dynSetFloat(string $name, float $fallback, int $factory)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -floatValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc int dynSetInt(string $name, int $fallback, int $factory)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -intValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc string dynSetString(string $name, string $fallback, int $factory)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -stringValue $name $fallback;
+    return `optionVar -query $name`;
+}
+
+proc dynSetFloatControl(string $name, float $value)
+{
+    if (`floatFieldGrp -exists $name`)
+        catchQuiet(`floatFieldGrp -edit -value1 $value $name`);
+}
+
+proc dynSetIntControl(string $name, int $value)
+{
+    if (`intFieldGrp -exists $name`)
+        catchQuiet(`intFieldGrp -edit -value1 $value $name`);
+}
+
+proc dynSetCheckControl(string $name, int $value)
+{
+    if (`checkBoxGrp -exists $name`)
+        catchQuiet(`checkBoxGrp -edit -value1 ($value != 0) $name`);
+}
+
+proc dynSetMenuControl(string $name, int $value)
+{
+    if (`optionMenuGrp -exists $name`)
+        catchQuiet(`optionMenuGrp -edit -select $value $name`);
+    else if (`optionMenu -exists $name`)
+        catchQuiet(`optionMenu -edit -select $value $name`);
+}
+
+proc dynSetFloat3Control(string $x, string $y, string $z, float $vx, float $vy, float $vz)
+{
+    string $group = $x + "_group";
+    if (`floatFieldGrp -exists $group`)
+        catchQuiet(`floatFieldGrp -edit -value1 $vx -value2 $vy -value3 $vz $group`);
+}
+
+proc dynSetField(string $name, float $fallback, int $factory)
+{
+    dynSetFloatControl($name, dynSetFloat($name, $fallback, $factory));
+}
+
+proc dynSetCheck(string $name, int $fallback, int $factory)
+{
+    dynSetCheckControl($name, dynSetInt($name, $fallback, $factory));
+}
+
+proc dynSetMenu(string $name, int $fallback, int $factory)
+{
+    dynSetMenuControl($name, dynSetInt($name, $fallback, $factory));
+}
+
+proc dynSetVector(string $x, string $y, string $z, float $fallback, int $factory)
+{
+    float $vx = dynSetFloat($x, $fallback, $factory);
+    float $vy = dynSetFloat($y, $fallback, $factory);
+    float $vz = dynSetFloat($z, $fallback, $factory);
+    dynSetFloat3Control($x, $y, $z, $vx, $vy, $vz);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Field controls
+
+global proc setAirControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetField("airMagnitude", 1.0, $setFactorySettings);
+    dynSetField("airAttenuation", 0.0, $setFactorySettings);
+    dynSetVector("airDirectionX", "airDirectionY", "airDirectionZ", 0.0, $setFactorySettings);
+    dynSetField("airSpeed", 0.0, $setFactorySettings);
+    dynSetCheck("airInheritVelocity", 1, $setFactorySettings);
+    dynSetCheck("airInheritRotation", 1, $setFactorySettings);
+    dynSetCheck("airComponent", 0, $setFactorySettings);
+    dynSetCheck("airEnableSpread", 0, $setFactorySettings);
+    dynSetField("airSpread", 0.5, $setFactorySettings);
+    dynSetMenu("airPresetsOM", 1, $setFactorySettings);
+}
+
+global proc setDragControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetField("dragMagnitude", 1.0, $setFactorySettings);
+    dynSetField("dragAttenuation", 0.0, $setFactorySettings);
+    dynSetVector("dragDirectionX", "dragDirectionY", "dragDirectionZ", 0.0, $setFactorySettings);
+    dynSetCheck("dragUseDirection", 0, $setFactorySettings);
+}
+
+global proc setGravityControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetField("gravityMagnitude", 9.8, $setFactorySettings);
+    dynSetField("gravityAttenuation", 0.0, $setFactorySettings);
+    dynSetVector("gravityDirectionX", "gravityDirectionY", "gravityDirectionZ", 0.0, $setFactorySettings);
+}
+
+global proc setNewtonControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetField("newtonMagnitude", 1.0, $setFactorySettings);
+    dynSetField("newtonAttenuation", 0.0, $setFactorySettings);
+    dynSetField("newtonMinDistance", 0.0, $setFactorySettings);
+}
+
+global proc setRadialControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetField("radialMagnitude", 1.0, $setFactorySettings);
+    dynSetField("radialAttenuation", 0.0, $setFactorySettings);
+    dynSetMenu("radialTypeOM", 1, $setFactorySettings);
+}
+
+global proc setTurbulenceControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetField("turbulenceMagnitude", 1.0, $setFactorySettings);
+    dynSetField("turbulenceAttenuation", 0.0, $setFactorySettings);
+    dynSetField("turbulenceFrequency", 1.0, $setFactorySettings);
+    dynSetVector("turbulencePhaseX", "turbulencePhaseY", "turbulencePhaseZ", 0.0, $setFactorySettings);
+    dynSetField("turbulenceNoiseLevel", 1.0, $setFactorySettings);
+    dynSetField("turbulenceNoiseRatio", 1.0, $setFactorySettings);
+}
+
+global proc setUniformControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetField("uniformMagnitude", 1.0, $setFactorySettings);
+    dynSetField("uniformAttenuation", 0.0, $setFactorySettings);
+    dynSetVector("uniformDirectionX", "uniformDirectionY", "uniformDirectionZ", 0.0, $setFactorySettings);
+}
+
+global proc setVortexControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetField("vortexMagnitude", 1.0, $setFactorySettings);
+    dynSetField("vortexAttenuation", 0.0, $setFactorySettings);
+    dynSetVector("vortexAxisX", "vortexAxisY", "vortexAxisZ", 0.0, $setFactorySettings);
+}
+
+global proc setVolumeAxisControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetField("volumeAxisMagnitude", 1.0, $setFactorySettings);
+    dynSetField("volumeAxisAttenuation", 0.0, $setFactorySettings);
+    dynSetField("volumeAxisDirectionalSpeed", 0.0, $setFactorySettings);
+    dynSetVector("volumeAxisDirectionX", "volumeAxisDirectionY", "volumeAxisDirectionZ", 0.0, $setFactorySettings);
+    dynSetField("volumeAxisTurbulence", 0.0, $setFactorySettings);
+    dynSetField("volumeAxisTurbulenceSpeed", 1.0, $setFactorySettings);
+    dynSetCheck("volumeAxisAwayFromCenter", 0, $setFactorySettings);
+    dynSetCheck("volumeAxisAwayFromAxis", 0, $setFactorySettings);
+    dynSetCheck("volumeAxisAroundAxis", 0, $setFactorySettings);
+    dynSetCheck("volumeAxisAlongAxis", 1, $setFactorySettings);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Emitter, collision, goal and rigid controls
+
+global proc setEmitterControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetMenu("emitterTypesOM", 1, $setFactorySettings);
+    dynSetField("emitterRate", 100.0, $setFactorySettings);
+    dynSetMenu("emitterCycleOM", 1, $setFactorySettings);
+    dynSetField("emitterCycleInterval", 1.0, $setFactorySettings);
+    dynSetField("emitterSpeed", 1.0, $setFactorySettings);
+    dynSetField("emitterSpeedRandomRange", 0.0, $setFactorySettings);
+    dynSetField("emitterNormalSpeed", 0.0, $setFactorySettings);
+    dynSetField("emitterTangentSpeed", 0.0, $setFactorySettings);
+    dynSetField("emitterMaxDistance", 0.0, $setFactorySettings);
+    dynSetField("emitterMinDistance", 0.0, $setFactorySettings);
+    dynSetVector("emitterDirectionX", "emitterDirectionY", "emitterDirectionZ", 0.0, $setFactorySettings);
+    dynSetField("emitterSpread", 0.5, $setFactorySettings);
+    dynSetCheck("emitterScaleRateByObjectSize", 0, $setFactorySettings);
+    dynSetCheck("emitterNeedParentUV", 0, $setFactorySettings);
+    dynSetMenu("emitterVolumeShapeOM", 1, $setFactorySettings);
+}
+
+global proc setnEmitterControls(string $parent, int $setFactorySettings)
+{
+    setEmitterControls($parent, $setFactorySettings);
+}
+
+global proc setCollisionControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetField("collisionFriction", 0.0, $setFactorySettings);
+    dynSetField("collisionOffset", 0.0, $setFactorySettings);
+    dynSetField("collisionResilience", 0.0, $setFactorySettings);
+}
+
+global proc setGoalControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetField("goalWeight", 1.0, $setFactorySettings);
+    dynSetCheck("goalUse", 1, $setFactorySettings);
+}
+
+global proc setRigidControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetCheck("rigidActiveBody", 1, $setFactorySettings);
+    dynSetField("rigidMass", 1.0, $setFactorySettings);
+    dynSetField("rigidDamping", 0.0, $setFactorySettings);
+    dynSetField("rigidStatFriction", 0.2, $setFactorySettings);
+    dynSetField("rigidDynFriction", 0.2, $setFactorySettings);
+    dynSetField("rigidBounciness", 0.0, $setFactorySettings);
+    dynSetField("rigidLayer", 1.0, $setFactorySettings);
+    dynSetVector("rigidInitVelocityX", "rigidInitVelocityY", "rigidInitVelocityZ", 0.0, $setFactorySettings);
+    dynSetVector("rigidAngVelocityX", "rigidAngVelocityY", "rigidAngVelocityZ", 0.0, $setFactorySettings);
+    dynSetCheck("rigidPosCBox", 0, $setFactorySettings);
+    dynSetVector("rigidPosX", "rigidPosY", "rigidPosZ", 0.0, $setFactorySettings);
+    dynSetCheck("rigidOrCBox", 0, $setFactorySettings);
+    dynSetVector("rigidOrX", "rigidOrY", "rigidOrZ", 0.0, $setFactorySettings);
+    dynSetCheck("rigidComCBox", 0, $setFactorySettings);
+    dynSetVector("rigidComX", "rigidComY", "rigidComZ", 0.0, $setFactorySettings);
+    dynSetCheck("rigidCacheCBox", 0, $setFactorySettings);
+    dynSetCheck("rigidCollide", 1, $setFactorySettings);
+    dynSetVector("rigidImpulseX", "rigidImpulseY", "rigidImpulseZ", 0.0, $setFactorySettings);
+    dynSetVector("rigidImpulsePosX", "rigidImpulsePosY", "rigidImpulsePosZ", 0.0, $setFactorySettings);
+    dynSetVector("rigidSpinImpulseX", "rigidSpinImpulseY", "rigidSpinImpulseZ", 0.0, $setFactorySettings);
+    dynSetMenu("rigidStandInType", 1, $setFactorySettings);
+}
+
+global proc setSoftControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetMenu("softCreationOption", 1, $setFactorySettings);
+    dynSetCheck("softGoal", 0, $setFactorySettings);
+    dynSetCheck("softHide", 0, $setFactorySettings);
+    dynSetCheck("softHistory", 0, $setFactorySettings);
+    dynSetField("softGoalWeight", 0.5, $setFactorySettings);
+}
+
+global proc setNSoftControls(string $parent, int $setFactorySettings)
+{
+    setSoftControls($parent, $setFactorySettings);
+}
+
+global proc setConstrainControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetMenu("constrainTypesOM", 1, $setFactorySettings);
+    dynSetCheck("constrainPosCBox", 0, $setFactorySettings);
+    dynSetVector("constrainPosX", "constrainPosY", "constrainPosZ", 0.0, $setFactorySettings);
+    dynSetCheck("constrainOrCBox", 0, $setFactorySettings);
+    dynSetVector("constrainOrX", "constrainOrY", "constrainOrZ", 0.0, $setFactorySettings);
+    dynSetField("constrainSpringStiffness", 1.0, $setFactorySettings);
+    dynSetField("constrainSpringDamping", 0.1, $setFactorySettings);
+    dynSetCheck("constrainSpringRestLengthCBox", 0, $setFactorySettings);
+    dynSetField("constrainSpringRestLength", 1.0, $setFactorySettings);
+    dynSetCheck("constrainInterCB", 0, $setFactorySettings);
+}
+
+global proc setSpringControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    dynSetCheck("springAdd", 0, $setFactorySettings);
+    dynSetMenu("springMethodsOM", 1, $setFactorySettings);
+    dynSetField("springMinDistance", 0.0, $setFactorySettings);
+    dynSetField("springMaxDistance", 0.0, $setFactorySettings);
+    dynSetField("springWireWalkLength", 0.0, $setFactorySettings);
+    dynSetCheck("springUseRestLengthPS", 1, $setFactorySettings);
+    dynSetField("springRestLength", 1.0, $setFactorySettings);
+    dynSetCheck("springUseStiffnessPS", 0, $setFactorySettings);
+    dynSetField("springStiffness", 1.0, $setFactorySettings);
+    dynSetCheck("springUseDampingPS", 1, $setFactorySettings);
+    dynSetField("springDamp", 0.1, $setFactorySettings);
+    dynSetField("springStartForceWeight", 0.0, $setFactorySettings);
+    dynSetField("springEndForceWeight", 0.0, $setFactorySettings);
+    dynSetCheck("springNoDuplicate", 0, $setFactorySettings);
+    dynSetCheck("springExclusive", 0, $setFactorySettings);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Particle controls
+
+global proc setParticleInstancerControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    setAllDynamicAttributeOptionMenuGrp();
+    if (`optionMenuGrp -exists PIautoCycleOM`)
+        catchQuiet(`optionMenuGrp -edit -select (dynSetInt("PIautoCycleOM", 1, $setFactorySettings)) PIautoCycleOM`);
+    if (`intFieldGrp -exists PIautoCycleStepSize`)
+        catchQuiet(`intFieldGrp -edit -value1 (dynSetInt("PIautoCycleStepSize", 1, $setFactorySettings)) PIautoCycleStepSize`);
+}
+
+global proc setParticleRenderCacheControls(string $parent, int $setFactorySettings)
+{
+    if ($parent != "") setParent $parent;
+    string $dir = dynSetString("cacheDirectory", "", $setFactorySettings);
+    if (`textFieldGrp -exists cacheDirectoryField`)
+        catchQuiet(`textFieldGrp -edit -text $dir cacheDirectoryField`);
+    dynSetCheck("cacheForRenderGlobalsRange", 0, $setFactorySettings);
+    dynSetCheck("onlyUpdateParticles", 0, $setFactorySettings);
+    dynSetCheck("cacheAllParticleSystems", 1, $setFactorySettings);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Dynamic attribute menus
+
+global proc setDynamicAttributeOptionMenuGrp(string $attributeName)
+{
+    if ($attributeName == "")
+        return;
+    string $value = "";
+    if (`optionVar -exists $attributeName`)
+        $value = `optionVar -query $attributeName`;
+    if (`optionMenuGrp -exists $attributeName`)
+        catchQuiet(`optionMenuGrp -edit -value $value $attributeName`);
+    else if (`optionMenu -exists $attributeName`)
+        catchQuiet(`optionMenu -edit -value $value $attributeName`);
+}
+
+global proc setAllDynamicAttributeOptionMenuGrp()
+{
+    string $attrs[] = { "positionOM", "rotationOM", "scaleOM", "shearOM", "aimDirectionOM", "aimPositionOM",
+        "aimAxisOM", "aimWorldUpOM", "rotationTypeOM", "objectIndexOM", "cycleStartObjectOM", "ageOM", "visibilityOM" };
+    for ($attr in $attrs)
+        setDynamicAttributeOptionMenuGrp($attr);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Dispatcher
+
+global proc dynSetOptionControls(string $theCmd, string $parent, int $setFactorySettings)
+{
+    if ($theCmd == "Air") setAirControls($parent, $setFactorySettings);
+    else if ($theCmd == "Drag") setDragControls($parent, $setFactorySettings);
+    else if ($theCmd == "Gravity") setGravityControls($parent, $setFactorySettings);
+    else if ($theCmd == "Newton") setNewtonControls($parent, $setFactorySettings);
+    else if ($theCmd == "Radial") setRadialControls($parent, $setFactorySettings);
+    else if ($theCmd == "Turbulence") setTurbulenceControls($parent, $setFactorySettings);
+    else if ($theCmd == "Uniform") setUniformControls($parent, $setFactorySettings);
+    else if ($theCmd == "Vortex") setVortexControls($parent, $setFactorySettings);
+    else if ($theCmd == "VolumeAxis") setVolumeAxisControls($parent, $setFactorySettings);
+    else if ($theCmd == "Collision") setCollisionControls($parent, $setFactorySettings);
+    else if ($theCmd == "Goal") setGoalControls($parent, $setFactorySettings);
+    else if ($theCmd == "Emitter") setEmitterControls($parent, $setFactorySettings);
+    else if ($theCmd == "nEmitter") setnEmitterControls($parent, $setFactorySettings);
+    else if ($theCmd == "Rigid") setRigidControls($parent, $setFactorySettings);
+    else if ($theCmd == "Soft") setSoftControls($parent, $setFactorySettings);
+    else if ($theCmd == "NSoft") setNSoftControls($parent, $setFactorySettings);
+    else if ($theCmd == "Constrain") setConstrainControls($parent, $setFactorySettings);
+    else if ($theCmd == "Spring") setSpringControls($parent, $setFactorySettings);
+    else if ($theCmd == "ParticleInstancer") setParticleInstancerControls($parent, $setFactorySettings);
+    else if ($theCmd == "ParticleRenderCache") setParticleRenderCacheControls($parent, $setFactorySettings);
+    else if ($theCmd == "DynamicAttribute") setAllDynamicAttributeOptionMenuGrp();
+}

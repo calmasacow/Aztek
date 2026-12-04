@@ -1,0 +1,339 @@
+// dynSetOptionVars: reads the Dynamics option-box controls back into the optionVars performDynamics and
+// dynSetOptionControls use, or puts the factory values in those optionVars. Each set*OptionVars procedure covers one
+// form; a control is read only when it exists, so the same call suits a built form and a headless one.
+// Gaps are in docs/SCRIPT_GAPS.md.
+
+// --------------------------------------------------------------------------------------------------------------------
+// Reading controls into optionVars
+
+proc float dynReadFloat(string $name, float $fallback, int $factory)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -floatValue $name $fallback;
+    else if (`floatFieldGrp -exists $name`)
+        optionVar -floatValue $name `floatFieldGrp -query -value1 $name`;
+    return `optionVar -query $name`;
+}
+
+proc int dynReadInt(string $name, int $fallback, int $factory)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -intValue $name $fallback;
+    else if (`intFieldGrp -exists $name`)
+        optionVar -intValue $name `intFieldGrp -query -value1 $name`;
+    return `optionVar -query $name`;
+}
+
+proc string dynReadString(string $name, string $fallback, int $factory, string $control)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -stringValue $name $fallback;
+    else if (`textFieldGrp -exists $control`)
+        optionVar -stringValue $name `textFieldGrp -query -text $control`;
+    return `optionVar -query $name`;
+}
+
+proc int dynReadCheck(string $name, int $fallback, int $factory)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -intValue $name $fallback;
+    else if (`checkBoxGrp -exists $name`)
+        optionVar -intValue $name `checkBoxGrp -query -value1 $name`;
+    return `optionVar -query $name`;
+}
+
+proc int dynReadMenu(string $name, int $fallback, int $factory)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -intValue $name $fallback;
+    else if (`optionMenuGrp -exists $name`)
+        optionVar -intValue $name `optionMenuGrp -query -select $name`;
+    else if (`optionMenu -exists $name`)
+        optionVar -intValue $name `optionMenu -query -select $name`;
+    return `optionVar -query $name`;
+}
+
+proc string dynReadMenuString(string $name, string $fallback, int $factory)
+{
+    if ($factory || !`optionVar -exists $name`)
+        optionVar -stringValue $name $fallback;
+    else if (`optionMenu -exists $name`)
+        optionVar -stringValue $name `optionMenu -query -value $name`;
+    else if (`optionMenuGrp -exists $name`)
+        optionVar -stringValue $name `optionMenuGrp -query -value $name`;
+    return `optionVar -query $name`;
+}
+
+proc dynReadVector(string $x, string $y, string $z, float $fallback, int $factory)
+{
+    string $group = $x + "_group";
+    if ($factory || !`optionVar -exists $x`)
+        optionVar -floatValue $x $fallback;
+    if ($factory || !`optionVar -exists $y`)
+        optionVar -floatValue $y $fallback;
+    if ($factory || !`optionVar -exists $z`)
+        optionVar -floatValue $z $fallback;
+    if (!$factory && `floatFieldGrp -exists $group`) {
+        optionVar -floatValue $x `floatFieldGrp -query -value1 $group`;
+        optionVar -floatValue $y `floatFieldGrp -query -value2 $group`;
+        optionVar -floatValue $z `floatFieldGrp -query -value3 $group`;
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Field forms
+
+global proc setAirOptionVars(int $setFactorySettings)
+{
+    dynReadFloat("airMagnitude", 1.0, $setFactorySettings);
+    dynReadFloat("airAttenuation", 0.0, $setFactorySettings);
+    dynReadVector("airDirectionX", "airDirectionY", "airDirectionZ", 0.0, $setFactorySettings);
+    dynReadFloat("airSpeed", 0.0, $setFactorySettings);
+    dynReadCheck("airInheritVelocity", 1, $setFactorySettings);
+    dynReadCheck("airInheritRotation", 1, $setFactorySettings);
+    dynReadCheck("airComponent", 0, $setFactorySettings);
+    dynReadCheck("airEnableSpread", 0, $setFactorySettings);
+    dynReadFloat("airSpread", 0.5, $setFactorySettings);
+    dynReadMenu("airPresetsOM", 1, $setFactorySettings);
+}
+
+global proc setDragOptionVars(int $setFactorySettings)
+{
+    dynReadFloat("dragMagnitude", 1.0, $setFactorySettings);
+    dynReadFloat("dragAttenuation", 0.0, $setFactorySettings);
+    dynReadVector("dragDirectionX", "dragDirectionY", "dragDirectionZ", 0.0, $setFactorySettings);
+    dynReadCheck("dragUseDirection", 0, $setFactorySettings);
+}
+
+global proc setGravityOptionVars(int $setFactorySettings)
+{
+    dynReadFloat("gravityMagnitude", 9.8, $setFactorySettings);
+    dynReadFloat("gravityAttenuation", 0.0, $setFactorySettings);
+    dynReadVector("gravityDirectionX", "gravityDirectionY", "gravityDirectionZ", 0.0, $setFactorySettings);
+}
+
+global proc setNewtonOptionVars(int $setFactorySettings)
+{
+    dynReadFloat("newtonMagnitude", 1.0, $setFactorySettings);
+    dynReadFloat("newtonAttenuation", 0.0, $setFactorySettings);
+    dynReadFloat("newtonMinDistance", 0.0, $setFactorySettings);
+}
+
+global proc setRadialOptionVars(int $setFactorySettings)
+{
+    dynReadFloat("radialMagnitude", 1.0, $setFactorySettings);
+    dynReadFloat("radialAttenuation", 0.0, $setFactorySettings);
+    dynReadMenu("radialTypeOM", 1, $setFactorySettings);
+}
+
+global proc setTurbulenceOptionVars(int $setFactorySettings)
+{
+    dynReadFloat("turbulenceMagnitude", 1.0, $setFactorySettings);
+    dynReadFloat("turbulenceAttenuation", 0.0, $setFactorySettings);
+    dynReadFloat("turbulenceFrequency", 1.0, $setFactorySettings);
+    dynReadVector("turbulencePhaseX", "turbulencePhaseY", "turbulencePhaseZ", 0.0, $setFactorySettings);
+    dynReadFloat("turbulenceNoiseLevel", 1.0, $setFactorySettings);
+    dynReadFloat("turbulenceNoiseRatio", 1.0, $setFactorySettings);
+}
+
+global proc setUniformOptionVars(int $setFactorySettings)
+{
+    dynReadFloat("uniformMagnitude", 1.0, $setFactorySettings);
+    dynReadFloat("uniformAttenuation", 0.0, $setFactorySettings);
+    dynReadVector("uniformDirectionX", "uniformDirectionY", "uniformDirectionZ", 0.0, $setFactorySettings);
+}
+
+global proc setVortexOptionVars(int $setFactorySettings)
+{
+    dynReadFloat("vortexMagnitude", 1.0, $setFactorySettings);
+    dynReadFloat("vortexAttenuation", 0.0, $setFactorySettings);
+    dynReadVector("vortexAxisX", "vortexAxisY", "vortexAxisZ", 0.0, $setFactorySettings);
+}
+
+global proc setVolumeAxisOptionVars(int $setFactorySettings)
+{
+    dynReadFloat("volumeAxisMagnitude", 1.0, $setFactorySettings);
+    dynReadFloat("volumeAxisAttenuation", 0.0, $setFactorySettings);
+    dynReadFloat("volumeAxisDirectionalSpeed", 0.0, $setFactorySettings);
+    dynReadVector("volumeAxisDirectionX", "volumeAxisDirectionY", "volumeAxisDirectionZ", 0.0, $setFactorySettings);
+    dynReadFloat("volumeAxisTurbulence", 0.0, $setFactorySettings);
+    dynReadFloat("volumeAxisTurbulenceSpeed", 1.0, $setFactorySettings);
+    dynReadCheck("volumeAxisAwayFromCenter", 0, $setFactorySettings);
+    dynReadCheck("volumeAxisAwayFromAxis", 0, $setFactorySettings);
+    dynReadCheck("volumeAxisAroundAxis", 0, $setFactorySettings);
+    dynReadCheck("volumeAxisAlongAxis", 1, $setFactorySettings);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Emitter and collision forms
+
+global proc setEmitterOptionVars(int $setFactorySettings)
+{
+    dynReadMenu("emitterTypesOM", 1, $setFactorySettings);
+    dynReadFloat("emitterRate", 100.0, $setFactorySettings);
+    dynReadMenu("emitterCycleOM", 1, $setFactorySettings);
+    dynReadFloat("emitterCycleInterval", 1.0, $setFactorySettings);
+    dynReadFloat("emitterSpeed", 1.0, $setFactorySettings);
+    dynReadFloat("emitterSpeedRandomRange", 0.0, $setFactorySettings);
+    dynReadFloat("emitterNormalSpeed", 0.0, $setFactorySettings);
+    dynReadFloat("emitterTangentSpeed", 0.0, $setFactorySettings);
+    dynReadFloat("emitterMaxDistance", 0.0, $setFactorySettings);
+    dynReadFloat("emitterMinDistance", 0.0, $setFactorySettings);
+    dynReadVector("emitterDirectionX", "emitterDirectionY", "emitterDirectionZ", 0.0, $setFactorySettings);
+    dynReadFloat("emitterSpread", 0.5, $setFactorySettings);
+    dynReadCheck("emitterScaleRateByObjectSize", 0, $setFactorySettings);
+    dynReadCheck("emitterNeedParentUV", 0, $setFactorySettings);
+    dynReadMenu("emitterVolumeShapeOM", 1, $setFactorySettings);
+}
+
+global proc setCollisionOptionVars(int $setFactorySettings)
+{
+    dynReadFloat("collisionFriction", 0.0, $setFactorySettings);
+    dynReadFloat("collisionOffset", 0.0, $setFactorySettings);
+    dynReadFloat("collisionResilience", 0.0, $setFactorySettings);
+}
+
+global proc setGoalOptionVars(int $setFactorySettings)
+{
+    dynReadFloat("goalWeight", 1.0, $setFactorySettings);
+    dynReadCheck("goalUse", 1, $setFactorySettings);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Rigid and soft body forms
+
+global proc setRigidOptionVars(int $setFactorySettings)
+{
+    dynReadCheck("rigidActiveBody", 1, $setFactorySettings);
+    dynReadFloat("rigidMass", 1.0, $setFactorySettings);
+    dynReadFloat("rigidDamping", 0.0, $setFactorySettings);
+    dynReadFloat("rigidStatFriction", 0.2, $setFactorySettings);
+    dynReadFloat("rigidDynFriction", 0.2, $setFactorySettings);
+    dynReadFloat("rigidBounciness", 0.0, $setFactorySettings);
+    dynReadFloat("rigidLayer", 1.0, $setFactorySettings);
+    dynReadVector("rigidInitVelocityX", "rigidInitVelocityY", "rigidInitVelocityZ", 0.0, $setFactorySettings);
+    dynReadVector("rigidAngVelocityX", "rigidAngVelocityY", "rigidAngVelocityZ", 0.0, $setFactorySettings);
+    dynReadCheck("rigidPosCBox", 0, $setFactorySettings);
+    dynReadVector("rigidPosX", "rigidPosY", "rigidPosZ", 0.0, $setFactorySettings);
+    dynReadCheck("rigidOrCBox", 0, $setFactorySettings);
+    dynReadVector("rigidOrX", "rigidOrY", "rigidOrZ", 0.0, $setFactorySettings);
+    dynReadCheck("rigidComCBox", 0, $setFactorySettings);
+    dynReadVector("rigidComX", "rigidComY", "rigidComZ", 0.0, $setFactorySettings);
+    dynReadCheck("rigidCacheCBox", 0, $setFactorySettings);
+    dynReadCheck("rigidCollide", 1, $setFactorySettings);
+    dynReadVector("rigidImpulseX", "rigidImpulseY", "rigidImpulseZ", 0.0, $setFactorySettings);
+    dynReadVector("rigidImpulsePosX", "rigidImpulsePosY", "rigidImpulsePosZ", 0.0, $setFactorySettings);
+    dynReadVector("rigidSpinImpulseX", "rigidSpinImpulseY", "rigidSpinImpulseZ", 0.0, $setFactorySettings);
+    dynReadMenu("rigidStandInType", 1, $setFactorySettings);
+}
+
+global proc setActiveRigidOptionVars(int $setFactorySettings)
+{
+    setRigidOptionVars($setFactorySettings);
+    dynReadCheck("rigidActiveBody", 1, 1);
+}
+
+global proc setPassiveRigidOptionVars(int $setFactorySettings)
+{
+    setRigidOptionVars($setFactorySettings);
+    dynReadCheck("rigidActiveBody", 0, 1);
+}
+
+global proc setSoftOptionVars(int $setFactorySettings)
+{
+    dynReadMenu("softCreationOption", 1, $setFactorySettings);
+    dynReadCheck("softGoal", 0, $setFactorySettings);
+    dynReadCheck("softHide", 0, $setFactorySettings);
+    dynReadCheck("softHistory", 0, $setFactorySettings);
+    dynReadFloat("softGoalWeight", 0.5, $setFactorySettings);
+}
+
+global proc setNSoftOptionVars(int $setFactorySettings)
+{
+    setSoftOptionVars($setFactorySettings);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Constraint and spring forms
+
+global proc setConstrainOptionVars(int $setFactorySettings)
+{
+    dynReadMenu("constrainTypesOM", 1, $setFactorySettings);
+    dynReadCheck("constrainPosCBox", 0, $setFactorySettings);
+    dynReadVector("constrainPosX", "constrainPosY", "constrainPosZ", 0.0, $setFactorySettings);
+    dynReadCheck("constrainOrCBox", 0, $setFactorySettings);
+    dynReadVector("constrainOrX", "constrainOrY", "constrainOrZ", 0.0, $setFactorySettings);
+    dynReadFloat("constrainSpringStiffness", 1.0, $setFactorySettings);
+    dynReadFloat("constrainSpringDamping", 0.1, $setFactorySettings);
+    dynReadCheck("constrainSpringRestLengthCBox", 0, $setFactorySettings);
+    dynReadFloat("constrainSpringRestLength", 1.0, $setFactorySettings);
+    dynReadCheck("constrainInterCB", 0, $setFactorySettings);
+}
+
+global proc setSpringOptionVars(int $setFactorySettings)
+{
+    dynReadCheck("springAdd", 0, $setFactorySettings);
+    dynReadMenu("springMethodsOM", 1, $setFactorySettings);
+    dynReadFloat("springMinDistance", 0.0, $setFactorySettings);
+    dynReadFloat("springMaxDistance", 0.0, $setFactorySettings);
+    dynReadFloat("springWireWalkLength", 0.0, $setFactorySettings);
+    dynReadCheck("springUseRestLengthPS", 1, $setFactorySettings);
+    dynReadFloat("springRestLength", 1.0, $setFactorySettings);
+    dynReadCheck("springUseStiffnessPS", 0, $setFactorySettings);
+    dynReadFloat("springStiffness", 1.0, $setFactorySettings);
+    dynReadCheck("springUseDampingPS", 1, $setFactorySettings);
+    dynReadFloat("springDamp", 0.1, $setFactorySettings);
+    dynReadFloat("springStartForceWeight", 0.0, $setFactorySettings);
+    dynReadFloat("springEndForceWeight", 0.0, $setFactorySettings);
+    dynReadCheck("springNoDuplicate", 0, $setFactorySettings);
+    dynReadCheck("springExclusive", 0, $setFactorySettings);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Particle forms
+
+global proc setParticleInstancerOptionVars(int $setFactorySettings)
+{
+    string $attrs[] = { "positionOM", "rotationOM", "scaleOM", "shearOM", "aimDirectionOM", "aimPositionOM",
+        "aimAxisOM", "aimWorldUpOM", "rotationTypeOM", "objectIndexOM", "cycleStartObjectOM", "ageOM", "visibilityOM" };
+    for ($attr in $attrs)
+        dynReadMenuString($attr, "None", $setFactorySettings);
+    dynReadInt("PIautoCycleOM", 1, $setFactorySettings);
+    dynReadInt("PIautoCycleStepSize", 1, $setFactorySettings);
+}
+
+global proc setParticleRenderCacheOptionVars(int $setFactorySettings)
+{
+    dynReadString("cacheDirectory", "", $setFactorySettings, "cacheDirectoryField");
+    dynReadCheck("cacheForRenderGlobalsRange", 0, $setFactorySettings);
+    dynReadCheck("onlyUpdateParticles", 0, $setFactorySettings);
+    dynReadCheck("cacheAllParticleSystems", 1, $setFactorySettings);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Dispatcher
+
+global proc dynSetOptionVars(string $theCmd, int $setFactorySettings)
+{
+    if ($theCmd == "Air") setAirOptionVars($setFactorySettings);
+    else if ($theCmd == "Drag") setDragOptionVars($setFactorySettings);
+    else if ($theCmd == "Gravity") setGravityOptionVars($setFactorySettings);
+    else if ($theCmd == "Newton") setNewtonOptionVars($setFactorySettings);
+    else if ($theCmd == "Radial") setRadialOptionVars($setFactorySettings);
+    else if ($theCmd == "Turbulence") setTurbulenceOptionVars($setFactorySettings);
+    else if ($theCmd == "Uniform") setUniformOptionVars($setFactorySettings);
+    else if ($theCmd == "Vortex") setVortexOptionVars($setFactorySettings);
+    else if ($theCmd == "VolumeAxis") setVolumeAxisOptionVars($setFactorySettings);
+    else if ($theCmd == "Emitter") setEmitterOptionVars($setFactorySettings);
+    else if ($theCmd == "Collision") setCollisionOptionVars($setFactorySettings);
+    else if ($theCmd == "Goal") setGoalOptionVars($setFactorySettings);
+    else if ($theCmd == "Rigid") setRigidOptionVars($setFactorySettings);
+    else if ($theCmd == "ActiveRigid") setActiveRigidOptionVars($setFactorySettings);
+    else if ($theCmd == "PassiveRigid") setPassiveRigidOptionVars($setFactorySettings);
+    else if ($theCmd == "Soft") setSoftOptionVars($setFactorySettings);
+    else if ($theCmd == "NSoft") setNSoftOptionVars($setFactorySettings);
+    else if ($theCmd == "Constrain") setConstrainOptionVars($setFactorySettings);
+    else if ($theCmd == "Spring") setSpringOptionVars($setFactorySettings);
+    else if ($theCmd == "ParticleInstancer") setParticleInstancerOptionVars($setFactorySettings);
+    else if ($theCmd == "ParticleRenderCache") setParticleRenderCacheOptionVars($setFactorySettings);
+}

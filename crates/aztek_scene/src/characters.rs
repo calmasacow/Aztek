@@ -116,6 +116,30 @@ impl NodeBehavior for ClipChannel {
             Some((c, k)) if !k.keys.is_empty() => Some(clip_value(c, &k, t)),
             _ => None,
         };
+        // A blend between the chosen clip and another: from the earlier clip to the later one across their overlap,
+        // or across the gap between them, each holding its end there.
+        let name_of = |c: &Value| c.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+        if let Some(ch) = chosen {
+            let me = name_of(ch);
+            for x in abs.iter() {
+                for b in x.get("blends").and_then(Value::as_array).into_iter().flatten() {
+                    let other = b.get("clip").and_then(Value::as_str).unwrap_or("");
+                    let Some(y) = abs.iter().find(|y| name_of(y) == other) else { continue };
+                    if name_of(x) != me && other != me {
+                        continue;
+                    }
+                    let (early, late) = if clip_span(x).0 <= clip_span(y).0 { (x, y) } else { (y, x) };
+                    let (e_end, l_start) = (clip_span(early).1, clip_span(late).0);
+                    let (lo, hi) = (e_end.min(l_start), e_end.max(l_start));
+                    if hi - lo < 1e-9 || t < lo - 1e-9 || t > hi + 1e-9 {
+                        continue;
+                    }
+                    let (Some(ke), Some(kl)) = (keys_for(early).filter(|k| !k.keys.is_empty()), keys_for(late).filter(|k| !k.keys.is_empty())) else { continue };
+                    let w = ((t - lo) / (hi - lo)).clamp(0.0, 1.0);
+                    value = Some((1.0 - w) * clip_value(early, &ke, t) + w * clip_value(late, &kl, t));
+                }
+            }
+        }
         for c in playing.iter().filter(|c| relative(c)) {
             let (a, b) = clip_span(c);
             if t < a {
@@ -886,12 +910,324 @@ pub(crate) fn key_in_clip(g: &mut Graph, p: &PlugRef, clip_name: &str, t: f64, v
     Ok(false)
 }
 
+/// The character and scheduler holding the scheduled clip `name`, and its index.
+fn clip_owner(g: &Graph, name: &str) -> Option<(NodeId, NodeId, usize)> {
+    let chars: Vec<NodeId> = g.nodes().into_iter().filter(|&n| is_character(g, n)).collect();
+    chars.into_iter().find_map(|c| {
+        let sched = scheduler_of(g, c)?;
+        let i = clip_names(g, sched).iter().position(|n| n == name)?;
+        Some((c, sched, i))
+    })
+}
+
+/// The clips a clip edit acts on: -n, else the positional names that are scheduled clips.
+fn named_clips(g: &Graph, a: &Args) -> Vec<String> {
+    if let Some(n) = a.get("name").and_then(Value::as_str) {
+        return vec![n.to_string()];
+    }
+    a.named().into_iter().filter(|n| clip_owner(g, n).is_some()).collect()
+}
+
+/// A copy of part of a source clip, `lo` to `hi` of its own time, with a key at each end where it had none.
+fn cut_source(source: &Value, lo: f64, hi: f64) -> Value {
+    let mut out = source.clone();
+    out["start"] = json!(lo);
+    out["end"] = json!(hi);
+    if let Some(curves) = source.get("curves").and_then(Value::as_object) {
+        let mut cut = Map::new();
+        for (m, k) in curves {
+            let keys = Keys::from_json(k);
+            let mut part = Keys { weighted: keys.weighted, ..Default::default() };
+            if keys.keys.is_empty() {
+                cut.insert(m.clone(), k.clone());
+                continue;
+            }
+            for t in [lo, hi] {
+                if !keys.keys.iter().any(|x| (x.t - t).abs() < 1e-6) {
+                    // A cut keeps the curve's shape: linear between linear keys, else the slope it had there.
+                    let before = keys.keys.iter().filter(|x| x.t < t).last();
+                    let after = keys.keys.iter().find(|x| x.t > t);
+                    let linear = before.is_some_and(|k| k.ott == anim::Tangent::Linear) && after.is_some_and(|k| k.itt == anim::Tangent::Linear);
+                    let mut k = anim::Key::new(t, keys.eval_inside(t, keys.weighted), anim::Tangent::Fixed, anim::Tangent::Fixed);
+                    if linear {
+                        k.itt = anim::Tangent::Linear;
+                        k.ott = anim::Tangent::Linear;
+                    } else {
+                        let h = 1e-3;
+                        let slope = (keys.eval_inside(t + h, keys.weighted) - keys.eval_inside(t - h, keys.weighted)) / (2.0 * h);
+                        k.in_slope = slope;
+                        k.out_slope = slope;
+                    }
+                    part.keys.push(k);
+                }
+            }
+            part.keys.extend(keys.keys.iter().filter(|x| x.t >= lo - 1e-6 && x.t <= hi + 1e-6).copied());
+            part.keys.sort_by(|x, y| x.t.total_cmp(&y.t));
+            cut.insert(m.clone(), crate::plug::Data::to_json(&part));
+        }
+        out["curves"] = Value::Object(cut);
+    }
+    out
+}
+
+/// The lowest track from `from` on where a clip spanning `span` overlaps nothing scheduled.
+fn free_track(list: &[Value], span: (f64, f64), from: i64) -> i64 {
+    let track = |c: &Value| c.get("track").and_then(Value::as_i64).unwrap_or(0);
+    (from..).find(|&t| list.iter().filter(|c| track(c) == t).all(|c| {
+        let (a, b) = clip_span(c);
+        b <= span.0 + 1e-9 || a >= span.1 - 1e-9
+    })).unwrap_or(from)
+}
+
+/// clip -split t: the clip ends at t and a new clip, with a source of its own, carries on from there.
+fn split_clip(g: &mut Graph, name: &str, at: f64) -> CmdResult {
+    let Some((c, sched, i)) = clip_owner(g, name) else { fail!("clip: no clip named {name}") };
+    let Some(lib) = library_of(g, c) else { fail!("clip: {name} has no library") };
+    let mut clips = node_json(g, sched, SCHED_CLIPS);
+    let list = clips.as_array_mut().unwrap();
+    let one = list[i].clone();
+    let n = |k: &str, d: f64| one.get(k).and_then(Value::as_f64).unwrap_or(d);
+    if n("postCycle", 1.0) > 1.0 + 1e-9 || n("preCycle", 0.0) > 1e-9 {
+        fail!("clip: {name} cycles: split it where it doesn't");
+    }
+    let (start, end) = clip_span(&one);
+    if at <= start + 1e-6 || at >= end - 1e-6 {
+        fail!("clip: {at} is not inside {name}");
+    }
+    let scale = n("scale", 1.0).abs().max(1e-6);
+    let local = n("sourceStart", 1.0) + (at - n("start", 1.0)) / scale;
+    let mut sources = node_json(g, lib, LIB_SOURCES);
+    let src = one.get("source").and_then(Value::as_str).unwrap_or("").to_string();
+    let Some(info) = sources.get(&src).cloned() else { fail!("clip: {name} has no source clip") };
+    let existing: Vec<String> = sources.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
+    let names = clip_names(g, sched);
+    let new_name = unique_in(&names, name);
+    let new_source = unique_in(&existing, &format!("{new_name}Source"));
+    sources.as_object_mut().unwrap().insert(new_source.clone(), cut_source(&info, local, n("sourceEnd", 1.0)));
+    let mut second = one.clone();
+    second["name"] = json!(new_name);
+    second["source"] = json!(new_source);
+    second["start"] = json!(at);
+    second["sourceStart"] = json!(local);
+    list[i]["sourceEnd"] = json!(local);
+    list.insert(i + 1, second);
+    g.open_chunk("Split Clip");
+    let r = set_json(g, lib, LIB_SOURCES, sources).and_then(|_| set_json(g, sched, SCHED_CLIPS, clips));
+    g.close_chunk();
+    r?;
+    Ok(json!([name, new_name]))
+}
+
+/// clip -duplicate: the clip again, with a copy of its source, at -startTime (where it is by default) on the first
+/// track where it fits.
+fn duplicate_clip(g: &mut Graph, name: &str, a: &Args) -> CmdResult {
+    let Some((c, sched, i)) = clip_owner(g, name) else { fail!("clip: no clip named {name}") };
+    let Some(lib) = library_of(g, c) else { fail!("clip: {name} has no library") };
+    let mut clips = node_json(g, sched, SCHED_CLIPS);
+    let list = clips.as_array_mut().unwrap();
+    let mut copy = list[i].clone();
+    let mut sources = node_json(g, lib, LIB_SOURCES);
+    let src = copy.get("source").and_then(Value::as_str).unwrap_or("").to_string();
+    let existing: Vec<String> = sources.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
+    let names: Vec<String> = list.iter().filter_map(|x| x.get("name")?.as_str().map(str::to_string)).collect();
+    let new_name = unique_in(&names, name);
+    let new_source = unique_in(&existing, &format!("{new_name}Source"));
+    if let Some(info) = sources.get(&src).cloned() {
+        sources.as_object_mut().unwrap().insert(new_source.clone(), info);
+    }
+    copy["name"] = json!(new_name);
+    copy["source"] = json!(new_source);
+    if let Some(t) = a.get("startTime").or(a.get("st")).and_then(Value::as_f64) {
+        copy["start"] = json!(t);
+    }
+    let track = copy.get("track").and_then(Value::as_i64).unwrap_or(0);
+    copy["track"] = json!(free_track(list, clip_span(&copy), track));
+    list.push(copy);
+    g.open_chunk("Duplicate Clip");
+    let r = set_json(g, lib, LIB_SOURCES, sources).and_then(|_| set_json(g, sched, SCHED_CLIPS, clips));
+    g.close_chunk();
+    r?;
+    Ok(json!([new_name]))
+}
+
+/// clip -newName: renames a scheduled clip, or a source clip.
+fn rename_clip(g: &mut Graph, c: Option<NodeId>, name: &str, wanted: &str) -> CmdResult {
+    if let Some((_, sched, i)) = clip_owner(g, name) {
+        let mut clips = node_json(g, sched, SCHED_CLIPS);
+        let names = clip_names(g, sched);
+        let new_name = unique_in(&names, wanted);
+        clips[i]["name"] = json!(new_name);
+        // Blends name their clips.
+        for x in clips.as_array_mut().unwrap() {
+            if let Some(b) = x.get_mut("blends").and_then(Value::as_array_mut) {
+                for e in b.iter_mut() {
+                    if e.get("clip").and_then(Value::as_str) == Some(name) {
+                        e["clip"] = json!(new_name);
+                    }
+                }
+            }
+        }
+        set_json(g, sched, SCHED_CLIPS, clips)?;
+        return Ok(json!(new_name));
+    }
+    let chars: Vec<NodeId> = match c {
+        Some(c) => vec![c],
+        None => g.nodes().into_iter().filter(|&n| is_character(g, n)).collect(),
+    };
+    for c in chars {
+        let Some(lib) = library_of(g, c) else { continue };
+        let mut sources = node_json(g, lib, LIB_SOURCES);
+        let Some(info) = sources.as_object_mut().and_then(|o| o.remove(name)) else { continue };
+        let existing: Vec<String> = sources.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
+        let new_name = unique_in(&existing, wanted);
+        sources.as_object_mut().unwrap().insert(new_name.clone(), info);
+        set_json(g, lib, LIB_SOURCES, sources)?;
+        if let Some(sched) = scheduler_of(g, c) {
+            let mut clips = node_json(g, sched, SCHED_CLIPS);
+            for x in clips.as_array_mut().unwrap() {
+                if x.get("source").and_then(Value::as_str) == Some(name) {
+                    x["source"] = json!(new_name);
+                }
+            }
+            set_json(g, sched, SCHED_CLIPS, clips)?;
+        }
+        return Ok(json!(new_name));
+    }
+    fail!("clip: no clip named {name}")
+}
+
+/// clip -copy: the clips, their sources and the channels they drive, for -paste.
+fn copy_clips(s: &mut Session, names: &[String]) -> CmdResult {
+    let g = &s.graph;
+    let mut copied = Vec::new();
+    for name in names {
+        let Some((c, sched, i)) = clip_owner(g, name) else { fail!("clip: no clip named {name}") };
+        let clip = node_json(g, sched, SCHED_CLIPS)[i].clone();
+        let src = clip.get("source").and_then(Value::as_str).unwrap_or("").to_string();
+        let source = library_of(g, c).map(|l| node_json(g, l, LIB_SOURCES)[&src].clone()).unwrap_or(Value::Null);
+        // Each member's attribute and node, by its element, for pasting by name or order.
+        let members: Vec<Value> = member_list(g, c)
+            .iter()
+            .map(|m| {
+                let node = member_plug(g, c, m).map(|p| g.node(p.node).map(|n| n.name.clone()).unwrap_or_default()).unwrap_or_default();
+                let attr = member_plug(g, c, m).map(|p| anim::channel_name(g, &p)).unwrap_or_else(|| m.1.clone());
+                json!({"element": m.0, "node": node, "attr": attr})
+            })
+            .collect();
+        copied.push(json!({"clip": clip, "source_name": src, "source": source, "character": g.path(c), "members": members}));
+    }
+    if copied.is_empty() {
+        fail!("clip: name the clips to copy");
+    }
+    s.clip_clipboard = Some(Value::Array(copied));
+    Ok(Value::Null)
+}
+
+/// clip -paste / -pasteInstance: the copied clips on a character, the first at -startTime (the current frame by
+/// default) and the rest keeping their spacing, each on the first track where it fits. Channels are matched by
+/// -mapMethod: byAttrOrder (the default), byAttrName or byNodeName.
+fn paste_clips(s: &mut Session, c: NodeId, a: &Args) -> CmdResult {
+    let Some(Value::Array(copied)) = s.clip_clipboard.clone() else { fail!("clip: nothing copied to paste") };
+    let method = a.string("mapMethod", "byAttrOrder");
+    if !matches!(method.as_str(), "byAttrOrder" | "byAttrName" | "byNodeName") {
+        fail!("clip: -mapMethod {method} is not one Aztek has: byAttrOrder, byAttrName or byNodeName");
+    }
+    let instance = a.bool("pasteInstance");
+    let g = &mut s.graph;
+    let first = copied.iter().filter_map(|x| x["clip"]["start"].as_f64()).fold(f64::MAX, f64::min);
+    let at = a.get("startTime").or(a.get("st")).and_then(Value::as_f64).unwrap_or_else(|| anim::frame(g));
+    let here: Vec<(i32, String, String)> = member_list(g, c)
+        .iter()
+        .map(|m| {
+            let node = member_plug(g, c, m).map(|p| g.node(p.node).map(|n| n.name.clone()).unwrap_or_default()).unwrap_or_default();
+            let attr = member_plug(g, c, m).map(|p| anim::channel_name(g, &p)).unwrap_or_else(|| m.1.clone());
+            (m.0, node, attr)
+        })
+        .collect();
+    g.open_chunk("Paste Clip");
+    let r = (|| -> CmdResult {
+        let (lib, sched) = ensure_clip_nodes(g, c)?;
+        wire_channels(g, c, lib, sched)?;
+        let mut sources = node_json(g, lib, LIB_SOURCES);
+        let mut clips = node_json(g, sched, SCHED_CLIPS);
+        let mut made = Vec::new();
+        for item in &copied {
+            let same = item["character"].as_str() == Some(g.path(c).as_str());
+            let members = item["members"].as_array().cloned().unwrap_or_default();
+            let source_name = if instance && same && sources.get(item["source_name"].as_str().unwrap_or("")).is_some() {
+                item["source_name"].as_str().unwrap_or("").to_string()
+            } else {
+                // The source's curves, keyed by this character's members.
+                let mut curves = Map::new();
+                let from = item["source"]["curves"].as_object().cloned().unwrap_or_default();
+                for (k, m) in members.iter().enumerate() {
+                    let Some(keys) = from.get(&m["element"].as_i64().unwrap_or(-1).to_string()) else { continue };
+                    let target = match method.as_str() {
+                        "byAttrName" => here.iter().find(|h| h.2 == m["attr"].as_str().unwrap_or("")),
+                        "byNodeName" => here.iter().find(|h| h.1 == m["node"].as_str().unwrap_or("") && h.2 == m["attr"].as_str().unwrap_or("")),
+                        _ => here.get(k),
+                    };
+                    if let Some(t) = target {
+                        curves.insert(t.0.to_string(), keys.clone());
+                    }
+                }
+                let existing: Vec<String> = sources.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
+                let wanted = item["source_name"].as_str().unwrap_or("clip1Source");
+                let name = unique_in(&existing, wanted);
+                let mut info = item["source"].clone();
+                info["curves"] = Value::Object(curves);
+                sources.as_object_mut().unwrap().insert(name.clone(), info);
+                name
+            };
+            let list = clips.as_array_mut().unwrap();
+            let names: Vec<String> = list.iter().filter_map(|x| x.get("name")?.as_str().map(str::to_string)).collect();
+            let mut clip = item["clip"].clone();
+            let name = unique_in(&names, clip["name"].as_str().unwrap_or("clip1"));
+            clip["name"] = json!(name);
+            clip["source"] = json!(source_name);
+            clip["start"] = json!(at + clip["start"].as_f64().unwrap_or(first) - first);
+            clip.as_object_mut().unwrap().remove("blends");
+            clip["track"] = json!(free_track(list, clip_span(&clip), 0));
+            list.push(clip);
+            made.push(name);
+        }
+        set_json(g, lib, LIB_SOURCES, sources)?;
+        set_json(g, sched, SCHED_CLIPS, clips)?;
+        Ok(json!(made))
+    })();
+    g.close_chunk();
+    r
+}
+
 fn clip(s: &mut Session, a: &Args) -> CmdResult {
+    if a.bool("copy") {
+        let names = named_clips(&s.graph, a);
+        return copy_clips(s, &names);
+    }
+    if !a.bool("query") {
+        if let Some(at) = a.get("split").and_then(Value::as_f64) {
+            let Some(name) = named_clips(&s.graph, a).into_iter().next() else { fail!("clip: -split needs the clip, by -n") };
+            return split_clip(&mut s.graph, &name, at);
+        }
+        if a.bool("duplicate") {
+            let Some(name) = named_clips(&s.graph, a).into_iter().next() else { fail!("clip: -duplicate needs the clip, by -n") };
+            return duplicate_clip(&mut s.graph, &name, a);
+        }
+        if let Some(wanted) = a.get("newName").and_then(Value::as_str).map(str::to_string) {
+            let Some(name) = a.get("name").and_then(Value::as_str).map(str::to_string) else { fail!("clip: -newName needs the clip, by -n") };
+            let c = a.get("character").and_then(Value::as_str).and_then(|n| character_arg(&s.graph, n, "clip").ok());
+            return rename_clip(&mut s.graph, c, &name, &wanted);
+        }
+    }
     let names = a.named();
     let char_name = a.get("character").and_then(Value::as_str).map(str::to_string).or_else(|| names.iter().find(|n| s.graph.find(n).ok().flatten().is_some_and(|id| is_character(&s.graph, id))).cloned());
     let char_name = char_name.or_else(|| s.current_characters.first().map(|&c| s.graph.path(c)));
     let Some(char_name) = char_name else { fail!("clip: name the character") };
     let c = character_arg(&s.graph, &char_name, "clip")?;
+
+    if !a.bool("query") && (a.bool("paste") || a.bool("pasteInstance")) {
+        return paste_clips(s, c, a);
+    }
 
     if a.bool("query") {
         let g = &s.graph;
@@ -935,7 +1271,21 @@ fn clip(s: &mut Session, a: &Args) -> CmdResult {
     let times = |flag: &str, alt: &str| a.get(flag).or(a.get(alt)).and_then(Value::as_f64);
     let (mut lo, mut hi) = (times("startTime", "st"), times("endTime", "et"));
     let members = member_list(g, c);
-    let plugs: Vec<((i32, String, i32), PlugRef)> = members.into_iter().filter_map(|m| member_plug(g, c, &m).map(|p| (m, p))).collect();
+    let mut plugs: Vec<((i32, String, i32), PlugRef)> = members.into_iter().filter_map(|m| member_plug(g, c, &m).map(|p| (m, p))).collect();
+    // -useChannel: only these of the character's channels go into the clip.
+    let wanted_channels: Vec<String> = match a.get("useChannel") {
+        Some(Value::String(x)) => vec![x.clone()],
+        Some(Value::Array(v)) => v.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
+        _ => Vec::new(),
+    };
+    if !wanted_channels.is_empty() {
+        plugs.retain(|(_, p)| {
+            wanted_channels.iter().any(|w| match w.rsplit_once('.') {
+                Some((node, attr)) => g.node(p.node).is_some_and(|n| n.name == node || g.path(p.node) == node) && plug_matches(g, p, attr),
+                None => plug_matches(g, p, w),
+            })
+        });
+    }
     if plugs.is_empty() {
         fail!("clip: {char_name} has no members");
     }
@@ -952,7 +1302,7 @@ fn clip(s: &mut Session, a: &Args) -> CmdResult {
     let existing: Vec<String> = sources.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
     let source_name = unique_in(&existing, a.get("sourceClipName").and_then(Value::as_str).map(str::to_string).unwrap_or(format!("{wanted}Source")).as_str());
     let mut curves = Map::new();
-    let leave = a.bool("leaveKeys");
+    let leave = a.bool("leaveOriginal");
     for (m, p) in &plugs {
         let curve = member_curve(g, p);
         let mut taken = Keys::default();
@@ -992,7 +1342,7 @@ fn clip(s: &mut Session, a: &Args) -> CmdResult {
     wire_channels(g, c, lib, sched)?;
     let mut clips = node_json(g, sched, SCHED_CLIPS);
     let name = unique_in(&clip_names(g, sched), &wanted);
-    let entry = json!({"name": name, "source": source_name, "start": a.get("scheduleStart").and_then(Value::as_f64).unwrap_or(lo), "sourceStart": lo, "sourceEnd": hi, "scale": 1.0, "preCycle": 0.0, "postCycle": 1.0, "weight": 1.0, "enabled": true, "track": 0, "relative": a.bool("allRelative")});
+    let entry = json!({"name": name, "source": source_name, "start": a.get("scheduleStart").and_then(Value::as_f64).unwrap_or(lo), "sourceStart": lo, "sourceEnd": hi, "scale": 1.0, "preCycle": 0.0, "postCycle": 1.0, "weight": 1.0, "enabled": true, "track": 0, "relative": a.bool("allRelative") && !a.bool("absolute") && !a.bool("allAbsolute")});
     clips.as_array_mut().unwrap().push(entry);
     set_json(g, sched, SCHED_CLIPS, clips)?;
     Ok(json!([source_name, name]))
@@ -1153,11 +1503,31 @@ fn clip_schedule(s: &mut Session, a: &Args) -> CmdResult {
             // The reference's order: name, index, start, source start, source end, scale, pre cycle, post cycle, hold.
             format!("{},{},{},{},{},{},{},{},{}", c.get("name").and_then(Value::as_str).unwrap_or(""), i, n("start"), n("sourceStart"), n("sourceEnd"), n("scale"), n("preCycle"), n("postCycle"), n("hold"))
         };
+        if queried(a, &["character"]) {
+            let chars: Vec<String> = g.destinations(&PlugRef::new(sched, SCHED_CLIPS as i32)).into_iter().map(|d| d.node).filter(|&n| is_character(g, n)).map(|n| g.path(n)).collect();
+            return Ok(json!(chars));
+        }
+        if queried(a, &["listPairs"]) {
+            // Each blend as the indices of its two clips.
+            let mut pairs = Vec::new();
+            for (j, c) in list.iter().enumerate() {
+                for b in c.get("blends").and_then(Value::as_array).into_iter().flatten() {
+                    let other = b.get("clip").and_then(Value::as_str);
+                    if let Some(i) = list.iter().position(|x| x.get("name").and_then(Value::as_str) == other) {
+                        pairs.push(format!("{},{}", i.min(j), i.max(j)));
+                    }
+                }
+            }
+            return Ok(json!(pairs));
+        }
         let Some(i) = index else {
             return Ok(json!(list.iter().enumerate().map(|(i, c)| line(i, c)).collect::<Vec<_>>()));
         };
+        if queried(a, &["sourceClipName"]) {
+            return Ok(list.get(i).and_then(|c| c.get("source").cloned()).unwrap_or(Value::Null));
+        }
         let Some(c) = list.get(i) else { fail!("clipSchedule: no clip {i}") };
-        for (flag, key) in [("start", "start"), ("sourceStart", "sourceStart"), ("sourceEnd", "sourceEnd"), ("scale", "scale"), ("cycle", "postCycle"), ("weight", "weight"), ("track", "track"), ("enable", "enabled"), ("mute", "mute"), ("solo", "solo"), ("hold", "hold")] {
+        for (flag, key) in [("start", "start"), ("sourceStart", "sourceStart"), ("sourceEnd", "sourceEnd"), ("scale", "scale"), ("cycle", "postCycle"), ("postCycle", "postCycle"), ("preCycle", "preCycle"), ("weight", "weight"), ("track", "track"), ("enable", "enabled"), ("mute", "mute"), ("solo", "solo"), ("hold", "hold")] {
             if queried(a, &[flag]) {
                 return Ok(c.get(key).cloned().unwrap_or(Value::Null));
             }
@@ -1191,6 +1561,48 @@ fn clip_schedule(s: &mut Session, a: &Args) -> CmdResult {
             }
         }
     }
+    let pair = |flag: &str| -> Option<(usize, usize)> {
+        let v: Vec<usize> = match a.get(flag)? {
+            Value::Array(v) => v.iter().filter_map(|x| x.as_u64().or_else(|| x.as_f64().map(|f| f as u64))).map(|x| x as usize).collect(),
+            _ => Vec::new(),
+        };
+        (v.len() == 2).then(|| (v[0], v[1]))
+    };
+    if let Some((i, j)) = pair("blend") {
+        if i == j || i >= list.len() || j >= list.len() {
+            fail!("clipSchedule: -blend takes two different clips' indices");
+        }
+        let first = list[i].get("name").and_then(Value::as_str).unwrap_or("").to_string();
+        let second = list[j].get("name").and_then(Value::as_str).unwrap_or("").to_string();
+        let has = |c: &Value, other: &str| c.get("blends").and_then(Value::as_array).is_some_and(|b| b.iter().any(|e| e.get("clip").and_then(Value::as_str) == Some(other)));
+        if !has(&list[i], &second) && !has(&list[j], &first) {
+            let c = &mut list[j];
+            if c.get("blends").and_then(Value::as_array).is_none() {
+                c["blends"] = json!([]);
+            }
+            c["blends"].as_array_mut().unwrap().push(json!({"clip": first}));
+        }
+    }
+    if let Some((i, j)) = pair("removeBlend") {
+        let names: Vec<String> = [i, j].iter().map(|&k| list.get(k).and_then(|c| c.get("name")?.as_str().map(str::to_string)).unwrap_or_default()).collect();
+        for (k, other) in [(i, &names[1]), (j, &names[0])] {
+            if let Some(b) = list.get_mut(k).and_then(|c| c.get_mut("blends")).and_then(Value::as_array_mut) {
+                b.retain(|e| e.get("clip").and_then(Value::as_str) != Some(other.as_str()));
+            }
+        }
+    }
+    if let (Some(v), Some(which)) = (a.get("shift").and_then(Value::as_i64), a.get("shiftIndex")) {
+        let which: Vec<Value> = match which {
+            Value::Array(w) => w.clone(),
+            one => vec![one.clone()],
+        };
+        for k in which.iter().filter_map(|x| x.as_u64().or_else(|| x.as_f64().map(|f| f as u64))) {
+            if let Some(c) = list.get_mut(k as usize) {
+                let t = c.get("track").and_then(Value::as_i64).unwrap_or(0);
+                c["track"] = json!((t + v).max(0));
+            }
+        }
+    }
     let mut result = Value::Null;
     if let Some(src) = a.get("instance").and_then(Value::as_str) {
         // Schedules a source clip again.
@@ -1206,9 +1618,15 @@ fn clip_schedule(s: &mut Session, a: &Args) -> CmdResult {
     } else if let Some(i) = index {
         let Some(c) = list.get_mut(i) else { fail!("clipSchedule: no clip {i}") };
         if a.bool("remove") {
-            list.remove(i);
+            let gone = list.remove(i);
+            let gone = gone.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+            for c in list.iter_mut() {
+                if let Some(b) = c.get_mut("blends").and_then(Value::as_array_mut) {
+                    b.retain(|e| e.get("clip").and_then(Value::as_str) != Some(gone.as_str()));
+                }
+            }
         } else {
-            for (flag, key) in [("start", "start"), ("sourceStart", "sourceStart"), ("sourceEnd", "sourceEnd"), ("scale", "scale"), ("cycle", "postCycle"), ("preCycle", "preCycle"), ("weight", "weight"), ("hold", "hold"), ("postHold", "postHold"), ("preHold", "preHold")] {
+            for (flag, key) in [("start", "start"), ("sourceStart", "sourceStart"), ("sourceEnd", "sourceEnd"), ("scale", "scale"), ("cycle", "postCycle"), ("postCycle", "postCycle"), ("preCycle", "preCycle"), ("weight", "weight"), ("hold", "hold"), ("postHold", "postHold"), ("preHold", "preHold")] {
                 if let Some(v) = a.get(flag).and_then(Value::as_f64) {
                     c[key] = json!(v);
                 }
@@ -1216,7 +1634,7 @@ fn clip_schedule(s: &mut Session, a: &Args) -> CmdResult {
             if let Some(v) = a.get("track").and_then(Value::as_i64) {
                 c["track"] = json!(v);
             }
-            if let Some(v) = a.get("shift").and_then(Value::as_i64) {
+            if let (Some(v), false) = (a.get("shift").and_then(Value::as_i64), a.has("shiftIndex")) {
                 let t = c.get("track").and_then(Value::as_i64).unwrap_or(0);
                 c["track"] = json!((t + v).max(0));
             }
@@ -1439,12 +1857,21 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("scheduleClip", "sc", ArgType::Bool, "Schedule it as well as making the source (on by default)."))
         .flag(f("scheduleStart", "ss", ArgType::Float, "Where to schedule it (where the keys were)."))
         .flag(f("sourceClipName", "scn", ArgType::String, "The source clip's name (the clip's plus Source)."))
-        .flag(f("leaveKeys", "lk", ArgType::Bool, "Copy the keys rather than move them."))
-        .flag(f("allRelative", "rel", ArgType::Bool, "The clip adds to what is under it."))
-        .flag(f("allAbsolute", "abs", ArgType::Bool, "The clip replaces what is under it (the default)."))
+        .flag(f("leaveOriginal", "lo", ArgType::Bool, "Copy the keys rather than move them: the character keeps its curves."))
+        .flag(f("allRelative", "ar", ArgType::Bool, "The clip adds to what is under it."))
+        .flag(f("allAbsolute", "aa", ArgType::Bool, "The clip replaces what is under it (the default)."))
+        .flag(f("absolute", "abs", ArgType::Bool, "As -allAbsolute, which it predates."))
         .flag(f("allClips", "ac", ArgType::Bool, "Query: the scheduled clips."))
         .flag(f("allSourceClips", "asc", ArgType::Bool, "Query: the source clips."))
-        .flag(f("remove", "rm", ArgType::Bool, "Take the clip off the schedule.")),
+        .flag(f("remove", "rm", ArgType::Bool, "Take the clip off the schedule."))
+        .flag(f("useChannel", "uc", ArgType::Any, "Only this channel of the character goes into the clip (attr or node.attr); more than once for several.").multi(1))
+        .flag(f("split", "sp", ArgType::Float, "Split the clip -n names at this time: it ends there and a new clip, with its own source, carries on. Returns the two."))
+        .flag(f("duplicate", "d", ArgType::Bool, "Copy the clip -n names, with a copy of its source, to -startTime on a track where it fits. Returns the copy."))
+        .flag(f("newName", "nn", ArgType::String, "Rename the clip (or source clip) -n names."))
+        .flag(f("copy", "c", ArgType::Bool, "Copy the clips named by -n or given, for -paste."))
+        .flag(f("paste", "p", ArgType::Bool, "Paste the copied clips on the character, at -startTime (the current frame by default), with copies of their sources."))
+        .flag(f("pasteInstance", "pi", ArgType::Bool, "As -paste, but on the character they came from the clips share their sources."))
+        .flag(f("mapMethod", "mm", ArgType::String, "How -paste matches channels: byAttrOrder (the default), byAttrName or byNodeName.")),
     );
 
     c.register(
@@ -1478,8 +1905,15 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("insertTrack", "it", ArgType::Int, "Open a track here."))
         .flag(f("removeTrack", "rt", ArgType::Int, "Remove this track and its clips."))
         .flag(f("removeEmptyTracks", "ret", ArgType::Bool, "Close up empty tracks."))
-        .flag(f("allRelative", "rel", ArgType::Bool, "It adds to what is under it."))
-        .flag(f("allAbsolute", "abs", ArgType::Bool, "It replaces what is under it.")),
+        .flag(f("allRelative", "ar", ArgType::Bool, "It adds to what is under it."))
+        .flag(f("allAbsolute", "aa", ArgType::Bool, "It replaces what is under it."))
+        .flag(f("postCycle", "poc", ArgType::Float, "How many times it plays from its start, as -cycle."))
+        .flag(f("blend", "b", ArgType::List, "Blend the two clips at these indices: from the earlier to the later across their overlap, or the gap between them.").multi(2))
+        .flag(f("removeBlend", "rb", ArgType::List, "Take off the blend between the two clips at these indices.").multi(2))
+        .flag(f("listPairs", "lp", ArgType::Bool, "Query: each blend, as the indices of its clips (\"0,1\")."))
+        .flag(f("sourceClipName", "scn", ArgType::Bool, "Query: the source clip of the clip -ci or -n names."))
+        .flag(f("character", "ch", ArgType::Bool, "Query: the characters the scheduler plays."))
+        .flag(f("shiftIndex", "shi", ArgType::Any, "With -shift: the clips to move, by index, more than once for several.").multi(1)),
     );
 
     c.register(

@@ -875,6 +875,7 @@ void MMeshSmoothOptions::setOpenSubdivCreaseMethod(OpenSubdivCreaseMethod m, MSt
 MMeshSmoothOptions::OpenSubdivCreaseMethod MMeshSmoothOptions::openSubdivCreaseMethod(MStatus* st) const { if (st) *st = MS::kSuccess; return azCreaseMethod; }
 void MMeshSmoothOptions::setSubdivisionType(SubdivisionType t, MStatus* st) { azSubdivisionType = t; if (st) *st = MS::kSuccess; }
 MMeshSmoothOptions::SubdivisionType MMeshSmoothOptions::subdivisionType(MStatus* st) const { if (st) *st = MS::kSuccess; return azSubdivisionType; }
+void MMeshSmoothOptions::copy(const MMeshSmoothOptions& other) { *this = other; }
 
 static MObject localMeshObject(const MeshData& from) {
     std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();

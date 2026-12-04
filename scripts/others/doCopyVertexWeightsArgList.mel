@@ -1,0 +1,9 @@
+// doCopyVertexWeightsArgList: Skin > Copy Vertex Weights: the weights of the selected skinned vertex go on the clipboard, through
+// performCopyVertexWeights. $version is the argument layout's version, 1; no arguments are read.
+
+global proc doCopyVertexWeightsArgList(int $version, string $args[])
+{
+    if (!`exists performCopyVertexWeights`)
+        eval("source \"performCopyVertexWeights.mel\"");
+    performCopyVertexWeights(0);
+}

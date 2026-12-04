@@ -1,0 +1,13 @@
+// performBevelOrChamfer: one item for both: with only vertices selected it chamfers them (Edit Mesh > Chamfer Vertex),
+// otherwise it bevels the selected edges, faces or meshes (Edit Mesh > Bevel), each with the settings of its own
+// option box.
+
+global proc performBevelOrChamfer()
+{
+    string $vertices[] = `filterExpand -selectionMask 31 -expand false`;
+    string $all[] = `ls -selection`;
+    if (size($vertices) && size($vertices) == size($all))
+        performPolyChamferVertex 0;
+    else
+        performPolyBevel 0;
+}

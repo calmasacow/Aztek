@@ -1,0 +1,616 @@
+// AEmeshTemplate: the Attribute Editor page for polygon meshes: the display colour channels, the tangent space, the
+// smooth mesh settings, the displacement controls and the mesh display switches. Aztek's Attribute Editor is native,
+// so the template records the same sections and controls through editorTemplate and keeps the state the callbacks read;
+// the native page supplies its own widgets. Gaps are recorded in docs/SCRIPT_GAPS.md.
+
+global string $gAEMeshCurrentNode = "";
+global string $gAEMeshControls[] = {};
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc string aeMeshLeaf(string $node)
+{
+    string $parts[];
+    tokenize $node "|" $parts;
+    return (size($parts) > 0) ? $parts[size($parts) - 1] : $node;
+}
+
+proc string aeMeshNode(string $nodeName)
+{
+    global string $gAEMeshCurrentNode;
+    if ($nodeName == "")
+        $nodeName = $gAEMeshCurrentNode;
+    if ($nodeName == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected) > 0)
+            $nodeName = $selected[0];
+    }
+    $gAEMeshCurrentNode = $nodeName;
+    return $nodeName;
+}
+
+proc string aeMeshShape(string $nodeName)
+{
+    string $node = aeMeshNode($nodeName);
+    if ($node == "" || !`objExists $node`)
+        return "";
+    string $type = "";
+    catchQuiet($type = `nodeType $node`);
+    if ($type == "mesh")
+        return $node;
+    string $shapes[];
+    catchQuiet($shapes = `listRelatives -shapes $node`);
+    for ($shape in $shapes) {
+        string $shapeType = "";
+        catchQuiet($shapeType = `nodeType $shape`);
+        if ($shapeType == "mesh")
+            return $shape;
+    }
+    return $node;
+}
+
+proc string aeMeshKey(string $nodeName, string $name)
+{
+    return ("AEmesh_" + aeMeshLeaf($nodeName) + "_" + $name);
+}
+
+proc string aeMeshGet(string $nodeName, string $name, string $fallback)
+{
+    string $key = aeMeshKey($nodeName, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc int aeMeshGetInt(string $nodeName, string $name, int $fallback)
+{
+    string $key = aeMeshKey($nodeName, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc aeMeshSet(string $nodeName, string $name, string $value)
+{
+    optionVar -stringValue (aeMeshKey($nodeName, $name)) $value;
+}
+
+proc aeMeshSetInt(string $nodeName, string $name, int $value)
+{
+    optionVar -intValue (aeMeshKey($nodeName, $name)) $value;
+}
+
+proc int aeMeshHas(string $nodeName, string $attribute)
+{
+    string $node = aeMeshShape($nodeName);
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeQuery -exists -node $node $attribute`);
+    return $has;
+}
+
+proc int aeMeshAttrInt(string $nodeName, string $attribute, int $fallback)
+{
+    int $value = aeMeshGetInt($nodeName, $attribute, $fallback);
+    if (aeMeshHas($nodeName, $attribute))
+        catchQuiet($value = `getAttr (aeMeshShape($nodeName) + "." + $attribute)`);
+    return $value;
+}
+
+proc string aeMeshAttrString(string $nodeName, string $attribute, string $fallback)
+{
+    string $value = aeMeshGet($nodeName, $attribute, $fallback);
+    if (aeMeshHas($nodeName, $attribute))
+        catchQuiet($value = `getAttr (aeMeshShape($nodeName) + "." + $attribute)`);
+    return $value;
+}
+
+proc aeMeshSetAttrInt(string $nodeName, string $attribute, int $value)
+{
+    aeMeshSetInt($nodeName, $attribute, $value);
+    if (aeMeshHas($nodeName, $attribute))
+        catchQuiet(`setAttr (aeMeshShape($nodeName) + "." + $attribute) $value`);
+}
+
+proc aeMeshSetAttrString(string $nodeName, string $attribute, string $value)
+{
+    aeMeshSet($nodeName, $attribute, $value);
+    if (aeMeshHas($nodeName, $attribute))
+        catchQuiet(`setAttr (aeMeshShape($nodeName) + "." + $attribute) $value`);
+}
+
+proc aeMeshControl(string $name)
+{
+    return `control -exists $name`;
+}
+
+proc aeMeshEnable(string $name, int $on)
+{
+    if (`control -exists $name`)
+        catchQuiet(`control -edit -enable ($on != 0) $name`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Display colour channels
+
+global proc AEdisplayColorChannelNew(string $attrName)
+{
+    string $node = aeMeshNode("");
+    string $menu = "AEdisplayColorChannelMenu";
+    if (!`optionMenuGrp -exists $menu`) {
+        optionMenuGrp -label "Display Color Channel" -changeCommand ("setDisplayColorChannelAttribute \"" + $attrName + "\"") $menu;
+        menuItem -label "Color";
+        menuItem -label "Alpha";
+        menuItem -label "None";
+        setParent("..");
+    }
+    AEdisplayColorChannelReplace($attrName);
+}
+
+global proc AEdisplayColorChannelReplace(string $attrName)
+{
+    string $node = aeMeshNode("");
+    string $menu = "AEdisplayColorChannelMenu";
+    string $value = aeMeshAttrString($node, "displayColorChannel", aeMeshGet($node, "displayColorChannel", "Color"));
+    if (`optionMenuGrp -exists $menu`) {
+        int $select = 1;
+        if ($value == "Alpha")
+            $select = 2;
+        else if ($value == "None")
+            $select = 3;
+        catchQuiet(`optionMenuGrp -edit -select $select $menu`);
+    }
+}
+
+global proc AEdisplayRGBAColorChannelNew(string $red, string $green, string $blue, string $color, string $alpha)
+{
+    string $node = aeMeshNode("");
+    if (!`checkBoxGrp -exists AEdisplayRGBAColorChannels`) {
+        checkBoxGrp -numberOfCheckBoxes 4 -label "" -label1 "R" -label2 "G" -label3 "B" -label4 "Color"
+            -changeCommand "setDisplayColorChannelAttribute \"displayColorChannel\"" AEdisplayRGBAColorChannels;
+        checkBox -label "Alpha" -value 0 -changeCommand "setDisplayColorChannelAttribute \"displayColorChannel\"" AEdisplayAlphaChannel;
+        setParent("..");
+    }
+    AEdisplayRGBAColorChannelReplace($red, $green, $blue, $color, $alpha);
+}
+
+global proc AEdisplayRGBAColorChannelReplace(string $red, string $green, string $blue, string $color, string $alpha)
+{
+    if (!`checkBoxGrp -exists AEdisplayRGBAColorChannels`)
+        return;
+    int $onRed = ($red == "1" || $red == "true" || $red == "on");
+    int $onGreen = ($green == "1" || $green == "true" || $green == "on");
+    int $onBlue = ($blue == "1" || $blue == "true" || $blue == "on");
+    int $onColor = ($color == "1" || $color == "true" || $color == "on");
+    int $onAlpha = ($alpha == "1" || $alpha == "true" || $alpha == "on");
+    catchQuiet(`checkBoxGrp -edit -v1 $onRed AEdisplayRGBAColorChannels`);
+    catchQuiet(`checkBoxGrp -edit -v2 $onGreen AEdisplayRGBAColorChannels`);
+    catchQuiet(`checkBoxGrp -edit -v3 $onBlue AEdisplayRGBAColorChannels`);
+    catchQuiet(`checkBoxGrp -edit -v4 $onColor AEdisplayRGBAColorChannels`);
+    if (`checkBox -exists AEdisplayAlphaChannel`)
+        catchQuiet(`checkBox -edit -value $onAlpha AEdisplayAlphaChannel`);
+}
+
+global proc setDisplayColorChannelAttribute(string $attrName)
+{
+    string $node = aeMeshNode("");
+    string $value = "Color";
+    if (`optionMenuGrp -exists AEdisplayColorChannelMenu`) {
+        int $index = `optionMenuGrp -query -select AEdisplayColorChannelMenu`;
+        if ($index == 2)
+            $value = "Alpha";
+        else if ($index == 3)
+            $value = "None";
+    }
+    aeMeshSetAttrString($node, "displayColorChannel", $value);
+    if (`checkBoxGrp -exists AEdisplayRGBAColorChannels`) {
+        aeMeshSetInt($node, "displayRedChannel", `checkBoxGrp -query -v1 AEdisplayRGBAColorChannels`);
+        aeMeshSetInt($node, "displayGreenChannel", `checkBoxGrp -query -v2 AEdisplayRGBAColorChannels`);
+        aeMeshSetInt($node, "displayBlueChannel", `checkBoxGrp -query -v3 AEdisplayRGBAColorChannels`);
+        aeMeshSetInt($node, "displayColorAsGreyScale", `checkBoxGrp -query -v4 AEdisplayRGBAColorChannels`);
+        if (`checkBox -exists AEdisplayAlphaChannel`)
+            aeMeshSetInt($node, "displayAlphaAsGreyScale", `checkBox -query -value AEdisplayAlphaChannel`);
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Tangent space
+
+global proc AEmeshTangentSpaceNew(string $attributeUIName, string $attr)
+{
+    string $node = aeMeshNode("");
+    if (!`optionMenuGrp -exists AEtangentSpaceMenu`) {
+        optionMenuGrp -label "Tangent Space" -changeCommand ("AEmeshTangentSpaceChange \"AEtangentSpaceMenu\" \"AEwindingOrderMenu\" \"" + $attr + "\"") AEtangentSpaceMenu;
+        menuItem -label "Tangent Space";
+        menuItem -label "Object Space";
+        menuItem -label "World Space";
+        setParent("..");
+    }
+    if (!`optionMenuGrp -exists AEwindingOrderMenu`) {
+        optionMenuGrp -label "Winding Order" -changeCommand ("AEmeshTangentSpaceChange \"AEtangentSpaceMenu\" \"AEwindingOrderMenu\" \"" + $attr + "\"") AEwindingOrderMenu;
+        menuItem -label "Counter Clockwise";
+        menuItem -label "Clockwise";
+        setParent("..");
+    }
+    AEmeshTangentSpaceReplace($attributeUIName, $attr);
+}
+
+global proc AEmeshTangentSpaceReplace(string $attributeUIName, string $attr)
+{
+    string $node = aeMeshNode("");
+    string $space = aeMeshAttrString($node, "tangentSpace", aeMeshGet($node, "tangentSpace", "Tangent Space"));
+    string $winding = aeMeshAttrString($node, "windingOrder", aeMeshGet($node, "windingOrder", "Counter Clockwise"));
+    if (`optionMenuGrp -exists AEtangentSpaceMenu`) {
+        int $select = 1;
+        if ($space == "Object Space")
+            $select = 2;
+        else if ($space == "World Space")
+            $select = 3;
+        catchQuiet(`optionMenuGrp -edit -select $select AEtangentSpaceMenu`);
+    }
+    if (`optionMenuGrp -exists AEwindingOrderMenu`) {
+        int $select = ($winding == "Clockwise") ? 2 : 1;
+        catchQuiet(`optionMenuGrp -edit -select $select AEwindingOrderMenu`);
+    }
+}
+
+global proc AEmeshTangentSpaceChange(string $tangentSpaceMenu, string $windingOrderMenu, string $attr)
+{
+    string $node = aeMeshNode("");
+    string $spaces[] = { "Tangent Space", "Object Space", "World Space" };
+    string $windings[] = { "Counter Clockwise", "Clockwise" };
+    int $spaceIndex = 1;
+    int $windingIndex = 1;
+    if (`optionMenuGrp -exists $tangentSpaceMenu`)
+        catchQuiet($spaceIndex = `optionMenuGrp -query -select $tangentSpaceMenu`);
+    if (`optionMenuGrp -exists $windingOrderMenu`)
+        catchQuiet($windingIndex = `optionMenuGrp -query -select $windingOrderMenu`);
+    if ($spaceIndex < 1 || $spaceIndex > size($spaces))
+        $spaceIndex = 1;
+    if ($windingIndex < 1 || $windingIndex > size($windings))
+        $windingIndex = 1;
+    aeMeshSetAttrString($node, "tangentSpace", $spaces[$spaceIndex - 1]);
+    aeMeshSetAttrString($node, "windingOrder", $windings[$windingIndex - 1]);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Mesh display and topology checks
+
+global proc int checkMeshAllowTopologyMod(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "allowTopologyMod", 0);
+}
+
+global proc int checkMeshDisplayBorder(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "displayBorders", 0);
+}
+
+global proc int checkMeshDisplayNormals(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "displayNormal", 0);
+}
+
+global proc int checkMeshDisplayUVs(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "displayUVs", 0);
+}
+
+global proc int checkMeshDisplayVertices(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "displayVertices", 0);
+}
+
+global proc int checkMeshReuseTrianglesAE(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "reuseTriangles", 0);
+}
+
+global proc int checkMeshUseMaxEdgeLength(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "useMaxEdgeLength", 0);
+}
+
+global proc int checkMeshUseMaxSubd(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "useMaxSubd", 0);
+}
+
+global proc int checkMeshUseMaxUv(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "useMaxUv", 0);
+}
+
+global proc int checkMeshUseMinEdgeLength(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "useMinEdgeLength", 0);
+}
+
+global proc int checkMeshUseMinScreen(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "useMinScreen", 0);
+}
+
+global proc int DisplacementEnabled(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "displacement", 0);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Displacement custom controls
+
+global proc DPCustomControlsNew(string $showDisplacements)
+{
+    string $node = aeMeshNode("");
+    if (!`checkBox -exists AEDisplacementEnable`) {
+        checkBox -label "Enable Displacement" -value 0 -changeCommand "DPAttrsFromCustomControlsUI" AEDisplacementEnable;
+        floatField -value 1.0 -changeCommand "DPAttrsFromCustomControlsUI" AEDisplacementScale;
+        setParent("..");
+    }
+    DPCustomControlsReplace($showDisplacements);
+}
+
+global proc DPCustomControlsReplace(string $showDisplacements)
+{
+    string $node = aeMeshNode("");
+    if (`checkBox -exists AEDisplacementEnable`)
+        catchQuiet(`checkBox -edit -value (aeMeshAttrInt($node, "displacement", 0) != 0) AEDisplacementEnable`);
+    if (`floatField -exists AEDisplacementScale`)
+        catchQuiet(`floatField -edit -value (aeMeshGet($node, "displacementScale", "1.0")) AEDisplacementScale`);
+    DPSetCustomControlsEnableState($node);
+}
+
+global proc DPAttrsFromCustomControlsUI(string $nodeName)
+{
+    string $node = aeMeshNode($nodeName);
+    int $enabled = 0;
+    if (`checkBox -exists AEDisplacementEnable`)
+        catchQuiet($enabled = `checkBox -query -value AEDisplacementEnable`);
+    float $scale = 1.0;
+    if (`floatField -exists AEDisplacementScale`)
+        catchQuiet($scale = `floatField -query -value AEDisplacementScale`);
+    aeMeshSetAttrInt($node, "displacement", $enabled);
+    aeMeshSet($node, "displacementScale", $scale);
+}
+
+global proc DPCustomControlsUIFromAttrs(string $nodeName)
+{
+    DPCustomControlsReplace("");
+}
+
+global proc DPSetCustomControlsEnableState(string $nodeName)
+{
+    int $on = DisplacementEnabled($nodeName);
+    aeMeshEnable("AEDisplacementEnable", 1);
+    aeMeshEnable("AEDisplacementScale", $on);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Smooth mesh controls
+
+global proc int GetSmoothDrawType(string $nodeName)
+{
+    return aeMeshAttrInt($nodeName, "smoothDrawType", aeMeshGetInt($nodeName, "smoothDrawType", 0));
+}
+
+global proc SMPGobalCheckBoxNew(string $useGlobalSmoothDrawType)
+{
+    string $node = aeMeshNode("");
+    if (!`checkBox -exists AEsmoothGlobalCheckBox`) {
+        checkBox -label "Use Global Smooth Draw Type" -value 1 -changeCommand "SMPGlobalCheckBoxReplace" AEsmoothGlobalCheckBox;
+        setParent("..");
+    }
+    SMPGlobalCheckBoxReplace($useGlobalSmoothDrawType);
+}
+
+global proc SMPGlobalCheckBoxReplace(string $useGlobalSmoothDrawType)
+{
+    string $node = aeMeshNode("");
+    int $on = 1;
+    if ($useGlobalSmoothDrawType == "1" || $useGlobalSmoothDrawType == "true" || $useGlobalSmoothDrawType == "on")
+        $on = 1;
+    else if ($useGlobalSmoothDrawType == "0" || $useGlobalSmoothDrawType == "false" || $useGlobalSmoothDrawType == "off")
+        $on = 0;
+    else if (`checkBox -exists AEsmoothGlobalCheckBox`)
+        catchQuiet($on = `checkBox -query -value AEsmoothGlobalCheckBox`);
+    if (`checkBox -exists AEsmoothGlobalCheckBox`)
+        catchQuiet(`checkBox -edit -value $on AEsmoothGlobalCheckBox`);
+    aeMeshSetAttrInt($node, "useGlobalSmoothDrawType", $on);
+    aeMeshSetInt($node, "useGlobalSmoothDrawType", $on);
+}
+
+global proc SMPUseGlobalCustomControlsUI(string $useGlobalSmoothDrawType)
+{
+    int $on = ($useGlobalSmoothDrawType == "1" || $useGlobalSmoothDrawType == "true");
+    aeMeshEnable("AEsmoothUseMaxSubd", !$on);
+    aeMeshEnable("AEsmoothMaxSubd", !$on);
+    aeMeshEnable("AEsmoothUseMaxEdgeLength", !$on);
+    aeMeshEnable("AEsmoothMaxEdgeLength", !$on);
+}
+
+global proc SMPCustomControlsNew(string $attr1Name, string $attr2Name)
+{
+    if (!`checkBox -exists AEsmoothUseMaxSubd`) {
+        checkBox -label "Use Max Subdivision" -value 0 -changeCommand "SMPAttrsFromCustomControlsUI" AEsmoothUseMaxSubd;
+        intField -value 2 -changeCommand "SMPAttrsFromCustomControlsUI" AEsmoothMaxSubd;
+        setParent("..");
+    }
+    SMPCustomControlsReplace($attr1Name, $attr2Name);
+}
+
+global proc SMPCustomControlsReplace(string $attr1Name, string $attr2Name)
+{
+    string $node = aeMeshNode("");
+    if (`checkBox -exists AEsmoothUseMaxSubd`)
+        catchQuiet(`checkBox -edit -value (aeMeshAttrInt($node, $attr1Name, 0) != 0) AEsmoothUseMaxSubd`);
+    if (`intField -exists AEsmoothMaxSubd`)
+        catchQuiet(`intField -edit -value (aeMeshGetInt($node, $attr2Name, 2)) AEsmoothMaxSubd`);
+}
+
+global proc SMPAttrsFromCustomControlsUI(string $nodeName)
+{
+    string $node = aeMeshNode($nodeName);
+    int $on = 0;
+    int $value = 2;
+    if (`checkBox -exists AEsmoothUseMaxSubd`)
+        catchQuiet($on = `checkBox -query -value AEsmoothUseMaxSubd`);
+    if (`intField -exists AEsmoothMaxSubd`)
+        catchQuiet($value = `intField -query -value AEsmoothMaxSubd`);
+    aeMeshSetAttrInt($node, "useMaxSubd", $on);
+    aeMeshSetInt($node, "maxSubd", $value);
+}
+
+global proc SMPCustomControlsUIFromAttrs(string $nodeName)
+{
+    SMPCustomControlsReplace("useMaxSubd", "maxSubd");
+}
+
+global proc SMPSetCustomControlsEnableState(string $nodeName)
+{
+    int $global = aeMeshAttrInt($nodeName, "useGlobalSmoothDrawType", 1);
+    aeMeshEnable("AEsmoothUseMaxSubd", !$global);
+    aeMeshEnable("AEsmoothMaxSubd", !$global);
+}
+
+global proc SMPMapBordersNew(string $attr1Name, string $attr2Name, string $attr3Name)
+{
+    if (!`checkBox -exists AEsmoothDisplayBorders`) {
+        checkBox -label "Display Borders" -value 0 -changeCommand "SMPAttrsFromMapBordersUI" AEsmoothDisplayBorders;
+        checkBox -label "Display Map Borders" -value 0 -changeCommand "SMPAttrsFromMapBordersUI" AEsmoothDisplayMapBorders;
+        floatField -value 1.0 -changeCommand "SMPAttrsFromMapBordersUI" AEsmoothBorderWidth;
+        setParent("..");
+    }
+    SMPMapBordersReplace($attr1Name, $attr2Name, $attr3Name);
+}
+
+global proc SMPMapBordersReplace(string $attr1Name, string $attr2Name, string $attr3Name)
+{
+    string $node = aeMeshNode("");
+    if (`checkBox -exists AEsmoothDisplayBorders`)
+        catchQuiet(`checkBox -edit -value (aeMeshAttrInt($node, $attr1Name, 0) != 0) AEsmoothDisplayBorders`);
+    if (`checkBox -exists AEsmoothDisplayMapBorders`)
+        catchQuiet(`checkBox -edit -value (aeMeshAttrInt($node, $attr2Name, 0) != 0) AEsmoothDisplayMapBorders`);
+    if (`floatField -exists AEsmoothBorderWidth`)
+        catchQuiet(`floatField -edit -value (aeMeshGet($node, $attr3Name, "1.0")) AEsmoothBorderWidth`);
+}
+
+global proc SMPAttrsFromMapBordersUI(string $nodeName)
+{
+    string $node = aeMeshNode($nodeName);
+    int $borders = 0;
+    int $mapBorders = 0;
+    float $width = 1.0;
+    if (`checkBox -exists AEsmoothDisplayBorders`)
+        catchQuiet($borders = `checkBox -query -value AEsmoothDisplayBorders`);
+    if (`checkBox -exists AEsmoothDisplayMapBorders`)
+        catchQuiet($mapBorders = `checkBox -query -value AEsmoothDisplayMapBorders`);
+    if (`floatField -exists AEsmoothBorderWidth`)
+        catchQuiet($width = `floatField -query -value AEsmoothBorderWidth`);
+    aeMeshSetAttrInt($node, "displayBorders", $borders);
+    aeMeshSetAttrInt($node, "displayMapBorders", $mapBorders);
+    aeMeshSet($node, "displayBorderWidth", $width);
+}
+
+global proc SMPMapBordersUIFromAttrs(string $nodeName)
+{
+    SMPMapBordersReplace("displayBorders", "displayMapBorders", "displayBorderWidth");
+}
+
+global proc SMPSetMapBordersEnableState()
+{
+    int $on = aeMeshAttrInt("", "displayBorders", 0);
+    aeMeshEnable("AEsmoothDisplayBorders", 1);
+    aeMeshEnable("AEsmoothDisplayMapBorders", $on);
+    aeMeshEnable("AEsmoothBorderWidth", $on);
+}
+
+global proc SMPSmoothDrawTypeWarningNew(string $errorAttr)
+{
+    if (!`text -exists AEsmoothDrawTypeWarning`) {
+        text -label "" -width 300 AEsmoothDrawTypeWarning;
+        setParent("..");
+    }
+    SMPSmoothDrawTypeWarningReplace($errorAttr);
+}
+
+global proc SMPSmoothDrawTypeWarningReplace(string $errorAttr)
+{
+    if (!`text -exists AEsmoothDrawTypeWarning`)
+        return;
+    string $node = aeMeshNode("");
+    string $message = "";
+    if (aeMeshAttrInt($node, "useGlobalSmoothDrawType", 1) == 0)
+        $message = "Custom smooth draw type is used for this mesh.";
+    catchQuiet(`text -edit -label $message AEsmoothDrawTypeWarning`);
+}
+
+global proc SMPcheckUsePreviewForRender(string $nodeName)
+{
+    string $node = aeMeshNode($nodeName);
+    int $on = aeMeshAttrInt($node, "useSmoothPreviewForRender", 1);
+    aeMeshSetInt($node, "useSmoothPreviewForRender", $on);
+}
+
+global proc SMPuseGlobalSmoothDrawType(string $nodeName)
+{
+    string $node = aeMeshNode($nodeName);
+    int $on = aeMeshAttrInt($node, "useGlobalSmoothDrawType", 1);
+    aeMeshSetInt($node, "useGlobalSmoothDrawType", $on);
+}
+
+global proc SmoothDrawTypeCallback(string $nodeName)
+{
+    string $node = aeMeshNode($nodeName);
+    aeMeshSetInt($node, "smoothDrawType", GetSmoothDrawType($node));
+    SMPAttrsFromCustomControlsUI($node);
+    SMPSmoothDrawTypeWarningReplace("smoothDrawType");
+}
+
+global proc AEbuildSmoothControls(string $nodeName)
+{
+    string $node = aeMeshNode($nodeName);
+    editorTemplate -beginLayout "Smooth Mesh" -collapse 0;
+    editorTemplate -callCustom "SMPGobalCheckBoxNew" "SMPGlobalCheckBoxReplace" "useGlobalSmoothDrawType";
+    editorTemplate -callCustom "SMPCustomControlsNew" "SMPCustomControlsReplace" "useMaxSubd" "maxSubd";
+    editorTemplate -callCustom "SMPMapBordersNew" "SMPMapBordersReplace" "displayBorders" "displayMapBorders" "displayBorderWidth";
+    editorTemplate -callCustom "SMPSmoothDrawTypeWarningNew" "SMPSmoothDrawTypeWarningReplace" "smoothDrawType";
+    editorTemplate -addControl "displaySmoothMesh";
+    editorTemplate -addControl "smoothLevel";
+    editorTemplate -addControl "useSmoothPreviewForRender";
+    editorTemplate -addControl "renderSmoothLevel";
+    editorTemplate -endLayout;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The template
+
+global proc AEmeshTemplate(string $nodeName)
+{
+    global string $gAEMeshCurrentNode;
+    $gAEMeshCurrentNode = aeMeshNode($nodeName);
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Mesh" -collapse 0;
+    editorTemplate -addControl "displayColorChannel";
+    editorTemplate -callCustom "AEdisplayColorChannelNew" "AEdisplayColorChannelReplace" "displayColorChannel";
+    editorTemplate -callCustom "AEdisplayRGBAColorChannelNew" "AEdisplayRGBAColorChannelReplace" "displayRedChannel" "displayGreenChannel" "displayBlueChannel" "displayColor" "displayAlpha";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Tangent Space" -collapse 1;
+    editorTemplate -callCustom "AEmeshTangentSpaceNew" "AEmeshTangentSpaceReplace" "tangentSpace";
+    editorTemplate -endLayout;
+    AEbuildSmoothControls($gAEMeshCurrentNode);
+    editorTemplate -beginLayout "Displacement" -collapse 1;
+    editorTemplate -callCustom "DPCustomControlsNew" "DPCustomControlsReplace" "displacement";
+    editorTemplate -addControl "displacementScale";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Mesh Component Display" -collapse 1;
+    editorTemplate -addControl "displayBorders";
+    editorTemplate -addControl "displayVertices";
+    editorTemplate -addControl "displayCenter";
+    editorTemplate -addControl "displayTriangles";
+    editorTemplate -addControl "displayMapBorders";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

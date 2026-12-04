@@ -1,0 +1,13 @@
+// doRemoveJoint: Skeleton > Remove Joint: each selected joint is taken out of its chain, its children joining its
+// parent, as removeJoint does.
+
+global proc doRemoveJoint()
+{
+    string $joints[] = `ls -selection -type joint`;
+    if (!size($joints)) {
+        warning "Select the joints to remove.";
+        return;
+    }
+    for ($j in $joints)
+        evalEcho ("removeJoint \"" + $j + "\"");
+}

@@ -1,0 +1,12 @@
+// currentCharacterPoses: the names of the poses kept for the current character sets (Key > Set Current Character
+// Set), or none when no character set is current.
+
+global proc string[] currentCharacterPoses()
+{
+    string $poses[];
+    for ($c in `currentCharacters -query`) {
+        string $these[] = `pose -query $c`;
+        appendStringArray($poses, $these, size($these));
+    }
+    return $poses;
+}

@@ -1,0 +1,511 @@
+// AEsculptTemplate: the Attribute Editor page for a sculpt deformer and its textured-sculpt visualizer. Aztek's
+// Attribute Editor is native, so the template records the same sections and controls through editorTemplate; the
+// textured-sculpt paint, visualizer, shader and script-job state is kept in optionVars and scene nodes. Gaps are in
+// docs/SCRIPT_GAPS.md.
+
+global string $gAESculptCurrentNode = "";
+global string $gAESculptDebug = "";
+
+// --------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+proc string sculptLeaf(string $node)
+{
+    string $parts[];
+    tokenize $node "|" $parts;
+    return (size($parts) > 0) ? $parts[size($parts) - 1] : $node;
+}
+
+proc string sculptNode(string $nodeName)
+{
+    global string $gAESculptCurrentNode;
+    string $name = $nodeName;
+    if ($name == "")
+        $name = $gAESculptCurrentNode;
+    if ($name == "") {
+        string $selected[] = `ls -sl`;
+        if (size($selected) > 0)
+            $name = $selected[0];
+    }
+    $gAESculptCurrentNode = $name;
+    return $name;
+}
+
+proc string sculptKey(string $nodeName, string $name)
+{
+    return ("AEsculpt_" + sculptLeaf($nodeName) + "_" + $name);
+}
+
+proc string sculptGet(string $nodeName, string $name, string $fallback)
+{
+    string $key = sculptKey($nodeName, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc int sculptGetInt(string $nodeName, string $name, int $fallback)
+{
+    string $key = sculptKey($nodeName, $name);
+    if (!`optionVar -exists $key`)
+        return $fallback;
+    return `optionVar -query $key`;
+}
+
+proc sculptSet(string $nodeName, string $name, string $value)
+{
+    optionVar -stringValue (sculptKey($nodeName, $name)) $value;
+}
+
+proc sculptSetInt(string $nodeName, string $name, int $value)
+{
+    optionVar -intValue (sculptKey($nodeName, $name)) $value;
+}
+
+proc string sculptShape(string $nodeName)
+{
+    string $node = sculptNode($nodeName);
+    if ($node == "" || !`objExists $node`)
+        return "";
+    string $type = "";
+    catchQuiet($type = `nodeType $node`);
+    if ($type == "mesh" || $type == "nurbsSurface")
+        return $node;
+    string $shapes[];
+    catchQuiet($shapes = `listRelatives -shapes $node`);
+    for ($shape in $shapes) {
+        string $shapeType = "";
+        catchQuiet($shapeType = `nodeType $shape`);
+        if ($shapeType == "mesh" || $shapeType == "nurbsSurface")
+            return $shape;
+    }
+    return $node;
+}
+
+proc int sculptHasControl(string $control)
+{
+    return `control -exists $control`;
+}
+
+proc sculptEnable(string $control, int $on)
+{
+    if (`control -exists $control`)
+        catchQuiet(`control -edit -enable ($on != 0) $control`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Sculpt deformer state
+
+global proc int checkSculptMode(string $node)
+{
+    string $value = "";
+    catchQuiet($value = `sculpt -query -mode $node`);
+    if ($value == "flip")
+        return 1;
+    if ($value == "project")
+        return 2;
+    if ($value == "stretch")
+        return 3;
+    return sculptGetInt($node, "mode", 3);
+}
+
+global proc int checkInsideMode(string $node)
+{
+    string $value = "";
+    catchQuiet($value = `sculpt -query -insideMode $node`);
+    if ($value == "ring")
+        return 1;
+    if ($value == "even")
+        return 2;
+    return sculptGetInt($node, "insideMode", 2);
+}
+
+global proc addAdvancedSculptAttrs(string $nodeName)
+{
+    string $node = sculptNode($nodeName);
+    if ($node == "" || !`objExists $node`)
+        return;
+    string $attrs[] = { "advancedSculptPaint", "advancedSculptVisualize", "advancedSculptAddAttr" };
+    for ($attr in $attrs) {
+        int $exists = 0;
+        catchQuiet($exists = `attributeQuery -exists -node $node $attr`);
+        if (!$exists)
+            catchQuiet(`addAttr -ln $attr -at bool $node`);
+        sculptSetInt($node, $attr, sculptGetInt($node, $attr, 0));
+    }
+}
+
+global proc advancedSculptDimUI(string $nodeName)
+{
+    string $node = sculptNode($nodeName);
+    int $advanced = sculptGetInt($node, "advancedSculptAddAttr", 0);
+    sculptEnable("AEadvancedSculptAddAttr", 1);
+    sculptEnable("AEadvancedSculptPaint", $advanced);
+    sculptEnable("AEadvancedSculptVisualize", $advanced);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Template custom controls
+
+global proc AEadvancedSculptAddAttrNew(string $attr)
+{
+    string $node = sculptNode("");
+    if (!`checkBox -exists AEadvancedSculptAddAttr`) {
+        checkBox -label "Add Advanced Attributes" -value 0 -changeCommand "addAdvancedSculptAttrs" AEadvancedSculptAddAttr;
+        setParent("..");
+    }
+    AEadvancedSculptAddAttrReplace($attr);
+}
+
+global proc AEadvancedSculptAddAttrReplace(string $attr)
+{
+    string $node = sculptNode("");
+    int $on = sculptGetInt($node, "advancedSculptAddAttr", 0);
+    if (`checkBox -exists AEadvancedSculptAddAttr`)
+        catchQuiet($on = `checkBox -query -value AEadvancedSculptAddAttr`);
+    sculptSetInt($node, "advancedSculptAddAttr", $on);
+    if (`checkBox -exists AEadvancedSculptAddAttr`)
+        catchQuiet(`checkBox -edit -value $on AEadvancedSculptAddAttr`);
+    advancedSculptDimUI($node);
+}
+
+global proc AEadvancedSculptPaintNew(string $attr)
+{
+    string $node = sculptNode("");
+    if (!`checkBox -exists AEadvancedSculptPaint`) {
+        checkBox -label "Paint Sculpt Map" -value 0 -changeCommand "paintSculptMap" AEadvancedSculptPaint;
+        setParent("..");
+    }
+    AEadvancedSculptPaintReplace($attr);
+}
+
+global proc AEadvancedSculptPaintReplace(string $attr)
+{
+    string $node = sculptNode("");
+    int $on = sculptGetInt($node, "advancedSculptPaint", 0);
+    if (`checkBox -exists AEadvancedSculptPaint`)
+        catchQuiet(`checkBox -edit -value $on AEadvancedSculptPaint`);
+}
+
+global proc AEadvancedSculptVisualizeNew(string $attr)
+{
+    string $node = sculptNode("");
+    if (!`checkBox -exists AEadvancedSculptVisualize`) {
+        checkBox -label "Show Sculpt Visualizer" -value 0 -changeCommand "visMode" AEadvancedSculptVisualize;
+        setParent("..");
+    }
+    AEadvancedSculptVisualizeReplace($attr);
+}
+
+global proc AEadvancedSculptVisualizeReplace(string $attr)
+{
+    string $node = sculptNode("");
+    int $on = sculptTextureGetVisualize($node);
+    if (`checkBox -exists AEadvancedSculptVisualize`)
+        catchQuiet(`checkBox -edit -value $on AEadvancedSculptVisualize`);
+}
+
+global proc AEmaximumDisplacementNew(string $attrName)
+{
+    string $node = sculptNode("");
+    if (!`floatSliderGrp -exists AEsculptMaxDisplacement`) {
+        floatSliderGrp -label "Max Displacement" -field true -minValue 0 -maxValue 5
+            -changeCommand ("AEmaximumDisplacementReplace \"" + $attrName + "\"") AEsculptMaxDisplacement;
+        setParent("..");
+    }
+    AEmaximumDisplacementReplace($attrName);
+}
+
+global proc AEmaximumDisplacementReplace(string $attrName)
+{
+    string $node = sculptNode("");
+    float $value = 0.1;
+    catchQuiet($value = `sculpt -query -maxDisplacement $node`);
+    if ($value == 0.0)
+        string $valueText = sculptGet($node, $attrName, "0.1");
+    if (`floatSliderGrp -exists AEsculptMaxDisplacement`)
+        catchQuiet(`floatSliderGrp -edit -value $value AEsculptMaxDisplacement`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Visualizer
+
+global proc string getSculptVisualizerShape(string $node)
+{
+    string $visualizer = $node;
+    if (!`objExists $visualizer`)
+        return "";
+    string $type = "";
+    catchQuiet($type = `nodeType $visualizer`);
+    if ($type == "mesh" || $type == "nurbsSurface")
+        return $visualizer;
+    string $shapes[];
+    catchQuiet($shapes = `listRelatives -shapes $visualizer`);
+    for ($shape in $shapes) {
+        string $shapeType = "";
+        catchQuiet($shapeType = `nodeType $shape`);
+        if ($shapeType == "mesh" || $shapeType == "nurbsSurface")
+            return $shape;
+    }
+    return $visualizer;
+}
+
+global proc string getSculptVisualizer(string $sculpt, int $create)
+{
+    string $node = sculptNode($sculpt);
+    string $stored = sculptGet($node, "visualizer", "");
+    if ($stored != "" && `objExists $stored`)
+        return $stored;
+    if (!$create)
+        return "";
+    string $name = `gmatch $node "*|*"` ? (sculptLeaf($node) + "Visualizer") : ($node + "Visualizer");
+    string $visualizer = "";
+    string $made[];
+    catchQuiet($made = `nurbsPlane -name $name -width 2 -lengthRatio 1`);
+    if (size($made) > 0)
+        $visualizer = $made[0];
+    if ($visualizer == "") {
+        string $madePoly[];
+        catchQuiet($madePoly = `polyPlane -name $name -width 2 -height 2 -subdivisionsX 1 -subdivisionsY 1`);
+        if (size($madePoly) > 0)
+            $visualizer = $madePoly[0];
+    }
+    if ($visualizer != "") {
+        sculptSet($node, "visualizer", $visualizer);
+        visMode($node, 0);
+    }
+    return $visualizer;
+}
+
+global proc string getSculptVisualizerShader(string $node)
+{
+    string $visualizer = $node;
+    if (!`objExists $visualizer`) {
+        string $sculpt = sculptNode($visualizer);
+        $visualizer = getSculptVisualizer($sculpt, 1);
+    }
+    string $shape = getSculptVisualizerShape($visualizer);
+    string $stored = sculptGet($shape, "visualizerShader", "");
+    if ($stored != "" && `objExists $stored`)
+        return $stored;
+    string $shader = "";
+    catchQuiet($shader = `shadingNode -asShader lambert -name (sculptLeaf($shape) + "Shader")`);
+    if ($shader != "") {
+        catchQuiet(`setAttr ($shader + ".transparency") 0.5 0.5 0.5`);
+        select -replace $visualizer;
+        catchQuiet(`hyperShade -assign $shader`);
+        sculptSet($shape, "visualizerShader", $shader);
+    }
+    return $shader;
+}
+
+global proc deleteSculptVisualizerByName(string $visualizer)
+{
+    string $shape = getSculptVisualizerShape($visualizer);
+    string $shader = sculptGet($shape, "visualizerShader", "");
+    if ($shader != "" && `objExists $shader`)
+        safeDelete($shader);
+    if (`objExists $visualizer`)
+        safeDelete($visualizer);
+}
+
+global proc deleteSculptVisualizer(string $sculpt)
+{
+    string $visualizer = getSculptVisualizer($sculpt, 0);
+    if ($visualizer != "")
+        deleteSculptVisualizerByName($visualizer);
+    if (`optionVar -exists (sculptKey($sculpt, "visualizer"))`)
+        optionVar -remove (sculptKey($sculpt, "visualizer"));
+}
+
+global proc visMode(string $sculpt, int $enable)
+{
+    string $visualizer = getSculptVisualizer($sculpt, $enable);
+    if ($visualizer == "")
+        return;
+    if (`objExists $visualizer`) {
+        catchQuiet(`setAttr ($visualizer + ".visibility") ($enable != 0)`);
+        sculptSetInt($sculpt, "visualize", $enable);
+    }
+    if (`checkBox -exists AEadvancedSculptVisualize`)
+        catchQuiet(`checkBox -edit -value ($enable != 0) AEadvancedSculptVisualize`);
+}
+
+global proc int sculptTextureGetVisualize(string $node)
+{
+    string $visualizer = getSculptVisualizer($node, 0);
+    int $on = sculptGetInt($node, "visualize", 0);
+    if ($visualizer != "" && `objExists $visualizer`)
+        catchQuiet($on = `getAttr ($visualizer + ".visibility")`);
+    return $on;
+}
+
+global proc sculptTextureSetVisualize(string $node, int $enable)
+{
+    visMode($node, $enable);
+}
+
+global proc updateSculptTexture(string $sculpt)
+{
+    string $node = sculptNode($sculpt);
+    string $visualizer = getSculptVisualizer($node, 0);
+    if ($visualizer == "")
+        return;
+    string $shape = getSculptVisualizerShape($visualizer);
+    string $shader = getSculptVisualizerShader($shape);
+    string $texture = sculptGet($node, "texture", "");
+    if ($texture == "")
+        return;
+    string $file = sculptGet($shape, "textureNode", "");
+    if ($file == "" && `exists shadingNode`) {
+        string $made[];
+        catchQuiet($made = `shadingNode -asTexture file -name ($shape + "Map")`);
+        if (size($made) > 0)
+            $file = $made[0];
+        sculptSet($shape, "textureNode", $file);
+    }
+    if ($file != "" && `objExists $file` && $shader != "" && `objExists $shader`) {
+        catchQuiet(`setAttr -type "string" ($file + ".fileTextureName") $texture`);
+        catchQuiet(`connectAttr ($file + ".outColor") ($shader + ".color")`);
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Painting and script jobs
+
+global proc string getObjectBeingPainted(string $paintContext)
+{
+    string $node = sculptGet("", "paintObject", "");
+    if ($node != "")
+        return $node;
+    if ($paintContext != "")
+        return $paintContext;
+    string $selected[] = `ls -sl`;
+    return (size($selected) > 0) ? $selected[0] : "";
+}
+
+global proc int isSculptBeingPainted(string $node)
+{
+    return (getObjectBeingPainted("") == $node) ? 1 : 0;
+}
+
+global proc paintSculptMap(string $node)
+{
+    string $sculpt = sculptNode($node);
+    if ($sculpt == "" || !`objExists $sculpt`)
+        return;
+    optionVar -stringValue AEsculptPaintObject $sculpt;
+    sculptSetInt($sculpt, "advancedSculptPaint", 1);
+    select -replace $sculpt;
+    if (`exists setMeshSculptTool`)
+        catchQuiet(`setMeshSculptTool "sculpt"`);
+    else if (`exists setToolTo`)
+        catchQuiet(`setToolTo sculptMeshCacheContext`);
+}
+
+global proc int isTexturedSculptEnabled()
+{
+    return (`optionVar -exists sculptTextureEnabled`) ? `optionVar -query sculptTextureEnabled` : 0;
+}
+
+global proc initSculptScriptJobs(string $sculpt, string $visualizer)
+{
+    int $job1 = -1;
+    int $job2 = -1;
+    if (`exists scriptJob`) {
+        catchQuiet($job1 = `scriptJob -attributeChange ($visualizer + ".visibility") ("visMode \\\"" + $sculpt + "\\\" 1")`);
+        catchQuiet($job2 = `scriptJob -attributeChange ($sculpt + ".maxDisplacement") ("updateSculptTexture \\\"" + $sculpt + "\\\"")`);
+    }
+    recordSculptScriptJobs($visualizer, $job1, $job2);
+}
+
+global proc recordSculptScriptJobs(string $visualizer, int $job1, int $job2)
+{
+    optionVar -stringValue (sculptKey($visualizer, "jobs")) ($job1 + "|" + $job2);
+}
+
+global proc killSculptScriptJobs(string $visualizer)
+{
+    string $text = sculptGet($visualizer, "jobs", "");
+    if ($text == "")
+        return;
+    string $jobs[];
+    tokenize $text "|" $jobs;
+    for ($job in $jobs) {
+        int $number = 0;
+        catchQuiet($number = $job);
+        if ($number >= 0)
+            catchQuiet(`scriptJob -kill $number`);
+    }
+    optionVar -remove (sculptKey($visualizer, "jobs"));
+}
+
+global proc safeDelete(string $node)
+{
+    if ($node != "" && `objExists $node`)
+        catchQuiet(`delete $node`);
+}
+
+global proc sculptDebug(string $str)
+{
+    global string $gAESculptDebug;
+    $gAESculptDebug = $str;
+    if (`optionVar -exists AEsculptDebug` && `optionVar -query AEsculptDebug`)
+        print("AEsculptTemplate: " + $str + "\n");
+}
+
+global proc int sculptDeformerAdvancedControls(string $node, string $action)
+{
+    int $shown = sculptGetInt($node, "advancedShown", 0);
+    if ($action == "show" || $action == "1")
+        $shown = 1;
+    else if ($action == "hide" || $action == "0")
+        $shown = 0;
+    sculptSetInt($node, "advancedShown", $shown);
+    advancedSculptDimUI($node);
+    return $shown;
+}
+
+global proc sculptToolChangedCallback(string $node)
+{
+    string $sculpt = sculptNode($node);
+    sculptSetInt($sculpt, "toolChanged", 1);
+    if (sculptTextureGetVisualize($sculpt))
+        updateSculptTexture($sculpt);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Template
+
+global proc AEsculptTemplateAdvance()
+{
+    string $node = sculptNode("");
+    addAdvancedSculptAttrs($node);
+    editorTemplate -beginLayout "Advanced" -collapse 1;
+    editorTemplate -callCustom "AEadvancedSculptAddAttrNew" "AEadvancedSculptAddAttrReplace" "advancedSculptAddAttr";
+    editorTemplate -callCustom "AEadvancedSculptPaintNew" "AEadvancedSculptPaintReplace" "advancedSculptPaint";
+    editorTemplate -callCustom "AEadvancedSculptVisualizeNew" "AEadvancedSculptVisualizeReplace" "advancedSculptVisualize";
+    editorTemplate -endLayout;
+}
+
+global proc AEsculptTemplate(string $nodeName)
+{
+    $gAESculptCurrentNode = sculptNode($nodeName);
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Sculpt Deformer" -collapse 0;
+    editorTemplate -addControl "mode";
+    editorTemplate -addControl "insideMode";
+    editorTemplate -callCustom "AEmaximumDisplacementNew" "AEmaximumDisplacementReplace" "maxDisplacement";
+    editorTemplate -addControl "dropoffType";
+    editorTemplate -addControl "dropoffDistance";
+    editorTemplate -addControl "envelope";
+    editorTemplate -addControl "sculptTool";
+    editorTemplate -endLayout;
+    AEsculptTemplateAdvance();
+    editorTemplate -beginLayout "Texture Sculpting" -collapse 1;
+    editorTemplate -addControl "texture";
+    editorTemplate -addControl "visualize";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

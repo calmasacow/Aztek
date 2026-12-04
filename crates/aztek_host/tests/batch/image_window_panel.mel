@@ -1,0 +1,49 @@
+// imageWindowPanel through the bundled script, with no display: the window and its menus, the option state, a
+// snapshot, region redraws and removal.
+
+source imageWindowPanel;
+
+setImageOptionVars;
+imageWindowPanel "";
+if (!`control -exists imageWindowPicture`)
+    error "The image picture was not made.";
+if (`getImageWindowPanel` == "")
+    error "The image window was not reported.";
+if (`getImageWindowPanelFormLayout` == "")
+    error "The image window layout was not reported.";
+if (!`raiseImageViewWindow`)
+    error "The image window was not raised.";
+
+imageWindowCreateMenubar "imageWindowPanel1" "";
+imageWindowCreatePopup "imageWindowPicture" "";
+if (!`menu -exists imageWindowPanel1CameraMenu`)
+    error "The camera menu was not made.";
+imageWindowMakeCameraAction "imageWindowPanel1CameraMenu" "imageWindowPanel1" "persp";
+imageWindowMakeResolutionItem "imageWindowPanel1ResolutionMenu" "imageWindowPanel1";
+imageWindowMakeTestSettings "imageWindowPanel1TestMenu" "imageWindowPanel1";
+
+if (size(`getGlobalsResolution`) != 2)
+    error "The global resolution was not two numbers.";
+setImageTestResolutionVar 3;
+if (`optionVar -query imageWindowTestResolution` != 3)
+    error "The test resolution was not set.";
+switchAutoImageRegionVar;
+imageWindowCheckAndImageRegion 10.0 20.0 110.0 220.0;
+if (`optionVar -query imageWindowRegionLeft` != 20)
+    error "The image region was not kept.";
+showImageGlobals;
+updateImageWindow 0;
+
+camera -n iwBatchCam;
+launchImageOutside;
+imageWindowTakeSnapshot 64 64 "iwBatchCam";
+string $image = `optionVar -query imageWindowLastImage`;
+if ($image == "" || !`filetest -f $image`)
+    error "The snapshot was not written.";
+redoLastImage 0;
+redoLastImage 1;
+checkAndRedoLastImage 0;
+
+removeImageWindowPanel "";
+if (`getImageWindowPanel` != "")
+    error "The image window was not removed.";
