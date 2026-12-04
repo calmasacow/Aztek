@@ -6057,3 +6057,9 @@ scenes: the same picture but for line edges.
   audio node from a file, or a change to one, with soundSetup, soundCallback and soundUpdateFilename). All 16 are
   done. Tests: `crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs`. Not checked against the reference: the
   optionVar and control names, the option boxes' layouts, and that Interactive starts no plane manipulator here.
+- 04/12/2026: performPolyRetopo (Retopologize, with its setup, callback and the preserve-features and symmetry
+  helpers), performDropoffLocator with its option box, createDropoffLocator and whichWire (a dropoffLocator on each
+  selected point of a wire's curve). All 10 are done. Tests: `crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs`.
+  Not checked against the reference: the optionVar and control names, the option boxes' defaults and layouts, and
+  what createDropoffLocator does with a $wire the points aren't on (warns here). doPerformPolyRetopo and its input
+  checks are still missing.

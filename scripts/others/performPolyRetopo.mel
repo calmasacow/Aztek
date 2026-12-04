@@ -1,0 +1,172 @@
+// performPolyRetopo: Mesh > Retopologize and its option box. polyRetopo rebuilds each selected mesh as clean quads near
+// a target face count, keeping hard edges, edges by angle or tagged edges as features when asked, and mirrored across
+// an axis with symmetry on. The settings are kept in optionVars.
+
+proc performPolyRetopo_options(int $force)
+{
+    optionVar -init $force -category "Polygons.Retopologize"
+        -iv polyRetopoTargetFaceCount 1000
+        -iv polyRetopoFaceCountTolerance 10
+        -iv polyRetopoPreserveHardEdges 0
+        -iv polyRetopoEdgesByAngle 0
+        -fv polyRetopoAngle 30.0
+        -iv polyRetopoUseFeatureTags 0
+        -sv polyRetopoFeatureTags ""
+        -iv polyRetopoSymmetry 0
+        -iv polyRetopoAxis 0
+        -iv polyRetopoAxisPosition 0
+        -fv polyRetopoAxisOffset 0.0
+        -fv polyRetopoFaceUniformity 0.0
+        -fv polyRetopoAnisotropy 0.5
+        -fv polyRetopoTopologyRegularity 0.5
+        -iv polyRetopoPreprocessMesh 1;
+}
+
+proc string performPolyRetopo_command()
+{
+    performPolyRetopo_options(0);
+    string $cmd = "polyRetopo -constructionHistory 1"
+        + " -targetFaceCount " + `optionVar -query polyRetopoTargetFaceCount`
+        + " -targetFaceCountTolerance " + `optionVar -query polyRetopoFaceCountTolerance`
+        + " -preserveHardEdges " + `optionVar -query polyRetopoPreserveHardEdges`
+        + " -edgesByAngle " + `optionVar -query polyRetopoEdgesByAngle`;
+    if (`optionVar -query polyRetopoEdgesByAngle`)
+        $cmd += " -angle " + `optionVar -query polyRetopoAngle`;
+    if (`optionVar -query polyRetopoUseFeatureTags`)
+        $cmd += " -useFeatureTags 1 -featureTags \"" + `optionVar -query polyRetopoFeatureTags` + "\"";
+    $cmd += " -symmetry " + `optionVar -query polyRetopoSymmetry`;
+    if (`optionVar -query polyRetopoSymmetry`)
+        $cmd += " -axis " + `optionVar -query polyRetopoAxis` + " -axisPosition " + `optionVar -query polyRetopoAxisPosition`
+            + " -axisOffset " + `optionVar -query polyRetopoAxisOffset`;
+    $cmd += " -faceUniformity " + `optionVar -query polyRetopoFaceUniformity`
+        + " -anisotropy " + `optionVar -query polyRetopoAnisotropy`
+        + " -topologyRegularity " + `optionVar -query polyRetopoTopologyRegularity`
+        + " -preprocessMesh " + `optionVar -query polyRetopoPreprocessMesh`;
+    return $cmd;
+}
+
+// The angle only counts for edges by angle, the tag names only with feature tags on.
+global proc polyRetopoUpdatePreserveFeaturesState(string $parent)
+{
+    setParent $parent;
+    if (!`checkBoxGrp -exists polyRetopoFeatureBoxes`)
+        return;
+    floatSliderGrp -edit -enable `checkBoxGrp -query -value2 polyRetopoFeatureBoxes` polyRetopoAngleSlider;
+    textFieldGrp -edit -enable `checkBoxGrp -query -value3 polyRetopoFeatureBoxes` polyRetopoTagsField;
+}
+
+// The axis and where it goes only count with symmetry on.
+global proc polyRetopoUpdateSymmetryOptionsUI(string $parent)
+{
+    setParent $parent;
+    if (!`checkBoxGrp -exists polyRetopoSymmetryBox`)
+        return;
+    int $on = `checkBoxGrp -query -value1 polyRetopoSymmetryBox`;
+    radioButtonGrp -edit -enable $on polyRetopoAxisButtons;
+    radioButtonGrp -edit -enable $on polyRetopoAxisPositionButtons;
+    floatFieldGrp -edit -enable $on polyRetopoAxisOffsetField;
+}
+
+global proc performPolyRetopoSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyRetopo_options($forceFactorySettings);
+    setParent $parent;
+    intFieldGrp -edit -value1 `optionVar -query polyRetopoTargetFaceCount` polyRetopoFaceCountField;
+    intSliderGrp -edit -value `optionVar -query polyRetopoFaceCountTolerance` polyRetopoToleranceSlider;
+    checkBoxGrp -edit -value1 `optionVar -query polyRetopoPreserveHardEdges` -value2 `optionVar -query polyRetopoEdgesByAngle`
+        -value3 `optionVar -query polyRetopoUseFeatureTags` polyRetopoFeatureBoxes;
+    floatSliderGrp -edit -value `optionVar -query polyRetopoAngle` polyRetopoAngleSlider;
+    textFieldGrp -edit -text `optionVar -query polyRetopoFeatureTags` polyRetopoTagsField;
+    checkBoxGrp -edit -value1 `optionVar -query polyRetopoSymmetry` polyRetopoSymmetryBox;
+    radioButtonGrp -edit -select (`optionVar -query polyRetopoAxis` + 1) polyRetopoAxisButtons;
+    radioButtonGrp -edit -select (`optionVar -query polyRetopoAxisPosition` + 1) polyRetopoAxisPositionButtons;
+    floatFieldGrp -edit -value1 `optionVar -query polyRetopoAxisOffset` polyRetopoAxisOffsetField;
+    floatSliderGrp -edit -value `optionVar -query polyRetopoFaceUniformity` polyRetopoUniformitySlider;
+    floatSliderGrp -edit -value `optionVar -query polyRetopoAnisotropy` polyRetopoAnisotropySlider;
+    floatSliderGrp -edit -value `optionVar -query polyRetopoTopologyRegularity` polyRetopoRegularitySlider;
+    checkBoxGrp -edit -value1 `optionVar -query polyRetopoPreprocessMesh` polyRetopoPreprocessBox;
+    polyRetopoUpdatePreserveFeaturesState($parent);
+    polyRetopoUpdateSymmetryOptionsUI($parent);
+}
+
+global proc performPolyRetopoCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue polyRetopoTargetFaceCount `intFieldGrp -query -value1 polyRetopoFaceCountField`;
+    optionVar -intValue polyRetopoFaceCountTolerance `intSliderGrp -query -value polyRetopoToleranceSlider`;
+    optionVar -intValue polyRetopoPreserveHardEdges `checkBoxGrp -query -value1 polyRetopoFeatureBoxes`;
+    optionVar -intValue polyRetopoEdgesByAngle `checkBoxGrp -query -value2 polyRetopoFeatureBoxes`;
+    optionVar -intValue polyRetopoUseFeatureTags `checkBoxGrp -query -value3 polyRetopoFeatureBoxes`;
+    optionVar -floatValue polyRetopoAngle `floatSliderGrp -query -value polyRetopoAngleSlider`;
+    optionVar -stringValue polyRetopoFeatureTags `textFieldGrp -query -text polyRetopoTagsField`;
+    optionVar -intValue polyRetopoSymmetry `checkBoxGrp -query -value1 polyRetopoSymmetryBox`;
+    optionVar -intValue polyRetopoAxis (`radioButtonGrp -query -select polyRetopoAxisButtons` - 1);
+    optionVar -intValue polyRetopoAxisPosition (`radioButtonGrp -query -select polyRetopoAxisPositionButtons` - 1);
+    optionVar -floatValue polyRetopoAxisOffset `floatFieldGrp -query -value1 polyRetopoAxisOffsetField`;
+    optionVar -floatValue polyRetopoFaceUniformity `floatSliderGrp -query -value polyRetopoUniformitySlider`;
+    optionVar -floatValue polyRetopoAnisotropy `floatSliderGrp -query -value polyRetopoAnisotropySlider`;
+    optionVar -floatValue polyRetopoTopologyRegularity `floatSliderGrp -query -value polyRetopoRegularitySlider`;
+    optionVar -intValue polyRetopoPreprocessMesh `checkBoxGrp -query -value1 polyRetopoPreprocessBox`;
+    if ($doIt) {
+        performPolyRetopo 0;
+        addToRecentCommandQueue "performPolyRetopo 0" "Retopologize";
+    }
+}
+
+proc performPolyRetopo_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyRetopoOptions`;
+    intFieldGrp -label "Target face count:" -numberOfFields 1 polyRetopoFaceCountField;
+    intSliderGrp -label "Face count tolerance:" -field true -minValue 1 -maxValue 100 polyRetopoToleranceSlider;
+    checkBoxGrp -label "Preserve:" -numberOfCheckBoxes 3 -vertical
+        -labelArray3 "Hard edges" "Edges by angle" "Feature tags"
+        -changeCommand ("polyRetopoUpdatePreserveFeaturesState " + $parent) polyRetopoFeatureBoxes;
+    floatSliderGrp -label "Angle:" -field true -minValue 1 -maxValue 179 polyRetopoAngleSlider;
+    textFieldGrp -label "Feature tags:" polyRetopoTagsField;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Symmetry"
+        -changeCommand ("polyRetopoUpdateSymmetryOptionsUI " + $parent) polyRetopoSymmetryBox;
+    radioButtonGrp -label "Axis:" -numberOfRadioButtons 3 -labelArray3 "X" "Y" "Z" polyRetopoAxisButtons;
+    radioButtonGrp -label "Axis position:" -numberOfRadioButtons 2 -labelArray2 "Object origin" "Bounding box center"
+        polyRetopoAxisPositionButtons;
+    floatFieldGrp -label "Axis offset:" -numberOfFields 1 polyRetopoAxisOffsetField;
+    floatSliderGrp -label "Face uniformity:" -field true -minValue 0 -maxValue 1 polyRetopoUniformitySlider;
+    floatSliderGrp -label "Anisotropy:" -field true -minValue 0 -maxValue 1 polyRetopoAnisotropySlider;
+    floatSliderGrp -label "Topology regularity:" -field true -minValue 0 -maxValue 1 polyRetopoRegularitySlider;
+    checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Pre-process mesh" polyRetopoPreprocessBox;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+
+    button -edit -label "Retopologize" -command ("performPolyRetopoCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyRetopoCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyRetopoSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Retopologize Options");
+    setOptionBoxHelpTag("Retopologize");
+    performPolyRetopoSetup($parent, 0);
+    showOptionBox();
+}
+
+// $option: 0 retopologizes each selected mesh and returns the command, 1 opens the option box, 2 only returns the
+// command.
+global proc string performPolyRetopo(int $option)
+{
+    if ($option == 1) {
+        performPolyRetopo_optionBox();
+        return "";
+    }
+    string $cmd = performPolyRetopo_command();
+    if ($option != 0)
+        return $cmd;
+    string $meshes[] = `ls -selection -objectsOnly`;
+    if (!size($meshes)) {
+        warning "Select the meshes to retopologize.";
+        return $cmd;
+    }
+    for ($m in $meshes)
+        evalEcho ($cmd + " \"" + $m + "\"");
+    return $cmd;
+}

@@ -5029,7 +5029,7 @@ createDormantModelingColorsUI		string $parent	colorPrefWnd.mel	done	scripts/othe
 createDormantObjectColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createDormantSMPColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createDragLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
-createDropoffLocator		float $env, float $perc, string $wire	createDropoffLocator.mel	missing	
+createDropoffLocator		float $env, float $perc, string $wire	createDropoffLocator.mel	done	scripts/others/createDropoffLocator.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
 createDynamicsOptions		string $type, int $createFlag	performDynamics.mel	done	scripts/others/performDynamics.mel
 createDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
 createEditMetadataWindow		string $item	editMetadataWindow.mel	missing	
@@ -6277,8 +6277,8 @@ drBuildCustomMenus			drInit.mel	done	scripts/startup/drInit.mel
 DRBuildMenus			drInit.mel	done	scripts/startup/drInit.mel
 dropDeformersReorder		string $dragged, string $drop, string $msgs[], int $x, int $y, int $type	dropDeformersReorder.mel	missing	
 dropDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
-dropoffLocatorCallback		string $parent, int $doIt	performDropoffLocator.mel	missing	
-dropoffLocatorSetup		string $parent, int $forceFactorySettings	performDropoffLocator.mel	missing	
+dropoffLocatorCallback		string $parent, int $doIt	performDropoffLocator.mel	done	scripts/others/performDropoffLocator.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
+dropoffLocatorSetup		string $parent, int $forceFactorySettings	performDropoffLocator.mel	done	scripts/others/performDropoffLocator.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
 DRRebuildHotboxMenus			drInit.mel	done	scripts/startup/drInit.mel
 dRRestoreShelves			drInit.mel	partial	scripts/startup/drInit.mel; reads the stored shelf names; the host shelf files are not rewritten
 dRSaveShelves			drInit.mel	partial	scripts/startup/drInit.mel; stores the shelf layout names; the host shelf files are not rewritten
@@ -10689,7 +10689,7 @@ performDisplaySmoothnessFine	string	int $action	performDisplaySmoothnessFine.mel
 performDisplaySmoothnessHull	string	int $action	performDisplaySmoothnessHull.mel	done	scripts/others/performDisplaySmoothnessHull.mel
 performDisplaySmoothnessMedium	string	int $action	performDisplaySmoothnessMedium.mel	done	scripts/others/performDisplaySmoothnessMedium.mel
 performDisplaySmoothnessRough	string	int $action	performDisplaySmoothnessRough.mel	done	scripts/others/performDisplaySmoothnessRough.mel
-performDropoffLocator	string	int $action	performDropoffLocator.mel	missing	
+performDropoffLocator	string	int $action	performDropoffLocator.mel	done	scripts/others/performDropoffLocator.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
 performDuplicate	string	int $action	performDuplicate.mel	done	scripts/others/performDuplicate.mel
 performDuplicateClip	string	int $action, string $clip	performDuplicateClip.mel	done	scripts/others/performDuplicateClip.mel
 performDuplicateCurve	string	int $action, string $goToTool	performDuplicateCurve.mel	done	scripts/others/performDuplicateCurve.mel
@@ -11000,9 +11000,9 @@ performPolyRemesh	string	int $option	performPolyRemesh.mel	done	scripts/others/p
 performPolyRemeshCallback		string $parent, int $doIt	performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
 performPolyRemeshSetup		string $parent, int $forceFactorySettings	performPolyRemesh.mel	done	scripts/others/performPolyRemesh.mel
 performPolyReorderVertex	int		performPolyReorderVertex.mel	missing	
-performPolyRetopo	string	int $option	performPolyRetopo.mel	missing	
-performPolyRetopoCallback		string $parent, int $doIt	performPolyRetopo.mel	missing	
-performPolyRetopoSetup		string $parent, int $forceFactorySettings	performPolyRetopo.mel	missing	
+performPolyRetopo	string	int $option	performPolyRetopo.mel	done	scripts/others/performPolyRetopo.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
+performPolyRetopoCallback		string $parent, int $doIt	performPolyRetopo.mel	done	scripts/others/performPolyRetopo.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
+performPolyRetopoSetup		string $parent, int $forceFactorySettings	performPolyRetopo.mel	done	scripts/others/performPolyRetopo.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
 performPolyRotateUVs	string	int $option	performPolyRotateUVs.mel	done	scripts/others/performPolyRotateUVs.mel
 performPolyRotateUVsAboutVertex	string	int $option	performPolyRotateUVsAboutVertex.mel	missing	
 performPolyRotateUVsAboutVertexCallback		string $parent, int $doIt	performPolyRotateUVsAboutVertex.mel	missing	
@@ -11571,8 +11571,8 @@ polyReduceStringControlGrpAttrChanged		string $plug, string $parent, string $con
 polyReduceStringControlGrpUIChanged		string $plug, string $parent, string $controlName	AEpolyReduceTemplate.mel	missing	
 polyReFormSetTool			polyReFormSetTool.mel	missing	
 PolyRequestUVSetName		string $title, string $cmd, string $version, string $args[]	PolyTextureMenu.mel	done	scripts/startup/initPolygonsUI.mel
-polyRetopoUpdatePreserveFeaturesState		string $parent	performPolyRetopo.mel	missing	
-polyRetopoUpdateSymmetryOptionsUI		string $parent	performPolyRetopo.mel	missing	
+polyRetopoUpdatePreserveFeaturesState		string $parent	performPolyRetopo.mel	done	scripts/others/performPolyRetopo.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
+polyRetopoUpdateSymmetryOptionsUI		string $parent	performPolyRetopo.mel	done	scripts/others/performPolyRetopo.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
 polyRotateUVs		float $angle, int $usePivot	polyRotateUVs.mel	done	native command
 polyRotateUVsAboutVertex		float $angle	polyRotateUVsAboutVertex.mel	missing	
 polyRotateUVsByVertex			polyRotateUVsByVertex.mel	done	native command
@@ -15780,7 +15780,7 @@ weightsColorPreset		int $preset	createPrefWndUI.mel	done	scripts/startup/createP
 weightsColorRampChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 weightsColorRampKeyChanged			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 weightsColorSetRampKey			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-whichWire	string		createDropoffLocator.mel	missing	
+whichWire	string		createDropoffLocator.mel	done	scripts/others/createDropoffLocator.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
 WindowMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 windowOutputWindowCommandsMenu			buildViewMenu.mel	missing	
 windowZorderCommandsMenu			buildViewMenu.mel	missing	
