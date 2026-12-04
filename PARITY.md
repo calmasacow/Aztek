@@ -5971,6 +5971,13 @@ scenes: the same picture but for line edges.
   nSoft, constraint, spring, particle instancer and render-cache forms and the dispatcher are here. 20 procedures are
   done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no particle instancer or particle
   render cache command, so those controls keep their state in optionVars. Unchecked against the reference.
+- 03/12/2026: collectionUI (22 procedures): the Hypershade collection browser. The list of object sets, its filter field
+  and button, the filter enable switch, the sort, reverse and view options, the advanced filter and previous node set,
+  the popup-menu script, the managed state, the Hypershade mapping, deletion and the collection UI lookups are here.
+  20 procedures are done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: there is no collection
+  attribute-filter engine (only the name filter is applied) and the list control has no icon view. Tests are
+  `crates/aztek_host/tests/procs_collection_ui.rs` and the batch script
+  `crates/aztek_host/tests/batch/collection_ui.mel`. Unchecked against the reference.
 - 03/12/2026: graphUI (22 procedures): the Hypershade work-area graph. The nodeEditor is made in the parent layout;
   selected nodes are added and removed, materials are graphed from the selection, and the upstream, downstream and both
   ways graphs are followed; previous and next graph history, the popup-menu script, the managed state, the Hypershade
@@ -5985,3 +5992,30 @@ scenes: the same picture but for line edges.
   turbulence, interior and user-colour callbacks and the dispatcher are here. The effect creators themselves are in
   their own files; this file builds every effect's layout from the optionVars performDynamicsClipEffects reads.
   Unchecked against the reference.
+- 04/12/2026: UVToolkitPanel (22 procedures): the UV Toolkit panel. The dock control and window, the collapsible frames,
+  the component-mode and deselect buttons, the frame drag/drop state, turn-all and reset layout/settings, the hidden
+  Ctrl/Shift queries, the frame right-click menu and the panel builder are here. 18 procedures are done. Four are
+  partial for host reasons recorded in docs/SCRIPT_GAPS.md: draggable frame reordering, a scriptable panel separator and
+  the host main menu are not available, so the frame order and separator state are kept in optionVars and the menus
+  are built only in a current menu bar. Unchecked against the reference.
+- 04/12/2026: performKeySync (5 procedures), workingTimeUtil (5) and buildKeyframeTangentMM (6). Key Sync's perform
+  procedure and option box run filterCurve -filter keySync on the picked keys' curves or the selection. The time unit
+  table follows the Preferences window's list, its menu items counting from 1 as performNewScene expects. The keyframe
+  marking menu sets tangents, cuts, copies, pastes, deletes and turns keys into breakdowns and back on the picked keys,
+  and falls back to the time slider's procedures when no key is picked; isMotionTrailSelected finds motion trails in the
+  selection. All 16 are done. Tests: `crates/aztek_host/tests/procs_key_menus.rs`. Not checked: the time slider
+  fallback (it needs the main window's slider), and the reference's radial layout and its menu items' order.
+- 04/12/2026: blend shape target procedures (11): doBlendShapeFlipTarget, doBlendShapeMirrorTarget,
+  performTargetShapeFlip and performTargetShapeMirror with their option boxes, doBlendShapeAddInBetweenTarget,
+  doBlendShapeAddSelectionAsInBetweenTarget and bsMultiIndexForTarget, all onto blendShape -edit. Nine are done; the
+  flip and mirror procedures are partial (docs/SCRIPT_GAPS.md): symmetry is object space only and, with no target tree
+  in the Shape Editor, picked blend shape nodes and target meshes stand for its selection. Tests:
+  `crates/aztek_host/tests/procs_blend_shape_targets.rs`. Not checked against the reference: the in-between type's
+  numbering (0 absolute, 1 relative here) and the optionVar names.
+- 04/12/2026: the Constrain menu's argument-list procedures doCreatePointConstraintArgList,
+  doCreateOrientConstraintArgList, doCreateScaleConstraintArgList, doCreateParentConstraintArgList and
+  doCreateAimConstraintArgList, and the Edit menu's doCopyKey, doCutKey, doClearKey and doPasteKey, onto the constraint
+  commands, copyKey, cutKey, pasteKey and delete -channels. All nine are done. Tests:
+  `crates/aztek_host/tests/procs_constraint_key_arglists.rs`. Not checked against the reference: the order of the
+  constraint argument lists (taken from the commands the reference echoes; the parent list's eighth entry is not
+  read, and the layer override switch is not read), and the numbering of $whichRange and $whichTime.

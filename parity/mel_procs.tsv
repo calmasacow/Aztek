@@ -3547,7 +3547,7 @@ brushPresetSetup			brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effe
 brushPresetWinCallback			saveBrushToShelf.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 brushStartSetup		string $brushNode, int $persp	brushStartSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 brushToolSettings			brushToolSettings.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-bsMultiIndexForTarget	int	string $bsn, int $wc	bsMultiIndexForTarget.mel	missing	
+bsMultiIndexForTarget	int	string $bsn, int $wc	bsMultiIndexForTarget.mel	done	scripts/others/bsMultiIndexForTarget.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs
 bsplineToBezier	string[]		bsplineToBezier.mel	missing	
 bsTargetIndex	int	string $plug	bsTargetIndex.mel	done	scripts/others/bsTargetIndex.mel
 bufferCurvesCallback		string $parent, int $doIt, string $graphEd	performShowBufferCurves.mel	missing	
@@ -3672,7 +3672,7 @@ buildImagePlaneList		string $parent, string $cameraList[]	buildImagePlaneMenu.me
 buildImagePlaneMenu		string $parent, string $modelPanel	buildImagePlaneMenu.mel	missing	
 buildIncrementalSaveMenu			FileMenu.mel	done	scripts/startup/FileMenu.mel
 buildInOutTangentsMenu		string $selectionConnection, string $options	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-buildKeyframeTangentMM			buildKeyframeTangentMM.mel	missing	
+buildKeyframeTangentMM			buildKeyframeTangentMM.mel	done	scripts/others/buildKeyframeTangentMM.mel; crates/aztek_host/tests/procs_key_menus.rs
 buildLayerContMapIdent	string	string $layer, string $map	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 buildLightLinkingEdMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 buildLODGenerateMeshesButtonTitleHelp		string $applyBtn	performLODGenerateMeshes.mel	missing	
@@ -4628,23 +4628,23 @@ cMuscleWeightPruneUICB			cMuscleWeightPruneUI.mel	n/a	out of scope (CLAUDE.md): 
 cnctBumpProjNormal		string $nodeName	cnctBumpProjNormal.mel	missing	
 collapseEmptyNamespaces		string $namespaceName	namespaceEditCmd.mel	missing	
 collapseHwFogTab			createViewport20OptionsUI.mel	missing	
-collectionUI	string	string $parentFormLayout, string $hypershadeName	collectionUI.mel	missing	
-collectionUIAdvancedFilter	string	string $collectionUI	collectionUI.mel	missing	
-collectionUIDelete		string $collectionUI, int $alsoDeleteHypershade	collectionUI.mel	missing	
-collectionUIEnableFilter		string $collectionUI, int $enable	collectionUI.mel	missing	
-collectionUIFilter	string	string $collectionUI	collectionUI.mel	missing	
-collectionUIFilterControls	string[]	string $collectionUI	collectionUI.mel	missing	
-collectionUIHypershadeName	string	string $collectionUI	collectionUI.mel	missing	
-collectionUIIsManaged	int	string $collectionUI	collectionUI.mel	missing	
-collectionUIManage		string $collectionUI, int $manage	collectionUI.mel	missing	
-collectionUIPopupMenuScript	string	string $collectionUI	collectionUI.mel	missing	
-collectionUIReverseOption	string	string $collectionUI	collectionUI.mel	missing	
-collectionUISetAdvancedFilter		string $collectionUI, string $filter, int $frameGraph, string $previousNodeSet[]	collectionUI.mel	missing	
-collectionUISetFilter		string $collectionUI, string $filter	collectionUI.mel	missing	
-collectionUISetFilterControls		string $collectionUI, string $filterBox, string $filterButton	collectionUI.mel	missing	
-collectionUISetPopupMenuScript		string $collectionUI, string $scriptName	collectionUI.mel	missing	
-collectionUISortOption	string	string $collectionUI	collectionUI.mel	missing	
-collectionUIViewOption	string	string $collectionUI	collectionUI.mel	missing	
+collectionUI	string	string $parentFormLayout, string $hypershadeName	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIAdvancedFilter	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIDelete		string $collectionUI, int $alsoDeleteHypershade	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIEnableFilter		string $collectionUI, int $enable	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIFilter	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIFilterControls	string[]	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIHypershadeName	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIIsManaged	int	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIManage		string $collectionUI, int $manage	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIPopupMenuScript	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIReverseOption	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUISetAdvancedFilter		string $collectionUI, string $filter, int $frameGraph, string $previousNodeSet[]	collectionUI.mel	partial	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs; the host has no collection attribute-filter engine; the advanced filter text and previous node set are stored and only the simple name filter is applied
+collectionUISetFilter		string $collectionUI, string $filter	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUISetFilterControls		string $collectionUI, string $filterBox, string $filterButton	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUISetPopupMenuScript		string $collectionUI, string $scriptName	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUISortOption	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+collectionUIViewOption	string	string $collectionUI	collectionUI.mel	partial	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs; the host list control has no icon view; the view choice is stored and the list stays a text list
 collideMembrane			collideMembrane.mel	missing	
 colorIndexPicker		string $plugToSet, int $firstColorIndex, int $lastColorIndex, int $plugValueOffset, string $title, string $postCmd	colorIndexPicker.mel	missing	
 colorIndexPickerCancelPressed		string $window	colorIndexPicker.mel	missing	
@@ -5403,7 +5403,7 @@ createUniformLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynC
 createUrchinOptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createUVsetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	missing	
 createUVShellAlongBorder			createUVShellAlongBorder.mel	missing	
-createUVToolkitDockControl			UVToolkitPanel.mel	missing	
+createUVToolkitDockControl			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
 createValueWidget		string $mainColumnLayout, string $currentMemberType	editMetadataWindow.mel	missing	
 createViewCubeMenuItems		string $parent	dagMenuProc.mel	missing	
 createViewport20OptionsUI			createViewport20OptionsUI.mel	missing	
@@ -5858,16 +5858,16 @@ doBakeSimulation		int $useTS, float $start, float $end, float $by, int $below, i
 doBakeSimulationArgList		string $version, string $args[]	doBakeSimulationArgList.mel	done	scripts/others/doBakeSimulationArgList.mel
 doBlendClip		string $clipEd, int $weightCurve, int $rotInterp	doBlendClip.mel	missing	
 doBlendShape		int $mode, int $tween, int $top, int $bsp, string $bsn, int $bstp, string $bstn, float $bstw, int $deltgt	doBlendShape.mel	missing	
-doBlendShapeAddInBetweenTarget		string $bsNodeName, int $checkTopo, int $heroTargetIndex, float $inBetweenWeight, int $inBetweenType, string $targetShapes[]	doBlendShapeAddInBetweenTarget.mel	missing	
+doBlendShapeAddInBetweenTarget		string $bsNodeName, int $checkTopo, int $heroTargetIndex, float $inBetweenWeight, int $inBetweenType, string $targetShapes[]	doBlendShapeAddInBetweenTarget.mel	done	scripts/others/doBlendShapeAddInBetweenTarget.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs
 doBlendShapeAddInBetweenTargetWithSpecifiedBaseAndTarget		string $bsNodeName, string $checkTopo, int $heroTargetIndex, float $inBetweenWeight, int $inBetweenType, string $baseGeoms[], string $targetGeoms[]	blendShapeChangeInBetweenWeight.mel	missing	
 doBlendShapeAddNormalTarget		string $bsn	doBlendShapeAddTargetPostDeformer.mel	missing	
 doBlendShapeAddSelectionAsCombinationTarget		int $combineMethod, int $targetType, string $transformName	doBlendShapeAddSelectionAsCombinationTarget.mel	missing	
-doBlendShapeAddSelectionAsInBetweenTarget		string $bsNodeName, int $checkTopo, int $heroTargetIndex, float $inBetweenWeight, int $inBetweenType	doBlendShapeAddSelectionAsInBetweenTarget.mel	missing	
+doBlendShapeAddSelectionAsInBetweenTarget		string $bsNodeName, int $checkTopo, int $heroTargetIndex, float $inBetweenWeight, int $inBetweenType	doBlendShapeAddSelectionAsInBetweenTarget.mel	done	scripts/others/doBlendShapeAddSelectionAsInBetweenTarget.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs
 doBlendShapeAddSelectionAsTarget	int[]	string $bs, int $top, int $targetType, string $transformName, int $editOn, int $resetWeight	doBlendShapeAddSelectionAsTarget.mel	missing	
 doBlendShapeAddTarget	int[]	string $bs, int $top, int $targetType, string $transformName, int $editOn, int $resetWeight, string $targetShapes[]	doBlendShapeAddTarget.mel	missing	
 doBlendShapeAddTargetPostDeformer		string $bsn, int $top, int $bsPostDeformer, string $transformName	doBlendShapeAddTargetPostDeformer.mel	missing	
-doBlendShapeFlipTarget		int $axis, int $storeSymmetryEdge, string $inputBSTargets[]	doBlendShapeFlipTarget.mel	missing	
-doBlendShapeMirrorTarget		int $direction, int $axis, int $storeSymmetryEdge	doBlendShapeMirrorTarget.mel	missing	
+doBlendShapeFlipTarget		int $axis, int $storeSymmetryEdge, string $inputBSTargets[]	doBlendShapeFlipTarget.mel	partial	scripts/others/doBlendShapeFlipTarget.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs; docs/SCRIPT_GAPS.md
+doBlendShapeMirrorTarget		int $direction, int $axis, int $storeSymmetryEdge	doBlendShapeMirrorTarget.mel	partial	scripts/others/doBlendShapeMirrorTarget.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs; docs/SCRIPT_GAPS.md
 doBreakdownKeyEdit		int $breakdown, string $connection	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doBrowserHelp		string $args[]	doBrowserHelp.mel	missing	
 doBuffer		string $options, string $animEditor	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
@@ -5877,7 +5877,7 @@ doCacheConnect	string	string $cacheBlend, string $cacheFileNode, string $objects
 doCanvasClear		string $editor	dynPaintToolbar.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 doChangeNamespaces		string $animSources[], string $oldNS[], string $newNS[], string $createClipsCmd	teAnimSourceNamespace.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 doClearFBIKKeysArgList		string $version, string $args[]	doClearFBIKKeysArgList.mel	missing	
-doClearKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, int $allAnimCurves, string $selectionConnection, int $fromDeleteChannels	doClearKey.mel	missing	
+doClearKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, int $allAnimCurves, string $selectionConnection, int $fromDeleteChannels	doClearKey.mel	done	scripts/others/doClearKey.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doClearKeyArgList	int	string $version, string $args[]	doClearKeyArgList.mel	missing	
 doCloseCurveArgList		string $version, string $args[]	doCloseCurveArgList.mel	missing	
 doCloseSurfaceArgList		string $version, string $args[]	doCloseSurfaceArgList.mel	missing	
@@ -5887,11 +5887,11 @@ doCommonCutCopyKeyArgList	int	string $cmdName, string $areaOption, string $nothi
 doConnectJointArgList		string $version, string $args[]	doConnectJointArgList.mel	missing	
 doContextHelpProc		string $object, string $menuParent	ContextHelp.mel	done	scripts/startup/ContextHelp.mel
 doCopyClipArgList		string $version, string $args[]	doCopyClipArgList.mel	missing	
-doCopyKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, string $selectionConnection	doCopyKey.mel	missing	
+doCopyKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, string $selectionConnection	doCopyKey.mel	done	scripts/others/doCopyKey.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCopyKeyArgList	int	string $version, string $args[]	doCopyKeyArgList.mel	missing	
 doCopySkinWeightsArgList		int $version, string $args[]	doCopySkinWeightsArgList.mel	missing	
 doCopyVertexWeightsArgList		int $version, string $args[]	doCopyVertexWeightsArgList.mel	missing	
-doCreateAimConstraintArgList		string $version, string $args[]	doCreateAimConstraintArgList.mel	missing	
+doCreateAimConstraintArgList		string $version, string $args[]	doCreateAimConstraintArgList.mel	done	scripts/others/doCreateAimConstraintArgList.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCreateAssignNewMaterialTreeLister		string $item	doCreateAssignNewMaterialTreeLister.mel	missing	
 doCreateBindingSet		int $version, string $args[]	doCreateBindingSet.mel	missing	
 doCreateCacheClipWeightCurve		string $clips[]	doCreateCacheClipWeightCurve.mel	missing	
@@ -5906,16 +5906,16 @@ doCreateHair		int $uCount, int $vCount, int $numCvs, int $createRestCurves, int 
 doCreateNCloth		int $worldSpace	doCreateNCloth.mel	missing	
 doCreateNclothCache	string[]	int $version, string $args[]	doCreateNclothCache.mel	missing	
 doCreateNConstraint		string $type, int $doSets	doCreateNConstraint.mel	missing	
-doCreateOrientConstraintArgList		string $version, string $args[]	doCreateOrientConstraintArgList.mel	missing	
-doCreateParentConstraintArgList		string $version, string $args[]	doCreateParentConstraintArgList.mel	missing	
-doCreatePointConstraintArgList		string $version, string $args[]	doCreatePointConstraintArgList.mel	missing	
+doCreateOrientConstraintArgList		string $version, string $args[]	doCreateOrientConstraintArgList.mel	done	scripts/others/doCreateOrientConstraintArgList.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
+doCreateParentConstraintArgList		string $version, string $args[]	doCreateParentConstraintArgList.mel	done	scripts/others/doCreateParentConstraintArgList.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
+doCreatePointConstraintArgList		string $version, string $args[]	doCreatePointConstraintArgList.mel	done	scripts/others/doCreatePointConstraintArgList.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCreatePointOnPolyConstraintArgList		string $version, string $args[]	doCreatePointOnPolyConstraintArgList.mel	missing	
 doCreatePoseArgList		string $version, string $args[]	doCreatePoseArgList.mel	missing	
-doCreateScaleConstraintArgList		string $version, string $args[]	doCreateScaleConstraintArgList.mel	missing	
+doCreateScaleConstraintArgList		string $version, string $args[]	doCreateScaleConstraintArgList.mel	done	scripts/others/doCreateScaleConstraintArgList.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCreateShotArgList		string $version, string $args[]	doCreateShotArgList.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 doCreateSubcharacterArgList	string	string $version, string $args[]	doCreateSubcharacterArgList.mel	missing	
 doCutClipArgList		string $version, string $args[]	doCutClipArgList.mel	missing	
-doCutKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, string $selectionConnection	doCutKey.mel	missing	
+doCutKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, string $selectionConnection	doCutKey.mel	done	scripts/others/doCutKey.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCutKeyArgList	int	string $version, string $args[]	doCutKeyArgList.mel	missing	
 doDelete			doDelete.mel	done	scripts/others/doDelete.mel
 doDeleteFluidsIC		int $version, string $args[]	doDeleteFluidsIC.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -6021,7 +6021,7 @@ doPaintEffectsToPoly	int	int $constructionHistory, int $vertColorMode, int $quad
 doParticleFill		int $resolution, float $maxX, float $maxY, float $maxZ, float $minX, float $minY, float $minZ, float $density, int $closePack, int $doubleWall	doParticleFill.mel	missing	
 doParticleToPoly			doParticleToPoly.mel	missing	
 doPasteClipArgList		string $version, string $args[]	doPasteClipArgList.mel	missing	
-doPasteKey	int	string $timeRange, int $copies, int $whichTime, string $option, int $connect, string $selectionConnection	doPasteKey.mel	missing	
+doPasteKey	int	string $timeRange, int $copies, int $whichTime, string $option, int $connect, string $selectionConnection	doPasteKey.mel	done	scripts/others/doPasteKey.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doPasteKeyArgList	int	string $version, string $args[]	doPasteKeyArgList.mel	missing	
 doPasteVertexWeightsArgList		int $version, string $args[]	doPasteVertexWeightsArgList.mel	missing	
 doPeakRemoverArgList	int	string $version, string $args[]	doPeakRemoverArgList.mel	missing	
@@ -7309,7 +7309,7 @@ getCurrentSelectedNamaespaces	string		namespaceEditor.mel	missing
 getCurrentSelectedNamespacesFromArray	string	string $selectedArray[]	namespaceEditor.mel	missing	
 getCurrentSelectedStream	string		editMetadataWindow.mel	missing	
 getCurrentStreamMember	string		performVisualizeMetadataOptions.mel	missing	
-getCurrentUnitCmdValue	string	int $index	workingTimeUtil.mel	missing	
+getCurrentUnitCmdValue	string	int $index	workingTimeUtil.mel	done	scripts/others/workingTimeUtil.mel; crates/aztek_host/tests/procs_key_menus.rs
 getCustomViewEditorFromPanel	string	string $panel	getCustomViewEditorFromPanel.mel	missing	
 getDefaultConnection	string	string $editor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 getDefaultLocalHelpLocationFromTextFile	string		createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
@@ -7378,7 +7378,7 @@ getImfImageExt	string		getImfImageExt.mel	missing
 getImfImageType	string		getImfImageType.mel	missing	
 getIndex	int	string $indexString	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getIndexForBlendShapeTarget	int	string $target, string $blendShape	bsTargetIndex.mel	done	scripts/others/bsTargetIndex.mel
-getIndexFromCurrentUnitCmdValue	int	string $timeUnit	workingTimeUtil.mel	missing	
+getIndexFromCurrentUnitCmdValue	int	string $timeUnit	workingTimeUtil.mel	done	scripts/others/workingTimeUtil.mel; crates/aztek_host/tests/procs_key_menus.rs
 getIndexOfLargestEligibleShard	int	string $shardList[], string $badShardList[]	includeShatterEffectsGlobals.mel	missing	
 getInputColorSpaceNames	string[]		colorSpaceProcedures.mel	missing	
 getInternalValence2Verts	string[]	string $inPoly	getInternalValence2Verts.mel	done	scripts/others/getInternalValence2Verts.mel
@@ -7565,9 +7565,9 @@ getTargetGroupChildItems	string[]	string $bsdName, string $id	blendShapeToggleSo
 getTargetParentItems	string[]	string $bsdName, string $id	blendShapeToggleSoloState.mel	missing	
 getTemplateNames	string[]	string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 getTestResolution	int[]	string $panel	imageWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
-getTimeUnitDisplayString	string	int $index	workingTimeUtil.mel	missing	
-getTimeUnitDisplayStringCount	int		workingTimeUtil.mel	missing	
-getTimeUnitDisplayStringTable	string[]		workingTimeUtil.mel	missing	
+getTimeUnitDisplayString	string	int $index	workingTimeUtil.mel	done	scripts/others/workingTimeUtil.mel; crates/aztek_host/tests/procs_key_menus.rs
+getTimeUnitDisplayStringCount	int		workingTimeUtil.mel	done	scripts/others/workingTimeUtil.mel; crates/aztek_host/tests/procs_key_menus.rs
+getTimeUnitDisplayStringTable	string[]		workingTimeUtil.mel	done	scripts/others/workingTimeUtil.mel; crates/aztek_host/tests/procs_key_menus.rs
 getUIComponent	string	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
 getUIComponentCloseButton	string	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
 getUIComponentDockControl	string	string $name, int $reportError	UIComponents.mel	done	scripts/startup/UIComponents.mel
@@ -8416,7 +8416,7 @@ hyperShadeBinSelect		string $binUIFullPath, string $gridLayout	hyperShadeBinsUI.
 hyperShadeBinsUI		string $parentForm	hyperShadeBinsUI.mel	missing	
 hyperShadeBinUIForm	string	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeBuildNEMenus		string $ned	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
-hypershadeCollectionUIName	string	string $hypershade	collectionUI.mel	missing	
+hypershadeCollectionUIName	string	string $hypershade	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
 hyperShadeCreateAndOrganizeFormName	string		hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeCreateBarForm	string	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hyperShadeCreateEmptyNewBin		string $gridLayout	hyperShadeMultiBinOperationMenu.mel	missing	
@@ -9123,7 +9123,7 @@ isLightningGroup	int	string $object	lightning.mel	missing
 islookingThroughCamera	int	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 isMenuRegisteredWithMenuEditor	int	string $annotation	menuEditorSetup.mel	missing	
 isMergeTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
-isMotionTrailSelected	int	string $points[], string $transforms[], string $shapes[]	buildKeyframeTangentMM.mel	missing	
+isMotionTrailSelected	int	string $points[], string $transforms[], string $shapes[]	buildKeyframeTangentMM.mel	done	scripts/others/buildKeyframeTangentMM.mel; crates/aztek_host/tests/procs_key_menus.rs
 isNConstraint			nConstraintMembershipTool.mel	missing	
 isNodeConnectedToContMap	int	string $obj, string $map, string $attr	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
 isNormalSurfaceManip	int	string $object	createNormalSurfaceManip.mel	missing	
@@ -9254,7 +9254,7 @@ keyframeRegionSetKeyProperties			keyframeRegionSetKeyProperties.mel	missing
 keyframeRegionSetKeyValues		string $context	keyframeRegionSetKeyValues.mel	missing	
 keyGroupMembers			createShapePanelMenu.mel	missing	
 keyIKFKEnabling		string $parent, int $state	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
-keyOperationFromMM		int $whichOperation	buildKeyframeTangentMM.mel	missing	
+keyOperationFromMM		int $whichOperation	buildKeyframeTangentMM.mel	done	scripts/others/buildKeyframeTangentMM.mel; crates/aztek_host/tests/procs_key_menus.rs
 keyReducerCallback		string $parent, int $doIt, string $selectionConnection, int $performAction	performKeyReducer.mel	done	scripts/others/performKeyReducer.mel
 keyReducerDoSelectionChanged		string $selectionConnection	performKeyReducer.mel	done	scripts/others/performKeyReducer.mel
 keyReducerPrecisionModeChanged			performKeyReducer.mel	done	scripts/others/performKeyReducer.mel
@@ -9271,11 +9271,11 @@ keySetOptionPreserveTangents	int[]	string $argList[]	keySetOptionPreserveTangent
 keySetOptionPreviewInit		string $cmd, int $state	keySetOptionBoxCommon.mel	missing	
 keySetOptionPreviewOnClose		string $cb	keySetOptionBoxCommon.mel	missing	
 keySetOptionPreviewSync		string $cmd	keySetOptionBoxCommon.mel	missing	
-keySyncCallback		string $parent, int $doIt, string $selectionConnection, int $performAction	performKeySync.mel	missing	
-keySyncDoSelectionChanged		string $selectionConnection	performKeySync.mel	missing	
-keySyncSetup		string $parent, string $selectionConnection, int $forceFactorySettings	performKeySync.mel	missing	
-keySyncWidgetsEnable		string $selectionConnection	performKeySync.mel	missing	
-keyTypeChangeFromMM		int $toBreakdown	buildKeyframeTangentMM.mel	missing	
+keySyncCallback		string $parent, int $doIt, string $selectionConnection, int $performAction	performKeySync.mel	done	scripts/others/performKeySync.mel; crates/aztek_host/tests/procs_key_menus.rs
+keySyncDoSelectionChanged		string $selectionConnection	performKeySync.mel	done	scripts/others/performKeySync.mel; crates/aztek_host/tests/procs_key_menus.rs
+keySyncSetup		string $parent, string $selectionConnection, int $forceFactorySettings	performKeySync.mel	done	scripts/others/performKeySync.mel; crates/aztek_host/tests/procs_key_menus.rs
+keySyncWidgetsEnable		string $selectionConnection	performKeySync.mel	done	scripts/others/performKeySync.mel; crates/aztek_host/tests/procs_key_menus.rs
+keyTypeChangeFromMM		int $toBreakdown	buildKeyframeTangentMM.mel	done	scripts/others/buildKeyframeTangentMM.mel; crates/aztek_host/tests/procs_key_menus.rs
 killEdgeColorScriptJob			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
 killScriptJobAENotes			updateAE.mel	missing	
 killSculptScriptJobs		string $visualizer	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
@@ -9510,7 +9510,7 @@ lookThroughSelected	string	int $action, string $panelName	lookThroughSelected.me
 lookThroughSelectedCallback		string $panelName, string $parent, int $doIt	lookThroughSelected.mel	missing	
 lookThroughSelectedOptions		string $panelName	lookThroughSelected.mel	missing	
 lookThroughSelectedSetup		string $parent, int $forceFactorySettings	lookThroughSelected.mel	missing	
-lookupHypershadeName	string	string $collectionUI	collectionUI.mel	missing	
+lookupHypershadeName	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
 lookupTable		string $table[], string $columnLabels[]	lookupTable.mel	missing	
 lookupTableAddRow		string $lookupTable[], string $row[]	lookupTable.mel	missing	
 lookupTableEdit		string $lookupTable[], string $keyColumnLabel, string $keyValue, string $editColumnLabel, string $editValue	lookupTable.mel	missing	
@@ -10423,7 +10423,7 @@ pasteClipCallback		string $parent, int $doIt	performPasteClip.mel	missing
 pasteClipOptions			performPasteClip.mel	missing	
 pasteClipSetup		string $parent, int $forceFactorySettings	performPasteClip.mel	missing	
 pasteKeyCallback		string $parent, int $doIt, string $selectionConnection, int $performAction, int $fromGraphEditor	performPasteKeyArgList.mel	done	scripts/others/performPasteKeyArgList.mel
-pasteKeyFromMM			buildKeyframeTangentMM.mel	missing	
+pasteKeyFromMM			buildKeyframeTangentMM.mel	done	scripts/others/buildKeyframeTangentMM.mel; crates/aztek_host/tests/procs_key_menus.rs
 pasteKeyHelpPictures			performPasteKeyArgList.mel	done	scripts/others/performPasteKeyArgList.mel
 pasteKeySetup		string $parent, int $forceFactorySettings	performPasteKeyArgList.mel	done	scripts/others/performPasteKeyArgList.mel
 pasteScene			bulletCutCopyPaste.mel	missing	
@@ -10770,7 +10770,7 @@ performIntersectCrv	string	int $action, string $goToTool	performIntersectCrv.mel
 performJiggle	string	int $action	performJiggle.mel	done	scripts/others/performJiggle.mel
 performJointOrient	string	int $action	performJointOrient.mel	done	scripts/others/performJointOrient.mel
 performKeyReducer	string	int $action, string $selectionConnection	performKeyReducer.mel	done	scripts/others/performKeyReducer.mel
-performKeySync	string	int $action, string $selectionConnection	performKeySync.mel	missing	
+performKeySync	string	int $action, string $selectionConnection	performKeySync.mel	done	scripts/others/performKeySync.mel; crates/aztek_host/tests/procs_key_menus.rs
 performLayer	string	int $action	performLayer.mel	missing	
 performLightPoints	string	int $action	performLightPoints.mel	missing	
 performLightsOnCurve	string	int $action	performLightsOnCurve.mel	missing	
@@ -11237,8 +11237,8 @@ performSymmetrizeUVOptions	string	int $action	performSymmetrizeUVOptions.mel	mis
 performTangentConstraint	string	int $action	performTangentConstraint.mel	done	scripts/others/performTangentConstraint.mel
 performTargetShapeAdd	string	int $action	performTargetShapeAdd.mel	missing	
 performTargetShapeAddSelection	string	int $action	performTargetShapeAddSelection.mel	missing	
-performTargetShapeFlip	string	int $action	performTargetShapeFlip.mel	missing	
-performTargetShapeMirror	string	int $action	performTargetShapeMirror.mel	missing	
+performTargetShapeFlip	string	int $action	performTargetShapeFlip.mel	done	scripts/others/performTargetShapeFlip.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs
+performTargetShapeMirror	string	int $action	performTargetShapeMirror.mel	done	scripts/others/performTargetShapeMirror.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs
 performTEExport	string	int $action	performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 performTEExportFbxAll			performTEExport.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 performTessellationSetup	string	int $action	performTessellationSetup.mel	missing	
@@ -12273,11 +12273,11 @@ registerMayaSoftwareRenderer			registerMayaSoftwareRenderer.mel	n/a	out of scope
 registerMenuWithMenuEditor	int	string $fileName, string $annotation	menuEditorSetup.mel	missing	
 registerPluginResource		string $pluginId, string $stringId, string $str	registerPluginResource.mel	missing	
 registerRepresentations			registerRepresentations.mel	missing	
-registerReverseOption		string $collectionUI, string $reverseOption	collectionUI.mel	missing	
-registerSortOption		string $collectionUI, string $sortOption	collectionUI.mel	missing	
+registerReverseOption		string $collectionUI, string $reverseOption	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
+registerSortOption		string $collectionUI, string $sortOption	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
 registerSVGPath			typeInitPlugin.mel	missing	
 registerUpdateRendererUIProc		string $procName	supportRenderers.mel	done	scripts/others/supportRenderers.mel
-registerViewOption		string $collectionUI, string $viewOption	collectionUI.mel	missing	
+registerViewOption		string $collectionUI, string $viewOption	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
 registerVisorContentCallback		string $tab, string $visorContentCallback	visorPanel.mel	done	scripts/others/visorPanel.mel; crates/aztek_host/tests/procs_visor_panel.rs
 relationshipDisplayCallback		string $editor, string $parent	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 relationshipEditor		string $task, string $leftItemsArray[], string $rightItemsArray[]	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
@@ -13488,7 +13488,7 @@ setSymmetryVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/i
 setTabMarker		string $nodeType, string $prefNode	showEditor.mel	done	scripts/others/showEditor.mel
 setTabOpType		string $tabLayoutName, string $compEdName, int $set	componentEditorWindow.mel	missing	
 setTangentCallback		string $parent, int $doIt	performSetTangent.mel	missing	
-setTangentFromMM		string $tangentType	buildKeyframeTangentMM.mel	missing	
+setTangentFromMM		string $tangentType	buildKeyframeTangentMM.mel	done	scripts/others/buildKeyframeTangentMM.mel; crates/aztek_host/tests/procs_key_menus.rs
 setTangentSetup		string $parent, int $forceFactorySettings	performSetTangent.mel	missing	
 setTargetDirectoryChildren		string $bsdName, string $directoryIndex, string $childItems[]	blendShapeCreateTargetGroup.mel	missing	
 setTemplateToCurrentBrush	string		setTemplateToCurrentBrush.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -13605,10 +13605,10 @@ shadingLightRelProperties			shadingLightRelProperties.mel	missing
 shadingLightRelValues		string $toolName	shadingLightRelValues.mel	missing	
 shapeEditorAddInBetweenCallback		int $action, string $parent, int $doIt	performInBetweenTargetShapeAdd.mel	missing	
 shapeEditorAddInBetweenSetup		string $parent, int $forceFactorySettings	performInBetweenTargetShapeAdd.mel	missing	
-shapeEditorFlipCallback		string $parent, int $doIt	performTargetShapeFlip.mel	missing	
-shapeEditorFlipSetup		string $parent, int $forceFactorySettings	performTargetShapeFlip.mel	missing	
-shapeEditorMirrorCallback		string $parent, int $doIt	performTargetShapeMirror.mel	missing	
-shapeEditorMirrorSetup		string $parent, int $forceFactorySettings	performTargetShapeMirror.mel	missing	
+shapeEditorFlipCallback		string $parent, int $doIt	performTargetShapeFlip.mel	done	scripts/others/performTargetShapeFlip.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs
+shapeEditorFlipSetup		string $parent, int $forceFactorySettings	performTargetShapeFlip.mel	done	scripts/others/performTargetShapeFlip.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs
+shapeEditorMirrorCallback		string $parent, int $doIt	performTargetShapeMirror.mel	done	scripts/others/performTargetShapeMirror.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs
+shapeEditorMirrorSetup		string $parent, int $forceFactorySettings	performTargetShapeMirror.mel	done	scripts/others/performTargetShapeMirror.mel; crates/aztek_host/tests/procs_blend_shape_targets.rs
 shareSetsAfterReferencedObjectSet		string $origShape, string $destShape	deformerAfterObjectSetMod.mel	missing	
 shatterErrorHandler		string $effect	includeShatterEffectsGlobals.mel	missing	
 shelf_Animation			shelf_Animation.mel	missing	
@@ -15569,7 +15569,7 @@ uvTkBuildArrangeLayoutOptions	string	string $parentForm	uvTkBuildArrangeLayoutOp
 uvTkBuildCreateOptions	string	string $parentForm	uvTkBuildCreateOptions.mel	missing	
 uvTkBuildCutSewOptions	string	string $parentForm	uvTkBuildCutSewOptions.mel	missing	
 uvTkBuildFloatCustomMenu		string $valueMenu, string $defValues[], string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkBuildFrameRMBMenu		string $menu	UVToolkitPanel.mel	missing	
+uvTkBuildFrameRMBMenu		string $menu	UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
 uvTkBuildMeasureResultMenu		string $theMenu	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkBuildSelectionOptions	string	string $parentForm	uvTkBuildSelectionOptions.mel	missing	
 uvTkBuildSymmetryMenu		string $theMenu	uvTkBuildSelectionOptions.mel	missing	
@@ -15605,18 +15605,18 @@ uvTkDoStitchTogether			uvTkBuildCutSewOptions.mel	missing
 uvTkDoStraightenShell			uvTkBuildUnfoldOptions.mel	missing	
 uvTkDoStraightenUVs			uvTkBuildUnfoldOptions.mel	missing	
 uvTkDoUnfoldAlong		int $direction	uvTkBuildUnfoldOptions.mel	missing	
-uvTkDragFrameCB	string[]	string $dragControl, int $x, int $y, int $mods	UVToolkitPanel.mel	missing	
-uvTkDropFrameCB		string $dragControl, string $dropControl, string $msgs[], int $x, int $y, int $type	UVToolkitPanel.mel	missing	
+uvTkDragFrameCB	string[]	string $dragControl, int $x, int $y, int $mods	UVToolkitPanel.mel	partial	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs; docs/SCRIPT_GAPS.md: the host has no draggable frame reordering; the dragged control and position are kept in optionVars
+uvTkDropFrameCB		string $dragControl, string $dropControl, string $msgs[], int $x, int $y, int $type	UVToolkitPanel.mel	partial	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs; docs/SCRIPT_GAPS.md: the host has no draggable frame reordering; the drop order is kept in an optionVar
 uvTkGetUVPivot	float[]		uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the pivot comes from optionVars rather than the UV editor manipulator
-uvTkIsCtrlHeld	int		UVToolkitPanel.mel	missing	
-uvTkIsShiftHeld	int		UVToolkitPanel.mel	missing	
+uvTkIsCtrlHeld	int		UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+uvTkIsShiftHeld	int		UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
 uvTkMoveSelectedUVSet		string $direction	uvTkBuildUVSetsOptions.mel	missing	
 uvTkNudgeFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkObjectTreeItemDoubleClicked		string $item	uvTkBuildUVSetsOptions.mel	missing	
 uvTkObjectTreeItemSelect			uvTkBuildUVSetsOptions.mel	missing	
-uvTkPanelSeparatorMoved			UVToolkitPanel.mel	missing	
-uvTkResetAllSettings			UVToolkitPanel.mel	missing	
-uvTkResetLayout			UVToolkitPanel.mel	missing	
+uvTkPanelSeparatorMoved			UVToolkitPanel.mel	partial	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs; docs/SCRIPT_GAPS.md: the host has no scriptable panel separator; the moved state is kept in an optionVar
+uvTkResetAllSettings			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+uvTkResetLayout			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
 uvTkResetSelectionOptions			uvTkBuildSelectionOptions.mel	missing	
 uvTkResetTransformToolSettings			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkResolveAndUpdateTrees			uvTkBuildUVSetsOptions.mel	missing	
@@ -15636,7 +15636,7 @@ uvTkToggleStraightenDirection		string $direction, int $status	uvTkBuildUnfoldOpt
 uvTkToggleSymmetryMenu			uvTkBuildSelectionOptions.mel	missing	
 uvTkToggleSymmetrySet		string $type	uvTkBuildSelectionOptions.mel	missing	
 uvTkToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkTurnAllFrames		int $collapse	UVToolkitPanel.mel	missing	
+uvTkTurnAllFrames		int $collapse	UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
 uvTkUpdateAlignSnapOptions			uvTkBuildAlignSnapOptions.mel	missing	
 uvTkUpdateArrangeLayoutOptions			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkUpdateCompSpacingOptions			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
@@ -15660,18 +15660,18 @@ uvTkUVSetResolveActiveObjs			uvTkBuildUVSetsOptions.mel	missing
 uvTkUVSetTreeItemRename		string $oldName, string $newName	uvTkBuildUVSetsOptions.mel	missing	
 uvTkUVSetTreeItemSelect			uvTkBuildUVSetsOptions.mel	missing	
 uvTkUVSetTreeRMBAction	int	string $item	uvTkBuildUVSetsOptions.mel	missing	
-UVToolkitBuildMenus			UVToolkitPanel.mel	missing	
-UVToolkitBuildPanel		int $init	UVToolkitPanel.mel	missing	
-UVToolkitDeselectEdgeCB			UVToolkitPanel.mel	missing	
-UVToolkitDeselectFaceCB			UVToolkitPanel.mel	missing	
-UVToolkitDeselectUVsCB			UVToolkitPanel.mel	missing	
-UVToolkitDeselectVertexCB			UVToolkitPanel.mel	missing	
-UVToolkitEdgeModeCB			UVToolkitPanel.mel	missing	
-UVToolkitFaceModeCB			UVToolkitPanel.mel	missing	
-UVToolkitPanel			UVToolkitPanel.mel	missing	
-UVToolkitUVShellModeCB			UVToolkitPanel.mel	missing	
-UVToolkitUVsModeCB			UVToolkitPanel.mel	missing	
-UVToolkitVertexModeCB			UVToolkitPanel.mel	missing	
+UVToolkitBuildMenus			UVToolkitPanel.mel	partial	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs; docs/SCRIPT_GAPS.md: the host main menu is not scriptable; the menus are built only when a menu bar is current
+UVToolkitBuildPanel		int $init	UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+UVToolkitDeselectEdgeCB			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+UVToolkitDeselectFaceCB			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+UVToolkitDeselectUVsCB			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+UVToolkitDeselectVertexCB			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+UVToolkitEdgeModeCB			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+UVToolkitFaceModeCB			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+UVToolkitPanel			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+UVToolkitUVShellModeCB			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+UVToolkitUVsModeCB			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
+UVToolkitVertexModeCB			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
 uvWireframeOptionsCallback		string $parent, int $doIt	performUVWireframeOptions.mel	missing	
 uvWireframeOptionsRefresh		string $parent	performUVWireframeOptions.mel	missing	
 uvWireframeOptionsSetup		string $parent, int $forceFactorySettings	performUVWireframeOptions.mel	missing	

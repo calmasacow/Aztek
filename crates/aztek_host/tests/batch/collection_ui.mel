@@ -1,0 +1,69 @@
+// collectionUI through the bundled script, with no display: the collection list and filter, the option and control
+// state, the Hypershade mapping and deletion.
+
+source collectionUI;
+
+sets -empty -name collBatchAlpha;
+sets -empty -name collBatchBeta;
+sets -empty -name otherBatchSet;
+
+window collBatchWin;
+formLayout collBatchForm;
+string $ui = collectionUI("collBatchForm", "hyperShadePanel1");
+if (!`control -exists ($ui + "List")`)
+    error "The collection list was not made.";
+if (`collectionUIHypershadeName $ui` != "hyperShadePanel1")
+    error "The Hypershade name was not kept.";
+if (`lookupHypershadeName $ui` != "hyperShadePanel1")
+    error "The Hypershade lookup failed.";
+if (`hypershadeCollectionUIName "hyperShadePanel1"` != $ui)
+    error "The reverse Hypershade lookup failed.";
+
+if (size(`collectionUIFilterControls $ui`) != 3)
+    error "The filter controls were not reported.";
+textField collBatchFilterField;
+button collBatchFilterButton;
+collectionUISetFilterControls $ui "collBatchFilterField" "collBatchFilterButton";
+if (`collectionUIFilterControls $ui`[0] != "collBatchFilterField")
+    error "The filter controls were not kept.";
+
+collectionUISetFilter $ui "collBatch";
+if (`collectionUIFilter $ui` != "collBatch")
+    error "The filter was not kept.";
+string $items[] = `textScrollList -query -allItems ($ui + "List")`;
+if (!stringArrayContains("collBatchAlpha", $items) || stringArrayContains("otherBatchSet", $items))
+    error "The filtered list is wrong.";
+collectionUIEnableFilter $ui 0;
+string $items[] = `textScrollList -query -allItems ($ui + "List")`;
+if (!stringArrayContains("otherBatchSet", $items))
+    error "The unfiltered list is wrong.";
+collectionUIEnableFilter $ui 1;
+
+collectionUISetAdvancedFilter $ui "collBatch" 1 {"collBatchAlpha"};
+if (`collectionUIAdvancedFilter $ui` != "collBatch")
+    error "The advanced filter was not kept.";
+if (!`collectionUIIsManaged $ui`)
+    error "The browser did not start managed.";
+collectionUIManage $ui 0;
+if (`collectionUIIsManaged $ui`)
+    error "The browser was not unmanaged.";
+collectionUISetPopupMenuScript $ui "collBatchPopup";
+if (`collectionUIPopupMenuScript $ui` != "collBatchPopup")
+    error "The popup script was not kept.";
+registerReverseOption $ui "reverse";
+if (`collectionUIReverseOption $ui` != "reverse")
+    error "The reverse option was not kept.";
+registerSortOption $ui "name";
+if (`collectionUISortOption $ui` != "name")
+    error "The sort option was not kept.";
+registerViewOption $ui "list";
+if (`collectionUIViewOption $ui` != "list")
+    error "The view option was not kept.";
+
+collectionUIDelete $ui 0;
+if (`control -exists ($ui + "List")`)
+    error "The collection browser was not deleted.";
+if (`hypershadeCollectionUIName "hyperShadePanel1"` != "")
+    error "The Hypershade mapping was not removed.";
+
+deleteUI -window collBatchWin;

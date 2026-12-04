@@ -1,0 +1,59 @@
+// workingTimeUtil: the time units the working-unit menus offer (Preferences > Settings, File > New Scene's options), as
+// currentUnit -time names and the menus' text, in the menus' order: frame rates, then clock units. The same list as the
+// Preferences window's. A menu's items count from 1, the display table from 0.
+
+proc string[] wtuUnits()
+{
+    return {
+        "2fps", "3fps", "4fps", "5fps", "6fps", "8fps", "10fps", "12fps", "game", "16fps", "20fps",
+        "23.976fps", "film", "pal", "29.97fps", "29.97df", "ntsc", "40fps", "47.952fps", "show", "palf",
+        "59.94fps", "ntscf", "75fps", "80fps", "100fps", "120fps", "125fps", "150fps", "200fps", "240fps",
+        "250fps", "300fps", "375fps", "400fps", "500fps", "600fps", "750fps", "1200fps", "1500fps", "2000fps",
+        "3000fps", "6000fps", "44100fps", "48000fps", "millisec", "sec", "min", "hour"
+    };
+}
+
+global proc string[] getTimeUnitDisplayStringTable()
+{
+    return {
+        "2 fps", "3 fps", "4 fps", "5 fps", "6 fps", "8 fps", "10 fps", "12 fps", "15 fps (Game)", "16 fps",
+        "20 fps", "23.976 fps", "24 fps (Film)", "25 fps (PAL)", "29.97 fps", "29.97 df (drop frame)",
+        "30 fps (NTSC)", "40 fps", "47.952 fps", "48 fps (Show)", "50 fps (PAL Field)", "59.94 fps",
+        "60 fps (NTSC Field)", "75 fps", "80 fps", "100 fps", "120 fps", "125 fps", "150 fps", "200 fps", "240 fps",
+        "250 fps", "300 fps", "375 fps", "400 fps", "500 fps", "600 fps", "750 fps", "1200 fps", "1500 fps",
+        "2000 fps", "3000 fps", "6000 fps", "44100 fps", "48000 fps", "milliseconds", "seconds", "minutes", "hours"
+    };
+}
+
+global proc int getTimeUnitDisplayStringCount()
+{
+    return size(wtuUnits());
+}
+
+// The menu's text for the unit at $index, counting from 0; empty past the end.
+global proc string getTimeUnitDisplayString(int $index)
+{
+    string $table[] = getTimeUnitDisplayStringTable();
+    if ($index < 0 || $index >= size($table))
+        return "";
+    return $table[$index];
+}
+
+// The currentUnit -time name of the menu item $index, counting from 1; film past either end.
+global proc string getCurrentUnitCmdValue(int $index)
+{
+    string $units[] = wtuUnits();
+    if ($index < 1 || $index > size($units))
+        return "film";
+    return $units[$index - 1];
+}
+
+// The menu item, counting from 1, for a currentUnit -time name; the first item for a name not listed.
+global proc int getIndexFromCurrentUnitCmdValue(string $timeUnit)
+{
+    string $units[] = wtuUnits();
+    for ($i = 0; $i < size($units); $i++)
+        if ($units[$i] == $timeUnit)
+            return $i + 1;
+    return 1;
+}
