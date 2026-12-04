@@ -661,6 +661,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performTargetShapeFlip.mel", include_str!("../../../../scripts/others/performTargetShapeFlip.mel")),
     ("others/performTargetShapeMirror.mel", include_str!("../../../../scripts/others/performTargetShapeMirror.mel")),
     ("others/performTextureDeformer.mel", include_str!("../../../../scripts/others/performTextureDeformer.mel")),
+    ("others/performTextureToGeom.mel", include_str!("../../../../scripts/others/performTextureToGeom.mel")),
     ("others/performTransferAttributes.mel", include_str!("../../../../scripts/others/performTransferAttributes.mel")),
     ("others/performTransferShadingSets.mel", include_str!("../../../../scripts/others/performTransferShadingSets.mel")),
     ("others/performUngroup.mel", include_str!("../../../../scripts/others/performUngroup.mel")),
