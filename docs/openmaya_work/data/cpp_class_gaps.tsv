@@ -228,7 +228,7 @@ MPxTopologyEvaluator	missing class	9	0	9	(whole class)		9	9
 MPxTransform	present	53	69	5	updateMatrixAttrs; copyInternalData; mustCallValidateAndSet; setNonAffineMatricesEnabled; isNonAffineMatricesEnabled		91	71
 MPxTransformPreRotation	missing class	4	0	4	(whole class)		5	5
 MPxTransformationMatrix	present	50	52	8	asScaleMatrixInverse; asRotateMatrixInverse; asInterpolationMatrix; eulerRotateOrientation; unSquishIt; unSquishMatrix; convertTransformationRotationOrder; convertEulerRotationOrder	transformBy(ref 1/kit 3); rotation(ref 2/kit 1); eulerRotation(ref 2/kit 1)	66	11
-MPxTransformationMatrixPreRotation	missing class	3	0	3	(whole class)		6	6
+MPxTransformationMatrixPreRotation	present	3	3	0			6	0
 MQuaternion	present	30	30	4	get; negateIt; scaleIt; operator MMatrix		40	4
 MRampAttribute	present	25	16	9	setColorAtIndex; setValueAtIndex; setPositionAtIndex; setInterpolationAtIndex; sampleColorRamp; sampleValueRamp; hasIndex; sort; pack	setRamp(ref 3/kit 4); createRamp(ref 7/kit 4)	40	22
 MRichSelection	missing class	9	0	9	(whole class)		11	11
