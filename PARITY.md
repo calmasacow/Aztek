@@ -5998,3 +5998,17 @@ scenes: the same picture but for line edges.
   partial for host reasons recorded in docs/SCRIPT_GAPS.md: draggable frame reordering, a scriptable panel separator and
   the host main menu are not available, so the frame order and separator state are kept in optionVars and the menus
   are built only in a current menu bar. Unchecked against the reference.
+- 04/12/2026: performKeySync (5 procedures), workingTimeUtil (5) and buildKeyframeTangentMM (6). Key Sync's perform
+  procedure and option box run filterCurve -filter keySync on the picked keys' curves or the selection. The time unit
+  table follows the Preferences window's list, its menu items counting from 1 as performNewScene expects. The keyframe
+  marking menu sets tangents, cuts, copies, pastes, deletes and turns keys into breakdowns and back on the picked keys,
+  and falls back to the time slider's procedures when no key is picked; isMotionTrailSelected finds motion trails in the
+  selection. All 16 are done. Tests: `crates/aztek_host/tests/procs_key_menus.rs`. Not checked: the time slider
+  fallback (it needs the main window's slider), and the reference's radial layout and its menu items' order.
+- 04/12/2026: blend shape target procedures (11): doBlendShapeFlipTarget, doBlendShapeMirrorTarget,
+  performTargetShapeFlip and performTargetShapeMirror with their option boxes, doBlendShapeAddInBetweenTarget,
+  doBlendShapeAddSelectionAsInBetweenTarget and bsMultiIndexForTarget, all onto blendShape -edit. Nine are done; the
+  flip and mirror procedures are partial (docs/SCRIPT_GAPS.md): symmetry is object space only and, with no target tree
+  in the Shape Editor, picked blend shape nodes and target meshes stand for its selection. Tests:
+  `crates/aztek_host/tests/procs_blend_shape_targets.rs`. Not checked against the reference: the in-between type's
+  numbering (0 absolute, 1 relative here) and the optionVar names.
