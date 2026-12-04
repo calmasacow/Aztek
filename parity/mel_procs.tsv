@@ -9595,20 +9595,20 @@ makeUniformEndKnotsSurface	int		makeUniformEndKnotsSurface.mel	missing
 manipMoveAlignHandleToComponent		string $component, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipMoveOrient.mel	missing	
 manipMoveAlignHandleToObject		string $object, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipMoveOrient.mel	missing	
 manipMoveAlignHandleWith		string $object, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipMoveOrient.mel	missing	
-manipMoveBuildAxisMenu		string $menu	manipMoveProperties.mel	missing	
-manipMoveBuildOrientMenu		string $menu	manipMoveProperties.mel	missing	
-manipMoveBuildSnapMenu		string $menu	manipMoveProperties.mel	missing	
-manipMoveBuildXformConstraintMenu		string $menu	manipMoveProperties.mel	missing	
-manipMoveGetSnapMode	int		manipMoveProperties.mel	missing	
+manipMoveBuildAxisMenu		string $menu	manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
+manipMoveBuildOrientMenu		string $menu	manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
+manipMoveBuildSnapMenu		string $menu	manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
+manipMoveBuildXformConstraintMenu		string $menu	manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
+manipMoveGetSnapMode	int		manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
 manipMoveOptionsPopup			manipMoveOptionsPopup.mel	missing	
 manipMoveOrient		int $mode	manipMoveOrient.mel	done	scripts/others/manipMoveOrient.mel
-manipMoveOrientJointPrefs		string $parent	manipMoveProperties.mel	missing	
+manipMoveOrientJointPrefs		string $parent	manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
 manipMovePointHandleTowards		string $point, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipMoveOrient.mel	missing	
-manipMoveProperties			manipMoveProperties.mel	missing	
-manipMoveSetSnapMode		int $mode	manipMoveProperties.mel	missing	
-manipMoveSetXformConstraint		string $mode	manipMoveProperties.mel	missing	
-manipMoveToggleSnapMode			manipMoveProperties.mel	missing	
-manipMoveToggleXformConstraint			manipMoveProperties.mel	missing	
+manipMoveProperties			manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
+manipMoveSetSnapMode		int $mode	manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
+manipMoveSetXformConstraint		string $mode	manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
+manipMoveToggleSnapMode			manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
+manipMoveToggleXformConstraint			manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
 manipMoveValues		string $toolName	manipMoveValues.mel	missing	
 manipPivotReset		int $resetPosition, int $resetOrientation	manipPivotReset.mel	missing	
 manipRotateAlignHandleToComponent		string $component, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipRotateOrient.mel	missing	
@@ -9869,7 +9869,7 @@ moveKeyProperties			moveKeyProperties.mel	missing
 moveKeyValues		string $context	moveKeyValues.mel	missing	
 moveNurbsCurveSeam			moveNurbsCurveSeam.mel	missing	
 moveNurbsSurfaceSeam			moveNurbsSurfaceSeam.mel	missing	
-moveOrientAxesChanged		int $i, float $value	manipMoveProperties.mel	missing	
+moveOrientAxesChanged		int $i, float $value	manipMoveProperties.mel	done	scripts/others/manipMoveProperties.mel; crates/aztek_host/tests/procs_manip_move_properties.rs
 moveSetsPostCache		string $shape	moveSetsPostCache.mel	missing	
 moveShot		string $shot, int $delta	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 moveShotsBySequenceTime		string $shots[], int $delta	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel

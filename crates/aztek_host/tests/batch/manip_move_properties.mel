@@ -1,0 +1,32 @@
+// manipMoveProperties through the bundled script, with no display: snap, constraint, axes and the property sheet.
+
+source manipMoveProperties;
+
+manipMoveSetSnapMode(1);
+if (`manipMoveGetSnapMode() != 1)
+    error "The snap mode was not kept.";
+manipMoveToggleSnapMode();
+if (`manipMoveGetSnapMode() != 0)
+    error "The snap toggle did not turn the mode off.";
+manipMoveSetXformConstraint("surface");
+if (`optionVar -query manipMoveXformConstraint` != "surface")
+    error "The transform constraint was not kept.";
+moveOrientAxesChanged(0, 45.0);
+if (`optionVar -query manipMoveOrientAxis0` == 0)
+    error "The orient axis was not kept.";
+window manipMoveBatchWin;
+columnLayout manipMoveBatchLayout;
+menu manipMoveBatchMenu;
+manipMoveBuildOrientMenu("manipMoveBatchMenu");
+if (`menu -query -numberOfItems manipMoveBatchMenu` < 6)
+    error "The orient menu is too short.";
+manipMoveBuildAxisMenu("manipMoveBatchMenu");
+if (`menu -query -numberOfItems manipMoveBatchMenu` < 8)
+    error "The axis menu is too short.";
+manipMoveBuildSnapMenu("manipMoveBatchMenu");
+manipMoveBuildXformConstraintMenu("manipMoveBatchMenu");
+manipMoveProperties();
+if (`optionVar -query manipMovePropertiesBuilt` != 1)
+    error "The property sheet was not built.";
+
+deleteUI -window manipMoveBatchWin;
