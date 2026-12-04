@@ -788,6 +788,25 @@ bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     return (bits_ & o.bits_) != 0;
 }
 
+MObject MPxObjectSet::dagSetMembers;
+MObject MPxObjectSet::DNSetMembers;
+MObject MPxObjectSet::memberWireframeColor;
+MObject MPxObjectSet::annotation;
+MObject MPxObjectSet::isLayer;
+MObject MPxObjectSet::verticesOnlySet;
+MObject MPxObjectSet::edgesOnlySet;
+MObject MPxObjectSet::facetsOnlySet;
+MObject MPxObjectSet::editPointsOnlySet;
+MObject MPxObjectSet::renderableOnlySet;
+MObject MPxObjectSet::partition;
+MObject MPxObjectSet::groupNodes;
+MObject MPxObjectSet::usedByNodes;
+MPxObjectSet::MPxObjectSet() {}
+MPxObjectSet::~MPxObjectSet() {}
+MPxNode::Type MPxObjectSet::type() const { return kObjectSet; }
+bool MPxObjectSet::canBeDeleted(bool) { return true; }
+MObject MPxObjectSet::thisMObject() const { return MPxNode::thisMObject(); }
+
 MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::~MPxMaterialInformation() {}
