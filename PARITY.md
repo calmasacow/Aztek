@@ -6262,3 +6262,8 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: poseEditorUtil (10 procedures): the pose editor's add-pose, add-neutral, mirror, export, group and
+  update enabled-state checks. The host pose editor does not expose its tree selection, so the checks read the
+  selection counts and reference flags kept in option variables. Tests are
+  `crates/aztek_host/tests/procs_pose_editor_util.rs` and the batch script
+  `crates/aztek_host/tests/batch/pose_editor_util.mel`. Unchecked against the reference.
