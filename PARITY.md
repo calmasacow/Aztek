@@ -6160,3 +6160,7 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: initChannels (6 procedures): the Channel Box width, visibility, raise and show calls and the button/box form
+  layouts. The host has a native Channel Box dock, so the state is kept in optionVars and the script layouts are created
+  when a parent form is supplied. Tests are `crates/aztek_host/tests/procs_init_channels.rs` and the batch script
+  `crates/aztek_host/tests/batch/init_channels.mel`. Unchecked against the reference.
