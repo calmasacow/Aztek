@@ -133,6 +133,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/connectionOverrideUI.mel", include_str!("../../../../scripts/others/connectionOverrideUI.mel")),
     ("others/contextXGenDirectionToolMM.mel", include_str!("../../../../scripts/others/contextXGenDirectionToolMM.mel")),
     ("others/contextXGenNoiseToolMM.mel", include_str!("../../../../scripts/others/contextXGenNoiseToolMM.mel")),
+    ("others/contextXGenSmoothToolMM.mel", include_str!("../../../../scripts/others/contextXGenSmoothToolMM.mel")),
     ("others/convertHairSelection.mel", include_str!("../../../../scripts/others/convertHairSelection.mel")),
     ("others/convertInchesToPixels.mel", include_str!("../../../../scripts/others/convertInchesToPixels.mel")),
     ("others/convertInstanceToObject.mel", include_str!("../../../../scripts/others/convertInstanceToObject.mel")),
