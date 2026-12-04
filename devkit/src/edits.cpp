@@ -23,6 +23,12 @@ az::EditState* stateOf(const void* state) { return static_cast<az::EditState*>(c
 
 } // namespace
 
+MPxEditData::MPxEditData() : _dataValue(0), _dataStringValue(0) {}
+MPxEditData::~MPxEditData() { delete[] _dataStringValue; }
+bool MPxEditData::isEqual(const MPxEditData* other) const { return other && performIsEqual(other); }
+bool MPxEditData::isLessThan(const MPxEditData* other) const { return other && performIsLessThan(other); }
+const char* MPxEditData::className() { return "MPxEditData"; }
+
 MEdit::MEdit(const void* edit, int editType) : state_(new az::EditState) {
     stateOf(state_)->type = static_cast<EditType>(editType);
 }
