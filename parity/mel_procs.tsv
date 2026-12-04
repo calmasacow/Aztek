@@ -12197,8 +12197,8 @@ referenceEditsWindowRemoveSelectedEdits		string $referenceFile, string $referenc
 referenceEdLoadCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceEdLoadRelCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceEdLockCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
-ReferenceEdMenu		string $referenceEd	ReferenceEdMenu.mel	missing	
-ReferenceEdMenuCommand		string $referenceEd	ReferenceEdMenu.mel	missing	
+ReferenceEdMenu		string $referenceEd	ReferenceEdMenu.mel	done	scripts/startup/ReferenceEdMenu.mel; crates/aztek_host/tests/procs_reference_ed_menu.rs
+ReferenceEdMenuCommand		string $referenceEd	ReferenceEdMenu.mel	done	scripts/startup/ReferenceEdMenu.mel; crates/aztek_host/tests/procs_reference_ed_menu.rs
 referenceEdRemoveCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceEdRenameCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 referenceEdReplaceCB			referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
