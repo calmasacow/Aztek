@@ -14,6 +14,25 @@ public:
     bool dirtyPlugExists(const MObject& attribute, MStatus* status = 0) const;
 };
 
+// Walks the dirty plugs of an evaluation node. The kit's evaluation node holds no dirty plug list, so the traversal is
+// empty; the iterator still copies, resets and reports itself done as the reference does.
+class MEvaluationNodeIterator {
+public:
+    ~MEvaluationNodeIterator();
+    MEvaluationNodeIterator(const MEvaluationNode& node, MStatus* status = 0);
+    MEvaluationNodeIterator(const MEvaluationNodeIterator& it);
+    MEvaluationNodeIterator& operator=(MEvaluationNodeIterator& it);
+    MPlug plug();
+    bool isDone() const;
+    void next();
+    void reset();
+    static const char* className();
+
+private:
+    const MEvaluationNode* node_;
+    bool done_;
+};
+
 // Holds an OpenCL object; Aztek never makes one, so these are always empty.
 // The live graph the evaluation manager walks. Aztek evaluates through the DG, so a graph here is a lightweight
 // container for its context, root and mode flags rather than a stored dependency graph.
