@@ -135,6 +135,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/contextXGenDirectionToolMM.mel", include_str!("../../../../scripts/others/contextXGenDirectionToolMM.mel")),
     ("others/contextXGenFreezeToolMM.mel", include_str!("../../../../scripts/others/contextXGenFreezeToolMM.mel")),
     ("others/contextXGenGrabToolMM.mel", include_str!("../../../../scripts/others/contextXGenGrabToolMM.mel")),
+    ("others/contextXGenLengthToolMM.mel", include_str!("../../../../scripts/others/contextXGenLengthToolMM.mel")),
     ("others/contextXGenNoiseToolMM.mel", include_str!("../../../../scripts/others/contextXGenNoiseToolMM.mel")),
     ("others/contextXGenSmoothToolMM.mel", include_str!("../../../../scripts/others/contextXGenSmoothToolMM.mel")),
     ("others/convertHairSelection.mel", include_str!("../../../../scripts/others/convertHairSelection.mel")),

@@ -517,3 +517,4 @@ the script uses it.
 - contextXGenClumpToolMM: all procedures: the host has no XGen clump brush context; the toggles, modes and falloff type are kept in option variables, and the marking menu reads that state and writes it back
 - contextXGenFreezeToolMM: all procedures: the host has no XGen freeze brush context; the toggles, modes and falloff type are kept in option variables, and the marking menu reads that state and writes it back
 - contextXGenGrabToolMM: all procedures: the host has no XGen grab brush context; the toggles, modes and falloff type are kept in option variables, and the marking menu reads that state and writes it back
+- contextXGenLengthToolMM: all procedures: the host has no XGen length brush context; the toggles, modes and falloff type are kept in option variables, and the marking menu reads that state and writes it back
