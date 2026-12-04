@@ -519,7 +519,9 @@ const char* fnName(MFn::Type t) {
         AZ_FN_NAME(kMessageAttribute) AZ_FN_NAME(kGenericAttribute) AZ_FN_NAME(kAttribute3Double)
         AZ_FN_NAME(kAttribute3Float) AZ_FN_NAME(kDoubleLinearAttribute) AZ_FN_NAME(kDoubleAngleAttribute)
         AZ_FN_NAME(kTimeAttribute) AZ_FN_NAME(kData) AZ_FN_NAME(kNumericData) AZ_FN_NAME(kMeshData)
-        AZ_FN_NAME(kMatrixData) AZ_FN_NAME(kStringData) AZ_FN_NAME(kGeometryData) AZ_FN_NAME(kComponent)
+        AZ_FN_NAME(kMatrixData) AZ_FN_NAME(kStringData) AZ_FN_NAME(kGeometryData) AZ_FN_NAME(kNurbsSurfaceData)
+        AZ_FN_NAME(kSubdivData)
+        AZ_FN_NAME(kComponent)
         AZ_FN_NAME(kSingleIndexedComponent) AZ_FN_NAME(kDoubleIndexedComponent) AZ_FN_NAME(kMeshComponent)
         AZ_FN_NAME(kMeshVertComponent) AZ_FN_NAME(kMeshEdgeComponent) AZ_FN_NAME(kMeshPolygonComponent)
         AZ_FN_NAME(kMeshMapComponent) AZ_FN_NAME(kMeshVtxFaceComponent) AZ_FN_NAME(kCurveCVComponent)
@@ -811,6 +813,28 @@ MStatus MString::format(const MString& fmt, const MString& a1, const MString& a2
 MString operator+(const char* a, const MString& b) { return MString(a) + b; }
 std::ostream& operator<<(std::ostream& os, const MString& s) { return os << s.asChar(); }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// MStringResourceId
+
+MStringResourceId::MStringResourceId() {}
+MStringResourceId::MStringResourceId(const char* pluginId, const char* keyString, const MString& defaultValue)
+    : pluginId_(pluginId ? pluginId : ""), keyString_(keyString ? keyString : ""), defaultValue_(defaultValue.asChar()) {}
+MStringResourceId::MStringResourceId(const MStringResourceId& other)
+    : pluginId_(other.pluginId_), keyString_(other.keyString_), defaultValue_(other.defaultValue_) {}
+MStringResourceId::~MStringResourceId() {}
+MStringResourceId& MStringResourceId::operator=(const MStringResourceId& other) {
+    if (this != &other) {
+        pluginId_ = other.pluginId_;
+        keyString_ = other.keyString_;
+        defaultValue_ = other.defaultValue_;
+    }
+    return *this;
+}
+bool MStringResourceId::operator==(const MStringResourceId& other) const {
+    return pluginId_ == other.pluginId_ && keyString_ == other.keyString_ && defaultValue_ == other.defaultValue_;
+}
+bool MStringResourceId::operator!=(const MStringResourceId& other) const { return !(*this == other); }
+
 MString MStringArray::operator[](unsigned int index) const {
     return index < length() ? v_[index] : MString();
 }
@@ -920,8 +944,13 @@ bool MObject::hasFn(MFn::Type t) const {
     MFn::Type mine = d_->type;
     if (t == mine) return true;
     switch (t) {
-    case MFn::kData: return mine == MFn::kMeshData || mine == MFn::kNumericData || mine == MFn::kMatrixData || mine == MFn::kStringData;
-    case MFn::kGeometryData: return mine == MFn::kMeshData;
+    case MFn::kData:
+        return mine == MFn::kMeshData || mine == MFn::kNumericData || mine == MFn::kMatrixData ||
+               mine == MFn::kStringData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData ||
+               mine == MFn::kSubdivData;
+    case MFn::kGeometryData:
+        return mine == MFn::kMeshData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData ||
+               mine == MFn::kSubdivData;
     // The reference's numbers aren't in ranges by kind: each kind is named.
     case MFn::kComponent:
         return mine == MFn::kSingleIndexedComponent || mine == MFn::kDoubleIndexedComponent || mine == MFn::kMeshComponent || mine == MFn::kMeshVertComponent ||
@@ -1095,3 +1124,27 @@ MMutexLock::~MMutexLock() {}
 void MMutexLock::lock() { mutex_.lock(); }
 void MMutexLock::unlock() { mutex_.unlock(); }
 bool MMutexLock::tryLock() { return mutex_.try_lock(); }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// IFF tags
+
+MIffTag::MIffTag() : value_(0) {}
+MIffTag::MIffTag(unsigned char a, unsigned char b, unsigned char c, unsigned char d)
+    : value_((static_cast<unsigned int>(a) << 24) | (static_cast<unsigned int>(b) << 16) |
+             (static_cast<unsigned int>(c) << 8) | static_cast<unsigned int>(d)) {}
+MIffTag::MIffTag(unsigned int tag) : value_(tag) {}
+MIffTag::~MIffTag() {}
+bool MIffTag::operator==(const MIffTag& tag) const { return value_ == tag.value_; }
+
+const MIffTag MIffTag::kFORM('F', 'O', 'R', 'M');
+const MIffTag MIffTag::kCAT('C', 'A', 'T', ' ');
+const MIffTag MIffTag::kLIST('L', 'I', 'S', 'T');
+const MIffTag MIffTag::kPROP('P', 'R', 'O', 'P');
+const MIffTag MIffTag::kFOR4('F', 'O', 'R', '4');
+const MIffTag MIffTag::kFOR8('F', 'O', 'R', '8');
+const MIffTag MIffTag::kCAT4('C', 'A', 'T', '4');
+const MIffTag MIffTag::kCAT8('C', 'A', 'T', '8');
+const MIffTag MIffTag::kLIS4('L', 'I', 'S', '4');
+const MIffTag MIffTag::kLIS8('L', 'I', 'S', '8');
+const MIffTag MIffTag::kPRO4('P', 'R', 'O', '4');
+const MIffTag MIffTag::kPRO8('P', 'R', 'O', '8');

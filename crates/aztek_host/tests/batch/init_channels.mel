@@ -1,0 +1,11 @@
+source initChannels;
+window channelsBatchWin;
+formLayout channelsBatchParent;
+createChannels "channelsBatchParent";
+setChannelsWidth 300;
+if (`optionVar -query channelsWidth` != 300) error "Width not stored";
+showChannels 1;
+raiseChannels;
+if (!`isChannelsRaised`) error "Channels not raised";
+showChannels 0;
+deleteUI -window channelsBatchWin;
