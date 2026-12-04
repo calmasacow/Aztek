@@ -151,7 +151,7 @@ MIntArray	missing class	20	0	20	(whole class)		26	26
 MItCurveCV	missing class	14	0	14	(whole class)		17	17
 MItDag	present	20	22	4	getAllPaths; instanceCount; traverseUnderWorld; willTraverseUnderWorld		24	6
 MItDependencyGraph	present	38	17	26	resetTo; rootPlug; currentFilter; resetFilter; isPruningOnFilter; enablePruningOnFilter; disablePruningOnFilter; isDirectionDownStream; toggleDirection; isTraversalDepthFirst; currentTraversal; toggleTraversal; atNodeLevel; currentLevel; currentRelationship; setCurrentRelationship; setTraversalOverWorldSpaceDependents; isTraversingOverWorldSpaceDependents; toggleLevel; thisNodeHasUnknownType; thisPlug; previousPlug; getNodesVisited; getPlugsVisited; getNodePath; getPlugPath		45	33
-MItDependencyNodes	missing class	8	0	8	(whole class)		10	10
+MItDependencyNodes	present	8	10	0		10	0
 MItEdits	missing class	16	0	16	(whole class)		17	17
 MItGeometry	present	18	22	1	positionIndex		25	3
 MItInstancer	missing class	15	0	15	(whole class)		15	15
@@ -164,7 +164,7 @@ MItSubdEdge	missing class	13	0	13	(whole class)		13	13
 MItSubdFace	missing class	10	0	10	(whole class)		10	10
 MItSubdVertex	missing class	10	0	10	(whole class)		10	10
 MItSurfaceCV	missing class	17	0	17	(whole class)		20	20
-MIteratorType	missing class	9	0	9	(whole class)		10	10
+MIteratorType	present	9	10	0		10	0
 MLockMessage	missing class	4	0	4	(whole class)		5	5
 MMatrix	present	25	23	2	operator+=; operator-=	operator()(ref 0/kit 2)	33	3
 MMatrixArray	present	19	2	15	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		24	20
