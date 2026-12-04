@@ -130,6 +130,14 @@ public:
     static MCallbackId azNewId();
 };
 
+// Set-membership messages for one object set node.
+class MObjectSetMessage : public MMessage {
+public:
+    static MCallbackId addSetMembersModifiedCallback(MObject& node, MMessage::MNodeFunction func,
+                                                     void* clientData = 0, MStatus* ReturnStatus = 0);
+    static const char* className();
+};
+
 // Paint messages: vertex colour changes and the values that were written.
 class MPaintMessage : public MMessage {
 public:

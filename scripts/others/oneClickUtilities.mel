@@ -1,0 +1,147 @@
+// oneClickUtilities: the helpers behind one-click send and receive. Selection cleanup and scene lists use the host
+// commands; the send/receive choices and the temporary path are kept in option variables when no environment value is set.
+
+global proc string[] validatePreviousSendList(string $previousSendList[])
+{
+    string $stillAround[];
+    for ($obj in $previousSendList)
+        if (`objExists $obj`)
+            $stillAround[size($stillAround)] = $obj;
+    return $stillAround;
+}
+
+global proc string[] getEntireSceneNoCameras()
+{
+    string $scene[] = `ls -type dagNode`;
+    string $cameras[] = `ls -type camera`;
+    for ($camera in $cameras) {
+        string $parent[] = `listRelatives -path -parent $camera`;
+        if (size($parent) > 0)
+            $cameras[size($cameras)] = $parent[0];
+    }
+    string $result[];
+    for ($node in $scene)
+        if (!stringArrayContains($node, $cameras))
+            $result[size($result)] = $node;
+    return $result;
+}
+
+global proc oneClickSelectRoot(string $dagNode)
+{
+    if (!`objExists $dagNode`)
+        return;
+    string $long[] = `ls -long $dagNode`;
+    if (size($long) == 0)
+        return;
+    string $parts[];
+    tokenize $long[0] "|" $parts;
+    if (size($parts) > 0)
+        catchQuiet(`select -add ("|" + $parts[0])`);
+}
+
+global proc addBlendShapeTargetsForSelection()
+{
+    string $blendShapes[] = `ls -type blendShape`;
+    string $targets[];
+    for ($blendShape in $blendShapes) {
+        string $meshes[] = `deformer -query -geometry $blendShape`;
+        int $selected = 0;
+        for ($mesh in $meshes)
+            if (size(`ls -selection $mesh`) > 0) { $selected = 1; break; }
+        if ($selected) {
+            string $found[] = `blendShape -query -target $blendShape`;
+            for ($target in $found)
+                if (!stringArrayContains($target, $targets))
+                    $targets[size($targets)] = $target;
+        }
+    }
+    if (size($targets) > 0)
+        catchQuiet(`select -add $targets`);
+}
+
+global proc addSkinRelatedToSelection()
+{
+    string $influences[] = `ls -selection -type transform`;
+    string $meshes[];
+    for ($influence in $influences) {
+        string $found[] = `listConnections -source false -destination true -type mesh $influence`;
+        for ($mesh in $found)
+            if (!stringArrayContains($mesh, $meshes))
+                $meshes[size($meshes)] = $mesh;
+    }
+    if (size($meshes) > 0)
+        catchQuiet(`select -add $meshes`);
+}
+
+global proc oneClickConstraintTargetValidation(string $constraintsToIgnore[])
+{
+    string $constraints[] = `ls -selection -type constraint`;
+    string $drop[];
+    for ($constraint in $constraints) {
+        if (stringArrayContains($constraint, $constraintsToIgnore))
+            continue;
+        string $targets[] = `listConnections -source true -destination false -type dagNode $constraint`;
+        int $all = 1;
+        for ($target in $targets)
+            if (size(`ls -selection $target`) == 0) { $all = 0; break; }
+        if (!$all)
+            $drop[size($drop)] = $constraint;
+    }
+    if (size($drop) > 0)
+        catchQuiet(`select -deselect $drop`);
+    optionVar -stringValue oneClickDroppedConstraints (stringArrayToString($drop, " "));
+}
+
+global proc string getOneClickSendFilename(string $nameInfo)
+{
+    string $dir = "";
+    catchQuiet($dir = `getenv "ONECLICK_TEMP_DIR"`);
+    if ($dir == "")
+        $dir = "/tmp";
+    string $base = $dir + "/" + $nameInfo;
+    string $file = $base + ".fbx";
+    int $serial = 0;
+    catchQuiet($serial = `optionVar -query oneClickSendSerial`);
+    optionVar -intValue oneClickSendSerial ($serial + 1);
+    if (`filetest -e $file`)
+        $file = $base + "_" + ($serial + 1) + ".fbx";
+    return $file;
+}
+
+global proc int getOneClickRestrictedUpdateVal()
+{
+    string $value = "";
+    catchQuiet($value = `getenv "ONECLICK_SELECT_WHOLE_CHARACTER"`);
+    return (tolower($value) != "maya" && tolower($value) != "all");
+}
+
+global proc string doOneClickSendOperation(string $fbxPresetCmd, string $fileNameString, int $restrictedUpdate, string $camName, string $isDefaultCam, int $includeConnections, int $embedTextures)
+{
+    optionVar -stringValue oneClickLastSendPreset $fbxPresetCmd;
+    optionVar -stringValue oneClickLastSendFile $fileNameString;
+    optionVar -intValue oneClickLastSendRestricted $restrictedUpdate;
+    optionVar -stringValue oneClickLastSendCamera $camName;
+    optionVar -intValue oneClickLastSendConnections $includeConnections;
+    optionVar -intValue oneClickLastSendTextures $embedTextures;
+    return "fbxExport -f \"" + $fileNameString + "\" -s";
+}
+
+global proc string doOneClickReceiveOperation(string $fbxPresetCmd, string $filename, int $newScene, int $addFlag, int $performAnimTimeUnion)
+{
+    optionVar -stringValue oneClickLastReceivePreset $fbxPresetCmd;
+    optionVar -stringValue oneClickLastReceiveFile $filename;
+    optionVar -intValue oneClickLastReceiveNewScene $newScene;
+    optionVar -intValue oneClickLastReceiveAdd $addFlag;
+    optionVar -intValue oneClickLastReceiveTimeUnion $performAnimTimeUnion;
+    return "fbxImport -f \"" + $filename + "\"";
+}
+
+global proc doOneClickSelectHikSkeleton(string $character)
+{
+    if ($character == "" || !`objExists $character`)
+        return;
+    catchQuiet(`select -replace $character`);
+    string $children[] = `listRelatives -allDescendents $character`;
+    if (size($children) > 0)
+        catchQuiet(`select -add $children`);
+}

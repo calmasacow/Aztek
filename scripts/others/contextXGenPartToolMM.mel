@@ -1,0 +1,94 @@
+// contextXGenPartToolMM: the part tool marking menu. The brush state is kept in option variables, so every
+// toggle and choice works whether or not a brush context is active, and the menu reads that state.
+
+proc int _xgmPartGet(string $name)
+{
+    int $value = 0;
+    catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc string _xgmPartGetString(string $name)
+{
+    string $value = "";
+    catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc _xgmPartToggle(string $name)
+{
+    int $value = !_xgmPartGet($name);
+    optionVar -intValue $name $value;
+    return $value;
+}
+
+proc _xgmPartItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command $command;
+}
+
+global proc xgmSwitchPartAxis(int $value)
+{
+    optionVar -intValue xgmSwitchPartAxis $value;
+}
+
+global proc xgmSwitchPartFallOffType(string $falloffType)
+{
+    optionVar -stringValue xgmSwitchPartFallOffType $falloffType;
+}
+
+global proc xgmTogglePartEnableCollide()
+{
+    _xgmPartToggle("xgmTogglePartEnableCollide");
+}
+
+global proc xgmTogglePartEnableRootToTipFalloff()
+{
+    _xgmPartToggle("xgmTogglePartEnableRootToTipFalloff");
+}
+
+global proc xgmTogglePartFalloffColor()
+{
+    _xgmPartToggle("xgmTogglePartFalloffColor");
+}
+
+global proc xgmTogglePartFilterBackfaces()
+{
+    _xgmPartToggle("xgmTogglePartFilterBackfaces");
+}
+
+global proc xgmTogglePartInvertFrozenEffect()
+{
+    _xgmPartToggle("xgmTogglePartInvertFrozenEffect");
+}
+
+global proc xgmTogglePartPreselectionHighlight()
+{
+    _xgmPartToggle("xgmTogglePartPreselectionHighlight");
+}
+
+global proc xgmTogglePartShowFrozen()
+{
+    _xgmPartToggle("xgmTogglePartShowFrozen");
+}
+
+global proc contextXGenPartToolMM()
+{
+    string $menu = "xgmPartToolMM";
+    if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    else
+        popupMenu $menu;
+    setParent -menu $menu;
+    menuItem -label "xgmSwitchPartAxis" -command "xgmSwitchPartAxis 0;";
+    menuItem -label "xgmSwitchPartFallOffType" -command "xgmSwitchPartFallOffType \"screen\";";
+    menuItem -label "xgmTogglePartEnableCollide" -checkBox (_xgmPartGet("xgmTogglePartEnableCollide")) -command "xgmTogglePartEnableCollide;";
+    menuItem -label "xgmTogglePartEnableRootToTipFalloff" -checkBox (_xgmPartGet("xgmTogglePartEnableRootToTipFalloff")) -command "xgmTogglePartEnableRootToTipFalloff;";
+    menuItem -label "xgmTogglePartFalloffColor" -checkBox (_xgmPartGet("xgmTogglePartFalloffColor")) -command "xgmTogglePartFalloffColor;";
+    menuItem -label "xgmTogglePartFilterBackfaces" -checkBox (_xgmPartGet("xgmTogglePartFilterBackfaces")) -command "xgmTogglePartFilterBackfaces;";
+    menuItem -label "xgmTogglePartInvertFrozenEffect" -checkBox (_xgmPartGet("xgmTogglePartInvertFrozenEffect")) -command "xgmTogglePartInvertFrozenEffect;";
+    menuItem -label "xgmTogglePartPreselectionHighlight" -checkBox (_xgmPartGet("xgmTogglePartPreselectionHighlight")) -command "xgmTogglePartPreselectionHighlight;";
+    menuItem -label "xgmTogglePartShowFrozen" -checkBox (_xgmPartGet("xgmTogglePartShowFrozen")) -command "xgmTogglePartShowFrozen;";
+    setParent -menu ..;
+}
