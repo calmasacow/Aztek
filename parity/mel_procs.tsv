@@ -5715,7 +5715,7 @@ contextXGenFreezeToolMM			contextXGenFreezeToolMM.mel	done	scripts/others/contex
 contextXGenGrabToolMM			contextXGenGrabToolMM.mel	done	scripts/others/contextXGenGrabToolMM.mel; crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs
 contextXGenLengthToolMM			contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
 contextXGenNoiseToolMM			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
-contextXGenPartToolMM			contextXGenPartToolMM.mel	missing	
+contextXGenPartToolMM			contextXGenPartToolMM.mel	done	scripts/others/contextXGenPartToolMM.mel; crates/aztek_host/tests/procs_contextxgenparttoolmm.rs
 contextXGenPlaceToolMM			contextXGenPlaceToolMM.mel	missing	
 contextXGenSelectToolMM			contextXGenSelectToolMM.mel	missing	
 contextXGenSmoothToolMM			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
@@ -15837,8 +15837,8 @@ xgmSwitchLengthOperation		int $newOperation	contextXGenLengthToolMM.mel	done	scr
 xgmSwitchLengthSelectionMode		int $newSelectMode	contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
 xgmSwitchNoiseBrushMode		int $newBrushMode	contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 xgmSwitchNoiseFallOffType		string $falloffType	contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
-xgmSwitchPartAxis		int $alongStroke	contextXGenPartToolMM.mel	missing	
-xgmSwitchPartFallOffType		string $falloffType	contextXGenPartToolMM.mel	missing	
+xgmSwitchPartAxis		int $alongStroke	contextXGenPartToolMM.mel	done	scripts/others/contextXGenPartToolMM.mel; crates/aztek_host/tests/procs_contextxgenparttoolmm.rs
+xgmSwitchPartFallOffType		string $falloffType	contextXGenPartToolMM.mel	done	scripts/others/contextXGenPartToolMM.mel; crates/aztek_host/tests/procs_contextxgenparttoolmm.rs
 xgmSwitchPlaceInterpolateFrom		int $interpolateFrom	contextXGenPlaceToolMM.mel	missing	
 xgmSwitchSelectSelectionType		string $selectionType	contextXGenSelectToolMM.mel	missing	
 xgmSwitchSmoothBrushMode		int $newBrushMode	contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
@@ -15898,13 +15898,13 @@ xgmToggleNoiseInvertFrozenEffect			contextXGenNoiseToolMM.mel	done	scripts/other
 xgmToggleNoiseLockLength			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 xgmToggleNoisePreselectionHighlight			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 xgmToggleNoiseShowFrozen			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
-xgmTogglePartEnableCollide			contextXGenPartToolMM.mel	missing	
-xgmTogglePartEnableRootToTipFalloff			contextXGenPartToolMM.mel	missing	
-xgmTogglePartFalloffColor			contextXGenPartToolMM.mel	missing	
-xgmTogglePartFilterBackfaces			contextXGenPartToolMM.mel	missing	
-xgmTogglePartInvertFrozenEffect			contextXGenPartToolMM.mel	missing	
-xgmTogglePartPreselectionHighlight			contextXGenPartToolMM.mel	missing	
-xgmTogglePartShowFrozen			contextXGenPartToolMM.mel	missing	
+xgmTogglePartEnableCollide			contextXGenPartToolMM.mel	done	scripts/others/contextXGenPartToolMM.mel; crates/aztek_host/tests/procs_contextxgenparttoolmm.rs
+xgmTogglePartEnableRootToTipFalloff			contextXGenPartToolMM.mel	done	scripts/others/contextXGenPartToolMM.mel; crates/aztek_host/tests/procs_contextxgenparttoolmm.rs
+xgmTogglePartFalloffColor			contextXGenPartToolMM.mel	done	scripts/others/contextXGenPartToolMM.mel; crates/aztek_host/tests/procs_contextxgenparttoolmm.rs
+xgmTogglePartFilterBackfaces			contextXGenPartToolMM.mel	done	scripts/others/contextXGenPartToolMM.mel; crates/aztek_host/tests/procs_contextxgenparttoolmm.rs
+xgmTogglePartInvertFrozenEffect			contextXGenPartToolMM.mel	done	scripts/others/contextXGenPartToolMM.mel; crates/aztek_host/tests/procs_contextxgenparttoolmm.rs
+xgmTogglePartPreselectionHighlight			contextXGenPartToolMM.mel	done	scripts/others/contextXGenPartToolMM.mel; crates/aztek_host/tests/procs_contextxgenparttoolmm.rs
+xgmTogglePartShowFrozen			contextXGenPartToolMM.mel	done	scripts/others/contextXGenPartToolMM.mel; crates/aztek_host/tests/procs_contextxgenparttoolmm.rs
 xgmTogglePlaceInterpolate			contextXGenPlaceToolMM.mel	missing	
 xgmTogglePlaceRemove			contextXGenPlaceToolMM.mel	missing	
 xgmToggleSelectDeselect			contextXGenSelectToolMM.mel	missing	
