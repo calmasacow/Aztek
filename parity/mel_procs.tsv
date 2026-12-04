@@ -9614,19 +9614,19 @@ manipPivotReset		int $resetPosition, int $resetOrientation	manipPivotReset.mel	m
 manipRotateAlignHandleToComponent		string $component, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipRotateOrient.mel	missing	
 manipRotateAlignHandleToObject		string $object, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipRotateOrient.mel	missing	
 manipRotateAlignHandleWith		string $object, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipRotateOrient.mel	missing	
-manipRotateBuildAxisMenu		string $menu	manipRotateProperties.mel	missing	
-manipRotateBuildOrientMenu		string $menu	manipRotateProperties.mel	missing	
-manipRotateBuildSnapMenu		string $menu	manipRotateProperties.mel	missing	
-manipRotateBuildXformConstraintMenu		string $menu	manipRotateProperties.mel	missing	
-manipRotateGetSnapMode	int		manipRotateProperties.mel	missing	
+manipRotateBuildAxisMenu		string $menu	manipRotateProperties.mel	done	scripts/others/manipRotateProperties.mel; crates/aztek_host/tests/procs_manip_rotate_properties.rs
+manipRotateBuildOrientMenu		string $menu	manipRotateProperties.mel	done	scripts/others/manipRotateProperties.mel; crates/aztek_host/tests/procs_manip_rotate_properties.rs
+manipRotateBuildSnapMenu		string $menu	manipRotateProperties.mel	done	scripts/others/manipRotateProperties.mel; crates/aztek_host/tests/procs_manip_rotate_properties.rs
+manipRotateBuildXformConstraintMenu		string $menu	manipRotateProperties.mel	done	scripts/others/manipRotateProperties.mel; crates/aztek_host/tests/procs_manip_rotate_properties.rs
+manipRotateGetSnapMode	int		manipRotateProperties.mel	done	scripts/others/manipRotateProperties.mel; crates/aztek_host/tests/procs_manip_rotate_properties.rs
 manipRotateOptionsPopup			manipRotateOptionsPopup.mel	missing	
 manipRotateOrient		int $mode	manipRotateOrient.mel	done	scripts/others/manipRotateOrient.mel
 manipRotatePointHandleTowards		string $point, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipRotateOrient.mel	missing	
-manipRotateProperties			manipRotateProperties.mel	missing	
-manipRotateSetSnapMode		int $mode	manipRotateProperties.mel	missing	
-manipRotateSetXformConstraint		string $mode	manipRotateProperties.mel	missing	
-manipRotateToggleSnapMode			manipRotateProperties.mel	missing	
-manipRotateToggleXformConstraint			manipRotateProperties.mel	missing	
+manipRotateProperties			manipRotateProperties.mel	done	scripts/others/manipRotateProperties.mel; crates/aztek_host/tests/procs_manip_rotate_properties.rs
+manipRotateSetSnapMode		int $mode	manipRotateProperties.mel	done	scripts/others/manipRotateProperties.mel; crates/aztek_host/tests/procs_manip_rotate_properties.rs
+manipRotateSetXformConstraint		string $mode	manipRotateProperties.mel	done	scripts/others/manipRotateProperties.mel; crates/aztek_host/tests/procs_manip_rotate_properties.rs
+manipRotateToggleSnapMode			manipRotateProperties.mel	done	scripts/others/manipRotateProperties.mel; crates/aztek_host/tests/procs_manip_rotate_properties.rs
+manipRotateToggleXformConstraint			manipRotateProperties.mel	done	scripts/others/manipRotateProperties.mel; crates/aztek_host/tests/procs_manip_rotate_properties.rs
 manipRotateValues		string $toolName	manipRotateValues.mel	missing	
 manipScaleAlignHandleToComponent		string $component, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipScaleOrient.mel	missing	
 manipScaleAlignHandleToObject		string $object, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipScaleOrient.mel	missing	
@@ -12721,7 +12721,7 @@ rootOf	string	string $dagObject	rootOf.mel	done	native command
 rotateFilterScript	int	string $nodeName, string $attribute	rotateFilterScript.mel	missing	
 rotateHelperInitStrings			rotateHelperInitStrings.mel	missing	
 rotateMarkingMenuImpl			rotateMarkingMenuImpl.mel	missing	
-rotateOrientAxesChanged		int $i, float $value	manipRotateProperties.mel	missing	
+rotateOrientAxesChanged		int $i, float $value	manipRotateProperties.mel	done	scripts/others/manipRotateProperties.mel; crates/aztek_host/tests/procs_manip_rotate_properties.rs
 roundCRHistoryAttributes		string $parent, string $node	roundCRHistoryAttributes.mel	missing	
 roundCRHistoryLink		string $parent, string $node	roundCRHistoryLink.mel	missing	
 roundCRHistoryReset	string	string $parent, string $node, string $widget	roundCRHistoryReset.mel	missing	
