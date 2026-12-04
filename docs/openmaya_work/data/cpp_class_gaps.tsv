@@ -124,7 +124,7 @@ MFnSet	missing class	19	0	19	(whole class)		29	29
 MFnSingleIndexedComponent	present	12	26	1	elementMax		14	1
 MFnSphereData	missing class	7	0	7	(whole class)		9	9
 MFnSpotLight	missing class	21	0	21	(whole class)		26	26
-MFnStandardSurfaceShader	missing class	83	0	83	(whole class)		85	85
+MFnStandardSurfaceShader	present	83	85	0			85	0
 MFnStringArrayData	present	10	18	1	operator[]		15	3
 MFnStringData	present	7	16	0			10	0
 MFnSubd	missing class	80	0	80	(whole class)		84	84

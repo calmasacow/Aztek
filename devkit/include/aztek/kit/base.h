@@ -478,6 +478,7 @@ public:
         kSet = 471,
         kShadingEngine = 320,
         kLambert = 371,
+        kStandardSurface = 377,
         kMultiplyDivide = 448,
         kPolyCreator = 435,
         kPolyPrimitive = 436,
