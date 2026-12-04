@@ -5947,6 +5947,13 @@ scenes: the same picture but for line edges.
   instancer and render-cache controls; the dynamic-attribute option menus and the dispatcher are here. 21 procedures are
   done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no particle instancer or particle
   render cache command, so those controls keep their state in optionVars. Unchecked against the reference.
+- 03/12/2026: bpUpdateValues (23 procedures): the Blue Pencil drawing option callbacks. The per-tool values, the draw
+  colour, the current tool and its visibility, the ghost previous/next switches, frames and colours, the retime range,
+  the move-to-next-frame switch and the backward/forward retime actions are here, with the optionVars holding the state.
+  All 23 rows are partial for the host reason recorded in docs/SCRIPT_GAPS.md: Blue Pencil drawing contexts and nodes
+  are out of scope in Aztek (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks
+  cannot change drawings. Tests are `crates/aztek_host/tests/procs_bp_update_values.rs` and the batch script
+  `crates/aztek_host/tests/batch/bp_update_values.mel`. Unchecked against the reference.
 - 04/12/2026: cleanUpScene (23 missing procedures): the Optimize Scene Size option box. The category checks and
   optionVars, the shared option box and tab, setup/callback/reset, the one-cleanup runner, summary arrays and progress
   flag, and the user-cleanup registry with its labels, commands, defaults, optionVars, UI listing and performance are

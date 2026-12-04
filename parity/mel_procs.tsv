@@ -3495,13 +3495,13 @@ boundingBoxVolume	float	string $object	includeEffectsGlobals.mel	done	scripts/ot
 boxZoomProperties			boxZoomProperties.mel	missing	
 boxZoomValues		string $toolName	boxZoomValues.mel	missing	
 bpCreateProperties		string $layoutName	bpCreateProperties.mel	missing	
-bpCurrentToolValues		string $contextName	bpUpdateValues.mel	missing	
+bpCurrentToolValues		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
 bpDrawOptionsPopup			bpDrawOptionsPopup.mel	missing	
 bpDrawProperties			bpDrawProperties.mel	missing	
 bpDrawValues		string $toolName	bpDrawValues.mel	missing	
 bPNewNodeName	string		brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-bpRetimeBackward			bpUpdateValues.mel	missing	
-bpRetimeForward			bpUpdateValues.mel	missing	
+bpRetimeBackward			bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpRetimeForward			bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
 bPset		string $attr, float $val	brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 bPsetConnect		string $source, string $dest	brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 bPsetName		string $attr, string $val	brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -3509,26 +3509,26 @@ bPsetNewNodeName		string $nodeName	brushPresetSetup.mel	n/a	out of scope (CLAUDE
 bPsetNotes		string $attr, string $val	brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 bpTransformProperties			bpTransformProperties.mel	missing	
 bpTransformValues		string $toolName	bpTransformValues.mel	missing	
-bpUpdateArrowOptions		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateBrushOptions		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateCurrentToolVisibility		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateDrawColor		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateEllipseOptions		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateEraserOptions		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateGhostColorOverride		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateGhostNextEnabled		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateGhostPostColor		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateGhostPostFrames		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateGhostPreColor		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateGhostPreFrames		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateGhostPreviousEnabled		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateLineOptions		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateMoveToNextFrame		string $contextName	bpUpdateValues.mel	missing	
-bpUpdatePencilOptions		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateRectangleOptions		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateRetimeFrameRange		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateTextOptions		string $contextName	bpUpdateValues.mel	missing	
-bpUpdateValues		string $contextName, string $toolName	bpUpdateValues.mel	missing	
+bpUpdateArrowOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateBrushOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateCurrentToolVisibility		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateDrawColor		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateEllipseOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateEraserOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateGhostColorOverride		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateGhostNextEnabled		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateGhostPostColor		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateGhostPostFrames		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateGhostPreColor		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateGhostPreFrames		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateGhostPreviousEnabled		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateLineOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateMoveToNextFrame		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdatePencilOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateRectangleOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateRetimeFrameRange		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateTextOptions		string $contextName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
+bpUpdateValues		string $contextName, string $toolName	bpUpdateValues.mel	partial	scripts/others/bpUpdateValues.mel; crates/aztek_host/tests/procs_bp_update_values.rs; Blue Pencil drawing contexts and nodes are out of scope (parity/commands.tsv marks bluePencilDrawCtx and the bluePencil nodes n/a), so the callbacks keep the tool, colour, ghosting and retime options in optionVars and cannot change drawings
 breakdownChannelsEnabling		string $parent, int $state	performSetBreakdown.mel	done	scripts/others/performSetBreakdown.mel
 breakdownEnabling		string $parent, int $state	performSetBreakdown.mel	done	scripts/others/performSetBreakdown.mel
 breakExecution		string $out	includeEffectsGlobals.mel	missing	
