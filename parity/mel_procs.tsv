@@ -11527,7 +11527,7 @@ PolygonsEditUVsMenu		string $parent	PolygonsEditUVsMenu.mel	done	scripts/startup
 polygonSelectionPropagateSet			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 polygonSelectionPropagateSetAngle		float $angle	polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
 polygonsMenuItemToShelf	string	string $item	initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
-PolygonsMeshMenu		string $parent	PolygonsMeshMenu.mel	missing	
+PolygonsMeshMenu		string $parent	PolygonsMeshMenu.mel	done	scripts/startup/PolygonsMeshMenu.mel; crates/aztek_host/tests/procs_polygons_mesh_menu.rs
 PolygonsNormalsMenu		string $parent	PolygonsNormalsMenu.mel	missing	
 PolygonsSelectMenu		string $parent	PolygonsSelectMenu.mel	missing	
 PolygonsSubdivideMenu		string $parent	PolygonsSubdivideMenu.mel	missing	
@@ -14907,7 +14907,7 @@ transferShadingSetsSetUIFromOptionVars		string $parent, int $forceFactorySetting
 transferToLayer			transferToLayer.mel	missing	
 transferValuesCallback		string $parent, int $doIt	performTransferContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 transferValuesSetup		string $parent, int $forceFactorySettings	performTransferContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-transferVertexOrderToggleMenuItem			PolygonsMeshMenu.mel	missing	
+transferVertexOrderToggleMenuItem			PolygonsMeshMenu.mel	done	scripts/startup/PolygonsMeshMenu.mel; crates/aztek_host/tests/procs_polygons_mesh_menu.rs
 transferWrapConns		string $wrapPlugs[], string $newNode	removeNCloth.mel	missing	
 transformNameButtonCB		string $textFieldName	doBlendShapeAddTargetPostDeformer.mel	missing	
 translateFilterScript	int	string $nodeName, string $attribute	translateFilterScript.mel	missing	

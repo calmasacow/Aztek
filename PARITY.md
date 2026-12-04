@@ -6208,3 +6208,10 @@ scenes: the same picture but for line edges.
   host has no UV-editor icons or drag-menu commands, as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_polygons_edit_uvs_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/polygons_edit_uvs_menu.mel`. Unchecked against the reference.
+- 04/12/2026: PolygonsMeshMenu (2 procedures): the Modeling > Mesh menu. Booleans, combine and separate, conform and
+  fill hole, reduce, remesh, retopologize, smooth and unsmooth, triangulate, quadrangulate and mirror are followed by the
+  mesh clipboard, transfer attributes and shading sets, transfer vertex order, cleanup and the proxy group. The menu
+  rebuilds in place and the transfer-order entry follows the plug-in state. The host has no polygon-menu icons or drag
+  commands for every entry, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_polygons_mesh_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/polygons_mesh_menu.mel`. Unchecked against the reference.
