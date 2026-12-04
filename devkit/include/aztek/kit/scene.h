@@ -13,6 +13,21 @@ class MSelectionList;
 class MFnDagNode;
 class MDataHandle;
 class MPxNode;
+class MDGContext;
+
+// Changes the current dependency-graph evaluation context for the lifetime of the guard. Guards nest: each one
+// restores the context that was current when it was built.
+class MDGContextGuard {
+public:
+    MDGContextGuard(const MDGContext& tempContext);
+    ~MDGContextGuard();
+
+private:
+    MDGContextGuard();
+    MDGContextGuard(const MDGContextGuard&);
+    MDGContextGuard& operator=(const MDGContextGuard&);
+    void* saved_;
+};
 
 class MFnBase {
 public:

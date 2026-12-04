@@ -177,6 +177,20 @@ MObject makePrimitive(SubdData& data, const std::vector<MPoint>& points, const s
 
 } // namespace
 
+MFnSubdData::MFnSubdData() {}
+MFnSubdData::MFnSubdData(MObject& o, MStatus* st) : MFnGeometryData(o, st) {}
+MFnSubdData::MFnSubdData(const MObject& o, MStatus* st) : MFnGeometryData(o, st) {}
+MFnSubdData::~MFnSubdData() {}
+MFn::Type MFnSubdData::type() const { return MFn::kSubdivData; }
+const char* MFnSubdData::className() { return "MFnSubdData"; }
+MObject MFnSubdData::create(MStatus* st) {
+    std::shared_ptr<az::ObjectData> d = std::make_shared<az::ObjectData>();
+    d->type = MFn::kSubdivData;
+    obj_ = MObject(d);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+
 MFnSubd::MFnSubd() : MFnDagNode() {}
 MFnSubd::MFnSubd(MObject& object, MStatus* ReturnStatus) : MFnDagNode(object, ReturnStatus) {
     if (ReturnStatus && *ReturnStatus != MS::kSuccess && isLocalSubd(object)) {
