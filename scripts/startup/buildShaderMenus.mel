@@ -1,0 +1,59 @@
+// buildShaderMenus: the material-assignment menus used by the Render Settings Shaders menu. Each menu is script UI and
+// its actions use the host's material assignment and selection commands where they exist.
+
+global proc int checkHasMaterialAssigner() { return `exists hyperShade`; }
+global proc int checkHasSelectedComponents() { string $s[] = `ls -selection -flatten`; return size($s) > 0; }
+
+global proc buildShaderMenus(string $item)
+{
+    if ($item == "" || !`menuItem -exists $item`) return;
+    string $parent = $item + "Menu";
+    if (!`menu -exists $parent`) {
+        setParent -menu $item;
+        menu -label "Assign Material" -subMenu true -tearOff true $parent;
+    }
+    buildAssignShaderMenu($parent, $item, "");
+}
+
+global proc updateAssignShaderMenu() { optionVar -intValue assignShaderMenuVersion 1; }
+
+global proc buildAssignShaderMenu(string $parent, string $item, string $RMBItem)
+{
+    if ($parent == "") return;
+    if (!`menu -exists $parent`) {
+        setParent -menu $item;
+        menu -label "Assign Material" -subMenu true -tearOff true $parent;
+    }
+    if (`menu -exists $parent`)
+        catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    menuItem -label "Assign New Material" -command "assignNewMaterialMenuAction()" ($parent + "New");
+    menuItem -label "Assign Existing Material" -command "assignExistingMaterialMenuAction()" ($parent + "Existing");
+    menuItem -label "Disconnect Material" -command "disconnectMaterial \"\"" ($parent + "Disconnect");
+    setParent -menu ..
+}
+
+global proc buildAssignFavouriteMenu(string $parent, string $item)
+{
+    if ($parent == "") return;
+    setParent -menu $parent;
+    menuItem -label "Assign Favourite Material" -command "assignFavouriteMaterialMenuAction()" ($parent + "Favourite");
+}
+
+global proc buildAssignTemplateMenu(string $parent, string $item)
+{
+    if ($parent == "") return;
+    setParent -menu $parent;
+    menuItem -label "Assign New Material Template" -command "createAssignNewMaterialTemplate \"\"" ($parent + "NewTemplate");
+    menuItem -label "Assign Existing Material Template" -command "warning \"Material templates are not available.\"" ($parent + "ExistingTemplate");
+}
+
+global proc createAssignNewMaterialTemplate(string $item)
+{
+    optionVar -stringValue assignNewMaterialTemplateItem $item;
+    if (`exists createNode`) catchQuiet(`createNode lambert`);
+}
+
+global proc createAssignNewMaterialTreeLister(string $item) { optionVar -stringValue assignNewMaterialTreeItem $item; }
+global proc refreshAssignNewMaterialTreeLister(string $item) { optionVar -stringValue assignNewMaterialTreeItem $item; }
+global proc disconnectMaterial(string $item) { if (`exists hyperShade`) catchQuiet(`hyperShade -assign ""`); }

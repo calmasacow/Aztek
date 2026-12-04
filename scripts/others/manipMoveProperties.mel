@@ -1,0 +1,163 @@
+// manipMoveProperties: the move tool's property sheet and menus. The snap mode, transform constraint, orient axes and
+// joint-preference state are kept in option variables; the move context is updated when it is present.
+
+global string $currManipMovePropertiesCtx = "Move";
+
+proc _manipMoveClear(string $menu)
+{
+    if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    else if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+}
+
+proc _manipMoveItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command $command;
+}
+
+global proc manipMoveOrientJointPrefs(string $parent)
+{
+    int $state = 0;
+    catchQuiet($state = `checkBoxGrp -query -value1 orientJointCheckBox`);
+    optionVar -intValue manipMoveOrientJoint $state;
+    if ($parent != "" && `control -exists JointOrientOptsLayout`)
+        catchQuiet(`control -edit -enable $state JointOrientOptsLayout`);
+}
+
+global proc manipMoveBuildOrientMenu(string $menu)
+{
+    _manipMoveClear($menu);
+    _manipMoveItem($menu, "Object", "if (`exists manipMoveOrient`) manipMoveOrient 5;");
+    _manipMoveItem($menu, "Component", "if (`exists manipMoveOrient`) manipMoveOrient 4;");
+    _manipMoveItem($menu, "Vertex", "if (`exists manipMoveOrient`) manipMoveOrient 1;");
+    _manipMoveItem($menu, "Edge", "if (`exists manipMoveOrient`) manipMoveOrient 2;");
+    _manipMoveItem($menu, "Face", "if (`exists manipMoveOrient`) manipMoveOrient 3;");
+    _manipMoveItem($menu, "Reset Orientation", "if (`exists manipMoveOrient`) manipMoveOrient 0;");
+}
+
+global proc manipMoveBuildAxisMenu(string $menu)
+{
+    _manipMoveClear($menu);
+    _manipMoveItem($menu, "Object", "if (`exists manipMoveContext`) manipMoveContext -edit -mode 0 $currManipMovePropertiesCtx;");
+    _manipMoveItem($menu, "World", "if (`exists manipMoveContext`) manipMoveContext -edit -mode 2 $currManipMovePropertiesCtx;");
+    _manipMoveItem($menu, "Auto Align", "if (`exists manipMoveContext`) manipMoveContext -edit -mode 10 $currManipMovePropertiesCtx;");
+    _manipMoveItem($menu, "Local", "if (`exists manipMoveContext`) manipMoveContext -edit -mode 1 $currManipMovePropertiesCtx;");
+    _manipMoveItem($menu, "Normal", "if (`exists manipMoveContext`) manipMoveContext -edit -mode 3 $currManipMovePropertiesCtx;");
+    _manipMoveItem($menu, "Along Rotation Axis", "if (`exists manipMoveContext`) manipMoveContext -edit -mode 4 $currManipMovePropertiesCtx;");
+    _manipMoveItem($menu, "Along Live Object Axis", "if (`exists manipMoveContext`) manipMoveContext -edit -mode 5 $currManipMovePropertiesCtx;");
+    _manipMoveItem($menu, "Custom Axis Orientation", "if (`exists manipMoveContext`) manipMoveContext -edit -mode 6 $currManipMovePropertiesCtx;");
+}
+
+global proc int manipMoveGetSnapMode()
+{
+    int $mode = 0;
+    catchQuiet($mode = `optionVar -query manipMoveSnapMode`);
+    return $mode;
+}
+
+global proc manipMoveSetSnapMode(int $mode)
+{
+    if ($mode < 0 || $mode > 2)
+        $mode = 0;
+    if ($mode != 0)
+        optionVar -intValue manipMovePrevSnapMode $mode;
+    optionVar -intValue manipMoveSnapMode $mode;
+    if (`exists manipMoveContext`) {
+        if ($mode == 0)
+            catchQuiet(`manipMoveContext -edit -snap 0 $currManipMovePropertiesCtx`);
+        else if ($mode == 1)
+            catchQuiet(`manipMoveContext -edit -snap 1 -snapRelative 1 $currManipMovePropertiesCtx`);
+        else
+            catchQuiet(`manipMoveContext -edit -snap 1 -snapRelative 0 $currManipMovePropertiesCtx`);
+    }
+}
+
+global proc manipMoveToggleSnapMode()
+{
+    int $mode = manipMoveGetSnapMode();
+    if ($mode == 0) {
+        int $previous = 1;
+        catchQuiet($previous = `optionVar -query manipMovePrevSnapMode`);
+        manipMoveSetSnapMode($previous);
+    } else
+        manipMoveSetSnapMode(0);
+}
+
+global proc manipMoveBuildSnapMenu(string $menu)
+{
+    _manipMoveClear($menu);
+    _manipMoveItem($menu, "Off", "manipMoveSetSnapMode 0");
+    _manipMoveItem($menu, "Relative", "manipMoveSetSnapMode 1");
+    _manipMoveItem($menu, "Absolute", "manipMoveSetSnapMode 2");
+}
+
+global proc manipMoveSetXformConstraint(string $mode)
+{
+    if ($mode != "none")
+        optionVar -stringValue manipMovePrevXformConstraint $mode;
+    optionVar -stringValue manipMoveXformConstraint $mode;
+    if (`exists setXformConstraint`)
+        catchQuiet(`setXformConstraint $mode`);
+}
+
+global proc manipMoveToggleXformConstraint()
+{
+    string $mode = "none";
+    catchQuiet($mode = `optionVar -query manipMoveXformConstraint`);
+    if ($mode == "none") {
+        string $previous = "surface";
+        catchQuiet($previous = `optionVar -query manipMovePrevXformConstraint`);
+        manipMoveSetXformConstraint($previous);
+    } else
+        manipMoveSetXformConstraint("none");
+}
+
+global proc manipMoveBuildXformConstraintMenu(string $menu)
+{
+    _manipMoveClear($menu);
+    _manipMoveItem($menu, "None", "manipMoveSetXformConstraint none");
+    _manipMoveItem($menu, "Edge", "manipMoveSetXformConstraint edge");
+    _manipMoveItem($menu, "Surface", "manipMoveSetXformConstraint surface");
+}
+
+global proc moveOrientAxesChanged(int $i, float $value)
+{
+    optionVar -floatValue ("manipMoveOrientAxis" + $i) (deg_to_rad($value));
+    if (`exists manipMoveContext`) {
+        float $axes[] = {0, 0, 0};
+        for ($axis = 0; $axis < 3; ++$axis)
+            catchQuiet($axes[$axis] = `optionVar -query ("manipMoveOrientAxis" + $axis)`);
+        $axes[$i] = deg_to_rad($value);
+        catchQuiet(`manipMoveContext -edit -mode 6 -orientAxes $axes[0] $axes[1] $axes[2] $currManipMovePropertiesCtx`);
+    }
+}
+
+global proc manipMoveProperties()
+{
+    optionVar -intValue manipMovePropertiesBuilt 1;
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    if ($parent == "")
+        $parent = `setParent -query`;
+    setParent $parent;
+    string $layout = `columnLayout -adjustableColumn true manipMovePropertiesLayout`;
+    setParent $layout;
+    frameLayout -collapsable true -collapse false -label "Move Settings" manipMoveFrame;
+    setParent ..;
+    columnLayout -adjustableColumn true manipMoveOptions;
+    text -label "Move";
+    textField -editable false -width 190 manipMoveAxisField;
+    text -label "Orient";
+    floatField -value 0 -changeCommand "moveOrientAxesChanged 0 #1" manipMoveOrientFieldX;
+    floatField -value 0 -changeCommand "moveOrientAxesChanged 1 #1" manipMoveOrientFieldY;
+    floatField -value 0 -changeCommand "moveOrientAxesChanged 2 #1" manipMoveOrientFieldZ;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Snap Pivot Position" manipMoveSnapPivot;
+    setParent ..;
+    setParent ..;
+    optionVar -stringValue manipMovePropertiesLayout $layout;
+    if (`exists jointOrientUtils`)
+        catchQuiet(`jointOrientUtils`);
+}

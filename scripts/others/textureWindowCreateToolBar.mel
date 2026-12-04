@@ -1,0 +1,189 @@
+// textureWindowCreateToolBar: the UV Texture Editor toolbar and its UV entry, nudge, copy/paste, flip and icon-toggle
+// helpers. The toolbar is script UI; the UV operations use the host's polyEditUV, subdEditUV, nurbsEditUV and
+// polyFlipUV commands where those commands exist.
+
+global string $uvEntryFieldU = "uvEntryFieldU";
+global string $uvEntryFieldV = "uvEntryFieldV";
+global int $gUVEntryTransformMode = 0;
+global string $gUVTexEditToolBar = "";
+
+proc int twToolbarHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+global proc textureWindowNudgeFactorChanged(float $newVal)
+{
+    optionVar -floatValue NudgeUVsMultiplier $newVal;
+}
+
+global proc textureWindowNudgeUVs(string $dir, float $val)
+{
+    float $mult = 1.0;
+    if (`floatField -exists NudgeFactor_FF`)
+        catchQuiet($mult = `floatField -query -value NudgeFactor_FF`);
+    float $amount = $val * $mult;
+    string $objects[] = `ls -objectsOnly -selection`;
+    for ($obj in $objects) {
+        if (`attributeExists uvPivot $obj`) {
+            float $pivot[] = `getAttr ($obj + ".uvPivot")`;
+            if ($dir == "-u") $pivot[0] += $amount;
+            if ($dir == "-v") $pivot[1] += $amount;
+            catchQuiet(`setAttr ($obj + ".uvPivot") -type double2 $pivot[0] $pivot[1]`);
+        }
+    }
+    if (`exists polyEditUV`)
+        catchQuiet(`polyEditUV $dir $amount`);
+}
+
+global proc int textureWindowCreateToolBar_isUVTransformed()
+{
+    global int $gUVEntryTransformMode;
+    global string $uvEntryFieldU;
+    global string $uvEntryFieldV;
+    if ($gUVEntryTransformMode)
+        return 0;
+    string $selection[] = `ls -selection -flatten`;
+    if (size($selection) == 0)
+        return 0;
+    if (`exists polyEditUV`) {
+        float $uv[] = `polyEditUV -query $selection[0]`;
+        if (size($uv) >= 2) {
+            if (`floatField -exists $uvEntryFieldU`) floatField -edit -value $uv[0] $uvEntryFieldU;
+            if (`floatField -exists $uvEntryFieldV`) floatField -edit -value $uv[1] $uvEntryFieldV;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+global proc textureWindowCreateToolBar_uvCopy()
+{
+    global float $gUVcopyValues[];
+    if (`exists polyEditUV`) catchQuiet($gUVcopyValues = `polyEditUV -query`);
+}
+
+global proc textureWindowCreateToolBar_uvPaste(int $u, int $v)
+{
+    global float $gUVcopyValues[];
+    if (size($gUVcopyValues) < 2) return;
+    string $selection[] = `ls -selection -flatten`;
+    for ($item in $selection) {
+        if ($u && `exists polyEditUV`) catchQuiet(`polyEditUV -r false -u $gUVcopyValues[0]`);
+        if ($v && `exists polyEditUV`) catchQuiet(`polyEditUV -r false -v $gUVcopyValues[1]`);
+    }
+}
+
+global proc textureWindowCreateToolBar_copyPasteMode(int $mode)
+{
+    optionVar -intValue textureWindowCopyPasteMode $mode;
+    if (twToolbarHas("copyUVButton"))
+        catchQuiet(`iconTextButton -edit -command ($mode ? "textureWindowCreateToolBar_uvCopy" : "PolygonCopy") copyUVButton`);
+    if (twToolbarHas("pasteUVButton"))
+        catchQuiet(`iconTextButton -edit -command ($mode ? "textureWindowCreateToolBar_uvPaste 1 1" : "PolygonPaste") pasteUVButton`);
+    for ($button in {"pasteUButton", "pasteVButton"})
+        if (twToolbarHas($button))
+            catchQuiet(`control -edit -enable ($mode != 0) $button`);
+}
+
+global proc textureWindowCreateToolBar_toggleIcons(int $arg, string $iconLayout, string $collapsedLayout,
+                                                    string $shiftedLayout, string $statusVariable)
+{
+    int $state = $arg;
+    if ($state < 0)
+        $state = (!`optionVar -exists $statusVariable` || !`optionVar -query $statusVariable`);
+    if ($iconLayout != "" && `control -exists $iconLayout`)
+        catchQuiet(`control -edit -visible ($state != 0) $iconLayout`);
+    if ($collapsedLayout != "" && `control -exists $collapsedLayout`)
+        catchQuiet(`iconTextButton -edit -image1 ($state ? "textureEditorOpenBar.png" : "textureEditorCloseBar.png") $collapsedLayout`);
+    optionVar -intValue $statusVariable $state;
+}
+
+global proc smudgeSetToTool()
+{
+    if (`exists ConvertSelectionToUVs`) catchQuiet(`ConvertSelectionToUVs`);
+    catchQuiet(`changeSelectMode -component`);
+    catchQuiet(`selectType -puv true`);
+}
+
+global proc textureWindowUVEntryCommand(int $isU)
+{
+    global string $uvEntryFieldU;
+    global string $uvEntryFieldV;
+    global int $gUVEntryTransformMode;
+    string $field = ($isU ? $uvEntryFieldU : $uvEntryFieldV);
+    string $dim = ($isU ? "-u" : "-v");
+    if (!`floatField -exists $field`) return;
+    float $value = `floatField -query -value $field`;
+    if ($gUVEntryTransformMode) {
+        catchQuiet(`numericalInput ((($isU ? $value : 0.0) + " " + ($isU ? 0.0 : $value)) + " -r")`);
+        return;
+    }
+    string $types[] = {"mesh", "subdiv", "nurbsSurface"};
+    for ($type in $types) {
+        string $shapes[] = `ls -selection -type $type -dag`;
+        if (size($shapes) == 0) continue;
+        if ($type == "mesh" && `exists polyEditUV`) catchQuiet(`polyEditUV -r false $dim $value`);
+        else if ($type == "subdiv" && `exists subdEditUV`) catchQuiet(`subdEditUV -r false $dim $value`);
+        else if ($type == "nurbsSurface" && `exists nurbsEditUV`) catchQuiet(`nurbsEditUV -r false $dim $value`);
+    }
+}
+
+global proc uvEntryTransformModeCommand()
+{
+    global int $gUVEntryTransformMode;
+    global string $uvEntryFieldV;
+    $gUVEntryTransformMode = !$gUVEntryTransformMode;
+    if (`floatField -exists $uvEntryFieldV`)
+        catchQuiet(`floatField -edit -enable true $uvEntryFieldV`);
+    if (`control -exists uvEntryTransformModeButton`)
+        catchQuiet(`checkBox -edit -value $gUVEntryTransformMode uvEntryTransformModeButton`);
+    uvEntryFieldScriptJob();
+}
+
+global proc uvEntryFieldScriptJob()
+{
+    global int $gUVEntryTransformMode;
+    global string $uvEntryFieldV;
+    if (`floatField -exists $uvEntryFieldV`)
+        catchQuiet(`floatField -edit -enable true $uvEntryFieldV`);
+}
+
+global proc performPolyFlipUV(int $flipType)
+{
+    string $objects[] = `ls -selection`;
+    for ($object in $objects)
+        if (`exists polyFlipUV`) catchQuiet(`polyFlipUV -flipType $flipType -local true $object`);
+    if (size($objects) > 0) catchQuiet(`select -r $objects`);
+}
+
+global proc textureWindowCreateToolBar(string $toolBar, string $editor, string $editorCmd)
+{
+    global string $gUVTexEditToolBar;
+    global int $gUVEntryTransformMode;
+    global string $uvEntryFieldU;
+    global string $uvEntryFieldV;
+    $gUVTexEditToolBar = $toolBar;
+    if ($toolBar == "" || !`control -exists $toolBar`) return;
+    if (!`control -exists copyUVButton`)
+        iconTextButton -image1 "copyUV.png" -command "textureWindowCreateToolBar_uvCopy" copyUVButton;
+    if (!`control -exists pasteUVButton`)
+        iconTextButton -image1 "pasteUV.png" -command "textureWindowCreateToolBar_uvPaste 1 1" pasteUVButton;
+    if (!`control -exists pasteUButton`)
+        iconTextButton -image1 "pasteU.png" -command "textureWindowCreateToolBar_uvPaste 1 0" pasteUButton;
+    if (!`control -exists pasteVButton`)
+        iconTextButton -image1 "pasteV.png" -command "textureWindowCreateToolBar_uvPaste 0 1" pasteVButton;
+    if (!`floatField -exists NudgeFactor_FF`)
+        floatField -value 1.0 -changeCommand "textureWindowNudgeFactorChanged #1" NudgeFactor_FF;
+    if (!`floatField -exists $uvEntryFieldU`)
+        floatField -value 0.0 -changeCommand "textureWindowUVEntryCommand 1" $uvEntryFieldU;
+    if (!`floatField -exists $uvEntryFieldV`)
+        floatField -value 0.0 -changeCommand "textureWindowUVEntryCommand 0" $uvEntryFieldV;
+    if (!`checkBox -exists uvEntryTransformModeButton`)
+        checkBox -label "Transform" -value $gUVEntryTransformMode -changeCommand "uvEntryTransformModeCommand" uvEntryTransformModeButton;
+    int $mode = 1;
+    if (`optionVar -exists textureWindowCopyPasteMode`)
+        $mode = `optionVar -query textureWindowCopyPasteMode`;
+    textureWindowCreateToolBar_copyPasteMode($mode);
+    return;
+}
