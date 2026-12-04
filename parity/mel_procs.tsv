@@ -12537,7 +12537,7 @@ RenLightingSelectLights			RenLightingSelectLights.mel	missing
 RenLightingSelectObjects			RenLightingSelectObjects.mel	missing	
 RenRenderMenu		string $parent	RenRenderMenu.mel	missing	
 RenShadersMenu		string $parent	RenShadersMenu.mel	done	scripts/startup/RenShadersMenu.mel; crates/aztek_host/tests/procs_ren_shaders_menu.rs
-RenShadowingSelectLights			RenShadowingSelectLights.mel	missing	
+RenShadowingSelectLights			RenShadowingSelectLights.mel	done	scripts/startup/RenShadowingSelectLights.mel; crates/aztek_host/tests/procs_ren_shadowing_select_lights.rs
 RenShadowingSelectObjects			RenShadowingSelectObjects.mel	missing	
 RenStereoMenu		string $parent	RenStereoMenu.mel	missing	
 RenTexturingMenu		string $parent	RenTexturingMenu.mel	missing	
@@ -12961,7 +12961,7 @@ selectKeyRegionValues		string $context	selectKeyRegionValues.mel	missing
 selectLayer		string $selected	buildSetAnimLayerMenu.mel	missing	
 selectLayerMembers		string $layer	selectLayerMembers.mel	done	scripts/others/selectLayerMembers.mel
 selectLightsIlluminating		string $object	selectLightsIlluminating.mel	done	scripts/others/selectLightsIlluminating.mel
-selectLightsShadowing		string $object	RenShadowingSelectLights.mel	missing	
+selectLightsShadowing		string $object	RenShadowingSelectLights.mel	done	scripts/startup/RenShadowingSelectLights.mel; crates/aztek_host/tests/procs_ren_shadowing_select_lights.rs
 selectListItems		string $list	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 selectLocationForTextField		string $controlName, string $defaultLocation	gpuCacheOptions.mel	missing	
 selectMarkingMenuImpl			selectMarkingMenuImpl.mel	missing	
