@@ -30,7 +30,7 @@ addAttrEdRowLayout		string $frameLayout, string $colLayout, int $isPublished, st
 addAttributeEditorNodeHelp		string $nodeType, string $helpCommand	addAttributeEditorNodeHelp.mel	missing	
 addAttributesForExpressions		string $particleShape	applySpriteWizard.mel	missing	
 addBinsToHyperShadeBinList		string $newBins[]	addBinsToHyperShadeBinList.mel	missing	
-addBlendShapeTargetsForSelection			oneClickUtilities.mel	missing	
+addBlendShapeTargetsForSelection			oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 addCameraToStereoCameraSet		string $rigType, string $panel	addCameraToStereoCameraSet.mel	missing	
 addClipEditorPanel		string $whichPanel	clipEditorPanel.mel	missing	
 addCloseButton		string $windowName, string $formLayout, string $tabLayout	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
@@ -105,7 +105,7 @@ addSharedOutlinerEditor	string	string $parent, string $outliner	addSharedOutline
 addShelfSeparator			shelf.mel	missing	
 addShot			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 addShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-addSkinRelatedToSelection			oneClickUtilities.mel	missing	
+addSkinRelatedToSelection			oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 AddSkToCharacter		string $pCharacter, string $pNode, int $pNodeId, int $doSelect	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 addSpriteHelpScriptNode			applySpriteWizard.mel	missing	
 addStandardButtons	string[]	string $commandName, string $applyTitle, string $formLayout, string $tabLayout, string $options	addStandardButtons.mel	done	scripts/others/addStandardButtons.mel
@@ -6009,9 +6009,9 @@ doMuteRegion		string $channel, string $flag, float $start, float $end	loadAnimMe
 doMuteSingleChannel	int	string $channel, int $makeMute	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doNodePublish		string $publishName, string $container, int $publish	AEcontainerMain.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 doNormalizeWeightsArgList	int	int $version, string $args[]	doNormalizeWeightsArgList.mel	done	scripts/others/doNormalizeWeightsArgList.mel
-doOneClickReceiveOperation	string	string $fbxPresetCmd, string $filename, int $newScene, int $addFlag, int $performAnimTimeUnion	oneClickUtilities.mel	missing	
-doOneClickSelectHikSkeleton		string $character	oneClickUtilities.mel	missing	
-doOneClickSendOperation	string	string $fbxPresetCmd, string $fileNameString, int $restrictedUpdate, string $camName, string $isDefaultCam, int $includeConnections, int $embedTextures	oneClickUtilities.mel	missing	
+doOneClickReceiveOperation	string	string $fbxPresetCmd, string $filename, int $newScene, int $addFlag, int $performAnimTimeUnion	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
+doOneClickSelectHikSkeleton		string $character	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
+doOneClickSendOperation	string	string $fbxPresetCmd, string $fileNameString, int $restrictedUpdate, string $camName, string $isDefaultCam, int $includeConnections, int $embedTextures	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 doOpenFile		string $file	doOpenFile.mel	missing	
 doPaintAttributeOnObject		string $attr, string $obj, string $objTform, float $shading	paintAttributeOnObject.mel	missing	
 doPaintEffectsToCurve	int	int $hideStrokes	doPaintEffectsToCurve.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -7335,7 +7335,7 @@ getEffectsAssets	string[]		getEffectsAssets.mel	missing
 getEffectsByType	string[]	string $type	getEffectsAssets.mel	missing	
 getEffectTypes	string[]		getEffectsAssets.mel	missing	
 getEmitterAttr	float	int $slot, int $index	emitterPaint.mel	missing	
-getEntireSceneNoCameras	string[]		oneClickUtilities.mel	missing	
+getEntireSceneNoCameras	string[]		oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 getExecuterControl	string	int $idx	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 getExrLayerOverride	string		getExrLayerOverride.mel	missing	
 getExtrudeElementsOperation	int		performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
@@ -7445,8 +7445,8 @@ GetNormalizationValue	int		componentEditorWindow.mel	missing
 getNucleusRelated	string[]	string $nNode, // Original nucleus node string $nTypes[], // Different types string $prefNode, // preferred node, "" if none. // Usually this should be the same // as $nNode int $optional	getNucleusRelated.mel	missing	
 getObjectBeingPainted	string	string $paintContext	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt paint context; the paint target is kept in optionVars
 getObjectsByCacheGroup	string[]	string $objs[]	getObjectsByCacheGroup.mel	missing	
-getOneClickRestrictedUpdateVal	int		oneClickUtilities.mel	missing	
-getOneClickSendFilename	string	string $nameInfo	oneClickUtilities.mel	missing	
+getOneClickRestrictedUpdateVal	int		oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
+getOneClickSendFilename	string	string $nameInfo	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 getOptionBox	string		getOptionBox.mel	done	scripts/others/getOptionBox.mel
 getOptionBoxApplyAndCloseBtn	string		getOptionBox.mel	done	scripts/others/getOptionBox.mel
 getOptionBoxApplyBtn	string		getOptionBox.mel	done	scripts/others/getOptionBox.mel
@@ -10265,10 +10265,10 @@ onColorMgtUserTransformPathTextFieldChange			createPrefWndUI.mel	done	scripts/st
 onColorSpaceProceduresAttributeChange		string $menu, string $warningText, string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
 onColorSpaceProceduresConfigChange		string $colorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
 onColorSpaceProceduresEnableChange		string $colorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
-oneClickConstraintTargetValidation		string $constraintsToIgnore[]	oneClickUtilities.mel	missing	
+oneClickConstraintTargetValidation		string $constraintsToIgnore[]	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 oneClickDefaultSendEntireScene	int		FileMenu.mel	done	scripts/startup/FileMenu.mel
 oneClickDefaultSendPreviousSelection	int		FileMenu.mel	done	scripts/startup/FileMenu.mel
-oneClickSelectRoot		string $dagNode	oneClickUtilities.mel	missing	
+oneClickSelectRoot		string $dagNode	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 onFloatingPointRenderTargetAttributeChangeCM			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onFloatingPointRenderTargetEnabledCheckboxChangeCM			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onIgnoreColorSpaceAttrChange		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
@@ -15678,7 +15678,7 @@ uvWireframeOptionsSetup		string $parent, int $forceFactorySettings	performUVWire
 validateBoolWidgetInEditWindow		string $boolWidget	editMetadataWindow.mel	missing	
 validateMaxDistance		string $nodeName	AElodGroupTemplate.mel	missing	
 validateMinDistance		string $nodeName	AElodGroupTemplate.mel	missing	
-validatePreviousSendList	string[]	string $previousSendList[]	oneClickUtilities.mel	missing	
+validatePreviousSendList	string[]	string $previousSendList[]	oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
 validateShelfName	int	string $newName	validateShelfName.mel	missing	
 validAttrForCurrentPreset	int	string $attr	validAttrForCurrentPreset.mel	missing	
 validFontMenuOptionItem	int	string $item, string $optionMenu	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs

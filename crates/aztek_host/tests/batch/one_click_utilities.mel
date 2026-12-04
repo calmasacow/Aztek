@@ -1,0 +1,29 @@
+// oneClickUtilities through the bundled script, with no display: lists, selection and send state.
+
+source oneClickUtilities;
+
+polyCube -n ocBatchRoot;
+group -n ocBatchGroup;
+parent ocBatchRoot ocBatchGroup;
+if (`size(`getEntireSceneNoCameras())` < 2)
+    error "The scene list is too short.";
+string $kept[] = `validatePreviousSendList({"ocBatchRoot", "missingNode"})`;
+if (`size($kept)` != 1 || $kept[0] != "ocBatchRoot")
+    error "The previous send list was not validated.";
+select -clear;
+oneClickSelectRoot("ocBatchGroup");
+if (`size(`ls -selection *)` == 0)
+    error "Selecting the root did not select anything.";
+string $file = `getOneClickSendFilename("oneClickBatch")`;
+if (!`gmatch $file "*oneClickBatch*"`)
+    error "The send filename was not built.";
+string $sent = `doOneClickSendOperation("preset", "file.fbx", 1, "persp", "true", 1, 1)`;
+if (!`gmatch $sent "*file.fbx*"`)
+    error "The send command was not built.";
+string $received = `doOneClickReceiveOperation("preset", "file.fbx", 1, 0, 1)`;
+if (!`gmatch $received "*file.fbx*"`)
+    error "The receive command was not built.";
+oneClickConstraintTargetValidation({});
+addBlendShapeTargetsForSelection();
+addSkinRelatedToSelection();
+doOneClickSelectHikSkeleton("ocBatchRoot");
