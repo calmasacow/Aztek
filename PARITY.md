@@ -6268,6 +6268,37 @@ scenes: the same picture but for line edges.
   FK/IK node selection. The host has no HumanIK character-tool widget, so the tab UI is script controls and its state is
   kept in optionVars. Tests are `crates/aztek_host/tests/procs_hik_control_rig_ui.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_control_rig_ui.mel`. Unchecked against the reference.
+- 04/12/2026: gameVertexUnityCreateUI (11 procedures): the Game Vertex Unity option variables, evaluator options UI,
+  setup, callback and change handlers, delete hook and command-flag assembly. The controls are script UI and the values
+  live in optionVars. Tests are `crates/aztek_host/tests/procs_game_vertex_unity.rs` and the batch script
+  `crates/aztek_host/tests/batch/game_vertex_unity.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenSmoothToolMM (10 procedures): the XGen smooth brush marking menu and its option toggles,
+  falloff type and brush mode. The host has no XGen brush context, so the state is kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_context_xgen_smooth.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_smooth.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenNoiseToolMM (10 procedures): the XGen noise brush marking menu and its option toggles, falloff
+  type and brush mode. The host has no XGen brush context, so the state is kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_context_xgen_noise.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_noise.mel`. Unchecked against the reference.
+- 04/12/2026: connectionOverrideUI (11 procedures): creating and replacing the material, shader and template override
+  nodes and assigning them. The chosen override is kept in an optionVar for its plug, and assignment uses the host
+  shader command where available. Tests are `crates/aztek_host/tests/procs_connection_override.rs` and the batch script
+  `crates/aztek_host/tests/batch/connection_override.mel`. Unchecked against the reference.
+- 04/12/2026: buildShaderMenus (10 procedures): the shader assignment menus, their favourite/template submenus, the
+  material tree-lister hooks, selection checks, disconnect and refresh. The host has no tree-lister or template
+  assignment command, so those states are kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_build_shader_menus.rs` and the batch script
+  `crates/aztek_host/tests/batch/build_shader_menus.mel`. Unchecked against the reference.
+- 04/12/2026: textureWindowCreateToolBar (14 procedures): the UV editor toolbar, its copy/paste mode, nudge factor and
+  UV entry fields, the icon toggle, the smudge tool switch, UV copy/paste, the UV entry commands and the poly flip
+  action. The toolbar is script UI and the UV operations use the host commands where available. Tests are
+  `crates/aztek_host/tests/procs_texture_window_toolbar.rs` and the batch script
+  `crates/aztek_host/tests/batch/texture_window_toolbar.mel`. Unchecked against the reference.
+- 04/12/2026: stereoCameraCustomPanelSetup (12 procedures): the Stereo scripted panel type, its setup, create, init,
+  add, remove, delete and save-state callbacks, the runtime command forwarding and the menu callback. The host has no
+  stereo view command, so the panel state is kept in optionVars where needed. Tests are
+  `crates/aztek_host/tests/procs_stereo_camera_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/stereo_camera_panel.mel`. Unchecked against the reference.
 - 04/12/2026: UIComponentsExample (12 procedures): the example window component callbacks for the status line, shelf,
   layer bar, time line, playback range, command line, help line, toolbox, channel box, attribute editor and option box.
   Each callback keeps its state, adds a simple first-time label to its layout, and returns true; the display-menu pass

@@ -1,0 +1,105 @@
+// gameVertexUnityCreateUI: the Game Vertex Unity evaluator options and their command flags. The settings live in
+// optionVars; the UI uses the host option-menu, slider and check-box groups.
+
+global proc gameVertexUnityInitOptVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Display.Heads Up Display.Game Vertex Unity"
+        -intValue gameVertexUnityTangentMode 4
+        -intValue gameVertexUnityNormalMode 1
+        -intValue gameVertexUnityNormalCalcMode 4
+        -intValue gameVertexUnitySmoothingSource 1
+        -intValue gameVertexUnitySmoothingAngle 60
+        -intValue gameVertexUnityWeldVertices 1;
+}
+
+global proc string[] gameVertexUnityAssembleCmd()
+{
+    string $flags[];
+    $flags[0] = "-tm " + (`optionVar -query gameVertexUnityTangentMode` - 1);
+    $flags[1] = "-nm " + (`optionVar -query gameVertexUnityNormalMode` - 1);
+    $flags[2] = "-nmc " + (`optionVar -query gameVertexUnityNormalCalcMode` - 1);
+    $flags[3] = "-sm " + (`optionVar -query gameVertexUnitySmoothingSource` - 1);
+    $flags[4] = "-sa " + `optionVar -query gameVertexUnitySmoothingAngle`;
+    $flags[5] = "-wv " + `optionVar -query gameVertexUnityWeldVertices`;
+    return $flags;
+}
+
+global proc gameVertexUnitySetup()
+{
+    int $tangent = `optionVar -query gameVertexUnityTangentMode`;
+    int $normal = `optionVar -query gameVertexUnityNormalMode`;
+    int $calc = `optionVar -query gameVertexUnityNormalCalcMode`;
+    int $source = `optionVar -query gameVertexUnitySmoothingSource`;
+    int $angle = `optionVar -query gameVertexUnitySmoothingAngle`;
+    int $weld = `optionVar -query gameVertexUnityWeldVertices`;
+    int $enable = ($normal == 2);
+    if (`optionMenuGrp -exists gameVertexUnityTangentModeGrp`)
+        optionMenuGrp -edit -select (($tangent > 1 && $tangent < 5) ? $tangent : 4) gameVertexUnityTangentModeGrp;
+    if (`optionMenuGrp -exists gameVertexUnityNormalModeGrp`)
+        optionMenuGrp -edit -select (($normal > 1 && $normal < 4) ? $normal : 1) gameVertexUnityNormalModeGrp;
+    for ($group in {"gameVertexUnityNormalCalcModeGrp", "gameVertexUnitySmoothingSourceGrp"})
+        if (`optionMenuGrp -exists $group`)
+            optionMenuGrp -edit -enable $enable -select (($group == "gameVertexUnityNormalCalcModeGrp" && $calc > 1 && $calc < 5) ? $calc : 1) $group;
+    if (`intSliderGrp -exists gameVertexUnitySmoothingAngleSliderGrp`)
+        intSliderGrp -edit -enable $enable -value $angle gameVertexUnitySmoothingAngleSliderGrp;
+    if (`checkBoxGrp -exists gameVertexUnityWeldVerticesChk`)
+        checkBoxGrp -edit -value1 $weld gameVertexUnityWeldVerticesChk;
+}
+
+global proc gameVertexUnityCallback()
+{
+    if (`optionMenuGrp -exists gameVertexUnityTangentModeGrp`)
+        optionVar -intValue gameVertexUnityTangentMode `optionMenuGrp -query -select gameVertexUnityTangentModeGrp`;
+    if (`optionMenuGrp -exists gameVertexUnityNormalModeGrp`)
+        optionVar -intValue gameVertexUnityNormalMode `optionMenuGrp -query -select gameVertexUnityNormalModeGrp`;
+    if (`optionMenuGrp -exists gameVertexUnityNormalCalcModeGrp`)
+        optionVar -intValue gameVertexUnityNormalCalcMode `optionMenuGrp -query -select gameVertexUnityNormalCalcModeGrp`;
+    if (`optionMenuGrp -exists gameVertexUnitySmoothingSourceGrp`)
+        optionVar -intValue gameVertexUnitySmoothingSource `optionMenuGrp -query -select gameVertexUnitySmoothingSourceGrp`;
+    if (`intSliderGrp -exists gameVertexUnitySmoothingAngleSliderGrp`)
+        optionVar -intValue gameVertexUnitySmoothingAngle `intSliderGrp -query -value gameVertexUnitySmoothingAngleSliderGrp`;
+    if (`checkBoxGrp -exists gameVertexUnityWeldVerticesChk`)
+        optionVar -intValue gameVertexUnityWeldVertices (`checkBoxGrp -query -value1 gameVertexUnityWeldVerticesChk` ? 1 : 0);
+}
+
+global proc gameVertexUnityCreateUI()
+{
+    if (!`checkBoxGrp -exists gameVertexUnityWeldVerticesChk`)
+        checkBoxGrp -numberOfCheckBoxes 1 -label "Weld Vertices" -value1 true
+            -changeCommand "gameVertexUnityWeldVerticesChangeCB" gameVertexUnityWeldVerticesChk;
+    if (!`optionMenuGrp -exists gameVertexUnityNormalModeGrp`) {
+        optionMenuGrp -label "Normal Mode" -changeCommand "gameVertexUnityNormalModeChangeCB" gameVertexUnityNormalModeGrp;
+        menuItem -label "Import"; menuItem -label "Calculate"; menuItem -label "None";
+    }
+    if (!`optionMenuGrp -exists gameVertexUnityNormalCalcModeGrp`) {
+        optionMenuGrp -label "Normal Calculation" -changeCommand "gameVertexUnityNormalCalcModeChangeCB" gameVertexUnityNormalCalcModeGrp;
+        for ($label in {"Legacy", "Unweighted", "Area Weighted", "Angle Weighted", "Area and Angle Weighted"}) menuItem -label $label;
+    }
+    if (!`optionMenuGrp -exists gameVertexUnitySmoothingSourceGrp`) {
+        optionMenuGrp -label "Smoothing Source" -changeCommand "gameVertexUnitySmModeChangeCB" gameVertexUnitySmoothingSourceGrp;
+        for ($label in {"Prefer Smoothing", "From Smoothing", "From Angle", "None"}) menuItem -label $label;
+    }
+    if (!`intSliderGrp -exists gameVertexUnitySmoothingAngleSliderGrp`)
+        intSliderGrp -label "Smoothing Angle" -minValue 0 -maxValue 180 -value 60 gameVertexUnitySmoothingAngleSliderGrp;
+    if (!`optionMenuGrp -exists gameVertexUnityTangentModeGrp`) {
+        optionMenuGrp -label "Tangent Mode" -changeCommand "gameVertexUnityTangentModeChangeCB" gameVertexUnityTangentModeGrp;
+        for ($label in {"Import", "Legacy", "None", "MikkTSpace"}) menuItem -label $label;
+    }
+    gameVertexUnitySetup();
+}
+
+global proc gameVertexUnityNormalModeChangeCB()
+{
+    int $mode = `optionMenuGrp -query -select gameVertexUnityNormalModeGrp`;
+    int $enable = ($mode == 2);
+    for ($group in {"gameVertexUnityNormalCalcModeGrp", "gameVertexUnitySmoothingSourceGrp"})
+        if (`optionMenuGrp -exists $group`) optionMenuGrp -edit -enable $enable $group;
+    if (`intSliderGrp -exists gameVertexUnitySmoothingAngleSliderGrp`) intSliderGrp -edit -enable $enable gameVertexUnitySmoothingAngleSliderGrp;
+    optionVar -intValue gameVertexUnityNormalMode $mode;
+    gameVertexUnityCallback();
+}
+global proc gameVertexUnityNormalCalcModeChangeCB() { gameVertexUnityCallback(); }
+global proc gameVertexUnitySmModeChangeCB() { gameVertexUnityCallback(); }
+global proc gameVertexUnityTangentModeChangeCB() { gameVertexUnityCallback(); }
+global proc gameVertexUnityWeldVerticesChangeCB() { gameVertexUnityCallback(); }
+global proc gameVertexUnityDeleteUI() {}

@@ -98,15 +98,19 @@ fn cache_ranges_and_attributes_are_listed() {
 
 #[test]
 fn the_export_writes_an_alembic_file() {
+    let dir = std::env::temp_dir().join(format!("aztek_abc_export_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.to_string_lossy().replace('\\', "/");
     let mut c = Core::new();
     ui(&mut c);
     ok(&mut c, "loadPlugin -quiet AbcExport; polyCube -n abcCube; select -r abcCube;");
-    ok(&mut c, "optionVar -stringValue alembicExportDirectory \"/tmp/opencode\"; optionVar -stringValue alembicExportFileName \"alembic_export_test.abc\";");
+    ok(&mut c, &format!(r#"optionVar -stringValue alembicExportDirectory "{path}"; optionVar -stringValue alembicExportFileName "alembic_export_test.abc";"#));
     ok(&mut c, "optionVar -iv alembicExportStartFrame 1; optionVar -iv alembicExportEndFrame 2; optionVar -iv alembicExportUseSelection 0;");
     let made = ok(&mut c, "performAlembicExport(1, 0);");
     assert_eq!(made, json!(0));
     ok(&mut c, "performAlembicExport(0, 1);");
-    assert_eq!(ok(&mut c, "filetest -f \"/tmp/opencode/alembic_export_test.abc\";"), json!(1));
+    assert_eq!(ok(&mut c, &format!(r#"filetest -f "{path}/alembic_export_test.abc";"#)), json!(1));
     ok(&mut c, "Alembic_exportCallback(\"alembicParent\", 0, 1);");
     ok(&mut c, "Alembic_exportCallback(\"alembicParent\", 0, 0);");
+    std::fs::remove_dir_all(&dir).unwrap();
 }
