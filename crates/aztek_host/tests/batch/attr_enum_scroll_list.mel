@@ -1,0 +1,17 @@
+source attrEnumScrollList;
+createNode transform -n enumBatchNode;
+addAttr -ln mode -at enum -en "Red:Green:Blue" enumBatchNode;
+window enumBatchWin;
+formLayout enumBatchForm;
+global string $gAttrEnumAttribute;
+$gAttrEnumAttribute = "enumBatchNode.mode";
+string $ui[] = attrEnumScrollList(1);
+attrEnumScrollList_fill "enumBatchNode.mode" $ui[0] $ui[1] $ui[2];
+if (`textScrollList -query -numberOfItems $ui[0]` != 4) error "Wrong enum count";
+textScrollList -edit -selectItem "Green" $ui[0];
+textFieldGrp -edit -text "Lime" $ui[1];
+attrEnumScrollList_updateAttrAndRefresh 1 $ui[0] $ui[1] $ui[2];
+if (`addAttr -query -enumName enumBatchNode.mode` != "Red:Lime:Blue") error "Enum not updated";
+attrEnumScrollList_clear $ui[0] $ui[1] $ui[2];
+attrEnumScrollList_refresh 0 $ui[0] $ui[1] $ui[2];
+deleteUI -window enumBatchWin;

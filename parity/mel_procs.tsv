@@ -3183,12 +3183,12 @@ attachSurfaceValues		string $toolName	attachSrfToolScript.mel	done	scripts/other
 attachToSurfaceDimControl			performMakeCurvesDynamic.mel	missing	
 attachTypeExtrudeShader		string $typeExtrudeNode, string $typeRegion, string $shader	mash_createTypeExtrudeShader.mel	missing	
 attachWithoutMoving			attachWithoutMoving.mel	missing	
-attrEnumScrollList	string[]	int $doesAttrExist	attrEnumScrollList.mel	missing	
-attrEnumScrollList_clear		string $scroll, string $textGrp, string $text	attrEnumScrollList.mel	missing	
-attrEnumScrollList_enumString	string	string $scroll, string $textGrp	attrEnumScrollList.mel	missing	
-attrEnumScrollList_fill		string $attr, string $scrollList, string $textGrp, string $text	attrEnumScrollList.mel	missing	
-attrEnumScrollList_refresh		int $doesAttrExist, string $scroll, string $textGrp, string $text	attrEnumScrollList.mel	missing	
-attrEnumScrollList_updateAttrAndRefresh		int $doesAttrExist, string $scrollList, string $textGrp, string $text	attrEnumScrollList.mel	missing	
+attrEnumScrollList	string[]	int $doesAttrExist	attrEnumScrollList.mel	done	scripts/others/attrEnumScrollList.mel; crates/aztek_host/tests/procs_attr_enum_scroll_list.rs
+attrEnumScrollList_clear		string $scroll, string $textGrp, string $text	attrEnumScrollList.mel	done	scripts/others/attrEnumScrollList.mel; crates/aztek_host/tests/procs_attr_enum_scroll_list.rs
+attrEnumScrollList_enumString	string	string $scroll, string $textGrp	attrEnumScrollList.mel	done	scripts/others/attrEnumScrollList.mel; crates/aztek_host/tests/procs_attr_enum_scroll_list.rs
+attrEnumScrollList_fill		string $attr, string $scrollList, string $textGrp, string $text	attrEnumScrollList.mel	done	scripts/others/attrEnumScrollList.mel; crates/aztek_host/tests/procs_attr_enum_scroll_list.rs
+attrEnumScrollList_refresh		int $doesAttrExist, string $scroll, string $textGrp, string $text	attrEnumScrollList.mel	done	scripts/others/attrEnumScrollList.mel; crates/aztek_host/tests/procs_attr_enum_scroll_list.rs
+attrEnumScrollList_updateAttrAndRefresh		int $doesAttrExist, string $scrollList, string $textGrp, string $text	attrEnumScrollList.mel	done	scripts/others/attrEnumScrollList.mel; crates/aztek_host/tests/procs_attr_enum_scroll_list.rs
 attributeEditorVisibilityStateChange	int	int $newState, string $layout	initAttributeEditor.mel	missing	
 attributeExists	int	string $attr, string $node	attributeExists.mel	done	native command
 attributeNiceName	string	string $nodeName, string $longName	attributeNiceName.mel	done	scripts/others/attributeNiceName.mel
