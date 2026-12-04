@@ -187,6 +187,20 @@ public:
     MObject create(MStatus* ReturnStatus = 0);
 };
 
+class MFnSphereData : public MFnData {
+public:
+    MFnSphereData();
+    MFnSphereData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnSphereData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnSphereData();
+    virtual MFn::Type type() const;
+    static const char* className();
+
+    MObject create(double rad = 1, MStatus* ReturnStatus = 0);
+    double radius(MStatus* ReturnStatus = 0) const;
+    MStatus setRadius(double rad);
+};
+
 class MFnNurbsCurve : public MFnBase {
 public:
     enum Form { kInvalid = 0, kOpen, kClosed, kPeriodic, kLast };

@@ -525,7 +525,7 @@ const char* fnName(MFn::Type t) {
         AZ_FN_NAME(kAttribute3Float) AZ_FN_NAME(kDoubleLinearAttribute) AZ_FN_NAME(kDoubleAngleAttribute)
         AZ_FN_NAME(kTimeAttribute) AZ_FN_NAME(kData) AZ_FN_NAME(kNumericData) AZ_FN_NAME(kMeshData)
         AZ_FN_NAME(kMatrixData) AZ_FN_NAME(kStringData) AZ_FN_NAME(kGeometryData) AZ_FN_NAME(kNurbsSurfaceData)
-        AZ_FN_NAME(kSubdivData) AZ_FN_NAME(kWeightFunctionData)
+        AZ_FN_NAME(kSubdivData) AZ_FN_NAME(kSphereData) AZ_FN_NAME(kWeightFunctionData)
         AZ_FN_NAME(kComponent)
         AZ_FN_NAME(kSingleIndexedComponent) AZ_FN_NAME(kDoubleIndexedComponent) AZ_FN_NAME(kMeshComponent)
         AZ_FN_NAME(kMeshVertComponent) AZ_FN_NAME(kMeshEdgeComponent) AZ_FN_NAME(kMeshPolygonComponent)
@@ -999,7 +999,7 @@ bool MObject::hasFn(MFn::Type t) const {
     case MFn::kData:
         return mine == MFn::kMeshData || mine == MFn::kNumericData || mine == MFn::kMatrixData ||
                mine == MFn::kStringData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData ||
-               mine == MFn::kSubdivData || mine == MFn::kWeightFunctionData;
+               mine == MFn::kSubdivData || mine == MFn::kSphereData || mine == MFn::kWeightFunctionData;
     case MFn::kGeometryData:
         return mine == MFn::kMeshData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData ||
                mine == MFn::kSubdivData;

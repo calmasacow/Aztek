@@ -28,6 +28,42 @@ MObject curveObject(AzCurve* handle) {
 
 }
 
+MFnSphereData::MFnSphereData() {}
+MFnSphereData::MFnSphereData(MObject& o, MStatus* st) : MFnData() {
+    obj_ = o;
+    if (st) *st = o.azData() && o.azData()->type == MFn::kSphereData ? MStatus(MS::kSuccess)
+                                                                    : MStatus(MS::kInvalidParameter);
+}
+MFnSphereData::MFnSphereData(const MObject& o, MStatus* st) : MFnData() {
+    obj_ = o;
+    if (st) *st = o.azData() && o.azData()->type == MFn::kSphereData ? MStatus(MS::kSuccess)
+                                                                    : MStatus(MS::kInvalidParameter);
+}
+MFnSphereData::~MFnSphereData() {}
+MFn::Type MFnSphereData::type() const { return MFn::kSphereData; }
+const char* MFnSphereData::className() { return "MFnSphereData"; }
+MObject MFnSphereData::create(double rad, MStatus* st) {
+    std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();
+    d->type = MFn::kSphereData;
+    d->nums.assign(1, rad);
+    obj_ = MObject(d);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+double MFnSphereData::radius(MStatus* st) const {
+    if (!obj_.azData() || obj_.azData()->type != MFn::kSphereData || obj_.azData()->nums.empty()) {
+        if (st) *st = MS::kInvalidParameter;
+        return 0.0;
+    }
+    if (st) *st = MS::kSuccess;
+    return obj_.azData()->nums[0];
+}
+MStatus MFnSphereData::setRadius(double rad) {
+    if (!obj_.azData() || obj_.azData()->type != MFn::kSphereData) return MS::kInvalidParameter;
+    obj_.azData()->nums.assign(1, rad);
+    return MS::kSuccess;
+}
+
 MFnNurbsCurveData::MFnNurbsCurveData() {}
 MFnNurbsCurveData::MFnNurbsCurveData(const MObject& o, MStatus* st) { obj_ = o; if (st) *st = MS::kSuccess; }
 
