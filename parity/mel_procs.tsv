@@ -2575,8 +2575,8 @@ alterNodeContMapConnection		string $obj, string $map, string $attr, int $connect
 ambientLightCallback		string $parent, int $doIt	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 ambientLightSetup		string $parent, int $forceFactorySettings	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 anchorNamePrompt		string $container, int $asParent	AEcontainerTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-AniConstraintsMenu		string $parent	AniConstraintsMenu.mel	done	scripts/others/AniConstraintsMenu.mel; crates/aztek_host/tests/procs_ani_constraints_menu.rs
-AniConstraintsMenuAddPoleVector		string $parent	AniConstraintsMenu.mel	done	scripts/others/AniConstraintsMenu.mel; crates/aztek_host/tests/procs_ani_constraints_menu.rs
+AniConstraintsMenu		string $parent	AniConstraintsMenu.mel	done	scripts/startup/AniConstraintsMenu.mel; crates/aztek_host/tests/procs_ani_constraints_menu.rs
+AniConstraintsMenuAddPoleVector		string $parent	AniConstraintsMenu.mel	done	scripts/startup/AniConstraintsMenu.mel; crates/aztek_host/tests/procs_ani_constraints_menu.rs
 AniGeoCacheMenu		string $parent	AniGeoCacheMenu.mel	missing	
 AniKeyMenu		string $parent	AniKeyMenu.mel	missing	
 animationDetailsCurrentCharacter	string		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
