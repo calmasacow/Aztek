@@ -25,7 +25,7 @@ MColor	present	16	15	5	operator(); operator*=; operator/=; operator+=; set		31	1
 MColorArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
 MCommandMessage	missing class	5	0	5	(whole class)		5	5
 MCommandResult	missing class	6	0	6	(whole class)		16	16
-MCommonSystemUtils	missing class	4	0	4	(whole class)		5	5
+MCommonSystemUtils	present	4	4	0			5	0
 MComputation	missing class	12	0	12	(whole class)		12	12
 MConditionMessage	missing class	4	0	4	(whole class)		4	4
 MConnectDisconnectAttrEdit	missing class	7	0	7	(whole class)		7	7
@@ -194,7 +194,7 @@ MPointArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; 
 MPointOnMesh	present	6	12	0			6	0
 MPolyMessage	missing class	6	0	6	(whole class)		6	6
 MProfiler	present	33	59	0			37	0
-MProfilingScope	missing class	3	0	3	(whole class)		3	3
+MProfilingScope	present	3	3	0			3	0
 MPxAnimCurveInterpolator	missing class	4	0	4	(whole class)		4	4
 MPxAssembly	missing class	52	0	52	(whole class)		52	52
 MPxAttributePatternFactory	missing class	6	0	6	(whole class)		6	6
