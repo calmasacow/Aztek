@@ -1,0 +1,101 @@
+// UIComponentsExample: the example window's component visibility callbacks. Each component is created in its layout the
+// first time it is shown, and its state is kept in option variables so the display menu can follow it. The callbacks
+// return true to allow the visibility change.
+
+proc int _uiExampleVisible(string $component)
+{
+    int $visible = 1;
+    catchQuiet($visible = `optionVar -query $component`);
+    return $visible;
+}
+
+proc int _uiExampleSetVisible(string $component, int $state, string $layout)
+{
+    optionVar -intValue $component $state;
+    if ($state && $layout != "" && `exists layout` && `layout -query -numberOfChildren $layout` == 0) {
+        setParent $layout;
+        text -label ("Example " + $component);
+    }
+    return 1;
+}
+
+global proc UIComponentExampleWindowUpdateDisplayMenu()
+{
+    string $items[] = {
+        "UIComponentExampleWindowStatusLineMenuItem",
+        "UIComponentExampleWindowShelfMenuItem",
+        "UIComponentExampleWindowLayerBarMenuItem",
+        "UIComponentExampleWindowTimeLineMenuItem",
+        "UIComponentExampleWindowPlaybackRangeMenuItem",
+        "UIComponentExampleWindowCommandLineMenuItem",
+        "UIComponentExampleWindowHelpLineMenuItem",
+        "UIComponentExampleWindowToolboxMenuItem",
+        "UIComponentExampleWindowChannelBoxMenuItem",
+        "UIComponentExampleWindowAttributeEditorMenuItem",
+        "UIComponentExampleWindowOptionBoxMenuItem"
+    };
+    string $components[] = {
+        "Example Status Line", "Example Shelf", "Example Layer Bar", "Example Time Line",
+        "Example Playback Range", "Example Command Line", "Example Help Line", "Example Toolbox",
+        "Example Channel Box", "Example Attribute Editor", "Example Option Box"
+    };
+    for ($i = 0; $i < size($items); ++$i) {
+        if (`menuItem -exists $items[$i]`)
+            menuItem -edit -checkBox (_uiExampleVisible($components[$i])) $items[$i];
+    }
+}
+
+global proc int UIComponentExampleWindowStatusLineStateChange(int $newState, string $layout)
+{
+    return _uiExampleSetVisible("Example Status Line", $newState, $layout);
+}
+
+global proc int UIComponentExampleWindowShelfStateChange(int $newState, string $layout)
+{
+    return _uiExampleSetVisible("Example Shelf", $newState, $layout);
+}
+
+global proc int UIComponentExampleWindowLayerBarStateChange(int $newState, string $layout)
+{
+    return _uiExampleSetVisible("Example Layer Bar", $newState, $layout);
+}
+
+global proc int UIComponentExampleWindowTimeLineStateChange(int $newState, string $layout)
+{
+    return _uiExampleSetVisible("Example Time Line", $newState, $layout);
+}
+
+global proc int UIComponentExampleWindowPlaybackRangeStateChange(int $newState, string $layout)
+{
+    return _uiExampleSetVisible("Example Playback Range", $newState, $layout);
+}
+
+global proc int UIComponentExampleWindowCommandLineStateChange(int $newState, string $layout)
+{
+    return _uiExampleSetVisible("Example Command Line", $newState, $layout);
+}
+
+global proc int UIComponentExampleWindowHelpLineStateChange(int $newState, string $layout)
+{
+    return _uiExampleSetVisible("Example Help Line", $newState, $layout);
+}
+
+global proc int UIComponentExampleWindowToolboxStateChange(int $newState, string $layout)
+{
+    return _uiExampleSetVisible("Example Toolbox", $newState, $layout);
+}
+
+global proc int UIComponentExampleWindowChannelBoxStateChange(int $newState, string $layout)
+{
+    return _uiExampleSetVisible("Example Channel Box", $newState, $layout);
+}
+
+global proc int UIComponentExampleWindowAttributeEditorStateChange(int $newState, string $layout)
+{
+    return _uiExampleSetVisible("Example Attribute Editor", $newState, $layout);
+}
+
+global proc int UIComponentExampleWindowOptionBoxStateChange(int $newState, string $layout)
+{
+    return _uiExampleSetVisible("Example Option Box", $newState, $layout);
+}

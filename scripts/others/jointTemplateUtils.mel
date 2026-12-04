@@ -1,0 +1,107 @@
+// jointTemplateUtils: the Attribute Editor helpers for joint degrees of freedom, rotate damping and puppet parts. The
+// controls are made when the host has the editor widgets; the values are kept in option variables either way.
+
+proc string _jointUtilsValue(string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if ($attr != "")
+        catchQuiet($value = `getAttr $attr`);
+    return $value;
+}
+
+global proc setJointDOFState(string $attrJointTypeX, string $attrJointTypeY, string $attrJointTypeZ)
+{
+    int $x = (int)`_jointUtilsValue($attrJointTypeX, "0")`;
+    int $y = (int)`_jointUtilsValue($attrJointTypeY, "0")`;
+    int $z = (int)`_jointUtilsValue($attrJointTypeZ, "0")`;
+    string $dof = ($x ? "x" : "") + ($y ? "y" : "") + ($z ? "z" : "");
+    optionVar -stringValue jointDOFState $dof;
+    string $parts[];
+    tokenize $attrJointTypeX "." $parts;
+    if (size($parts) > 0 && `objExists $parts[0]`)
+        catchQuiet(`joint -edit -dof $dof $parts[0]`);
+}
+
+global proc AEjointTypeReplace(string $attrJointTypeX, string $attrJointTypeY, string $attrJointTypeZ)
+{
+    if (`checkBoxGrp -exists jointTypeBoxes`) {
+        catchQuiet(`connectControl jointTypeBoxes -index 2 $attrJointTypeX`);
+        catchQuiet(`connectControl jointTypeBoxes -index 3 $attrJointTypeY`);
+        catchQuiet(`connectControl jointTypeBoxes -index 4 $attrJointTypeZ`);
+        string $cmd = "setJointDOFState \"" + $attrJointTypeX + "\" \"" + $attrJointTypeY + "\" \"" + $attrJointTypeZ + "\"";
+        catchQuiet(`checkBoxGrp -edit -changeCommand $cmd jointTypeBoxes`);
+    }
+}
+
+global proc AEjointTypeNew(string $attrJointTypeX, string $attrJointTypeY, string $attrJointTypeZ)
+{
+    catchQuiet(`checkBoxGrp -numberOfCheckBoxes 3 -label "Degrees of Freedom" -label1 "X" -label2 "Y" -label3 "Z" jointTypeBoxes`);
+    AEjointTypeReplace($attrJointTypeX, $attrJointTypeY, $attrJointTypeZ);
+}
+
+proc _jointDampNew(string $attr, string $name, string $label)
+{
+    optionVar -stringValue ($name + "Attr") $attr;
+    if (`attrFieldGrp -exists $name`)
+        catchQuiet(`attrFieldGrp -edit -attribute $attr $name`);
+    else
+        catchQuiet(`attrFieldGrp -attribute $attr -label $label $name`);
+}
+
+proc _jointDampReplace(string $attr, string $name)
+{
+    optionVar -stringValue ($name + "Attr") $attr;
+    if (`attrFieldGrp -exists $name`)
+        catchQuiet(`attrFieldGrp -edit -attribute $attr $name`);
+}
+
+global proc AEminRotateDampRangeNew(string $attrName)
+{
+    _jointDampNew($attrName, "minRotateDampRangeGrp", "Min Damp Range");
+}
+
+global proc AEminRotateDampRangeReplace(string $attrName)
+{
+    _jointDampReplace($attrName, "minRotateDampRangeGrp");
+}
+
+global proc AEmaxRotateDampRangeNew(string $attrName)
+{
+    _jointDampNew($attrName, "maxRotateDampRangeGrp", "Max Damp Range");
+}
+
+global proc AEmaxRotateDampRangeReplace(string $attrName)
+{
+    _jointDampReplace($attrName, "maxRotateDampRangeGrp");
+}
+
+global proc AEminRotateDampStrengthNew(string $attrName)
+{
+    _jointDampNew($attrName, "minRotateDampStrengthGrp", "Min Damp Strength");
+}
+
+global proc AEminRotateDampStrengthReplace(string $attrName)
+{
+    _jointDampReplace($attrName, "minRotateDampStrengthGrp");
+}
+
+global proc AEmaxRotateDampStrengthNew(string $attrName)
+{
+    _jointDampNew($attrName, "maxRotateDampStrengthGrp", "Max Damp Strength");
+}
+
+global proc AEmaxRotateDampStrengthReplace(string $attrName)
+{
+    _jointDampReplace($attrName, "maxRotateDampStrengthGrp");
+}
+
+global proc checkPuppetPartOther(string $nodeName)
+{
+    int $type = 0;
+    if ($nodeName != "" && `objExists $nodeName` && `attributeExists "type" $nodeName`)
+        catchQuiet($type = `getAttr ($nodeName + ".type")`);
+    int $dim = ($type != 18);
+    optionVar -intValue jointPuppetOtherDim $dim;
+    if ($nodeName != "")
+        catchQuiet(`editorTemplate -dimControl $nodeName "otherType" $dim`);
+}

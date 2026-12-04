@@ -1,0 +1,107 @@
+// contextXGenDirectionToolMM: the marking menu for the direction brush. The brush state is kept in option variables, so
+// the toggles and choices work whether or not a brush context is active, and the menu reads that state for its checks.
+
+proc int _xgmDirectionGet(string $name, int $fallback)
+{
+    int $value = $fallback;
+    catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc int _xgmDirectionToggle(string $name)
+{
+    int $value = !_xgmDirectionGet($name, 0);
+    optionVar -intValue $name $value;
+    return $value;
+}
+
+global proc xgmToggleDirectionInvertFrozenEffect()
+{
+    optionVar -intValue xgmDirectionInvertFrozen (_xgmDirectionToggle("xgmDirectionInvertFrozen"));
+}
+
+global proc xgmToggleDirectionFalloffColor()
+{
+    optionVar -intValue xgmDirectionFalloffColor (_xgmDirectionToggle("xgmDirectionFalloffColor"));
+}
+
+global proc xgmToggleDirectionPreselectionHighlight()
+{
+    optionVar -intValue xgmDirectionPreselection (_xgmDirectionToggle("xgmDirectionPreselection"));
+}
+
+global proc xgmToggleDirectionShowFrozen()
+{
+    optionVar -intValue xgmDirectionShowFrozen (_xgmDirectionToggle("xgmDirectionShowFrozen"));
+}
+
+global proc xgmToggleDirectionAlignToSurface()
+{
+    optionVar -intValue xgmDirectionAlignToSurface (_xgmDirectionToggle("xgmDirectionAlignToSurface"));
+}
+
+global proc xgmToggleDirectionEnableRootToTipFalloff()
+{
+    optionVar -intValue xgmDirectionRootToTip (_xgmDirectionToggle("xgmDirectionRootToTip"));
+}
+
+global proc xgmToggleDirectionFilterBackfaces()
+{
+    optionVar -intValue xgmDirectionFilterBackfaces (_xgmDirectionToggle("xgmDirectionFilterBackfaces"));
+}
+
+global proc xgmSwitchDirectionBrushMode(int $DirectionBrushMode)
+{
+    optionVar -intValue xgmDirectionBrushMode $DirectionBrushMode;
+}
+
+global proc xgmSwitchDirectionSelectMode(int $DirectionSelectMode)
+{
+    optionVar -intValue xgmDirectionSelectMode $DirectionSelectMode;
+}
+
+global proc xgmSwitchDirectionFloodMode(int $DirectionFloodMode)
+{
+    optionVar -intValue xgmDirectionFloodMode $DirectionFloodMode;
+}
+
+global proc xgmSwitchDirectionFallOffType(string $falloffType)
+{
+    optionVar -stringValue xgmDirectionFalloffType $falloffType;
+}
+
+global proc contextXGenDirectionToolMM()
+{
+    string $menu = "xgmDirectionToolMM";
+    if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    else if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    else
+        popupMenu $menu;
+
+    setParent -menu $menu;
+    menuItem -label "Invert Frozen Effect" -checkBox (_xgmDirectionGet("xgmDirectionInvertFrozen", 0)) -command "xgmToggleDirectionInvertFrozen;";
+    menuItem -label "Falloff Color" -checkBox (_xgmDirectionGet("xgmDirectionFalloffColor", 0)) -command "xgmToggleDirectionFalloffColor;";
+    menuItem -label "Preselection Highlight" -checkBox (_xgmDirectionGet("xgmDirectionPreselection", 0)) -command "xgmToggleDirectionPreselectionHighlight;";
+    menuItem -label "Show Frozen" -checkBox (_xgmDirectionGet("xgmDirectionShowFrozen", 0)) -command "xgmToggleDirectionShowFrozen;";
+    menuItem -label "Align to Surface" -checkBox (_xgmDirectionGet("xgmDirectionAlignToSurface", 0)) -command "xgmToggleDirectionAlignToSurface;";
+    menuItem -label "Root to Tip Falloff" -checkBox (_xgmDirectionGet("xgmDirectionRootToTip", 0)) -command "xgmToggleDirectionEnableRootToTipFalloff;";
+    menuItem -label "Filter Backfaces" -checkBox (_xgmDirectionGet("xgmDirectionFilterBackfaces", 0)) -command "xgmToggleDirectionFilterBackfaces;";
+
+    setParent -menu $menu;
+    menuItem -divider true;
+    menuItem -label "Brush Mode: Global" -command "xgmSwitchDirectionBrushMode(1);";
+    menuItem -label "Brush Mode: Object" -command "xgmSwitchDirectionBrushMode(0);";
+    menuItem -label "Select Mode: Add" -command "xgmSwitchDirectionSelectMode(1);";
+    menuItem -label "Select Mode: Replace" -command "xgmSwitchDirectionSelectMode(0);";
+    menuItem -label "Flood Mode: All" -command "xgmSwitchDirectionFloodMode(1);";
+    menuItem -label "Flood Mode: Selected" -command "xgmSwitchDirectionFloodMode(2);";
+
+    setParent -menu $menu;
+    menuItem -divider true;
+    menuItem -label "Falloff: Screen" -command "xgmSwitchDirectionFallOffType(\"screen\");";
+    menuItem -label "Falloff: Volume" -command "xgmSwitchDirectionFallOffType(\"volume\");";
+    menuItem -label "Falloff: Surface" -command "xgmSwitchDirectionFallOffType(\"surface\");";
+    setParent -menu ..;
+}
