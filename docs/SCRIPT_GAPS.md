@@ -461,3 +461,4 @@ the script uses it.
 - performPrecompExport: precompExportUpdatePermanentScriptJob, updateLayerChangePrecompExportScriptJobs: the host has no render-layer change event; the script job watches the current renderer instead
 - dynSetOptionVars: setParticleInstancerOptionVars: the host has no particle instancer command; the menu values and optionVars stand in
 - dynSetOptionVars: setParticleRenderCacheOptionVars: the host has no particle render cache command; the cache directory and switches are kept in optionVars
+- graphUI: graphUICreateContainer, graphUICollapseContainer, graphUIExpandContainer, graphUIRemoveContainer, graphUIRearrangeGraph: the host Node Editor has no graph containers or arrange command; container membership and collapse state are kept in optionVars, and frameAll is accepted but the editor lays itself out

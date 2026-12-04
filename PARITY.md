@@ -5971,3 +5971,11 @@ scenes: the same picture but for line edges.
   nSoft, constraint, spring, particle instancer and render-cache forms and the dispatcher are here. 20 procedures are
   done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no particle instancer or particle
   render cache command, so those controls keep their state in optionVars. Unchecked against the reference.
+- 03/12/2026: graphUI (22 procedures): the Hypershade work-area graph. The nodeEditor is made in the parent layout;
+  selected nodes are added and removed, materials are graphed from the selection, and the upstream, downstream and both
+  ways graphs are followed; previous and next graph history, the popup-menu script, the managed state, the Hypershade
+  name, display flags, clear, deletion and the container state are here. 17 procedures are done. Five are partial for the
+  host reason recorded in docs/SCRIPT_GAPS.md: the host Node Editor has no graph containers or arrange command, so
+  container membership and collapse state stay in optionVars and frameAll is accepted without arranging the graph. Tests
+  are `crates/aztek_host/tests/procs_graph_ui.rs` and the batch script `crates/aztek_host/tests/batch/graph_ui.mel`.
+  Unchecked against the reference.
