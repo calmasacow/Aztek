@@ -69,6 +69,28 @@ float getF32(std::istream& i) {
 }
 } // namespace
 
+MImageFileInfo::MImageFileInfo()
+    : width_(0), height_(0), channels_(0), images_(1), pixelType_(MImage::kUnknown), imageType_(kImageTypeUnknown),
+      hardwareType_(kHwTextureUnknown), alpha_(false), mipMaps_(false) {}
+void MImageFileInfo::width(unsigned int value) { width_ = value; }
+void MImageFileInfo::height(unsigned int value) { height_ = value; }
+void MImageFileInfo::channels(unsigned int value) { channels_ = value; }
+void MImageFileInfo::numberOfImages(unsigned int value) { images_ = value; }
+void MImageFileInfo::pixelType(MImage::MPixelType value) { pixelType_ = value; }
+void MImageFileInfo::imageType(MImageType value) { imageType_ = value; }
+void MImageFileInfo::hardwareType(MHwTextureType value) { hardwareType_ = value; }
+void MImageFileInfo::hasAlpha(bool value) { alpha_ = value; }
+void MImageFileInfo::hasMipMaps(bool value) { mipMaps_ = value; }
+unsigned int MImageFileInfo::width() const { return width_; }
+unsigned int MImageFileInfo::height() const { return height_; }
+unsigned int MImageFileInfo::channels() const { return channels_; }
+unsigned int MImageFileInfo::numberOfImages() const { return images_; }
+MImage::MPixelType MImageFileInfo::pixelType() const { return pixelType_; }
+MImageFileInfo::MImageType MImageFileInfo::imageType() const { return imageType_; }
+MImageFileInfo::MHwTextureType MImageFileInfo::hardwareType() const { return hardwareType_; }
+bool MImageFileInfo::hasAlpha() const { return alpha_; }
+bool MImageFileInfo::hasMipMaps() const { return mipMaps_; }
+
 MImage::MImage() : width_(0), height_(0), channels_(0), type_(kByte), rgba_(false),
     depthWidth_(0), depthHeight_(0), depthMin_(0), depthMax_(0) {}
 

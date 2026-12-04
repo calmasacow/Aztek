@@ -464,6 +464,18 @@ private:
     const MString fName_;
 };
 
+// A plug-in image file reader. A derived reader opens the file, describes it, loads its images, optionally prepares a
+// GL load, and closes it; the base reports that it has no such reader.
+class MPxImageFile {
+public:
+    MPxImageFile();
+    virtual ~MPxImageFile();
+    virtual MStatus open(MString pathname, MImageFileInfo* info);
+    virtual MStatus load(MImage& image, unsigned int imageNumber);
+    virtual MStatus glLoad(const MImageFileInfo& info, unsigned int imageNumber);
+    virtual MStatus close();
+};
+
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
 class MPxSurfaceShapeUI {
 public:

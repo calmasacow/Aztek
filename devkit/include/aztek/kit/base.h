@@ -1091,4 +1091,42 @@ private:
     float depthMax_;
 };
 
+// The dimensions, pixel kind and texture kind of an image file, as a reader describes it.
+class MImageFileInfo {
+public:
+    enum MHwTextureType { kHwTextureUnknown, kHwTexture1D, kHwTexture2D, kHwTexture3D, kHwTextureRectangle, kHwTextureCubeMap };
+    enum MImageType { kImageTypeUnknown, kImageTypeColor, kImageTypeNormal, kImageTypeBump };
+
+    MImageFileInfo();
+    void width(unsigned int value);
+    void height(unsigned int value);
+    void channels(unsigned int value);
+    void numberOfImages(unsigned int value);
+    void pixelType(MImage::MPixelType value);
+    void imageType(MImageType value);
+    void hardwareType(MHwTextureType value);
+    void hasAlpha(bool value);
+    void hasMipMaps(bool value);
+    unsigned int width() const;
+    unsigned int height() const;
+    unsigned int channels() const;
+    unsigned int numberOfImages() const;
+    MImage::MPixelType pixelType() const;
+    MImageType imageType() const;
+    MHwTextureType hardwareType() const;
+    bool hasAlpha() const;
+    bool hasMipMaps() const;
+
+private:
+    unsigned int width_;
+    unsigned int height_;
+    unsigned int channels_;
+    unsigned int images_;
+    MImage::MPixelType pixelType_;
+    MImageType imageType_;
+    MHwTextureType hardwareType_;
+    bool alpha_;
+    bool mipMaps_;
+};
+
 #endif

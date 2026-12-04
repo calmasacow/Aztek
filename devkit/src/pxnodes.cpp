@@ -788,6 +788,13 @@ bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     return (bits_ & o.bits_) != 0;
 }
 
+MPxImageFile::MPxImageFile() {}
+MPxImageFile::~MPxImageFile() {}
+MStatus MPxImageFile::open(MString, MImageFileInfo*) { return MS::kNotImplemented; }
+MStatus MPxImageFile::load(MImage&, unsigned int) { return MS::kNotImplemented; }
+MStatus MPxImageFile::glLoad(const MImageFileInfo&, unsigned int) { return MS::kNotImplemented; }
+MStatus MPxImageFile::close() { return MS::kNotImplemented; }
+
 MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::~MPxMaterialInformation() {}
