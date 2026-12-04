@@ -443,6 +443,7 @@ public:
         kGeometric = 265,
         kSurface = 293,
         kMesh = 296,
+        kSubdiv = 685,
         kCurve = 266,
         kNurbsCurve = 267,
         kNurbsSurface = 294,
