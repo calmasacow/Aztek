@@ -14986,18 +14986,18 @@ typeTRSToolProperties			typeManipulatorToolScript.mel	missing
 typeTRSToolValues		string $toolName	typeManipulatorToolScript.mel	missing	
 typeUninitPlugin			typeUninitPlugin.mel	missing	
 ufeMenuProc	int	string $parent, string $object, string $runtime	ufeMenuProc.mel	missing	
-UIComponentExampleWindowAttributeEditorStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowChannelBoxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowCommandLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowHelpLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowLayerBarStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowOptionBoxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowPlaybackRangeStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowShelfStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowStatusLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowTimeLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowToolboxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowUpdateDisplayMenu			UIComponentsExample.mel	missing	
+UIComponentExampleWindowAttributeEditorStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowChannelBoxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowCommandLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowHelpLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowLayerBarStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowOptionBoxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowPlaybackRangeStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowShelfStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowStatusLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowTimeLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowToolboxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowUpdateDisplayMenu			UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
 UIComponentExists	int	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
 uiPrefWnd			uiPrefWnd.mel	missing	
 uiRes	string	string $lookUpKey	uiRes.mel	done	scripts/startup/uiRes.mel
