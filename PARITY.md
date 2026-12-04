@@ -6182,3 +6182,10 @@ scenes: the same picture but for line edges.
   remembers the choice in an option variable otherwise; radial item placement and the panel-type quota are host gaps in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hotbox_south_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/hotbox_south_menu.mel`. Unchecked against the reference.
+- 04/12/2026: ModObjectsMenu (2 procedures): the Modify > Objects menu. It carries the transformation and default
+  object manipulator submenus, make-live and no-longer-live, the IK solver toggle, the polygon type entry, freeze, reset,
+  center-pivot and pivot edits. The update pass sets the live label from the geometry and live-object state, the IK
+  checkbox from the solver and the type entry from the plug-in state. Tool labels are plain because the host has no
+  runtime-command annotations or icons for them, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_mod_objects_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/mod_objects_menu.mel`. Unchecked against the reference.

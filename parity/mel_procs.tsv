@@ -9851,7 +9851,7 @@ ModifyCurvesSubMenu		string $parent	ModifyCurvesSubMenu.mel	missing
 modifyPatternSearch			pluginWin.mel	done	scripts/others/pluginWin.mel
 modifyPlugsInLayers		string $plugs[], string $layers[], int $operation	channelBoxCommand.mel	missing	
 modifySelectedCurves		string $operation, float $arg1, float $arg2	modifySelectedCurves.mel	missing	
-ModObjectsMenu		string $parent	ModObjectsMenu.mel	missing	
+ModObjectsMenu		string $parent	ModObjectsMenu.mel	done	scripts/startup/ModObjectsMenu.mel; crates/aztek_host/tests/procs_mod_objects_menu.rs
 ModPrimitivesMenu		string $parent	ModPrimitivesMenu.mel	missing	
 ModSceneAssemblySubMenuItems		string $parent	ModCreateMenu.mel	missing	
 motionMakerInitStrings			motionMakerInitStrings.mel	missing	
@@ -15304,7 +15304,7 @@ updateMinMaxDistances		string $nodeName	AElodGroupTemplate.mel	missing
 updateMirrorAxis			performPolyMirror.mel	missing	
 updateModelPanelBar		string $modelEditor	updateModelPanelBar.mel	missing	
 updateModelPanelBarV2Settings			updateModelPanelBar.mel	missing	
-updateModObjectsMenu		string $parent	ModObjectsMenu.mel	missing	
+updateModObjectsMenu		string $parent	ModObjectsMenu.mel	done	scripts/startup/ModObjectsMenu.mel; crates/aztek_host/tests/procs_mod_objects_menu.rs
 updateMotionBlur			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMotionBlurInAE		string $nodeName	AEgeometryShapeTemplate.mel	missing	
 updateMotionTrail			updateMotionTrail.mel	missing	
