@@ -477,6 +477,12 @@ MCallbackId MObjectSetMessage::addSetMembersModifiedCallback(MObject&, MMessage:
 }
 const char* MObjectSetMessage::className() { return "MObjectSetMessage"; }
 
+MCallbackId MPaintMessage::addVertexColorCallback(MPathObjectPlugColorsFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+const char* MPaintMessage::className() { return "MPaintMessage"; }
+
 MStatus MMessage::removeCallback(MCallbackId id) {
     Reg* r = 0;
     {

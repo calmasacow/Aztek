@@ -138,6 +138,16 @@ public:
     static const char* className();
 };
 
+// Paint messages: vertex colour changes and the values that were written.
+class MPaintMessage : public MMessage {
+public:
+    typedef void (*MPathObjectPlugColorsFunction)(MDagPath& path, MObject& object, MPlug& plug, MColorArray& colors,
+                                                  void* clientData);
+    static MCallbackId addVertexColorCallback(MPathObjectPlugColorsFunction func, void* clientData = 0,
+                                              MStatus* ReturnStatus = 0);
+    static const char* className();
+};
+
 class MSceneMessage : public MMessage {
 public:
     enum Message {
