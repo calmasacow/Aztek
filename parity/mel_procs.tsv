@@ -3971,7 +3971,7 @@ assembleArgListCmd	string	string $cmd, int $version, string $values[]	getOptionB
 assembleBakeRangeOfMotionCmd	string		performBakeDeformer.mel	done	scripts/others/performBakeDeformer.mel
 assembleDuplicateReferenceCmd	string	string $namespace, string $filename	duplicateReference.mel	missing	
 assembleInterpolatorAddCmd	string		performInterpolatorAdd.mel	missing	
-assemblePoseAddCmd	string		performPoseAdd.mel	missing	
+assemblePoseAddCmd	string		performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
 assemblePoseMirrorCmd	string	int $selectionType	performPoseMirror.mel	missing	
 assemblePoseUpdateCmd	string		performPoseUpdate.mel	missing	
 assemblyActivateNone			OutlinerEdRepMenu.mel	missing	
@@ -4356,7 +4356,7 @@ blendShapeGetTopoSymmetryEdge	string		blendShapeGetTopoSymmetryEdge.mel	missing
 blendShapeImportShapes			blendShapeImportShapes.mel	missing	
 blendShapeInterpolationCurve		string $bsName, int $targetIndex, float $ibWeight	blendShapeInterpolationCurve.mel	missing	
 blendShapeIsVisible	int	string $bsdName	blendShapeIsVisible.mel	missing	
-blendShapeListWidgetCallback			performPoseAdd.mel	missing	
+blendShapeListWidgetCallback			performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
 blendShapeMenuCmd		string $editorName, string $itemName	createBlendShapePanelMenu.mel	missing	
 blendShapePickTopoSymmetryEdges		string $postCmd, string $objects[], string $bsNodes[]	blendShapePickTopoSymmetryEdges.mel	missing	
 blendShapeRemoveCallback		string $parent, int $doIt	performBlendShapeRemove.mel	done	scripts/others/performBlendShapeRemove.mel
@@ -6144,10 +6144,10 @@ createPoseCallback		string $parent, int $doIt	performCreatePose.mel	done	scripts
 createPoseOptions			performCreatePose.mel	done	scripts/others/performCreatePose.mel
 createPosePanelMenu		string $panel	createPosePanelMenu.mel	missing	
 createPoseSetup		string $parent, int $forceFactorySettings	performCreatePose.mel	done	scripts/others/performCreatePose.mel
-createPoseShapeCheckBoxCallback		int $onOff	performPoseAdd.mel	missing	
-createPoseShapeDialog		string $tpl, string $poseName, int $poseType	performPoseAdd.mel	missing	
-createPoseShapeDialogCallback		string $parent, int $doIt, string $tpl, string $poseName, int $poseType	performPoseAdd.mel	missing	
-createPoseShapeDialogSetup		string $parent, int $forceFactorySettings	performPoseAdd.mel	missing	
+createPoseShapeCheckBoxCallback		int $onOff	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
+createPoseShapeDialog		string $tpl, string $poseName, int $poseType	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
+createPoseShapeDialogCallback		string $parent, int $doIt, string $tpl, string $poseName, int $poseType	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
+createPoseShapeDialogSetup		string $parent, int $forceFactorySettings	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
 createPreferencesOptVars			createPreferencesOptVars.mel	missing	
 createPreloadRefEdPanel		string $dialogName	preloadReferenceEditorPanel.mel	missing	
 createPrimitive		string $operation	createPrimitive.mel	missing	
@@ -10148,7 +10148,7 @@ meshReorderToolProperties			meshReorderToolProperties.mel	missing
 meshReorderToolValues		string $toolName	meshReorderToolValues.mel	missing	
 meshSculptBrushInfo		string $mode, string $brushInfo[]	sculptMeshCacheValues.mel	missing	
 meshSculptToolModes	string[]		setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
-meshesAssociatedWithJoints	string[]	string $drivers[]	performPoseAdd.mel	missing	
+meshesAssociatedWithJoints	string[]	string $drivers[]	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
 minorNodeWinNeedRevert	int		minorNodesWindow.mel	missing	
 minorNodeWindowRevert			minorNodesWindow.mel	missing	
 minorNodesWinPopulate			minorNodesWindow.mel	missing	
@@ -11343,7 +11343,7 @@ performPolyWedgeFace	string	int $option	performPolyWedgeFace.mel	partial	scripts
 performPolyWedgeFaceCallback		string $parent, int $doIt	performPolyWedgeFace.mel	done	scripts/others/performPolyWedgeFace.mel
 performPolyWedgeFaceSetup		string $parent, int $forceFactorySettings	performPolyWedgeFace.mel	done	scripts/others/performPolyWedgeFace.mel
 performPondLocator	string	int $action, int $type	performPondLocator.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-performPoseAdd	string	int $action	performPoseAdd.mel	missing	
+performPoseAdd	string	int $action	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
 performPoseDelete	int		performPoseDelete.mel	missing	
 performPoseMirror	string	int $action, int $selectionType	performPoseMirror.mel	missing	
 performPoseUpdate	string	int $action	performPoseUpdate.mel	missing	
@@ -11907,8 +11907,8 @@ populateConnectWindow			connectWindow.mel	done	scripts/others/connectWindow.mel;
 populateMMForPaintSkinWeights		string $item, string $radialPositionUsed[]	dagMenuProc.mel	missing	
 populateRenderTargetMenu			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 portableString	string	string $str	portableString.mel	missing	
-poseAddCallback		string $parent, int $doIt	performPoseAdd.mel	missing	
-poseAddSetup		string $parent, int $forceFactorySettings	performPoseAdd.mel	missing	
+poseAddCallback		string $parent, int $doIt	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
+poseAddSetup		string $parent, int $forceFactorySettings	performPoseAdd.mel	done	scripts/others/performPoseAdd.mel; crates/aztek_host/tests/procs_perform_pose_add.rs
 poseEditorAddController		string $parent, string $targetAttr	poseEditorNewControllerWindow.mel	missing	
 poseEditorNewConnectionWindow		string $sourceAttr	poseEditorNewConnectionWindow.mel	missing	
 poseEditorNewControllerWindow		string $targetAttr	poseEditorNewControllerWindow.mel	missing	

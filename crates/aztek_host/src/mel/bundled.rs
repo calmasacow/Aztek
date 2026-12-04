@@ -612,6 +612,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performPolyUnpinSelectionUV.mel", include_str!("../../../../scripts/others/performPolyUnpinSelectionUV.mel")),
     ("others/performPolyUnsmooth.mel", include_str!("../../../../scripts/others/performPolyUnsmooth.mel")),
     ("others/performPolyWedgeFace.mel", include_str!("../../../../scripts/others/performPolyWedgeFace.mel")),
+    ("others/performPoseAdd.mel", include_str!("../../../../scripts/others/performPoseAdd.mel")),
     ("others/performPrecompExport.mel", include_str!("../../../../scripts/others/performPrecompExport.mel")),
     ("others/performProjectCurve.mel", include_str!("../../../../scripts/others/performProjectCurve.mel")),
     ("others/performProjectCurveOnMesh.mel", include_str!("../../../../scripts/others/performProjectCurveOnMesh.mel")),
