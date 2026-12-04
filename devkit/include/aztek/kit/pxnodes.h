@@ -6,6 +6,23 @@
 
 class MPxEditData;
 
+// A camera set node: the list of camera layers and their per-layer settings.
+class MPxCameraSet : public MPxNode {
+public:
+    MPxCameraSet();
+    ~MPxCameraSet() override;
+    MPxNode::Type type() const override;
+
+    static MObject cameraLayer;
+    static MObject camera;
+    static MObject sceneData;
+    static MObject active;
+    static MObject order;
+
+    static const char* className();
+    MObject thisMObject() const override;
+};
+
 // A custom cache rule filter: decides whether an evaluation node matches a caching rule.
 class MPxCacheConfigRuleFilter {
 public:
