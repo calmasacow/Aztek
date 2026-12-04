@@ -6164,3 +6164,19 @@ scenes: the same picture but for line edges.
   collection and attribute update path. Labels are read from and written back to the attribute with the host's enum
   attribute commands. Tests are `crates/aztek_host/tests/procs_attr_enum_scroll_list.rs` and the batch script
   `crates/aztek_host/tests/batch/attr_enum_scroll_list.mel`. Unchecked against the reference.
+- 04/12/2026: AniConstraintsMenu (2 procedures): the Animate > Constrain menu with point, aim, orient, scale, parent,
+  geometry, normal, tangent and pole-vector entries, plus the remove-target entries. The menu is rebuilt in place on each
+  call and the pole-vector item can be added on its own. Commands the host lacks keep their entry and warn when chosen;
+  the limitation is in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_ani_constraints_menu.rs` and the
+  batch script `crates/aztek_host/tests/batch/ani_constraints_menu.mel`. Unchecked against the reference.
+- 04/12/2026: DopeSheetEdMenu (2 procedures): the Dope Sheet editor right-click menu. It creates the editor popup,
+  rebuilds it when it opens, and offers undo and redo, cut, copy, paste and delete keys, with Edit, View, Channels and
+  Keys submenus. The popup is rebuilt in place so a second open does not duplicate items; operations the host editor
+  cannot answer warn when chosen. Tests are `crates/aztek_host/tests/procs_dope_sheet_ed_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/dope_sheet_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: HotboxMenus (2 procedures): the five hotbox region menus. North carries panel layouts and panel types,
+  south shares the panel-type menu, east carries selection masks, west carries modelling commands and center carries
+  view changes and framing. Rebuilding removes the previous set first. The host has no hotbox customization or saved
+  marking-menu menu editor, so the regions are ordinary hidden menus, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_hotbox_menus.rs` and the batch script `crates/aztek_host/tests/batch/hotbox_menus.mel`.
+  Unchecked against the reference.

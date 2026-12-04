@@ -2575,8 +2575,8 @@ alterNodeContMapConnection		string $obj, string $map, string $attr, int $connect
 ambientLightCallback		string $parent, int $doIt	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 ambientLightSetup		string $parent, int $forceFactorySettings	performAmbientLight.mel	done	scripts/others/performAmbientLight.mel
 anchorNamePrompt		string $container, int $asParent	AEcontainerTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-AniConstraintsMenu		string $parent	AniConstraintsMenu.mel	missing	
-AniConstraintsMenuAddPoleVector		string $parent	AniConstraintsMenu.mel	missing	
+AniConstraintsMenu		string $parent	AniConstraintsMenu.mel	done	scripts/startup/AniConstraintsMenu.mel; crates/aztek_host/tests/procs_ani_constraints_menu.rs
+AniConstraintsMenuAddPoleVector		string $parent	AniConstraintsMenu.mel	done	scripts/startup/AniConstraintsMenu.mel; crates/aztek_host/tests/procs_ani_constraints_menu.rs
 AniGeoCacheMenu		string $parent	AniGeoCacheMenu.mel	missing	
 AniKeyMenu		string $parent	AniKeyMenu.mel	missing	
 animationDetailsCurrentCharacter	string		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
@@ -3609,7 +3609,7 @@ buildCreateSubMenu		string $classification, string $callback	hyperShadePanel.mel
 buildCreatorMenu		string $parent	buildCreatorMenu.mel	missing	
 buildCustomRigSchematicWidget			hikCustomRigUI.mel	missing	
 buildCWConfigureMenu		string $menu, string $outLinerName, string $idString	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
-buildDefaultHotBoxMenu		string $region, string $parent	HotboxMenus.mel	missing	
+buildDefaultHotBoxMenu		string $region, string $parent	HotboxMenus.mel	done	scripts/startup/HotboxMenus.mel; crates/aztek_host/tests/procs_hotbox_menus.rs
 buildDefaultMayaOpenFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildDefaultMayaSaveFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildDefaultMenuSets		string $menuSet	initMainMenuBar.mel	missing	
@@ -3646,7 +3646,7 @@ buildHGMenuItems		string $editor, string $menu, string $collectionName	HyperGrap
 buildHGNodeMenuItems		string $editor, string $menu	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 buildHideSubmenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 buildHistoryContextHelpItems		string $nameRoot, string $menuParent	detachHistoryTable.mel	missing	
-buildHotboxMenus			HotboxMenus.mel	missing	
+buildHotboxMenus			HotboxMenus.mel	done	scripts/startup/HotboxMenus.mel; crates/aztek_host/tests/procs_hotbox_menus.rs
 buildHotboxStyleMenu		string $parent	HotboxControlsMenu.mel	missing	
 buildHyperContainerMenu		string $editor, string $parent	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 buildHyperEditMenu		string $editor, string $parent	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
@@ -6031,8 +6031,8 @@ doPerformLoft		string $version, string $args[]	doPerformLoft.mel	missing
 doPerformPolyReduceArgList		string $version, string $args[]	doPerformPolyReduceArgList.mel	missing	
 doPerformPolyRetopo		int $version, string $args[]	doPerformPolyRetopo.mel	missing	
 doPerformSetupLod		string $version, string $args[]	doPerformSetupLod.mel	missing	
-DopeSheetEdMenu		string $dopeSheetEd	DopeSheetEdMenu.mel	missing	
-DopeSheetEdPopulateMenu		string $dopeSheetEd, string $popup	DopeSheetEdMenu.mel	missing	
+DopeSheetEdMenu		string $dopeSheetEd	DopeSheetEdMenu.mel	done	scripts/others/DopeSheetEdMenu.mel; crates/aztek_host/tests/procs_dope_sheet_ed_menu.rs
+DopeSheetEdPopulateMenu		string $dopeSheetEd, string $popup	DopeSheetEdMenu.mel	done	scripts/others/DopeSheetEdMenu.mel; crates/aztek_host/tests/procs_dope_sheet_ed_menu.rs
 dopeSheetFromPanel	string	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 dopeSheetUpdateToolButtons		string $select, string $move, string $scale, string $insert, string $collection	dopeSheetPanel.mel	missing	
 doPinChannel		string $editor, string $selectionConnection, int $newState	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
