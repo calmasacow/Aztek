@@ -883,6 +883,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/AniConstraintsMenu.mel", include_str!("../../../../scripts/startup/AniConstraintsMenu.mel")),
     ("startup/ChaSkeletonsMenu.mel", include_str!("../../../../scripts/startup/ChaSkeletonsMenu.mel")),
     ("startup/ContextHelp.mel", include_str!("../../../../scripts/startup/ContextHelp.mel")),
+    ("startup/DynCreateHairMenu.mel", include_str!("../../../../scripts/startup/DynCreateHairMenu.mel")),
     ("startup/FileMenu.mel", include_str!("../../../../scripts/startup/FileMenu.mel")),
     ("startup/HotboxMenus.mel", include_str!("../../../../scripts/startup/HotboxMenus.mel")),
     ("startup/HotboxSouthMenu.mel", include_str!("../../../../scripts/startup/HotboxSouthMenu.mel")),

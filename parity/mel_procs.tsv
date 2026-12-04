@@ -2480,7 +2480,7 @@ DynCreateApplyEffectMenu		string $parent	DynEffectsMenu.mel	missing
 DynCreateAssignNSolverMenu		string $parent	DynFieldsSolverMenu.mel	missing	
 DynCreateCollideEffectMenu		string $parent	DynEffectsMenu.mel	missing	
 DynCreateConvertOutputMenu		string $parent	DynClothMenu.mel	missing	
-DynCreateHairMenu		string $parent	DynCreateHairMenu.mel	missing	
+DynCreateHairMenu		string $parent	DynCreateHairMenu.mel	done	scripts/startup/DynCreateHairMenu.mel; crates/aztek_host/tests/procs_dyn_create_hair_menu.rs
 DynCreateNPaintPropertiesMenu		string $parent, string $useThisMesh, int $whichMenu	DynClothMenu.mel	missing	
 DynCreateRestShapeMenu		string $parent	DynClothMenu.mel	missing	
 DynCreateStartStateMenu		string $parent	DynFieldsSolverMenu.mel	missing	
@@ -2696,13 +2696,13 @@ HIKState2EffectorAddControl		string $nodeName	AEHIKState2EffectorTemplate.mel	mi
 HIKState2FKAddControl		string $attrName	AEHIKState2FKTemplate.mel	missing	
 HIKState2SKAddControl		string $attrName	AEHIKState2SKTemplate.mel	missing	
 HW2GlobalsTabReloadAllTextures			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-HairAssignHairSystemMenu		string $parent	DynCreateHairMenu.mel	missing	
-HairClassicMenu		string $parent	DynCreateHairMenu.mel	missing	
-HairConvertSelectionMenu		string $parent	DynCreateHairMenu.mel	missing	
-HairCreateConstraintMenu		string $parent	DynCreateHairMenu.mel	missing	
-HairDisplayMenu		string $parent	DynCreateHairMenu.mel	missing	
-HairRestPositionMenu		string $parent	DynCreateHairMenu.mel	missing	
-HairStartPositionMenu		string $parent	DynCreateHairMenu.mel	missing	
+HairAssignHairSystemMenu		string $parent	DynCreateHairMenu.mel	done	scripts/startup/DynCreateHairMenu.mel; crates/aztek_host/tests/procs_dyn_create_hair_menu.rs
+HairClassicMenu		string $parent	DynCreateHairMenu.mel	done	scripts/startup/DynCreateHairMenu.mel; crates/aztek_host/tests/procs_dyn_create_hair_menu.rs
+HairConvertSelectionMenu		string $parent	DynCreateHairMenu.mel	done	scripts/startup/DynCreateHairMenu.mel; crates/aztek_host/tests/procs_dyn_create_hair_menu.rs
+HairCreateConstraintMenu		string $parent	DynCreateHairMenu.mel	done	scripts/startup/DynCreateHairMenu.mel; crates/aztek_host/tests/procs_dyn_create_hair_menu.rs
+HairDisplayMenu		string $parent	DynCreateHairMenu.mel	done	scripts/startup/DynCreateHairMenu.mel; crates/aztek_host/tests/procs_dyn_create_hair_menu.rs
+HairRestPositionMenu		string $parent	DynCreateHairMenu.mel	done	scripts/startup/DynCreateHairMenu.mel; crates/aztek_host/tests/procs_dyn_create_hair_menu.rs
+HairStartPositionMenu		string $parent	DynCreateHairMenu.mel	done	scripts/startup/DynCreateHairMenu.mel; crates/aztek_host/tests/procs_dyn_create_hair_menu.rs
 HfAddAttractorSubMenu		string $mi	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 HfAddAttractorToAS		string $as	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 HfAddCurvesToFur		string $hairsys	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
@@ -4025,7 +4025,7 @@ assignHStoFD		string $furDescription, string $hairSystem	FurPluginCreateUI.mel	n
 assignHairConstraint		int $append	assignHairConstraint.mel	missing	
 assignHairSystem		string $hsys	assignHairSystem.mel	missing	
 assignNSolver		string $solver	assignNSolver.mel	missing	
-assignNewHairSystem			DynCreateHairMenu.mel	missing	
+assignNewHairSystem			DynCreateHairMenu.mel	done	scripts/startup/DynCreateHairMenu.mel; crates/aztek_host/tests/procs_dyn_create_hair_menu.rs
 assignNewPfxToon			assignNewPfxToon.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 assignOceanShader		string $sg	assignOceanShader.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 assignPfxToon		string $pfxToon, int $toonOnToon	assignPfxToon.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
