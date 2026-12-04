@@ -1,0 +1,30 @@
+// RenShadowingSelectObjects: select the objects shadowed by a light, using the light-link query. The first selected
+// light is used when the caller does not name one; when light links are unavailable the selection is cleared.
+
+global proc selectObjectsShadowedBy(string $node)
+{
+    if ($node == "")
+        return;
+    catchQuiet(`waitCursor -state on`);
+    string $objects[];
+    if (`exists lightlink`) {
+        catchQuiet($objects = `lightlink -query -shadow -shapes false -transforms true -hierarchy false -sets false -light $node`);
+        if (size($objects) == 0)
+            catchQuiet($objects = `lightlink -query -shapes false -transforms true -hierarchy false -sets false -light $node`);
+    }
+    catchQuiet(`select -clear`);
+    if (size($objects) > 0)
+        catchQuiet(`select -r $objects`);
+    catchQuiet(`waitCursor -state off`);
+}
+
+global proc RenShadowingSelectObjects()
+{
+    string $lights[];
+    if (`exists selectionConnection`)
+        catchQuiet($lights = `selectionConnection -query -object activeList`);
+    if (size($lights) == 0)
+        $lights = `ls -selection`;
+    if (size($lights) > 0)
+        selectObjectsShadowedBy($lights[0]);
+}

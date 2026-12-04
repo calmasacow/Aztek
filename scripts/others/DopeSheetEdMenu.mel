@@ -1,0 +1,107 @@
+// DopeSheetEdMenu: the right-click menu of a Dope Sheet editor. Opening the menu rebuilds it from the current editor
+// state, so the key and channel commands always act on the rows that were clicked. Undo and redo are always offered;
+// the key operations are grouped into Edit, View, Channels and Keys submenus.
+
+proc _dopeMenuClear(string $menu)
+{
+    if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    else if (`menu -exists $menu`)
+        catchQuiet(`menu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+}
+
+proc _dopeMenuItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command $command;
+}
+
+proc string _dopeSubMenu(string $menu, string $label, string $name)
+{
+    setParent -menu $menu;
+    menuItem -label $label -subMenu true -allowOptionBoxes true $name;
+    return $name;
+}
+
+proc string _dopeOutliner(string $dopeSheetEd)
+{
+    string $outliner = "";
+    catchQuiet($outliner = `dopeSheetEditor -query -outliner $dopeSheetEd`);
+    return $outliner;
+}
+
+global proc DopeSheetEdMenu(string $dopeSheetEd)
+{
+    string $popup = $dopeSheetEd + "Popup";
+    if (`popupMenu -exists $popup`)
+        deleteUI -menu $popup;
+
+    if (`control -exists $dopeSheetEd`)
+        popupMenu -parent $dopeSheetEd -button 3 -ctrlModifier false $popup;
+    else
+        popupMenu $popup;
+
+    popupMenu -edit -postMenuCommand ("DopeSheetEdPopulateMenu(\"" + $dopeSheetEd + "\", \"" + $popup + "\");") $popup;
+}
+
+global proc DopeSheetEdPopulateMenu(string $dopeSheetEd, string $popup)
+{
+    if (!`popupMenu -exists $popup` && !`menu -exists $popup`)
+        popupMenu $popup;
+
+    _dopeMenuClear($popup);
+
+    _dopeMenuItem($popup, "Undo", "undo;");
+    _dopeMenuItem($popup, "Redo", "redo;");
+
+    setParent -menu $popup;
+    menuItem -divider true;
+
+    _dopeMenuItem($popup, "Cut Keys", "cutKey;");
+    _dopeMenuItem($popup, "Copy Keys", "copyKey;");
+    _dopeMenuItem($popup, "Paste Keys", "pasteKey;");
+    _dopeMenuItem($popup, "Delete Keys", "deleteKey;");
+
+    setParent -menu $popup;
+    menuItem -divider true;
+
+    string $edit = _dopeSubMenu($popup, "Edit", "dopeSheetEditMenu");
+    setParent -menu $edit;
+    _dopeMenuItem($edit, "Select All Keys", "selectKey -add -all;");
+    _dopeMenuItem($edit, "Deselect All Keys", "selectKey -clear;");
+    _dopeMenuItem($edit, "Invert Key Selection", "selectKey -add -invert;");
+    _dopeMenuItem($edit, "Set Key", "setKeyframe;");
+    _dopeMenuItem($edit, "Set Breakdown", "setKeyframe -breakdown 0;");
+    _dopeMenuItem($edit, "Delete Selected Keys", "deleteKey;");
+
+    setParent -menu $popup;
+    string $view = _dopeSubMenu($popup, "View", "dopeSheetViewMenu");
+    setParent -menu $view;
+    _dopeMenuItem($view, "Frame All", "dopeSheetEditor -edit -frameAll $dopeSheetEd;");
+    _dopeMenuItem($view, "Frame Selected", "dopeSheetEditor -edit -frameSelected $dopeSheetEd;");
+    _dopeMenuItem($view, "Frame Playback Range", "dopeSheetEditor -edit -frameRange $dopeSheetEd;");
+    _dopeMenuItem($view, "Show Buffer Curves", "dopeSheetEditor -edit -showBufferCurves true $dopeSheetEd;");
+    _dopeMenuItem($view, "Hide Buffer Curves", "dopeSheetEditor -edit -showBufferCurves false $dopeSheetEd;");
+
+    setParent -menu $popup;
+    string $channels = _dopeSubMenu($popup, "Channels", "dopeSheetChannelsMenu");
+    setParent -menu $channels;
+    string $outliner = _dopeOutliner($dopeSheetEd);
+    if ($outliner != "")
+        _dopeMenuItem($channels, "Show All Channels", "outlinerEditor -edit -showAllAttributes " + $outliner + ";");
+    else
+        _dopeMenuItem($channels, "Show All Channels", "warning \"The Dope Sheet has no outliner to show channels in.\";");
+    _dopeMenuItem($channels, "Show Selected Channels", "dopeSheetEditor -edit -showKeyframes true $dopeSheetEd;");
+
+    setParent -menu $popup;
+    string $keys = _dopeSubMenu($popup, "Keys", "dopeSheetKeysMenu");
+    setParent -menu $keys;
+    _dopeMenuItem($keys, "Scale Keys", "scaleKey;");
+    _dopeMenuItem($keys, "Snap Keys", "snapKey;");
+    _dopeMenuItem($keys, "Bake Keys", "bakeResults;");
+    _dopeMenuItem($keys, "Tangent Auto", "keyTangent -in 0 -out 0;");
+    _dopeMenuItem($keys, "Tangent Spline", "keyTangent -in 1 -out 1;");
+    _dopeMenuItem($keys, "Tangent Linear", "keyTangent -in 2 -out 2;");
+    _dopeMenuItem($keys, "Tangent Stepped", "keyTangent -in 3 -out 3;");
+}
