@@ -1,0 +1,111 @@
+// hikControlRigOperations: the Humanoid IK control rig operations. The rig look, pinning state, stance and UI
+// configuration are kept in option variables, and the host's HIK commands are used when they are present.
+
+global proc hikControlRigSetDefaultUIConfig()
+{
+    optionVar -stringValue hikControlRigLook "stick";
+    optionVar -intValue hikControlRigShowEffectors 1;
+    optionVar -intValue hikControlRigShowControls 1;
+    optionVar -stringValue hikControlRigConfigFile "";
+}
+
+global proc hikControlRigWidgetFatalError(string $filename)
+{
+    optionVar -stringValue hikControlRigFatalFile $filename;
+    warning ("The control rig UI could not be built from " + $filename + ".");
+}
+
+global proc string hikCreatePinningNode()
+{
+    string $node = "";
+    catchQuiet($node = `createNode "HIKPinning2State"`);
+    if ($node == "")
+        catchQuiet($node = `createNode "transform" -name "HIKPinning2State1"`);
+    if ($node != "") {
+        if (`attributeExists "isHistoricallyInteresting" $node`)
+            catchQuiet(`setAttr ($node + ".isHistoricallyInteresting") 0`);
+        optionVar -stringValue hikPinningState $node;
+    }
+    return $node;
+}
+
+global proc hikConnectEffectorsToPinningState(string $pPinningState, string $pControlSet)
+{
+    optionVar -stringValue hikPinningState $pPinningState;
+    optionVar -stringValue hikPinningControlSet $pControlSet;
+    if ($pPinningState != "" && $pControlSet != "" && `objExists $pPinningState` && `objExists $pControlSet`)
+        catchQuiet(`connectAttr -force ($pControlSet + ".message") ($pPinningState + ".message")`);
+}
+
+global proc hikDoHIKCharacterToolEffectorPinTState(string $character, int $isOn)
+{
+    optionVar -intValue ("hikEffectorPinT_" + $character) $isOn;
+    optionVar -stringValue hikLastPinnedCharacter $character;
+}
+
+global proc hikDoHIKCharacterToolEffectorPinRState(string $character, int $isOn)
+{
+    optionVar -intValue ("hikEffectorPinR_" + $character) $isOn;
+    optionVar -stringValue hikLastPinnedCharacter $character;
+}
+
+global proc hikLoadControlRigUIConfiguration()
+{
+    string $file = "";
+    catchQuiet($file = `optionVar -query hikControlRigConfigFile`);
+    if ($file != "")
+        optionVar -stringValue hikControlRigLoadedConfig $file;
+    return;
+}
+
+global proc hikUpdateControlRigConfig()
+{
+    int $count = 0;
+    catchQuiet($count = `optionVar -query hikControlRigConfigUpdates`);
+    optionVar -intValue hikControlRigConfigUpdates ($count + 1);
+    if (`exists hikUpdateControlRigUI`)
+        catchQuiet(`hikUpdateControlRigUI`);
+}
+
+global proc hikSetRigLook(string $look)
+{
+    string $value = tolower($look);
+    if ($value != "wire" && $value != "stick" && $value != "box")
+        return;
+    optionVar -stringValue hikControlRigLook $value;
+    string $character = "";
+    catchQuiet($character = `hikGetCurrentCharacter`);
+    if ($character != "") {
+        if (`exists hikSetRigIkLookAndFeel` && `exists hikSetRigFkLookAndFeel`) {
+            catchQuiet(`hikSetRigIkLookAndFeel $character $value`);
+            catchQuiet(`hikSetRigFkLookAndFeel $character $value`);
+        }
+        optionVar -stringValue hikLastRigCharacter $character;
+    }
+}
+
+global proc hikGoToStancePose(string $pCharacterOrRigElem)
+{
+    optionVar -stringValue hikStanceCharacter $pCharacterOrRigElem;
+    if (`exists hikSetRigStancePose`)
+        catchQuiet(`hikSetRigStancePose $pCharacterOrRigElem`);
+}
+
+global proc hikStancePose()
+{
+    string $character = "";
+    catchQuiet($character = `hikGetCurrentCharacter`);
+    if ($character != "")
+        hikGoToStancePose($character);
+}
+
+global proc hikFKIKSync(string $pControlSet, string $FKWriter, string $pSolverNode, string $IKWriter, int $pStance)
+{
+    optionVar -stringValue hikFKIKSyncControlSet $pControlSet;
+    optionVar -stringValue hikFKIKSyncFKWriter $FKWriter;
+    optionVar -stringValue hikFKIKSyncSolver $pSolverNode;
+    optionVar -stringValue hikFKIKSyncIKWriter $IKWriter;
+    optionVar -intValue hikFKIKSyncStance $pStance;
+    if ($pStance == 1)
+        hikGoToStancePose($pControlSet);
+}
