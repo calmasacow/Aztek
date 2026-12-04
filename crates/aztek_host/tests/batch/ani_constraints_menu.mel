@@ -10,7 +10,10 @@ if (`menu -query -numberOfItems aniConstraintsBatchMenu` < 9)
     error "The constraint menu is too short.";
 if (`menuItem -query -label aniConstraintsPoleVectorItem` != "Pole Vector")
     error "The pole-vector item was not made.";
-AniConstraintsMenuAddPoleVector("aniConstraintsBatchMenu");
+menu aniConstraintsBatchPoleMenu;
+AniConstraintsMenuAddPoleVector("aniConstraintsBatchPoleMenu");
+if (`menu -query -numberOfItems aniConstraintsBatchPoleMenu` != 1)
+    error "The pole-vector-only menu did not get one item.";
 
 // An empty menu still gets the whole set when it is built again.
 menu aniConstraintsEmptyMenu;
