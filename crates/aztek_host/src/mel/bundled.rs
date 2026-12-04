@@ -287,6 +287,8 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/includeEffectsGlobals.mel", include_str!("../../../../scripts/others/includeEffectsGlobals.mel")),
     ("others/includeShatterEffectsGlobals.mel", include_str!("../../../../scripts/others/includeShatterEffectsGlobals.mel")),
     ("others/includeSurfaceFlowGlobals.mel", include_str!("../../../../scripts/others/includeSurfaceFlowGlobals.mel")),
+    ("others/incrementalSaveProcessPath.mel", include_str!("../../../../scripts/others/incrementalSaveProcessPath.mel")),
+    ("others/incrementalSaveScene.mel", include_str!("../../../../scripts/others/incrementalSaveScene.mel")),
     ("others/initRecentFilesTypeList.mel", include_str!("../../../../scripts/others/initRecentFilesTypeList.mel")),
     ("others/insertCurveToolScript.mel", include_str!("../../../../scripts/others/insertCurveToolScript.mel")),
     ("others/insertSurfaceToolScript.mel", include_str!("../../../../scripts/others/insertSurfaceToolScript.mel")),

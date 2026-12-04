@@ -8905,8 +8905,8 @@ includeEffectsGlobals			includeEffectsGlobals.mel	done	scripts/others/includeEff
 includeShatterEffectsGlobals			includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 includeSurfaceFlowGlobals			includeSurfaceFlowGlobals.mel	done	scripts/others/includeSurfaceFlowGlobals.mel; crates/aztek_host/tests/procs_surface_flow_globals.rs
 increaseTraversalDepth		string $editor	hyperGraphDepthControl.mel	missing	
-incrementalSaveProcessPath	string[]		incrementalSaveProcessPath.mel	missing	
-incrementalSaveScene			incrementalSaveScene.mel	missing	
+incrementalSaveProcessPath	string[]		incrementalSaveProcessPath.mel	done	scripts/others/incrementalSaveProcessPath.mel; crates/aztek_host/tests/procs_04_12_incremental_save.rs
+incrementalSaveScene			incrementalSaveScene.mel	done	scripts/others/incrementalSaveScene.mel; crates/aztek_host/tests/procs_04_12_incremental_save.rs
 incrementalSaveUpdateControls			fileOptions.mel	done	scripts/others/fileOptions.mel
 incrementAndSaveScene		int $force	incrementAndSaveScene.mel	done	scripts/startup/incrementAndSaveScene.mel
 incrementDynamicPropertyField		string $nameOfView, string $nameOfProperty, string $nameOfFieldItem, float $deltaValue	colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel

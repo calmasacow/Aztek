@@ -6088,3 +6088,8 @@ scenes: the same picture but for line edges.
   escapeCurrentTool and editSelected. All 7 are done. Tests:
   `crates/aztek_host/tests/procs_04_12_selection_mask_stack.rs`. Not checked against the reference: whether priorities
   and selection preferences are kept with the masks (they are not here), and the format currentSelectionMask returns.
+- 04/12/2026: incrementalSaveProcessPath and incrementalSaveScene: with incremental save on, File > Save copies the
+  scene as it was on disk into incrementalSave/<file name>/ beside it as <name>.0001.<ext> and on, keeping only the
+  newest incrementalSaveMaxBackups when incrementalSaveLimitBackups is on, then saves. Both are done. Tests:
+  `crates/aztek_host/tests/procs_04_12_incremental_save.rs`. Not checked against the reference: the copies' padding
+  and whether it copies before or after saving.
