@@ -8343,7 +8343,7 @@ HotboxCenterMenu		string $parent	HotboxCenterMenu.mel	missing
 HotboxEastMenu		string $parent	HotboxEastMenu.mel	missing	
 HotboxNorthMenu		string $parent	HotboxNorthMenu.mel	missing	
 HotboxRecentMenu		string $parent	HotboxRecentMenu.mel	missing	
-HotboxSouthMenu		string $parent	HotboxSouthMenu.mel	missing	
+HotboxSouthMenu		string $parent	HotboxSouthMenu.mel	done	scripts/startup/HotboxSouthMenu.mel; crates/aztek_host/tests/procs_hotbox_south_menu.rs
 HotboxWestMenu		string $parent	HotboxWestMenu.mel	missing	
 hotkeyCurrentCamera	string	string $panelName	hotkeyCurrentCamera.mel	missing	
 hotkeyEditor_createMarkingMenu	int	string $markingMenuName, string $pressCommandString, string $releaseCommandString	menuEditorWnd.mel	missing	
@@ -14183,7 +14183,7 @@ switchMember			performVisualizeMetadataOptions.mel	missing
 switchMemberInEditMetadataWindow			editMetadataWindow.mel	missing	
 switchMetadataVisualization		string $streamName, string $memberNameAndType[]	editMetadataWindow.mel	missing	
 switchModelView		string $viewType	HotboxCenterMenu.mel	missing	
-switchPanelToType		string $panelType	HotboxSouthMenu.mel	missing	
+switchPanelToType		string $panelType	HotboxSouthMenu.mel	done	scripts/startup/HotboxSouthMenu.mel; crates/aztek_host/tests/procs_hotbox_south_menu.rs
 switchPanes		string $doWhat, int $usePointer	switchPanes.mel	done	scripts/startup/switchPanes.mel
 switchPrefTabs		int $whichTab	preferencesWnd.mel	missing	
 switchRenderAllLayers			switchRenderAllLayers.mel	missing	
