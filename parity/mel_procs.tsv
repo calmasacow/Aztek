@@ -3804,7 +3804,7 @@ buildSetActiveShotSubMenu		string $shot, string $parent	SequenceEdMenu.mel	n/a	o
 buildSetAnimLayerMenu		string $menu	buildSetAnimLayerMenu.mel	missing	
 buildSetCharacterMenu		string $menu	buildSetCharacterMenu.mel	missing	
 buildSetContainerMenu		string $menu	buildSetContainerMenu.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
-buildSetDrivenKeyContextHelpItems		string $nameRoot, string $menuParent	setDrivenKeyWindow.mel	missing	
+buildSetDrivenKeyContextHelpItems		string $nameRoot, string $menuParent	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 buildSettingsMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 buildShaderMenus		string $item	buildShaderMenus.mel	missing	
 buildShadingMM			buildShadingMM.mel	missing	
@@ -4061,7 +4061,7 @@ channelBoxPasteSelectedAttributeValues			channelBoxPasteSelectedAttributeValues.
 channelBoxPublishAttr		int $optionBox	generateCBEditMenu.mel	missing	
 channelBoxSettings		string $cmd, int $state	initChannelBox.mel	missing	
 channelBoxVisibilityStateChange	int	int $newState, string $layout	initChannelBox.mel	missing	
-channelNameSDK	string	string $node, string $attr	setDrivenKeyWindow.mel	missing	
+channelNameSDK	string	string $node, string $attr	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 channelSetsMenuVersion	string	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 channelsLayersPaneSizeChanged		string $parent	initChannelsLayers.mel	missing	
 channelsLayersPrefChange		int $separate	initChannelsLayers.mel	missing	
@@ -4306,7 +4306,7 @@ clearPreFileSetToolState			initAfter.mel	done	scripts/startup/initAfter.mel
 clearPreviousFlameSendList			doFlameFlow.mel	missing	
 clearPreviousMaxSendList			doMaxFlow.mel	missing	
 clearPreviousMoBuSendList			doMotionFlow.mel	missing	
-clearSDKwindow			setDrivenKeyWindow.mel	missing	
+clearSDKwindow			setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 clExists	int	string $layout	ilrUserInterface.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 clipApplyPoseMenuCommand		string $clip	clipMenuCommands.mel	missing	
 clipChannelOffsetsNew		string $attrName	AEanimClipTemplate.mel	missing	
@@ -5607,7 +5607,7 @@ deleteCacheFile		int $version, string $args[]	deleteCacheFile.mel	missing
 deleteCacheFileOnObj	int	string $obj, int $deleteFiles	deleteCacheFile.mel	missing	
 deleteChannelsCallback		string $parent, int $doIt	performDeleteChannels.mel	partial	scripts/others/performDeleteChannels.mel; the option box is not checked in a running window
 deleteChannelsSetup		string $parent, int $forceFactorySettings	performDeleteChannels.mel	partial	scripts/others/performDeleteChannels.mel; the option box is not checked in a running window
-deleteChannelsWidgetsEnable			performDeleteChannels.mel	missing	
+deleteChannelsWidgetsEnable			performDeleteChannels.mel	done	scripts/others/performDeleteChannels.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 deleteCharacter		string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 deleteClipEditorPanel		string $whichPanel	clipEditorPanel.mel	missing	
 deleteControlRig	int	string $pCharacter	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
@@ -5684,7 +5684,7 @@ deleteShelfTab	int	string $shelfName	deleteShelfTab.mel	missing
 deleteShotPlaylistPanel		string $panel	shotPlaylistPanel.mel	done	scripts/others/shotPlaylistPanel.mel; crates/aztek_host/tests/procs_shot_playlist.rs
 deleteStaticChannelsCallback		string $parent, int $doIt	performDeleteStaticChannels.mel	partial	scripts/others/performDeleteStaticChannels.mel; the option box is not checked in a running window
 deleteStaticChannelsSetup		string $parent, int $forceFactorySettings	performDeleteStaticChannels.mel	partial	scripts/others/performDeleteStaticChannels.mel; the option box is not checked in a running window
-deleteStaticChannelsWidgetsEnable			performDeleteStaticChannels.mel	missing	
+deleteStaticChannelsWidgetsEnable			performDeleteStaticChannels.mel	done	scripts/others/performDeleteStaticChannels.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 deleteSurfaceFlow		string $flow, int $deleteParticle	deleteSurfaceFlow.mel	missing	
 deleteSurfaceFlowParticlesCB		int $enable	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 deleteSurfaceFlows		int $deleteFlow, int $deleteParticle	deleteSurfaceFlows.mel	missing	
@@ -7196,12 +7196,12 @@ generateChannelShowMenu		string $parent	generateChannelShowMenu.mel	missing
 generateLightMaps		string $useThisShader, string $postFix, string $fileFormat, int $allMeshes, int $blendMode, int $shadows, int $antiAlias, int $rx, int $ry	generateLightMaps.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 generateMarkingMenuEditorFilenameFromAnnotation	string	string $annotation	menuEditorSetup.mel	missing	
 generateNameOfHotBoxOptionVar	string	string $region, int $button	menuEditorSetup.mel	missing	
-generateSetDrivenCommand			setDrivenKeyWindow.mel	missing	
+generateSetDrivenCommand			setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 generateUvTilePreview		string $fileNode	generateUvTilePreview.mel	missing	
 generateUvTilePreviewsPostSceneReadCB			generateUvTilePreview.mel	missing	
 genericEffectorLayout		string $func	genericEffectorLayout.mel	missing	
 genericHIKLayout		string $func	genericHIKLayout.mel	missing	
-genListAttrString	string	int $driver, string $object	setDrivenKeyWindow.mel	missing	
+genListAttrString	string	int $driver, string $object	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 geomCacheCallback		string $parent, int $doIt, string $action	performCreateGeometryCache.mel	done	scripts/others/performCreateGeometryCache.mel
 geomCacheNameChanged			performCreateGeometryCache.mel	done	scripts/others/performCreateGeometryCache.mel
 geomCacheSetup		string $parent, int $forceFactorySettings	performCreateGeometryCache.mel	done	scripts/others/performCreateGeometryCache.mel
@@ -7436,7 +7436,7 @@ getNextFaceToSplit	string	string $startEdge, string $previousFaceSplit	crackShat
 getNextFreeMultiIndex	int	string $attr, int $start	getNextFreeMultiIndex.mel	done	scripts/others/getNextFreeMultiIndex.mel
 getNextFreeMultiIndexForSource	int	string $attr, int $start	getNextFreeMultiIndexForSource.mel	done	scripts/others/getNextFreeMultiIndexForSource.mel
 getNMeshToPaint	string[]	string $useThisMesh, int $componentsOK	getNMeshToPaint.mel	missing	
-getNodeName	string	string $object	setDrivenKeyWindow.mel	missing	
+getNodeName	string	string $object	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 getNodeNameFromAbsolutePath	string	string $path	artisanUtilities.mel	missing	
 getNodesToAddToContainer	string	string $mouseOverNode	containerOperations.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 getNodesToRemoveFromContainer	string	string $mouseOverNode	containerOperations.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -7621,7 +7621,7 @@ gotoBindPose			gotoBindPose.mel	done	native command
 gotoBindPoseCallback		string $parent, int $doIt	performGotoBindPose.mel	done	scripts/others/performGotoBindPose.mel
 gotoBindPoseOptions			performGotoBindPose.mel	done	scripts/others/performGotoBindPose.mel
 gotoBindPoseSetup		string $parent, int $forceFactorySettings	performGotoBindPose.mel	done	scripts/others/performGotoBindPose.mel
-goToDrivenKeyCallback		string $advanceFlag	setDrivenKeyWindow.mel	missing	
+goToDrivenKeyCallback		string $advanceFlag	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 gotoHikStancePose			gotoHikStancePose.mel	missing	
 gotoLine		string $line	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 gotoLinePrompt			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -9181,7 +9181,7 @@ isShotInactive	int	string $shot	sequencerUtils.mel	done	scripts/others/sequencer
 isSmudgeCtx	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
 isStatusLineVisible	int		isStatusLineVisible.mel	missing	
 isStringInArray	int	string $str, string $array[]	removeDuplicateNetworksUtils.mel	missing	
-isStringInList	int	string $str, string $list[]	setDrivenKeyWindow.mel	missing	
+isStringInList	int	string $str, string $list[]	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 isSurfaceConformedBrushAvailable	int		artisanToolConfigurations.mel	missing	
 isSurfaceFlow	int	string $object	isSurfaceFlow.mel	missing	
 isTexturedSculptEnabled	int		AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt mode; the enable state is kept in optionVars
@@ -9444,7 +9444,7 @@ loadAnimMenuLibrary			loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLi
 loadAnimPanelLibrary			loadAnimPanelLibrary.mel	missing	
 loadCharacter	int	string $side	mapcharWindow.mel	missing	
 loadCommandReporterOptionVars		string $reporter	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-loadCurrentDriver			setDrivenKeyWindow.mel	missing	
+loadCurrentDriver			setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 loadCVs		string $scrollList	tangentCVWin.mel	missing	
 loadFileInNewTab			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 loadFullBodyIKFunctions			loadFullBodyIKFunctions.mel	missing	
@@ -9506,10 +9506,10 @@ lookThroughModelPanel		string $object, string $panelName	lookThroughModelPanel.m
 lookThroughModelPanelClipped		string $object, string $panelName, float $nearClip, float $farClip	lookThroughModelPanelClipped.mel	done	scripts/others/lookThroughModelPanelClipped.mel
 lookThroughModelPanelSetup	string	string $panelName	lookThroughModelPanelSetup.mel	missing	
 lookThroughNewStereoCamera		string $rigType, string $panel	buildStereoLookthruMenu.mel	missing	
-lookThroughSelected	string	int $action, string $panelName	lookThroughSelected.mel	missing	
-lookThroughSelectedCallback		string $panelName, string $parent, int $doIt	lookThroughSelected.mel	missing	
-lookThroughSelectedOptions		string $panelName	lookThroughSelected.mel	missing	
-lookThroughSelectedSetup		string $parent, int $forceFactorySettings	lookThroughSelected.mel	missing	
+lookThroughSelected	string	int $action, string $panelName	lookThroughSelected.mel	done	scripts/others/lookThroughSelected.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
+lookThroughSelectedCallback		string $panelName, string $parent, int $doIt	lookThroughSelected.mel	done	scripts/others/lookThroughSelected.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
+lookThroughSelectedOptions		string $panelName	lookThroughSelected.mel	done	scripts/others/lookThroughSelected.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
+lookThroughSelectedSetup		string $parent, int $forceFactorySettings	lookThroughSelected.mel	done	scripts/others/lookThroughSelected.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 lookupHypershadeName	string	string $collectionUI	collectionUI.mel	done	scripts/others/collectionUI.mel; crates/aztek_host/tests/procs_collection_ui.rs
 lookupTable		string $table[], string $columnLabels[]	lookupTable.mel	missing	
 lookupTableAddRow		string $lookupTable[], string $row[]	lookupTable.mel	missing	
@@ -11606,7 +11606,7 @@ polySmoothFaceControls		string $nodeName	AEpolySmoothFaceTemplate.mel	missing
 polySmoothProxyControls		string $nodeName	AEpolySmoothProxyTemplate.mel	missing	
 polySmoothProxySetupNode	int	int $mth, int $sdt, int $ovb, int $ofb, int $ofc, int $ost, int $ocr, int $dv, int $peh, int $bndry, float $cont, int $kb, int $ksb, int $khe, int $suv, int $kmb, int $kt, int $niter, int $ediv, float $volume, float $roundness, // cage attributes int $base, float $transparency, int $smoothLayerDisplay, int $loresInLayer, int $hiresInLayer, int $mirror, int $mirrorAxis, float $mergeTolerance, int $shareTransform, int $renderable, int $toggleProxies	performSmoothProxy.mel	missing	
 polySmoothProxyVisibility			performSmoothProxy.mel	missing	
-polySmoothSubdivisionTypeChanged			performPolySmooth.mel	missing	
+polySmoothSubdivisionTypeChanged			performPolySmooth.mel	done	scripts/others/performPolySmooth.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 polySmoothVisibility			performPolySmooth.mel	done	scripts/others/performPolySmooth.mel
 polySoftEdgeReset			polySoftEdgeWin.mel	missing	
 polySoftEdgeWin			polySoftEdgeWin.mel	missing	
@@ -12228,7 +12228,7 @@ refreshAssetEditor		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 
 refreshAssetWindows		string $triggerInfo, string $container	assetWindow.mel	partial	scripts/others/assetWindow.mel; crates/aztek_host/tests/procs_asset_window.rs; drops dead editors, the rebuild of a matching editor waits on rebuildRightWin
 refreshAssignNewMaterialTreeLister		string $item	buildShaderMenus.mel	missing	
 refreshCaptureOptionsFromFileType		string $type	fileOptions.mel	done	scripts/others/fileOptions.mel
-refreshChannelsSDK			setDrivenKeyWindow.mel	missing	
+refreshChannelsSDK			setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 refreshColorSetEditor		string $parent	colorSetEditor.mel	missing	
 refreshCreateNodeUI			initCreateNodeOptionVars.mel	missing	
 refreshCreateRenderNodeWindow		string $classification	createRenderNode.mel	missing	
@@ -12321,7 +12321,7 @@ removeDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing
 removeDuplicatedShadingNetworksForSelection			gpuCacheRemoveDuplicatedShadingNetworksForSelection.mel	missing	
 removeDuplicateNetworks		string $importedNodes[]	removeDuplicateNetworks.mel	missing	
 removeDuplicateShadingNetworks	int	int $selected	removeDuplicateShadingNetworks.mel	missing	
-removeDuplicateStringsInList		string $list[]	setDrivenKeyWindow.mel	missing	
+removeDuplicateStringsInList		string $list[]	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 removeDynamicConstraint		string $scope	removeDynamicConstraint.mel	missing	
 removeDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
 removeEmptyTracks		string $clipEditor	removeEmptyTracks.mel	missing	
@@ -12884,7 +12884,7 @@ sculptTabUI		string $tabLayout	performSculpt.mel	done	scripts/others/performScul
 sculptTextureGetVisualize	int	string $node	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the script plane state is kept in optionVars
 sculptTextureSetVisualize		string $node, int $enable	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt visualizer; the script plane state is kept in optionVars
 sculptToolChangedCallback		string $node	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
-sdkGetAttr	string[]	string $object	setDrivenKeyWindow.mel	missing	
+sdkGetAttr	string[]	string $object	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 seAddCombShpOptions			performAddCombinationShape.mel	missing	
 seAddCombTgtDeformerModeCallBack			performCombinationTargetAdd.mel	missing	
 seAddCombTgtTransformCallBack		string $textFieldName	performCombinationTargetAdd.mel	missing	
@@ -12930,7 +12930,7 @@ selectCurrentExecuterControl			scriptEditorPanel.mel	done	scripts/startup/script
 selectCurrentExecuterControlWithoutFocus			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 selectCurveCV		string $CVsToSelect	selectCurveCV.mel	done	scripts/others/selectCurveCV.mel
 selectCustomSetMembers		string $sets[]	customChannelSets.mel	done	scripts/others/customChannelSets.mel
-selectDriven			setDrivenKeyWindow.mel	missing	
+selectDriven			setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 selectedAttributesForCustomSets	string[]	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 selectedChannelBoxAttributes	string[]		selectedChannelBoxAttributes.mel	done	scripts/others/selectedChannelBoxAttributes.mel
 selectedChannelBoxObjects	string[]		selectedChannelBoxObjects.mel	done	scripts/others/selectedChannelBoxObjects.mel
@@ -12962,7 +12962,7 @@ selectLayer		string $selected	buildSetAnimLayerMenu.mel	missing
 selectLayerMembers		string $layer	selectLayerMembers.mel	done	scripts/others/selectLayerMembers.mel
 selectLightsIlluminating		string $object	selectLightsIlluminating.mel	done	scripts/others/selectLightsIlluminating.mel
 selectLightsShadowing		string $object	RenShadowingSelectLights.mel	missing	
-selectListItems		string $list	setDrivenKeyWindow.mel	missing	
+selectListItems		string $list	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 selectLocationForTextField		string $controlName, string $defaultLocation	gpuCacheOptions.mel	missing	
 selectMarkingMenuImpl			selectMarkingMenuImpl.mel	missing	
 SelectMenu		string $parent	SelectMenu.mel	missing	
@@ -13145,8 +13145,8 @@ setDopeSheetOutlinerPaneSize		string $dopeSheetPaneLayout	dopeSheetPanel.mel	mis
 setDragControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setDragGravityCmdString	string	string $which, int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
 setDragOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/others/dynSetOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_option_vars.rs
-setDrivenKeyNothingSelected	string		setDrivenKeyWindow.mel	missing	
-setDrivenKeyWindow		string $node, string $attr[]	setDrivenKeyWindow.mel	partial	scripts/others/setDrivenKeyWindow.mel: opens the native window; $node and $attr are not loaded into it
+setDrivenKeyNothingSelected	string		setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
+setDrivenKeyWindow		string $node, string $attr[]	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 setDynamicAttrbPaintValue		int $slot, int $index, float $val	dynamicAttrbPaint.mel	missing	
 setDynamicAttributeOptionMenuGrp		string $attributeName	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setDynamicConnection	int	string $itemName, int $clickedState	dynRelEditorPane.mel	missing	
@@ -15131,7 +15131,7 @@ updateCameraMenu		string $parentMenu, string $panel, string $editor, int $isCust
 updateCameraMenuRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateCameraToggleMenu		string $parent, string $panel	buildCameraToggleMenu.mel	missing	
 updateCapsLockHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-updateChannels		string $list, string $channelListLong, string $channelListUI	setDrivenKeyWindow.mel	missing	
+updateChannels		string $list, string $channelListLong, string $channelListUI	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 updateChannelsLayers			initChannelsLayers.mel	missing	
 updateCharWidgetsCB			performCreateCharacter.mel	done	scripts/others/performCreateCharacter.mel
 updateClipEditorAndScrollbar		float $clipEditorRangeStart, float $clipEditorRangeEnd, float $scrollMin, float $scrollMax, float $scrollVal, int $largeStep, string $scrollbar, string $sequenceEditor	sequenceEditorPanel.mel	partial	scripts/others/sequenceEditorPanel.mel; no scrollbar command; the range is kept in optionVars and a scroll field when one exists
@@ -15236,7 +15236,7 @@ updateIPRShadingOptionVar			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (C
 updateIPRShadowOptionVar			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateIsolateMenu		string $parentMenu, string $editor, string $panel	createModelPanelMenu.mel	missing	
 updateIsolateSelectAutoAddScriptJob			createModelPanelMenu.mel	partial	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs; removing the job without a live isolated view is exercised, creating it with one is not
-updateKeyButton			setDrivenKeyWindow.mel	missing	
+updateKeyButton			setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 updateLayerChangeMultiCameraNamingScriptJob			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateLayerChangePrecompExportScriptJobs		string $toolName, string $tabLayout	performPrecompExport.mel	partial	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs; docs/SCRIPT_GAPS.md: the host has no render-layer change event; the job watches the current renderer instead
 updateLayerColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	missing	
@@ -15437,7 +15437,7 @@ updateSelectTypeItemState		string $maskGroup, string $selTypeName	statusLine.mel
 updateSendToAppMenu		string $app	buildSendToSubMenus.mel	missing	
 updateSendToStatusDisplay		string $state, string $app	buildSendToSubMenus.mel	missing	
 updateSequenceEditorPanelBar		string $editor	updateSequenceEditorPanelBar.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-updateSetDrivenWnd		string $which, string $node, string $attr[]	setDrivenKeyWindow.mel	missing	
+updateSetDrivenWnd		string $which, string $node, string $attr[]	setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 updateSetWireframeColor		string $memberWireframeColor	AEobjectSetNoScroll.mel	missing	
 updateShadingMenu		string $menu, string $ed	createModelPanelMenu.mel	missing	
 updateShadowMaps			updateShadowMaps.mel	missing	

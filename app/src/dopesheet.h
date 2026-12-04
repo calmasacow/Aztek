@@ -70,15 +70,4 @@ private:
     QString tree_key_;
 };
 
-class SetDrivenKeyWindow : public QDialog {
-    Q_OBJECT
-public:
-    explicit SetDrivenKeyWindow(QWidget* parent = nullptr);
-private:
-    void load(QListWidget* objs, QListWidget* attrs);
-    void show_attrs(QListWidget* objs, QListWidget* attrs);
-    void key();
-    QListWidget *driver_objs_, *driver_attrs_, *driven_objs_, *driven_attrs_;
-};
-
 } // namespace az
