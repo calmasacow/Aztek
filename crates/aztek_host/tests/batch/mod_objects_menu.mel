@@ -1,0 +1,27 @@
+// ModObjectsMenu through the bundled script, with no display: the tools, make-live label and update pass.
+
+source ModObjectsMenu;
+
+window modObjectsBatchWin;
+columnLayout modObjectsBatchLayout;
+menu modObjectsBatchMenu;
+ModObjectsMenu("modObjectsBatchMenu");
+if (`menu -query -numberOfItems modObjectsBatchMenu` < 12)
+    error "The Modify > Objects menu is too short.";
+foreach ($item in {"liveItem", "iksolverOnOff", "TypeManipulatorMenuItem"}) {
+    if (!`menuItem -exists $item`)
+        error ("The menu item " + $item + " was not made.");
+}
+
+polyCube -n modObjectsBatchCube;
+select modObjectsBatchCube;
+updateModObjectsMenu("modObjectsBatchMenu");
+if (`menuItem -query -label liveItem` != "Make Live")
+    error "The live entry did not offer to make the selection live.";
+makeLive modObjectsBatchCube;
+select -clear;
+updateModObjectsMenu("modObjectsBatchMenu");
+if (`menuItem -query -label liveItem` != "Make Not Live")
+    error "The live entry did not notice the live object.";
+
+deleteUI -window modObjectsBatchWin;

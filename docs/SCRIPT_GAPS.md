@@ -468,3 +468,4 @@ the script uses it.
 - UVToolkitPanel: uvTkPanelSeparatorMoved: the host has no scriptable panel separator; the moved state is kept in an optionVar
 - UVToolkitPanel: UVToolkitBuildMenus: the host main menu is not scriptable; the menus are built only when a menu bar is current
 - doBlendShapeFlipTarget, doBlendShapeMirrorTarget: the host blendShape finds symmetry in object space only, so the topological symmetry edges are not stored; the host Shape Editor has no target tree, so picked blend shape nodes and target meshes stand for its selection
+- ModObjectsMenu: ModObjectsMenu, updateModObjectsMenu: the host has no runtime-command labels, annotations or images for the tool entries and no polygon type manipulator; the menu uses plain labels, keeps the type entry disabled unless the plugin reports loaded, and updates the live and IK entries from the scene

@@ -6160,3 +6160,10 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: ModObjectsMenu (2 procedures): the Modify > Objects menu. It carries the transformation and default
+  object manipulator submenus, make-live and no-longer-live, the IK solver toggle, the polygon type entry, freeze, reset,
+  center-pivot and pivot edits. The update pass sets the live label from the geometry and live-object state, the IK
+  checkbox from the solver and the type entry from the plug-in state. Tool labels are plain because the host has no
+  runtime-command annotations or icons for them, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_mod_objects_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/mod_objects_menu.mel`. Unchecked against the reference.
