@@ -356,6 +356,14 @@ public:
                                      const MString& baseFileName);
     static const char* className();
 
+    // The kit's own: string records and a raw byte skip for formats built on the default stream. The 2022 surface
+    // spells its string calls as channel names; these cover a format that stores free strings.
+    virtual MStatus writeString(const MString& value);
+    virtual MStatus readString(MString& value);
+    virtual MStatus writeStringArray(const MStringArray& array);
+    virtual MStatus readStringArray(MStringArray& array, unsigned size);
+    virtual MStatus skip(unsigned int bytes);
+
     // The kit's own: the header's version and times as last written or read, for a format's own diagnostics.
     MString version() const;
     MTime startTime() const;
@@ -373,7 +381,9 @@ private:
         kIntArrayTag,
         kDoubleVectorArrayTag,
         kFloatVectorArrayTag,
-        kChannelTag
+        kChannelTag,
+        kStringTag,
+        kStringArrayTag
     };
     bool putRecord(unsigned char tag, const std::vector<unsigned char>& payload);
     bool nextRecord(unsigned char& tag, std::vector<unsigned char>& payload);

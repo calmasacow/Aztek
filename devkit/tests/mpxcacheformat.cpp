@@ -167,6 +167,26 @@ int main() {
     for (unsigned i = 0; i < doubles.length(); ++i) CHECK(directDoubles[i] == doubles[i]);
     direct.close();
 
+    MPxCacheFormat strings;
+    MStringArray stringArray;
+    stringArray.append("alpha");
+    stringArray.append("beta");
+    CHECK(strings.open(path, MPxCacheFormat::kWrite) == MS::kSuccess);
+    CHECK(strings.writeString("hello") == MS::kSuccess);
+    CHECK(strings.writeStringArray(stringArray) == MS::kSuccess);
+    strings.close();
+
+    CHECK(strings.open(path, MPxCacheFormat::kRead) == MS::kSuccess);
+    MString text;
+    CHECK(strings.readString(text) == MS::kSuccess);
+    CHECK(text == "hello");
+    CHECK(strings.readArraySize() == stringArray.length());
+    MStringArray readStrings;
+    CHECK(strings.readStringArray(readStrings, stringArray.length()) == MS::kSuccess);
+    for (unsigned i = 0; i < stringArray.length(); ++i) CHECK(readStrings[i] == stringArray[i]);
+    CHECK(strings.skip(0) == MS::kSuccess);
+    strings.close();
+
     CHECK(format.open("/nonexistent/mpxcacheformat.cache", MPxCacheFormat::kRead) == MS::kFailure);
     CHECK(format.isValid() == MS::kFailure);
 

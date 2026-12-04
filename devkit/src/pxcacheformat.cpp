@@ -453,6 +453,62 @@ MStatus MPxCacheFormat::writeChannelName(const MString& name) {
     return MStatus(putRecord(kChannelTag, payload) ? MS::kSuccess : MS::kFailure);
 }
 
+MStatus MPxCacheFormat::writeString(const MString& value) {
+    std::vector<unsigned char> payload;
+    putString(payload, value.str());
+    return MStatus(putRecord(kStringTag, payload) ? MS::kSuccess : MS::kFailure);
+}
+
+MStatus MPxCacheFormat::readString(MString& value) {
+    std::vector<unsigned char> payload;
+    if (!getRecord(kStringTag, payload)) return MStatus(MS::kFailure);
+    size_t at = 0;
+    std::string text;
+    if (!takeString(payload, at, text)) return MStatus(MS::kFailure);
+    value = MString(text);
+    return MStatus(MS::kSuccess);
+}
+
+MStatus MPxCacheFormat::writeStringArray(const MStringArray& array) {
+    std::vector<unsigned char> payload;
+    putU32(payload, array.length());
+    for (unsigned i = 0; i < array.length(); ++i) putString(payload, array[i].str());
+    return MStatus(putRecord(kStringArrayTag, payload) ? MS::kSuccess : MS::kFailure);
+}
+
+MStatus MPxCacheFormat::readStringArray(MStringArray& array, unsigned size) {
+    std::vector<unsigned char> payload;
+    if (pendingTag_ == kStringArrayTag) {
+        payload.swap(pendingArray_);
+        pendingTag_ = 0;
+        pendingCount_ = 0;
+    } else {
+        pendingTag_ = 0;
+        pendingArray_.clear();
+        pendingCount_ = 0;
+        if (!getRecord(kStringArrayTag, payload)) return MStatus(MS::kFailure);
+    }
+    size_t at = 0;
+    uint32_t count = 0;
+    if (!takeU32(payload, at, count) || count != size) return MStatus(MS::kFailure);
+    array.setLength(size);
+    for (unsigned i = 0; i < size; ++i) {
+        std::string text;
+        if (!takeString(payload, at, text)) return MStatus(MS::kFailure);
+        array[i] = MString(text);
+    }
+    return MStatus(MS::kSuccess);
+}
+
+MStatus MPxCacheFormat::skip(unsigned int bytes) {
+    if (!open_ || (size_t)bytes > data_.size() - pos_) return MStatus(MS::kFailure);
+    pos_ += bytes;
+    pendingTag_ = 0;
+    pendingArray_.clear();
+    pendingCount_ = 0;
+    return MStatus(MS::kSuccess);
+}
+
 MStatus MPxCacheFormat::findChannelName(const MString& name) {
     if (!open_) return MStatus(MS::kFailure);
     size_t saved = pos_;
@@ -500,7 +556,7 @@ MTime MPxCacheFormat::endTime() const { return headerEnd_; }
 
 bool MPxCacheFormat::isArrayTag(int tag) {
     return tag == kDoubleArrayTag || tag == kFloatArrayTag || tag == kIntArrayTag || tag == kDoubleVectorArrayTag ||
-           tag == kFloatVectorArrayTag;
+           tag == kFloatVectorArrayTag || tag == kStringArrayTag;
 }
 
 bool MPxCacheFormat::putRecord(unsigned char tag, const std::vector<unsigned char>& payload) {
