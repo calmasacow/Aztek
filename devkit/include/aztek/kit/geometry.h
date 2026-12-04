@@ -19,6 +19,123 @@ struct CurveData {
 MObject curveObject(AzCurve* handle);
 }
 
+// The parameters a NURBS surface tessellates with: format and polygon type, the standard and fitted tolerances,
+// subdivision switches and isoparm choices. The type only holds values; the host mesh commands read them.
+class MTesselationParams {
+public:
+    enum TessFormat { kTriangleCountFormat, kStandardFitFormat, kGeneralFormat };
+    enum PolyType { kTriangles, kQuads };
+    enum IsoparmType { kSurface3DDistance, kSurface3DEquiSpaced, kSurfaceEquiSpaced, kSpanEquiSpaced };
+    enum SubdivisionType {
+        kUseFractionalTolerance,
+        kUseChordHeightRatio,
+        kUseMinEdgeLength,
+        kUseMaxEdgeLength,
+        kUseMaxNumberPolys,
+        kUseMaxSubdivisionLevel,
+        kUseMinScreenSize,
+        kUseMaxUVRectangleSize,
+        kUseTriangleEdgeSwapping,
+        kUseRelativeTolerance,
+        kUseEdgeSmooth,
+        kLastFlag
+    };
+
+    MTesselationParams(TessFormat format = kStandardFitFormat, PolyType type = kTriangles);
+    MTesselationParams(const MTesselationParams& other);
+    ~MTesselationParams();
+    MTesselationParams& operator=(const MTesselationParams& rhs);
+
+    void setFormatType(TessFormat type);
+    void setOutputType(PolyType type);
+    void setTriangleCount(int count);
+    void setStdChordHeightRatio(double value);
+    void setStdFractionalTolerance(double value);
+    void setStdMinEdgeLength(double value);
+    void setSubdivisionFlag(SubdivisionType type, bool use);
+    void setFitTolerance(double value);
+    void setChordHeightRatio(double value);
+    void setMinEdgeLength(double value);
+    void setMaxEdgeLength(double value);
+    void setMaxNumberPolys(int count);
+    void setMaxSubdivisionLevel(double value);
+    void setMinScreenSize(double width, double height);
+    void setWorldspaceToScreenTransform(MMatrix& matrix);
+    void setMaxUVRectangleSize(double width, double height);
+    void setRelativeFitTolerance(double value);
+    void setEdgeSmoothFactor(double value);
+    void set3DDelta(double value);
+    void setUIsoparmType(IsoparmType type);
+    void setVIsoparmType(IsoparmType type);
+    void setUNumber(int count);
+    void setVNumber(int count);
+    void setBoundingBoxDiagonal(double distance);
+    void setUDistanceFraction(double value);
+    void setVDistanceFraction(double value);
+
+    // The issue's spellings for the format and output choices.
+    void setTessellationType(TessFormat type) { setFormatType(type); }
+    void setPolygonType(PolyType type) { setOutputType(type); }
+
+    // The queries that read the values back, including through a copy.
+    TessFormat formatType() const;
+    PolyType outputType() const;
+    int triangleCount() const;
+    double stdChordHeightRatio() const;
+    double stdFractionalTolerance() const;
+    double stdMinEdgeLength() const;
+    bool subdivisionFlag(SubdivisionType type) const;
+    double fitTolerance() const;
+    double chordHeightRatio() const;
+    double minEdgeLength() const;
+    double maxEdgeLength() const;
+    int maxNumberPolys() const;
+    double maxSubdivisionLevel() const;
+    void getMinScreenSize(double& width, double& height) const;
+    void getWorldspaceToScreenTransform(MMatrix& matrix) const;
+    void getMaxUVRectangleSize(double& width, double& height) const;
+    double relativeFitTolerance() const;
+    double edgeSmoothFactor() const;
+    double delta3D() const;
+    IsoparmType uIsoparmType() const;
+    IsoparmType vIsoparmType() const;
+    int uNumber() const;
+    int vNumber() const;
+    double boundingBoxDiagonal() const;
+    double uDistanceFraction() const;
+    double vDistanceFraction() const;
+
+    static const char* className() { return "MTesselationParams"; }
+
+private:
+    TessFormat format_;
+    PolyType output_;
+    int triangleCount_;
+    double stdChordHeightRatio_;
+    double stdFractionalTolerance_;
+    double stdMinEdgeLength_;
+    bool subdivision_[kLastFlag];
+    double fitTolerance_;
+    double chordHeightRatio_;
+    double minEdgeLength_;
+    double maxEdgeLength_;
+    int maxNumberPolys_;
+    double maxSubdivisionLevel_;
+    double minScreen_[2];
+    MMatrix worldToScreen_;
+    double maxUVRectangle_[2];
+    double relativeFitTolerance_;
+    double edgeSmoothFactor_;
+    double delta3D_;
+    IsoparmType uIsoparm_;
+    IsoparmType vIsoparm_;
+    int uNumber_;
+    int vNumber_;
+    double boundingBoxDiagonal_;
+    double uDistanceFraction_;
+    double vDistanceFraction_;
+};
+
 class MFnNurbsCurveData : public MFnGeometryData {
 public:
     MFnNurbsCurveData();
@@ -145,6 +262,7 @@ public:
     OpenSubdivCreaseMethod openSubdivCreaseMethod(MStatus* status = 0) const;
     void setSubdivisionType(SubdivisionType subdivision, MStatus* status = 0);
     SubdivisionType subdivisionType(MStatus* status = 0) const;
+    void copy(const MMeshSmoothOptions& other);
     static const char* className() { return "MMeshSmoothOptions"; }
 
     // The kit's own: the values as last set.
