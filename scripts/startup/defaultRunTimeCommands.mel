@@ -1,0 +1,83 @@
+// defaultRunTimeCommands: procedures the factory runtime commands call. getRunTimeCommandAnnotation and
+// getRunTimeCommandLabel read a runtime command's annotation and label ("" for one that doesn't exist);
+// checkAndLoadPlugin loads a plug-in a command needs when it isn't loaded; insertKey keys the animated channels of the
+// selection at the current time without changing their curves' shapes; selectNextOrPrevKey moves the key selection
+// one key along each curve.
+
+global proc string getRunTimeCommandAnnotation(string $runTimeCommand)
+{
+    if (!`runTimeCommand -exists $runTimeCommand`)
+        return "";
+    return `runTimeCommand -query -annotation $runTimeCommand`;
+}
+
+global proc string getRunTimeCommandLabel(string $runTimeCommand)
+{
+    if (!`runTimeCommand -exists $runTimeCommand`)
+        return "";
+    string $label = `runTimeCommand -query -label $runTimeCommand`;
+    return ($label == "" ? $runTimeCommand : $label);
+}
+
+// 1 when the plug-in is loaded, loading it first if need be; 0 when it can't be.
+global proc int checkAndLoadPlugin(string $pluginName)
+{
+    if (`pluginInfo -query -loaded $pluginName`)
+        return 1;
+    if (catch(`loadPlugin -quiet $pluginName`))
+        return 0;
+    return `pluginInfo -query -loaded $pluginName`;
+}
+
+// A key at the current time on each animated channel of the selection, keeping the curve's shape.
+global proc insertKey()
+{
+    string $sel[] = `ls -selection`;
+    if (!size($sel)) {
+        warning "Select the animated objects to insert keys on.";
+        return;
+    }
+    float $now = `currentTime -query`;
+    string $curves[] = `keyframe -query -name $sel`;
+    if (!size($curves)) {
+        warning "The selection has no animation to insert keys in.";
+        return;
+    }
+    // Each curve's channel: the plug it drives.
+    for ($c in $curves) {
+        string $plugs[] = `listConnections -plugs true -source false -destination true ($c + ".output")`;
+        for ($p in $plugs)
+            setKeyframe -insert -time $now $p;
+    }
+}
+
+// "next" moves the key selection to the key after the last picked one on each curve, anything else to the key before
+// the first picked one. A curve with no key there keeps its selection.
+global proc selectNextOrPrevKey(string $type)
+{
+    string $curves[] = `keyframe -query -selected -name`;
+    if (!size($curves))
+        return;
+    int $next = ($type == "next");
+    string $moves[];
+    for ($c in $curves) {
+        int $picked[] = `keyframe -query -selected -indexValue $c`;
+        int $count = `keyframe -query -keyframeCount $c`;
+        if (!size($picked))
+            continue;
+        int $at = $picked[0];
+        for ($i in $picked)
+            $at = $next ? max($at, $i) : min($at, $i);
+        int $to = $next ? $at + 1 : $at - 1;
+        if ($to < 0 || $to >= $count)
+            $to = $at;
+        $moves[size($moves)] = $c + " " + $to;
+    }
+    selectKey -clear;
+    for ($m in $moves) {
+        string $parts[];
+        tokenize $m " " $parts;
+        int $index = $parts[1];
+        selectKey -add -index $index $parts[0];
+    }
+}

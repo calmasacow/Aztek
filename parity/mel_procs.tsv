@@ -4081,7 +4081,7 @@ ChaSkeletonsMenu		string $parent	ChaSkeletonsMenu.mel	done	scripts/startup/ChaSk
 ChaSkinningMenu		string $parent	ChaSkinningMenu.mel	missing	
 checkAddDynamicAttrButtonStatus		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 checkAirPositional		string $nodeName[]	AEfieldSpecialEffects.mel	missing	
-checkAndLoadPlugin	int	string $pluginName	defaultRunTimeCommands.mel	missing	
+checkAndLoadPlugin	int	string $pluginName	defaultRunTimeCommands.mel	done	scripts/startup/defaultRunTimeCommands.mel; crates/aztek_host/tests/procs_04_12_runtime_helpers.rs
 checkAndRedoLastImage		int $forceRegion	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 checkAnimated		string $nodeName	AEfractalTemplate.mel	missing	
 checkAnimateTransitions		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
@@ -7498,8 +7498,8 @@ getRenderViewRenderTarget	string		renderWindowPanel.mel	done	scripts/others/rend
 getResolutionPlaneFromNormalSurfaceManip	string	string $manip	createNormalSurfaceManip.mel	missing	
 getRigFkNodes	string[]	string $pCharacter, int $includeRefNode	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 getRigStyleColorRGB	float[]	string $c	hikRigDisplayUtils.mel	missing	
-getRunTimeCommandAnnotation	string	string $runTimeCommand	defaultRunTimeCommands.mel	missing	
-getRunTimeCommandLabel	string	string $runTimeCommand	defaultRunTimeCommands.mel	missing	
+getRunTimeCommandAnnotation	string	string $runTimeCommand	defaultRunTimeCommands.mel	done	scripts/startup/defaultRunTimeCommands.mel; crates/aztek_host/tests/procs_04_12_runtime_helpers.rs
+getRunTimeCommandLabel	string	string $runTimeCommand	defaultRunTimeCommands.mel	done	scripts/startup/defaultRunTimeCommands.mel; crates/aztek_host/tests/procs_04_12_runtime_helpers.rs
 getSceneBaseName	string		performExportToPrecompFile.mel	missing	
 getSceneName	string		getSceneName.mel	done	scripts/others/getSceneName.mel
 getScriptNameForHotBoxMenu	string	string $region, int $button	menuEditorSetup.mel	missing	
@@ -8982,7 +8982,7 @@ insertCurveToolScript	string	int $setToTool	insertCurveToolScript.mel	done	scrip
 insertCurveToolSetup		int $forceFactorySettings, string $goToTool	insertCurveToolScript.mel	done	scripts/others/insertCurveToolScript.mel
 insertCurveValues		string $toolName	insertCurveToolScript.mel	done	scripts/others/insertCurveToolScript.mel
 insertIntArray		int $array[], int $value	AErenderPassTemplate.mel	missing	
-insertKey			defaultRunTimeCommands.mel	missing	
+insertKey			defaultRunTimeCommands.mel	done	scripts/startup/defaultRunTimeCommands.mel; crates/aztek_host/tests/procs_04_12_runtime_helpers.rs
 insertKeyProperties			insertKeyProperties.mel	missing	
 insertKeyValues		string $context	insertKeyValues.mel	missing	
 insertKeywordMenuCallback		string $token	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -12968,7 +12968,7 @@ selectMarkingMenuImpl			selectMarkingMenuImpl.mel	missing
 SelectMenu		string $parent	SelectMenu.mel	missing	
 selectMeshOfSelectedTarget			createShapePanelMenu.mel	missing	
 selectNamespaceTreeViewItem		string $treeViewControl, string $itemNames[]	namespaceEditor.mel	missing	
-selectNextOrPrevKey		string $type	defaultRunTimeCommands.mel	missing	
+selectNextOrPrevKey		string $type	defaultRunTimeCommands.mel	done	scripts/startup/defaultRunTimeCommands.mel; crates/aztek_host/tests/procs_04_12_runtime_helpers.rs
 selectNodesInCharacter		string $character	selectNodesInCharacter.mel	done	scripts/others/selectNodesInCharacter.mel
 selectObjectsIlluminatedBy		string $node	selectObjectsIlluminatedBy.mel	done	scripts/others/selectObjectsIlluminatedBy.mel
 selectObjectsShadowedBy		string $node	RenShadowingSelectObjects.mel	missing	

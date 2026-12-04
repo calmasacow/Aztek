@@ -6093,3 +6093,9 @@ scenes: the same picture but for line edges.
   newest incrementalSaveMaxBackups when incrementalSaveLimitBackups is on, then saves. Both are done. Tests:
   `crates/aztek_host/tests/procs_04_12_incremental_save.rs`. Not checked against the reference: the copies' padding
   and whether it copies before or after saving.
+- 04/12/2026: five of defaultRunTimeCommands' procedures, sourced at start as the reference's are:
+  getRunTimeCommandAnnotation, getRunTimeCommandLabel, checkAndLoadPlugin, insertKey (a key at the current time on
+  each animated channel of the selection, keeping the curve) and selectNextOrPrevKey. Tests:
+  `crates/aztek_host/tests/procs_04_12_runtime_helpers.rs`. Not checked against the reference: whether insertKey
+  works on the Graph Editor's picked curves rather than the selection, and what getRunTimeCommandLabel gives for a
+  command with no label. The Attribute Editor notes, Hypershade and category procedures of that file are still missing.

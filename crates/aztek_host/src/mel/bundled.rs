@@ -823,6 +823,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/colorManagementRenderViewUtilities.mel", include_str!("../../../../scripts/startup/colorManagementRenderViewUtilities.mel")),
     ("startup/colorManagementUtilities.mel", include_str!("../../../../scripts/startup/colorManagementUtilities.mel")),
     ("startup/createPrefWndUI.mel", include_str!("../../../../scripts/startup/createPrefWndUI.mel")),
+    ("startup/defaultRunTimeCommands.mel", include_str!("../../../../scripts/startup/defaultRunTimeCommands.mel")),
     ("startup/doEnableNodeItems.mel", include_str!("../../../../scripts/startup/doEnableNodeItems.mel")),
     ("startup/doHelpMenu.mel", include_str!("../../../../scripts/startup/doHelpMenu.mel")),
     ("startup/drInit.mel", include_str!("../../../../scripts/startup/drInit.mel")),
