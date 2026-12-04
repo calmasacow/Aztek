@@ -6447,3 +6447,8 @@ scenes: the same picture but for line edges.
   option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_dyn_rename_attr_win.rs` and the batch script
   `crates/aztek_host/tests/batch/dyn_rename_attr_win.mel`. Unchecked against the reference.
+- 04/12/2026: performPoseAdd (10 procedures): the Add Pose option variables and UI, option callbacks, pose-shape dialog,
+  shape/deformer association and pose assembly. The host pose interpolator may be absent, so the selection and chosen pose
+  are kept in option variables and interpolator commands are guarded. Tests are
+  `crates/aztek_host/tests/procs_perform_pose_add.rs` and the batch script
+  `crates/aztek_host/tests/batch/perform_pose_add.mel`. Unchecked against the reference.

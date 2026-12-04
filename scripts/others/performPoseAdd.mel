@@ -1,0 +1,275 @@
+// performPoseAdd: the Add Pose option box and the pose-shape creation dialog. The host pose interpolator may be absent,
+// so the chosen pose and shape settings are kept in optionVars and the editor selection is read from the pose editor.
+
+proc int poseAddControlExists(string $kind, string $name)
+{
+    if (!`exists $kind`) return 0;
+    return `eval ($kind + " -exists " + $name)`;
+}
+
+proc setOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Pose Editor.Add Pose"
+        -intValue createPoseShapeOptVar 1
+        -intValue poseTypeOptVar 1;
+}
+
+proc int poseAddHasTemplate()
+{
+    if (`optionVar -exists poseEditorPISelected`) {
+        string $value = `optionVar -query poseEditorPISelected`;
+        return $value != "";
+    }
+    if (`exists getPoseEditorTreeviewSelection`) {
+        string $selected[];
+        catchQuiet($selected = `getPoseEditorTreeviewSelection 1`);
+        return size($selected) > 0;
+    }
+    return 0;
+}
+
+proc string poseAddTemplate()
+{
+    if (`optionVar -exists poseEditorPISelected`) {
+        string $value = `optionVar -query poseEditorPISelected`;
+        if ($value != "") return $value;
+    }
+    if (`exists getPoseEditorTreeviewSelection`) {
+        string $selected[];
+        catchQuiet($selected = `getPoseEditorTreeviewSelection 1`);
+        if (size($selected) > 0) return $selected[0];
+    }
+    return "";
+}
+
+proc string poseAddPoseName(string $template)
+{
+    if (`exists poseInterpolatorPoseDefaultName`) {
+        string $name = "";
+        catchQuiet($name = `poseInterpolatorPoseDefaultName $template`);
+        if ($name != "") return $name;
+    }
+    string $base = "pose";
+    if (`optionVar -exists poseAddPoseNameNext`) $base = `optionVar -query poseAddPoseNameNext`;
+    return $base;
+}
+
+global proc poseAddSetup(string $parent, int $forceFactorySettings)
+{
+    setOptionVars($forceFactorySettings);
+    setParent $parent;
+    int $shape = `optionVar -query createPoseShapeOptVar`;
+    int $type = `optionVar -query poseTypeOptVar`;
+    if (poseAddControlExists("checkBoxGrp", "createPoseShapeCheckBoxWidget"))
+        catchQuiet(`checkBoxGrp -edit -value1 $shape createPoseShapeCheckBoxWidget`);
+    if (poseAddControlExists("optionMenuGrp", "poseTypeListWidget"))
+        catchQuiet(`optionMenuGrp -edit -select $type poseTypeListWidget`);
+}
+
+global proc poseAddCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    if (poseAddControlExists("checkBoxGrp", "createPoseShapeCheckBoxWidget")) {
+        int $shape = 1;
+        catchQuiet($shape = `checkBoxGrp -query -value1 createPoseShapeCheckBoxWidget`);
+        optionVar -intValue createPoseShapeOptVar $shape;
+    }
+    if (poseAddControlExists("optionMenuGrp", "poseTypeListWidget")) {
+        int $type = 1;
+        catchQuiet($type = `optionMenuGrp -query -select poseTypeListWidget`);
+        optionVar -intValue poseTypeOptVar $type;
+    }
+    if ($doIt) performPoseAdd(0);
+}
+
+global proc createPoseShapeCheckBoxCallback(int $onOff)
+{
+    if (poseAddControlExists("columnLayout", "createPoseShapeLayout"))
+        catchQuiet(`columnLayout -edit -enable $onOff createPoseShapeLayout`);
+    if ($onOff) blendShapeListWidgetCallback();
+}
+
+global proc blendShapeListWidgetCallback()
+{
+    if (!poseAddControlExists("optionMenuGrp", "blendShapeListWidget")) return;
+    int $index = 1;
+    catchQuiet($index = `optionMenuGrp -query -select blendShapeListWidget`);
+    if (poseAddControlExists("columnLayout", "blendShapeNewNodeLayout"))
+        catchQuiet(`columnLayout -edit -enable ($index == 1) blendShapeNewNodeLayout`);
+}
+
+global proc string[] meshesAssociatedWithJoints(string $drivers[])
+{
+    string $meshes[];
+    for ($driver in $drivers) {
+        string $nodeType = "";
+        catchQuiet($nodeType = `nodeType $driver`);
+        if ($nodeType == "joint") {
+            string $clusters[];
+            if (`exists listConnections`) catchQuiet($clusters = `listConnections -type "skinCluster" $driver`);
+            for ($cluster in $clusters) {
+                string $geometry[];
+                if (`exists deformer`) catchQuiet($geometry = `deformer -query -geometry $cluster`);
+                for ($mesh in $geometry) {
+                    int $intermediate = 0;
+                    if (`exists getAttr`) catchQuiet($intermediate = `getAttr ($mesh + ".intermediateObject")`);
+                    if (!$intermediate) $meshes[size($meshes)] = $mesh;
+                }
+            }
+        } else if ($nodeType == "transform") {
+            $meshes[size($meshes)] = $driver;
+        }
+    }
+    if (`exists stringArrayRemoveDuplicates`) return `stringArrayRemoveDuplicates $meshes`;
+    return $meshes;
+}
+
+proc createPoseShapeDialogOptVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Pose Editor.Add Pose"
+        -intValue createPoseShapeOptVar2 1
+        -stringValue blendShapeListOptVar "New"
+        -stringValue blendShapeNameOptVar "blendShape#"
+        -intValue baseMeshOptVar 1
+        -intValue deformationOrderOptVar 1;
+}
+
+global proc createPoseShapeDialogSetup(string $parent, int $forceFactorySettings)
+{
+    createPoseShapeDialogOptVars($forceFactorySettings);
+    setParent $parent;
+    int $shape = `optionVar -query createPoseShapeOptVar2`;
+    if (poseAddControlExists("checkBoxGrp", "createPoseShapeCheckBoxWidget2"))
+        catchQuiet(`checkBoxGrp -edit -value1 $shape createPoseShapeCheckBoxWidget2`);
+    createPoseShapeCheckBoxCallback($shape);
+    if (poseAddControlExists("optionMenuGrp", "blendShapeListWidget")) {
+        string $choice = `optionVar -query blendShapeListOptVar`;
+        if ($choice == "New") catchQuiet(`optionMenuGrp -edit -select 1 blendShapeListWidget`);
+        else catchQuiet(`optionMenuGrp -edit -value $choice blendShapeListWidget`);
+    }
+    blendShapeListWidgetCallback();
+    if (poseAddControlExists("textFieldGrp", "bsNewNodeNameWidget"))
+        catchQuiet(`textFieldGrp -edit -text (`optionVar -query blendShapeNameOptVar`) bsNewNodeNameWidget`);
+    if (poseAddControlExists("radioButtonGrp", "blendShapeBaseMeshWidget"))
+        catchQuiet(`radioButtonGrp -edit -select (`optionVar -query baseMeshOptVar`) blendShapeBaseMeshWidget`);
+    if (poseAddControlExists("optionMenuGrp", "blendShapePositioningWidget"))
+        catchQuiet(`optionMenuGrp -edit -select (`optionVar -query deformationOrderOptVar`) blendShapePositioningWidget`);
+}
+
+proc poseAddBlendShapeName(string $template)
+{
+    if (!`optionVar -query createPoseShapeOptVar2`) return "";
+    string $choice = "New";
+    if (poseAddControlExists("optionMenuGrp", "blendShapeListWidget")) {
+        int $index = 1;
+        catchQuiet($index = `optionMenuGrp -query -select blendShapeListWidget`);
+        if ($index > 1) catchQuiet($choice = `optionMenuGrp -query -value blendShapeListWidget`);
+    }
+    if ($choice != "" && $choice != "New") return $choice;
+    string $name = `optionVar -query blendShapeNameOptVar`;
+    string $made = "";
+    if (`exists blendShape`) {
+        string $base[] = meshesAssociatedWithJoints(`poseInterpolatorDrivers($template)`);
+        if (size($base) == 0) catchQuiet($base = `ls -selection`);
+        if (size($base) > 0) catchQuiet($made = `blendShape -name $name $base[0]`);
+    }
+    if ($made == "") $made = $name;
+    return $made;
+}
+
+global proc createPoseShapeDialogCallback(string $parent, int $doIt, string $tpl, string $poseName, int $poseType)
+{
+    createPoseShapeDialogOptVars(0);
+    setParent $parent;
+    if (poseAddControlExists("checkBoxGrp", "createPoseShapeCheckBoxWidget2"))
+        catchQuiet(`optionVar -intValue createPoseShapeOptVar2 (`checkBoxGrp -query -value1 createPoseShapeCheckBoxWidget2`)`);
+    if (poseAddControlExists("optionMenuGrp", "blendShapeListWidget"))
+        catchQuiet(`optionVar -stringValue blendShapeListOptVar (`optionMenuGrp -query -value blendShapeListWidget`)`);
+    if (poseAddControlExists("textFieldGrp", "bsNewNodeNameWidget"))
+        catchQuiet(`optionVar -stringValue blendShapeNameOptVar (`textFieldGrp -query -text bsNewNodeNameWidget`)`);
+    if (poseAddControlExists("radioButtonGrp", "blendShapeBaseMeshWidget"))
+        catchQuiet(`optionVar -intValue baseMeshOptVar (`radioButtonGrp -query -select blendShapeBaseMeshWidget`)`);
+    if (poseAddControlExists("optionMenuGrp", "blendShapePositioningWidget"))
+        catchQuiet(`optionVar -intValue deformationOrderOptVar (`optionMenuGrp -query -select blendShapePositioningWidget`)`);
+    if (!$doIt) return;
+    string $blendShapes[];
+    string $shape = poseAddBlendShapeName($tpl);
+    if ($shape != "") $blendShapes[0] = $shape;
+    optionVar -stringValue poseAddLastBlendShape $shape;
+    optionVar -stringValue poseAddLastPose $poseName;
+    optionVar -intValue poseAddLastType $poseType;
+    if (`exists poseInterpolatorAddShapePose`) {
+        string $type = ($poseType == 1) ? "swing" : (($poseType == 2) ? "swingandtwist" : (($poseType == 3) ? "twist" : "swing"));
+        catchQuiet(`poseInterpolatorAddShapePose $tpl $poseName $type $blendShapes 1`);
+    }
+}
+
+global proc createPoseShapeDialog(string $tpl, string $poseName, int $poseType)
+{
+    createPoseShapeDialogOptVars(0);
+    string $parent = `setParent -query`;
+    columnLayout -adjustableColumn true poseAddShapeDialogLayout;
+    checkBoxGrp -label "Create Pose Shape" -numberOfCheckBoxes 1 -value1 (`optionVar -query createPoseShapeOptVar2`)
+        -changeCommand1 "createPoseShapeCheckBoxCallback #1" createPoseShapeCheckBoxWidget2;
+    columnLayout poseAddShapeSettingsLayout;
+    optionMenuGrp -label "Blend Shape" -changeCommand "blendShapeListWidgetCallback" blendShapeListWidget;
+    menuItem -label "New";
+    string $shapes[] = {};
+    catchQuiet($shapes = `ls -type "blendShape"`);
+    for ($shape in $shapes) menuItem -label $shape;
+    columnLayout blendShapeNewNodeLayout;
+    textFieldGrp -label "Name" -text (`optionVar -query blendShapeNameOptVar`) bsNewNodeNameWidget;
+    radioButtonGrp -label "Base Mesh" -numberOfRadioButtons 2 -label1 "Bound Mesh" -label2 "Selected Mesh" -select 1 blendShapeBaseMeshWidget;
+    optionMenuGrp -label "Deformation Order" blendShapePositioningWidget;
+    menuItem -label "Automatic"; menuItem -label "Front of Chain"; menuItem -label "Before"; menuItem -label "After"; menuItem -label "Split"; menuItem -label "Parallel";
+    setParent ..; setParent ..;
+    button -label "Create Pose Shape" -command ("createPoseShapeDialogCallback \"" + $parent + "\" 1 \"" + $tpl + "\" \"" + $poseName + "\" " + $poseType);
+    setParent $parent;
+    createPoseShapeDialogSetup($parent, 0);
+}
+
+global proc string assemblePoseAddCmd()
+{
+    setOptionVars(0);
+    if (!poseAddHasTemplate()) error "Select a pose interpolator first";
+    string $template = poseAddTemplate();
+    string $poseName = poseAddPoseName($template);
+    int $poseType = `optionVar -query poseTypeOptVar`;
+    int $createShape = `optionVar -query createPoseShapeOptVar`;
+    if (`exists poseInterpolatorPoseIndex` && `poseInterpolatorPoseIndex $template $poseName` != -1)
+        error "That pose already exists";
+
+    string $blendShapes[];
+    if (`exists poseInterpolatorConnectedShapeDeformers`) {
+        catchQuiet($blendShapes = `poseInterpolatorConnectedShapeDeformers $template`);
+    }
+    if (!$createShape) $blendShapes = {};
+    if (size($blendShapes) == 0 && $createShape) createPoseShapeDialog($template, $poseName, $poseType);
+    else {
+        optionVar -stringValue poseAddLastPose $poseName;
+        optionVar -intValue poseAddLastType $poseType;
+        if (`exists poseInterpolatorAddShapePose`) {
+            string $type = ($poseType == 1) ? "swing" : (($poseType == 2) ? "swingandtwist" : (($poseType == 3) ? "twist" : "swing"));
+            catchQuiet(`poseInterpolatorAddShapePose $template $poseName $type $blendShapes 1`);
+        }
+    }
+    return "";
+}
+
+global proc string performPoseAdd(int $action)
+{
+    string $cmd = "";
+    if ($action == 0) {
+        $cmd = assemblePoseAddCmd();
+        if ($cmd != "") eval($cmd);
+    } else if ($action == 1) {
+        string $parent = `setParent -query`;
+        columnLayout -adjustableColumn true poseAddOptionsLayout;
+        optionMenuGrp -label "Pose Type" poseTypeListWidget;
+        menuItem -label "Swing"; menuItem -label "Swing and Twist"; menuItem -label "Twist";
+        checkBoxGrp -label "Create Pose Shape" -numberOfCheckBoxes 1 -value1 1 createPoseShapeCheckBoxWidget;
+        setParent $parent;
+        poseAddSetup($parent, 0);
+    }
+    return $cmd;
+}
