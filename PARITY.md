@@ -6264,3 +6264,9 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: fireEffect (12 procedures): the legacy fire effect builder. It creates the particle and its fire
+  attributes, the point emitter, gravity and turbulence, the cloud shader (or a lambert fallback), the shader and crater
+  ramps and the radius ramp, sets the requested values, and reselects the original list. The host has no legacy
+  particle-cloud fire shader or emitter expressions, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_fire_effect.rs` and the batch script `crates/aztek_host/tests/batch/fire_effect.mel`.
+  Unchecked against the reference.
