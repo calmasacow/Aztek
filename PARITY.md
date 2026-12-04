@@ -6160,6 +6160,14 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: addMenuItemSafe (2 procedures): adding and removing a plug-in menu item without duplicates. The named
+  global records the removal command when the menu is already built, or a callback when the item must wait for the
+  menu's post command. Tests are `crates/aztek_host/tests/procs_add_menu_item_safe.rs` and the batch script
+  `crates/aztek_host/tests/batch/add_menu_item_safe.mel`. Unchecked against the reference.
+- 04/12/2026: addCustomPrefsTab (2 procedures): registering and removing a custom Preferences tab. The tab callback set,
+  title and name are kept in script globals because the host Preferences window is native and exposes no custom-tab
+  registration command. Tests are `crates/aztek_host/tests/procs_add_custom_prefs_tab.rs` and the batch script
+  `crates/aztek_host/tests/batch/add_custom_prefs_tab.mel`. Unchecked against the reference.
 - 04/12/2026: TGcolorChange (2 procedures): the texture-to-geometry colour change callback and its attribute form. The
   node, readable image file and basename are recorded, and the host's segmentation helpers are used when present. Tests
   are `crates/aztek_host/tests/procs_tg_color_change.rs` and the batch script

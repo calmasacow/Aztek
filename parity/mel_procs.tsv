@@ -40,7 +40,7 @@ addControlAttribute		string $node, string $attr, float $value, float $min, float
 addCurvesToHairSystem			addCurvesToHairSystem.mel	missing	
 addCustomOutlinerFilter		string $nodeTypeName, string $filterName, string $menuItemLabel, string $insertBelow	filterUIUpdateDefaultFilters.mel	missing	
 addCustomOutlinerFilterWithScript		string $filterName, string $menuItemLabel, string $category, string $byScript, string $secondScript, string $insertBelow	filterUIUpdateDefaultFilters.mel	missing	
-addCustomPrefsTab		string $tabCreateFn, string $frameCreateFn, string $updateFn, string $holdStateFn, string $setOptVarToDefaultFn, string $title, string $name	addCustomPrefsTab.mel	missing	
+addCustomPrefsTab		string $tabCreateFn, string $frameCreateFn, string $updateFn, string $holdStateFn, string $setOptVarToDefaultFn, string $title, string $name	addCustomPrefsTab.mel	done	scripts/startup/addCustomPrefsTab.mel; crates/aztek_host/tests/procs_add_custom_prefs_tab.rs
 addDAA			dynAddAttrWin.mel	missing	
 addDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing	
 addDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
@@ -63,7 +63,7 @@ addMakeLiveEntries		string $menu, string $list[], int $slotId, int $addCmd	statu
 addMapUIFrame		int $type	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 addMarkingAttribute	string	string $object, string $attrName, int $multi	includeEffectsGlobals.mel	missing	
 addMasterLayerTabsToGlobalsWindow			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
-addMenuItemSafe		string $mainMenu, string $cmd, string $globVarName	addMenuItemSafe.mel	missing	
+addMenuItemSafe		string $mainMenu, string $cmd, string $globVarName	addMenuItemSafe.mel	done	scripts/others/addMenuItemSafe.mel; crates/aztek_host/tests/procs_add_menu_item_safe.rs
 addMenusToMenuSet			menuSetEditor.mel	missing	
 addMissingEffectorsCallback		string $parent, int $doIt	performAddMissingEffectors.mel	missing	
 addMissingEffectorsSetup		string $parent, int $forceFactorySettings	performAddMissingEffectors.mel	missing	
@@ -5616,7 +5616,7 @@ deleteCurrentViewportFilter		string $menu, string $editor, string $panel, string
 deleteCurrentWorkspaceLayout			workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
 deleteCustomAnimLayer		string $currentShot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 deleteCustomOutlinerFilter		string $filterName	filterUIUpdateDefaultFilters.mel	missing	
-deleteCustomPrefsTab		string $createCmd	addCustomPrefsTab.mel	missing	
+deleteCustomPrefsTab		string $createCmd	addCustomPrefsTab.mel	done	scripts/startup/addCustomPrefsTab.mel; crates/aztek_host/tests/procs_add_custom_prefs_tab.rs
 deleteCustomSet			customChannelSets.mel	done	scripts/others/customChannelSets.mel
 deleteCustomSets		string $customSets[]	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 deleteDDA			dynDeleteAttrWin.mel	missing	
@@ -12343,7 +12343,7 @@ removeInfluenceOptions			performRemoveInfluence.mel	done	scripts/others/performR
 removeInfluenceSetup		string $parent, int $forceFactorySettings	performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
 removeMaterialSoloing			removeMaterialSoloing.mel	missing	
 removeMenuItems		string $removeItemsAfter, string $removeItemsUpTo	removeMenuItems.mel	missing	
-removeMenuItemSafe		string $mainMenu, string $globVarName	addMenuItemSafe.mel	missing	
+removeMenuItemSafe		string $mainMenu, string $globVarName	addMenuItemSafe.mel	done	scripts/others/addMenuItemSafe.mel; crates/aztek_host/tests/procs_add_menu_item_safe.rs
 removeMenusFromMenuSet			menuSetEditor.mel	missing	
 removeMotionMakerEditorPanel		string $whichPanel	motionMakerEditorPanel.mel	missing	
 removeMultiListerPanel		string $whichPanel	multiListerPanel.mel	missing	

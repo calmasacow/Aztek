@@ -1,0 +1,56 @@
+// addMenuItemSafe: add a plug-in menu item only once. The command passed in builds the item and returns the command
+// that removes it. The named global variable records either that removal command or the callback pending on a menu
+// whose post command builds its items later.
+
+proc string menuItemSafeValue(string $name)
+{
+    string $value = "";
+    catchQuiet(eval("global string $" + $name + "; $" + $name + " = $" + $name));
+    catchQuiet($value = eval("global string $" + $name + "; $" + $name));
+    return $value;
+}
+
+proc menuItemSafeSet(string $name, string $value)
+{
+    catchQuiet(eval("global string $" + $name + "; $" + $name + " = \"" + `encodeString $value` + "\""));
+}
+
+global proc addMenuItemSafe(string $mainMenu, string $cmd, string $globVarName)
+{
+    if ($mainMenu == "" || $globVarName == "" || !`menu -exists $mainMenu`)
+        return;
+    if (menuItemSafeValue($globVarName) != "")
+        return;
+
+    if (`menu -query -numberOfItems $mainMenu` > 0) {
+        string $remove = "";
+        catchQuiet($remove = eval($cmd));
+        menuItemSafeSet($globVarName, $remove);
+    } else {
+        string $post = "";
+        catchQuiet($post = `menu -query -postMenuCommand $mainMenu`);
+        string $call = ";global string $" + $globVarName + "; if ($" + $globVarName + " == \"\" || $" + $globVarName + " == \"CB:\") { $" + $globVarName + " = `" + $cmd + "`; }";
+        catchQuiet(`menu -edit -postMenuCommand ($post + $call) $mainMenu`);
+        menuItemSafeSet($globVarName, "CB:");
+    }
+}
+
+global proc removeMenuItemSafe(string $mainMenu, string $globVarName)
+{
+    if ($mainMenu == "" || $globVarName == "")
+        return;
+    string $value = menuItemSafeValue($globVarName);
+    if ($value == "")
+        return;
+    if ($value != "CB:") {
+        catchQuiet(eval($value));
+    } else if (`menu -exists $mainMenu`) {
+        string $post = "";
+        catchQuiet($post = `menu -query -postMenuCommand $mainMenu`);
+        string $needle = ";global string $" + $globVarName + ";";
+        int $at = `index $post $needle`;
+        if ($at >= 0)
+            catchQuiet(`menu -edit -postMenuCommand (substring($post, 1, $at - 1)) $mainMenu`);
+    }
+    menuItemSafeSet($globVarName, "");
+}
