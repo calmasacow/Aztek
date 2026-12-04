@@ -813,6 +813,14 @@ bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     return (bits_ & o.bits_) != 0;
 }
 
+MPxBakeEngine::MPxBakeEngine() : needTransparency_(false), minUV_(2, 0.0f), maxUV_(2, 1.0f) {}
+MPxBakeEngine::~MPxBakeEngine() {}
+void MPxBakeEngine::setNeedTransparency(bool t) { needTransparency_ = t; }
+void MPxBakeEngine::getUVRange(MFloatArray minUV, MFloatArray maxUV) {
+    minUV = minUV_;
+    maxUV = maxUV_;
+}
+
 MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::~MPxMaterialInformation() {}

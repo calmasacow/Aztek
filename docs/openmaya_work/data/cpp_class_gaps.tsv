@@ -198,7 +198,7 @@ MProfilingScope	present	3	3	0			3	0
 MPxAnimCurveInterpolator	present	4	6	0			4	0
 MPxAssembly	present	52	54	0			52	0
 MPxAttributePatternFactory	missing class	6	0	6	(whole class)		6	6
-MPxBakeEngine	missing class	5	0	5	(whole class)		5	5
+MPxBakeEngine	present	5	5	0		5	0
 MPxCacheConfigRuleFilter	present	3	3	0			3	0
 MPxCacheFormat	present	37	37	0			37	0
 MPxCameraSet	present	4	4	0			4	0

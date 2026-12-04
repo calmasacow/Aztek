@@ -523,6 +523,22 @@ private:
     const MString fName_;
 };
 
+// A plug-in baking engine for a shader's viewport appearance. The base keeps the transparency request and the UV
+// range; the derived engine bakes into the image it is given.
+class MPxBakeEngine {
+public:
+    MPxBakeEngine();
+    virtual ~MPxBakeEngine();
+    void setNeedTransparency(bool t);
+    void getUVRange(MFloatArray minUV, MFloatArray maxUV);
+    virtual MStatus bake(const MDagPath& objectPath, const MDagPath& cameraPath, const MPlug& samplePlug, MImage& bakeResult) = 0;
+
+private:
+    bool needTransparency_;
+    MFloatArray minUV_;
+    MFloatArray maxUV_;
+};
+
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
 class MPxSurfaceShapeUI {
 public:
