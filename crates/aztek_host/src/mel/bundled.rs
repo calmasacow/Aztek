@@ -710,6 +710,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/polyNextSelectionBatch.mel", include_str!("../../../../scripts/others/polyNextSelectionBatch.mel")),
     ("others/polyOctahedron.mel", include_str!("../../../../scripts/others/polyOctahedron.mel")),
     ("others/polyPerformAction.mel", include_str!("../../../../scripts/others/polyPerformAction.mel")),
+    ("others/polyReduceUtils.mel", include_str!("../../../../scripts/others/polyReduceUtils.mel")),
     ("others/polySelConstraintPanel.mel", include_str!("../../../../scripts/others/polySelConstraintPanel.mel")),
     ("others/polySelectBorderShell.mel", include_str!("../../../../scripts/others/polySelectBorderShell.mel")),
     ("others/polySelectEdges.mel", include_str!("../../../../scripts/others/polySelectEdges.mel")),

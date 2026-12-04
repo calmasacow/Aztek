@@ -6447,3 +6447,8 @@ scenes: the same picture but for line edges.
   option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_dyn_rename_attr_win.rs` and the batch script
   `crates/aztek_host/tests/batch/dyn_rename_attr_win.mel`. Unchecked against the reference.
+- 04/12/2026: polyReduceUtils (10 procedures): the shared reduce option variables, check-box slider helpers, symmetry and
+  quad-weight enablement, setup, callback, options panel and assembled command string. The option box controls may not
+  exist, so control edits are guarded and the values live in option variables. Tests are
+  `crates/aztek_host/tests/procs_poly_reduce_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/poly_reduce_utils.mel`. Unchecked against the reference.
