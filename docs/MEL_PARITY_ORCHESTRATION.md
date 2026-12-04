@@ -227,8 +227,8 @@ local item is corrected to match it.
   same time.
 - Serialises the shared files listed in section 7. When two items both need the same shared file, the coordinator
   orders them and the second agent waits.
-- Runs the final verification, regenerates the ledger and updates `PARITY.md`, `parity/summary.tsv` and the bundled
-  list.
+- Runs the final verification, regenerates the ledger and updates `PARITY.md` and the bundled list. Cargo generates the
+  parity summary from the ledger.
 - Rejects a change that adds a stub, marks a window item done without the UI check, or edits outside its declared
   files.
 
@@ -267,7 +267,7 @@ local item is corrected to match it.
   flags against `parity/commands.tsv`.
 - Checks that the script loads: `whatIs` finds the procedure, `source` finds the file, `exists` answers, and startup
   procedures are known at start as the reference software's are.
-- Checks that the ledger row is `done` or `partial` with evidence, that `summary.tsv` matches, and that the bundled
+- Checks that the ledger row is `done` or `partial` with evidence, that the parity ledger test passes, and that the bundled
   list has the file.
 - Checks that no reference code, comments or prose were copied. A suspiciously close script is returned.
 - Checks that no unrelated files changed.
@@ -291,7 +291,6 @@ Unsafe in parallel. Two agents must not edit any of these at the same time:
 - `crates/aztek_scene/src/session.rs`, the session command registry and its module `register` list.
 - The `register` function of a command module in `crates/aztek_scene/src/` when both items add a command to it.
 - `parity/mel_procs.tsv` and `parity/commands.tsv`, the ledgers.
-- `parity/summary.tsv`, which is built from them.
 - `PARITY.md`.
 - `crates/aztek_host/src/mel/mod.rs` and `crates/aztek_host/src/mel/builtins.rs`, the MEL procedure signature list and
   the built-in functions.
@@ -342,7 +341,7 @@ A script work item is done only when all of these hold:
 - The test would have failed before the change.
 - No reference code, comments or prose were copied. A one-line comment in our own words says what the script does.
 - The file is listed in `crates/aztek_host/src/mel/bundled.rs` when the item adds a bundled file.
-- `cargo run -p aztek_host --example parity -- --write` has been run, and `parity/summary.tsv` matches.
+- `cargo run -p aztek_host --example parity -- --write` has been run to refresh tracked ledger rows.
 - `cargo test -p aztek_host parity_ledger` passes.
 - If the script opens a window or needs a GPU, the app check has run under Xvfb and the screenshot is attached to the
   item.
@@ -356,7 +355,7 @@ A command work item is done only when all of these hold:
 - A MEL test calls the command, its flags and its query mode, and checks the result.
 - The test would have failed before the change.
 - No reference code, comments or prose were copied. A one-line comment in our own words says what the command does.
-- `cargo run -p aztek_host --example parity -- --write` has been run, and `parity/summary.tsv` matches.
+- `cargo run -p aztek_host --example parity -- --write` has been run to refresh tracked ledger rows.
 - `cargo test -p aztek_host parity_ledger` passes.
 - If the command drives a window, a viewport or the GPU, the app check has run under Xvfb and the screenshot is
   attached.
@@ -388,7 +387,7 @@ Merge order:
 3. Phase 2: the editor windows, the Attribute Editor and the menus.
 4. Phase 3: modelling, rigging and animation.
 5. Phase 4: dynamics, rendering, fur, legacy and the shared option boxes.
-6. The ledger refresh, `summary.tsv` and the `PARITY.md` entry.
+6. The ledger refresh and the `PARITY.md` entry.
 
 The coordinator may merge independent branches out of order only when the plan shows no dependency edge between them
 and the verification agent has run the full test suite. A startup script that assumes an `others` helper waits for the
