@@ -1,0 +1,168 @@
+// fireEffect: the legacy fire effect builder. It makes a particle, its fire attributes, a point emitter, gravity and
+// turbulence, and a shader with ramps; the attributes are added only when the host particle shape has them.
+
+proc _fireAttr(string $node, string $attr, string $type, string $default)
+{
+    if (`objExists $node` && !`attributeExists $attr $node`) {
+        if ($type == "double")
+            catchQuiet(`addAttr -ln $attr -at double -dv $default $node`);
+        else if ($type == "bool")
+            catchQuiet(`addAttr -ln $attr -at bool $node`);
+    }
+}
+
+global proc createFireAttributes(string $fire, string $fireShape)
+{
+    if (!`objExists $fireShape`)
+        return;
+    _fireAttr($fireShape, "fireScale", "double", "1");
+    _fireAttr($fireShape, "fireSpeed", "double", "85");
+    _fireAttr($fireShape, "fireDirectionX", "double", "0");
+    _fireAttr($fireShape, "fireDirectionY", "double", "1");
+    _fireAttr($fireShape, "fireDirectionZ", "double", "0");
+    _fireAttr($fireShape, "fireSpread", "double", ".15");
+    _fireAttr($fireShape, "fireTurbulence", "double", "240");
+    _fireAttr($fireShape, "fireDensity", "double", "25");
+    _fireAttr($fireShape, "flameStartRadius", "double", "1");
+    _fireAttr($fireShape, "flameEndRadius", "double", ".4");
+    _fireAttr($fireShape, "fireIntensity", "double", ".5");
+    _fireAttr($fireShape, "fireLifespan", "double", "1");
+    if (`attributeExists "particleRenderType" $fireShape`)
+        catchQuiet(`setAttr ($fireShape + ".particleRenderType") 8`);
+    if (`attributeExists "lifespanMode" $fireShape`)
+        catchQuiet(`setAttr ($fireShape + ".lifespanMode") 3`);
+}
+
+global proc string[] createFireParticle(string $fireParticleName)
+{
+    string $made[];
+    if ($fireParticleName != "")
+        catchQuiet($made = `particle -n $fireParticleName`);
+    else
+        catchQuiet($made = `particle`);
+    if (size($made) == 0)
+        return $made;
+    createFireAttributes($made[0], $made[size($made) - 1]);
+    return $made;
+}
+
+global proc string createFireEmitter(string $fireShape, string $emitterType)
+{
+    string $made[];
+    catchQuiet($made = `emitter -type $emitterType -dx 0 -dy 1 -dz 0 -rate 10 -speed 1`);
+    if (size($made) == 0)
+        catchQuiet($made = `emitter -dx 0 -dy 1 -dz 0 -rate 10 -speed 1`);
+    if (size($made) == 0)
+        return "";
+    string $emitter = $made[size($made) - 1];
+    if (`objExists $fireShape`)
+        catchQuiet(`connectDynamic -em $emitter $fireShape`);
+    return $emitter;
+}
+
+global proc string createGravityField(string $fireShape)
+{
+    string $made[];
+    catchQuiet($made = `gravity -n ($fireShape + "Gravity")`);
+    return size($made) ? $made[0] : "";
+}
+
+global proc string createTurbulenceField(string $fireShape)
+{
+    string $made[];
+    catchQuiet($made = `turbulence -n ($fireShape + "Turbulence")`);
+    return size($made) ? $made[0] : "";
+}
+
+global proc string createFireParticleCloudShader(string $fireShape)
+{
+    string $name = $fireShape + "FireShader";
+    string $shader = "";
+    catchQuiet($shader = `shadingNode -asShader particleCloud -n $name`);
+    if ($shader == "")
+        catchQuiet($shader = `shadingNode -asShader lambert -n $name`);
+    if ($shader != "")
+        optionVar -stringValue fireEffectShader $shader;
+    return $shader;
+}
+
+global proc string[] createFireShaderRamps(string $particleCloudShader)
+{
+    if ($particleCloudShader == "")
+        return {};
+    string $ramps[];
+    for ($part in {"Color", "Incandescence"}) {
+        string $name = $particleCloudShader + $part + "Ramp";
+        string $made = "";
+        catchQuiet($made = `shadingNode -asTexture ramp -n $name`);
+        if ($made != "")
+            $ramps[size($ramps)] = $made;
+    }
+    return $ramps;
+}
+
+global proc string[] createFireCraterBlobMap(string $particleCloudShader, string $fireShape)
+{
+    if ($particleCloudShader == "")
+        return {};
+    string $made = "";
+    catchQuiet($made = `shadingNode -asTexture ramp -n ($fireShape + "CraterBlobMap")`);
+    if ($made == "")
+        return {};
+    optionVar -stringValue fireEffectCraterMap $made;
+    return {$made};
+}
+
+global proc string createFireRadiusRamp(string $fireShape)
+{
+    string $made = "";
+    catchQuiet($made = `shadingNode -asTexture ramp -n ($fireShape + "RadiusRamp")`);
+    if ($made != "")
+        optionVar -stringValue fireEffectRadiusRamp $made;
+    return $made;
+}
+
+global proc reSelectOriginalList(string $selectedList[])
+{
+    if (size($selectedList) == 0)
+        return;
+    catchQuiet(`select -replace $selectedList`);
+}
+
+global proc fireEffectSetFireAttributes(string $fireParticleName, float $fireScale, float $fireDensity, float $fireStartRadius, float $fireEndRadius, float $fireIntensity, float $fireSpeed, float $fireDirectionX, float $fireDirectionY, float $fireDirectionZ, float $fireSpread, float $turbulence)
+{
+    if (!`objExists $fireParticleName`)
+        return;
+    string $shape = "";
+    catchQuiet($shape = `listRelatives -shapes $fireParticleName`);
+    if ($shape != "")
+        $fireParticleName = $shape;
+    string $attrs[] = {"fireScale", "fireDensity", "flameStartRadius", "flameEndRadius", "fireIntensity", "fireSpeed", "fireDirectionX", "fireDirectionY", "fireDirectionZ", "fireSpread", "fireTurbulence"};
+    float $values[] = {$fireScale, $fireDensity, $fireStartRadius, $fireEndRadius, $fireIntensity, $fireSpeed, $fireDirectionX, $fireDirectionY, $fireDirectionZ, $fireSpread, $turbulence};
+    for ($i = 0; $i < size($attrs); ++$i)
+        if (`attributeExists $attrs[$i] $fireParticleName`)
+            catchQuiet(`setAttr ($fireParticleName + "." + $attrs[$i]) $values[$i]`);
+}
+
+global proc string fireEffect(string $fireParticleName, string $fireObj, string $emitterType)
+{
+    string $selectedList[] = `ls -selection`;
+    string $particle[] = `createFireParticle($fireParticleName)`;
+    if (size($particle) == 0)
+        return "";
+    string $name = $particle[0];
+    string $shape = $particle[size($particle) - 1];
+    string $emitter = `createFireEmitter($shape, $emitterType)`;
+    string $gravity = `createGravityField($shape)`;
+    string $turbulence = `createTurbulenceField($shape)`;
+    string $shader = `createFireParticleCloudShader($shape)`;
+    string $ramps[] = `createFireShaderRamps($shader)`;
+    createFireRadiusRamp($shape);
+    optionVar -stringValue fireEffectParticle $name;
+    optionVar -stringValue fireEffectShape $shape;
+    optionVar -stringValue fireEffectEmitter $emitter;
+    optionVar -stringValue fireEffectGravity $gravity;
+    optionVar -stringValue fireEffectTurbulence $turbulence;
+    reSelectOriginalList($selectedList);
+    return $name;
+}
