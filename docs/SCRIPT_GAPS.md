@@ -463,3 +463,4 @@ the script uses it.
 - dynSetOptionVars: setParticleRenderCacheOptionVars: the host has no particle render cache command; the cache directory and switches are kept in optionVars
 - collectionUI: collectionUISetAdvancedFilter: the host has no collection attribute-filter engine; the advanced filter text and previous node set are stored and only the simple name filter is applied
 - collectionUI: collectionUIViewOption: the host list control has no icon view; the view choice is stored and the list stays a text list
+- graphUI: graphUICreateContainer, graphUICollapseContainer, graphUIExpandContainer, graphUIRemoveContainer, graphUIRearrangeGraph: the host Node Editor has no graph containers or arrange command; container membership and collapse state are kept in optionVars, and frameAll is accepted but the editor lays itself out
