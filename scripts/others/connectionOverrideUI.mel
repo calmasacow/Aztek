@@ -1,0 +1,40 @@
+// connectionOverrideUI: the material, shader and template override controls. The chosen override node is kept in an
+// optionVar for its plug; assigning a new override calls the host node-creation and connection commands where present.
+
+proc string connOverrideKey(string $plug) { return ("connectionOverride_" + $plug); }
+proc string connOverrideValue(string $plug) { string $v=""; if (`optionVar -exists (connOverrideKey($plug))`) $v=`optionVar -query (connOverrideKey($plug))`; return $v; }
+
+global proc connectionOverrideNewNode(string $overridePlug)
+{
+    string $node = "";
+    if (`exists hyperShade`) $node = `createNode lambert`;
+    if ($node == "") $node = "overrideNode" + (size(`ls -type transform`) + 1);
+    optionVar -stringValue (connOverrideKey($overridePlug)) $node;
+}
+
+global proc connectionOverrideReplaceNode(string $overridePlug, string $dashSource, string $node)
+{
+    optionVar -stringValue (connOverrideKey($overridePlug)) $node;
+    if ($dashSource != "" && `attributeExists $overridePlug $dashSource`)
+        catchQuiet(`setAttr ($dashSource + "." + $overridePlug) -type "string" $node`);
+}
+
+global proc materialOverrideNewNode(string $overridePlug) { connectionOverrideNewNode($overridePlug); }
+global proc materialOverrideReplaceNode(string $overridePlug, string $dashSource, string $node) { connectionOverrideReplaceNode($overridePlug,$dashSource,$node); }
+global proc shaderOverrideNewNode(string $overridePlug) { connectionOverrideNewNode($overridePlug); }
+global proc shaderOverrideReplaceNode(string $overridePlug, string $dashSource, string $node) { connectionOverrideReplaceNode($overridePlug,$dashSource,$node); }
+global proc materialTemplateOverrideNewNode(string $overridePlug) { connectionOverrideNewNode($overridePlug); }
+global proc materialTemplateOverrideReplaceNode(string $overridePlug, string $dashSource, string $node) { connectionOverrideReplaceNode($overridePlug,$dashSource,$node); }
+
+global proc materialOverrideAssignNew(string $node, string $overridePlug)
+{
+    string $override = connOverrideValue($overridePlug);
+    if ($override == "") {
+        connectionOverrideNewNode($overridePlug);
+        $override = connOverrideValue($overridePlug);
+    }
+    if (`exists hyperShade` && $node != "") catchQuiet(`hyperShade -assign $override`);
+}
+
+global proc shaderOverrideAssignNew(string $node, string $overridePlug) { materialOverrideAssignNew($node,$overridePlug); }
+global proc materialTemplateOverrideAssignNew(string $node, string $overridePlug) { materialOverrideAssignNew($node,$overridePlug); }

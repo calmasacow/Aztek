@@ -1,0 +1,15 @@
+source contextXGenNoiseToolMM;
+xgmToggleNoiseInvertFrozenEffect;
+xgmToggleNoiseFalloffColor;
+xgmToggleNoisePreselectionHighlight;
+xgmToggleNoiseShowFrozen;
+xgmToggleNoiseLockLength;
+xgmToggleNoiseEnableCollide;
+xgmToggleNoiseEnableRootToTipFalloff;
+xgmToggleNoiseFilterBackfaces;
+xgmSwitchNoiseFallOffType "surface";
+xgmSwitchNoiseBrushMode 1;
+window xnBatchWin;
+menu -label "MM" xnBatchMenu;
+contextXGenNoiseToolMM;
+deleteUI -window xnBatchWin;

@@ -60,7 +60,7 @@ fn cache_paths_and_instancer_attributes() {
     std::fs::create_dir_all(root.join("empty")).unwrap();
     std::fs::create_dir_all(root.join("cache")).unwrap();
     std::fs::write(root.join("cache/old.iff"), "old").unwrap();
-    let root_text = root.to_string_lossy().to_string();
+    let root_text = root.to_string_lossy().replace('\\', "/");
     let empty = format!("{root_text}/empty");
     let cache = format!("{root_text}/cache");
     let missing = format!("{root_text}/new/deep");

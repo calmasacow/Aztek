@@ -39,6 +39,7 @@ typedef short short3[3];
 typedef std::uintptr_t MUintPtrSz;
 typedef MUintPtrSz MCallbackId;
 typedef std::uint64_t MUint64;
+typedef long long MInt64;
 
 namespace az {
 struct ObjectData;
@@ -492,6 +493,75 @@ private:
 std::ostream& operator<<(std::ostream& os, const MIntArray& a);
 std::ostream& operator<<(std::ostream& os, const MDoubleArray& a);
 
+class MVector;
+class MVectorArray;
+
+// The value a MEL command returned, kept in the type the command produced.
+class MCommandResult {
+public:
+    enum Type {
+        kInvalid = 0,
+        kInt,
+        kInt64,
+        kIntArray,
+        kInt64Array,
+        kDouble,
+        kDoubleArray,
+        kString,
+        kStringArray,
+        kVector,
+        kVectorArray,
+        kMatrix,
+        kMatrixArray
+    };
+
+    MCommandResult(MStatus* ReturnStatus = 0);
+    virtual ~MCommandResult();
+    Type resultType(MStatus* ReturnStatus = 0) const;
+    MStatus getResult(int& result) const;
+    MStatus getResult(MInt64& result) const;
+    MStatus getResult(MIntArray& result) const;
+    MStatus getResult(MInt64Array& result) const;
+    MStatus getResult(double& result) const;
+    MStatus getResult(MDoubleArray& result) const;
+    MString stringResult(MStatus* ReturnResult = 0) const;
+    MStatus getResult(MString& result) const;
+    MStatus getResult(MStringArray& result) const;
+    MStatus getResult(MVector& result) const;
+    MStatus getResult(MVectorArray& result) const;
+    MStatus getResult(MDoubleArray& result, int& numRows, int& numColumns) const;
+    static const char* className();
+
+    // The kit's own: fills the result the way a command would have.
+    void setResult(int value);
+    void setResult(MInt64 value);
+    void setResult(const MIntArray& value);
+    void setResult(const MInt64Array& value);
+    void setResult(double value);
+    void setResult(const MDoubleArray& value);
+    void setResult(const MString& value);
+    void setResult(const MStringArray& value);
+    void setResult(const MVector& value);
+    void setResult(const MVectorArray& value);
+    void setMatrixResult(const MDoubleArray& value, int numRows, int numColumns);
+
+private:
+    Type type_;
+    int intValue_;
+    MInt64 int64Value_;
+    MIntArray intArray_;
+    MInt64Array int64Array_;
+    double doubleValue_;
+    MDoubleArray doubleArray_;
+    MString stringValue_;
+    MStringArray stringArray_;
+    double vectorValue_[3];
+    std::vector<double> vectorArrayValues_;
+    MDoubleArray matrixValues_;
+    int matrixRows_;
+    int matrixColumns_;
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 
 class MTypeId {
@@ -582,6 +652,7 @@ public:
         kPluginShape = 712,
         kPluginIkSolver = 762,
         kPluginData = 602,
+        kWeightFunctionData = 1148,
         kDisplayLayer = 734,
         kTime = 520,
         kUnknown = 532,
@@ -591,6 +662,7 @@ public:
         kTypedAttribute = 574,
         kEnumAttribute = 572,
         kCompoundAttribute = 575,
+        kLightDataAttribute = 577,
         kMatrixAttribute = 578,
         kMessageAttribute = 580,
         kGenericAttribute = 576,
