@@ -8374,16 +8374,16 @@ hwShader_listUVSets	string[]	string $meshNames[]	AEhwShaderTemplate.mel	n/a	out 
 hwTxOptions	string	int $option, string $editor	hwTxOptions.mel	missing	
 hwTxOptionsCallback		string $parent, int $doIt, string $editor	hwTxOptions.mel	missing	
 hwTxOptionsSetup		string $parent, int $forceFactorySettings	hwTxOptions.mel	missing	
-hyperBookmarkAddCallback		string $editor, string $renameWhen	hyperViewer.mel	missing	
-hyperBookmarkBuildMenu		string $editor, string $parent, int $disableDAGbookmarks	hyperViewer.mel	missing	
-hyperBookmarkCreateUI		string $editor	hyperViewer.mel	missing	
-hyperBookmarkDeleteAllCallback		string $editor	hyperViewer.mel	missing	
-hyperBookmarkDeleteCallback		string $editor	hyperViewer.mel	missing	
-hyperBookmarkMakeMenuBar		string $editor	hyperViewer.mel	missing	
-hyperBookmarkRenameCallback		string $editor	hyperViewer.mel	missing	
-hyperBookmarkRenameMenuCallback		string $editor, string $nodeName	hyperViewer.mel	missing	
-hyperBookmarkSelectCallback		string $editor	hyperViewer.mel	missing	
-hyperBookmarkUpdate		string $editor	hyperViewer.mel	missing	
+hyperBookmarkAddCallback		string $editor, string $renameWhen	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
+hyperBookmarkBuildMenu		string $editor, string $parent, int $disableDAGbookmarks	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
+hyperBookmarkCreateUI		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
+hyperBookmarkDeleteAllCallback		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
+hyperBookmarkDeleteCallback		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
+hyperBookmarkMakeMenuBar		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
+hyperBookmarkRenameCallback		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
+hyperBookmarkRenameMenuCallback		string $editor, string $nodeName	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
+hyperBookmarkSelectCallback		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
+hyperBookmarkUpdate		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
 hypergraphAnimClipMenu		string $editor, string $menu, string $node	hypergraphAnimClipMenu.mel	missing	
 hypergraphAssignTextureToSelection		string $texture	hypergraphAssignTextureToSelection.mel	missing	
 hypergraphCharacterMenu		string $editor, string $menu, string $node	hypergraphCharacterMenu.mel	missing	
@@ -8509,7 +8509,7 @@ hypershadeUpdateFragmentSourceView			hyperShadePanel.mel	partial	scripts/others/
 hypershadeUpdateLookdevSelection		string $results[]	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 hypershadeUpdateShaderSourceView		string $selNode	hyperShadePanel.mel	partial	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs; docs/SCRIPT_GAPS.md: no shader compiler/source store; text summary
 hyperUserInit		string $editor	hyperUserInit.mel	missing	
-hyperViewer		string $editor	hyperViewer.mel	missing	
+hyperViewer		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
 iges_export_options	int	string $parent, string $action, string $initialSettings, string $resultCallback	iges_export_options.mel	missing	
 iges_import_options	int	string $parent, string $action, string $initialSettings, string $resultCallback	iges_import_options.mel	missing	
 ignoreHardwareShader		int $val	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
