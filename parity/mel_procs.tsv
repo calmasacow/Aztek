@@ -5045,14 +5045,14 @@ createExtruderGroupIds		string $extruder, int $nbGroupId	createExtruderGroupIds.
 createFieldOptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createFilterList	string[]	int $active	createFilterList.mel	missing	
 createFindInRenderLayerMenu		string $parentMenu	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
-createFireAttributes		string $fire, string $fireShape	fireEffect.mel	missing	
-createFireCraterBlobMap	string[]	string $particleCloudShader, string $fireShape	fireEffect.mel	missing	
-createFireEmitter	string	string $fireShape, string $emitterType	fireEffect.mel	missing	
+createFireAttributes		string $fire, string $fireShape	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
+createFireCraterBlobMap	string[]	string $particleCloudShader, string $fireShape	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
+createFireEmitter	string	string $fireShape, string $emitterType	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
 createFireLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
-createFireParticle	string[]	string $fireParticleName	fireEffect.mel	missing	
-createFireParticleCloudShader	string	string $fireShape	fireEffect.mel	missing	
-createFireRadiusRamp	string	string $fireShape	fireEffect.mel	missing	
-createFireShaderRamps	string[]	string $particleCloudShader	fireEffect.mel	missing	
+createFireParticle	string[]	string $fireParticleName	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
+createFireParticleCloudShader	string	string $fireShape	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
+createFireRadiusRamp	string	string $fireShape	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
+createFireShaderRamps	string[]	string $particleCloudShader	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
 createFireworksLayout		string $parent	dynCreateClipEffectsLayout.mel	done	scripts/others/dynCreateClipEffectsLayout.mel; crates/aztek_host/tests/procs_dyn_clip_effects_layout.rs
 createFirstSplit	string[]	string $vertex, int $originalEdgeCount	crackShatter.mel	missing	
 createFlexorWin			createFlexorWin.mel	missing	
@@ -5082,7 +5082,7 @@ createGeneralUserDefinedColorsUI		string $parent	colorPrefWnd.mel	done	scripts/o
 createGlobalOptVars			createGlobalOptVars.mel	missing	
 createGoalLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
-createGravityField	string	string $fireShape	fireEffect.mel	missing	
+createGravityField	string	string $fireShape	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
 createGravityLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createHair		int $uCount, int $vCount, int $numCvs, int $restCurves, int $passiveFill, int $edgeBounded, int $equalize, float $length, float $randomization, int $outputMode, int $simulationType, int $hairCreateType	createHair.mel	missing	
 createHairConstraint		int $mode	createHairConstraint.mel	missing	
@@ -5389,7 +5389,7 @@ createTimeEditorMenuItems		string $parent	dagMenuProc.mel	missing
 createTimeEditorSelectClipMenuItems		int $includeParent	dagMenuProc.mel	missing	
 createTimeOptionString	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 createTraversalMenuItems		string $parent, string $item	createTraversalMenuItems.mel	missing	
-createTurbulenceField	string	string $fireShape	fireEffect.mel	missing	
+createTurbulenceField	string	string $fireShape	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
 createTurbulenceLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createTypeCallback			ModCreateMenu.mel	missing	
 createTypedLayerBar		string $parent	typedLayerBar.mel	missing	
@@ -6939,8 +6939,8 @@ finishGeometryPaint		int $slot	geometryPaint.mel	missing
 finishHairPaint		int $slot	hairCurvePaint.mel	missing	
 finishSphereArrayPaint		int $slot	sphereArrayPaint.mel	missing	
 finishSpherePaint		int $slot	spherePaint.mel	missing	
-fireEffect	string	string $fireParticleName, string $fireObj, string $emitterType	fireEffect.mel	missing	
-fireEffectSetFireAttributes		string $fireParticleName, float $fireScale, float $fireDensity, float $fireStartRadius, float $fireEndRadius, float $fireIntensity, float $fireSpeed, float $fireDirectionX, float $fireDirectionY, float $fireDirectionZ, float $fireSpread, float $turbulence	fireEffect.mel	missing	
+fireEffect	string	string $fireParticleName, string $fireObj, string $emitterType	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
+fireEffectSetFireAttributes		string $fireParticleName, float $fireScale, float $fireDensity, float $fireStartRadius, float $fireEndRadius, float $fireIntensity, float $fireSpeed, float $fireDirectionX, float $fireDirectionY, float $fireDirectionZ, float $fireSpread, float $turbulence	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
 fireworks	string	string $fireworksName, int $numRocketTrailsColors, int $numSparksColors, string $trailColorCreationProc, string $sparksColorCreationProc, int $numRockets, float $launchPositionX, float $launchPositionY, float $launchPositionZ, float $burstAreaCenterX, float $burstAreaCenterY, float $burstAreaCenterZ, float $burstAreaExtentX, float $burstAreaExtentY, float $burstAreaExtentZ, float $firstLaunchFrame, float $launchRate, float $minFlightTimeInFrames, float $maxFlightTimeInFrames	fireworks.mel	missing	
 firstParentOf	string	string $dagObject	firstParentOf.mel	done	scripts/others/firstParentOf.mel
 fitAllPanels		string $fitType	fitAllPanels.mel	done	scripts/others/fitAllPanels.mel
@@ -12579,7 +12579,7 @@ resampleFluidCmdString	string		performFluids.mel	n/a	out of scope (CLAUDE.md): f
 resampleSetup		string $parent, string $selectionConnection, int $forceFactorySettings	performResample.mel	done	scripts/others/performResample.mel
 resampleWidgetsEnable		string $selectionConnection	performResample.mel	done	scripts/others/performResample.mel
 resChangedScriptJobRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-reSelectOriginalList		string $selectedList[]	fireEffect.mel	missing	
+reSelectOriginalList		string $selectedList[]	fireEffect.mel	done	scripts/others/fireEffect.mel; crates/aztek_host/tests/procs_fire_effect.rs
 resetAE			resetAE.mel	missing	
 resetAEGlobalVariables			showEditor.mel	done	scripts/others/showEditor.mel
 resetBrush			resetBrush.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines

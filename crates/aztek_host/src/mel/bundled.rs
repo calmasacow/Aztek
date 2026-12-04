@@ -261,6 +261,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/findSkinClusterFromSelectedComponent.mel", include_str!("../../../../scripts/others/findSkinClusterFromSelectedComponent.mel")),
     ("others/findStartUpCamera.mel", include_str!("../../../../scripts/others/findStartUpCamera.mel")),
     ("others/findTypeInHistory.mel", include_str!("../../../../scripts/others/findTypeInHistory.mel")),
+    ("others/fireEffect.mel", include_str!("../../../../scripts/others/fireEffect.mel")),
     ("others/firstParentOf.mel", include_str!("../../../../scripts/others/firstParentOf.mel")),
     ("others/fitAllPanels.mel", include_str!("../../../../scripts/others/fitAllPanels.mel")),
     ("others/fitBsplinePreset.mel", include_str!("../../../../scripts/others/fitBsplinePreset.mel")),
