@@ -1,0 +1,112 @@
+// attrEnumScrollList: a small editor for an enum attribute's labels. The list shows the labels, the field edits the
+// selected one, and the attribute is rewritten from the list when the field changes. Add-attribute mode keeps the new
+// labels in a global until the attribute is created.
+
+global string $gAttrEnumAttribute = "";
+global string $gAttrEnumNewValues = "";
+
+proc string attrEnumDefaults()
+{
+    return "Green:Blue";
+}
+
+global proc attrEnumScrollList_clear(string $scroll, string $textGrp, string $text)
+{
+    global string $gAttrEnumNewValues;
+    $gAttrEnumNewValues = attrEnumDefaults();
+    if (`textScrollList -exists $scroll`)
+        catchQuiet(`textScrollList -edit -enable false -removeAll $scroll`);
+    if (`textFieldGrp -exists $textGrp`)
+        catchQuiet(`textFieldGrp -edit -enable false -text "" $textGrp`);
+    if (`text -exists $text`)
+        catchQuiet(`text -edit -enable false $text`);
+}
+
+global proc string attrEnumScrollList_enumString(string $scroll, string $textGrp)
+{
+    string $items[] = `textScrollList -query -allItems $scroll`;
+    string $selected[] = `textScrollList -query -selectItem $scroll`;
+    string $text = "";
+    if (`textFieldGrp -exists $textGrp`)
+        catchQuiet($text = `textFieldGrp -query -text $textGrp`);
+    string $result = "";
+    for ($item in $items) {
+        string $name = $item;
+        if (size($selected) > 0 && $item == $selected[0])
+            $name = $text;
+        if ($name != " " && strip($name) != "")
+            $result = $result + strip($name) + ":";
+    }
+    return $result;
+}
+
+global proc attrEnumScrollList_refresh(int $doesAttrExist, string $scroll, string $textGrp, string $text)
+{
+    global string $gAttrEnumAttribute;
+    global string $gAttrEnumNewValues;
+    string $labels = $gAttrEnumNewValues;
+    if ($doesAttrExist && $gAttrEnumAttribute != "") {
+        $labels = "";
+        catchQuiet($labels = `addAttr -query -enumName $gAttrEnumAttribute`);
+    }
+    string $names[];
+    if ($labels != "")
+        tokenize $labels ":" $names;
+    attrEnumScrollList_clear($scroll, $textGrp, $text);
+    if (`textScrollList -exists $scroll`) {
+        for ($name in $names)
+            catchQuiet(`textScrollList -edit -append $name $scroll`);
+        catchQuiet(`textScrollList -edit -append " " $scroll`);
+        catchQuiet(`textScrollList -edit -enable true $scroll`);
+    }
+    if (`text -exists $text`)
+        catchQuiet(`text -edit -enable true $text`);
+}
+
+global proc attrEnumScrollList_fill(string $attr, string $scrollList, string $textGrp, string $text)
+{
+    global string $gAttrEnumAttribute;
+    int $exists = ($attr != "");
+    if ($exists)
+        $gAttrEnumAttribute = $attr;
+    attrEnumScrollList_refresh($exists, $scrollList, $textGrp, $text);
+}
+
+global proc attrEnumScrollList_updateAttrAndRefresh(int $doesAttrExist, string $scrollList, string $textGrp, string $text)
+{
+    global string $gAttrEnumAttribute;
+    global string $gAttrEnumNewValues;
+    string $values = attrEnumScrollList_enumString($scrollList, $textGrp);
+    if ($doesAttrExist && $gAttrEnumAttribute != "") {
+        if ($values != "")
+            catchQuiet(`addAttr -edit -enumName $values $gAttrEnumAttribute`);
+        string $selected[] = `ls -sl`;
+        catchQuiet(`select -r $selected`);
+    } else {
+        $gAttrEnumNewValues = $values;
+    }
+    attrEnumScrollList_refresh($doesAttrExist, $scrollList, $textGrp, $text);
+}
+
+global proc string[] attrEnumScrollList(int $doesAttrExist)
+{
+    global string $gAttrEnumNewValues;
+    $gAttrEnumNewValues = attrEnumDefaults();
+    string $parentForm = `setParent -query`;
+    string $text = `text -label "" attrEnumText`;
+    string $scroll = `textScrollList -numberOfRows 5 -allowMultiSelection false
+        -annotation "Select an enum label" attrEnumScroll`;
+    string $group = `textFieldGrp -columnAlign1 "left" -columnWidth1 76 -adjustableColumn 2
+        -enable false -label "New Name" -text "" attrEnumField`;
+    formLayout -edit
+        -attachForm $group "left" 5
+        -attachForm $group "right" 5
+        -attachForm $group "bottom" 5
+        -attachControl $group "top" 0 $scroll
+        -attachForm $scroll "left" 82
+        -attachForm $scroll "right" 5
+        $parentForm;
+    textScrollList -edit -selectCommand ("textFieldGrp -edit -enable true -text (`textScrollList -query -selectItem " + $scroll + "`) " + $group) $scroll;
+    textFieldGrp -edit -changeCommand ("attrEnumScrollList_updateAttrAndRefresh " + $doesAttrExist + " " + $scroll + " " + $group + " " + $text) $group;
+    return {$scroll, $group, $text};
+}
