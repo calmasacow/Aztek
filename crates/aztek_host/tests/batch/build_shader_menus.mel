@@ -1,0 +1,15 @@
+source buildShaderMenus;
+window smBatchWin;
+menu -label "Render" smBatchRoot;
+menuItem -label "Shaders" -subMenu true smBatchItem;
+menu -label "x" smBatchItemMenu;
+buildShaderMenus "smBatchItem";
+buildAssignShaderMenu "smBatchItemMenu" "smBatchItem" "";
+buildAssignFavouriteMenu "smBatchItemMenu" "smBatchItem";
+buildAssignTemplateMenu "smBatchItemMenu" "smBatchItem";
+createAssignNewMaterialTemplate "x";
+createAssignNewMaterialTreeLister "x";
+refreshAssignNewMaterialTreeLister "x";
+updateAssignShaderMenu;
+disconnectMaterial "";
+deleteUI -window smBatchWin;

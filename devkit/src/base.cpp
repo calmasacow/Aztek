@@ -505,7 +505,8 @@ const char* fnName(MFn::Type t) {
         AZ_FN_NAME(kDagNode) AZ_FN_NAME(kTransform) AZ_FN_NAME(kJoint) AZ_FN_NAME(kIkHandle)
         AZ_FN_NAME(kIkEffector) AZ_FN_NAME(kShape) AZ_FN_NAME(kGeometric) AZ_FN_NAME(kSurface) AZ_FN_NAME(kMesh)
         AZ_FN_NAME(kCurve) AZ_FN_NAME(kNurbsCurve) AZ_FN_NAME(kNurbsSurface) AZ_FN_NAME(kLocator) AZ_FN_NAME(kCamera)
-        AZ_FN_NAME(kLight) AZ_FN_NAME(kLattice) AZ_FN_NAME(kGeometryFilt) AZ_FN_NAME(kWeightGeometryFilt)
+        AZ_FN_NAME(kLight) AZ_FN_NAME(kNonAmbientLight) AZ_FN_NAME(kAreaLight) AZ_FN_NAME(kNonExtendedLight)
+        AZ_FN_NAME(kLattice) AZ_FN_NAME(kGeometryFilt) AZ_FN_NAME(kWeightGeometryFilt)
         AZ_FN_NAME(kSkinClusterFilter) AZ_FN_NAME(kBlendShape) AZ_FN_NAME(kCluster) AZ_FN_NAME(kFFD)
         AZ_FN_NAME(kNonLinear) AZ_FN_NAME(kWire) AZ_FN_NAME(kTweak) AZ_FN_NAME(kPolyTweak) AZ_FN_NAME(kAnimCurve)
         AZ_FN_NAME(kAnimCurveTimeToAngular) AZ_FN_NAME(kAnimCurveTimeToDistance) AZ_FN_NAME(kAnimCurveTimeToTime)
@@ -514,6 +515,7 @@ const char* fnName(MFn::Type t) {
         AZ_FN_NAME(kAnimCurveUnitlessToUnitless) AZ_FN_NAME(kConstraint) AZ_FN_NAME(kAimConstraint)
         AZ_FN_NAME(kOrientConstraint) AZ_FN_NAME(kParentConstraint) AZ_FN_NAME(kPointConstraint)
         AZ_FN_NAME(kScaleConstraint) AZ_FN_NAME(kSet) AZ_FN_NAME(kShadingEngine) AZ_FN_NAME(kLambert)
+        AZ_FN_NAME(kReflect) AZ_FN_NAME(kPhong)
         AZ_FN_NAME(kMultiplyDivide) AZ_FN_NAME(kPolyCreator) AZ_FN_NAME(kPolyPrimitive) AZ_FN_NAME(kPolyCube)
         AZ_FN_NAME(kPolySphere) AZ_FN_NAME(kPolyCylinder) AZ_FN_NAME(kPolyCone) AZ_FN_NAME(kPolyMesh)
         AZ_FN_NAME(kPolyTorus) AZ_FN_NAME(kPluginDependNode) AZ_FN_NAME(kPluginDeformerNode)
@@ -524,7 +526,7 @@ const char* fnName(MFn::Type t) {
         AZ_FN_NAME(kAttribute3Float) AZ_FN_NAME(kDoubleLinearAttribute) AZ_FN_NAME(kDoubleAngleAttribute)
         AZ_FN_NAME(kTimeAttribute) AZ_FN_NAME(kData) AZ_FN_NAME(kNumericData) AZ_FN_NAME(kMeshData)
         AZ_FN_NAME(kMatrixData) AZ_FN_NAME(kStringData) AZ_FN_NAME(kGeometryData) AZ_FN_NAME(kNurbsSurfaceData)
-        AZ_FN_NAME(kSubdivData)
+        AZ_FN_NAME(kSubdivData) AZ_FN_NAME(kSphereData) AZ_FN_NAME(kWeightFunctionData)
         AZ_FN_NAME(kComponent)
         AZ_FN_NAME(kSingleIndexedComponent) AZ_FN_NAME(kDoubleIndexedComponent) AZ_FN_NAME(kMeshComponent)
         AZ_FN_NAME(kMeshVertComponent) AZ_FN_NAME(kMeshEdgeComponent) AZ_FN_NAME(kMeshPolygonComponent)
@@ -998,7 +1000,7 @@ bool MObject::hasFn(MFn::Type t) const {
     case MFn::kData:
         return mine == MFn::kMeshData || mine == MFn::kNumericData || mine == MFn::kMatrixData ||
                mine == MFn::kStringData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData ||
-               mine == MFn::kSubdivData;
+               mine == MFn::kSubdivData || mine == MFn::kSphereData || mine == MFn::kWeightFunctionData;
     case MFn::kGeometryData:
         return mine == MFn::kMeshData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData ||
                mine == MFn::kSubdivData;

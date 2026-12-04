@@ -61,7 +61,7 @@ fn text_export_and_window_cleanup() {
     let dir = std::env::temp_dir().join(format!("aztek_bde_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("templates.txt").to_string_lossy().to_string();
+    let file = dir.join("templates.txt").to_string_lossy().replace('\\', "/");
     let mut c = Core::new();
     ok(&mut c, "source blindDataEditor; clear $gBdeIds; clear $gBdeNames; clear $gBdeAssocs; clear $gBdeData; clear $gBdePresets; clear $gBdeQuery; clear $gBdeView; $gBdeCurrent = -1; bdeNewTemplate 0; bdeNewDescriptor;");
     assert_eq!(int(&mut c, &format!("bdeTextExport \"{file}\" \"txt\";")), 1);

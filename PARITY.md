@@ -5949,6 +5949,8 @@ scenes: the same picture but for line edges.
   instancer and render-cache controls; the dynamic-attribute option menus and the dispatcher are here. 21 procedures are
   done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no particle instancer or particle
   render cache command, so those controls keep their state in optionVars. Unchecked against the reference.
+- 03/12/2026: colorSpaceProcedures' getInputColorSpaceNames reads the current config's input spaces through
+  colorManagementPrefs. The controls and callbacks remain.
 - 03/12/2026: bpUpdateValues (23 procedures): the Blue Pencil drawing option callbacks. The per-tool values, the draw
   colour, the current tool and its visibility, the ghost previous/next switches, frames and colours, the retime range,
   the move-to-next-frame switch and the backward/forward retime actions are here, with the optionVars holding the state.
@@ -6264,3 +6266,258 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: poseEditorUtil (10 procedures): the pose editor's add-pose, add-neutral, mirror, export, group and
+  update enabled-state checks. The host pose editor does not expose its tree selection, so the checks read the
+  selection counts and reference flags kept in option variables. Tests are
+  `crates/aztek_host/tests/procs_pose_editor_util.rs` and the batch script
+  `crates/aztek_host/tests/batch/pose_editor_util.mel`. Unchecked against the reference.
+- 04/12/2026: hyperViewer (11 procedures): the Hypergraph bookmark window, its menu bar and menu builder, bookmark
+  creation, selection, rename, delete, delete-all, update and rename-menu callbacks. The host has no hyperGraph
+  bookmark command, so bookmarks live in optionVars. Tests are `crates/aztek_host/tests/procs_hyper_viewer.rs` and the
+  batch script `crates/aztek_host/tests/batch/hyper_viewer.mel`. Unchecked against the reference.
+- 04/12/2026: hikGlobalUtils (38 procedures): the current character and source, scene/remote character queries, creation,
+  property-state and connection helpers, node-name helpers, undo and delayed-command state. The host has no HumanIK
+  node family, so ordinary nodes and optionVars stand in. Tests are
+  `crates/aztek_host/tests/procs_hik_global_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_global_utils.mel`. Unchecked against the reference.
+- 04/12/2026: hikControlRigUI (11 procedures): the control-rig tab buttons, sliders, update helpers, menu refreshes and
+  FK/IK node selection. The host has no HumanIK character-tool widget, so the tab UI is script controls and its state is
+  kept in optionVars. Tests are `crates/aztek_host/tests/procs_hik_control_rig_ui.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_control_rig_ui.mel`. Unchecked against the reference.
+- 04/12/2026: gameVertexUnityCreateUI (11 procedures): the Game Vertex Unity option variables, evaluator options UI,
+  setup, callback and change handlers, delete hook and command-flag assembly. The controls are script UI and the values
+  live in optionVars. Tests are `crates/aztek_host/tests/procs_game_vertex_unity.rs` and the batch script
+  `crates/aztek_host/tests/batch/game_vertex_unity.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenSmoothToolMM (10 procedures): the XGen smooth brush marking menu and its option toggles,
+  falloff type and brush mode. The host has no XGen brush context, so the state is kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_context_xgen_smooth.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_smooth.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenNoiseToolMM (10 procedures): the XGen noise brush marking menu and its option toggles, falloff
+  type and brush mode. The host has no XGen brush context, so the state is kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_context_xgen_noise.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_noise.mel`. Unchecked against the reference.
+- 04/12/2026: connectionOverrideUI (11 procedures): creating and replacing the material, shader and template override
+  nodes and assigning them. The chosen override is kept in an optionVar for its plug, and assignment uses the host
+  shader command where available. Tests are `crates/aztek_host/tests/procs_connection_override.rs` and the batch script
+  `crates/aztek_host/tests/batch/connection_override.mel`. Unchecked against the reference.
+- 04/12/2026: buildShaderMenus (10 procedures): the shader assignment menus, their favourite/template submenus, the
+  material tree-lister hooks, selection checks, disconnect and refresh. The host has no tree-lister or template
+  assignment command, so those states are kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_build_shader_menus.rs` and the batch script
+  `crates/aztek_host/tests/batch/build_shader_menus.mel`. Unchecked against the reference.
+- 04/12/2026: textureWindowCreateToolBar (14 procedures): the UV editor toolbar, its copy/paste mode, nudge factor and
+  UV entry fields, the icon toggle, the smudge tool switch, UV copy/paste, the UV entry commands and the poly flip
+  action. The toolbar is script UI and the UV operations use the host commands where available. Tests are
+  `crates/aztek_host/tests/procs_texture_window_toolbar.rs` and the batch script
+  `crates/aztek_host/tests/batch/texture_window_toolbar.mel`. Unchecked against the reference.
+- 04/12/2026: stereoCameraCustomPanelSetup (12 procedures): the Stereo scripted panel type, its setup, create, init,
+  add, remove, delete and save-state callbacks, the runtime command forwarding and the menu callback. The host has no
+  stereo view command, so the panel state is kept in optionVars where needed. Tests are
+  `crates/aztek_host/tests/procs_stereo_camera_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/stereo_camera_panel.mel`. Unchecked against the reference.
+- 04/12/2026: UIComponentsExample (12 procedures): the example window component callbacks for the status line, shelf,
+  layer bar, time line, playback range, command line, help line, toolbox, channel box, attribute editor and option box.
+  Each callback keeps its state, adds a simple first-time label to its layout, and returns true; the display-menu pass
+  updates the matching check-box items. The host has no example window or visibility query, so the state lives in option
+  variables, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_ui_components_example.rs` and the batch script
+  `crates/aztek_host/tests/batch/ui_components_example.mel`. Unchecked against the reference.
+- 04/12/2026: artAttrSkinJointMenu (12 procedures): the skin paint influence menu. It finds the scene skin clusters,
+  reports and selects the cluster for an influence, sets the normalisation menu, and keeps the influence-list changes and
+  scene selection in option variables. The menu lists the clusters' influences and can be rebuilt. The host paint
+  context has no influence list, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/artattr_skin_joint_menu.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenDirectionToolMM (12 procedures): the direction brush marking menu. It toggles the frozen
+  effect, falloff colour, preselection, frozen display, align-to-surface, root-to-tip falloff and backface filter, stores
+  the brush, select and flood modes and the falloff type, and builds the menu with checked toggles and grouped choices.
+  The host has no direction brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md.
+  Tests are `crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_direction_tool_mm.mel`. Unchecked against the reference.
+- 04/12/2026: dopeSheetPanel (12 procedures): the Dope Sheet panel editors and menus. It creates and initialises the
+  outliner and Dope Sheet editors, builds the view, keys and help menus, updates the tool buttons, sets hierarchy-below
+  and the outliner width, and saves and removes the panel state. The host has no disposable panel template or option
+  listener, so the editors are made in the current layout and the state is kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_dope_sheet_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/dope_sheet_panel.mel`. Unchecked against the reference.
+- 04/12/2026: fileListViewer (12 procedures): the obsolete file-reference list viewer. Its callbacks remain as no-ops
+  with a call counter, the export-as-reference helper records the file and type and returns true, and the viewer entry
+  warns that the Reference Editor replaces it. Tests are `crates/aztek_host/tests/procs_file_list_viewer.rs` and the
+  batch script `crates/aztek_host/tests/batch/file_list_viewer.mel`. Unchecked against the reference.
+- 04/12/2026: fireEffect (12 procedures): the legacy fire effect builder. It creates the particle and its fire
+  attributes, the point emitter, gravity and turbulence, the cloud shader (or a lambert fallback), the shader and crater
+  ramps and the radius ramp, sets the requested values, and reselects the original list. The host has no legacy
+  particle-cloud fire shader or emitter expressions, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_fire_effect.rs` and the batch script `crates/aztek_host/tests/batch/fire_effect.mel`.
+  Unchecked against the reference.
+- 04/12/2026: hikControlRigOperations (12 procedures): the Humanoid IK control-rig operations. It sets the default UI
+  configuration, reports a fatal configuration file, makes a pinning node, connects effectors to pinning state, stores
+  the translation and rotation pin states, sets the rig look, goes to the stance pose, synchronises FK/IK, loads the UI
+  configuration and updates the rig config. The host has no control-rig UI or stance setters, so the state is kept in
+  option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_hik_control_rig_operations.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_control_rig_operations.mel`. Unchecked against the reference.
+- 04/12/2026: hikCustomRigUI (12 procedures): the Humanoid IK custom-rig controls. It builds the schematic widget,
+  buttons and edit menu, sets the default UI configuration, stores the translation and rotation mapping modes, slider
+  visibility, assigned character mappings and configuration file, switches the custom rig, and wraps undo/redo. The host
+  has no custom-rig tool widget or retargeter mapping query, so the state is kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hik_custom_rig_ui.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_custom_rig_ui.mel`. Unchecked against the reference.
+- 04/12/2026: jointTemplateUtils (12 procedures): the joint Attribute Editor helpers. It sets the joint degrees of
+  freedom from the three type attributes, creates and replaces the joint-type check boxes and the minimum and maximum
+  damping range and strength controls, and dims the puppet other-type control. The host has no template attribute-field
+  controls for every entry, so the chosen attribute names and dim state are kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_joint_template_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/joint_template_utils.mel`. Unchecked against the reference.
+- 04/12/2026: manipMoveProperties (12 procedures): the move tool properties. It builds the orient, axis, snap and
+  transform-constraint menus, reads and sets the snap mode and toggles it, sets and toggles the transform constraint,
+  records the custom orient axes, updates the joint-orient preference control and builds the property sheet. The host Tool
+  Settings window is not scriptable for every control, so the state is kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_manip_move_properties.rs` and the batch script
+  `crates/aztek_host/tests/batch/manip_move_properties.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenWidthToolMM (9 procedures): the XGen width brush marking menu, its option toggles, brush
+  mode, falloff type and symmetry choices. The host has no XGen brush context, so the state is kept in option variables.
+  Tests are `crates/aztek_host/tests/procs_context_xgen_width.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_width.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenCombToolMM (9 procedures): the XGen comb brush marking menu, its option toggles, falloff type
+  and symmetry choices. The host has no XGen brush context, so the state is kept in option variables. Tests are
+  `crates/aztek_host/tests/procs_context_xgen_comb.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_comb.mel`. Unchecked against the reference.
+- 04/12/2026: skinBindValues (10 procedures): the bind option variables, falloff and colour ramp callbacks, influence list
+  selection, reflection controls, influence colour menu, selection setup, property-sheet refresh and tool reset. The host
+  bind context and widgets may be absent, so control updates are guarded and the state is kept in option variables. Tests
+  are `crates/aztek_host/tests/procs_skin_bind_values.rs` and the batch script
+  `crates/aztek_host/tests/batch/skin_bind_values.mel`. Unchecked against the reference.
+- 04/12/2026: propModValues (10 procedures): the proportional-modification anim-curve, direction, slope, parametric cutoff,
+  power cutoff and NURBS curve setters, type dimmer and property-sheet refresh. The host tool context exposes only part of
+  the property set, so missing values fall back to option variables. Tests are
+  `crates/aztek_host/tests/procs_prop_mod_values.rs` and the batch script
+  `crates/aztek_host/tests/batch/prop_mod_values.mel`. Unchecked against the reference.
+- 04/12/2026: initChannelBox (10 procedures): the Channel Box visibility change, fcurve-editor sync, speed and manipulator
+  buttons, initial button state, settings dispatch, object menu and empty/active layouts. The host Channel Box may not
+  exist while the startup script runs, so queries and control edits are guarded and the state is kept in option
+  variables. Tests are `crates/aztek_host/tests/procs_init_channel_box.rs` and the batch script
+  `crates/aztek_host/tests/batch/init_channel_box.mel`. Unchecked against the reference.
+- 04/12/2026: filterUIUpdateDefaultFilters (10 procedures): the default object and attribute filter lists, view filter
+  clearing, custom filter refresh, and custom Outliner filter add, add-with-script and delete. The host filter command
+  does not expose every registration flag, so the bookkeeping is kept in script arrays. Tests are
+  `crates/aztek_host/tests/procs_filter_ui_default_filters.rs` and the batch script
+  `crates/aztek_host/tests/batch/filter_ui_default_filters.mel`. Unchecked against the reference.
+- 04/12/2026: manipRotateProperties (11 procedures): the rotate tool properties. It builds the orient, axis, snap and
+  transform-constraint menus, reads, sets and toggles the snap mode and transform constraint, records the custom orient
+  axes and builds the property sheet. The host Tool Settings window is not scriptable for every control, so the state is
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_manip_rotate_properties.rs` and the batch script
+  `crates/aztek_host/tests/batch/manip_rotate_properties.mel`. Unchecked against the reference.
+- 04/12/2026: manipScaleProperties (11 procedures): the scale tool properties. It builds the orient, axis, snap and
+  transform-constraint menus, reads, sets and toggles the snap mode and transform constraint, records the custom orient
+  axes and builds the property sheet. The host Tool Settings window is not scriptable for every control, so the state is
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_manip_scale_properties.rs` and the batch script
+  `crates/aztek_host/tests/batch/manip_scale_properties.mel`. Unchecked against the reference.
+- 04/12/2026: oneClickUtilities (11 procedures): the one-click transfer helpers. It lists the scene without cameras,
+  validates the previous send list, selects roots and related blend-shape and skin objects, validates constraint targets,
+  builds a temporary send filename, reports the restricted-update choice and records the send and receive choices. The
+  host has no one-click transfer service, so the choices are kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_one_click_utilities.rs` and the batch script
+  `crates/aztek_host/tests/batch/one_click_utilities.mel`. Unchecked against the reference.
+- 04/12/2026: performTextureToGeom (11 procedures): the texture-to-geometry options. It builds the conversion command
+  from the stored file and action, reads and stores the text value, loads an image file, records the setup, browser and
+  callback state, and enables or disables the optional controls. The host has no conversion dialog, so the choices are
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_perform_texture_to_geom.rs` and the batch script
+  `crates/aztek_host/tests/batch/perform_texture_to_geom.mel`. Unchecked against the reference.
+- 04/12/2026: uvTkBuildAlignSnapOptions (10 procedures): the UV align and snap option variables, panel refresh, align and
+  linear align, normalize direction toggles, shell, together and stack snaps, normalize action and options panel. The host
+  may lack the UV editor buttons and shell tools, so actions are guarded and the state is kept in option variables. Tests
+  are `crates/aztek_host/tests/procs_uv_tk_align_snap.rs` and the batch script
+  `crates/aztek_host/tests/batch/uv_tk_align_snap.mel`. Unchecked against the reference.
+- 04/12/2026: performUVSnapshot (11 procedures): the UV snapshot options. It builds the snapshot command from the stored
+  file, size and anti-alias choice, records the browse and callback state, toggles the draw choice, updates the filename
+  and size fields and stores the aspect ratio. The host has no snapshot options window, so the choices are kept in option
+  variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_perform_uv_snapshot.rs` and the batch script
+  `crates/aztek_host/tests/batch/perform_uv_snapshot.mel`. Unchecked against the reference.
+- 04/12/2026: shelf (11 procedures): the shelf tabs and layout. It builds the shelf names, selects by index or name,
+  steps the selection, records tab changes and refreshes, toggles tab visibility, sets the layout direction and adds a shelf
+  separator, and builds the shelf menu. The host shelf tabs are not scriptable for every control, so the state is kept in
+  option variables as recorded in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_shelf.rs` and the batch
+  script `crates/aztek_host/tests/batch/shelf.mel`. Unchecked against the reference.
+- 04/12/2026: buildViewMenu (10 procedures): the view menu. It builds the workspace, output-window and z-order submenus,
+  lists and selects workspaces, rebuilds the workspace action and list menus, records delete/reset updates and builds the
+  output and z-order menu state. The host has no scriptable workspace list or output/z-order registry, so the state is
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_build_view_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/build_view_menu.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenClumpToolMM (10 procedures): the Clump tool marking menu. The toggles, numeric modes and
+  falloff type are stored in option variables, and the menu is rebuilt with checked toggles and choice items. The host has
+  no XGen clump brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs` and the batch script `crates/aztek_host/tests/batch/contextxgenclumptoolmm.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenFreezeToolMM (10 procedures): the Freeze tool marking menu. The toggles, numeric modes and
+  falloff type are stored in option variables, and the menu is rebuilt with checked toggles and choice items. The host has
+  no XGen freeze brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs` and the batch script `crates/aztek_host/tests/batch/contextxgenfreezetoolmm.mel`. Unchecked against the reference.
+- 04/12/2026: cameraBookmarkEditor (9 procedures): the camera bookmark list, selection, name and description editing,
+  apply, shelf placement, 3D and 2D creation, deletion and editor window. Descriptions fall back to option variables and
+  cameraView calls are guarded. Tests are `crates/aztek_host/tests/procs_camera_bookmark_editor.rs` and the batch script
+  `crates/aztek_host/tests/batch/camera_bookmark_editor.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenGrabToolMM (10 procedures): the Grab tool marking menu. The toggles, numeric modes and
+  falloff type are stored in option variables, and the menu is rebuilt with checked toggles and choice items. The host has
+  no XGen grab brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_contextxgengrabtoolmm.rs` and the batch script `crates/aztek_host/tests/batch/contextxgengrabtoolmm.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenLengthToolMM (10 procedures): the Length tool marking menu. The toggles, numeric modes and
+  falloff type are stored in option variables, and the menu is rebuilt with checked toggles and choice items. The host has
+  no XGen length brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs` and the batch script `crates/aztek_host/tests/batch/contextxgenlengthtoolmm.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenPartToolMM (10 procedures): the Part tool marking menu. The toggles, numeric modes and
+  falloff type are stored in option variables, and the menu is rebuilt with checked toggles and choice items. The host has
+  no XGen part brush context, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_contextxgenparttoolmm.rs` and the batch script `crates/aztek_host/tests/batch/contextxgenparttoolmm.mel`. Unchecked against the reference.
+- 04/12/2026: dgProfiler (10 procedures): the dependency-graph profiler. It builds a simple window and list, records
+  the filter and highlight choices, reports the selected node, profiles, resets, sets the highlight percentage and node
+  filter, and records the spreadsheet and output path. The host has no profiler table or graph selection, so the state is
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_dg_profiler.rs` and the batch script `crates/aztek_host/tests/batch/dg_profiler.mel`.
+  Unchecked against the reference.
+- 04/12/2026: dynExpressions (10 procedures): the particle expression helpers. They apply, display and create particle
+  expressions by type, query an expression, recognise particles, dynamic attributes and expression commands, launch the
+  particle editor and remember the particle list and restored expression. The host editor is not tied to a particle
+  attribute, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_dyn_expressions.rs` and the batch script
+  `crates/aztek_host/tests/batch/dyn_expressions.mel`. Unchecked against the reference.
+- 04/12/2026: dynRenameAttrWin (10 procedures): the dynamic-attribute rename window. It builds the window and fields,
+  records the objects, new name, min/max choices and rename counts, lists the selection, resets the fields, updates the
+  UI and closes the window. The host has no dynamic-attribute rename window or min/max query, so the state is kept in
+  option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_dyn_rename_attr_win.rs` and the batch script
+  `crates/aztek_host/tests/batch/dyn_rename_attr_win.mel`. Unchecked against the reference.
+- 04/12/2026: DynCreateHairMenu (9 procedures): the hair menu and its assign, display, start and rest position, constraint,
+  convert-selection and classic submenus, plus the new-system assignment. The host may lack the run-time hair commands and
+  menu metadata, so entries use plain labels and guarded commands. Tests are
+  `crates/aztek_host/tests/procs_dyn_create_hair_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/dyn_create_hair_menu.mel`. Unchecked against the reference.
+- 04/12/2026: uvControlUtils (10 procedures): the UV-set option menus, dim control, refresh, set change, destination and
+  current-set lookups, mesh UV-set listing and dynamics-polygon discovery. The host may lack polyUVSet and the selective
+  geometry connections, so the UV-set list and selection fall back to option variables. Tests are
+  `crates/aztek_host/tests/procs_uv_control_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/uv_control_utils.mel`. Unchecked against the reference.
+- 04/12/2026: preloadReferenceEditorPanel (10 procedures): the file selection display, nested-reference preference, panel
+  creation, cancel and open, load and unload, panel removal, proxy-switch menu and proxy switch. The host may lack the
+  selective-load settings and proxy queries, so reference details fall back to the selected node and panel state is kept
+  in option variables. Tests are `crates/aztek_host/tests/procs_preload_reference_editor_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/preload_reference_editor_panel.mel`. Unchecked against the reference.
+- 04/12/2026: polyReduceUtils (10 procedures): the shared reduce option variables, check-box slider helpers, symmetry and
+  quad-weight enablement, setup, callback, options panel and assembled command string. The option box controls may not
+  exist, so control edits are guarded and the values live in option variables. Tests are
+  `crates/aztek_host/tests/procs_poly_reduce_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/poly_reduce_utils.mel`. Unchecked against the reference.
+- 04/12/2026: performPoseAdd (10 procedures): the Add Pose option variables and UI, option callbacks, pose-shape dialog,
+  shape/deformer association and pose assembly. The host pose interpolator may be absent, so the selection and chosen pose
+  are kept in option variables and interpolator commands are guarded. Tests are
+  `crates/aztek_host/tests/procs_perform_pose_add.rs` and the batch script
+  `crates/aztek_host/tests/batch/perform_pose_add.mel`. Unchecked against the reference.
+- 04/12/2026: hairCurvePaint (10 procedures): the paint option reset, brush array check, tool setup and editor callbacks,
+  tool entry and cleanup, stroke initialization and finish, and painted-value set and get. The host has no Artisan paint
+  context, so painted values, slots and settings are kept in option variables. Tests are
+  `crates/aztek_host/tests/procs_hair_curve_paint.rs` and the batch script
+  `crates/aztek_host/tests/batch/hair_curve_paint.mel`. Unchecked against the reference.

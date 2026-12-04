@@ -1,0 +1,23 @@
+// contextXGenPartToolMM through the bundled script, with no display: toggles, choices and menu.
+
+source contextXGenPartToolMM;
+
+xgmTogglePartEnableCollide();
+xgmTogglePartEnableRootToTipFalloff();
+xgmTogglePartFalloffColor();
+xgmTogglePartFilterBackfaces();
+xgmTogglePartInvertFrozenEffect();
+xgmTogglePartPreselectionHighlight();
+xgmTogglePartShowFrozen();
+xgmSwitchPartAxis(1);
+xgmSwitchPartFallOffType("screen");
+window partBatchWin;
+columnLayout partBatchLayout;
+contextXGenPartToolMM();
+if (!`popupMenu -exists xgmPartToolMM`)
+    error "The Part menu was not made.";
+if (`popupMenu -query -numberOfItems xgmPartToolMM` < 9)
+    error "The Part menu is too short.";
+contextXGenPartToolMM();
+
+deleteUI -window partBatchWin;

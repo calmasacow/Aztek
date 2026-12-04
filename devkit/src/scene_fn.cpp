@@ -2,6 +2,7 @@
 #include "internal.h"
 
 #include <cmath>
+#include <set>
 
 using namespace az;
 
@@ -543,6 +544,288 @@ MString MFnDependencyNode::classification(const MString&) { return MString(); }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // MFnDagNode
+
+namespace {
+struct PartitionState {
+    bool render;
+    std::set<std::string> members;
+};
+std::string objectKey(const MObject& o) {
+    if (o.isNull()) return std::string();
+    int64_t id = nodeOf(o);
+    if (id >= 0) return "n" + std::to_string((long long)id);
+    return "o" + std::to_string((unsigned long long)(uintptr_t)o.azData().get());
+}
+std::map<std::string, PartitionState>& partitions() {
+    static std::map<std::string, PartitionState> state;
+    return state;
+}
+PartitionState& partitionState(const MObject& o) {
+    return partitions()[objectKey(o)];
+}
+}
+
+MFnPartition::MFnPartition() {}
+MFnPartition::MFnPartition(const MObject& o, MStatus* st) : MFnDependencyNode(o, st) {
+    if (st && *st && !o.hasFn(MFn::kPartition)) *st = MS::kInvalidParameter;
+}
+MFnPartition::~MFnPartition() {}
+MFn::Type MFnPartition::type() const { return MFn::kPartition; }
+MObject MFnPartition::create(bool isRender, MStatus* st) {
+    if (host) {
+        Json flags = Json::object();
+        if (isRender) flags.set("render", Json(true));
+        MStatus status;
+        Json made = command("partition", Json::array(), flags, &status);
+        if (status) obj_ = nodeObject(idNamed(made));
+    }
+    if (obj_.isNull()) {
+        std::shared_ptr<ObjectData> data = std::make_shared<ObjectData>();
+        data->type = MFn::kPartition;
+        obj_ = MObject(data);
+    }
+    PartitionState& state = partitionState(obj_);
+    state.render = isRender;
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+bool MFnPartition::isRenderPartition(MStatus* st) const {
+    if (obj_.isNull()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    std::map<std::string, PartitionState>::const_iterator it = partitions().find(objectKey(obj_));
+    if (it != partitions().end()) {
+        if (st) *st = MS::kSuccess;
+        return it->second.render;
+    }
+    if (host) {
+        MStatus nameStatus;
+        MString name = MFnDependencyNode::name(&nameStatus);
+        if (nameStatus) {
+            Json args = Json::array();
+            args.push(name);
+            Json flags = Json::object();
+            flags.set("query", Json(true));
+            flags.set("render", Json(true));
+            MStatus status;
+            Json result = command("partition", args, flags, &status);
+            if (status) {
+                if (st) *st = MS::kSuccess;
+                return result.truth();
+            }
+        }
+    }
+    if (st) *st = MS::kFailure;
+    return false;
+}
+MStatus MFnPartition::addMember(const MObject& set) {
+    if (obj_.isNull() || set.isNull()) return MS::kInvalidParameter;
+    PartitionState& state = partitionState(obj_);
+    std::string key = objectKey(set);
+    if (!state.members.insert(key).second) return MS::kFailure;
+    if (host) {
+        MStatus nameStatus;
+        MString partitionName = MFnDependencyNode::name(&nameStatus);
+        MStatus setNameStatus;
+        MString setName = MFnDependencyNode(set, &setNameStatus).name(&setNameStatus);
+        if (nameStatus && setNameStatus) {
+            Json args = Json::array();
+            args.push(setName);
+            Json flags = Json::object();
+            flags.set("addSet", partitionName);
+            command("partition", args, flags, 0);
+        }
+    }
+    return MS::kSuccess;
+}
+MStatus MFnPartition::removeMember(const MObject& set) {
+    if (obj_.isNull() || set.isNull()) return MS::kInvalidParameter;
+    PartitionState& state = partitionState(obj_);
+    std::string key = objectKey(set);
+    if (!state.members.erase(key)) return MS::kFailure;
+    if (host) {
+        MStatus nameStatus;
+        MString partitionName = MFnDependencyNode::name(&nameStatus);
+        MStatus setNameStatus;
+        MString setName = MFnDependencyNode(set, &setNameStatus).name(&setNameStatus);
+        if (nameStatus && setNameStatus) {
+            Json args = Json::array();
+            args.push(setName);
+            Json flags = Json::object();
+            flags.set("removeSet", partitionName);
+            command("partition", args, flags, 0);
+        }
+    }
+    return MS::kSuccess;
+}
+
+namespace {
+float lightValue(const MObject& object, const char* name, float fallback) {
+    MFnDependencyNode node(object);
+    MPlug plug = node.findPlug(name);
+    MStatus status;
+    float value = plug.asFloat(&status);
+    return status ? value : fallback;
+}
+MStatus setLightValue(const MObject& object, const char* name, float value) {
+    MFnDependencyNode node(object);
+    MPlug plug = node.findPlug(name);
+    return plug.setFloat(value);
+}
+bool lightFlag(const MObject& object, const char* name, bool fallback) {
+    MFnDependencyNode node(object);
+    MPlug plug = node.findPlug(name);
+    MStatus status;
+    bool value = plug.asBool(&status);
+    return status ? value : fallback;
+}
+MStatus setLightFlag(const MObject& object, const char* name, bool value) {
+    MFnDependencyNode node(object);
+    MPlug plug = node.findPlug(name);
+    return plug.setBool(value);
+}
+MColor lightColor(const MObject& object, const char* prefix, const MColor& fallback) {
+    return MColor(lightValue(object, (std::string(prefix) + "R").c_str(), fallback.r),
+                  lightValue(object, (std::string(prefix) + "G").c_str(), fallback.g),
+                  lightValue(object, (std::string(prefix) + "B").c_str(), fallback.b));
+}
+MStatus setLightColor(const MObject& object, const char* prefix, const MColor& color) {
+    MStatus status = setLightValue(object, (std::string(prefix) + "R").c_str(), color.r);
+    if (!status) return status;
+    status = setLightValue(object, (std::string(prefix) + "G").c_str(), color.g);
+    if (!status) return status;
+    return setLightValue(object, (std::string(prefix) + "B").c_str(), color.b);
+}
+}
+
+MFnLight::MFnLight() {}
+MFnLight::MFnLight(const MObject& o, MStatus* st) : MFnDagNode(o, st) {}
+MFnLight::MFnLight(const MDagPath& path, MStatus* st) : MFnDagNode(path, st) {}
+MFnLight::~MFnLight() {}
+MFn::Type MFnLight::type() const { return MFn::kLight; }
+MColor MFnLight::color(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightColor(obj_, "color", MColor(1.0f, 1.0f, 1.0f));
+}
+MStatus MFnLight::setColor(const MColor& color) { return setLightColor(obj_, "color", color); }
+float MFnLight::intensity(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "intensity", 1.0f);
+}
+MStatus MFnLight::setIntensity(const float& value) { return setLightValue(obj_, "intensity", value); }
+bool MFnLight::useRayTraceShadows(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightFlag(obj_, "useRayTraceShadows", false);
+}
+MStatus MFnLight::setUseRayTraceShadows(const bool& use) { return setLightFlag(obj_, "useRayTraceShadows", use); }
+MColor MFnLight::shadowColor(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightColor(obj_, "shadowColor", MColor(0.0f, 0.0f, 0.0f));
+}
+MStatus MFnLight::setShadowColor(const MColor& color) { return setLightColor(obj_, "shadowColor", color); }
+double MFnLight::centerOfIllumination(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightValue(obj_, "centerOfIllumination", 0.0f);
+}
+MStatus MFnLight::setCenterOfIllumination(const double& distance) { return setLightValue(obj_, "centerOfIllumination", (float)distance); }
+short MFnLight::numShadowSamples(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return (short)lightValue(obj_, "numShadowSamples", 1.0f);
+}
+MStatus MFnLight::setNumShadowSamples(const short& samples) { return setLightValue(obj_, "numShadowSamples", samples); }
+short MFnLight::rayDepthLimit(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return (short)lightValue(obj_, "rayDepthLimit", 1.0f);
+}
+MStatus MFnLight::setRayDepthLimit(const short& limit) { return setLightValue(obj_, "rayDepthLimit", limit); }
+MColor MFnLight::opticalFXvisibility(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return lightColor(obj_, "opticalFXvisibility", MColor(1.0f, 1.0f, 1.0f));
+}
+MStatus MFnLight::setOpticalFXvisibility(const MColor& visibility) { return setLightColor(obj_, "opticalFXvisibility", visibility); }
+MColor MFnLight::lightIntensity(MStatus* st) const {
+    MColor c = color(st);
+    float i = intensity(st);
+    return MColor(c.r * i, c.g * i, c.b * i);
+}
+MFloatVector MFnLight::lightDirection(int, MSpace::Space, MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return MFloatVector(0.0f, 0.0f, -1.0f);
+}
+MFloatVector MFnLight::lightDirection(MStatus* st) const { return lightDirection(0, MSpace::kWorld, st); }
+bool MFnLight::lightAmbient(MStatus* st) const { if (st) *st = MS::kSuccess; return true; }
+bool MFnLight::lightDiffuse(MStatus* st) const { if (st) *st = MS::kSuccess; return true; }
+bool MFnLight::lightSpecular(MStatus* st) const { if (st) *st = MS::kSuccess; return true; }
+
+MFnNonAmbientLight::MFnNonAmbientLight() {}
+MFnNonAmbientLight::MFnNonAmbientLight(const MObject& o, MStatus* st) : MFnLight(o, st) {}
+MFnNonAmbientLight::MFnNonAmbientLight(const MDagPath& path, MStatus* st) : MFnLight(path, st) {}
+MFnNonAmbientLight::~MFnNonAmbientLight() {}
+MFn::Type MFnNonAmbientLight::type() const { return MFn::kNonAmbientLight; }
+short MFnNonAmbientLight::decayRate(MStatus* st) const {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+    return (short)lightValue(obj_, "decayRate", 2.0f);
+}
+MStatus MFnNonAmbientLight::setDecayRate(const short& rate) { return setLightValue(obj_, "decayRate", rate); }
+
+MFnNonExtendedLight::MFnNonExtendedLight() {}
+MFnNonExtendedLight::MFnNonExtendedLight(const MObject& o, MStatus* st) : MFnNonAmbientLight(o, st) {}
+MFnNonExtendedLight::MFnNonExtendedLight(const MDagPath& path, MStatus* st) : MFnNonAmbientLight(path, st) {}
+MFnNonExtendedLight::~MFnNonExtendedLight() {}
+MFn::Type MFnNonExtendedLight::type() const { return MFn::kNonExtendedLight; }
+#define LIGHT_FLOAT(name, setter, fallback) \
+    float MFnNonExtendedLight::name(MStatus* st) const { if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess); return lightValue(obj_, #name, fallback); } \
+    MStatus MFnNonExtendedLight::setter(const float& value) { return setLightValue(obj_, #name, value); }
+#define LIGHT_BOOL(name, setter, fallback) \
+    bool MFnNonExtendedLight::name(MStatus* st) const { if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess); return lightFlag(obj_, #name, fallback); } \
+    MStatus MFnNonExtendedLight::setter(const bool& value) { return setLightFlag(obj_, #name, value); }
+#define LIGHT_SHORT(name, setter, fallback) \
+    short MFnNonExtendedLight::name(MStatus* st) const { if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess); return (short)lightValue(obj_, #name, fallback); } \
+    MStatus MFnNonExtendedLight::setter(const short& value) { return setLightValue(obj_, #name, value); }
+LIGHT_FLOAT(shadowRadius, setShadowRadius, 1.0f)
+LIGHT_BOOL(castSoftShadows, setCastSoftShadows, false)
+LIGHT_BOOL(useDepthMapShadows, setUseDepthMapShadows, false)
+LIGHT_SHORT(depthMapFilterSize, setDepthMapFilterSize, 1.0f)
+LIGHT_SHORT(depthMapResolution, setDepthMapResolution, 512.0f)
+LIGHT_FLOAT(depthMapBias, setDepthMapBias, 0.0f)
+LIGHT_BOOL(useDepthMapAutoFocus, setUseDepthMapAutoFocus, true)
+LIGHT_FLOAT(depthMapWidthFocus, setDepthMapWidthFocus, 1.0f)
+LIGHT_FLOAT(depthMapFocus, setDepthMapFocus, 1.0f)
+#undef LIGHT_FLOAT
+#undef LIGHT_BOOL
+#undef LIGHT_SHORT
+
+MFnPointLight::MFnPointLight() {}
+MFnPointLight::MFnPointLight(const MObject& o, MStatus* st) : MFnNonExtendedLight(o, st) {}
+MFnPointLight::MFnPointLight(const MDagPath& path, MStatus* st) : MFnNonExtendedLight(path, st) {}
+MFnPointLight::~MFnPointLight() {}
+MFn::Type MFnPointLight::type() const { return MFn::kPointLight; }
+MObject MFnPointLight::create(bool, MStatus* st) {
+    MObject object;
+    if (host) object = MFnDagNode::create(MString("pointLight"), MObject::kNullObj, 0);
+    if (object.isNull()) {
+        std::shared_ptr<ObjectData> data = std::make_shared<ObjectData>();
+        data->type = MFn::kPointLight;
+        object = MObject(data);
+        obj_ = object;
+    }
+    if (st) *st = MS::kSuccess;
+    return object;
+}
+MObject MFnPointLight::create(const MObject& parent, bool, bool, MStatus* st) {
+    MObject object;
+    if (host) object = MFnDagNode::create(MString("pointLight"), parent, 0);
+    if (object.isNull()) {
+        std::shared_ptr<ObjectData> data = std::make_shared<ObjectData>();
+        data->type = MFn::kPointLight;
+        object = MObject(data);
+        obj_ = object;
+    }
+    if (st) *st = MS::kSuccess;
+    return object;
+}
+MObject MFnPointLight::create(const MObject& parent, bool visible, MStatus* st) { return create(parent, visible, false, st); }
 
 MFnDagNode::MFnDagNode() {}
 MFnDagNode::MFnDagNode(const MObject& o, MStatus* st) { MStatus s = setObject(o); if (st) *st = s; }

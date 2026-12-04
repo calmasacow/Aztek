@@ -1,0 +1,166 @@
+// DynCreateHairMenu: the Dynamics > Hair menu and its assign, display, start/rest, constraint, convert and classic
+// submenus. Menu entries call the hair commands when they exist; built entries are counted in optionVars.
+
+global string $gDynHairMenuBuilt = "dynHairMenuBuilt";
+
+proc dynHairMenuItem(string $label, string $command)
+{
+    menuItem -label $label -command $command;
+    optionVar -intValue dynHairMenuItems (`optionVar -exists dynHairMenuItems` ? `optionVar -query dynHairMenuItems` + 1 : 1);
+}
+
+global proc assignNewHairSystem()
+{
+    if (`exists assignHairSystem`) catchQuiet(`assignHairSystem ""`);
+    else optionVar -stringValue dynHairLastAssignedSystem "";
+}
+
+global proc HairAssignHairSystemMenu(string $parent)
+{
+    if (!`menu -exists $parent`) return;
+    setParent -menu $parent;
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    dynHairMenuItem("Assign New Hair", "assignNewHairSystem");
+    string $systems[];
+    catchQuiet($systems = `ls -type "hairSystem"`);
+    for ($system in $systems) dynHairMenuItem($system, ("assignHairSystem \"" + $system + "\""));
+    setParent -menu ..;
+}
+
+global proc HairDisplayMenu(string $parent)
+{
+    if (!`menu -exists $parent`) return;
+    setParent -menu $parent;
+    string $labels[] = {"Display Hair Curves", "Display Current Hair Curves", "Display Start Curves",
+                        "Display Rest Curves", "Display Current and Start", "Display Current and Rest"};
+    string $commands[] = {"DisplayHairCurves", "DisplayCurrentHairCurves", "DisplayHairCurvesStart",
+                          "DisplayHairCurvesRestPosition", "DisplayHairCurvesCurrentAndStart",
+                          "DisplayHairCurvesCurrentAndRest"};
+    for ($i = 0; $i < size($labels); $i++) dynHairMenuItem($labels[$i], $commands[$i]);
+    setParent -menu ..;
+}
+
+global proc HairStartPositionMenu(string $parent)
+{
+    if (!`menu -exists $parent`) return;
+    setParent -menu $parent;
+    dynHairMenuItem("From Current", "SetHairStartPositionFromCurrent");
+    dynHairMenuItem("From Rest", "SetHairStartPositionFromRest");
+    setParent -menu ..;
+}
+
+global proc HairRestPositionMenu(string $parent)
+{
+    if (!`menu -exists $parent`) return;
+    setParent -menu $parent;
+    dynHairMenuItem("From Start", "SetHairRestPositionFromStart");
+    dynHairMenuItem("From Current", "SetHairRestPositionFromCurrent");
+    setParent -menu ..;
+}
+
+global proc HairCreateConstraintMenu(string $parent)
+{
+    if (!`menu -exists $parent`) return;
+    setParent -menu $parent;
+    string $labels[] = {"Rubber Band", "Transform", "Stick", "Hair to Hair", "Bunch"};
+    for ($i = 0; $i < size($labels); $i++) dynHairMenuItem($labels[$i], ("createHairConstraint " + $i));
+    menuItem -divider true;
+    dynHairMenuItem("Collide Sphere", "createHairConstraint 5");
+    dynHairMenuItem("Collide Cube", "createHairConstraint 6");
+    setParent -menu ..;
+}
+
+global proc HairConvertSelectionMenu(string $parent)
+{
+    if (!`menu -exists $parent`) return;
+    setParent -menu $parent;
+    dynHairMenuItem("To Follicles", "ConvertHairSelectionToFollicles");
+    menuItem -divider true;
+    dynHairMenuItem("To Start Curves", "ConvertHairSelectionToStartCurves");
+    dynHairMenuItem("To Rest Curves", "ConvertHairSelectionToRestCurves");
+    dynHairMenuItem("To Current Positions", "ConvertHairSelectionToCurrentPositions");
+    menuItem -divider true;
+    dynHairMenuItem("To Hair Systems", "ConvertHairSelectionToHairSystems");
+    dynHairMenuItem("To Constraints", "ConvertHairSelectionToConstraints");
+    menuItem -divider true;
+    dynHairMenuItem("To Start Curve End CVs", "ConvertHairSelectionToStartCurveEndCVs");
+    dynHairMenuItem("To Rest Curve End CVs", "ConvertHairSelectionToRestCurveEndCVs");
+    dynHairMenuItem("To Start and Rest Curve End CVs", "ConvertHairSelectionToStartAndRestCurveEndCVs");
+    setParent -menu ..;
+}
+
+global proc HairClassicMenu(string $parent)
+{
+    if (!`menu -exists $parent`) return;
+    setParent -menu $parent;
+    dynHairMenuItem("Make Collide", "MakeCollideHair");
+    menuItem -divider true;
+    dynHairMenuItem("Assign Constraint", "AssignHairConstraint");
+    string $constraint = `menuItem -label "Create Constraint" -subMenu true -tearOff true hairCreateConstraintItem`;
+    HairCreateConstraintMenu($constraint);
+    setParent -menu ..;
+    menuItem -divider true;
+    dynHairMenuItem("Create Cache", "CreateHairCache");
+    dynHairMenuItem("Append Cache", "AppendToHairCache");
+    dynHairMenuItem("Truncate Cache", "TruncateHairCache");
+    dynHairMenuItem("Delete Cache", "DeleteHairCache");
+    setParent -menu ..;
+}
+
+proc string dynHairSubmenu(string $label, string $name)
+{
+    return `menuItem -label $label -subMenu true -tearOff true $name`;
+}
+
+global proc DynCreateHairMenu(string $parent)
+{
+    global string $gDynHairMenuBuilt;
+    if (!`menu -exists $parent`) return;
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0) return;
+
+    menuItem -divider true;
+    dynHairMenuItem("Create Hair", "CreateHair");
+    dynHairMenuItem("Get Hair Example", "GetHairExample");
+    dynHairMenuItem("Paint Hair Follicles", "PaintHairFollicles");
+    dynHairMenuItem("Paint Hair Baldness", "PaintHairBaldness");
+    dynHairMenuItem("Paint Hair Color", "PaintHairColor");
+    dynHairMenuItem("Paint Hair Specular Color", "PaintHairSpecularColor");
+
+    menuItem -divider true;
+    string $assign = dynHairSubmenu("Assign Hair System", "hairAssignHairSystemItem");
+    HairAssignHairSystemMenu($assign);
+    setParent -menu ..;
+    string $convert = dynHairSubmenu("Convert Selection", "hairConvertSelectionItem");
+    HairConvertSelectionMenu($convert);
+    setParent -menu ..;
+    string $display = dynHairSubmenu("Display Hair", "hairDisplayItem");
+    HairDisplayMenu($display);
+    setParent -menu ..;
+
+    dynHairMenuItem("Make Curves Dynamic", "MakeCurvesDynamic");
+
+    string $rest = dynHairSubmenu("Set Rest Position", "setRestPositionItem");
+    HairRestPositionMenu($rest);
+    setParent -menu ..;
+    string $start = dynHairSubmenu("Set Start Position", "setStartPositionItem");
+    HairStartPositionMenu($start);
+    setParent -menu ..;
+
+    menuItem -divider true;
+    dynHairMenuItem("Add Curves to Hair System", "AddCurvesToHairSystem");
+    dynHairMenuItem("Assign Brush to Hair System", "AssignBrushToHairSystem");
+    dynHairMenuItem("Add Paint Effects to Hair System", "AddPfxToHairSystem");
+    dynHairMenuItem("Randomize Follicles", "RandomizeFollicles");
+    dynHairMenuItem("Hair Scale Tool", "HairScaleTool");
+    dynHairMenuItem("Transplant Hair", "TransplantHair");
+
+    string $classic = dynHairSubmenu("Classic Hair", "hairClassicItem");
+    HairClassicMenu($classic);
+    setParent -menu ..;
+
+    menuItem -divider true;
+    dynHairMenuItem("Delete Hair", "DeleteHair");
+    dynHairMenuItem("Delete Entire Hair System", "DeleteEntireHairSystem");
+    $gDynHairMenuBuilt = "1";
+}

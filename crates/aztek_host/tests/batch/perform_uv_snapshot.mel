@@ -1,0 +1,20 @@
+// performUVSnapshot through the bundled script, with no display: options and command.
+
+source performUVSnapshot;
+UVSnapshotSetup("", 1);
+string $cmd = `performUVSnapshot()`;
+if (!`gmatch $cmd "*uvSnapshot*"`)
+    error "The snapshot command was not built.";
+UVSnapshotBrowseCallBack("snapshot.png", "png");
+if (`optionVar -query uvSnapshotFile` != "snapshot.png")
+    error "The snapshot file was not kept.";
+UVSnapshotBrowse();
+UVSnapshotCallback("", 1);
+uvSnapshotCtrlChanged();
+UVSnapshotDoDrawUV();
+UVSnapshotFileNameUpdate();
+UVSnapshotStoreRatio();
+UVSnapshotUpdateX();
+UVSnapshotUpdateY();
+if (`optionVar -query uvSnapshotPerformed` < 1)
+    error "The snapshot action was not counted.";

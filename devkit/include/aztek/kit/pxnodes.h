@@ -2,8 +2,49 @@
 #pragma once
 #include "viewport.h"
 #include "anim.h"
+#include "gpu.h"
 
 class MPxEditData;
+
+// The registry of cache rule filters usable by cacheEvaluator rules.
+class MCacheConfigRuleRegistry {
+public:
+    static MStatus registerFilter(const MString& filterName, MCreateCacheConfigRuleFilterFunction creatorFunction);
+    static MStatus unregisterFilter(const MString& filterName);
+    static const char* className();
+    static void setRegisteringCallableScript();
+    static bool registeringCallableScript();
+
+private:
+    static bool registeringCallableScript_;
+};
+
+// A camera set node: the list of camera layers and their per-layer settings.
+class MPxCameraSet : public MPxNode {
+public:
+    MPxCameraSet();
+    ~MPxCameraSet() override;
+    MPxNode::Type type() const override;
+
+    static MObject cameraLayer;
+    static MObject camera;
+    static MObject sceneData;
+    static MObject active;
+    static MObject order;
+
+    static const char* className();
+    MObject thisMObject() const override;
+};
+
+// A custom cache rule filter: decides whether an evaluation node matches a caching rule.
+class MPxCacheConfigRuleFilter {
+public:
+    virtual ~MPxCacheConfigRuleFilter();
+    virtual void preRulesExecution();
+    virtual void postRulesExecution();
+    virtual bool isMatch(const MEvaluationNode& evalNode);
+};
+class MPxAssembly;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Assemblies
@@ -150,6 +191,7 @@ public:
     virtual MVector rotatePivotTranslation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0) const;
     virtual MStatus setRotatePivotTranslation(const MVector& v, MSpace::Space space = MSpace::kTransform);
     virtual MQuaternion rotateOrientation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0) const;
+    virtual MQuaternion preRotation() const;
     virtual MStatus setRotateOrientation(const MQuaternion& q, MSpace::Space space = MSpace::kTransform, bool balance = true);
     virtual MStatus setRotateOrientation(const MEulerRotation& e, MSpace::Space space = MSpace::kTransform, bool balance = true);
     MTransformationMatrix asTransformationMatrix() const;
@@ -169,6 +211,20 @@ protected:
     MVector scalePivotTranslationValue;
     MPoint rotatePivotValue;
     MVector rotatePivotTranslationValue;
+};
+
+// A transformation matrix that carries a separate pre-rotation.
+class MPxTransformationMatrixPreRotation : public MPxTransformationMatrix {
+public:
+    MPxTransformationMatrixPreRotation();
+    MPxTransformationMatrixPreRotation(const MTransformationMatrix& xform);
+    MPxTransformationMatrixPreRotation(const MPxTransformationMatrixPreRotation& other);
+    MPxTransformationMatrixPreRotation(const MMatrix& matrix);
+    ~MPxTransformationMatrixPreRotation() override;
+    virtual MQuaternion preRotation() const;
+
+private:
+    MQuaternion preRotation_;
 };
 
 class MPxTransform : public MPxNode {
@@ -223,6 +279,7 @@ public:
     virtual MQuaternion getRotateOrientation(MSpace::Space apiSpace = MSpace::kTransform, MStatus* status = 0);
     virtual MStatus setRotateOrientation(const MQuaternion& q, MSpace::Space apiSpace = MSpace::kTransform,
                                          bool balance = true);
+    virtual MQuaternion getPreRotation() const;
     // Limits are kept on the proxy; a translate, scale, shear or rotate that would pass one is held at it.
     virtual MStatus clearLimits();
     bool isLimited(MFnTransform::LimitType type, MStatus* status = 0) const;
@@ -262,6 +319,22 @@ private:
 // Constraints
 
 // A constraint node: in the DAG, under the object it drives. Its compute makes the outputs the command connects.
+// A transform that carries a separate pre-rotation.
+class MPxTransformPreRotation : public MPxTransform {
+public:
+    MPxTransformPreRotation();
+    MPxTransformPreRotation(const MPxTransformPreRotation& other);
+    MPxTransformPreRotation& operator=(const MPxTransformPreRotation& other);
+    ~MPxTransformPreRotation() override;
+    virtual MQuaternion getPreRotation() const;
+
+    // The kit's own: sets the carried pre-rotation.
+    void setPreRotation(const MQuaternion& preRotation);
+
+private:
+    MQuaternion preRotation_;
+};
+
 class MPxConstraint : public MPxNode {
 public:
     enum TargetType { kTargetTypeNone, kTargetTypeTransform, kTargetTypeGeometry };
@@ -364,7 +437,8 @@ public:
     virtual MSelectionMask getShapeSelectionMask() const;
     virtual MSelectionMask getComponentSelectionMask() const;
     virtual bool excludeAsPluginShape() const;
-    virtual void transformUsing(const MMatrix& mat, const MObjectArray& componentList, MVertexCachingMode cachingMode = kNormal, MPointArray* pointCache = 0);
+    virtual void transformUsing(const MMatrix& mat, const MObjectArray& componentList);
+    virtual void transformUsing(const MMatrix& mat, const MObjectArray& componentList, MVertexCachingMode cachingMode, MPointArray* pointCache);
     virtual void tweakUsing(const MMatrix& mat, const MObjectArray& componentList, MVertexCachingMode cachingMode, MPointArray* pointCache, MArrayDataHandle& handle);
     void childChanged(MBoundingBoxChangedMode mode = kBoundingBoxChanged);
 
@@ -372,6 +446,153 @@ public:
     static MObject mControlPoints, mControlValueX, mControlValueY, mControlValueZ;
     static MObject mHasHistoryOnCreate;
     static MObject nodeBoundingBox, nodeBoundingBoxMin, nodeBoundingBoxMax, nodeBoundingBoxSize;
+};
+
+// The phong values a material override gives the viewport. Only values; nothing draws with them yet.
+class MaterialInputData {
+public:
+    float shininess;
+    MColor ambient;
+    MColor diffuse;
+    MColor emission;
+    MColor specular;
+    bool hasTransparency;
+};
+
+// A plug-in's override of a shader's viewport material. A derived class answers the dirty, texture and material
+// computations; the base keeps the node and the material kind.
+class MPxMaterialInformation {
+public:
+    enum MaterialType { kSimpleMaterial = 0, kTexture, kOverrideDraw };
+
+    MPxMaterialInformation(MObject& materialNode);
+    virtual ~MPxMaterialInformation();
+    bool useMaterialAsTexture();
+    virtual bool materialInfoIsDirty(const MPlug& plug) = 0;
+    virtual bool connectAsTexture(const MPlug& plug) = 0;
+    virtual bool textureDisconnected(const MPlug& plug) = 0;
+    virtual bool computeMaterial(MaterialInputData& data) = 0;
+
+protected:
+    MPxMaterialInformation();
+    MObject fMaterialNode;
+    MaterialType fMaterialType;
+};
+
+// A shape whose geometry is a list of component control points. The list is the plug-in's; the component and selection
+// helpers read and select those points, and nothing draws them yet.
+class MPxComponentShape : public MPxSurfaceShape {
+public:
+    void transformUsing(const MMatrix& matrix, const MObjectArray& componentList) override;
+    void transformUsing(const MMatrix& mat, const MObjectArray& componentList, MPxSurfaceShape::MVertexCachingMode cachingMode, MPointArray* pointCache) override;
+    void componentToPlugs(MObject& component, MSelectionList& list) const override;
+    bool match(const MSelectionMask& mask, const MObjectArray& componentList) const override;
+    MObject createFullVertexGroup() const override;
+    MObject localShapeInAttr() const override;
+    MVectorArray* getControlPoints();
+    MStatus setControlPoints(MVectorArray* cps);
+
+protected:
+    MVectorArray myfCps;
+};
+
+// A node that supplies a mesh's face triangulation. A plug-in registers a triangulation function under a name; the
+// kit keeps the registrations and the node itself computes nothing.
+class MPxPolyTrg : public MPxNode {
+public:
+    typedef void (*polyTrgFnct)(const float* vert, const float* norm, const int* loopSizes, const int nbLoop, const int nbTrg, unsigned short* trg);
+
+    MPxPolyTrg();
+    ~MPxPolyTrg() override;
+    void postConstructor() override;
+    MStatus compute(const MPlug& plug, MDataBlock& dataBlock) override;
+    bool isAbstractClass() const override;
+    MStatus registerTrgFunction(const char* name, polyTrgFnct f);
+    MStatus unregisterTrgFunction(const char* name);
+};
+
+// A representation owned by an assembly. A derived representation supplies activation and its type; the base keeps
+// the owning assembly and the name. The kit has no assembly service to inactivate through, so inactivate succeeds
+// without changing a scene.
+class MPxRepresentation {
+public:
+    virtual ~MPxRepresentation();
+    virtual bool activate() = 0;
+    virtual bool inactivate();
+    virtual MString getType() const = 0;
+    MString getName() const;
+    virtual bool canApplyEdits() const;
+    virtual void getExternalContent(MExternalContentInfoTable& table) const;
+    virtual void setExternalContent(const MExternalContentLocationTable& table);
+    MPxAssembly* _getAssembly() const { return getAssembly(); }
+
+protected:
+    MPxRepresentation(MPxAssembly* assembly, const MString& name);
+    MPxAssembly* getAssembly() const;
+
+private:
+    MPxRepresentation& operator=(const MPxRepresentation&);
+    MPxAssembly* const fAssembly_;
+    const MString fName_;
+};
+
+// A plug-in baking engine for a shader's viewport appearance. The base keeps the transparency request and the UV
+// range; the derived engine bakes into the image it is given.
+class MPxBakeEngine {
+public:
+    MPxBakeEngine();
+    virtual ~MPxBakeEngine();
+    void setNeedTransparency(bool t);
+    void getUVRange(MFloatArray minUV, MFloatArray maxUV);
+    virtual MStatus bake(const MDagPath& objectPath, const MDagPath& cameraPath, const MPlug& samplePlug, MImage& bakeResult) = 0;
+
+private:
+    bool needTransparency_;
+    MFloatArray minUV_;
+    MFloatArray maxUV_;
+};
+
+// The parent class of a plug-in set. The attributes are the set's documented inputs; the kit keeps them as objects,
+// with the host's set node answering their values.
+class MPxObjectSet : public MPxNode {
+public:
+    MPxObjectSet();
+    ~MPxObjectSet() override;
+    MPxNode::Type type() const override;
+    virtual bool canBeDeleted(bool isSrcNode);
+    static const char* className() { return "MPxObjectSet"; }
+    MObject thisMObject() const override;
+
+    static MObject dagSetMembers;
+    static MObject DNSetMembers;
+    static MObject memberWireframeColor;
+    static MObject annotation;
+    static MObject isLayer;
+    static MObject verticesOnlySet;
+    static MObject edgesOnlySet;
+    static MObject facetsOnlySet;
+    static MObject editPointsOnlySet;
+    static MObject renderableOnlySet;
+    static MObject partition;
+    static MObject groupNodes;
+    static MObject usedByNodes;
+};
+
+// The base for a UV tweak command on one polygon mesh. A derived command parses its flags and supplies the moved UVs;
+// the kit's execution steps keep their results and are not undoable.
+class MPxPolyTweakUVCommand : public MPxCommand {
+public:
+    MPxPolyTweakUVCommand();
+    ~MPxPolyTweakUVCommand() override;
+    virtual MStatus parseSyntax(MArgDatabase& argData);
+    virtual MStatus getTweakedUVs(const MObject& mesh, MIntArray& uvList, MFloatArray& uPos, MFloatArray& vPos);
+    static MSyntax newSyntax();
+
+private:
+    MStatus doIt(const MArgList& args) override;
+    MStatus undoIt() override;
+    MStatus redoIt() override;
+    bool isUndoable() const override;
 };
 
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
