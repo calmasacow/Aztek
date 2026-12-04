@@ -54,7 +54,7 @@ addGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/grap
 addHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
 addHyperShadePanel		string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 AddIkToControlSet		string $pControlSet, string $pIkEffector, int $pEffectorId, int $pEffectorSetId	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
-addImageWindowPanel		string $whichPanel	imageWindowPanel.mel	missing	
+addImageWindowPanel		string $whichPanel	imageWindowPanel.mel	partial	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs; the host has no imageWindow editor panel type; a script image window and its layout stand in
 addInfluenceCallback		string $parent, int $doIt	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
 addInfluenceOptions			performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
 addInfluenceSetup		string $parent, int $forceFactorySettings	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
@@ -4082,7 +4082,7 @@ ChaSkinningMenu		string $parent	ChaSkinningMenu.mel	missing
 checkAddDynamicAttrButtonStatus		string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 checkAirPositional		string $nodeName[]	AEfieldSpecialEffects.mel	missing	
 checkAndLoadPlugin	int	string $pluginName	defaultRunTimeCommands.mel	missing	
-checkAndRedoLastImage		int $forceRegion	imageWindowPanel.mel	missing	
+checkAndRedoLastImage		int $forceRegion	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 checkAnimated		string $nodeName	AEfractalTemplate.mel	missing	
 checkAnimateTransitions		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 checkAnimationRange		string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
@@ -5105,7 +5105,7 @@ createImageFormats			createImageFormats.mel	missing
 createImagePlane	string[]	string $camera	createImagePlane.mel	done	scripts/others/createImagePlane.mel
 createImagePlaneCallback		string $parent, int $doIt	performCreateImagePlane.mel	missing	
 createImagePlaneSetup		string $parent, int $forceFactorySettings	performCreateImagePlane.mel	missing	
-createImageWindowPanel		string $whichPanel	imageWindowPanel.mel	missing	
+createImageWindowPanel		string $whichPanel	imageWindowPanel.mel	partial	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs; the host has no imageWindow editor panel type; a script image window and its layout stand in
 createImplicitVolume		string $type	createImplicitVolume.mel	missing	
 createImplicitVolumeProc		string $type	createImplicitVolume.mel	missing	
 createImportedImagePlane	int	string $cameraList[], string $imageName, string $type	importImagePlane.mel	done	scripts/others/importImagePlane.mel
@@ -7358,7 +7358,7 @@ getGammaNonLinearFromLinear	float	float $x, float $max	colorManagementNonLinearS
 getGeometriesToCache	string[]		getGeometriesToCache.mel	missing	
 getGeometryPaintValue	float	int $slot, int $index	geometryPaint.mel	missing	
 getGhostShapeForClip	string	string $clip	getGhostShapeForClip.mel	missing	
-getGlobalsResolution	int[]		imageWindowPanel.mel	missing	
+getGlobalsResolution	int[]		imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 getGpuCacheExportNodeList	string[]		performGpuCacheExport.mel	missing	
 getGroupShots	string[]	string $group	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 getHairPaintValue	float	int $slot, int $index	hairCurvePaint.mel	missing	
@@ -7372,8 +7372,8 @@ getHyperGraphPanel	string	string $type	getHyperGraphPanel.mel	missing
 getHypershadeNodeEditor	string		defaultRunTimeCommands.mel	missing	
 getIKFKJointRotations	float[]	string $handle	updateIKFKState.mel	done	scripts/others/updateIKFKState.mel
 getIkNodesFromControlSet	string[]	string $controlSet, int $includeAux	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
-getImageWindowPanel	string		imageWindowPanel.mel	missing	
-getImageWindowPanelFormLayout	string		imageWindowPanel.mel	missing	
+getImageWindowPanel	string		imageWindowPanel.mel	partial	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs; the host has no imageWindow editor panel type; a script image window and its layout stand in
+getImageWindowPanelFormLayout	string		imageWindowPanel.mel	partial	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs; the host has no imageWindow editor panel type; a script image window and its layout stand in
 getImfImageExt	string		getImfImageExt.mel	missing	
 getImfImageType	string		getImfImageType.mel	missing	
 getIndex	int	string $indexString	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
@@ -8851,14 +8851,14 @@ imageFormatsMenuImfAttrId	int	string $menu	buildImageFormatsMenu.mel	missing
 imageFormatsMenuImfExt	string	string $menu	buildImageFormatsMenu.mel	missing	
 imageFormatsMenuImfKey	string	string $menu	buildImageFormatsMenu.mel	missing	
 imageFormatsMenuSelectImfKey		string $menu, string $key	buildImageFormatsMenu.mel	missing	
-imageWindowCheckAndImageRegion		float $top, float $left, float $bottom, float $right	imageWindowPanel.mel	missing	
-imageWindowCreateMenubar		string $editor, string $editorCmd	imageWindowPanel.mel	missing	
-imageWindowCreatePopup		string $editor, string $editorCmd	imageWindowPanel.mel	missing	
-imageWindowMakeCameraAction		string $subMenuName, string $panelName, string $commandeName	imageWindowPanel.mel	missing	
-imageWindowMakeResolutionItem		string $subMenuName, string $panelName	imageWindowPanel.mel	missing	
-imageWindowMakeTestSettings		string $subMenuName, string $panelName	imageWindowPanel.mel	missing	
-imageWindowPanel		string $panelName	imageWindowPanel.mel	missing	
-imageWindowTakeSnapshot		int $resX, int $resY, string $camera	imageWindowPanel.mel	missing	
+imageWindowCheckAndImageRegion		float $top, float $left, float $bottom, float $right	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
+imageWindowCreateMenubar		string $editor, string $editorCmd	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
+imageWindowCreatePopup		string $editor, string $editorCmd	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
+imageWindowMakeCameraAction		string $subMenuName, string $panelName, string $commandeName	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
+imageWindowMakeResolutionItem		string $subMenuName, string $panelName	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
+imageWindowMakeTestSettings		string $subMenuName, string $panelName	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
+imageWindowPanel		string $panelName	imageWindowPanel.mel	partial	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs; the host has no imageWindow editor panel type; a script image window and its layout stand in
+imageWindowTakeSnapshot		int $resX, int $resY, string $camera	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 importAllOptionsUIBuilder		string $parent	renderSetupImportExportCallbacks.mel	missing	
 importAllOptionsUIContentBuilder		string $parent, string $selection	renderSetupImportExportCallbacks.mel	missing	
 importAnimGetCommand	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
@@ -9299,7 +9299,7 @@ latticeSetsFilterScript	int	string $name	initDefaultFilters.mel	missing
 launchFcheck		int $sequence	launchFcheck.mel	missing	
 launchFcheckCmd		string $fileName, int $sequence	launchFcheckCmd.mel	missing	
 launchImageApp		string $fileName, int $sequence, int $editImage	launchImageApp.mel	missing	
-launchImageOutside			imageWindowPanel.mel	missing	
+launchImageOutside			imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 launchImageViewer		int $sequence	launchImageViewer.mel	missing	
 launchUserAppCmd		string $fileName, int $sequence	launchUserAppCmd.mel	missing	
 launchXpaint		string $whichFile	launchXpaint.mel	missing	
@@ -12122,7 +12122,7 @@ raiseChannelBox			setChannelBoxVisible.mel	done	scripts/others/setChannelBoxVisi
 raiseChannels			initChannels.mel	missing	
 raiseChannelsLayers			initChannelsLayers.mel	missing	
 raiseDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
-raiseImageViewWindow	int		imageWindowPanel.mel	missing	
+raiseImageViewWindow	int		imageWindowPanel.mel	partial	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs; the host has no imageWindow editor panel type; a script image window and its layout stand in
 raiseLayers			initLayers.mel	missing	
 raiseToolSettings			setToolSettingsVisible.mel	done	scripts/others/setToolSettingsVisible.mel
 rampLight			rampLight.mel	missing	
@@ -12171,7 +12171,7 @@ recordSculptScriptJobs		string $visualizer, int $job1, int $job2	AEsculptTemplat
 redirectionDisabledCB			performCreateCharacter.mel	missing	
 redirectionEnabledCB			performCreateCharacter.mel	missing	
 redirectToolSettings		string $destination	initToolSettings.mel	missing	
-redoLastImage		int $forceRegion	imageWindowPanel.mel	missing	
+redoLastImage		int $forceRegion	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 redoPreviousRender		string $renderMode	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 redrawSequencer			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 refEdUpdateFilter			refEdUpdateFilter.mel	missing	
@@ -12337,7 +12337,7 @@ removeHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing
 removeHyperShadePanel		string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 removeIllegalCharacters	string	string $name	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 removeImageplane		string $shot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
-removeImageWindowPanel		string $whichPanel	imageWindowPanel.mel	missing	
+removeImageWindowPanel		string $whichPanel	imageWindowPanel.mel	partial	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs; the host has no imageWindow editor panel type; a script image window and its layout stand in
 removeInfluenceCallback		string $parent, int $doIt	performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
 removeInfluenceOptions			performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
 removeInfluenceSetup		string $parent, int $forceFactorySettings	performRemoveInfluence.mel	done	scripts/others/performRemoveInfluence.mel
@@ -13240,9 +13240,9 @@ setHyperShadePaneSizes		string $panel, string $workAreaPane	hyperShadePanel.mel	
 setIgnoreColorSpaceAttrCB		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
 setIKFKJointRotations		string $handle, float $rot[]	updateIKFKState.mel	done	scripts/others/updateIKFKState.mel
 setImageFormat			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-setImageOptionVars			imageWindowPanel.mel	missing	
+setImageOptionVars			imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 setImageSizePercent		float $percent	setImageSizePercent.mel	missing	
-setImageTestResolutionVar		int $choice	imageWindowPanel.mel	missing	
+setImageTestResolutionVar		int $choice	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 setImportAnimSharedOptionVars		int $forceFactorySettings, string $category	importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 setInterpolationType		string $bsName, int $targetIndex, float $ibWeight, int $type	blendShapeInterpolationCurve.mel	missing	
 setIsolateSelectAutoAdd		string $editor, int $enable	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs
@@ -13717,7 +13717,7 @@ showHideHIKCharacterToolFK		int $show	fbxWrapper.mel	done	scripts/others/fbxWrap
 showHideHIKCharacterToolIK		int $show	fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
 showHideImagePlane		string $shot, int $state	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 showHideSelectedImagePlanes		int $state	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-showImageGlobals			imageWindowPanel.mel	missing	
+showImageGlobals			imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 showLastHidden			buildDisplayMenu.mel	done	native command
 showLayerEditor		string $tab	showLayerEditor.mel	missing	
 showLayers		int $visible	initLayers.mel	missing	
@@ -14170,7 +14170,7 @@ swCloseCallback			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/
 sweepCallback		string $parent, int $doIt	performSweep.mel	missing	
 sweepSetup		string $parent, int $forceFactorySettings	performSweep.mel	missing	
 sweepVisibility		string $parent, int $vector, int $style, int $direction	performSweep.mel	missing	
-switchAutoImageRegionVar			imageWindowPanel.mel	missing	
+switchAutoImageRegionVar			imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 switchAutoRenderRegionVar			renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 switchAutoResizeVar		string $editor	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 switchColorChannel		string $editor	textureWindowToolbar.mel	missing	
@@ -15224,7 +15224,7 @@ updateHyperShadePanelState			hyperShadePanel.mel	done	scripts/others/hyperShadeP
 updateIKFKCheckBox		int $state	setUpIKSelectionScriptJob.mel	missing	
 updateIKFKState			updateIKFKState.mel	missing	
 updateIkWorldUpObject		string $nodeName, string $plug, string $worldUpObjectControl	AEikHandleTemplate.mel	missing	
-updateImageWindow		int $reason	imageWindowPanel.mel	missing	
+updateImageWindow		int $reason	imageWindowPanel.mel	done	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs
 updateImageWindowControls		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 updateInteractiveShadingOptions		string $procArgs[]	interactiveShadingOptions.mel	missing	
 updateInvertRampCheckbox			spriteWizard.mel	partial	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs; docs/SCRIPT_GAPS.md
