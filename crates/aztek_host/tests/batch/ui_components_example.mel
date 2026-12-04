@@ -1,0 +1,23 @@
+// UIComponentsExample through the bundled script, with no display: the component states and display menu.
+
+source UIComponentsExample;
+
+window uiExampleBatchWin;
+columnLayout uiExampleBatchLayout;
+if (`UIComponentExampleWindowStatusLineStateChange(1, "uiExampleBatchLayout")` != 1)
+    error "The status line callback refused the change.";
+if (`optionVar -query "Example Status Line"` != 1)
+    error "The status line state was not kept.";
+if (`UIComponentExampleWindowShelfStateChange(1, "uiExampleBatchLayout")` != 1)
+    error "The shelf callback refused the change.";
+menu uiExampleBatchMenu;
+menuItem -label "Status Line" -checkBox false UIComponentExampleWindowStatusLineMenuItem;
+UIComponentExampleWindowUpdateDisplayMenu();
+if (!`menuItem -query -checkBox UIComponentExampleWindowStatusLineMenuItem`)
+    error "The display menu did not follow the status line.";
+UIComponentExampleWindowStatusLineStateChange(0, "uiExampleBatchLayout");
+UIComponentExampleWindowUpdateDisplayMenu();
+if (`menuItem -query -checkBox UIComponentExampleWindowStatusLineMenuItem`)
+    error "The display menu did not follow the hidden status line.";
+
+deleteUI -window uiExampleBatchWin;
