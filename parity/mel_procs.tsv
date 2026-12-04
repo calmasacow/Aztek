@@ -4827,7 +4827,7 @@ contextPolyToolsUVMM			contextPolyToolsUVMM.mel	missing
 contextPolyToolsUVShellMM			contextPolyToolsUVShellMM.mel	missing	
 contextPolyToolsVertexMM			contextPolyToolsVertexMM.mel	missing	
 contextToolsMM		string $parent	contextToolsMM.mel	missing	
-contextXGenClumpToolMM			contextXGenClumpToolMM.mel	missing	
+contextXGenClumpToolMM			contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
 contextXGenCombToolMM			contextXGenCombToolMM.mel	missing	
 contextXGenCutToolMM			contextXGenCutToolMM.mel	missing	
 contextXGenDensityToolMM			contextXGenDensityToolMM.mel	missing	
@@ -15819,8 +15819,8 @@ xformManipulatorValues		string $toolName	xformManipulatorProperties.mel	missing
 xgmDensityFlood		int $currentFloodMode	contextXGenDensityToolMM.mel	missing	
 xgmInvertFrozen			contextXGenFreezeToolMM.mel	missing	
 xgmSelectShowSelectedOnly			contextXGenSelectToolMM.mel	missing	
-xgmSwitchClumpFallOffType		string $falloffType	contextXGenClumpToolMM.mel	missing	
-xgmSwitchClumpSelectionMode		int $selectionMode	contextXGenClumpToolMM.mel	missing	
+xgmSwitchClumpFallOffType		string $falloffType	contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
+xgmSwitchClumpSelectionMode		int $selectionMode	contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
 xgmSwitchCombFallOffType		string $falloffType	contextXGenCombToolMM.mel	missing	
 xgmSwitchCutMode		string $cutMode	contextXGenCutToolMM.mel	missing	
 xgmSwitchDensityInterpolateFrom		int $interpFrom	contextXGenDensityToolMM.mel	missing	
@@ -15846,13 +15846,13 @@ xgmSwitchSmoothFallOffType		string $falloffType	contextXGenSmoothToolMM.mel	done
 xgmSwitchSymmetryType		string $brush, string $tool, int $symmetryType	contextXGenToolsMM.mel	missing	
 xgmSwitchWidthBrushMode		int $widthBrushMode	contextXGenWidthToolMM.mel	missing	
 xgmSwitchWidthFallOffType		string $falloffType	contextXGenWidthToolMM.mel	missing	
-xgmToggleClumpEnableCollide			contextXGenClumpToolMM.mel	missing	
-xgmToggleClumpFalloffColor			contextXGenClumpToolMM.mel	missing	
-xgmToggleClumpFilterBackfaces			contextXGenClumpToolMM.mel	missing	
-xgmToggleClumpInvertFrozenEffect			contextXGenClumpToolMM.mel	missing	
-xgmToggleClumpPreselectionHighlight			contextXGenClumpToolMM.mel	missing	
-xgmToggleClumpPreserveLength			contextXGenClumpToolMM.mel	missing	
-xgmToggleClumpShowFrozen			contextXGenClumpToolMM.mel	missing	
+xgmToggleClumpEnableCollide			contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
+xgmToggleClumpFalloffColor			contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
+xgmToggleClumpFilterBackfaces			contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
+xgmToggleClumpInvertFrozenEffect			contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
+xgmToggleClumpPreselectionHighlight			contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
+xgmToggleClumpPreserveLength			contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
+xgmToggleClumpShowFrozen			contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
 xgmToggleCombEnableCollide			contextXGenCombToolMM.mel	missing	
 xgmToggleCombEnableRootToTipFalloff			contextXGenCombToolMM.mel	missing	
 xgmToggleCombFalloffColor			contextXGenCombToolMM.mel	missing	
