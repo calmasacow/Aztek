@@ -6160,3 +6160,7 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: ReferenceEdMenu (2 procedures): the Reference Editor's right-click popup with File, Reference, Proxy and
+  View submenus and the popup refresh command. The submenus use the referenceEditorPanel builders when they are loaded
+  and simple fallbacks otherwise. Tests are `crates/aztek_host/tests/procs_reference_ed_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/reference_ed_menu.mel`. Unchecked against the reference.
