@@ -4834,7 +4834,7 @@ contextXGenDensityToolMM			contextXGenDensityToolMM.mel	missing
 contextXGenDirectionToolMM			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 contextXGenFreezeToolMM			contextXGenFreezeToolMM.mel	missing	
 contextXGenGrabToolMM			contextXGenGrabToolMM.mel	missing	
-contextXGenLengthToolMM			contextXGenLengthToolMM.mel	missing	
+contextXGenLengthToolMM			contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
 contextXGenNoiseToolMM			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 contextXGenPartToolMM			contextXGenPartToolMM.mel	missing	
 contextXGenPlaceToolMM			contextXGenPlaceToolMM.mel	missing	
@@ -15832,9 +15832,9 @@ xgmSwitchFreezeBrushMode		int $newBrushMode	contextXGenFreezeToolMM.mel	missing
 xgmSwitchFreezeFallOffType		string $falloffType	contextXGenFreezeToolMM.mel	missing	
 xgmSwitchFreezeOperation		int $newOperation	contextXGenFreezeToolMM.mel	missing	
 xgmSwitchGrabFallOffType		string $falloffType	contextXGenGrabToolMM.mel	missing	
-xgmSwitchLengthFallOffType		string $falloffType	contextXGenLengthToolMM.mel	missing	
-xgmSwitchLengthOperation		int $newOperation	contextXGenLengthToolMM.mel	missing	
-xgmSwitchLengthSelectionMode		int $newSelectMode	contextXGenLengthToolMM.mel	missing	
+xgmSwitchLengthFallOffType		string $falloffType	contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
+xgmSwitchLengthOperation		int $newOperation	contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
+xgmSwitchLengthSelectionMode		int $newSelectMode	contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
 xgmSwitchNoiseBrushMode		int $newBrushMode	contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 xgmSwitchNoiseFallOffType		string $falloffType	contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 xgmSwitchPartAxis		int $alongStroke	contextXGenPartToolMM.mel	missing	
@@ -15884,12 +15884,12 @@ xgmToggleGrabInvertFrozenEffect			contextXGenGrabToolMM.mel	missing
 xgmToggleGrabLockLength			contextXGenGrabToolMM.mel	missing	
 xgmToggleGrabPreselectionHighlight			contextXGenGrabToolMM.mel	missing	
 xgmToggleGrabShowFrozen			contextXGenGrabToolMM.mel	missing	
-xgmToggleLengthEnableRootToTipFalloff			contextXGenLengthToolMM.mel	missing	
-xgmToggleLengthFalloffColor			contextXGenLengthToolMM.mel	missing	
-xgmToggleLengthFilterBackfaces			contextXGenLengthToolMM.mel	missing	
-xgmToggleLengthInvertFrozenEffect			contextXGenLengthToolMM.mel	missing	
-xgmToggleLengthPreselectionHighlight			contextXGenLengthToolMM.mel	missing	
-xgmToggleLengthShowFrozen			contextXGenLengthToolMM.mel	missing	
+xgmToggleLengthEnableRootToTipFalloff			contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
+xgmToggleLengthFalloffColor			contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
+xgmToggleLengthFilterBackfaces			contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
+xgmToggleLengthInvertFrozenEffect			contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
+xgmToggleLengthPreselectionHighlight			contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
+xgmToggleLengthShowFrozen			contextXGenLengthToolMM.mel	done	scripts/others/contextXGenLengthToolMM.mel; crates/aztek_host/tests/procs_contextxgenlengthtoolmm.rs
 xgmToggleNoiseEnableCollide			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 xgmToggleNoiseEnableRootToTipFalloff			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
 xgmToggleNoiseFalloffColor			contextXGenNoiseToolMM.mel	done	scripts/others/contextXGenNoiseToolMM.mel; crates/aztek_host/tests/procs_context_xgen_noise.rs
