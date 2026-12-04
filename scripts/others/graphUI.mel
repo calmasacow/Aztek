@@ -1,0 +1,308 @@
+// graphUI: the graph a Hypershade work area shows, built on the host's nodeEditor. The editor holds the graph's root
+// nodes; this file keeps that list, the Hypershade it belongs to, its popup-menu script and its managed state in
+// optionVars and drives the editor with nodeEditor and the hyperShade traversal commands. The host Node Editor has no
+// graph containers or arrange command, so those parts keep their state here and leave the drawing to the editor.
+
+global int $gGraphUICounter = 0;
+
+proc int guiHas(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc string guiOption(string $name, string $fallback)
+{
+    if (`optionVar -exists $name`)
+        return `optionVar -query $name`;
+    return $fallback;
+}
+
+proc int guiOptionInt(string $name, int $fallback)
+{
+    if (`optionVar -exists $name`)
+        return `optionVar -query $name`;
+    return $fallback;
+}
+
+proc string guiNodesName(string $graphUI)
+{
+    return ("graphUINodes_" + $graphUI);
+}
+
+proc string[] guiNodes(string $graphUI)
+{
+    string $nodes[];
+    string $name = guiNodesName($graphUI);
+    if (`optionVar -exists $name`) {
+        string $text = "";
+        catchQuiet($text = `optionVar -query $name`);
+        if ($text != "")
+            $nodes = stringToStringArray($text, " ");
+    }
+    return $nodes;
+}
+
+proc guiSetNodes(string $graphUI, string $nodes[])
+{
+    string $name = guiNodesName($graphUI);
+    optionVar -stringValue $name (stringArrayToString($nodes, " "));
+    if (!`nodeEditor -exists $graphUI`)
+        return;
+    if (size($nodes) == 0)
+        catchQuiet(`nodeEditor -edit -rootNode "" $graphUI`);
+    else
+        catchQuiet(`nodeEditor -edit -rootNode $nodes $graphUI`);
+}
+
+proc string guiSelectionObject(string $item)
+{
+    int $dot = 0;
+    int $length = size($item);
+    for ($i = 1; $i <= $length; $i++)
+        if (substring($item, $i, $i) == ".")
+            $dot = $i;
+    return ($dot > 1 ? substring($item, 1, $dot - 1) : $item);
+}
+
+proc string[] guiSelection()
+{
+    string $selected[] = `ls -selection`;
+    string $nodes[];
+    for ($item in $selected) {
+        string $node = guiSelectionObject($item);
+        if ($node != "" && !stringArrayContains($node, $nodes))
+            $nodes[size($nodes)] = $node;
+    }
+    return $nodes;
+}
+
+proc guiAddNodes(string $graphUI, string $nodes[])
+{
+    string $current[] = guiNodes($graphUI);
+    for ($node in $nodes)
+        if ($node != "" && !stringArrayContains($node, $current))
+            $current[size($current)] = $node;
+    guiSetNodes($graphUI, $current);
+}
+
+proc guiRemoveNodes(string $graphUI, string $nodes[])
+{
+    string $current[] = guiNodes($graphUI);
+    string $kept[];
+    for ($node in $current)
+        if (!stringArrayContains($node, $nodes))
+            $kept[size($kept)] = $node;
+    guiSetNodes($graphUI, $kept);
+}
+
+proc guiHistoryPush(string $graphUI, string $nodes[])
+{
+    int $index = guiOptionInt(("graphUIHistoryIndex_" + $graphUI), -1);
+    $index++;
+    optionVar -intValue ("graphUIHistoryIndex_" + $graphUI) $index;
+    optionVar -stringValue (("graphUIHistory_" + $graphUI + "_") + $index) (stringArrayToString($nodes, " "));
+    optionVar -intValue ("graphUIHistoryTop_" + $graphUI) $index;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The graph itself.
+
+global proc string graphUIHypershadeName(string $graphUI)
+{
+    return guiOption(("graphUIHypershade_" + $graphUI), "");
+}
+
+global proc int graphUIIsManaged(string $graphUI)
+{
+    return guiOptionInt(("graphUIManaged_" + $graphUI), 1);
+}
+
+global proc graphUIManage(string $graphUI, int $manage)
+{
+    optionVar -intValue ("graphUIManaged_" + $graphUI) $manage;
+}
+
+global proc string graphUIPopupMenuScript(string $graphUI)
+{
+    string $script = "";
+    if (`nodeEditor -exists $graphUI`)
+        catchQuiet($script = `nodeEditor -query -popupMenuScript $graphUI`);
+    if ($script == "")
+        $script = guiOption(("graphUIPopup_" + $graphUI), "");
+    return $script;
+}
+
+global proc graphUISetPopupMenuScript(string $graphUI, string $scriptName)
+{
+    optionVar -stringValue ("graphUIPopup_" + $graphUI) $scriptName;
+    if (`nodeEditor -exists $graphUI`)
+        catchQuiet(`nodeEditor -edit -popupMenuScript $scriptName $graphUI`);
+}
+
+global proc string graphUIGetDisplayFlags()
+{
+    string $flags = "";
+    for ($name in {"Upstream", "Downstream", "Shapes", "Transforms", "UnitConversions"})
+        $flags = $flags + (guiOptionInt(("graphUIShow" + $name), 0) ? ($name + " ") : "");
+    return $flags;
+}
+
+global proc graphUIAddSelected(string $graphUI)
+{
+    guiAddNodes($graphUI, guiSelection());
+}
+
+global proc graphUIRemoveSelected(string $graphUI)
+{
+    guiRemoveNodes($graphUI, guiSelection());
+}
+
+global proc graphUIClearGraph(string $graphUI)
+{
+    guiSetNodes($graphUI, {});
+}
+
+global proc graphUIGraphMaterials(string $graphUI)
+{
+    catchQuiet(`hyperShade -shaderNetworksSelectMaterialNodes`);
+    guiAddNodes($graphUI, guiSelection());
+}
+
+global proc graphUIShowUpstream(string $graphUI)
+{
+    string $nodes[] = guiNodes($graphUI);
+    if (size($nodes) == 0)
+        $nodes = guiSelection();
+    string $want[];
+    for ($node in $nodes) {
+        string $up[] = `hyperShade -listUpstreamNodes $node`;
+        for ($item in $up)
+            if (!stringArrayContains($item, $want))
+                $want[size($want)] = $item;
+    }
+    guiHistoryPush($graphUI, $nodes);
+    guiSetNodes($graphUI, $want);
+    guiHistoryPush($graphUI, $want);
+}
+
+global proc graphUIShowDownstream(string $graphUI)
+{
+    string $nodes[] = guiNodes($graphUI);
+    if (size($nodes) == 0)
+        $nodes = guiSelection();
+    string $want[];
+    for ($node in $nodes) {
+        string $down[] = `hyperShade -listDownstreamNodes $node`;
+        for ($item in $down)
+            if (!stringArrayContains($item, $want))
+                $want[size($want)] = $item;
+    }
+    guiHistoryPush($graphUI, $nodes);
+    guiSetNodes($graphUI, $want);
+    guiHistoryPush($graphUI, $want);
+}
+
+global proc graphUIShowUpAndDownstream(string $graphUI)
+{
+    string $nodes[] = guiNodes($graphUI);
+    if (size($nodes) == 0)
+        $nodes = guiSelection();
+    string $want[];
+    for ($node in $nodes) {
+        string $up[] = `hyperShade -listUpstreamNodes $node`;
+        string $down[] = `hyperShade -listDownstreamNodes $node`;
+        for ($item in $up)
+            if (!stringArrayContains($item, $want))
+                $want[size($want)] = $item;
+        for ($item in $down)
+            if (!stringArrayContains($item, $want))
+                $want[size($want)] = $item;
+    }
+    guiHistoryPush($graphUI, $nodes);
+    guiSetNodes($graphUI, $want);
+    guiHistoryPush($graphUI, $want);
+}
+
+global proc graphUIShowPreviousGraph(string $graphUI)
+{
+    int $index = guiOptionInt(("graphUIHistoryIndex_" + $graphUI), 0);
+    if ($index <= 0)
+        return;
+    $index--;
+    optionVar -intValue ("graphUIHistoryIndex_" + $graphUI) $index;
+    string $text = guiOption((("graphUIHistory_" + $graphUI + "_") + $index), "");
+    guiSetNodes($graphUI, stringToStringArray($text, " "));
+}
+
+global proc graphUIShowNextGraph(string $graphUI)
+{
+    int $index = guiOptionInt(("graphUIHistoryIndex_" + $graphUI), 0);
+    int $top = guiOptionInt(("graphUIHistoryTop_" + $graphUI), 0);
+    if ($index >= $top)
+        return;
+    $index++;
+    optionVar -intValue ("graphUIHistoryIndex_" + $graphUI) $index;
+    string $text = guiOption((("graphUIHistory_" + $graphUI + "_") + $index), "");
+    guiSetNodes($graphUI, stringToStringArray($text, " "));
+}
+
+global proc graphUIRearrangeGraph(string $graphUI)
+{
+    if (`nodeEditor -exists $graphUI`)
+        catchQuiet(`nodeEditor -edit -frameAll true $graphUI`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Containers and deletion.
+
+global proc graphUICreateContainer(string $graphUI)
+{
+    int $index = guiOptionInt(("graphUIContainerCount_" + $graphUI), 0) + 1;
+    string $nodes[] = guiSelection();
+    optionVar -intValue ("graphUIContainerCount_" + $graphUI) $index;
+    optionVar -stringValue (("graphUIContainer_" + $graphUI + "_") + $index) (stringArrayToString($nodes, " "));
+    optionVar -intValue ("graphUIContainerCollapsed_" + $graphUI) 0;
+}
+
+global proc graphUICollapseContainer(string $graphUI)
+{
+    optionVar -intValue ("graphUIContainerCollapsed_" + $graphUI) 1;
+}
+
+global proc graphUIExpandContainer(string $graphUI)
+{
+    optionVar -intValue ("graphUIContainerCollapsed_" + $graphUI) 0;
+}
+
+global proc graphUIRemoveContainer(string $graphUI)
+{
+    int $count = guiOptionInt(("graphUIContainerCount_" + $graphUI), 0);
+    for ($i = 1; $i <= $count; $i++)
+        optionVar -remove (("graphUIContainer_" + $graphUI + "_") + $i);
+    optionVar -intValue ("graphUIContainerCount_" + $graphUI) 0;
+    optionVar -intValue ("graphUIContainerCollapsed_" + $graphUI) 0;
+}
+
+global proc graphUIDelete(string $graphUI, int $alsoDeleteHypershade)
+{
+    string $hypershade = graphUIHypershadeName($graphUI);
+    if (`nodeEditor -exists $graphUI`)
+        catchQuiet(`deleteUI $graphUI`);
+    optionVar -remove (guiNodesName($graphUI));
+    if ($alsoDeleteHypershade && $hypershade != "" && `exists closeHypershade`)
+        catchQuiet(`closeHypershade`);
+}
+
+global proc string graphUI(string $parentFormLayout, string $hypershadeName)
+{
+    global int $gGraphUICounter;
+    $gGraphUICounter++;
+    string $editor = "graphUI" + $gGraphUICounter;
+    if ($parentFormLayout != "" && guiHas($parentFormLayout))
+        setParent $parentFormLayout;
+    nodeEditor $editor;
+    optionVar -stringValue ("graphUIHypershade_" + $editor) $hypershadeName;
+    optionVar -intValue ("graphUIManaged_" + $editor) 1;
+    guiSetNodes($editor, {});
+    return $editor;
+}
