@@ -788,6 +788,58 @@ bool MSelectionMask::intersects(const MSelectionMask& o, MStatus* st) const {
     return (bits_ & o.bits_) != 0;
 }
 
+MExternalContentInfoTable::MExternalContentInfoTable() {}
+MExternalContentInfoTable::~MExternalContentInfoTable() {}
+MStatus MExternalContentInfoTable::addResolvedEntry(const MString& key, const MString& unresolved, const MString& resolved,
+                                                    const MString&, const MStringArray&) {
+    if (key.length() == 0) return MS::kInvalidParameter;
+    keys_.push_back(key.asChar());
+    unresolved_.push_back(unresolved.asChar());
+    resolved_.push_back(resolved.asChar());
+    return MS::kSuccess;
+}
+MStatus MExternalContentInfoTable::addUnresolvedEntry(const MString& key, const MString& unresolved, const MString&, const MStringArray&) {
+    if (key.length() == 0) return MS::kInvalidParameter;
+    keys_.push_back(key.asChar());
+    unresolved_.push_back(unresolved.asChar());
+    resolved_.push_back(std::string());
+    return MS::kSuccess;
+}
+unsigned int MExternalContentInfoTable::length() const { return (unsigned int)keys_.size(); }
+
+MExternalContentLocationTable::MExternalContentLocationTable() {}
+MExternalContentLocationTable::~MExternalContentLocationTable() {}
+MStatus MExternalContentLocationTable::addEntry(const MString& key, const MString& location) {
+    if (key.length() == 0) return MS::kInvalidParameter;
+    keys_.push_back(key.asChar());
+    locations_.push_back(location.asChar());
+    return MS::kSuccess;
+}
+MStatus MExternalContentLocationTable::getEntry(unsigned int index, MString& key, MString& location) const {
+    if (index >= keys_.size()) return MS::kInvalidParameter;
+    key = MString(keys_[index].c_str());
+    location = MString(locations_[index].c_str());
+    return MS::kSuccess;
+}
+MStatus MExternalContentLocationTable::getLocation(const MString& key, MString& location) const {
+    for (size_t i = 0; i < keys_.size(); ++i)
+        if (keys_[i] == key.asChar()) {
+            location = MString(locations_[i].c_str());
+            return MS::kSuccess;
+        }
+    return MS::kFailure;
+}
+unsigned int MExternalContentLocationTable::length() const { return (unsigned int)keys_.size(); }
+
+MPxRepresentation::MPxRepresentation(MPxAssembly* assembly, const MString& name) : fAssembly_(assembly), fName_(name) {}
+MPxRepresentation::~MPxRepresentation() {}
+bool MPxRepresentation::inactivate() { return true; }
+MString MPxRepresentation::getName() const { return fName_; }
+bool MPxRepresentation::canApplyEdits() const { return false; }
+void MPxRepresentation::getExternalContent(MExternalContentInfoTable&) const {}
+void MPxRepresentation::setExternalContent(const MExternalContentLocationTable&) {}
+MPxAssembly* MPxRepresentation::getAssembly() const { return fAssembly_; }
+
 MPxSurfaceShape::MPxSurfaceShape() {}
 MPxSurfaceShape::~MPxSurfaceShape() {}
 MPxNode::Type MPxSurfaceShape::type() const { return kSurfaceShape; }

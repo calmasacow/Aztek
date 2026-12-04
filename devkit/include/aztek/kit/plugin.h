@@ -871,6 +871,38 @@ private:
 // ---------------------------------------------------------------------------------------------------------------------
 // Nodes
 
+// External content a representation reports, and the replacement locations handed back to it. The kit keeps the
+// entries as key and location text.
+class MExternalContentInfoTable {
+public:
+    MExternalContentInfoTable();
+    ~MExternalContentInfoTable();
+    MStatus addResolvedEntry(const MString& key, const MString& unresolvedLocation, const MString& resolvedLocation,
+                             const MString& contextNodeFullName, const MStringArray& roles);
+    MStatus addUnresolvedEntry(const MString& key, const MString& unresolvedLocation, const MString& contextNodeFullName,
+                               const MStringArray& roles = MStringArray());
+    unsigned int length() const;
+
+private:
+    std::vector<std::string> keys_;
+    std::vector<std::string> unresolved_;
+    std::vector<std::string> resolved_;
+};
+
+class MExternalContentLocationTable {
+public:
+    MExternalContentLocationTable();
+    ~MExternalContentLocationTable();
+    MStatus addEntry(const MString& key, const MString& location);
+    MStatus getEntry(unsigned int index, MString& key, MString& location) const;
+    MStatus getLocation(const MString& key, MString& location) const;
+    unsigned int length() const;
+
+private:
+    std::vector<std::string> keys_;
+    std::vector<std::string> locations_;
+};
+
 class MPxNode {
 public:
     enum Type {
