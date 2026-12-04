@@ -6264,6 +6264,33 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenSmoothToolMM (10 procedures): the XGen smooth brush marking menu and its option toggles,
+  falloff type and brush mode. The host has no XGen brush context, so the state is kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_context_xgen_smooth.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_smooth.mel`. Unchecked against the reference.
+- 04/12/2026: contextXGenNoiseToolMM (10 procedures): the XGen noise brush marking menu and its option toggles, falloff
+  type and brush mode. The host has no XGen brush context, so the state is kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_context_xgen_noise.rs` and the batch script
+  `crates/aztek_host/tests/batch/context_xgen_noise.mel`. Unchecked against the reference.
+- 04/12/2026: connectionOverrideUI (11 procedures): creating and replacing the material, shader and template override
+  nodes and assigning them. The chosen override is kept in an optionVar for its plug, and assignment uses the host
+  shader command where available. Tests are `crates/aztek_host/tests/procs_connection_override.rs` and the batch script
+  `crates/aztek_host/tests/batch/connection_override.mel`. Unchecked against the reference.
+- 04/12/2026: buildShaderMenus (10 procedures): the shader assignment menus, their favourite/template submenus, the
+  material tree-lister hooks, selection checks, disconnect and refresh. The host has no tree-lister or template
+  assignment command, so those states are kept in optionVars. Tests are
+  `crates/aztek_host/tests/procs_build_shader_menus.rs` and the batch script
+  `crates/aztek_host/tests/batch/build_shader_menus.mel`. Unchecked against the reference.
+- 04/12/2026: textureWindowCreateToolBar (14 procedures): the UV editor toolbar, its copy/paste mode, nudge factor and
+  UV entry fields, the icon toggle, the smudge tool switch, UV copy/paste, the UV entry commands and the poly flip
+  action. The toolbar is script UI and the UV operations use the host commands where available. Tests are
+  `crates/aztek_host/tests/procs_texture_window_toolbar.rs` and the batch script
+  `crates/aztek_host/tests/batch/texture_window_toolbar.mel`. Unchecked against the reference.
+- 04/12/2026: stereoCameraCustomPanelSetup (12 procedures): the Stereo scripted panel type, its setup, create, init,
+  add, remove, delete and save-state callbacks, the runtime command forwarding and the menu callback. The host has no
+  stereo view command, so the panel state is kept in optionVars where needed. Tests are
+  `crates/aztek_host/tests/procs_stereo_camera_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/stereo_camera_panel.mel`. Unchecked against the reference.
 - 04/12/2026: UIComponentsExample (12 procedures): the example window component callbacks for the status line, shelf,
   layer bar, time line, playback range, command line, help line, toolbox, channel box, attribute editor and option box.
   Each callback keeps its state, adds a simple first-time label to its layout, and returns true; the display-menu pass
@@ -6299,3 +6326,28 @@ scenes: the same picture but for line edges.
   particle-cloud fire shader or emitter expressions, as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_fire_effect.rs` and the batch script `crates/aztek_host/tests/batch/fire_effect.mel`.
   Unchecked against the reference.
+- 04/12/2026: hikControlRigOperations (12 procedures): the Humanoid IK control-rig operations. It sets the default UI
+  configuration, reports a fatal configuration file, makes a pinning node, connects effectors to pinning state, stores
+  the translation and rotation pin states, sets the rig look, goes to the stance pose, synchronises FK/IK, loads the UI
+  configuration and updates the rig config. The host has no control-rig UI or stance setters, so the state is kept in
+  option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_hik_control_rig_operations.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_control_rig_operations.mel`. Unchecked against the reference.
+- 04/12/2026: hikCustomRigUI (12 procedures): the Humanoid IK custom-rig controls. It builds the schematic widget,
+  buttons and edit menu, sets the default UI configuration, stores the translation and rotation mapping modes, slider
+  visibility, assigned character mappings and configuration file, switches the custom rig, and wraps undo/redo. The host
+  has no custom-rig tool widget or retargeter mapping query, so the state is kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hik_custom_rig_ui.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_custom_rig_ui.mel`. Unchecked against the reference.
+- 04/12/2026: jointTemplateUtils (12 procedures): the joint Attribute Editor helpers. It sets the joint degrees of
+  freedom from the three type attributes, creates and replaces the joint-type check boxes and the minimum and maximum
+  damping range and strength controls, and dims the puppet other-type control. The host has no template attribute-field
+  controls for every entry, so the chosen attribute names and dim state are kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_joint_template_utils.rs` and the batch script
+  `crates/aztek_host/tests/batch/joint_template_utils.mel`. Unchecked against the reference.
+- 04/12/2026: manipMoveProperties (12 procedures): the move tool properties. It builds the orient, axis, snap and
+  transform-constraint menus, reads and sets the snap mode and toggles it, sets and toggles the transform constraint,
+  records the custom orient axes, updates the joint-orient preference control and builds the property sheet. The host Tool
+  Settings window is not scriptable for every control, so the state is kept in option variables as recorded in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_manip_move_properties.rs` and the batch script
+  `crates/aztek_host/tests/batch/manip_move_properties.mel`. Unchecked against the reference.

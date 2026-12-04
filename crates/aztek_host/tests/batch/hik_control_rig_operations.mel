@@ -1,0 +1,25 @@
+// hikControlRigOperations through the bundled script, with no display: pinning, look, stance and FK/IK state.
+
+source hikControlRigOperations;
+
+hikControlRigSetDefaultUIConfig();
+hikSetRigLook("box");
+if (`optionVar -query hikControlRigLook` != "box")
+    error "The rig look was not kept.";
+string $pin = `hikCreatePinningNode()`;
+if ($pin == "")
+    error "The pinning node was not made.";
+hikConnectEffectorsToPinningState($pin, "hikCtrl");
+if (`optionVar -query hikPinningControlSet` != "hikCtrl")
+    error "The pinning control set was not kept.";
+hikDoHIKCharacterToolEffectorPinTState("hikChar", 1);
+hikDoHIKCharacterToolEffectorPinRState("hikChar", 1);
+if (`optionVar -query hikEffectorPinT_hikChar` != 1)
+    error "The translation pin state was not kept.";
+hikGoToStancePose("hikChar");
+hikStancePose();
+hikFKIKSync("hikSet", "fkWriter", "solver", "ikWriter", 0);
+if (`optionVar -query hikFKIKSyncControlSet` != "hikSet")
+    error "The FK/IK control set was not kept.";
+hikUpdateControlRigConfig();
+hikLoadControlRigUIConfiguration();

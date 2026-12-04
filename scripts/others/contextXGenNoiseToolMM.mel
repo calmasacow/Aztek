@@ -1,0 +1,62 @@
+// contextXGenNoiseToolMM: the XGen noise brush marking menu and its option toggles. The host has no XGen brush context,
+// so each toggle keeps its state in an optionVar and the menu reads those states.
+
+global string $gXgmNoisePrefix = "xgmNoise_";
+
+proc int xgmNoiseToggle(string $name)
+{
+    global string $gXgmNoisePrefix;
+    string $key = $gXgmNoisePrefix + $name;
+    int $value = `optionVar -exists $key` ? `optionVar -query $key` : 0;
+    $value = !$value;
+    optionVar -intValue $key $value;
+    return $value;
+}
+
+global proc xgmToggleNoiseInvertFrozenEffect() { xgmNoiseToggle("invertFrozen"); }
+global proc xgmToggleNoiseFalloffColor() { xgmNoiseToggle("falloffColor"); }
+global proc xgmToggleNoisePreselectionHighlight() { xgmNoiseToggle("preselection"); }
+global proc xgmToggleNoiseShowFrozen() { xgmNoiseToggle("showFrozen"); }
+global proc xgmToggleNoiseLockLength() { xgmNoiseToggle("lockLength"); }
+global proc xgmToggleNoiseEnableCollide() { xgmNoiseToggle("collide"); }
+global proc xgmToggleNoiseEnableRootToTipFalloff() { xgmNoiseToggle("rootToTip"); }
+global proc xgmToggleNoiseFilterBackfaces() { xgmNoiseToggle("filterBackfaces"); }
+
+global proc xgmSwitchNoiseFallOffType(string $falloffType)
+{
+    optionVar -stringValue xgmNoise_falloffType $falloffType;
+}
+
+global proc xgmSwitchNoiseBrushMode(int $newBrushMode)
+{
+    optionVar -intValue xgmNoise_brushMode $newBrushMode;
+}
+
+proc int xgmNoiseState(string $name)
+{
+    global string $gXgmNoisePrefix;
+    string $key = $gXgmNoisePrefix + $name;
+    return `optionVar -exists $key` ? `optionVar -query $key` : 0;
+}
+
+global proc contextXGenNoiseToolMM()
+{
+    global string $gXgmNoisePrefix;
+    string $items[] = {"Invert Frozen", "Falloff Color", "Preselection Highlight", "Show Frozen",
+                       "Preserve Length", "Collide with Meshes", "Root to Tip Falloff", "Filter Back Faces"};
+    string $keys[] = {"invertFrozen", "falloffColor", "preselection", "showFrozen",
+                      "lockLength", "collide", "rootToTip", "filterBackfaces"};
+    for ($i = 0; $i < size($items); $i++)
+        menuItem -label $items[$i] -checkBox (xgmNoiseState($keys[$i]) != 0)
+            -command ("xgmToggleNoise" + (($i == 0) ? "InvertFrozenEffect" : (($i == 1) ? "FalloffColor" : (($i == 2) ? "PreselectionHighlight" : (($i == 3) ? "ShowFrozen" : (($i == 4) ? "LockLength" : (($i == 5) ? "EnableCollide" : (($i == 6) ? "EnableRootToTipFalloff" : "FilterBackfaces"))))))));
+    menuItem -divider true;
+    menuItem -label "Falloff Type" -subMenu true;
+    for ($type in {"screen", "volume", "surface"})
+        menuItem -label $type -radioButton (`optionVar -query xgmNoise_falloffType` == $type)
+            -command ("xgmSwitchNoiseFallOffType \"" + $type + "\"");
+    setParent -menu ..;
+    menuItem -label "Noise Brush Mode" -subMenu true;
+    menuItem -label "Global" -radioButton (`optionVar -query xgmNoise_brushMode` == 1) -command "xgmSwitchNoiseBrushMode 1";
+    menuItem -label "Local" -radioButton (`optionVar -query xgmNoise_brushMode` == 0) -command "xgmSwitchNoiseBrushMode 0";
+    setParent -menu ..;
+}
