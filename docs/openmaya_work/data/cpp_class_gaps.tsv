@@ -256,7 +256,7 @@ MTime	present	29	25	5	operator*=; operator/=; operator++; operator--; ticksPerSe
 MTimeArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; clear; setSizeIncrement; sizeIncrement; get; begin; end; cbegin; cend; copy		26	21
 MTimer	missing class	9	0	9	(whole class)		10	10
 MTimerMessage	present	4	4	0		4	0
-MTopologyClusterNode	missing class	4	0	4	(whole class)		4	4
+MTopologyClusterNode	present	4	10	0			4	0
 MTransformationMatrix	present	44	40	9	operator=; addRotationQuaternion; addRotation; setToRotationAxis; addShear; scalePivotTranslation; setScalePivotTranslation; rotatePivotTranslation; setRotatePivotTranslation		54	16
 MTrimBoundaryArray	missing class	18	0	18	(whole class)		21	21
 MTypeId	present	7	6	0			10	2

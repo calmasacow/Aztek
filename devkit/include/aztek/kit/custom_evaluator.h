@@ -3,6 +3,7 @@
 #include "gpu.h"
 
 class MPxCustomEvaluator;
+class MTopologyClusterNode;
 
 // One self-contained cluster of work handed to a custom evaluator.
 class MCustomEvaluatorClusterNode {
@@ -66,4 +67,23 @@ private:
     bool active_;
     bool ready_;
     ConsolidationType consolidation_;
+};
+
+// The topology override evaluator: claims nodes and builds a fine-grained topology.
+class MPxTopologyEvaluator {
+public:
+    MPxTopologyEvaluator();
+    virtual ~MPxTopologyEvaluator();
+
+    bool active(MStatus* ReturnStatus = 0) const;
+    void setActive(bool isNowActive, MStatus* ReturnStatus = 0);
+
+    virtual bool markIfSupported(const MEvaluationNode* node);
+    virtual void preMakeTopology(const MEvaluationGraph* graph);
+    virtual bool makeTopology(MTopologyClusterNode* cluster);
+    virtual void postMakeTopology(const MEvaluationGraph* graph);
+    static const char* className();
+
+private:
+    bool active_;
 };
