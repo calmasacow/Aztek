@@ -12192,19 +12192,19 @@ projectViewer	int	string $startUpAction	projectViewer.mel	done	scripts/others/pr
 projectViewerInitSelectedFileName	int	string $startUpAction, string $selectedFileName, int $calledFromCaptureTool	projectViewer.mel	done	scripts/others/projectViewer.mel
 projectWindow			projectWindow.mel	done	scripts/others/projectWindow.mel; crates/aztek_host/tests/procs_project_window.rs
 promptForNewBinName	string		hyperShadeBinsUI.mel	missing	
-propModAnimCurveBuild	string	string $name	propModValues.mel	missing	
-propModAnimCurveParamSet		string $name	propModValues.mel	missing	
-propModAnimCurveSet		string $name	propModValues.mel	missing	
-propModDimmer		int $type	propModValues.mel	missing	
-propModDirCheckToVec		int $which, int $state	propModValues.mel	missing	
-propModLinearDistToSlope		float $dist	propModValues.mel	missing	
-propModLinearParamCutoff		int $which, float $dist	propModValues.mel	missing	
-propModNurbsCurveSet		string $name	propModValues.mel	missing	
-propModPowerCutoff		int $which, float $dist	propModValues.mel	missing	
+propModAnimCurveBuild	string	string $name	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
+propModAnimCurveParamSet		string $name	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
+propModAnimCurveSet		string $name	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
+propModDimmer		int $type	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
+propModDirCheckToVec		int $which, int $state	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
+propModLinearDistToSlope		float $dist	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
+propModLinearParamCutoff		int $which, float $dist	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
+propModNurbsCurveSet		string $name	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
+propModPowerCutoff		int $which, float $dist	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
 propModProperties			propModProperties.mel	missing	
 propModSpaceCallback		int $space	propModProperties.mel	missing	
 propModTypeCallback		int $type	propModProperties.mel	missing	
-propModValues		string $toolName	propModValues.mel	missing	
+propModValues		string $toolName	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
 propertyPanelGetNodesInWindow	string[]	int $i	propertyPanel.mel	missing	
 propertyPanelNodeNameChangeCB		string $nameFieldName, string $oldName, string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	missing	
 propertyPanelOnNodeDeleteCB		string $node, string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	missing	
