@@ -6264,6 +6264,11 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: textureWindowCreateToolBar (14 procedures): the UV editor toolbar, its copy/paste mode, nudge factor and
+  UV entry fields, the icon toggle, the smudge tool switch, UV copy/paste, the UV entry commands and the poly flip
+  action. The toolbar is script UI and the UV operations use the host commands where available. Tests are
+  `crates/aztek_host/tests/procs_texture_window_toolbar.rs` and the batch script
+  `crates/aztek_host/tests/batch/texture_window_toolbar.mel`. Unchecked against the reference.
 - 04/12/2026: stereoCameraCustomPanelSetup (12 procedures): the Stereo scripted panel type, its setup, create, init,
   add, remove, delete and save-state callbacks, the runtime command forwarding and the menu callback. The host has no
   stereo view command, so the panel state is kept in optionVars where needed. Tests are

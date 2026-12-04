@@ -10936,7 +10936,7 @@ performPolyExtrude	string	int $option	performPolyExtrude.mel	done	scripts/others
 performPolyExtrudeVertex	string	int $option	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
 performPolyExtrudeVertexCallback		string $parent, int $doIt	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
 performPolyExtrudeVertexSetup		string $parent, int $forceFactorySettings	performPolyExtrudeVertex.mel	done	scripts/others/performPolyExtrudeVertex.mel
-performPolyFlipUV		int $flipType	textureWindowCreateToolBar.mel	done	scripts/others/performPolyFlipUV.mel
+performPolyFlipUV		int $flipType	textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
 performPolyForceUV	string	string $function, int $action	performPolyForceUV.mel	done	scripts/others/performPolyForceUV.mel; crates/aztek_host/tests/procs_04_12_joint_uv_simplify.rs
 performPolyForceUVArgList	string	string $version, string $args[], string $uvSetName	performPolyForceUVArgList.mel	done	scripts/others/performPolyForceUVArgList.mel
 performPolyGear	string	int $action	performPolyGear.mel	missing	
@@ -13827,7 +13827,7 @@ SMPSmoothDrawTypeWarningNew		string $errorAttr	AEmeshTemplate.mel	done	scripts/A
 SMPSmoothDrawTypeWarningReplace		string $errorAttr	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 SMPUseGlobalCustomControlsUI		string $useGlobalSmoothDrawType	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 SMPuseGlobalSmoothDrawType		string $nodeName	AEmeshTemplate.mel	partial	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs; docs/SCRIPT_GAPS.md: mesh has no useGlobalSmoothDrawType attribute; the state is kept in optionVars
-smudgeSetToTool			textureWindowCreateToolBar.mel	missing	
+smudgeSetToTool			textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
 snap2PointsTo2Points		int $moveParent, int $option	snap2PointsTo2Points.mel	done	scripts/others/snap2PointsTo2Points.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
 snap2to2		string $objectList[]	snap2to2.mel	done	scripts/others/snap2to2.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
 snap3PointsTo3Points		int $moveParent	snap3PointsTo3Points.mel	done	scripts/others/snap3PointsTo3Points.mel; crates/aztek_host/tests/procs_04_12_snap_align.rs
@@ -14650,13 +14650,13 @@ textureWindowCreateMenubar		string $editor, string $editorCmd	texturePanelMenus.
 textureWindowCreatePopupConvertMenu		string $parent, string $editor, string $editorCmd	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 textureWindowCreatePopupMenubar		string $editor, string $editorCmd	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 textureWindowCreatePopupRadialMenu		string $editor, string $editorCmd, int $popupType	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
-textureWindowCreateToolBar		string $toolBar, string $editor, string $editorCmd	textureWindowCreateToolBar.mel	missing	
-textureWindowCreateToolBar_copyPasteMode		int $mode	textureWindowCreateToolBar.mel	missing	
-textureWindowCreateToolBar_isUVTransformed	int		textureWindowCreateToolBar.mel	missing	
-textureWindowCreateToolBar_toggleIcons		int $arg, string $iconLayout, string $collapsedLayout, string $shiftedLayout, string $statusVariable	textureWindowCreateToolBar.mel	missing	
+textureWindowCreateToolBar		string $toolBar, string $editor, string $editorCmd	textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
+textureWindowCreateToolBar_copyPasteMode		int $mode	textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
+textureWindowCreateToolBar_isUVTransformed	int		textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
+textureWindowCreateToolBar_toggleIcons		int $arg, string $iconLayout, string $collapsedLayout, string $shiftedLayout, string $statusVariable	textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
 textureWindowCreateToolbar_toggleIcons		int $arg, string $iconLayout, string $collapsedLayout, string $statusVariable	textureWindowToolbar.mel	missing	
-textureWindowCreateToolBar_uvCopy			textureWindowCreateToolBar.mel	missing	
-textureWindowCreateToolBar_uvPaste		int $u, int $v	textureWindowCreateToolBar.mel	missing	
+textureWindowCreateToolBar_uvCopy			textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
+textureWindowCreateToolBar_uvPaste		int $u, int $v	textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
 textureWindowDeletePopupRadialMenu		string $editor	texturePanelMenus.mel	done	scripts/others/texturePanelMenus.mel; crates/aztek_host/tests/procs_texture_panel_menus.rs
 textureWindowDisplayCheckered	int	int $setValue, int $newValue	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 textureWindowDisplayGrid	int	int $setValue, int $newValue	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
@@ -14669,8 +14669,8 @@ textureWindowImageUnfiltered	int	int $setValue, int $newValue	texturePanel.mel	d
 textureWindowIsDisplayCheckerMap	int		texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 textureWindowIsTextureBorderDisplay	int	string $editor	texturePanelCommon.mel	done	scripts/others/texturePanelCommon.mel
 textureWindowIsUVEditorOpen	int		texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
-textureWindowNudgeFactorChanged		float $newVal	textureWindowCreateToolBar.mel	missing	
-textureWindowNudgeUVs		string $dir, float $val	textureWindowCreateToolBar.mel	missing	
+textureWindowNudgeFactorChanged		float $newVal	textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
+textureWindowNudgeUVs		string $dir, float $val	textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
 textureWindowSelectConvert		int $toType	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 textureWindowSelectImage		int $i, string $whichPanel	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 textureWindowSelectTexture		int $t, string $whichPanel	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
@@ -14708,7 +14708,7 @@ textureWindowUpdateUVSets		string $parent, string $editor, int $menuBar	textureP
 textureWindowUVEditorDisplayUVStatisticsHUD	int	int $setValue, int $newValue	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 textureWindowUVEditorIsolateSelectHUD	int	int $setValue, int $newValue	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 textureWindowUVEditorUVPositionHUD	int	int $setValue, int $newValue	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
-textureWindowUVEntryCommand		int $isU	textureWindowCreateToolBar.mel	missing	
+textureWindowUVEntryCommand		int $isU	textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
 texTweakMode		int $turnOn	texTweakMode.mel	missing	
 texTweakUVOptionsPopup			texTweakUVOptionsPopup.mel	missing	
 texTweakUVProperties			texTweakUVProperties.mel	missing	
@@ -15530,8 +15530,8 @@ uvDimingControl		string $nodeName	AEparticleSamplerInfoTemplate.mel	missing
 uvDistortionOptionsCallback		string $parent, int $doIt	performUVDistortionOptions.mel	missing	
 uvDistortionOptionsRefresh		string $parent	performUVDistortionOptions.mel	missing	
 uvDistortionOptionsSetup		string $parent, int $forceFactorySettings	performUVDistortionOptions.mel	missing	
-uvEntryFieldScriptJob			textureWindowCreateToolBar.mel	missing	
-uvEntryTransformModeCommand			textureWindowCreateToolBar.mel	missing	
+uvEntryFieldScriptJob			textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
+uvEntryTransformModeCommand			textureWindowCreateToolBar.mel	done	scripts/others/textureWindowCreateToolBar.mel; crates/aztek_host/tests/procs_texture_window_toolbar.rs
 uvRangeChanged		string $nodeName	AEtextureBakeSetTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 uvsChangeUvSet		string $dynNode, string $dynReason, string $dynAttr, int $dynMulti, int $dynIndex, string $newUvSet	uvControlUtils.mel	missing	
 uvsControl	string	string $action, string $dynNode, string $dynReason, int $dynIndex, string $controlName	uvControlUtils.mel	missing	
