@@ -6160,3 +6160,9 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: HotboxSouthMenu (2 procedures): the south hotbox entries for Outliner, Graph Editor, Dope Sheet,
+  Hypergraph, Node Editor, Hypershade, Render View and Set Editor, plus the panel switch behind them. A menu already holding
+  the entries is left alone. The switch replaces the focused panel with a panel of the requested type when one exists and
+  remembers the choice in an option variable otherwise; radial item placement and the panel-type quota are host gaps in
+  docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_hotbox_south_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/hotbox_south_menu.mel`. Unchecked against the reference.
