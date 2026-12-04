@@ -6160,3 +6160,8 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: AniConstraintsMenu (2 procedures): the Animate > Constrain menu with point, aim, orient, scale, parent,
+  geometry, normal, tangent and pole-vector entries, plus the remove-target entries. The menu is rebuilt in place on each
+  call and the pole-vector item can be added on its own. Commands the host lacks keep their entry and warn when chosen;
+  the limitation is in docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_ani_constraints_menu.rs` and the
+  batch script `crates/aztek_host/tests/batch/ani_constraints_menu.mel`. Unchecked against the reference.
