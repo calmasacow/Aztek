@@ -1,0 +1,43 @@
+// animPanelCreateEditorToolbarItems: make the three editor buttons an animation panel toolbar shows and attach them to
+// the right edge of the toolbar layout. The buttons open the Graph Editor, Dope Sheet and Time Editor windows.
+
+global proc string[] animPanelCreateEditorToolbarItems()
+{
+    string $buttons[];
+    int $size = 24;
+    $buttons[size($buttons)] = `iconTextButton -image1 "getGraphEditor.png" -width $size -height $size
+        -command "GraphEditor" -annotation "Graph Editor" getGraphEditorButton`;
+    $buttons[size($buttons)] = `iconTextButton -image1 "getDopeSheet.png" -width $size -height $size
+        -command "DopeSheetEditor" -annotation "Dope Sheet" getDopeSheetButton`;
+    $buttons[size($buttons)] = `iconTextButton -image1 "getCTE.png" -width $size -height $size
+        -command "TimeEditorWindow" -annotation "Time Editor" getCTEButton`;
+    return $buttons;
+}
+
+global proc animPanelAttachEditorToolbarItems(string $controls[], string $formLayout, string $flowLayout)
+{
+    if ($formLayout == "" || $flowLayout == "" || size($controls) == 0)
+        return;
+    if (!`formLayout -exists $formLayout` || !`control -exists $controls[0]`)
+        return;
+    int $margin = 1;
+    formLayout -edit
+        -attachForm $flowLayout "left" $margin
+        -attachForm $flowLayout "top" $margin
+        -attachForm $flowLayout "bottom" $margin
+        -attachControl $flowLayout "right" 0 $controls[0]
+        $formLayout;
+    int $count = size($controls);
+    for ($i = 0; $i < $count; $i++) {
+        string $control = $controls[$i];
+        formLayout -edit
+            -attachNone $control "left"
+            -attachForm $control "top" $margin
+            -attachForm $control "bottom" $margin
+            $formLayout;
+        if ($i < $count - 1)
+            formLayout -edit -attachControl $control "right" 0 $controls[$i + 1] $formLayout;
+        else
+            formLayout -edit -attachForm $control "right" $margin $formLayout;
+    }
+}

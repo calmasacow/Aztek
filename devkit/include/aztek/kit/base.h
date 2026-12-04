@@ -222,6 +222,34 @@ private:
 MString operator+(const char* a, const MString& b);
 std::ostream& operator<<(std::ostream& os, const MString& s);
 
+// Operating-system conveniences: environment variables and directory creation.
+class MCommonSystemUtils {
+public:
+    static MString getEnv(const MString& variable, MStatus* ResultStatus = 0);
+    static MStatus putEnv(const MString& variable, const MString& value);
+    static MStatus makeDirectory(const MString& path);
+    static MStatus getEnv(const MString& variable, MString& result);
+    static const char* className();
+};
+
+// A key into a plug-in's string resource table: the plug-in id, the key and the text shown when no translation exists.
+// Two ids are equal only when all three agree.
+class MStringResourceId {
+public:
+    MStringResourceId();
+    MStringResourceId(const char* pluginId, const char* keyString, const MString& defaultValue);
+    MStringResourceId(const MStringResourceId& other);
+    ~MStringResourceId();
+    MStringResourceId& operator=(const MStringResourceId& other);
+    bool operator==(const MStringResourceId& other) const;
+    bool operator!=(const MStringResourceId& other) const;
+
+private:
+    std::string pluginId_;
+    std::string keyString_;
+    std::string defaultValue_;
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Arrays: each array class of the reference is a class of its own over one template, so plug-ins may forward-declare them.
 
@@ -520,6 +548,7 @@ public:
         kMatrixData = 589,
         kStringData = 606,
         kGeometryData = 713,
+        kNurbsSurfaceData = 591,
         kNurbsCurveData = 592,
         kDoubleArrayData = 585,
         kFloatArrayData = 1038,
@@ -786,6 +815,22 @@ public:
     static const char* className();
 };
 
+// A block of code measured as one profiler event. Building the scope starts the event and destroying it ends the
+// event, so the measurement follows the block even when it leaves through an early return.
+class MProfilingScope {
+public:
+    MProfilingScope(int categoryId, MProfiler::ProfilingColor colorIndex, const char* eventName,
+                    const char* description = 0, const MObject& associatedNode = MObject::kNullObj,
+                    MStatus* ReturnStatus = 0);
+    ~MProfilingScope();
+    static const char* className();
+
+private:
+    MProfilingScope(const MProfilingScope&);
+    MProfilingScope& operator=(const MProfilingScope&);
+    int eventId_;
+};
+
 class MSpace {
 public:
     enum Space { kInvalid = 0, kTransform, kPreTransform, kPostTransform, kWorld, kObject = kPreTransform, kLast };
@@ -793,6 +838,33 @@ public:
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Images
+
+// A four-character IFF block tag. The four bytes are held most significant first, so a tag built from a word reads
+// the same as the equivalent integer.
+class MIffTag {
+public:
+    MIffTag();
+    MIffTag(unsigned char a, unsigned char b, unsigned char c, unsigned char d);
+    MIffTag(unsigned int tag);
+    ~MIffTag();
+    bool operator==(const MIffTag& tag) const;
+
+    static const MIffTag kFORM;
+    static const MIffTag kCAT;
+    static const MIffTag kLIST;
+    static const MIffTag kPROP;
+    static const MIffTag kFOR4;
+    static const MIffTag kFOR8;
+    static const MIffTag kCAT4;
+    static const MIffTag kCAT8;
+    static const MIffTag kLIS4;
+    static const MIffTag kLIS8;
+    static const MIffTag kPRO4;
+    static const MIffTag kPRO8;
+
+private:
+    unsigned int value_;
+};
 
 class MImage {
 public:
