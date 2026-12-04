@@ -30,6 +30,20 @@ MObject curveObject(AzCurve* handle) {
 
 MFnNurbsCurveData::MFnNurbsCurveData() {}
 MFnNurbsCurveData::MFnNurbsCurveData(const MObject& o, MStatus* st) { obj_ = o; if (st) *st = MS::kSuccess; }
+
+MFnNurbsSurfaceData::MFnNurbsSurfaceData() {}
+MFnNurbsSurfaceData::MFnNurbsSurfaceData(MObject& o, MStatus* st) : MFnGeometryData(o, st) {}
+MFnNurbsSurfaceData::MFnNurbsSurfaceData(const MObject& o, MStatus* st) : MFnGeometryData(o, st) {}
+MFnNurbsSurfaceData::~MFnNurbsSurfaceData() {}
+MFn::Type MFnNurbsSurfaceData::type() const { return MFn::kNurbsSurfaceData; }
+const char* MFnNurbsSurfaceData::className() { return "MFnNurbsSurfaceData"; }
+MObject MFnNurbsSurfaceData::create(MStatus* st) {
+    std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();
+    d->type = MFn::kNurbsSurfaceData;
+    obj_ = MObject(d);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
 MFn::Type MFnNurbsCurveData::type() const { return MFn::kNurbsCurveData; }
 MObject MFnNurbsCurveData::create(MStatus* st) {
     obj_ = az::curveObject(0);

@@ -145,6 +145,18 @@ public:
     MObject create(MStatus* status = 0);
 };
 
+class MFnNurbsSurfaceData : public MFnGeometryData {
+public:
+    MFnNurbsSurfaceData();
+    MFnNurbsSurfaceData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnNurbsSurfaceData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnNurbsSurfaceData();
+    virtual MFn::Type type() const;
+    static const char* className();
+    // An empty surface data object; a compute fills the surface an attribute holds.
+    MObject create(MStatus* ReturnStatus = 0);
+};
+
 class MFnNurbsCurve : public MFnBase {
 public:
     enum Form { kInvalid = 0, kOpen, kClosed, kPeriodic, kLast };

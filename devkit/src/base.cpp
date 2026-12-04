@@ -519,7 +519,8 @@ const char* fnName(MFn::Type t) {
         AZ_FN_NAME(kMessageAttribute) AZ_FN_NAME(kGenericAttribute) AZ_FN_NAME(kAttribute3Double)
         AZ_FN_NAME(kAttribute3Float) AZ_FN_NAME(kDoubleLinearAttribute) AZ_FN_NAME(kDoubleAngleAttribute)
         AZ_FN_NAME(kTimeAttribute) AZ_FN_NAME(kData) AZ_FN_NAME(kNumericData) AZ_FN_NAME(kMeshData)
-        AZ_FN_NAME(kMatrixData) AZ_FN_NAME(kStringData) AZ_FN_NAME(kGeometryData) AZ_FN_NAME(kComponent)
+        AZ_FN_NAME(kMatrixData) AZ_FN_NAME(kStringData) AZ_FN_NAME(kGeometryData) AZ_FN_NAME(kNurbsSurfaceData)
+        AZ_FN_NAME(kComponent)
         AZ_FN_NAME(kSingleIndexedComponent) AZ_FN_NAME(kDoubleIndexedComponent) AZ_FN_NAME(kMeshComponent)
         AZ_FN_NAME(kMeshVertComponent) AZ_FN_NAME(kMeshEdgeComponent) AZ_FN_NAME(kMeshPolygonComponent)
         AZ_FN_NAME(kMeshMapComponent) AZ_FN_NAME(kMeshVtxFaceComponent) AZ_FN_NAME(kCurveCVComponent)
@@ -920,8 +921,11 @@ bool MObject::hasFn(MFn::Type t) const {
     MFn::Type mine = d_->type;
     if (t == mine) return true;
     switch (t) {
-    case MFn::kData: return mine == MFn::kMeshData || mine == MFn::kNumericData || mine == MFn::kMatrixData || mine == MFn::kStringData;
-    case MFn::kGeometryData: return mine == MFn::kMeshData;
+    case MFn::kData:
+        return mine == MFn::kMeshData || mine == MFn::kNumericData || mine == MFn::kMatrixData ||
+               mine == MFn::kStringData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData;
+    case MFn::kGeometryData:
+        return mine == MFn::kMeshData || mine == MFn::kNurbsSurfaceData || mine == MFn::kNurbsCurveData;
     // The reference's numbers aren't in ranges by kind: each kind is named.
     case MFn::kComponent:
         return mine == MFn::kSingleIndexedComponent || mine == MFn::kDoubleIndexedComponent || mine == MFn::kMeshComponent || mine == MFn::kMeshVertComponent ||
