@@ -546,13 +546,33 @@ void MImage::verticalFlip() {
 }
 
 void MImage::setRGBA(bool rgbaFormat) {
+    const unsigned int wanted = rgbaFormat ? 4u : 3u;
     rgba_ = rgbaFormat;
-    if (rgbaFormat && channels_ < 4) channels_ = 4;
-    if (!rgbaFormat && channels_ == 4) channels_ = 3;
-    if (haveImage()) {
-        const size_t n = static_cast<size_t>(width_) * height_ * channels_;
-        if (type_ == kByte) bytes_.resize(n, 0);
-        else floats_.resize(n, 0.0f);
+    if (!haveImage() || channels_ == wanted) {
+        if (channels_ > 0) channels_ = wanted;
+        return;
+    }
+    const unsigned int oldChannels = channels_;
+    channels_ = wanted;
+    const size_t n = static_cast<size_t>(width_) * height_ * channels_;
+    if (type_ == kByte) {
+        std::vector<unsigned char> out(n, 0);
+        for (unsigned int y = 0; y < height_; ++y)
+            for (unsigned int x = 0; x < width_; ++x)
+                for (unsigned int c = 0; c < channels_; ++c) {
+                    const unsigned int from = c < oldChannels ? c : oldChannels - 1;
+                    out[index(x, y, c)] = bytes_[static_cast<size_t>(y) * width_ * oldChannels + static_cast<size_t>(x) * oldChannels + from];
+                }
+        bytes_.swap(out);
+    } else {
+        std::vector<float> out(n, 0.0f);
+        for (unsigned int y = 0; y < height_; ++y)
+            for (unsigned int x = 0; x < width_; ++x)
+                for (unsigned int c = 0; c < channels_; ++c) {
+                    const unsigned int from = c < oldChannels ? c : oldChannels - 1;
+                    out[index(x, y, c)] = floats_[static_cast<size_t>(y) * width_ * oldChannels + static_cast<size_t>(x) * oldChannels + from];
+                }
+        floats_.swap(out);
     }
 }
 
