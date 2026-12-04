@@ -1,0 +1,226 @@
+// polyReduceUtils: the shared options for poly reduce and LOD generation, their UI state and their command string.
+// Every control edit is guarded so the helpers can run without an option box; the values live in optionVars.
+
+proc int prControlExists(string $kind, string $name)
+{
+    if (!`exists $kind`) return 0;
+    return `eval ($kind + " -exists " + $name)`;
+}
+
+proc prRestoreParent(string $old)
+{
+    if ($old != "" && $old != "NONE" && `exists setParent`) catchQuiet(`setParent $old`);
+}
+
+global proc pr_setOptionVars(int $forceFactorySettings, string $prefix, string $category)
+{
+    optionVar -init $forceFactorySettings -category $category
+        -intValue ($prefix + "polyReduceTermination") 0
+        -floatValue ($prefix + "polyKeepQuadsWeight") 1.0
+        -floatValue ($prefix + "polyReduceSharpness") 0.0
+        -intValue ($prefix + "polyReduceSymmetryType") 1
+        -floatValue ($prefix + "polyReduceSymmetryTolerance") 0.01
+        -intValue ($prefix + "polyReduceSymmetryPlane") 1
+        -intValue ($prefix + "polyReduceKeepBorder") 1
+        -floatValue ($prefix + "polyReduceKeepBorderWeight") 0.5
+        -intValue ($prefix + "polyReduceKeepMapBorder") 1
+        -floatValue ($prefix + "polyReduceKeepMapBorderWeight") 0.5
+        -intValue ($prefix + "polyReduceKeepColorBorder") 1
+        -floatValue ($prefix + "polyReduceKeepColorBorderWeight") 0.5
+        -intValue ($prefix + "polyReduceKeepMaterialBorder") 1
+        -floatValue ($prefix + "polyReduceKeepMaterialBorderWeight") 0.5
+        -intValue ($prefix + "polyReduceKeepHardEdge") 1
+        -floatValue ($prefix + "polyReduceKeepHardEdgeWeight") 0.5
+        -intValue ($prefix + "polyReduceKeepCreaseEdge") 1
+        -floatValue ($prefix + "polyReduceKeepCreaseEdgeWeight") 0.5
+        -stringValue ($prefix + "polyReduceVertexMapName") "";
+}
+
+global proc pr_OBCheckBoxSliderEnable(string $parentPath)
+{
+    string $old = `setParent -query`;
+    if ($parentPath != "") setParent $parentPath;
+    int $enabled = 1;
+    if (prControlExists("checkBox", "box")) catchQuiet($enabled = `checkBox -query -value box`);
+    if (prControlExists("floatField", "field")) catchQuiet(`floatField -edit -enable $enabled field`);
+    if (prControlExists("floatSlider", "slider")) catchQuiet(`floatSlider -edit -enable $enabled slider`);
+    prRestoreParent($old);
+}
+
+global proc pr_OBCBSGrpSliderChanged(string $parentPath)
+{
+    string $old = `setParent -query`;
+    if ($parentPath != "") setParent $parentPath;
+    float $value = 0.0;
+    if (prControlExists("floatSlider", "slider")) catchQuiet($value = `floatSlider -query -value slider`);
+    if (prControlExists("floatField", "field")) catchQuiet(`floatField -edit -value $value field`);
+    prRestoreParent($old);
+}
+
+global proc pr_OBCBSGrpFieldChanged(string $parentPath)
+{
+    string $old = `setParent -query`;
+    if ($parentPath != "") setParent $parentPath;
+    float $value = 0.0;
+    if (prControlExists("floatField", "field")) catchQuiet($value = `floatField -query -value field`);
+    if (prControlExists("floatSlider", "slider")) catchQuiet(`floatSlider -edit -value $value slider`);
+    prRestoreParent($old);
+}
+
+proc int pr_symmetryTypeHasTolerance(int $symType) { return $symType > 1; }
+proc int pr_symmetryTypeHasPlane(int $symType) { return $symType == 3; }
+
+global proc pr_OBUpdateSymmetryType(string $parent)
+{
+    string $old = `setParent -query`;
+    if ($parent != "") setParent $parent;
+    float $quadWeight = 1.0;
+    if (prControlExists("floatSliderGrp", "polyKeepQuadsWeight")) catchQuiet($quadWeight = `floatSliderGrp -query -value polyKeepQuadsWeight`);
+    int $quads = ($quadWeight == 1.0);
+    int $type = 1;
+    if (prControlExists("optionMenuGrp", "symmetryType")) catchQuiet($type = `optionMenuGrp -query -select symmetryType`);
+    if (prControlExists("floatFieldGrp", "symmetryTolerance"))
+        catchQuiet(`floatFieldGrp -edit -enable (!$quads && pr_symmetryTypeHasTolerance($type)) symmetryTolerance`);
+    if (prControlExists("optionMenuGrp", "symmetryPlane"))
+        catchQuiet(`optionMenuGrp -edit -enable (!$quads && pr_symmetryTypeHasPlane($type)) symmetryPlane`);
+    prRestoreParent($old);
+}
+
+global proc pr_OBUpdateQuadsWeight(string $parent)
+{
+    string $old = `setParent -query`;
+    if ($parent != "") setParent $parent;
+    float $quadWeight = 1.0;
+    if (prControlExists("floatSliderGrp", "polyKeepQuadsWeight")) catchQuiet($quadWeight = `floatSliderGrp -query -value polyKeepQuadsWeight`);
+    if (prControlExists("optionMenuGrp", "symmetryType")) catchQuiet(`optionMenuGrp -edit -enable ($quadWeight != 1.0) symmetryType`);
+    prRestoreParent($old);
+    pr_OBUpdateSymmetryType($parent);
+}
+
+proc prSetFloatSlider(string $name, float $value)
+{
+    if (prControlExists("floatSliderGrp", $name)) catchQuiet(`floatSliderGrp -edit -value $value $name`);
+}
+
+global proc pr_performSetup(string $parent, int $forceFactorySettings, string $prefix)
+{
+    setParent $parent;
+    if (prControlExists("optionMenuGrp", "polyReduceTermination"))
+        catchQuiet(`optionMenuGrp -edit -select ((`optionVar -query ($prefix + "polyReduceTermination")`) + 1) polyReduceTermination`);
+    prSetFloatSlider("polyKeepQuadsWeight", `optionVar -query ($prefix + "polyKeepQuadsWeight")`);
+    prSetFloatSlider("polyReduceSharpness", `optionVar -query ($prefix + "polyReduceSharpness")`);
+    int $quads = (`optionVar -query ($prefix + "polyKeepQuadsWeight")` == 1.0);
+    int $type = `optionVar -query ($prefix + "polyReduceSymmetryType")`;
+    if (prControlExists("optionMenuGrp", "symmetryType")) catchQuiet(`optionMenuGrp -edit -enable (!$quads) -select $type symmetryType`);
+    if (prControlExists("floatFieldGrp", "symmetryTolerance"))
+        catchQuiet(`floatFieldGrp -edit -enable (!$quads && pr_symmetryTypeHasTolerance($type)) -value1 (`optionVar -query ($prefix + "polyReduceSymmetryTolerance")`) symmetryTolerance`);
+    if (prControlExists("optionMenuGrp", "symmetryPlane"))
+        catchQuiet(`optionMenuGrp -edit -enable (!$quads && pr_symmetryTypeHasPlane($type)) -select (`optionVar -query ($prefix + "polyReduceSymmetryPlane")`) symmetryPlane`);
+    string $features[] = {"polyReduceKeepBorder", "polyReduceKeepMapBorder", "polyReduceKeepColorBorder",
+                          "polyReduceKeepMaterialBorder", "polyReduceKeepHardEdge", "polyReduceKeepCreaseEdge"};
+    for ($feature in $features) {
+        if (prControlExists("rowLayout", $feature)) {
+            string $old = `setParent -query`;
+            setParent $feature;
+            int $on = `optionVar -query ($prefix + $feature)`;
+            float $weight = `optionVar -query ($prefix + $feature + "Weight")`;
+            if (prControlExists("checkBox", "box")) catchQuiet(`checkBox -edit -value $on box`);
+            if (prControlExists("floatField", "field")) catchQuiet(`floatField -edit -enable $on -value $weight field`);
+            if (prControlExists("floatSlider", "slider")) catchQuiet(`floatSlider -edit -enable $on -value $weight slider`);
+            prRestoreParent($old);
+        }
+    }
+    if (prControlExists("textFieldGrp", "polyReduceVertexMapName"))
+        catchQuiet(`textFieldGrp -edit -text (`optionVar -query ($prefix + "polyReduceVertexMapName")`) polyReduceVertexMapName`);
+}
+
+global proc pr_performCallback(string $prefix)
+{
+    if (prControlExists("optionMenuGrp", "polyReduceTermination"))
+        catchQuiet(`optionVar -intValue ($prefix + "polyReduceTermination") ((`optionMenuGrp -query -select polyReduceTermination`) - 1)`);
+    if (prControlExists("floatSliderGrp", "polyKeepQuadsWeight"))
+        catchQuiet(`optionVar -floatValue ($prefix + "polyKeepQuadsWeight") (`floatSliderGrp -query -value polyKeepQuadsWeight`)`);
+    if (prControlExists("floatSliderGrp", "polyReduceSharpness"))
+        catchQuiet(`optionVar -floatValue ($prefix + "polyReduceSharpness") (`floatSliderGrp -query -value polyReduceSharpness`)`);
+    if (prControlExists("optionMenuGrp", "symmetryType"))
+        catchQuiet(`optionVar -intValue ($prefix + "polyReduceSymmetryType") (`optionMenuGrp -query -select symmetryType`)`);
+    if (prControlExists("floatFieldGrp", "symmetryTolerance"))
+        catchQuiet(`optionVar -floatValue ($prefix + "polyReduceSymmetryTolerance") (`floatFieldGrp -query -value1 symmetryTolerance`)`);
+    if (prControlExists("optionMenuGrp", "symmetryPlane"))
+        catchQuiet(`optionVar -intValue ($prefix + "polyReduceSymmetryPlane") (`optionMenuGrp -query -select symmetryPlane`)`);
+    string $features[] = {"polyReduceKeepBorder", "polyReduceKeepMapBorder", "polyReduceKeepColorBorder",
+                          "polyReduceKeepMaterialBorder", "polyReduceKeepHardEdge", "polyReduceKeepCreaseEdge"};
+    for ($feature in $features) {
+        if (prControlExists("rowLayout", $feature)) {
+            string $old = `setParent -query`;
+            setParent $feature;
+            if (prControlExists("checkBox", "box"))
+                catchQuiet(`optionVar -intValue ($prefix + $feature) (`checkBox -query -value box`)`);
+            if (prControlExists("floatSlider", "slider"))
+                catchQuiet(`optionVar -floatValue ($prefix + $feature + "Weight") (`floatSlider -query -value slider`)`);
+            prRestoreParent($old);
+        }
+    }
+    if (prControlExists("textFieldGrp", "polyReduceVertexMapName"))
+        catchQuiet(`optionVar -stringValue ($prefix + "polyReduceVertexMapName") (`textFieldGrp -query -text polyReduceVertexMapName`)`);
+}
+
+proc prBuildFeatureRow(string $feature, string $label)
+{
+    string $path = `rowLayout -numberOfColumns 2 $feature`;
+    text -label $label;
+    checkBox -label "" -value true box;
+    setParent ..;
+}
+
+global proc pr_performOptions(string $name)
+{
+    string $prefix = $name;
+    string $parent = `setParent -query`;
+    columnLayout -adjustableColumn true;
+    optionMenuGrp -label "Termination" polyReduceTermination;
+    menuItem -label "Percentage"; menuItem -label "Vertex Count"; menuItem -label "Triangle Count";
+    floatSliderGrp -label "Keep Quads" -minValue 0 -maxValue 1 -value 1 polyKeepQuadsWeight;
+    floatSliderGrp -label "Sharpness" -minValue 0 -maxValue 1 -value 0 polyReduceSharpness;
+    optionMenuGrp -label "Symmetry" symmetryType;
+    menuItem -label "None"; menuItem -label "Auto"; menuItem -label "Planar";
+    floatFieldGrp -label "Tolerance" -value1 0.01 symmetryTolerance;
+    optionMenuGrp -label "Symmetry Plane" symmetryPlane;
+    menuItem -label "XZ"; menuItem -label "XY"; menuItem -label "YZ";
+    prBuildFeatureRow("polyReduceKeepBorder", "Keep Border");
+    prBuildFeatureRow("polyReduceKeepMapBorder", "Keep Map Border");
+    prBuildFeatureRow("polyReduceKeepColorBorder", "Keep Color Border");
+    prBuildFeatureRow("polyReduceKeepMaterialBorder", "Keep Material Border");
+    prBuildFeatureRow("polyReduceKeepHardEdge", "Keep Hard Edge");
+    prBuildFeatureRow("polyReduceKeepCreaseEdge", "Keep Crease Edge");
+    textFieldGrp -label "Vertex Map" polyReduceVertexMapName;
+    button -label "Apply" -command ("pr_performCallback \"" + $prefix + "\"");
+    setParent $parent;
+    pr_performSetup($parent, 0, $prefix);
+}
+
+global proc string pr_assembleCmd(string $prefix)
+{
+    int $plane = `optionVar -query ($prefix + "polyReduceSymmetryPlane")`;
+    float $sx = 0.0; float $sy = 0.0; float $sz = 0.0;
+    if ($plane == 2) $sz = 1.0;
+    else if ($plane == 3) $sx = 1.0;
+    else $sy = 1.0;
+    int $history = 0;
+    if (`exists constructionHistory`) catchQuiet($history = `constructionHistory -query -toggle`);
+    string $features[] = {"polyReduceKeepBorder", "polyReduceKeepMapBorder", "polyReduceKeepColorBorder",
+                          "polyReduceKeepMaterialBorder", "polyReduceKeepHardEdge", "polyReduceKeepCreaseEdge"};
+    string $weights[] = {"polyReduceKeepBorderWeight", "polyReduceKeepMapBorderWeight", "polyReduceKeepColorBorderWeight",
+                         "polyReduceKeepMaterialBorderWeight", "polyReduceKeepHardEdgeWeight", "polyReduceKeepCreaseEdgeWeight"};
+    string $cmd = "\"1\",\"" + `optionVar -query ($prefix + "polyReduceTermination")` + "\",\""
+        + `optionVar -query ($prefix + "polyReduceSharpness")` + "\"";
+    for ($feature in $features) $cmd += ",\"" + `optionVar -query ($prefix + $feature)` + "\"";
+    for ($weight in $weights) $cmd += ",\"" + `optionVar -query ($prefix + $weight)` + "\"";
+    $cmd += ",\"" + ((int)`optionVar -query ($prefix + "polyReduceSymmetryType")` - 1) + "\"";
+    $cmd += ",\"" + `optionVar -query ($prefix + "polyReduceSymmetryTolerance")` + "\"";
+    $cmd += ",\"" + $sx + "\",\"" + $sy + "\",\"" + $sz + "\",\"0.0\",\"1\"";
+    $cmd += ",\"" + `optionVar -query ($prefix + "polyKeepQuadsWeight")` + "\"";
+    $cmd += ",\"" + `optionVar -query ($prefix + "polyReduceVertexMapName")` + "\"";
+    $cmd += ",\"1\",\"" + $history + "\"";
+    return $cmd;
+}

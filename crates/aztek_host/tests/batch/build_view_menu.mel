@@ -1,0 +1,21 @@
+// buildViewMenu through the bundled script, with no display: workspace, output and z-order menus.
+
+source buildViewMenu;
+optionVar -stringValue viewWorkspaceNames "Layout A|Layout B";
+window viewBatchWin;
+menu viewBatchMenu;
+buildViewMenu("viewBatchMenu");
+if (`menu -query -numberOfItems viewBatchMenu` < 4)
+    error "The view menu is too short.";
+if (`optionVar -query viewOutputMenuBuilt` != 1 || `optionVar -query viewZorderMenuBuilt` != 1)
+    error "The output or z-order menu was not built.";
+menu viewBatchWorkspaces;
+optionVar -stringValue viewWorkspaceMenu viewBatchWorkspaces;
+if (`buildWorkspaceMenuItems({"A", "B"}, "A", 0)` != 2)
+    error "The workspace items were not built.";
+menu viewBatchActions;
+rebuildWorkspaceActionsList("viewBatchActions", 1, 0);
+menu viewBatchList;
+rebuildWorkspaceList("viewBatchList", 0, 0);
+updateWorkspaceDeleteMenu();
+updateWorkspaceResetMenu(0);

@@ -1,0 +1,94 @@
+// contextXGenLengthToolMM: the length tool marking menu. The brush state is kept in option variables, so every
+// toggle and choice works whether or not a brush context is active, and the menu reads that state.
+
+proc int _xgmLengthGet(string $name)
+{
+    int $value = 0;
+    catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc string _xgmLengthGetString(string $name)
+{
+    string $value = "";
+    catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc _xgmLengthToggle(string $name)
+{
+    int $value = !_xgmLengthGet($name);
+    optionVar -intValue $name $value;
+    return $value;
+}
+
+proc _xgmLengthItem(string $menu, string $label, string $command)
+{
+    setParent -menu $menu;
+    menuItem -label $label -command $command;
+}
+
+global proc xgmSwitchLengthFallOffType(string $falloffType)
+{
+    optionVar -stringValue xgmSwitchLengthFallOffType $falloffType;
+}
+
+global proc xgmSwitchLengthOperation(int $value)
+{
+    optionVar -intValue xgmSwitchLengthOperation $value;
+}
+
+global proc xgmSwitchLengthSelectionMode(int $value)
+{
+    optionVar -intValue xgmSwitchLengthSelectionMode $value;
+}
+
+global proc xgmToggleLengthEnableRootToTipFalloff()
+{
+    _xgmLengthToggle("xgmToggleLengthEnableRootToTipFalloff");
+}
+
+global proc xgmToggleLengthFalloffColor()
+{
+    _xgmLengthToggle("xgmToggleLengthFalloffColor");
+}
+
+global proc xgmToggleLengthFilterBackfaces()
+{
+    _xgmLengthToggle("xgmToggleLengthFilterBackfaces");
+}
+
+global proc xgmToggleLengthInvertFrozenEffect()
+{
+    _xgmLengthToggle("xgmToggleLengthInvertFrozenEffect");
+}
+
+global proc xgmToggleLengthPreselectionHighlight()
+{
+    _xgmLengthToggle("xgmToggleLengthPreselectionHighlight");
+}
+
+global proc xgmToggleLengthShowFrozen()
+{
+    _xgmLengthToggle("xgmToggleLengthShowFrozen");
+}
+
+global proc contextXGenLengthToolMM()
+{
+    string $menu = "xgmLengthToolMM";
+    if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -deleteAllItems $menu`);
+    else
+        popupMenu $menu;
+    setParent -menu $menu;
+    menuItem -label "xgmSwitchLengthFallOffType" -command "xgmSwitchLengthFallOffType \"screen\";";
+    menuItem -label "xgmSwitchLengthOperation" -command "xgmSwitchLengthOperation 0;";
+    menuItem -label "xgmSwitchLengthSelectionMode" -command "xgmSwitchLengthSelectionMode 0;";
+    menuItem -label "xgmToggleLengthEnableRootToTipFalloff" -checkBox (_xgmLengthGet("xgmToggleLengthEnableRootToTipFalloff")) -command "xgmToggleLengthEnableRootToTipFalloff;";
+    menuItem -label "xgmToggleLengthFalloffColor" -checkBox (_xgmLengthGet("xgmToggleLengthFalloffColor")) -command "xgmToggleLengthFalloffColor;";
+    menuItem -label "xgmToggleLengthFilterBackfaces" -checkBox (_xgmLengthGet("xgmToggleLengthFilterBackfaces")) -command "xgmToggleLengthFilterBackfaces;";
+    menuItem -label "xgmToggleLengthInvertFrozenEffect" -checkBox (_xgmLengthGet("xgmToggleLengthInvertFrozenEffect")) -command "xgmToggleLengthInvertFrozenEffect;";
+    menuItem -label "xgmToggleLengthPreselectionHighlight" -checkBox (_xgmLengthGet("xgmToggleLengthPreselectionHighlight")) -command "xgmToggleLengthPreselectionHighlight;";
+    menuItem -label "xgmToggleLengthShowFrozen" -checkBox (_xgmLengthGet("xgmToggleLengthShowFrozen")) -command "xgmToggleLengthShowFrozen;";
+    setParent -menu ..;
+}
