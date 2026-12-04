@@ -6289,3 +6289,7 @@ scenes: the same picture but for line edges.
   listener, so the editors are made in the current layout and the state is kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_dope_sheet_panel.rs` and the batch script
   `crates/aztek_host/tests/batch/dope_sheet_panel.mel`. Unchecked against the reference.
+- 04/12/2026: fileListViewer (12 procedures): the obsolete file-reference list viewer. Its callbacks remain as no-ops
+  with a call counter, the export-as-reference helper records the file and type and returns true, and the viewer entry
+  warns that the Reference Editor replaces it. Tests are `crates/aztek_host/tests/procs_file_list_viewer.rs` and the
+  batch script `crates/aztek_host/tests/batch/file_list_viewer.mel`. Unchecked against the reference.
