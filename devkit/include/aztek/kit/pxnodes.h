@@ -365,7 +365,8 @@ public:
     virtual MSelectionMask getShapeSelectionMask() const;
     virtual MSelectionMask getComponentSelectionMask() const;
     virtual bool excludeAsPluginShape() const;
-    virtual void transformUsing(const MMatrix& mat, const MObjectArray& componentList, MVertexCachingMode cachingMode = kNormal, MPointArray* pointCache = 0);
+    virtual void transformUsing(const MMatrix& mat, const MObjectArray& componentList);
+    virtual void transformUsing(const MMatrix& mat, const MObjectArray& componentList, MVertexCachingMode cachingMode, MPointArray* pointCache);
     virtual void tweakUsing(const MMatrix& mat, const MObjectArray& componentList, MVertexCachingMode cachingMode, MPointArray* pointCache, MArrayDataHandle& handle);
     void childChanged(MBoundingBoxChangedMode mode = kBoundingBoxChanged);
 
@@ -373,6 +374,69 @@ public:
     static MObject mControlPoints, mControlValueX, mControlValueY, mControlValueZ;
     static MObject mHasHistoryOnCreate;
     static MObject nodeBoundingBox, nodeBoundingBoxMin, nodeBoundingBoxMax, nodeBoundingBoxSize;
+};
+
+// The phong values a material override gives the viewport. Only values; nothing draws with them yet.
+class MaterialInputData {
+public:
+    float shininess;
+    MColor ambient;
+    MColor diffuse;
+    MColor emission;
+    MColor specular;
+    bool hasTransparency;
+};
+
+// A plug-in's override of a shader's viewport material. A derived class answers the dirty, texture and material
+// computations; the base keeps the node and the material kind.
+class MPxMaterialInformation {
+public:
+    enum MaterialType { kSimpleMaterial = 0, kTexture, kOverrideDraw };
+
+    MPxMaterialInformation(MObject& materialNode);
+    virtual ~MPxMaterialInformation();
+    bool useMaterialAsTexture();
+    virtual bool materialInfoIsDirty(const MPlug& plug) = 0;
+    virtual bool connectAsTexture(const MPlug& plug) = 0;
+    virtual bool textureDisconnected(const MPlug& plug) = 0;
+    virtual bool computeMaterial(MaterialInputData& data) = 0;
+
+protected:
+    MPxMaterialInformation();
+    MObject fMaterialNode;
+    MaterialType fMaterialType;
+};
+
+// A shape whose geometry is a list of component control points. The list is the plug-in's; the component and selection
+// helpers read and select those points, and nothing draws them yet.
+class MPxComponentShape : public MPxSurfaceShape {
+public:
+    void transformUsing(const MMatrix& matrix, const MObjectArray& componentList) override;
+    void transformUsing(const MMatrix& mat, const MObjectArray& componentList, MPxSurfaceShape::MVertexCachingMode cachingMode, MPointArray* pointCache) override;
+    void componentToPlugs(MObject& component, MSelectionList& list) const override;
+    bool match(const MSelectionMask& mask, const MObjectArray& componentList) const override;
+    MObject createFullVertexGroup() const override;
+    MObject localShapeInAttr() const override;
+    MVectorArray* getControlPoints();
+    MStatus setControlPoints(MVectorArray* cps);
+
+protected:
+    MVectorArray myfCps;
+};
+
+// A node that supplies a mesh's face triangulation. A plug-in registers a triangulation function under a name; the
+// kit keeps the registrations and the node itself computes nothing.
+class MPxPolyTrg : public MPxNode {
+public:
+    typedef void (*polyTrgFnct)(const float* vert, const float* norm, const int* loopSizes, const int nbLoop, const int nbTrg, unsigned short* trg);
+
+    MPxPolyTrg();
+    ~MPxPolyTrg() override;
+    void postConstructor() override;
+    MStatus compute(const MPlug& plug, MDataBlock& dataBlock) override;
+    bool isAbstractClass() const override;
+    MStatus registerTrgFunction(const char* name, polyTrgFnct f);
+    MStatus unregisterTrgFunction(const char* name);
 };
 
 // A representation owned by an assembly. A derived representation supplies activation and its type; the base keeps

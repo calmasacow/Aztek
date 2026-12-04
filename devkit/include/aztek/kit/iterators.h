@@ -294,6 +294,52 @@ private:
     unsigned int depth_;
 };
 
+// The filter choices an iterator may be given: one function-set type, or a list of them, and what its root is.
+class MIteratorType {
+public:
+    enum objFilterType { kMObject, kMDagPathObject, kMPlugObject };
+
+    MIteratorType(MStatus* status = 0);
+    MIteratorType(const MIteratorType& other, MStatus* status = 0);
+    ~MIteratorType();
+    void setFilterType(MFn::Type type, MStatus* status = 0);
+    void setFilterList(MIntArray& listOfFilters, MStatus* status = 0);
+    void setObjectType(objFilterType objType, MStatus* status = 0);
+    MFn::Type getFilterType(MStatus* status = 0);
+    MStatus getFilterList(MIntArray& listOfFilters);
+    MIteratorType::objFilterType getObjectType(MStatus* status = 0);
+    bool filterListEnabled();
+
+private:
+    MFn::Type filterType_;
+    MIntArray filterList_;
+    bool useFilterList_;
+    objFilterType objType_;
+};
+
+// Every dependency node, in the host's order, optionally filtered by one type or a list of types.
+class MItDependencyNodes {
+public:
+    MItDependencyNodes(MFn::Type filter = MFn::kInvalid, MStatus* status = 0);
+    MItDependencyNodes(MIteratorType& infoObject, MStatus* status = 0);
+    virtual ~MItDependencyNodes();
+    MStatus reset(MFn::Type filter = MFn::kInvalid);
+    MStatus reset(MIteratorType& infoObject);
+    MObject thisNode(MStatus* status = 0) const;
+    MStatus next();
+    bool isDone(MStatus* status = 0) const;
+    MObject item(MStatus* status = 0) const;
+    static const char* className();
+
+private:
+    bool objectHasFnOnFilterOrList(const MObject& object);
+    std::vector<int64_t> nodes_;
+    size_t at_;
+    MFn::Type filter_;
+    MIntArray filterList_;
+    bool useFilterList_;
+};
+
 class MItDependencyGraph {
 public:
     enum Direction { kDownstream, kUpstream };

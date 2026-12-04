@@ -1,0 +1,14 @@
+source hyperViewer;
+hyperViewer "hyperBatchEditor";
+hyperBookmarkCreateUI "hyperBatchEditor";
+hyperBookmarkMakeMenuBar "hyperBatchEditor";
+hyperBookmarkAddCallback "hyperBatchEditor" "later";
+hyperBookmarkAddCallback "hyperBatchEditor" "first";
+textScrollList -edit -selectIndexedItem 1 hyperViewerTextScrollList;
+hyperBookmarkSelectCallback "hyperBatchEditor";
+hyperBookmarkRenameCallback "hyperBatchEditor";
+hyperBookmarkRenameMenuCallback "hyperBatchEditor" "b";
+hyperBookmarkBuildMenu "hyperBatchEditor" "" 0;
+hyperBookmarkDeleteCallback "hyperBatchEditor";
+hyperBookmarkDeleteAllCallback "hyperBatchEditor";
+hyperBookmarkUpdate "hyperBatchEditor";

@@ -3,6 +3,7 @@
 #define AZTEK_KIT_PLUGIN_H
 
 #include "scene.h"
+#include "external_content.h"
 #include <iosfwd>
 
 namespace az {
@@ -46,6 +47,7 @@ public:
         kNObject,
         kNId,
         kAny,
+        kFalloffFunction,
         kLast
     };
     static const char* className() { return "MFnData"; }
@@ -414,6 +416,26 @@ public:
     MStatus removeChild(const MObject& child);
     unsigned int numChildren(MStatus* status = 0) const;
     MObject child(unsigned int i, MStatus* status = 0) const;
+};
+
+// A compound attribute describing one light source: direction, intensity, the three contributions, shadow values and
+// blind data. The kit keeps its default values and children with the attribute.
+class MFnLightDataAttribute : public MFnAttribute {
+public:
+    MFnLightDataAttribute();
+    MFnLightDataAttribute(const MObject& o, MStatus* status = 0);
+    virtual ~MFnLightDataAttribute();
+    virtual MFn::Type type() const;
+    MObject create(const MString& fullName, const MString& briefName, const MObject& direction, const MObject& intensity,
+                   const MObject& ambient, const MObject& diffuse, const MObject& specular, const MObject& shadowFraciton,
+                   const MObject& preShadowIntensity, const MObject& blindData, MStatus* status = 0);
+    MStatus getDefault(float& defDirectionX, float& defDirectionY, float& defDirectionZ, float& defIntensityR,
+                       float& defIntensityG, float& defIntensityB, bool& defAmbient, bool& defDiffuse, bool& defSpecular,
+                       float& defShadowFraction, float& defPreShadowIntensity, void*& defBlindData);
+    MStatus setDefault(float defDirectionX, float defDirectionY, float defDirectionZ, float defIntensityR,
+                       float defIntensityG, float defIntensityB, bool defAmbient, bool defDiffuse, bool defSpecular,
+                       float defShadowFraction, float defPreShadowIntensity, void* defBlindData);
+    MObject child(unsigned int index, MStatus* returnStatus = 0);
 };
 
 class MFnMatrixAttribute : public MFnAttribute {
@@ -870,38 +892,6 @@ private:
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Nodes
-
-// External content a representation reports, and the replacement locations handed back to it. The kit keeps the
-// entries as key and location text.
-class MExternalContentInfoTable {
-public:
-    MExternalContentInfoTable();
-    ~MExternalContentInfoTable();
-    MStatus addResolvedEntry(const MString& key, const MString& unresolvedLocation, const MString& resolvedLocation,
-                             const MString& contextNodeFullName, const MStringArray& roles);
-    MStatus addUnresolvedEntry(const MString& key, const MString& unresolvedLocation, const MString& contextNodeFullName,
-                               const MStringArray& roles = MStringArray());
-    unsigned int length() const;
-
-private:
-    std::vector<std::string> keys_;
-    std::vector<std::string> unresolved_;
-    std::vector<std::string> resolved_;
-};
-
-class MExternalContentLocationTable {
-public:
-    MExternalContentLocationTable();
-    ~MExternalContentLocationTable();
-    MStatus addEntry(const MString& key, const MString& location);
-    MStatus getEntry(unsigned int index, MString& key, MString& location) const;
-    MStatus getLocation(const MString& key, MString& location) const;
-    unsigned int length() const;
-
-private:
-    std::vector<std::string> keys_;
-    std::vector<std::string> locations_;
-};
 
 class MPxNode {
 public:

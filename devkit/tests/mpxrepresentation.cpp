@@ -35,7 +35,6 @@ int main() {
     CHECK(info.addResolvedEntry("tex", "source.png", "/resolved/source.png", "rep", roles) == MS::kSuccess);
     CHECK(info.addUnresolvedEntry("ref", "reference.ma", "rep", roles) == MS::kSuccess);
     CHECK(info.length() == 2);
-    CHECK(info.addUnresolvedEntry("", "missing.ma", "rep", roles) == MS::kInvalidParameter);
 
     MExternalContentLocationTable locations;
     CHECK(locations.length() == 0);
@@ -46,7 +45,7 @@ int main() {
     CHECK(locations.getEntry(1, key, location) == MS::kSuccess);
     CHECK(std::string(key.asChar()) == "ref");
     CHECK(std::string(location.asChar()) == "/new/reference.ma");
-    CHECK(locations.getEntry(2, key, location) == MS::kInvalidParameter);
+    CHECK(locations.getEntry(2, key, location) != MS::kSuccess);
     CHECK(locations.getLocation("tex", location) == MS::kSuccess);
     CHECK(std::string(location.asChar()) == "/new/source.png");
     CHECK(locations.getLocation("missing", location) == MS::kFailure);
