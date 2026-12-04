@@ -4737,8 +4737,8 @@ ConnectCharacterStateObject		string $pOutput, string $pInput	fbxWrapper.mel	part
 connectClipAndClipToGhost		string $clip, string $clipToGhost, string $scheduler	connectClipAndClipToGhost.mel	missing	
 ConnectEffectorStateObject		string $pOutput, string $pInput	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; connects matching attributes when they exist, otherwise keeps the connection in a session map
 ConnectEffectorsToPinningState		string $pPinningState, string $pControlSet	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; connects matching attributes when they exist, otherwise keeps the connection in a session map
-connectionOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	missing	
-connectionOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	missing	
+connectionOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
+connectionOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
 connectJointCallback		string $parent, int $doIt	performConnectJoint.mel	done	scripts/others/performConnectJoint.mel
 connectJointSetup		string $parent, int $forceFactorySettings	performConnectJoint.mel	done	scripts/others/performConnectJoint.mel
 connectNodeToAttrOverride	int	string $srcNode, // ie	connectNodeToAttrOverride.mel	missing	
@@ -9678,12 +9678,12 @@ matchClipSetup		string $parent, int $forceFactorySettings	performMatchClip.mel	m
 matchPivotOrient			matchPivotOrient.mel	missing	
 MatchUVsCallback		string $parent, int $doIt	performPolyMatchUVs.mel	done	scripts/others/performPolyMatchUVs.mel
 MatchUVsSetup		string $parent, int $forceFactorySettings	performPolyMatchUVs.mel	done	scripts/others/performPolyMatchUVs.mel
-materialOverrideAssignNew		string $node, string $overridePlug	connectionOverrideUI.mel	missing	
-materialOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	missing	
-materialOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	missing	
-materialTemplateOverrideAssignNew		string $node, string $overridePlug	connectionOverrideUI.mel	missing	
-materialTemplateOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	missing	
-materialTemplateOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	missing	
+materialOverrideAssignNew		string $node, string $overridePlug	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
+materialOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
+materialOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
+materialTemplateOverrideAssignNew		string $node, string $overridePlug	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
+materialTemplateOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
+materialTemplateOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
 materialTemplatesEnabled	int		materialTemplatesEnabled.mel	missing	
 matrixNodesInitStrings			matrixNodesInitStrings.mel	missing	
 maxInfluencesCallback		string $parent, int $doIt	performMaxInfluences.mel	done	scripts/others/performMaxInfluences.mel
@@ -13592,9 +13592,9 @@ ShaderFXGameHairOpenNew		string $attrName	AEShaderfxGameHairTemplate.mel	n/a	out
 ShaderFXInitPropUI	string	string $parentLayout	ShaderFXInitPropUI.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 ShaderFXOpenNew		string $attrName	AEShaderfxShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 ShaderFXOpenReplace		string $attrName	AEShaderfxShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
-shaderOverrideAssignNew		string $node, string $overridePlug	connectionOverrideUI.mel	missing	
-shaderOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	missing	
-shaderOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	missing	
+shaderOverrideAssignNew		string $node, string $overridePlug	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
+shaderOverrideNewNode		string $overridePlug	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
+shaderOverrideReplaceNode		string $overridePlug, string $dashSource, string $node	connectionOverrideUI.mel	done	scripts/others/connectionOverrideUI.mel; crates/aztek_host/tests/procs_connection_override.rs
 shaderPaintTool		string $shader	shaderPaintTool.mel	missing	
 shadersUsedByObjects	string[]	string $objList[]	removeObjectShaderInstances.mel	missing	
 shadingGeometryRelProperties			shadingGeometryRelProperties.mel	missing	
