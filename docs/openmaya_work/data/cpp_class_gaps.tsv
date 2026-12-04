@@ -27,7 +27,7 @@ MCommandMessage	missing class	5	0	5	(whole class)		5	5
 MCommandResult	missing class	6	0	6	(whole class)		16	16
 MCommonSystemUtils	missing class	4	0	4	(whole class)		5	5
 MComputation	missing class	12	0	12	(whole class)		12	12
-MConditionMessage	missing class	4	0	4	(whole class)		4	4
+MConditionMessage	present	4	4	0		4	0
 MConnectDisconnectAttrEdit	missing class	7	0	7	(whole class)		7	7
 MContainerMessage	missing class	3	0	3	(whole class)		3	3
 MCurveAttribute	missing class	19	0	19	(whole class)		22	22
