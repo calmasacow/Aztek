@@ -6262,3 +6262,9 @@ scenes: the same picture but for line edges.
   and the proxy submenu has a disabled no-proxies entry; the limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_preload_reference_ed_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/preload_reference_ed_menu.mel`. Unchecked against the reference.
+- 04/12/2026: artAttrSkinJointMenu (12 procedures): the skin paint influence menu. It finds the scene skin clusters,
+  reports and selects the cluster for an influence, sets the normalisation menu, and keeps the influence-list changes and
+  scene selection in option variables. The menu lists the clusters' influences and can be rebuilt. The host paint
+  context has no influence list, so the state is kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/artattr_skin_joint_menu.mel`. Unchecked against the reference.
