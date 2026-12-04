@@ -196,7 +196,7 @@ MPolyMessage	present	6	6	0		6	0
 MProfiler	present	33	59	0			37	0
 MProfilingScope	present	3	3	0			3	0
 MPxAnimCurveInterpolator	missing class	4	0	4	(whole class)		4	4
-MPxAssembly	missing class	52	0	52	(whole class)		52	52
+MPxAssembly	present	52	54	0			52	0
 MPxAttributePatternFactory	missing class	6	0	6	(whole class)		6	6
 MPxBakeEngine	missing class	5	0	5	(whole class)		5	5
 MPxCacheConfigRuleFilter	missing class	3	0	3	(whole class)		3	3
@@ -218,7 +218,7 @@ MPxMayaAsciiFilter	missing class	6	0	6	(whole class)		6	6
 MPxMayaAsciiFilterOutput	missing class	1	0	1	(whole class)		1	1
 MPxMotionPathNode	missing class	11	0	11	(whole class)		11	11
 MPxMultiPolyTweakUVCommand	missing class	6	0	6	(whole class)		6	6
-MPxNode	present	49	25	26	getInternalValue; setInternalValue; internalArrayCount; copyInternalData; legalConnection; legalDisconnection; preEvaluation; postEvaluation; getCacheSetup; configCache; transformInvalidationRange; hasInvalidationRangeTransformation; dependsOn; shouldSave; passThroughToOne; passThroughToMany; isTrackingTopology; getFilesToArchive; getExternalContent; addExternalContentForFileAttr; setExternalContentForFileAttr; setExternalContent; _setMPSafe; _forceCache; getInternalValueInContext; setInternalValueInContext	name(ref 0/kit 1)	51	30
+MPxNode	present	49	25	26	getInternalValue; setInternalValue; internalArrayCount; copyInternalData; legalConnection; legalDisconnection; preEvaluation; postEvaluation; getCacheSetup; configCache; transformInvalidationRange; hasInvalidationRangeTransformation; dependsOn; shouldSave; passThroughToOne; passThroughToMany; isTrackingTopology; getFilesToArchive; getExternalContent; addExternalContentForFileAttr; setExternalContentForFileAttr; setExternalContent; _setMPSafe; _forceCache; getInternalValueInContext; setInternalValueInContext		51	30
 MPxObjectSet	missing class	5	0	5	(whole class)		5	5
 MPxPolyTrg	missing class	7	0	7	(whole class)		7	7
 MPxPolyTweakUVCommand	missing class	5	0	5	(whole class)		5	5
