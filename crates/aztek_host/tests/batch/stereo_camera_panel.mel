@@ -1,0 +1,15 @@
+source stereoCameraCustomPanelSetup;
+stereoCameraCustomPanelType();
+if (!`scriptedPanelType -exists Stereo`) error "Stereo type missing";
+stereoCameraCustomPanelSetup "StereoPanel";
+stereoCameraCreateCallback "StereoPanel";
+stereoCameraAddCallback "StereoPanel";
+stereoCameraInitCallback "StereoPanel";
+stereoCameraRemoveCallback "StereoPanel";
+stereoCameraDeleteCallback "StereoPanel";
+stereoMenuCallback "StereoPanel" "StereoPanelEditor";
+scriptedPanelRunTimeCmd "stereoCameraView" "StereoPanel";
+string $state = stereoCameraSaveStateCallback("StereoPanel");
+if ($state == "") error "No saved state";
+stereoCameraCustomPanelCleanup();
+stereoCameraCustomPanelTypeClear();

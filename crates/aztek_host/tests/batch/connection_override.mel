@@ -1,0 +1,14 @@
+source connectionOverrideUI;
+connectionOverrideNewNode "materialOverride";
+connectionOverrideReplaceNode "materialOverride" "" "mat1";
+materialOverrideNewNode "m";
+materialOverrideReplaceNode "m" "" "m1";
+shaderOverrideNewNode "s";
+shaderOverrideReplaceNode "s" "" "s1";
+materialTemplateOverrideNewNode "t";
+materialTemplateOverrideReplaceNode "t" "" "t1";
+createNode transform -n overrideBatchHost;
+materialOverrideAssignNew "overrideBatchHost" "m";
+shaderOverrideAssignNew "overrideBatchHost" "s";
+materialTemplateOverrideAssignNew "overrideBatchHost" "t";
+if (`optionVar -query connectionOverride_m` != "m1") error "Override not recorded";
