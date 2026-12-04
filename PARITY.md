@@ -6160,3 +6160,9 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: HotboxMenus (2 procedures): the five hotbox region menus. North carries panel layouts and panel types,
+  south shares the panel-type menu, east carries selection masks, west carries modelling commands and center carries
+  view changes and framing. Rebuilding removes the previous set first. The host has no hotbox customization or saved
+  marking-menu menu editor, so the regions are ordinary hidden menus, as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_hotbox_menus.rs` and the batch script `crates/aztek_host/tests/batch/hotbox_menus.mel`.
+  Unchecked against the reference.
