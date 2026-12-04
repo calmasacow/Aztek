@@ -423,6 +423,21 @@ protected:
     MVectorArray myfCps;
 };
 
+// A node that supplies a mesh's face triangulation. A plug-in registers a triangulation function under a name; the
+// kit keeps the registrations and the node itself computes nothing.
+class MPxPolyTrg : public MPxNode {
+public:
+    typedef void (*polyTrgFnct)(const float* vert, const float* norm, const int* loopSizes, const int nbLoop, const int nbTrg, unsigned short* trg);
+
+    MPxPolyTrg();
+    ~MPxPolyTrg() override;
+    void postConstructor() override;
+    MStatus compute(const MPlug& plug, MDataBlock& dataBlock) override;
+    bool isAbstractClass() const override;
+    MStatus registerTrgFunction(const char* name, polyTrgFnct f);
+    MStatus unregisterTrgFunction(const char* name);
+};
+
 // What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
 class MPxSurfaceShapeUI {
 public:
