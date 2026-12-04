@@ -24,6 +24,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/SequenceEdMenu.mel", include_str!("../../../../scripts/others/SequenceEdMenu.mel")),
     ("others/SpreadSheetWindow.mel", include_str!("../../../../scripts/others/SpreadSheetWindow.mel")),
     ("others/TimeSliderMenu.mel", include_str!("../../../../scripts/others/TimeSliderMenu.mel")),
+    ("others/UVToolkitPanel.mel", include_str!("../../../../scripts/others/UVToolkitPanel.mel")),
     ("others/addPrefixToName.mel", include_str!("../../../../scripts/others/addPrefixToName.mel")),
     ("others/addRecentFile.mel", include_str!("../../../../scripts/others/addRecentFile.mel")),
     ("others/addRecentProject.mel", include_str!("../../../../scripts/others/addRecentProject.mel")),

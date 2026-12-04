@@ -5992,3 +5992,9 @@ scenes: the same picture but for line edges.
   turbulence, interior and user-colour callbacks and the dispatcher are here. The effect creators themselves are in
   their own files; this file builds every effect's layout from the optionVars performDynamicsClipEffects reads.
   Unchecked against the reference.
+- 04/12/2026: UVToolkitPanel (22 procedures): the UV Toolkit panel. The dock control and window, the collapsible frames,
+  the component-mode and deselect buttons, the frame drag/drop state, turn-all and reset layout/settings, the hidden
+  Ctrl/Shift queries, the frame right-click menu and the panel builder are here. 18 procedures are done. Four are
+  partial for host reasons recorded in docs/SCRIPT_GAPS.md: draggable frame reordering, a scriptable panel separator and
+  the host main menu are not available, so the frame order and separator state are kept in optionVars and the menus
+  are built only in a current menu bar. Unchecked against the reference.
