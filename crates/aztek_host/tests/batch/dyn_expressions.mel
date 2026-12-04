@@ -1,0 +1,14 @@
+// dynExpressions through the bundled script, with no display: particle expressions and state.
+
+source dynExpressions;
+particle -n dynBatchP;
+if (!`EEisParticle("dynBatchP")`)
+    error "The particle was not recognised.";
+EEdynExpressionCmd(0, "dynBatchP.opacityPP = 1;", "dynBatchP");
+if (`optionVar -query eeParticleExpression` != "dynBatchP.opacityPP = 1;")
+    error "The particle expression was not kept.";
+EEapplyParticleExpression("dynBatchP.opacityPP = 0.5;");
+EEdisplayParticleExpression("dynBatchP.opacityPP", "dynBatchP.opacityPP = 0.5;");
+EEonlyLaunchParticleEditor("dynBatchP", "opacityPP");
+EEparticleListChanged("dynBatchP");
+EErestoreParticleExpression();
