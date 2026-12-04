@@ -8,7 +8,7 @@ menu modObjectsBatchMenu;
 ModObjectsMenu("modObjectsBatchMenu");
 if (`menu -query -numberOfItems modObjectsBatchMenu` < 12)
     error "The Modify > Objects menu is too short.";
-foreach ($item in {"liveItem", "iksolverOnOff", "TypeManipulatorMenuItem"}) {
+for ($item in {"liveItem", "iksolverOnOff", "TypeManipulatorMenuItem"}) {
     if (!`menuItem -exists $item`)
         error ("The menu item " + $item + " was not made.");
 }
