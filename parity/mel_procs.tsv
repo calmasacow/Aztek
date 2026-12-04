@@ -4828,7 +4828,7 @@ contextPolyToolsUVShellMM			contextPolyToolsUVShellMM.mel	missing
 contextPolyToolsVertexMM			contextPolyToolsVertexMM.mel	missing	
 contextToolsMM		string $parent	contextToolsMM.mel	missing	
 contextXGenClumpToolMM			contextXGenClumpToolMM.mel	missing	
-contextXGenCombToolMM			contextXGenCombToolMM.mel	missing	
+contextXGenCombToolMM			contextXGenCombToolMM.mel	done	scripts/others/contextXGenCombToolMM.mel; crates/aztek_host/tests/procs_context_xgen_comb.rs
 contextXGenCutToolMM			contextXGenCutToolMM.mel	missing	
 contextXGenDensityToolMM			contextXGenDensityToolMM.mel	missing	
 contextXGenDirectionToolMM			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
@@ -15821,7 +15821,7 @@ xgmInvertFrozen			contextXGenFreezeToolMM.mel	missing
 xgmSelectShowSelectedOnly			contextXGenSelectToolMM.mel	missing	
 xgmSwitchClumpFallOffType		string $falloffType	contextXGenClumpToolMM.mel	missing	
 xgmSwitchClumpSelectionMode		int $selectionMode	contextXGenClumpToolMM.mel	missing	
-xgmSwitchCombFallOffType		string $falloffType	contextXGenCombToolMM.mel	missing	
+xgmSwitchCombFallOffType		string $falloffType	contextXGenCombToolMM.mel	done	scripts/others/contextXGenCombToolMM.mel; crates/aztek_host/tests/procs_context_xgen_comb.rs
 xgmSwitchCutMode		string $cutMode	contextXGenCutToolMM.mel	missing	
 xgmSwitchDensityInterpolateFrom		int $interpFrom	contextXGenDensityToolMM.mel	missing	
 xgmSwitchDirectionBrushMode		int $DirectionBrushMode	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
@@ -15853,13 +15853,13 @@ xgmToggleClumpInvertFrozenEffect			contextXGenClumpToolMM.mel	missing
 xgmToggleClumpPreselectionHighlight			contextXGenClumpToolMM.mel	missing	
 xgmToggleClumpPreserveLength			contextXGenClumpToolMM.mel	missing	
 xgmToggleClumpShowFrozen			contextXGenClumpToolMM.mel	missing	
-xgmToggleCombEnableCollide			contextXGenCombToolMM.mel	missing	
-xgmToggleCombEnableRootToTipFalloff			contextXGenCombToolMM.mel	missing	
-xgmToggleCombFalloffColor			contextXGenCombToolMM.mel	missing	
-xgmToggleCombFilterBackfaces			contextXGenCombToolMM.mel	missing	
-xgmToggleCombInvertFrozenEffect			contextXGenCombToolMM.mel	missing	
-xgmToggleCombPreselectionHighlight			contextXGenCombToolMM.mel	missing	
-xgmToggleCombShowFrozen			contextXGenCombToolMM.mel	missing	
+xgmToggleCombEnableCollide			contextXGenCombToolMM.mel	done	scripts/others/contextXGenCombToolMM.mel; crates/aztek_host/tests/procs_context_xgen_comb.rs
+xgmToggleCombEnableRootToTipFalloff			contextXGenCombToolMM.mel	done	scripts/others/contextXGenCombToolMM.mel; crates/aztek_host/tests/procs_context_xgen_comb.rs
+xgmToggleCombFalloffColor			contextXGenCombToolMM.mel	done	scripts/others/contextXGenCombToolMM.mel; crates/aztek_host/tests/procs_context_xgen_comb.rs
+xgmToggleCombFilterBackfaces			contextXGenCombToolMM.mel	done	scripts/others/contextXGenCombToolMM.mel; crates/aztek_host/tests/procs_context_xgen_comb.rs
+xgmToggleCombInvertFrozenEffect			contextXGenCombToolMM.mel	done	scripts/others/contextXGenCombToolMM.mel; crates/aztek_host/tests/procs_context_xgen_comb.rs
+xgmToggleCombPreselectionHighlight			contextXGenCombToolMM.mel	done	scripts/others/contextXGenCombToolMM.mel; crates/aztek_host/tests/procs_context_xgen_comb.rs
+xgmToggleCombShowFrozen			contextXGenCombToolMM.mel	done	scripts/others/contextXGenCombToolMM.mel; crates/aztek_host/tests/procs_context_xgen_comb.rs
 xgmToggleCutFilterBackfaces			contextXGenCutToolMM.mel	missing	
 xgmToggleCutInvertFrozenEffect			contextXGenCutToolMM.mel	missing	
 xgmToggleCutPreselectionHighlight			contextXGenCutToolMM.mel	missing	
