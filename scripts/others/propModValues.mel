@@ -1,0 +1,179 @@
+// propModValues: the proportional-modification tool property sheet and its direction, slope, cutoff and curve setters.
+// The host tool context exposes only part of the property set, so missing values fall back to optionVars.
+
+global string $gPropModAnimCurvePrefix = "propModAnimCurve";
+global float $gPropModDirCache[] = {1.0, 0.0, 0.0};
+
+proc int propModCtxExists()
+{
+    return (`exists propModCtx` && `exists currentCtx`);
+}
+
+proc string propModCurrentCtx()
+{
+    string $ctx = "";
+    if (`exists currentCtx`) catchQuiet($ctx = `currentCtx`);
+    return $ctx;
+}
+
+global proc string propModAnimCurveBuild(string $name)
+{
+    global string $gPropModAnimCurvePrefix;
+    if ($name == "") {
+        string $made = "";
+        if (`exists createNode`) catchQuiet($made = `createNode animCurveUU -n $gPropModAnimCurvePrefix`);
+        if ($made != "" && `exists setKeyframe`) {
+            catchQuiet(`setKeyframe -f 0 -v 100 $made`);
+            catchQuiet(`setKeyframe -f 10 -v 0 $made`);
+        }
+        if ($made == "") $made = $gPropModAnimCurvePrefix;
+        $name = $made;
+    }
+    return $name;
+}
+
+global proc propModAnimCurveSet(string $name)
+{
+    string $ctx = propModCurrentCtx();
+    string $curve = propModAnimCurveBuild($name);
+    if (propModCtxExists()) catchQuiet(`propModCtx -edit -ac $curve $ctx`);
+    optionVar -stringValue propModAnimCurve $curve;
+}
+
+global proc propModAnimCurveParamSet(string $name)
+{
+    string $ctx = propModCurrentCtx();
+    string $curve = propModAnimCurveBuild($name);
+    if (propModCtxExists()) catchQuiet(`propModCtx -edit -acp $curve $ctx`);
+    optionVar -stringValue propModAnimCurveParam $curve;
+}
+
+proc float[] propModDirection()
+{
+    string $ctx = propModCurrentCtx();
+    float $dir[] = {1.0, 0.0, 0.0};
+    if (propModCtxExists()) catchQuiet($dir = `propModCtx -query -d $ctx`);
+    else if (`optionVar -exists propModDirection`) {
+        string $parts[] = stringToStringArray(`optionVar -query propModDirection`, ",");
+        if (size($parts) == 3) { $dir[0] = (float)$parts[0]; $dir[1] = (float)$parts[1]; $dir[2] = (float)$parts[2]; }
+    }
+    return $dir;
+}
+
+global proc propModDirCheckToVec(int $which, int $state)
+{
+    string $ctx = propModCurrentCtx();
+    float $dir[] = propModDirection();
+    $dir[$which] = $state ? 1.0 : 0.0;
+    if (propModCtxExists()) catchQuiet(`propModCtx -edit -d $dir[0] $dir[1] $dir[2] $ctx`);
+    optionVar -stringValue propModDirection ($dir[0] + "," + $dir[1] + "," + $dir[2]);
+}
+
+global proc propModLinearDistToSlope(float $dist)
+{
+    string $ctx = propModCurrentCtx();
+    float $slope = ($dist == 0.0) ? 1e6 : -1.0 / $dist;
+    if (propModCtxExists()) catchQuiet(`propModCtx -edit -l $slope $ctx`);
+    optionVar -floatValue propModLinearSlope $slope;
+}
+
+proc float[] propModPair(string $optionVarName, string $queryFlag)
+{
+    string $ctx = propModCurrentCtx();
+    float $pair[] = {100.0, 100.0};
+    if (propModCtxExists()) catchQuiet($pair = `propModCtx -query $queryFlag $ctx`);
+    else if (`optionVar -exists $optionVarName`) {
+        string $parts[] = stringToStringArray(`optionVar -query $optionVarName`, ",");
+        if (size($parts) == 2) { $pair[0] = (float)$parts[0]; $pair[1] = (float)$parts[1]; }
+    }
+    return $pair;
+}
+
+global proc propModLinearParamCutoff(int $which, float $dist)
+{
+    string $ctx = propModCurrentCtx();
+    float $pair[] = propModPair("propModLinearParamCutoff", "-lp");
+    $pair[$which] = $dist;
+    if (propModCtxExists()) catchQuiet(`propModCtx -edit -lp $pair[0] $pair[1] $ctx`);
+    optionVar -stringValue propModLinearParamCutoff ($pair[0] + "," + $pair[1]);
+}
+
+global proc propModPowerCutoff(int $which, float $dist)
+{
+    string $ctx = propModCurrentCtx();
+    float $pair[] = propModPair("propModPowerParamCutoff", "-pcp");
+    $pair[$which] = $dist;
+    if (propModCtxExists()) catchQuiet(`propModCtx -edit -pcp $pair[0] $pair[1] $ctx`);
+    optionVar -stringValue propModPowerParamCutoff ($pair[0] + "," + $pair[1]);
+}
+
+global proc propModNurbsCurveSet(string $name)
+{
+    string $ctx = propModCurrentCtx();
+    if (propModCtxExists()) catchQuiet(`propModCtx -edit -nc $name $ctx`);
+    optionVar -stringValue propModNurbsCurve $name;
+}
+
+global proc propModDimmer(int $type)
+{
+    optionVar -intValue propModType $type;
+    string $typeTab = "";
+    string $dirTab = "propModDirVis";
+    if ($type == 1) $typeTab = "propModLinearTab";
+    else if ($type == 2) $typeTab = "propModPowerTab";
+    else if ($type == 3) { $typeTab = "propModScriptTab"; $dirTab = "propModDirInvis"; }
+    else if ($type == 4) $typeTab = "propModAnimTab";
+    else if ($type == 5) { $typeTab = "propModNurbsTab"; $dirTab = "propModDirInvis"; }
+    else if ($type == 6) $typeTab = "propModLinearParamTab";
+    else if ($type == 7) $typeTab = "propModPowerParamTab";
+    else if ($type == 8) { $typeTab = "propModScriptParamTab"; $dirTab = "propModDirInvis"; }
+    else if ($type == 9) $typeTab = "propModAnimParamTab";
+    else if ($type == 10) { $typeTab = "propModNurbsParamTab"; $dirTab = "propModDirInvis"; }
+    if ($typeTab != "" && `exists tabLayout` && `tabLayout -exists propModTypeTabs`) catchQuiet(`tabLayout -edit -selectTab $typeTab propModTypeTabs`);
+    if (`exists tabLayout` && `tabLayout -exists propModDirTabs`) catchQuiet(`tabLayout -edit -selectTab $dirTab propModDirTabs`);
+}
+
+proc float propModQuery(string $flag, float $fallback)
+{
+    float $value = $fallback;
+    if (propModCtxExists()) catchQuiet($value = `propModCtx -query $flag $toolName`);
+    return $value;
+}
+
+proc string propModQueryString(string $flag, string $fallback)
+{
+    string $value = $fallback;
+    if (propModCtxExists()) catchQuiet($value = `propModCtx -query $flag $toolName`);
+    return $value;
+}
+
+global proc propModValues(string $toolName)
+{
+    int $type = (int)propModQuery("-t", 1);
+    float $slope = propModQuery("-l", 1e6);
+    string $anim = propModQueryString("-ac", "");
+    string $animUV = propModQueryString("-acp", "");
+    string $script = propModQueryString("-s", "");
+    string $scriptUV = propModQueryString("-sp", "");
+    float $pc = propModQuery("-pc", 100.0);
+    float $pd = propModQuery("-pd", 2.0);
+    float $dir[] = propModDirection();
+    string $nurbs = propModQueryString("-nc", "");
+    int $worldSpace = (int)propModQuery("-ws", 1);
+
+    if (`exists floatSliderGrp` && `floatSliderGrp -exists linearField`) catchQuiet(`floatSliderGrp -edit -value $slope linearField`);
+    if (`exists floatSliderGrp` && `floatSliderGrp -exists powerCutoff`) catchQuiet(`floatSliderGrp -edit -value $pc powerCutoff`);
+    if (`exists floatSliderGrp` && `floatSliderGrp -exists powerDegree`) catchQuiet(`floatSliderGrp -edit -value $pd powerDegree`);
+    if (`exists textField` && `textField -exists animCurveName`) catchQuiet(`textField -edit -text $anim animCurveName`);
+    if (`exists textField` && `textField -exists animCurveNameParam`) catchQuiet(`textField -edit -text $animUV animCurveNameParam`);
+    if (`exists textFieldGrp` && `textFieldGrp -exists scriptName`) catchQuiet(`textFieldGrp -edit -text $script scriptName`);
+    if (`exists textFieldGrp` && `textFieldGrp -exists scriptNameParam`) catchQuiet(`textFieldGrp -edit -text $scriptUV scriptNameParam`);
+    if (`exists textField` && `textField -exists nurbsCurveName`) catchQuiet(`textField -edit -text $nurbs nurbsCurveName`);
+    if (`exists checkBoxGrp` && `checkBoxGrp -exists modDir`) {
+        catchQuiet(`checkBoxGrp -edit -value1 ($dir[0] != 0.0) -value2 ($dir[1] != 0.0) -value3 ($dir[2] != 0.0) modDir`);
+    }
+    if (`exists radioButtonGrp` && `radioButtonGrp -exists modSpace`) catchQuiet(`radioButtonGrp -edit -selectIndex $worldSpace modSpace`);
+    propModDimmer($type);
+    optionVar -intValue propModLastType $type;
+    optionVar -intValue propModLastWorldSpace $worldSpace;
+}

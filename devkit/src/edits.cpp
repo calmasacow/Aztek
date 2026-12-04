@@ -163,6 +163,28 @@ MEdit::EditType MConnectDisconnectAttrEdit::editType(MStatus* ReturnStatus) cons
 const char* MConnectDisconnectAttrEdit::className() { return "MConnectDisconnectAttrEdit"; }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// MSetAttrEdit
+
+MSetAttrEdit::MSetAttrEdit(const void* edit, int editType) : MEdit(edit, editType) {}
+MSetAttrEdit::MSetAttrEdit(const MPlug& plug) : MEdit(kSetAttrEdit), plug_(plug) {}
+MSetAttrEdit::~MSetAttrEdit() {}
+
+MPlug MSetAttrEdit::plug(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return plug_;
+}
+
+MString MSetAttrEdit::plugName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return plug_.name();
+}
+
+MEdit::EditType MSetAttrEdit::editType(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return kSetAttrEdit;
+}
+
+const char* MSetAttrEdit::className() { return "MSetAttrEdit"; }
 // MFcurveEdit
 
 MFcurveEdit::MFcurveEdit(const void* edit, bool) : MEdit(edit, kFcurveEdit) {}
