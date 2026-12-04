@@ -3845,13 +3845,13 @@ buildUVSetMenu		string $parentMenu, string $menuNames[], string $prefix, int $ha
 buildUVSetMenuNames		string $menuNames[]	buildUVSetMenu.mel	missing	
 buildUVSetMenuWithCopyUVsCmd		string $parentMenu, string $menuNames[]	buildUVSetMenu.mel	missing	
 buildUVSetMenuWithSetUVSetCmdByIndex		string $parentMenu, string $whichPanel	buildUVSetMenu.mel	missing	
-buildViewMenu		string $parent	buildViewMenu.mel	missing	
+buildViewMenu		string $parent	buildViewMenu.mel	done	scripts/startup/buildViewMenu.mel; crates/aztek_host/tests/procs_build_view_menu.rs
 buildViewNameMenu		string $assetInfo, string $nameMenu	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 buildViewport20HelpMenu			createViewport20OptionsUI.mel	missing	
 buildWeightCurve		string $node, int $weightCurve	doBlendClip.mel	missing	
 buildWinOptions		string $parent	HotboxControlsMenu.mel	missing	
-buildWorkspaceMenuItems	int	string $layouts[], string $currentLayout, int $index	buildViewMenu.mel	missing	
-buildWorkspaceMenuItems2	int	string $layouts[], string $currentLayout, int $index, int $addCheckBoxesAndRadioButtons	buildViewMenu.mel	missing	
+buildWorkspaceMenuItems	int	string $layouts[], string $currentLayout, int $index	buildViewMenu.mel	done	scripts/startup/buildViewMenu.mel; crates/aztek_host/tests/procs_build_view_menu.rs
+buildWorkspaceMenuItems2	int	string $layouts[], string $currentLayout, int $index, int $addCheckBoxesAndRadioButtons	buildViewMenu.mel	done	scripts/startup/buildViewMenu.mel; crates/aztek_host/tests/procs_build_view_menu.rs
 buildWritableFileFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildWritableImageFileFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildXYZRotMM			buildXYZRotMM.mel	missing	
@@ -12163,9 +12163,9 @@ rebuildSurfaceTypeControls		string $nodeName	AErebuildSurfaceTemplate.mel	missin
 rebuildSurfaceValues		string $toolName	rebuildSurfaceToolScript.mel	done	scripts/others/rebuildSurfaceToolScript.mel
 rebuildSurfaceVisibility		string $parent, int $useGlobalTol, int $rebuildType, int $keepCVs, int $keepNumSpans	performRebuildSurface.mel	done	scripts/others/performRebuildSurface.mel
 rebuildViewportFilterMenu		string $menu, string $editor, string $panel, string $playBlastMenu	viewportShowMenuPresets.mel	missing	
-rebuildWorkspaceActionsList		string $parent, int $addLockItem, int $shorterWidth	buildViewMenu.mel	missing	
-rebuildWorkspaceList		string $parent, int $addCheckBoxesAndRadioButtons, int $displayDividerLabel	buildViewMenu.mel	missing	
-rebuildWorkspaceListMenu		string $parent	buildViewMenu.mel	missing	
+rebuildWorkspaceActionsList		string $parent, int $addLockItem, int $shorterWidth	buildViewMenu.mel	done	scripts/startup/buildViewMenu.mel; crates/aztek_host/tests/procs_build_view_menu.rs
+rebuildWorkspaceList		string $parent, int $addCheckBoxesAndRadioButtons, int $displayDividerLabel	buildViewMenu.mel	done	scripts/startup/buildViewMenu.mel; crates/aztek_host/tests/procs_build_view_menu.rs
+rebuildWorkspaceListMenu		string $parent	buildViewMenu.mel	done	scripts/startup/buildViewMenu.mel; crates/aztek_host/tests/procs_build_view_menu.rs
 recentCmdWin			recentCmdWin.mel	missing	
 recordSculptScriptJobs		string $visualizer, int $job1, int $job2	AEsculptTemplate.mel	done	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs
 redirectionDisabledCB			performCreateCharacter.mel	missing	
@@ -15494,9 +15494,9 @@ updateVP2Preset		string $vp2PresetValue	workspaceHelperProcs.mel	done	scripts/ot
 updateVP2RenderingEngine			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateWinRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateWorkspaceAutoSave		int $save	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-updateWorkspaceDeleteMenu			buildViewMenu.mel	missing	
+updateWorkspaceDeleteMenu			buildViewMenu.mel	done	scripts/startup/buildViewMenu.mel; crates/aztek_host/tests/procs_build_view_menu.rs
 updateWorkspaceDocking		int $lock	workspaceHelperProcs.mel	done	scripts/others/workspaceHelperProcs.mel
-updateWorkspaceResetMenu		int $shorterWidth	buildViewMenu.mel	missing	
+updateWorkspaceResetMenu		int $shorterWidth	buildViewMenu.mel	done	scripts/startup/buildViewMenu.mel; crates/aztek_host/tests/procs_build_view_menu.rs
 updateWorkspacesList			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 updateWorldViewEditors			updateWorldViewEditors.mel	missing	
 updateZoomAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
@@ -15782,8 +15782,8 @@ weightsColorRampKeyChanged			createPrefWndUI.mel	done	scripts/startup/createPref
 weightsColorSetRampKey			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 whichWire	string		createDropoffLocator.mel	done	scripts/others/createDropoffLocator.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
 WindowMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
-windowOutputWindowCommandsMenu			buildViewMenu.mel	missing	
-windowZorderCommandsMenu			buildViewMenu.mel	missing	
+windowOutputWindowCommandsMenu			buildViewMenu.mel	done	scripts/startup/buildViewMenu.mel; crates/aztek_host/tests/procs_build_view_menu.rs
+windowZorderCommandsMenu			buildViewMenu.mel	done	scripts/startup/buildViewMenu.mel; crates/aztek_host/tests/procs_build_view_menu.rs
 winReset		string $op	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 wireAddCallback		string $parent, int $doIt	performWireAdd.mel	missing	
 wireAddHolderCallback		string $parent, int $doIt	performWireAddHolder.mel	missing	
