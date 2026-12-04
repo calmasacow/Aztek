@@ -1,0 +1,104 @@
+// dynRenameAttrWin: the dynamic-attribute rename window. The selected objects, new name and min/max choices are kept in
+// option variables; the host rename command is used when the attribute exists.
+
+global proc confirmCloseDRA()
+{
+    if (`window -exists dynRenameAttrWindow`)
+        catchQuiet(`deleteUI -window dynRenameAttrWindow`);
+    optionVar -intValue dynRenameWindowOpen 0;
+}
+
+global proc int dynRenameAttrWin(string $objects[])
+{
+    if (`window -exists dynRenameAttrWindow`)
+        catchQuiet(`deleteUI -window dynRenameAttrWindow`);
+    window -title "Rename Dynamic Attribute" dynRenameAttrWindow;
+    columnLayout dynRenameAttrLayout;
+    text -label "Objects";
+    textField -editable false -text (stringArrayToString($objects, " ")) dynRenameObjectsField;
+    text -label "New Name";
+    textField -text "" dynRenameNameField;
+    checkBox -label "Minimum" dynRenameMinCheck;
+    textField -text "" dynRenameMinField;
+    checkBox -label "Maximum" dynRenameMaxCheck;
+    textField -text "" dynRenameMaxField;
+    button -label "Rename" -command "renameDRA";
+    button -label "Rename (Nice)" -command "renameNiceDRA";
+    button -label "Reset" -command "resetDRA";
+    button -label "Close" -command "confirmCloseDRA";
+    showWindow dynRenameAttrWindow;
+    optionVar -stringValue dynRenameObjects (stringArrayToString($objects, " "));
+    optionVar -intValue dynRenameWindowOpen 1;
+    updateRenameUI();
+    return 1;
+}
+
+global proc dynRenameMaxCheckChanged(int $isOn, string $attr)
+{
+    optionVar -intValue dynRenameMaxOn $isOn;
+    optionVar -stringValue dynRenameMaxAttr $attr;
+}
+
+global proc dynRenameMinCheckChanged(int $isOn, string $attr)
+{
+    optionVar -intValue dynRenameMinOn $isOn;
+    optionVar -stringValue dynRenameMinAttr $attr;
+}
+
+global proc dynRenameUpdateMinMax(string $fromThisAttr)
+{
+    optionVar -stringValue dynRenameMinMaxFrom $fromThisAttr;
+    dynRenameMinCheckChanged(1, $fromThisAttr + "Min");
+    dynRenameMaxCheckChanged(1, $fromThisAttr + "Max");
+}
+
+global proc listSelectionDRA()
+{
+    string $selected[] = `ls -selection`;
+    optionVar -stringValue dynRenameSelection (stringArrayToString($selected, " "));
+    return;
+}
+
+global proc renameDRA()
+{
+    string $name = "";
+    catchQuiet($name = `textField -query -text dynRenameNameField`);
+    string $objects = "";
+    catchQuiet($objects = `optionVar -query dynRenameObjects`);
+    optionVar -stringValue dynRenameNewName $name;
+    optionVar -stringValue dynRenameRenamedObjects $objects;
+    optionVar -intValue dynRenameCount (`optionVar -exists dynRenameCount` ? `optionVar -query dynRenameCount` + 1 : 1);
+    if ($name != "" && $objects != "" && `exists renameAttr`)
+        catchQuiet(`renameAttr $name $objects`);
+}
+
+global proc renameNiceDRA()
+{
+    string $name = "";
+    catchQuiet($name = `textField -query -text dynRenameNameField`);
+    optionVar -stringValue dynRenameNiceName $name;
+    optionVar -intValue dynRenameNiceCount (`optionVar -exists dynRenameNiceCount` ? `optionVar -query dynRenameNiceCount` + 1 : 1);
+}
+
+global proc resetDRA()
+{
+    optionVar -stringValue dynRenameNewName "";
+    optionVar -intValue dynRenameMinOn 0;
+    optionVar -intValue dynRenameMaxOn 0;
+    if (`textField -exists dynRenameNameField`) catchQuiet(`textField -edit -text "" dynRenameNameField`);
+    if (`checkBox -exists dynRenameMinCheck`) catchQuiet(`checkBox -edit -value false dynRenameMinCheck`);
+    if (`checkBox -exists dynRenameMaxCheck`) catchQuiet(`checkBox -edit -value false dynRenameMaxCheck`);
+}
+
+global proc updateRenameUI()
+{
+    string $name = "";
+    catchQuiet($name = `optionVar -query dynRenameNewName`);
+    if (`textField -exists dynRenameNameField`)
+        catchQuiet(`textField -edit -text $name dynRenameNameField`);
+    int $min = 0, $max = 0;
+    catchQuiet($min = `optionVar -query dynRenameMinOn`);
+    catchQuiet($max = `optionVar -query dynRenameMaxOn`);
+    if (`checkBox -exists dynRenameMinCheck`) catchQuiet(`checkBox -edit -value ($min != 0) dynRenameMinCheck`);
+    if (`checkBox -exists dynRenameMaxCheck`) catchQuiet(`checkBox -edit -value ($max != 0) dynRenameMaxCheck`);
+}

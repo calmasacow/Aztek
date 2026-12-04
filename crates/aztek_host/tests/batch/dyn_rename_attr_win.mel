@@ -1,0 +1,20 @@
+// dynRenameAttrWin through the bundled script, with no display: fields and rename state.
+
+source dynRenameAttrWin;
+dynRenameAttrWin({"obj1", "obj2"});
+if (!`window -exists dynRenameAttrWindow`)
+    error "The rename window was not made.";
+dynRenameMinCheckChanged(1, "min");
+dynRenameMaxCheckChanged(1, "max");
+dynRenameUpdateMinMax("value");
+if (`optionVar -query dynRenameMaxAttr` != "valueMax")
+    error "The min/max attributes were not updated.";
+listSelectionDRA();
+textField -edit -text "newName" dynRenameNameField;
+renameDRA();
+renameNiceDRA();
+updateRenameUI();
+resetDRA();
+if (`optionVar -query dynRenameNewName` != "")
+    error "The rename name was not reset.";
+confirmCloseDRA();

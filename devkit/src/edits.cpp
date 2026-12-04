@@ -185,3 +185,25 @@ MEdit::EditType MSetAttrEdit::editType(MStatus* ReturnStatus) const {
 }
 
 const char* MSetAttrEdit::className() { return "MSetAttrEdit"; }
+// MFcurveEdit
+
+MFcurveEdit::MFcurveEdit(const void* edit, bool) : MEdit(edit, kFcurveEdit) {}
+MFcurveEdit::MFcurveEdit(const MObject& fcurve) : MEdit(kFcurveEdit), fcurve_(fcurve) {}
+
+MObject MFcurveEdit::fcurve(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return fcurve_;
+}
+
+MString MFcurveEdit::fcurveName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    if (fcurve_.isNull()) return MString();
+    return MFnDependencyNode(fcurve_).name();
+}
+
+MEdit::EditType MFcurveEdit::editType(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return kFcurveEdit;
+}
+
+const char* MFcurveEdit::className() { return "MFcurveEdit"; }
