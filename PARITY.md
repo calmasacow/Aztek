@@ -6160,3 +6160,9 @@ scenes: the same picture but for line edges.
   and merge the selected layers with the Merge Layers settings. Tests:
   `crates/aztek_host/tests/procs_04_12_skin_layer_helpers.rs`. Not checked against the reference: whether
   getSkinningShapes gives long or short names (long here) and keeps NURBS and lattices (any controlPoint shape here).
+- 04/12/2026: ModelingGenerateMenu (2 procedures): the Modeling > Generate menu. It keeps the XGen anchor divider,
+  builds the Paint Effects entries or delegates to the creator menu when present, and refreshes the generated-content
+  entries from the plug-in state. The host has no MayaCreator or XGen plug-ins, so those entries are placeholders and
+  stale XGen entries are removed; the limitation is in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_modeling_generate_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/modeling_generate_menu.mel`. Unchecked against the reference.

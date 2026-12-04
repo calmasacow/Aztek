@@ -1,0 +1,79 @@
+// ModelingGenerateMenu: the Modeling > Generate menu. It keeps a divider as the anchor where generated-content entries
+// can appear, offers the Paint Effects entries when that tool is present, and adds or removes the XGen entries to follow
+// the plug-in's loaded state.
+
+proc _modelingGenerateItem(string $menu, string $label, string $command, string $name)
+{
+    setParent -menu $menu;
+    if ($name == "")
+        menuItem -label $label -command $command;
+    else
+        menuItem -label $label -command $command $name;
+}
+
+proc _modelingGenerateXgenLoaded()
+{
+    int $loaded = 0;
+    if (`exists pluginInfo`)
+        catchQuiet($loaded = `pluginInfo -query -loaded "xgenToolkit"`);
+    return $loaded;
+}
+
+proc _modelingGenerateRemoveXgen()
+{
+    if (`menuItem -exists XGenEditorMenuItem`)
+        catchQuiet(`deleteUI XGenEditorMenuItem`);
+    if (`menuItem -exists XGenDescriptionMenuItem`)
+        catchQuiet(`deleteUI XGenDescriptionMenuItem`);
+}
+
+proc _modelingGenerateAddXgen(string $menu)
+{
+    if (`menuItem -exists XGenEditorMenuItem`)
+        return;
+    setParent -menu $menu;
+    menuItem -label "XGen Editor" -command "if (`exists xgenEditor`) xgenEditor; else warning \"The XGen editor is not in this build.\";" XGenEditorMenuItem;
+    menuItem -label "XGen Description" -command "if (`exists xgenDescription`) xgenDescription; else warning \"XGen descriptions are not in this build.\";" XGenDescriptionMenuItem;
+}
+
+global string $gModelingGenerateMenu = "";
+
+global proc refreshModelingGenerateMenu()
+{
+    global string $gModelingGenerateMenu;
+    if (_modelingGenerateXgenLoaded()) {
+        if (`exists xgenAddMenuItems`)
+            catchQuiet(`xgenAddMenuItems`);
+        else if ($gModelingGenerateMenu != "" && `menu -exists $gModelingGenerateMenu`)
+            _modelingGenerateAddXgen($gModelingGenerateMenu);
+    } else {
+        if (`exists xgenDeleteMenuItems`)
+            catchQuiet(`xgenDeleteMenuItems`);
+        else
+            _modelingGenerateRemoveXgen();
+    }
+}
+
+global proc ModelingGenerateMenu(string $parent)
+{
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0) {
+        refreshModelingGenerateMenu();
+        return;
+    }
+
+    global string $gMainGenerateXGenAnchor = "mainGenerateXGenAnchor";
+    global string $gModelingGenerateMenu;
+    $gModelingGenerateMenu = $parent;
+    setParent -menu $parent;
+    menuItem -divider true $gMainGenerateXGenAnchor;
+
+    if (`exists buildCreatorMenu`) {
+        catchQuiet(`buildCreatorMenu $parent`);
+    } else {
+        _modelingGenerateItem($parent, "Paint Effects Tool", "if (`exists PaintEffectsTool) PaintEffectsTool; else warning \"Paint Effects is not in this build.\";", "");
+        _modelingGenerateItem($parent, "Get Paint Effects Brush", "if (`exists visor`) visor; else warning \"The Visor is not in this build.\";", "");
+    }
+
+    refreshModelingGenerateMenu();
+}
