@@ -6106,3 +6106,9 @@ scenes: the same picture but for line edges.
   $moveParent moves the top of the hierarchy. Tests: `crates/aztek_host/tests/procs_04_12_snap_align.rs`. Not checked
   against the reference: the option boxes' contents (a single "Move top parent" setting here), what snap2PointsTo2Points'
   $option does (ignored here), and which point of a longer selection snapPointToPointGiven uses (the first and last).
+- 04/12/2026: Modify > Replace Objects: replaceObjects (rotation, scale, instances, keep original) and
+  performReplaceObjects with its option box. Each selected object but the last becomes a copy or instance of the last,
+  under the same parent at the same world position, taking the replaced object's rotation and scale when asked; the
+  new objects end up selected. Tests: `crates/aztek_host/tests/procs_04_12_replace_objects.rs`. Not checked against the
+  reference: whether the replacement is the first or last selected, the new objects' names, and whether the position
+  is the replaced object's translation or its pivot.

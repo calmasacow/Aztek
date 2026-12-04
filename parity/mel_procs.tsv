@@ -11110,7 +11110,7 @@ performReplaceCacheFrames	string	int $action	performReplaceCacheFrames.mel	missi
 performReplaceFluidCacheFrames	string	int $action	performReplaceFluidCacheFrames.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 performReplaceGeometryCacheFrames	string	int $action	performReplaceGeometryCacheFrames.mel	missing	
 performReplaceNclothCacheFrames	string	int $action	performReplaceNclothCacheFrames.mel	missing	
-performReplaceObjects	string	int $option	performReplaceObjects.mel	missing	
+performReplaceObjects	string	int $option	performReplaceObjects.mel	done	scripts/others/performReplaceObjects.mel; crates/aztek_host/tests/procs_04_12_replace_objects.rs
 performReplayblastShot	string	int $action, string $shot	performReplayblastShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 performResample	string	int $action, string $selectionConnection	performResample.mel	done	scripts/others/performResample.mel
 performResetPivot			uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the pivot is kept in optionVars, as Aztek's UV editor has no pivot tool setting
@@ -12562,9 +12562,9 @@ replaceNclothCacheFramesEnabling			performReplaceNclothCacheFrames.mel	missing
 replaceNclothCacheFramesSetup		string $parent, int $forceFactorySettings	performReplaceNclothCacheFrames.mel	missing	
 replaceNode		string $originalNode, string $replaceNode	replaceNode.mel	missing	
 replaceNormalChanged		int $changed	performPolyAverageNormal.mel	done	scripts/others/performPolyAverageNormal.mel
-replaceObjects		int $rot, int $scale, int $inst, int $keepOriginal	replaceObjects.mel	missing	
-replaceObjectsCallback		string $parent, int $doIt	performReplaceObjects.mel	missing	
-replaceObjectsSetup		string $parent, int $forceFactorySettings	performReplaceObjects.mel	missing	
+replaceObjects		int $rot, int $scale, int $inst, int $keepOriginal	replaceObjects.mel	done	scripts/others/replaceObjects.mel; crates/aztek_host/tests/procs_04_12_replace_objects.rs
+replaceObjectsCallback		string $parent, int $doIt	performReplaceObjects.mel	done	scripts/others/performReplaceObjects.mel; crates/aztek_host/tests/procs_04_12_replace_objects.rs
+replaceObjectsSetup		string $parent, int $forceFactorySettings	performReplaceObjects.mel	done	scripts/others/performReplaceObjects.mel; crates/aztek_host/tests/procs_04_12_replace_objects.rs
 replaceReference		string $file, string $refNode	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 replaceSolverPriorityList			AEikSystemTemplate.mel	missing	
 replayblastSelectedShot		int $mode	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
