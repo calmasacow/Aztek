@@ -5721,7 +5721,7 @@ contextXGenSelectToolMM			contextXGenSelectToolMM.mel	missing
 contextXGenSmoothToolMM			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
 contextXGenSwitchToolsMM	int	string $parent	contextXGenSwitchToolsMM.mel	missing	
 contextXGenToolsMM	int	string $parent	contextXGenToolsMM.mel	missing	
-contextXGenWidthToolMM			contextXGenWidthToolMM.mel	missing	
+contextXGenWidthToolMM			contextXGenWidthToolMM.mel	done	scripts/others/contextXGenWidthToolMM.mel; crates/aztek_host/tests/procs_context_xgen_width.rs
 convert	string	string $strFile	convert.mel	missing	
 convert2TimerMetric	string	int $metric	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 convert2TimerType	string	int $type	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
@@ -15844,8 +15844,8 @@ xgmSwitchSelectSelectionType		string $selectionType	contextXGenSelectToolMM.mel	
 xgmSwitchSmoothBrushMode		int $newBrushMode	contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
 xgmSwitchSmoothFallOffType		string $falloffType	contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
 xgmSwitchSymmetryType		string $brush, string $tool, int $symmetryType	contextXGenToolsMM.mel	missing	
-xgmSwitchWidthBrushMode		int $widthBrushMode	contextXGenWidthToolMM.mel	missing	
-xgmSwitchWidthFallOffType		string $falloffType	contextXGenWidthToolMM.mel	missing	
+xgmSwitchWidthBrushMode		int $widthBrushMode	contextXGenWidthToolMM.mel	done	scripts/others/contextXGenWidthToolMM.mel; crates/aztek_host/tests/procs_context_xgen_width.rs
+xgmSwitchWidthFallOffType		string $falloffType	contextXGenWidthToolMM.mel	done	scripts/others/contextXGenWidthToolMM.mel; crates/aztek_host/tests/procs_context_xgen_width.rs
 xgmToggleClumpEnableCollide			contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
 xgmToggleClumpFalloffColor			contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
 xgmToggleClumpFilterBackfaces			contextXGenClumpToolMM.mel	done	scripts/others/contextXGenClumpToolMM.mel; crates/aztek_host/tests/procs_contextxgenclumptoolmm.rs
@@ -15920,12 +15920,12 @@ xgmToggleSmoothInvertFrozenEffect			contextXGenSmoothToolMM.mel	done	scripts/oth
 xgmToggleSmoothPreselectionHighlight			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
 xgmToggleSmoothPreserveLength			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
 xgmToggleSmoothShowFrozen			contextXGenSmoothToolMM.mel	done	scripts/others/contextXGenSmoothToolMM.mel; crates/aztek_host/tests/procs_context_xgen_smooth.rs
-xgmToggleWidthEnableRootToTipFalloff			contextXGenWidthToolMM.mel	missing	
-xgmToggleWidthFalloffColor			contextXGenWidthToolMM.mel	missing	
-xgmToggleWidthFilterBackfaces			contextXGenWidthToolMM.mel	missing	
-xgmToggleWidthInvertFrozenEffect			contextXGenWidthToolMM.mel	missing	
-xgmToggleWidthPreselectionHighlight			contextXGenWidthToolMM.mel	missing	
-xgmToggleWidthShowFrozen			contextXGenWidthToolMM.mel	missing	
+xgmToggleWidthEnableRootToTipFalloff			contextXGenWidthToolMM.mel	done	scripts/others/contextXGenWidthToolMM.mel; crates/aztek_host/tests/procs_context_xgen_width.rs
+xgmToggleWidthFalloffColor			contextXGenWidthToolMM.mel	done	scripts/others/contextXGenWidthToolMM.mel; crates/aztek_host/tests/procs_context_xgen_width.rs
+xgmToggleWidthFilterBackfaces			contextXGenWidthToolMM.mel	done	scripts/others/contextXGenWidthToolMM.mel; crates/aztek_host/tests/procs_context_xgen_width.rs
+xgmToggleWidthInvertFrozenEffect			contextXGenWidthToolMM.mel	done	scripts/others/contextXGenWidthToolMM.mel; crates/aztek_host/tests/procs_context_xgen_width.rs
+xgmToggleWidthPreselectionHighlight			contextXGenWidthToolMM.mel	done	scripts/others/contextXGenWidthToolMM.mel; crates/aztek_host/tests/procs_context_xgen_width.rs
+xgmToggleWidthShowFrozen			contextXGenWidthToolMM.mel	done	scripts/others/contextXGenWidthToolMM.mel; crates/aztek_host/tests/procs_context_xgen_width.rs
 xgmUnfreezeAll			contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
 xyzRotation		float $theta, float $axis[], float $rotation[]	xyzRotation.mel	missing	
 zeroDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
