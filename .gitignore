@@ -19,3 +19,6 @@ site/announcements.json
 # Written by tools and renders run in the checkout.
 aqtinstall.log
 examples/rendering/*_turntable.*.png
+
+# Optional local export of the generated parity summary.
+/parity/summary.tsv
