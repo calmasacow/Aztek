@@ -1,0 +1,25 @@
+// HotboxMenus through the bundled script, with no display: the five region menus and an idempotent rebuild.
+
+source HotboxMenus;
+
+window hotboxBatchWin;
+columnLayout hotboxBatchLayout;
+global string $gMainWindow = "hotboxBatchWin";
+buildHotboxMenus();
+for ($region in {"North", "South", "East", "West", "Center"}) {
+    string $name = "Hotbox" + $region + "1";
+    if (!`menu -exists $name`)
+        error ("The " + $region + " hotbox menu was not made.");
+    if (`menu -query -numberOfItems $name` < 3)
+        error ("The " + $region + " hotbox menu is too short.");
+}
+buildHotboxMenus();
+if (`menu -query -numberOfItems HotboxNorth1` < 3)
+    error "The rebuilt hotbox menu lost its entries.";
+
+menu hotboxBatchExtra;
+buildDefaultHotBoxMenu("S", "hotboxBatchExtra");
+if (`menu -query -numberOfItems hotboxBatchExtra` < 3)
+    error "The south hotbox menu is too short.";
+
+deleteUI -window hotboxBatchWin;

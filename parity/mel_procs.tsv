@@ -3609,7 +3609,7 @@ buildCreateSubMenu		string $classification, string $callback	hyperShadePanel.mel
 buildCreatorMenu		string $parent	buildCreatorMenu.mel	missing	
 buildCustomRigSchematicWidget			hikCustomRigUI.mel	missing	
 buildCWConfigureMenu		string $menu, string $outLinerName, string $idString	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
-buildDefaultHotBoxMenu		string $region, string $parent	HotboxMenus.mel	missing	
+buildDefaultHotBoxMenu		string $region, string $parent	HotboxMenus.mel	done	scripts/startup/HotboxMenus.mel; crates/aztek_host/tests/procs_hotbox_menus.rs
 buildDefaultMayaOpenFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildDefaultMayaSaveFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
 buildDefaultMenuSets		string $menuSet	initMainMenuBar.mel	missing	
@@ -3646,7 +3646,7 @@ buildHGMenuItems		string $editor, string $menu, string $collectionName	HyperGrap
 buildHGNodeMenuItems		string $editor, string $menu	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 buildHideSubmenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 buildHistoryContextHelpItems		string $nameRoot, string $menuParent	detachHistoryTable.mel	missing	
-buildHotboxMenus			HotboxMenus.mel	missing	
+buildHotboxMenus			HotboxMenus.mel	done	scripts/startup/HotboxMenus.mel; crates/aztek_host/tests/procs_hotbox_menus.rs
 buildHotboxStyleMenu		string $parent	HotboxControlsMenu.mel	missing	
 buildHyperContainerMenu		string $editor, string $parent	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 buildHyperEditMenu		string $editor, string $parent	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
