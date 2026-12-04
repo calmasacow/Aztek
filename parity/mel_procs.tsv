@@ -42,7 +42,7 @@ addCustomOutlinerFilter		string $nodeTypeName, string $filterName, string $menuI
 addCustomOutlinerFilterWithScript		string $filterName, string $menuItemLabel, string $category, string $byScript, string $secondScript, string $insertBelow	filterUIUpdateDefaultFilters.mel	missing	
 addCustomPrefsTab		string $tabCreateFn, string $frameCreateFn, string $updateFn, string $holdStateFn, string $setOptVarToDefaultFn, string $title, string $name	addCustomPrefsTab.mel	done	scripts/startup/addCustomPrefsTab.mel; crates/aztek_host/tests/procs_add_custom_prefs_tab.rs
 addDAA			dynAddAttrWin.mel	missing	
-addDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing	
+addDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 addDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
 addEffectorAttrsToBodyPart		string $effs[]	loadFullBodyIKFunctions.mel	missing	
 addFilter		string $panel, string $tab, string $implicit	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
@@ -2857,15 +2857,15 @@ artAttrPaintVertexOrFace		string $artCmd	artAttrColorPerVertexCallback.mel	missi
 artAttrProperties			artAttrProperties.mel	missing	
 artAttrSelected		string $artCommand, string $attribute	artAttrCallback.mel	done	scripts/others/artAttrCallback.mel
 artAttrSelectedColorChannel	int		artAttrColorPerVertexProperties.mel	missing	
-artAttrSelectSkinClusterForInfluence		string $influence	artAttrSkinJointMenu.mel	missing	
+artAttrSelectSkinClusterForInfluence		string $influence	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
 artAttrSetFiler		string $node, string $artCommand	artAttrCallback.mel	done	scripts/others/artAttrCallback.mel
 artAttrSetPaintableNode	int		artAttrInitPaintableAttr.mel	done	scripts/others/artAttrInitPaintableAttr.mel
 artAttrShowInfluences		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
-artAttrShowSkinClusterForInfluence	int	string $influence	artAttrSkinJointMenu.mel	missing	
+artAttrShowSkinClusterForInfluence	int	string $influence	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
 artAttrSkinBuildPopupMenu	int	string $parentMenu, string $item	skinClusterInflMenu.mel	missing	
 artAttrSkinCallback		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
-artAttrSkinJointMenu		string $parent, string $artCommand	artAttrSkinJointMenu.mel	missing	
-artAttrSkinJointMenuRebuild		string $artCommand	artAttrSkinJointMenu.mel	missing	
+artAttrSkinJointMenu		string $parent, string $artCommand	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
+artAttrSkinJointMenuRebuild		string $artCommand	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
 artAttrSkinNextPaintMode			artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrSkinNormalizeModeCallback		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrSkinPaintModePaintSelect		int $paintMode, string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
@@ -2874,7 +2874,7 @@ artAttrSkinPrevPaintMode			artAttrSkinCallback.mel	done	scripts/others/artAttrSk
 artAttrSkinProperties			artAttrSkinProperties.mel	missing	
 artAttrSkinSelectGeometry		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrSkinSetInfluenceAsCurrent		string $infl	artAttrSkinSetInfluenceAsCurrent.mel	missing	
-artAttrSkinSetNormalizationMethod		string $skinCluster	artAttrSkinJointMenu.mel	missing	
+artAttrSkinSetNormalizationMethod		string $skinCluster	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
 artAttrSkinSetPaintMode		int $paintMode	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artAttrSkinToolScript	string	int $setToTool	artAttrSkinToolScript.mel	done	scripts/others/artAttrSkinToolScript.mel
 artAttrSkinValues		string $toolName	artAttrSkinValues.mel	missing	
@@ -3003,12 +3003,12 @@ artSetPaintValues		string $toolName	artSetPaintValues.mel	missing
 artSetScrollListClick		string $artCommand	artSetPaintCallback.mel	missing	
 artSetToolAndSelectAttr		string $artCommand, string $attribute	artAttrCreateMenuItems.mel	done	native command
 artSetUpperRadius		string $artCommand	artisanCallback.mel	done	scripts/others/artisanCallback.mel
-artSkinFindSkinClusterNode	string		artAttrSkinJointMenu.mel	missing	
+artSkinFindSkinClusterNode	string		artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
 artSkinInflCollapseCB		string $infl, int $state	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
-artSkinInflGetSelection	string	string $softSelection[], int $addHardSelectToSoftSelect	artAttrSkinJointMenu.mel	missing	
-artSkinInflListChanged		string $artCommand	artAttrSkinJointMenu.mel	missing	
-artSkinInflListChanging	int	string $item, int $state	artAttrSkinJointMenu.mel	missing	
-artSkinInflSceneSelectionChanged			artAttrSkinJointMenu.mel	missing	
+artSkinInflGetSelection	string	string $softSelection[], int $addHardSelectToSoftSelect	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
+artSkinInflListChanged		string $artCommand	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
+artSkinInflListChanging	int	string $item, int $state	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
+artSkinInflSceneSelectionChanged			artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
 artSkinInvertSelectionCallback		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artSkinInvLockInf		string $artCommand, int $lockValue	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artSkinLockInf		string $artCommand, int $lockValue	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
@@ -3016,7 +3016,7 @@ artSkinLockInfPassedIn		string $infl, int $lockValue	artAttrSkinCallback.mel	don
 artSkinLockRefreshUI		string $infl	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artSkinPaintCallback		string $artCommand, string $currTool	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artSkinPaintEnableDisable		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
-artSkinPaintInflChanged		string $influence	artAttrSkinJointMenu.mel	missing	
+artSkinPaintInflChanged		string $influence	artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
 artSkinPaintValues		string $artCommand, string $currTool	artAttrSkinValues.mel	missing	
 artSkinRevealSelected		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artSkinSelectInfluence		string $artCommand, string $influence	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
@@ -3025,7 +3025,7 @@ artSkinSelectVertices		string $artCommand, int $add, int $remove	artAttrSkinCall
 artSkinSelectVerticesForInfluence		string $infl, int $add, int $remove	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artSkinSetSelectionValue		float $value, int $intermediateChange, string $artCommand, string $currTool	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artSkinSetSelectionValueIntermediate		float $value, string $artCommand, string $currTool	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
-artSkinUpdateSelectionStateAfterListRebuild			artAttrSkinJointMenu.mel	missing	
+artSkinUpdateSelectionStateAfterListRebuild			artAttrSkinJointMenu.mel	done	scripts/others/artAttrSkinJointMenu.mel; crates/aztek_host/tests/procs_artattr_skin_joint_menu.rs
 artSkinUpdateWeightFieldFromSelection		string $artCommand	artAttrSkinCallback.mel	done	scripts/others/artAttrSkinCallback.mel; crates/aztek_host/tests/procs_artattr_skin.rs
 artStampProfileCB	int	string $artCmd, string $fileName, string $fileType	artisanCallback.mel	done	scripts/others/artisanCallback.mel
 artStampProfileDialog		string $artCommand	artisanCallback.mel	done	scripts/others/artisanCallback.mel
@@ -3620,9 +3620,9 @@ buildDeferredMenus			initMainMenuBar.mel	missing
 buildDepthExpr		string $shot, string $newIP	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 buildDisplayMenu		string $parent	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 buildDopeSheetChannelsMenu		string $editor, string $animEditor, string $parentMenu, string $options, string $buildMenuCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-buildDopeSheetContextHelpItems		string $nameRoot, string $menuParent	dopeSheetPanel.mel	missing	
-buildDopeSheetEdKeysMenu		string $outlineEd, string $dopeSheetEd, string $parentMenu	dopeSheetPanel.mel	missing	
-buildDopeSheetEdViewMenu		string $dopeSheetEd, string $parentMenu	dopeSheetPanel.mel	missing	
+buildDopeSheetContextHelpItems		string $nameRoot, string $menuParent	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
+buildDopeSheetEdKeysMenu		string $outlineEd, string $dopeSheetEd, string $parentMenu	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
+buildDopeSheetEdViewMenu		string $dopeSheetEd, string $parentMenu	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 buildDynPaintContextHelpItems		string $nameRoot, string $menuParent	dynPaintPanel.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 buildDynREContextHelpItems		string $nameRoot, string $menuParent	dynRelEditorPane.mel	missing	
 buildEditMenu		string $parent	buildEditMenu.mel	missing	
@@ -4831,7 +4831,7 @@ contextXGenClumpToolMM			contextXGenClumpToolMM.mel	missing
 contextXGenCombToolMM			contextXGenCombToolMM.mel	missing	
 contextXGenCutToolMM			contextXGenCutToolMM.mel	missing	
 contextXGenDensityToolMM			contextXGenDensityToolMM.mel	missing	
-contextXGenDirectionToolMM			contextXGenDirectionToolMM.mel	missing	
+contextXGenDirectionToolMM			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 contextXGenFreezeToolMM			contextXGenFreezeToolMM.mel	missing	
 contextXGenGrabToolMM			contextXGenGrabToolMM.mel	missing	
 contextXGenLengthToolMM			contextXGenLengthToolMM.mel	missing	
@@ -5020,7 +5020,7 @@ createDiskCachemcjCallback		string $parent	performDiskCache.mel	missing
 createDiskCacheSetup		string $parent, int $forceFactorySettings	performDiskCache.mel	missing	
 createDisplayLayerCallback		string $parent, int $doIt	performCreateDisplayLayer.mel	done	scripts/others/performCreateDisplayLayer.mel
 createDisplayLayerSetup		string $parent, int $forceFactorySettings	performCreateDisplayLayer.mel	done	scripts/others/performCreateDisplayLayer.mel
-createDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing	
+createDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 createDormantAnimationColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createDormantComponentColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createDormantDeformerColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
@@ -5620,7 +5620,7 @@ deleteCustomPrefsTab		string $createCmd	addCustomPrefsTab.mel	done	scripts/start
 deleteCustomSet			customChannelSets.mel	done	scripts/others/customChannelSets.mel
 deleteCustomSets		string $customSets[]	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 deleteDDA			dynDeleteAttrWin.mel	missing	
-deleteDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing	
+deleteDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 deleteEmitter		int $slot, int $index, float $val	emitterPaint.mel	missing	
 deleteEmptyAnimLayers			layerEditor.mel	done	scripts/others/layerEditor.mel
 deleteEmptyGroups	int		cleanUpScene.mel	done	scripts/others/cleanUpScene.mel
@@ -6034,7 +6034,7 @@ doPerformSetupLod		string $version, string $args[]	doPerformSetupLod.mel	missing
 DopeSheetEdMenu		string $dopeSheetEd	DopeSheetEdMenu.mel	done	scripts/others/DopeSheetEdMenu.mel; crates/aztek_host/tests/procs_dope_sheet_ed_menu.rs
 DopeSheetEdPopulateMenu		string $dopeSheetEd, string $popup	DopeSheetEdMenu.mel	done	scripts/others/DopeSheetEdMenu.mel; crates/aztek_host/tests/procs_dope_sheet_ed_menu.rs
 dopeSheetFromPanel	string	string $panel	customChannelSets.mel	done	scripts/others/customChannelSets.mel
-dopeSheetUpdateToolButtons		string $select, string $move, string $scale, string $insert, string $collection	dopeSheetPanel.mel	missing	
+dopeSheetUpdateToolButtons		string $select, string $move, string $scale, string $insert, string $collection	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 doPinChannel		string $editor, string $selectionConnection, int $newState	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doPinHikEffectors		string $version, string $args[]	doPinHikEffectors.mel	missing	
 doPlayblast		string $saveIt, string $movie, int $isViewer, string $format, int $showOrnaments, float $scale, string $compression, int $displaySource, int $displayWidth, int $displayHeight	doPlayblast.mel	done	scripts/others/doPlayblast.mel; crates/aztek_host/tests/procs_04_12_playblast_clip_dup.rs
@@ -8928,7 +8928,7 @@ initCurvePreset			falloffUtility.mel	missing
 initCustomCurvePresets			createTypeFalloffCurve.mel	missing	
 initDataServer	int	string $dev, string $server, string $host, string $config, string $options, int $napTime	initDataServer.mel	missing	
 initDefaultFilters			initDefaultFilters.mel	missing	
-initDopeSheetEditor		string $dopeSheetEd, string $outlineEd	dopeSheetPanel.mel	missing	
+initDopeSheetEditor		string $dopeSheetEd, string $outlineEd	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 initDynamicAttrbPaint	string	string $name	dynamicAttrbPaint.mel	missing	
 initEmitterPaint	string	string $name	emitterPaint.mel	missing	
 initExtrudeCurvePreset			createTypeFalloffCurve.mel	missing	
@@ -12317,7 +12317,7 @@ removeContextHelpProc		string $object	ContextHelp.mel	done	scripts/startup/Conte
 removeCurrentExecuterTab			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 removeCurrentExecuterTab2		int $force	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 removeCurrentLayer			removeCurrentLayer.mel	missing	
-removeDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	missing	
+removeDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 removeDuplicatedShadingNetworksForSelection			gpuCacheRemoveDuplicatedShadingNetworksForSelection.mel	missing	
 removeDuplicateNetworks		string $importedNodes[]	removeDuplicateNetworks.mel	missing	
 removeDuplicateShadingNetworks	int	int $selected	removeDuplicateShadingNetworks.mel	missing	
@@ -12778,7 +12778,7 @@ saveRefEdits		string $refFile	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdM
 saveScriptEditorTabs			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 saveSpreadsheetDataWindow		string $melProcSheet	dgProfiler.mel	missing	
 saveStateClipEditorPanel	string	string $whichPanel	clipEditorPanel.mel	missing	
-saveStateDopeSheetPanel	string	string $whichPanel	dopeSheetPanel.mel	missing	
+saveStateDopeSheetPanel	string	string $whichPanel	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 saveStateGraphEditor	string	string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 saveStateHyperGraphPanel	string	string $whichPanel	hyperGraphPanel.mel	missing	
 saveStateHyperShadePanel	string	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
@@ -13141,7 +13141,7 @@ setDisplayLayerVisibility		string $layer, int $layerVisibility	layerEditor.mel	d
 setDisplaySmoothness	int	int $smoothness	setDisplaySmoothness.mel	missing	
 setDistanceThreshold		int $level, string $lodGroup	lodUtils.mel	missing	
 setDmapAttrs		string $nodeName, string $layout	AEnonExtendedLightShapeDepthMapAttr.mel	missing	
-setDopeSheetOutlinerPaneSize		string $dopeSheetPaneLayout	dopeSheetPanel.mel	missing	
+setDopeSheetOutlinerPaneSize		string $dopeSheetPaneLayout	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 setDragControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setDragGravityCmdString	string	string $which, int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
 setDragOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/others/dynSetOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_option_vars.rs
@@ -13228,7 +13228,7 @@ setGravityOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/
 setHairPaintValue		int $slot, int $index, float $val, float $u, float $v, float $x, float $y, float $z	hairCurvePaint.mel	missing	
 setHelpLineVisible		int $visible	setHelpLineVisible.mel	missing	
 setHGDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
-setHierarchyBelow		int $below, string $dopeSheetEd, string $toolbarLayout	dopeSheetPanel.mel	missing	
+setHierarchyBelow		int $below, string $dopeSheetEd, string $toolbarLayout	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 setHierSelectMode		string $mode	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 setHighlightPercentage		string $dgProfileSheet	dgProfiler.mel	missing	
 setHikDetailsVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
@@ -14986,18 +14986,18 @@ typeTRSToolProperties			typeManipulatorToolScript.mel	missing
 typeTRSToolValues		string $toolName	typeManipulatorToolScript.mel	missing	
 typeUninitPlugin			typeUninitPlugin.mel	missing	
 ufeMenuProc	int	string $parent, string $object, string $runtime	ufeMenuProc.mel	missing	
-UIComponentExampleWindowAttributeEditorStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowChannelBoxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowCommandLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowHelpLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowLayerBarStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowOptionBoxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowPlaybackRangeStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowShelfStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowStatusLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowTimeLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowToolboxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	missing	
-UIComponentExampleWindowUpdateDisplayMenu			UIComponentsExample.mel	missing	
+UIComponentExampleWindowAttributeEditorStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowChannelBoxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowCommandLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowHelpLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowLayerBarStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowOptionBoxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowPlaybackRangeStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowShelfStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowStatusLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowTimeLineStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowToolboxStateChange	int	int $newState, string $layout	UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
+UIComponentExampleWindowUpdateDisplayMenu			UIComponentsExample.mel	done	scripts/startup/UIComponentsExample.mel; crates/aztek_host/tests/procs_ui_components_example.rs
 UIComponentExists	int	string $name	UIComponents.mel	done	scripts/startup/UIComponents.mel
 uiPrefWnd			uiPrefWnd.mel	missing	
 uiRes	string	string $lookUpKey	uiRes.mel	done	scripts/startup/uiRes.mel
@@ -15824,10 +15824,10 @@ xgmSwitchClumpSelectionMode		int $selectionMode	contextXGenClumpToolMM.mel	missi
 xgmSwitchCombFallOffType		string $falloffType	contextXGenCombToolMM.mel	missing	
 xgmSwitchCutMode		string $cutMode	contextXGenCutToolMM.mel	missing	
 xgmSwitchDensityInterpolateFrom		int $interpFrom	contextXGenDensityToolMM.mel	missing	
-xgmSwitchDirectionBrushMode		int $DirectionBrushMode	contextXGenDirectionToolMM.mel	missing	
-xgmSwitchDirectionFallOffType		string $falloffType	contextXGenDirectionToolMM.mel	missing	
-xgmSwitchDirectionFloodMode		int $DirectionFloodMode	contextXGenDirectionToolMM.mel	missing	
-xgmSwitchDirectionSelectMode		int $DirectionSelectMode	contextXGenDirectionToolMM.mel	missing	
+xgmSwitchDirectionBrushMode		int $DirectionBrushMode	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmSwitchDirectionFallOffType		string $falloffType	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmSwitchDirectionFloodMode		int $DirectionFloodMode	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmSwitchDirectionSelectMode		int $DirectionSelectMode	contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 xgmSwitchFreezeBrushMode		int $newBrushMode	contextXGenFreezeToolMM.mel	missing	
 xgmSwitchFreezeFallOffType		string $falloffType	contextXGenFreezeToolMM.mel	missing	
 xgmSwitchFreezeOperation		int $newOperation	contextXGenFreezeToolMM.mel	missing	
@@ -15865,13 +15865,13 @@ xgmToggleCutInvertFrozenEffect			contextXGenCutToolMM.mel	missing
 xgmToggleCutPreselectionHighlight			contextXGenCutToolMM.mel	missing	
 xgmToggleCutShowFrozen			contextXGenCutToolMM.mel	missing	
 xgmToggleDensityInterpolate			contextXGenDensityToolMM.mel	missing	
-xgmToggleDirectionAlignToSurface			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionEnableRootToTipFalloff			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionFalloffColor			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionFilterBackfaces			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionInvertFrozenEffect			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionPreselectionHighlight			contextXGenDirectionToolMM.mel	missing	
-xgmToggleDirectionShowFrozen			contextXGenDirectionToolMM.mel	missing	
+xgmToggleDirectionAlignToSurface			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionEnableRootToTipFalloff			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionFalloffColor			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionFilterBackfaces			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionInvertFrozenEffect			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionPreselectionHighlight			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
+xgmToggleDirectionShowFrozen			contextXGenDirectionToolMM.mel	done	scripts/others/contextXGenDirectionToolMM.mel; crates/aztek_host/tests/procs_context_xgen_direction_tool_mm.rs
 xgmToggleFreezeFilterBackfaces			contextXGenFreezeToolMM.mel	missing	
 xgmToggleFreezePreselectionHighlight			contextXGenFreezeToolMM.mel	missing	
 xgmToggleFreezeShowFrozen			contextXGenFreezeToolMM.mel	missing	
