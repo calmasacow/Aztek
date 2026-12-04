@@ -11,7 +11,7 @@ if (!`popupMenu -exists dopeBatchEdPopup`)
 DopeSheetEdPopulateMenu("dopeBatchEd", "dopeBatchEdPopup");
 if (`popupMenu -query -numberOfItems dopeBatchEdPopup` < 12)
     error "The Dope Sheet popup is too short.";
-foreach ($sub in {"dopeSheetEditMenu", "dopeSheetViewMenu", "dopeSheetChannelsMenu", "dopeSheetKeysMenu"}) {
+for ($sub in {"dopeSheetEditMenu", "dopeSheetViewMenu", "dopeSheetChannelsMenu", "dopeSheetKeysMenu"}) {
     if (!`menuItem -exists $sub`)
         error ("The Dope Sheet submenu " + $sub + " was not made.");
 }
