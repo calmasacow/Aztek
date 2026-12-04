@@ -277,7 +277,7 @@ pub(crate) fn register_types(gf: Arc<NodeType>) {
     let out_data = AttrDef { name: "latticeOutput".into(), short_name: "lo".into(), ty: PlugType::Data, default_value: PlugValue::Data(None), flags: flags::OUTPUT | flags::HIDDEN, doc: "The control points after any change of divisions.".into(), ..Default::default() };
     types::register_type(NodeType {
         name: "lattice".into(),
-        base: Some(shape.clone()),
+        base: Some(types::find("controlPoint").expect("controlPoint")),
         dag: true,
         icon: "grid-dots".into(),
         doc: "A lattice's control points: move them to deform what the ffd node holds.".into(),

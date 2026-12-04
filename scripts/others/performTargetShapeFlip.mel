@@ -1,0 +1,62 @@
+// performTargetShapeFlip: the Shape Editor's Flip Target and its option box: the picked blend shape targets are flipped
+// across the plane of symmetry on the axis kept in the optionVar shapeEditorFlipAxis (0 X, 1 Y, 2 Z), through
+// doBlendShapeFlipTarget. $action is 0 to run and return the command, 1 for the option box and 2 to only return it.
+
+proc performTargetShapeFlip_options(int $force)
+{
+    optionVar -init $force -category "Deform.Blend Shape.Flip Target"
+        -iv shapeEditorFlipAxis 0;
+}
+
+global proc shapeEditorFlipSetup(string $parent, int $forceFactorySettings)
+{
+    performTargetShapeFlip_options($forceFactorySettings);
+    setParent $parent;
+    radioButtonGrp -edit -select (`optionVar -query shapeEditorFlipAxis` + 1) shapeEditorFlipAxisRadio;
+}
+
+global proc shapeEditorFlipCallback(string $parent, int $doIt)
+{
+    setParent $parent;
+    optionVar -intValue shapeEditorFlipAxis (`radioButtonGrp -query -select shapeEditorFlipAxisRadio` - 1);
+    if ($doIt) {
+        performTargetShapeFlip 0;
+        addToRecentCommandQueue "performTargetShapeFlip 0" "FlipTarget";
+    }
+}
+
+proc performTargetShapeFlip_optionBox()
+{
+    string $box = getOptionBox();
+    setParent $box;
+    int $useTemplate = `uiTemplate -exists OptionBoxTemplate`;
+    if ($useTemplate)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true shapeEditorFlipOptions`;
+    radioButtonGrp -label "Symmetry axis:" -numberOfRadioButtons 3 -labelArray3 "X" "Y" "Z" shapeEditorFlipAxisRadio;
+    if ($useTemplate)
+        setUITemplate -popTemplate;
+    button -edit -label "Flip" -command ("shapeEditorFlipCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("shapeEditorFlipCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("shapeEditorFlipSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Flip Target Options");
+    setOptionBoxHelpTag("FlipTarget");
+    shapeEditorFlipSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string performTargetShapeFlip(int $action)
+{
+    if ($action == 1) {
+        performTargetShapeFlip_optionBox();
+        return "";
+    }
+    performTargetShapeFlip_options(0);
+    string $cmd = "doBlendShapeFlipTarget " + `optionVar -query shapeEditorFlipAxis` + " 0 {}";
+    if ($action == 0) {
+        if (!`exists doBlendShapeFlipTarget`)
+            eval("source \"doBlendShapeFlipTarget.mel\"");
+        evalEcho $cmd;
+    }
+    return $cmd;
+}

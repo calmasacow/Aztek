@@ -1,0 +1,54 @@
+// TGcolorChange: react to a change in a texture-to-geometry node's segmentation settings. The node's image file is
+// remembered; when the host's segmentation helpers are loaded they are called, otherwise the state is kept in
+// optionVars so later tools can pick it up.
+
+global proc TGcolorChange(string $nodeName)
+{
+    if ($nodeName == "")
+        return;
+    string $key = "tgColorChange_" + $nodeName;
+    optionVar -stringValue ($key + "_node") $nodeName;
+
+    if (!`objExists $nodeName`)
+        return;
+
+    string $file = "";
+    if (`attributeExists imageFile $nodeName`)
+        catchQuiet($file = `getAttr ($nodeName + ".imageFile")`);
+    if ($file == "") {
+        optionVar -stringValue ($key + "_file") "";
+        return;
+    }
+    optionVar -stringValue ($key + "_file") $file;
+    string $base = `basenameEx $file`;
+    optionVar -stringValue ($key + "_base") $base;
+
+    if (!`filetest -r $file`) {
+        warning ("The texture file is not readable: " + $file);
+        return;
+    }
+
+    string $meshes[];
+    catchQuiet($meshes = `listConnections -shapes true -type "mesh" ($nodeName + ".message")`);
+    if (size($meshes) == 0)
+        return;
+
+    if (`exists assignGroupIds`)
+        catchQuiet(`assignGroupIds $base $nodeName $meshes[0]`);
+    if (`attributeExists shaderAssignment $nodeName` && `exists textureToGeomApplyColor`) {
+        string $shading = "";
+        catchQuiet($shading = `getAttr ($nodeName + ".shaderAssignment")`);
+        catchQuiet(`textureToGeomApplyColor $nodeName $file $meshes[0] $shading`);
+    }
+}
+
+global proc TGcolorChangeAttr(string $attr)
+{
+    if ($attr == "")
+        return;
+    string $parts[];
+    tokenize $attr "." $parts;
+    if (size($parts) == 0)
+        return;
+    TGcolorChange($parts[0]);
+}

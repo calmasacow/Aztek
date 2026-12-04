@@ -1,0 +1,32 @@
+// moveJointsMode: with $enable 1, the skin clusters the selected joints or geometry take part in let their joints move
+// without moving the skin; with 0 they bind again where the joints now are.
+
+proc string[] moveJointsMode_clusters()
+{
+    string $clusters[];
+    for ($s in `ls -selection`) {
+        string $found[] = {};
+        if (`objectType -isAType joint $s`)
+            $found = `listConnections -source false -destination true -type skinCluster ($s + ".worldMatrix")`;
+        else {
+            string $sc = `findRelatedSkinCluster $s`;
+            if ($sc != "")
+                $found[0] = $sc;
+        }
+        for ($c in $found)
+            if (!stringArrayContains($c, $clusters))
+                $clusters[size($clusters)] = $c;
+    }
+    return $clusters;
+}
+
+global proc moveJointsMode(int $enable)
+{
+    string $clusters[] = moveJointsMode_clusters();
+    if (!size($clusters)) {
+        warning "Select skinned joints or geometry.";
+        return;
+    }
+    for ($c in $clusters)
+        evalEcho("skinCluster -edit -moveJointsMode " + ($enable ? "true" : "false") + " " + $c);
+}

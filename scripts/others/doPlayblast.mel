@@ -1,0 +1,13 @@
+// doPlayblast: the older way to make a playblast, by its settings one by one. $saveIt "1" writes $movie; $isViewer
+// shows it after; $scale is 0 to 1; $displaySource 1 takes the window's size, 2 the render settings' and 3
+// $displayWidth by $displayHeight. The time is the playback range. Runs doPlayblastArgList with the rest at their
+// defaults.
+
+global proc doPlayblast(string $saveIt, string $movie, int $isViewer, string $format, int $showOrnaments, float $scale,
+    string $compression, int $displaySource, int $displayWidth, int $displayHeight)
+{
+    string $args[] = {$saveIt, $movie, ("" + $isViewer), $format, ("" + $showOrnaments), ("" + $scale), $compression,
+        ("" + $displaySource), ("" + $displayWidth), ("" + $displayHeight), "0", "", "", "1", "0", "4", "0", "70", "0",
+        "0", ""};
+    doPlayblastArgList(7, {}, {}, $args);
+}

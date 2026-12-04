@@ -321,11 +321,8 @@ MStatus MPxNode::connectionMade(const MPlug&, const MPlug&, bool) { return MS::k
 MStatus MPxNode::connectionBroken(const MPlug&, const MPlug&, bool) { return MS::kUnknownParameter; }
 MPxNode::Type MPxNode::type() const { return kDependNode; }
 MObject MPxNode::thisMObject() const { return nodeObject(azNodeId_); }
-MString MPxNode::name(MStatus* st) const {
-    MStatus s;
-    MString n = MFnDependencyNode(thisMObject()).name(&s);
-    if (st) *st = s;
-    return n;
+MString MPxNode::name() const {
+    return MFnDependencyNode(thisMObject()).name();
 }
 MTypeId MPxNode::typeId() const { return azClass_ ? azClass_->id : MTypeId(); }
 MString MPxNode::typeName() const { return azClass_ ? MString(azClass_->name) : MString(); }

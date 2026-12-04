@@ -19,6 +19,141 @@ struct CurveData {
 MObject curveObject(AzCurve* handle);
 }
 
+// A plane as the four coefficients of a*x + b*y + c*z + d = 0. The default plane has a zero normal and distance one;
+// a point's distance is the absolute value, while the directed distance keeps the side's sign.
+class MPlane {
+public:
+    MPlane();
+    MPlane(const MPlane& other);
+    MVector normal() const;
+    double distance() const;
+    void setPlane(double a, double b, double c, double d);
+    void setPlane(const MVector& normal, double d);
+    double distance(const MVector& point) const;
+    double directedDistance(const MVector& point) const;
+    static const char* className();
+
+private:
+    double a_, b_, c_, d_;
+};
+
+// The parameters a NURBS surface tessellates with: format and polygon type, the standard and fitted tolerances,
+// subdivision switches and isoparm choices. The type only holds values; the host mesh commands read them.
+class MTesselationParams {
+public:
+    enum TessFormat { kTriangleCountFormat, kStandardFitFormat, kGeneralFormat };
+    enum PolyType { kTriangles, kQuads };
+    enum IsoparmType { kSurface3DDistance, kSurface3DEquiSpaced, kSurfaceEquiSpaced, kSpanEquiSpaced };
+    enum SubdivisionType {
+        kUseFractionalTolerance,
+        kUseChordHeightRatio,
+        kUseMinEdgeLength,
+        kUseMaxEdgeLength,
+        kUseMaxNumberPolys,
+        kUseMaxSubdivisionLevel,
+        kUseMinScreenSize,
+        kUseMaxUVRectangleSize,
+        kUseTriangleEdgeSwapping,
+        kUseRelativeTolerance,
+        kUseEdgeSmooth,
+        kLastFlag
+    };
+
+    MTesselationParams(TessFormat format = kStandardFitFormat, PolyType type = kTriangles);
+    MTesselationParams(const MTesselationParams& other);
+    ~MTesselationParams();
+    MTesselationParams& operator=(const MTesselationParams& rhs);
+
+    void setFormatType(TessFormat type);
+    void setOutputType(PolyType type);
+    void setTriangleCount(int count);
+    void setStdChordHeightRatio(double value);
+    void setStdFractionalTolerance(double value);
+    void setStdMinEdgeLength(double value);
+    void setSubdivisionFlag(SubdivisionType type, bool use);
+    void setFitTolerance(double value);
+    void setChordHeightRatio(double value);
+    void setMinEdgeLength(double value);
+    void setMaxEdgeLength(double value);
+    void setMaxNumberPolys(int count);
+    void setMaxSubdivisionLevel(double value);
+    void setMinScreenSize(double width, double height);
+    void setWorldspaceToScreenTransform(MMatrix& matrix);
+    void setMaxUVRectangleSize(double width, double height);
+    void setRelativeFitTolerance(double value);
+    void setEdgeSmoothFactor(double value);
+    void set3DDelta(double value);
+    void setUIsoparmType(IsoparmType type);
+    void setVIsoparmType(IsoparmType type);
+    void setUNumber(int count);
+    void setVNumber(int count);
+    void setBoundingBoxDiagonal(double distance);
+    void setUDistanceFraction(double value);
+    void setVDistanceFraction(double value);
+
+    // The issue's spellings for the format and output choices.
+    void setTessellationType(TessFormat type) { setFormatType(type); }
+    void setPolygonType(PolyType type) { setOutputType(type); }
+
+    // The queries that read the values back, including through a copy.
+    TessFormat formatType() const;
+    PolyType outputType() const;
+    int triangleCount() const;
+    double stdChordHeightRatio() const;
+    double stdFractionalTolerance() const;
+    double stdMinEdgeLength() const;
+    bool subdivisionFlag(SubdivisionType type) const;
+    double fitTolerance() const;
+    double chordHeightRatio() const;
+    double minEdgeLength() const;
+    double maxEdgeLength() const;
+    int maxNumberPolys() const;
+    double maxSubdivisionLevel() const;
+    void getMinScreenSize(double& width, double& height) const;
+    void getWorldspaceToScreenTransform(MMatrix& matrix) const;
+    void getMaxUVRectangleSize(double& width, double& height) const;
+    double relativeFitTolerance() const;
+    double edgeSmoothFactor() const;
+    double delta3D() const;
+    IsoparmType uIsoparmType() const;
+    IsoparmType vIsoparmType() const;
+    int uNumber() const;
+    int vNumber() const;
+    double boundingBoxDiagonal() const;
+    double uDistanceFraction() const;
+    double vDistanceFraction() const;
+
+    static const char* className() { return "MTesselationParams"; }
+
+private:
+    TessFormat format_;
+    PolyType output_;
+    int triangleCount_;
+    double stdChordHeightRatio_;
+    double stdFractionalTolerance_;
+    double stdMinEdgeLength_;
+    bool subdivision_[kLastFlag];
+    double fitTolerance_;
+    double chordHeightRatio_;
+    double minEdgeLength_;
+    double maxEdgeLength_;
+    int maxNumberPolys_;
+    double maxSubdivisionLevel_;
+    double minScreen_[2];
+    MMatrix worldToScreen_;
+    double maxUVRectangle_[2];
+    double relativeFitTolerance_;
+    double edgeSmoothFactor_;
+    double delta3D_;
+    IsoparmType uIsoparm_;
+    IsoparmType vIsoparm_;
+    int uNumber_;
+    int vNumber_;
+    double boundingBoxDiagonal_;
+    double uDistanceFraction_;
+    double vDistanceFraction_;
+};
+
 class MFnNurbsCurveData : public MFnGeometryData {
 public:
     MFnNurbsCurveData();
@@ -26,6 +161,30 @@ public:
     virtual MFn::Type type() const;
     // An empty curve data object; a compute writes the curve an attribute holds.
     MObject create(MStatus* status = 0);
+};
+
+class MFnNurbsSurfaceData : public MFnGeometryData {
+public:
+    MFnNurbsSurfaceData();
+    MFnNurbsSurfaceData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnNurbsSurfaceData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnNurbsSurfaceData();
+    virtual MFn::Type type() const;
+    static const char* className();
+    // An empty surface data object; a compute fills the surface an attribute holds.
+    MObject create(MStatus* ReturnStatus = 0);
+};
+
+class MFnSubdData : public MFnGeometryData {
+public:
+    MFnSubdData();
+    MFnSubdData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnSubdData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnSubdData();
+    virtual MFn::Type type() const;
+    static const char* className();
+    // An empty subdivision surface data object; a compute fills the surface an attribute holds.
+    MObject create(MStatus* ReturnStatus = 0);
 };
 
 class MFnNurbsCurve : public MFnBase {
@@ -145,6 +304,7 @@ public:
     OpenSubdivCreaseMethod openSubdivCreaseMethod(MStatus* status = 0) const;
     void setSubdivisionType(SubdivisionType subdivision, MStatus* status = 0);
     SubdivisionType subdivisionType(MStatus* status = 0) const;
+    void copy(const MMeshSmoothOptions& other);
     static const char* className() { return "MMeshSmoothOptions"; }
 
     // The kit's own: the values as last set.
@@ -375,4 +535,128 @@ public:
 
 private:
     int64_t azShape(MStatus* status) const;
+};
+
+// A subdivision surface: a base polygon mesh, its control vertices, edits, creases and per-level queries. Aztek has no
+// subdivision node, so the kit keeps the base mesh and the edit state itself; conversion makes an empty mesh or NURBS
+// object with the host's node type and the query methods work from the stored base mesh.
+class MFnSubd : public MFnDagNode {
+public:
+    MFnSubd();
+    MFnSubd(MObject& object, MStatus* ReturnStatus = 0);
+    MFnSubd(const MDagPath& object, MStatus* ret = 0);
+    MFnSubd(const MObject& object, MStatus* ret = 0);
+    virtual ~MFnSubd();
+    virtual MFn::Type type() const;
+    static const char* className() { return "MFnSubd"; }
+
+    MObject create(MStatus* status = 0);
+    MObject cube(int level = 1, MStatus* status = 0);
+    MObject sphere(int level = 1, MStatus* status = 0);
+    MObject torus(int level = 1, MStatus* status = 0);
+    MObject plane(int level = 1, MStatus* status = 0);
+    MObject cone(int level = 1, MStatus* status = 0);
+    MObject cylinder(int level = 1, MStatus* status = 0);
+
+    MObject createBaseMesh(bool reverseNormal, int numVertices, int numPolygons, const MPointArray& vertexArray,
+                           const MIntArray& polygonCounts, const MIntArray& polygonConnects,
+                           MObject parentOrOwner = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    MObject copy(const MObject& source, MObject parentOrOwner = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    MObject collapse(const int level, bool makeNewNodeInvisible, MStatus* ReturnStatus = 0);
+
+    int vertexBaseMeshAdd(double x, double y, double z, MStatus* ReturnStatus = 0);
+    MUint64 polygonBaseMeshAdd(int vertexCount, const int vertexIds[], MStatus* ReturnStatus = 0);
+    MUint64 polygonBaseMeshAddWithUVs(int vertexCount, const int vertexIds[], const double uValues[],
+                                      const double vValues[], MStatus* ReturnStatus = 0);
+    int editsPending(MStatus* ReturnStatus = 0) const;
+    void editsUpdateAll(MStatus* ReturnStatus = 0);
+    unsigned int levelMaxCurrent(MStatus* ReturnStatus = 0) const;
+    unsigned int levelMaxAllowed(MStatus* ReturnStatus = 0) const;
+    void levelFullySubdivideTo(int level, MStatus* ReturnStatus = 0);
+
+    unsigned int vertexCount(int level = 0, MStatus* ReturnStatus = 0) const;
+    MUint64 vertexIdFromBaseVertexIndex(int baseVertexIndex, MStatus* ReturnStatus = 0) const;
+    int vertexBaseIndexFromVertexId(MUint64 vertexId, MStatus* ReturnStatus = 0) const;
+    MStatus vertexEditsGetAllNonBase(MUint64Array& vertexIds, MVectorArray& edits,
+                                     MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexEditsSetAllNonBase(const MUint64Array& vertexIds, const MVectorArray& edits,
+                                     MSpace::Space space = MSpace::kObject);
+    MStatus vertexEditsClearAllNonBase();
+    MStatus vertexPositionGet(MUint64 vertId, MPoint& position, MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexEditGet(MUint64 vertId, MVector& edit, MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexPositionGetNoEdit(MUint64 vertId, MPoint& position, MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexPositionSet(MUint64 vertId, const MPoint& position, bool updateEdits,
+                              MSpace::Space space = MSpace::kObject);
+    MStatus vertexEditSet(MUint64 vertId, const MVector& edit, bool updateEdits,
+                          MSpace::Space space = MSpace::kObject);
+    MStatus vertexBaseMeshGet(MPointArray& positions, MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexBaseMeshSet(const MPointArray& positions, MSpace::Space space = MSpace::kObject);
+    MStatus vertexBaseMeshGetWithId(MPointArray& positions, MUint64Array& vertexIds,
+                                    MSpace::Space space = MSpace::kObject) const;
+    MStatus vertexBaseMeshSetWithId(const MPointArray& positions, const MUint64Array& vertexIds,
+                                    MSpace::Space space = MSpace::kObject);
+    int vertexValence(MUint64 vertId, MStatus* ReturnStatus = 0) const;
+    MStatus vertexNormal(MUint64 vertId, MVector& normal) const;
+    MStatus vertexAdjacentVertices(MUint64 vertId, MUint64Array& vertList) const;
+    MStatus vertexIncidentEdges(MUint64 vertId, MUint64Array& edgeList) const;
+    MStatus vertexIncidentPolygons(MUint64 vertId, MUint64Array& polyList) const;
+    bool vertexIsBoundary(MUint64 vertId, MStatus* ReturnStatus = 0) const;
+    bool vertexIsValid(MUint64 vertId, MStatus* ReturnStatus = 0) const;
+    bool vertexIsCreased(MUint64 vertId, MStatus* ReturnStatus = 0) const;
+    bool vertexCreaseRelevant(MUint64 vertId, MStatus* ReturnStatus = 0) const;
+    MStatus vertexSetCrease(MUint64 vertId, bool creased) const;
+    MStatus vertexChildren(MUint64 vertId, MUint64Array& children) const;
+
+    MStatus creasesGetAll(MUint64Array& vertexIds, MUint64Array& edgeIds) const;
+    MStatus creasesSetAll(const MUint64Array& vertexIds, const MUint64Array& edgeIds);
+    MStatus creasesClearAll() const;
+    MStatus updateAllEditsAndCreases();
+
+    unsigned int edgeCount(int level = 0, MStatus* ReturnStatus = 0) const;
+    MUint64 edgeBetween(MUint64 vertex1, MUint64 vertex2, MStatus* ReturnStatus = 0) const;
+    MStatus edgeVertices(MUint64 edge, MUint64& v1, MUint64& v2) const;
+    MStatus edgeAdjacentPolygon(MUint64 edge, MUint64Array& polys) const;
+    bool edgeIsBoundary(MUint64 edge, MStatus* ReturnStatus = 0) const;
+    bool edgeIsValid(MUint64 edgeId, MStatus* ReturnStatus = 0) const;
+    bool edgeIsCreased(MUint64 edgeId, MStatus* ReturnStatus = 0) const;
+    bool edgeCreaseRelevant(MUint64 edgeId, MStatus* ReturnStatus = 0) const;
+    MStatus edgeSetCrease(MUint64 edgeId, bool creased) const;
+    MStatus edgeChildren(MUint64 edgeId, MUint64Array& children) const;
+
+    unsigned int polygonCount(int level = 0, MStatus* ReturnStatus = 0) const;
+    int polygonCountMaxWithGivenBaseMesh(int level = 1, MStatus* ReturnStatus = 0) const;
+    unsigned int polygonVertexCount(MUint64 polyId, MStatus* ReturnStatus = 0) const;
+    MStatus polygonVertices(MUint64 polyId, MUint64Array& vertIds) const;
+    unsigned int polygonEdgeCount(MUint64 polyId, MStatus* ReturnStatus = 0) const;
+    MStatus polygonEdges(MUint64 polyId, MUint64Array& edgeIds) const;
+    bool polygonIsValid(MUint64 polyId, MStatus* ReturnStatus = 0) const;
+    bool polygonHasChildren(MUint64 polyId, MStatus* ReturnStatus = 0) const;
+    MStatus polygonChildren(MUint64 polyId, MUint64Array& children) const;
+    MStatus polygonSubdivide(MUint64 polyId);
+    MStatus polygonSetUseUVs(MUint64 polyId, bool useThem);
+    bool polygonHasVertexUVs(MUint64 polyId, MStatus* ReturnStatus = 0);
+    MStatus polygonGetVertexUVs(MUint64 polyId, MDoubleArray& uValues, MDoubleArray& vValues) const;
+    MStatus polygonSetVertexUVs(MUint64 polyId, const MDoubleArray& uValues, const MDoubleArray& vValues);
+    MStatus polygonGetCenterUV(MUint64 polyId, double& u, double& v) const;
+
+    MStatus evaluatePosition(MUint64 polyId, double u, double v, bool uvNormalized, MPoint& position) const;
+    MStatus evaluateNormal(MUint64 polyId, double u, double v, bool uvNormalized, MVector& nrml) const;
+    MStatus evaluatePositionAndNormal(MUint64 polyId, double u, double v, bool uvNormalized, MPoint& pos,
+                                      MVector& nrml) const;
+    bool getCubicSpline(MUint64 polyId, MPointArray vertices, MStatus* ReturnStatus = 0);
+    bool getCubicSpline(MUint64 polyId, MPoint vertices[16], MStatus* ReturnStatus = 0);
+    MStatus getConnectedShaders(unsigned int instanceNumber, MObjectArray& shaders, MUint64Array& faces,
+                                MIntArray& indices) const;
+    MObject tesselate(bool uniform, int depth, int sample, MObject parentOrOwner = MObject::kNullObj,
+                      MStatus* ReturnStatus = 0);
+    MObject tessellateViaNurbs(MObject parentOrOwner = MObject::kNullObj, MStatus* ReturnStatus = 0);
+    MStatus convertToNurbs(MObjectArray& newNurbsSurfaces);
+    MStatus updateSubdSurface();
+    MStatus vertexBaseMeshAddWithIndex(double x, double y, double z, int index);
+
+    MObject convertToPolygon(MObject parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    MBoundingBox boundingBox(MStatus* status = 0) const;
+
+private:
+    int64_t azNode(MStatus* status) const;
 };

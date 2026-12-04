@@ -1,0 +1,12 @@
+// annotateNode: Create > Annotation. Asks for the text, then annotates the selected objects with it through
+// createAnnotation.
+
+global proc annotateNode()
+{
+    string $answer = `promptDialog -title "Annotate Node" -message "Enter annotation:" -text ""
+        -button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel" -dismissString "Cancel"`;
+    if ($answer != "OK")
+        return;
+    string $text = `promptDialog -query -text`;
+    createAnnotation($text);
+}

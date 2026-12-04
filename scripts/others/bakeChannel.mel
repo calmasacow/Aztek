@@ -1,0 +1,43 @@
+// bakeChannel: bakes the channels picked in the Channel Box (all the keyable ones when none are picked) of the objects
+// of a selection connection, or of the selection, to a key at every $by frames. $useSE 1 bakes from $startTime to
+// $endTime, 0 over the playback range. $preserveOutsideKeys keeps the keys outside that range, and $options is passed
+// on to bakeResults as more flags. Gives back 1 when something was baked, 0 when there was nothing to bake.
+
+proc string[] bakeChannel_objects(string $connection)
+{
+    string $objects[];
+    if ($connection != "" && `selectionConnection -exists $connection`)
+        catchQuiet($objects = `selectionConnection -query -object $connection`);
+    if (!size($objects))
+        $objects = `ls -selection`;
+    return $objects;
+}
+
+global proc int bakeChannel(int $useSE, float $startTime, float $endTime, float $by, int $preserveOutsideKeys,
+    string $selectionConnection, string $options)
+{
+    string $objects[] = bakeChannel_objects($selectionConnection);
+    if (!size($objects)) {
+        warning "Select the objects whose channels are to be baked.";
+        return 0;
+    }
+    if (!$useSE) {
+        $startTime = `playbackOptions -query -minTime`;
+        $endTime = `playbackOptions -query -maxTime`;
+    }
+    if ($by <= 0)
+        $by = 1;
+    string $cmd = "bakeResults -simulation true -time \"" + $startTime + ":" + $endTime + "\" -sampleBy " + $by
+        + " -preserveOutsideKeys " + ($preserveOutsideKeys ? "true" : "false");
+    string $picked[];
+    if (`exists selectedChannelBoxAttributes`)
+        $picked = eval("selectedChannelBoxAttributes");
+    for ($a in $picked)
+        $cmd += " -attribute " + $a;
+    if ($options != "")
+        $cmd += " " + $options;
+    for ($o in $objects)
+        $cmd += " \"" + $o + "\"";
+    evalEcho($cmd);
+    return 1;
+}

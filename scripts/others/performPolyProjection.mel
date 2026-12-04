@@ -1,0 +1,11 @@
+// performPolyProjection: UV > Planar, Cylindrical, Spherical and Contour mapping by name ($primitive, in any case), on
+// the selection. $option: 0 projects, 1 opens the option box, 2 returns the command. performPolyProjectionArgList does
+// the work.
+
+global proc string performPolyProjection(string $primitive, int $option)
+{
+    string $p = `tolower $primitive`;
+    if (size($p))
+        $p = `toupper (substring($p, 1, 1))` + (size($p) > 1 ? substring($p, 2, size($p)) : "");
+    return performPolyProjectionArgList("1", {("" + $option), $p, "ls -selection", "0"}, "");
+}

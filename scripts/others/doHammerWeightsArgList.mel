@@ -1,0 +1,9 @@
+// doHammerWeightsArgList: Skin > Hammer Skin Weights: the selected skinned vertices take their neighbours' weights, through
+// performHammerWeights. $version is the argument layout's version, 1; no arguments are read.
+
+global proc doHammerWeightsArgList(int $version, string $args[])
+{
+    if (!`exists performHammerWeights`)
+        eval("source \"performHammerWeights.mel\"");
+    performHammerWeights(0);
+}

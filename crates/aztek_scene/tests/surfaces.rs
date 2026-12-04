@@ -460,6 +460,13 @@ fn isoparm_curves_and_info_nodes() {
     run(&mut s, "connectAttr", json!({"args": ["plShape.worldSpace[0]", "info.inputSurface"]}));
     assert_eq!(attr(&mut s, "info.degreeU"), 3.0);
     assert_eq!(attr(&mut s, "info.spansV"), 1.0);
+    // The knots are arrays of numbers, as curveInfo's are, there to list or count before anything reads them.
+    let knots = run(&mut s, "getAttr", json!({"args": ["info.knotsV"]}));
+    assert_eq!(knots.as_array().map(|k| k.len()), Some(6));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["info.knotsU"], "size": true})), json!(run(&mut s, "getAttr", json!({"args": ["info.knotsU"]})).as_array().unwrap().len()));
+    run(&mut s, "createNode", json!({"args": ["surfaceInfo"], "name": "info2"}));
+    run(&mut s, "connectAttr", json!({"args": ["plShape.worldSpace[0]", "info2.inputSurface"]}));
+    assert!(!run(&mut s, "getAttr", json!({"args": ["info2.knotsU"], "multiIndices": true})).as_array().unwrap().is_empty());
 }
 
 #[test]

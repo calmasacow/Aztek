@@ -30,6 +30,20 @@ MObject curveObject(AzCurve* handle) {
 
 MFnNurbsCurveData::MFnNurbsCurveData() {}
 MFnNurbsCurveData::MFnNurbsCurveData(const MObject& o, MStatus* st) { obj_ = o; if (st) *st = MS::kSuccess; }
+
+MFnNurbsSurfaceData::MFnNurbsSurfaceData() {}
+MFnNurbsSurfaceData::MFnNurbsSurfaceData(MObject& o, MStatus* st) : MFnGeometryData(o, st) {}
+MFnNurbsSurfaceData::MFnNurbsSurfaceData(const MObject& o, MStatus* st) : MFnGeometryData(o, st) {}
+MFnNurbsSurfaceData::~MFnNurbsSurfaceData() {}
+MFn::Type MFnNurbsSurfaceData::type() const { return MFn::kNurbsSurfaceData; }
+const char* MFnNurbsSurfaceData::className() { return "MFnNurbsSurfaceData"; }
+MObject MFnNurbsSurfaceData::create(MStatus* st) {
+    std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();
+    d->type = MFn::kNurbsSurfaceData;
+    obj_ = MObject(d);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
 MFn::Type MFnNurbsCurveData::type() const { return MFn::kNurbsCurveData; }
 MObject MFnNurbsCurveData::create(MStatus* st) {
     obj_ = az::curveObject(0);
@@ -875,6 +889,7 @@ void MMeshSmoothOptions::setOpenSubdivCreaseMethod(OpenSubdivCreaseMethod m, MSt
 MMeshSmoothOptions::OpenSubdivCreaseMethod MMeshSmoothOptions::openSubdivCreaseMethod(MStatus* st) const { if (st) *st = MS::kSuccess; return azCreaseMethod; }
 void MMeshSmoothOptions::setSubdivisionType(SubdivisionType t, MStatus* st) { azSubdivisionType = t; if (st) *st = MS::kSuccess; }
 MMeshSmoothOptions::SubdivisionType MMeshSmoothOptions::subdivisionType(MStatus* st) const { if (st) *st = MS::kSuccess; return azSubdivisionType; }
+void MMeshSmoothOptions::copy(const MMeshSmoothOptions& other) { *this = other; }
 
 static MObject localMeshObject(const MeshData& from) {
     std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();
@@ -2788,3 +2803,28 @@ bool MFnNurbsSurface::isPointOnSurface(const MPoint& at, double tolerance, MSpac
 double MFnNurbsSurface::area(MSpace::Space, double, MStatus* st) const {
     return surfaceEval(azShape(st), "area", 0, 0, st).num();
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MPlane
+
+MPlane::MPlane() : a_(0.0), b_(0.0), c_(0.0), d_(1.0) {}
+MPlane::MPlane(const MPlane& other) : a_(other.a_), b_(other.b_), c_(other.c_), d_(other.d_) {}
+MVector MPlane::normal() const { return MVector(a_, b_, c_); }
+double MPlane::distance() const { return d_; }
+void MPlane::setPlane(double a, double b, double c, double d) {
+    a_ = a;
+    b_ = b;
+    c_ = c;
+    d_ = d;
+}
+void MPlane::setPlane(const MVector& normal, double d) {
+    a_ = normal.x;
+    b_ = normal.y;
+    c_ = normal.z;
+    d_ = d;
+}
+double MPlane::directedDistance(const MVector& point) const {
+    return a_ * point.x + b_ * point.y + c_ * point.z + d_;
+}
+double MPlane::distance(const MVector& point) const { return std::fabs(directedDistance(point)); }
+const char* MPlane::className() { return "MPlane"; }

@@ -1,0 +1,24 @@
+// AniConstraintsMenu through the bundled script, with no display: the constraint entries, pole vector and rebuild.
+
+source AniConstraintsMenu;
+
+window aniConstraintsBatchWin;
+columnLayout aniConstraintsBatchLayout;
+menu aniConstraintsBatchMenu;
+AniConstraintsMenu("aniConstraintsBatchMenu");
+if (`menu -query -numberOfItems aniConstraintsBatchMenu` < 9)
+    error "The constraint menu is too short.";
+if (`menuItem -query -label aniConstraintsPoleVectorItem` != "Pole Vector")
+    error "The pole-vector item was not made.";
+menu aniConstraintsBatchPoleMenu;
+AniConstraintsMenuAddPoleVector("aniConstraintsBatchPoleMenu");
+if (`menu -query -numberOfItems aniConstraintsBatchPoleMenu` != 1)
+    error "The pole-vector-only menu did not get one item.";
+
+// An empty menu still gets the whole set when it is built again.
+menu aniConstraintsEmptyMenu;
+AniConstraintsMenu("aniConstraintsEmptyMenu");
+if (`menu -query -numberOfItems aniConstraintsEmptyMenu` < 9)
+    error "The rebuilt constraint menu is too short.";
+
+deleteUI -window aniConstraintsBatchWin;

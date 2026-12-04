@@ -1,0 +1,14 @@
+// doBlendShapeAddSelectionAsInBetweenTarget: the selected objects become in-betweens of target $heroTargetIndex of the
+// blend shape at $inBetweenWeight, as doBlendShapeAddInBetweenTarget adds them. The objects the blend shape deforms are
+// left out when they are selected too.
+
+global proc doBlendShapeAddSelectionAsInBetweenTarget(string $bsNodeName, int $checkTopo, int $heroTargetIndex,
+    float $inBetweenWeight, int $inBetweenType)
+{
+    string $picked[] = `ls -selection -transforms`;
+    if (!size($picked))
+        error "Select the shapes to add as in-between targets.";
+    if (!`exists doBlendShapeAddInBetweenTarget`)
+        eval("source \"doBlendShapeAddInBetweenTarget.mel\"");
+    doBlendShapeAddInBetweenTarget($bsNodeName, $checkTopo, $heroTargetIndex, $inBetweenWeight, $inBetweenType, $picked);
+}
