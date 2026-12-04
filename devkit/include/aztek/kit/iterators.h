@@ -18,6 +18,21 @@ public:
 
 typedef void (*MThreadCallbackFunc)(void* data, MThreadRootTask* root);
 typedef void (*MThreadLinearRegionFunc)(void* data);
+typedef void (*MThreadAsyncCallbackFunc)(void* data);
+
+// Asynchronous thread tasks. They run on the calling thread, in order, as the thread pool does.
+class MThreadAsync {
+public:
+    static MStatus init();
+    static MStatus createTask(MThreadFunc func, void* data, MThreadAsyncCallbackFunc afunc, MThreadRootTask* root);
+    static void release();
+    static const char* className();
+
+private:
+    MThreadAsync();
+    MThreadAsync(const MThreadAsync&);
+    ~MThreadAsync();
+};
 
 class MThreadPool {
 public:
