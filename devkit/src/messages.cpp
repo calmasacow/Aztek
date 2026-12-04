@@ -764,3 +764,23 @@ MCallbackId MModelMessage::addNodeRemovedFromModelCallback(const MObject&, MMess
     (void)clientData;
     return local((void*)func, status);
 }
+
+// MPolyMessage
+
+MCallbackId MPolyMessage::addPolyComponentIdChangedCallback(MObject&, bool[], unsigned int, MMessage::MComponentFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MPolyMessage::addPolyTopologyChangedCallback(MObject&, MMessage::MNodeFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MPolyMessage::addUVSetChangedCallback(MObject&, MPolyMessage::MNodeStringTypeFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+MCallbackId MPolyMessage::addColorSetChangedCallback(MObject&, MPolyMessage::MNodeStringTypeColorSetFunction func, void* clientData, MStatus* status) {
+    (void)clientData;
+    return local((void*)func, status);
+}
+unsigned int MPolyMessage::deletedId() { return 0xffffffffu; }

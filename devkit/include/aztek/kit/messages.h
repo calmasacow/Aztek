@@ -406,3 +406,27 @@ public:
     static MCallbackId addNodeRemovedFromModelCallback(const MObject& dagNode, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
     static const char* className() { return "MModelMessage"; }
 };
+
+// Poly component ids, topology, UV sets and colour sets. The kit has no poly event to send, so a registered callback
+// keeps a valid id that can be removed but is not called. deletedId marks a component that has gone.
+class MPolyMessage : public MMessage {
+public:
+    enum {
+        kVertexIndex = 0,
+        kEdgeIndex = 1,
+        kFaceIndex = 2,
+        kLastErrorIndex = 3
+    };
+    enum MessageType { kUVSetAdded, kUVSetDeleted, kCurrentUVSetChanged };
+    enum ColorSetMessageType { kColorSetAdded, kColorSetDeleted, kCurrentColorSetChanged };
+    typedef void (*MNodeStringTypeFunction)(MObject& node, const MString& name, MPolyMessage::MessageType type, void* clientData);
+    typedef void (*MNodeStringTypeColorSetFunction)(MObject& node, const MString& name, MPolyMessage::ColorSetMessageType type, void* clientData);
+
+    static MCallbackId addPolyComponentIdChangedCallback(MObject& node, bool wantIdModifications[], unsigned int count,
+                                                        MMessage::MComponentFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addPolyTopologyChangedCallback(MObject& node, MMessage::MNodeFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addUVSetChangedCallback(MObject& node, MPolyMessage::MNodeStringTypeFunction func, void* clientData = 0, MStatus* status = 0);
+    static MCallbackId addColorSetChangedCallback(MObject& node, MPolyMessage::MNodeStringTypeColorSetFunction func, void* clientData = 0, MStatus* status = 0);
+    static unsigned int deletedId();
+    static const char* className() { return "MPolyMessage"; }
+};
