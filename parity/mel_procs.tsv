@@ -3931,7 +3931,7 @@ canAddMultiSkinClustersDialog	int[]		canAddMultiSkinClustersDialog.mel	missing
 canAddToChannelSet	int	string $selection[], string $targetSet	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 cancelBatchRender			cancelBatchRender.mel	missing	
 cancelPrefsChanges			preferencesWnd.mel	missing	
-canFilterCopySkinWeights	int		doCopySkinWeightsArgList.mel	missing	
+canFilterCopySkinWeights	int		doCopySkinWeightsArgList.mel	done	scripts/others/doCopySkinWeightsArgList.mel; crates/aztek_host/tests/procs_skin_weight_arglists.rs
 canMakeLive	int	string $obj	dagMenuProc.mel	missing	
 canSavePrefsChanges	int		preferencesWnd.mel	missing	
 capitalizeString	string	string $s	capitalizeString.mel	done	native command
@@ -5889,8 +5889,8 @@ doContextHelpProc		string $object, string $menuParent	ContextHelp.mel	done	scrip
 doCopyClipArgList		string $version, string $args[]	doCopyClipArgList.mel	missing	
 doCopyKey	int	int $whichRange, string $timeRange, string $option, string $hierarchy, int $doControlPoints, int $doShapes, int $useChannelBox, string $selectionConnection	doCopyKey.mel	done	scripts/others/doCopyKey.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCopyKeyArgList	int	string $version, string $args[]	doCopyKeyArgList.mel	missing	
-doCopySkinWeightsArgList		int $version, string $args[]	doCopySkinWeightsArgList.mel	missing	
-doCopyVertexWeightsArgList		int $version, string $args[]	doCopyVertexWeightsArgList.mel	missing	
+doCopySkinWeightsArgList		int $version, string $args[]	doCopySkinWeightsArgList.mel	done	scripts/others/doCopySkinWeightsArgList.mel; crates/aztek_host/tests/procs_skin_weight_arglists.rs
+doCopyVertexWeightsArgList		int $version, string $args[]	doCopyVertexWeightsArgList.mel	done	scripts/others/doCopyVertexWeightsArgList.mel; crates/aztek_host/tests/procs_skin_weight_arglists.rs
 doCreateAimConstraintArgList		string $version, string $args[]	doCreateAimConstraintArgList.mel	done	scripts/others/doCreateAimConstraintArgList.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doCreateAssignNewMaterialTreeLister		string $item	doCreateAssignNewMaterialTreeLister.mel	missing	
 doCreateBindingSet		int $version, string $args[]	doCreateBindingSet.mel	missing	
@@ -5956,7 +5956,7 @@ doGpuCacheImport			doGpuCacheImport.mel	missing
 doGpuCacheImportArgList		string $version, string $args[]	doGpuCacheImportArgList.mel	missing	
 doGroup		int $world, int $preserve, int $zeropiv	doGroup.mel	done	scripts/others/doGroup.mel
 doHairDiskCache		int $version, string $args[]	doHairDiskCache.mel	missing	
-doHammerWeightsArgList		int $version, string $args[]	doHammerWeightsArgList.mel	missing	
+doHammerWeightsArgList		int $version, string $args[]	doHammerWeightsArgList.mel	done	scripts/others/doHammerWeightsArgList.mel; crates/aztek_host/tests/procs_skin_weight_arglists.rs
 doHeatMapUpdate		int $all	hyperGraphPanel.mel	missing	
 doHelpMenu		string $object, string $menuParent	doHelpMenu.mel	done	scripts/startup/doHelpMenu.mel
 doHelpMenuItems		string $object, string $menuParent	doHelpMenuItems.mel	missing	
@@ -5997,7 +5997,7 @@ doMenuSpringComponentSelection		string $item, string $mask	dagMenuProc.mel	missi
 doMergeCache	string[]	int $version, string $args[]	doMergeCache.mel	missing	
 doMergeClipArgList		string $version, string $args[]	doMergeClipArgList.mel	missing	
 doMirrorDeformerWeightsArgList	int	string $version, string $args[]	doMirrorDeformerWeightsArgList.mel	missing	
-doMirrorSkinWeightsArgList	int	int $version, string $args[]	doMirrorSkinWeightsArgList.mel	missing	
+doMirrorSkinWeightsArgList	int	int $version, string $args[]	doMirrorSkinWeightsArgList.mel	done	scripts/others/doMirrorSkinWeightsArgList.mel; crates/aztek_host/tests/procs_skin_weight_arglists.rs
 doModifyConstraintAxes		string $version, string $args[]	doModifyConstraintAxes.mel	missing	
 doMotionFlow	string	string $args[]	doMotionFlow.mel	missing	
 doMotionTrail		int $version, string $args[]	doMotionTrail.mel	missing	
@@ -6023,7 +6023,7 @@ doParticleToPoly			doParticleToPoly.mel	missing
 doPasteClipArgList		string $version, string $args[]	doPasteClipArgList.mel	missing	
 doPasteKey	int	string $timeRange, int $copies, int $whichTime, string $option, int $connect, string $selectionConnection	doPasteKey.mel	done	scripts/others/doPasteKey.mel; crates/aztek_host/tests/procs_constraint_key_arglists.rs
 doPasteKeyArgList	int	string $version, string $args[]	doPasteKeyArgList.mel	missing	
-doPasteVertexWeightsArgList		int $version, string $args[]	doPasteVertexWeightsArgList.mel	missing	
+doPasteVertexWeightsArgList		int $version, string $args[]	doPasteVertexWeightsArgList.mel	done	scripts/others/doPasteVertexWeightsArgList.mel; crates/aztek_host/tests/procs_skin_weight_arglists.rs
 doPeakRemoverArgList	int	string $version, string $args[]	doPeakRemoverArgList.mel	missing	
 doPerCameraVisibility		int $action	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 doPerformExportSelectedToMudbox			performExportSelectedToMudbox.mel	missing	
