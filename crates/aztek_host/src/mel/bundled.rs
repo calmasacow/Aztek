@@ -660,6 +660,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/performTextureDeformer.mel", include_str!("../../../../scripts/others/performTextureDeformer.mel")),
     ("others/performTransferAttributes.mel", include_str!("../../../../scripts/others/performTransferAttributes.mel")),
     ("others/performTransferShadingSets.mel", include_str!("../../../../scripts/others/performTransferShadingSets.mel")),
+    ("others/performUVSnapshot.mel", include_str!("../../../../scripts/others/performUVSnapshot.mel")),
     ("others/performUngroup.mel", include_str!("../../../../scripts/others/performUngroup.mel")),
     ("others/performUnparent.mel", include_str!("../../../../scripts/others/performUnparent.mel")),
     ("others/performUnstackShells.mel", include_str!("../../../../scripts/others/performUnstackShells.mel")),
