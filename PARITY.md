@@ -6122,3 +6122,5 @@ scenes: the same picture but for line edges.
   selected object, the note above the top corner of its bounding box and parented under it, or one at the origin with
   nothing selected. Tests: `crates/aztek_host/tests/procs_04_12_annotation.rs`. Not checked against the reference: where
   the note is placed and whether it is parented. The Create menu has no Annotation item yet.
+- 04/12/2026: `aliasAttr name node.attr` keeps the plug by its long name (`translateX`, `weight[1]`) and replaces an
+  alias the plug already had, so a plug has one alias, as in the reference. Tests: `crates/aztek_scene/tests/core_cmds.rs`.

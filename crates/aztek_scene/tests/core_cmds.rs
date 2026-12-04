@@ -288,7 +288,11 @@ fn rename_alias_and_connections() {
     run(&mut s, "aliasAttr", json!({"args": ["slide", "keep.tx"]}));
     set(&mut s, "keep.slide", json!(4.0));
     close(&get(&mut s, "keep.tx"), 4.0);
-    assert_eq!(run(&mut s, "aliasAttr", json!({"args": ["keep"], "query": true})), json!(["slide", "tx"]));
+    assert_eq!(run(&mut s, "aliasAttr", json!({"args": ["keep"], "query": true})), json!(["slide", "translateX"]));
+    // A plug has one alias: naming it again replaces the old one, whichever way the plug is written.
+    run(&mut s, "aliasAttr", json!({"args": ["glide", "keep.translateX"]}));
+    assert_eq!(run(&mut s, "aliasAttr", json!({"args": ["keep"], "query": true})), json!(["glide", "translateX"]));
+    run(&mut s, "aliasAttr", json!({"args": ["slide", "keep.tx"]}));
     let doc = scene_file::serialize(&s.graph, false);
     let mut t = Session::new();
     scene_file::deserialize(&mut t.graph, &doc).unwrap();
