@@ -683,6 +683,7 @@ public:
         kNurbsSurfaceData = 591,
         kNurbsCurveData = 592,
         kDoubleArrayData = 585,
+        kLatticeData = 588,
         kFloatArrayData = 1038,
         kIntArrayData = 586,
         kStringArrayData = 607,

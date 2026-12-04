@@ -93,7 +93,7 @@ MFnGenericAttribute	present	11	58	3	removeDataAccept; removeNumericDataAccept; r
 MFnGeometryData	present	32	16	27	getMatrix; matrixIsIdentity; matrixIsNotIdentity; hasObjectGroup; addObjectGroup; removeObjectGroup; changeObjectGroupId; objectGroupCount; objectGroup; objectGroupType; objectGroupComponent; setObjectGroupComponent; addObjectGroupComponent; removeObjectGroupComponent; objectGroupSubsetState; copyObjectGroups; componentTags; hasComponentTag; addComponentTag; removeComponentTag; renameComponentTag; componentTagContents; setComponentTagContents; componentTagType; componentTagCategory; componentTagExpressionSubsetState; resolveComponentTagExpression		34	27
 MFnIntArrayData	present	10	19	0			15	1
 MFnLambertShader	present	27	27	0			29	0
-MFnLatticeData	missing class	6	0	6	(whole class)		8	8
+MFnLatticeData	present	6	7	0		8	0
 MFnLayeredShader	missing class	17	0	17	(whole class)		19	19
 MFnLight	missing class	25	0	25	(whole class)		29	29
 MFnLightDataAttribute	present	8	8	0		10	0
