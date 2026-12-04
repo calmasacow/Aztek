@@ -34,7 +34,7 @@ MCurveAttribute	missing class	19	0	19	(whole class)		22	22
 MCustomEvaluatorClusterNode	missing class	7	0	7	(whole class)		7	7
 MDAGDrawOverrideInfo	missing class	0	0	0	(whole class)		0	0
 MDGContext	present	9	6	3	operator=; makeCurrent; current		11	5
-MDGContextGuard	missing class	2	0	2	(whole class)		2	2
+MDGContextGuard	present	2	2	0			2	0
 MDGMessage	present	9	21	0			9	0
 MDGModifier	present	36	28	9	renameAttribute; addExtensionAttribute; removeExtensionAttribute; removeExtensionAttributeIfUnset; linkExtensionAttributeToPlugin; unlinkExtensionAttributeFromPlugin; removeMultiInstance; setMetadata; deleteMetadata		42	13
 MDagMessage	present	21	32	0			32	0
