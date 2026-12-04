@@ -2,6 +2,7 @@
 #ifndef AZTEK_KIT_BASE_H
 #define AZTEK_KIT_BASE_H
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <iosfwd>
@@ -221,6 +222,21 @@ private:
 
 MString operator+(const char* a, const MString& b);
 std::ostream& operator<<(std::ostream& os, const MString& s);
+
+// A lightweight spin lock for very short critical sections.
+class MSpinLock {
+public:
+    MSpinLock();
+    ~MSpinLock();
+    void lock();
+    void unlock();
+    bool tryLock();
+
+private:
+    MSpinLock(const MSpinLock&);
+    MSpinLock& operator=(const MSpinLock&);
+    std::atomic_flag flag_ = ATOMIC_FLAG_INIT;
+};
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Arrays: each array class of the reference is a class of its own over one template, so plug-ins may forward-declare them.
