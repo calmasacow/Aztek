@@ -145,6 +145,18 @@ public:
     MObject create(MStatus* status = 0);
 };
 
+class MFnSubdData : public MFnGeometryData {
+public:
+    MFnSubdData();
+    MFnSubdData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnSubdData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnSubdData();
+    virtual MFn::Type type() const;
+    static const char* className();
+    // An empty subdivision surface data object; a compute fills the surface an attribute holds.
+    MObject create(MStatus* ReturnStatus = 0);
+};
+
 class MFnNurbsCurve : public MFnBase {
 public:
     enum Form { kInvalid = 0, kOpen, kClosed, kPeriodic, kLast };
