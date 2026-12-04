@@ -183,7 +183,7 @@ MObjectHandle	present	11	9	2	operator=; objectHashCode		16	4
 MObjectSetMessage	missing class	2	0	2	(whole class)		2	2
 MOpenCLBuffer	present	8	9	0		12	0
 MOpenCLInfo	present	10	9	3	createOpenCLCommandQueue; appendMessage; supportsDoublePrecision		11	4
-MPaintMessage	missing class	2	0	2	(whole class)		2	2
+MPaintMessage	present	2	2	0			2	0
 MParentingEdit	missing class	6	0	6	(whole class)		6	6
 MPlane	present	6	6	0		9	0
 MPlug	present	90	85	17	getSetAttrCmds; isProcedural; connectionByPhysicalIndex; destinationsWithConversions; isChannelBoxFlagSet; isCachingFlagSet; setCaching; isFromReferencedFile; isIgnoredWhenRendering; isDefaultValue; constructHandle; destructHandle; setMPxData; setMDataHandle; setNumElements; operator MObject; operator!	setAttribute(ref 1/kit 2); setLocked(ref 1/kit 2)	148	46
