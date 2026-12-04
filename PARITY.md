@@ -6368,6 +6368,12 @@ scenes: the same picture but for line edges.
   Settings window is not scriptable for every control, so the state is kept in option variables as recorded in
   docs/SCRIPT_GAPS.md. Tests are `crates/aztek_host/tests/procs_manip_move_properties.rs` and the batch script
   `crates/aztek_host/tests/batch/manip_move_properties.mel`. Unchecked against the reference.
+- 04/12/2026: manipRotateProperties (11 procedures): the rotate tool properties. It builds the orient, axis, snap and
+  transform-constraint menus, reads, sets and toggles the snap mode and transform constraint, records the custom orient
+  axes and builds the property sheet. The host Tool Settings window is not scriptable for every control, so the state is
+  kept in option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_manip_rotate_properties.rs` and the batch script
+  `crates/aztek_host/tests/batch/manip_rotate_properties.mel`. Unchecked against the reference.
 - 04/12/2026: manipScaleProperties (11 procedures): the scale tool properties. It builds the orient, axis, snap and
   transform-constraint menus, reads, sets and toggles the snap mode and transform constraint, records the custom orient
   axes and builds the property sheet. The host Tool Settings window is not scriptable for every control, so the state is
