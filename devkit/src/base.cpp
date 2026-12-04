@@ -1117,6 +1117,18 @@ MStatus MDistance::setUIUnit(Unit u) { return u == kCentimeters ? MStatus(MS::kS
 MDistance::Unit MDistance::internalUnit() { return kCentimeters; }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Spin lock
+
+MSpinLock::MSpinLock() {}
+MSpinLock::~MSpinLock() {}
+void MSpinLock::lock() {
+    while (flag_.test_and_set(std::memory_order_acquire)) {
+    }
+}
+void MSpinLock::unlock() { flag_.clear(std::memory_order_release); }
+bool MSpinLock::tryLock() { return !flag_.test_and_set(std::memory_order_acquire); }
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Thread locks
 
 MMutexLock::MMutexLock() {}
