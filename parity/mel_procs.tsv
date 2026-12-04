@@ -5610,7 +5610,7 @@ computePolysetVolume	float		computePolysetVolume.mel	done	scripts/others/compute
 conePaint		string $context	conePaint.mel	missing	
 configUpdateNoContextLayout		string $arg	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 confirmClear		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
-confirmCloseDRA			dynRenameAttrWin.mel	missing	
+confirmCloseDRA			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
 confirmDialogExportCurrentValues		string $label, string $typeName	unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 confirmOverwriteDialog	int	string $presetName	saveNodePresetDialog.mel	done	scripts/others/saveNodePresetDialog.mel
 confirmResetFreeform		string $editor	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
@@ -7255,10 +7255,10 @@ dynParticleProperties			dynParticleProperties.mel	missing
 dynParticleValues		string $toolName	dynParticleValues.mel	missing	
 dynPrefSetRunup		int $state	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 dynRelEditorPane		string $panelName	dynRelEditorPane.mel	missing	
-dynRenameAttrWin	int	string $objects[]	dynRenameAttrWin.mel	missing	
-dynRenameMaxCheckChanged		int $isOn, string $attr	dynRenameAttrWin.mel	missing	
-dynRenameMinCheckChanged		int $isOn, string $attr	dynRenameAttrWin.mel	missing	
-dynRenameUpdateMinMax		string $fromThisAttr	dynRenameAttrWin.mel	missing	
+dynRenameAttrWin	int	string $objects[]	dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
+dynRenameMaxCheckChanged		int $isOn, string $attr	dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
+dynRenameMinCheckChanged		int $isOn, string $attr	dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
+dynRenameUpdateMinMax		string $fromThisAttr	dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
 dynRigidComCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynRigidOrientCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 dynRigidPositionCB		int $isOn	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
@@ -9820,7 +9820,7 @@ listHistoryShapes	int	string $original, string $result[], int $levels	listHistor
 listPanelCategories	string[]		listPanelCategories.mel	missing	
 listParticleAttrs	string[]	string $particle, string $typeStr, int $showAll	listParticleAttrs.mel	missing	
 listRenderSettingNodes	string[]		listRenderSettingNodes.mel	missing	
-listSelectionDRA			dynRenameAttrWin.mel	missing	
+listSelectionDRA			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
 listTransforms	string[]	string $flags	listTransforms.mel	done	native command
 listUnselected	string[]		listUnselected.mel	missing	
 listerEdMenu		string $parent	listerEdMenu.mel	missing	
@@ -12620,12 +12620,12 @@ renameBinInHyperShadeBinList		string $oldName, string $newName	hyperShadeBinsUI.
 renameClickedExecuterTab		int $tabIndexUnderMouse	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 renameColorSet		string $currentColorSetName	colorSetEditCmd.mel	missing	
 renameCurrentExecuterTab		string $newName, int $dirty	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-renameDRA			dynRenameAttrWin.mel	missing	
+renameDRA			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
 renameItem	int	string $list[], string $name, string $newName	includeShatterEffectsGlobals.mel	missing	
 renameJointsFromLabels			ChaSkeletonsMenu.mel	done	scripts/startup/ChaSkeletonsMenu.mel
 renameLayer		string $currentLayerName	layerEditorWin.mel	missing	
 renameNamespace		string $selectedNamespace	namespaceEditCmd.mel	missing	
-renameNiceDRA			dynRenameAttrWin.mel	missing	
+renameNiceDRA			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
 renamePublishedCmd		string $assetInfo	assetWindow.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 renameSelectedMenuSet			menuSetEditor.mel	missing	
 renameSelectionList	int	string $newName	renameSelectionList.mel	done	scripts/others/renameSelectionList.mel
@@ -12798,7 +12798,7 @@ resetCurve		string $currCmd, string $currContext	falloffUtility.mel	missing
 resetDAA			dynAddAttrWin.mel	missing	
 resetDDA			dynDeleteAttrWin.mel	missing	
 resetDGTable		string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
-resetDRA			dynRenameAttrWin.mel	missing	
+resetDRA			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
 resetData		string $melProcSheet	melProfilerWindow.mel	missing	
 resetDefaultShadingGroup		string $geometry	deleteShadingGroupsAndMaterials.mel	done	scripts/others/deleteShadingGroupsAndMaterials.mel
 resetDefaultWeightsCallback		string $parent, int $doIt	performResetToDefault.mel	missing	
@@ -15443,7 +15443,7 @@ updateReferenceFileMenu		string $parentMenu	referenceEditorPanel.mel	done	script
 updateReferenceProxyMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 updateReferenceReferenceMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 updateReferenceViewMenu		string $menu	buildReferenceViewMenu.mel	missing	
-updateRenameUI			dynRenameAttrWin.mel	missing	
+updateRenameUI			dynRenameAttrWin.mel	done	scripts/others/dynRenameAttrWin.mel; crates/aztek_host/tests/procs_dyn_rename_attr_win.rs
 updateRenderLayerEnableUI		string $renderer	createRenderLayerOptionsUI.mel	missing	
 updateRenderLayerLayoutUI		string $renderer, int $doLayers, int $doPasses	createRenderLayerOptionsUI.mel	missing	
 updateRenderLayerOptionMenu			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
