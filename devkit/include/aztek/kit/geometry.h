@@ -19,6 +19,24 @@ struct CurveData {
 MObject curveObject(AzCurve* handle);
 }
 
+// A plane as the four coefficients of a*x + b*y + c*z + d = 0. The default plane has a zero normal and distance one;
+// a point's distance is the absolute value, while the directed distance keeps the side's sign.
+class MPlane {
+public:
+    MPlane();
+    MPlane(const MPlane& other);
+    MVector normal() const;
+    double distance() const;
+    void setPlane(double a, double b, double c, double d);
+    void setPlane(const MVector& normal, double d);
+    double distance(const MVector& point) const;
+    double directedDistance(const MVector& point) const;
+    static const char* className();
+
+private:
+    double a_, b_, c_, d_;
+};
+
 // The parameters a NURBS surface tessellates with: format and polygon type, the standard and fitted tolerances,
 // subdivision switches and isoparm choices. The type only holds values; the host mesh commands read them.
 class MTesselationParams {
@@ -143,6 +161,30 @@ public:
     virtual MFn::Type type() const;
     // An empty curve data object; a compute writes the curve an attribute holds.
     MObject create(MStatus* status = 0);
+};
+
+class MFnNurbsSurfaceData : public MFnGeometryData {
+public:
+    MFnNurbsSurfaceData();
+    MFnNurbsSurfaceData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnNurbsSurfaceData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnNurbsSurfaceData();
+    virtual MFn::Type type() const;
+    static const char* className();
+    // An empty surface data object; a compute fills the surface an attribute holds.
+    MObject create(MStatus* ReturnStatus = 0);
+};
+
+class MFnSubdData : public MFnGeometryData {
+public:
+    MFnSubdData();
+    MFnSubdData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnSubdData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnSubdData();
+    virtual MFn::Type type() const;
+    static const char* className();
+    // An empty subdivision surface data object; a compute fills the surface an attribute holds.
+    MObject create(MStatus* ReturnStatus = 0);
 };
 
 class MFnNurbsCurve : public MFnBase {
