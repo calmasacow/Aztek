@@ -1,0 +1,377 @@
+// dynCreateClipEffectsLayout: the option-box controls for the Effects menu's clip effects. Each effect's procedure
+// builds the fields its command in performDynamicsClipEffects reads; the optionVar names are that file's own. The
+// effect creators are called elsewhere, so a layout is built even when a creator is not in this build.
+
+// --------------------------------------------------------------------------------------------------------------------
+// Field helpers
+
+proc float dynClipLayoutFloat(string $parent, string $label, string $name, float $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -floatValue $name $fallback;
+    setParent $parent;
+    floatFieldGrp -label $label -value1 (`optionVar -query $name`) -changeCommand ("optionVar -floatValue " + $name + " #1") $name;
+    return `optionVar -query $name`;
+}
+
+proc int dynClipLayoutInt(string $parent, string $label, string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -intValue $name $fallback;
+    setParent $parent;
+    intFieldGrp -label $label -value1 (`optionVar -query $name`) -changeCommand ("optionVar -intValue " + $name + " #1") $name;
+    return `optionVar -query $name`;
+}
+
+proc string dynClipLayoutText(string $parent, string $label, string $name, string $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -stringValue $name $fallback;
+    setParent $parent;
+    textFieldGrp -label $label -text (`optionVar -query $name`) -changeCommand ("optionVar -stringValue " + $name + " #1") $name;
+    return `optionVar -query $name`;
+}
+
+proc int dynClipLayoutCheck(string $parent, string $label, string $name, int $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -intValue $name $fallback;
+    setParent $parent;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 $label -value1 (`optionVar -query $name`)
+        -changeCommand ("optionVar -intValue " + $name + " #1") $name;
+    return `optionVar -query $name`;
+}
+
+proc int dynClipLayoutMenu(string $parent, string $label, string $name, string $items[], int $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -intValue $name $fallback;
+    setParent $parent;
+    optionMenuGrp -label $label -changeCommand ("optionVar -intValue " + $name + " `optionMenuGrp -query -select " + $name + "`") $name;
+    for ($item in $items)
+        menuItem -label $item;
+    optionMenuGrp -edit -select (`optionVar -query $name`) $name;
+    return `optionVar -query $name`;
+}
+
+proc dynClipLayoutVector(string $parent, string $label, string $x, string $y, string $z, float $fallback)
+{
+    string $names[] = { $x, $y, $z };
+    for ($name in $names)
+        if (!`optionVar -exists $name`)
+            optionVar -floatValue $name $fallback;
+    setParent $parent;
+    floatFieldGrp -label $label -numberOfFields 3
+        -value1 (`optionVar -query $x`) -value2 (`optionVar -query $y`) -value3 (`optionVar -query $z`)
+        -changeCommand3 ("optionVar -floatValue3 " + $x + " " + $y + " " + $z + " #1 #2 #3") ($x + "_group");
+}
+
+proc string dynClipLayoutStringMenu(string $parent, string $label, string $name, string $items[], string $fallback)
+{
+    if (!`optionVar -exists $name`)
+        optionVar -stringValue $name $fallback;
+    setParent $parent;
+    optionMenuGrp -label $label -changeCommand ("optionVar -stringValue " + $name + " `optionMenuGrp -query -value " + $name + "`") $name;
+    for ($item in $items)
+        menuItem -label $item;
+    string $current = `optionVar -query $name`;
+    int $select = 1;
+    int $at = 0;
+    for ($item in $items) {
+        if ($item == $current)
+            $select = $at + 1;
+        $at++;
+    }
+    optionMenuGrp -edit -select $select $name;
+    return $current;
+}
+
+proc dynClipPostMenu(string $parent)
+{
+    dynClipLayoutStringMenu($parent, "Post Operation", "dynClipShatterPostOp", {"None", "Transform", "Rigid"}, "none");
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Shatter family
+
+global proc createShatterLayout(string $parent)
+{
+    dynClipLayoutText($parent, "Name", "dynClipShatterName", "shatter1");
+    dynClipLayoutInt($parent, "Shards", "dynClipShatterShards", 10);
+    dynClipLayoutCheck($parent, "Triangulate", "dynClipShatterTriangulate", 0);
+    dynClipLayoutFloat($parent, "Extrude", "dynClipShatterExtrude", 0.0);
+    dynClipLayoutFloat($parent, "Perturb", "dynClipShatterPerturb", 0.0);
+    dynClipLayoutInt($parent, "Seed", "dynClipShatterSeed", 1);
+    dynClipLayoutCheck($parent, "Keep Original", "dynClipShatterOriginal", 1);
+    dynClipLayoutCheck($parent, "Make Rigid", "dynClipShatterMakeRigid", 0);
+    dynClipLayoutCheck($parent, "Verbose", "dynClipShatterVerbose", 0);
+    dynClipPostMenu($parent);
+}
+
+global proc createSurfaceShatterTabLayout(string $parent)
+{
+    string $tabs = `tabLayout -innerMarginWidth 5 -innerMarginHeight 5 dynSurfaceShatterTabs`;
+    setParent $tabs;
+    string $basic = `columnLayout -adjustableColumn true dynSurfaceShatterBasic`;
+    dynClipLayoutText($basic, "Name", "dynClipSurfaceShatterName", "surfaceShatter1");
+    dynClipLayoutInt($basic, "Shards", "dynClipSurfaceShatterShards", 10);
+    dynClipLayoutCheck($basic, "Exact Count", "dynClipSurfaceShatterExactCount", 0);
+    dynClipLayoutCheck($basic, "Smoothing", "dynClipSurfaceShatterSmoothing", 1);
+    setParent $tabs;
+    string $more = `columnLayout -adjustableColumn true dynSurfaceShatterMore`;
+    dynClipLayoutCheck($more, "Triangulate", "dynClipSurfaceShatterTriangulate", 0);
+    dynClipLayoutFloat($more, "Extrude", "dynClipSurfaceShatterExtrude", 0.0);
+    dynClipLayoutFloat($more, "Perturb", "dynClipSurfaceShatterPerturb", 0.0);
+    dynClipLayoutInt($more, "Seed", "dynClipSurfaceShatterSeed", 1);
+    dynClipLayoutCheck($more, "Keep Original", "dynClipSurfaceShatterOriginal", 1);
+    dynClipLayoutCheck($more, "Make Rigid", "dynClipSurfaceShatterMakeRigid", 0);
+    dynClipPostMenu($more);
+    tabLayout -edit -tabLabel $basic "Surface Shatter" -tabLabel $more "Advanced" $tabs;
+    setParent $parent;
+    return $tabs;
+}
+
+global proc createSolidShatterTabLayout(string $parent)
+{
+    string $tabs = `tabLayout -innerMarginWidth 5 -innerMarginHeight 5 dynSolidShatterTabs`;
+    setParent $tabs;
+    string $basic = `columnLayout -adjustableColumn true dynSolidShatterBasic`;
+    dynClipLayoutText($basic, "Name", "dynClipSolidShatterName", "solidShatter1");
+    dynClipLayoutInt($basic, "Shards", "dynClipSolidShatterShards", 10);
+    dynClipLayoutCheck($basic, "Triangulate", "dynClipSolidShatterTriangulate", 0);
+    dynClipLayoutCheck($basic, "Apply Material", "dynClipSolidShatterApplyMaterial", 1);
+    dynClipLayoutCheck($basic, "Remove Interior", "dynClipSolidShatterRemoveInterior", 1);
+    setParent $tabs;
+    string $more = `columnLayout -adjustableColumn true dynSolidShatterMore`;
+    dynClipLayoutFloat($more, "Extrude", "dynClipSolidShatterExtrude", 0.0);
+    dynClipLayoutFloat($more, "Perturb", "dynClipSolidShatterPerturb", 0.0);
+    dynClipLayoutInt($more, "Seed", "dynClipSolidShatterSeed", 1);
+    dynClipLayoutCheck($more, "Keep Original", "dynClipSolidShatterOriginal", 1);
+    dynClipLayoutCheck($more, "Make Rigid", "dynClipSolidShatterMakeRigid", 0);
+    dynClipPostMenu($more);
+    tabLayout -edit -tabLabel $basic "Solid Shatter" -tabLabel $more "Advanced" $tabs;
+    setParent $parent;
+    return $tabs;
+}
+
+global proc createCrackShatterTabLayout(string $parent)
+{
+    string $tabs = `tabLayout -innerMarginWidth 5 -innerMarginHeight 5 dynCrackShatterTabs`;
+    setParent $tabs;
+    string $basic = `columnLayout -adjustableColumn true dynCrackShatterBasic`;
+    dynClipLayoutText($basic, "Name", "dynClipCrackShatterName", "crackShatter1");
+    dynClipLayoutInt($basic, "Cracks", "dynClipCrackShatterCount", 5);
+    dynClipLayoutInt($basic, "Length", "dynClipCrackShatterLength", 1);
+    setParent $tabs;
+    string $more = `columnLayout -adjustableColumn true dynCrackShatterMore`;
+    dynClipLayoutCheck($more, "Triangulate", "dynClipCrackShatterTriangulate", 0);
+    dynClipLayoutFloat($more, "Perturb", "dynClipCrackShatterPerturb", 0.0);
+    dynClipLayoutFloat($more, "Extrude", "dynClipCrackShatterExtrude", 0.0);
+    dynClipLayoutInt($more, "Seed", "dynClipCrackShatterSeed", 1);
+    dynClipLayoutCheck($more, "Keep Original", "dynClipCrackShatterOriginal", 1);
+    dynClipLayoutCheck($more, "Make Rigid", "dynClipCrackShatterMakeRigid", 0);
+    dynClipPostMenu($more);
+    tabLayout -edit -tabLabel $basic "Crack Shatter" -tabLabel $more "Advanced" $tabs;
+    setParent $parent;
+    return $tabs;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Fire, fireworks, smoke, lightning and melt
+
+global proc createFireLayout(string $parent)
+{
+    dynClipLayoutText($parent, "Name", "dynClipFireName", "fire1");
+    dynClipLayoutText($parent, "Object", "dynClipFireObject", "");
+    dynClipLayoutStringMenu($parent, "Emitter Type", "dynClipFireEmitterType", {"omni", "directional", "surface", "curve", "volume"}, "omni");
+    dynClipEffectsEmitterOptionChoice($parent);
+}
+
+global proc createFireworksLayout(string $parent)
+{
+    dynClipLayoutText($parent, "Name", "dynClipFireworksName", "fireworks1");
+    dynClipLayoutInt($parent, "Trail Colors", "dynClipFireworksTrailColors", 3);
+    dynClipLayoutInt($parent, "Spark Colors", "dynClipFireworksSparkColors", 5);
+    dynClipLayoutText($parent, "Trail Color Proc", "dynClipFireworksTrailColorProc", "");
+    dynClipLayoutText($parent, "Spark Color Proc", "dynClipFireworksSparkColorProc", "");
+    dynClipLayoutInt($parent, "Rockets", "dynClipFireworksRockets", 5);
+    dynClipLayoutVector($parent, "Launch", "dynClipFireworksLaunchX", "dynClipFireworksLaunchY", "dynClipFireworksLaunchZ", 0.0);
+    dynClipLayoutVector($parent, "Burst Center", "dynClipFireworksBurstCenterX", "dynClipFireworksBurstCenterY", "dynClipFireworksBurstCenterZ", 0.0);
+    dynClipLayoutVector($parent, "Burst Extent", "dynClipFireworksBurstExtentX", "dynClipFireworksBurstExtentY", "dynClipFireworksBurstExtentZ", 5.0);
+    dynClipLayoutFloat($parent, "First Launch Frame", "dynClipFireworksFirstLaunchFrame", 1.0);
+    dynClipLayoutFloat($parent, "Launch Rate", "dynClipFireworksLaunchRate", 3.0);
+    dynClipLayoutFloat($parent, "Min Flight Time", "dynClipFireworksMinFlightTime", 20.0);
+    dynClipLayoutFloat($parent, "Max Flight Time", "dynClipFireworksMaxFlightTime", 40.0);
+    fwTrailSetUserColorProcCB($parent, `optionVar -exists dynClipFireworksTrailColorProc`);
+    fwSparksSetUserColorProcCB($parent, `optionVar -exists dynClipFireworksSparkColorProc`);
+}
+
+global proc createSmokeLayout(string $parent)
+{
+    dynClipLayoutText($parent, "Name", "dynClipSmokeName", "smoke1");
+    dynClipLayoutFloat($parent, "Rate", "dynClipSmokeRate", 30.0);
+    dynClipLayoutFloat($parent, "Spread", "dynClipSmokeSpread", 0.5);
+    dynClipLayoutFloat($parent, "Speed", "dynClipSmokeSpeed", 1.0);
+    dynClipLayoutVector($parent, "Direction", "dynClipSmokeDirectionX", "dynClipSmokeDirectionY", "dynClipSmokeDirectionZ", 0.0);
+}
+
+global proc createLightningLayout(string $parent)
+{
+    dynClipLayoutText($parent, "Name", "dynClipLightningName", "lightning1");
+    dynClipLayoutMenu($parent, "Grouping", "dynClipLightningGrouping", {"No", "Yes"}, 1);
+    dynClipLayoutMenu($parent, "Create", "dynClipLightningCreateOption", {"At Origin", "At Selection"}, 1);
+    dynClipLayoutInt($parent, "Segments", "dynClipLightningSegments", 10);
+    dynClipLayoutFloat($parent, "Thickness", "dynClipLightningThickness", 0.1);
+    dynClipLayoutFloat($parent, "Max Spread", "dynClipLightningMaxSpread", 1.0);
+    dynClipLayoutFloat($parent, "Start", "dynClipLightningStart", 0.0);
+    dynClipLayoutFloat($parent, "End", "dynClipLightningEnd", 1.0);
+    dynClipLayoutFloat($parent, "Glow", "dynClipLightningGlow", 1.0);
+    dynEnableTurbulenceCB(`optionVar -exists dynClipLightningTurbulence`);
+    dynEnableLatticeResCB($parent, `optionVar -exists dynClipLightningLatticeRes`);
+}
+
+global proc createMeltLayout(string $parent)
+{
+    dynClipLayoutText($parent, "Name", "dynClipMeltName", "melt1");
+    dynClipLayoutFloat($parent, "Amount", "dynClipMeltAmount", 1.0);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Flow and surface flow
+
+global proc createFlowLayout(string $parent)
+{
+    dynClipLayoutMenu($parent, "Action", "dynClipFlowAction", {"Create", "Update", "Delete"}, 1);
+}
+
+global proc createSurfaceFlowLayout(string $parent)
+{
+    dynClipLayoutText($parent, "Name", "dynClipSurfaceFlowName", "surfaceFlow1");
+    dynClipLayoutText($parent, "Surface", "dynClipSurfaceFlowObject", "");
+    dynClipLayoutText($parent, "Particle", "dynClipSurfaceFlowParticle", "");
+    dynClipLayoutCheck($parent, "Create Particle", "dynClipSurfaceFlowCreateParticle", 1);
+    dynClipLayoutFloat($parent, "Lifespan", "dynClipSurfaceFlowLifespan", 1.0);
+    dynClipLayoutText($parent, "Type", "dynClipSurfaceFlowType", "particle");
+    dynClipLayoutInt($parent, "Control Resolution", "dynClipSurfaceFlowControlResolution", 20);
+    dynClipLayoutInt($parent, "Sub Control Resolution", "dynClipSurfaceFlowSubControlResolution", 0);
+    dynClipLayoutInt($parent, "Manip Resolution", "dynClipSurfaceFlowManipResolution", 2);
+    dynClipLayoutFloat($parent, "Goal Weight", "dynClipSurfaceFlowGoalWeight", 1.0);
+    dynClipLayoutFloat($parent, "Emitter Rate", "dynClipSurfaceFlowEmitterRate", 1.0);
+    dynClipLayoutFloat($parent, "Min Age Ratio", "dynClipSurfaceFlowMinAgeRatio", 0.0);
+    dynClipLayoutFloat($parent, "Max Age Ratio", "dynClipSurfaceFlowMaxAgeRatio", 1.0);
+}
+
+global proc createDeleteSurfaceFlowLayout(string $parent)
+{
+    dynClipLayoutCheck($parent, "Delete Flow", "dynClipDeleteSurfaceFlowFlow", 1);
+    dynClipLayoutCheck($parent, "Delete Particles", "dynClipDeleteSurfaceFlowParticle", 1);
+    deleteSurfaceFlowParticlesCB(`optionVar -query dynClipDeleteSurfaceFlowParticle`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Callbacks and the dispatcher
+
+global proc deleteSurfaceFlowParticlesCB(int $enable)
+{
+    optionVar -intValue dynClipDeleteSurfaceFlowParticle $enable;
+    if (`checkBoxGrp -exists dynClipDeleteSurfaceFlowParticle`)
+        catchQuiet(`checkBoxGrp -edit -value1 ($enable != 0) dynClipDeleteSurfaceFlowParticle`);
+}
+
+global proc dynClipEffectsEmitterOptionChoice(string $parent)
+{
+    string $value = `optionVar -exists dynClipFireEmitterType` ? `optionVar -query dynClipFireEmitterType` : "omni";
+    string $items[] = {"omni", "directional", "surface", "curve", "volume"};
+    int $select = 1;
+    int $at = 0;
+    for ($item in $items) {
+        if ($item == $value)
+            $select = $at + 1;
+        $at++;
+    }
+    if (`optionMenuGrp -exists dynClipFireEmitterType`)
+        catchQuiet(`optionMenuGrp -edit -select $select dynClipFireEmitterType`);
+}
+
+global proc dynClipEffectsPostOperationCB(string $parent)
+{
+    if (`optionMenuGrp -exists dynClipShatterPostOp`)
+        catchQuiet(`optionMenuGrp -edit -select ((`optionVar -query dynClipShatterPostOp`) + 1) dynClipShatterPostOp`);
+}
+
+global proc dynClipEffectsShatterTabCB(string $parent)
+{
+    if (`tabLayout -exists dynSurfaceShatterTabs`)
+        catchQuiet(`tabLayout -edit -selectTabIndex 1 dynSurfaceShatterTabs`);
+    if (`tabLayout -exists dynSolidShatterTabs`)
+        catchQuiet(`tabLayout -edit -selectTabIndex 1 dynSolidShatterTabs`);
+}
+
+global proc dynEnableLatticeResCB(string $parent, int $isOn)
+{
+    optionVar -intValue dynClipLightningLatticeRes $isOn;
+    if (`intFieldGrp -exists dynClipLightningLatticeRes`)
+        catchQuiet(`intFieldGrp -edit -enable ($isOn != 0) dynClipLightningLatticeRes`);
+}
+
+global proc dynEnableTurbulenceCB(int $isTurbulenceOn)
+{
+    optionVar -intValue dynClipLightningTurbulence $isTurbulenceOn;
+    if (`checkBoxGrp -exists dynClipLightningTurbulence`)
+        catchQuiet(`checkBoxGrp -edit -value1 ($isTurbulenceOn != 0) dynClipLightningTurbulence`);
+}
+
+global proc dynSolidShatterRemoveInteriorCB(string $parent)
+{
+    int $on = `optionVar -query dynClipSolidShatterRemoveInterior`;
+    if (`checkBoxGrp -exists dynClipSolidShatterRemoveInterior`)
+        catchQuiet(`checkBoxGrp -edit -value1 ($on != 0) dynClipSolidShatterRemoveInterior`);
+}
+
+global proc fwSparksSetUserColorProcCB(string $parent, int $isOn)
+{
+    optionVar -intValue dynClipFireworksSparkUseProc $isOn;
+    if (`textFieldGrp -exists dynClipFireworksSparkColorProc`)
+        catchQuiet(`textFieldGrp -edit -enable ($isOn != 0) dynClipFireworksSparkColorProc`);
+}
+
+global proc fwTrailSetUserColorProcCB(string $parent, int $isOn)
+{
+    optionVar -intValue dynClipFireworksTrailUseProc $isOn;
+    if (`textFieldGrp -exists dynClipFireworksTrailColorProc`)
+        catchQuiet(`textFieldGrp -edit -enable ($isOn != 0) dynClipFireworksTrailColorProc`);
+}
+
+global proc dynCreateClipEffectsLayout(string $parent, string $theClipEffect)
+{
+    string $key = tolower($theClipEffect);
+    while (`gmatch $key "* *"` || `gmatch $key "*_*"` || `gmatch $key "*-*"`) {
+        $key = `substitute " " $key ""`;
+        $key = `substitute "_" $key ""`;
+        $key = `substitute "-" $key ""`;
+    }
+    if ($key == "shatter")
+        createShatterLayout($parent);
+    else if ($key == "surfaceshatter")
+        createSurfaceShatterTabLayout($parent);
+    else if ($key == "solidshatter")
+        createSolidShatterTabLayout($parent);
+    else if ($key == "crackshatter")
+        createCrackShatterTabLayout($parent);
+    else if ($key == "fire")
+        createFireLayout($parent);
+    else if ($key == "fireworks")
+        createFireworksLayout($parent);
+    else if ($key == "smoke")
+        createSmokeLayout($parent);
+    else if ($key == "lightning")
+        createLightningLayout($parent);
+    else if ($key == "melt")
+        createMeltLayout($parent);
+    else if ($key == "flow")
+        createFlowLayout($parent);
+    else if ($key == "surfaceflow")
+        createSurfaceFlowLayout($parent);
+    else if ($key == "deletesurfaceflow")
+        createDeleteSurfaceFlowLayout($parent);
+}
