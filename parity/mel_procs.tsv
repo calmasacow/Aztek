@@ -5796,7 +5796,7 @@ displayControlSetUpHelper		string $parent, int $index	performDisplayControl.mel	
 displayDynToolbar		int $display	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 displayHairCurves	int	string $element, int $entireSystems	displayHairCurves.mel	missing	
 displayHikFKskeleton		int $display	displayHikFKskeleton.mel	missing	
-displayInterObjects		int $state	displayInterObjects.mel	missing	
+displayInterObjects		int $state	displayInterObjects.mel	done	scripts/others/displayInterObjects.mel; crates/aztek_host/tests/procs_04_12_inter_objects.rs
 displayJointLabels		int $display	displayJointLabels.mel	done	scripts/others/displayJointLabels.mel
 displayLabel	string	int $showNamespace, string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 displayLabelRenderLayer	string	int $showNamespace, string $layer	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
@@ -7146,7 +7146,7 @@ FurPluginInitStrings			FurPluginInitStrings.mel	n/a	out of scope (CLAUDE.md): th
 FurPluginMayaState		int $state, // 0 - interactive, 1 - batch, -1 - Everything else int $editLicense	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 FurPluginPath		string $pluginPath, string $pluginName	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 furUVLinkingEditor			relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
-futurePlug	string	string $node, string $plug	displayInterObjects.mel	missing	
+futurePlug	string	string $node, string $plug	displayInterObjects.mel	done	scripts/others/displayInterObjects.mel; crates/aztek_host/tests/procs_04_12_inter_objects.rs
 fwSetRocketAttributes		string $fireworks, float $maxBurstSpeed, int $sparksColorSpread	fireworks.mel	missing	
 fwSetSparksAttributes		string $fireworks, int $minSparksCount, int $maxSparksCount, float $minTailSize, float $maxTailSize, float $glow, float $incandescence	fireworks.mel	missing	
 fwSetTrailAttributes		string $fireworks, float $emitRate, float $emitSpeed, float $emitSpread, float $minTailSize, float $maxTailSize, float $glow, float $incandescence	fireworks.mel	missing	
@@ -8334,7 +8334,7 @@ hikUpdateStatusLineUI			hikCharacterControlsUI.mel	missing
 hikValidateSkeleton	int	string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikWriteSkeletonPoseFile		string $skeletonGeneratorNode, string $filePath	hikSkeletonUtils.mel	missing	
 historyLengthPrompt			shellWnd.mel	missing	
-historyPlug	string	string $node, string $plug	displayInterObjects.mel	missing	
+historyPlug	string	string $node, string $plug	displayInterObjects.mel	done	scripts/others/displayInterObjects.mel; crates/aztek_host/tests/procs_04_12_inter_objects.rs
 historyPopupFill	string	string $nameItem, int $future, int $doTheMenu	historyPopupFill.mel	missing	
 historyTableDropRectCB	int[]	string $dropControl, int $x, int $y	detachHistoryTable.mel	missing	
 hookShaderOverride		string $layer, string $type, string $shader	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
@@ -11390,7 +11390,7 @@ pluginWin			pluginWin.mel	done	scripts/others/pluginWin.mel
 pluginWinAutoLoadAllInDir		string $parent, string $cbAll	pluginWin.mel	done	scripts/others/pluginWin.mel
 pluginWinLoadAllInDir		string $parent, string $cbAll	pluginWin.mel	done	scripts/others/pluginWin.mel
 plugMultiAttrs	string[]	string $plug	plugMultiAttrs.mel	done	scripts/others/plugMultiAttrs.mel
-plugMultiIndex	int	string $plug	displayInterObjects.mel	missing	
+plugMultiIndex	int	string $plug	displayInterObjects.mel	done	scripts/others/displayInterObjects.mel; crates/aztek_host/tests/procs_04_12_inter_objects.rs
 plugNode	string	string $plug	plugNode.mel	done	scripts/others/plugNode.mel
 plugNodeStripped	string	string $plug	plugNodeStripped.mel	done	scripts/others/plugNodeStripped.mel
 pointConstraintCallback		string $parent, int $doIt	performPointConstraint.mel	done	scripts/others/performPointConstraint.mel

@@ -6112,3 +6112,9 @@ scenes: the same picture but for line edges.
   new objects end up selected. Tests: `crates/aztek_host/tests/procs_04_12_replace_objects.rs`. Not checked against the
   reference: whether the replacement is the first or last selected, the new objects' names, and whether the position
   is the replaced object's translation or its pivot.
+- 04/12/2026: displayInterObjects with its helpers futurePlug, historyPlug and plugMultiIndex. 1 shows the
+  intermediate shapes under the selection (every shape with nothing selected) by clearing intermediateObject; 0 sets
+  it again on each shape that nothing drives, that sits beside another shape and whose geometry feeds history. Tests:
+  `crates/aztek_host/tests/procs_04_12_inter_objects.rs`. Not checked against the reference: how it tells which shapes
+  were intermediate when hiding them again. Found on the way: a mesh is not a controlPoint to `objectType -isAType`
+  and `ls -type controlPoint` here, as it is in the reference; not fixed.

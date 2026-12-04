@@ -157,6 +157,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/destinationNodeNameFromConnection.mel", include_str!("../../../../scripts/others/destinationNodeNameFromConnection.mel")),
     ("others/detachCurveToolScript.mel", include_str!("../../../../scripts/others/detachCurveToolScript.mel")),
     ("others/detachSurfaceToolScript.mel", include_str!("../../../../scripts/others/detachSurfaceToolScript.mel")),
+    ("others/displayInterObjects.mel", include_str!("../../../../scripts/others/displayInterObjects.mel")),
     ("others/displayJointLabels.mel", include_str!("../../../../scripts/others/displayJointLabels.mel")),
     ("others/displayRenderGlobalsWindow.mel", include_str!("../../../../scripts/others/displayRenderGlobalsWindow.mel")),
     ("others/distance2Pts.mel", include_str!("../../../../scripts/others/distance2Pts.mel")),
