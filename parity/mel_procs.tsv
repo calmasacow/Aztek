@@ -10066,7 +10066,7 @@ normalConstraintSetup		string $parent, int $forceFactorySettings	performNormalCo
 normalize	int	float $v[]	normalize.mel	done	native command
 normalizeCurve		string $curveName	normalizeCurve.mel	missing	
 normalizeCurves		string $animCurveEd	normalizeCurves.mel	missing	
-normalizeNormalValues			performPolySetNormal.mel	missing	
+normalizeNormalValues			performPolySetNormal.mel	done	scripts/others/performPolySetNormal.mel; crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs
 normalizeSkinWeightsCallback		string $parent, int $mode, int $doIt	performNormalizeSkinWeights.mel	done	scripts/others/performNormalizeSkinWeights.mel
 normalizeSkinWeightsOptions		int $mode	performNormalizeSkinWeights.mel	done	scripts/others/performNormalizeSkinWeights.mel
 normalizeSkinWeightsSetup		string $parent, int $mode, int $forceFactorySettings	performNormalizeSkinWeights.mel	done	scripts/others/performNormalizeSkinWeights.mel
@@ -10913,8 +10913,8 @@ performPolyCopyPasteSetup		string $parent, int $forceFactorySettings	performPoly
 performPolyCopyUV	string	int $option	performPolyCopyUV.mel	done	scripts/others/performPolyCopyUV.mel
 performPolyCopyUVCallback		string $parent, int $doIt	performPolyCopyUV.mel	done	scripts/others/performPolyCopyUV.mel
 performPolyCopyUVSetup		string $parent, int $forceFactorySettings	performPolyCopyUV.mel	done	scripts/others/performPolyCopyUV.mel
-performPolyCopyUVsToUVset	int	string $inputUVset, string $toUVset	performPolyCopyUVsToUVset.mel	missing	
-performPolyCopyUVsToUVsetArgList	int	string $version, string $args[]	performPolyCopyUVsToUVsetArgList.mel	missing	
+performPolyCopyUVsToUVset	int	string $inputUVset, string $toUVset	performPolyCopyUVsToUVset.mel	done	scripts/others/performPolyCopyUVsToUVset.mel; crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs
+performPolyCopyUVsToUVsetArgList	int	string $version, string $args[]	performPolyCopyUVsToUVsetArgList.mel	done	scripts/others/performPolyCopyUVsToUVsetArgList.mel; crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs
 performPolyCountOptions	string	int $action	performPolyCountOptions.mel	missing	
 performPolyCreateCreaseSet	string	int $option	performPolyCreateCreaseSet.mel	missing	
 performPolyCreateCreaseSetCallback		string $parent, int $doIt	performPolyCreateCreaseSet.mel	missing	
@@ -11012,9 +11012,9 @@ performPolyRotateUVsDirectional	string	int $option, int $clockwise	performPolyRo
 performPolyRotateUVsDirectionalCallback		string $parent, int $clockwise, int $doIt	performPolyRotateUVsDirectional.mel	done	scripts/others/performPolyRotateUVsDirectional.mel
 performPolyRotateUVsDirectionalSetup		string $parent, int $clockwise, int $forceFactorySettings	performPolyRotateUVsDirectional.mel	done	scripts/others/performPolyRotateUVsDirectional.mel
 performPolyRotateUVsSetup		string $parent, int $forceFactorySettings	performPolyRotateUVs.mel	done	scripts/others/performPolyRotateUVs.mel
-performPolySetNormal	string	int $option	performPolySetNormal.mel	missing	
-performPolySetNormalCallback		string $parent, int $doIt	performPolySetNormal.mel	missing	
-performPolySetNormalSetup		string $parent, int $forceFactorySettings	performPolySetNormal.mel	missing	
+performPolySetNormal	string	int $option	performPolySetNormal.mel	done	scripts/others/performPolySetNormal.mel; crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs
+performPolySetNormalCallback		string $parent, int $doIt	performPolySetNormal.mel	done	scripts/others/performPolySetNormal.mel; crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs
+performPolySetNormalSetup		string $parent, int $forceFactorySettings	performPolySetNormal.mel	done	scripts/others/performPolySetNormal.mel; crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs
 performPolySetToFaceNormal	string	int $option	performPolySetToFaceNormal.mel	done	scripts/others/performPolySetToFaceNormal.mel
 performPolySetToFaceNormalCallback		string $parent, int $doIt	performPolySetToFaceNormal.mel	done	scripts/others/performPolySetToFaceNormal.mel
 performPolySetToFaceNormalSetup		string $parent, int $forceFactorySettings	performPolySetToFaceNormal.mel	done	scripts/others/performPolySetToFaceNormal.mel
@@ -11155,7 +11155,7 @@ performSetKeyframeArgList	string	string $version, string $args[]	performSetKeyfr
 performSetNClothStartState		int $setStartState	performSetNClothStartState.mel	missing	
 performSetOffsetObject			performSetOffsetObject.mel	missing	
 performSetPrefAngle	string	int $action	performSetPrefAngle.mel	done	scripts/others/performSetPrefAngle.mel
-performSetTangent	string	int $action	performSetTangent.mel	missing	
+performSetTangent	string	int $action	performSetTangent.mel	done	scripts/others/performSetTangent.mel; crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs
 performSetTimecode			performSetTimecode.mel	done	scripts/others/performSetTimecode.mel
 performSetupLod	string	int $action	performSetupLod.mel	missing	
 performSetupLodDistance	string[]		performSetupLodDistance.mel	missing	
@@ -13487,9 +13487,9 @@ setSurfaceShatterOptionVars		int $setFactorySettings	dynSetClipEffectsOptionVars
 setSymmetryVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setTabMarker		string $nodeType, string $prefNode	showEditor.mel	done	scripts/others/showEditor.mel
 setTabOpType		string $tabLayoutName, string $compEdName, int $set	componentEditorWindow.mel	missing	
-setTangentCallback		string $parent, int $doIt	performSetTangent.mel	missing	
+setTangentCallback		string $parent, int $doIt	performSetTangent.mel	done	scripts/others/performSetTangent.mel; crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs
 setTangentFromMM		string $tangentType	buildKeyframeTangentMM.mel	done	scripts/others/buildKeyframeTangentMM.mel; crates/aztek_host/tests/procs_key_menus.rs
-setTangentSetup		string $parent, int $forceFactorySettings	performSetTangent.mel	missing	
+setTangentSetup		string $parent, int $forceFactorySettings	performSetTangent.mel	done	scripts/others/performSetTangent.mel; crates/aztek_host/tests/procs_04_12_tangent_normal_uvset.rs
 setTargetDirectoryChildren		string $bsdName, string $directoryIndex, string $childItems[]	blendShapeCreateTargetGroup.mel	missing	
 setTemplateToCurrentBrush	string		setTemplateToCurrentBrush.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 setTestResolutionVar		int $choice	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
