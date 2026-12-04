@@ -6299,3 +6299,10 @@ scenes: the same picture but for line edges.
   particle-cloud fire shader or emitter expressions, as recorded in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_fire_effect.rs` and the batch script `crates/aztek_host/tests/batch/fire_effect.mel`.
   Unchecked against the reference.
+- 04/12/2026: hikControlRigOperations (12 procedures): the Humanoid IK control-rig operations. It sets the default UI
+  configuration, reports a fatal configuration file, makes a pinning node, connects effectors to pinning state, stores
+  the translation and rotation pin states, sets the rig look, goes to the stance pose, synchronises FK/IK, loads the UI
+  configuration and updates the rig config. The host has no control-rig UI or stance setters, so the state is kept in
+  option variables as recorded in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_hik_control_rig_operations.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_control_rig_operations.mel`. Unchecked against the reference.

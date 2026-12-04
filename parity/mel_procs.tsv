@@ -8032,14 +8032,14 @@ hikConnectAttributeInv		string $pNodeIn, string $pAttrIn, string $pNodeOut, stri
 hikConnectCharacterDefinition		string $pOutput, string $pInput	hikDefinitionUtils.mel	missing	
 hikConnectCharacterStateObject		string $pOutput, string $pInput	hikCharacterControlsUtils.mel	missing	
 hikConnectEffectorStateObject		string $pOutput, string $pInput	hikCharacterControlsUtils.mel	missing	
-hikConnectEffectorsToPinningState		string $pPinningState, string $pControlSet	hikControlRigOperations.mel	missing	
+hikConnectEffectorsToPinningState		string $pPinningState, string $pControlSet	hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikConnectPropState		string $pOutput, string $pInput	hikGlobalUtils.mel	missing	
 hikConnectSkFromCharacterState		string $pState, string $pCharacter, int $bakeMode	hikSkeletonUtils.mel	missing	
 hikControlRigAddAlignSupport		string $ctrlSet	hikRigCreationUtils.mel	missing	
 hikControlRigAddDoubleEvalSupport		string $ctrlSet	hikRigCreationUtils.mel	missing	
 hikControlRigSelectionChangedCallback			hikCallbackOperations.mel	done	native command
-hikControlRigSetDefaultUIConfig			hikControlRigOperations.mel	missing	
-hikControlRigWidgetFatalError		string $filename	hikControlRigOperations.mel	missing	
+hikControlRigSetDefaultUIConfig			hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
+hikControlRigWidgetFatalError		string $filename	hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 HikConvertDegreesToUIUnits	float[]	float $rotate[]	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 HikConvertXformTranslateToUIUnits	float[]	float $translate[]	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikCreateAuxEffector		string $effector	hikRigCreationUtils.mel	missing	
@@ -8055,7 +8055,7 @@ hikCreateControlRigWithScale			hikRigCreationUtils.mel	missing
 hikCreateCustomRig		string $character	hikCustomRigOperations.mel	missing	
 hikCreateDefinition			hikDefinitionOperations.mel	done	native command
 hikCreateKeyingGroups		string $pCharacter, string $keyingGroups[]	hikKeyingModeOperation.mel	done	scripts/others/hikKeyingModeOperation.mel
-hikCreatePinningNode	string		hikControlRigOperations.mel	missing	
+hikCreatePinningNode	string		hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikCreatePropertyState	string		hikGlobalUtils.mel	missing	
 hikCreateSkeleton			hikSkeletonOperations.mel	done	native command
 hikCustomRigAddRemoveMapping		string $type, int $state	hikCustomRigOperations.mel	missing	
@@ -8089,8 +8089,8 @@ hikDisconnectInlineRollBones		string $pCharacter	hikSkeletonUtils.mel	missing
 hikDisconnectSkByDeletingPairBlends		string $character	hikSkeletonUtils.mel	missing	
 hikDisconnectSkFromCharacterState		string $pState2Sk, string $pCharacter, int $dirtyPlugs	hikSkeletonUtils.mel	missing	
 hikDoCreateControlRig	string	string $pCharacter, float $characterScale	hikRigCreationUtils.mel	missing	
-hikDoHIKCharacterToolEffectorPinRState		string $character, int $isOn	hikControlRigOperations.mel	missing	
-hikDoHIKCharacterToolEffectorPinTState		string $character, int $isOn	hikControlRigOperations.mel	missing	
+hikDoHIKCharacterToolEffectorPinRState		string $character, int $isOn	hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
+hikDoHIKCharacterToolEffectorPinTState		string $character, int $isOn	hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikDoLiveAcknowledgmentMakeCharacterLive		string $character, int $id, int $errorCode	hikLiveConnectionOperations.mel	missing	
 hikDoLiveSendAndConnectCharacter		string $character	hikLiveConnectionOperations.mel	missing	
 hikEditDefinition			hikDefinitionOperations.mel	missing	
@@ -8106,7 +8106,7 @@ hikExportDefinition			hikDefinitionOperations.mel	missing
 hikExportSkeleton			hikSkeletonOperations.mel	missing	
 hikExtractMapTemplate			hikDefinitionOperations.mel	missing	
 HIKFK2StateAddControl		string $attrName	AEHIKFK2StateTemplate.mel	missing	
-hikFKIKSync		string $pControlSet, string $FKWriter, string $pSolverNode, string $IKWriter, int $pStance	hikControlRigOperations.mel	missing	
+hikFKIKSync		string $pControlSet, string $FKWriter, string $pSolverNode, string $IKWriter, int $pStance	hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikGetBaseEffector	string	string $effector	hikControlRigUtils.mel	missing	
 hikGetBodyPartSelectionMask	int	string $controlSet, int $warnOnEmpty	hikControlRigUtils.mel	missing	
 hikGetCharacterDefinition	string	string $pObject	hikDefinitionUtils.mel	missing	
@@ -8156,7 +8156,7 @@ hikGetSolverNodeFromCharacter	string	string $pCharacter	hikCharacterControlsUtil
 hikGetSrcOnEffector	string	string $plug	hikControlRigUtils.mel	missing	
 hikGetState2SKFromCharacter	string[]	string $pCharacter	hikCharacterControlsUtils.mel	missing	
 hikGetStateToGlobalSk	string	string $pCharacter, int $pCreate	hikCharacterControlsUtils.mel	missing	
-hikGoToStancePose		string $pCharacterOrRigElem	hikControlRigOperations.mel	missing	
+hikGoToStancePose		string $pCharacterOrRigElem	hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikHasControlRig	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
 hikHasCustomRig	int	string $character	hikGlobalUtils.mel	missing	
 hikHasDefinition	int	string $character	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel
@@ -8192,7 +8192,7 @@ hikIsSkeletonLabelVisible	int	string $character	hikSkeletonUtils.mel	done	script
 hikIsSkeletonTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikIsSkeletonVisible	int	string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikIsUsingInlineRollBones	int	string $pCharacter	hikSkeletonUtils.mel	missing	
-hikLoadControlRigUIConfiguration			hikControlRigOperations.mel	missing	
+hikLoadControlRigUIConfiguration			hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikLoadCustomRigUIConfiguration			hikCustomRigOperations.mel	missing	
 hikManipStart		int $translate, int $rotate	hikControlRigUtils.mel	missing	
 hikManipStop			hikControlRigUtils.mel	missing	
@@ -8257,7 +8257,7 @@ hikSetModalKey		string $keyType	hikKeyingModeOperation.mel	done	scripts/others/h
 hikSetRigFkLookAndFeel		string $character, string $look	hikRigDisplayUtils.mel	missing	
 hikSetRigIkLookAndFeel		string $character, string $look	hikRigDisplayUtils.mel	missing	
 hikSetRigInput		string $pCharacter	hikInputSourceUtils.mel	missing	
-hikSetRigLook		string $look	hikControlRigOperations.mel	missing	
+hikSetRigLook		string $look	hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikSetRigLookAndFeel		string $character, int $inx	hikRigDisplayUtils.mel	missing	
 hikSetRollBonesDefaultsOnPropertyState		string $pProperty2State	hikSkeletonOperations.mel	missing	
 hikSetSkeletonGeneratorDefaults		string $skeletonGeneratorNode	hikSkeletonUtils.mel	missing	
@@ -8281,7 +8281,7 @@ hikShowLiveConnectionTool			hikLiveConnectionUI.mel	missing
 HIKSK2StateAddControl		string $attrName	AEHIKSK2StateTemplate.mel	missing	
 HIKSkeletonGeneratorNodeAddControl		string $attrName	AEHIKSkeletonGeneratorNodeTemplate.mel	missing	
 HIKSkeletonGeneratorNodeSuppressControl		string $nodeName	AEHIKSkeletonGeneratorNodeTemplate.mel	missing	
-hikStancePose			hikControlRigOperations.mel	missing	
+hikStancePose			hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 HIKState2EffectorAddControl		string $nodeName	AEHIKState2EffectorTemplate.mel	missing	
 HIKState2FKAddControl		string $attrName	AEHIKState2FKTemplate.mel	missing	
 HIKState2SKAddControl		string $attrName	AEHIKState2SKTemplate.mel	missing	
@@ -8302,7 +8302,7 @@ hikUpdateCharacterListCallback			hikCallbackOperations.mel	missing
 hikUpdateCharacterMenu			hikCharacterControlsUI.mel	missing	
 hikUpdateContextualUI			hikCharacterControlsUI.mel	done	native command
 hikUpdateControlRigButtonState			hikControlRigUI.mel	missing	
-hikUpdateControlRigConfig			hikControlRigOperations.mel	missing	
+hikUpdateControlRigConfig			hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikUpdateControlRigPinningButtons			hikControlRigUI.mel	missing	
 hikUpdateControlRigSliders			hikControlRigUI.mel	missing	
 hikUpdateControlRigUI			hikControlRigUI.mel	missing	
