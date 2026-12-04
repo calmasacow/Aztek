@@ -9631,19 +9631,19 @@ manipRotateValues		string $toolName	manipRotateValues.mel	missing
 manipScaleAlignHandleToComponent		string $component, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipScaleOrient.mel	missing	
 manipScaleAlignHandleToObject		string $object, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipScaleOrient.mel	missing	
 manipScaleAlignHandleWith		string $object, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipScaleOrient.mel	missing	
-manipScaleBuildAxisMenu		string $menu	manipScaleProperties.mel	missing	
-manipScaleBuildOrientMenu		string $menu	manipScaleProperties.mel	missing	
-manipScaleBuildSnapMenu		string $menu	manipScaleProperties.mel	missing	
-manipScaleBuildXformConstraintMenu		string $menu	manipScaleProperties.mel	missing	
-manipScaleGetSnapMode	int		manipScaleProperties.mel	missing	
+manipScaleBuildAxisMenu		string $menu	manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
+manipScaleBuildOrientMenu		string $menu	manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
+manipScaleBuildSnapMenu		string $menu	manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
+manipScaleBuildXformConstraintMenu		string $menu	manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
+manipScaleGetSnapMode	int		manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
 manipScaleOptionsPopup			manipScaleOptionsPopup.mel	missing	
 manipScaleOrient		int $mode	manipScaleOrient.mel	done	scripts/others/manipScaleOrient.mel
 manipScalePointHandleTowards		string $point, string $originalSelection[], string $originalHilite[], string $compSelType, int $restoreSymmetry	manipScaleOrient.mel	missing	
-manipScaleProperties			manipScaleProperties.mel	missing	
-manipScaleSetSnapMode		int $mode	manipScaleProperties.mel	missing	
-manipScaleSetXformConstraint		string $mode	manipScaleProperties.mel	missing	
-manipScaleToggleSnapMode			manipScaleProperties.mel	missing	
-manipScaleToggleXformConstraint			manipScaleProperties.mel	missing	
+manipScaleProperties			manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
+manipScaleSetSnapMode		int $mode	manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
+manipScaleSetXformConstraint		string $mode	manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
+manipScaleToggleSnapMode			manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
+manipScaleToggleXformConstraint			manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
 manipScaleValues		string $toolName	manipScaleValues.mel	missing	
 mapCharacterCallback			mapcharWindow.mel	missing	
 mapCharAutomap		string $type	mapcharWindow.mel	missing	
@@ -12811,7 +12811,7 @@ scaleKeySetup		string $parent, string $selectionConnection, int $forceFactorySet
 scaleKeyValues		string $context	scaleKeyValues.mel	missing	
 scaleKeyWidgetsEnable		string $selectionConnection	performScaleKeyArgList.mel	done	scripts/others/performScaleKeyArgList.mel
 scaleMarkingMenuImpl			scaleMarkingMenuImpl.mel	missing	
-scaleOrientAxesChanged		int $i, float $value	manipScaleProperties.mel	missing	
+scaleOrientAxesChanged		int $i, float $value	manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
 sceneAssemblyInitStrings			sceneAssemblyInitStrings.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 sceneAssemblyRenderRepChanged		string $renderRep, string $traversalSetLayout	createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 sceneIsEmpty	int		sceneIsEmpty.mel	done	scripts/others/sceneIsEmpty.mel
