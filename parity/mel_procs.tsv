@@ -11064,7 +11064,7 @@ performPoseAdd	string	int $action	performPoseAdd.mel	missing
 performPoseDelete	int		performPoseDelete.mel	missing	
 performPoseMirror	string	int $action, int $selectionType	performPoseMirror.mel	missing	
 performPoseUpdate	string	int $action	performPoseUpdate.mel	missing	
-performPrecompExport		int $options	performPrecompExport.mel	missing	
+performPrecompExport		int $options	performPrecompExport.mel	partial	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs; docs/SCRIPT_GAPS.md: the host has no precomp format or render-pass registry; the checked layers, passes and cameras are written as a plain text manifest
 performPrelight	string	int $option	performPrelight.mel	missing	
 performPrelightCallback		string $parent, int $doIt	performPrelight.mel	missing	
 performPrelightSetup		string $parent, int $forceFactorySettings	performPrelight.mel	missing	
@@ -11707,21 +11707,21 @@ pr_performSetup		string $parent, int $forceFactorySettings, string $prefix	polyR
 pr_setOptionVars		int $forceFactorySettings, string $prefix, string $category	polyReduceUtils.mel	missing	
 preCheckColorManagement			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 precisionPrompt	int	string $parent, int $oldPrecision, int $max	precisionPrompt.mel	missing	
-precompAnchorDialog	int		performPrecompExport.mel	missing	
-precompExportBrowse		int $isExportAll	performPrecompExport.mel	missing	
-precompExportBrowseCallBack		int $isExportAll, string $fileName, string $fType	performPrecompExport.mel	missing	
-precompExportBuildIdent	string	string $a, string $b, string $c	performPrecompExport.mel	missing	
-precompExportDisplayLabel	string	string $object	performPrecompExport.mel	missing	
-precompExportEditorItemOnRename	string	string $oldName, string $newName	performPrecompExport.mel	missing	
-precompExportLayerTreeViewButtonClick		string $treeControl, string $item, int $forceState	performPrecompExport.mel	missing	
-precompExportSaveSettingCallBack		string $treeControl	performPrecompExport.mel	missing	
-precompExportSetAllChecked		string $toolName	performPrecompExport.mel	missing	
-precompExportTreeViewButtonClickCommand		string $treeControl, string $item, int $forceState	performPrecompExport.mel	missing	
-precompExportTreeViewCameraButtonClickCommand		string $toolName, string $item, int $onoff	performPrecompExport.mel	missing	
-precompExportTreeViewCheckStatesInitialization		string $toolName	performPrecompExport.mel	missing	
-precompExportTreeViewRenderLayerButtonClickCommand		string $toolName, string $item, int $onoff	performPrecompExport.mel	missing	
-precompExportTreeViewRenderPassButtonClickCommand		string $toolName, string $item, int $onoff	performPrecompExport.mel	missing	
-precompExportUpdatePermanentScriptJob		string $toolName, string $tabLayout	performPrecompExport.mel	missing	
+precompAnchorDialog	int		performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportBrowse		int $isExportAll	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportBrowseCallBack		int $isExportAll, string $fileName, string $fType	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportBuildIdent	string	string $a, string $b, string $c	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportDisplayLabel	string	string $object	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportEditorItemOnRename	string	string $oldName, string $newName	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportLayerTreeViewButtonClick		string $treeControl, string $item, int $forceState	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportSaveSettingCallBack		string $treeControl	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportSetAllChecked		string $toolName	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportTreeViewButtonClickCommand		string $treeControl, string $item, int $forceState	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportTreeViewCameraButtonClickCommand		string $toolName, string $item, int $onoff	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportTreeViewCheckStatesInitialization		string $toolName	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportTreeViewRenderLayerButtonClickCommand		string $toolName, string $item, int $onoff	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportTreeViewRenderPassButtonClickCommand		string $toolName, string $item, int $onoff	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+precompExportUpdatePermanentScriptJob		string $toolName, string $tabLayout	performPrecompExport.mel	partial	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs; docs/SCRIPT_GAPS.md: the host has no render-layer change event; the job watches the current renderer instead
 preCutCopyScene		string $operation	cutCopyPaste.mel	missing	
 prefAngleAssumeCallback		string $parent, int $doIt	performAssumePrefAngle.mel	done	scripts/others/performAssumePrefAngle.mel
 prefAngleSetCallback		string $parent, int $doIt	performSetPrefAngle.mel	done	scripts/others/performSetPrefAngle.mel
@@ -15238,7 +15238,7 @@ updateIsolateMenu		string $parentMenu, string $editor, string $panel	createModel
 updateIsolateSelectAutoAddScriptJob			createModelPanelMenu.mel	partial	scripts/others/createModelPanelMenu.mel; crates/aztek_host/tests/procs_model_panel_menu.rs; removing the job without a live isolated view is exercised, creating it with one is not
 updateKeyButton			setDrivenKeyWindow.mel	missing	
 updateLayerChangeMultiCameraNamingScriptJob			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-updateLayerChangePrecompExportScriptJobs		string $toolName, string $tabLayout	performPrecompExport.mel	missing	
+updateLayerChangePrecompExportScriptJobs		string $toolName, string $tabLayout	performPrecompExport.mel	partial	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs; docs/SCRIPT_GAPS.md: the host has no render-layer change event; the job watches the current renderer instead
 updateLayerColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	missing	
 updateLayerContainer		string $layer	updateLayerContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 updateLayerEditor			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
@@ -15368,11 +15368,11 @@ updatePolyColorSwatch		int $fromColorSlider	performApplyColor.mel	missing
 updatePolyExtrudeOptions			performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
 updatePolyExtrudeWithCurveOptions			performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
 updatePolyReduceTerminationCallback		string $parent	performPolyReduce.mel	missing	
-updatePrecompExportEditorUI		string $tabLayout, string $toolName, int $isAuto	performPrecompExport.mel	missing	
-updatePrecompExportTreeView		string $treeControl, string $layer1[], string $layer2[], string $layer3[]	performPrecompExport.mel	missing	
-updatePrecompExportTreeViewButton		string $treeControl, string $layer1[], string $layer2[]	performPrecompExport.mel	missing	
-updatePrecompExportTreeViewLayer1Button		string $treeControl, string $item	performPrecompExport.mel	missing	
-updatePrecompExportTreeViewLayer2Button		string $treeControl, string $item	performPrecompExport.mel	missing	
+updatePrecompExportEditorUI		string $tabLayout, string $toolName, int $isAuto	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+updatePrecompExportTreeView		string $treeControl, string $layer1[], string $layer2[], string $layer3[]	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+updatePrecompExportTreeViewButton		string $treeControl, string $layer1[], string $layer2[]	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+updatePrecompExportTreeViewLayer1Button		string $treeControl, string $item	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
+updatePrecompExportTreeViewLayer2Button		string $treeControl, string $item	performPrecompExport.mel	done	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs
 updatePreferencesWeighting			loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 updatePreferredRendererSel			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updatePrefsMenu			updatePrefsMenu.mel	missing	

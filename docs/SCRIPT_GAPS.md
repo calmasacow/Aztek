@@ -455,3 +455,5 @@ the script uses it.
 - imageWindowPanel: addImageWindowPanel, createImageWindowPanel, getImageWindowPanel, getImageWindowPanelFormLayout, imageWindowPanel, raiseImageViewWindow, removeImageWindowPanel: the host has no imageWindow editor panel type; a script image window and its layout stand in
 - dynSetOptionControls: setParticleInstancerControls: the host has no particle instancer command; the control values and optionVars stand in
 - dynSetOptionControls: setParticleRenderCacheControls: the host has no particle render cache command; the cache directory and switches are kept in optionVars
+- performPrecompExport: performPrecompExport: the host has no precomp format or render-pass registry; the checked layers, passes and cameras are written as a plain text manifest
+- performPrecompExport: precompExportUpdatePermanentScriptJob, updateLayerChangePrecompExportScriptJobs: the host has no render-layer change event; the script job watches the current renderer instead

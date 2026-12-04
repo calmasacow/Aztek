@@ -5947,3 +5947,9 @@ scenes: the same picture but for line edges.
   instancer and render-cache controls; the dynamic-attribute option menus and the dispatcher are here. 21 procedures are
   done. Two are partial for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no particle instancer or particle
   render cache command, so those controls keep their state in optionVars. Unchecked against the reference.
+- 04/12/2026: performPrecompExport (22 procedures): the Precomp Export dialog. The layer/pass/camera tree, its buttons
+  and checked states, the tree callbacks and initialisation, the identifier/label/rename helpers, the file browse and
+  callback, the dialog, editor update, script jobs and the export are here. 19 procedures are done. Three are partial
+  for host reasons recorded in docs/SCRIPT_GAPS.md: the host has no precomp format, render-pass registry or render-layer
+  change event, so the export writes a text manifest and the job watches the current renderer. Unchecked against the
+  reference.
