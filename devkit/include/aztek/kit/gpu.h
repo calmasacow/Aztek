@@ -92,6 +92,7 @@ private:
 class MAutoCLEvent {
 public:
     MAutoCLEvent();
+    void attach(cl_event e);
     void reset();
     bool isNull() const;
     cl_event get() const;
@@ -100,6 +101,33 @@ public:
 
 private:
     cl_event event_;
+};
+
+// A GPU buffer with the size the data last needed. Aztek has no OpenCL device, so the calls report that no buffer
+// could be made; the object still moves, resets and answers its empty state.
+class MOpenCLBuffer {
+public:
+    MOpenCLBuffer(cl_context gpuContext, cl_mem_flags flags);
+    MOpenCLBuffer(cl_context gpuContext, cl_mem_flags flags, size_t size, void* host_ptr, cl_int* err);
+    MOpenCLBuffer();
+    MOpenCLBuffer(MOpenCLBuffer&& other);
+    ~MOpenCLBuffer();
+    MOpenCLBuffer& operator=(MOpenCLBuffer&& other);
+    void reset();
+    cl_int uploadDataToGPU(cl_command_queue gpuQueue, cl_bool blocking_write, size_t offset, size_t size, void* host_ptr,
+                           cl_uint numEvents, const cl_event* events);
+    cl_int ensureBufferSize(size_t size);
+    size_t bufferSize() const;
+    MAutoCLMem buffer();
+    const MAutoCLMem buffer() const;
+    MAutoCLEvent bufferReadyEvent();
+
+private:
+    cl_context context_;
+    cl_mem_flags flags_;
+    size_t size_;
+    MAutoCLMem mem_;
+    MAutoCLEvent event_;
 };
 
 class MGPUDeformerBuffer {
