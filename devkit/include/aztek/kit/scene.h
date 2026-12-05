@@ -301,6 +301,7 @@ public:
     enum ListAdjustment { kReplaceList, kXORWithList, kAddToList, kRemoveFromList, kAddToHeadOfList };
     enum MMayaState { kBatch, kInteractive, kBaseUIMode, kLibraryApp };
     enum MSelectionMode { kSelectObjectMode, kSelectComponentMode, kSelectRootMode, kSelectLeafMode, kSelectTemplateMode };
+    // MEL and Python commands record undo only when undoEnabled is true and the queue is enabled.
     static MStatus executeCommand(const MString& command, bool displayEnabled = false, bool undoEnabled = false);
     static MStatus executeCommand(const MString& command, int& result, bool displayEnabled = false, bool undoEnabled = false);
     static MStatus executeCommand(const MString& command, double& result, bool displayEnabled = false, bool undoEnabled = false);

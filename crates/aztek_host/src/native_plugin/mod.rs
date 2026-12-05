@@ -27,7 +27,7 @@ use crate::core::{Core, LineKind};
 
 pub use load::{load_autoload, register_commands};
 
-pub const ABI_VERSION: u32 = 3;
+pub const ABI_VERSION: u32 = 4;
 
 pub const AZ_OK: i32 = 0;
 pub const AZ_UNKNOWN_PARAMETER: i32 = 1;

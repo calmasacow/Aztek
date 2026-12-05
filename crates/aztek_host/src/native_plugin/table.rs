@@ -104,6 +104,7 @@ pub(crate) struct AzHost {
     pub deregister_data: unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_char,
     pub block_data: unsafe extern "C" fn(*mut Block, i32, i32) -> *mut c_void,
     pub block_set_data: unsafe extern "C" fn(*mut Block, i32, i32, *const c_char, *mut c_void),
+    pub script_without_undo: unsafe extern "C" fn(*const c_char, i32) -> *mut c_char,
 }
 
 pub(crate) static TABLE: AzHost = AzHost {
@@ -165,6 +166,7 @@ pub(crate) static TABLE: AzHost = AzHost {
     deregister_data,
     block_data,
     block_set_data,
+    script_without_undo,
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -358,6 +360,21 @@ unsafe extern "C" fn python(src: *const c_char) -> *mut c_char {
     #[cfg(not(feature = "python"))]
     let r: Result<Value, String> = Err(format!("(kFailure): this build has no Python: {src}"));
     answer(r)
+}
+
+unsafe extern "C" fn script_without_undo(src: *const c_char, python: i32) -> *mut c_char {
+    let src = text(src).to_string();
+    answer(with_core(|c| {
+        let undo = c.s.graph.undo_stack().enabled();
+        c.s.graph.undo_stack_mut().set_enabled(false);
+        let result = if python != 0 {
+            crate::core::python_from_mel(c, &src)
+        } else {
+            c.mel_checked(&src)
+        };
+        c.s.graph.undo_stack_mut().set_enabled(undo);
+        result
+    }).and_then(|r| r))
 }
 
 unsafe extern "C" fn scene_version() -> u64 {

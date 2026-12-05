@@ -1080,49 +1080,49 @@ MStatus MSelectionList::getSelectionStrings(unsigned int i, MStringArray& out) c
 // ---------------------------------------------------------------------------------------------------------------------
 // MGlobal
 
-MStatus MGlobal::executeCommand(const MString& c, bool, bool) {
+MStatus MGlobal::executeCommand(const MString& c, bool, bool undoEnabled) {
     MStatus st;
-    mel(c.asChar(), &st);
+    mel(c.asChar(), &st, undoEnabled);
     if (!st) displayError(st.errorString());
     return st;
 }
-MStatus MGlobal::executeCommand(const MString& c, int& r, bool, bool) {
+MStatus MGlobal::executeCommand(const MString& c, int& r, bool, bool undoEnabled) {
     MStatus st;
-    Json v = mel(c.asChar(), &st);
+    Json v = mel(c.asChar(), &st, undoEnabled);
     std::vector<double> n = numbers(v);
     r = n.empty() ? (int)v.num() : (int)n[0];
     return st;
 }
-MStatus MGlobal::executeCommand(const MString& c, double& r, bool, bool) {
+MStatus MGlobal::executeCommand(const MString& c, double& r, bool, bool undoEnabled) {
     MStatus st;
-    Json v = mel(c.asChar(), &st);
+    Json v = mel(c.asChar(), &st, undoEnabled);
     std::vector<double> n = numbers(v);
     r = n.empty() ? v.num() : n[0];
     return st;
 }
-MStatus MGlobal::executeCommand(const MString& c, MString& r, bool, bool) {
+MStatus MGlobal::executeCommand(const MString& c, MString& r, bool, bool undoEnabled) {
     MStatus st;
-    Json v = mel(c.asChar(), &st);
+    Json v = mel(c.asChar(), &st, undoEnabled);
     r = MString(v.isArray() && v.size() ? v[(size_t)0].text() : v.isNull() ? std::string() : v.text());
     return st;
 }
-MStatus MGlobal::executeCommand(const MString& c, MIntArray& r, bool, bool) {
+MStatus MGlobal::executeCommand(const MString& c, MIntArray& r, bool, bool undoEnabled) {
     MStatus st;
-    std::vector<double> n = numbers(mel(c.asChar(), &st));
+    std::vector<double> n = numbers(mel(c.asChar(), &st, undoEnabled));
     r.clear();
     for (size_t i = 0; i < n.size(); ++i) r.append((int)n[i]);
     return st;
 }
-MStatus MGlobal::executeCommand(const MString& c, MDoubleArray& r, bool, bool) {
+MStatus MGlobal::executeCommand(const MString& c, MDoubleArray& r, bool, bool undoEnabled) {
     MStatus st;
-    std::vector<double> n = numbers(mel(c.asChar(), &st));
+    std::vector<double> n = numbers(mel(c.asChar(), &st, undoEnabled));
     r.clear();
     for (size_t i = 0; i < n.size(); ++i) r.append(n[i]);
     return st;
 }
-MStatus MGlobal::executeCommand(const MString& c, MStringArray& r, bool, bool) {
+MStatus MGlobal::executeCommand(const MString& c, MStringArray& r, bool, bool undoEnabled) {
     MStatus st;
-    Json v = mel(c.asChar(), &st);
+    Json v = mel(c.asChar(), &st, undoEnabled);
     r.clear();
     if (v.isArray())
         for (size_t i = 0; i < v.size(); ++i) r.append(MString(v[i].text()));
@@ -1141,24 +1141,24 @@ MStatus MGlobal::executeCommandOnIdle(const MString& c, bool) {
     command("evalDeferred", args1(c.asChar()), Json::object(), &st);
     return st;
 }
-MStatus MGlobal::executePythonCommand(const MString& c, bool, bool) {
+MStatus MGlobal::executePythonCommand(const MString& c, bool, bool undoEnabled) {
     MStatus st;
-    python(c.asChar(), &st);
+    python(c.asChar(), &st, undoEnabled);
     return st;
 }
-MStatus MGlobal::executePythonCommand(const MString& c, int& r, bool, bool) {
+MStatus MGlobal::executePythonCommand(const MString& c, int& r, bool, bool undoEnabled) {
     MStatus st;
-    r = (int)python(c.asChar(), &st).num();
+    r = (int)python(c.asChar(), &st, undoEnabled).num();
     return st;
 }
-MStatus MGlobal::executePythonCommand(const MString& c, double& r, bool, bool) {
+MStatus MGlobal::executePythonCommand(const MString& c, double& r, bool, bool undoEnabled) {
     MStatus st;
-    r = python(c.asChar(), &st).num();
+    r = python(c.asChar(), &st, undoEnabled).num();
     return st;
 }
-MStatus MGlobal::executePythonCommand(const MString& c, MString& r, bool, bool) {
+MStatus MGlobal::executePythonCommand(const MString& c, MString& r, bool, bool undoEnabled) {
     MStatus st;
-    Json v = python(c.asChar(), &st);
+    Json v = python(c.asChar(), &st, undoEnabled);
     r = MString(v.isNull() ? std::string() : v.text());
     return st;
 }

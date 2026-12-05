@@ -77,8 +77,8 @@ private:
 
 Json query(const char* op, const Json& args, MStatus* status = 0);
 Json command(const char* name, const Json& args, const Json& flags = Json::object(), MStatus* status = 0);
-Json mel(const std::string& src, MStatus* status = 0);
-Json python(const std::string& src, MStatus* status = 0);
+Json mel(const std::string& src, MStatus* status = 0, bool undoEnabled = true);
+Json python(const std::string& src, MStatus* status = 0, bool undoEnabled = true);
 void log(const std::string& text, int kind);
 std::string take(char* s);  // a host string, freed
 MStatus fail(MStatus::MStatusCode code, const std::string& message);
