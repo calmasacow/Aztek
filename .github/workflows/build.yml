@@ -1,7 +1,6 @@
 name: Build
 
-# Main builds once a day, not on every push. A v* tag, a pull request or a manual run still builds at once, except a
-# pull request that changes only documentation: it produces no artifact, so it does not start the packaging matrix.
+# Pull requests run the compile checks. The full build runs daily, on v* tags, or on demand.
 on:
   push:
     tags: ["v*"]
@@ -15,10 +14,10 @@ on:
   schedule:
     - cron: "7 3 * * *"
 
-# A build in progress finishes: cancelling it for each push meant a busy day released nothing. One newer run waits.
+# Cancel superseded pull request checks. Let full builds finish.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Slow and sure: every build here runs two jobs at a time, so a runner never runs out of memory, and every download is
 # tried again before it fails. A step that still fails is run again (tools/ci/retry.sh) with one job at a time.
@@ -37,8 +36,9 @@ env:
   HOMEBREW_NO_AUTO_UPDATE: 1
 
 jobs:
-  # Whether there's anything to build: only the hourly run can find nothing new.
+  # Only full builds need a version. Skip a daily build when its commit already passed the full suite.
   gate:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -62,8 +62,9 @@ jobs:
           go=true
           # The daily build is skipped when this commit has already built and passed.
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            passed=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" --jq '.total_count' || echo 0)
-            [ "$passed" = 0 ] || go=false
+            passed=$(gh api --paginate "repos/$GH_REPO/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=100" \
+              --jq '.workflow_runs[] | select(.event != "pull_request") | .id' || true)
+            [ -z "$passed" ] || go=false
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
           echo "Building $version: $go"
@@ -383,7 +384,7 @@ jobs:
   # The ARM AppImage unpacked and started in a clean Ubuntu 24.04 on the ARM runner.
   verify-appimage-arm64:
     needs: appimage-arm64
-    if: always()
+    if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04-arm
     continue-on-error: true
     container:
@@ -431,7 +432,7 @@ jobs:
   # the release reads: a package goes out when its own check passed, and nothing else decides it.
   verify-rpm:
     needs: rocky
-    if: always()
+    if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     container:
       image: rockylinux:${{ matrix.el }}
@@ -478,7 +479,7 @@ jobs:
 
   verify-deb:
     needs: [linux, ubuntu-2604]
-    if: always()
+    if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:${{ matrix.ubuntu }}
@@ -524,7 +525,7 @@ jobs:
   # The AppImage unpacked and started on systems newer than the one it was built on, with no Qt or Python of theirs.
   verify-appimage:
     needs: rocky
-    if: always()
+    if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:${{ matrix.ubuntu }}
@@ -779,7 +780,7 @@ jobs:
           name: aztek-macos-arm64
           path: dist/aztek-macos-arm64.zip
 
-  # A release only from a manual run or a v* tag. The daily build and pull requests keep their packages as artifacts.
+  # Publish from a manual run or a v* tag. Daily builds keep their packages as artifacts.
   release:
     needs: [gate, linux, ubuntu-2604, rocky, verify-rpm, verify-deb, verify-appimage, appimage-arm64, verify-appimage-arm64, windows, macos]
     if: >-

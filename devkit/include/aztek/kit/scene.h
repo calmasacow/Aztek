@@ -581,6 +581,92 @@ public:
     static MObjectArray getTopLevelAssemblies();
 };
 
+// The common light values: colour, intensity, shadows and the three shading contributions.
+class MFnLight : public MFnDagNode {
+public:
+    MFnLight();
+    MFnLight(const MObject& o, MStatus* status = 0);
+    MFnLight(const MDagPath& path, MStatus* status = 0);
+    virtual ~MFnLight();
+    virtual MFn::Type type() const;
+    MColor color(MStatus* status = 0) const;
+    MStatus setColor(const MColor& col);
+    float intensity(MStatus* status = 0) const;
+    MStatus setIntensity(const float& intensity);
+    bool useRayTraceShadows(MStatus* status = 0) const;
+    MStatus setUseRayTraceShadows(const bool& use);
+    MColor shadowColor(MStatus* status = 0) const;
+    MStatus setShadowColor(const MColor& color);
+    double centerOfIllumination(MStatus* status = 0) const;
+    MStatus setCenterOfIllumination(const double& distance);
+    short numShadowSamples(MStatus* status = 0) const;
+    MStatus setNumShadowSamples(const short& samples);
+    short rayDepthLimit(MStatus* status = 0) const;
+    MStatus setRayDepthLimit(const short& limit);
+    MColor opticalFXvisibility(MStatus* status = 0) const;
+    MStatus setOpticalFXvisibility(const MColor& visibility);
+    MColor lightIntensity(MStatus* status = 0) const;
+    MFloatVector lightDirection(int instance, MSpace::Space space = MSpace::kWorld, MStatus* status = 0) const;
+    MFloatVector lightDirection(MStatus* status = 0) const;
+    bool lightAmbient(MStatus* status = 0) const;
+    bool lightDiffuse(MStatus* status = 0) const;
+    bool lightSpecular(MStatus* status = 0) const;
+    static const char* className() { return "MFnLight"; }
+};
+
+class MFnNonAmbientLight : public MFnLight {
+public:
+    MFnNonAmbientLight();
+    MFnNonAmbientLight(const MObject& o, MStatus* status = 0);
+    MFnNonAmbientLight(const MDagPath& path, MStatus* status = 0);
+    virtual ~MFnNonAmbientLight();
+    virtual MFn::Type type() const;
+    short decayRate(MStatus* status = 0) const;
+    MStatus setDecayRate(const short& rate);
+    static const char* className() { return "MFnNonAmbientLight"; }
+};
+
+class MFnNonExtendedLight : public MFnNonAmbientLight {
+public:
+    MFnNonExtendedLight();
+    MFnNonExtendedLight(const MObject& o, MStatus* status = 0);
+    MFnNonExtendedLight(const MDagPath& path, MStatus* status = 0);
+    virtual ~MFnNonExtendedLight();
+    virtual MFn::Type type() const;
+    float shadowRadius(MStatus* status = 0) const;
+    MStatus setShadowRadius(const float& radius);
+    bool castSoftShadows(MStatus* status = 0) const;
+    MStatus setCastSoftShadows(const bool& cast);
+    bool useDepthMapShadows(MStatus* status = 0) const;
+    MStatus setUseDepthMapShadows(const bool& use);
+    short depthMapFilterSize(MStatus* status = 0) const;
+    MStatus setDepthMapFilterSize(const short& size);
+    short depthMapResolution(MStatus* status = 0) const;
+    MStatus setDepthMapResolution(const short& resolution);
+    float depthMapBias(MStatus* status = 0) const;
+    MStatus setDepthMapBias(const float& bias);
+    bool useDepthMapAutoFocus(MStatus* status = 0) const;
+    MStatus setUseDepthMapAutoFocus(const bool& use);
+    float depthMapWidthFocus(MStatus* status = 0) const;
+    MStatus setDepthMapWidthFocus(const float& width);
+    float depthMapFocus(MStatus* status = 0) const;
+    MStatus setDepthMapFocus(const float& focus);
+    static const char* className() { return "MFnNonExtendedLight"; }
+};
+
+class MFnPointLight : public MFnNonExtendedLight {
+public:
+    MFnPointLight();
+    MFnPointLight(const MObject& o, MStatus* status = 0);
+    MFnPointLight(const MDagPath& path, MStatus* status = 0);
+    virtual ~MFnPointLight();
+    virtual MFn::Type type() const;
+    MObject create(bool UIvisible = true, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, bool wantTransform = false, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, MStatus* status = 0);
+    static const char* className() { return "MFnPointLight"; }
+};
+
 class MFnTransform : public MFnDagNode {
 public:
     enum LimitType { kScaleMinX, kScaleMaxX, kScaleMinY, kScaleMaxY, kScaleMinZ, kScaleMaxZ, kShearMinXY, kShearMaxXY,
