@@ -145,7 +145,7 @@ MGraphNodeIterator	present	6	10	0		7	0
 MIffFile	missing class	15	0	15	(whole class)		16	16
 MIffTag	present	3	3	0			5	0
 MImage	present	29	50	0			30	0
-MImageFileInfo	missing class	10	0	10	(whole class)		19	19
+MImageFileInfo	present	10	19	0		19	0
 MInt64Array	missing class	20	0	20	(whole class)		26	26
 MIntArray	missing class	20	0	20	(whole class)		26	26
 MItCurveCV	missing class	14	0	14	(whole class)		17	17
@@ -211,7 +211,7 @@ MPxFileResolver	missing class	13	0	13	(whole class)		13	13
 MPxFileTranslator	missing class	13	0	13	(whole class)		13	13
 MPxGeometryData	missing class	12	0	12	(whole class)		14	14
 MPxGeometryIterator	missing class	21	0	21	(whole class)		22	22
-MPxImageFile	missing class	6	0	6	(whole class)		6	6
+MPxImageFile	present	6	6	0		6	0
 MPxImagePlane	missing class	9	0	9	(whole class)		9	9
 MPxMaterialInformation	present	7	7	0		7	0
 MPxMayaAsciiFilter	missing class	6	0	6	(whole class)		6	6
