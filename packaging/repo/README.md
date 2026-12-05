@@ -11,13 +11,18 @@ pool/<version>/aztek_<version>-1_ubuntu24.04_amd64.deb
 pool/<version>/aztek_<version>-1_ubuntu26.04_amd64.deb
 el/8/Packages/aztek-<version>-1.el8.x86_64.rpm
 el/9/Packages/aztek-<version>-1.el9.x86_64.rpm
+el/10/Packages/aztek-<version>-1.el9.x86_64.rpm
 dists/noble/{Release,InRelease,Release.gpg,main/binary-amd64/Packages*}
 dists/resolute/{Release,InRelease,Release.gpg,main/binary-amd64/Packages*}
 el/8/repodata/...
 el/9/repodata/...
+el/10/repodata/...
 aztek.gpg
 manifest.json
 ```
+
+`el/10` carries the el9 build: it runs unchanged on EL10, and a release that
+ships a native `el10` RPM is used for that tree instead.
 
 `manifest.json` is the source of truth: `order` lists the stored versions
 newest first, and `versions` maps each version to its package keys. It is what
@@ -84,14 +89,15 @@ echo "deb [signed-by=/usr/share/keyrings/aztek.gpg] https://HOST/ noble main" \
 sudo apt update && sudo apt install aztek
 ```
 
-Rocky 8/9 (use `el/8` or `el/9`):
+Rocky, AlmaLinux or RHEL 8, 9 or 10 (use `el/8`, `el/9` or `el/10`):
 
 ```sh
 sudo rpm --import https://HOST/aztek.gpg
-sudo tee /etc/yum.repos.d/aztek.repo >/dev/null <<'EOF'
+EL=$(rpm -E %rhel)
+sudo tee /etc/yum.repos.d/aztek.repo >/dev/null <<EOF
 [aztek]
 name=Aztek
-baseurl=https://HOST/el/9
+baseurl=https://HOST/el/$EL
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1

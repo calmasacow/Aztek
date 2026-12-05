@@ -306,9 +306,9 @@ gh pr create --fill</code></pre>
   <p class="small">Windows: run the installer, or unzip and run <code>aztek.exe</code>. Rocky Linux: <code>sudo dnf install ./aztek-*.rpm</code>.
     Ubuntu: <code>sudo apt install ./aztek_*.deb</code>. Other Linux, x86_64 or 64-bit ARM: <code>chmod +x aztek-*.AppImage</code> and run it. macOS: unzip and open Aztek.app. The viewport draws with Vulkan, or with OpenGL 3.3 where there is none. Aztek can tell you when a new version is out and install it: it asks on first start, and asks GitHub for nothing but the latest release.</p>
   <h3 id="packages">Install from the package repository</h3>
-  <p class="small">Ubuntu and Rocky Linux can install Aztek from the stable package repository and upgrade it with the rest of
-    the system. It carries the newest release that passed the build and install checks, refreshed every Wednesday, and keeps
-    the two most recent versions; the downloads above are the newest builds, straight from GitHub.</p>
+  <p class="small">Ubuntu, Rocky Linux, AlmaLinux and RHEL can install Aztek from the stable package repository and upgrade it
+    with the rest of the system. It carries the newest release that passed the build and install checks, refreshed every
+    Wednesday, and keeps the two most recent versions; the downloads above are the newest builds, straight from GitHub.</p>
   <p class="small"><strong>Ubuntu 24.04 or 26.04:</strong></p>
 <pre><code>curl -fsSL https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg | gpg --dearmor \
   | sudo tee /usr/share/keyrings/aztek.gpg &gt;/dev/null
@@ -316,7 +316,7 @@ CODENAME=$(. /etc/os-release &amp;&amp; echo "$VERSION_CODENAME")
 echo "deb [signed-by=/usr/share/keyrings/aztek.gpg] https://aztek-repo.aztek3d-oss.workers.dev/ $CODENAME main" \
   | sudo tee /etc/apt/sources.list.d/aztek.list
 sudo apt update &amp;&amp; sudo apt install aztek</code></pre>
-  <p class="small"><strong>Rocky Linux 8 or 9:</strong></p>
+  <p class="small"><strong>Rocky Linux, AlmaLinux or RHEL 8, 9 or 10:</strong></p>
 <pre><code>sudo rpm --import https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg
 EL=$(rpm -E %rhel)
 sudo tee /etc/yum.repos.d/aztek.repo &gt;/dev/null &lt;&lt;EOF

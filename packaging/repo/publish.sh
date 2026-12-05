@@ -15,6 +15,7 @@
 #   REPO_GPG_PRIVATE_KEY   armored private key (imported if set)
 #   REPO_GPG_PASSPHRASE    passphrase for apt signing
 #   TAG                    release tag to promote (default: newest v*)
+#   FORCE=1                re-publish TAG even when it is the stored version
 set -euo pipefail
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -69,8 +70,13 @@ else
 fi
 CURRENT=$(jq -r '.order[0] // empty' "$MANIFEST")
 if [ -n "$CURRENT" ] && ! version_gt "$VERSION" "$CURRENT"; then
-  log "stored version $CURRENT is not older than $VERSION; nothing to do"
-  exit 0
+  if [ "${FORCE:-}" != 1 ]; then
+    log "stored version $CURRENT is not older than $VERSION; nothing to do"
+    exit 0
+  fi
+  [ "$VERSION" = "$CURRENT" ] ||
+    die "cannot force $VERSION: $CURRENT is stored and newer"
+  log "forcing a re-publish of $VERSION"
 fi
 
 # --------------------------------------------------------------------- assets
@@ -78,10 +84,10 @@ IN="$WORK/in"
 mkdir -p "$IN"
 mapfile -t ASSETS < <(
   gh release view "$TAG" --json assets --jq '.assets[].name' \
-    | grep -E '^(aztek_.*ubuntu(24\.04|26\.04).*\.deb|aztek-.*\.el[89]\..*\.rpm)$'
+    | grep -E '^(aztek_.*ubuntu(24\.04|26\.04).*\.deb|aztek-.*\.el[0-9]+\..*\.rpm)$'
 )
-[ "${#ASSETS[@]}" -eq 4 ] ||
-  die "expected 4 packages in $TAG, found ${#ASSETS[@]}: ${ASSETS[*]:-none}"
+[ "${#ASSETS[@]}" -ge 4 ] ||
+  die "expected at least 4 packages in $TAG, found ${#ASSETS[@]}: ${ASSETS[*]:-none}"
 for asset in "${ASSETS[@]}"; do
   gh release download "$TAG" --pattern "$asset" --dir "$IN"
 done
@@ -93,6 +99,9 @@ RPM_EL9=$(find "$IN" -name '*.el9.*.rpm' -print -quit)
 for f in "$DEB_NOBLE" "$DEB_RESOLUTE" "$RPM_EL8" "$RPM_EL9"; do
   [ -n "$f" ] && [ -f "$f" ] || die "a package is missing from $TAG"
 done
+# An EL10 build runs on EL10 and later, and so does the EL9 one: serve el/9 to EL10 until a release carries its own.
+RPM_EL10=$(find "$IN" -name '*.el10.*.rpm' -print -quit)
+[ -n "$RPM_EL10" ] || RPM_EL10=$RPM_EL9
 
 # rpm --addsign has no way to pass a passphrase, but it signs through gpg-agent. A first signature with the passphrase
 # caches it in the agent, so the rpm calls below do not try to prompt.
@@ -105,19 +114,21 @@ fi
 # Ubuntu's rpm is built to call /usr/bin/gpg2, which does not exist there; point it at gpg.
 GPG_BIN=$(command -v gpg)
 log "signing RPMs"
-for rpmfile in "$RPM_EL8" "$RPM_EL9"; do
+for rpmfile in $(printf '%s\n' "$RPM_EL8" "$RPM_EL9" "$RPM_EL10" | sort -u); do
   rpm --addsign --define "__gpg $GPG_BIN" --define "_gpg_name $REPO_GPG_KEY_ID" "$rpmfile" >/dev/null
 done
 
 # ---------------------------------------------------------------------- stage
 STAGE="$WORK/stage"
-mkdir -p "$STAGE/pool/$VERSION" "$STAGE/el/8/Packages" "$STAGE/el/9/Packages"
+mkdir -p "$STAGE/pool/$VERSION" "$STAGE/el/8/Packages" "$STAGE/el/9/Packages" "$STAGE/el/10/Packages"
 cp "$DEB_NOBLE" "$DEB_RESOLUTE" "$STAGE/pool/$VERSION/"
 cp "$RPM_EL8" "$STAGE/el/8/Packages/"
 cp "$RPM_EL9" "$STAGE/el/9/Packages/"
+cp "$RPM_EL10" "$STAGE/el/10/Packages/"
 
 KEEP=("$VERSION")
-PREV=$(jq -r '.order[0] // empty' "$MANIFEST")
+# The version to carry over: the newest stored one that is not this one (they differ when FORCE re-publishes).
+PREV=$(jq -r --arg v "$VERSION" '[.order[] | select(. != $v)][0] // empty' "$MANIFEST")
 if [ -n "$PREV" ] && [ "$PREV" != "$VERSION" ]; then
   KEEP+=("$PREV")
   log "fetching previous version $PREV from R2"
@@ -165,7 +176,7 @@ for codename in noble resolute; do
 done
 
 # ----------------------------------------------------------------- rpm indexes
-for el in 8 9; do
+for el in 8 9 10; do
   createrepo_c --quiet "$STAGE/el/$el"
   ( cd "$STAGE/el/$el" && "${GPG[@]}" -abs -o repodata/repomd.xml.asc repodata/repomd.xml )
 done
@@ -182,11 +193,12 @@ jq --arg v "$VERSION" \
    --arg resolute "pool/$VERSION/$(basename "$DEB_RESOLUTE")" \
    --arg el8 "el/8/Packages/$(basename "$RPM_EL8")" \
    --arg el9 "el/9/Packages/$(basename "$RPM_EL9")" \
+   --arg el10 "el/10/Packages/$(basename "$RPM_EL10")" \
    --argjson order "$ORDER_JSON" \
    '.order = $order
     | .versions[$v] = {
         deb: { noble: $noble, resolute: $resolute },
-        rpm: { "8": $el8, "9": $el9 }
+        rpm: { "8": $el8, "9": $el9, "10": $el10 }
       }
     | .versions = (.versions | with_entries(select(.key as $k | $order | index($k))))' \
    "$MANIFEST" > "$WORK/manifest.new.json"
