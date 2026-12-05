@@ -638,7 +638,7 @@ source is pointed at `git pull`. It goes through the proxy in `HTTPS_PROXY`, min
 | --- | --- | --- |
 | Rocky Linux 8 | `aztek-<version>-1.el8.x86_64.rpm` | `sudo dnf install ./aztek-*.el8.x86_64.rpm` |
 | Rocky Linux 9 | `aztek-<version>-1.el9.x86_64.rpm` | `sudo dnf install ./aztek-*.el9.x86_64.rpm` |
-| Rocky Linux 10, AlmaLinux 10 | `aztek-<version>-1.el9.x86_64.rpm` (runs unchanged on EL10) | `sudo dnf install ./aztek-*.el9.x86_64.rpm` |
+| AlmaLinux 10, Rocky Linux 10 | `aztek-<version>-1.el9.x86_64.rpm` (runs unchanged on EL10) | `sudo dnf install ./aztek-*.el9.x86_64.rpm` |
 | Ubuntu 24.04, 26.04 | `aztek_<version>-1_ubuntu24.04_amd64.deb`, `..._ubuntu26.04_...` | `sudo apt install ./aztek_*.deb` |
 | Any other Linux, x86_64 | `aztek-<version>-x86_64.AppImage` | `chmod +x aztek-*.AppImage`, then run it (Qt, Python and PySide6 are inside) |
 | Linux, x86_64, built on Ubuntu 24.04 | `aztek-linux-x86_64.tar.gz` | `tar -xzf aztek-linux-x86_64.tar.gz`, then run `Aztek/AppRun` |

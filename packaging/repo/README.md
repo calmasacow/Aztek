@@ -89,7 +89,7 @@ echo "deb [signed-by=/usr/share/keyrings/aztek.gpg] https://HOST/ noble main" \
 sudo apt update && sudo apt install aztek
 ```
 
-Rocky, AlmaLinux or RHEL 8, 9 or 10 (use `el/8`, `el/9` or `el/10`):
+AlmaLinux, Rocky Linux or RHEL 8, 9 or 10 (use `el/8`, `el/9` or `el/10`):
 
 ```sh
 sudo rpm --import https://HOST/aztek.gpg
