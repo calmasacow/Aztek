@@ -284,6 +284,12 @@ gh pr create --fill</code></pre>
     <a class="dl ubuntu" data-asset="ubuntu24.04" href="https://github.com/srlegrand/Aztek/releases">
       <span class="os">Ubuntu 24.04</span><span class="file">.deb</span>
     </a>
+    <a class="dl linux" data-asset="x86_64.pkg.tar.zst" href="https://github.com/srlegrand/Aztek/releases">
+      <span class="os">Arch Linux</span><span class="file">.pkg.tar.zst, x86_64</span>
+    </a>
+    <a class="dl linux" data-asset="aarch64.pkg.tar.zst" href="https://github.com/srlegrand/Aztek/releases">
+      <span class="os">Arch Linux ARM</span><span class="file">.pkg.tar.zst, aarch64</span>
+    </a>
     <a class="dl linux" data-asset="x86_64.AppImage" href="https://github.com/srlegrand/Aztek/releases">
       <span class="os">Any Linux</span><span class="file">.AppImage, nothing to install</span>
     </a>
@@ -304,7 +310,7 @@ gh pr create --fill</code></pre>
     <a class="btn" href="https://github.com/srlegrand/Aztek/releases">All releases</a>
   </div>
   <p class="small">Windows: run the installer, or unzip and run <code>aztek.exe</code>. Rocky Linux: <code>sudo dnf install ./aztek-*.rpm</code>.
-    Ubuntu: <code>sudo apt install ./aztek_*.deb</code>. Other Linux, x86_64 or 64-bit ARM: <code>chmod +x aztek-*.AppImage</code> and run it. macOS: unzip and open Aztek.app. The viewport draws with Vulkan, or with OpenGL 3.3 where there is none. Aztek can tell you when a new version is out and install it: it asks on first start, and asks GitHub for nothing but the latest release.</p>
+    Ubuntu: <code>sudo apt install ./aztek_*.deb</code>. Arch Linux: <code>sudo pacman -U ./aztek-*.pkg.tar.zst</code>. Other Linux, x86_64 or 64-bit ARM: <code>chmod +x aztek-*.AppImage</code> and run it. macOS: unzip and open Aztek.app. The viewport draws with Vulkan, or with OpenGL 3.3 where there is none. Aztek can tell you when a new version is out and install it: it asks on first start, and asks GitHub for nothing but the latest release.</p>
   <h3 id="packages">Install from the package repository</h3>
   <p class="small">Ubuntu, AlmaLinux, Rocky Linux and RHEL can install Aztek from the stable package repository and upgrade it
     with the rest of the system. It carries the newest release that passed the build and install checks, refreshed every

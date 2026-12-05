@@ -1,0 +1,28 @@
+pkgname=aztek
+pkgver=$AZTEK_VERSION
+pkgrel=1
+pkgdesc='Modelling, UV, rigging and animation application'
+arch=('x86_64' 'aarch64')
+url='https://github.com/srlegrand/Aztek'
+license=('MIT-0')
+depends=('glibc' 'gcc-libs' 'libglvnd' 'vulkan-icd-loader' 'fontconfig' 'freetype2'
+         'glib2' 'dbus' 'libx11' 'libxcb' 'libxkbcommon-x11' 'libxi' 'libsm' 'libice'
+         'libxcrypt' 'hicolor-icon-theme')
+options=('!strip' '!debug' '!lto')
+
+package() {
+  install -d "$pkgdir/opt/aztek" "$pkgdir/usr/bin"
+  install -m755 "$AZTEK_BUNDLE/AppRun" "$pkgdir/opt/aztek/AppRun"
+  cp -a "$AZTEK_BUNDLE/usr" "$pkgdir/opt/aztek/"
+  ln -s /opt/aztek/AppRun "$pkgdir/usr/bin/aztek"
+  ln -s /opt/aztek/usr/bin/harold "$pkgdir/usr/bin/harold"
+  printf '#!/bin/sh\nexec /opt/aztek/AppRun --python "$@"\n' >"$pkgdir/usr/bin/aztekpy"
+  chmod 755 "$pkgdir/usr/bin/aztekpy"
+  install -Dm644 "$AZTEK_BUNDLE/usr/share/applications/aztek.desktop" \
+    "$pkgdir/usr/share/applications/aztek.desktop"
+  cp -a "$AZTEK_BUNDLE/usr/share/icons" "$pkgdir/usr/share/"
+  # AppImage extraction can leave directories accessible only to the owner.
+  find "$pkgdir/opt/aztek/usr" "$pkgdir/usr/share/icons" -type d -exec chmod 755 {} +
+  install -Dm644 "$AZTEK_SOURCE/LICENSE" "$pkgdir/usr/share/licenses/aztek/LICENSE"
+  install -Dm644 "$AZTEK_SOURCE/THIRD_PARTY.md" "$pkgdir/usr/share/doc/aztek/THIRD_PARTY.md"
+}

@@ -326,7 +326,7 @@ target and status, including known differences; [docs/COMMANDS.md](docs/COMMANDS
 
 Website: [srlegrand.github.io/Aztek](https://srlegrand.github.io/Aztek/). Licence: [MIT-0](LICENSE).
 
-**Download** from the [releases page](https://github.com/srlegrand/Aztek/releases): Windows installer or zip, Rocky Linux 9 and 8 `.rpm`, Ubuntu 26.04 and 24.04 `.deb`, an AppImage for any other Linux (x86_64 and 64-bit ARM), Linux `.tar.gz`, and an early macOS build for Apple silicon. Install steps are under [Install](#install).
+**Download** from the [releases page](https://github.com/srlegrand/Aztek/releases). Packages include the Windows installer or zip, Rocky Linux `.rpm`, Ubuntu `.deb`, Arch Linux `.pkg.tar.zst` (x86_64 and aarch64), Linux AppImages and `.tar.gz`, and an early macOS build for Apple silicon. See [Install](#install).
 
 | Modelling history | A flag in a breeze | A tower knocked down |
 | --- | --- | --- |
@@ -640,15 +640,15 @@ source is pointed at `git pull`. It goes through the proxy in `HTTPS_PROXY`, min
 | Rocky Linux 9 | `aztek-<version>-1.el9.x86_64.rpm` | `sudo dnf install ./aztek-*.el9.x86_64.rpm` |
 | AlmaLinux 10, Rocky Linux 10 | `aztek-<version>-1.el9.x86_64.rpm` (runs unchanged on EL10) | `sudo dnf install ./aztek-*.el9.x86_64.rpm` |
 | Ubuntu 24.04, 26.04 | `aztek_<version>-1_ubuntu24.04_amd64.deb`, `..._ubuntu26.04_...` | `sudo apt install ./aztek_*.deb` |
+| Arch Linux (x86_64), Arch Linux ARM (aarch64) | `aztek-<version>-1-<arch>.pkg.tar.zst` | Download the package for your architecture, then run `sudo pacman -U ./aztek-*.pkg.tar.zst` |
 | Any other Linux, x86_64 | `aztek-<version>-x86_64.AppImage` | `chmod +x aztek-*.AppImage`, then run it (Qt, Python and PySide6 are inside) |
 | Linux, x86_64, built on Ubuntu 24.04 | `aztek-linux-x86_64.tar.gz` | `tar -xzf aztek-linux-x86_64.tar.gz`, then run `Aztek/AppRun` |
 | Linux on 64-bit ARM, glibc 2.34+ (early) | `aztek-<version>-aarch64.AppImage` | `chmod +x aztek-*.AppImage`, then run it. Needs a Vulkan driver (Mesa's on a Raspberry Pi 5, Asahi, Snapdragon laptops) |
 | Windows 10 and 11 | `aztek-<version>-setup-x64.exe`, or `aztek-windows-x86_64.zip` | Run it. It isn't signed, so SmartScreen asks first: see [Running unsigned builds](#running-unsigned-builds). Its "Add Aztek to PATH" puts the install's `bin` on PATH, so `aztek`, `aztekpy` and `harold` work from any prompt |
 | macOS 14+, Apple silicon (early) | `aztek-macos-arm64.zip` | Unzip and open Aztek.app. It isn't notarized, so macOS blocks it the first time: see [Running unsigned builds](#running-unsigned-builds) |
 
-Every package except the ARM AppImage carries Python 3.13 and Qt and PySide6/shiboken6 6.8.3, the VFX Reference
-Platform CY2027's versions. None needs Qt or Python installed. The ARM AppImage is the exception: it carries Rocky 9's
-Qt and has no PySide6, as there is no arm64 Linux kit or wheel.
+Every package carries Python 3.13 and Qt. The ARM AppImage and Arch Linux ARM package bundle Rocky 9's Qt and ship
+without PySide6. Other packages bundle Qt and PySide6/shiboken6 6.8.3, the VFX Reference Platform CY2027's versions.
 
 The viewport needs a Vulkan driver: NVIDIA's own driver has one, and Mesa's `mesa-vulkan-drivers` covers AMD and Intel. On macOS it
 draws through MoltenVK, which comes inside Aztek.app. On Windows the graphics card's own driver brings it; Intel graphics

@@ -427,6 +427,80 @@ jobs:
           name: ok-appimage-arm64
           path: ok
 
+  arch:
+    needs: [gate, linux, appimage-arm64]
+    if: always() && needs.gate.outputs.go == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            image: archlinux:base
+            artifact: aztek-linux-x86_64
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: menci/archlinuxarm:base
+            artifact: aztek-appimage-arm64
+    env:
+      ARCH_IMAGE: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: ${{ matrix.artifact }}
+          path: input
+
+      - name: Unpack the Linux build
+        run: |
+          if [ "${{ matrix.arch }}" = x86_64 ]; then
+            tar -xzf input/aztek-linux-x86_64.tar.gz
+          else
+            appimage=(input/*.AppImage)
+            chmod +x "${appimage[0]}"
+            "${appimage[0]}" --appimage-extract >/dev/null
+            mv squashfs-root Aztek
+          fi
+
+      - name: Package
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          sed -i "s/^version = \".*\"/version = \"$VERSION\"/" Cargo.toml
+          # The container shell expands its first argument to the runner's UID.
+          # shellcheck disable=SC2016
+          tools/ci/retry.sh 3 docker run --rm -v "$PWD:/src" -w /src "$ARCH_IMAGE" bash -ec '
+            pacman --disable-sandbox -Syu --noconfirm --needed fakeroot
+            useradd -m -u "$1" builder
+            runuser -u builder -- packaging/arch/build-arch.sh Aztek dist
+          ' _ "$(id -u)"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: aztek-arch-${{ matrix.arch }}
+          path: dist/aztek-*-1-${{ matrix.arch }}.pkg.tar.zst
+          if-no-files-found: error
+
+      - name: Install and smoke test
+        run: |
+          tools/ci/retry.sh 3 docker run --rm -v "$PWD:/src:ro" -w /src "$ARCH_IMAGE" bash -ec '
+            pacman --disable-sandbox -Syu --noconfirm --needed xorg-server-xvfb xorg-xauth ttf-dejavu
+            pacman --disable-sandbox -U --noconfirm dist/*.pkg.tar.zst
+            useradd -m tester
+            runuser -u tester -- env AZTEK_BIN=/usr/bin/aztek packaging/linux/smoke-test.sh
+          '
+
+      - name: Mark
+        run: mkdir -p ok && touch ok/ok-arch-${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ok-arch-${{ matrix.arch }}
+          path: ok
+
   # Each package installed in a clean container, where only its declared dependencies can satisfy it.
   # Each one runs for whatever package was built, whichever other build failed, and leaves a mark (ok-<package>) that
   # the release reads: a package goes out when its own check passed, and nothing else decides it.
@@ -782,7 +856,7 @@ jobs:
 
   # Publish from a manual run or a v* tag. Daily builds keep their packages as artifacts.
   release:
-    needs: [gate, linux, ubuntu-2604, rocky, verify-rpm, verify-deb, verify-appimage, appimage-arm64, verify-appimage-arm64, windows, macos]
+    needs: [gate, linux, ubuntu-2604, rocky, verify-rpm, verify-deb, verify-appimage, appimage-arm64, verify-appimage-arm64, arch, windows, macos]
     if: >-
       always() && needs.gate.outputs.go == 'true'
       && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v'))
@@ -825,6 +899,8 @@ jobs:
           keep "aztek_*ubuntu26.04*.deb" ok-deb-ubuntu26.04 "Ubuntu 26.04 .deb"
           keep "aztek-*el8*.rpm" ok-rpm-el8 "Rocky 8 .rpm"
           keep "aztek-*el9*.rpm" ok-rpm-el9 "Rocky 9 .rpm"
+          keep "aztek-*-x86_64.pkg.tar.zst" ok-arch-x86_64 "Arch Linux x86_64"
+          keep "aztek-*-aarch64.pkg.tar.zst" ok-arch-aarch64 "Arch Linux ARM aarch64"
           keep "aztek-*-x86_64.AppImage" ok-appimage-24.04 "AppImage"
           keep "aztek-*-aarch64.AppImage" ok-appimage-arm64 "ARM AppImage"
           rm -f ok-*

@@ -25,8 +25,8 @@ The builds follow the VFX Reference Platform for CY2027 (vfxplatform.com, final 
 lists, with the versions in `tools/bundle/versions.sh` and `.ps1`:
 
 - Python 3.13.x, the only version Aztek embeds (3.13.18, `tools/python/fetch-python.sh`).
-- Qt and PySide6/shiboken6 6.8.x: 6.8.3, the last open source 6.8 release, on every platform. The ARM AppImage is the
-  exception: it uses Rocky 9's Qt, as there is no arm64 Linux kit or wheel for 6.8.
+- Qt and PySide6/shiboken6 6.8.x (6.8.3, the last open source 6.8 release). The ARM AppImage and Arch Linux ARM
+  package use Rocky 9's Qt.
 - C++20 for the shell (`CMAKE_CXX_STANDARD`). The plug-in kit compiles as C++14 and C++20 (`tools/check_kit.sh`).
 - gcc 14 at most: `gcc-toolset-14` on Rocky 8, the system's gcc 11 on Rocky 9.
 - glibc: what is built on Rocky 8 needs glibc 2.28 or newer, older than the platform's 2.34, so it runs on EL8 as well
@@ -47,9 +47,19 @@ crates (`exr`, `openusd`) with no C++ dependency.
 | `aztek-linux-x86_64.tar.gz` | ubuntu-24.04 | `build.sh` | 6.8.3 bundled | 3.13 bundled |
 | `aztek-<version>-x86_64.AppImage` | `rockylinux:8` container | `build.sh`, `packaging/appimage/pack-appimage.sh` | 6.8.3 bundled | 3.13 bundled |
 | `aztek-<version>-aarch64.AppImage` | `rockylinux:9` container on ubuntu-24.04-arm | `packaging/appimage/build-appimage.sh` | Rocky 9's, bundled | 3.13 bundled |
+| `aztek-<version>-1-x86_64.pkg.tar.zst` | Arch Linux container, using the Ubuntu 24.04 bundle | `packaging/arch/build-arch.sh` | 6.8.3 bundled | 3.13 bundled |
+| `aztek-<version>-1-aarch64.pkg.tar.zst` | Arch Linux ARM container, using the ARM AppImage's bundle | `packaging/arch/build-arch.sh` | Rocky 9's, bundled | 3.13 bundled |
 
-Every package except the ARM AppImage carries Python 3.13 and Qt and PySide6/shiboken6 6.8.3. The ARM AppImage is the
-exception: it uses Rocky 9's Qt and goes without PySide6, as there is no arm64 Linux kit or wheel.
+Every package carries Python 3.13 and Qt. The ARM AppImage and Arch Linux ARM package ship without PySide6.
+
+## Arch Linux
+
+Download the package for your architecture and run `sudo pacman -U ./aztek-*.pkg.tar.zst`. The package installs Aztek
+under `/opt/aztek` and adds `aztek`, `aztekpy` and `harold` to `/usr/bin`. CI installs and starts each package
+in its own Arch container before including it in a release.
+
+To package an existing Linux build locally on Arch, run `packaging/arch/build-arch.sh build/Aztek dist` with
+`makepkg` and `fakeroot` installed.
 
 ## Rocky Linux
 
