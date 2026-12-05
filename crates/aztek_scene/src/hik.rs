@@ -269,6 +269,22 @@ fn dest_of_type(g: &Graph, c: NodeId, ty: &str) -> Option<NodeId> {
 
 /// The nodes that take a target's state to its joints, made if need be: the solver and the HIKState2SK.
 fn ensure_output(g: &mut Graph, c: NodeId) -> CmdResult<(NodeId, NodeId)> {
+    let solver = ensure_solver(g, c)?;
+    let def = PlugRef::new(c, C_OUT_DEF as i32);
+    let out = match dest_of_type(g, c, "HIKState2SK") {
+        Some(k) => k,
+        None => {
+            let t = types::find("HIKState2SK").unwrap();
+            let k = g.create_node(&t, "HIKState2SK1", NO_NODE, true)?;
+            g.connect(&def, &PlugRef::new(k, K_DEF as i32), false)?;
+            g.connect(&PlugRef::new(solver, V_OUT as i32), &PlugRef::new(k, K_STATE as i32), false)?;
+            k
+        }
+    };
+    Ok((solver, out))
+}
+
+pub(crate) fn ensure_solver(g: &mut Graph, c: NodeId) -> CmdResult<NodeId> {
     let def = PlugRef::new(c, C_OUT_DEF as i32);
     let solver = match g.destinations(&def).into_iter().find(|d| d.attr == V_DEF as i32 && g.node(d.node).is_some_and(|n| n.ty().name == "HIKSolverNode")) {
         Some(d) => d.node,
@@ -282,17 +298,7 @@ fn ensure_output(g: &mut Graph, c: NodeId) -> CmdResult<(NodeId, NodeId)> {
             v
         }
     };
-    let out = match dest_of_type(g, c, "HIKState2SK") {
-        Some(k) => k,
-        None => {
-            let t = types::find("HIKState2SK").unwrap();
-            let k = g.create_node(&t, "HIKState2SK1", NO_NODE, true)?;
-            g.connect(&def, &PlugRef::new(k, K_DEF as i32), false)?;
-            g.connect(&PlugRef::new(solver, V_OUT as i32), &PlugRef::new(k, K_STATE as i32), false)?;
-            k
-        }
-    };
-    Ok((solver, out))
+    Ok(solver)
 }
 
 const CHANNELS: [(usize, usize); 3] = [(Transform::TRANSLATE, 0), (Transform::ROTATE, 1), (Transform::SCALE, 2)];
@@ -482,7 +488,10 @@ pub(crate) fn set_source(s: &mut Session, target: &str, source: &str) -> CmdResu
             }
         }
         match source {
-            "" | "None" | "Control Rig" => return Ok(0),
+            "" | "None" | "Control Rig" => {
+                crate::hik_rig::restore_control_input(g, c)?;
+                return Ok(0);
+            }
             _ => {}
         }
         if !is_locked(g, c) {

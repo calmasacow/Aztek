@@ -13,7 +13,7 @@ use crate::hik::*;
 use crate::hik_nodes::*;
 use crate::hik_slots::{mirror_slot, slot_index, slot_names, REQUIRED, SLOT_COUNT};
 use crate::hik_solve::{position_of, rotation_of};
-use crate::plug::{NodeId, PlugRef, NO_NODE};
+use crate::plug::{flags, AttrDef, NodeId, PlugRef, PlugType, PlugValue, NO_NODE};
 use crate::rig::{is_joint, world};
 use crate::session::Session;
 use crate::transform::{matrix_to_euler, RotateOrder};
@@ -422,7 +422,247 @@ fn rig_group(cname: &str) -> String {
 }
 
 pub(crate) fn has_control_rig(g: &Graph, c: NodeId) -> bool {
-    g.find(&rig_group(&g.path(c))).ok().flatten().is_some()
+    control_set(g, c).is_some() || g.find(&rig_group(&g.path(c))).ok().flatten().is_some()
+}
+
+fn control_set(g: &Graph, c: NodeId) -> Option<NodeId> {
+    g.destinations(&PlugRef::new(c, C_OUT_DEF as i32))
+        .into_iter()
+        .map(|plug| plug.node)
+        .find(|&id| g.node(id).is_some_and(|node| node.ty().name == CONTROL_SET))
+}
+
+fn control_body_part(slot: &str) -> Option<u8> {
+    // Slot and effector IDs from the public body-part query.
+    const FIRST_SLOTS: [i8; 50] = [
+        -1, 0, 4, 4, 4, 5, 5, 5, 1, 2, 2, 2, 3, 3, 3, 6, 4, 5, 2, 3, 6, 2, 3, 1, 1,
+        1, 1, 1, 1, 1, 1, 1, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4, 4, 5, 5, 2, 2, 3, 3, 0,
+    ];
+    if let Some(name) = slot.strip_suffix("Effector") {
+        let id = EFFECTORS.iter().position(|&entry| entry == name)?;
+        return Some(match id {
+            0 => 0,
+            1 | 5 | 11 | 16 => 4,
+            2 | 6 | 12 | 17 => 5,
+            3 | 7 | 13 | 18 => 2,
+            4 | 8 | 14 | 19 => 3,
+            9 | 10 => 1,
+            15 => 6,
+            20..=25 => 7,
+            26..=31 => 8,
+            32..=37 => 9,
+            _ => 10,
+        });
+    }
+    let id = slot_index(slot)?;
+    match id {
+        0..=49 => u8::try_from(FIRST_SLOTS[id]).ok(),
+        50..=145 => Some(7 + ((id - 50) / 24) as u8),
+        146..=169 => Some(7 + ((id - 146) / 6) as u8),
+        170 => Some(2),
+        171 => Some(3),
+        _ => Some([4, 4, 5, 5, 2, 2, 3, 3][(id - 172) % 8]),
+    }
+}
+
+fn attach_control(g: &mut Graph, set: NodeId, name: &str, slot: &str, effector: Option<usize>) -> CmdResult<()> {
+    let id = g.find_node(name)?.id();
+    let from = g.add_attr(id, control_message("ControlSet"))?;
+    let to = match effector {
+        Some(effector_id) => {
+            g.add_attr(id, AttrDef {
+                name: "effectorID".into(),
+                short_name: "effectorID".into(),
+                ty: PlugType::Int,
+                default_value: PlugValue::Int(effector_id as i64),
+                flags: flags::INPUT | flags::STORABLE,
+                ..Default::default()
+            })?;
+            g.plug(&format!("{}.{slot}[0]", g.path(set)))?
+        }
+        None => g.plug(&format!("{}.{slot}", g.path(set)))?,
+    };
+    g.connect(&PlugRef::new(id, from as i32), &to, false)?;
+    Ok(())
+}
+
+fn named_plug(g: &Graph, id: NodeId, attr: &str) -> CmdResult<PlugRef> {
+    Ok(g.plug(&format!("{}.{attr}", g.path(id)))?)
+}
+
+fn link(g: &mut Graph, from: NodeId, output: &str, to: NodeId, input: &str) -> CmdResult<()> {
+    g.connect(&named_plug(g, from, output)?, &named_plug(g, to, input)?, false)?;
+    Ok(())
+}
+
+const RIG_NODES: [&str; 4] = ["poseReader", "fkWriter", "effectorFromCharacter", "ikWriter"];
+
+fn owned_node(g: &Graph, set: NodeId, attr: &str) -> Option<NodeId> {
+    named_plug(g, set, attr).ok().and_then(|p| g.source(&p)).map(|p| p.node)
+}
+
+fn build_writers(g: &mut Graph, c: NodeId, set: NodeId) -> CmdResult<()> {
+    let solver = ensure_solver(g, c)?;
+    let mut nodes = Vec::new();
+    for (ty, attr) in ["HIKFK2State", "HIKState2FK", "HIKEffectorFromCharacter", "HIKState2Effector"].into_iter().zip(RIG_NODES) {
+        let id = g.create_node(&crate::node::types::find(ty).unwrap(), &format!("{ty}1"), NO_NODE, true)?;
+        g.add_attr(set, control_message(attr))?;
+        link(g, id, "message", set, attr)?;
+        nodes.push(id);
+    }
+    let (reader, fk, convert, ik) = (nodes[0], nodes[1], nodes[2], nodes[3]);
+    for id in [reader, fk, convert] {
+        link(g, c, "OutputCharacterDefinition", id, "InputCharacterDefinition")?;
+    }
+    // The native IK constraints solve the skeleton. Read that pose without a matrix feedback edge to its controls.
+    for (i, slot) in slot_names().iter().enumerate() {
+        if let Some(joint) = slot_joint(g, c, i) {
+            link(g, joint, "worldMatrix", reader, &format!("{slot}GX"))?;
+        }
+    }
+    link(g, reader, "OutputCharacterState", solver, "InputCharacterState")?;
+    for id in [fk, convert] { link(g, solver, "OutputCharacterState", id, "InputCharacterState")?; }
+    link(g, convert, "OutputEffectorState", ik, "InputEffectorState")?;
+    Ok(())
+}
+
+pub(crate) fn restore_control_input(g: &mut Graph, c: NodeId) -> CmdResult<()> {
+    if let Some(reader) = control_set(g, c).and_then(|set| owned_node(g, set, "poseReader")) {
+        let solver = ensure_solver(g, c)?;
+        link(g, reader, "OutputCharacterState", solver, "InputCharacterState")?;
+    }
+    Ok(())
+}
+
+fn rig_members(g: &Graph, set: NodeId) -> Vec<(NodeId, String, i32)> {
+    g.connections().into_iter().filter(|(dest, src)| dest.node == set && g.attr(src).name == "ControlSet")
+        .map(|(dest, src)| (src.node, g.attr(&dest).name.clone(), dest.element)).collect()
+}
+
+pub(crate) fn membership(g: &Graph, id: NodeId) -> Option<(NodeId, String)> {
+    let plug = named_plug(g, id, "ControlSet").ok()?;
+    let dest = g.destinations(&plug).into_iter().find(|d| g.node(d.node).is_some_and(|n| n.ty().name == CONTROL_SET))?;
+    Some((dest.node, g.attr(&dest).name.clone()))
+}
+
+fn part_mask(slot: &str) -> u32 {
+    control_body_part(slot).map_or(0, |part| 1 << part)
+}
+
+fn selected_mask(g: &Graph, set: NodeId) -> u32 {
+    g.selection().iter().filter_map(|&id| membership(g, id)).filter(|(id, _)| *id == set)
+        .fold(0, |mask, (_, slot)| mask | part_mask(&slot))
+}
+
+fn key_mode(s: &Session) -> i64 {
+    s.option_vars.get("keyFullBody").and_then(Value::as_i64).unwrap_or(1)
+}
+
+pub fn selected_manip_rig(s: &Session) -> Option<NodeId> {
+    if key_mode(s) == 3 { return None; }
+    if !s.graph.selection().iter().any(|&id| membership(&s.graph, id).is_some()) { return None; }
+    let character = current(s).and_then(|n| s.graph.find(&n).ok().flatten())?;
+    control_set(&s.graph, character).filter(|&set| s.graph.selection().iter().any(|&id| membership(&s.graph, id).is_some_and(|m| m.0 == set)))
+}
+
+pub fn sync_selection(s: &mut Session) -> CmdResult<()> {
+    if let Some(set) = selected_manip_rig(s) {
+        let mask = if key_mode(s) == 2 { selected_mask(&s.graph, set) } else { 65535 };
+        sync_controls(&mut s.graph, set, mask)?;
+    }
+    Ok(())
+}
+
+/// Resolve the HIK keying scope at the time of the event. A callback alone never authors a key.
+pub(crate) fn prepare_key(s: &mut Session) -> Vec<PlugRef> {
+    let mut sets = BTreeMap::new();
+    let mode = match crate::anim_misc::active_filter().as_str() {
+        "FullBody" => 1, "BodyPart" => 2, "NoKeyingGroups" => 3, _ => key_mode(s),
+    };
+    for &node in s.graph.selection() {
+        if let Some((set, slot)) = membership(&s.graph, node) {
+            *sets.entry(set).or_insert(0) |= part_mask(&slot);
+        }
+    }
+    if sets.is_empty() { return Vec::new(); }
+    s.graph.evaluate();
+    let mut plugs = Vec::new();
+    for (set, mask) in sets {
+        for (node, slot, _) in rig_members(&s.graph, set) {
+            if slot == "Reference" || (mode == 2 && part_mask(&slot) & mask == 0)
+                || (mode == 3 && !s.graph.selection().contains(&node)) { continue; }
+            for p in crate::anim::keyable_plugs(&s.graph, node) {
+                if s.graph.attr(&p).name == "rotate" || (s.graph.attr(&p).name == "translate" &&
+                    (slot.ends_with("Effector") || slot == "Hips" || slot == "HipsTranslation")) {
+                    plugs.push(p);
+                }
+            }
+        }
+    }
+    plugs
+}
+
+fn sync_controls(g: &mut Graph, set: NodeId, mask: u32) -> CmdResult<()> {
+    use crate::transform::Transform;
+    use crate::transform_ops::{rotated_euler, Space};
+    g.evaluate();
+    let mut poses = Vec::new();
+    let character = named_plug(g, set, "InputCharacterDefinition").ok().and_then(|p| g.source(&p)).map(|p| p.node);
+    for (id, slot, index) in rig_members(g, set) {
+        if part_mask(&slot) & mask == 0 || index > 0 || !g.node(id).is_some_and(|n| n.ty().is_a("transform")) { continue; }
+        let ik = slot.ends_with("Effector");
+        let output = if ik { format!("{slot}GXM[0]") } else { format!("{slot}GX") };
+        let pose = named_plug(g, id, "alternateGX").ok().and_then(|p| g.source(&p))
+            .or_else(|| owned_node(g, set, if ik { "ikWriter" } else { "fkWriter" }).and_then(|w| named_plug(g, w, &output).ok()));
+        let mut want = match pose {
+            Some(p) => match g.value(&p)? { PlugValue::Matrix(m) => m, _ => continue },
+            None => {
+                // Rigs saved before state writers existed still carry skeleton and control membership.
+                let bone = if ik { match slot.as_str() {
+                    "LeftWristEffector" => "LeftHand", "RightWristEffector" => "RightHand",
+                    "LeftAnkleEffector" => "LeftFoot", "RightAnkleEffector" => "RightFoot", _ => continue,
+                } } else { &slot };
+                let Some(joint) = character.and_then(|c| slot_index(bone).and_then(|i| slot_joint(g, c, i))) else { continue };
+                world(g, joint)
+            }
+        };
+        if let Ok(p) = named_plug(g, id, "rigBindOffset") {
+            if let PlugValue::Matrix(offset) = g.stored_value(&p) { want *= *offset; }
+        }
+        let depth = std::iter::successors(Some(id), |&n| Some(g.parent(n)).filter(|&p| p != NO_NODE)).count();
+        poses.push((depth, id, want, ik || slot == "Hips" || slot == "HipsTranslation"));
+    }
+    // Snapshot the entire solve before moving parents or feeding changed targets back into the IK constraints.
+    poses.sort_by_key(|p| p.0);
+    for (_, id, want, translate) in poses {
+        let now = world(g, id);
+        let delta = rotation_of(&want) * rotation_of(&now).inverse();
+        let rotation = rotated_euler(g, id, &glam::DMat3::from_quat(delta), Space::World);
+        let n = g.node(id).unwrap();
+        let parent = n.matrix(Transform::PARENT_MATRIX);
+        if !rotation.is_finite() || parent.determinant().abs() < 1e-12 { continue; }
+        align_channels(g, id, Transform::ROTATE, rotation)?;
+        if translate {
+            let pos = position_of(&world(g, id));
+            let v = g.node(id).unwrap().vec3(Transform::TRANSLATE) + parent.inverse().transform_vector3(position_of(&want) - pos);
+            align_channels(g, id, Transform::TRANSLATE, v)?;
+        }
+    }
+    Ok(())
+}
+
+fn align_channels(g: &mut Graph, id: NodeId, attr: usize, value: DVec3) -> CmdResult<()> {
+    let old = g.node(id).unwrap().vec3(attr);
+    for axis in 0..3 {
+        let p = PlugRef::component(id, attr as i32, axis as i32);
+        if !value[axis].is_finite() || (value[axis] - old[axis]).abs() <= 1e-10 || g.is_locked(&p) || g.source(&p.whole()).is_some() { continue; }
+        match g.source(&p) {
+            None => g.set_value(p, PlugValue::Float(value[axis]))?,
+            Some(src) if crate::anim::is_curve(g, src.node) => g.hold_scalar(&p, value[axis]),
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 /// Returns the controls with the joint each answers to, parents first.
@@ -433,7 +673,13 @@ fn create_control_rig(s: &mut Session, cname: &str) -> CmdResult<Vec<(String, St
         fail!("hikCreateControlRig: {cname} has no Hips");
     }
     let grp = rig_group(cname);
-    s.run("group", json!({"empty": true, "name": grp}))?;
+    let grp_result = s.run("group", json!({"empty": true, "name": grp}))?;
+    let grp = grp_result.as_str().unwrap_or(&grp).to_string();
+    let set_type = crate::node::types::find(CONTROL_SET).unwrap();
+    let set = s.graph.create_node(&set_type, &format!("{cname}_ControlRig"), NO_NODE, true)?;
+    let definition = s.graph.plug(&format!("{}.InputCharacterDefinition", s.graph.path(set)))?;
+    s.graph.connect(&PlugRef::new(c, C_OUT_DEF as i32), &definition, false)?;
+    attach_control(&mut s.graph, set, &grp, "Reference", None)?;
     let mut made = vec![(grp.clone(), String::new())];
     let mut parent_ctrl = grp.clone();
     let mut order = vec!["Hips".to_string(), "Spine".to_string()];
@@ -446,6 +692,7 @@ fn create_control_rig(s: &mut Session, cname: &str) -> CmdResult<Vec<(String, St
         let Some(j) = slots.get(&slot).cloned() else { continue };
         let Some(p) = at(&mut s.graph, &j) else { continue };
         let ctrl = control(s, &format!("{cname}_Ctrl_{slot}"), p, &parent_ctrl)?;
+        attach_control(&mut s.graph, set, &ctrl, &slot, None)?;
         if slot == "Hips" {
             s.run("parentConstraint", json!({"args": [ctrl.clone(), j.clone()], "maintainOffset": true}))?;
         } else {
@@ -461,6 +708,9 @@ fn create_control_rig(s: &mut Session, cname: &str) -> CmdResult<Vec<(String, St
             let (r, m, e) = (r.clone(), m.clone(), e.clone());
             let (Some(pe), Some(pm)) = (at(&mut s.graph, &e), at(&mut s.graph, &m)) else { continue };
             let ctrl = control(s, &format!("{cname}_Ctrl_{side}{eff}"), pe, &grp)?;
+            let slot = format!("{side}{}", if root == "Arm" { "Wrist" } else { "Ankle" });
+            let id = EFFECTORS.iter().position(|&entry| entry == slot).unwrap();
+            attach_control(&mut s.graph, set, &ctrl, &format!("{slot}Effector"), Some(id))?;
             let pole = control(s, &format!("{cname}_Ctrl_{side}{mid}Pole"), pm + pole_dir * 30.0, &grp)?;
             let h = s.run("ikHandle", json!({"startJoint": r, "endEffector": e.clone(), "solver": "ikRPsolver", "name": format!("{cname}_{side}{end}IK")}))?;
             let hn = h.get(0).and_then(Value::as_str).unwrap_or("").to_string();
@@ -472,6 +722,16 @@ fn create_control_rig(s: &mut Session, cname: &str) -> CmdResult<Vec<(String, St
             }
             made.push((ctrl, e));
         }
+    }
+    build_writers(&mut s.graph, c, set)?;
+    for (ctrl, joint) in &made {
+        if joint.is_empty() { continue; }
+        let id = s.graph.find_node(ctrl)?.id();
+        let joint = s.graph.find_node(joint)?.id();
+        let offset = world(&mut s.graph, joint).inverse() * world(&mut s.graph, id);
+        let attr = s.graph.add_attr(id, AttrDef { name: "rigBindOffset".into(), short_name: "rigBindOffset".into(),
+            ty: PlugType::Matrix, default_value: PlugValue::Matrix(DMat4::IDENTITY), flags: flags::INPUT | flags::STORABLE | flags::HIDDEN, ..Default::default() })?;
+        s.graph.set_value(PlugRef::new(id, attr as i32), PlugValue::Matrix(offset))?;
     }
     s.run("select", json!({"args": [grp]}))?;
     Ok(made)
@@ -489,6 +749,7 @@ fn constraints_on(g: &Graph, joint: NodeId) -> Vec<NodeId> {
 
 fn delete_control_rig(s: &mut Session, cn: &str) -> CmdResult<()> {
     let c = character(&s.graph, cn, "hikDeleteControlRig")?;
+    let set = control_set(&s.graph, c);
     let joints: Vec<String> = slots_of(&s.graph, c).into_values().collect();
     let mut doomed = Vec::new();
     for j in &joints {
@@ -502,9 +763,20 @@ fn delete_control_rig(s: &mut Session, cn: &str) -> CmdResult<()> {
             s.run("delete", json!({"args": [p]}))?;
         }
     }
-    let grp = rig_group(cn);
+    let grp = set
+        .and_then(|id| s.graph.plug(&format!("{}.Reference", s.graph.path(id))).ok())
+        .and_then(|plug| s.graph.source(&plug))
+        .map(|plug| s.graph.path(plug.node))
+        .unwrap_or_else(|| rig_group(cn));
     if s.graph.find(&grp)?.is_some() {
         s.run("delete", json!({"args": [grp]}))?;
+    }
+    if let Some(set) = set {
+        for attr in RIG_NODES {
+            if let Some(node) = owned_node(&s.graph, set, attr) { s.graph.delete_node(node)?; }
+        }
+        let name = s.graph.path(set);
+        s.run("delete", json!({"args": [name]}))?;
     }
     Ok(())
 }

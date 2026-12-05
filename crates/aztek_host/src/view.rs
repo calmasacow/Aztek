@@ -150,6 +150,7 @@ pub struct View {
     drag_lines: usize,
     /// The drag's last preview command, run for real on release.
     last_drag: Option<(String, Value)>,
+    rig_drag: bool,
     /// Soft select's falloff being sized: B held and a drag.
     soft_drag: Option<(DVec2, f64)>,
     /// B held: where the mouse is, for the falloff circle.
@@ -247,6 +248,7 @@ impl View {
             brush_drag: None,
             drag_lines: 0,
             last_drag: None,
+            rig_drag: false,
             soft_drag: None,
             soft_cursor: None,
             brush_dragged: false,
@@ -1796,6 +1798,13 @@ impl View {
                 };
                 if let (Some(h), Some(pv)) = (start_drag, pivot) {
                     let comps = components::mode(&core.s.graph) != ComponentMode::Object;
+                    self.rig_drag = !comps && !self.vp.pivot_mode && matches!(self.vp.eff_tool(), Tool::Move | Tool::Rotate)
+                        && aztek_scene::hik_rig::selected_manip_rig(&core.s).is_some();
+                    self.last_drag = None;
+                    let before = core.s.graph.undo_stack().newest_id();
+                    if self.rig_drag { let _ = core.exec_silent("aztekHikSyncSelection", json!({})); }
+                    let aligned = before != core.s.graph.undo_stack().newest_id();
+                    let pv = if aligned { self.vp.manip_pivot(&mut core.s, &items).unwrap_or(pv) } else { pv };
                     let targets = core.s.graph.selection().iter().map(|&id| core.s.graph.path(id)).collect();
                     // Points a V-snapped move can land on: other objects' vertices, or the unselected ones of these.
                     let mut snap_points = Vec::new();
@@ -1828,7 +1837,7 @@ impl View {
                         Some((r, sc)) => (Some(r), Some(sc)),
                         None => (None, None),
                     };
-                    self.vp.drag = Some(Drag { handle: h, start: px, pivot: pv, applied: false, components: comps, choose_axis, targets, snap_points, snap_curves, start_rotate, start_scale });
+                    self.vp.drag = Some(Drag { handle: h, start: px, pivot: pv, applied: aligned, components: comps, choose_axis, targets, snap_points, snap_curves, start_rotate, start_scale });
                     self.drag_lines = 0;
                     return true;
                 }
@@ -2090,7 +2099,7 @@ impl View {
                         if d.applied {
                             core.retract_preview();
                         }
-                        let ok = core.exec_silent(&cmd, call.clone()).is_ok();
+                        let ok = if self.rig_drag { core.rig_drag(&cmd, call.clone(), true) } else { core.exec_silent(&cmd, call.clone()) }.is_ok();
                         self.last_drag = if ok { Some((cmd, call)) } else { None };
                         self.vp.drag.as_mut().unwrap().applied = ok;
                     }
@@ -2224,7 +2233,7 @@ impl View {
                     if d.applied {
                         if let Some((cmd, call)) = self.last_drag.take() {
                             core.retract_preview();
-                            let _ = core.exec(&cmd, call);
+                            if self.rig_drag { let _ = core.rig_drag(&cmd, call, false); } else { let _ = core.exec(&cmd, call); }
                             // Snap Pivot Orientation: a pivot moved onto a vertex, edge or face takes its axes.
                             if self.vp.pivot_mode && self.vp.snap_pivot_ori && !matches!(d.handle, Handle::PivotRing(_)) && !d.targets.is_empty() {
                                 let _ = core.exec("setPivot", json!({"args": d.targets, "orientToSurface": true}));

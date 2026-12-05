@@ -510,6 +510,25 @@ impl Core {
         }
     }
 
+    /// Replay every HIK drag sample against the same pre-drag pose. Its alignment and its edit undo together.
+    pub(crate) fn rig_drag(&mut self, cmd: &str, call: Value, preview: bool) -> Result<Value, String> {
+        let before = self.s.graph.undo_stack().newest_id();
+        self.s.graph.open_chunk("Manipulate Control Rig");
+        let result = (|| {
+            aztek_scene::hik_rig::sync_selection(&mut self.s).map_err(|e| e.to_string())?;
+            let value = if preview { self.exec_silent(cmd, call)? } else { self.exec(cmd, call)? };
+            aztek_scene::hik_rig::sync_selection(&mut self.s).map_err(|e| e.to_string())?;
+            Ok(value)
+        })();
+        self.s.graph.close_chunk();
+        let after = self.s.graph.undo_stack().newest_id();
+        if after != before {
+            if result.is_err() { self.s.undo(); }
+            else if preview { self.preview.push(after); }
+        }
+        result
+    }
+
     /// Undoes the last silent command, if it recorded anything and nothing came after it: a drag's preview step.
     pub fn retract_preview(&mut self) {
         if let Some(id) = self.preview.pop() {
