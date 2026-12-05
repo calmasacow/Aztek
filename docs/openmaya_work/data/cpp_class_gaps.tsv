@@ -103,7 +103,7 @@ MFnMatrixData	present	9	18	0			14	1
 MFnMesh	present	214	165	111	numColors; hasColorChannels; hasAlphaChannels; getColorRepresentation; isColorClamped; setIsColorClamped; getTriangleOffsets; booleanOp; booleanOps; anyIntersection; allIntersections; sortIntersectionFaceTriIds; freeCachedIntersectionAccelerator; cachedIntersectionAcceleratorInfo; intersect; getClosestPointAndNormal; getClosestUVs; intersectFaceAtUV; getConnectedShaders; copy; updateSurface; syncObject; getRawPoints; getRawDoublePoints; isPolygonConvex; isEdgeSmooth; setEdgeSmoothing; setEdgeSmoothings; cleanupEdgeSmoothing; getCreaseEdges; setCreaseEdges; getInvisibleFaces; setInvisibleFaces; getCreaseVertices; setCreaseVertices; numColorSets; createColorSetWithName; deleteColorSet; setCurrentColorSetName; currentColorSetName; getColorSetNames; getColorSetFamilyNames; getColorSetsInFamily; isColorSetPerInstance; getAssociatedColorSetInstances; setFaceColor; setVertexColor; setFaceVertexColor; setFaceColors; setVertexColors; setFaceVertexColors; removeFaceColors; removeVertexColors; removeFaceVertexColors; getVertexColors; getFaceVertexColors; getFaceVertexColorIndex; setColors; setSomeColors; getColors; getColorIndex; setColor; getColor; assignColor; assignColors; clearColors; displayColors; setDisplayColors; getHoles; onBoundary; isBlindDataTypeUsed; createBlindDataType; hasBlindDataComponentId; hasBlindData; getBlindDataTypes; getBlindDataAttrNames; getFaceVertexBlindDataIndex; getBlindDataFaceVertexIndices; getIntBlindData; getFloatBlindData; getDoubleBlindData; getBoolBlindData; stringBlindDataComponentId; getStringBlindData; binaryBlindDataComponentId; getBinaryBlindData; setIntBlindData; setFloatBlindData; setDoubleBlindData; setBoolBlindData; setStringBlindData; setBinaryBlindData; clearBlindData; setCheckSamePointTwice; getCheckSamePointTwice; createInPlace; copyInPlace; createUVSet; createUVSetDataMesh; copyUVSet; getCurrentUVSetName; createColorSet; getCurrentColorSetName; metadata; setMetadata; validateMetadata; globalIntersectionAcceleratorsInfo; clearGlobalIntersectionAcceleratorInfo; componentTypeName; componentTypeFromName; polyTriangulate	create(ref 7,8,9/kit 2,3,4); getClosestPoint(ref 5/kit 4); getClosestNormal(ref 5/kit 4)	277	242
 MFnMeshData	present	5	19	0			7	0
 MFnMessageAttribute	present	5	55	0			7	0
-MFnNonAmbientLight	missing class	6	0	6	(whole class)		9	9
+MFnNonAmbientLight	present	6	8	0		9	0
 MFnNonExtendedLight	missing class	22	0	22	(whole class)		25	25
 MFnNumericAttribute	present	24	71	0			66	16
 MFnNumericData	present	26	35	0			44	0
@@ -141,7 +141,7 @@ MFnUnitAttribute	present	20	59	7	hasSoftMin; hasSoftMax; getMin; getMax; getSoft
 MFnVectorArrayData	present	10	18	1	operator[]		15	3
 MFnVolumeLight	missing class	19	0	19	(whole class)		24	24
 MGlobal	present	92	35	57	isCustomVersion; customVersionString; customVersionMajor; customVersionMinor; customVersionClient; customVersion; getFunctionSetList; getAssociatedSets; getRichSelection; getHiliteList; setHiliteList; setRichSelection; setDisplayCVs; selectCommand; unselectByName; unselect; selectFromScreen; selectionMethod; objectSelectionMask; setObjectSelectionMask; componentSelectionMask; setComponentSelectionMask; animSelectionMask; setAnimSelectionMask; miscSelectionMask; setMiscSelectionMask; isSelected; trackSelectionOrderEnabled; setTrackSelectionOrderEnabled; getPreselectionHiliteList; setPreselectionHiliteList; currentToolContext; executeTaskOnIdle; callPythonFunction; catchAndReportPythonException; formatPythonError; addToModel; addToModelAt; removeFromModel; deleteNode; setYAxisUp; setZAxisUp; isYAxisUp; isZAxisUp; upAxis; setDisableStow; disableStow; optionVarExists; resetToDefaultErrorLogPathName; setErrorLogPathName; errorLogPathName; startErrorLogging; errorLoggingIsOn; stopErrorLogging; closeErrorLog; doErrorLogEntry; getOptionVarValue		116	64
-MGraphNodeIterator	missing class	6	0	6	(whole class)		7	7
+MGraphNodeIterator	present	6	10	0		7	0
 MIffFile	missing class	15	0	15	(whole class)		16	16
 MIffTag	present	3	3	0			5	0
 MImage	present	29	50	0			30	0
@@ -184,7 +184,7 @@ MObjectSetMessage	present	2	2	0			2	0
 MOpenCLBuffer	present	8	9	0		12	0
 MOpenCLInfo	present	10	9	3	createOpenCLCommandQueue; appendMessage; supportsDoublePrecision		11	4
 MPaintMessage	present	2	2	0			2	0
-MParentingEdit	missing class	6	0	6	(whole class)		6	6
+MParentingEdit	present	6	7	0		6	0
 MPlane	present	6	6	0		9	0
 MPlug	present	90	85	17	getSetAttrCmds; isProcedural; connectionByPhysicalIndex; destinationsWithConversions; isChannelBoxFlagSet; isCachingFlagSet; setCaching; isFromReferencedFile; isIgnoredWhenRendering; isDefaultValue; constructHandle; destructHandle; setMPxData; setMDataHandle; setNumElements; operator MObject; operator!	setAttribute(ref 1/kit 2); setLocked(ref 1/kit 2)	148	46
 MPlugArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; get; begin; end; cbegin; cend		26	21
@@ -197,7 +197,7 @@ MProfiler	present	33	59	0			37	0
 MProfilingScope	present	3	3	0			3	0
 MPxAnimCurveInterpolator	present	4	6	0			4	0
 MPxAssembly	present	52	54	0			52	0
-MPxAttributePatternFactory	missing class	6	0	6	(whole class)		6	6
+MPxAttributePatternFactory	present	6	6	0		6	0
 MPxBakeEngine	present	5	5	0		5	0
 MPxCacheConfigRuleFilter	present	3	3	0			3	0
 MPxCacheFormat	present	37	37	0			37	0

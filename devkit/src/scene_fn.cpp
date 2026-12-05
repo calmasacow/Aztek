@@ -675,7 +675,16 @@ MStatus MFnPartition::removeMember(const MObject& set) {
 }
 
 namespace {
+std::map<std::pair<const void*, std::string>, float>& lightValues() {
+    static std::map<std::pair<const void*, std::string>, float> values;
+    return values;
+}
+const void* lightKey(const MObject& object) { return object.azData().get(); }
 float lightValue(const MObject& object, const char* name, float fallback) {
+    if (nodeOf(object) < 0) {
+        std::map<std::pair<const void*, std::string>, float>::const_iterator it = lightValues().find(std::make_pair(lightKey(object), std::string(name)));
+        return it == lightValues().end() ? fallback : it->second;
+    }
     MFnDependencyNode node(object);
     MPlug plug = node.findPlug(name);
     MStatus status;
@@ -683,11 +692,17 @@ float lightValue(const MObject& object, const char* name, float fallback) {
     return status ? value : fallback;
 }
 MStatus setLightValue(const MObject& object, const char* name, float value) {
+    if (nodeOf(object) < 0) {
+        if (!object.azData()) return MS::kInvalidParameter;
+        lightValues()[std::make_pair(lightKey(object), std::string(name))] = value;
+        return MS::kSuccess;
+    }
     MFnDependencyNode node(object);
     MPlug plug = node.findPlug(name);
     return plug.setFloat(value);
 }
 bool lightFlag(const MObject& object, const char* name, bool fallback) {
+    if (nodeOf(object) < 0) return lightValue(object, name, fallback ? 1.0f : 0.0f) != 0.0f;
     MFnDependencyNode node(object);
     MPlug plug = node.findPlug(name);
     MStatus status;
@@ -695,6 +710,7 @@ bool lightFlag(const MObject& object, const char* name, bool fallback) {
     return status ? value : fallback;
 }
 MStatus setLightFlag(const MObject& object, const char* name, bool value) {
+    if (nodeOf(object) < 0) return setLightValue(object, name, value ? 1.0f : 0.0f);
     MFnDependencyNode node(object);
     MPlug plug = node.findPlug(name);
     return plug.setBool(value);

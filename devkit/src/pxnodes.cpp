@@ -840,16 +840,6 @@ MPxNode::Type MPxObjectSet::type() const { return kObjectSet; }
 bool MPxObjectSet::canBeDeleted(bool) { return true; }
 MObject MPxObjectSet::thisMObject() const { return MPxNode::thisMObject(); }
 
-MPxPolyTweakUVCommand::MPxPolyTweakUVCommand() {}
-MPxPolyTweakUVCommand::~MPxPolyTweakUVCommand() {}
-MStatus MPxPolyTweakUVCommand::parseSyntax(MArgDatabase&) { return MS::kSuccess; }
-MStatus MPxPolyTweakUVCommand::getTweakedUVs(const MObject&, MIntArray&, MFloatArray&, MFloatArray&) { return MS::kNotImplemented; }
-MSyntax MPxPolyTweakUVCommand::newSyntax() { return MSyntax(); }
-MStatus MPxPolyTweakUVCommand::doIt(const MArgList&) { return MS::kSuccess; }
-MStatus MPxPolyTweakUVCommand::undoIt() { return MS::kSuccess; }
-MStatus MPxPolyTweakUVCommand::redoIt() { return MS::kSuccess; }
-bool MPxPolyTweakUVCommand::isUndoable() const { return false; }
-
 MPxMultiPolyTweakUVCommand::MPxMultiPolyTweakUVCommand() {}
 MPxMultiPolyTweakUVCommand::~MPxMultiPolyTweakUVCommand() {}
 MStatus MPxMultiPolyTweakUVCommand::parseSyntax(MArgDatabase&) { return MS::kSuccess; }
@@ -860,6 +850,16 @@ MStatus MPxMultiPolyTweakUVCommand::doIt(const MArgList&) { return MS::kSuccess;
 MStatus MPxMultiPolyTweakUVCommand::undoIt() { return MS::kSuccess; }
 MStatus MPxMultiPolyTweakUVCommand::redoIt() { return MS::kSuccess; }
 bool MPxMultiPolyTweakUVCommand::isUndoable() const { return false; }
+
+MPxPolyTweakUVCommand::MPxPolyTweakUVCommand() {}
+MPxPolyTweakUVCommand::~MPxPolyTweakUVCommand() {}
+MStatus MPxPolyTweakUVCommand::parseSyntax(MArgDatabase&) { return MS::kSuccess; }
+MStatus MPxPolyTweakUVCommand::getTweakedUVs(const MObject&, MIntArray&, MFloatArray&, MFloatArray&) { return MS::kNotImplemented; }
+MSyntax MPxPolyTweakUVCommand::newSyntax() { return MSyntax(); }
+MStatus MPxPolyTweakUVCommand::doIt(const MArgList&) { return MS::kSuccess; }
+MStatus MPxPolyTweakUVCommand::undoIt() { return MS::kSuccess; }
+MStatus MPxPolyTweakUVCommand::redoIt() { return MS::kSuccess; }
+bool MPxPolyTweakUVCommand::isUndoable() const { return false; }
 
 MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
 MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
