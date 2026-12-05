@@ -2729,27 +2729,32 @@ impl Graph {
             return false;
         }
         if edit == DrivenEdit::Hold {
-            let was = self.held.contains(dst);
-            let slot = self.nodes[&dst.node].value(dst.attr as usize);
-            let old = if dst.component >= 0 {
-                vec3_component(slot, dst.component)
-            } else {
-                slot.scalar().unwrap_or(0.0)
-            };
-            let d = *dst;
-            self.hold_raw(&d, &PlugValue::Float(v));
-            self.record(
-                move |g| {
-                    if was {
-                        g.hold_raw(&d, &PlugValue::Float(old))
-                    } else {
-                        g.release_raw(&d)
-                    }
-                },
-                move |g| g.hold_raw(&d, &PlugValue::Float(v)),
-            );
+            self.hold_scalar(dst, v);
         }
         true
+    }
+
+    /// Hold a solved channel until time changes, without inserting an animation key.
+    pub(crate) fn hold_scalar(&mut self, dst: &PlugRef, v: f64) {
+        let was = self.held.contains(dst);
+        let slot = self.nodes[&dst.node].value(dst.attr as usize);
+        let old = if dst.component >= 0 {
+            vec3_component(slot, dst.component)
+        } else {
+            slot.scalar().unwrap_or(0.0)
+        };
+        let d = *dst;
+        self.hold_raw(&d, &PlugValue::Float(v));
+        self.record(
+            move |g| {
+                if was {
+                    g.hold_raw(&d, &PlugValue::Float(old))
+                } else {
+                    g.release_raw(&d)
+                }
+            },
+            move |g| g.hold_raw(&d, &PlugValue::Float(v)),
+        );
     }
 
     fn set_driven_vec(&mut self, dst: &PlugRef, src: &PlugRef, v: DVec3) -> bool {

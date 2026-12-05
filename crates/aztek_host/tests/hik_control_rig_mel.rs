@@ -147,37 +147,26 @@ fn control_rig_connections_and_selection() {
     expect(
         &mut core,
         r#"hikGetFKWriterAndSolverNode("Probe_ControlRig");"#,
-        json!([]),
+        json!(["HIKState2FK1", "HIKSolverNode1"]),
     );
     expect(
         &mut core,
         r#"hikGetIKWriter("Probe_ControlRig");"#,
-        json!(""),
-    );
-    mel(
-        &mut core,
-        r#"createNode HIKState2FK -name probeWriter;
-        connectAttr HIKSolverNode1.OutputCharacterState probeWriter.InputCharacterState;
-        addAttr -longName alternateGX -dataType matrix Probe_Ctrl_Hips;
-        addAttr -longName HipsGX -dataType matrix probeWriter;
-        connectAttr probeWriter.HipsGX Probe_Ctrl_Hips.alternateGX;"#,
+        json!("HIKState2Effector1"),
     );
     expect(
         &mut core,
-        r#"hikGetSolverFromNode("probeWriter");"#,
+        r#"hikGetSolverFromNode("HIKState2FK1");"#,
         solver.clone(),
     );
     expect(
         &mut core,
-        r#"hikGetFKWriterAndSolverNode("Probe_ControlRig");"#,
-        json!(["probeWriter", "HIKSolverNode1"]),
+        r#"hikGetSolverFromNode("HIKState2Effector1");"#,
+        json!(""),
     );
     mel(
         &mut core,
-        r#"createNode HIKState2Effector -name probeEffectorWriter;
-        addAttr -longName alternateGX -dataType matrix Probe_Ctrl_LeftHandEffector;
-        addAttr -longName LeftWristEffectorGXM -dataType matrix probeEffectorWriter;
-        connectAttr probeEffectorWriter.LeftWristEffectorGXM Probe_Ctrl_LeftHandEffector.alternateGX;
+        r#"
         createNode transform -name probeAux;
         addAttr -longName ControlSet -attributeType message probeAux;
         addAttr -longName auxEffector -attributeType bool -defaultValue true probeAux;
@@ -185,19 +174,20 @@ fn control_rig_connections_and_selection() {
         connectAttr probeAux.ControlSet Probe_ControlRig.LeftWristEffector[2];
         connectAttr probeAux.message Probe_Ctrl_LeftHandEffector.auxiliaries[2];"#,
     );
+    mel(
+        &mut core,
+        r#"disconnectAttr HIKEffectorFromCharacter1.OutputEffectorState HIKState2Effector1.InputEffectorState;"#,
+    );
     expect(
         &mut core,
         r#"hikGetIKWriter("Probe_ControlRig");"#,
         json!(""),
     );
-    mel(
-        &mut core,
-        "connectAttr HIKSolverNode1.OutputCharacterState probeEffectorWriter.InputCharacterState;",
-    );
+    mel(&mut core, "undo;");
     expect(
         &mut core,
         r#"hikGetIKWriter("Probe_ControlRig");"#,
-        json!("probeEffectorWriter"),
+        json!("HIKState2Effector1"),
     );
     expect(&mut core, r#"hikIsAuxiliary("probeAux");"#, json!(1));
     expect(
@@ -218,9 +208,39 @@ fn control_rig_connections_and_selection() {
     );
     mel(
         &mut core,
+        r#"createNode transform -name sibling;
+        addAttr -longName ControlSet -attributeType message sibling;
+        connectAttr sibling.ControlSet Probe_ControlRig.LeftWristEffector[3];
+        createNode transform -name unrelated;
+        connectAttr unrelated.message Probe_Ctrl_LeftHandEffector.auxiliaries[8];
+        hikCleanupAuxPivots("sibling");"#,
+    );
+    expect(
+        &mut core,
+        "objExists Probe_Ctrl_LeftHandEffector;",
+        json!(true),
+    );
+    mel(
+        &mut core,
+        "connectAttr sibling.message Probe_Ctrl_LeftHandEffector.auxiliaries[3];",
+    );
+    mel(&mut core, r#"hikCleanupAuxPivots("probeAux");"#);
+    expect(
+        &mut core,
+        "objExists Probe_Ctrl_LeftHandEffector;",
+        json!(false),
+    );
+    for node in ["probeAux", "sibling", "unrelated"] {
+        expect(&mut core, &format!("objExists {node};"), json!(true));
+    }
+    mel(&mut core, "undo;");
+    mel(
+        &mut core,
         r#"hikCleanupAuxPivots("Probe_Ctrl_LeftHandEffector");"#,
     );
     expect(&mut core, "objExists probeAux;", json!(false));
+    expect(&mut core, "objExists sibling;", json!(false));
+    expect(&mut core, "objExists unrelated;", json!(true));
     expect(
         &mut core,
         "objExists Probe_Ctrl_LeftHandEffector;",
@@ -285,6 +305,131 @@ fn control_rig_connections_and_selection() {
         r#"hikGetIKEffectorNode("Probe", 3);"#,
         json!("wristControl"),
     );
+    expect(
+        &mut core,
+        r#"hikGetFKWriterAndSolverNode("Probe_ControlRig");"#,
+        json!(["HIKState2FK1", "HIKSolverNode1"]),
+    );
+    expect(
+        &mut core,
+        r#"hikGetIKWriter("Probe_ControlRig");"#,
+        json!("HIKState2Effector1"),
+    );
     mel(&mut core, "hikDeleteControlRig Probe;");
     expect(&mut core, r#"hikGetControlRig("Probe");"#, json!(""));
+    for node in [
+        "HIKState2FK1",
+        "HIKState2Effector1",
+        "HIKEffectorFromCharacter1",
+        "HIKFK2State1",
+    ] {
+        expect(&mut core, &format!("objExists {node};"), json!(false));
+    }
+    mel(&mut core, "undo;");
+    expect(
+        &mut core,
+        r#"hikGetIKWriter("Probe_ControlRig");"#,
+        json!("HIKState2Effector1"),
+    );
+}
+
+#[test]
+fn key_events_obey_scope_without_changing_selection() {
+    let mut core = Core::new();
+    mel(&mut core, "source hikControlRigUtils; hikCreateSkeleton -name Actor -character true; hikCreateControlRig Actor;");
+    let wrist = "Actor_Ctrl_LeftHandEffector";
+    mel(&mut core, &format!("select -r {wrist};"));
+    for mode in [3, 2, 1] {
+        mel(
+            &mut core,
+            &format!(
+                "currentTime {mode}; optionVar -intValue keyFullBody {mode}; hikSetKeyframeCB();"
+            ),
+        );
+        let curves = mel(
+            &mut core,
+            &format!("keyframe -query -keyframeCount -time {mode} {wrist}.tx;"),
+        );
+        assert_eq!(curves, json!(0));
+        core.exec("setKeyframe", json!({})).unwrap();
+        for (plug, keyed) in [
+            ("LeftHandEffector.tx", true),
+            ("LeftHandEffector.sx", false),
+            ("RightAnkleEffector.tx", mode == 1),
+            ("Head.rx", mode == 1),
+            ("Head.tx", false),
+        ] {
+            let count = mel(
+                &mut core,
+                &format!("keyframe -query -keyframeCount -time {mode} Actor_Ctrl_{plug};"),
+            );
+            assert_eq!(count, json!(i32::from(keyed)), "mode {mode}, {plug}");
+        }
+        expect(&mut core, "ls -selection;", json!([wrist]));
+    }
+}
+
+#[test]
+fn sync_uses_writer_pose_and_body_mask() {
+    let mut core = Core::new();
+    mel(
+        &mut core,
+        r#"source hikControlRigUtils;
+        hikCreateSkeleton -name Actor -character true; hikCreateControlRig Actor;
+        createNode hikIKEffector -name headTarget;
+        connectAttr headTarget.ch Actor_ControlRig.HeadEffector[0];
+        connectAttr HIKState2Effector1.HeadEffectorGXM[0] headTarget.agx;
+        createNode hikFKJoint -name fl;
+        connectAttr fl.ch Actor_ControlRig.LeftArm;
+        connectAttr HIKState2FK1.LeftArmGX fl.agx;
+        select -r Actor_Ctrl_LeftHandEffector;
+        setAttr fl.ry 83; setAttr headTarget.tx 1000;
+        optionVar -intValue keyFullBody 3; hikManipStart(1,0); hikManipStop();"#,
+    );
+    expect(&mut core, "getAttr fl.ry;", json!(83.0));
+    expect(&mut core, "getAttr headTarget.tx;", json!(1000.0));
+    mel(
+        &mut core,
+        "optionVar -intValue keyFullBody 2; hikManipStart(0,0);",
+    );
+    let ry = mel(&mut core, "getAttr fl.ry;").as_f64().unwrap();
+    assert!(ry.abs() < 0.1, "left arm rotation {ry}");
+    expect(&mut core, "getAttr headTarget.tx;", json!(1000.0));
+    mel(
+        &mut core,
+        "optionVar -intValue keyFullBody 1; hikManipStop();",
+    );
+    let head = mel(&mut core, "xform -q -ws -translation Actor_Head;");
+    expect(&mut core, "xform -q -ws -translation headTarget;", head);
+    mel(
+        &mut core,
+        "setKeyframe -time 0 -value 1000 headTarget.tx; currentTime 5; autoKeyframe -state true;",
+    );
+    mel(&mut core, r#"hikSyncControlRig("Actor_ControlRig");"#);
+    expect(&mut core, "getAttr headTarget.tx;", json!(0.0));
+    expect(
+        &mut core,
+        "keyframe -q -keyframeCount headTarget.tx;",
+        json!(1),
+    );
+    mel(&mut core, "currentTime 6;");
+    expect(&mut core, "getAttr headTarget.tx;", json!(1000.0));
+}
+
+#[test]
+fn unassigned_effector_pivots_follow_message_links() {
+    let mut core = Core::new();
+    mel(
+        &mut core,
+        r#"source hikControlRigUtils;
+        createNode hikIKEffector -name Base; createNode hikIKEffector -name Aux;
+        createNode hikIKEffector -name Elsewhere;
+        connectAttr Aux.message Base.aux[4]; hikCleanupAuxPivots("Aux");"#,
+    );
+    expect(&mut core, "objExists Base;", json!(false));
+    expect(&mut core, "objExists Aux;", json!(true));
+    mel(&mut core, r#"undo; hikCleanupAuxPivots("Base");"#);
+    expect(&mut core, "objExists Base;", json!(true));
+    expect(&mut core, "objExists Aux;", json!(false));
+    expect(&mut core, "objExists Elsewhere;", json!(true));
 }

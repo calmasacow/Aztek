@@ -40,19 +40,21 @@ pub fn register(c: &mut Commands<Session>) {
         Ok(json!(s.graph.path(solver)))
     }).positional("character"));
     c.register(Cmd::new("aztekHikBodyPartSelectionMask", "The body parts selected in a control set.", |s, a| {
-        let g = &s.graph;
-        let Some(set) = g.find(a.pos_str(0).unwrap_or_default())? else { return Ok(json!(0)) };
-        let mut mask = 0;
-        for &node in g.selection() {
-            let Ok(control) = g.plug(&format!("{}.ControlSet", g.path(node))) else { continue };
-            if let Some(plug) = g.destinations(&control).into_iter().find(|plug| plug.node == set) {
-                if let Some(part) = control_body_part(&g.attr(&plug).name) {
-                    mask |= 1 << part;
-                }
-            }
-        }
-        Ok(json!(mask))
+        Ok(json!(s.graph.find(a.pos_str(0).unwrap_or_default())?.map_or(0, |set| selected_mask(&s.graph, set))))
     }).undoable(false).positional("control set"));
+    c.register(Cmd::new("aztekHikSyncControls", "Align a control set to the solved pose.", |s, a| {
+        if let Some(set) = s.graph.find(a.pos_str(0).unwrap_or_default())? {
+            sync_controls(&mut s.graph, set, a.positional.get(1).and_then(Value::as_i64).unwrap_or(65535) as u32)?;
+        }
+        Ok(Value::Null)
+    }).positional("control set, body part mask"));
+    c.register(Cmd::new("aztekHikSyncSelection", "Align the selected rig for a manipulation.", |s, _| {
+        sync_selection(s)?;
+        Ok(Value::Null)
+    }));
+    c.register(Cmd::new("aztekHikPrepareKey", "Evaluate the rig channels in the current keying scope.", |s, _| {
+        Ok(json!(prepare_key(s).iter().map(|p| s.graph.plug_name(p)).collect::<Vec<_>>()))
+    }).undoable(false));
     c.register(
         Cmd::new("hikCreateSkeleton", "Make a standard humanoid skeleton in T-pose, joints named Character1_Hips and so on: -n the name, -h height, -sc spine joints, -fg fingers, -ch a character definition with it. Returns the joints.", make_skeleton)
             .flag(f("name", "n", ArgType::String, "Name, and the joints' prefix."))

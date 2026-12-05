@@ -327,7 +327,7 @@ fn tick_draw_special(s: &mut Session, a: &Args) -> CmdResult {
 /// or a category.
 static ACTIVE_FILTER: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
-fn active_filter() -> String {
+pub(crate) fn active_filter() -> String {
     let f = ACTIVE_FILTER.lock().unwrap().clone();
     if f.is_empty() {
         "AllKeyingGroups".into()

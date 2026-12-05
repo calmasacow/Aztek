@@ -486,6 +486,185 @@ fn attach_control(g: &mut Graph, set: NodeId, name: &str, slot: &str, effector: 
     Ok(())
 }
 
+fn named_plug(g: &Graph, id: NodeId, attr: &str) -> CmdResult<PlugRef> {
+    Ok(g.plug(&format!("{}.{attr}", g.path(id)))?)
+}
+
+fn link(g: &mut Graph, from: NodeId, output: &str, to: NodeId, input: &str) -> CmdResult<()> {
+    g.connect(&named_plug(g, from, output)?, &named_plug(g, to, input)?, false)?;
+    Ok(())
+}
+
+const RIG_NODES: [&str; 4] = ["poseReader", "fkWriter", "effectorFromCharacter", "ikWriter"];
+
+fn owned_node(g: &Graph, set: NodeId, attr: &str) -> Option<NodeId> {
+    named_plug(g, set, attr).ok().and_then(|p| g.source(&p)).map(|p| p.node)
+}
+
+fn build_writers(g: &mut Graph, c: NodeId, set: NodeId) -> CmdResult<()> {
+    let solver = ensure_solver(g, c)?;
+    let mut nodes = Vec::new();
+    for (ty, attr) in ["HIKFK2State", "HIKState2FK", "HIKEffectorFromCharacter", "HIKState2Effector"].into_iter().zip(RIG_NODES) {
+        let id = g.create_node(&crate::node::types::find(ty).unwrap(), &format!("{ty}1"), NO_NODE, true)?;
+        g.add_attr(set, control_message(attr))?;
+        link(g, id, "message", set, attr)?;
+        nodes.push(id);
+    }
+    let (reader, fk, convert, ik) = (nodes[0], nodes[1], nodes[2], nodes[3]);
+    for id in [reader, fk, convert] {
+        link(g, c, "OutputCharacterDefinition", id, "InputCharacterDefinition")?;
+    }
+    // The native IK constraints solve the skeleton. Read that pose without a matrix feedback edge to its controls.
+    for (i, slot) in slot_names().iter().enumerate() {
+        if let Some(joint) = slot_joint(g, c, i) {
+            link(g, joint, "worldMatrix", reader, &format!("{slot}GX"))?;
+        }
+    }
+    link(g, reader, "OutputCharacterState", solver, "InputCharacterState")?;
+    for id in [fk, convert] { link(g, solver, "OutputCharacterState", id, "InputCharacterState")?; }
+    link(g, convert, "OutputEffectorState", ik, "InputEffectorState")?;
+    Ok(())
+}
+
+pub(crate) fn restore_control_input(g: &mut Graph, c: NodeId) -> CmdResult<()> {
+    if let Some(reader) = control_set(g, c).and_then(|set| owned_node(g, set, "poseReader")) {
+        let solver = ensure_solver(g, c)?;
+        link(g, reader, "OutputCharacterState", solver, "InputCharacterState")?;
+    }
+    Ok(())
+}
+
+fn rig_members(g: &Graph, set: NodeId) -> Vec<(NodeId, String, i32)> {
+    g.connections().into_iter().filter(|(dest, src)| dest.node == set && g.attr(src).name == "ControlSet")
+        .map(|(dest, src)| (src.node, g.attr(&dest).name.clone(), dest.element)).collect()
+}
+
+pub(crate) fn membership(g: &Graph, id: NodeId) -> Option<(NodeId, String)> {
+    let plug = named_plug(g, id, "ControlSet").ok()?;
+    let dest = g.destinations(&plug).into_iter().find(|d| g.node(d.node).is_some_and(|n| n.ty().name == CONTROL_SET))?;
+    Some((dest.node, g.attr(&dest).name.clone()))
+}
+
+fn part_mask(slot: &str) -> u32 {
+    control_body_part(slot).map_or(0, |part| 1 << part)
+}
+
+fn selected_mask(g: &Graph, set: NodeId) -> u32 {
+    g.selection().iter().filter_map(|&id| membership(g, id)).filter(|(id, _)| *id == set)
+        .fold(0, |mask, (_, slot)| mask | part_mask(&slot))
+}
+
+fn key_mode(s: &Session) -> i64 {
+    s.option_vars.get("keyFullBody").and_then(Value::as_i64).unwrap_or(1)
+}
+
+pub fn selected_manip_rig(s: &Session) -> Option<NodeId> {
+    if key_mode(s) == 3 { return None; }
+    if !s.graph.selection().iter().any(|&id| membership(&s.graph, id).is_some()) { return None; }
+    let character = current(s).and_then(|n| s.graph.find(&n).ok().flatten())?;
+    control_set(&s.graph, character).filter(|&set| s.graph.selection().iter().any(|&id| membership(&s.graph, id).is_some_and(|m| m.0 == set)))
+}
+
+pub fn sync_selection(s: &mut Session) -> CmdResult<()> {
+    if let Some(set) = selected_manip_rig(s) {
+        let mask = if key_mode(s) == 2 { selected_mask(&s.graph, set) } else { 65535 };
+        sync_controls(&mut s.graph, set, mask)?;
+    }
+    Ok(())
+}
+
+/// Resolve the HIK keying scope at the time of the event. A callback alone never authors a key.
+pub(crate) fn prepare_key(s: &mut Session) -> Vec<PlugRef> {
+    let mut sets = BTreeMap::new();
+    let mode = match crate::anim_misc::active_filter().as_str() {
+        "FullBody" => 1, "BodyPart" => 2, "NoKeyingGroups" => 3, _ => key_mode(s),
+    };
+    for &node in s.graph.selection() {
+        if let Some((set, slot)) = membership(&s.graph, node) {
+            *sets.entry(set).or_insert(0) |= part_mask(&slot);
+        }
+    }
+    if sets.is_empty() { return Vec::new(); }
+    s.graph.evaluate();
+    let mut plugs = Vec::new();
+    for (set, mask) in sets {
+        for (node, slot, _) in rig_members(&s.graph, set) {
+            if slot == "Reference" || (mode == 2 && part_mask(&slot) & mask == 0)
+                || (mode == 3 && !s.graph.selection().contains(&node)) { continue; }
+            for p in crate::anim::keyable_plugs(&s.graph, node) {
+                if s.graph.attr(&p).name == "rotate" || (s.graph.attr(&p).name == "translate" &&
+                    (slot.ends_with("Effector") || slot == "Hips" || slot == "HipsTranslation")) {
+                    plugs.push(p);
+                }
+            }
+        }
+    }
+    plugs
+}
+
+fn sync_controls(g: &mut Graph, set: NodeId, mask: u32) -> CmdResult<()> {
+    use crate::transform::Transform;
+    use crate::transform_ops::{rotated_euler, Space};
+    g.evaluate();
+    let mut poses = Vec::new();
+    let character = named_plug(g, set, "InputCharacterDefinition").ok().and_then(|p| g.source(&p)).map(|p| p.node);
+    for (id, slot, index) in rig_members(g, set) {
+        if part_mask(&slot) & mask == 0 || index > 0 || !g.node(id).is_some_and(|n| n.ty().is_a("transform")) { continue; }
+        let ik = slot.ends_with("Effector");
+        let output = if ik { format!("{slot}GXM[0]") } else { format!("{slot}GX") };
+        let pose = named_plug(g, id, "alternateGX").ok().and_then(|p| g.source(&p))
+            .or_else(|| owned_node(g, set, if ik { "ikWriter" } else { "fkWriter" }).and_then(|w| named_plug(g, w, &output).ok()));
+        let mut want = match pose {
+            Some(p) => match g.value(&p)? { PlugValue::Matrix(m) => m, _ => continue },
+            None => {
+                // Rigs saved before state writers existed still carry skeleton and control membership.
+                let bone = if ik { match slot.as_str() {
+                    "LeftWristEffector" => "LeftHand", "RightWristEffector" => "RightHand",
+                    "LeftAnkleEffector" => "LeftFoot", "RightAnkleEffector" => "RightFoot", _ => continue,
+                } } else { &slot };
+                let Some(joint) = character.and_then(|c| slot_index(bone).and_then(|i| slot_joint(g, c, i))) else { continue };
+                world(g, joint)
+            }
+        };
+        if let Ok(p) = named_plug(g, id, "rigBindOffset") {
+            if let PlugValue::Matrix(offset) = g.stored_value(&p) { want *= *offset; }
+        }
+        let depth = std::iter::successors(Some(id), |&n| Some(g.parent(n)).filter(|&p| p != NO_NODE)).count();
+        poses.push((depth, id, want, ik || slot == "Hips" || slot == "HipsTranslation"));
+    }
+    // Snapshot the entire solve before moving parents or feeding changed targets back into the IK constraints.
+    poses.sort_by_key(|p| p.0);
+    for (_, id, want, translate) in poses {
+        let now = world(g, id);
+        let delta = rotation_of(&want) * rotation_of(&now).inverse();
+        let rotation = rotated_euler(g, id, &glam::DMat3::from_quat(delta), Space::World);
+        let n = g.node(id).unwrap();
+        let parent = n.matrix(Transform::PARENT_MATRIX);
+        if !rotation.is_finite() || parent.determinant().abs() < 1e-12 { continue; }
+        align_channels(g, id, Transform::ROTATE, rotation)?;
+        if translate {
+            let pos = position_of(&world(g, id));
+            let v = g.node(id).unwrap().vec3(Transform::TRANSLATE) + parent.inverse().transform_vector3(position_of(&want) - pos);
+            align_channels(g, id, Transform::TRANSLATE, v)?;
+        }
+    }
+    Ok(())
+}
+
+fn align_channels(g: &mut Graph, id: NodeId, attr: usize, value: DVec3) -> CmdResult<()> {
+    let old = g.node(id).unwrap().vec3(attr);
+    for axis in 0..3 {
+        let p = PlugRef::component(id, attr as i32, axis as i32);
+        if !value[axis].is_finite() || (value[axis] - old[axis]).abs() <= 1e-10 || g.is_locked(&p) || g.source(&p.whole()).is_some() { continue; }
+        match g.source(&p) {
+            None => g.set_value(p, PlugValue::Float(value[axis]))?,
+            Some(src) if crate::anim::is_curve(g, src.node) => g.hold_scalar(&p, value[axis]),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// Returns the controls with the joint each answers to, parents first.
 fn create_control_rig(s: &mut Session, cname: &str) -> CmdResult<Vec<(String, String)>> {
     let c = character(&s.graph, cname, "hikCreateControlRig")?;
@@ -544,6 +723,16 @@ fn create_control_rig(s: &mut Session, cname: &str) -> CmdResult<Vec<(String, St
             made.push((ctrl, e));
         }
     }
+    build_writers(&mut s.graph, c, set)?;
+    for (ctrl, joint) in &made {
+        if joint.is_empty() { continue; }
+        let id = s.graph.find_node(ctrl)?.id();
+        let joint = s.graph.find_node(joint)?.id();
+        let offset = world(&mut s.graph, joint).inverse() * world(&mut s.graph, id);
+        let attr = s.graph.add_attr(id, AttrDef { name: "rigBindOffset".into(), short_name: "rigBindOffset".into(),
+            ty: PlugType::Matrix, default_value: PlugValue::Matrix(DMat4::IDENTITY), flags: flags::INPUT | flags::STORABLE | flags::HIDDEN, ..Default::default() })?;
+        s.graph.set_value(PlugRef::new(id, attr as i32), PlugValue::Matrix(offset))?;
+    }
     s.run("select", json!({"args": [grp]}))?;
     Ok(made)
 }
@@ -583,6 +772,9 @@ fn delete_control_rig(s: &mut Session, cn: &str) -> CmdResult<()> {
         s.run("delete", json!({"args": [grp]}))?;
     }
     if let Some(set) = set {
+        for attr in RIG_NODES {
+            if let Some(node) = owned_node(&s.graph, set, attr) { s.graph.delete_node(node)?; }
+        }
         let name = s.graph.path(set);
         s.run("delete", json!({"args": [name]}))?;
     }

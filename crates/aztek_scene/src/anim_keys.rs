@@ -105,6 +105,13 @@ fn delete_curve(s: &mut Session, curve: NodeId, plug: PlugRef) -> CmdResult<()> 
 
 fn set_keyframe(s: &mut Session, a: &Args) -> CmdResult {
     let mut plugs = anim::targets(s, a, "setKeyframe")?;
+    if a.positional.is_empty() && !a.has("attribute") && !a.bool("query") && !a.bool("edit") && a.string("hierarchy", "none") == "none" {
+        let targets = crate::hik_rig::prepare_key(s);
+        if !targets.is_empty() {
+            plugs.retain(|p| crate::hik_rig::membership(&s.graph, p.node).is_none());
+            plugs.extend(targets);
+        }
+    }
     // Keying a keying group's activator keys the group too.
     let mut nodes: Vec<NodeId> = Vec::new();
     for p in &plugs {

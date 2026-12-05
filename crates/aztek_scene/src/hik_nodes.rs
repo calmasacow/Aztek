@@ -303,6 +303,64 @@ impl NodeBehavior for Properties {
 }
 
 /// Holds what it is given: nodes a file may carry whose work is not done here.
+// The effector state is indexed by effector, while the solver state is indexed by skeleton slot.
+fn effector_pose(name: &str, state: &State) -> Option<DMat4> {
+    let get = |slot: &str| crate::hik_slots::slot_index(slot).and_then(|i| state.get(i).copied().flatten());
+    match name {
+        "Head" => return get(name),
+        "Hips" => {
+            let mut pose = get("Hips")?;
+            if let (Some(left), Some(right)) = (get("LeftUpLeg"), get("RightUpLeg")) {
+                pose.w_axis = (left.w_axis + right.w_axis) * 0.5;
+            }
+            return Some(pose);
+        }
+        "ChestOrigin" => return get("Spine"),
+        "ChestEnd" => {
+            let (left, right) = (get("LeftArm")?, get("RightArm")?);
+            let mut chest = (1..=9).rev().find_map(|i| get(&format!("Spine{i}"))).or_else(|| get("Spine"))?;
+            chest.w_axis = (left.w_axis + right.w_axis) * 0.5;
+            return Some(chest);
+        }
+        _ => {}
+    }
+    let side = if name.starts_with("Left") { "Left" } else { "Right" };
+    let tail = name.strip_prefix(side)?;
+    let bone = match tail {
+        "Ankle" => "Foot", "Knee" => "Leg", "Hip" => "UpLeg", "Foot" => "ToeBase",
+        "Wrist" => "Hand", "Elbow" => "ForeArm", "Shoulder" => "Arm", "Hand" => "FingerBase",
+        _ => return (1..=4).rev().find_map(|i| get(&format!("{name}{i}"))),
+    };
+    get(&format!("{side}{bone}"))
+}
+
+struct EffectorFromCharacter;
+impl NodeBehavior for EffectorFromCharacter {
+    fn compute(&mut self, _: &EvalContext, d: &mut NodeData) {
+        let poses = EFFECTORS.iter().map(|name| data_of::<StateData>(d, 1).and_then(|state| effector_pose(name, &state.0))).collect();
+        put(d, 0, Arc::new(StateData(poses)));
+    }
+    fn as_any(&self) -> &dyn Any { self }
+}
+
+struct ControlWriter { effectors: bool }
+impl NodeBehavior for ControlWriter {
+    fn compute(&mut self, _: &EvalContext, d: &mut NodeData) {
+        let input = if self.effectors { 3 } else { 1 };
+        let start = if self.effectors { 4 } else { 3 };
+        let count = if self.effectors { EFFECTORS.len() } else { SLOT_COUNT };
+        for i in 0..count {
+            let matrix = data_of::<StateData>(d, input).and_then(|state| state.0.get(i).copied().flatten()).unwrap_or(DMat4::IDENTITY);
+            if self.effectors {
+                d.set_output_elements(start + i, vec![(0, PlugValue::Matrix(matrix))]);
+            } else {
+                d.set_output(start + i, PlugValue::Matrix(matrix));
+            }
+        }
+    }
+    fn as_any(&self) -> &dyn Any { self }
+}
+
 struct Holder;
 
 impl NodeBehavior for Holder {
@@ -389,14 +447,33 @@ pub fn register_types() {
         for (name, doc) in [
             ("HIKEffector2State", "A control rig's effectors as a state. Held for files."),
             ("HIKPinning2State", "A control rig's pinning as a state. Held for files."),
-            ("HIKState2FK", "A state as a control rig's FK joints. Held for files."),
             ("HIKState2GlobalSK", "A state in world space. Held for files."),
-            ("HIKState2Effector", "A state as a control rig's effectors. Held for files."),
             ("CustomRigRetargeterNode", "A custom rig's retargeter. Held for files."),
         ] {
             reg(name, doc, vec![data_out("OutputCharacterState"), data_in("InputCharacterState"), data_in("InputCharacterDefinition")], Arc::new(|| Box::new(Holder)));
         }
+        reg("HIKEffectorFromCharacter", "Map the solved skeleton to effector poses.",
+            vec![data_out("OutputEffectorState"), data_in("InputCharacterState"), data_in("InputCharacterDefinition"), data_in("InputPropertySetState")],
+            Arc::new(|| Box::new(EffectorFromCharacter)));
+        for (name, effectors) in [("HIKState2FK", false), ("HIKState2Effector", true)] {
+            // Keep the original three attributes in place for existing Aztek scenes.
+            let mut attrs = vec![data_out("OutputCharacterState"), data_in("InputCharacterState"), data_in("InputCharacterDefinition")];
+            let outputs: Vec<String> = if effectors {
+                attrs.push(data_in("InputEffectorState"));
+                EFFECTORS.iter().map(|s| format!("{s}EffectorGXM")).collect()
+            } else {
+                slot_names().iter().map(|s| format!("{s}GX")).collect()
+            };
+            for output in outputs {
+                let mut attr = matrix_in(&output);
+                attr.flags = flags::OUTPUT | flags::HIDDEN;
+                if effectors { attr.flags |= flags::ARRAY; }
+                attrs.push(attr);
+            }
+            reg(name, "Solved world transforms for control rig alignment.", attrs, Arc::new(move || Box::new(ControlWriter { effectors })));
+        }
         let mut controls = vec![data_out("OutputCharacterState"), data_in("InputCharacterState"), data_in("InputCharacterDefinition")];
+        controls[2].short_name = "HIC".into();
         controls.extend(slot_names().iter().map(|slot| control_message(slot)));
         controls.extend(EFFECTORS.iter().map(|name| {
             let mut attr = control_message(&format!("{name}Effector"));
@@ -404,6 +481,29 @@ pub fn register_types() {
             attr
         }));
         reg(CONTROL_SET, "A character's FK controls and IK effectors by slot.", controls, Arc::new(|| Box::new(Holder)));
+        for (name, base_name) in [("hikFKJoint", "joint"), ("hikIKEffector", "transform")] {
+            let base = types::find(base_name).unwrap();
+            let mut control_set = control_message("ControlSet");
+            control_set.short_name = "ch".into();
+            let mut gx = matrix_in("alternateGX");
+            gx.short_name = "agx".into();
+            let mut attrs = vec![control_set, gx];
+            if base_name == "joint" {
+                let mut character = base.attrs[base.attr_index("Character").unwrap()].clone();
+                character.short_name = "Character".into();
+                attrs.push(character);
+            } else {
+                let mut auxiliaries = control_message("auxiliaries");
+                auxiliaries.short_name = "aux".into();
+                auxiliaries.flags |= flags::ARRAY;
+                attrs.push(auxiliaries);
+                attrs.push(AttrDef { short_name: "aeff".into(), ..crate::attr_defs::bool_attr("auxEffector", false, "An auxiliary effector.") });
+                attrs.push(AttrDef { name: "effectorID".into(), short_name: "ei".into(), ty: PlugType::Int,
+                    default_value: PlugValue::Int(0), flags: IN_STORE, ..Default::default() });
+            }
+            types::register_type(NodeType { name: name.into(), create: base.create.clone(), base: Some(base), dag: true,
+                own_attrs: attrs, ..Default::default() }).expect(name);
+        }
     });
 }
 

@@ -488,7 +488,10 @@ pub(crate) fn set_source(s: &mut Session, target: &str, source: &str) -> CmdResu
             }
         }
         match source {
-            "" | "None" | "Control Rig" => return Ok(0),
+            "" | "None" | "Control Rig" => {
+                crate::hik_rig::restore_control_input(g, c)?;
+                return Ok(0);
+            }
             _ => {}
         }
         if !is_locked(g, c) {

@@ -8452,7 +8452,7 @@ hikCharacterToolCmdRefreshCallback			hikCallbackOperations.mel	missing
 hikCharacterToolCreateCallback		string $characterTool	hikCallbackOperations.mel	missing	
 hikCharactersPackageAll			hikPackageUtils.mel	missing	
 hikCheckDefinitionLocked	int	string $character	hikDefinitionOperations.mel	missing	
-hikCleanupAuxPivots		string $parentEff	hikControlRigUtils.mel	partial	hik_control_rig_mel (#441): Cleans connected auxiliary pivots on the supplied base effector
+hikCleanupAuxPivots		string $parentEff	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikConfigureMirrorMatching			hikDefinitionOperations.mel	missing	
 hikConnectArrayAttribute		string $pNodeOut, string $pAttrOut, int $pIndexOut, string $pNodeIn, string $pAttrIn, int $pIndexIn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
 hikConnectAttribute		string $pNodeOut, string $pAttrOut, string $pNodeIn, string $pAttrIn	hikGlobalUtils.mel	done	scripts/others/hikGlobalUtils.mel; crates/aztek_host/tests/procs_hik_global_utils.rs
@@ -8547,10 +8547,10 @@ hikGetEff2StateFromCharacter	string	string $pCharacter	hikCharacterControlsUtils
 hikGetEffectorFromCharacterStateFromCharacter	string[]	string $pCharacter	hikRigCreationUtils.mel	missing	
 hikGetEffectorID	int	string $node	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikGetFK2StateFromCharacter	string	string $pCharacter	hikCharacterControlsUtils.mel	missing	
-hikGetFKWriterAndSolverNode	string[]	string $ctrlset	hikControlRigUtils.mel	partial	hik_control_rig_mel (#441): Resolves connected writers; native FK uses constraints
+hikGetFKWriterAndSolverNode	string[]	string $ctrlset	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikGetFkNodesFromControlRig	string[]	string $controlSet	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikGetIKEffectorNode	string	string $pCharacter, int $nodeId	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
-hikGetIKWriter	string	string $ctrlset	hikControlRigUtils.mel	partial	hik_control_rig_mel (#441): Resolves connected writers; native IK uses constraints
+hikGetIKWriter	string	string $ctrlset	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikGetIkNodesFromControlRig	string[]	string $controlSet, int $includeAux	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikGetInputType	int	string $pCharacter	hikInputSourceUtils.mel	missing	
 hikGetLastSelectedRigStyle	int		hikRigDisplayUtils.mel	missing	
@@ -8618,8 +8618,8 @@ hikIsSkeletonVisible	int	string $pCharacter	hikSkeletonUtils.mel	done	scripts/ot
 hikIsUsingInlineRollBones	int	string $pCharacter	hikSkeletonUtils.mel	missing	
 hikLoadControlRigUIConfiguration			hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
 hikLoadCustomRigUIConfiguration			hikCustomRigOperations.mel	missing	
-hikManipStart		int $translate, int $rotate	hikControlRigUtils.mel	partial	hik_control_rig_mel (#441): Syncs selected native IK controls; full-body manipulation is unavailable
-hikManipStop			hikControlRigUtils.mel	partial	hik_control_rig_mel (#441): Syncs selected native IK controls; full-body manipulation is unavailable
+hikManipStart		int $translate, int $rotate	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
+hikManipStop			hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikMapBones			hikDefinitionOperations.mel	missing	
 hikMirrorMatching			hikDefinitionOperations.mel	done	native command
 hikMirrorSkeleton			hikSkeletonOperations.mel	missing	
@@ -8671,7 +8671,7 @@ hikSetCurrentSourceFromCharacter		string $character	hikGlobalUtils.mel	done	nati
 hikSetCustomRigMapMode		string $type, int $val	hikCustomRigUI.mel	done	scripts/others/hikCustomRigUI.mel; crates/aztek_host/tests/procs_hik_custom_rig_ui.rs
 hikSetDirectCharacterInputNoRetarget		string $pCharacter, string $pNewCharacterSrc	hikInputSourceUtils.mel	missing	
 hikSetInactiveStanceInput		string $pCharacter	hikInputSourceUtils.mel	missing	
-hikSetKeyframeCB			hikControlRigUtils.mel	partial	hik_control_rig_mel (#441): Callable headlessly; interactive key events are not wired
+hikSetKeyframeCB			hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikSetKeyingMode			hikKeyingModeOperation.mel	done	scripts/others/hikKeyingModeOperation.mel
 hikSetLastSelectedRigStyle		int $inx	hikRigDisplayUtils.mel	missing	
 hikSetLiveCharacterInput		string $pCharacter	hikInputSourceUtils.mel	missing	
@@ -8702,7 +8702,7 @@ hikShowHideSkOrRigOnSourceInput		string $character	hikRigDisplayUtils.mel	missin
 hikShowHideSkeletonNodes		string $pCharacter, int $pShowOrHide	hikRigDisplayUtils.mel	missing	
 hikShowLiveConnectionTool			hikLiveConnectionUI.mel	missing	
 hikStancePose			hikControlRigOperations.mel	done	scripts/others/hikControlRigOperations.mel; crates/aztek_host/tests/procs_hik_control_rig_operations.rs
-hikSyncControlRig		string $pControlSet	hikControlRigUtils.mel	partial	hik_control_rig_mel (#441): Syncs native wrist and ankle translations; imported writers are not evaluated
+hikSyncControlRig		string $pControlSet	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikSyncCurrentPoseToSkeletonGenerator		string $pCharacter, string $skeletonGeneratorNode	hikSkeletonUtils.mel	missing	
 hikSyncSkeletonGeneratorFromUI			hikSkeletonUI.mel	missing	
 hikToggleCharacterControlsReleaseAllPinning			hikCharacterControlsUI.mel	missing	
