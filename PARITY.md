@@ -5329,6 +5329,8 @@ scenes: the same picture but for line edges.
   -assignHole on the selected faces, making or removing holes) and performPolyTransfer (onto polyTransfer from the
   second selected mesh) with their option boxes. Not checked against the reference: what Hole's option box offers,
   the optionVar names, defaults and layouts; the option boxes are not checked in a running window.
+- 03/12/2026 (#437): panelConfig_melToUI maps pane configuration names to localized panel labels and uses
+  Single Pane for unknown names. The panel editor window and its callbacks remain open.
 - 03/12/2026: the global procedures of the areas ruled out of scope on 02/12/2026 are n/a in parity/mel_procs.tsv too
   (884 rows): the old subdivision surfaces, input devices and takes, the Time Editor, shots and the sequencer, blue
   pencil, and containers and assemblies. Rows of those files already done stay done. Clip ghosts belong to the clip

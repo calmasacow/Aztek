@@ -939,6 +939,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/initPolygonsUI.mel", include_str!("../../../../scripts/startup/initPolygonsUI.mel")),
     ("startup/localizedPanelLabel.mel", include_str!("../../../../scripts/startup/localizedPanelLabel.mel")),
     ("startup/localizedUIComponentLabel.mel", include_str!("../../../../scripts/startup/localizedUIComponentLabel.mel")),
+    ("startup/panelEditor.mel", include_str!("../../../../scripts/startup/panelEditor.mel")),
     ("startup/performNewScene.mel", include_str!("../../../../scripts/startup/performNewScene.mel")),
     ("startup/polysDisplaySetup.mel", include_str!("../../../../scripts/startup/polysDisplaySetup.mel")),
     ("startup/preferencesWnd.mel", include_str!("../../../../scripts/startup/preferencesWnd.mel")),

@@ -10687,7 +10687,7 @@ panZoomValues		string $toolName	panZoomValues.mel	missing
 panePop			panePop.mel	missing	
 panePopAt		int $x, int $y	panePopAt.mel	missing	
 paneSizeAttrEd			showEditor.mel	done	scripts/others/showEditor.mel
-panelConfig_melToUI	string	string $panelConfig	panelEditor.mel	missing	
+panelConfig_melToUI	string	string $panelConfig	panelEditor.mel	done	scripts/startup/panelEditor.mel
 panelEd_ConfigChange			panelEditor.mel	missing	
 panelEd_DeletePanel			panelEditor.mel	missing	
 panelEd_GenerateLayoutTypes			panelEditor.mel	missing	
