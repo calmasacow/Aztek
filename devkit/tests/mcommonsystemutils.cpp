@@ -7,12 +7,24 @@
 #include <cstdlib>
 #include <string>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <process.h>
+#else
 #include <unistd.h>
+#endif
 
 #define CHECK(expression) do { if (!(expression)) { std::fprintf(stderr, "%s\n", #expression); std::abort(); } } while (false)
 
+static long long pid() {
+#ifdef _WIN32
+    return static_cast<long long>(_getpid());
+#else
+    return static_cast<long long>(getpid());
+#endif
+}
+
 static std::string withPid(const char* prefix) {
-    return std::string(prefix) + std::to_string(static_cast<long long>(getpid()));
+    return std::string(prefix) + std::to_string(pid());
 }
 
 int main() {

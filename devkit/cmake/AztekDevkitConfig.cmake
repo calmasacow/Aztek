@@ -11,6 +11,11 @@ if(TARGET AztekDevkit::api)
   return()
 endif()
 
+# The kit's headers and tests use std::thread and the mutexes; where pthread_create is not part of the C library
+# (Rocky 8's glibc 2.28) the link needs -pthread, which Threads::Threads carries.
+include(CMakeFindDependencyMacro)
+find_dependency(Threads)
+
 get_filename_component(AZTEK_DEVKIT_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(AZTEK_DEVKIT_INCLUDE_DIR "${AZTEK_DEVKIT_ROOT}/include")
 set(AZTEK_DEVKIT_ENTRY "${AZTEK_DEVKIT_ROOT}/src/entry.cpp")
@@ -29,6 +34,7 @@ else()
   target_compile_definitions(aztek_api PUBLIC LINUX)
   target_link_libraries(aztek_api PUBLIC ${CMAKE_DL_LIBS})
 endif()
+target_link_libraries(aztek_api PUBLIC Threads::Threads)
 # What plug-in builds for the other application define, for code that tests them.
 target_compile_definitions(aztek_api PUBLIC _BOOL REQUIRE_IOSTREAM)
 
