@@ -1,11 +1,11 @@
 name: Promote stable repo
 
-# Every Wednesday at 06:00 UTC: publish the newest GitHub Release to the stable
+# Every Wednesday at 06:09 UTC: publish the newest GitHub Release to the stable
 # package repository, but only when its version is newer than what is stored.
 # Manual runs can name a specific tag.
 on:
   schedule:
-    - cron: "0 6 * * 3"
+    - cron: "9 6 * * 3"
   workflow_dispatch:
     inputs:
       tag:

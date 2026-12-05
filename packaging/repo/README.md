@@ -25,7 +25,7 @@ makes the "is this release newer?" check and pruning possible.
 
 ## Promotion
 
-`.github/workflows/promote.yml` runs every **Wednesday at 06:00 UTC** (and on
+`.github/workflows/promote.yml` runs every **Wednesday at 06:09 UTC** (and on
 demand). `publish.sh`:
 
 1. picks the newest `v*` GitHub Release (or the tag given to a manual run);
