@@ -139,16 +139,16 @@ the summary from the merged ledger.
 
 ## After you send it
 
-- **CI.** The Build workflow runs by itself on every push to a pull request (and once a day on `main`): a quick compile of the plug-in kit and
-  the C++ shell, then `cargo test --workspace`, the full build and the batch tests on Linux, Rocky Linux, ARM, Windows
-  and macOS. GitHub may hold a run from your fork until a maintainer presses Approve and run; that is GitHub's rule,
-  not a judgement. With the repository's default setting it applies only until you have had a pull request merged
-  here; if the setting requires approval for all outside collaborators, every run waits. Look at the run's log yourself if something fails and push a fix to the same branch; there is no
-  separate command to watch it.
+- **CI.** Pull requests run the Authors check and compile the plug-in kit and C++ shell. Changes limited to
+  `docs/`, `site/`, or Markdown skip the compile checks. A new push to a pull request cancels its older checks.
+  The full build, tests, and package verification run daily on `main`, on `v*` tags, and when triggered manually.
+  GitHub may hold a run from your fork until a maintainer presses Approve and run. With the default setting,
+  this applies until you have had a pull request merged here. If approval is required for all outside collaborators,
+  every run waits. Check the log if a job fails and push a fix to the same branch.
 - **CI in your own fork**, without waiting for approval: on your fork, open Actions and enable workflows once, then
-  Actions, Build, Run workflow, and pick your feature branch, not `main` or a `v*` tag. It runs the same jobs on your
-  fork's own minutes (free for a public fork). On a feature branch it publishes nothing; on your fork's `main` or a
-  version tag the release job runs and makes a release in your fork. Link the run in the pull request.
+  Actions, Build, Run workflow, and pick your feature branch. It runs the full build on your fork's own minutes
+  (free for a public fork). A successful manual run can publish packages to a release in your fork. Link the run
+  in the pull request.
 - **Draft to ready.** When the fix is complete, the pull request template is filled in and CI is green on your last
   push (in this repository, or in your fork if the run here is still waiting), press Ready for review. Only you do
   that. Maintainers review pull requests that are out of draft; a draft is read as work in progress. If review asks
