@@ -13,7 +13,7 @@ use crate::hik::*;
 use crate::hik_nodes::*;
 use crate::hik_slots::{mirror_slot, slot_index, slot_names, REQUIRED, SLOT_COUNT};
 use crate::hik_solve::{position_of, rotation_of};
-use crate::plug::{NodeId, PlugRef, NO_NODE};
+use crate::plug::{flags, AttrDef, NodeId, PlugRef, PlugType, PlugValue, NO_NODE};
 use crate::rig::{is_joint, world};
 use crate::session::Session;
 use crate::transform::{matrix_to_euler, RotateOrder};
@@ -422,7 +422,68 @@ fn rig_group(cname: &str) -> String {
 }
 
 pub(crate) fn has_control_rig(g: &Graph, c: NodeId) -> bool {
-    g.find(&rig_group(&g.path(c))).ok().flatten().is_some()
+    control_set(g, c).is_some() || g.find(&rig_group(&g.path(c))).ok().flatten().is_some()
+}
+
+fn control_set(g: &Graph, c: NodeId) -> Option<NodeId> {
+    g.destinations(&PlugRef::new(c, C_OUT_DEF as i32))
+        .into_iter()
+        .map(|plug| plug.node)
+        .find(|&id| g.node(id).is_some_and(|node| node.ty().name == CONTROL_SET))
+}
+
+fn control_body_part(slot: &str) -> Option<u8> {
+    // Slot and effector IDs from the public body-part query.
+    const FIRST_SLOTS: [i8; 50] = [
+        -1, 0, 4, 4, 4, 5, 5, 5, 1, 2, 2, 2, 3, 3, 3, 6, 4, 5, 2, 3, 6, 2, 3, 1, 1,
+        1, 1, 1, 1, 1, 1, 1, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4, 4, 5, 5, 2, 2, 3, 3, 0,
+    ];
+    if let Some(name) = slot.strip_suffix("Effector") {
+        let id = EFFECTORS.iter().position(|&entry| entry == name)?;
+        return Some(match id {
+            0 => 0,
+            1 | 5 | 11 | 16 => 4,
+            2 | 6 | 12 | 17 => 5,
+            3 | 7 | 13 | 18 => 2,
+            4 | 8 | 14 | 19 => 3,
+            9 | 10 => 1,
+            15 => 6,
+            20..=25 => 7,
+            26..=31 => 8,
+            32..=37 => 9,
+            _ => 10,
+        });
+    }
+    let id = slot_index(slot)?;
+    match id {
+        0..=49 => u8::try_from(FIRST_SLOTS[id]).ok(),
+        50..=145 => Some(7 + ((id - 50) / 24) as u8),
+        146..=169 => Some(7 + ((id - 146) / 6) as u8),
+        170 => Some(2),
+        171 => Some(3),
+        _ => Some([4, 4, 5, 5, 2, 2, 3, 3][(id - 172) % 8]),
+    }
+}
+
+fn attach_control(g: &mut Graph, set: NodeId, name: &str, slot: &str, effector: Option<usize>) -> CmdResult<()> {
+    let id = g.find_node(name)?.id();
+    let from = g.add_attr(id, control_message("ControlSet"))?;
+    let to = match effector {
+        Some(effector_id) => {
+            g.add_attr(id, AttrDef {
+                name: "effectorID".into(),
+                short_name: "effectorID".into(),
+                ty: PlugType::Int,
+                default_value: PlugValue::Int(effector_id as i64),
+                flags: flags::INPUT | flags::STORABLE,
+                ..Default::default()
+            })?;
+            g.plug(&format!("{}.{slot}[0]", g.path(set)))?
+        }
+        None => g.plug(&format!("{}.{slot}", g.path(set)))?,
+    };
+    g.connect(&PlugRef::new(id, from as i32), &to, false)?;
+    Ok(())
 }
 
 /// Returns the controls with the joint each answers to, parents first.
@@ -433,7 +494,13 @@ fn create_control_rig(s: &mut Session, cname: &str) -> CmdResult<Vec<(String, St
         fail!("hikCreateControlRig: {cname} has no Hips");
     }
     let grp = rig_group(cname);
-    s.run("group", json!({"empty": true, "name": grp}))?;
+    let grp_result = s.run("group", json!({"empty": true, "name": grp}))?;
+    let grp = grp_result.as_str().unwrap_or(&grp).to_string();
+    let set_type = crate::node::types::find(CONTROL_SET).unwrap();
+    let set = s.graph.create_node(&set_type, &format!("{cname}_ControlRig"), NO_NODE, true)?;
+    let definition = s.graph.plug(&format!("{}.InputCharacterDefinition", s.graph.path(set)))?;
+    s.graph.connect(&PlugRef::new(c, C_OUT_DEF as i32), &definition, false)?;
+    attach_control(&mut s.graph, set, &grp, "Reference", None)?;
     let mut made = vec![(grp.clone(), String::new())];
     let mut parent_ctrl = grp.clone();
     let mut order = vec!["Hips".to_string(), "Spine".to_string()];
@@ -446,6 +513,7 @@ fn create_control_rig(s: &mut Session, cname: &str) -> CmdResult<Vec<(String, St
         let Some(j) = slots.get(&slot).cloned() else { continue };
         let Some(p) = at(&mut s.graph, &j) else { continue };
         let ctrl = control(s, &format!("{cname}_Ctrl_{slot}"), p, &parent_ctrl)?;
+        attach_control(&mut s.graph, set, &ctrl, &slot, None)?;
         if slot == "Hips" {
             s.run("parentConstraint", json!({"args": [ctrl.clone(), j.clone()], "maintainOffset": true}))?;
         } else {
@@ -461,6 +529,9 @@ fn create_control_rig(s: &mut Session, cname: &str) -> CmdResult<Vec<(String, St
             let (r, m, e) = (r.clone(), m.clone(), e.clone());
             let (Some(pe), Some(pm)) = (at(&mut s.graph, &e), at(&mut s.graph, &m)) else { continue };
             let ctrl = control(s, &format!("{cname}_Ctrl_{side}{eff}"), pe, &grp)?;
+            let slot = format!("{side}{}", if root == "Arm" { "Wrist" } else { "Ankle" });
+            let id = EFFECTORS.iter().position(|&entry| entry == slot).unwrap();
+            attach_control(&mut s.graph, set, &ctrl, &format!("{slot}Effector"), Some(id))?;
             let pole = control(s, &format!("{cname}_Ctrl_{side}{mid}Pole"), pm + pole_dir * 30.0, &grp)?;
             let h = s.run("ikHandle", json!({"startJoint": r, "endEffector": e.clone(), "solver": "ikRPsolver", "name": format!("{cname}_{side}{end}IK")}))?;
             let hn = h.get(0).and_then(Value::as_str).unwrap_or("").to_string();
@@ -489,6 +560,7 @@ fn constraints_on(g: &Graph, joint: NodeId) -> Vec<NodeId> {
 
 fn delete_control_rig(s: &mut Session, cn: &str) -> CmdResult<()> {
     let c = character(&s.graph, cn, "hikDeleteControlRig")?;
+    let set = control_set(&s.graph, c);
     let joints: Vec<String> = slots_of(&s.graph, c).into_values().collect();
     let mut doomed = Vec::new();
     for j in &joints {
@@ -502,9 +574,17 @@ fn delete_control_rig(s: &mut Session, cn: &str) -> CmdResult<()> {
             s.run("delete", json!({"args": [p]}))?;
         }
     }
-    let grp = rig_group(cn);
+    let grp = set
+        .and_then(|id| s.graph.plug(&format!("{}.Reference", s.graph.path(id))).ok())
+        .and_then(|plug| s.graph.source(&plug))
+        .map(|plug| s.graph.path(plug.node))
+        .unwrap_or_else(|| rig_group(cn));
     if s.graph.find(&grp)?.is_some() {
         s.run("delete", json!({"args": [grp]}))?;
+    }
+    if let Some(set) = set {
+        let name = s.graph.path(set);
+        s.run("delete", json!({"args": [name]}))?;
     }
     Ok(())
 }

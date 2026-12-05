@@ -19,6 +19,18 @@ use crate::rig::{data_attr, json_of};
 use crate::transform::{euler_to_matrix, RotateOrder};
 
 pub const CHARACTER: &str = "HIKCharacterNode";
+pub(crate) const CONTROL_SET: &str = "HIKControlSetNode";
+pub(crate) const EFFECTORS: &[&str] = &[
+    "Hips", "LeftAnkle", "RightAnkle", "LeftWrist", "RightWrist", "LeftKnee", "RightKnee",
+    "LeftElbow", "RightElbow", "ChestOrigin", "ChestEnd", "LeftFoot", "RightFoot",
+    "LeftShoulder", "RightShoulder", "Head", "LeftHip", "RightHip", "LeftHand", "RightHand",
+    "LeftHandThumb", "LeftHandIndex", "LeftHandMiddle", "LeftHandRing", "LeftHandPinky",
+    "LeftHandExtraFinger", "RightHandThumb", "RightHandIndex", "RightHandMiddle",
+    "RightHandRing", "RightHandPinky", "RightHandExtraFinger", "LeftFootThumb",
+    "LeftFootIndex", "LeftFootMiddle", "LeftFootRing", "LeftFootPinky", "LeftFootExtraFinger",
+    "RightFootThumb", "RightFootIndex", "RightFootMiddle", "RightFootRing", "RightFootPinky",
+    "RightFootExtraFinger",
+];
 
 // HIKCharacterNode.
 pub const C_OUT_DEF: usize = 0;
@@ -380,10 +392,23 @@ pub fn register_types() {
             ("HIKState2FK", "A state as a control rig's FK joints. Held for files."),
             ("HIKState2GlobalSK", "A state in world space. Held for files."),
             ("HIKState2Effector", "A state as a control rig's effectors. Held for files."),
-            ("HIKControlSetNode", "A control rig's set. Held for files."),
             ("CustomRigRetargeterNode", "A custom rig's retargeter. Held for files."),
         ] {
             reg(name, doc, vec![data_out("OutputCharacterState"), data_in("InputCharacterState"), data_in("InputCharacterDefinition")], Arc::new(|| Box::new(Holder)));
         }
+        let mut controls = vec![data_out("OutputCharacterState"), data_in("InputCharacterState"), data_in("InputCharacterDefinition")];
+        controls.extend(slot_names().iter().map(|slot| control_message(slot)));
+        controls.extend(EFFECTORS.iter().map(|name| {
+            let mut attr = control_message(&format!("{name}Effector"));
+            attr.flags |= flags::ARRAY;
+            attr
+        }));
+        reg(CONTROL_SET, "A character's FK controls and IK effectors by slot.", controls, Arc::new(|| Box::new(Holder)));
     });
+}
+
+pub(crate) fn control_message(name: &str) -> AttrDef {
+    let mut attr = message(name, name);
+    attr.flags |= flags::MESSAGE;
+    attr
 }

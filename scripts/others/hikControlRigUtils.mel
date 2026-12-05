@@ -3,3 +3,295 @@ global proc int hikIsRotateOnlyFK(int $nodeId)
 {
     return $nodeId != 0 && $nodeId != 1 && $nodeId != 49;
 }
+
+// The rig's links are scene connections, so these lookups work after a rename.
+global proc string hikGetControlRig(string $pCharacter)
+{
+    if (!`objExists $pCharacter` || `nodeType $pCharacter` != "HIKCharacterNode") return "";
+    string $sets[] = `listConnections -source false -destination true -type "HIKControlSetNode"
+        ($pCharacter + ".OutputCharacterDefinition")`;
+    if (size($sets)) return $sets[0];
+    // Before Aztek stored a control set, the rig was identified by its root.
+    string $root = $pCharacter + "_Ctrl_Reference";
+    if (`objExists $root`) return $root;
+    return "";
+}
+
+global proc string hikGetControlRigFromEffector(string $pEffector)
+{
+    string $link = $pEffector + ".ControlSet";
+    if (`objExists $link`) {
+        string $sets[] = `listConnections -source false -destination true -type "HIKControlSetNode" $link`;
+        if (size($sets)) return $sets[0];
+    }
+    return "";
+}
+
+global proc string hikGetControlRigFromRigElement(string $pRigElement)
+{
+    if (`nodeType $pRigElement` == "HIKCharacterNode")
+        return hikGetControlRig($pRigElement);
+    return hikGetControlRigFromEffector($pRigElement);
+}
+
+global proc string[] hikGetFkNodesFromControlRig(string $controlSet)
+{
+    string $controls[];
+    int $count = `hikGetNodeCount`;
+    for ($i = 0; $i < $count; $i++) {
+        string $slot = GetHIKNodeName($i);
+        string $plug = $controlSet + "." + $slot;
+        if (`objExists $plug`) {
+            string $links[] = `listConnections -source true -destination false $plug`;
+            if (size($links)) $controls[size($controls)] = $links[0];
+        }
+    }
+    return $controls;
+}
+
+global proc string[] hikGetRigFKNodes(string $character, int $includeRefNode)
+{
+    string $set = hikGetControlRig($character);
+    string $controls[];
+    if ($set == "") return $controls;
+    if (`nodeType $set` != "HIKControlSetNode") {
+        int $count = `hikGetNodeCount`;
+        for ($i = ($includeRefNode ? 0 : 1); $i < $count; $i++) {
+            string $control = $character + "_Ctrl_" + GetHIKNodeName($i);
+            if (`objExists $control`) $controls[size($controls)] = $control;
+        }
+        return $controls;
+    }
+    string $reference[] = `listConnections -source true -destination false ($set + ".Reference")`;
+    string $members[] = hikGetFkNodesFromControlRig($set);
+    for ($member in $members) {
+        if ($includeRefNode || size($reference) == 0 || $member != $reference[0])
+            $controls[size($controls)] = $member;
+    }
+    return $controls;
+}
+
+global proc string[] hikGetRigFkNodes(string $pCharacter, int $includeRefNode)
+{
+    return hikGetRigFKNodes($pCharacter, $includeRefNode);
+}
+
+global proc string[] hikGetIkNodesFromControlRig(string $controlSet, int $includeAux)
+{
+    string $controls[];
+    string $slots[] = `listAttr -string "*Effector" $controlSet`;
+    for ($slot in $slots) {
+        string $plug = $controlSet + "." + $slot;
+        if ($includeAux) {
+            int $indices[] = `getAttr -multiIndices $plug`;
+            for ($index in $indices) {
+                string $links[] = `listConnections -source true -destination false ($plug + "[" + $index + "]")`;
+                if (size($links)) $controls[size($controls)] = $links[0];
+            }
+        } else {
+            string $links[] = `listConnections -source true -destination false ($plug + "[0]")`;
+            if (size($links)) $controls[size($controls)] = $links[0];
+        }
+    }
+    return $controls;
+}
+
+global proc string[] hikGetRigIKNodes(string $character)
+{
+    string $set = hikGetControlRig($character);
+    string $controls[];
+    if ($set == "") return $controls;
+    if (`nodeType $set` == "HIKControlSetNode")
+        return hikGetIkNodesFromControlRig($set, 0);
+
+    string $slots[] = {"LeftAnkleEffector", "RightAnkleEffector", "LeftHandEffector", "RightHandEffector"};
+    for ($slot in $slots) {
+        string $control = $character + "_Ctrl_" + $slot;
+        if (`objExists $control`) $controls[size($controls)] = $control;
+    }
+    return $controls;
+}
+
+global proc int hikGetEffectorID(string $node)
+{
+    return `getAttr ($node + ".effectorID")`;
+}
+
+global proc string hikGetIKEffectorNode(string $pCharacter, int $nodeId)
+{
+    string $set = hikGetControlRig($pCharacter);
+    if ($set == "" || $nodeId < 0) return "";
+    if (`nodeType $set` == "HIKControlSetNode") {
+        string $slots[] = `listAttr -string "*Effector" $set`;
+        if ($nodeId < size($slots)) {
+            string $plug = $set + "." + $slots[$nodeId] + "[0]";
+            string $links[] = `listConnections -source true -destination false $plug`;
+            if (size($links)) return $links[0];
+        }
+        return "";
+    }
+    string $legacySlots[] = {"", "LeftAnkleEffector", "RightAnkleEffector", "LeftHandEffector", "RightHandEffector"};
+    if ($nodeId > 0 && $nodeId < size($legacySlots)) {
+        string $control = $pCharacter + "_Ctrl_" + $legacySlots[$nodeId];
+        if (`objExists $control`) return $control;
+    }
+    return "";
+}
+
+global proc string hikGetBaseEffector(string $effector)
+{
+    string $plugs[] = `listConnections -source false -destination true -plugs true
+        -type "HIKControlSetNode" ($effector + ".ControlSet")`;
+    if (!size($plugs)) return "";
+    string $array = match("^[^[]+", $plugs[0]);
+    string $base[] = `listConnections -source true -destination false ($array + "[0]")`;
+    if (size($base)) return $base[0];
+    return "";
+}
+
+global proc int hikIsAuxiliary(string $pEffector)
+{
+    if (!`objExists $pEffector`) {
+        error ("Unknown rig element: " + $pEffector);
+        return 0;
+    }
+    string $flag = $pEffector + ".auxEffector";
+    if (`objExists $flag`) return `getAttr $flag`;
+    return 0;
+}
+
+global proc hikCleanupAuxPivots(string $parentEff)
+{
+    string $plug = $parentEff + ".auxiliaries";
+    if (!`objExists $plug`) return;
+    string $parent[] = `ls -long $parentEff`;
+    string $nodes[] = `listConnections -source true -destination false $plug`;
+    for ($node in $nodes) {
+        if (!`objExists ($node + ".ControlSet")`) continue;
+        string $base = hikGetBaseEffector($node);
+        string $path[];
+        if ($base != "") $path = `ls -long $base`;
+        if (size($path) && size($parent) && $path[0] == $parent[0] && $base != $node)
+            delete $node;
+    }
+}
+
+global proc string hikGetSolverFromNode(string $node)
+{
+    if (!`objExists $node`) return "";
+    string $solvers[] = `listConnections -source true -destination false -type "HIKSolverNode" $node`;
+    if (size($solvers)) return $solvers[0];
+    return "";
+}
+
+global proc string hikGetOrBuildSolverNode(string $pCharacter)
+{
+    return aztekHikEnsureSolver($pCharacter);
+}
+
+proc string aztekHikWriter(string $controls[], string $type)
+{
+    for ($control in $controls) {
+        string $plug = $control + ".alternateGX";
+        if (`objExists $plug`) {
+            string $nodes[] = `listConnections -source true -destination false -type $type $plug`;
+            for ($writer in $nodes)
+                if (hikGetSolverFromNode($writer) != "") return $writer;
+        }
+    }
+    return "";
+}
+
+global proc string[] hikGetFKWriterAndSolverNode(string $ctrlset)
+{
+    string $result[];
+    if (!`objExists $ctrlset`) return $result;
+    string $controls[] = hikGetFkNodesFromControlRig($ctrlset);
+    string $writer = aztekHikWriter($controls, "HIKState2FK");
+    if ($writer != "") {
+        $result[0] = $writer;
+        $result[1] = hikGetSolverFromNode($writer);
+    }
+    return $result;
+}
+
+global proc string hikGetIKWriter(string $ctrlset)
+{
+    if (!`objExists $ctrlset`) return "";
+    string $controls[] = hikGetIkNodesFromControlRig($ctrlset, 0);
+    return aztekHikWriter($controls, "HIKState2Effector");
+}
+
+global proc int hikGetBodyPartSelectionMask(string $controlSet, int $warnOnEmpty)
+{
+    if (!`optionVar -exists keyFullBody` || `optionVar -query keyFullBody` != 2) return 65535;
+    int $mask = aztekHikBodyPartSelectionMask($controlSet);
+    if ($mask == 0 && $warnOnEmpty)
+        warning "Select a control on this rig to operate on its body part.";
+    return $mask;
+}
+
+global proc string hikGetSrcOnEffector(string $plug)
+{
+    if (!`objExists $plug`) {
+        error ("Unknown effector plug: " + $plug);
+        return "";
+    }
+    // Animated channels remain the endpoints used by Aztek's keying commands.
+    return $plug;
+}
+
+global proc hikSyncControlRig(string $pControlSet)
+{
+    if (!`objExists ($pControlSet + ".InputCharacterDefinition")`) return;
+    string $characters[] = `listConnections -source true -destination false -type "HIKCharacterNode"
+        ($pControlSet + ".InputCharacterDefinition")`;
+    if (!size($characters)) return;
+
+    // ponytail: the native rig's limbs have positional constraints. Imported state writers need their own evaluator.
+    string $effectors[] = hikGetIkNodesFromControlRig($pControlSet, 0);
+    int $jointIds[] = {0, 4, 7, 11, 14};
+    for ($control in $effectors) {
+        if (`nodeType $control` != "transform" || !`objExists ($control + ".effectorID")`) continue;
+        int $id = hikGetEffectorID($control);
+        if ($id < 1 || $id >= size($jointIds)) continue;
+        string $joint = hikGetSkNode($characters[0], $jointIds[$id]);
+        if ($joint == "" || !`getAttr -settable ($control + ".translateX")`
+            || !`getAttr -settable ($control + ".translateY")`
+            || !`getAttr -settable ($control + ".translateZ")`) continue;
+        float $position[] = `xform -query -worldSpace -translation $joint`;
+        xform -worldSpace -translation $position[0] $position[1] $position[2] $control;
+    }
+    refresh;
+}
+
+proc aztekHikSyncSelectedRig()
+{
+    if (`optionVar -exists keyFullBody` && `optionVar -query keyFullBody` == 3) return;
+    string $character = `hikGetCurrentCharacter`;
+    string $set = hikGetControlRig($character);
+    if ($set == "") return;
+    string $selection[] = `ls -selection`;
+    for ($control in $selection) {
+        if (hikGetControlRigFromEffector($control) == $set) {
+            hikSyncControlRig($set);
+            return;
+        }
+    }
+}
+
+// The viewport owns the drag and its undo transaction.
+global proc hikManipStart(int $translate, int $rotate)
+{
+    if ($translate || $rotate) aztekHikSyncSelectedRig();
+}
+
+global proc hikManipStop()
+{
+    aztekHikSyncSelectedRig();
+}
+
+global proc hikSetKeyframeCB()
+{
+    // Explicit keying runs through the viewport and keying commands.
+}

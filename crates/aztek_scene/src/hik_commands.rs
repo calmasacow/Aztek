@@ -34,6 +34,25 @@ pub const NAMES: &[&str] = &["hikCreateSkeleton", "hikCreateDefinition", "hikRem
 
 pub fn register(c: &mut Commands<Session>) {
     register_types();
+    c.register(Cmd::new("aztekHikEnsureSolver", "Get or create the solver for a character definition.", |s, a| {
+        let ch = character(&s.graph, a.pos_str(0).unwrap_or_default(), "hikGetOrBuildSolverNode")?;
+        let solver = ensure_solver(&mut s.graph, ch)?;
+        Ok(json!(s.graph.path(solver)))
+    }).positional("character"));
+    c.register(Cmd::new("aztekHikBodyPartSelectionMask", "The body parts selected in a control set.", |s, a| {
+        let g = &s.graph;
+        let Some(set) = g.find(a.pos_str(0).unwrap_or_default())? else { return Ok(json!(0)) };
+        let mut mask = 0;
+        for &node in g.selection() {
+            let Ok(control) = g.plug(&format!("{}.ControlSet", g.path(node))) else { continue };
+            if let Some(plug) = g.destinations(&control).into_iter().find(|plug| plug.node == set) {
+                if let Some(part) = control_body_part(&g.attr(&plug).name) {
+                    mask |= 1 << part;
+                }
+            }
+        }
+        Ok(json!(mask))
+    }).undoable(false).positional("control set"));
     c.register(
         Cmd::new("hikCreateSkeleton", "Make a standard humanoid skeleton in T-pose, joints named Character1_Hips and so on: -n the name, -h height, -sc spine joints, -fg fingers, -ch a character definition with it. Returns the joints.", make_skeleton)
             .flag(f("name", "n", ArgType::String, "Name, and the joints' prefix."))
@@ -308,7 +327,10 @@ pub fn register(c: &mut Commands<Session>) {
         Ok(json!(n))
     }).positional("file, character").flag(f("prefix", "p", ArgType::String, "What joint names carry before the template's.")));
     c.register(Cmd::new("hikCreateControlRig", "Build a control rig on a character (the current one when none is named): FK hips, spine, neck and head, IK hands and feet with pole vectors. Returns the controls.", |s, a| {
-        let (n, _) = the_character(s, a, "hikCreateControlRig")?;
+        let (n, ch) = the_character(s, a, "hikCreateControlRig")?;
+        if has_control_rig(&s.graph, ch) {
+            fail!("hikCreateControlRig: {n} already has a control rig");
+        }
         s.graph.open_chunk("Control Rig");
         let r = (|| -> CmdResult<Value> {
             set_source(s, &n, "None")?;
