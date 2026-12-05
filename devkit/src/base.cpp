@@ -318,14 +318,14 @@ Json command(const char* name, const Json& args, const Json& flags, MStatus* sta
     return answer(host->command(name, a.dump().c_str(), flags.isObject() ? flags.dump().c_str() : "{}"), status);
 }
 
-Json mel(const std::string& src, MStatus* status) {
+Json mel(const std::string& src, MStatus* status, bool undoEnabled) {
     if (!host) { if (status) *status = fail(MStatus::kFailure, "not loaded"); return Json(); }
-    return answer(host->mel(src.c_str()), status);
+    return answer(undoEnabled ? host->mel(src.c_str()) : host->script_without_undo(src.c_str(), 0), status);
 }
 
-Json python(const std::string& src, MStatus* status) {
+Json python(const std::string& src, MStatus* status, bool undoEnabled) {
     if (!host) { if (status) *status = fail(MStatus::kFailure, "not loaded"); return Json(); }
-    return answer(host->python(src.c_str()), status);
+    return answer(undoEnabled ? host->python(src.c_str()) : host->script_without_undo(src.c_str(), 1), status);
 }
 
 void log(const std::string& text, int kind) {

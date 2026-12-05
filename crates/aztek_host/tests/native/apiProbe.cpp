@@ -52,6 +52,8 @@ public:
         clearResult();
         MString what = args.asString(0);
         if (what == "global") return global();
+        if (what == "globalMelUndo") return globalUndo(false);
+        if (what == "globalPythonUndo") return globalUndo(true);
         if (what == "mesh") return mesh();
         if (what == "dag") return dag();
         if (what == "anim") return anim();
@@ -83,6 +85,25 @@ public:
         put("selectionLength", names.length());
         if (names.length() > 0) put("selectionHead", std::string(names[0].asChar()));
         return MGlobal::clearSelectionList();
+    }
+
+    MStatus globalUndo(bool python) {
+        MString result;
+        MStatus status = python
+            ? MGlobal::executePythonCommand("__import__('maya.cmds', fromlist=['createNode']).createNode('transform', name='unrecorded')", result)
+            : MGlobal::executeCommand("createNode transform -n unrecorded;", result);
+        if (!status) return status;
+        put("unrecorded", std::string(result.asChar()));
+
+        status = python ? MGlobal::executePythonCommand("raise RuntimeError('undo probe')")
+                        : MGlobal::executeCommand("missingUndoProbeCommand;");
+        if (status) return MS::kFailure;
+
+        status = python
+            ? MGlobal::executePythonCommand("__import__('maya.cmds', fromlist=['createNode']).createNode('transform', name='recorded')", result, false, true)
+            : MGlobal::executeCommand("createNode transform -n recorded;", result, false, true);
+        if (status) put("recorded", std::string(result.asChar()));
+        return status;
     }
 
     // A polyCube "box": faces, edges and points, and how they meet.

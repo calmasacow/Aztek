@@ -150,6 +150,19 @@ fn samples_load_and_work() {
     for message in ["MGlobal info", "MGlobal warning", "MGlobal error"] {
         assert!(log_text(&mut c).contains(message), "{message}");
     }
+    for what in ["globalMelUndo", #[cfg(feature = "python")] "globalPythonUndo"] {
+        mel(&mut c, "file -f -new; createNode transform -n beforeProbe;");
+        let m = probe(&mut c, what);
+        assert_eq!(m["unrecorded"], "unrecorded");
+        assert_eq!(m["recorded"], "recorded");
+        mel(&mut c, "undo;");
+        assert_eq!(mel(&mut c, "objExists recorded;"), json!(false));
+        assert_eq!(mel(&mut c, "objExists unrecorded;"), json!(true));
+        assert_eq!(mel(&mut c, "objExists beforeProbe;"), json!(true));
+        mel(&mut c, "undo;");
+        assert_eq!(mel(&mut c, "objExists beforeProbe;"), json!(false));
+        assert_eq!(mel(&mut c, "objExists unrecorded;"), json!(true));
+    }
     let f = |m: &std::collections::HashMap<String, String>, k: &str| -> f64 { m.get(k).unwrap_or_else(|| panic!("no {k} in {m:?}")).parse().unwrap() };
     mel(&mut c, "file -f -new; polyCube -n box;");
     let m = probe(&mut c, "mesh");

@@ -14,7 +14,7 @@
 extern "C" {
 #endif
 
-#define AZTEK_ABI_VERSION 3
+#define AZTEK_ABI_VERSION 4
 
 typedef struct AzBlock AzBlock;
 typedef struct AzMesh AzMesh;
@@ -187,6 +187,8 @@ typedef struct AzHost {
     char* (*deregister_data)(void* plugin, const char* name);
     void* (*block_data)(AzBlock* block, int attr, int element);
     void (*block_set_data)(AzBlock* block, int attr, int element, const char* type_name, void* data);
+    // ABI 4: execute MEL (0) or Python (1) without recording undo.
+    char* (*script_without_undo)(const char* source, int python);
 } AzHost;
 
 // What every plug-in exports. Written by the kit's entry source, not by hand.
