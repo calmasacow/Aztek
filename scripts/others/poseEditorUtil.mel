@@ -1,0 +1,99 @@
+// poseEditorUtil: enabled-state checks for the pose editor's add, mirror and export actions.
+// The editor's tree selection is not script-queryable, so the selected pose interpolators and poses
+// are read from optionVars that the editor keeps in step with its selection.
+
+proc string[] poseEditorSelection(string $key)
+{
+    string $value = "";
+    if (`optionVar -exists $key`) $value = `optionVar -query $key`;
+    if ($value == "") { string $empty[]; return $empty; }
+    return stringToStringArray($value, ",");
+}
+
+proc int poseEditorRefSelected(string $key)
+{
+    if (!`optionVar -exists $key`) return 0;
+    return `optionVar -query $key` != 0;
+}
+
+global proc int isPoseEditorAddPoseEnabled()
+{
+    string $selected[] = poseEditorSelection("poseEditorPISelected");
+    return size($selected) > 0;
+}
+
+global proc int isPoseEditorAddNeutralPosesEnabled()
+{
+    string $selected[] = poseEditorSelection("poseEditorPISelected");
+    if (size($selected) != 1) return 0;
+
+    string $tpl = $selected[0];
+    string $poses[];
+    if (`exists poseInterpolatorPoseNames`) {
+        catchQuiet($poses = `poseInterpolatorPoseNames $tpl`);
+    } else if (`optionVar -exists ("poseEditorPoses_" + $tpl)`) {
+        $poses = stringToStringArray(`optionVar -query ("poseEditorPoses_" + $tpl)`, ",");
+    }
+
+    int $haveNeutral = 0;
+    int $haveSwing = 0;
+    int $haveTwist = 0;
+    for ($pose in $poses) {
+        if ($pose == "neutral") $haveNeutral = 1;
+        if ($pose == "neutralSwing") $haveSwing = 1;
+        if ($pose == "neutralTwist") $haveTwist = 1;
+    }
+    return !($haveNeutral && $haveSwing && $haveTwist);
+}
+
+global proc int isPoseEditorPIorPoseMirrorEnabled()
+{
+    if (isPoseEditorPIMirrorEnabled() || isPoseEditorPoseMirrorEnabled()) return 1;
+    return 0;
+}
+
+global proc int isPoseEditorPIMirrorEnabled()
+{
+    if (poseEditorRefSelected("poseEditorPIRefSelected")) return 0;
+    string $selected[] = poseEditorSelection("poseEditorPISelected");
+    return size($selected) > 0;
+}
+
+global proc int isPoseEditorPoseMirrorEnabled()
+{
+    if (poseEditorRefSelected("poseEditorPoseRefSelected")) return 0;
+    string $selected[] = poseEditorSelection("poseEditorPosesSelected");
+    return size($selected) > 0;
+}
+
+global proc int isPoseEditorPIExportEnabled()
+{
+    if (poseEditorRefSelected("poseEditorPIRefSelected")) return 0;
+    return 1;
+}
+
+global proc int isPoseEditorPoseExportEnabled()
+{
+    if (poseEditorRefSelected("poseEditorPoseRefSelected")) return 0;
+    return 1;
+}
+
+global proc int isPoseEditorExportSelectionEnabled()
+{
+    if (poseEditorRefSelected("poseEditorPoseRefSelected")) return 0;
+    string $selected[] = poseEditorSelection("poseEditorExportSelected");
+    return size($selected) > 0;
+}
+
+global proc int isPoseEditorGroupSelectedPIEnabled()
+{
+    if (poseEditorRefSelected("poseEditorPIRefSelected")) return 0;
+    return 1;
+}
+
+global proc int isPoseEditorUpdatePosesEnabled()
+{
+    if (poseEditorRefSelected("poseEditorPIRefSelected") || poseEditorRefSelected("poseEditorPoseRefSelected")) return 0;
+    string $selected[] = poseEditorSelection("poseEditorPosesSelected");
+    return size($selected) == 1;
+}

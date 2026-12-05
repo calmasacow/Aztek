@@ -1,0 +1,16 @@
+source contextXGenWidthToolMM;
+xgmToggleWidthInvertFrozenEffect;
+xgmToggleWidthFalloffColor;
+xgmToggleWidthPreselectionHighlight;
+xgmToggleWidthShowFrozen;
+xgmToggleWidthEnableRootToTipFalloff;
+xgmToggleWidthFilterBackfaces;
+xgmSwitchWidthBrushMode 1;
+xgmSwitchWidthFallOffType "surface";
+xgmSwitchWidthSymmetry 3;
+window xwBatchWin;
+menu -label "MM" xwBatchMenu;
+contextXGenWidthToolMM;
+if (`optionVar -query xgmWidth_brushMode` != 1) error "Width brush mode not recorded";
+if (`optionVar -query xgmWidth_falloffType` != "surface") error "Falloff type not recorded";
+deleteUI -window xwBatchWin;

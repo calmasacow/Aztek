@@ -1,0 +1,18 @@
+source uvTkBuildAlignSnapOptions;
+uvTkSetAlignSnapOptionVars 1;
+toggleNormalizeDirection "U" 0;
+if (`optionVar -query uvTkNormalizeDirection` != 2) error "Normalize direction wrong";
+toggleNormalizeDirection "U" 1;
+performAlignUV "maxU";
+performLinearAlignUV;
+uvTkDoSnapShells "top";
+uvTkDoSnapTogether;
+uvTkDoSnapStack;
+uvTkDoNormalizeUV;
+uvTkUpdateAlignSnapOptions;
+window uvBatchWin;
+columnLayout uvBatchCol;
+string $frame = `uvTkBuildAlignSnapOptions "uvBatchCol"`;
+if ($frame == "") error "Options layout not built";
+if (`optionVar -query uvTkLastSnapAction` != "stack") error "Snap action not recorded";
+deleteUI -window uvBatchWin;
