@@ -1,3 +1,3 @@
-// Aztek plug-in kit: MTopologyClusterNode is only used through a pointer by the graph iterator.
+// Aztek plug-in kit. MTopologyClusterNode is defined in aztek/kit/topology_cluster.h.
 #pragma once
-class MTopologyClusterNode;
+#include <aztek/kit/topology_cluster.h>

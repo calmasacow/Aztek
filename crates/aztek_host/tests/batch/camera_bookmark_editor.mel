@@ -1,0 +1,17 @@
+source cameraBookmarkEditor;
+createNode transform -n camBatchT;
+createNode camera -n camBatchS -p camBatchT;
+cameraBookmarkEditor "camBatchT";
+cameraBookmarkNewCB "cameraBookmarkWindow" "camBatchT";
+cameraBookmarkNew2DCB "cameraBookmarkWindow" "camBatchT";
+if (`textScrollList -query -numberOfItems list` != 2) error "Bookmark list wrong";
+textFieldGrp -edit -text "Named" name;
+textFieldGrp -edit -text "A description" desc;
+cameraBookmarkNameCB "cameraBookmarkWindow" "camBatchT";
+cameraBookmarkDescCB "cameraBookmarkWindow" "camBatchT";
+cameraBookmarkApplyCB "cameraBookmarkWindow" "camBatchT";
+cameraBookmarkShelfCB "cameraBookmarkWindow" "camBatchT";
+cameraBookmarkListCB "cameraBookmarkWindow";
+cameraBookmarkDelCB "cameraBookmarkWindow" "camBatchT";
+if (`textScrollList -query -numberOfItems list` != 1) error "Bookmark not deleted";
+deleteUI -window cameraBookmarkWindow;

@@ -466,12 +466,60 @@ MCallbackId local(void* fn, MStatus* status) {
     return MMessage::azNewId();
 }
 
+// User event callbacks are the kit's: kept here so posting can call them and removal can forget them.
+struct UserCallback {
+    MMessage::MBasicFunction fn;
+    void* client;
+};
+std::mutex userLock;
+std::map<std::string, std::map<MCallbackId, UserCallback> >& userEvents() {
+    static std::map<std::string, std::map<MCallbackId, UserCallback> > events;
+    return events;
+}
+bool forgetUserCallback(MCallbackId id) {
+    std::lock_guard<std::mutex> g(userLock);
+    bool found = false;
+    for (std::map<std::string, std::map<MCallbackId, UserCallback> >::iterator e = userEvents().begin(); e != userEvents().end(); ++e)
+        if (e->second.erase(id)) found = true;
+    return found;
+}
+
 }  // namespace
 
 static std::atomic<long long> nextOwnId(1LL << 40);
 MCallbackId MMessage::azNewId() { return (MCallbackId)nextOwnId++; }
 
+MCallbackId MLockMessage::setNodeLockQueryCallback(MObject&, MLockEventFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+MCallbackId MLockMessage::setNodeLockDAGQueryCallback(MDagPath&, MLockDagEventFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+MCallbackId MLockMessage::setPlugLockQueryCallback(MPlug&, MLockPlugEventFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+MCallbackId MLockMessage::setPlugLockQueryCallback(MObject&, MLockPlugEventFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+const char* MLockMessage::className() { return "MLockMessage"; }
+MCallbackId MObjectSetMessage::addSetMembersModifiedCallback(MObject&, MMessage::MNodeFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+const char* MObjectSetMessage::className() { return "MObjectSetMessage"; }
+
+MCallbackId MPaintMessage::addVertexColorCallback(MPathObjectPlugColorsFunction, void*, MStatus* status) {
+    if (status) *status = MS::kSuccess;
+    return azNewId();
+}
+const char* MPaintMessage::className() { return "MPaintMessage"; }
+
 MStatus MMessage::removeCallback(MCallbackId id) {
+    if (forgetUserCallback(id)) return MS::kSuccess;
     Reg* r = 0;
     {
         std::lock_guard<std::mutex> g(regLock);
@@ -672,6 +720,53 @@ void MEventMessage::getEventNames(MStringArray& names) {
     flags.set("listEvents", Json(true));
     Json r = command("scriptJob", Json::array(), flags);
     for (const Json& v : r.items()) names.append(MString(v.str().c_str()));
+}
+
+// MUserEventMessage
+
+MStatus MUserEventMessage::registerUserEvent(const MString& event) {
+    if (event.length() == 0) return MS::kInvalidParameter;
+    std::lock_guard<std::mutex> g(userLock);
+    if (userEvents().count(event.asChar())) return MS::kFailure;
+    userEvents()[event.asChar()];
+    return MS::kSuccess;
+}
+bool MUserEventMessage::isUserEvent(const MString& event) {
+    std::lock_guard<std::mutex> g(userLock);
+    return userEvents().count(event.asChar()) != 0;
+}
+MStatus MUserEventMessage::deregisterUserEvent(const MString& event) {
+    std::lock_guard<std::mutex> g(userLock);
+    return userEvents().erase(event.asChar()) ? MStatus(MS::kSuccess) : MStatus(MS::kFailure);
+}
+MCallbackId MUserEventMessage::addUserEventCallback(const MString& event, MMessage::MBasicFunction func, void* clientData, MStatus* status) {
+    if (!func || event.length() == 0) {
+        if (status) *status = MS::kInvalidParameter;
+        return 0;
+    }
+    std::lock_guard<std::mutex> g(userLock);
+    std::map<std::string, std::map<MCallbackId, UserCallback> >::iterator it = userEvents().find(event.asChar());
+    if (it == userEvents().end()) {
+        if (status) *status = MS::kInvalidParameter;
+        return 0;
+    }
+    MCallbackId id = MMessage::azNewId();
+    UserCallback callback = { func, clientData };
+    it->second[id] = callback;
+    if (status) *status = MS::kSuccess;
+    return id;
+}
+MStatus MUserEventMessage::postUserEvent(const MString& event, void* clientData) {
+    std::vector<UserCallback> callbacks;
+    {
+        std::lock_guard<std::mutex> g(userLock);
+        std::map<std::string, std::map<MCallbackId, UserCallback> >::iterator it = userEvents().find(event.asChar());
+        if (it == userEvents().end()) return MS::kFailure;
+        for (std::map<MCallbackId, UserCallback>::const_iterator c = it->second.begin(); c != it->second.end(); ++c)
+            callbacks.push_back(c->second);
+    }
+    for (size_t i = 0; i < callbacks.size(); ++i) callbacks[i].fn(clientData ? clientData : callbacks[i].client);
+    return MS::kSuccess;
 }
 
 // MCameraSetMessage

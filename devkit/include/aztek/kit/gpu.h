@@ -84,6 +84,19 @@ private:
     bool manipulationActive_;
 };
 
+// The evaluation manager's process-wide state. Aztek evaluates through the DG, so the manager is never active.
+class MEvaluationManager {
+public:
+    static bool graphConstructionActive();
+    static bool evaluationManagerActive(const MDGContext& context);
+    static bool evaluationInExecution(const MDGContext& context);
+    static const char* className();
+
+private:
+    MEvaluationManager();
+    ~MEvaluationManager();
+};
+
 class MAutoCLMem {
 public:
     MAutoCLMem();

@@ -1,0 +1,68 @@
+// contextXGenCombToolMM: the XGen comb brush marking menu and its option toggles.
+// The host has no XGen brush context, so each brush setting is kept in an optionVar and the menu reads it.
+
+global string $gXgmCombPrefix = "xgmComb_";
+
+proc int xgmCombToggle(string $name)
+{
+    global string $gXgmCombPrefix;
+    string $key = $gXgmCombPrefix + $name;
+    int $value = `optionVar -exists $key` ? `optionVar -query $key` : 0;
+    $value = !$value;
+    optionVar -intValue $key $value;
+    return $value;
+}
+
+proc int xgmCombState(string $name)
+{
+    global string $gXgmCombPrefix;
+    string $key = $gXgmCombPrefix + $name;
+    return `optionVar -exists $key` ? `optionVar -query $key` : 0;
+}
+
+global proc xgmToggleCombInvertFrozenEffect() { xgmCombToggle("invertFrozen"); }
+global proc xgmToggleCombFalloffColor() { xgmCombToggle("falloffColor"); }
+global proc xgmToggleCombPreselectionHighlight() { xgmCombToggle("preselection"); }
+global proc xgmToggleCombShowFrozen() { xgmCombToggle("showFrozen"); }
+global proc xgmToggleCombEnableCollide() { xgmCombToggle("collide"); }
+global proc xgmToggleCombEnableRootToTipFalloff() { xgmCombToggle("rootToTip"); }
+global proc xgmToggleCombFilterBackfaces() { xgmCombToggle("filterBackfaces"); }
+
+global proc xgmSwitchCombFallOffType(string $falloffType)
+{
+    optionVar -stringValue xgmComb_falloffType $falloffType;
+}
+
+global proc xgmSwitchCombSymmetry(int $symmetry)
+{
+    optionVar -intValue xgmComb_symmetry $symmetry;
+}
+
+global proc contextXGenCombToolMM()
+{
+    string $items[] = {"Invert Frozen", "Falloff Color", "Preselection Highlight", "Show Frozen",
+                       "Collide with Meshes", "Root to Tip Falloff", "Filter Back Faces"};
+    string $keys[] = {"invertFrozen", "falloffColor", "preselection", "showFrozen",
+                      "collide", "rootToTip", "filterBackfaces"};
+    string $commands[] = {"xgmToggleCombInvertFrozenEffect", "xgmToggleCombFalloffColor",
+                          "xgmToggleCombPreselectionHighlight", "xgmToggleCombShowFrozen",
+                          "xgmToggleCombEnableCollide", "xgmToggleCombEnableRootToTipFalloff",
+                          "xgmToggleCombFilterBackfaces"};
+    for ($i = 0; $i < size($items); $i++)
+        menuItem -label $items[$i] -checkBox (xgmCombState($keys[$i]) != 0) -command $commands[$i];
+
+    menuItem -divider true;
+    menuItem -label "Falloff Type" -subMenu true;
+    string $falloffs[] = {"screen", "volume"};
+    for ($type in $falloffs)
+        menuItem -label $type -radioButton (`optionVar -query xgmComb_falloffType` == $type)
+            -command ("xgmSwitchCombFallOffType \"" + $type + "\"");
+    setParent -menu ..;
+
+    menuItem -label "Symmetry" -subMenu true;
+    string $symmetryLabels[] = {"Off", "Object X", "Object Y", "Object Z", "World X", "World Y", "World Z"};
+    for ($i = 0; $i < size($symmetryLabels); $i++)
+        menuItem -label $symmetryLabels[$i] -radioButton (`optionVar -query xgmComb_symmetry` == $i)
+            -command ("xgmSwitchCombSymmetry " + $i);
+    setParent -menu ..;
+}
