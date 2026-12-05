@@ -123,3 +123,22 @@ void MPxCustomEvaluator::clusterEvaluate(const MCustomEvaluatorClusterNode*) {}
 bool MPxCustomEvaluator::wantPruneExecution() const { return false; }
 bool MPxCustomEvaluator::pruneExecution(const MCustomEvaluatorClusterNode*) { return false; }
 const char* MPxCustomEvaluator::className() { return "MPxCustomEvaluator"; }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MPxTopologyEvaluator
+
+MPxTopologyEvaluator::MPxTopologyEvaluator() : active_(false) {}
+MPxTopologyEvaluator::~MPxTopologyEvaluator() {}
+bool MPxTopologyEvaluator::active(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return active_;
+}
+void MPxTopologyEvaluator::setActive(bool isNowActive, MStatus* ReturnStatus) {
+    active_ = isNowActive;
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+}
+bool MPxTopologyEvaluator::markIfSupported(const MEvaluationNode*) { return false; }
+void MPxTopologyEvaluator::preMakeTopology(const MEvaluationGraph*) {}
+bool MPxTopologyEvaluator::makeTopology(MTopologyClusterNode*) { return true; }
+void MPxTopologyEvaluator::postMakeTopology(const MEvaluationGraph*) {}
+const char* MPxTopologyEvaluator::className() { return "MPxTopologyEvaluator"; }

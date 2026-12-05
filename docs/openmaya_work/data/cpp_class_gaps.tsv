@@ -16,7 +16,7 @@ MAutoCLEvent	present	14	7	7	operator=; attach; detach; operator==; operator!; sw
 MAutoCLKernel	present	14	7	7	operator=; detach; getReferenceForAssignment; operator==; operator!; swap; operator<		17	11
 MAutoCLMem	present	14	8	6	operator=; detach; operator==; operator!; swap; operator<		17	10
 MBoundingBox	present	14	15	1	operator=		17	3
-MCacheConfigRuleRegistry	missing class	5	0	5	(whole class)		5	5
+MCacheConfigRuleRegistry	present	5	5	0			5	0
 MCacheFormatDescription	missing class	18	0	18	(whole class)		19	19
 MCallbackIdArray	missing class	20	0	20	(whole class)		26	26
 MCameraMessage	present	3	3	0		3	0
@@ -66,7 +66,7 @@ MFloatVectorArray	present	20	2	16	operator[]; set; setLength; length; remove; in
 MFn	present	1	0	1	MFn		1	1
 MFnAmbientLight	missing class	11	0	11	(whole class)		16	16
 MFnAnisotropyShader	missing class	21	0	21	(whole class)		23	23
-MFnAreaLight	missing class	5	0	5	(whole class)		10	10
+MFnAreaLight	present	5	5	0			10	0
 MFnArrayAttrsData	missing class	17	0	17	(whole class)		19	19
 MFnAssembly	present	31	38	0			36	0
 MFnAttribute	present	59	51	19	indexMatters; isIndeterminant; isRenderSource; isExtension; isWorldSpace; isAffectsWorldSpace; isUsedAsFilename; affectsAppearance; isProxyAttribute; disconnectBehavior; internal; setIndeterminant; setProxyAttribute; acceptsAttribute; accepts; getAddAttrCmd; removeFromCategory; hasCategory; getCategories		62	21
@@ -93,7 +93,7 @@ MFnGenericAttribute	present	11	58	3	removeDataAccept; removeNumericDataAccept; r
 MFnGeometryData	present	32	16	27	getMatrix; matrixIsIdentity; matrixIsNotIdentity; hasObjectGroup; addObjectGroup; removeObjectGroup; changeObjectGroupId; objectGroupCount; objectGroup; objectGroupType; objectGroupComponent; setObjectGroupComponent; addObjectGroupComponent; removeObjectGroupComponent; objectGroupSubsetState; copyObjectGroups; componentTags; hasComponentTag; addComponentTag; removeComponentTag; renameComponentTag; componentTagContents; setComponentTagContents; componentTagType; componentTagCategory; componentTagExpressionSubsetState; resolveComponentTagExpression		34	27
 MFnIntArrayData	present	10	19	0			15	1
 MFnLambertShader	present	27	27	0			29	0
-MFnLatticeData	missing class	6	0	6	(whole class)		8	8
+MFnLatticeData	present	6	7	0		8	0
 MFnLayeredShader	missing class	17	0	17	(whole class)		19	19
 MFnLight	missing class	25	0	25	(whole class)		29	29
 MFnLightDataAttribute	present	8	8	0		10	0
@@ -117,7 +117,7 @@ MFnPhongShader	present	7	7	0			9	0
 MFnPlugin	present	70	35	42	registerControlCommand; deregisterControlCommand; registerModelEditorCommand; deregisterModelEditorCommand; registerContextCommand; deregisterContextCommand; registerEvaluator; deregisterEvaluator; registerTopologyEvaluator; deregisterTopologyEvaluator; registerDevice; deregisterDevice; registerFileTranslator; deregisterFileTranslator; registerURIFileResolver; deregisterURIFileResolver; registerCacheFormat; deregisterCacheFormat; registerDragAndDropBehavior; deregisterDragAndDropBehavior; registerImageFile; deregisterImageFile; registerRenderPassImpl; deregisterRenderPassImpl; registerAttributePatternFactory; deregisterAttributePatternFactory; registerAnimCurveInterpolator; deregisterAnimCurveInterpolator; registerDisplayFilter; deregisterDisplayFilter; registerRenderer; deregisterRenderer; addMenuItem; removeMenuItem; registerMaterialInfo; unregisterMaterialInfo; registerBakeEngine; unregisterBakeEngine; setCallableInfo; getCallableInfo; setRegisteringCallableScript; registeringCallableScript		78	47
 MFnPluginData	present	8	17	0			10	0
 MFnPointArrayData	present	10	18	1	operator[]		15	3
-MFnPointLight	missing class	5	0	5	(whole class)		10	10
+MFnPointLight	present	5	9	0		10	0
 MFnReference	missing class	18	0	18	(whole class)		20	20
 MFnReflectShader	present	12	12	0			14	0
 MFnSet	missing class	19	0	19	(whole class)		29	29
@@ -130,7 +130,7 @@ MFnStringData	present	7	16	0			10	0
 MFnSubd	present	80	89	0			84	0
 MFnSubdData	present	5	5	0			7	0
 MFnSubdNames	missing class	25	0	25	(whole class)		25	25
-MFnToolContext	missing class	6	0	6	(whole class)		8	8
+MFnToolContext	present	6	7	0		8	0
 MFnTransform	present	43	90	13	scalePivotTranslation; setScalePivotTranslation; shearBy; rotatePivotTranslation; setRotatePivotTranslation; rotateByQuaternion; restPosition; setRestPosition; clearRestPosition; isLimited; limitValue; setLimit; enableLimit		54	16
 MFnTripleIndexedComponent	missing class	11	0	11	(whole class)		13	13
 MFnTypedAttribute	present	8	58	0			12	0
@@ -165,7 +165,7 @@ MItSubdFace	missing class	10	0	10	(whole class)		10	10
 MItSubdVertex	missing class	10	0	10	(whole class)		10	10
 MItSurfaceCV	missing class	17	0	17	(whole class)		20	20
 MIteratorType	present	9	10	0		10	0
-MLockMessage	missing class	4	0	4	(whole class)		5	5
+MLockMessage	present	4	4	0			5	0
 MMatrix	present	25	23	2	operator+=; operator-=	operator()(ref 0/kit 2)	33	3
 MMatrixArray	present	19	2	15	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		24	20
 MMeshIntersector	present	6	11	0		MMeshIntersector(ref 1/kit 0); ~MMeshIntersector(ref 1/kit 0); create(ref 3/kit 2); isCreated(ref 1/kit 0)	6	5
@@ -195,18 +195,18 @@ MPointOnMesh	present	6	12	0			6	0
 MPolyMessage	present	6	6	0		6	0
 MProfiler	present	33	59	0			37	0
 MProfilingScope	present	3	3	0			3	0
-MPxAnimCurveInterpolator	missing class	4	0	4	(whole class)		4	4
+MPxAnimCurveInterpolator	present	4	6	0			4	0
 MPxAssembly	present	52	54	0			52	0
 MPxAttributePatternFactory	missing class	6	0	6	(whole class)		6	6
-MPxBakeEngine	missing class	5	0	5	(whole class)		5	5
+MPxBakeEngine	present	5	5	0		5	0
 MPxCacheConfigRuleFilter	present	3	3	0			3	0
 MPxCacheFormat	present	37	37	0			37	0
-MPxCameraSet	missing class	4	0	4	(whole class)		4	4
+MPxCameraSet	present	4	4	0			4	0
 MPxCommand	present	26	26	2	setUndoable; getCurrentResult		44	8
 MPxComponentShape	present	7	8	0		8	0
 MPxCustomEvaluator	missing class	18	0	18	(whole class)		18	18
 MPxData	present	9	11	0			9	0
-MPxEditData	missing class	5	0	5	(whole class)		5	5
+MPxEditData	present	5	5	0		5	0
 MPxFileResolver	missing class	13	0	13	(whole class)		13	13
 MPxFileTranslator	present	13	14	0		13	0
 MPxGeometryData	missing class	12	0	12	(whole class)		14	14
@@ -219,14 +219,14 @@ MPxMayaAsciiFilterOutput	present	1	2	0		1	0
 MPxMotionPathNode	missing class	11	0	11	(whole class)		11	11
 MPxMultiPolyTweakUVCommand	missing class	6	0	6	(whole class)		6	6
 MPxNode	present	49	25	26	getInternalValue; setInternalValue; internalArrayCount; copyInternalData; legalConnection; legalDisconnection; preEvaluation; postEvaluation; getCacheSetup; configCache; transformInvalidationRange; hasInvalidationRangeTransformation; dependsOn; shouldSave; passThroughToOne; passThroughToMany; isTrackingTopology; getFilesToArchive; getExternalContent; addExternalContentForFileAttr; setExternalContentForFileAttr; setExternalContent; _setMPSafe; _forceCache; getInternalValueInContext; setInternalValueInContext		51	30
-MPxObjectSet	missing class	5	0	5	(whole class)		5	5
+MPxObjectSet	present	5	5	0		5	0
 MPxPolyTrg	present	7	7	0		7	0
-MPxPolyTweakUVCommand	missing class	5	0	5	(whole class)		5	5
+MPxPolyTweakUVCommand	present	5	5	0		5	0
 MPxRepresentation	present	8	8	0		8	0
 MPxSurfaceShape	present	41	46	18	evalNodeAffectsDrawDb; convertToTweakNodePlug; weightedTransformUsing; weightedTweakUsing; vertexOffsetDirection; newControlPointComponent; matchComponent; renderGroupComponentType; canMakeLive; closestPoint; pointAtParm; geometryIteratorSetup; acceptsGeometryIterator; activeComponents; hasActiveComponents; isRenderable; setRenderable; getWorldMatrix		44	22
 MPxTopologyEvaluator	missing class	9	0	9	(whole class)		9	9
 MPxTransform	present	53	69	5	updateMatrixAttrs; copyInternalData; mustCallValidateAndSet; setNonAffineMatricesEnabled; isNonAffineMatricesEnabled		91	71
-MPxTransformPreRotation	missing class	4	0	4	(whole class)		5	5
+MPxTransformPreRotation	present	4	5	0			5	0
 MPxTransformationMatrix	present	50	52	8	asScaleMatrixInverse; asRotateMatrixInverse; asInterpolationMatrix; eulerRotateOrientation; unSquishIt; unSquishMatrix; convertTransformationRotationOrder; convertEulerRotationOrder	transformBy(ref 1/kit 3); rotation(ref 2/kit 1); eulerRotation(ref 2/kit 1)	66	11
 MPxTransformationMatrixPreRotation	present	3	3	0			6	0
 MQuaternion	present	30	30	4	get; negateIt; scaleIt; operator MMatrix		40	4
@@ -235,7 +235,7 @@ MRichSelection	missing class	9	0	9	(whole class)		11	11
 MSceneMessage	present	9	20	0			12	0
 MScriptUtil	present	103	103	2	createIntArrayFromList; createFloatArrayFromList		119	1
 MSelectionList	present	19	20	3	replace; hasItemPartly; intersect		31	8
-MSetAttrEdit	missing class	4	0	4	(whole class)		4	4
+MSetAttrEdit	present	4	5	0			4	0
 MSharedPtr< T >	missing class	7	0	7	(whole class)		11	11
 MSpinLock	present	5	5	0			5	0
 MStatus	present	13	14	3	pAPIerror; set; setSuccess		18	3
@@ -249,14 +249,14 @@ MTemplateAction< ActionClass, CommandName, CommandSyntax >	missing class	5	0	5	(
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >	missing class	1	0	1	(whole class)		1	1
 MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >	missing class	3	0	3	(whole class)		3	3
 MTesselationParams	present	30	59	0			31	0
-MThreadAsync	missing class	4	0	4	(whole class)		4	4
+MThreadAsync	present	4	4	0			4	0
 MThreadPool	present	6	7	0			6	1
 MThreadUtils	present	3	2	2	syncNumOpenMPThreads; getCacheLineSize		3	2
 MTime	present	29	25	5	operator*=; operator/=; operator++; operator--; ticksPerSecond		37	9
 MTimeArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; clear; setSizeIncrement; sizeIncrement; get; begin; end; cbegin; cend; copy		26	21
 MTimer	missing class	9	0	9	(whole class)		10	10
 MTimerMessage	present	4	4	0		4	0
-MTopologyClusterNode	missing class	4	0	4	(whole class)		4	4
+MTopologyClusterNode	present	4	10	0			4	0
 MTransformationMatrix	present	44	40	9	operator=; addRotationQuaternion; addRotation; setToRotationAxis; addShear; scalePivotTranslation; setScalePivotTranslation; rotatePivotTranslation; setRotatePivotTranslation		54	16
 MTrimBoundaryArray	missing class	18	0	18	(whole class)		21	21
 MTypeId	present	7	6	0			10	2
@@ -264,7 +264,7 @@ MURI	present	44	44	0			47	0
 MUint64Array	missing class	20	0	20	(whole class)		26	26
 MUintArray	missing class	20	0	20	(whole class)		26	26
 MUniqueString	missing class	12	0	12	(whole class)		18	18
-MUserEventMessage	missing class	6	0	6	(whole class)		6	6
+MUserEventMessage	present	6	6	0		6	0
 MUuid	present	12	12	0			16	2
 MVector	present	26	30	0		operator()(ref 0/kit 1)	53	3
 MVectorArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		31	24
