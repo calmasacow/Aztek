@@ -6278,8 +6278,9 @@ scenes: the same picture but for line edges.
   bookmark command, so bookmarks live in optionVars. Tests are `crates/aztek_host/tests/procs_hyper_viewer.rs` and the
   batch script `crates/aztek_host/tests/batch/hyper_viewer.mel`. Unchecked against the reference.
 - 04/12/2026: hikGlobalUtils (38 procedures): the current character and source, scene/remote character queries, creation,
-  property-state and connection helpers, node-name helpers, undo and delayed-command state. The host has no HumanIK
-  node family, so ordinary nodes and optionVars stand in. Tests are
+  property-state and connection helpers, node-name helpers, undo and delayed-command state. The host's HumanIK nodes
+  (HIKCharacterNode, HIKSolverNode, HIKRetargeterNode) carry the state; the custom-rig, skeleton-generator and
+  definition-lock queries are stubs that keep the return contracts. Tests are
   `crates/aztek_host/tests/procs_hik_global_utils.rs` and the batch script
   `crates/aztek_host/tests/batch/hik_global_utils.mel`. Unchecked against the reference.
 - 04/12/2026: hikControlRigUI (11 procedures): the control-rig tab buttons, sliders, update helpers, menu refreshes and
