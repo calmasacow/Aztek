@@ -15,6 +15,9 @@ struct CommandClass;
 class MDataBlock;
 class MPxData;
 class MItGeometry;
+class MPxCacheConfigRuleFilter;
+
+typedef MPxCacheConfigRuleFilter* (*MCreateCacheConfigRuleFilterFunction)(const MString& param);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Data
@@ -243,6 +246,18 @@ public:
     MFnMeshData(const MObject& o, MStatus* status = 0);
     virtual MFn::Type type() const;
     MObject create(MStatus* status = 0);
+};
+
+class MFnLatticeData : public MFnGeometryData {
+public:
+    MFnLatticeData();
+    MFnLatticeData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnLatticeData();
+    virtual MFn::Type type() const;
+    MObject create(MStatus* status = 0);
+    // The lattice geometry a data object holds. The kit's data object holds none, so this reports that.
+    MObject lattice(MStatus* status = 0);
+    static const char* className() { return "MFnLatticeData"; }
 };
 
 // ---------------------------------------------------------------------------------------------------------------------

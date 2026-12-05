@@ -409,6 +409,23 @@ MObject MFnMeshData::create(MStatus* st) {
     return obj_;
 }
 
+MFnLatticeData::MFnLatticeData() {}
+MFnLatticeData::MFnLatticeData(const MObject& o, MStatus* st) {
+    obj_ = o;
+    if (st) *st = o.hasFn(MFn::kLatticeData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+}
+MFnLatticeData::~MFnLatticeData() {}
+MFn::Type MFnLatticeData::type() const { return MFn::kLatticeData; }
+MObject MFnLatticeData::create(MStatus* st) {
+    obj_ = newData(MFn::kLatticeData);
+    if (st) *st = MS::kSuccess;
+    return obj_;
+}
+MObject MFnLatticeData::lattice(MStatus* st) {
+    if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kFailure);
+    return MObject();
+}
+
 MAttributePattern::MAttributePattern() {}
 MAttributePattern::MAttributePattern(const MString& name, const MString& expression) : name_(name), expression_(expression) {}
 MAttributePattern::MAttributePattern(const MAttributePattern& other) : name_(other.name_), expression_(other.expression_) {}

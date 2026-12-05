@@ -1,0 +1,21 @@
+global proc string panelConfig_melToUI(string $panelConfig)
+{
+    switch ($panelConfig) {
+        case "horizontal2": return localizedPanelLabel("Two Panes Stacked");
+        case "vertical2": return localizedPanelLabel("Two Panes Side by Side");
+        case "horizontal3": return localizedPanelLabel("Three Panes Stacked");
+        case "vertical3": return localizedPanelLabel("Three Panes Side by Side");
+        case "top3": return localizedPanelLabel("Three Panes Split Top");
+        case "bottom3": return localizedPanelLabel("Three Panes Split Bottom");
+        case "left3": return localizedPanelLabel("Three Panes Split Left");
+        case "right3": return localizedPanelLabel("Three Panes Split Right");
+        case "quad": return localizedPanelLabel("Four Panes");
+        case "horizontal4": return localizedPanelLabel("Four Panes Stacked");
+        case "vertical4": return localizedPanelLabel("Four Panes Side by Side");
+        case "top4": return localizedPanelLabel("Four Panes Split Top");
+        case "bottom4": return localizedPanelLabel("Four Panes Split Bottom");
+        case "left4": return localizedPanelLabel("Four Panes Split Left");
+        case "right4": return localizedPanelLabel("Four Panes Split Right");
+    }
+    return localizedPanelLabel("Single Pane");
+}

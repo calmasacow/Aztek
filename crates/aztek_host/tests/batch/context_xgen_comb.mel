@@ -1,0 +1,16 @@
+source contextXGenCombToolMM;
+xgmToggleCombInvertFrozenEffect;
+xgmToggleCombFalloffColor;
+xgmToggleCombPreselectionHighlight;
+xgmToggleCombShowFrozen;
+xgmToggleCombEnableCollide;
+xgmToggleCombEnableRootToTipFalloff;
+xgmToggleCombFilterBackfaces;
+xgmSwitchCombFallOffType "volume";
+xgmSwitchCombSymmetry 4;
+window xcBatchWin;
+menu -label "MM" xcBatchMenu;
+contextXGenCombToolMM;
+if (`optionVar -query xgmComb_collide` != 1) error "Comb toggle not recorded";
+if (`optionVar -query xgmComb_symmetry` != 4) error "Symmetry not recorded";
+deleteUI -window xcBatchWin;

@@ -1,0 +1,147 @@
+// uvTkBuildAlignSnapOptions: the UV editor align and snap options, their actions and their small options panel.
+// The UV editor commands are called when present; their last request and all option values are kept in optionVars.
+
+global proc uvTkSetAlignSnapOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "UV Editor.Align and Snap"
+        -intValue polyUVsnapMinU 0
+        -intValue polyUVsnapMaxU 1
+        -intValue polyUVsnapMinV 0
+        -intValue polyUVsnapMaxV 1
+        -intValue polySnapShellDirection 0
+        -intValue uvTkNormalizeDirection 0;
+}
+
+proc int uvTkControlExists(string $kind, string $name)
+{
+    if (!`exists $kind`) return 0;
+    return `eval ($kind + " -exists " + $name)`;
+}
+
+global proc uvTkUpdateAlignSnapOptions()
+{
+    int $values[] = {`optionVar -query polyUVsnapMinU`, `optionVar -query polyUVsnapMaxU`,
+                     `optionVar -query polyUVsnapMinV`, `optionVar -query polyUVsnapMaxV`};
+    string $fields[] = {"snapMinUField", "snapMaxUField", "snapMinVField", "snapMaxVField"};
+    for ($i = 0; $i < 4; $i++)
+        if (uvTkControlExists("intField", $fields[$i]))
+            catchQuiet(`intField -edit -value $values[$i] $fields[$i]`);
+
+    int $shell = `optionVar -query polySnapShellDirection`;
+    if (uvTkControlExists("iconTextRadioButton", "snapABBtn")) catchQuiet(`iconTextRadioButton -edit -select ($shell == 0) snapABBtn`);
+    if (uvTkControlExists("iconTextRadioButton", "snapBABtn")) catchQuiet(`iconTextRadioButton -edit -select ($shell == 1) snapBABtn`);
+
+    int $normalize = `optionVar -query uvTkNormalizeDirection`;
+    if (uvTkControlExists("iconTextCheckBox", "normalizeUBtn"))
+        catchQuiet(`iconTextCheckBox -edit -value ($normalize == 0 || $normalize == 1) normalizeUBtn`);
+    if (uvTkControlExists("iconTextCheckBox", "normalizeVBtn"))
+        catchQuiet(`iconTextCheckBox -edit -value ($normalize == 0 || $normalize == 2) normalizeVBtn`);
+}
+
+proc int uvTkComponentSelection()
+{
+    int $components = 0;
+    if (`exists selectMode`) catchQuiet($components = `selectMode -query -component`);
+    return $components;
+}
+
+global proc performAlignUV(string $action)
+{
+    optionVar -stringValue uvTkLastAlignAction $action;
+    if (!uvTkComponentSelection()) return;
+    int $mesh = 0;
+    if (`exists selectType`) catchQuiet($mesh = `selectType -query -mesh`);
+    if ($mesh) {
+        if (`exists texAlignShells`) catchQuiet(`texAlignShells $action {} ""`);
+    } else if (`exists alignUV`) catchQuiet(`alignUV $action`);
+}
+
+global proc performLinearAlignUV()
+{
+    optionVar -stringValue uvTkLastAlignAction "linear";
+    if (!uvTkComponentSelection()) return;
+    int $mesh = 0;
+    if (`exists selectType`) catchQuiet($mesh = `selectType -query -mesh`);
+    if ($mesh) {
+        if (`exists texAlignShells`) catchQuiet(`texAlignShells linear {} ""`);
+    } else if (`exists texLinearAlignUVs`) catchQuiet(`texLinearAlignUVs`);
+}
+
+global proc toggleNormalizeDirection(string $direction, int $status)
+{
+    uvTkSetAlignSnapOptionVars(0);
+    if ($status) optionVar -intValue uvTkNormalizeDirection 0;
+    else optionVar -intValue uvTkNormalizeDirection (($direction == "U") ? 2 : 1);
+    uvTkUpdateAlignSnapOptions();
+}
+
+global proc uvTkDoSnapShells(string $action)
+{
+    optionVar -stringValue uvTkLastSnapAction $action;
+    if (`exists texSnapShells`) catchQuiet(`texSnapShells $action`);
+}
+
+global proc uvTkDoSnapTogether()
+{
+    uvTkSetAlignSnapOptionVars(0);
+    int $direction = `optionVar -query polySnapShellDirection`;
+    optionVar -stringValue uvTkLastSnapAction "points";
+    optionVar -intValue uvTkLastSnapDirection $direction;
+    if (`exists texSnapPoints`) catchQuiet(`texSnapPoints $direction`);
+}
+
+global proc uvTkDoSnapStack()
+{
+    optionVar -stringValue uvTkLastSnapAction "stack";
+    if (`exists texSnapStackShells`) catchQuiet(`texSnapStackShells`);
+}
+
+global proc uvTkDoNormalizeUV()
+{
+    uvTkSetAlignSnapOptionVars(0);
+    int $direction = `optionVar -query uvTkNormalizeDirection`;
+    string $selected[];
+    if (`exists ls`) catchQuiet($selected = `ls -selection`);
+    if (`exists polyNormalizeUV`)
+        catchQuiet(`polyNormalizeUV -normalizeType 1 -preserveAspectRatio on -centerOnTile on -normalizeDirection $direction`);
+    if (size($selected) > 0 && `exists select`) catchQuiet(`select -replace $selected`);
+    optionVar -intValue uvTkLastNormalizeDirection $direction;
+}
+
+global proc string uvTkBuildAlignSnapOptions(string $parentForm)
+{
+    uvTkSetAlignSnapOptionVars(0);
+    string $frame = `frameLayout -parent $parentForm -collapsable true -collapse true -label "Align and Snap"`;
+    columnLayout -adjustableColumn true;
+
+    text -label "Align";
+    rowLayout -numberOfColumns 3;
+    button -label "Left" -command "performAlignUV \"minU\"";
+    button -label "Middle U" -command "performAlignUV \"avgU\"";
+    button -label "Right" -command "performAlignUV \"maxU\"";
+    button -label "Top" -command "performAlignUV \"maxV\"";
+    button -label "Middle V" -command "performAlignUV \"avgV\"";
+    button -label "Bottom" -command "performAlignUV \"minV\"";
+    setParent ..;
+    button -label "Linear Align" -command "performLinearAlignUV";
+
+    text -label "Snap";
+    rowLayout -numberOfColumns 2;
+    button -label "Snap Together" -command "uvTkDoSnapTogether";
+    button -label "Snap Stack" -command "uvTkDoSnapStack";
+    setParent ..;
+    intField -value (`optionVar -query polyUVsnapMinU`) -changeCommand "optionVar -intValue polyUVsnapMinU #1" snapMinUField;
+    intField -value (`optionVar -query polyUVsnapMaxU`) -changeCommand "optionVar -intValue polyUVsnapMaxU #1" snapMaxUField;
+    intField -value (`optionVar -query polyUVsnapMinV`) -changeCommand "optionVar -intValue polyUVsnapMinV #1" snapMinVField;
+    intField -value (`optionVar -query polyUVsnapMaxV`) -changeCommand "optionVar -intValue polyUVsnapMaxV #1" snapMaxVField;
+
+    checkBox -label "Normalize U" -value (`optionVar -query uvTkNormalizeDirection` == 0 || `optionVar -query uvTkNormalizeDirection` == 1)
+        -changeCommand "toggleNormalizeDirection \"U\" #1" normalizeUBtn;
+    checkBox -label "Normalize V" -value (`optionVar -query uvTkNormalizeDirection` == 0 || `optionVar -query uvTkNormalizeDirection` == 2)
+        -changeCommand "toggleNormalizeDirection \"V\" #1" normalizeVBtn;
+    button -label "Normalize UVs" -command "uvTkDoNormalizeUV";
+
+    setParent ..;
+    uvTkUpdateAlignSnapOptions();
+    return $frame;
+}

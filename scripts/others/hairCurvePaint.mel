@@ -1,0 +1,286 @@
+// hairCurvePaint: the script-paint tool setup for painting hair follicles onto selected surfaces.
+// The host has no Artisan paint context, so painted follicle values, the active surface and free slots are kept in
+// optionVars, and every paint-context or UI call is guarded.
+
+global string $hairCurveNamePrefix[];
+global string $gHairCurvePaintSurface = "";
+global string $gHairCurveHairSys = "";
+global string $gHairCurveHairSystems[];
+global int $hairCurvePaintFreeSlot = 0;
+global int $hairCurvePaintSlots = 0;
+global int $gHairCurvePaintMaxDensity = 100;
+global int $gHairCurvePaintUSkip = 150;
+global int $gHairCurvePaintVSkip = 150;
+global float $gHairCurveColor[] = {1.0, 1.0, 1.0};
+global string $gHairCurveGroup = "";
+global string $gHairOutCurveGroup = "";
+
+proc int hairPaintControlExists(string $kind, string $name)
+{
+    if (!`exists $kind`) return 0;
+    return `eval ($kind + " -exists " + $name)`;
+}
+
+proc setOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Dynamics.nHair.Paint Hair Follicles"
+        -stringValue hcPaintPaintMode "Create Follicles"
+        -stringValue hcPaintFollicleAttribute "Clump Width Mult"
+        -intValue hcPaintFollicleDensityU 20
+        -intValue hcPaintFollicleDensityV 20
+        -intValue hcPaintPointsPerHair 6
+        -floatValue hcPaintHairLength 2.0
+        -intValue createHairMaxDensity 100
+        -intValue createHairOutput 1;
+}
+
+global proc resetHairCurvePaintOptionVars(string $parent)
+{
+    setOptionVars(1);
+    if (hairPaintControlExists("window", "HcPaintSettingsWindow")) catchQuiet(`deleteUI -window HcPaintSettingsWindow`);
+    hairCurvePaintSetupUI($parent);
+}
+
+global proc hairCurvePaintCheckArray()
+{
+    global string $gHairCurveHairSys;
+    global string $gHairCurveHairSystems[];
+    global string $gHairCurveGroup;
+    global string $gHairOutCurveGroup;
+    global int $gHairCurveStartIndex[];
+    global int $hairCurvePaintFreeSlot;
+
+    if ($gHairCurveHairSys != "") {
+        int $exists = 1;
+        if (`exists objExists`) catchQuiet($exists = `objExists $gHairCurveHairSys`);
+        if ($exists) {
+            int $groupOk = 1;
+            if ($gHairCurveGroup != "" && `exists objExists`) catchQuiet($groupOk = `objExists $gHairCurveGroup`);
+            if (!$groupOk) { $gHairCurveGroup = ""; $gHairOutCurveGroup = ""; }
+            return;
+        }
+    }
+    string $kept[];
+    for ($system in $gHairCurveHairSystems) {
+        int $exists = 1;
+        if (`exists objExists`) catchQuiet($exists = `objExists $system`);
+        if ($exists) $kept[size($kept)] = $system;
+    }
+    $gHairCurveHairSystems = $kept;
+    $gHairCurveHairSys = "";
+    $gHairCurveStartIndex[0] = 0;
+    $gHairCurveGroup = "";
+    $gHairOutCurveGroup = "";
+}
+
+global proc hairCurvePaintSetupUI(string $parent)
+{
+    global float $gHairCurveColor[];
+    hairCurvePaintCheckArray();
+    setOptionVars(0);
+    if ($parent != "" && $parent != "NONE" && `exists setParent`) catchQuiet(`setParent $parent`);
+
+    string $modes[] = {"Create Follicles", "Create Passive Follicles", "Delete Follicles",
+                       "Edit Follicle Attributes", "Trim Hairs", "Extend Hairs"};
+    string $attrs[] = {"Clump Width Mult", "Damp", "Start Curve Attract", "Attraction Damp",
+                       "Density Mult", "Curl Mult", "Clump Twist Offset", "Color Blend", "Braid",
+                       "Hair Scale", "Inclination", "Roll", "Polar", "Surface Inset", "Stiffness"};
+    if (hairPaintControlExists("optionMenuGrp", "hcPaintPaintModeMenu")) {
+        int $index = 1;
+        for ($i = 0; $i < size($modes); $i++) if ($modes[$i] == `optionVar -query hcPaintPaintMode`) $index = $i + 1;
+        catchQuiet(`optionMenuGrp -edit -select $index hcPaintPaintModeMenu`);
+    }
+    if (hairPaintControlExists("optionMenuGrp", "hcPaintFollicleAttributeMenu")) {
+        int $index = 1;
+        for ($i = 0; $i < size($attrs); $i++) if ($attrs[$i] == `optionVar -query hcPaintFollicleAttribute`) $index = $i + 1;
+        catchQuiet(`optionMenuGrp -edit -select $index hcPaintFollicleAttributeMenu`);
+    }
+    if (hairPaintControlExists("intFieldGrp", "hcPaintFollicleDensityU"))
+        catchQuiet(`intFieldGrp -edit -value1 (`optionVar -query hcPaintFollicleDensityU`) hcPaintFollicleDensityU`);
+    if (hairPaintControlExists("intFieldGrp", "hcPaintFollicleDensityV"))
+        catchQuiet(`intFieldGrp -edit -value1 (`optionVar -query hcPaintFollicleDensityV`) hcPaintFollicleDensityV`);
+    if (hairPaintControlExists("intSliderGrp", "hcPaintPointsPerHair"))
+        catchQuiet(`intSliderGrp -edit -value (`optionVar -query hcPaintPointsPerHair`) hcPaintPointsPerHair`);
+    if (hairPaintControlExists("floatSliderGrp", "hcPaintHairLength"))
+        catchQuiet(`floatSliderGrp -edit -value (`optionVar -query hcPaintHairLength`) hcPaintHairLength`);
+    if (hairPaintControlExists("colorSliderGrp", "hcPaintHairColor"))
+        catchQuiet(`colorSliderGrp -edit -rgb $gHairCurveColor[0] $gHairCurveColor[1] $gHairCurveColor[2] hcPaintHairColor`);
+    optionVar -intValue hcPaintUIReady 1;
+}
+
+global proc hairCurvePaintEditorCallback(string $parent)
+{
+    global float $gHairCurveColor[];
+    if ($parent != "" && $parent != "NONE" && `exists setParent`) catchQuiet(`setParent $parent`);
+    if (hairPaintControlExists("optionMenuGrp", "hcPaintPaintModeMenu"))
+        catchQuiet(`optionVar -stringValue hcPaintPaintMode (`optionMenuGrp -query -value hcPaintPaintModeMenu`)`);
+    if (hairPaintControlExists("optionMenuGrp", "hcPaintFollicleAttributeMenu"))
+        catchQuiet(`optionVar -stringValue hcPaintFollicleAttribute (`optionMenuGrp -query -value hcPaintFollicleAttributeMenu`)`);
+    if (hairPaintControlExists("intFieldGrp", "hcPaintFollicleDensityU"))
+        catchQuiet(`optionVar -intValue hcPaintFollicleDensityU (`intFieldGrp -query -value1 hcPaintFollicleDensityU`)`);
+    if (hairPaintControlExists("intFieldGrp", "hcPaintFollicleDensityV"))
+        catchQuiet(`optionVar -intValue hcPaintFollicleDensityV (`intFieldGrp -query -value1 hcPaintFollicleDensityV`)`);
+    if (hairPaintControlExists("intSliderGrp", "hcPaintPointsPerHair"))
+        catchQuiet(`optionVar -intValue hcPaintPointsPerHair (`intSliderGrp -query -value hcPaintPointsPerHair`)`);
+    if (hairPaintControlExists("floatSliderGrp", "hcPaintHairLength"))
+        catchQuiet(`optionVar -floatValue hcPaintHairLength (`floatSliderGrp -query -value hcPaintHairLength`)`);
+    if (hairPaintControlExists("colorSliderGrp", "hcPaintHairColor"))
+        catchQuiet($gHairCurveColor = `colorSliderGrp -query -rgb hcPaintHairColor`);
+    optionVar -floatValue hcPaintColorR $gHairCurveColor[0];
+    optionVar -floatValue hcPaintColorG $gHairCurveColor[1];
+    optionVar -floatValue hcPaintColorB $gHairCurveColor[2];
+}
+
+proc hairCurvePaintUI(string $context)
+{
+    if (hairPaintControlExists("window", "HcPaintSettingsWindow")) return;
+    window -title "Paint Hair Follicles" -widthHeight 320 300 HcPaintSettingsWindow;
+    columnLayout -adjustableColumn true;
+    optionMenuGrp -label "Paint Mode" -changeCommand "hairCurvePaintEditorCallback \"\"" hcPaintPaintModeMenu;
+    string $modes[] = {"Create Follicles", "Create Passive Follicles", "Delete Follicles",
+                       "Edit Follicle Attributes", "Trim Hairs", "Extend Hairs"};
+    for ($mode in $modes) menuItem -label $mode;
+    optionMenuGrp -label "Follicle Attribute" -changeCommand "hairCurvePaintEditorCallback \"\"" hcPaintFollicleAttributeMenu;
+    string $attrs[] = {"Clump Width Mult", "Damp", "Start Curve Attract", "Attraction Damp",
+                       "Density Mult", "Curl Mult", "Clump Twist Offset", "Color Blend", "Braid",
+                       "Hair Scale", "Inclination", "Roll", "Polar", "Surface Inset", "Stiffness"};
+    for ($attr in $attrs) menuItem -label $attr;
+    intFieldGrp -label "Density U" -value1 20 hcPaintFollicleDensityU;
+    intFieldGrp -label "Density V" -value1 20 hcPaintFollicleDensityV;
+    intSliderGrp -label "Points per Hair" -minValue 2 -maxValue 20 -value 6 hcPaintPointsPerHair;
+    floatSliderGrp -label "Hair Length" -minValue 0.1 -maxValue 10 -value 2.0 hcPaintHairLength;
+    setParent ..;
+    catchQuiet(`showWindow HcPaintSettingsWindow`);
+    hairCurvePaintSetupUI("HcPaintSettingsWindow");
+}
+
+global proc hairCurvePaint(string $context)
+{
+    global string $gHairCurvePaintSurface;
+    global string $gHairCurveHairSys;
+    selectHairPaintObjects();
+    setOptionVars(0);
+    hairCurvePaintCheckArray();
+    optionVar -stringValue hcPaintContext $context;
+    if (`exists artUserPaintCtx`) {
+        catchQuiet(`artUserPaintCtx -edit -initializeCommand "initHairPaint" -finalizeCommand "finishHairPaint" -setValueCommand "setHairPaintValue" -getValueCommand "getHairPaintValue" -cleanupCommand "cleanupHairPaint" $context`);
+    }
+    hairCurvePaintUI($context);
+}
+
+global proc cleanupHairPaint(string $context)
+{
+    if (hairPaintControlExists("window", "HcPaintSettingsWindow")) catchQuiet(`deleteUI -window HcPaintSettingsWindow`);
+    optionVar -intValue hcPaintCleaned 1;
+}
+
+global proc string initHairPaint(string $name)
+{
+    global string $hairCurveNamePrefix[];
+    global int $hairCurvePaintFreeSlot;
+    global int $hairCurvePaintSlots;
+    global string $gHairCurvePaintSurface;
+    global int $gHairCurvePaintMaxDensity;
+    global int $gHairCurvePaintUSkip;
+    global int $gHairCurvePaintVSkip;
+
+    $gHairCurvePaintSurface = $name;
+    hairCurvePaintCheckArray();
+    int $slot = $hairCurvePaintFreeSlot;
+    for (; $slot < $hairCurvePaintSlots; $slot++) if ($hairCurveNamePrefix[$slot] == "") break;
+    if ($slot == $hairCurvePaintSlots) {
+        $hairCurvePaintSlots++;
+        $hairCurvePaintFreeSlot = $hairCurvePaintSlots;
+    }
+    string $nodeType = "";
+    catchQuiet($nodeType = `nodeType $name`);
+    if ($nodeType == "nurbsSurface" || $nodeType == "mesh") {
+        string $parent[];
+        catchQuiet($parent = `listRelatives -parent $name`);
+        if (size($parent) > 0) $hairCurveNamePrefix[$slot] = $parent[0] + "Follicle";
+    }
+    if ($hairCurveNamePrefix[$slot] == "") $hairCurveNamePrefix[$slot] = $name + "Follicle";
+    $gHairCurvePaintMaxDensity = `optionVar -query createHairMaxDensity`;
+    int $uDensity = `optionVar -query hcPaintFollicleDensityU`;
+    int $vDensity = `optionVar -query hcPaintFollicleDensityV`;
+    if ($uDensity < 1) $uDensity = 1;
+    if ($vDensity < 1) $vDensity = 1;
+    $gHairCurvePaintUSkip = max(1, $gHairCurvePaintMaxDensity / $uDensity);
+    $gHairCurvePaintVSkip = max(1, $gHairCurvePaintMaxDensity / $vDensity);
+    optionVar -intValue hcPaintActiveSlot $slot;
+    optionVar -stringValue hcPaintSurface $name;
+    return ("-id " + $slot + " -grid " + $gHairCurvePaintMaxDensity + " " + $gHairCurvePaintMaxDensity + " -uv surface -position world");
+}
+
+global proc finishHairPaint(int $slot)
+{
+    global string $hairCurveNamePrefix[];
+    global int $hairCurvePaintFreeSlot;
+    if ($slot >= 0 && $slot < size($hairCurveNamePrefix)) $hairCurveNamePrefix[$slot] = "";
+    if ($slot < $hairCurvePaintFreeSlot) $hairCurvePaintFreeSlot = $slot;
+    optionVar -intValue hcPaintLastFinishedSlot $slot;
+}
+
+proc string hairPaintObjectName(int $slot, int $index)
+{
+    global string $hairCurveNamePrefix[];
+    if ($slot < 0 || $slot >= size($hairCurveNamePrefix)) return "";
+    if ($hairCurveNamePrefix[$slot] == "") return "";
+    return $hairCurveNamePrefix[$slot] + $index;
+}
+
+global proc setHairPaintValue(int $slot, int $index, float $val,
+                              float $u, float $v, float $x, float $y, float $z)
+{
+    global string $gHairCurveHairSys;
+    global string $gHairCurvePaintSurface;
+    global float $gHairCurveColor[];
+    string $object = hairPaintObjectName($slot, $index);
+    if ($object == "") return;
+    string $mode = `optionVar -query hcPaintPaintMode`;
+    int $exists = 0;
+    if (`exists objExists`) catchQuiet($exists = `objExists $object`);
+    if ($mode == "Delete Follicles") {
+        if ($exists && `exists delete`) catchQuiet(`delete $object`);
+        optionVar -intValue ("hcPaintFollicle_" + $object) 0;
+        optionVar -floatValue ("hcPaintValue_" + $object) 0.0;
+        return;
+    }
+    if ($exists) {
+        if ($mode == "Edit Follicle Attributes") {
+            string $attribute = `optionVar -query hcPaintFollicleAttribute`;
+            string $plug = "";
+            if ($attribute == "Clump Width Mult") $plug = "clumpWidthMult";
+            else if ($attribute == "Damp") $plug = "damp";
+            else if ($attribute == "Start Curve Attract") $plug = "startCurveAttract";
+            else if ($attribute == "Attraction Damp") $plug = "attractionDamp";
+            else if ($attribute == "Density Mult") $plug = "densityMult";
+            else if ($attribute == "Curl Mult") $plug = "curlMult";
+            else if ($attribute == "Clump Twist Offset") $plug = "clumpTwistOffset";
+            else if ($attribute == "Color Blend") $plug = "colorBlend";
+            else if ($attribute == "Braid") $plug = "braid";
+            else if ($attribute == "Hair Scale") $plug = "scale";
+            if ($plug != "" && `exists setAttr`) catchQuiet(`setAttr ($object + "." + $plug) $val`);
+        }
+        optionVar -floatValue ("hcPaintValue_" + $object) $val;
+    } else if ($val > 0 && ($mode == "Create Follicles" || $mode == "Create Passive Follicles")) {
+        optionVar -intValue ("hcPaintFollicle_" + $object) 1;
+        optionVar -floatValue ("hcPaintValue_" + $object) $val;
+        optionVar -stringValue ("hcPaintSurface_" + $object) $gHairCurvePaintSurface;
+    }
+    optionVar -floatValue hcPaintLastValue $val;
+    optionVar -floatValue hcPaintColorR $gHairCurveColor[0];
+    optionVar -floatValue hcPaintColorG $gHairCurveColor[1];
+    optionVar -floatValue hcPaintColorB $gHairCurveColor[2];
+}
+
+global proc float getHairPaintValue(int $slot, int $index)
+{
+    string $object = hairPaintObjectName($slot, $index);
+    if ($object == "") return 0.0;
+    int $exists = 0;
+    if (`exists objExists`) catchQuiet($exists = `objExists $object`);
+    if (`optionVar -exists ("hcPaintValue_" + $object)`) return `optionVar -query ("hcPaintValue_" + $object)`;
+    if ($exists || `optionVar -exists ("hcPaintFollicle_" + $object)`) return 1.0;
+    return 0.0;
+}

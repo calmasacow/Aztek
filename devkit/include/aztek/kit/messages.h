@@ -130,6 +130,80 @@ public:
     static MCallbackId azNewId();
 };
 
+// Node and plug lock queries.
+class MLockMessage : public MMessage {
+public:
+    enum LockPlugEvent {
+        kInvalidPlug = 0,
+        kPlugLockAttr,
+        kPlugUnlockAttr,
+        kPlugAttrValChange,
+        kPlugRemoveAttr,
+        kPlugRenameAttr,
+        kPlugConnect,
+        kPlugDisconnect,
+        kLastPlug
+    };
+    enum LockDAGEvent {
+        kInvalidDAG = 0,
+        kGroup,
+        kUnGroup,
+        kReparent,
+        kChildReorder,
+        kCreateNodeInstance,
+        kCreateChildInstance,
+        kCreateParentInstance,
+        kLastDAG
+    };
+    enum LockEvent {
+        kInvalid = 0,
+        kRename,
+        kDelete,
+        kLockNode,
+        kUnlockNode,
+        kAddAttr,
+        kRemoveAttr,
+        kRenameAttr,
+        kUnlockAttr,
+        kLockAttr,
+        kLast
+    };
+    typedef void (*MLockEventFunction)(MObject& node, MObject& aux, void* clientData, LockEvent eventType,
+                                       bool& decision);
+    typedef void (*MLockDagEventFunction)(MDagPath& dagPath, MDagPath& otherPath, void* clientData,
+                                          LockDAGEvent eventType, bool& decision);
+    typedef void (*MLockPlugEventFunction)(MPlug& plug, MPlug& otherPlug, void* clientData,
+                                           LockPlugEvent eventType, bool& decision);
+
+    static MCallbackId setNodeLockQueryCallback(MObject& node, MLockEventFunction func, void* clientData = 0,
+                                                MStatus* status = 0);
+    static MCallbackId setNodeLockDAGQueryCallback(MDagPath& path, MLockDagEventFunction func, void* clientData = 0,
+                                                   MStatus* status = 0);
+    static MCallbackId setPlugLockQueryCallback(MPlug& plug, MLockPlugEventFunction func, void* clientData = 0,
+                                                MStatus* status = 0);
+    static MCallbackId setPlugLockQueryCallback(MObject& node, MLockPlugEventFunction func, void* clientData = 0,
+                                                MStatus* status = 0);
+    static const char* className();
+};
+
+// Set-membership messages for one object set node.
+class MObjectSetMessage : public MMessage {
+public:
+    static MCallbackId addSetMembersModifiedCallback(MObject& node, MMessage::MNodeFunction func,
+                                                     void* clientData = 0, MStatus* ReturnStatus = 0);
+    static const char* className();
+};
+
+// Paint messages: vertex colour changes and the values that were written.
+class MPaintMessage : public MMessage {
+public:
+    typedef void (*MPathObjectPlugColorsFunction)(MDagPath& path, MObject& object, MPlug& plug, MColorArray& colors,
+                                                  void* clientData);
+    static MCallbackId addVertexColorCallback(MPathObjectPlugColorsFunction func, void* clientData = 0,
+                                              MStatus* ReturnStatus = 0);
+    static const char* className();
+};
+
 class MSceneMessage : public MMessage {
 public:
     enum Message {
@@ -353,6 +427,17 @@ public:
     static MCallbackId addEventCallback(const MString& event, MMessage::MBasicFunction func, void* clientData = 0, MStatus* status = 0);
     static void getEventNames(MStringArray& names);
     static const char* className() { return "MEventMessage"; }
+};
+
+// User-defined events: registered by name, posted by the plug-in, with callbacks that hear each posting.
+class MUserEventMessage : public MMessage {
+public:
+    static MStatus registerUserEvent(const MString& event);
+    static bool isUserEvent(const MString& event);
+    static MStatus deregisterUserEvent(const MString& event);
+    static MCallbackId addUserEventCallback(const MString& event, MMessage::MBasicFunction func, void* clientData = 0, MStatus* status = 0);
+    static MStatus postUserEvent(const MString& event, void* clientData = 0);
+    static const char* className() { return "MUserEventMessage"; }
 };
 
 // A camera set's layers and the camera behind a layer. The kit has no camera-set event to send, so the callback is
