@@ -78,7 +78,7 @@ dashboard.
 Debian/Ubuntu (replace `HOST` and the suite):
 
 ```sh
-curl -fsSL https://HOST/aztek.gpg | sudo gpg --dearmor -o /usr/share/keyrings/aztek.gpg
+curl -fsSL https://HOST/aztek.gpg | gpg --dearmor | sudo tee /usr/share/keyrings/aztek.gpg >/dev/null
 echo "deb [signed-by=/usr/share/keyrings/aztek.gpg] https://HOST/ noble main" \
   | sudo tee /etc/apt/sources.list.d/aztek.list
 sudo apt update && sudo apt install aztek
