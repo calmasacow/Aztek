@@ -130,7 +130,7 @@ MFnStringData	present	7	16	0			10	0
 MFnSubd	present	80	89	0			84	0
 MFnSubdData	present	5	5	0			7	0
 MFnSubdNames	missing class	25	0	25	(whole class)		25	25
-MFnToolContext	missing class	6	0	6	(whole class)		8	8
+MFnToolContext	present	6	7	0		8	0
 MFnTransform	present	43	90	13	scalePivotTranslation; setScalePivotTranslation; shearBy; rotatePivotTranslation; setRotatePivotTranslation; rotateByQuaternion; restPosition; setRestPosition; clearRestPosition; isLimited; limitValue; setLimit; enableLimit		54	16
 MFnTripleIndexedComponent	missing class	11	0	11	(whole class)		13	13
 MFnTypedAttribute	present	8	58	0			12	0

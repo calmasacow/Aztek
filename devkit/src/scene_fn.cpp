@@ -296,6 +296,20 @@ MStatus MDagModifier::reparentNode(const MObject& node, const MObject& newParent
 // ---------------------------------------------------------------------------------------------------------------------
 // MFnDependencyNode
 
+MFnToolContext::MFnToolContext() {}
+MFnToolContext::MFnToolContext(const MObject& o, MStatus* st) {
+    obj_ = o;
+    if (st) *st = o.azData() ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+}
+MFnToolContext::~MFnToolContext() {}
+MFn::Type MFnToolContext::type() const { return MFn::kToolContext; }
+MString MFnToolContext::name(MStatus* st) const {
+    if (!obj_.azData()) { if (st) *st = MS::kInvalidParameter; return MString(); }
+    if (st) *st = MS::kSuccess;
+    return MString(obj_.azData()->str.c_str());
+}
+MString MFnToolContext::title(MStatus* st) const { return name(st); }
+
 MFnDependencyNode::MFnDependencyNode() {}
 MFnDependencyNode::MFnDependencyNode(const MObject& o, MStatus* st) {
     obj_ = o;

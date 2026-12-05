@@ -405,6 +405,18 @@ public:
     MStatus reparentNode(const MObject& node, const MObject& newParent = MObject::kNullObj);
 };
 
+// A tool context: its short name and its displayed title. The kit keeps the node's stored text as both.
+class MFnToolContext : public MFnBase {
+public:
+    MFnToolContext();
+    MFnToolContext(const MObject& o, MStatus* status = 0);
+    virtual ~MFnToolContext();
+    virtual MFn::Type type() const;
+    MString name(MStatus* status = 0) const;
+    MString title(MStatus* status = 0) const;
+    static const char* className() { return "MFnToolContext"; }
+};
+
 class MFnDependencyNode : public MFnBase {
 public:
     enum MAttrClass { kLocalDynamicAttr = 1, kNormalAttr, kExtensionAttr, kInvalidAttr };
