@@ -850,6 +850,11 @@ MStatus MPxPolyTweakUVCommand::undoIt() { return MS::kSuccess; }
 MStatus MPxPolyTweakUVCommand::redoIt() { return MS::kSuccess; }
 bool MPxPolyTweakUVCommand::isUndoable() const { return false; }
 
+MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
+MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
+MPxMaterialInformation::~MPxMaterialInformation() {}
+bool MPxMaterialInformation::useMaterialAsTexture() { return fMaterialType == kTexture; }
+
 MPxFileTranslator::MPxFileTranslator() {}
 MPxFileTranslator::~MPxFileTranslator() {}
 MStatus MPxFileTranslator::reader(const MFileObject&, const MString&, FileAccessMode) { return MS::kNotImplemented; }
@@ -902,11 +907,6 @@ MStatus MPxMayaAsciiFilter::writePostCreateNodesBlock(MPxMayaAsciiFilterOutput&)
 MStatus MPxMayaAsciiFilter::writePreConnectAttrsBlock(MPxMayaAsciiFilterOutput&) { return MS::kSuccess; }
 MStatus MPxMayaAsciiFilter::writePostConnectAttrsBlock(MPxMayaAsciiFilterOutput&) { return MS::kSuccess; }
 MStatus MPxMayaAsciiFilter::writePreTrailer(MPxMayaAsciiFilterOutput&) { return MS::kSuccess; }
-
-MPxMaterialInformation::MPxMaterialInformation() : fMaterialType(kSimpleMaterial) {}
-MPxMaterialInformation::MPxMaterialInformation(MObject& materialNode) : fMaterialNode(materialNode), fMaterialType(kSimpleMaterial) {}
-MPxMaterialInformation::~MPxMaterialInformation() {}
-bool MPxMaterialInformation::useMaterialAsTexture() { return fMaterialType == kTexture; }
 
 static std::map<std::string, MPxPolyTrg::polyTrgFnct>& triangulations() {
     static std::map<std::string, MPxPolyTrg::polyTrgFnct> functions;

@@ -595,6 +595,28 @@ private:
     bool isUndoable() const override;
 };
 
+// A plug-in attribute pattern factory. A derived factory makes patterns from a string or a file and names itself.
+class MPxAttributePatternFactory {
+public:
+    MPxAttributePatternFactory();
+    virtual ~MPxAttributePatternFactory();
+    virtual MStatus createPatternsFromString(const MString& patternString, MAttributePatternArray& createdPatterns) const = 0;
+    virtual MStatus createPatternsFromFile(const MString& patternFile, MAttributePatternArray& createdPatterns) const = 0;
+    virtual MString name() const = 0;
+    static const char* className();
+};
+
+// What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
+class MPxSurfaceShapeUI {
+public:
+    MPxSurfaceShapeUI();
+    virtual ~MPxSurfaceShapeUI();
+    virtual void draw(const MDrawRequest& request, M3dView& view) const;
+    virtual bool select(MSelectInfo& selectInfo, MSelectionList& selectionList, MPointArray& worldSpaceSelectPts) const;
+    MPxSurfaceShape* surfaceShape() const;
+    static MPxSurfaceShapeUI* surfaceShapeUI(const MDagPath& path, MStatus* status = 0);
+};
+
 // A file translator. A derived translator identifies, reads and writes a format; the kit's base answers that it
 // supports neither direction.
 class MPxFileTranslator {
@@ -671,17 +693,6 @@ protected:
 
 private:
     MFileObject fileObject_;
-};
-
-// What would draw a shape in the reference's legacy viewport: kept so plug-ins build, never called.
-class MPxSurfaceShapeUI {
-public:
-    MPxSurfaceShapeUI();
-    virtual ~MPxSurfaceShapeUI();
-    virtual void draw(const MDrawRequest& request, M3dView& view) const;
-    virtual bool select(MSelectInfo& selectInfo, MSelectionList& selectionList, MPointArray& worldSpaceSelectPts) const;
-    MPxSurfaceShape* surfaceShape() const;
-    static MPxSurfaceShapeUI* surfaceShapeUI(const MDagPath& path, MStatus* status = 0);
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
