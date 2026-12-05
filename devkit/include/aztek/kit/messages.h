@@ -429,6 +429,17 @@ public:
     static const char* className() { return "MEventMessage"; }
 };
 
+// User-defined events: registered by name, posted by the plug-in, with callbacks that hear each posting.
+class MUserEventMessage : public MMessage {
+public:
+    static MStatus registerUserEvent(const MString& event);
+    static bool isUserEvent(const MString& event);
+    static MStatus deregisterUserEvent(const MString& event);
+    static MCallbackId addUserEventCallback(const MString& event, MMessage::MBasicFunction func, void* clientData = 0, MStatus* status = 0);
+    static MStatus postUserEvent(const MString& event, void* clientData = 0);
+    static const char* className() { return "MUserEventMessage"; }
+};
+
 // A camera set's layers and the camera behind a layer. The kit has no camera-set event to send, so the callback is
 // registered with a valid id that can be removed but is not called.
 class MCameraSetMessage : public MMessage {

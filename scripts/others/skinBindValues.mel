@@ -1,0 +1,185 @@
+// skinBindValues: the interactive skin-bind tool property sheet, its reflection and ramp controls and influence menu.
+// The host bind context and widgets may be absent, so each control update is guarded and the settings are kept in
+// optionVars.
+
+global string $gSkinBindInfluencesList = "skinBindInfluencesList";
+
+global proc setSkinBindOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Rigging.Skin.Interactive Bind Skin"
+        -stringValue skinBindFalloffCurveOptionVar "0,1,2|1,0,2"
+        -intValue skinBindReflectOption 1
+        -intValue sortBindingList 2;
+}
+
+proc int skinBindCtxExists()
+{
+    return (`exists skinBindCtx` && `exists currentCtx`);
+}
+
+proc string skinBindCurrentContext()
+{
+    string $ctx = "";
+    if (`exists currentCtx`) catchQuiet($ctx = `currentCtx`);
+    return $ctx;
+}
+
+proc int skinBindControlExists(string $kind, string $name)
+{
+    if (!`exists $kind`) return 0;
+    string $cmd = $kind + " -exists " + $name;
+    return `eval $cmd`;
+}
+
+global proc skinBindColorRampKeyChanged()
+{
+    if (skinBindControlExists("colorSliderGrp", "skinBindColorRampSlider")
+        && skinBindControlExists("gradientControlNoAttr", "skinBindColorRamp")) {
+        float $color[] = {1.0, 1.0, 1.0};
+        catchQuiet($color = `gradientControlNoAttr -query -currentKeyColorValue skinBindColorRamp`);
+        catchQuiet(`colorSliderGrp -edit -rgb $color[0] $color[1] $color[2] skinBindColorRampSlider`);
+    }
+}
+
+global proc skinBindSetColorRampKey()
+{
+    string $ctx = skinBindCurrentContext();
+    if (skinBindControlExists("colorSliderGrp", "skinBindColorRampSlider")
+        && skinBindControlExists("gradientControlNoAttr", "skinBindColorRamp")) {
+        float $color[] = {1.0, 1.0, 1.0};
+        catchQuiet($color = `colorSliderGrp -query -rgb skinBindColorRampSlider`);
+        catchQuiet(`gradientControlNoAttr -edit -currentKeyColorValue $color[0] $color[1] $color[2] skinBindColorRamp`);
+        string $ramp = "";
+        catchQuiet($ramp = `gradientControlNoAttr -query -asString skinBindColorRamp`);
+        optionVar -stringValue skinBindColorRamp $ramp;
+        if ($ctx != "") catchQuiet(`skinBindCtx -edit -colorRamp $ramp $ctx`);
+    }
+}
+
+global proc skinBindListSelectUpdate(string $currContext)
+{
+    global string $gSkinBindInfluencesList;
+    if (!skinBindControlExists("treeView", $gSkinBindInfluencesList)) return;
+    string $selected[];
+    catchQuiet($selected = `treeView -query -selectItem $gSkinBindInfluencesList`);
+    if (size($selected) == 0) return;
+    if ($currContext != "") catchQuiet(`skinBindCtx -edit -currentInfluence $selected[0] $currContext`);
+    optionVar -stringValue skinBindCurrentInfluence $selected[0];
+}
+
+global proc skinBindReflectionValues()
+{
+    int $enabled = `optionVar -query skinBindReflectOption`;
+    string $ctx = skinBindCurrentContext();
+    if ($ctx != "") catchQuiet(`skinBindCtx -edit -symmetry $enabled $ctx`);
+
+    if (skinBindControlExists("checkBoxGrp", "IBReflectionOptionsMode")) {
+        catchQuiet(`checkBoxGrp -edit -value1 $enabled -changeCommand1 ("skinBindCtx -edit -symmetry #1 " + $ctx + "; optionVar -intValue skinBindReflectOption #1") IBReflectionOptionsMode`);
+    }
+
+    string $about = "world";
+    string $axis = "x";
+    float $tolerance = 0.01;
+    if ($ctx != "") {
+        string $query = "";
+        if (catchQuiet($query = `skinBindCtx -query -about $ctx`) && $query != "") $about = $query;
+        $query = "";
+        if (catchQuiet($query = `skinBindCtx -query -axis $ctx`) && $query != "") $axis = $query;
+        float $number = 0.0;
+        if (catchQuiet($number = `skinBindCtx -query -tolerance $ctx`) && $number > 0.0) $tolerance = $number;
+    }
+    optionVar -stringValue skinBindReflectionAbout $about;
+    optionVar -stringValue skinBindReflectionAxis $axis;
+    optionVar -floatValue skinBindReflectionTolerance $tolerance;
+
+    if (skinBindControlExists("radioButtonGrp", "IBReflectionSpace")) {
+        int $space = ($about == "object") ? 2 : 1;
+        catchQuiet(`radioButtonGrp -edit -enable $enabled -select $space IBReflectionSpace`);
+    }
+    if (skinBindControlExists("radioButtonGrp", "IBReflectionOptionsAxis")) {
+        int $axisIndex = ($axis == "z") ? 3 : (($axis == "y") ? 2 : 1);
+        catchQuiet(`radioButtonGrp -edit -enable $enabled -select $axisIndex IBReflectionOptionsAxis`);
+    }
+    if (skinBindControlExists("floatSliderGrp", "IBReflectionOptionsTol"))
+        catchQuiet(`floatSliderGrp -edit -enable $enabled -value $tolerance IBReflectionOptionsTol`);
+}
+
+global proc skinBindInflMenuColorPostCallBack(string $treeView, string $infl)
+{
+    int $colorIndex = 0;
+    if (`exists getAttr`) catchQuiet($colorIndex = `getAttr ($infl + ".objectColor")`);
+    float $rgb[] = {1.0, 1.0, 1.0};
+    if (`exists colorIndex`) catchQuiet($rgb = `colorIndex -query -userColor ($colorIndex + 1)`);
+    optionVar -floatValue skinBindInfluenceColorR $rgb[0];
+    optionVar -floatValue skinBindInfluenceColorG $rgb[1];
+    optionVar -floatValue skinBindInfluenceColorB $rgb[2];
+    if (skinBindControlExists("treeView", $treeView))
+        catchQuiet(`treeView -edit -buttonTransparencyColor $infl 1 $rgb[0] $rgb[1] $rgb[2] $treeView`);
+}
+
+global proc skinBindInflMenuColorCallBack(string $treeView, string $item, int $buttonState)
+{
+    string $refresh = "skinBindInflMenuColorPostCallBack(\"" + $treeView + "\", \"" + $item + "\")";
+    if (`exists objectColorPaletteForObject`) catchQuiet(`objectColorPaletteForObject $item "Influence Color" 0 $refresh`);
+    optionVar -stringValue skinBindColorTarget $item;
+}
+
+global proc skinBindSelectionSetup(string $currContext)
+{
+    global string $gSkinBindInfluencesList;
+    if (!skinBindControlExists("treeView", $gSkinBindInfluencesList)) return;
+
+    if (skinBindControlExists("radioButton", "bindSortRadioAlphabetical"))
+        catchQuiet(`radioButton -edit -command ("optionVar -intValue sortBindingList 1; bindingSelectInfluence") bindSortRadioAlphabetical`);
+    if (skinBindControlExists("radioButton", "bindSortRadioHierarchy"))
+        catchQuiet(`radioButton -edit -command ("optionVar -intValue sortBindingList 2; bindingSelectInfluence") bindSortRadioHierarchy`);
+    if (skinBindControlExists("radioButton", "bindSortRadioFlat"))
+        catchQuiet(`radioButton -edit -command ("optionVar -intValue sortBindingList 3; bindingSelectInfluence") bindSortRadioFlat`);
+
+    catchQuiet(`treeView -edit -selectCommand ("skinBindListSelectUpdate " + $currContext) $gSkinBindInfluencesList`);
+    string $current = "";
+    if ($currContext != "") catchQuiet($current = `skinBindCtx -query -currentInfluence $currContext`);
+    if ($current != "") {
+        catchQuiet(`treeView -edit -selectItem $current 1 $gSkinBindInfluencesList`);
+        optionVar -stringValue skinBindCurrentInfluence $current;
+    }
+}
+
+proc skinBindSetColorButton(string $button, string $ramp)
+{
+    if (skinBindControlExists("iconTextButton", $button)) {
+        string $ctx = skinBindCurrentContext();
+        string $cmd = "skinBindCtx -edit -colorRamp \"" + $ramp + "\" " + $ctx;
+        catchQuiet(`iconTextButton -edit -command $cmd $button`);
+    }
+}
+
+global proc skinBindValues(string $toolName)
+{
+    string $ctx = skinBindCurrentContext();
+    setSkinBindOptionVars(0);
+    skinBindReflectionValues();
+
+    if (skinBindControlExists("gradientControlNoAttr", "skinBindFalloffRamp")) {
+        string $curve = `optionVar -query skinBindFalloffCurveOptionVar`;
+        catchQuiet(`gradientControlNoAttr -edit -asString $curve -optionVar "skinBindFalloffCurveOptionVar" skinBindFalloffRamp`);
+    }
+    if (skinBindControlExists("gradientControlNoAttr", "skinBindColorRamp")) {
+        string $ramp = "";
+        if (`optionVar -exists skinBindColorRamp`) $ramp = `optionVar -query skinBindColorRamp`;
+        catchQuiet(`gradientControlNoAttr -edit -asString $ramp -currentKeyChanged "skinBindColorRampKeyChanged" skinBindColorRamp`);
+    }
+    skinBindSelectionSetup($ctx);
+    optionVar -stringValue skinBindLastTool $toolName;
+    if (`exists toolPropertySetCommon`) catchQuiet(`toolPropertySetCommon $toolName "interactiveBindTool.png" "skinBindTool"`);
+    if (`exists toolPropertySelect`) catchQuiet(`toolPropertySelect "skinBind"`);
+}
+
+global proc skinBindToolReset()
+{
+    string $ctx = skinBindCurrentContext();
+    int $isBind = 0;
+    if ($ctx != "" && `exists contextInfo`) catchQuiet($isBind = (`contextInfo -class $ctx` == "skinBind"));
+    if ($isBind) skinBindValues($ctx);
+    else setSkinBindOptionVars(1);
+}
