@@ -57,8 +57,9 @@ cd Aztek</code></pre>
 <pre><code>./build-macos.sh --run</code></pre>
   <p class="small">On Windows, from PowerShell:</p>
 <pre><code>.\build.bat -Run</code></pre>
-  <p class="small">What you build yourself runs straight away; downloaded packages need one step the first time, under
-    <a href="#unsigned">Running unsigned builds</a>.</p>
+  <p class="small">What you build yourself runs straight away; the Windows download needs one step the first time, under
+    <a href="#unsigned">Running unsigned builds</a>. The macOS build is signed with an Apple Developer ID and notarized by
+    Apple, so it opens normally.</p>
   <p class="small">Needs Rust, CMake, Ninja and, on Windows, Visual Studio 2022 with the C++ workload. The first build fetches Qt 6.8.3, Python 3.13 and PySide6 6.8.3 into <code>build/</code>; nothing comes from the system's Qt or Python.
     On Linux <code>--deps</code> installs what the build needs (apt, dnf or pacman) and only needs running once. On macOS the
     script installs whatever is missing, Homebrew included; <code>git clone</code> first asks to install Xcode's command line tools.
@@ -300,7 +301,7 @@ gh pr create --fill</code></pre>
       <span class="os">Linux</span><span class="file">.tar.gz, unpack and run</span>
     </a>
     <a class="dl mac" data-asset="macos-arm64.zip" href="https://github.com/srlegrand/Aztek/releases">
-      <span class="os">macOS</span><span class="file">Apple silicon, .zip, early</span>
+      <span class="os">macOS</span><span class="file">Apple silicon, .zip, signed, early</span>
     </a>
   </div>
   <div class="buttons">
@@ -310,7 +311,7 @@ gh pr create --fill</code></pre>
     <a class="btn" href="https://github.com/srlegrand/Aztek/releases">All releases</a>
   </div>
   <p class="small">Windows: run the installer, or unzip and run <code>aztek.exe</code>. Rocky Linux: <code>sudo dnf install ./aztek-*.rpm</code>.
-    Ubuntu: <code>sudo apt install ./aztek_*.deb</code>. Arch Linux: <code>sudo pacman -U ./aztek-*.pkg.tar.zst</code>. Other Linux, x86_64 or 64-bit ARM: <code>chmod +x aztek-*.AppImage</code> and run it. macOS: unzip and open Aztek.app. The viewport draws with Vulkan, or with OpenGL 3.3 where there is none. Aztek can tell you when a new version is out and install it: it asks on first start, and asks GitHub for nothing but the latest release.</p>
+    Ubuntu: <code>sudo apt install ./aztek_*.deb</code>. Arch Linux: <code>sudo pacman -U ./aztek-*.pkg.tar.zst</code>. Other Linux, x86_64 or 64-bit ARM: <code>chmod +x aztek-*.AppImage</code> and run it. macOS: unzip and open Aztek.app; it is signed and notarized, so it opens without a warning. The viewport draws with Vulkan, or with OpenGL 3.3 where there is none. Aztek can tell you when a new version is out and install it: it asks on first start, and asks GitHub for nothing but the latest release.</p>
   <h3 id="packages">Install from the package repository</h3>
   <p class="small">Ubuntu, AlmaLinux, Rocky Linux and RHEL can install Aztek from the stable package repository and upgrade it
     with the rest of the system. It carries the newest release that passed the build and install checks, refreshed every
@@ -336,13 +337,11 @@ gpgkey=https://aztek-repo.aztek3d-oss.workers.dev/aztek.gpg
 EOF
 sudo dnf install aztek</code></pre>
   <h3 id="unsigned">Running unsigned builds</h3>
-  <p class="small">The Windows and macOS packages aren't signed with a paid certificate, so the system asks before running them the
-    first time, and again for each new download. Builds made from source are never asked about.</p>
+  <p class="small">The Windows package isn't signed with a paid certificate, so SmartScreen asks before running it the first
+    time, and again for each new download. The macOS build is signed with an Apple Developer ID and notarized by Apple, so it
+    opens normally. Builds made from source are never asked about.</p>
   <p class="small"><strong>Windows:</strong> at "Windows protected your PC", click More info, then Run anyway. Unblock the zip before
     unzipping (right-click, Properties, tick Unblock), or in PowerShell: <code>Unblock-File .\aztek-windows-x86_64.zip</code>.</p>
-  <p class="small"><strong>macOS:</strong> once after unzipping, <code>xattr -dr com.apple.quarantine ~/Downloads/Aztek/Aztek.app</code>.
-    Or open it, close the warning, and click Open Anyway in System Settings &gt; Privacy &amp; Security (since macOS 15,
-    right-click and Open no longer gets past it).</p>
 </section>
 
 <section class="why" id="why">
