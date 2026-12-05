@@ -1349,7 +1349,7 @@ assert cmds.geomBind(node, q=True, bm=True) is None
 assert cmds.getAttr(node + ".gvr") == 64
 assert cmds.connectionInfo(skins[1] + ".gb", sfd=True) == node + ".skinClusters"
 assert cmds.connectionInfo(node + ".bp", sfd=True) == "bindPose1.message"
-cmds.geomBind(node, edit=True, maxInfluences=1, geodesicVoxelParams=(32, False))
+assert cmds.geomBind(node, edit=True, maxInfluences=1, geodesicVoxelParams=(32, False)) is None
 assert cmds.geomBind(node, query=True, maxInfluences=True) == "1 "
 assert cmds.geomBind(node, query=True, geodesicVoxelParams=True) == "32 0 "
 "#);
