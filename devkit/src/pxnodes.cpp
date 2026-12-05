@@ -840,6 +840,17 @@ MPxNode::Type MPxObjectSet::type() const { return kObjectSet; }
 bool MPxObjectSet::canBeDeleted(bool) { return true; }
 MObject MPxObjectSet::thisMObject() const { return MPxNode::thisMObject(); }
 
+MPxMultiPolyTweakUVCommand::MPxMultiPolyTweakUVCommand() {}
+MPxMultiPolyTweakUVCommand::~MPxMultiPolyTweakUVCommand() {}
+MStatus MPxMultiPolyTweakUVCommand::parseSyntax(MArgDatabase&) { return MS::kSuccess; }
+MSyntax MPxMultiPolyTweakUVCommand::newSyntax() { return MSyntax(); }
+MStatus MPxMultiPolyTweakUVCommand::preProcessUVs(const MObject&, const MIntArray&) { return MS::kSuccess; }
+MStatus MPxMultiPolyTweakUVCommand::getTweakedUVs(const MObject&, MIntArray&, MFloatArray&, MFloatArray&) { return MS::kNotImplemented; }
+MStatus MPxMultiPolyTweakUVCommand::doIt(const MArgList&) { return MS::kSuccess; }
+MStatus MPxMultiPolyTweakUVCommand::undoIt() { return MS::kSuccess; }
+MStatus MPxMultiPolyTweakUVCommand::redoIt() { return MS::kSuccess; }
+bool MPxMultiPolyTweakUVCommand::isUndoable() const { return false; }
+
 MPxPolyTweakUVCommand::MPxPolyTweakUVCommand() {}
 MPxPolyTweakUVCommand::~MPxPolyTweakUVCommand() {}
 MStatus MPxPolyTweakUVCommand::parseSyntax(MArgDatabase&) { return MS::kSuccess; }

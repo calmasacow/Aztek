@@ -578,6 +578,24 @@ public:
     static MObject usedByNodes;
 };
 
+// The base for a UV tweak command over several polygon meshes. A derived command parses its flags, may pre-process each
+// mesh's UV list, and supplies the moved UVs; the kit's execution steps keep their results and are not undoable.
+class MPxMultiPolyTweakUVCommand : public MPxCommand {
+public:
+    MPxMultiPolyTweakUVCommand();
+    ~MPxMultiPolyTweakUVCommand() override;
+    virtual MStatus parseSyntax(MArgDatabase& argData);
+    static MSyntax newSyntax();
+    virtual MStatus preProcessUVs(const MObject& mesh, const MIntArray& uvList);
+    virtual MStatus getTweakedUVs(const MObject& mesh, MIntArray& uvList, MFloatArray& uPos, MFloatArray& vPos);
+
+private:
+    MStatus doIt(const MArgList& args) override;
+    MStatus undoIt() override;
+    MStatus redoIt() override;
+    bool isUndoable() const override;
+};
+
 // The base for a UV tweak command on one polygon mesh. A derived command parses its flags and supplies the moved UVs;
 // the kit's execution steps keep their results and are not undoable.
 class MPxPolyTweakUVCommand : public MPxCommand {
