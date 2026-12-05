@@ -55,7 +55,9 @@ export default {
       return new Response(null, { headers });
     }
 
-    if (object.range) {
+    // R2 sets `range` even for a full read (it can describe the whole object), so a
+    // partial response is decided by the request, not by the presence of `range`.
+    if (hasRange && object.range) {
       const r = object.range;
       const start = r.offset ?? r.start;
       const len = r.length ?? (r.end - r.start + 1);
