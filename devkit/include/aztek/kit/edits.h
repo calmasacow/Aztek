@@ -55,6 +55,28 @@ private:
     void* state_;
 };
 
+// A parenting edit on a referenced or assembled DAG node: the child, its new parent, and both names.
+class MParentingEdit : public MEdit {
+public:
+    ~MParentingEdit() override;
+    MObject parentedObject(MStatus* ReturnStatus = 0) const;
+    MObject parent(MStatus* ReturnStatus = 0) const;
+    MString parentedObjectName(MStatus* ReturnStatus = 0) const;
+    MString parentName(MStatus* ReturnStatus = 0) const;
+    EditType editType(MStatus* ReturnStatus = 0) const override;
+    static const char* className();
+
+    // The kit's own: makes an edit the iterator would otherwise hand over.
+    MParentingEdit(const MObject& child, const MObject& parent, const MString& childName, const MString& parentName);
+
+private:
+    MParentingEdit(const void* edit, int editType);
+    MObject child_;
+    MObject parent_;
+    MString childName_;
+    MString parentName_;
+};
+
 // An attribute addition or removal on a referenced or assembled node.
 class MAddRemoveAttrEdit : public MEdit {
 public:
