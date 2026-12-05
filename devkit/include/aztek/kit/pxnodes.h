@@ -595,6 +595,17 @@ private:
     bool isUndoable() const override;
 };
 
+// A plug-in attribute pattern factory. A derived factory makes patterns from a string or a file and names itself.
+class MPxAttributePatternFactory {
+public:
+    MPxAttributePatternFactory();
+    virtual ~MPxAttributePatternFactory();
+    virtual MStatus createPatternsFromString(const MString& patternString, MAttributePatternArray& createdPatterns) const = 0;
+    virtual MStatus createPatternsFromFile(const MString& patternFile, MAttributePatternArray& createdPatterns) const = 0;
+    virtual MString name() const = 0;
+    static const char* className();
+};
+
 // A plug-in image file reader. A derived reader opens the file, describes it, loads its images, optionally prepares a
 // GL load, and closes it; the base reports that it has no such reader.
 class MPxImageFile {

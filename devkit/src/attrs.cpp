@@ -426,6 +426,58 @@ MObject MFnLatticeData::lattice(MStatus* st) {
     return MObject();
 }
 
+MAttributePattern::MAttributePattern() {}
+MAttributePattern::MAttributePattern(const MString& name, const MString& expression) : name_(name), expression_(expression) {}
+MAttributePattern::MAttributePattern(const MAttributePattern& other) : name_(other.name_), expression_(other.expression_) {}
+MAttributePattern::~MAttributePattern() {}
+MAttributePattern& MAttributePattern::operator=(const MAttributePattern& other) {
+    name_ = other.name_;
+    expression_ = other.expression_;
+    return *this;
+}
+MString MAttributePattern::name() const { return name_; }
+MString MAttributePattern::expression() const { return expression_; }
+const char* MAttributePattern::className() { return "MAttributePattern"; }
+
+MAttributePatternArray::MAttributePatternArray() : increment_(8) {}
+MAttributePatternArray::MAttributePatternArray(const MAttributePatternArray& other) : values_(other.values_), increment_(other.increment_) {}
+MAttributePatternArray::MAttributePatternArray(unsigned int size, const MAttributePattern& initial) : values_(size, initial), increment_(8) {}
+MAttributePatternArray::~MAttributePatternArray() {}
+const MAttributePattern& MAttributePatternArray::operator[](unsigned int index) const { return values_[index]; }
+MAttributePattern& MAttributePatternArray::operator[](unsigned int index) { return values_[index]; }
+MAttributePatternArray& MAttributePatternArray::operator=(const MAttributePatternArray& rhs) {
+    values_ = rhs.values_;
+    increment_ = rhs.increment_;
+    return *this;
+}
+MStatus MAttributePatternArray::set(const MAttributePattern& element, unsigned int index) {
+    if (index >= values_.size()) return MS::kFailure;
+    values_[index] = element;
+    return MS::kSuccess;
+}
+MStatus MAttributePatternArray::setLength(unsigned int length) { values_.resize(length); return MS::kSuccess; }
+unsigned int MAttributePatternArray::length() const { return (unsigned int)values_.size(); }
+MStatus MAttributePatternArray::remove(unsigned int index) {
+    if (index >= values_.size()) return MS::kFailure;
+    values_.erase(values_.begin() + index);
+    return MS::kSuccess;
+}
+MStatus MAttributePatternArray::insert(const MAttributePattern& element, unsigned int index) {
+    if (index > values_.size()) return MS::kFailure;
+    values_.insert(values_.begin() + index, element);
+    return MS::kSuccess;
+}
+MStatus MAttributePatternArray::append(const MAttributePattern& element) { values_.push_back(element); return MS::kSuccess; }
+MStatus MAttributePatternArray::copy(const MAttributePatternArray& source) { values_ = source.values_; return MS::kSuccess; }
+MStatus MAttributePatternArray::clear() { values_.clear(); return MS::kSuccess; }
+void MAttributePatternArray::setSizeIncrement(unsigned int increment) { increment_ = increment; }
+unsigned int MAttributePatternArray::sizeIncrement() const { return increment_; }
+const char* MAttributePatternArray::className() { return "MAttributePatternArray"; }
+
+MPxAttributePatternFactory::MPxAttributePatternFactory() {}
+MPxAttributePatternFactory::~MPxAttributePatternFactory() {}
+const char* MPxAttributePatternFactory::className() { return "MPxAttributePatternFactory"; }
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Attributes
 
