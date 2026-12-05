@@ -471,6 +471,11 @@ fn register_types() {
                 int_attr("bindMethod", "bm", 0, "How the skin was bound: 0 closest distance, 1 closest in hierarchy, 2 heat map, 3 geodesic voxel."),
                 matrix_in("bindPreMatrix", "pm", true, "A connected bind pre-matrix for an influence; overrides the held one (a skin that moves with a local rig)."),
                 int_attr("nurbsSamples", "ns", 10, "Sample points taken along a NURBS curve influence, or across a surface one: more follow its shape more closely."),
+                AttrDef {
+                    name: "geomBind".into(), short_name: "gb".into(), ty: PlugType::Int,
+                    flags: flags::INPUT | flags::MESSAGE, default_value: PlugValue::Int(0),
+                    doc: "The geodesic voxel bind settings for this skin.".into(), ..Default::default()
+                },
             ],
             create: Some(Arc::new(|| Box::new(SkinNode::default()))),
             ..Default::default()
@@ -792,6 +797,11 @@ pub fn skin_of(g: &Graph, mesh: NodeId) -> Option<NodeId> {
     crate::history::history_of(g, mesh).into_iter().find(|&h| g.node(h).is_some_and(|n| n.ty().name == SKIN_TYPE))
 }
 
+pub(crate) fn geom_bind_plug(g: &Graph, skin: NodeId) -> Option<PlugRef> {
+    let t = g.node(skin)?.ty();
+    (t.name == SKIN_TYPE).then(|| plug(skin, t.attr_index("geomBind").unwrap()))
+}
+
 /// (matrix element, influence), by element.
 pub fn influences(g: &Graph, skin: NodeId) -> Vec<(i32, NodeId)> {
     let mut v: Vec<(i32, NodeId)> = g
@@ -1069,6 +1079,22 @@ fn world_at_pose(g: &mut Graph, j: NodeId, e: &Value) -> CmdResult<DMat4> {
 
 fn bind_pose_of(g: &Graph, joint: NodeId) -> Option<NodeId> {
     g.nodes().into_iter().find(|&n| g.node(n).is_some_and(|x| x.ty().name == "dagPose" && x.data().bool(2)) && pose_members(g, n).iter().any(|x| x.1 == joint))
+}
+
+/// The existing bind pose shared by the influenced joints of these skins.
+pub(crate) fn common_bind_pose(g: &Graph, skins: &[NodeId]) -> Option<NodeId> {
+    let joints: std::collections::BTreeSet<_> = skins.iter().flat_map(|&sk| influences(g, sk))
+        .map(|(_, id)| id).filter(|&id| is_joint(g, id)).collect();
+    if joints.is_empty() {
+        return None;
+    }
+    g.nodes().into_iter().find(|&id| {
+        if !g.node(id).is_some_and(|n| n.ty().name == "dagPose" && n.data().bool(2)) {
+            return false;
+        }
+        let members = pose_members(g, id);
+        joints.iter().all(|j| members.iter().any(|&(_, member)| member == *j))
+    })
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

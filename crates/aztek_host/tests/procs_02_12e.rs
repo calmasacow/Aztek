@@ -75,6 +75,23 @@ const BIND_VARS: &[&str] = &[
 ];
 
 #[test]
+fn bind_skin_option_box_uses_one_geodesic_volume() {
+    let mut c = Core::new();
+    clear(&mut c, "bindSkin", BIND_VARS);
+    ok(&mut c, "polyCube -w 4 -n geoA; polyCube -w 4 -n geoB; move 3 0 0 geoB; \
+        select -cl; joint -p -1 0 0 -n root; select -r root geoA geoB; performBindSkin 1;");
+    ok(&mut c, "optionMenuGrp -e -sl 4 bindSkinBindMethod; performBindSkin 3; \
+        optionMenuGrp -e -value \"64\" bindSkinResolution; floatSliderGrp -e -v 0.4 bindSkinGeodesicFalloff; \
+        intSliderGrp -e -v 1 bindSkinMaxInfluences; bindSkinCallback bindSkinOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "size(`ls -type geomBind`);"), json!(1));
+    assert_eq!(ok(&mut c, "size(`listConnections -s 0 -d 1 geomBind1.scs`);"), json!(2));
+    assert_eq!(ok(&mut c, "geomBind -q -gvp geomBind1;"), json!("64 1 "));
+    assert_eq!(ok(&mut c, "geomBind -q -fo geomBind1;"), json!("0.4 "));
+    assert_eq!(ok(&mut c, "geomBind -q -mi geomBind1;"), json!("1 "));
+    clear(&mut c, "bindSkin", BIND_VARS);
+}
+
+#[test]
 fn bind_and_unbind_skin_procedures() {
     let mut c = Core::new();
     clear(&mut c, "bindSkin", BIND_VARS);

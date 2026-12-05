@@ -190,10 +190,12 @@ global proc string performBindSkin(int $action)
         string $made[] = `newSkinCluster (performBindSkin_flags())`;
         if (size($made) && `optionVar -query bindSkinBindMethod` == 4) {
             string $gvp = `optionVar -query bindSkinResolution` + " " + `optionVar -query bindSkinValidateVoxels`;
+            string $bind = "geomBind -bindMethod 3 -falloff " + `optionVar -query bindSkinGeodesicFalloff`
+                + " -maxInfluences " + `optionVar -query bindSkinMaxInfluences`
+                + " -geodesicVoxelParams " + $gvp;
             for ($skin in $made)
-                evalEcho ("geomBind -bindMethod 3 -falloff " + `optionVar -query bindSkinGeodesicFalloff`
-                    + " -maxInfluences " + `optionVar -query bindSkinMaxInfluences`
-                    + " -geodesicVoxelParams " + $gvp + " " + $skin);
+                $bind += " \"" + $skin + "\"";
+            evalEcho $bind;
         }
     }
     return $cmd;

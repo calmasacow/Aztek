@@ -274,7 +274,7 @@ fn flow_and_geom_bind() {
     // geomBind: settings held on a geomBind node, read and changed through the skinCluster.
     ok(&mut c, "polyCylinder -r 1 -h 6 -sx 8 -sy 6 -n cyl; select -cl; joint -p 0 -3 0 -n j1; joint -p 0 0 0 -n j2; joint -p 0 3 0 -n j3;");
     let sk = strs(&ok(&mut c, "skinCluster j1 cyl;"))[0].clone();
-    assert_eq!(ok(&mut c, &format!("geomBind -bm 3 -fo 0.3 -mi 2 {sk};")), Value::Null);
+    assert_eq!(ok(&mut c, &format!("geomBind -bm 3 -fo 0.3 -mi 2 {sk};")), json!("geomBind1"));
     close(num(&ok(&mut c, &format!("geomBind -q -fo {sk};"))), 0.3, "falloff");
     assert_eq!(ok(&mut c, &format!("geomBind -q -mi {sk};")), json!(2));
     assert_eq!(ok(&mut c, &format!("geomBind -q -gvp {sk};")), json!([256, true]));
@@ -706,9 +706,20 @@ fn geom_bind_validation_undo_and_reload() {
 
     let path = std::env::temp_dir().join(format!("aztek_geom_bind_{}.ma", std::process::id()));
     let file = path.to_string_lossy().replace('\\', "/");
-    ok(&mut c, &format!("file -rename \"{file}\"; file -save -type \"mayaAscii\"; file -f -open \"{file}\";"));
+    ok(&mut c, &format!("file -rename \"{file}\"; file -save -type \"mayaAscii\";"));
+    let scene = std::fs::read_to_string(&path).unwrap();
+    assert!(scene.contains("connectAttr \"geomBind1.scs\" \"skinB.gb\";"), "{scene}");
+    assert!(scene.contains("connectAttr \"bindPose1.message\" \"geomBind1.bindPose\";"), "{scene}");
+    ok(&mut c, &format!("file -f -open \"{file}\";"));
+    assert_eq!(ok(&mut c, "connectionInfo -sfd geomBind1.bp;"), json!("bindPose1.message"));
     assert_eq!(ok(&mut c, "geomBind -q -gvp skinB;"), json!([32, false]));
     assert_eq!(nums(&ok(&mut c, "skinPercent -q -v skinB b.vtx[1];")), vec![1.0]);
+    let legacy = scene.replace(".gvResolution", ".maxResolution").replace(".gvPostVoxelCheck", ".validateVoxels")
+        .replace("connectAttr \"geomBind1.scs\" \"skinA.gb\";", "connectAttr \"skinA.msg\" \"geomBind1.skc[0]\";")
+        .replace("connectAttr \"geomBind1.scs\" \"skinB.gb\";", "connectAttr \"skinB.msg\" \"geomBind1.skc[1]\";");
+    std::fs::write(&path, legacy).unwrap();
+    ok(&mut c, &format!("file -f -open \"{file}\";"));
+    assert_eq!(ok(&mut c, "geomBind -q -gvp geomBind1;"), json!("32 0 "));
     std::fs::remove_file(path).unwrap();
     ok(&mut c, "geomBind -e -gvp 64 0 skinB;");
     assert_eq!(ok(&mut c, "geomBind -q -gvp skinA;"), json!([64, false]));

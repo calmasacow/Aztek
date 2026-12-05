@@ -85,15 +85,16 @@ pub fn register_types() {
         };
         reg(NodeType {
             name: "geomBind".into(),
+            retired_attrs: vec!["bindMethod".into(), "bm".into()],
             icon: "bone".into(),
             doc: "The settings a geodesic voxel bind computed skinCluster weights with.".into(),
             own_attrs: vec![
-                attr("skinClusters", "skc", PlugType::Int, PlugValue::Int(0), flags::INPUT | flags::ARRAY | flags::MESSAGE | flags::HIDDEN, "The skinClusters bound."),
-                attr("bindMethod", "bm", PlugType::Int, PlugValue::Int(3), IN_STORE, "3 geodesic voxel."),
+                attr("skinClusters", "scs", PlugType::Int, PlugValue::Int(0), flags::OUTPUT | flags::MESSAGE, "The skinClusters bound."),
+                attr("bindPose", "bp", PlugType::Int, PlugValue::Int(0), flags::INPUT | flags::MESSAGE, "The initial bind pose."),
                 float_in("falloff", "fo", 0.2),
                 attr("maxInfluences", "mi", PlugType::Int, PlugValue::Int(-1), IN_STORE, "Most influences on a point; -1 all of them."),
-                attr("maxResolution", "mr", PlugType::Int, PlugValue::Int(256), IN_STORE, "The voxel grid's largest resolution, a power of two."),
-                attr("validateVoxels", "vv", PlugType::Bool, PlugValue::Bool(true), IN_STORE, "Check the voxels' state after voxelising."),
+                AttrDef { aliases: vec!["maxResolution".into(), "mr".into()], ..attr("gvResolution", "gvr", PlugType::Int, PlugValue::Int(256), IN_STORE, "The voxel grid's largest resolution, a power of two.") },
+                AttrDef { aliases: vec!["validateVoxels".into(), "vv".into()], ..attr("gvPostVoxelCheck", "gvpv", PlugType::Bool, PlugValue::Bool(true), IN_STORE, "Check the voxels' state after voxelising.") },
             ],
             create: Some(Arc::new(|| Box::new(crate::node::Plain))),
             ..Default::default()
@@ -279,6 +280,16 @@ fn skin_named(g: &Graph, name: &str) -> CmdResult<NodeId> {
     }
 }
 
+/// Reverses the skin message link written by older scene files.
+pub(crate) fn legacy_geom_bind_link(g: &Graph, skin: NodeId, node: NodeId, attr: &str) -> Option<(PlugRef, PlugRef)> {
+    let (name, _) = attr.split_once('[')?;
+    let t = g.node(node)?.ty();
+    if t.name != "geomBind" || !matches!(name, "skc" | "skinClusters") {
+        return None;
+    }
+    Some((plug(node, t.attr_index("skinClusters")?), crate::skin::geom_bind_plug(g, skin)?))
+}
+
 /// The geomBind node holding a skinCluster's bind settings, or the node named.
 fn geom_bind_node(g: &Graph, name: &str) -> Option<NodeId> {
     let id = g.find(name).ok()??;
@@ -286,8 +297,8 @@ fn geom_bind_node(g: &Graph, name: &str) -> Option<NodeId> {
         return Some(id);
     }
     let sk = skin_named(g, name).ok()?;
-    let msg = g.node(sk)?.ty().attr_index("message")? as i32;
-    g.destinations(&PlugRef::new(sk, msg)).into_iter().map(|p| p.node).find(|&n| g.node(n).is_some_and(|x| x.ty().name == "geomBind"))
+    g.source(&crate::skin::geom_bind_plug(g, sk)?).map(|p| p.node)
+        .filter(|&n| g.node(n).is_some_and(|x| x.ty().name == "geomBind"))
 }
 
 fn geom_bind(s: &mut Session, a: &Args) -> CmdResult {
@@ -306,14 +317,19 @@ fn geom_bind(s: &mut Session, a: &Args) -> CmdResult {
         let n = g.node(node).unwrap();
         let t = n.ty();
         let get = |k: &str| t.attr_index(k).unwrap();
+        let on_node = g.find(first).ok().flatten() == Some(node);
         return Ok(if asked(a, "falloff") {
-            json!(n.float(get("falloff")))
+            let falloff = n.float(get("falloff"));
+            if on_node { json!(format!("{falloff} ")) } else { json!(falloff) }
         } else if asked(a, "maxInfluences") {
-            json!(n.int(get("maxInfluences")))
+            let max = n.int(get("maxInfluences"));
+            if on_node { json!(format!("{max} ")) } else { json!(max) }
         } else if asked(a, "geodesicVoxelParams") {
-            json!([n.int(get("maxResolution")), n.bool(get("validateVoxels"))])
+            let res = n.int(get("gvResolution"));
+            let check = n.bool(get("gvPostVoxelCheck"));
+            if on_node { json!(format!("{res} {} ", u8::from(check))) } else { json!([res, check]) }
         } else if asked(a, "bindMethod") {
-            json!(n.int(get("bindMethod")))
+            if on_node { Value::Null } else { json!(3) }
         } else {
             fail!("geomBind: name a flag to query: -fo, -mi or -gvp")
         });
@@ -324,7 +340,9 @@ fn geom_bind(s: &mut Session, a: &Args) -> CmdResult {
     let mut skins = Vec::new();
     let node = if a.bool("edit") {
         let Some(node) = geom_bind_node(g, first) else { fail!("geomBind: {first} has no geomBind settings to edit") };
-        skins.extend(g.elements(&PlugRef::new(node, skc)).iter().filter_map(|e| g.source(e)).map(|p| p.node));
+        skins.extend(g.destinations(&PlugRef::new(node, skc)).into_iter().filter_map(|p| {
+            (crate::skin::geom_bind_plug(g, p.node) == Some(p)).then_some(p.node)
+        }));
         Some(node)
     } else {
         let method = a.int("bindMethod", 3);
@@ -353,10 +371,10 @@ fn geom_bind(s: &mut Session, a: &Args) -> CmdResult {
         let Some(resolution) = value.as_i64() else { fail!("geomBind: voxel resolution must be an integer power of two") };
         resolution
     } else {
-        settings.map_or(256, |n| n.int(attr("maxResolution")))
+        settings.map_or(256, |n| n.int(attr("gvResolution")))
     };
     let validate = gvp.get(1).map_or_else(
-        || settings.is_none_or(|n| n.bool(attr("validateVoxels"))),
+        || settings.is_none_or(|n| n.bool(attr("gvPostVoxelCheck"))),
         |v| v.as_bool().unwrap_or(v.as_i64().unwrap_or(0) != 0),
     );
     let weights = crate::skin::voxel_weights(g, &skins, resolution, validate, max, falloff)?;
@@ -368,18 +386,24 @@ fn geom_bind(s: &mut Session, a: &Args) -> CmdResult {
         previous
     });
     let mark = g.undo_stack().open_edits();
-    let commit = (|| -> CmdResult<()> {
+    let commit = (|| -> CmdResult<NodeId> {
         let node = if let Some(node) = node {
             node
         } else {
             let node = g.create_node(&t, "geomBind1", NO_NODE, true)?;
-            for (k, &sk) in skins.iter().enumerate() {
-                let msg = g.node(sk).unwrap().ty().attr_index("message").unwrap() as i32;
-                g.connect(&PlugRef::new(sk, msg), &PlugRef::element(node, skc, k as i32), false)?;
+            for &sk in &skins {
+                let dst = crate::skin::geom_bind_plug(g, sk).unwrap();
+                g.connect(&PlugRef::new(node, skc), &dst, true)?;
             }
             node
         };
         let at = |k: &str| PlugRef::new(node, attr(k) as i32);
+        if g.source(&at("bindPose")).is_none() {
+            if let Some(pose) = crate::skin::common_bind_pose(g, &skins) {
+                let msg = g.node(pose).unwrap().ty().attr_index("message").unwrap() as i32;
+                g.connect(&PlugRef::new(pose, msg), &at("bindPose"), false)?;
+            }
+        }
         if a.has("falloff") {
             g.set_value(at("falloff"), PlugValue::Float(falloff))?;
         }
@@ -387,15 +411,15 @@ fn geom_bind(s: &mut Session, a: &Args) -> CmdResult {
             g.set_value(at("maxInfluences"), PlugValue::Int(max_influences))?;
         }
         if !gvp.is_empty() {
-            g.set_value(at("maxResolution"), PlugValue::Int(resolution))?;
+            g.set_value(at("gvResolution"), PlugValue::Int(resolution))?;
         }
         if gvp.get(1).is_some() {
-            g.set_value(at("validateVoxels"), PlugValue::Bool(validate))?;
+            g.set_value(at("gvPostVoxelCheck"), PlugValue::Bool(validate))?;
         }
         for (sk, weights) in skins.into_iter().zip(weights) {
             crate::skin::write_weights(g, sk, weights)?;
         }
-        Ok(())
+        Ok(node)
     })();
     if commit.is_err() {
         g.rollback_to(mark);
@@ -403,8 +427,8 @@ fn geom_bind(s: &mut Session, a: &Args) -> CmdResult {
     if let Some(previous) = previous_undo {
         *g.undo_stack_mut() = previous;
     }
-    commit?;
-    Ok(Value::Null)
+    let node = commit?;
+    Ok(if a.bool("edit") { Value::Null } else { json!(g.path(node)) })
 }
 
 const JC_FLOATS: [&str; 4] = ["aboveBound", "belowBound", "aboveValue", "belowValue"];
@@ -1357,8 +1381,8 @@ pub fn register(c: &mut Commands<Session>) {
         q_flags(Cmd::new(
             "geomBind",
             "Compute skinClusters' weights through a shared CPU voxel volume in bind space. Use outward-facing geometry and enclosed influences. \
-             Makes a geomBind node holding the settings, connected to the skinClusters; -e on a skinCluster computes again with new ones, \
-             -q reads them.",
+             Returns a geomBind node holding the settings and connected to the skinClusters and their common bind pose. \
+             Use -e on the node to rebind, or -q to read the settings.",
             geom_bind,
         ))
         .positional("skinClusters or skinned meshes")
