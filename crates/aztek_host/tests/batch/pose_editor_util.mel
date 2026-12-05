@@ -1,0 +1,12 @@
+source poseEditorUtil;
+optionVar -stringValue poseEditorPISelected "tplA";
+optionVar -stringValue poseEditorPoses_tplA "neutral,neutralSwing,neutralTwist";
+optionVar -stringValue poseEditorPosesSelected "p1";
+optionVar -stringValue poseEditorExportSelected "p1";
+if (!isPoseEditorAddPoseEnabled()) error "Add pose should be enabled";
+if (isPoseEditorAddNeutralPosesEnabled()) error "Neutral poses should be complete";
+if (!isPoseEditorPoseMirrorEnabled()) error "Pose mirror should be enabled";
+if (!isPoseEditorUpdatePosesEnabled()) error "Update should be enabled";
+if (!isPoseEditorExportSelectionEnabled()) error "Export selection should be enabled";
+optionVar -intValue poseEditorPIRefSelected 1;
+if (isPoseEditorPIMirrorEnabled()) error "Reference items must not mirror";

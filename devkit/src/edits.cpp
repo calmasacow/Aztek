@@ -23,6 +23,12 @@ az::EditState* stateOf(const void* state) { return static_cast<az::EditState*>(c
 
 } // namespace
 
+MPxEditData::MPxEditData() : _dataValue(0), _dataStringValue(0) {}
+MPxEditData::~MPxEditData() { delete[] _dataStringValue; }
+bool MPxEditData::isEqual(const MPxEditData* other) const { return other && performIsEqual(other); }
+bool MPxEditData::isLessThan(const MPxEditData* other) const { return other && performIsLessThan(other); }
+const char* MPxEditData::className() { return "MPxEditData"; }
+
 MEdit::MEdit(const void* edit, int editType) : state_(new az::EditState) {
     stateOf(state_)->type = static_cast<EditType>(editType);
 }
@@ -180,3 +186,49 @@ MEdit::EditType MConnectDisconnectAttrEdit::editType(MStatus* ReturnStatus) cons
 }
 
 const char* MConnectDisconnectAttrEdit::className() { return "MConnectDisconnectAttrEdit"; }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MSetAttrEdit
+
+MSetAttrEdit::MSetAttrEdit(const void* edit, int editType) : MEdit(edit, editType) {}
+MSetAttrEdit::MSetAttrEdit(const MPlug& plug) : MEdit(kSetAttrEdit), plug_(plug) {}
+MSetAttrEdit::~MSetAttrEdit() {}
+
+MPlug MSetAttrEdit::plug(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return plug_;
+}
+
+MString MSetAttrEdit::plugName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return plug_.name();
+}
+
+MEdit::EditType MSetAttrEdit::editType(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return kSetAttrEdit;
+}
+
+const char* MSetAttrEdit::className() { return "MSetAttrEdit"; }
+// MFcurveEdit
+
+MFcurveEdit::MFcurveEdit(const void* edit, bool) : MEdit(edit, kFcurveEdit) {}
+MFcurveEdit::MFcurveEdit(const MObject& fcurve) : MEdit(kFcurveEdit), fcurve_(fcurve) {}
+
+MObject MFcurveEdit::fcurve(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return fcurve_;
+}
+
+MString MFcurveEdit::fcurveName(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    if (fcurve_.isNull()) return MString();
+    return MFnDependencyNode(fcurve_).name();
+}
+
+MEdit::EditType MFcurveEdit::editType(MStatus* ReturnStatus) const {
+    if (ReturnStatus) *ReturnStatus = MS::kSuccess;
+    return kFcurveEdit;
+}
+
+const char* MFcurveEdit::className() { return "MFcurveEdit"; }

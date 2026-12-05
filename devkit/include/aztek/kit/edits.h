@@ -2,7 +2,23 @@
 #pragma once
 #include "scene.h"
 
-class MPxEditData;
+// Data a plug-in attaches to one edit. A derived class supplies the two comparisons; the base forwards to them.
+class MPxEditData {
+public:
+    MPxEditData();
+    virtual ~MPxEditData();
+    bool isEqual(const MPxEditData* other) const;
+    bool isLessThan(const MPxEditData* other) const;
+    static const char* className();
+
+protected:
+    virtual bool performIsEqual(const MPxEditData* other) const = 0;
+    virtual bool performIsLessThan(const MPxEditData* other) const = 0;
+
+public:
+    void* _dataValue;
+    char* _dataStringValue;
+};
 
 // The state Maya stores for one edit. Derived edit classes fill in the parts they expose.
 class MEdit {
@@ -104,4 +120,37 @@ private:
     MPlug srcPlug_;
     MPlug dstPlug_;
     bool connection_;
+};
+
+// An edit to an animation curve in a referenced or assembled file.
+class MFcurveEdit : public MEdit {
+public:
+    MObject fcurve(MStatus* ReturnStatus = 0) const;
+    MString fcurveName(MStatus* ReturnStatus = 0) const;
+    EditType editType(MStatus* ReturnStatus = 0) const override;
+    static const char* className();
+
+    // The kit's own: makes an edit the iterator would otherwise hand over.
+    MFcurveEdit(const MObject& fcurve);
+
+private:
+    MFcurveEdit(const void* edit, bool loaded);
+    MObject fcurve_;
+};
+
+// An attribute-value edit on a referenced or assembled plug.
+class MSetAttrEdit : public MEdit {
+public:
+    ~MSetAttrEdit() override;
+    MPlug plug(MStatus* ReturnStatus = 0) const;
+    MString plugName(MStatus* ReturnStatus = 0) const;
+    EditType editType(MStatus* ReturnStatus = 0) const override;
+    static const char* className();
+
+    // The kit's own: makes an edit the iterator would otherwise hand over.
+    MSetAttrEdit(const MPlug& plug);
+
+private:
+    MSetAttrEdit(const void* edit, int editType);
+    MPlug plug_;
 };
