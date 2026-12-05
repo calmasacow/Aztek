@@ -8611,7 +8611,7 @@ hikIsNoneCharacter	int	string $lNewCharacter	hikGlobalUtils.mel	done	scripts/oth
 hikIsRigAuxiliaryNodesVisible	int	string $character, int $auxType	hikRigDisplayUtils.mel	missing	
 hikIsRigFKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
 hikIsRigIKVisible	int	string $pCharacter	hikRigDisplayUtils.mel	missing	
-hikIsRotateOnlyFK	int	int $nodeId	hikControlRigUtils.mel	missing	
+hikIsRotateOnlyFK	int	int $nodeId	hikControlRigUtils.mel	done	hik_control_rig_mel (#441)
 hikIsSkeletonLabelVisible	int	string $character	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs
 hikIsSkeletonTabSelected	int		hikCharacterControlsUI.mel	done	scripts/others/hikCharacterControlsUI.mel; crates/aztek_host/tests/procs_hik_controls.rs
 hikIsSkeletonVisible	int	string $pCharacter	hikSkeletonUtils.mel	done	scripts/others/hikSkeletonUtils.mel; crates/aztek_host/tests/procs_hik_skeleton.rs

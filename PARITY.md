@@ -5063,6 +5063,8 @@ scenes: the same picture but for line edges.
   hikGetSceneCharacters, hikGetSolverFromCharacter, hikGetRetargeterFromCharacter, hikHasDefinition (the hips are
   set), hikHasControlRig, hikConnectAttribute and its two neighbours, hikTurnOffUndo and hikRestoreUndo. Not yet: the
   live connection procedures and the property state, skeleton generator and custom rig ones.
+- 03/12/2026 (#441): hikIsRotateOnlyFK reports rotation-only slots except for the root, hips and hip translation.
+  The other control rig procedures in hikControlRigUtils are still missing.
 - A view's menu procedures (createModelPanelMenu, known from the start as the views source it): getPanelCurrentCamera,
   getCamerafromViewport, islookingThroughCamera, setWireframeOnShadedOption and toggleWireframeOnShadedOption,
   setXrayOption, togglePolygonsOption, toggleNurbsCurvesOption, toggleImagePlaneOption, enableIsolateSelect,

@@ -315,6 +315,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/hikCharacterControlsUI.mel", include_str!("../../../../scripts/others/hikCharacterControlsUI.mel")),
     ("others/hikControlRigOperations.mel", include_str!("../../../../scripts/others/hikControlRigOperations.mel")),
     ("others/hikControlRigUI.mel", include_str!("../../../../scripts/others/hikControlRigUI.mel")),
+    ("others/hikControlRigUtils.mel", include_str!("../../../../scripts/others/hikControlRigUtils.mel")),
     ("others/hikCustomRigUI.mel", include_str!("../../../../scripts/others/hikCustomRigUI.mel")),
     ("others/hikGlobalUtils.mel", include_str!("../../../../scripts/others/hikGlobalUtils.mel")),
     ("others/hikKeyingModeOperation.mel", include_str!("../../../../scripts/others/hikKeyingModeOperation.mel")),
