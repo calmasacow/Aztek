@@ -605,6 +605,9 @@ public:
         kCamera = 250,
         kLight = 302,
         kNonAmbientLight = 304,
+        kAreaLight = 305,
+        kNonExtendedLight = 307,
+        kPointLight = 309,
         kLattice = 279,
         kGeometryFilt = 334,
         kWeightGeometryFilt = 346,
@@ -684,6 +687,7 @@ public:
         kNurbsSurfaceData = 591,
         kNurbsCurveData = 592,
         kDoubleArrayData = 585,
+        kLatticeData = 588,
         kFloatArrayData = 1038,
         kIntArrayData = 586,
         kStringArrayData = 607,
@@ -704,6 +708,7 @@ public:
         kPlugin = 582,
         kWorld = 247,
         kAssembly = 1082,
+        kToolContext = 1095,
     };
 };
 

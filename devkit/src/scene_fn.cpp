@@ -296,6 +296,20 @@ MStatus MDagModifier::reparentNode(const MObject& node, const MObject& newParent
 // ---------------------------------------------------------------------------------------------------------------------
 // MFnDependencyNode
 
+MFnToolContext::MFnToolContext() {}
+MFnToolContext::MFnToolContext(const MObject& o, MStatus* st) {
+    obj_ = o;
+    if (st) *st = o.azData() ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+}
+MFnToolContext::~MFnToolContext() {}
+MFn::Type MFnToolContext::type() const { return MFn::kToolContext; }
+MString MFnToolContext::name(MStatus* st) const {
+    if (!obj_.azData()) { if (st) *st = MS::kInvalidParameter; return MString(); }
+    if (st) *st = MS::kSuccess;
+    return MString(obj_.azData()->str.c_str());
+}
+MString MFnToolContext::title(MStatus* st) const { return name(st); }
+
 MFnDependencyNode::MFnDependencyNode() {}
 MFnDependencyNode::MFnDependencyNode(const MObject& o, MStatus* st) {
     obj_ = o;
@@ -688,9 +702,19 @@ MStatus setLightValue(const MObject& object, const char* name, float value) {
     return plug.setFloat(value);
 }
 bool lightFlag(const MObject& object, const char* name, bool fallback) {
-    return lightValue(object, name, fallback ? 1.0f : 0.0f) != 0.0f;
+    if (nodeOf(object) < 0) return lightValue(object, name, fallback ? 1.0f : 0.0f) != 0.0f;
+    MFnDependencyNode node(object);
+    MPlug plug = node.findPlug(name);
+    MStatus status;
+    bool value = plug.asBool(&status);
+    return status ? value : fallback;
 }
-MStatus setLightFlag(const MObject& object, const char* name, bool value) { return setLightValue(object, name, value ? 1.0f : 0.0f); }
+MStatus setLightFlag(const MObject& object, const char* name, bool value) {
+    if (nodeOf(object) < 0) return setLightValue(object, name, value ? 1.0f : 0.0f);
+    MFnDependencyNode node(object);
+    MPlug plug = node.findPlug(name);
+    return plug.setBool(value);
+}
 MColor lightColor(const MObject& object, const char* prefix, const MColor& fallback) {
     return MColor(lightValue(object, (std::string(prefix) + "R").c_str(), fallback.r),
                   lightValue(object, (std::string(prefix) + "G").c_str(), fallback.g),
@@ -774,6 +798,64 @@ short MFnNonAmbientLight::decayRate(MStatus* st) const {
     return (short)lightValue(obj_, "decayRate", 2.0f);
 }
 MStatus MFnNonAmbientLight::setDecayRate(const short& rate) { return setLightValue(obj_, "decayRate", rate); }
+
+MFnNonExtendedLight::MFnNonExtendedLight() {}
+MFnNonExtendedLight::MFnNonExtendedLight(const MObject& o, MStatus* st) : MFnNonAmbientLight(o, st) {}
+MFnNonExtendedLight::MFnNonExtendedLight(const MDagPath& path, MStatus* st) : MFnNonAmbientLight(path, st) {}
+MFnNonExtendedLight::~MFnNonExtendedLight() {}
+MFn::Type MFnNonExtendedLight::type() const { return MFn::kNonExtendedLight; }
+#define LIGHT_FLOAT(name, setter, fallback) \
+    float MFnNonExtendedLight::name(MStatus* st) const { if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess); return lightValue(obj_, #name, fallback); } \
+    MStatus MFnNonExtendedLight::setter(const float& value) { return setLightValue(obj_, #name, value); }
+#define LIGHT_BOOL(name, setter, fallback) \
+    bool MFnNonExtendedLight::name(MStatus* st) const { if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess); return lightFlag(obj_, #name, fallback); } \
+    MStatus MFnNonExtendedLight::setter(const bool& value) { return setLightFlag(obj_, #name, value); }
+#define LIGHT_SHORT(name, setter, fallback) \
+    short MFnNonExtendedLight::name(MStatus* st) const { if (st) *st = obj_.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess); return (short)lightValue(obj_, #name, fallback); } \
+    MStatus MFnNonExtendedLight::setter(const short& value) { return setLightValue(obj_, #name, value); }
+LIGHT_FLOAT(shadowRadius, setShadowRadius, 1.0f)
+LIGHT_BOOL(castSoftShadows, setCastSoftShadows, false)
+LIGHT_BOOL(useDepthMapShadows, setUseDepthMapShadows, false)
+LIGHT_SHORT(depthMapFilterSize, setDepthMapFilterSize, 1.0f)
+LIGHT_SHORT(depthMapResolution, setDepthMapResolution, 512.0f)
+LIGHT_FLOAT(depthMapBias, setDepthMapBias, 0.0f)
+LIGHT_BOOL(useDepthMapAutoFocus, setUseDepthMapAutoFocus, true)
+LIGHT_FLOAT(depthMapWidthFocus, setDepthMapWidthFocus, 1.0f)
+LIGHT_FLOAT(depthMapFocus, setDepthMapFocus, 1.0f)
+#undef LIGHT_FLOAT
+#undef LIGHT_BOOL
+#undef LIGHT_SHORT
+
+MFnPointLight::MFnPointLight() {}
+MFnPointLight::MFnPointLight(const MObject& o, MStatus* st) : MFnNonExtendedLight(o, st) {}
+MFnPointLight::MFnPointLight(const MDagPath& path, MStatus* st) : MFnNonExtendedLight(path, st) {}
+MFnPointLight::~MFnPointLight() {}
+MFn::Type MFnPointLight::type() const { return MFn::kPointLight; }
+MObject MFnPointLight::create(bool, MStatus* st) {
+    MObject object;
+    if (host) object = MFnDagNode::create(MString("pointLight"), MObject::kNullObj, 0);
+    if (object.isNull()) {
+        std::shared_ptr<ObjectData> data = std::make_shared<ObjectData>();
+        data->type = MFn::kPointLight;
+        object = MObject(data);
+        obj_ = object;
+    }
+    if (st) *st = MS::kSuccess;
+    return object;
+}
+MObject MFnPointLight::create(const MObject& parent, bool, bool, MStatus* st) {
+    MObject object;
+    if (host) object = MFnDagNode::create(MString("pointLight"), parent, 0);
+    if (object.isNull()) {
+        std::shared_ptr<ObjectData> data = std::make_shared<ObjectData>();
+        data->type = MFn::kPointLight;
+        object = MObject(data);
+        obj_ = object;
+    }
+    if (st) *st = MS::kSuccess;
+    return object;
+}
+MObject MFnPointLight::create(const MObject& parent, bool visible, MStatus* st) { return create(parent, visible, false, st); }
 
 MFnDagNode::MFnDagNode() {}
 MFnDagNode::MFnDagNode(const MObject& o, MStatus* st) { MStatus s = setObject(o); if (st) *st = s; }

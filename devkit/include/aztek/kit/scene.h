@@ -405,6 +405,18 @@ public:
     MStatus reparentNode(const MObject& node, const MObject& newParent = MObject::kNullObj);
 };
 
+// A tool context: its short name and its displayed title. The kit keeps the node's stored text as both.
+class MFnToolContext : public MFnBase {
+public:
+    MFnToolContext();
+    MFnToolContext(const MObject& o, MStatus* status = 0);
+    virtual ~MFnToolContext();
+    virtual MFn::Type type() const;
+    MString name(MStatus* status = 0) const;
+    MString title(MStatus* status = 0) const;
+    static const char* className() { return "MFnToolContext"; }
+};
+
 class MFnDependencyNode : public MFnBase {
 public:
     enum MAttrClass { kLocalDynamicAttr = 1, kNormalAttr, kExtensionAttr, kInvalidAttr };
@@ -612,6 +624,47 @@ public:
     short decayRate(MStatus* status = 0) const;
     MStatus setDecayRate(const short& rate);
     static const char* className() { return "MFnNonAmbientLight"; }
+};
+
+class MFnNonExtendedLight : public MFnNonAmbientLight {
+public:
+    MFnNonExtendedLight();
+    MFnNonExtendedLight(const MObject& o, MStatus* status = 0);
+    MFnNonExtendedLight(const MDagPath& path, MStatus* status = 0);
+    virtual ~MFnNonExtendedLight();
+    virtual MFn::Type type() const;
+    float shadowRadius(MStatus* status = 0) const;
+    MStatus setShadowRadius(const float& radius);
+    bool castSoftShadows(MStatus* status = 0) const;
+    MStatus setCastSoftShadows(const bool& cast);
+    bool useDepthMapShadows(MStatus* status = 0) const;
+    MStatus setUseDepthMapShadows(const bool& use);
+    short depthMapFilterSize(MStatus* status = 0) const;
+    MStatus setDepthMapFilterSize(const short& size);
+    short depthMapResolution(MStatus* status = 0) const;
+    MStatus setDepthMapResolution(const short& resolution);
+    float depthMapBias(MStatus* status = 0) const;
+    MStatus setDepthMapBias(const float& bias);
+    bool useDepthMapAutoFocus(MStatus* status = 0) const;
+    MStatus setUseDepthMapAutoFocus(const bool& use);
+    float depthMapWidthFocus(MStatus* status = 0) const;
+    MStatus setDepthMapWidthFocus(const float& width);
+    float depthMapFocus(MStatus* status = 0) const;
+    MStatus setDepthMapFocus(const float& focus);
+    static const char* className() { return "MFnNonExtendedLight"; }
+};
+
+class MFnPointLight : public MFnNonExtendedLight {
+public:
+    MFnPointLight();
+    MFnPointLight(const MObject& o, MStatus* status = 0);
+    MFnPointLight(const MDagPath& path, MStatus* status = 0);
+    virtual ~MFnPointLight();
+    virtual MFn::Type type() const;
+    MObject create(bool UIvisible = true, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, bool wantTransform = false, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, MStatus* status = 0);
+    static const char* className() { return "MFnPointLight"; }
 };
 
 class MFnTransform : public MFnDagNode {
