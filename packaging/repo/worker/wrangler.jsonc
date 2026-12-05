@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aztek-repo",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-05",
+  "r2_buckets": [
+    {
+      "binding": "REPO",
+      "bucket_name": "aztek-release"
+    }
+  ]
+}
