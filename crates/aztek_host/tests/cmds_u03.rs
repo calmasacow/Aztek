@@ -654,3 +654,89 @@ fn every_flag_is_there() {
     }
     assert!(missing.is_empty(), "{missing:?}");
 }
+
+#[test]
+fn geom_bind_resolution_separates_close_limbs() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -h 8 -n left; move -0.59 0 0 left; polyCube -h 8 -n right; move 0.59 0 0 right; \
+        select -cl; joint -p -0.17 0 0 -n ja; select -cl; joint -p 0.17 0 0 -n jb; \
+        skinCluster -bm 3 -tsb -n leftSkin ja jb left; skinCluster -bm 3 -tsb -n rightSkin ja jb right;");
+    let weights = |c: &mut Core| nums(&ok(c, "skinPercent -q -v leftSkin left.vtx[1];"));
+    ok(&mut c, "geomBind -gvp 16 1 leftSkin rightSkin;");
+    let coarse = weights(&mut c);
+    assert_eq!(coarse.len(), 2, "{coarse:?}");
+    assert!(coarse.iter().all(|&w| w > 0.0), "{coarse:?}");
+    ok(&mut c, "geomBind -e -gvp 128 1 leftSkin;");
+    let fine = weights(&mut c);
+    assert_eq!(fine[0], 1.0, "{fine:?}");
+    assert!(fine.iter().skip(1).all(|&w| w == 0.0), "{fine:?}");
+}
+
+#[test]
+fn geom_bind_open_and_overlapping_meshes_share_volume() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -w 4 -n a; delete a.f[1]; polyCube -w 4 -n b; move 3 0 0 b; \
+        select -cl; joint -p -1 0 0 -n root; \
+        skinCluster -bm 3 -tsb -n skinA root a; skinCluster -bm 3 -tsb -n skinB root b;");
+    let err = c.mel_checked("geomBind -gvp 32 1 skinB;").unwrap_err();
+    assert!(err.to_string().contains("no occupied bind voxels"), "{err}");
+    assert!(c.mel_checked("geomBind -q -gvp skinB;").is_err());
+    ok(&mut c, "geomBind -gvp 32 1 skinA skinB;");
+    assert_eq!(nums(&ok(&mut c, "skinPercent -q -v skinB b.vtx[1];")), vec![1.0]);
+}
+
+#[test]
+fn geom_bind_validation_undo_and_reload() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n a; polyCube -n b; move 4 0 0 b; select -cl; joint -n root; \
+        skinCluster -bm 3 -tsb -n skinA root a; skinCluster -bm 3 -tsb -n skinB root b;");
+    let err = c.mel_checked("geomBind -gvp 32 1 skinA skinB;").unwrap_err();
+    assert!(err.to_string().contains("unreachable"), "{err}");
+    ok(&mut c, "geomBind -gvp 32 0 skinA skinB;");
+    assert_eq!(nums(&ok(&mut c, "skinPercent -q -v skinB b.vtx[1];")), vec![1.0]);
+    assert!(c.mel_checked("geomBind -e -fo 0.9 -gvp 64 1 skinA;").is_err());
+    assert_eq!(ok(&mut c, "geomBind -q -gvp skinA;"), json!([32, false]));
+    close(num(&ok(&mut c, "geomBind -q -fo skinA;")), 0.2, "validation kept falloff");
+    let err = c.mel_checked("geomBind -e -gvp 1024 0 skinA;").unwrap_err();
+    assert!(err.to_string().contains("20 million voxel limit"), "{err}");
+    ok(&mut c, "undo;");
+    assert!(c.mel_checked("geomBind -q -gvp skinA;").is_err());
+    ok(&mut c, "redo;");
+    assert_eq!(ok(&mut c, "geomBind -q -gvp skinB;"), json!([32, false]));
+
+    let path = std::env::temp_dir().join(format!("aztek_geom_bind_{}.ma", std::process::id()));
+    let file = path.to_string_lossy().replace('\\', "/");
+    ok(&mut c, &format!("file -rename \"{file}\"; file -save -type \"mayaAscii\"; file -f -open \"{file}\";"));
+    assert_eq!(ok(&mut c, "geomBind -q -gvp skinB;"), json!([32, false]));
+    assert_eq!(nums(&ok(&mut c, "skinPercent -q -v skinB b.vtx[1];")), vec![1.0]);
+    std::fs::remove_file(path).unwrap();
+    ok(&mut c, "geomBind -e -gvp 64 0 skinB;");
+    assert_eq!(ok(&mut c, "geomBind -q -gvp skinA;"), json!([64, false]));
+
+    ok(&mut c, "setAttr -lock true geomBind1.maxResolution; undoInfo -stateWithoutFlush false;");
+    assert!(c.mel_checked("geomBind -e -fo 0.9 -gvp 32 0 skinA;").is_err());
+    close(num(&ok(&mut c, "geomBind -q -fo skinA;")), 0.2, "locked setting rolled back falloff");
+    assert_eq!(ok(&mut c, "undoInfo -q -state;"), json!(false));
+}
+
+#[test]
+fn geom_bind_uses_sparse_indices_and_bind_pose() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -w 4 -n body; move 10 0 0 body; rotate 0 0 90 body; \
+        select -cl; joint -p 10 -1.5 0 -n lower; select -cl; joint -p 10 0 0 -n middle; \
+        select -cl; joint -p 10 1.5 0 -n upper; \
+        skinCluster -bm 3 -tsb -n skin lower middle upper body; skinCluster -e -ri middle skin; \
+        setAttr upper.translateX 100; setAttr lower.translateX -100;");
+    let sk = c.s.graph.find("skin").unwrap().unwrap();
+    let influences = aztek_scene::skin::influences(&c.s.graph, sk);
+    assert_eq!(influences.iter().map(|&(i, _)| i).collect::<Vec<_>>(), vec![0, 2]);
+    let before = aztek_scene::skin::bind_of(&c.s.graph, sk).unwrap();
+    ok(&mut c, "geomBind -gvp 64 1 -mi 1 skin;");
+    let after = aztek_scene::skin::bind_of(&c.s.graph, sk).unwrap();
+    assert_eq!(after.weights[0], vec![(0, 1.0)]);
+    assert_eq!(after.weights[1], vec![(2, 1.0)]);
+    ok(&mut c, "undo;");
+    assert_eq!(aztek_scene::skin::bind_of(&c.s.graph, sk).unwrap().weights, before.weights);
+    ok(&mut c, "redo;");
+    assert_eq!(aztek_scene::skin::bind_of(&c.s.graph, sk).unwrap().weights, after.weights);
+}

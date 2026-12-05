@@ -1368,17 +1368,112 @@ pub fn bind_imported(g: &mut Graph, object: NodeId, joints: &[NodeId], bind_pre:
     Ok(sk)
 }
 
-/// Works a skinCluster's weights out again with a bind method, keeping its influences and bind matrices.
-pub fn rebind_weights(g: &mut Graph, sk: NodeId, method: i64, max_inf: usize, dropoff: f64) -> CmdResult<()> {
-    let Some(mut bind) = bind_of(g, sk).map(|b| (*b).clone()) else { fail!("{}: no bind data", g.path(sk)) };
+/// Computes weights for all skins against one world-space volume before changing any bind data.
+pub(crate) fn voxel_weights(
+    g: &mut Graph, skins: &[NodeId], resolution: i64, validate: bool, max: usize, stiffness: f64,
+) -> CmdResult<Vec<Vec<Vec<(u32, f64)>>>> {
+    use aztek_geo::mesh::Bounds;
+    use aztek_geo::triangulate::triangulate;
+    use aztek_geo::voxel_bind::Volume;
+
+    let mut bounds = Bounds::default();
+    let mut triangles = Vec::new();
+    let mut geometry = Vec::new();
     g.evaluate();
-    let input = g.value(&plug(sk, SK_IN))?;
-    let Some(cage) = input.as_mesh().cloned() else { fail!("{}: no input mesh", g.path(sk)) };
-    let joints: Vec<NodeId> = influences(g, sk).into_iter().map(|(_, j)| j).collect();
-    let bones: Vec<(DVec3, DVec3)> = joints.iter().map(|&j| bone_of(g, j)).collect();
-    let joined: Vec<Vec<usize>> = joints.iter().map(|&j| joints.iter().enumerate().filter(|&(_, &o)| o != j && (g.parent(o) == j || g.parent(j) == o)).map(|(i, _)| i).collect()).collect();
-    bind.weights = bind_weights(&cage, &bind.geom, &bones, &joined, method, max_inf, dropoff);
-    set_bind(g, sk, bind)
+    for &sk in skins {
+        let Some(bind) = bind_of(g, sk) else { fail!("geomBind: {} has no bind data", g.path(sk)) };
+        let input = g.value(&plug(sk, SK_IN))?;
+        let Some(mesh) = input.as_mesh() else { fail!("geomBind: {} has no input mesh", g.path(sk)) };
+        let mut points = Vec::new();
+        for p in 0..mesh.point_capacity() {
+            if mesh.point_valid(p) {
+                let p = bind.geom.transform_point3(mesh.position(p));
+                if !p.is_finite() {
+                    fail!("geomBind: {} has a non-finite bind-space vertex", g.path(sk));
+                }
+                bounds.extend(p);
+                points.push(Some(p));
+            } else {
+                points.push(None);
+            }
+        }
+        let reflected = bind.geom.determinant() < 0.0;
+        for corners in triangulate(mesh, &Default::default()).corners.chunks_exact(3) {
+            let mut v = std::array::from_fn(|k| points[mesh.corner_point(corners[k]) as usize].unwrap());
+            if reflected {
+                v.swap(1, 2);
+            }
+            triangles.push(v);
+        }
+        let mut joints = Vec::new();
+        for (index, joint) in influences(g, sk) {
+            // Use the held rest pose. Live pre-matrix connections can move with a posed rig.
+            let position = bind.bind_pre.get(index as usize)
+                .filter(|m| m.is_finite() && m.determinant() != 0.0)
+                .map(|m| m.inverse().w_axis.truncate())
+                .filter(|p| p.is_finite());
+            let Some(position) = position else {
+                fail!("geomBind: {} influence {} has no valid bind matrix", g.path(sk), g.path(joint));
+            };
+            joints.push((index as u32, joint, position));
+        }
+        if joints.is_empty() {
+            fail!("geomBind: {} has no influences", g.path(sk));
+        }
+        geometry.push((points, joints));
+    }
+
+    let mut volume = Volume::new(bounds, &triangles, resolution).map_err(|e| aztek_ops::CommandError::new(format!("geomBind: {e}")))?;
+    let mut result = Vec::new();
+    for (&sk, (points, joints)) in skins.iter().zip(geometry) {
+        let vertices: Vec<_> = points.iter().map(|p| p.map(|p| volume.vertex(p))).collect();
+        let mut weights: Vec<Vec<(u32, f64)>> = vec![Vec::new(); points.len()];
+        for &(index, joint, position) in &joints {
+            let mut segments: Vec<_> = joints.iter().filter(|(_, child, _)| g.parent(*child) == joint)
+                .map(|&(_, _, p)| (position, p)).collect();
+            if segments.is_empty() {
+                segments.push((position, position));
+            }
+            if !volume.propagate(&segments) {
+                if validate {
+                    fail!("geomBind: {} influence {} has no occupied bind voxels. Enclose the influence or disable voxel validation.", g.path(sk), g.path(joint));
+                }
+                continue;
+            }
+            for (vertex, weights) in vertices.iter().zip(&mut weights) {
+                let Some(weight) = vertex.and_then(|v| volume.weight(v, stiffness)) else { continue };
+                if max == usize::MAX {
+                    weights.push((index, weight));
+                    continue;
+                }
+                let rank = weights.partition_point(|&(i, w)| w > weight || (w == weight && i < index));
+                if rank < max {
+                    if weights.len() == max {
+                        weights.pop();
+                    }
+                    weights.insert(rank, (index, weight));
+                }
+            }
+        }
+        for (index, (point, weights)) in points.into_iter().zip(&mut weights).enumerate() {
+            let Some(point) = point else { continue };
+            if weights.is_empty() {
+                if validate {
+                    fail!("geomBind: {} vertex {index} is unreachable from its influences. Check connected geometry or disable voxel validation.", g.path(sk));
+                }
+                let &(closest, _, _) = joints.iter().min_by(|a, b| a.2.distance_squared(point).total_cmp(&b.2.distance_squared(point))).unwrap();
+                weights.push((closest, 1.0));
+            } else {
+                let sum = weights.iter().map(|&(_, w)| w).sum::<f64>();
+                weights.sort_unstable_by_key(|&(index, _)| index);
+                for (_, weight) in weights {
+                    *weight /= sum;
+                }
+            }
+        }
+        result.push(weights);
+    }
+    Ok(result)
 }
 
 /// Frees the transform a skin bound: what deleting the skin's history does (#207).
