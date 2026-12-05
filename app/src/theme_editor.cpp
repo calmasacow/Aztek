@@ -3,7 +3,6 @@
 #include "themes.h"
 
 #include <QApplication>
-#include <QCloseEvent>
 #include <QFileInfo>
 #include <QCheckBox>
 #include <QColorDialog>
@@ -190,14 +189,11 @@ public:
     }
 
 protected:
-    void closeEvent(QCloseEvent* e) override {
-        if (!confirm_leave()) {
-            e->ignore();
-            return;
-        }
-        // What's shown goes back to the theme in use.
-        apply_theme(*qApp, current_theme());
-        QDialog::closeEvent(e);
+    void done(int result) override {
+        if (!confirm_leave()) return;
+        QDialog::done(result);
+        // Let Qt finish closing the native window before rebuilding the style.
+        QMetaObject::invokeMethod(qApp, [] { apply_saved_theme(*qApp); }, Qt::QueuedConnection);
     }
 
 private:
@@ -466,7 +462,10 @@ private:
 
 void show_theme_editor(QWidget* parent) {
     static QPointer<Editor> open;
-    if (!open) open = new Editor(parent);
+    if (!open) {
+        open = new Editor(parent);
+        QObject::connect(open, &QDialog::finished, open, [](int) { open.clear(); });
+    }
     open->show();
     open->raise();
     open->activateWindow();
