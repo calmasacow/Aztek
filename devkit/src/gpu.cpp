@@ -30,6 +30,17 @@ void MEvaluationNodeIterator::next() { done_ = true; }
 void MEvaluationNodeIterator::reset() { done_ = true; }
 const char* MEvaluationNodeIterator::className() { return "MEvaluationNodeIterator"; }
 
+MGraphNodeIterator::~MGraphNodeIterator() {}
+MGraphNodeIterator::MGraphNodeIterator(const MCustomEvaluatorClusterNode*, MStatus* st) : done_(true) { if (st) *st = MS::kSuccess; }
+MGraphNodeIterator::MGraphNodeIterator(const MTopologyClusterNode*, MStatus* st) : done_(true) { if (st) *st = MS::kSuccess; }
+MGraphNodeIterator::MGraphNodeIterator(const MGraphNodeIterator& it, MStatus* st) : done_(it.done_) { if (st) *st = MS::kSuccess; }
+MGraphNodeIterator& MGraphNodeIterator::operator=(const MGraphNodeIterator& it) { done_ = it.done_; return *this; }
+bool MGraphNodeIterator::isDone(MStatus* st) const { if (st) *st = MS::kSuccess; return done_; }
+MEvaluationNode MGraphNodeIterator::currentEvaluationNode(MStatus* st) const { if (st) *st = done_ ? MS::kFailure : MS::kSuccess; return MEvaluationNode(); }
+void MGraphNodeIterator::next(MStatus* st) const { if (st) *st = MS::kSuccess; }
+void MGraphNodeIterator::reset(MStatus* st) { done_ = true; if (st) *st = MS::kSuccess; }
+const char* MGraphNodeIterator::className() { return "MGraphNodeIterator"; }
+
 MAutoCLMem::MAutoCLMem() : mem_(0) {}
 void MAutoCLMem::attach(cl_mem m) { mem_ = m; }
 void MAutoCLMem::reset() { mem_ = 0; }
