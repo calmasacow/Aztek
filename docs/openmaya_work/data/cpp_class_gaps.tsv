@@ -22,7 +22,7 @@ MCallbackIdArray	missing class	20	0	20	(whole class)		26	26
 MCameraMessage	present	3	3	0		3	0
 MCameraSetMessage	present	3	3	0		3	0
 MColor	present	16	20	0		31	0
-MColorArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
+MColorArray	present	20	35	0			33	0
 MCommandMessage	present	5	5	0			5	0
 MCommandResult	present	6	8	0			16	0
 MCommonSystemUtils	present	4	4	0			5	0
