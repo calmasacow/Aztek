@@ -120,7 +120,8 @@ impl<'a> Tracer<'a> {
             }
             let sp = geo.surface(&ray, &h);
             let ctx = shade::ctx_of(self.s, &sp, -wi, 0.0, time);
-            let o = shade::opacity(self.s, sp.shader, &ctx, rng);
+            let (mat, _) = shade::resolve(self.s, sp.shader, &ctx, rng);
+            let o = shade::opacity(self.s, &mat, &ctx);
             t *= Vec3::ONE - o;
             t.max_element() > 1e-4
         });
@@ -358,22 +359,21 @@ impl<'a> Tracer<'a> {
     }
 
     /// A bsdf for a resolved material at a point, with what the path needs to know beside it.
-    pub fn bsdf_at(&self, sp: &SurfacePoint, mat: &Resolved, wo: Vec3, time: f32, ao: f32, footprint: f32) -> Option<(Bsdf, crate::shader::Params)> {
+    pub fn bsdf_at(&self, sp: &SurfacePoint, mat: &Resolved, ctx: &crate::shader::ShadeCtx, ao: f32) -> Option<(Bsdf, crate::shader::Params)> {
         let Resolved::Standard(s) = mat else { return None };
-        let ctx = shade::ctx_of(self.s, sp, wo, footprint, time);
         if let Some(hi) = &s.hair {
-            let (hp, emission) = shade::hair_params(self.s, hi, &ctx);
-            let mut p = shade::params(self.s, s, &ctx, ao);
+            let (hp, emission) = shade::hair_params(self.s, hi, ctx);
+            let mut p = shade::params(self.s, s, ctx, ao);
             p.base_color = hp.base_color;
             let b = Bsdf::hair(&hp, sp.n, sp.dpdu, sp.ng, sp.curve_h.unwrap_or(0.0), emission, hi.extra_depth);
             return Some((b, p));
         }
-        let mut p = shade::params(self.s, s, &ctx, ao);
+        let mut p = shade::params(self.s, s, ctx, ao);
         // Bent normals stay on the side of the geometric normal the ray came from.
         if p.n.dot(sp.ng) < 0.0 {
             p.n = (p.n - sp.ng * (p.n.dot(sp.ng) - 1e-3)).normalize();
         }
-        let b = Bsdf::standard(&p, wo, sp.ng, sp.front || p.thin_walled);
+        let b = Bsdf::standard(&p, ctx.wo, sp.ng, sp.front || p.thin_walled);
         Some((b, p))
     }
 
