@@ -6,9 +6,13 @@
 
 #include <QAbstractItemView>
 #include <QCheckBox>
+#include <QColor>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QDesktopServices>
+#include <QFileDialog>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -129,13 +133,17 @@ public:
         setWindowTitle("Render to Texture");
         setObjectName("renderToTextureWindow");
         auto* v = new QVBoxLayout(this);
+        auto* columns = new QHBoxLayout();
+        auto* left = new QVBoxLayout();
 
         auto* objects_box = new QGroupBox("Objects", this);
         auto* ov = new QVBoxLayout(objects_box);
         object_table_ = new QTableWidget(0, 2, objects_box);
         object_table_->setHorizontalHeaderLabels({"Object", "UV Set"});
-        object_table_->horizontalHeader()->setStretchLastSection(true);
+        object_table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+        object_table_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
         object_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+        object_table_->setMinimumHeight(130);
         ov->addWidget(object_table_);
         auto* ob = new QHBoxLayout();
         auto* add = new QPushButton("Add...", objects_box);
@@ -146,7 +154,7 @@ public:
         ob->addWidget(remove);
         ob->addStretch(1);
         ov->addLayout(ob);
-        v->addWidget(objects_box);
+        left->addWidget(objects_box);
 
         auto* passes_box = new QGroupBox("Passes", this);
         auto* pv = new QVBoxLayout(passes_box);
@@ -158,15 +166,23 @@ public:
         top->addStretch(1);
         search_ = new QLineEdit(passes_box);
         search_->setPlaceholderText("Search attributes");
-        top->addWidget(search_);
+        top->addWidget(search_, 1);
         pv->addLayout(top);
         auto* split = new QHBoxLayout();
+        auto* aov_col = new QVBoxLayout();
+        aov_col->addWidget(new QLabel("AOVs", passes_box));
         aovs_ = new QListWidget(passes_box);
+        aovs_->setMinimumWidth(180);
+        aov_col->addWidget(aovs_, 1);
+        auto* attribute_col = new QVBoxLayout();
+        attribute_col->addWidget(new QLabel("OpenPBR attributes", passes_box));
         attributes_ = new QTreeWidget(passes_box);
-        attributes_->setHeaderLabel("Attributes");
+        attributes_->setHeaderLabel("Attribute");
         attributes_->setUniformRowHeights(true);
-        split->addWidget(aovs_, 1);
-        split->addWidget(attributes_, 1);
+        attributes_->setMinimumWidth(260);
+        attribute_col->addWidget(attributes_, 1);
+        split->addLayout(aov_col, 1);
+        split->addLayout(attribute_col, 1);
         pv->addLayout(split, 1);
         auto* pb = new QHBoxLayout();
         auto* all = new QPushButton("Select All", passes_box);
@@ -175,7 +191,8 @@ public:
         pb->addWidget(none);
         pb->addStretch(1);
         pv->addLayout(pb);
-        v->addWidget(passes_box, 1);
+        passes_box->setMinimumHeight(290);
+        left->addWidget(passes_box, 1);
 
         auto* format_box = new QGroupBox("Format and depth", this);
         auto* fv = new QVBoxLayout(format_box);
@@ -185,6 +202,7 @@ public:
         global_depth_ = new QComboBox(format_box);
         global->addWidget(new QLabel("Global format", format_box));
         global->addWidget(global_format_);
+        global->addSpacing(12);
         global->addWidget(new QLabel("Global depth", format_box));
         global->addWidget(global_depth_);
         global->addStretch(1);
@@ -193,39 +211,89 @@ public:
         pass_table_->setHorizontalHeaderLabels({"Pass", "Format", "Depth"});
         pass_table_->horizontalHeader()->setStretchLastSection(true);
         pass_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+        pass_table_->setMinimumHeight(120);
         fv->addWidget(pass_table_);
-        v->addWidget(format_box);
+        left->addWidget(format_box);
+        columns->addLayout(left, 1);
 
         auto* settings = new QGroupBox("Settings", this);
-        auto* form = new QFormLayout(settings);
+        auto* grid = new QGridLayout(settings);
+        grid->setHorizontalSpacing(8);
+        grid->setVerticalSpacing(7);
+        grid->setColumnStretch(1, 1);
+        int row = 0;
         folder_ = new QLineEdit(settings);
+        auto* browse = new QPushButton("...", settings);
+        browse->setFixedWidth(34);
+        browse->setToolTip("Choose the output folder");
+        auto* folder_row = new QHBoxLayout();
+        folder_row->addWidget(folder_, 1);
+        folder_row->addWidget(browse);
+        grid->addWidget(new QLabel("Folder", settings), row, 0);
+        grid->addLayout(folder_row, row, 1);
+        ++row;
         name_ = new QLineEdit(settings);
-        background_ = new QLineEdit(settings);
+        grid->addWidget(new QLabel("Name prefix", settings), row, 0);
+        grid->addWidget(name_, row, 1);
+        ++row;
         width_ = new QSpinBox(settings);
         height_ = new QSpinBox(settings);
+        for (QSpinBox* box : {width_, height_}) {
+            box->setRange(1, 1000000);
+            box->setMaximumWidth(88);
+        }
+        auto* resolution = new QHBoxLayout();
+        resolution->addWidget(width_);
+        resolution->addWidget(new QLabel("x", settings));
+        resolution->addWidget(height_);
+        resolution->addStretch(1);
+        grid->addWidget(new QLabel("Resolution", settings), row, 0);
+        grid->addLayout(resolution, row, 1);
+        ++row;
         samples_ = new QSpinBox(settings);
         aa_ = new QSpinBox(settings);
         padding_ = new QSpinBox(settings);
-        for (QSpinBox* box : {width_, height_, samples_}) box->setRange(1, 1000000);
-        padding_->setRange(0, 1024);
+        samples_->setRange(1, 1000000);
         aa_->setRange(1, 4);
         aa_->setSingleStep(3);
+        padding_->setRange(0, 1024);
+        for (QSpinBox* box : {samples_, aa_, padding_}) box->setMaximumWidth(64);
+        auto* sampling = new QHBoxLayout();
+        sampling->addWidget(samples_);
+        sampling->addWidget(new QLabel("AA", settings));
+        sampling->addWidget(aa_);
+        sampling->addWidget(new QLabel("Padding", settings));
+        sampling->addWidget(padding_);
+        sampling->addStretch(1);
+        grid->addWidget(new QLabel("Samples", settings), row, 0);
+        grid->addLayout(sampling, row, 1);
+        ++row;
         view_ = new QComboBox(settings);
         view_->addItems({"normal", "camera"});
-        isolate_ = new QCheckBox("Isolate surrounding geometry", settings);
-        merge_ = new QCheckBox("Merge passes into one EXR", settings);
-        form->addRow("Folder", folder_);
-        form->addRow("Name prefix", name_);
-        form->addRow("Background (r g b a)", background_);
-        form->addRow("Width", width_);
-        form->addRow("Height", height_);
-        form->addRow("Samples", samples_);
-        form->addRow("AA", aa_);
-        form->addRow("Padding", padding_);
-        form->addRow("View", view_);
-        form->addRow("", isolate_);
-        form->addRow("", merge_);
-        v->addWidget(settings);
+        grid->addWidget(new QLabel("View", settings), row, 0);
+        grid->addWidget(view_, row, 1);
+        ++row;
+        background_ = new QPushButton(settings);
+        background_->setMinimumHeight(28);
+        background_color_ = QColor(0, 0, 0, 0);
+        update_background_button();
+        grid->addWidget(new QLabel("Background", settings), row, 0);
+        grid->addWidget(background_, row, 1);
+        ++row;
+        isolate_ = new QCheckBox("Isolate geometry", settings);
+        isolate_->setToolTip("Remove the contribution of surrounding geometry; keep lights, IBL, sky and atmosphere.");
+        merge_ = new QCheckBox("Merge passes", settings);
+        merge_->setToolTip("Write one EXR per object with every pass as channels.");
+        auto* checks = new QHBoxLayout();
+        checks->addWidget(isolate_);
+        checks->addWidget(merge_);
+        checks->addStretch(1);
+        grid->addLayout(checks, row, 0, 1, 2);
+        grid->setRowStretch(row + 1, 1);
+        settings->setMinimumWidth(390);
+        settings->setMaximumWidth(450);
+        columns->addWidget(settings, 0);
+        v->addLayout(columns, 1);
 
         auto* bottom = new QHBoxLayout();
         bake_ = new QPushButton("Bake", this);
@@ -245,12 +313,17 @@ public:
         status_->setWordWrap(true);
         v->addWidget(status_);
         warnings_ = new QListWidget(this);
-        warnings_->setMaximumHeight(110);
+        warnings_->setMaximumHeight(90);
         v->addWidget(warnings_);
 
         connect(add, &QPushButton::clicked, this, &RenderToTexture::add_object);
         connect(use, &QPushButton::clicked, this, &RenderToTexture::use_selection);
         connect(remove, &QPushButton::clicked, this, &RenderToTexture::remove_object);
+        connect(browse, &QPushButton::clicked, this, [this] {
+            const QString chosen = QFileDialog::getExistingDirectory(this, "Output folder", folder_->text());
+            if (!chosen.isEmpty()) folder_->setText(chosen);
+        });
+        connect(background_, &QPushButton::clicked, this, &RenderToTexture::pick_background);
         connect(search_, &QLineEdit::textChanged, this, &RenderToTexture::filter_attributes);
         connect(all, &QPushButton::clicked, this, [this] { set_all(true); });
         connect(none, &QPushButton::clicked, this, [this] { set_all(false); });
@@ -262,7 +335,7 @@ public:
         connect(attributes_, &QTreeWidget::itemChanged, this, &RenderToTexture::rebuild_passes);
         timer_ = new QTimer(this);
         connect(timer_, &QTimer::timeout, this, &RenderToTexture::poll);
-        resize(980, 860);
+        resize(1180, 780);
     }
 
 protected:
@@ -285,7 +358,7 @@ private:
         pass_depth_ = parse_pairs(get(QString(kNode) + ".passDepth").toString());
         folder_->setText(get(QString(kNode) + ".folder").toString());
         name_->setText(get(QString(kNode) + ".name").toString());
-        background_->setText(get(QString(kNode) + ".background").toString());
+        set_background_text(get(QString(kNode) + ".background").toString());
         width_->setValue(int(number(get(QString(kNode) + ".width"))));
         height_->setValue(int(number(get(QString(kNode) + ".height"))));
         samples_->setValue(int(number(get(QString(kNode) + ".samples"))));
@@ -327,7 +400,7 @@ private:
         set(QString(kNode) + ".passDepth", pairs_text(pass_depth_));
         set(QString(kNode) + ".folder", folder_->text());
         set(QString(kNode) + ".name", name_->text());
-        set(QString(kNode) + ".background", background_->text());
+        set(QString(kNode) + ".background", background_text());
         set(QString(kNode) + ".width", width_->value());
         set(QString(kNode) + ".height", height_->value());
         set(QString(kNode) + ".samples", samples_->value());
@@ -557,7 +630,7 @@ private:
         call["padding"] = padding_->value();
         call["folder"] = folder_->text();
         call["name"] = name_->text();
-        call["background"] = background_->text();
+        call["background"] = background_text();
         call["view"] = view_->currentText();
         call["isolate"] = isolate_->isChecked();
         call["mergePasses"] = merge_->isChecked();
@@ -614,6 +687,44 @@ private:
         QDesktopServices::openUrl(QUrl::fromLocalFile(folder_->text()));
     }
 
+    void set_background_text(const QString& text) {
+        const QStringList parts = text.simplified().split(' ', Qt::SkipEmptyParts);
+        const auto channel = [&](int i, float fallback) {
+            bool ok = false;
+            const float v = i < parts.size() ? parts[i].toFloat(&ok) : fallback;
+            return ok ? qBound(0.0f, v, 1.0f) : fallback;
+        };
+        background_color_ = QColor::fromRgbF(channel(0, 0.0f), channel(1, 0.0f), channel(2, 0.0f), channel(3, 1.0f));
+        update_background_button();
+    }
+
+    QString background_text() const {
+        return QString("%1 %2 %3 %4")
+            .arg(QString::number(background_color_.redF(), 'f', 4),
+                 QString::number(background_color_.greenF(), 'f', 4),
+                 QString::number(background_color_.blueF(), 'f', 4),
+                 QString::number(background_color_.alphaF(), 'f', 4));
+    }
+
+    void pick_background() {
+        const QColor chosen = QColorDialog::getColor(background_color_, this, "Background colour", QColorDialog::ShowAlphaChannel);
+        if (!chosen.isValid()) return;
+        background_color_ = chosen;
+        update_background_button();
+    }
+
+    void update_background_button() {
+        const QColor c = background_color_;
+        const QString swatch = QString("rgba(%1,%2,%3,%4)").arg(c.red()).arg(c.green()).arg(c.blue()).arg(c.alpha());
+        const QString ink = (0.2126 * c.redF() + 0.7152 * c.greenF() + 0.0722 * c.blueF()) > 0.5 ? "black" : "white";
+        background_->setText(QString("RGBA  %1  %2  %3  %4")
+                                 .arg(QString::number(c.redF(), 'f', 2),
+                                      QString::number(c.greenF(), 'f', 2),
+                                      QString::number(c.blueF(), 'f', 2),
+                                      QString::number(c.alphaF(), 'f', 2)));
+        background_->setStyleSheet(QString("QPushButton { text-align:left; padding:4px 8px; background-color:%1; color:%2; border:1px solid palette(mid); }").arg(swatch, ink));
+    }
+
     QTableWidget* object_table_ = nullptr;
     QListWidget* aovs_ = nullptr;
     QTreeWidget* attributes_ = nullptr;
@@ -624,7 +735,8 @@ private:
     QComboBox* global_depth_ = nullptr;
     QLineEdit* folder_ = nullptr;
     QLineEdit* name_ = nullptr;
-    QLineEdit* background_ = nullptr;
+    QPushButton* background_ = nullptr;
+    QColor background_color_;
     QSpinBox* width_ = nullptr;
     QSpinBox* height_ = nullptr;
     QSpinBox* samples_ = nullptr;
