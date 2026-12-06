@@ -6558,3 +6558,8 @@ scenes: the same picture but for line edges.
   touch only controls that exist; the icon and bookmark limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_playback_range.rs` and the batch script
   `crates/aztek_host/tests/batch/playback_range.mel`. Unchecked against the reference.
+- 06/12/2026: mapcharWindow (20 procedures): the Character Mapper window. It loads two characters into the source and
+  target lists, lists the unmapped nodes or channels and the mappings, maps, unmaps and automaps by hierarchy, name or
+  order, sorts the hierarchy, and keeps the view preferences and menu checks. Tests are
+  `crates/aztek_host/tests/procs_mapchar_window.rs` and the batch script
+  `crates/aztek_host/tests/batch/mapchar_window.mel`. Unchecked against the reference.

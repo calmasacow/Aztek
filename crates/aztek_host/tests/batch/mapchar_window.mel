@@ -1,0 +1,48 @@
+// mapcharWindow through the bundled script, with no display: load, automap, unmap and preferences.
+
+source mapcharWindow;
+
+polyCube -n mcCubeA;
+polyCube -n mcCubeB;
+character -n mcCharA mcCubeA;
+character -n mcCharB mcCubeB;
+
+mapcharWindow();
+if (!`window -exists mapcharWnd`)
+    error "The Character Mapper window was not made.";
+
+textFieldGrp -edit -text "mcCharA" fromText;
+mapCharLoadText("left");
+textFieldGrp -edit -text "mcCharB" toText;
+mapCharLoadText("right");
+if (`textScrollList -query -numberOfItems unmappedLeft` < 1)
+    error "The source character has no members.";
+if (`optionVar -query azMcLoadedLeft` != "mcCharA")
+    error "The source character was not kept.";
+
+mapCharAutomap("hierarchy");
+if (`textScrollList -query -numberOfItems mappedObjects` < 1)
+    error "The characters were not mapped.";
+if (size(`characterMap -query -mapNode mcCharA mcCharB`) < 2)
+    error "The mapping is not in the scene.";
+
+MCupdateAlphabetical(0);
+if (`optionVar -query MCalphabetical` != 0)
+    error "The alphabetical preference was not kept.";
+MCupdateNodeViewPrefs(0);
+if (`optionVar -query MCnodesOnly` != 0)
+    error "The node view preference was not kept.";
+MCupdateViewPrefs(1, 1, 1);
+MCupdateMenuCheckBoxes();
+
+string $sorted[] = sortHierarchically("mcCharA", {"mcCubeA"});
+if (size($sorted) != 1)
+    error "The hierarchy sort lost the member.";
+
+unmapAllCharItems();
+if (`textScrollList -query -numberOfItems mappedObjects` != 0)
+    error "The mappings were not removed.";
+
+clearMapCharWindow();
+refreshMapCharWindow(1);
+deleteUI -window mapcharWnd;

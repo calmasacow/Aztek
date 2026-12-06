@@ -1,0 +1,608 @@
+// mapcharWindow: the Character Mapper. It loads two characters, lists their unmapped nodes or channels, lists the
+// mappings between them, and maps, unmaps and automaps them. The loaded characters and the view preferences are kept
+// in globals and option variables; the character and characterMap commands do the work.
+
+global string $gAzMcLeft = "";
+global string $gAzMcRight = "";
+
+// --------------------------------------------------------------------------------------------------------------------
+// Small helpers
+
+proc azMcInitPrefs()
+{
+    if (!`optionVar -exists MCnodesOnly`)
+        optionVar -intValue MCnodesOnly 1;
+    if (!`optionVar -exists MCalphabetical`)
+        optionVar -intValue MCalphabetical 1;
+}
+
+proc int azMcSetCharacter(string $side, string $character)
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    if ($side == "left") {
+        if ($gAzMcRight == $character) {
+            error "That character is already loaded on the other side.";
+            return 0;
+        }
+        if ($gAzMcLeft == $character)
+            return 0;
+        $gAzMcLeft = $character;
+    } else {
+        if ($gAzMcLeft == $character) {
+            error "That character is already loaded on the other side.";
+            return 0;
+        }
+        if ($gAzMcRight == $character)
+            return 0;
+        $gAzMcRight = $character;
+    }
+    optionVar -stringValue azMcLoadedLeft $gAzMcLeft;
+    optionVar -stringValue azMcLoadedRight $gAzMcRight;
+    return 1;
+}
+
+proc string[] azMcMembers(string $character, int $nodesOnly)
+{
+    string $all[];
+    if ($nodesOnly)
+        catchQuiet($all = `character -query -nodesOnly $character`);
+    else
+        catchQuiet($all = `character -query $character`);
+    string $members[];
+    for ($member in $all) {
+        string $node = $member;
+        string $parts[];
+        tokenize($member, ".", $parts);
+        if (size($parts) > 1)
+            $node = $parts[0];
+        if (`nodeType $node` != "character")
+            $members[size($members)] = $member;
+    }
+    return $members;
+}
+
+proc int azMcParentInChar(string $object, string $members[])
+{
+    string $parent = "";
+    catchQuiet($parent = `listRelatives -parent $object`);
+    if ($parent == "")
+        return 0;
+    if (`stringArrayCount $parent $members` > 0)
+        return 1;
+    return azMcParentInChar($parent, $members);
+}
+
+proc string azMcRoot(string $character)
+{
+    string $members[] = azMcMembers($character, 1);
+    for ($member in $members) {
+        string $isTransform[] = `ls -type transform $member`;
+        if (size($isTransform) > 0 && !azMcParentInChar($member, $members))
+            return $member;
+    }
+    return (size($members) > 0) ? $members[0] : "";
+}
+
+proc string[] azMcChildren(string $root, string $members[])
+{
+    string $result[];
+    string $children[];
+    catchQuiet($children = `listRelatives -children $root`);
+    for ($child in $children) {
+        if (`stringArrayCount $child $members` > 0)
+            $result[size($result)] = $child;
+        string $below[] = azMcChildren($child, $members);
+        for ($one in $below)
+            $result[size($result)] = $one;
+    }
+    return $result;
+}
+
+proc string[] azMcSorted(string $character, string $members[], int $alphabetical)
+{
+    if ($alphabetical)
+        return `sort $members`;
+    return sortHierarchically($character, $members);
+}
+
+proc azMcFillList(string $list, string $items[])
+{
+    textScrollList -edit -removeAll $list;
+    for ($item in $items)
+        textScrollList -edit -append $item $list;
+}
+
+proc string azMcLabel(string $source, string $target)
+{
+    string $left = ($source == "") ? "         " : $source;
+    string $right = ($target == "") ? "         " : $target;
+    return ($left + " -----> " + $right);
+}
+
+proc string[] azMcParse(string $item)
+{
+    string $parts[];
+    tokenize($item, " ", $parts);
+    string $pair[2] = {"", ""};
+    if (size($parts) > 0)
+        $pair[0] = $parts[0];
+    if (size($parts) > 2)
+        $pair[1] = $parts[2];
+    return $pair;
+}
+
+proc azMcRestore()
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    optionVar -stringValue azMcLoadedLeft $gAzMcLeft;
+    optionVar -stringValue azMcLoadedRight $gAzMcRight;
+}
+
+proc azMcFromOptions()
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    if (`optionVar -exists azMcLoadedLeft`)
+        catchQuiet($gAzMcLeft = `optionVar -query azMcLoadedLeft`);
+    if (`optionVar -exists azMcLoadedRight`)
+        catchQuiet($gAzMcRight = `optionVar -query azMcLoadedRight`);
+}
+
+proc string[] azMcSelectionCharacters()
+{
+    string $selected[] = `ls -selection`;
+    string $characters[];
+    for ($item in $selected) {
+        if (`nodeType $item` == "character")
+            $characters[size($characters)] = $item;
+        else {
+            string $parents[];
+            catchQuiet($parents = `listRelatives -allParents $item`);
+            for ($parent in $parents)
+                if (`nodeType $parent` == "character" && `stringArrayCount $parent $characters` == 0)
+                    $characters[size($characters)] = $parent;
+        }
+    }
+    return $characters;
+}
+
+proc azMcUpdateMappedList()
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    textScrollList -edit -removeAll mappedObjects;
+    if ($gAzMcLeft == "" || $gAzMcRight == "")
+        return;
+    if (`nodeType $gAzMcLeft` != "character" || `nodeType $gAzMcRight` != "character")
+        return;
+    int $nodesOnly = `optionVar -query MCnodesOnly`;
+    string $pairs[];
+    if ($nodesOnly)
+        catchQuiet($pairs = `characterMap -query -mapNode $gAzMcLeft $gAzMcRight`);
+    else
+        catchQuiet($pairs = `characterMap -query -mapAttr $gAzMcLeft $gAzMcRight`);
+    string $items[];
+    for ($entry in $pairs) {
+        string $bits[];
+        tokenize($entry, " ", $bits);
+        if (size($bits) < 2)
+            continue;
+        string $source = $bits[0];
+        string $target = $bits[1];
+        $items[size($items)] = azMcLabel($source, $target);
+        textScrollList -edit -removeItem $source unmappedLeft;
+        textScrollList -edit -removeItem $target unmappedRight;
+    }
+    if (`optionVar -query MCalphabetical`)
+        $items = `sort $items`;
+    azMcFillList("mappedObjects", $items);
+}
+
+proc azMcUnmapItem(string $item)
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    string $pair[] = azMcParse($item);
+    if ($gAzMcLeft == "" || $gAzMcRight == "")
+        return;
+    catchQuiet(`characterMap -unmapAttr $pair[0] $pair[1] $gAzMcLeft $gAzMcRight`);
+    textScrollList -edit -append $pair[1] unmappedRight;
+    textScrollList -edit -append $pair[0] unmappedLeft;
+    textScrollList -edit -removeItem $item mappedObjects;
+}
+
+proc azMcMapRoots()
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    string $rootLeft = azMcRoot($gAzMcLeft);
+    string $rootRight = azMcRoot($gAzMcRight);
+    if ($rootLeft == "" || $rootRight == "") {
+        error "Neither character has a root transform to match.";
+        return;
+    }
+    string $leftNodes[] = `character -query -nodesOnly $gAzMcLeft`;
+    string $rightNodes[] = `character -query -nodesOnly $gAzMcRight`;
+    catchQuiet(`characterMap -mapNode $rootLeft $rootRight $gAzMcLeft $gAzMcRight`);
+    string $leftChildren[] = azMcChildren($rootLeft, $leftNodes);
+    string $rightChildren[] = azMcChildren($rootRight, $rightNodes);
+    int $rightIndex = 0;
+    for ($left in $leftChildren) {
+        if (`nodeType $left` != "transform")
+            continue;
+        for ($i = $rightIndex; $i < size($rightChildren); $i++) {
+            if (`nodeType $rightChildren[$i]` != "transform")
+                continue;
+            catchQuiet(`characterMap -mapNode $left $rightChildren[$i] $gAzMcLeft $gAzMcRight`);
+            $rightIndex = $i + 1;
+            break;
+        }
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Loading
+
+global proc int loadCharacter(string $side)
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    string $character = ($side == "left") ? $gAzMcLeft : $gAzMcRight;
+    string $list = ($side == "left") ? "unmappedLeft" : "unmappedRight";
+    if (`textFieldGrp -exists fromText`)
+        textFieldGrp -edit -text $gAzMcLeft fromText;
+    if (`textFieldGrp -exists toText`)
+        textFieldGrp -edit -text $gAzMcRight toText;
+    if ($character == "")
+        return 1;
+
+    int $nodesOnly = `optionVar -query MCnodesOnly`;
+    int $alphabetical = `optionVar -query MCalphabetical`;
+    string $members[] = azMcMembers($character, $nodesOnly);
+    string $sorted[] = $nodesOnly ? azMcSorted($character, $members, $alphabetical) : `sort $members`;
+    if (`textScrollList -exists $list`)
+        azMcFillList($list, $sorted);
+    return 1;
+}
+
+global proc mapCharLoad(string $side)
+{
+    string $characters[] = azMcSelectionCharacters();
+    if (size($characters) != 1) {
+        error "Select one character to load.";
+        return;
+    }
+    if (!azMcSetCharacter($side, $characters[0]))
+        return;
+    refreshMapCharWindow(1);
+}
+
+global proc mapCharLoadText(string $side)
+{
+    string $field = ($side == "left") ? "fromText" : "toText";
+    string $list = ($side == "left") ? "unmappedLeft" : "unmappedRight";
+    string $value = "";
+    if (`textFieldGrp -exists $field`)
+        catchQuiet($value = `textFieldGrp -query -text $field`);
+    string $found[] = `ls -type character $value`;
+    if (size($found) > 0) {
+        if (!azMcSetCharacter($side, $value) && `textFieldGrp -exists $field`)
+            textFieldGrp -edit -text "" $field;
+    } else {
+        if (`textScrollList -exists $list`)
+            textScrollList -edit -removeAll $list;
+        error ("\"" + $value + "\" is not a character.");
+    }
+    refreshMapCharWindow(1);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Buttons
+
+global proc updateMapButton()
+{
+    string $right[] = `textScrollList -query -selectItem unmappedRight`;
+    string $left[] = `textScrollList -query -selectItem unmappedLeft`;
+    int $enable = (size($right) > 0 && size($left) > 0);
+    if (`button -exists mapCharButton`) {
+        button -edit -label "Map" mapCharButton;
+        button -edit -enable $enable mapCharButton;
+    }
+    if (size($right) || size($left)) {
+        if (`textScrollList -exists mappedObjects`)
+            textScrollList -edit -deselectAll mappedObjects;
+        catchQuiet(`select -replace $right $left`);
+    }
+}
+
+global proc updateUnmapButton()
+{
+    string $mapped[] = `textScrollList -query -selectItem mappedObjects`;
+    int $enable = (size($mapped) > 0);
+    if (`button -exists mapCharButton`) {
+        button -edit -enable $enable mapCharButton;
+        if ($enable)
+            button -edit -label "Unmap" mapCharButton;
+    }
+    if (!$enable)
+        return;
+    textScrollList -edit -deselectAll unmappedRight;
+    textScrollList -edit -deselectAll unmappedLeft;
+    catchQuiet(`select -deselect`);
+    for ($item in $mapped) {
+        string $pair[] = azMcParse($item);
+        catchQuiet(`select -add $pair[0] $pair[1]`);
+    }
+}
+
+global proc mapCharacterCallback()
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    string $right[] = `textScrollList -query -selectItem unmappedRight`;
+    string $left[] = `textScrollList -query -selectItem unmappedLeft`;
+    string $mapped[] = `textScrollList -query -selectItem mappedObjects`;
+    if (size($mapped) > 0) {
+        for ($item in $mapped)
+            azMcUnmapItem($item);
+    } else if (size($left) > 0 && size($right) > 0) {
+        int $nodesOnly = `optionVar -query MCnodesOnly`;
+        if ($nodesOnly)
+            catchQuiet(`characterMap -mapNode $left[0] $right[0] $gAzMcLeft $gAzMcRight`);
+        else
+            catchQuiet(`characterMap -mapAttr $left[0] $right[0] $gAzMcLeft $gAzMcRight`);
+        refreshMapCharWindow(1);
+    }
+    if (`button -exists mapCharButton`)
+        button -edit -enable false mapCharButton;
+}
+
+global proc unmapAllCharItems()
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    string $mapped[];
+    if (`textScrollList -exists mappedObjects`)
+        catchQuiet($mapped = `textScrollList -query -allItems mappedObjects`);
+    for ($item in $mapped)
+        azMcUnmapItem($item);
+
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Preferences and refresh
+
+global proc MCupdateMenuCheckBoxes()
+{
+    int $alpha = `optionVar -query MCalphabetical`;
+    int $nodesOnly = `optionVar -query MCnodesOnly`;
+    if (`menuItem -exists MCalphaItem`)
+        menuItem -edit -checkBox $alpha MCalphaItem;
+    if (`menuItem -exists MChierItem`)
+        menuItem -edit -checkBox (!$alpha) MChierItem;
+    if (`menuItem -exists MCnodeViewItem`)
+        menuItem -edit -checkBox $nodesOnly MCnodeViewItem;
+    if (`menuItem -exists MCchannelViewItem`)
+        menuItem -edit -checkBox (!$nodesOnly) MCchannelViewItem;
+}
+
+global proc MCupdateViewPrefs(int $nodeView, int $alpha, int $force)
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    int $alphaCurrent = `optionVar -query MCalphabetical`;
+    int $nodesOnly = `optionVar -query MCnodesOnly`;
+    if ($force || $nodeView != $nodesOnly || $alpha != $alphaCurrent) {
+        optionVar -intValue MCalphabetical $alpha;
+        optionVar -intValue MCnodesOnly $nodeView;
+        string $left = $gAzMcLeft;
+        string $right = $gAzMcRight;
+        clearMapCharWindow();
+        if ($left != "")
+            azMcSetCharacter("left", $left);
+        if ($right != "")
+            azMcSetCharacter("right", $right);
+        loadCharacter("left");
+        loadCharacter("right");
+        azMcUpdateMappedList();
+    }
+    MCupdateMenuCheckBoxes();
+}
+
+global proc MCupdateWindowMode()
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    azMcFromOptions();
+    if ($gAzMcLeft != "" && `objExists $gAzMcLeft` && `nodeType $gAzMcLeft` != "character")
+        $gAzMcLeft = "";
+    if ($gAzMcRight != "" && `objExists $gAzMcRight` && `nodeType $gAzMcRight` != "character")
+        $gAzMcRight = "";
+    MCupdateViewPrefs(`optionVar -query MCnodesOnly`, `optionVar -query MCalphabetical`, 1);
+    if (`window -exists mapcharWnd`)
+        window -edit -title "Character Mapper" mapcharWnd;
+}
+
+global proc MCupdateNodeViewPrefs(int $nodeView)
+{
+    MCupdateViewPrefs($nodeView, `optionVar -query MCalphabetical`, 0);
+}
+
+global proc MCupdateChannelViewPrefs(int $channelView)
+{
+    MCupdateNodeViewPrefs(!$channelView);
+}
+
+global proc MCupdateAlphabetical(int $alpha)
+{
+    MCupdateViewPrefs(`optionVar -query MCnodesOnly`, $alpha, 0);
+}
+
+global proc MCupdateHierarchical(int $hier)
+{
+    MCupdateAlphabetical(!$hier);
+}
+
+global proc refreshMapCharWindow(int $force)
+{
+    if ($force || (`window -exists mapcharWnd` && `window -query -visible mapcharWnd`))
+        MCupdateViewPrefs(`optionVar -query MCnodesOnly`, `optionVar -query MCalphabetical`, 1);
+}
+
+global proc buildMapCharacterContextHelpItems(string $nameRoot, string $menuParent)
+{
+    if (`menuItem -exists MChelpItem`)
+        deleteUI MChelpItem;
+    menuItem -label "Character Mapper Help" -parent $menuParent -command "showHelp CharacterMapper" MChelpItem;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Automap and hierarchy sorting
+
+global proc mapCharAutomap(string $type)
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    if ($gAzMcLeft == "" || $gAzMcRight == "") {
+        error "Load a character on each side first.";
+        return;
+    }
+    if ($type == "hierarchy")
+        azMcMapRoots();
+    else {
+        string $method = ($type == "order") ? "byAttrOrder" : "byNodeName";
+        catchQuiet(`characterMap -mapMethod $method $gAzMcLeft $gAzMcRight`);
+    }
+    refreshMapCharWindow(1);
+}
+
+global proc string[] sortHierarchically(string $character, string $mems[])
+{
+    string $root = azMcRoot($character);
+    string $result[];
+    if ($root != "")
+        $result[0] = $root;
+    string $children[] = azMcChildren($root, $mems);
+    for ($child in $children)
+        if (`stringArrayCount $child $result` == 0)
+            $result[size($result)] = $child;
+    for ($member in $mems) {
+        if (size($result) == size($mems))
+            break;
+        if (`stringArrayCount $member $result` > 0)
+            continue;
+        if (azMcParentInChar($member, $mems))
+            continue;
+        $result[size($result)] = $member;
+        string $below[] = azMcChildren($member, $mems);
+        for ($one in $below)
+            if (`stringArrayCount $one $result` == 0)
+                $result[size($result)] = $one;
+    }
+    return $result;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The window
+
+proc azMcCreateWindow()
+{
+    azMcInitPrefs();
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    azMcFromOptions();
+    int $nodesOnly = `optionVar -query MCnodesOnly`;
+    int $alpha = `optionVar -query MCalphabetical`;
+
+    window -title "Character Mapper" -retain -iconName "Character Mapper" -menuBar true -widthHeight 500 775 mapcharWnd;
+    menu -label "Show" -tearOff true;
+        menuItem -label "Alphabetical" -checkBox $alpha -command "MCupdateAlphabetical 1" MCalphaItem;
+        menuItem -label "Hierarchical" -checkBox (!$alpha) -command "MCupdateHierarchical 1" MChierItem;
+    setParent -menu ..;
+    menu -label "View" -tearOff true;
+        menuItem -label "Nodes" -checkBox $nodesOnly -command "MCupdateNodeViewPrefs 1" MCnodeViewItem;
+        menuItem -label "Channels" -checkBox (!$nodesOnly) -command "MCupdateChannelViewPrefs 1" MCchannelViewItem;
+    setParent -menu ..;
+
+    columnLayout -adjustableColumn true;
+    rowLayout -numberOfColumns 4 -columnWidth4 50 180 50 180;
+        text -label "From";
+        textFieldGrp -text $gAzMcLeft fromText;
+        button -label "Load" -command "mapCharLoad \"left\"" fromLoadButton;
+        textFieldGrp -text $gAzMcRight toText;
+    setParent ..;
+    rowLayout -numberOfColumns 4 -columnWidth4 50 180 50 180;
+        text -label "";
+        button -label "Load" -command "mapCharLoad \"right\"" toLoadButton;
+    setParent ..;
+    text -label "Unmapped";
+    textScrollList -numberOfRows 12 -allowMultiSelection true -selectCommand "updateMapButton" unmappedLeft;
+    textScrollList -numberOfRows 12 -allowMultiSelection true -selectCommand "updateMapButton" unmappedRight;
+    text -label "Mapped";
+    textScrollList -numberOfRows 12 -allowMultiSelection true -selectCommand "updateUnmapButton" mappedObjects;
+    rowLayout -numberOfColumns 6 -columnWidth6 110 110 80 80 80 80;
+        button -label "Map" -enable false mapCharButton;
+        button -label "Map and Close" -command "mapCharacterCallback; catchQuiet(`deleteUI mapcharWnd`)" mapAndCloseButton;
+        button -label "Unmap All" -command "unmapAllCharItems" unmapAllButton;
+        button -label "Automap Hierarchy" -command "mapCharAutomap \"hierarchy\"" autoHierButton;
+        button -label "Automap Names" -command "mapCharAutomap \"name\"" autoNameButton;
+        button -label "Automap Order" -command "mapCharAutomap \"order\"" autoOrderButton;
+    setParent ..;
+}
+
+global proc clearMapCharWindow()
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    if (`window -exists mapcharWnd`) {
+        if (`textScrollList -exists mappedObjects`)
+            textScrollList -edit -removeAll mappedObjects;
+        if (`textScrollList -exists unmappedLeft`)
+            textScrollList -edit -removeAll unmappedLeft;
+        if (`textScrollList -exists unmappedRight`)
+            textScrollList -edit -removeAll unmappedRight;
+        if (`textFieldGrp -exists fromText`)
+            textFieldGrp -edit -text "" fromText;
+        if (`textFieldGrp -exists toText`)
+            textFieldGrp -edit -text "" toText;
+    }
+    $gAzMcLeft = "";
+    $gAzMcRight = "";
+    azMcRestore();
+}
+
+proc azMcLoadWindowCharacters()
+{
+    string $selected[] = azMcSelectionCharacters();
+    if (size($selected) > 0) {
+        azMcSetCharacter("left", $selected[0]);
+        if (size($selected) > 1)
+            azMcSetCharacter("right", $selected[1]);
+        refreshMapCharWindow(1);
+    }
+}
+
+global proc mapcharWindow()
+{
+    global string $gAzMcLeft;
+    global string $gAzMcRight;
+    $gAzMcLeft = "";
+    $gAzMcRight = "";
+    azMcRestore();
+
+    if (`window -exists mapcharWnd`) {
+        clearMapCharWindow();
+        MCupdateMenuCheckBoxes();
+        MCupdateWindowMode();
+        showWindow mapcharWnd;
+    } else {
+        azMcCreateWindow();
+        catchQuiet(`scriptJob -protected -parent "mapcharWnd" -conditionTrue deleteAllCondition clearMapCharWindow`);
+        catchQuiet(`scriptJob -parent "mapcharWnd" -event "Undo" "refreshMapCharWindow 0"`);
+        catchQuiet(`scriptJob -parent "mapcharWnd" -event "Redo" "refreshMapCharWindow 0"`);
+    }
+    showWindow mapcharWnd;
+    azMcLoadWindowCharacters();
+}
