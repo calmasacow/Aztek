@@ -315,6 +315,14 @@ private:
     std::vector<MObject> comps_;
 };
 
+namespace adsk {
+namespace Data {
+class Associations;
+}
+}
+
+class MPxFileTranslator;
+
 // Scene file operations use the host's file commands and registered translators.
 class MFileIO {
 public:
@@ -322,6 +330,10 @@ public:
     enum NamespaceMergeMethod {
         kRemoveNamespaceIfEmpty, kMergeNamespaceWithRootNamespace,
         kMergeNamespaceWithParentNamespace, kForceDeleteNamespaceContent
+    };
+    enum ExportType {
+        kExportTypeAll, kExportTypeSelected, kExportTypeAnim, kExportTypeAnimFromReference,
+        kExportTypeAsReference, kExportTypeEdits, kExportTypePrefObjects
     };
 
     MFileIO() = default;
@@ -358,6 +370,57 @@ public:
     static bool mustRenameToSave(MStatus* status = nullptr);
     static MStatus setMustRenameToSave(bool on);
     static MString getLastTempFile(MStatus* status = nullptr);
+    static MString mustRenameToSaveMsg(MStatus* status = nullptr);
+    static MStatus setMustRenameToSaveMsg(const MString& message);
+    static MString beforeOpenFilename(MStatus* status = nullptr);
+    static MString beforeImportFilename(MStatus* status = nullptr);
+    static MString beforeSaveFilename(MStatus* status = nullptr);
+    static MString beforeExportFilename(MStatus* status = nullptr);
+    static MString beforeReferenceFilename(MStatus* status = nullptr);
+    static MPxFileTranslator* beforeOpenUserFileTranslator(MStatus* status = nullptr);
+    static MPxFileTranslator* beforeImportUserFileTranslator(MStatus* status = nullptr);
+    static MPxFileTranslator* beforeSaveUserFileTranslator(MStatus* status = nullptr);
+    static MPxFileTranslator* beforeExportUserFileTranslator(MStatus* status = nullptr);
+    static MPxFileTranslator* beforeReferenceUserFileTranslator(MStatus* status = nullptr);
+    static ExportType exportType(MStatus* status = nullptr);
+    static MString loadReference(const MString& referenceFileName, MStatus* returnStatus = nullptr);
+    static MString loadReferenceByNode(const MString& referenceNodeName, MStatus* returnStatus = nullptr);
+    static MString loadReferenceByNode(MObject& referenceNode, MStatus* returnStatus = nullptr);
+    static MString unloadReference(const MString& referenceFileName, MStatus* returnStatus = nullptr);
+    static MString unloadReferenceByNode(const MString& referenceNodeName, MStatus* returnStatus = nullptr);
+    static MString unloadReferenceByNode(MObject& referenceNode, MStatus* returnStatus = nullptr);
+    static MString getReferenceFileByNode(MObject& referenceNode, MStatus* returnStatus = nullptr);
+    static MStatus cleanReference(const MString& referenceNodeName, const char* editCommand = nullptr,
+                                  MStatus* returnStatus = nullptr);
+    static MStatus saveReference(const MString& referenceNodeName, MStatus* returnStatus = nullptr);
+    static MString fileCurrentlyLoading();
+    static int currentlyReadingFileVersion();
+    static int latestMayaFileVersion();
+    static MStatus import(const MString& fileName, const char* type = nullptr, bool preserveReferences = false,
+                          const char* nameSpace = nullptr);
+    static const adsk::Data::Associations* metadata(MStatus* returnStatus = nullptr);
+    static MStatus setMetadata(const adsk::Data::Associations& associations);
+    static MStatus deleteMetadata();
+    static MStatus exportAnimFromReference(const MString& fileName, const char* type = nullptr);
+    static MStatus exportAnimFromReference(const MString& fileName, const MString& refNodeName,
+                                           const char* type = nullptr);
+    static MStatus exportSelectedAnimFromReference(const MString& fileName, const char* type = nullptr);
+    static MStatus exportSelectedAnimFromReference(const MString& fileName, const MString& refNodeName,
+                                                   const char* type = nullptr);
+    static MStatus exportAnim(const MString& fileName, const char* type = nullptr);
+    static MStatus exportSelectedAnim(const MString& fileName, const char* type = nullptr);
+    static MStatus exportAsReference(const MString& fileName, const char* type = nullptr);
+    static MStatus getFiles(MStringArray& files, bool wantUnresolvedNames = false,
+                            bool wantReferencesOnly = false);
+    static MStatus getReferenceConnectionsMade(const MString& fileName, MStringArray& connections);
+    static MStatus getReferenceConnectionsBroken(const MString& fileName, MStringArray& connections);
+    static MStatus getReferenceConnectionsBroken(const MString& fileName, MPlugArray& srcPlugs,
+                                                 MPlugArray& destPlugs);
+    static MStatus getReferenceConnectionsBroken(const MObject& node, MStringArray& connections,
+                                                 bool append = false, bool removeDuplicates = true);
+    static MStatus getReferenceConnectionsBroken(const MObject& node, MPlugArray& srcPlugs, MPlugArray& destPlugs,
+                                                 bool append = false, bool removeDuplicates = true);
+    static MStatus setError();
     static bool getErrorStatus(MStatus* status = nullptr);
     static MStatus resetError();
     static const char* className() { return "MFileIO"; }
