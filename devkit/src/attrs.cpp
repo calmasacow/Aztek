@@ -999,6 +999,23 @@ MStatus MFnCompoundAttribute::removeChild(const MObject& child) {
     return MS::kFailure;
 }
 unsigned int MFnCompoundAttribute::numChildren(MStatus* st) const { AttrSpec* s = azSpec(st); return s ? (unsigned int)s->children.size() : 0; }
+MStatus MFnCompoundAttribute::getAddAttrCmds(MStringArray& cmds, bool useLongNames) const {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    const MString name = useLongNames ? MString(s->name.c_str()) : MString(s->shortName.c_str());
+    MString command("addAttr -longName \""); command += name; command += "\"";
+    if (!useLongNames && !s->shortName.empty()) { command += " -shortName \""; command += s->shortName.c_str(); command += "\""; }
+    command += " -compound true";
+    cmds.append(command);
+    for (size_t i = 0; i < s->children.size(); ++i) {
+        const AttrSpec* c = s->children[i].get();
+        MString child("addAttr -longName \""); child += (useLongNames ? c->name.c_str() : c->shortName.c_str()); child += "\"";
+        child += " -parent \""; child += name; child += "\"";
+        cmds.append(child);
+    }
+    return MS::kSuccess;
+}
+
 MObject MFnCompoundAttribute::child(unsigned int i, MStatus* st) const {
     AttrSpec* s = azSpec(st);
     if (!s || i >= s->children.size()) {
