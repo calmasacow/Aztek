@@ -889,6 +889,7 @@ short MFnNonAmbientLight::decayRate(MStatus* st) const {
 MStatus MFnNonAmbientLight::setDecayRate(const short& rate) { return setLightValue(obj_, "decayRate", rate); }
 
 MFnNonExtendedLight::MFnNonExtendedLight() {}
+MFnNonExtendedLight::MFnNonExtendedLight(MObject& o, MStatus* st) : MFnNonAmbientLight(o, st) {}
 MFnNonExtendedLight::MFnNonExtendedLight(const MObject& o, MStatus* st) : MFnNonAmbientLight(o, st) {}
 MFnNonExtendedLight::MFnNonExtendedLight(const MDagPath& path, MStatus* st) : MFnNonAmbientLight(path, st) {}
 MFnNonExtendedLight::~MFnNonExtendedLight() {}

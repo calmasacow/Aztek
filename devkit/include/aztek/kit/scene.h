@@ -983,6 +983,7 @@ public:
 class MFnNonExtendedLight : public MFnNonAmbientLight {
 public:
     MFnNonExtendedLight();
+    MFnNonExtendedLight(MObject& o, MStatus* status = 0);
     MFnNonExtendedLight(const MObject& o, MStatus* status = 0);
     MFnNonExtendedLight(const MDagPath& path, MStatus* status = 0);
     virtual ~MFnNonExtendedLight();
