@@ -87,6 +87,26 @@ MStatus MFloatVector::normalize() {
     return MS::kSuccess;
 }
 bool MFloatVector::isEquivalent(const MFloatVector& o, float tol) const { return (*this - o).length() <= tol; }
+float MFloatVector::angle(const MFloatVector& other) const {
+    float lengths = length() * other.length();
+    if (lengths == 0.0f) return 0.0f;
+    float cosine = (*this * other) / lengths;
+    if (cosine > 1.0f) cosine = 1.0f;
+    if (cosine < -1.0f) cosine = -1.0f;
+    return std::acos(cosine);
+}
+bool MFloatVector::isParallel(const MFloatVector& other, float tolerance) const {
+    return (*this ^ other).length() <= tolerance;
+}
+MFloatVector MFloatVector::transformAsNormal(const MFloatMatrix& matrix) const {
+    MFloatMatrix inverse = matrix.inverse();
+    MFloatVector a(inverse[0][0], inverse[0][1], inverse[0][2]);
+    MFloatVector b(inverse[1][0], inverse[1][1], inverse[1][2]);
+    MFloatVector c(inverse[2][0], inverse[2][1], inverse[2][2]);
+    return MFloatVector(x * a.x + y * b.x + z * c.x,
+                        x * a.y + y * b.y + z * c.y,
+                        x * a.z + y * b.z + z * c.z);
+}
 MFloatVector operator*(int s, const MFloatVector& v) { return v * (float)s; }
 MFloatVector operator*(short s, const MFloatVector& v) { return v * (float)s; }
 MFloatVector operator*(unsigned int s, const MFloatVector& v) { return v * (float)s; }
