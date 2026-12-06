@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdio>
 
 using namespace az;
 
@@ -1096,6 +1097,11 @@ MStatus MFnMesh::setPoints(MPointArray& pts, MSpace::Space) {
     m->pointsEdited = true;
     return MS::kSuccess;
 }
+MStatus MFnMesh::setPoints(MFloatPointArray& pts, MSpace::Space space) {
+    MPointArray points;
+    for (unsigned int i = 0; i < pts.length(); ++i) points.append(MPoint(pts[i].x, pts[i].y, pts[i].z));
+    return setPoints(points, space);
+}
 // A normal into world space: through the inverse transpose, so a scaled shape keeps its normals square to its faces.
 static MVector worldNormal(const MVector& n, const MMatrix& w) {
     MMatrix it = w.inverse().transpose();
@@ -1197,6 +1203,85 @@ MObject MFnMesh::create(int numVertices, int numPolygons, const MPointArray& ver
     }
     if (st) *st = MS::kSuccess;
     return out;
+}
+
+MObject MFnMesh::create(int numVertices, int numPolygons, const MPointArray& vertexArray,
+                        const MIntArray& polygonCounts, const MIntArray& polygonConnects, bool,
+                        const MObject& parent, MStatus* st) {
+    return create(numVertices, numPolygons, vertexArray, polygonCounts, polygonConnects, parent, st);
+}
+MObject MFnMesh::create(int numVertices, int numPolygons, const MFloatPointArray& vertexArray,
+                        const MIntArray& polygonCounts, const MIntArray& polygonConnects, const MFloatArray& uArray,
+                        const MFloatArray& vArray, const MObject& parent, MStatus* st) {
+    MPointArray points;
+    for (unsigned int i = 0; i < vertexArray.length(); ++i)
+        points.append(MPoint(vertexArray[i].x, vertexArray[i].y, vertexArray[i].z));
+    return create(numVertices, numPolygons, points, polygonCounts, polygonConnects, uArray, vArray, parent, st);
+}
+namespace {
+// A mesh given by its edges: each face lists its edges and each edge's orientation, and the faces are rebuilt from
+// the edge endpoints in that order.
+MObject meshFromEdges(int numVertices, const MPointArray* points, const MFloatPointArray* floatPoints,
+                      const MIntArray& edges, const MIntArray& edgeConnectsCount, const MIntArray& edgeFaceConnects,
+                      const MIntArray& edgeFaceDesc, bool storeDoubles, const MObject& parent, MStatus* st) {
+    (void)storeDoubles;
+    if (numVertices < 0 || edges.length() % 2 != 0) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    MPointArray pts;
+    if (points) pts = *points;
+    else if (floatPoints)
+        for (unsigned int i = 0; i < floatPoints->length(); ++i)
+            pts.append(MPoint((*floatPoints)[i].x, (*floatPoints)[i].y, (*floatPoints)[i].z));
+    if ((int)pts.length() < numVertices) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    MIntArray counts, connects;
+    size_t edgeAt = 0;
+    for (unsigned int f = 0; f < edgeConnectsCount.length(); ++f) {
+        int n = edgeConnectsCount[f];
+        if (n < 3 || edgeAt + (size_t)n > edgeFaceConnects.length()) {
+            if (st) *st = MS::kInvalidParameter;
+            return MObject();
+        }
+        int last = -1;
+        for (int k = 0; k < n; ++k) {
+            int e = edgeFaceConnects[(unsigned int)(edgeAt + (size_t)k)];
+            if (e < 0 || (size_t)e * 2 + 1 >= edges.length()) {
+                if (st) *st = MS::kInvalidParameter;
+                return MObject();
+            }
+            int a = edges[(unsigned int)e * 2], b = edges[(unsigned int)e * 2 + 1];
+            int first = (k < (int)edgeFaceDesc.length() && edgeFaceDesc[(unsigned int)(edgeAt + (size_t)k)] < 0) ? b : a;
+            int second = first == a ? b : a;
+            if (k == 0) {
+                connects.append(first);
+                last = second;
+            } else {
+                int next = first == last ? second : first;
+                if (k < n - 1) connects.append(next);
+                last = next;
+            }
+        }
+        counts.append(n);
+        edgeAt += (size_t)n;
+    }
+    return MFnMesh().create(numVertices, (int)counts.length(), pts, counts, connects, parent, st);
+}
+}  // namespace
+MObject MFnMesh::create(const MFloatPointArray& vertexArray, const MIntArray& edges, const MIntArray& edgeConnectsCount,
+                        const MIntArray& edgeFaceConnects, const MIntArray& edgeFaceDesc, const MObject& parent,
+                        MStatus* st) {
+    return meshFromEdges((int)vertexArray.length(), 0, &vertexArray, edges, edgeConnectsCount, edgeFaceConnects,
+                         edgeFaceDesc, false, parent, st);
+}
+MObject MFnMesh::create(const MPointArray& vertexArray, const MIntArray& edges, const MIntArray& edgeConnectsCount,
+                        const MIntArray& edgeFaceConnects, const MIntArray& edgeFaceDesc, bool storeDoubles,
+                        const MObject& parent, MStatus* st) {
+    return meshFromEdges((int)vertexArray.length(), &vertexArray, 0, edges, edgeConnectsCount, edgeFaceConnects,
+                         edgeFaceDesc, storeDoubles, parent, st);
 }
 
 static MVector faceNormalOf(const MeshData& m, size_t cornerStart, int64_t count) {
@@ -1617,6 +1702,8 @@ MStatus MFnMesh::getPolygonTriangleVertices(int polygon, int triangle, int v[3])
 }
 MMeshIsectAccelParams MFnMesh::uniformGridParams(int, int, int) { return MMeshIsectAccelParams(); }
 MMeshIsectAccelParams MFnMesh::autoUniformGridParams() { return MMeshIsectAccelParams(); }
+MString MFnMesh::globalIntersectionAcceleratorsInfo() { return MString(); }
+void MFnMesh::clearGlobalIntersectionAcceleratorInfo() {}
 
 bool MFnMesh::closestIntersection(const MFloatPoint& src, const MFloatVector& dirIn, const MIntArray*, const MIntArray*, bool, MSpace::Space, float maxParam, bool both, MMeshIsectAccelParams*, MFloatPoint& hitPoint, float* hitRayParam, int* hitFace, int* hitTriangle, float* hitBary1, float* hitBary2, float tolerance, MStatus* st) {
     std::shared_ptr<MeshData> m = azMesh(st);
@@ -1655,7 +1742,7 @@ bool MFnMesh::closestIntersection(const MFloatPoint& src, const MFloatVector& di
             if (v < -tolerance || u + v > 1.0 + tolerance) continue;
             const double t = (e2[0] * qv[0] + e2[1] * qv[1] + e2[2] * qv[2]) * inv;
             if (!both && t < 0.0) continue;
-            if (std::fabs(t) > maxParam) continue;
+            if (maxParam > 0 && std::fabs(t) > maxParam) continue;
             if (std::fabs(t) < std::fabs(best)) {
                 best = t;
                 bestFace = (int)f;
@@ -2103,6 +2190,9 @@ MObject MFnMesh::generateSmoothMesh(const MObject&, MMeshSmoothOptions* options,
     if (st) *st = MS::kSuccess;
     return out;
 }
+MObject MFnMesh::generateSmoothMesh(MObject parentOrOwner, MStatus* st) {
+    return generateSmoothMesh(parentOrOwner, 0, st);
+}
 MStatus MFnMesh::getSmoothMeshDisplayOptions(MMeshSmoothOptions& options) const {
     options = smoothOptions_;
     return MS::kSuccess;
@@ -2277,6 +2367,34 @@ MString MFnMesh::copyUVSetWithName(const MString& from, const MString& to, MDGMo
     m->uvValues[to.str()] = m->uvValues[from.str()];
     if (st) *st = MS::kSuccess;
     return to;
+}
+MStatus MFnMesh::createUVSet(MString& uvSetName, MDGModifier* modifier, const MUintArray* instances) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MString name = uvSetName;
+    if (name.isEmpty()) {
+        char buffer[32];
+        std::snprintf(buffer, sizeof buffer, "map%d", numUVSets() + 1);
+        name = MString(buffer);
+    }
+    MStatus s = MS::kFailure;
+    MString made = createUVSetWithName(name, modifier, &s, instances);
+    if (!s) return s;
+    uvSetName = made;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::createUVSetDataMesh(MString& uvSetName) { return createUVSet(uvSetName, 0, 0); }
+MStatus MFnMesh::copyUVSet(const MString& from, MString& to, MDGModifier* modifier) {
+    MStatus s = MS::kFailure;
+    MString made = copyUVSetWithName(from, to, modifier, &s);
+    if (!s) return s;
+    to = made;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getCurrentUVSetName(MString& name, int instance) const {
+    MStatus s = MS::kFailure;
+    name = currentUVSetName(&s, instance);
+    return s;
 }
 MStatus MFnMesh::renameUVSet(const MString& orig, const MString& name, MDGModifier*) {
     std::shared_ptr<MeshData> m = azMesh();
@@ -2611,6 +2729,1598 @@ bool MFnMesh::isPolygonUVReversed(int polygon, const MString* set, MStatus* st) 
     return area < 0.0;
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Color sets, blind data and the remaining mesh queries
+
+namespace {
+std::string colorSetName(const MeshData& m, const MString* name) {
+    if (name && name->length()) return std::string(name->asChar());
+    if (!m.currentColorSet.empty()) return m.currentColorSet;
+    return "colorSet";
+}
+MeshData::ColorSet* findColorSet(MeshData& m, const MString* name, bool create) {
+    std::string n = colorSetName(m, name);
+    std::map<std::string, MeshData::ColorSet>::iterator it = m.colorSets.find(n);
+    if (it == m.colorSets.end()) {
+        if (!create) return 0;
+        MeshData::ColorSet cs;
+        cs.perVertex = true;
+        cs.colors.assign(m.points.size() / 3 * 4, 1.0f);
+        cs.assigned.assign(m.points.size() / 3, 0);
+        it = m.colorSets.insert(std::make_pair(n, cs)).first;
+        if (m.currentColorSet.empty()) m.currentColorSet = n;
+    }
+    return &it->second;
+}
+void toCornerColors(MeshData& m, MeshData::ColorSet& cs) {
+    if (!cs.perVertex) return;
+    std::vector<float> colors(m.connects.size() * 4, 1.0f);
+    std::vector<unsigned char> assigned(m.connects.size(), 0);
+    for (size_t k = 0; k < m.connects.size(); ++k) {
+        size_t v = (size_t)m.connects[k];
+        if (v * 4 + 3 >= cs.colors.size()) continue;
+        for (int c = 0; c < 4; ++c) colors[k * 4 + c] = cs.colors[v * 4 + c];
+        if (v < cs.assigned.size()) assigned[k] = cs.assigned[v];
+    }
+    cs.colors.swap(colors);
+    cs.assigned.swap(assigned);
+    cs.perVertex = false;
+}
+void toVertexColors(MeshData& m, MeshData::ColorSet& cs) {
+    if (cs.perVertex) return;
+    size_t points = m.points.size() / 3;
+    std::vector<float> colors(points * 4, 1.0f);
+    std::vector<unsigned char> assigned(points, 0);
+    for (size_t k = 0; k < m.connects.size(); ++k) {
+        size_t v = (size_t)m.connects[k];
+        if (v >= points) continue;
+        for (int c = 0; c < 4; ++c) colors[v * 4 + c] = cs.colors[k * 4 + c];
+        assigned[v] = cs.assigned[k];
+    }
+    cs.colors.swap(colors);
+    cs.assigned.swap(assigned);
+    cs.perVertex = true;
+}
+void storeColor(MeshData::ColorSet& cs, int id, const MColor& c) {
+    if (id < 0 || (size_t)id * 4 + 3 >= cs.colors.size()) return;
+    cs.colors[(size_t)id * 4] = c.r;
+    cs.colors[(size_t)id * 4 + 1] = c.g;
+    cs.colors[(size_t)id * 4 + 2] = c.b;
+    cs.colors[(size_t)id * 4 + 3] = c.a;
+    cs.assigned[(size_t)id] = 1;
+}
+MColor readColor(const MeshData::ColorSet& cs, int id, const MColor* unset) {
+    if (id < 0 || (size_t)id * 4 + 3 >= cs.colors.size()) return unset ? *unset : MColor();
+    if ((size_t)id < cs.assigned.size() && !cs.assigned[(size_t)id] && unset) return *unset;
+    return MColor(cs.colors[(size_t)id * 4], cs.colors[(size_t)id * 4 + 1], cs.colors[(size_t)id * 4 + 2],
+                  cs.colors[(size_t)id * 4 + 3]);
+}
+int cornerCount(const MeshData& m) { return (int)m.connects.size(); }
+int pointCount(const MeshData& m) { return (int)(m.points.size() / 3); }
+MStatus colorSetResult(MStatus* st, bool ok) {
+    if (st) *st = ok ? MS::kSuccess : MS::kInvalidParameter;
+    return ok ? MS::kSuccess : MS::kInvalidParameter;
+}
+bool faceVertexCorner(const MeshData& m, int face, int vertex, int& corner) {
+    if (face < 0 || (size_t)face >= m.counts.size()) return false;
+    if (vertex < 0 || vertex >= m.counts[face]) return false;
+    corner = faceStart(m, face) + vertex;
+    return true;
+}
+std::string blindKey(const MString& name) { return std::string(name.asChar()); }
+MeshData::BlindRecord* blindRecord(MeshData& m, int compId, MFn::Type compType, int blindDataId, bool create) {
+    for (size_t i = 0; i < m.blindData.size(); ++i)
+        if (m.blindData[i].compId == compId && m.blindData[i].compType == (int)compType &&
+            m.blindData[i].blindDataId == blindDataId)
+            return &m.blindData[i];
+    if (!create) return 0;
+    MeshData::BlindRecord r;
+    r.compId = compId;
+    r.compType = (int)compType;
+    r.blindDataId = blindDataId;
+    m.blindData.push_back(r);
+    return &m.blindData.back();
+}
+const MeshData::BlindRecord* findBlindRecord(const MeshData& m, int compId, MFn::Type compType, int blindDataId) {
+    for (size_t i = 0; i < m.blindData.size(); ++i)
+        if (m.blindData[i].compId == compId && m.blindData[i].compType == (int)compType &&
+            m.blindData[i].blindDataId == blindDataId)
+            return &m.blindData[i];
+    return 0;
+}
+MStatus putBlindNumber(MeshData& m, int compId, MFn::Type compType, int blindDataId, const MString& name,
+                       int kind, double value) {
+    MeshData::BlindRecord* r = blindRecord(m, compId, compType, blindDataId, true);
+    MeshData::BlindValue& v = r->values[blindKey(name)];
+    v.kind = kind;
+    v.nums.assign(1, value);
+    return MS::kSuccess;
+}
+bool getBlindNumber(const MeshData& m, int compId, MFn::Type compType, int blindDataId, const MString& name,
+                    int kind, double& out) {
+    const MeshData::BlindRecord* r = findBlindRecord(m, compId, compType, blindDataId);
+    if (!r) return false;
+    std::map<std::string, MeshData::BlindValue>::const_iterator it = r->values.find(blindKey(name));
+    if (it == r->values.end() || it->second.kind != kind || it->second.nums.empty()) return false;
+    out = it->second.nums[0];
+    return true;
+}
+MStatus putBlindString(MeshData& m, int compId, MFn::Type compType, int blindDataId, const MString& name,
+                       int kind, const MString& value) {
+    MeshData::BlindRecord* r = blindRecord(m, compId, compType, blindDataId, true);
+    MeshData::BlindValue& v = r->values[blindKey(name)];
+    v.kind = kind;
+    v.text = std::string(value.asChar());
+    return MS::kSuccess;
+}
+bool getBlindString(const MeshData& m, int compId, MFn::Type compType, int blindDataId, const MString& name,
+                    int kind, MString& out) {
+    const MeshData::BlindRecord* r = findBlindRecord(m, compId, compType, blindDataId);
+    if (!r) return false;
+    std::map<std::string, MeshData::BlindValue>::const_iterator it = r->values.find(blindKey(name));
+    if (it == r->values.end() || it->second.kind != kind) return false;
+    out = MString(it->second.text.c_str());
+    return true;
+}
+bool rayTriangle(const MFloatPoint& o, const MFloatVector& d, const MFloatPoint& a, const MFloatPoint& b,
+                 const MFloatPoint& c, float& t, float& u, float& v) {
+    MFloatVector e1(b.x - a.x, b.y - a.y, b.z - a.z);
+    MFloatVector e2(c.x - a.x, c.y - a.y, c.z - a.z);
+    MFloatVector p(d.y * e2.z - d.z * e2.y, d.z * e2.x - d.x * e2.z, d.x * e2.y - d.y * e2.x);
+    float det = e1.x * p.x + e1.y * p.y + e1.z * p.z;
+    if (std::fabs(det) < 1.0e-12f) return false;
+    float inv = 1.0f / det;
+    MFloatVector s(o.x - a.x, o.y - a.y, o.z - a.z);
+    u = (s.x * p.x + s.y * p.y + s.z * p.z) * inv;
+    if (u < -1.0e-5f || u > 1.0f + 1.0e-5f) return false;
+    MFloatVector q(s.y * e1.z - s.z * e1.y, s.z * e1.x - s.x * e1.z, s.x * e1.y - s.y * e1.x);
+    v = (d.x * q.x + d.y * q.y + d.z * q.z) * inv;
+    if (v < -1.0e-5f || u + v > 1.0f + 1.0e-5f) return false;
+    t = (e2.x * q.x + e2.y * q.y + e2.z * q.z) * inv;
+    return t >= -1.0e-6f;
+}
+void closestOnTriangle(const MPoint& p, const MPoint& a, const MPoint& b, const MPoint& c, MPoint& out) {
+    MVector ab = b - a, ac = c - a, ap = p - a;
+    double d1 = ab * ap, d2 = ac * ap;
+    if (d1 <= 0 && d2 <= 0) { out = a; return; }
+    MVector bp = p - b;
+    double d3 = ab * bp, d4 = ac * bp;
+    if (d3 >= 0 && d4 <= d3) { out = b; return; }
+    double vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+        double v = d1 / (d1 - d3);
+        out = MPoint(a.x + v * ab.x, a.y + v * ab.y, a.z + v * ab.z);
+        return;
+    }
+    MVector cp = p - c;
+    double d5 = ab * cp, d6 = ac * cp;
+    if (d6 >= 0 && d5 <= d6) { out = c; return; }
+    double vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+        double w = d2 / (d2 - d6);
+        out = MPoint(a.x + w * ac.x, a.y + w * ac.y, a.z + w * ac.z);
+        return;
+    }
+    double va = d3 * d6 - d5 * d4;
+    if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) {
+        double w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+        out = MPoint(b.x + w * (c.x - b.x), b.y + w * (c.y - b.y), b.z + w * (c.z - b.z));
+        return;
+    }
+    double denom = 1.0 / (va + vb + vc);
+    double v = vb * denom, w = vc * denom;
+    out = MPoint(a.x + ab.x * v + ac.x * w, a.y + ab.y * v + ac.y * w, a.z + ab.z * v + ac.z * w);
+}
+}  // namespace
+
+MStatus MFnMesh::getTriangleOffsets(MIntArray& triangleCounts, MIntArray& triangleIndices) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    triangleCounts.clear();
+    triangleIndices.clear();
+    if (!m) return MS::kFailure;
+    const AzMeshArrays& a = m->get();
+    int offset = 0;
+    for (size_t f = 0; f < a.face_count; ++f) {
+        int n = (int)a.counts[f];
+        int count = n >= 3 ? n - 2 : 0;
+        triangleCounts.append(count);
+        triangleIndices.append(offset);
+        offset += count;
+    }
+    return MS::kSuccess;
+}
+int MFnMesh::numColors(MStatus* st) const { return numColors(MString(), st); }
+int MFnMesh::numColors(const MString& setName, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return 0;
+    }
+    MeshData::ColorSet* cs = findColorSet(*m, setName.length() ? &setName : 0, false);
+    if (!cs) return 0;
+    if (st) *st = MS::kSuccess;
+    return cs->perVertex ? pointCount(*m) : cornerCount(*m);
+}
+bool MFnMesh::hasColorChannels(const MString& setName, MStatus* st) const {
+    MColorRepresentation rep = getColorRepresentation(setName, st);
+    return rep != kAlpha;
+}
+bool MFnMesh::hasAlphaChannels(const MString& setName, MStatus* st) const {
+    MColorRepresentation rep = getColorRepresentation(setName, st);
+    return rep != kRGB;
+}
+MFnMesh::MColorRepresentation MFnMesh::getColorRepresentation(const MString& setName, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return kRGB;
+    }
+    MeshData::ColorSet* cs = findColorSet(*m, setName.length() ? &setName : 0, false);
+    if (!cs) {
+        if (st) *st = MS::kInvalidParameter;
+        return kRGB;
+    }
+    if (st) *st = MS::kSuccess;
+    return (MColorRepresentation)cs->representation;
+}
+bool MFnMesh::isColorClamped(const MString& setName, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    MeshData::ColorSet* cs = findColorSet(*m, setName.length() ? &setName : 0, false);
+    if (!cs) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    return cs->clamped;
+}
+MStatus MFnMesh::setIsColorClamped(const MString& setName, bool clamped) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MeshData::ColorSet* cs = findColorSet(*m, setName.length() ? &setName : 0, true);
+    if (!cs) return MS::kInvalidParameter;
+    cs->clamped = clamped;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::booleanOp(BoolOperation, MFnMesh&, MFnMesh&) { return MS::kNotImplemented; }
+MStatus MFnMesh::booleanOps(BoolOperation, const MObjectArray&, bool) { return MS::kNotImplemented; }
+
+bool MFnMesh::anyIntersection(const MFloatPoint& raySource, const MFloatVector& rayDirection, const MIntArray*,
+                              const MIntArray*, bool, MSpace::Space space, float maxParam, bool testBothDirections,
+                              MMeshIsectAccelParams*, MFloatPoint& hitPoint, float* hitRayParam, int* hitFace,
+                              int* hitTriangle, float* hitBary1, float* hitBary2, float tolerance, MStatus* st) {
+    return closestIntersection(raySource, rayDirection, 0, 0, false, space, maxParam, testBothDirections, 0, hitPoint,
+                               hitRayParam, hitFace, hitTriangle, hitBary1, hitBary2, tolerance, st);
+}
+bool MFnMesh::allIntersections(const MFloatPoint& raySource, const MFloatVector& rayDirection, const MIntArray*,
+                               const MIntArray*, bool, MSpace::Space, float maxParam, bool, MMeshIsectAccelParams*,
+                               bool sortHits, MFloatPointArray& hitPoints, MFloatArray* hitRayParams,
+                               MIntArray* hitFaces, MIntArray* hitTriangles, MFloatArray* hitBary1,
+                               MFloatArray* hitBary2, float tolerance, MStatus* st) {
+    std::shared_ptr<MeshData> m = azMesh(st);
+    hitPoints.clear();
+    if (hitRayParams) hitRayParams->clear();
+    if (hitFaces) hitFaces->clear();
+    if (hitTriangles) hitTriangles->clear();
+    if (hitBary1) hitBary1->clear();
+    if (hitBary2) hitBary2->clear();
+    if (!m) return false;
+    size_t n;
+    const double* points = pointsOf(m, &n);
+    float len = std::sqrt(rayDirection.x * rayDirection.x + rayDirection.y * rayDirection.y + rayDirection.z * rayDirection.z);
+    if (len < 1.0e-12f) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    MFloatVector d(rayDirection.x / len, rayDirection.y / len, rayDirection.z / len);
+    struct Hit {
+        float t, u, v;
+        int face, tri;
+    };
+    std::vector<Hit> hits;
+    size_t c = 0;
+    for (size_t f = 0; f < m->counts.size(); ++f) {
+        int64_t fn = m->counts[f];
+        for (int64_t t = 1; t + 1 < fn; ++t) {
+            int64_t ia = m->connects[c], ib = m->connects[c + t], ic = m->connects[c + t + 1];
+            MFloatPoint a((float)points[ia * 3], (float)points[ia * 3 + 1], (float)points[ia * 3 + 2]);
+            MFloatPoint b((float)points[ib * 3], (float)points[ib * 3 + 1], (float)points[ib * 3 + 2]);
+            MFloatPoint cc((float)points[ic * 3], (float)points[ic * 3 + 1], (float)points[ic * 3 + 2]);
+            float ht, hu, hv;
+            if (!rayTriangle(raySource, d, a, b, cc, ht, hu, hv)) continue;
+            if ((maxParam > 0 && ht > maxParam + tolerance) || ht < -tolerance) continue;
+            Hit h = {ht, hu, hv, (int)f, (int)(t - 1)};
+            hits.push_back(h);
+        }
+        c += (size_t)fn;
+    }
+    if (sortHits) std::sort(hits.begin(), hits.end(), [](const Hit& a, const Hit& b) { return a.t < b.t; });
+    for (size_t i = 0; i < hits.size(); ++i) {
+        const Hit& h = hits[i];
+        hitPoints.append(MFloatPoint(raySource.x + d.x * h.t, raySource.y + d.y * h.t, raySource.z + d.z * h.t, 1.0f));
+        if (hitRayParams) hitRayParams->append(h.t);
+        if (hitFaces) hitFaces->append(h.face);
+        if (hitTriangles) hitTriangles->append(h.tri);
+        if (hitBary1) hitBary1->append(h.u);
+        if (hitBary2) hitBary2->append(h.v);
+    }
+    if (st) *st = MS::kSuccess;
+    return !hits.empty();
+}
+MStatus MFnMesh::sortIntersectionFaceTriIds(MIntArray* faceIds, MIntArray* triIds) {
+    if (!faceIds || !triIds || faceIds->length() != triIds->length()) return MS::kInvalidParameter;
+    std::vector<std::pair<int, int> > ids;
+    for (unsigned int i = 0; i < faceIds->length(); ++i) ids.push_back(std::make_pair((*faceIds)[i], (*triIds)[i]));
+    std::sort(ids.begin(), ids.end());
+    for (size_t i = 0; i < ids.size(); ++i) {
+        (*faceIds)[(unsigned int)i] = ids[i].first;
+        (*triIds)[(unsigned int)i] = ids[i].second;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::freeCachedIntersectionAccelerator() { return MS::kSuccess; }
+MString MFnMesh::cachedIntersectionAcceleratorInfo(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return MString();
+}
+bool MFnMesh::intersect(const MPoint& raySource, const MVector& rayDirection, MPointArray& points, double,
+                        MSpace::Space space, MIntArray* polygonIds, MStatus* st) const {
+    points.clear();
+    if (polygonIds) polygonIds->clear();
+    MFloatPointArray hits;
+    MFloatArray params;
+    MIntArray faces, tris;
+    MFloatPoint src((float)raySource.x, (float)raySource.y, (float)raySource.z);
+    MFloatVector dir((float)rayDirection.x, (float)rayDirection.y, (float)rayDirection.z);
+    if (!const_cast<MFnMesh*>(this)->allIntersections(src, dir, 0, 0, false, space, 0.0f, false, 0, true, hits,
+                                                      &params, &faces, &tris, 0, 0, 1.0e-6f, st))
+        return false;
+    for (unsigned int i = 0; i < hits.length(); ++i) points.append(MPoint(hits[i].x, hits[i].y, hits[i].z));
+    if (polygonIds)
+        for (unsigned int i = 0; i < faces.length(); ++i) polygonIds->append(faces[i]);
+    return true;
+}
+bool MFnMesh::intersect(MPoint& raySource, MVector& rayDirection, MPointArray& points, MStatus* st) const {
+    return intersect(raySource, rayDirection, points, 1.0e-10, MSpace::kObject, 0, st);
+}
+MStatus MFnMesh::getClosestPointAndNormal(const MPoint& to, MPoint& point, MVector& normal, MSpace::Space space,
+                                          int* closestPolygon, MMeshIsectAccelParams*) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    size_t n;
+    const double* p = pointsOf(m, &n);
+    double best = 1.0e300;
+    int bestFace = -1;
+    size_t c = 0;
+    for (size_t f = 0; f < m->counts.size(); ++f) {
+        int64_t fn = m->counts[f];
+        for (int64_t t = 1; t + 1 < fn; ++t) {
+            int64_t ia = m->connects[c], ib = m->connects[c + t], ic = m->connects[c + t + 1];
+            MPoint a(p[ia * 3], p[ia * 3 + 1], p[ia * 3 + 2]);
+            MPoint b(p[ib * 3], p[ib * 3 + 1], p[ib * 3 + 2]);
+            MPoint cc(p[ic * 3], p[ic * 3 + 1], p[ic * 3 + 2]);
+            MPoint q;
+            closestOnTriangle(to, a, b, cc, q);
+            double d = (q - to).length();
+            if (d < best) {
+                best = d;
+                point = q;
+                bestFace = (int)f;
+            }
+        }
+        c += (size_t)fn;
+    }
+    if (bestFace < 0) return MS::kFailure;
+    MStatus s = getPolygonNormal(bestFace, normal, space);
+    if (closestPolygon) *closestPolygon = bestFace;
+    return s;
+}
+MStatus MFnMesh::getClosestPoint(const MPoint& to, MPoint& point, MSpace::Space space, int* closestPolygon,
+                                 MMeshIsectAccelParams* accelerator) const {
+    MVector normal;
+    return getClosestPointAndNormal(to, point, normal, space, closestPolygon, accelerator);
+}
+MStatus MFnMesh::getClosestNormal(const MPoint& to, MVector& normal, MSpace::Space space, int* closestPolygon,
+                                  MMeshIsectAccelParams* accelerator) const {
+    MPoint point;
+    return getClosestPointAndNormal(to, point, normal, space, closestPolygon, accelerator);
+}
+MStatus MFnMesh::getClosestUVs(const float2& to, MIntArray& uvIds, const MString* setName) const {
+    uvIds.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    std::string set = activeUVName(*m, setName);
+    std::map<std::string, std::vector<double> >::const_iterator it = m->uvValues.find(set);
+    if (it == m->uvValues.end()) return MS::kInvalidParameter;
+    float best = 1.0e30f;
+    for (size_t i = 0; i + 1 < it->second.size(); i += 2) {
+        float du = (float)it->second[i] - to[0], dv = (float)it->second[i + 1] - to[1];
+        float d = du * du + dv * dv;
+        if (d < best - 1.0e-9f) {
+            best = d;
+            uvIds.clear();
+            uvIds.append((int)(i / 2));
+        } else if (std::fabs(d - best) <= 1.0e-9f) {
+            uvIds.append((int)(i / 2));
+        }
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::intersectFaceAtUV(const float2& to, int& faceId, const MString* setName) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    std::string set = activeUVName(*m, setName);
+    for (size_t f = 0; f < m->counts.size(); ++f) {
+        std::vector<float> u, v;
+        faceUVs(*m, (int)f, u, v);
+        if (u.size() < 3) continue;
+        bool inside = false;
+        for (size_t i = 0, j = u.size() - 1; i < u.size(); j = i++) {
+            bool crosses = ((v[i] > to[1]) != (v[j] > to[1])) &&
+                           (to[0] < (u[j] - u[i]) * (to[1] - v[i]) / (v[j] - v[i]) + u[i]);
+            if (crosses) inside = !inside;
+        }
+        if (inside) {
+            faceId = (int)f;
+            return MS::kSuccess;
+        }
+    }
+    return MS::kNotFound;
+}
+MStatus MFnMesh::getConnectedShaders(unsigned int, MObjectArray& shaders, MIntArray& indices) const {
+    shaders.clear();
+    indices.clear();
+    return MS::kSuccess;
+}
+MObject MFnMesh::copy(const MObject& source, MObject, MStatus* st) {
+    MFnMesh other(source, st);
+    if (st && !*st) return MObject();
+    std::shared_ptr<MeshData> m = other.azMesh(st);
+    if (!m) return MObject();
+    std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();
+    d->type = MFn::kMeshData;
+    d->mesh = std::make_shared<MeshData>();
+    MeshData& n = *d->mesh;
+    n.owned = true;
+    n.points = m->points;
+    n.loadPoints();
+    n.points = m->points.empty() ? n.points : m->points;
+    const AzMeshArrays& a = m->get();
+    n.points.assign(a.points, a.points + a.point_count * 3);
+    n.counts.assign(a.counts, a.counts + a.face_count);
+    n.connects.assign(a.connects, a.connects + a.corner_count);
+    n.rebuildEdges();
+    n.hasUVs = m->hasUVs;
+    n.cornerMaps = m->cornerMaps;
+    n.mapUVs = m->mapUVs;
+    n.uvCornerMaps = m->uvCornerMaps;
+    n.uvValues = m->uvValues;
+    n.currentUVSet = m->currentUVSet;
+    n.colorSets = m->colorSets;
+    n.currentColorSet = m->currentColorSet;
+    n.displayColors = m->displayColors;
+    n.blindTypes = m->blindTypes;
+    n.blindData = m->blindData;
+    n.creaseEdges = m->creaseEdges;
+    n.creaseVertices = m->creaseVertices;
+    n.edgeSmoothness = m->edgeSmoothness;
+    n.invisibleFaces = m->invisibleFaces;
+    n.holes = m->holes;
+    if (st) *st = MS::kSuccess;
+    return MObject(d);
+}
+MStatus MFnMesh::updateSurface() {
+    std::shared_ptr<MeshData> m = azMesh();
+    return m ? MS::kSuccess : MS::kFailure;
+}
+MStatus MFnMesh::syncObject() { return updateSurface(); }
+const float* MFnMesh::getRawPoints(MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh(st);
+    if (!m) return 0;
+    size_t n;
+    const double* p = pointsOf(m, &n);
+    rawPointsF_.assign(p, p + n * 3);
+    return rawPointsF_.empty() ? 0 : &rawPointsF_[0];
+}
+const double* MFnMesh::getRawDoublePoints(MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh(st);
+    if (!m) return 0;
+    size_t n;
+    const double* p = pointsOf(m, &n);
+    rawPointsD_.assign(p, p + n * 3);
+    return rawPointsD_.empty() ? 0 : &rawPointsD_[0];
+}
+bool MFnMesh::isPolygonConvex(int face, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || face < 0 || (size_t)face >= m->counts.size()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    if (m->counts[face] < 3) {
+        if (st) *st = MS::kSuccess;
+        return true;
+    }
+    MVector n = faceNormalOf(*m, (size_t)faceStart(*m, face), m->counts[face]);
+    int c = faceStart(*m, face);
+    bool convex = true;
+    for (int64_t i = 0; i < m->counts[face]; ++i) {
+        int64_t i0 = m->connects[c + i], i1 = m->connects[c + (i + 1) % m->counts[face]];
+        int64_t i2 = m->connects[c + (i + 2) % m->counts[face]];
+        MPoint a(m->points[i0 * 3], m->points[i0 * 3 + 1], m->points[i0 * 3 + 2]);
+        MPoint b(m->points[i1 * 3], m->points[i1 * 3 + 1], m->points[i1 * 3 + 2]);
+        MPoint d(m->points[i2 * 3], m->points[i2 * 3 + 1], m->points[i2 * 3 + 2]);
+        if (((b - a) ^ (d - b)) * n < -1.0e-9) convex = false;
+    }
+    if (st) *st = MS::kSuccess;
+    return convex;
+}
+bool MFnMesh::isEdgeSmooth(int edge, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || edge < 0 || (size_t)edge >= m->get().edge_count) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    std::map<int, int>::const_iterator it = m->edgeSmoothness.find(edge);
+    return it == m->edgeSmoothness.end() || it->second != 0;
+}
+MStatus MFnMesh::setEdgeSmoothing(int edge, bool smooth) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || edge < 0 || (size_t)edge >= m->get().edge_count) return MS::kInvalidParameter;
+    if (smooth)
+        m->edgeSmoothness.erase(edge);
+    else
+        m->edgeSmoothness[edge] = 0;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setEdgeSmoothings(const MIntArray& edges, const MIntArray& smooths) {
+    if (edges.length() != smooths.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < edges.length(); ++i) {
+        MStatus s = setEdgeSmoothing(edges[i], smooths[i] != 0);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::cleanupEdgeSmoothing() {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (std::map<int, int>::iterator it = m->edgeSmoothness.begin(); it != m->edgeSmoothness.end();)
+        if (it->second != 0 || (size_t)it->first >= m->get().edge_count)
+            m->edgeSmoothness.erase(it++);
+        else
+            ++it;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getCreaseEdges(MUintArray& ids, MDoubleArray& data) const {
+    ids.clear();
+    data.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (std::map<int, double>::const_iterator it = m->creaseEdges.begin(); it != m->creaseEdges.end(); ++it) {
+        ids.append((unsigned int)it->first);
+        data.append(it->second);
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setCreaseEdges(const MUintArray& ids, const MDoubleArray& data) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    if (ids.length() != data.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < ids.length(); ++i) {
+        if ((int)ids[i] < 0 || (size_t)ids[i] >= m->get().edge_count) return MS::kInvalidParameter;
+    }
+    for (unsigned int i = 0; i < ids.length(); ++i) {
+        if (data[i] > 0.0)
+            m->creaseEdges[(int)ids[i]] = data[i];
+        else
+            m->creaseEdges.erase((int)ids[i]);
+    }
+    return MS::kSuccess;
+}
+MUintArray MFnMesh::getInvisibleFaces(MStatus* st) const {
+    MUintArray out;
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return out;
+    }
+    for (std::set<int>::const_iterator it = m->invisibleFaces.begin(); it != m->invisibleFaces.end(); ++it)
+        out.append((unsigned int)*it);
+    if (st) *st = MS::kSuccess;
+    return out;
+}
+MStatus MFnMesh::setInvisibleFaces(const MUintArray& faces, bool makeVisible) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (unsigned int i = 0; i < faces.length(); ++i) {
+        if ((int)faces[i] < 0 || (size_t)faces[i] >= m->counts.size()) return MS::kInvalidParameter;
+    }
+    for (unsigned int i = 0; i < faces.length(); ++i) {
+        if (makeVisible)
+            m->invisibleFaces.erase((int)faces[i]);
+        else
+            m->invisibleFaces.insert((int)faces[i]);
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getCreaseVertices(MUintArray& ids, MDoubleArray& data) const {
+    ids.clear();
+    data.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (std::map<int, double>::const_iterator it = m->creaseVertices.begin(); it != m->creaseVertices.end(); ++it) {
+        ids.append((unsigned int)it->first);
+        data.append(it->second);
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setCreaseVertices(const MUintArray& ids, const MDoubleArray& data) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    if (ids.length() != data.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < ids.length(); ++i)
+        if ((int)ids[i] < 0 || (size_t)ids[i] >= m->points.size() / 3) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < ids.length(); ++i) {
+        if (data[i] > 0.0)
+            m->creaseVertices[(int)ids[i]] = data[i];
+        else
+            m->creaseVertices.erase((int)ids[i]);
+    }
+    return MS::kSuccess;
+}
+int MFnMesh::getHoles(MIntArray& info, MIntArray& vertices, MStatus* st) {
+    std::shared_ptr<MeshData> m = azMesh();
+    info.clear();
+    vertices.clear();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return 0;
+    }
+    int holes = 0;
+    for (std::map<int, std::vector<std::vector<int64_t> > >::const_iterator it = m->holes.begin(); it != m->holes.end(); ++it) {
+        if (it->second.empty()) continue;
+        info.append(it->first);
+        info.append((int)it->second.size());
+        for (size_t h = 0; h < it->second.size(); ++h) {
+            for (size_t k = 0; k < it->second[h].size(); ++k) vertices.append((int)it->second[h][k]);
+            ++holes;
+        }
+    }
+    if (st) *st = MS::kSuccess;
+    return holes;
+}
+bool MFnMesh::onBoundary(int polygon, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || polygon < 0 || (size_t)polygon >= m->counts.size()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    const AzMeshArrays& a = m->get();
+    std::map<int64_t, int> uses;
+    size_t c = 0;
+    for (size_t f = 0; f < a.face_count; ++f) {
+        for (int64_t k = 0; k < a.counts[f]; ++k) ++uses[a.corner_edges ? a.corner_edges[c + k] : (int64_t)(c + k)];
+        c += (size_t)a.counts[f];
+    }
+    c = (size_t)faceStart(*m, polygon);
+    for (int64_t k = 0; k < m->counts[polygon]; ++k) {
+        int64_t e = a.corner_edges ? a.corner_edges[c + k] : (int64_t)(c + k);
+        if (uses[e] == 1) {
+            if (st) *st = MS::kSuccess;
+            return true;
+        }
+    }
+    if (st) *st = MS::kSuccess;
+    return false;
+}
+
+int MFnMesh::numColorSets(MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return 0;
+    }
+    if (st) *st = MS::kSuccess;
+    return (int)m->colorSets.size();
+}
+MString MFnMesh::createColorSetWithName(const MString& name, MDGModifier*, const MUintArray* instances, MStatus* st) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return MString();
+    }
+    MeshData::ColorSet* cs = findColorSet(*m, &name, true);
+    if (instances) cs->perInstance = instances->length() > 0;
+    m->currentColorSet = std::string(name.asChar());
+    if (st) *st = MS::kSuccess;
+    return name;
+}
+MString MFnMesh::createColorSetWithName(const MString& name, MDGModifier* modifier, MStatus* st) {
+    return createColorSetWithName(name, modifier, 0, st);
+}
+MStatus MFnMesh::createColorSet(MString& colorSetName, MDGModifier* modifier, const MUintArray* instances) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MString name = colorSetName;
+    if (name.isEmpty()) {
+        char buffer[32];
+        std::snprintf(buffer, sizeof buffer, "colorSet%d", numColorSets() + 1);
+        name = MString(buffer);
+    }
+    MStatus s = MS::kFailure;
+    MString made = createColorSetWithName(name, modifier, instances, &s);
+    if (!s) return s;
+    colorSetName = made;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::createColorSet(MString& colorSetName, MDGModifier* modifier, bool clamped, MColorRepresentation rep,
+                                const MUintArray* instances) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MStatus s = createColorSet(colorSetName, modifier, instances);
+    if (!s) return s;
+    MeshData::ColorSet* cs = findColorSet(*m, &colorSetName, false);
+    if (!cs) return MS::kInvalidParameter;
+    cs->clamped = clamped;
+    cs->representation = rep;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getCurrentColorSetName(MString& setName, int instance) const {
+    MStatus s = MS::kFailure;
+    setName = currentColorSetName(instance, &s);
+    return s;
+}
+MStatus MFnMesh::deleteColorSet(const MString& name, MDGModifier*, MSelectionList*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    std::string n(name.asChar());
+    if (m->colorSets.erase(n) == 0) return MS::kInvalidParameter;
+    if (m->currentColorSet == n) m->currentColorSet.clear();
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setCurrentColorSetName(const MString& name, MDGModifier*, MSelectionList*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    std::string n(name.asChar());
+    if (m->colorSets.find(n) == m->colorSets.end()) return MS::kInvalidParameter;
+    m->currentColorSet = n;
+    return MS::kSuccess;
+}
+MString MFnMesh::currentColorSetName(int, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return MString();
+    }
+    if (st) *st = MS::kSuccess;
+    return MString(m->currentColorSet.empty() ? "colorSet" : m->currentColorSet.c_str());
+}
+MString MFnMesh::currentColorSetName(MStatus* st) const { return currentColorSetName(-1, st); }
+MStatus MFnMesh::getColorSetNames(MStringArray& names) const {
+    names.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (std::map<std::string, MeshData::ColorSet>::const_iterator it = m->colorSets.begin(); it != m->colorSets.end(); ++it)
+        names.append(MString(it->first.c_str()));
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getColorSetFamilyNames(MStringArray& names) const {
+    names.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    std::set<std::string> seen;
+    for (std::map<std::string, MeshData::ColorSet>::const_iterator it = m->colorSets.begin(); it != m->colorSets.end(); ++it)
+        if (seen.insert(it->second.family).second) names.append(MString(it->second.family.c_str()));
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getColorSetsInFamily(const MString& family, MStringArray& names) const {
+    names.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    std::string f(family.asChar());
+    for (std::map<std::string, MeshData::ColorSet>::const_iterator it = m->colorSets.begin(); it != m->colorSets.end(); ++it)
+        if (it->second.family == f) names.append(MString(it->first.c_str()));
+    return MS::kSuccess;
+}
+bool MFnMesh::isColorSetPerInstance(const MString& name, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    MeshData::ColorSet* cs = findColorSet(*m, &name, false);
+    if (!cs) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    return cs->perInstance;
+}
+MStatus MFnMesh::getAssociatedColorSetInstances(const MString& name, MIntArray& instances) const {
+    instances.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MeshData::ColorSet* cs = findColorSet(*m, &name, false);
+    if (!cs) return MS::kInvalidParameter;
+    if (cs->perInstance) instances.append(0);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setFaceColor(MColor& color, int index) { return setFaceColor(color, index, kRGBA); }
+MStatus MFnMesh::setFaceColor(MColor& color, int index, MColorRepresentation rep) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || index < 0 || (size_t)index >= m->counts.size()) return MS::kInvalidParameter;
+    m->makeEditable();
+    MeshData::ColorSet* cs = findColorSet(*m, 0, true);
+    toCornerColors(*m, *cs);
+    cs->representation = rep;
+    int start = faceStart(*m, index);
+    for (int64_t k = 0; k < m->counts[index]; ++k) storeColor(*cs, start + (int)k, color);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setVertexColor(MColor& color, int index, MDGModifier*) { return setVertexColor(color, index, 0, kRGBA); }
+MStatus MFnMesh::setVertexColor(MColor& color, int index, MDGModifier*, MColorRepresentation rep) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || index < 0 || (size_t)index >= m->points.size() / 3) return MS::kInvalidParameter;
+    m->makeEditable();
+    MeshData::ColorSet* cs = findColorSet(*m, 0, true);
+    toVertexColors(*m, *cs);
+    cs->representation = rep;
+    storeColor(*cs, index, color);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setFaceVertexColor(MColor& color, int face, int vertex, MDGModifier* modifier) {
+    return setFaceVertexColor(color, face, vertex, modifier, kRGBA);
+}
+MStatus MFnMesh::setFaceVertexColor(MColor& color, int face, int vertex, MDGModifier*, MColorRepresentation rep) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    int corner;
+    if (!faceVertexCorner(*m, face, vertex, corner)) return MS::kInvalidParameter;
+    m->makeEditable();
+    MeshData::ColorSet* cs = findColorSet(*m, 0, true);
+    toCornerColors(*m, *cs);
+    cs->representation = rep;
+    storeColor(*cs, corner, color);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setFaceVertexColor(int face, int vertex, MColor& color, MDGModifier* modifier) {
+    return setFaceVertexColor(color, face, vertex, modifier, kRGBA);
+}
+MStatus MFnMesh::setFaceVertexColor(int face, int vertex, MColor& color, MDGModifier* modifier,
+                                    MColorRepresentation rep) {
+    return setFaceVertexColor(color, face, vertex, modifier, rep);
+}
+MStatus MFnMesh::setFaceColors(MColorArray& colors, MIntArray& faces) { return setFaceColors(colors, faces, kRGBA); }
+MStatus MFnMesh::setFaceColors(MColorArray& colors, MIntArray& faces, MColorRepresentation rep) {
+    if (colors.length() != faces.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < faces.length(); ++i) {
+        MStatus s = setFaceColor(colors[i], faces[i], rep);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setVertexColors(MColorArray& colors, MIntArray& vertices, MDGModifier*) {
+    return setVertexColors(colors, vertices, 0, kRGBA);
+}
+MStatus MFnMesh::setVertexColors(MColorArray& colors, MIntArray& vertices, MDGModifier*, MColorRepresentation rep) {
+    if (colors.length() != vertices.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < vertices.length(); ++i) {
+        MStatus s = setVertexColor(colors[i], vertices[i], 0, rep);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setFaceVertexColors(MColorArray& colors, MIntArray& faces, MIntArray& vertices, MDGModifier*) {
+    return setFaceVertexColors(colors, faces, vertices, 0, kRGBA);
+}
+MStatus MFnMesh::setFaceVertexColors(MColorArray& colors, MIntArray& faces, MIntArray& vertices, MDGModifier*,
+                                     MColorRepresentation rep) {
+    if (colors.length() != faces.length() || faces.length() != vertices.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < faces.length(); ++i) {
+        MStatus s = setFaceVertexColor(colors[i], faces[i], vertices[i], 0, rep);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::removeFaceColors(MIntArray& faces) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    MeshData::ColorSet* cs = findColorSet(*m, 0, false);
+    if (!cs) return MS::kInvalidParameter;
+    toCornerColors(*m, *cs);
+    for (unsigned int i = 0; i < faces.length(); ++i) {
+        if ((int)faces[i] < 0 || (size_t)faces[i] >= m->counts.size()) continue;
+        int start = faceStart(*m, faces[i]);
+        for (int64_t k = 0; k < m->counts[faces[i]]; ++k) cs->assigned[start + (size_t)k] = 0;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::removeVertexColors(MIntArray& vertices) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    MeshData::ColorSet* cs = findColorSet(*m, 0, false);
+    if (!cs) return MS::kInvalidParameter;
+    toVertexColors(*m, *cs);
+    for (unsigned int i = 0; i < vertices.length(); ++i)
+        if ((int)vertices[i] >= 0 && (size_t)vertices[i] < cs->assigned.size()) cs->assigned[vertices[i]] = 0;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::removeFaceVertexColors(MIntArray& faces, MIntArray& vertices) {
+    if (faces.length() != vertices.length()) return MS::kInvalidParameter;
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    MeshData::ColorSet* cs = findColorSet(*m, 0, false);
+    if (!cs) return MS::kInvalidParameter;
+    toCornerColors(*m, *cs);
+    for (unsigned int i = 0; i < faces.length(); ++i) {
+        int corner;
+        if (faceVertexCorner(*m, faces[i], vertices[i], corner)) cs->assigned[(size_t)corner] = 0;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getVertexColors(MColorArray& colors, const MString* setName, const MColor* unset) {
+    colors.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MeshData::ColorSet* cs = findColorSet(*m, setName, false);
+    if (!cs) return MS::kInvalidParameter;
+    if (cs->perVertex) {
+        for (int i = 0; i < pointCount(*m); ++i) colors.append(readColor(*cs, i, unset));
+    } else {
+        std::vector<int> first((size_t)pointCount(*m), -1);
+        for (size_t k = 0; k < m->connects.size(); ++k)
+            if (m->connects[k] >= 0 && (size_t)m->connects[k] < first.size() && first[(size_t)m->connects[k]] < 0)
+                first[(size_t)m->connects[k]] = (int)k;
+        for (size_t v = 0; v < first.size(); ++v) colors.append(readColor(*cs, first[v], unset));
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getFaceVertexColors(MColorArray& colors, const MString* setName, const MColor* unset) {
+    colors.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MeshData::ColorSet* cs = findColorSet(*m, setName, false);
+    if (!cs) return MS::kInvalidParameter;
+    if (cs->perVertex) {
+        for (size_t k = 0; k < m->connects.size(); ++k) colors.append(readColor(*cs, (int)m->connects[k], unset));
+    } else {
+        for (size_t k = 0; k < m->connects.size(); ++k) colors.append(readColor(*cs, (int)k, unset));
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getFaceVertexColorIndex(int face, int vertex, int& colorIndex, const MString*) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MeshData::ColorSet* cs = findColorSet(*m, 0, false);
+    if (!cs) return MS::kInvalidParameter;
+    int corner;
+    if (!faceVertexCorner(*m, face, vertex, corner)) return MS::kInvalidParameter;
+    colorIndex = cs->perVertex ? (int)m->connects[(size_t)corner] : corner;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setColors(const MColorArray& colors, const MString* setName) {
+    return setColors(colors, setName, kRGBA);
+}
+MStatus MFnMesh::setColors(const MColorArray& colors, const MString* setName, MColorRepresentation rep) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    MeshData::ColorSet* cs = findColorSet(*m, setName, true);
+    bool perVertex = colors.length() == (unsigned int)pointCount(*m) && colors.length() != (unsigned int)cornerCount(*m);
+    size_t n = perVertex ? (size_t)pointCount(*m) : (size_t)cornerCount(*m);
+    if (colors.length() != n) return MS::kInvalidParameter;
+    cs->perVertex = perVertex;
+    cs->representation = rep;
+    cs->colors.assign(n * 4, 1.0f);
+    cs->assigned.assign(n, 0);
+    for (size_t i = 0; i < n; ++i) storeColor(*cs, (int)i, colors[(unsigned int)i]);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setSomeColors(const MIntArray& ids, const MColorArray& colors, const MString* setName) {
+    return setSomeColors(ids, colors, setName, kRGBA);
+}
+MStatus MFnMesh::setSomeColors(const MIntArray& ids, const MColorArray& colors, const MString* setName,
+                               MColorRepresentation rep) {
+    if (ids.length() != colors.length()) return MS::kInvalidParameter;
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    MeshData::ColorSet* cs = findColorSet(*m, setName, true);
+    cs->representation = rep;
+    for (unsigned int i = 0; i < ids.length(); ++i) storeColor(*cs, ids[i], colors[i]);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getColors(MColorArray& colors, const MString* setName, const MColor* unset) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    colors.clear();
+    if (!m) return MS::kFailure;
+    MeshData::ColorSet* cs = findColorSet(*m, setName, false);
+    if (!cs) return MS::kInvalidParameter;
+    if (cs->perVertex) {
+        for (int i = 0; i < pointCount(*m); ++i) colors.append(readColor(*cs, i, unset));
+    } else {
+        for (int i = 0; i < cornerCount(*m); ++i) colors.append(readColor(*cs, i, unset));
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getColorIndex(int face, int vertex, int& colorIndex, const MString*) {
+    return getFaceVertexColorIndex(face, vertex, colorIndex);
+}
+MStatus MFnMesh::setColor(int id, const MColor& color, const MString* setName) {
+    return setColor(id, color, setName, kRGBA);
+}
+MStatus MFnMesh::setColor(int id, const MColor& color, const MString* setName, MColorRepresentation rep) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->makeEditable();
+    MeshData::ColorSet* cs = findColorSet(*m, setName, true);
+    cs->representation = rep;
+    storeColor(*cs, id, color);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getColor(int id, MColor& color, const MString* setName, const MColor* unset) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MeshData::ColorSet* cs = findColorSet(*m, setName, false);
+    if (!cs) return MS::kInvalidParameter;
+    color = readColor(*cs, id, unset);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::assignColor(int polygon, int vertex, int colorId, const MString* setName) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    int corner;
+    if (!faceVertexCorner(*m, polygon, vertex, corner)) return MS::kInvalidParameter;
+    MeshData::ColorSet* cs = findColorSet(*m, setName, false);
+    if (!cs) return MS::kInvalidParameter;
+    toCornerColors(*m, *cs);
+    if (colorId < 0 || (size_t)colorId * 4 + 3 >= cs->colors.size()) return MS::kInvalidParameter;
+    for (int c = 0; c < 4; ++c) cs->colors[(size_t)corner * 4 + c] = cs->colors[(size_t)colorId * 4 + c];
+    cs->assigned[(size_t)corner] = 1;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::assignColors(const MIntArray& ids, const MString* setName) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MeshData::ColorSet* cs = findColorSet(*m, setName, false);
+    if (!cs) return MS::kInvalidParameter;
+    if (ids.length() == (unsigned int)cornerCount(*m)) {
+        toCornerColors(*m, *cs);
+        for (unsigned int i = 0; i < ids.length(); ++i) {
+            if (ids[i] < 0 || (size_t)ids[i] * 4 + 3 >= cs->colors.size()) return MS::kInvalidParameter;
+            for (int c = 0; c < 4; ++c) cs->colors[(size_t)i * 4 + c] = cs->colors[(size_t)ids[i] * 4 + c];
+            cs->assigned[(size_t)i] = 1;
+        }
+        return MS::kSuccess;
+    }
+    if (ids.length() != (unsigned int)pointCount(*m)) return MS::kInvalidParameter;
+    toVertexColors(*m, *cs);
+    for (unsigned int i = 0; i < ids.length(); ++i) {
+        if (ids[i] < 0 || (size_t)ids[i] * 4 + 3 >= cs->colors.size()) return MS::kInvalidParameter;
+        for (int c = 0; c < 4; ++c) cs->colors[(size_t)i * 4 + c] = cs->colors[(size_t)ids[i] * 4 + c];
+        cs->assigned[(size_t)i] = 1;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::clearColors(const MString* setName) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MeshData::ColorSet* cs = findColorSet(*m, setName, false);
+    if (!cs) return MS::kSuccess;
+    cs->assigned.assign(cs->assigned.size(), 0);
+    return MS::kSuccess;
+}
+bool MFnMesh::displayColors(MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    return m->displayColors;
+}
+MStatus MFnMesh::setDisplayColors(bool enable) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    m->displayColors = enable;
+    return MS::kSuccess;
+}
+
+bool MFnMesh::isBlindDataTypeUsed(int id, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    return m->blindTypes.find(id) != m->blindTypes.end();
+}
+MStatus MFnMesh::createBlindDataType(int id, MStringArray longNames, MStringArray shortNames,
+                                     MStringArray formatNames) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    if (longNames.length() != shortNames.length() || longNames.length() != formatNames.length())
+        return MS::kInvalidParameter;
+    std::vector<MeshData::BlindAttr>& attrs = m->blindTypes[id];
+    attrs.clear();
+    for (unsigned int i = 0; i < longNames.length(); ++i) {
+        MeshData::BlindAttr a;
+        a.longName = std::string(longNames[i].asChar());
+        a.shortName = std::string(shortNames[i].asChar());
+        a.format = std::string(formatNames[i].asChar());
+        attrs.push_back(a);
+    }
+    return MS::kSuccess;
+}
+bool MFnMesh::hasBlindDataComponentId(int compID, MFn::Type compType, int id, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    return findBlindRecord(*m, compID, compType, id) != 0;
+}
+bool MFnMesh::hasBlindData(MFn::Type compType, int id, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    for (size_t i = 0; i < m->blindData.size(); ++i)
+        if (m->blindData[i].compType == (int)compType && m->blindData[i].blindDataId == id) return true;
+    return false;
+}
+bool MFnMesh::hasBlindDataComponentId(int compID, MFn::Type compType, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    for (size_t i = 0; i < m->blindData.size(); ++i)
+        if (m->blindData[i].compId == compID && m->blindData[i].compType == (int)compType) return true;
+    return false;
+}
+bool MFnMesh::hasBlindData(MFn::Type compType, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    for (size_t i = 0; i < m->blindData.size(); ++i)
+        if (m->blindData[i].compType == (int)compType) return true;
+    return false;
+}
+MStatus MFnMesh::getBlindDataTypes(MFn::Type compType, MIntArray& ids) const {
+    ids.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    std::set<int> seen;
+    for (size_t i = 0; i < m->blindData.size(); ++i)
+        if (m->blindData[i].compType == (int)compType && seen.insert(m->blindData[i].blindDataId).second)
+            ids.append(m->blindData[i].blindDataId);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getBlindDataAttrNames(int id, MStringArray& longNames, MStringArray& shortNames,
+                                       MStringArray& formatNames) const {
+    longNames.clear();
+    shortNames.clear();
+    formatNames.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    std::map<int, std::vector<MeshData::BlindAttr> >::const_iterator it = m->blindTypes.find(id);
+    if (it == m->blindTypes.end()) return MS::kNotFound;
+    for (size_t i = 0; i < it->second.size(); ++i) {
+        longNames.append(MString(it->second[i].longName.c_str()));
+        shortNames.append(MString(it->second[i].shortName.c_str()));
+        formatNames.append(MString(it->second[i].format.c_str()));
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getFaceVertexBlindDataIndex(int face, int vertex, int& index) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    int corner;
+    if (!faceVertexCorner(*m, face, vertex, corner)) return MS::kInvalidParameter;
+    index = corner;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getBlindDataFaceVertexIndices(int index, int& face, int& vertex) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m || index < 0 || (size_t)index >= m->connects.size()) return MS::kInvalidParameter;
+    size_t c = 0;
+    for (size_t f = 0; f < m->counts.size(); ++f) {
+        if ((size_t)index < c + (size_t)m->counts[f]) {
+            face = (int)f;
+            vertex = (int)((size_t)index - c);
+            return MS::kSuccess;
+        }
+        c += (size_t)m->counts[f];
+    }
+    return MS::kInvalidParameter;
+}
+MStatus MFnMesh::getIntBlindData(int compID, MFn::Type compType, int id, MString name, int& data) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    double v;
+    if (!getBlindNumber(*m, compID, compType, id, name, 0, v)) return MS::kNotFound;
+    data = (int)v;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getIntBlindData(MFn::Type compType, int id, MString name, MIntArray& compIDs, MIntArray& data) const {
+    data.clear();
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        int v;
+        MStatus s = getIntBlindData(compIDs[i], compType, id, name, v);
+        if (!s) return s;
+        data.append(v);
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getFloatBlindData(int compID, MFn::Type compType, int id, MString name, float& data) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    double v;
+    if (!getBlindNumber(*m, compID, compType, id, name, 1, v)) return MS::kNotFound;
+    data = (float)v;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getFloatBlindData(MFn::Type compType, int id, MString name, MIntArray& compIDs,
+                                   MFloatArray& data) const {
+    data.clear();
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        float v;
+        MStatus s = getFloatBlindData(compIDs[i], compType, id, name, v);
+        if (!s) return s;
+        data.append(v);
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getDoubleBlindData(int compID, MFn::Type compType, int id, MString name, double& data) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    if (!getBlindNumber(*m, compID, compType, id, name, 2, data)) return MS::kNotFound;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getDoubleBlindData(MFn::Type compType, int id, MString name, MIntArray& compIDs,
+                                    MDoubleArray& data) const {
+    data.clear();
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        double v;
+        MStatus s = getDoubleBlindData(compIDs[i], compType, id, name, v);
+        if (!s) return s;
+        data.append(v);
+    }
+    return MS::kSuccess;
+}
+
+MStatus MFnMesh::getBoolBlindData(int compID, MFn::Type compType, int id, MString name, bool& data) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    double v;
+    if (!getBlindNumber(*m, compID, compType, id, name, 3, v)) return MS::kNotFound;
+    data = v != 0.0;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::getBoolBlindData(MFn::Type compType, int id, MString name, MIntArray& compIDs, MIntArray& data) const {
+    data.clear();
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        bool v;
+        MStatus s = getBoolBlindData(compIDs[i], compType, id, name, v);
+        if (!s) return s;
+        data.append(v ? 1 : 0);
+    }
+    return MS::kSuccess;
+}
+MString MFnMesh::stringBlindDataComponentId(int compID, MFn::Type compType, int id, MString name, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    MString out;
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return out;
+    }
+    if (!getBlindString(*m, compID, compType, id, name, 4, out)) {
+        if (st) *st = MS::kNotFound;
+        return MString();
+    }
+    if (st) *st = MS::kSuccess;
+    return out;
+}
+MStatus MFnMesh::getStringBlindData(MFn::Type compType, int id, MString name, MIntArray& compIDs,
+                                    MStringArray& data) const {
+    data.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MString v;
+        if (!getBlindString(*m, compIDs[i], compType, id, name, 4, v)) return MS::kNotFound;
+        data.append(v);
+    }
+    return MS::kSuccess;
+}
+MString MFnMesh::binaryBlindDataComponentId(int compID, MFn::Type compType, int id, MString name, MStatus* st) const {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) {
+        if (st) *st = MS::kFailure;
+        return MString();
+    }
+    MString out;
+    if (!getBlindString(*m, compID, compType, id, name, 5, out)) {
+        if (st) *st = MS::kNotFound;
+        return MString();
+    }
+    if (st) *st = MS::kSuccess;
+    return out;
+}
+MStatus MFnMesh::getBinaryBlindData(MFn::Type compType, int id, MString name, MIntArray& compIDs,
+                                    MStringArray& data) const {
+    data.clear();
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MString v;
+        if (!getBlindString(*m, compIDs[i], compType, id, name, 5, v)) return MS::kNotFound;
+        data.append(v);
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setIntBlindData(int compID, MFn::Type compType, int id, MString name, int data) {
+    std::shared_ptr<MeshData> m = azMesh();
+    return m ? putBlindNumber(*m, compID, compType, id, name, 0, data) : MS::kFailure;
+}
+MStatus MFnMesh::setIntBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, int data) {
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setIntBlindData(compIDs[i], compType, id, name, data);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setIntBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, MIntArray& data) {
+    if (compIDs.length() != data.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setIntBlindData(compIDs[i], compType, id, name, data[i]);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setFloatBlindData(int compID, MFn::Type compType, int id, MString name, float data) {
+    std::shared_ptr<MeshData> m = azMesh();
+    return m ? putBlindNumber(*m, compID, compType, id, name, 1, data) : MS::kFailure;
+}
+MStatus MFnMesh::setFloatBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, float data) {
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setFloatBlindData(compIDs[i], compType, id, name, data);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setFloatBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, MFloatArray& data) {
+    if (compIDs.length() != data.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setFloatBlindData(compIDs[i], compType, id, name, data[i]);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setDoubleBlindData(int compID, MFn::Type compType, int id, MString name, double data) {
+    std::shared_ptr<MeshData> m = azMesh();
+    return m ? putBlindNumber(*m, compID, compType, id, name, 2, data) : MS::kFailure;
+}
+MStatus MFnMesh::setDoubleBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, double data) {
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setDoubleBlindData(compIDs[i], compType, id, name, data);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setDoubleBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, MDoubleArray& data) {
+    if (compIDs.length() != data.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setDoubleBlindData(compIDs[i], compType, id, name, data[i]);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setBoolBlindData(int compID, MFn::Type compType, int id, MString name, bool data) {
+    std::shared_ptr<MeshData> m = azMesh();
+    return m ? putBlindNumber(*m, compID, compType, id, name, 3, data ? 1.0 : 0.0) : MS::kFailure;
+}
+MStatus MFnMesh::setBoolBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, bool data) {
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setBoolBlindData(compIDs[i], compType, id, name, data);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setBoolBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, MIntArray& data) {
+    if (compIDs.length() != data.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setBoolBlindData(compIDs[i], compType, id, name, data[i] != 0);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setStringBlindData(int compID, MFn::Type compType, int id, MString name, MString data) {
+    std::shared_ptr<MeshData> m = azMesh();
+    return m ? putBlindString(*m, compID, compType, id, name, 4, data) : MS::kFailure;
+}
+MStatus MFnMesh::setStringBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, MString data) {
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setStringBlindData(compIDs[i], compType, id, name, data);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setStringBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, MStringArray& data) {
+    if (compIDs.length() != data.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setStringBlindData(compIDs[i], compType, id, name, data[i]);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setBinaryBlindData(int compID, MFn::Type compType, int id, MString name, MString data) {
+    std::shared_ptr<MeshData> m = azMesh();
+    return m ? putBlindString(*m, compID, compType, id, name, 5, data) : MS::kFailure;
+}
+MStatus MFnMesh::setBinaryBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, MString data) {
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setBinaryBlindData(compIDs[i], compType, id, name, data);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setBinaryBlindData(MIntArray& compIDs, MFn::Type compType, int id, MString name, MStringArray& data) {
+    if (compIDs.length() != data.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < compIDs.length(); ++i) {
+        MStatus s = setBinaryBlindData(compIDs[i], compType, id, name, data[i]);
+        if (!s) return s;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::setBinaryBlindData(int compID, MFn::Type compType, int id, MString name, char* data, int length) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MString value(data ? data : "", length);
+    return putBlindString(*m, compID, compType, id, name, 5, value);
+}
+MStatus MFnMesh::clearBlindData(int compID, MFn::Type compType, int id, MString name) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    MeshData::BlindRecord* r = blindRecord(*m, compID, compType, id, false);
+    if (!r) return MS::kSuccess;
+    r->values.erase(blindKey(name));
+    return MS::kSuccess;
+}
+MStatus MFnMesh::clearBlindData(MFn::Type compType, int id, MString name) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (size_t i = 0; i < m->blindData.size(); ++i)
+        if (m->blindData[i].compType == (int)compType && m->blindData[i].blindDataId == id)
+            m->blindData[i].values.erase(blindKey(name));
+    return MS::kSuccess;
+}
+MStatus MFnMesh::clearBlindData(MFn::Type compType) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (size_t i = m->blindData.size(); i-- > 0;)
+        if (m->blindData[i].compType == (int)compType) m->blindData.erase(m->blindData.begin() + (long)i);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::clearBlindData(int compID, MFn::Type compType, int id) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (size_t i = m->blindData.size(); i-- > 0;)
+        if (m->blindData[i].compId == compID && m->blindData[i].compType == (int)compType &&
+            m->blindData[i].blindDataId == id)
+            m->blindData.erase(m->blindData.begin() + (long)i);
+    return MS::kSuccess;
+}
+MStatus MFnMesh::clearBlindData(MFn::Type compType, int id) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    for (size_t i = m->blindData.size(); i-- > 0;)
+        if (m->blindData[i].compType == (int)compType && m->blindData[i].blindDataId == id)
+            m->blindData.erase(m->blindData.begin() + (long)i);
+    return MS::kSuccess;
+}
+MString MFnMesh::componentTypeName(MFn::Type compType, MStatus& status) {
+    status = MS::kSuccess;
+    if (compType == MFn::kMeshVertComponent) return MString("vertex");
+    if (compType == MFn::kMeshEdgeComponent) return MString("edge");
+    if (compType == MFn::kMeshPolygonComponent) return MString("face");
+    if (compType == MFn::kMeshVtxFaceComponent) return MString("faceVertex");
+    status = MS::kInvalidParameter;
+    return MString();
+}
+MFn::Type MFnMesh::componentTypeFromName(const MString& name) {
+    if (name == MString("vertex")) return MFn::kMeshVertComponent;
+    if (name == MString("edge")) return MFn::kMeshEdgeComponent;
+    if (name == MString("face")) return MFn::kMeshPolygonComponent;
+    if (name == MString("faceVertex")) return MFn::kMeshVtxFaceComponent;
+    return MFn::kInvalid;
+}
+void MFnMesh::setCheckSamePointTwice(bool check) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (m) m->checkSamePointTwice = check;
+}
+bool MFnMesh::getCheckSamePointTwice() {
+    std::shared_ptr<MeshData> m = azMesh();
+    return m ? m->checkSamePointTwice : true;
+}
+MStatus MFnMesh::createInPlace(int numVertices, int numPolygons, const MFloatPointArray& vertexArray,
+                               const MIntArray& polygonCounts, const MIntArray& polygonConnects) {
+    std::shared_ptr<MeshData> m = azMesh();
+    if (!m) return MS::kFailure;
+    if (numVertices < 0 || numPolygons < 0 || (int)vertexArray.length() < numVertices ||
+        (int)polygonCounts.length() != numPolygons || polygonConnects.length() == 0)
+        return MS::kInvalidParameter;
+    m->makeEditable();
+    m->points.clear();
+    for (int i = 0; i < numVertices; ++i) {
+        m->points.push_back(vertexArray[i].x);
+        m->points.push_back(vertexArray[i].y);
+        m->points.push_back(vertexArray[i].z);
+    }
+    m->counts.assign(polygonCounts.begin(), polygonCounts.end());
+    m->connects.assign(polygonConnects.begin(), polygonConnects.end());
+    m->rebuildEdges();
+    m->pointsEdited = true;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::copyInPlace(const MObject& source) {
+    MFnMesh other(source);
+    std::shared_ptr<MeshData> m = other.azMesh();
+    std::shared_ptr<MeshData> mine = azMesh();
+    if (!m || !mine) return MS::kFailure;
+    mine->makeEditable();
+    const AzMeshArrays& a = m->get();
+    mine->points.assign(a.points, a.points + a.point_count * 3);
+    mine->counts.assign(a.counts, a.counts + a.face_count);
+    mine->connects.assign(a.connects, a.connects + a.corner_count);
+    mine->rebuildEdges();
+    mine->pointsEdited = true;
+    return MS::kSuccess;
+}
+MStatus MFnMesh::polyTriangulate(const float* pointsAndHoles, unsigned int pointsCount, unsigned int outerPointsCount,
+                                 unsigned int, bool, const float*, unsigned short* triangles, int& trianglesCount) {
+    trianglesCount = 0;
+    if (!pointsAndHoles || outerPointsCount < 3 || pointsCount < outerPointsCount || !triangles) return MS::kInvalidParameter;
+    for (unsigned int i = 1; i + 1 < outerPointsCount; ++i) {
+        triangles[trianglesCount * 3] = 0;
+        triangles[trianglesCount * 3 + 1] = (unsigned short)i;
+        triangles[trianglesCount * 3 + 2] = (unsigned short)(i + 1);
+        ++trianglesCount;
+    }
+    return MS::kSuccess;
+}
+MStatus MFnMesh::polyTriangulate(const MFloatPointArray& points, const MIntArray&, unsigned int outerPointsCount,
+                                 const MFloatVectorArray&, MIntArray& triangles) {
+    triangles.clear();
+    if (outerPointsCount < 3 || points.length() < outerPointsCount) return MS::kInvalidParameter;
+    for (unsigned int i = 1; i + 1 < outerPointsCount; ++i) {
+        triangles.append(0);
+        triangles.append((int)i);
+        triangles.append((int)(i + 1));
+    }
+    return MS::kSuccess;
+}
+MObject MFnMesh::addPolygon(MPointArray& vertexArray, double, bool mergeVertices, double pointTolerance,
+                            bool, const MObject& parent, MStatus* st) {
+    return addPolygon(vertexArray, mergeVertices, pointTolerance, parent, st);
+}
+const adsk::Data::Associations* MFnMesh::metadata(MStatus* st) const { return MFnDependencyNode::metadata(st); }
+MStatus MFnMesh::setMetadata(const adsk::Data::Associations& value) { return MFnDependencyNode::setMetadata(value); }
+MStatus MFnMesh::validateMetadata(MString& errors) const { return MFnDependencyNode::validateMetadata(errors); }
 // ---------------------------------------------------------------------------------------------------------------------
 // MFnNurbsSurface: a shape in the scene, through the host's surface queries
 
