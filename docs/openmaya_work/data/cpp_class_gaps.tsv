@@ -218,7 +218,7 @@ MPxMayaAsciiFilter	present	6	6	0		6	0
 MPxMayaAsciiFilterOutput	present	1	2	0		1	0
 MPxMotionPathNode	missing class	11	0	11	(whole class)		11	11
 MPxMultiPolyTweakUVCommand	present	6	6	0		6	0
-MPxNode	present	49	25	26	getInternalValue; setInternalValue; internalArrayCount; copyInternalData; legalConnection; legalDisconnection; preEvaluation; postEvaluation; getCacheSetup; configCache; transformInvalidationRange; hasInvalidationRangeTransformation; dependsOn; shouldSave; passThroughToOne; passThroughToMany; isTrackingTopology; getFilesToArchive; getExternalContent; addExternalContentForFileAttr; setExternalContentForFileAttr; setExternalContent; _setMPSafe; _forceCache; getInternalValueInContext; setInternalValueInContext		51	30
+MPxNode	present	49	63	0			51	0
 MPxObjectSet	present	5	5	0			5	0
 MPxPolyTrg	present	7	7	0		7	0
 MPxPolyTweakUVCommand	present	5	5	0		5	0

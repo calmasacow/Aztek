@@ -313,6 +313,50 @@ MPxNode::MPxNode() : azNodeId_(-1), azClass_(0) {}
 MPxNode::~MPxNode() {}
 void MPxNode::postConstructor() {}
 MStatus MPxNode::compute(const MPlug&, MDataBlock&) { return MS::kUnknownParameter; }
+bool MPxNode::getInternalValue(const MPlug&, MDataHandle&) { return false; }
+bool MPxNode::setInternalValue(const MPlug&, const MDataHandle&) { return false; }
+int MPxNode::internalArrayCount(const MPlug&) const { return 0; }
+void MPxNode::copyInternalData(MPxNode*) {}
+MStatus MPxNode::legalConnection(const MPlug&, const MPlug&, bool, bool& isLegal) const {
+    isLegal = true;
+    return MS::kSuccess;
+}
+MStatus MPxNode::legalDisconnection(const MPlug&, const MPlug&, bool, bool& isLegal) const {
+    isLegal = true;
+    return MS::kSuccess;
+}
+MStatus MPxNode::preEvaluation(const MDGContext&, const MEvaluationNode&) { return MS::kSuccess; }
+MStatus MPxNode::postEvaluation(const MDGContext&, const MEvaluationNode&, PostEvaluationType) { return MS::kSuccess; }
+void MPxNode::getCacheSetup(const MEvaluationNode&, MNodeCacheDisablingInfo&, MNodeCacheSetupInfo&, MObjectArray&) const {}
+void MPxNode::configCache(const MEvaluationNode&, MCacheSchema&) const {}
+MTimeRange MPxNode::transformInvalidationRange(const MPlug&, const MTimeRange& input) const { return input; }
+bool MPxNode::hasInvalidationRangeTransformation() const { return false; }
+MStatus MPxNode::dependsOn(const MPlug&, const MPlug&, bool& depends) const {
+    depends = false;
+    return MS::kSuccess;
+}
+MStatus MPxNode::shouldSave(const MPlug&, bool& isSaving) {
+    isSaving = true;
+    return MS::kSuccess;
+}
+MPlug MPxNode::passThroughToOne(const MPlug&) const { return MPlug(); }
+bool MPxNode::passThroughToMany(const MPlug&, MPlugArray&) const { return false; }
+bool MPxNode::isTrackingTopology() const { return false; }
+MStringArray MPxNode::getFilesToArchive(bool, bool, bool) const { return MStringArray(); }
+void MPxNode::getExternalContent(MExternalContentInfoTable&) const {}
+void MPxNode::setExternalContent(const MExternalContentLocationTable&) {}
+bool MPxNode::addExternalContentForFileAttr(MExternalContentInfoTable&, const MObject&) const { return false; }
+bool MPxNode::setExternalContentForFileAttr(const MObject&, const MExternalContentLocationTable&) { return false; }
+void MPxNode::_setMPSafe(bool) {}
+MDataBlock MPxNode::_forceCache() { return MDataBlock(az::currentBlock()); }
+MDataBlock MPxNode::_forceCache(const MDGContext&) { return MDataBlock(az::currentBlock()); }
+bool MPxNode::getInternalValueInContext(const MPlug& plug, MDataHandle& handle, MDGContext&) {
+    return getInternalValue(plug, handle);
+}
+bool MPxNode::setInternalValueInContext(const MPlug& plug, const MDataHandle& handle, MDGContext&) {
+    return setInternalValue(plug, handle);
+}
+int MPxNode::internalArrayCount(const MPlug& plug, const MDGContext&) const { return internalArrayCount(plug); }
 MPxNode::SchedulingType MPxNode::schedulingType() const { return kDefaultScheduling; }
 bool MPxNode::isAbstractClass() const { return false; }
 bool MPxNode::isPassiveOutput(const MPlug&) const { return false; }
@@ -349,6 +393,38 @@ MStatus MPxNode::attributeAffects(const MObject& a, const MObject& b) {
     registering->affects.push_back(std::make_pair(da->attr.get(), db->attr.get()));
     return MS::kSuccess;
 }
+MStatus MPxNode::attributeAffects(const MObject& a, const MObject& b, bool) { return attributeAffects(a, b); }
+
+MTimeRange::MTimeRange() : start_(0.0, MTime::kSeconds), end_(0.0, MTime::kSeconds) {}
+MTimeRange::MTimeRange(const MTime& s, const MTime& e) : start_(s), end_(e) {}
+MTime MTimeRange::start() const { return start_; }
+MTime MTimeRange::end() const { return end_; }
+MStatus MTimeRange::get(MTime& s, MTime& e) const {
+    s = start_;
+    e = end_;
+    return MS::kSuccess;
+}
+MStatus MTimeRange::set(const MTime& s, const MTime& e) {
+    start_ = s;
+    end_ = e;
+    return MS::kSuccess;
+}
+bool MTimeRange::isEmpty() const { return !(start_ < end_); }
+
+MNodeCacheDisablingInfo::MNodeCacheDisablingInfo() : disabled_(false) {}
+MNodeCacheDisablingInfo::~MNodeCacheDisablingInfo() {}
+bool MNodeCacheDisablingInfo::isCacheDisabled() const { return disabled_; }
+void MNodeCacheDisablingInfo::setCacheDisabled(bool disabled) { disabled_ = disabled; }
+
+MNodeCacheSetupInfo::MNodeCacheSetupInfo() : requested_(false) {}
+MNodeCacheSetupInfo::~MNodeCacheSetupInfo() {}
+bool MNodeCacheSetupInfo::isCacheRequested() const { return requested_; }
+void MNodeCacheSetupInfo::setCacheRequested(bool requested) { requested_ = requested; }
+
+MCacheSchema::MCacheSchema() {}
+MCacheSchema::~MCacheSchema() {}
+unsigned int MCacheSchema::length() const { return (unsigned int)attributes_.size(); }
+void MCacheSchema::add(const MObject& attribute) { attributes_.push_back(attribute); }
 
 MStatus MPxNode::inheritAttributesFrom(const MString& parent) {
     return fail(MStatus::kNotImplemented, std::string("inheritAttributesFrom ") + parent.asChar() + " isn't available");

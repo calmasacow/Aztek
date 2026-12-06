@@ -17,6 +17,10 @@ class MArrayDataHandle;
 class MPxData;
 class MItGeometry;
 class MPxCacheConfigRuleFilter;
+class MEvaluationNode;
+class MNodeCacheDisablingInfo;
+class MNodeCacheSetupInfo;
+class MCacheSchema;
 
 typedef MPxCacheConfigRuleFilter* (*MCreateCacheConfigRuleFilterFunction)(const MString& param);
 
@@ -1158,6 +1162,55 @@ private:
     unsigned int increment_;
 };
 
+// A time span: the endpoints an invalidation range passes through.
+class MTimeRange {
+public:
+    MTimeRange();
+    MTimeRange(const MTime& start, const MTime& end);
+    MTime start() const;
+    MTime end() const;
+    MStatus get(MTime& start, MTime& end) const;
+    MStatus set(const MTime& start, const MTime& end);
+    bool isEmpty() const;
+
+private:
+    MTime start_, end_;
+};
+
+// Cache information a node may fill while the evaluator sets a cache up.
+class MNodeCacheDisablingInfo {
+public:
+    MNodeCacheDisablingInfo();
+    ~MNodeCacheDisablingInfo();
+    bool isCacheDisabled() const;
+    void setCacheDisabled(bool disabled);
+
+private:
+    bool disabled_;
+};
+
+class MNodeCacheSetupInfo {
+public:
+    MNodeCacheSetupInfo();
+    ~MNodeCacheSetupInfo();
+    bool isCacheRequested() const;
+    void setCacheRequested(bool requested);
+
+private:
+    bool requested_;
+};
+
+class MCacheSchema {
+public:
+    MCacheSchema();
+    ~MCacheSchema();
+    unsigned int length() const;
+    void add(const MObject& attribute);
+
+private:
+    std::vector<MObject> attributes_;
+};
+
 class MPxNode {
 public:
     enum Type {
@@ -1194,6 +1247,45 @@ public:
     virtual ~MPxNode();
     virtual void postConstructor();
     virtual MStatus compute(const MPlug& plug, MDataBlock& data);
+    virtual bool getInternalValue(const MPlug& plug, MDataHandle& handle);
+    virtual bool setInternalValue(const MPlug& plug, const MDataHandle& handle);
+    virtual int internalArrayCount(const MPlug& plug) const;
+    virtual void copyInternalData(MPxNode* other);
+    virtual MStatus legalConnection(const MPlug& plug, const MPlug& other, bool asSrc, bool& isLegal) const;
+    virtual MStatus legalDisconnection(const MPlug& plug, const MPlug& other, bool asSrc, bool& isLegal) const;
+    enum PostEvaluationEnum {
+        kEvaluatedIndirectly,
+        kEvaluatedDirectly,
+        kLeaveDirty,
+        kPostEvaluationTypeLast
+    };
+    typedef unsigned int PostEvaluationType;
+    virtual MStatus preEvaluation(const MDGContext& context, const MEvaluationNode& evaluationNode);
+    virtual MStatus postEvaluation(const MDGContext& context, const MEvaluationNode& evaluationNode,
+                                   PostEvaluationType evalType);
+    virtual void getCacheSetup(const MEvaluationNode& evaluationNode, MNodeCacheDisablingInfo& disablingInfo,
+                               MNodeCacheSetupInfo& setupInfo, MObjectArray& attributes) const;
+    virtual void configCache(const MEvaluationNode& evaluationNode, MCacheSchema& schema) const;
+    virtual MTimeRange transformInvalidationRange(const MPlug& source, const MTimeRange& input) const;
+    bool hasInvalidationRangeTransformation() const;
+    virtual MStatus dependsOn(const MPlug& plug, const MPlug& other, bool& depends) const;
+    virtual MStatus shouldSave(const MPlug& plug, bool& isSaving);
+    virtual MPlug passThroughToOne(const MPlug& plug) const;
+    virtual bool passThroughToMany(const MPlug& plug, MPlugArray& plugs) const;
+    virtual bool isTrackingTopology() const;
+    virtual MStringArray getFilesToArchive(bool shortName = false, bool unresolvedName = false,
+                                           bool markCouldBeImageSequence = false) const;
+    virtual void getExternalContent(MExternalContentInfoTable& table) const;
+    virtual void setExternalContent(const MExternalContentLocationTable& table);
+    bool addExternalContentForFileAttr(MExternalContentInfoTable& table, const MObject& attr) const;
+    bool setExternalContentForFileAttr(const MObject& attr, const MExternalContentLocationTable& table);
+    void _setMPSafe(bool isMPSafe);
+    MDataBlock _forceCache();
+    MDataBlock _forceCache(const MDGContext& context);
+    virtual bool getInternalValueInContext(const MPlug& plug, MDataHandle& handle, MDGContext& context);
+    virtual bool setInternalValueInContext(const MPlug& plug, const MDataHandle& handle, MDGContext& context);
+    virtual int internalArrayCount(const MPlug& plug, const MDGContext& context) const;
+    static const char* className() { return "MPxNode"; }
     virtual SchedulingType schedulingType() const;
     virtual bool isAbstractClass() const;
     virtual bool isPassiveOutput(const MPlug& plug) const;
@@ -1211,6 +1303,7 @@ public:
     virtual bool existWithoutOutConnections(MStatus* status = 0) const;
     static MStatus addAttribute(const MObject& attr);
     static MStatus attributeAffects(const MObject& whenChanges, const MObject& isAffected);
+    static MStatus attributeAffects(const MObject& whenChanges, const MObject& isAffected, bool affectsTopology);
     static MStatus inheritAttributesFrom(const MString& parentClassName);
 
     static MObject message;
