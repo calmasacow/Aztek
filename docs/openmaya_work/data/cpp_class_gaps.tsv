@@ -79,7 +79,7 @@ MFnComponentListData	missing class	11	0	11	(whole class)		14	14
 MFnCompoundAttribute	present	10	59	1	getAddAttrCmds		12	1
 MFnContainerNode	missing class	15	0	15	(whole class)		17	17
 MFnDagNode	present	53	62	22	removeChildAt; inModel; isInstanceable; setInstanceable; isInstancedAttribute; objectColor; setObjectColor; usingObjectColor; setUseObjectColor; objectColorType; setObjectColorType; objectColorIndex; hiliteColor; usingHiliteColor; dormantColor; activeColor; drawOverrideEnabled; drawOverrideIsReference; drawOverrideIsTemplate; drawOverrideColor; getConnectedSetsAndMembers; model		62	23
-MFnData	present	4	11	0		MFnData(ref 0,2/kit 1)	6	3
+MFnData	present	4	7	0			6	0
 MFnDependencyNode	present	69	34	42	uniqueName; uuid; setUuid; reorderedAttribute; getAffectedAttributes; getAffectedByAttributes; isTrackingEdits; hasUniqueName; parentNamespace; isNewAttribute; setFlag; isFlagSet; setDoNotWrite; getAliasAttr; setAlias; findAlias; getAliasList; plugsAlias; setIcon; icon; getExternalContent; addExternalContentForFileAttr; setExternalContentForFileAttr; setExternalContent; affectsAnimation; setAffectsAnimation; getPlugsAlias; metadata; setMetadata; deleteMetadata; validateMetadata; dgTimerOn; dgTimerOff; dgTimerQueryState; dgTimerReset; dgTimer; dgCallbacks; dgCallbackIds; allocateFlag; deallocateFlag; deallocateAllFlags; enableDGTiming		81	45
 MFnDirectionalLight	missing class	9	0	9	(whole class)		14	14
 MFnDoubleArrayData	present	15	20	0			15	0
