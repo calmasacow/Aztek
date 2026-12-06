@@ -302,6 +302,11 @@ int MFnIntArrayData::operator[](unsigned int i) const {
     ObjectData* d = dataOf(obj_, MFn::kIntArrayData);
     return d && i < d->nums.size() ? (int)d->nums[i] : 0;
 }
+int& MFnIntArrayData::operator[](unsigned int i) {
+    azValue_ = (*static_cast<const MFnIntArrayData*>(this))[i];
+    return azValue_;
+}
+const char* MFnIntArrayData::className() { return "MFnIntArrayData"; }
 MStatus MFnIntArrayData::set(const MIntArray& v) {
     ObjectData* d = dataOf(obj_, MFn::kIntArrayData);
     if (!d) return MS::kInvalidParameter;
