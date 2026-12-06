@@ -160,21 +160,66 @@ std::ostream& operator<<(std::ostream& os, const MPoint& p);
 class MFloatPoint {
 public:
     MFloatPoint() : x(0), y(0), z(0), w(1) {}
-    MFloatPoint(float xx, float yy, float zz = 0.0f, float ww = 1.0f) : x(xx), y(yy), z(zz), w(ww) {}
+    MFloatPoint(const MFloatPoint&) = default;
     MFloatPoint(const MPoint& p) : x((float)p.x), y((float)p.y), z((float)p.z), w((float)p.w) {}
     MFloatPoint(const MFloatVector& v) : x(v.x), y(v.y), z(v.z), w(1) {}
+    MFloatPoint(const MVector& v) : x((float)v.x), y((float)v.y), z((float)v.z), w(1) {}
+    MFloatPoint(float xx, float yy, float zz = 0.0f, float ww = 1.0f) : x(xx), y(yy), z(zz), w(ww) {}
+    MFloatPoint(const float f[4]) : x(f[0]), y(f[1]), z(f[2]), w(f[3]) {}
+    MFloatPoint(const double d[4]) : x((float)d[0]), y((float)d[1]), z((float)d[2]), w((float)d[3]) {}
+    ~MFloatPoint() {}
+    MStatus get(double dest[4]) const;
+    MStatus get(float dest[4]) const;
+    MStatus setCast(const MPoint& p) { *this = MFloatPoint(p); return MS::kSuccess; }
+    MStatus setCast(const MVector& v) { x = (float)v.x; y = (float)v.y; z = (float)v.z; w = 1.0f; return MS::kSuccess; }
+    MStatus setCast(const double d[4]) { x = (float)d[0]; y = (float)d[1]; z = (float)d[2]; w = (float)d[3]; return MS::kSuccess; }
+    MFloatPoint& operator=(const MFloatPoint&) = default;
+    float operator()(unsigned int i) const { return i == 0 ? x : i == 1 ? y : i == 2 ? z : w; }
+    float& operator()(unsigned int i) { return i == 0 ? x : i == 1 ? y : i == 2 ? z : w; }
     float operator[](unsigned int i) const { return i == 0 ? x : i == 1 ? y : i == 2 ? z : w; }
     float& operator[](unsigned int i) { return i == 0 ? x : i == 1 ? y : i == 2 ? z : w; }
     MFloatVector operator-(const MFloatPoint& o) const { return MFloatVector(x - o.x, y - o.y, z - o.z); }
     MFloatPoint operator+(const MFloatVector& v) const { return MFloatPoint(x + v.x, y + v.y, z + v.z, w); }
     MFloatPoint operator-(const MFloatVector& v) const { return MFloatPoint(x - v.x, y - v.y, z - v.z, w); }
+    MFloatPoint& operator+=(const MFloatVector& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    MFloatPoint& operator-=(const MFloatVector& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+    MFloatPoint operator*(int s) const { return scaled((float)s); }
+    MFloatPoint operator*(short s) const { return scaled((float)s); }
+    MFloatPoint operator*(unsigned int s) const { return scaled((float)s); }
+    MFloatPoint operator*(unsigned short s) const { return scaled((float)s); }
+    MFloatPoint operator*(float s) const { return scaled(s); }
+    MFloatPoint operator*(double s) const { return scaled((float)s); }
+    MFloatPoint operator/(float s) const { return scaled(1.0f / s); }
     MFloatPoint operator*(const MFloatMatrix& m) const;
+    MFloatPoint& operator*=(const MFloatMatrix& m) { return *this = *this * m; }
+    MFloatPoint& operator*=(int s) { return *this = *this * s; }
+    MFloatPoint& operator*=(short s) { return *this = *this * s; }
+    MFloatPoint& operator*=(unsigned int s) { return *this = *this * s; }
+    MFloatPoint& operator*=(unsigned short s) { return *this = *this * s; }
+    MFloatPoint& operator*=(float s) { return *this = *this * s; }
+    MFloatPoint& operator*=(double s) { return *this = *this * s; }
     bool operator==(const MFloatPoint& o) const { return x == o.x && y == o.y && z == o.z && w == o.w; }
     bool operator!=(const MFloatPoint& o) const { return !(*this == o); }
-    MStatus setCast(const MPoint& p) { *this = MFloatPoint(p); return MS::kSuccess; }
+    // The homogeneous forms, as MPoint keeps them.
+    MFloatPoint& cartesianize();
+    MFloatPoint& rationalize();
+    MFloatPoint& homogenize();
     float distanceTo(const MFloatPoint& o) const;
+    bool isEquivalent(const MFloatPoint& o, float tolerance = 1.0e-5f) const;
+    static const char* className();
     float x, y, z, w;
+    static const MFloatPoint origin;
+
+private:
+    MFloatPoint scaled(float s) const { return MFloatPoint(x * s, y * s, z * s, w); }
 };
+MFloatPoint operator*(int s, const MFloatPoint& p);
+MFloatPoint operator*(short s, const MFloatPoint& p);
+MFloatPoint operator*(unsigned int s, const MFloatPoint& p);
+MFloatPoint operator*(unsigned short s, const MFloatPoint& p);
+MFloatPoint operator*(float s, const MFloatPoint& p);
+MFloatPoint operator*(double s, const MFloatPoint& p);
+MFloatPoint operator*(const MFloatMatrix& m, const MFloatPoint& p);
 std::ostream& operator<<(std::ostream& os, const MFloatPoint& p);
 
 class MColor {

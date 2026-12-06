@@ -21,6 +21,7 @@ const MVector MVector::xNegAxis(-1, 0, 0);
 const MVector MVector::yNegAxis(0, -1, 0);
 const MVector MVector::zNegAxis(0, 0, -1);
 const MPoint MPoint::origin(0, 0, 0);
+const MFloatPoint MFloatPoint::origin(0, 0, 0, 1);
 const MMatrix MMatrix::identity;
 const MEulerRotation MEulerRotation::identity;
 const MQuaternion MQuaternion::identity;
@@ -201,12 +202,60 @@ std::ostream& operator<<(std::ostream& os, const MVectorArray& array) {
     return os << "]";
 }
 
+MStatus MFloatPoint::get(double dest[4]) const {
+    dest[0] = x;
+    dest[1] = y;
+    dest[2] = z;
+    dest[3] = w;
+    return MS::kSuccess;
+}
+MStatus MFloatPoint::get(float dest[4]) const {
+    dest[0] = x;
+    dest[1] = y;
+    dest[2] = z;
+    dest[3] = w;
+    return MS::kSuccess;
+}
 MFloatPoint MFloatPoint::operator*(const MFloatMatrix& m) const {
     MFloatPoint r;
     for (int c = 0; c < 4; ++c) r[c] = x * m[0][c] + y * m[1][c] + z * m[2][c] + w * m[3][c];
     return r;
 }
+MFloatPoint& MFloatPoint::cartesianize() {
+    if (std::fabs(w) > 1.0e-12f && w != 1.0f) {
+        x /= w;
+        y /= w;
+        z /= w;
+        w = 1.0f;
+    }
+    return *this;
+}
+MFloatPoint& MFloatPoint::rationalize() {
+    if (std::fabs(w) > 1.0e-12f) {
+        x /= w;
+        y /= w;
+        z /= w;
+    }
+    return *this;
+}
+MFloatPoint& MFloatPoint::homogenize() {
+    x *= w;
+    y *= w;
+    z *= w;
+    return *this;
+}
 float MFloatPoint::distanceTo(const MFloatPoint& o) const { return (*this - o).length(); }
+bool MFloatPoint::isEquivalent(const MFloatPoint& o, float tolerance) const {
+    return distanceTo(o) <= tolerance && std::fabs(w - o.w) <= tolerance;
+}
+const char* MFloatPoint::className() { return "MFloatPoint"; }
+MFloatPoint operator*(int s, const MFloatPoint& p) { return p * s; }
+MFloatPoint operator*(short s, const MFloatPoint& p) { return p * s; }
+MFloatPoint operator*(unsigned int s, const MFloatPoint& p) { return p * s; }
+MFloatPoint operator*(unsigned short s, const MFloatPoint& p) { return p * s; }
+MFloatPoint operator*(float s, const MFloatPoint& p) { return p * s; }
+MFloatPoint operator*(double s, const MFloatPoint& p) { return p * s; }
+MFloatPoint operator*(const MFloatMatrix& m, const MFloatPoint& p) { return p * m; }
 std::ostream& operator<<(std::ostream& os, const MFloatPoint& p) { return os << "[" << p.x << ", " << p.y << ", " << p.z << ", " << p.w << "]"; }
 
 // ---------------------------------------------------------------------------------------------------------------------
