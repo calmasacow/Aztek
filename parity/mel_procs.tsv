@@ -598,9 +598,9 @@ AEcolorMaskTemplate		string $node	AEcolorMaskTemplate.mel	missing
 AEcolorMathOperationNew		string $attr	AEcolorMathTemplate.mel	missing	
 AEcolorMathOperationReplace		string $attr	AEcolorMathTemplate.mel	missing	
 AEcolorMathTemplate		string $node	AEcolorMathTemplate.mel	missing	
-AEcolorProfileNew		string $colorProfileTypeAttr	colorProfileProcedures.mel	missing	
+AEcolorProfileNew		string $colorProfileTypeAttr	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
 AEcolorProfileRelated	string[]	string $node	AEcolorProfileRelated.mel	missing	
-AEcolorProfileReplace		string $colorProfileTypeAttr	colorProfileProcedures.mel	missing	
+AEcolorProfileReplace		string $colorProfileTypeAttr	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
 AEcolorProfileTemplate		string $nodeName	AEcolorProfileTemplate.mel	missing	
 AEcolorRegionNew		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	missing	
 AEcolorRegionReplace		string $colorR, string $colorG, string $colorB	AEspotLightEffects.mel	missing	
@@ -3609,7 +3609,7 @@ applyAndCloseMetadataEditWindow		string $componentArguments	editMetadataWindow.m
 applyAttrPreset		string $node, string $presetName, float $blend	applyAttrPreset.mel	done	native command
 applyCaddyAttribPreset		string $node	applyCaddyAttribPreset.mel	missing	
 applyCollisionCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
-applyColorProfileToSelection		string $colorProfileNode	colorProfileProcedures.mel	missing	
+applyColorProfileToSelection		string $colorProfileNode	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
 applyConstrainCallback		string $parent, int $executeCmd	dynApplyCallback.mel	done	scripts/others/dynApplyCallback.mel
 applyCrackShatterCallback		string $parent	dynApplyClipEffectsCallback.mel	missing	
 applyCreate2DFluidCallback		string $parent, int $executeCmd	dynFluidCallbacks.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -5549,17 +5549,17 @@ colorPrefResetToSavedOptionVars			colorPrefWnd.mel	done	scripts/others/colorPref
 colorPrefSaveOptionVars			colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 colorPrefUpdateGeneral		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 colorPrefWnd			colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
-colorProfileBuiltInInputMenuItemList	string[]		colorProfileProcedures.mel	missing	
-colorProfileBuiltInInputProfileSettingsMenuItemList	string[]		colorProfileProcedures.mel	missing	
-colorProfileBuiltInOutputMenuItemList	string[]		colorProfileProcedures.mel	missing	
-colorProfileBuiltInOutputProfileSettingsMenuItemList	string[]		colorProfileProcedures.mel	missing	
-colorProfileBuiltInRenderMenuItemList	string[]		colorProfileProcedures.mel	missing	
-colorProfileBuiltInRenderProfileSettingsMenuItemList	string[]		colorProfileProcedures.mel	missing	
-colorProfileEnabledNodeType	string	string $node	colorProfileProcedures.mel	missing	
-colorProfileNodeMenuItemIntToString	string	int $colorProfileType, string $colorProfileNodeType	colorProfileProcedures.mel	missing	
-colorProfileNodeMenuItemStringToInt	int	string $colorProfileString	colorProfileProcedures.mel	missing	
-colorProfileSettingsMenuItemIntToString	string	int $colorProfileType	colorProfileProcedures.mel	missing	
-colorProfileSettingsMenuItemStringToInt	int	string $colorProfileString	colorProfileProcedures.mel	missing	
+colorProfileBuiltInInputMenuItemList	string[]		colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
+colorProfileBuiltInInputProfileSettingsMenuItemList	string[]		colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
+colorProfileBuiltInOutputMenuItemList	string[]		colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
+colorProfileBuiltInOutputProfileSettingsMenuItemList	string[]		colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
+colorProfileBuiltInRenderMenuItemList	string[]		colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
+colorProfileBuiltInRenderProfileSettingsMenuItemList	string[]		colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
+colorProfileEnabledNodeType	string	string $node	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
+colorProfileNodeMenuItemIntToString	string	int $colorProfileType, string $colorProfileNodeType	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
+colorProfileNodeMenuItemStringToInt	int	string $colorProfileString	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
+colorProfileSettingsMenuItemIntToString	string	int $colorProfileType	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
+colorProfileSettingsMenuItemStringToInt	int	string $colorProfileString	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
 colorSetDisplay		int $all, string $flag, string $value	colorSetEditor.mel	missing	
 colorSetDisplayMenuItems		int $all	colorSetEditor.mel	missing	
 colorSetEditCmd		string $cmd, string $scrollList	colorSetEditCmd.mel	missing	
@@ -5858,7 +5858,7 @@ createCollisionLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dy
 createColorManagementSection	string[]	string $modelEditor, string $parent, string $prefix	createColorManagementSection.mel	missing	
 createColorPrefFrame_general_cachedPlayback		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createColorPrefFrame_general_graphEditor		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
-createColorProfileCB		string $colorProfileTypeAttr	colorProfileProcedures.mel	missing	
+createColorProfileCB		string $colorProfileTypeAttr	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
 createColorSetMenuItems		string $parent, string $item, string $shape	dagMenuProc.mel	missing	
 createColorUserTransformSettings		string $flag, string $type	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 createCommonColorMgt			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -13263,7 +13263,7 @@ setClipChannelOffsets		int $toWhat, string $clipName, string $charName	AEanimCli
 setClipEdTrackHeight		int $height	ClipEdMenu.mel	done	scripts/others/ClipEdMenu.mel
 setCollisionControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setCollisionOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/others/dynSetOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_option_vars.rs
-setColorProfileTypeAttrCB		string $menu, string $colorProfileTypeAttr	colorProfileProcedures.mel	missing	
+setColorProfileTypeAttrCB		string $menu, string $colorProfileTypeAttr	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
 setColorSpaceAttrCB		string $menu, string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
 setCommandExecuterSpacesPerTab		int $newVal	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 setCommandLineVisible		int $visible	setCommandLineVisible.mel	missing	
@@ -15196,7 +15196,7 @@ updateColorMgtPrefsOptionMenus			colorManagementUtilities.mel	done	scripts/start
 updateColorPerVertexAlphaValueControls			artAttrColorPerVertexCallback.mel	missing	
 updateColorPerVertexToolControls		string $paintChannel	artAttrColorPerVertexValues.mel	missing	
 updateColorPrefUI			colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
-updateColorProfileMenu		string $menu, string $colorProfileTypeAttr	colorProfileProcedures.mel	missing	
+updateColorProfileMenu		string $menu, string $colorProfileTypeAttr	colorProfileProcedures.mel	done	scripts/startup/colorProfileProcedures.mel; crates/aztek_host/tests/procs_color_profile_procedures.rs
 updateColorSetEditor			colorSetEditor.mel	missing	
 updateColorSpaceFromMenuPopup		string $menu, string $warningText, string $selection, string $colorSpaceAttr	colorSpaceProcedures.mel	missing	
 updateCommonColorProfile			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold

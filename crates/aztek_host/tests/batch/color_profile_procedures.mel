@@ -1,0 +1,60 @@
+// colorProfileProcedures through the bundled script, with no display: the menu lists, the value tables, the Attribute
+// Editor menu and the create and apply callbacks.
+
+source colorProfileProcedures;
+
+string $node = `createNode transform -name cpBatchNode`;
+addAttr -longName colorProfileType -attributeType long $node;
+addAttr -longName colorProfile -attributeType message $node;
+window -title "Color Profile" cpBatchWindow;
+formLayout cpBatchForm;
+global int $gSingleWidgetWidthIndex = 20;
+
+if (size(colorProfileBuiltInRenderProfileSettingsMenuItemList()) != 5
+        || size(colorProfileBuiltInInputProfileSettingsMenuItemList()) != 4
+        || size(colorProfileBuiltInOutputProfileSettingsMenuItemList()) != 5)
+    error "the profile settings lists have the wrong sizes.";
+if (size(colorProfileBuiltInRenderMenuItemList()) != 6
+        || size(colorProfileBuiltInInputMenuItemList()) != 5
+        || size(colorProfileBuiltInOutputMenuItemList()) != 6)
+    error "the menu lists have the wrong sizes.";
+
+if (`colorProfileSettingsMenuItemStringToInt("sRGB")` != 2
+        || `colorProfileSettingsMenuItemStringToInt("Rec. 709")` != 5
+        || `colorProfileSettingsMenuItemStringToInt("none")` != -1)
+    error "the string-to-int table is wrong.";
+if (`colorProfileSettingsMenuItemIntToString(14)` != "Simple CMYK"
+        || `colorProfileSettingsMenuItemIntToString(1)` != "")
+    error "the int-to-string table is wrong.";
+if (`colorProfileNodeMenuItemStringToInt("Default Input Profile")` != 0
+        || `colorProfileNodeMenuItemIntToString(0, "input")` != "Default Input Profile"
+        || `colorProfileNodeMenuItemIntToString(0, "output")` != "Default Output Profile")
+    error "the node menu tables are wrong.";
+
+if (`colorProfileEnabledNodeType($node)` != "render")
+    error "a transform should use the render profile list.";
+string $file[] = `createNode file -name cpBatchFile`;
+if (`colorProfileEnabledNodeType("cpBatchFile")` != "input")
+    error "a file texture should use the input profile list.";
+
+AEcolorProfileNew(($node + ".colorProfileType"));
+if (!`optionMenu -exists colorProfileMenu` || `optionMenu -q -numberOfItems colorProfileMenu` != 6)
+    error "AEcolorProfileNew did not build its menu.";
+AEcolorProfileReplace(($node + ".colorProfileType"));
+optionMenu -edit -value "sRGB" colorProfileMenu;
+setColorProfileTypeAttrCB("colorProfileMenu", ($node + ".colorProfileType"));
+if (`getAttr ($node + ".colorProfileType")` != 2)
+    error "setColorProfileTypeAttrCB did not set the profile type.";
+
+createColorProfileCB(($node + ".colorProfileType"));
+if (!`objExists colorProfile1`)
+    error "createColorProfileCB did not make a profile node.";
+updateColorProfileMenu("colorProfileMenu", ($node + ".colorProfileType"));
+
+string $mesh[] = `polyCube -name cpBatchMesh`;
+addAttr -longName colorProfile -attributeType message cpBatchMesh;
+select -r cpBatchMesh;
+applyColorProfileToSelection("colorProfile1");
+string $connections[] = `listConnections "cpBatchMesh.colorProfile"`;
+if (!`stringArrayContains "colorProfile1" $connections`)
+    error "applyColorProfileToSelection did not connect the profile.";
