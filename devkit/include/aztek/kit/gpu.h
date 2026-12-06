@@ -127,11 +127,25 @@ private:
 class MAutoCLKernel {
 public:
     MAutoCLKernel();
+    ~MAutoCLKernel();
+    MAutoCLKernel(const MAutoCLKernel& other);
+    MAutoCLKernel(MAutoCLKernel&& other);
+    MAutoCLKernel& operator=(const MAutoCLKernel& other);
+    MAutoCLKernel& operator=(MAutoCLKernel&& other);
+    class NoRef {};
+    MAutoCLKernel(cl_kernel k, NoRef);
     void attach(cl_kernel k);
+    cl_kernel detach();
     void reset();
     bool isNull() const;
     cl_kernel get() const;
     const cl_kernel* getReadOnlyRef() const;
+    cl_kernel* getReferenceForAssignment();
+    bool operator==(const MAutoCLKernel& other) const;
+    bool operator==(cl_kernel other) const;
+    bool operator!() const;
+    void swap(MAutoCLKernel& other);
+    bool operator<(const MAutoCLKernel& other) const;
 
 private:
     cl_kernel kernel_;
