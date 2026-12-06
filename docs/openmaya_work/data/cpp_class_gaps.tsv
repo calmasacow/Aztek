@@ -262,7 +262,7 @@ MTrimBoundaryArray	missing class	18	0	18	(whole class)		21	21
 MTypeId	present	7	9	0			10	0
 MURI	present	44	44	0			47	0
 MUint64Array	missing class	20	0	20	(whole class)		26	26
-MUintArray	missing class	20	0	20	(whole class)		26	26
+MUintArray	present	20	20	0			26	0
 MUniqueString	missing class	12	0	12	(whole class)		18	18
 MUserEventMessage	present	6	6	0		6	0
 MUuid	present	12	16	0			16	0

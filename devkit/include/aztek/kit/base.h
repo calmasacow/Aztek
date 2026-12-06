@@ -405,10 +405,50 @@ protected:
     };
 
 AZ_ARRAY(MIntArray, int)
-AZ_ARRAY(MUintArray, unsigned int)
 AZ_ARRAY(MInt64Array, MInt64)
 AZ_ARRAY(MUint64Array, uint64_t)
 AZ_ARRAY(MCallbackIdArray, MCallbackId)
+
+// The unsigned-integer array: construction from a copy, a C array or a size, and indexed access.
+class MUintArray : public az::ArrayOf<unsigned int> {
+public:
+    typedef az::ArrayOf<unsigned int>::iterator Iterator;
+    typedef az::ArrayOf<unsigned int>::const_iterator ConstIterator;
+
+    MUintArray() {}
+    MUintArray(const MUintArray& other) : az::ArrayOf<unsigned int>(other) {}
+    MUintArray(const unsigned int src[], unsigned int count) : az::ArrayOf<unsigned int>(src, count) {}
+    MUintArray(unsigned int initialSize, unsigned int initialValue = 0)
+        : az::ArrayOf<unsigned int>(initialSize, initialValue) {}
+    ~MUintArray() {}
+    MUintArray& operator=(const MUintArray& other) {
+        v_ = other.v_;
+        return *this;
+    }
+    MStatus set(unsigned int element, unsigned int index) { return az::ArrayOf<unsigned int>::set(element, index); }
+    MStatus setLength(unsigned int length) { return az::ArrayOf<unsigned int>::setLength(length); }
+    unsigned int length() const { return az::ArrayOf<unsigned int>::length(); }
+    MStatus remove(unsigned int index) { return az::ArrayOf<unsigned int>::remove(index); }
+    MStatus insert(unsigned int element, unsigned int index) {
+        return az::ArrayOf<unsigned int>::insert(element, index);
+    }
+    MStatus append(unsigned int element) { return az::ArrayOf<unsigned int>::append(element); }
+    MStatus copy(const MUintArray& source) { v_ = source.v_; return MS::kSuccess; }
+    MStatus clear() { return az::ArrayOf<unsigned int>::clear(); }
+    MStatus get(unsigned int out[]) const { return az::ArrayOf<unsigned int>::get(out); }
+    void setSizeIncrement(unsigned int increment) { az::ArrayOf<unsigned int>::setSizeIncrement(increment); }
+    unsigned int sizeIncrement() const { return az::ArrayOf<unsigned int>::sizeIncrement(); }
+    unsigned int operator[](unsigned int index) const { return v_[index]; }
+    unsigned int& operator[](unsigned int index) { return v_[index]; }
+    Iterator begin() { return v_.begin(); }
+    Iterator end() { return v_.end(); }
+    ConstIterator begin() const { return v_.begin(); }
+    ConstIterator end() const { return v_.end(); }
+    ConstIterator cbegin() const { return v_.cbegin(); }
+    ConstIterator cend() const { return v_.cend(); }
+    static const char* className() { return "MUintArray"; }
+};
+
 
 // The double array also converts to and from float, as the reference's does.
 class MDoubleArray : public az::ArrayOf<double> {
@@ -598,6 +638,7 @@ std::ostream& operator<<(std::ostream& os, const MInt64Array& a);
 std::ostream& operator<<(std::ostream& os, const MFloatArray& a);
 std::ostream& operator<<(std::ostream& os, const MDoubleArray& a);
 std::ostream& operator<<(std::ostream& os, const MCallbackIdArray& a);
+std::ostream& operator<<(std::ostream& os, const MUintArray& a);
 
 class MVector;
 class MVectorArray;

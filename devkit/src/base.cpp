@@ -1385,3 +1385,9 @@ const MIffTag MIffTag::kLIS4('L', 'I', 'S', '4');
 const MIffTag MIffTag::kLIS8('L', 'I', 'S', '8');
 const MIffTag MIffTag::kPRO4('P', 'R', 'O', '4');
 const MIffTag MIffTag::kPRO8('P', 'R', 'O', '8');
+
+std::ostream& operator<<(std::ostream& os, const MUintArray& a) {
+    os << "[";
+    for (unsigned int i = 0; i < a.length(); ++i) os << (i ? ", " : "") << a[i];
+    return os << "]";
+}
