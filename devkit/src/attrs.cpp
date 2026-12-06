@@ -17,6 +17,24 @@ MObject MFnBase::object(MStatus* st) const {
     if (st) *st = obj_.isNull() ? MStatus(MS::kFailure) : MStatus(MS::kSuccess);
     return obj_;
 }
+const char* MFnBase::typeString(MFn::Type t) {
+    switch (t) {
+    case MFn::kInvalid: return "invalid";
+    case MFn::kBase: return "base";
+    case MFn::kNamedObject: return "namedObject";
+    case MFn::kDependencyNode: return "dependencyNode";
+    case MFn::kDagNode: return "dagNode";
+    case MFn::kTransform: return "transform";
+    case MFn::kJoint: return "joint";
+    case MFn::kMesh: return "mesh";
+    case MFn::kNurbsCurve: return "nurbsCurve";
+    case MFn::kNurbsSurface: return "nurbsSurface";
+    case MFn::kShape: return "shape";
+    case MFn::kPlugin: return "plugin";
+    default: return "unknown";
+    }
+}
+bool MFnBase::isValid(MFn::Type t) { return t != MFn::kInvalid; }
 MStatus MFnBase::setObject(const MObject& o) {
     obj_ = o;
     return MS::kSuccess;
