@@ -6609,3 +6609,9 @@ scenes: the same picture but for line edges.
   limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_nurbs_surface_template.mel`. Unchecked against the reference.
+- 06/12/2026: AEpolyRetopoTemplate (17 procedures): the polyRetopo Attribute Editor page. It builds the retopology
+  statistics, face-count, topology, feature-preservation and symmetry sections, the live-update switch, the preserve
+  hard-edges control, the axis-position radio group and its attribute follow. The object callback and the base
+  poly-modifier section need template features the host lacks; the limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_ae_poly_retopo_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_poly_retopo_template.mel`. Unchecked against the reference.

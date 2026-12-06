@@ -103,13 +103,13 @@ AENodeTypeFormName	string	string $node, string $nodeType	showEditor.mel	done	scr
 AEReloadAllTextures			AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AERenderOverrideNew		string $messagePlug	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 AERenderOverrideReplace		string $messagePlug	AEhardwareRenderingGlobalsTemplate.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-AERetopoAxisPositionAttrChangeFromUI		string $axisPosition, string $uiWidget	AEpolyRetopoTemplate.mel	missing	
-AERetopoAxisPositionAttrsEnableState		int $state	AEpolyRetopoTemplate.mel	missing	
-AERetopoAxisPositionAttrsNew		string $axisPosition	AEpolyRetopoTemplate.mel	missing	
-AERetopoAxisPositionAttrsReplace		string $axisPosition	AEpolyRetopoTemplate.mel	missing	
-AERetopoAxisPositionSync		string $axisPosition, string $uiWidget	AEpolyRetopoTemplate.mel	missing	
-AERetopoPreserveAttrsNew		string $preserveHardEdges	AEpolyRetopoTemplate.mel	missing	
-AERetopoPreserveAttrsReplace		string $preserveHardEdges	AEpolyRetopoTemplate.mel	missing	
+AERetopoAxisPositionAttrChangeFromUI		string $axisPosition, string $uiWidget	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AERetopoAxisPositionAttrsEnableState		int $state	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AERetopoAxisPositionAttrsNew		string $axisPosition	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AERetopoAxisPositionAttrsReplace		string $axisPosition	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AERetopoAxisPositionSync		string $axisPosition, string $uiWidget	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AERetopoPreserveAttrsNew		string $preserveHardEdges	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AERetopoPreserveAttrsReplace		string $preserveHardEdges	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
 AEShaderFXOpen			AEShaderfxShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEShaderFXPropUI			AEShaderfxShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEShaderFXReplaceUI			AEShaderfxShaderTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
@@ -1838,16 +1838,16 @@ AEpolyReduceTriangulateChanged		string $parentLayout	AEpolyReduceTemplate.mel	mi
 AEpolyReduceUpdateSymmetry		string $parentLayout	AEpolyReduceTemplate.mel	missing	
 AEpolyReduceVersionChanged		string $parentLayout	AEpolyReduceTemplate.mel	missing	
 AEpolyRemeshTemplate		string $nodeName	AEpolyRemeshTemplate.mel	missing	
-AEpolyRetopoTargetFaceCountChanged		string $nodeName	AEpolyRetopoTemplate.mel	missing	
-AEpolyRetopoTemplate		string $nodeName	AEpolyRetopoTemplate.mel	missing	
-AEpolyRetopoTemplate_New		string $node	AEpolyRetopoTemplate.mel	missing	
-AEpolyRetopoTemplate_Replace		string $node	AEpolyRetopoTemplate.mel	missing	
-AEpolyRetopoTemplate_Update		string $node_node, string $uiParent	AEpolyRetopoTemplate.mel	missing	
-AEpolyRetopoTemplate__ToggleRealtime		string $node_node	AEpolyRetopoTemplate.mel	missing	
-AEpolyRetopo_FeatureTagsChanged		string $nodeName	AEpolyRetopoTemplate.mel	missing	
-AEpolyRetopo_ToggleEdgesByAngle		string $nodeName	AEpolyRetopoTemplate.mel	missing	
-AEpolyRetopo_ToggleSymmetry		string $nodeName	AEpolyRetopoTemplate.mel	missing	
-AEpolyRetopo_ToggleUseTags		string $nodeName	AEpolyRetopoTemplate.mel	missing	
+AEpolyRetopoTargetFaceCountChanged		string $nodeName	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AEpolyRetopoTemplate		string $nodeName	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AEpolyRetopoTemplate_New		string $node	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AEpolyRetopoTemplate_Replace		string $node	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AEpolyRetopoTemplate_Update		string $node_node, string $uiParent	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AEpolyRetopoTemplate__ToggleRealtime		string $node_node	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AEpolyRetopo_FeatureTagsChanged		string $nodeName	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AEpolyRetopo_ToggleEdgesByAngle		string $nodeName	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AEpolyRetopo_ToggleSymmetry		string $nodeName	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
+AEpolyRetopo_ToggleUseTags		string $nodeName	AEpolyRetopoTemplate.mel	done	scripts/AETemplates/AEpolyRetopoTemplate.mel; crates/aztek_host/tests/procs_ae_poly_retopo_template.rs
 AEpolySeparateTemplate		string $nodeName	AEpolySeparateTemplate.mel	missing	
 AEpolySewEdgeTemplate		string $nodeName	AEpolySewEdgeTemplate.mel	missing	
 AEpolySmartBevelTemplate		string $nodeName	AEpolySmartBevelTemplate.mel	missing	

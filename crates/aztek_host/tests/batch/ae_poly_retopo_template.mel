@@ -1,0 +1,60 @@
+// AEpolyRetopoTemplate through the bundled script, with no display: the page, the live-update switch, the preserve
+// control and the axis-position radio group.
+
+source AEpolyRetopoTemplate;
+
+string $node = `createNode polyRetopo -name retopoBatch`;
+window -title "Retopology" retopoBatchWindow;
+formLayout retopoBatchForm;
+
+AEpolyRetopoTemplate("retopoBatch");
+if (!`iconTextStaticLabel -exists ReformStats` || !`text -exists FaceCountLabel`
+        || !`symbolButton -exists RealTimeUpdate`)
+    error "AEpolyRetopoTemplate did not build its statistics row.";
+AEpolyRetopoTemplate_New("retopoBatch");
+AEpolyRetopoTemplate_Replace("retopoBatch");
+AEpolyRetopoTemplate_Update("retopoBatch", "retopoBatchWindow|retopoBatchForm");
+if (`text -q -label FaceCountLabel` == "")
+    error "AEpolyRetopoTemplate_Update did not set the face count label.";
+
+setAttr "retopoBatch.nodeState" 2;
+AEpolyRetopoTemplate__ToggleRealtime("retopoBatch");
+if (`getAttr "retopoBatch.nodeState"` != 0)
+    error "the live update was not turned off.";
+AEpolyRetopoTemplate__ToggleRealtime("retopoBatch");
+if (`getAttr "retopoBatch.nodeState"` != 2)
+    error "the live update was not turned on.";
+
+AEpolyRetopo_ToggleEdgesByAngle("retopoBatch");
+AEpolyRetopo_ToggleSymmetry("retopoBatch");
+AEpolyRetopo_ToggleUseTags("retopoBatch");
+AEpolyRetopo_FeatureTagsChanged("retopoBatch");
+AEpolyRetopoTargetFaceCountChanged("retopoBatch");
+
+AERetopoPreserveAttrsNew("retopoBatch.preserveHardEdges");
+if (!`checkBoxGrp -exists preserveHardEdgesCtrlGrp`)
+    error "AERetopoPreserveAttrsNew did not build its control.";
+AERetopoPreserveAttrsReplace("retopoBatch.preserveHardEdges");
+
+setAttr "retopoBatch.axisPosition" 2;
+AERetopoAxisPositionAttrsNew("retopoBatch.axisPosition");
+if (!`radioButtonGrp -exists axisPosition_RBG` || `radioButtonGrp -q -select axisPosition_RBG` != 2)
+    error "AERetopoAxisPositionAttrsNew did not build its group.";
+AERetopoAxisPositionAttrsEnableState(0);
+if (`radioButtonGrp -q -enable axisPosition_RBG`)
+    error "AERetopoAxisPositionAttrsEnableState did not dim the group.";
+AERetopoAxisPositionAttrsEnableState(1);
+if (!`radioButtonGrp -q -enable axisPosition_RBG`)
+    error "AERetopoAxisPositionAttrsEnableState did not enable the group.";
+setAttr "retopoBatch.axisPosition" 1;
+AERetopoAxisPositionAttrsReplace("retopoBatch.axisPosition");
+if (`radioButtonGrp -q -select axisPosition_RBG` != 1)
+    error "AERetopoAxisPositionAttrsReplace did not follow the attribute.";
+setAttr "retopoBatch.axisPosition" 0;
+AERetopoAxisPositionSync("retopoBatch.axisPosition", "axisPosition_RBG");
+if (`radioButtonGrp -q -select axisPosition_RBG` != 0)
+    error "AERetopoAxisPositionSync did not follow the attribute.";
+radioButtonGrp -edit -select 2 axisPosition_RBG;
+AERetopoAxisPositionAttrChangeFromUI("retopoBatch.axisPosition", "axisPosition_RBG");
+if (`getAttr "retopoBatch.axisPosition"` != 2)
+    error "AERetopoAxisPositionAttrChangeFromUI did not set the attribute.";
