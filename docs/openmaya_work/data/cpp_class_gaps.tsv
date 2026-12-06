@@ -241,7 +241,7 @@ MSpinLock	present	5	5	0			5	0
 MStatus	present	13	17	0		18	0
 MStreamUtils	missing class	12	0	12	(whole class)		12	12
 MString	present	40	46	2	setUTF8; setWChar		69	5
-MStringArray	present	20	18	0			29	2
+MStringArray	present	20	20	0			29	0
 MStringResource	present	4	4	0			4	0
 MStringResourceId	present	5	5	0		7	0
 MSyntax	present	18	33	0			20	0
