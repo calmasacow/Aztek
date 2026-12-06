@@ -155,7 +155,7 @@ MItDependencyNodes	present	8	10	0		10	0
 MItEdits	missing class	16	0	16	(whole class)		17	17
 MItGeometry	present	18	27	0			25	0
 MItInstancer	missing class	15	0	15	(whole class)		15	15
-MItMeshEdge	present	27	25	7	setPoint; isSmooth; setSmoothing; cleanupSmoothing; edge; updateSurface; geomChanged		32	8
+MItMeshEdge	present	27	35	0			32	0
 MItMeshFaceVertex	missing class	26	0	26	(whole class)		31	31
 MItMeshPolygon	present	65	44	29	polygon; setPoints; normalIndex; getNormals; tangentIndex; setUV; setUVs; getPointAtUV; getAxisAtUV; getUVAtPoint; getUVSetNames; hasColor; getColor; getColors; numColors; getColorIndex; getColorIndices; updateSurface; geomChanged; isConnectedToFace; isConnectedToEdge; isConnectedToVertex; getUVArea; zeroUVArea; isStarlike; isLamina; isHoled; isPlanar; isUVReversed		74	36
 MItMeshVertex	present	38	24	19	vertex; translateBy; getNormals; getNormalIndices; numUVs; setUV; getUV; setUVs; getUVs; getUVIndices; updateSurface; geomChanged; connectedToFace; connectedToEdge; getOppositeVertex; hasColor; getColor; getColors; getColorIndices		46	27

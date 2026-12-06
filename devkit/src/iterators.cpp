@@ -1205,6 +1205,10 @@ MItMeshEdge::MItMeshEdge(const MObject& mesh, MStatus* st) : mesh_(mesh, st), at
     azBuild();
     azPick(MObject());
 }
+MItMeshEdge::MItMeshEdge(MObject& mesh, const MObject& comp, MStatus* st) : mesh_(mesh, st), at_(0) {
+    azBuild();
+    azPick(comp);
+}
 MItMeshEdge::~MItMeshEdge() {}
 
 void MItMeshEdge::azBuild() {
@@ -1212,6 +1216,7 @@ void MItMeshEdge::azBuild() {
     ends_.assign((size_t)n * 2, -1);
     faces_.assign(n, std::vector<int>());
     pointEdges_.assign(mesh_.numVertices(), std::vector<int>());
+    smooth_.assign(n, 1);
     for (int e = 0; e < n; ++e) {
         int2 v;
         if (!mesh_.getEdgeVertices(e, v)) continue;
@@ -1256,6 +1261,13 @@ MStatus MItMeshEdge::reset(const MDagPath& path, const MObject& comp) {
     azPick(comp);
     return st;
 }
+MStatus MItMeshEdge::reset(MObject& mesh, const MObject& comp) {
+    MStatus st;
+    mesh_ = MFnMesh(mesh, &st);
+    azBuild();
+    azPick(comp);
+    return st;
+}
 int MItMeshEdge::count(MStatus* st) {
     if (st) *st = MS::kSuccess;
     return (int)faces_.size();
@@ -1290,6 +1302,26 @@ MPoint MItMeshEdge::point(int end, MSpace::Space space, MStatus* st) {
     if (v >= 0) mesh_.getPoint(v, p, space);
     return p;
 }
+MStatus MItMeshEdge::setPoint(const MPoint& p, unsigned int end, MSpace::Space space) {
+    int v = index((int)end);
+    if (v < 0) return MS::kInvalidParameter;
+    return mesh_.setPoint(v, p, space);
+}
+bool MItMeshEdge::isSmooth(MStatus* st) const {
+    int e = at_ < ids_.size() ? ids_[at_] : -1;
+    if (st) *st = e >= 0 ? MS::kSuccess : MS::kFailure;
+    return e >= 0 && e < (int)smooth_.size() && smooth_[e] != 0;
+}
+MStatus MItMeshEdge::setSmoothing(bool smooth) {
+    int e = index();
+    if (e < 0 || e >= (int)smooth_.size()) return MS::kInvalidParameter;
+    smooth_[e] = smooth ? 1 : 0;
+    return MS::kSuccess;
+}
+MStatus MItMeshEdge::cleanupSmoothing() { return MS::kSuccess; }
+MObject MItMeshEdge::edge(MStatus* st) { return currentItem(st); }
+MStatus MItMeshEdge::updateSurface() { return MS::kSuccess; }
+MStatus MItMeshEdge::geomChanged() { return MS::kSuccess; }
 MPoint MItMeshEdge::center(MSpace::Space space, MStatus* st) {
     MPoint a = point(0, space, st), b = point(1, space, st);
     return MPoint((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, (a.z + b.z) * 0.5);
