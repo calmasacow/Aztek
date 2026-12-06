@@ -3373,7 +3373,7 @@ addFrameRenderCallback		string $beforeOrAfter, string $commandString	addFrameRen
 addFullBodyIkCallback		string $parent, int $doIt	performAddFullBodyIk.mel	missing	
 addFullBodyIkSetup		string $parent, int $forceFactorySettings	performAddFullBodyIk.mel	missing	
 addGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
-addHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
+addHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 addHyperShadePanel		string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 addImageWindowPanel		string $whichPanel	imageWindowPanel.mel	partial	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs; the host has no imageWindow editor panel type; a script image window and its layout stand in
 addInfluenceCallback		string $parent, int $doIt	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
@@ -4555,7 +4555,7 @@ buildHotboxStyleMenu		string $parent	HotboxControlsMenu.mel	missing
 buildHyperContainerMenu		string $editor, string $parent	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 buildHyperEditMenu		string $editor, string $parent	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 buildHyperFilterSubMenu		string $editor, string $parent, string $collectionName	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
-buildHyperGraphContextHelpItems		string $nameRoot, string $menuParent	hyperGraphPanel.mel	missing	
+buildHyperGraphContextHelpItems		string $nameRoot, string $menuParent	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 buildHyperGraphLayoutStyleSubMenu		string $editor, string $parent, string $collectionName	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 buildHyperGraphMenu		string $editor, string $parent, string $collectionName	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 buildHyperLayoutSubMenu		string $editor, string $parent, string $collectionName	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
@@ -5973,7 +5973,7 @@ createHeadsUpDisplayColorsUI		string $parent	colorPrefWnd.mel	done	scripts/other
 createHistoryMenuItems		string $parent, string $item	dagMenuProc.mel	missing	
 createHistoryPopup			createHistoryPopup.mel	missing	
 createHistorySwitch	string	string $shape, int $wantTweakNode	createHistorySwitch.mel	missing	
-createHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
+createHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 createHyperShadePanel		string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 createIKFKBlendingColorsUI		string $parent	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 createIPROptions		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -6654,7 +6654,7 @@ deleteGeometryCacheFramesEnabling			performDeleteGeometryCacheFrames.mel	missing
 deleteGeometryCacheFramesSetup		string $parent, int $forceFactorySettings	performDeleteGeometryCacheFrames.mel	missing	
 deleteGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 deleteHair			deleteHair.mel	missing	
-deleteHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
+deleteHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 deleteHyperShadePanel		string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 deleteIfNotReferenced	int	string $nodeToDelete	deleteIfNotReferenced.mel	done	scripts/others/deleteIfNotReferenced.mel
 deleteInternalValence2Verts		string $inPoly	deleteInternalValence2Verts.mel	done	scripts/others/deleteInternalValence2Verts.mel
@@ -6957,7 +6957,7 @@ doGpuCacheImportArgList		string $version, string $args[]	doGpuCacheImportArgList
 doGroup		int $world, int $preserve, int $zeropiv	doGroup.mel	done	scripts/others/doGroup.mel
 doHairDiskCache		int $version, string $args[]	doHairDiskCache.mel	missing	
 doHammerWeightsArgList		int $version, string $args[]	doHammerWeightsArgList.mel	done	scripts/others/doHammerWeightsArgList.mel; crates/aztek_host/tests/procs_skin_weight_arglists.rs
-doHeatMapUpdate		int $all	hyperGraphPanel.mel	missing	
+doHeatMapUpdate		int $all	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 doHelpMenu		string $object, string $menuParent	doHelpMenu.mel	done	scripts/startup/doHelpMenu.mel
 doHelpMenuItems		string $object, string $menuParent	doHelpMenuItems.mel	missing	
 doHelpSubMenu		string $object, string $menuParent	doHelpSubMenu.mel	missing	
@@ -7132,7 +7132,7 @@ drawInfoObjRGBColorNew		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETem
 drawInfoObjRGBColorReplace		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 drawPolyExtrudeOptions		int $operation, string $optionBox	performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
 dropDeformersReorder		string $dragged, string $drop, string $msgs[], int $x, int $y, int $type	dropDeformersReorder.mel	missing	
-dropDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
+dropDepth		string $hypergraphEd	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 dropoffLocatorCallback		string $parent, int $doIt	performDropoffLocator.mel	done	scripts/others/performDropoffLocator.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
 dropoffLocatorSetup		string $parent, int $forceFactorySettings	performDropoffLocator.mel	done	scripts/others/performDropoffLocator.mel; crates/aztek_host/tests/procs_04_12_retopo_dropoff.rs
 duplicateAttr			duplicateAttr.mel	missing	
@@ -8795,15 +8795,15 @@ hyperBookmarkRenameMenuCallback		string $editor, string $nodeName	hyperViewer.me
 hyperBookmarkSelectCallback		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
 hyperBookmarkUpdate		string $editor	hyperViewer.mel	done	scripts/others/hyperViewer.mel; crates/aztek_host/tests/procs_hyper_viewer.rs
 hyperGraphDepthControl		int $direction	hyperGraphDepthControl.mel	missing	
-hyperGraphDepthSet		string $hypergraphEd, int $depth	hyperGraphPanel.mel	missing	
+hyperGraphDepthSet		string $hypergraphEd, int $depth	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 hyperGraphGenerateNewPanelLabel	string	string $type	hyperGraphGenerateNewPanelLabel.mel	missing	
 hyperGraphOptions		string $type	hyperGraphOptions.mel	missing	
-hyperGraphPanel		string $panelName	hyperGraphPanel.mel	missing	
+hyperGraphPanel		string $panelName	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 hyperGraphReplacePanel		string $panelName, string $newPanel	hyperGraphReplacePanel.mel	missing	
 hyperGraphWindow		string $whichPanel, string $type	hyperGraphWindow.mel	done	scripts/others/hyperGraphWindow.mel
 hyperGraphWindowClosed		string $whichPanel	hyperGraphWindow.mel	missing	
 hyperGraphWindowList		string $hyperGraphPanelsWithSceneHierarchy[], string $hyperGraphPanelsWithInputAndOutputConnection[]	hyperGraphWindowList.mel	missing	
-hyperGraphs	string[]	int $all	hyperGraphPanel.mel	missing	
+hyperGraphs	string[]	int $all	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 hyperShadeAddNodeAndUpstreamNodesToBin		string $binName, string $node	hyperShadeBinsUI.mel	missing	
 hyperShadeBinButtonDrop		string $dragControl, string $dropControl, string $messages[], int $x, int $y, int $dragType	hyperShadeBinsUI.mel	missing	
 hyperShadeBinPopupMenuUI		string $menu, string $binButton, string $gridLayout	hyperShadeBinPopupMenuUI.mel	missing	
@@ -9346,7 +9346,7 @@ initGeometryPaint	string	string $name	geometryPaint.mel	missing
 initGraphEditor		string $graphEd, string $outlineEd	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 initHairCurveDisplay		string $curve, string $type	initHairCurveDisplay.mel	missing	
 initHairPaint	string	string $name	hairCurvePaint.mel	done	scripts/others/hairCurvePaint.mel; crates/aztek_host/tests/procs_hair_curve_paint.rs
-initHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
+initHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 initHyperShadePanel		string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 initHypershadeOptionVars			initHypershadeOptionVars.mel	missing	
 initMeshSculptTool			setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
@@ -9490,7 +9490,7 @@ isDeleteSelectedTargetAndGroupEnabled	int		shapeEditorUtil.mel	done	scripts/othe
 isDisplayingAllRendererTabs	int		unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 isDuplicateTargetEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isDynPaint	int		artisanNamedCommandSetup.mel	done	scripts/others/artisanNamedCommandSetup.mel
-isEvalModeDG	int		hyperGraphPanel.mel	missing	
+isEvalModeDG	int		hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 isEvaluatorActive	int	string $evaluatorName	initHUDScriptsEvaluationManager.mel	missing	
 isEvaluatorSupported	int	string $evaluatorName	initHUDScriptsEvaluationManager.mel	missing	
 isExportPanelUsed	int		artisanToolConfigurations.mel	missing	
@@ -12341,7 +12341,7 @@ raiseAttributeEditor			setAttributeEditorVisible.mel	done	scripts/others/raiseAt
 raiseChannelBox			setChannelBoxVisible.mel	done	scripts/others/setChannelBoxVisible.mel
 raiseChannels			initChannels.mel	done	scripts/startup/initChannels.mel; crates/aztek_host/tests/procs_init_channels.rs
 raiseChannelsLayers			initChannelsLayers.mel	missing	
-raiseDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
+raiseDepth		string $hypergraphEd	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 raiseImageViewWindow	int		imageWindowPanel.mel	partial	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs; the host has no imageWindow editor panel type; a script image window and its layout stand in
 raiseLayers			initLayers.mel	missing	
 raiseToolSettings			setToolSettingsVisible.mel	done	scripts/others/setToolSettingsVisible.mel
@@ -12551,7 +12551,7 @@ removeFromCharacterSummary		string $clipList[]	ClipEdMenu.mel	done	scripts/other
 removeFromContainerCallback		string $parent, int $doIt	performRemoveFromContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 removeFromContainerSetup		string $parent, int $forceFactorySettings	performRemoveFromContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 removeGraphEditor		string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
-removeHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	missing	
+removeHyperGraphPanel		string $whichPanel	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 removeHyperShadePanel		string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 removeIllegalCharacters	string	string $name	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 removeImageWindowPanel		string $whichPanel	imageWindowPanel.mel	partial	scripts/others/imageWindowPanel.mel; crates/aztek_host/tests/procs_image_window_panel.rs; the host has no imageWindow editor panel type; a script image window and its layout stand in
@@ -12964,7 +12964,7 @@ saveSpreadsheetDataWindow		string $melProcSheet	dgProfiler.mel	done	scripts/othe
 saveStateClipEditorPanel	string	string $whichPanel	clipEditorPanel.mel	missing	
 saveStateDopeSheetPanel	string	string $whichPanel	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 saveStateGraphEditor	string	string $whichPanel	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
-saveStateHyperGraphPanel	string	string $whichPanel	hyperGraphPanel.mel	missing	
+saveStateHyperGraphPanel	string	string $whichPanel	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 saveStateHyperShadePanel	string	string $panel	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 saveStateRelationshipPanel	string	string $panel	relationshipEditor.mel	done	scripts/others/relationshipEditor.mel; crates/aztek_host/tests/procs_relationship_editor.rs
 saveStateRendRelPanel	string	string $whichPanel	rendRelPanel.mel	missing	
@@ -13401,7 +13401,7 @@ setGoalOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/oth
 setGraphEditorOutlinerPaneSize		string $graphEdPaneLayout	graphEditorPanel.mel	done	scripts/others/graphEditorPanel.mel; crates/aztek_host/tests/procs_graph_editor.rs
 setGravityControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
 setGravityOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/others/dynSetOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_option_vars.rs
-setHGDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
+setHGDepth		string $hypergraphEd	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 setHUD3DCutSewUVActiveMesh		int $visible, string $name	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setHUDActiveSculptMesh		int $visible, string $name	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setHUDBlendShapeEdit		int $visible, string $name	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
@@ -14596,7 +14596,7 @@ tearOffRestorePanel	string	string $panelLabel, string $panelType, int $isScripte
 teardownHotkeyForSymmetrizeUVContext			texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 teardownHotkeyForUnfold3DContext			texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 templateLayer		string $state, int $setting	templateLayer.mel	missing	
-terminateHeatMapAutoUpdateCheck			hyperGraphPanel.mel	missing	
+terminateHeatMapAutoUpdateCheck			hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 tessellationCount		string $nodeName, int $numTri	renderChecker.mel	missing	
 tessellationSetup		int $surfacesOption, int $typeOption, int $framesOption, int $cameraOption, int $curvatureOption, float $uDivisionOption, float $vDivisionOption, int $uModeOption, int $uNumberOption, int $vModeOption, int $vNumberOption, int $useChordHeightOption, float $chordHeightOption, int $useChordHeightRatioOption, float $chordHeightRatioOption, int $useMinScreenOption, float $minScreenOption, int $useSmoothEdgeOption, float $smoothEdgeOption, int $edgeSwapOption	tessellationSetup.mel	missing	
 tessellationSetupCB		string $value	performTessellationSetup.mel	missing	
@@ -15096,7 +15096,7 @@ unifiedRenderGlobalsWindow			unifiedRenderGlobalsWindow.mel	done	scripts/others/
 unifiedRenderGlobalsWindowSceneOpenedCallback			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 uniqueCacheName	string	string $objectName, string $ext	uniqueCacheName.mel	missing	
 uniqueTag	string	string $proxyManager	proxyUtils.mel	done	scripts/others/proxyUtils.mel
-unlimitedDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
+unlimitedDepth		string $hypergraphEd	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 unloadPluginWithCheck		string $path, int $isMisc	pluginWin.mel	done	scripts/others/pluginWin.mel
 unloadRelatedReference	int	string $strNode	unloadRelatedReference.mel	done	scripts/others/unloadRelatedReference.mel
 unloadRelatedReferences	int		unloadRelatedReferences.mel	done	scripts/others/unloadRelatedReferences.mel
@@ -15262,7 +15262,7 @@ updateHWInstancing		string $controlName, string $callBackName	createMayaHardware
 updateHWRendererInteractiveSubOptions		string $editor, int $isHighQualityMode	interactiveShadingOptions.mel	missing	
 updateHardwareQualityPresetMenu			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateHardwareTransparencySortingMenu			createMayaHardwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-updateHeatMapDisplay		int $enable, string $editor	hyperGraphPanel.mel	missing	
+updateHeatMapDisplay		int $enable, string $editor	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 updateHeatMapMenu		string $editor, string $heatMap, string $heatMapOptions	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 updateHeatMapThreshold		int $changed	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
 updateHeatMapTiming			HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
@@ -15928,5 +15928,5 @@ xgmToggleWidthPreselectionHighlight			contextXGenWidthToolMM.mel	done	scripts/ot
 xgmToggleWidthShowFrozen			contextXGenWidthToolMM.mel	done	scripts/others/contextXGenWidthToolMM.mel; crates/aztek_host/tests/procs_context_xgen_width.rs
 xgmUnfreezeAll			contextXGenFreezeToolMM.mel	done	scripts/others/contextXGenFreezeToolMM.mel; crates/aztek_host/tests/procs_contextxgenfreezetoolmm.rs
 xyzRotation		float $theta, float $axis[], float $rotation[]	xyzRotation.mel	missing	
-zeroDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
+zeroDepth		string $hypergraphEd	hyperGraphPanel.mel	done	scripts/others/hyperGraphPanel.mel; crates/aztek_host/tests/procs_hyper_graph_panel.rs
 zeroScale_problem			renderChecker.mel	missing	

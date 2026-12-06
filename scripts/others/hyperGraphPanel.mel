@@ -1,0 +1,340 @@
+// hyperGraphPanel: the scripted HyperGraph panel. It defines the panel callbacks, makes the editor, keeps the graph
+// traversal depth and the heat map display settings, and adds the depth and heat map controls. The editor's own
+// commands are used when the host has them; the panel and its state work without them.
+
+global int $gAzHgFirst = 0;
+global int $gAzHgHeatJob = -1;
+
+proc int azHgHasEditor()
+{
+    return `exists hyperGraph`;
+}
+
+proc string[] azHgEditors()
+{
+    string $text = "";
+    if (`optionVar -exists azHgEditors`)
+        catchQuiet($text = `optionVar -query azHgEditors`);
+    string $editors[];
+    if ($text != "")
+        tokenize($text, " ", $editors);
+    return $editors;
+}
+
+proc azHgRemember(string $editor)
+{
+    string $editors[] = azHgEditors();
+    if (`stringArrayCount $editor $editors` == 0)
+        $editors[size($editors)] = $editor;
+    optionVar -stringValue azHgEditors (stringArrayToString($editors, " "));
+}
+
+proc azHgForget(string $editor)
+{
+    string $kept[];
+    for ($one in azHgEditors())
+        if ($one != $editor)
+            $kept[size($kept)] = $one;
+    optionVar -stringValue azHgEditors (stringArrayToString($kept, " "));
+}
+
+proc int azHgDepth(string $editor)
+{
+    int $depth = -1;
+    if (azHgHasEditor())
+        catchQuiet($depth = `hyperGraph -query -limitGraphTraversal $editor`);
+    if ($depth == -1 && `optionVar -exists ("azHgDepth_" + $editor)`)
+        catchQuiet($depth = `optionVar -query ("azHgDepth_" + $editor)`);
+    return $depth;
+}
+
+proc azHgSetDepthValue(string $editor, int $depth)
+{
+    optionVar -intValue ("azHgDepth_" + $editor) $depth;
+    if (`textField -exists hgDepthText`)
+        catchQuiet(`textField -edit -text $depth hgDepthText`);
+}
+
+global proc createHyperGraphPanel(string $whichPanel)
+{
+    string $editor = $whichPanel + "HyperGraphEd";
+    if (azHgHasEditor())
+        catchQuiet(`hyperGraph -unParent -popupMenuScript "HyperGraphEdMenu" $editor`);
+    if (`exists hyperUserInit`)
+        catchQuiet(`hyperUserInit $editor`);
+    if (`exists addContextHelpProc`)
+        catchQuiet(`addContextHelpProc $whichPanel "buildHyperGraphContextHelpItems"`);
+    azHgRemember($editor);
+    optionVar -intValue azHgDepthHidden 0;
+}
+
+global proc initHyperGraphPanel(string $whichPanel)
+{
+    string $editor = $whichPanel + "HyperGraphEd";
+    if (azHgHasEditor())
+        catchQuiet(`hyperGraph -edit -filter "" $editor`);
+    if (`exists applyHypergraphSettings`)
+        catchQuiet(`applyHypergraphSettings $whichPanel`);
+}
+
+global proc dropDepth(string $hypergraphEd)
+{
+    int $depth = azHgDepth($hypergraphEd);
+    if ($depth == -1)
+        return;
+    hyperGraphDepthSet($hypergraphEd, $depth - 1);
+}
+
+global proc raiseDepth(string $hypergraphEd)
+{
+    hyperGraphDepthSet($hypergraphEd, azHgDepth($hypergraphEd) + 1);
+}
+
+global proc unlimitedDepth(string $hypergraphEd)
+{
+    hyperGraphDepthSet($hypergraphEd, -1);
+}
+
+global proc zeroDepth(string $hypergraphEd)
+{
+    hyperGraphDepthSet($hypergraphEd, 0);
+}
+
+global proc hyperGraphDepthSet(string $hypergraphEd, int $depth)
+{
+    if ($depth < 0)
+        $depth = -1;
+    if (azHgHasEditor())
+        catchQuiet(`hyperGraph -edit -limitGraphTraversal $depth $hypergraphEd`);
+    azHgSetDepthValue($hypergraphEd, $depth);
+    if (`exists showDGLevel`)
+        catchQuiet(`showDGLevel $hypergraphEd`);
+}
+
+global proc setHGDepth(string $hypergraphEd)
+{
+    int $depth = -1;
+    if (`textField -exists hgDepthText`)
+        catchQuiet($depth = `textField -query -text hgDepthText`);
+    hyperGraphDepthSet($hypergraphEd, $depth);
+}
+
+global proc string[] hyperGraphs(int $all)
+{
+    string $result[];
+    for ($editor in azHgEditors()) {
+        int $heat = 0;
+        if (`optionVar -exists ("azHgHeat_" + $editor)`)
+            catchQuiet($heat = `optionVar -query ("azHgHeat_" + $editor)`);
+        if ($all || $heat)
+            $result[size($result)] = $editor;
+    }
+    return $result;
+}
+
+global proc doHeatMapUpdate(int $all)
+{
+    global int $gAzHgHeatJob;
+    global float $gAzHgHeatMax;
+    string $editors[] = hyperGraphs($all);
+    if (size($editors) == 0)
+        return;
+
+    int $metric = 1;
+    if (`optionVar -exists heatMapMetric`)
+        catchQuiet($metric = `optionVar -query heatMapMetric`);
+    else
+        optionVar -intValue heatMapMetric $metric;
+    string $metricName = "callback";
+    if ($metric == 2)
+        $metricName = "compute";
+    else if ($metric == 3)
+        $metricName = "dirty";
+    else if ($metric == 4)
+        $metricName = "draw";
+
+    int $type = 0;
+    if (`optionVar -exists heatMapType`)
+        catchQuiet($type = `optionVar -query heatMapType`);
+    else
+        optionVar -intValue heatMapType $type;
+    string $typeName = "self";
+    if ($type == 2)
+        $typeName = "inclusive";
+    else if ($type == 3)
+        $typeName = "count";
+
+    float $lower = 0.0;
+    float $upper = 100.0;
+    int $remap = 0;
+    int $hide = 0;
+    if (`checkBoxGrp -exists heatMapThreshold`) {
+        catchQuiet($remap = `checkBoxGrp -query -value1 heatMapThreshold`);
+        catchQuiet($hide = `checkBoxGrp -query -value2 heatMapThreshold`);
+        if ($remap || $hide) {
+            catchQuiet($upper = `floatSliderGrp -query -value heatMapThresholdUpper`);
+            catchQuiet($lower = `floatSliderGrp -query -value heatMapThresholdLower`);
+            if ($lower > $upper) {
+                warning "The heat map range runs backwards; the full range is used.";
+                $upper = 100.0;
+            }
+        }
+    }
+
+    float $L = $remap ? $lower : 0.0;
+    float $U = $remap ? $upper : 100.0;
+    if (`exists dgtimer`)
+        catchQuiet($gAzHgHeatMax = `dgtimer -updateHeatMap 8 -rangeLower $L -rangeUpper $U -sortMetric $metricName -sortType $typeName`);
+
+    if ($hide) {
+        $lower *= $gAzHgHeatMax * 0.01;
+        $upper *= $gAzHgHeatMax * 0.01;
+    } else {
+        $lower = -1.0;
+        $upper = -1.0;
+    }
+    if (azHgHasEditor()) {
+        for ($editor in $editors) {
+            catchQuiet(`hyperGraph -edit -range $lower $upper $editor`);
+            catchQuiet(`hyperGraph -edit -forceRefresh $editor`);
+        }
+    }
+}
+
+global proc terminateHeatMapAutoUpdateCheck()
+{
+    global int $gAzHgHeatJob;
+    if (size(hyperGraphs(0)) == 0 && $gAzHgHeatJob != -1) {
+        catchQuiet(`scriptJob -kill $gAzHgHeatJob`);
+        $gAzHgHeatJob = -1;
+    }
+}
+
+global proc int isEvalModeDG()
+{
+    string $mode[] = `evaluationManager -query -mode`;
+    string $first = (size($mode) > 0) ? $mode[0] : "off";
+    return `strcmp $first "off"`;
+}
+
+global proc updateHeatMapDisplay(int $enable, string $editor)
+{
+    global int $gAzHgHeatJob;
+    optionVar -intValue ("azHgHeat_" + $editor) $enable;
+    if ($enable) {
+        if (`dgtimer -query -off`)
+            catchQuiet(`dgtimer -on`);
+        doHeatMapUpdate(0);
+        if ($gAzHgHeatJob == -1)
+            catchQuiet($gAzHgHeatJob = `scriptJob -conditionFalse "playingBack" "doHeatMapUpdate(false)"`);
+    } else {
+        terminateHeatMapAutoUpdateCheck();
+        if (`evaluationManager -query -enabled` == 0 && `dgtimer -query -on`)
+            catchQuiet(`dgtimer -off`);
+        if (azHgHasEditor())
+            catchQuiet(`hyperGraph -edit -forceRefresh $editor`);
+    }
+}
+
+global proc addHyperGraphPanel(string $whichPanel)
+{
+    global int $gAzHgFirst;
+    string $editor = $whichPanel + "HyperGraphEd";
+    azHgRemember($editor);
+    catchQuiet(`waitCursor -state on`);
+    catchQuiet(`setUITemplate -pushTemplate NONE`);
+
+    if ($gAzHgFirst == 0) {
+        $gAzHgFirst = 1;
+        string $ints[] = {"hypergraphDisplayShapeNodes", "hypergraphDisplayInvisibleNodes", "hypergraphDisplayUnderworldNodes",
+            "hypergraphDisplayExpressions", "hypergraphDisplayConstraints", "hypergraphSelectedFromConnection",
+            "hypergraphSelectedToConnection", "hypergraphDisplayDeformers", "hypergraphDisplayImage",
+            "hypergraphShowCachedConnections", "hypergraphMergeConnections", "hypergraphOpaqueContainers"};
+        for ($name in $ints)
+            if (!`optionVar -exists $name`)
+                optionVar -intValue $name 0;
+        if (!`optionVar -exists hypergraphShowRelationships`)
+            optionVar -intValue hypergraphShowRelationships 1;
+        if (!`optionVar -exists hypergraphGraphLayoutStyle`)
+            optionVar -stringValue hypergraphGraphLayoutStyle "HierarchicalLayout";
+        if (azHgHasEditor()) {
+            catchQuiet(`hyperGraph -edit -showShapes (azHgDepth($editor) * 0) $editor`);
+            catchQuiet(`hyperGraph -edit -showRelationships (azHgDepth($editor) * 0 + 1) $editor`);
+        }
+    }
+
+    if (!`columnLayout -exists ($whichPanel + "Layout")`)
+        columnLayout ($whichPanel + "Layout");
+    if (!`textField -exists hgDepthText`)
+        textField -editable false hgDepthText;
+    if (!`button -exists hgDepthDown`) {
+        button -label "-" -width 24 -command ("dropDepth \"" + $editor + "\"") hgDepthDown;
+        button -label "+" -width 24 -command ("raiseDepth \"" + $editor + "\"") hgDepthUp;
+        button -label "All" -command ("unlimitedDepth \"" + $editor + "\"") hgDepthAll;
+        button -label "0" -command ("zeroDepth \"" + $editor + "\"") hgDepthZero;
+    }
+    hyperGraphDepthSet($editor, azHgDepth($editor));
+    catchQuiet(`setUITemplate -popTemplate`);
+    catchQuiet(`waitCursor -state off`);
+}
+
+global proc removeHyperGraphPanel(string $whichPanel)
+{
+    global int $gAzHgHeatJob;
+    string $editor = $whichPanel + "HyperGraphEd";
+    if (azHgHasEditor())
+        catchQuiet(`hyperGraph -edit -unParent $editor`);
+    if ($gAzHgHeatJob && `scriptJob -exists $gAzHgHeatJob`)
+        catchQuiet(`scriptJob -kill $gAzHgHeatJob`);
+    if (`evaluationManager -query -enabled` == 0 && `dgtimer -query -on`)
+        catchQuiet(`dgtimer -off`);
+    if (`exists filterUIRemoveView`)
+        catchQuiet(`filterUIRemoveView $editor`);
+    azHgForget($editor);
+}
+
+global proc deleteHyperGraphPanel(string $whichPanel)
+{
+    string $editor = $whichPanel + "HyperGraphEd";
+    if (azHgHasEditor() && `hyperGraph -exists $editor`)
+        catchQuiet(`deleteUI -editor $editor`);
+}
+
+global proc string saveStateHyperGraphPanel(string $whichPanel)
+{
+    string $editor = $whichPanel + "HyperGraphEd";
+    string $state = "// HyperGraph panel " + $whichPanel + "\n";
+    if (azHgHasEditor()) {
+        string $saved = "";
+        catchQuiet($saved = `hyperGraph -query -stateString $editor`);
+        $state += $saved;
+    } else {
+        $state += ("// depth " + azHgDepth($editor) + "\n");
+    }
+    return $state;
+}
+
+global proc hyperGraphPanel(string $panelName)
+{
+    global string $gMainPane;
+    if (!`scriptedPanelType -exists hyperGraphPanel`) {
+        scriptedPanelType -unique true -createCallback "createHyperGraphPanel" -initCallback "initHyperGraphPanel"
+            -addCallback "addHyperGraphPanel" -removeCallback "removeHyperGraphPanel"
+            -deleteCallback "deleteHyperGraphPanel" -saveStateCallback "saveStateHyperGraphPanel" hyperGraphPanel;
+    }
+    if ($gMainPane != "" && `exists $gMainPane`)
+        setParent $gMainPane;
+    scriptedPanel -unParent -type hyperGraphPanel $panelName;
+}
+
+global proc buildHyperGraphContextHelpItems(string $nameRoot, string $menuParent)
+{
+    if (`menuItem -exists ($nameRoot + "Help")`)
+        deleteUI ($nameRoot + "Help");
+    menuItem -label "Hypergraph Help" -parent $menuParent -command "showHelp Hypergraph" ($nameRoot + "Help");
+}
+
+global proc string[] hyperGraphFilterCategories()
+{
+    return {"Modeling", "Camera", "Animating", "Lighting"};
+}
