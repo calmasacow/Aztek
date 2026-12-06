@@ -120,7 +120,7 @@ MFnPointArrayData	present	10	14	0		15	0
 MFnPointLight	present	5	9	0		10	0
 MFnReference	missing class	18	0	18	(whole class)		20	20
 MFnReflectShader	present	12	12	0			14	0
-MFnSet	missing class	19	0	19	(whole class)		29	29
+MFnSet	present	19	20	0			29	0
 MFnSingleIndexedComponent	present	12	30	0			14	0
 MFnSphereData	present	7	7	0			9	0
 MFnSpotLight	missing class	21	0	21	(whole class)		26	26

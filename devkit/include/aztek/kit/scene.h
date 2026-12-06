@@ -807,6 +807,50 @@ public:
     MStatus removeMember(const MObject& set);
 };
 
+// A set: a named list of objects and components. The kit keeps the membership itself; when the host is there the set
+// commands also see it.
+class MFnSet : public MFnDependencyNode {
+public:
+    enum Restriction {
+        kNone,
+        kVerticesOnly,
+        kEdgesOnly,
+        kFacetsOnly,
+        kEditPointsOnly,
+        kRenderableOnly
+    };
+
+    MFnSet();
+    MFnSet(MObject& object, MStatus* status = 0);
+    MFnSet(const MObject& object, MStatus* status = 0);
+    virtual MFn::Type type() const;
+    virtual ~MFnSet();
+    MObject create(const MSelectionList& members, Restriction restriction = kNone, MStatus* status = 0);
+    MStatus getUnion(const MObject& withSet, MSelectionList& result);
+    MStatus getUnion(const MObjectArray& setList, MSelectionList& result);
+    MStatus getIntersection(const MObject& withSet, MSelectionList& result);
+    MStatus getIntersection(const MObjectArray& setList, MSelectionList& result);
+    MStatus clear();
+    MStatus getMembers(MSelectionList& members, bool flatten) const;
+    MStatus addMember(const MObject& object);
+    MStatus addMember(const MDagPath& object, const MObject& component = MObject::kNullObj);
+    MStatus addMember(const MPlug& plug);
+    MStatus addMembers(const MSelectionList& list);
+    MStatus removeMember(const MObject& object);
+    MStatus removeMember(const MDagPath& object, const MObject& component);
+    MStatus removeMember(const MPlug& plug);
+    MStatus removeMembers(const MSelectionList& list);
+    bool isMember(const MObject& object, MStatus* status = 0) const;
+    bool isMember(const MDagPath& object, const MObject& component = MObject::kNullObj, MStatus* status = 0) const;
+    bool isMember(const MPlug& plug, MStatus* status = 0) const;
+    bool intersectsWith(const MObject& otherSet, MStatus* status = 0) const;
+    bool hasRestrictions(MStatus* status = 0) const;
+    Restriction restriction(MStatus* status = 0) const;
+    MString annotation(MStatus* status = 0) const;
+    MStatus setAnnotation(const MString& annotation);
+    static const char* className();
+};
+
 class MFnDagNode : public MFnDependencyNode {
 public:
     enum { kNextPos = 0xFFFFFFFF };
