@@ -427,7 +427,7 @@ private:
         f = frame(v, body, "Diagnostics", false);
         tick(f, "Autodetect threads", o + ".threads_autodetect", true);
         whole(f, "Threads", o + ".threads", -256, 256);
-        whole(f, "Bucket size", o + ".bucketSize", 8, 1024);
+        whole(f, "Bucket size", o + ".bucketSize", 8, 64);
         choice(f, "Bucket scanning", o + ".bucketScanning", {"Top", "Left", "Random", "Spiral", "Hilbert"});
         choice(f, "Verbosity", o + ".log_verbosity", {"Errors", "Warnings", "Info", "Debug"});
         struct I { const char* label; const char* attr; };
