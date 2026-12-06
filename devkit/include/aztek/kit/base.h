@@ -717,6 +717,7 @@ public:
         kAreaLight = 305,
         kNonExtendedLight = 307,
         kPointLight = 309,
+        kSpotLight = 310,
         kVolumeLight = 898,
         kLattice = 279,
         kGeometryFilt = 334,
