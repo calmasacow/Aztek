@@ -818,6 +818,7 @@ MStatus setLightColor(const MObject& object, const char* prefix, const MColor& c
 }
 
 MFnLight::MFnLight() {}
+MFnLight::MFnLight(MObject& o, MStatus* st) : MFnDagNode(o, st) {}
 MFnLight::MFnLight(const MObject& o, MStatus* st) : MFnDagNode(o, st) {}
 MFnLight::MFnLight(const MDagPath& path, MStatus* st) : MFnDagNode(path, st) {}
 MFnLight::~MFnLight() {}
