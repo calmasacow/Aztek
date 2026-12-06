@@ -178,7 +178,7 @@ MNodeClass	missing class	15	0	15	(whole class)		17	17
 MNodeMessage	present	11	22	0			15	0
 MNurbsIntersector	present	8	8	0		8	0
 MObject	present	9	11	0			10	0
-MObjectArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; get; begin; end; cbegin; cend		26	21
+MObjectArray	present	20	20	0			26	0
 MObjectHandle	present	11	9	2	operator=; objectHashCode		16	4
 MObjectSetMessage	present	2	2	0			2	0
 MOpenCLBuffer	present	8	9	0		12	0
