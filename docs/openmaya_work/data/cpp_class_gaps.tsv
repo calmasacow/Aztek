@@ -156,7 +156,7 @@ MItEdits	missing class	16	0	16	(whole class)		17	17
 MItGeometry	present	18	27	0			25	0
 MItInstancer	missing class	15	0	15	(whole class)		15	15
 MItMeshEdge	present	27	35	0			32	0
-MItMeshFaceVertex	missing class	26	0	26	(whole class)		31	31
+MItMeshFaceVertex	present	26	26	0			31	0
 MItMeshPolygon	present	65	74	0			74	0
 MItMeshVertex	present	38	43	0			46	0
 MItSelectionList	present	13	16	0			14	0
