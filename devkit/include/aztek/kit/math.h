@@ -452,6 +452,8 @@ public:
     enum RotationOrder { kInvalid, kXYZ, kYZX, kZXY, kXZY, kYXZ, kZYX, kLast };
     MTransformationMatrix();
     MTransformationMatrix(const MMatrix& m);
+    MTransformationMatrix& operator=(const MTransformationMatrix& o);
+    MTransformationMatrix& operator=(const MMatrix& m);
     MMatrix asMatrix() const;
     MMatrix asMatrix(double percent) const;
     MMatrix asMatrixInverse() const;
@@ -466,11 +468,15 @@ public:
     MStatus addScale(const double s[3], MSpace::Space space);
     MStatus getShear(double out[3], MSpace::Space space) const;
     MStatus setShear(const double s[3], MSpace::Space space);
+    MStatus addShear(const double s[3], MSpace::Space space);
     MQuaternion rotation() const;
     MStatus getRotation(double out[3], RotationOrder& order) const;
     MStatus setRotation(const double r[3], RotationOrder order);
     MStatus setRotationQuaternion(double x, double y, double z, double w, MSpace::Space space = MSpace::kTransform);
+    MStatus addRotationQuaternion(double x, double y, double z, double w, MSpace::Space space);
     MStatus getRotationQuaternion(double& x, double& y, double& z, double& w, MSpace::Space space = MSpace::kTransform) const;
+    MStatus addRotation(const double rotation[3], RotationOrder order, MSpace::Space space);
+    MStatus setToRotationAxis(const MVector& axis, double rotation);
     MTransformationMatrix& rotateTo(const MQuaternion& q);
     MTransformationMatrix& rotateTo(const MEulerRotation& e);
     MTransformationMatrix& rotateBy(const MQuaternion& q, MSpace::Space space, MStatus* status = 0);
@@ -482,11 +488,16 @@ public:
     MStatus reorderRotation(RotationOrder order);
     MPoint scalePivot(MSpace::Space space, MStatus* status = 0) const;
     MStatus setScalePivot(const MPoint& p, MSpace::Space space, bool balance);
+    MVector scalePivotTranslation(MSpace::Space space, MStatus* status = 0) const;
+    MStatus setScalePivotTranslation(const MVector& v, MSpace::Space space);
     MPoint rotatePivot(MSpace::Space space, MStatus* status = 0) const;
     MStatus setRotatePivot(const MPoint& p, MSpace::Space space, bool balance);
+    MVector rotatePivotTranslation(MSpace::Space space, MStatus* status = 0) const;
+    MStatus setRotatePivotTranslation(const MVector& v, MSpace::Space space);
     bool isEquivalent(const MTransformationMatrix& o, double tol = 1e-10) const;
     bool operator==(const MTransformationMatrix& o) const;
     bool operator!=(const MTransformationMatrix& o) const;
+    static const char* className() { return "MTransformationMatrix"; }
     static const MTransformationMatrix identity;
 
 private:
@@ -496,6 +507,7 @@ private:
     MEulerRotation r_;
     MQuaternion ro_;
     MPoint rp_, sp_;
+    MVector rpt_, spt_;
 };
 
 class MBoundingBox {
