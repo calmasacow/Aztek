@@ -1,0 +1,77 @@
+// createShapePanelMenu through the bundled script, with no display: the menu bar, the target actions, keying and reset,
+// and the selection helpers.
+
+source createShapePanelMenu;
+
+string $base[] = `polyCube -name shapeBase`;
+string $t1[] = `polyCube -name shapeTarget1`;
+string $t2[] = `polyCube -name shapeTarget2`;
+string $bs[] = `blendShape -name shapeBs shapeTarget1 shapeBase`;
+window -title "Shape" shapeBatchWindow;
+
+createShapePanelMenu("shapePanel1");
+if (!`menu -exists shapePanel1FileMenu` || !`menu -exists shapePanel1EditMenu`
+        || !`menu -exists shapePanel1CreateMenu` || !`menu -exists shapePanel1ShapesMenu`
+        || !`menu -exists shapePanel1OptionsMenu`)
+    error "createShapePanelMenu did not build every menu.";
+createShapePanelMenu("shapePanel1");
+
+menu shapeBatchHelpMenu;
+buildShapeContextHelpItems("shapeBatchHelp", "shapeBatchHelpMenu");
+if (`menu -q -numberOfItems shapeBatchHelpMenu` < 1)
+    error "buildShapeContextHelpItems did not add its item.";
+
+optionVar -intValue blendShapeEditHUD 1;
+toggleShapeEditHUD();
+if (`optionVar -q blendShapeEditHUD` != 0)
+    error "toggleShapeEditHUD did not flip the option.";
+toggleBlendShapeEditHUD();
+if (`optionVar -q blendShapeEditHUD` != 1)
+    error "toggleBlendShapeEditHUD did not flip the option back.";
+
+select -r shapeBs;
+if (`getBlendShapeForAddTarget()` != "shapeBs")
+    error "getBlendShapeForAddTarget did not answer the selected blend shape.";
+if (`getHeroTargetIndexForAddInBetweenTarget()` != 1)
+    error "getHeroTargetIndexForAddInBetweenTarget did not answer the first target.";
+if (`targetIdToTargetName("shapeBs.2")` != "shapeBs.w[2]")
+    error "targetIdToTargetName did not build the weight name.";
+
+keySelectedItems(2);
+if (`keyframe -q -keyframeCount ("shapeBs.envelope")` < 1
+        || `keyframe -q -keyframeCount ("shapeBs.w[1]")` < 1)
+    error "keySelectedItems did not key the envelope and weights.";
+keyGroupMembers();
+blendShape -edit -weight 1 0.75 shapeBs;
+resetSelectedTargetsWeight();
+if (`getAttr "shapeBs.w[1]"` != 0)
+    error "resetSelectedTargetsWeight did not clear the weight.";
+blendShape -edit -weight 1 0.5 shapeBs;
+resetGroupMembersWeight();
+if (`getAttr "shapeBs.w[1]"` != 0)
+    error "resetGroupMembersWeight did not clear the weight.";
+
+rebuildSelectedTargetShape();
+selectIn3DViewSelectedBSD();
+string $selectedBs[] = `ls -selection`;
+if (size($selectedBs) != 1 || $selectedBs[0] != "shapeBs")
+    error "selectIn3DViewSelectedBSD did not select the blend shape.";
+selectBaseMeshBSD();
+string $selectedBase[] = `ls -selection`;
+if (size($selectedBase) != 1 || $selectedBase[0] != "shapeBaseShape")
+    error "selectBaseMeshBSD did not select the base.";
+select -r shapeBs;
+selectMeshOfSelectedTarget();
+string $selectedMesh[] = `ls -selection`;
+if (size($selectedMesh) != 1 || $selectedMesh[0] != "shapeBaseShape")
+    error "selectMeshOfSelectedTarget did not select the base.";
+viewSelectedBSDInNodeEditor();
+
+select -r shapeBs shapeTarget2;
+automaticallyAddTargetToSelectedBSD(1);
+if (`blendShape -q -weightCount shapeBs` != 2)
+    error "automaticallyAddTargetToSelectedBSD did not add the target.";
+select -r shapeBs;
+automaticallyAddInBetweenTargetToSelectedHeroTarget(0);
+select -r shapeBs;
+automaticallyAddInBetweenTargetToSelectedHeroTarget(1);
