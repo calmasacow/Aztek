@@ -379,7 +379,7 @@ private:
             }
             auto* item = new QTreeWidgetItem(parent, QStringList{name});
             item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-            item->setCheckState(saved_attributes_.contains(name) ? Qt::Checked : Qt::Unchecked);
+            item->setCheckState(0, saved_attributes_.contains(name) ? Qt::Checked : Qt::Unchecked);
         }
         attributes_->expandAll();
     }
