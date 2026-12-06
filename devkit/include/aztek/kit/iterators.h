@@ -270,19 +270,28 @@ class MItMeshEdge {
 public:
     MItMeshEdge(const MDagPath& path, const MObject& component = MObject::kNullObj, MStatus* status = 0);
     MItMeshEdge(const MObject& mesh, MStatus* status = 0);
+    MItMeshEdge(MObject& mesh, const MObject& component, MStatus* status = 0);
     ~MItMeshEdge();
     bool isDone(MStatus* status = 0);
     MStatus next();
     MStatus reset();
     MStatus reset(const MDagPath& path, const MObject& component = MObject::kNullObj);
+    MStatus reset(MObject& mesh, const MObject& component = MObject::kNullObj);
     int count(MStatus* status = 0);
     int index(MStatus* status = 0);
     // An end's point: 0 or 1.
     int index(int end, MStatus* status = 0);
     MStatus setIndex(int index, int& prevIndex);
     MPoint point(int end, MSpace::Space space = MSpace::kObject, MStatus* status = 0);
+    MStatus setPoint(const MPoint& point, unsigned int end, MSpace::Space space = MSpace::kObject);
     MPoint center(MSpace::Space space = MSpace::kObject, MStatus* status = 0);
     MStatus getLength(double& out, MSpace::Space space = MSpace::kObject);
+    bool isSmooth(MStatus* status = 0) const;
+    MStatus setSmoothing(bool smooth = true);
+    MStatus cleanupSmoothing();
+    MObject edge(MStatus* status = 0);
+    MStatus updateSurface();
+    MStatus geomChanged();
     MStatus getConnectedFaces(MIntArray& out, MStatus* status = 0);
     MStatus getConnectedEdges(MIntArray& out, MStatus* status = 0);
     int numConnectedFaces(MStatus* status = 0);
@@ -293,6 +302,7 @@ public:
     bool connectedToEdge(int edge, MStatus* status = 0);
     bool onBoundary(MStatus* status = 0);
     MObject currentItem(MStatus* status = 0);
+    static const char* className() { return "MItMeshEdge"; }
 
 private:
     void azBuild();
@@ -303,6 +313,7 @@ private:
     std::vector<int> ends_;                      // two points per edge
     std::vector<std::vector<int> > faces_;       // the faces on each edge
     std::vector<std::vector<int> > pointEdges_;  // the edges at each point
+    std::vector<unsigned char> smooth_;
 };
 
 // The scene's hierarchy, depth or breadth first, from the world or a root.
