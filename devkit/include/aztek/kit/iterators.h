@@ -56,6 +56,23 @@ public:
 // ---------------------------------------------------------------------------------------------------------------------
 // Components
 
+class MWeight {
+public:
+    MWeight() : influence_(0.0f), seam_(0.0f) {}
+    MWeight(const MWeight& src) = default;
+    ~MWeight() {}
+    MWeight& operator=(const MWeight& other) = default;
+    float influence() const { return influence_; }
+    float seam() const { return seam_; }
+    void setInfluence(float influence) { influence_ = influence; }
+    void setSeam(float seam) { seam_ = seam; }
+    static const char* className() { return "MWeight"; }
+
+private:
+    float influence_;
+    float seam_;
+};
+
 class MFnComponent : public MFnBase {
 public:
     MFnComponent();
@@ -67,6 +84,11 @@ public:
     bool isComplete(MStatus* status = 0) const;
     MStatus setComplete(bool complete);
     bool isEqual(const MObject& other, MStatus* status = 0) const;
+    bool hasWeights() const;
+    MWeight weight(int index, MStatus* status = 0) const;
+    MStatus setWeight(int index, const MWeight& weight);
+    MStatus setWeights(const MWeight& weight);
+    static const char* className() { return "MFnComponent"; }
 };
 
 class MFnSingleIndexedComponent : public MFnComponent {

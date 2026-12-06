@@ -74,7 +74,7 @@ MFnBase	present	8	10	0			10	0
 MFnBlinnShader	missing class	9	0	9	(whole class)		11	11
 MFnCamera	present	137	137	0		147	0
 MFnCameraSet	missing class	21	0	21	(whole class)		29	29
-MFnComponent	present	14	17	4	hasWeights; weight; setWeight; setWeights		17	5
+MFnComponent	present	17	21	0			17	0
 MFnComponentListData	missing class	11	0	11	(whole class)		14	14
 MFnCompoundAttribute	present	10	13	0			12	0
 MFnContainerNode	missing class	15	0	15	(whole class)		17	17
