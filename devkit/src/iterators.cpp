@@ -63,6 +63,10 @@ MStatus MFnComponent::setComplete(bool on) {
     obj_.azData()->complete = on;
     return MS::kSuccess;
 }
+bool MFnComponent::hasWeights() const { return false; }
+MWeight MFnComponent::weight(int, MStatus* st) const { if (st) *st = MS::kSuccess; return MWeight(); }
+MStatus MFnComponent::setWeight(int, const MWeight&) { return MS::kSuccess; }
+MStatus MFnComponent::setWeights(const MWeight&) { return MS::kSuccess; }
 bool MFnComponent::isEqual(const MObject& other, MStatus* st) const {
     if (st) *st = MS::kSuccess;
     const std::shared_ptr<ObjectData>& a = obj_.azData();

@@ -2,10 +2,10 @@ class	status	ref_methods	kit_methods	missing_count	missing_methods	signature_mis
 MAddRemoveAttrEdit	present	6	7	0			6	0
 MAngle	present	20	20	0			22	0
 MArgDatabase	present	6	33	0			23	0
-MArgList	present	21	23	1	get		42	14
+MArgList	present	42	36	0			42	0
 MArgParser	present	27	32	0			41	4
 MArrayDataBuilder	present	12	15	0			14	0
-MArrayDataHandle	present	16	23	0			17	1
+MArrayDataHandle	present	16	24	0			17	0
 MAtomic	present	8	8	0			8	0
 MAttributeIndex	missing class	19	0	19	(whole class)		28	28
 MAttributePattern	missing class	13	0	13	(whole class)		16	16
@@ -22,7 +22,7 @@ MCallbackIdArray	missing class	20	0	20	(whole class)		26	26
 MCameraMessage	present	3	3	0		3	0
 MCameraSetMessage	present	3	3	0		3	0
 MColor	present	16	20	0		31	0
-MColorArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
+MColorArray	present	20	35	0			33	0
 MCommandMessage	present	5	5	0			5	0
 MCommandResult	present	6	8	0			16	0
 MCommonSystemUtils	present	4	4	0			5	0
@@ -60,7 +60,7 @@ MFileObject	present	31	26	7	pathCount; ithPath; ithFullName; setResolveMethod; r
 MFloatArray	missing class	20	0	20	(whole class)		29	29
 MFloatMatrix	present	24	11	12	operator=; setToProduct; operator+=; operator+; operator-=; operator-; operator*=; adjoint; homogenize; det4x4; det3x3; isEquivalent	operator()(ref 0/kit 2)	32	15
 MFloatPoint	present	22	15	10	get; operator(); operator+=; operator-=; operator/; operator*=; cartesianize; rationalize; homogenize; isEquivalent		47	19
-MFloatPointArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
+MFloatPointArray	present	20	20	0		33	0
 MFloatVector	present	24	42	0			47	0
 MFloatVectorArray	present	20	20	0			31	0
 MFn	present	1	2	0			1	0
@@ -74,7 +74,7 @@ MFnBase	present	8	10	0			10	0
 MFnBlinnShader	missing class	9	0	9	(whole class)		11	11
 MFnCamera	present	137	137	0		147	0
 MFnCameraSet	missing class	21	0	21	(whole class)		29	29
-MFnComponent	present	14	17	4	hasWeights; weight; setWeight; setWeights		17	5
+MFnComponent	present	17	21	0			17	0
 MFnComponentListData	missing class	11	0	11	(whole class)		14	14
 MFnCompoundAttribute	present	10	13	0			12	0
 MFnContainerNode	missing class	15	0	15	(whole class)		17	17
@@ -241,7 +241,7 @@ MSpinLock	present	5	5	0			5	0
 MStatus	present	13	17	0		18	0
 MStreamUtils	missing class	12	0	12	(whole class)		12	12
 MString	present	40	49	0			69	0
-MStringArray	present	20	18	0			29	2
+MStringArray	present	20	20	0			29	0
 MStringResource	present	4	4	0			4	0
 MStringResourceId	present	5	5	0		7	0
 MSyntax	present	18	33	0			20	0

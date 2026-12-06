@@ -452,7 +452,48 @@ public:
     static const char* className() { return "MFloatVectorArray"; }
 };
 
-AZ_ARRAY(MColorArray, MColor)
+class MColorArray : public az::ArrayOf<MColor> {
+public:
+    typedef MColor Elem;
+    typedef iterator Iterator;
+    typedef const_iterator ConstIterator;
+    MColorArray() {}
+    MColorArray(const MColorArray& other) : az::ArrayOf<MColor>(other) {}
+    MColorArray(const MColor src[], unsigned int count) : az::ArrayOf<MColor>(src, count) {}
+    MColorArray(const float src[][4], unsigned int count);
+    MColorArray(const double src[][4], unsigned int count);
+    MColorArray(unsigned int initialSize, const MColor& initialValue = MColor()) : az::ArrayOf<MColor>(initialSize, initialValue) {}
+    ~MColorArray() {}
+    MColorArray& operator=(const MColorArray& other) { v_ = other.v_; return *this; }
+    const MColor& operator[](unsigned int index) const { return v_[index]; }
+    MColor& operator[](unsigned int index) { return v_[index]; }
+    MStatus set(const MColor& element, unsigned int index);
+    MStatus set(unsigned int index, float r, float g, float b, float a = 1);
+    MStatus set(float val[4], unsigned int index);
+    MStatus set(float elements[][4], unsigned int size);
+    MStatus set(double elements[][4], unsigned int size);
+    MStatus setLength(unsigned int length) { v_.resize(length); return MS::kSuccess; }
+    unsigned int length() const { return (unsigned int)v_.size(); }
+    MStatus remove(unsigned int index);
+    MStatus insert(const MColor& element, unsigned int index);
+    MStatus append(const MColor& element) { v_.push_back(element); return MS::kSuccess; }
+    MStatus append(float r, float g, float b, float a = 1) { return append(MColor(r, g, b, a)); }
+    MStatus copy(const MColorArray& source) { v_ = source.v_; return MS::kSuccess; }
+    MStatus clear() { v_.clear(); return MS::kSuccess; }
+    MStatus get(float dest[][4]) const;
+    void setSizeIncrement(unsigned int increment) { increment_ = increment; }
+    unsigned int sizeIncrement() const { return increment_; }
+    Iterator begin() { return v_.begin(); }
+    Iterator end() { return v_.end(); }
+    ConstIterator begin() const { return v_.begin(); }
+    ConstIterator end() const { return v_.end(); }
+    ConstIterator cbegin() const { return v_.cbegin(); }
+    ConstIterator cend() const { return v_.cend(); }
+    static const char* className() { return "MColorArray"; }
+
+private:
+    unsigned int increment_ = 8;
+};
 AZ_ARRAY(MMatrixArray, MMatrix)
 
 #endif
