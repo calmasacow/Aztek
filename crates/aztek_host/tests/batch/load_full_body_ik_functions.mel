@@ -1,0 +1,193 @@
+// The full body IK helpers through the bundled script, with no display: a small character is built from joints and
+// attribute-bearing transforms, then every helper is called through its documented arguments.
+
+source loadFullBodyIKFunctions;
+
+proc fbikBatchSetId(string $node, int $id)
+{
+    addAttr -longName hikNodeID -attributeType long $node;
+    setAttr ($node + ".hikNodeID") $id;
+}
+
+proc string fbikBatchEffector(string $name, int $id, string $joint)
+{
+    string $effector = `createNode transform -n $name`;
+    addAttr -longName effectorID -attributeType long $effector;
+    setAttr ($effector + ".effectorID") $id;
+    addAttr -longName pinning -attributeType long $effector;
+    addAttr -longName fkjoint -attributeType message $effector;
+    addAttr -longName handle -attributeType message $effector;
+    addAttr -longName reachTranslation -attributeType double $effector;
+    addAttr -longName reachRotation -attributeType double $effector;
+    connectAttr ($joint + ".message") ($effector + ".fkjoint");
+    return $effector;
+}
+
+string $hips = `createNode joint -n hips`;
+string $spine = `createNode joint -n spine`;
+string $shoulder = `createNode joint -n leftShoulder`;
+string $elbow = `createNode joint -n leftElbow`;
+string $hand = `createNode joint -n leftHand`;
+string $thumb = `createNode joint -n leftThumb`;
+string $lhip = `createNode joint -n leftHip`;
+string $lknee = `createNode joint -n leftKnee`;
+string $lfoot = `createNode joint -n leftFoot`;
+string $neck = `createNode joint -n neck`;
+string $head = `createNode joint -n head`;
+parent $spine $hips;
+parent $shoulder $spine;
+parent $elbow $shoulder;
+parent $hand $elbow;
+parent $thumb $hand;
+parent $lhip $hips;
+parent $lknee $lhip;
+parent $lfoot $lknee;
+parent $neck $spine;
+parent $head $neck;
+fbikBatchSetId($hips, 1);
+fbikBatchSetId($spine, 8);
+fbikBatchSetId($shoulder, 9);
+fbikBatchSetId($elbow, 10);
+fbikBatchSetId($hand, 21);
+fbikBatchSetId($thumb, 50);
+fbikBatchSetId($lhip, 2);
+fbikBatchSetId($lknee, 3);
+fbikBatchSetId($lfoot, 16);
+fbikBatchSetId($neck, 20);
+fbikBatchSetId($head, 15);
+
+string $waistEff = fbikBatchEffector("waistEff", 9, $hips);
+string $lhipEff = fbikBatchEffector("leftHipEff", 16, $lhip);
+string $lhandEff = fbikBatchEffector("leftHandEff", 21, $hand);
+string $lfootEff = fbikBatchEffector("leftFootEff", 16, $lfoot);
+string $headEff = fbikBatchEffector("headEff", 15, $head);
+
+string $handle = `createNode transform -n hikHandle1`;
+addAttr -longName fkjoints -attributeType message -multi $handle;
+addAttr -longName effector -attributeType message -multi $handle;
+connectAttr ($hips + ".message") ($handle + ".fkjoints[0]");
+connectAttr ($spine + ".message") ($handle + ".fkjoints[1]");
+connectAttr ($shoulder + ".message") ($handle + ".fkjoints[2]");
+connectAttr ($elbow + ".message") ($handle + ".fkjoints[3]");
+connectAttr ($hand + ".message") ($handle + ".fkjoints[4]");
+connectAttr ($thumb + ".message") ($handle + ".fkjoints[5]");
+connectAttr ($lhip + ".message") ($handle + ".fkjoints[6]");
+connectAttr ($lknee + ".message") ($handle + ".fkjoints[7]");
+connectAttr ($lfoot + ".message") ($handle + ".fkjoints[8]");
+connectAttr ($neck + ".message") ($handle + ".fkjoints[9]");
+connectAttr ($head + ".message") ($handle + ".fkjoints[10]");
+connectAttr ($waistEff + ".handle") ($handle + ".effector[0]");
+connectAttr ($lhipEff + ".handle") ($handle + ".effector[1]");
+connectAttr ($lhandEff + ".handle") ($handle + ".effector[2]");
+connectAttr ($lfootEff + ".handle") ($handle + ".effector[3]");
+connectAttr ($headEff + ".handle") ($handle + ".effector[4]");
+
+if (`findRootJoint("leftHand")` != "hips")
+    error "findRootJoint did not reach the hips.";
+
+string $joints[];
+string $effectors[];
+findAllDescendentJointsAndEffectors("hips", $joints, $effectors);
+if (size($joints) != 11 || size($effectors) != 5)
+    error "findAllDescendentJointsAndEffectors counted the wrong objects.";
+
+string $partJoints[];
+string $partEffectors[];
+if (`findBodyPartsToKey("leftElbow", $partJoints, $partEffectors)` != 1)
+    error "findBodyPartsToKey did not find the arm.";
+if (!`stringArrayContains "leftHand" $partJoints` || !`stringArrayContains "leftHandEff" $partEffectors`)
+    error "findBodyPartsToKey left the hand out of the arm.";
+
+string $oneJoints[];
+string $oneEffectors[];
+addJointAndEffector("leftHand", $oneJoints, $oneEffectors);
+if (size($oneJoints) != 1 || size($oneEffectors) != 1 || $oneEffectors[0] != "leftHandEff")
+    error "addJointAndEffector did not add the hand and its effector.";
+
+selectionConnection batchFibikConn -object leftHand;
+selectionConnection -edit batchFibikConn -object leftHandEff;
+if (`filterForHikEffectors("batchFibikConn", 1)` != "{\"leftHandEff\"}")
+    error "filterForHikEffectors did not keep only the effector.";
+if (`filterForHikEffectors("batchFibikConn", 0)` != "{\"leftHand\"}")
+    error "filterForHikEffectors did not drop the effector.";
+
+if (!`isFullBodyIKObject("leftHand", 0)` || !`isFullBodyIKObject("leftHand", 1)`
+        || !`isFullBodyIKObject("leftHandEff", 0)` || `isFullBodyIKObject("hikHandle1", 0)`)
+    error "isFullBodyIKObject answered wrongly.";
+
+if (`getEffectorTranslatePinState("leftHandEff")` != 0 || `getEffectorRotatePinState("leftHandEff")` != 0)
+    error "the effector started pinned.";
+setEffectorTranslatePinState("leftHandEff", 1);
+if (`getEffectorTranslatePinState("leftHandEff")` != 1 || `getEffectorRotatePinState("leftHandEff")` != 0)
+    error "the translate pin was not set.";
+setEffectorRotatePinState("leftHandEff", 1);
+if (`getEffectorTranslatePinState("leftHandEff")` != 1 || `getEffectorRotatePinState("leftHandEff")` != 1)
+    error "the rotate pin was not set.";
+setEffectorTranslatePinState("leftHandEff", 0);
+if (`getEffectorTranslatePinState("leftHandEff")` != 0 || `getEffectorRotatePinState("leftHandEff")` != 1)
+    error "the translate pin was not cleared on its own.";
+setEffectorRotatePinState("leftHandEff", 0);
+if (`getEffectorRotatePinState("leftHandEff")` != 0)
+    error "the rotate pin was not cleared on its own.";
+
+string $jointNames[] = {"leftKnee"};
+string $foundEffectors[] = `getEffectorsForJoints($jointNames)`;
+if (size($foundEffectors) != 1 || $foundEffectors[0] != "leftHipEff")
+    error "getEffectorsForJoints did not walk up to the hip effector.";
+string $effectorNames[] = {"leftHandEff"};
+string $foundJoints[] = `getFKJointsForEffectors($effectorNames)`;
+if (size($foundJoints) != 1 || $foundJoints[0] != "leftHand")
+    error "getFKJointsForEffectors did not find the hand.";
+string $fkJoints[] = {"leftHand", "leftThumb"};
+string $foundParents[] = `getParentsForFKJoints($fkJoints)`;
+if (size($foundParents) != 1 || $foundParents[0] != "hips")
+    error "getParentsForFKJoints did not collect one shared root.";
+
+string $character = `character -name batchRigCharacter -empty`;
+character -edit -forceElement $character ("leftHand.rx");
+addEffectorAttrsToBodyPart($effectorNames);
+string $characterNodes[] = `character -query -nodesOnly $character`;
+if (!`stringArrayContains "leftHandEff" $characterNodes`)
+    error "addEffectorAttrsToBodyPart did not add the effector's channels.";
+
+if (`setKeysOnAllJointsAndHikEffectors($effectorNames, 2, 1)` <= 0)
+    error "setKeysOnAllJointsAndHikEffectors set no body-part keys.";
+if (`keyframe -query -keyframeCount ("leftHand.rx")` == 0 || `keyframe -query -keyframeCount ("leftHandEff.reachTranslation")` == 0)
+    error "the body-part keying skipped the joint rotation or the reach.";
+if (`setKeysOnAllJointsAndHikEffectors($effectorNames, 1, 2)` <= 0)
+    error "the whole-character keying set nothing.";
+setAttr ("leftHipEff.pinning") 1;
+string $footEffector[] = {"leftFootEff"};
+if (`setKeysOnAllJointsAndHikEffectors($footEffector, 3, 2)` <= 0)
+    error "the keying up to a pin set nothing.";
+if (`setKeysOnAllJointsAndHikEffectors($effectorNames, 4, 1)` <= 0)
+    error "the selected-effector keying set nothing.";
+
+select -r leftHandEff;
+string $found[];
+findHikEffectors("", $found);
+if (size($found) != 1 || $found[0] != "leftHandEff")
+    error "findHikEffectors did not find the selected effector.";
+select -clear;
+findHikEffectors("leftHand", $found);
+if (size($found) != 2 || $found[1] != "leftHandEff")
+    error "findHikEffectors did not find the effector below the joint.";
+
+global string $gPlayBackSlider = "timeLine1";
+timeControl -edit -showKeys active -rangeArray {1, 10} $gPlayBackSlider;
+currentTime 4;
+setAttr ("leftHand.rx") 15;
+setKeyframe -attribute rotate "leftHand";
+select -r leftHand;
+clearFBIKKeyFromTimeSlider("bodypart");
+if (`keyframe -query -keyframeCount ("leftHand.rx")` != 0)
+    error "clearFBIKKeyFromTimeSlider left the body-part key behind.";
+select -r leftHandEff;
+currentTime 5;
+setAttr ("leftHandEff.tx") 2;
+setKeyframe -attribute translate "leftHandEff";
+clearFBIKKeyFromTimeSlider("selected");
+if (`keyframe -query -keyframeCount ("leftHandEff.tx")` != 0)
+    error "clearFBIKKeyFromTimeSlider left the selected key behind.";
+
+loadFullBodyIKFunctions();
