@@ -5,6 +5,7 @@
 #include <set>
 #include <cmath>
 #include <cstdlib>
+#include <fstream>
 
 using namespace az;
 
@@ -1423,7 +1424,6 @@ MString MGlobal::getUILanguage() {
     return MString(command("about", Json::array(), Json::object().set("uiLanguage", true)).str());
 }
 MString MGlobal::mayaName() { return MString("Aztek"); }
-MString MGlobal::defaultErrorLogPathName(MStatus* st) { ok(st); return MString(); }
 static Json optionVar(const MString& name, bool* exists) {
     MStatus st;
     Json e = command("optionVar", Json::array(), Json::object().set("exists", name.asChar()), &st);
@@ -1455,11 +1455,6 @@ bool MGlobal::setOptionVarValue(const MString& n, const MString& v) {
     command("optionVar", Json::array(), Json::object().set("stringValue", p), &st);
     return st;
 }
-bool MGlobal::removeOptionVar(const MString& n) {
-    MStatus st;
-    command("optionVar", Json::array(), Json::object().set("remove", n.asChar()), &st);
-    return st;
-}
 MStatus MGlobal::viewFrame(const MTime& t) { return viewFrame(t.as(MTime::uiUnit())); }
 MStatus MGlobal::viewFrame(double f) {
     MStatus st;
@@ -1475,6 +1470,268 @@ MStatus MGlobal::setSelectionMode(MSelectionMode m) {
     MStatus st;
     command("selectMode", Json::array(), Json::object().set(m == kSelectComponentMode ? "component" : "object", true), &st);
     return st;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// MGlobal: version, selection, model and error-log surface
+
+bool MGlobal::isCustomVersion() { return false; }
+MString MGlobal::customVersionString() { return MString(); }
+int MGlobal::customVersionMajor() { return 0; }
+int MGlobal::customVersionMinor() { return 0; }
+MString MGlobal::customVersionClient() { return MString(); }
+int MGlobal::customVersion() { return 0; }
+bool MGlobal::isInCrashHandler() { return false; }
+MStatus MGlobal::getFunctionSetList(MObject, MStringArray& array) {
+    array.clear();
+    return MS::kSuccess;
+}
+MStatus MGlobal::getAssociatedSets(const MSelectionList&, MObjectArray& setArray) {
+    setArray.clear();
+    return MS::kSuccess;
+}
+MStatus MGlobal::getRichSelection(MRichSelection& dest, bool defaultToActiveSelection) {
+    if (!defaultToActiveSelection) {
+        dest.clear();
+        return MS::kSuccess;
+    }
+    MSelectionList active;
+    MStatus st = getActiveSelectionList(active);
+    if (!st) return st;
+    return dest.setSelection(active);
+}
+MStatus MGlobal::setRichSelection(const MRichSelection& src) { return setActiveSelectionList(src.selection()); }
+static MSelectionList& hiliteList() {
+    static MSelectionList list;
+    return list;
+}
+MStatus MGlobal::getHiliteList(MSelectionList& dest) {
+    dest = hiliteList();
+    return MS::kSuccess;
+}
+MStatus MGlobal::setHiliteList(MSelectionList& src) {
+    hiliteList() = src;
+    return MS::kSuccess;
+}
+MStatus MGlobal::setDisplayCVs(MSelectionList&, bool) { return MS::kSuccess; }
+MStatus MGlobal::selectCommand(const MSelectionList& src, ListAdjustment how) { return setActiveSelectionList(src, how); }
+MStatus MGlobal::unselectByName(const MString& name) {
+    MStatus st;
+    command("select", args1(name.asChar()), Json::object().set("deselect", true), &st);
+    return st;
+}
+MStatus MGlobal::unselect(MObject& object) {
+    MSelectionList one;
+    MStatus st = one.add(object);
+    return st ? setActiveSelectionList(one, kRemoveFromList) : st;
+}
+MStatus MGlobal::unselect(const MDagPath& object, const MObject& component) {
+    MSelectionList one;
+    MStatus st = one.add(object, component);
+    return st ? setActiveSelectionList(one, kRemoveFromList) : st;
+}
+MStatus MGlobal::selectFromScreen(const short&, const short&, ListAdjustment, SelectionMethod) { return MS::kSuccess; }
+MStatus MGlobal::selectFromScreen(const short&, const short&, const short&, const short&, ListAdjustment, SelectionMethod) {
+    return MS::kSuccess;
+}
+MGlobal::SelectionMethod MGlobal::selectionMethod(MStatus* st) {
+    ok(st);
+    return kWireframeSelectMethod;
+}
+static MSelectionMask& objectMask() {
+    static MSelectionMask mask;
+    return mask;
+}
+static MSelectionMask& componentMask() {
+    static MSelectionMask mask;
+    return mask;
+}
+static MSelectionMask& animMask() {
+    static MSelectionMask mask;
+    return mask;
+}
+static MSelectionMask& miscMask() {
+    static MSelectionMask mask;
+    return mask;
+}
+MSelectionMask MGlobal::objectSelectionMask(MStatus* st) { ok(st); return objectMask(); }
+MStatus MGlobal::setObjectSelectionMask(const MSelectionMask& mask) { objectMask() = mask; return MS::kSuccess; }
+MSelectionMask MGlobal::componentSelectionMask(MStatus* st) { ok(st); return componentMask(); }
+MStatus MGlobal::setComponentSelectionMask(const MSelectionMask& mask) { componentMask() = mask; return MS::kSuccess; }
+MSelectionMask MGlobal::animSelectionMask(MStatus* st) { ok(st); return animMask(); }
+MStatus MGlobal::setAnimSelectionMask(const MSelectionMask& mask) { animMask() = mask; return MS::kSuccess; }
+MSelectionMask MGlobal::miscSelectionMask(MStatus* st) { ok(st); return miscMask(); }
+MStatus MGlobal::setMiscSelectionMask(const MSelectionMask& mask) { miscMask() = mask; return MS::kSuccess; }
+bool MGlobal::isSelected(MObject& object, MStatus* st) {
+    MSelectionList active;
+    MStatus s = getActiveSelectionList(active);
+    if (st) *st = s;
+    return s && active.hasItem(object);
+}
+static bool trackSelection = false;
+bool MGlobal::trackSelectionOrderEnabled(MStatus* st) { ok(st); return trackSelection; }
+MStatus MGlobal::setTrackSelectionOrderEnabled(bool enable) {
+    trackSelection = enable;
+    return MS::kSuccess;
+}
+static MSelectionList& preselectList() {
+    static MSelectionList list;
+    return list;
+}
+MStatus MGlobal::getPreselectionHiliteList(MSelectionList& list) {
+    list = preselectList();
+    return MS::kSuccess;
+}
+MStatus MGlobal::setPreselectionHiliteList(const MSelectionList& list) {
+    preselectList() = list;
+    return MS::kSuccess;
+}
+MObject MGlobal::currentToolContext() { return MObject(); }
+MStatus MGlobal::executeTaskOnIdle(MIdleTaskCallback task, void* clientData, MIdleTaskPriority) {
+    if (!task) return MS::kInvalidParameter;
+    task(clientData);
+    return MS::kSuccess;
+}
+PyObject* MGlobal::callPythonFunction(PyObject*, PyObject*) { return 0; }
+void MGlobal::catchAndReportPythonException() {}
+void MGlobal::formatPythonError(PyObject*, const char*, va_list) {}
+static bool addNodeToModel(MObject& object, const MObject& parent) {
+    int64_t id = nodeOf(object);
+    if (id < 0) return false;
+    Json f = Json::object();
+    if (nodeOf(parent) >= 0) f.set("parent", nodePath(nodeOf(parent)));
+    else f.set("world", true);
+    MStatus st;
+    command("parent", args1(nodePath(id)), f, &st);
+    return (bool)st;
+}
+MStatus MGlobal::addToModel(MObject& object, const MObject& parent) {
+    return addNodeToModel(object, parent) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+}
+MStatus MGlobal::addToModelAt(MObject& object, const MVector& point, const double*, const double*,
+                             MTransformationMatrix::RotationOrder) {
+    MObject parent;
+    MStatus st = addToModel(object, parent);
+    if (!st) return st;
+    int64_t id = nodeOf(object);
+    if (id >= 0) {
+        Json a = Json::array();
+        a.push(point.x).push(point.y).push(point.z);
+        command("xform", args1(nodePath(id)), Json::object().set("translation", a));
+    }
+    return MS::kSuccess;
+}
+MStatus MGlobal::removeFromModel(MObject& object) {
+    MObject world;
+    int64_t id = nodeOf(object);
+    if (id < 0) return MS::kInvalidParameter;
+    MStatus st;
+    command("parent", args1(nodePath(id)), Json::object().set("world", true), &st);
+    return st;
+}
+MStatus MGlobal::deleteNode(MObject& object) {
+    int64_t id = nodeOf(object);
+    if (id < 0) return MS::kInvalidParameter;
+    MStatus st;
+    command("delete", args1(nodePath(id)), Json::object(), &st);
+    return st;
+}
+static bool yAxisUp = true;
+MStatus MGlobal::setYAxisUp(bool) { yAxisUp = true; return MS::kSuccess; }
+MStatus MGlobal::setZAxisUp(bool) { yAxisUp = false; return MS::kSuccess; }
+bool MGlobal::isYAxisUp(MStatus* st) { ok(st); return yAxisUp; }
+bool MGlobal::isZAxisUp(MStatus* st) { ok(st); return !yAxisUp; }
+MVector MGlobal::upAxis(MStatus* st) { ok(st); return yAxisUp ? MVector::yAxis : MVector::zAxis; }
+static bool stowDisabled = false;
+void MGlobal::setDisableStow(bool state) { stowDisabled = state; }
+bool MGlobal::disableStow() { return stowDisabled; }
+bool MGlobal::optionVarExists(const MString& name) {
+    bool exists = false;
+    optionVar(name, &exists);
+    return exists;
+}
+static std::string& errorLogPath() {
+    static std::string path;
+    return path;
+}
+static bool& errorLogOn() {
+    static bool on = false;
+    return on;
+}
+MString MGlobal::defaultErrorLogPathName(MStatus* st) {
+    ok(st);
+    return MString(errorLogPath().empty() ? std::string() : errorLogPath());
+}
+MStatus MGlobal::resetToDefaultErrorLogPathName() {
+    errorLogPath().clear();
+    return MS::kSuccess;
+}
+MStatus MGlobal::setErrorLogPathName(const MString& logPathName) {
+    errorLogPath() = logPathName.asChar();
+    return MS::kSuccess;
+}
+MString MGlobal::errorLogPathName(MStatus* st) {
+    ok(st);
+    return MString(errorLogPath());
+}
+MStatus MGlobal::startErrorLogging() {
+    if (errorLogPath().empty()) return MS::kFailure;
+    errorLogOn() = true;
+    return MS::kSuccess;
+}
+MStatus MGlobal::startErrorLogging(const MString& logPathName) {
+    MStatus st = setErrorLogPathName(logPathName);
+    return st ? startErrorLogging() : st;
+}
+bool MGlobal::errorLoggingIsOn(MStatus* st) { ok(st); return errorLogOn(); }
+MStatus MGlobal::stopErrorLogging() { errorLogOn() = false; return MS::kSuccess; }
+MStatus MGlobal::closeErrorLog() { return stopErrorLogging(); }
+MStatus MGlobal::doErrorLogEntry(const MString& errorLogEntry) {
+    if (!errorLogOn() || errorLogPath().empty()) return MS::kFailure;
+    std::ofstream out(errorLogPath().c_str(), std::ios::app);
+    if (!out) return MS::kFailure;
+    out << errorLogEntry.asChar() << "\n";
+    return out ? MStatus(MS::kSuccess) : MStatus(MS::kFailure);
+}
+bool MGlobal::getOptionVarValue(const MString& name, int& value) {
+    bool exists = false;
+    value = optionVarIntValue(name, &exists);
+    return exists;
+}
+bool MGlobal::getOptionVarValue(const MString& name, double& value) {
+    bool exists = false;
+    value = optionVarDoubleValue(name, &exists);
+    return exists;
+}
+bool MGlobal::getOptionVarValue(const MString& name, MString& value) {
+    bool exists = false;
+    value = optionVarStringValue(name, &exists);
+    return exists;
+}
+bool MGlobal::initOptionVar(const MString& name, int value, const MString&) {
+    if (optionVarExists(name)) return false;
+    return setOptionVarValue(name, value);
+}
+bool MGlobal::initOptionVar(const MString& name, double value, const MString&) {
+    if (optionVarExists(name)) return false;
+    return setOptionVarValue(name, value);
+}
+bool MGlobal::initOptionVar(const MString& name, MString value, const MString&) {
+    if (optionVarExists(name)) return false;
+    return setOptionVarValue(name, value);
+}
+void MGlobal::removeOptionVar(const MString& n) {
+    command("optionVar", Json::array(), Json::object().set("remove", n.asChar()));
+}
+
+MRichSelection::MRichSelection() {}
+MRichSelection::~MRichSelection() {}
+MStatus MRichSelection::clear() { return selection_.clear(); }
+MSelectionList& MRichSelection::selection() { return selection_; }
+const MSelectionList& MRichSelection::selection() const { return selection_; }
+MStatus MRichSelection::setSelection(const MSelectionList& list) {
+    selection_ = list;
+    return MS::kSuccess;
 }
 MStatus MPlug::getSetAttrCmds(MStringArray& cmds, MValueSelector, bool) { (void)cmds; return MS::kSuccess; }
 bool MPlug::isProcedural(MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
