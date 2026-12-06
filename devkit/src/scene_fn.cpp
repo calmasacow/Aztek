@@ -356,6 +356,7 @@ MString MFnDependencyNode::name(MStatus* st) const {
     return MString(info["name"].str());
 }
 MString MFnDependencyNode::absoluteName(MStatus* st) const { return MString(":") + name(st); }
+MString MFnDependencyNode::setName(const MString& n, MStatus* st) { return setName(n, false, st); }
 MString MFnDependencyNode::setName(const MString& n, bool, MStatus* st) {
     int64_t id = azId(st);
     if (id < 0) return MString();
@@ -437,6 +438,8 @@ bool MFnDependencyNode::hasAttribute(const MString& n, MStatus* st) const {
 }
 
 // A dynamic attribute through addAttr.
+MStatus MFnDependencyNode::addAttribute(const MObject& attr, MAttrClass) { return addAttribute(attr); }
+MStatus MFnDependencyNode::removeAttribute(const MObject& attr, MAttrClass) { return removeAttribute(attr); }
 MStatus MFnDependencyNode::addAttribute(const MObject& attr) {
     MStatus st;
     int64_t id = azId(&st);
@@ -554,7 +557,10 @@ MPxNode* MFnDependencyNode::userNode(MStatus* st) const {
     std::map<int64_t, MPxNode*>::iterator it = c->instances.find(id);
     return it == c->instances.end() ? 0 : it->second;
 }
-MString MFnDependencyNode::classification(const MString&) { return MString(); }
+MString MFnDependencyNode::classification(const MString& type) {
+    NodeClass* cls = classNamed(type.asChar());
+    return cls ? MString(cls->classification.c_str()) : MString();
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // MFnDagNode

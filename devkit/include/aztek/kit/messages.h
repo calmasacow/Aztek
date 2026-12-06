@@ -53,6 +53,8 @@ public:
     MUuid(const MUuid& other);
     explicit MUuid(const MString& s, MStatus* status = 0);
     explicit MUuid(const unsigned char* bytes, MStatus* status = 0);
+    // Four 32-bit words, in the order a UUID prints them.
+    explicit MUuid(const unsigned int* words);
     MUuid& operator=(const MUuid& other);
     bool operator==(const MUuid& other) const;
     bool operator!=(const MUuid& other) const;
@@ -61,8 +63,9 @@ public:
     MString asString() const;
     // Implicit conversion uses the same UUID spelling as asString().
     operator MString() const;
-    void generate();
+    MStatus generate();
     bool valid() const;
+    static const char* className() { return "MUuid"; }
 
 private:
     unsigned char b_[16];

@@ -12,7 +12,7 @@ MAttributePattern	missing class	13	0	13	(whole class)		16	16
 MAttributePatternArray	missing class	19	0	19	(whole class)		24	24
 MAttributeSpec	missing class	10	0	10	(whole class)		14	14
 MAttributeSpecArray	missing class	19	0	19	(whole class)		23	23
-MAutoCLEvent	present	14	7	7	operator=; attach; detach; operator==; operator!; swap; operator<		17	11
+MAutoCLEvent	present	14	18	0			17	0
 MAutoCLKernel	present	14	19	0			17	0
 MAutoCLMem	present	14	19	0			17	0
 MBoundingBox	present	14	17	0		17	0
@@ -80,7 +80,7 @@ MFnCompoundAttribute	present	10	13	0			12	0
 MFnContainerNode	missing class	15	0	15	(whole class)		17	17
 MFnDagNode	present	53	62	22	removeChildAt; inModel; isInstanceable; setInstanceable; isInstancedAttribute; objectColor; setObjectColor; usingObjectColor; setUseObjectColor; objectColorType; setObjectColorType; objectColorIndex; hiliteColor; usingHiliteColor; dormantColor; activeColor; drawOverrideEnabled; drawOverrideIsReference; drawOverrideIsTemplate; drawOverrideColor; getConnectedSetsAndMembers; model		62	23
 MFnData	present	4	7	0			6	0
-MFnDependencyNode	present	69	34	42	uniqueName; uuid; setUuid; reorderedAttribute; getAffectedAttributes; getAffectedByAttributes; isTrackingEdits; hasUniqueName; parentNamespace; isNewAttribute; setFlag; isFlagSet; setDoNotWrite; getAliasAttr; setAlias; findAlias; getAliasList; plugsAlias; setIcon; icon; getExternalContent; addExternalContentForFileAttr; setExternalContentForFileAttr; setExternalContent; affectsAnimation; setAffectsAnimation; getPlugsAlias; metadata; setMetadata; deleteMetadata; validateMetadata; dgTimerOn; dgTimerOff; dgTimerQueryState; dgTimerReset; dgTimer; dgCallbacks; dgCallbackIds; allocateFlag; deallocateFlag; deallocateAllFlags; enableDGTiming		81	45
+MFnDependencyNode	present	69	81	0			81	0
 MFnDirectionalLight	missing class	9	0	9	(whole class)		14	14
 MFnDoubleArrayData	present	15	20	0			15	0
 MFnDoubleIndexedComponent	missing class	11	0	11	(whole class)		13	13
@@ -265,7 +265,7 @@ MUint64Array	missing class	20	0	20	(whole class)		26	26
 MUintArray	missing class	20	0	20	(whole class)		26	26
 MUniqueString	missing class	12	0	12	(whole class)		18	18
 MUserEventMessage	present	6	6	0		6	0
-MUuid	present	12	12	0			16	2
+MUuid	present	12	16	0			16	0
 MVector	present	26	30	0		operator()(ref 0/kit 1)	53	3
 MVectorArray	present	20	31	0			31	0
 MWeight	missing class	8	0	8	(whole class)		9	9

@@ -113,12 +113,41 @@ void MAutoCLKernel::swap(MAutoCLKernel& other) {
 bool MAutoCLKernel::operator<(const MAutoCLKernel& other) const { return kernel_ < other.kernel_; }
 
 MAutoCLEvent::MAutoCLEvent() : event_(0) {}
+MAutoCLEvent::MAutoCLEvent(const MAutoCLEvent& other) : event_(other.event_) {}
+MAutoCLEvent::MAutoCLEvent(MAutoCLEvent&& other) : event_(other.event_) { other.event_ = 0; }
+MAutoCLEvent::MAutoCLEvent(cl_event value, NoRef) : event_(value) {}
+MAutoCLEvent::~MAutoCLEvent() {}
+MAutoCLEvent& MAutoCLEvent::operator=(const MAutoCLEvent& other) {
+    event_ = other.event_;
+    return *this;
+}
+MAutoCLEvent& MAutoCLEvent::operator=(MAutoCLEvent&& other) {
+    if (this != &other) {
+        event_ = other.event_;
+        other.event_ = 0;
+    }
+    return *this;
+}
 void MAutoCLEvent::attach(cl_event e) { event_ = e; }
+cl_event MAutoCLEvent::detach() {
+    cl_event e = event_;
+    event_ = 0;
+    return e;
+}
 void MAutoCLEvent::reset() { event_ = 0; }
 bool MAutoCLEvent::isNull() const { return event_ == 0; }
 cl_event MAutoCLEvent::get() const { return event_; }
 const cl_event* MAutoCLEvent::getReadOnlyRef() const { return &event_; }
 cl_event* MAutoCLEvent::getReferenceForAssignment() { return &event_; }
+bool MAutoCLEvent::operator==(const MAutoCLEvent& other) const { return event_ == other.event_; }
+bool MAutoCLEvent::operator==(cl_event other) const { return event_ == other; }
+bool MAutoCLEvent::operator!() const { return event_ == 0; }
+void MAutoCLEvent::swap(MAutoCLEvent& other) {
+    cl_event e = event_;
+    event_ = other.event_;
+    other.event_ = e;
+}
+bool MAutoCLEvent::operator<(const MAutoCLEvent& other) const { return event_ < other.event_; }
 
 MOpenCLBuffer::MOpenCLBuffer() : context_(0), flags_(0), size_(0) {}
 MOpenCLBuffer::MOpenCLBuffer(cl_context context, cl_mem_flags flags) : context_(context), flags_(flags), size_(0) {}
