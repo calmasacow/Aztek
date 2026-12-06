@@ -57,7 +57,7 @@ MExternalContentLocationTable	present	6	6	0			7	0
 MFcurveEdit	present	4	5	0			4	0
 MFileIO	present	66	66	0			76	0
 MFileObject	present	31	34	0			35	0
-MFloatArray	missing class	20	0	20	(whole class)		29	29
+MFloatArray	present	20	21	0			29	0
 MFloatMatrix	present	24	37	0			32	0
 MFloatPoint	present	22	49	0			47	0
 MFloatPointArray	present	20	20	0		33	0

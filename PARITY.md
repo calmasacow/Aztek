@@ -6563,6 +6563,11 @@ scenes: the same picture but for line edges.
   order, sorts the hierarchy, and keeps the view preferences and menu checks. Tests are
   `crates/aztek_host/tests/procs_mapchar_window.rs` and the batch script
   `crates/aztek_host/tests/batch/mapchar_window.mel`. Unchecked against the reference.
+- 06/12/2026: hyperGraphPanel (19 procedures): the scripted HyperGraph panel. It defines the panel callbacks, makes
+  and removes the editor, keeps the graph traversal depth with its increment, full and zero actions, lists the editors,
+  updates and stops the heat map display, and saves the panel state. Tests are
+  `crates/aztek_host/tests/procs_hyper_graph_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/hyper_graph_panel.mel`. Unchecked against the reference.
 - 06/12/2026: propertyPanel (18 procedures): the lightweight multi-node attribute panel. It builds the two-page root,
   one tab per selected node with a rename field, a toolbar with the node type, name and preset button, a control page
   per node type, tear-off windows, and the delete, rename, selection and window-close callbacks. The template-driven AE
@@ -6570,6 +6575,16 @@ scenes: the same picture but for line edges.
   buttons; the limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_property_panel.rs` and the batch script
   `crates/aztek_host/tests/batch/property_panel.mel`, with a window check on the running app. Unchecked against the reference.
+- 06/12/2026: menuSetEditor (19 procedures): the Menu Set Editor. It lists the sets, the menus of the chosen set and the
+  menus not in it, creates, renames and removes sets, moves menus in and out, reverts to the default sets, follows the
+  list selections, and handles the drag and drop between the lists. Tests are
+  `crates/aztek_host/tests/procs_menu_set_editor.rs` and the batch script
+  `crates/aztek_host/tests/batch/menu_set_editor.mel`. Unchecked against the reference.
+- 06/12/2026: updateModelPanelBar (19 procedures): the model panel toolbar. It follows the editor's shading, lights,
+  textures, shadows, wireframe, default material, depth of field, isolate and X-ray state, handles the camera,
+  decorations and shading buttons, fills the bookmark, camera, image plane, isolate, quality and grid popups, and
+  toggles the bar sections. Tests are `crates/aztek_host/tests/procs_update_model_panel_bar.rs` and the batch script
+  `crates/aztek_host/tests/batch/update_model_panel_bar.mel`. Unchecked against the reference.
 - 06/12/2026: uvTkBuildUVSetsOptions (18 procedures): the UV Toolkit's UV Sets section. It builds the toolbar, object
   and UV set trees and copy menus, tracks the selected objects and sets, changes the current set, and creates, copies,
   renames, deletes and propagates sets. The host has no polyUVSet reorder, so moving a set keeps its place, and the

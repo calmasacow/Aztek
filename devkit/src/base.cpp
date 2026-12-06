@@ -984,6 +984,11 @@ std::ostream& operator<<(std::ostream& os, const MInt64Array& a) {
     for (unsigned i = 0; i < a.length(); ++i) os << (i ? ", " : "") << a[i];
     return os << "]";
 }
+std::ostream& operator<<(std::ostream& os, const MFloatArray& a) {
+    os << "[";
+    for (unsigned i = 0; i < a.length(); ++i) os << (i ? ", " : "") << a[i];
+    return os << "]";
+}
 std::ostream& operator<<(std::ostream& os, const MDoubleArray& a) {
     os << "[";
     for (unsigned i = 0; i < a.length(); ++i) os << (i ? ", " : "") << a[i];

@@ -409,8 +409,40 @@ AZ_ARRAY(MUintArray, unsigned int)
 AZ_ARRAY(MInt64Array, MInt64)
 AZ_ARRAY(MUint64Array, uint64_t)
 AZ_ARRAY(MDoubleArray, double)
-AZ_ARRAY(MFloatArray, float)
 AZ_ARRAY(MCallbackIdArray, MCallbackId)
+
+// The float array also converts to and from double, as the reference's does.
+class MFloatArray : public az::ArrayOf<float> {
+public:
+    typedef float Elem;
+    typedef az::ArrayOf<float>::iterator iterator;
+    typedef az::ArrayOf<float>::const_iterator const_iterator;
+    typedef iterator Iterator;
+    typedef const_iterator ConstIterator;
+
+    MFloatArray() {}
+    MFloatArray(unsigned int n, float init = 0) : ArrayOf(n, init) {}
+    MFloatArray(const float* src, unsigned int n) : ArrayOf(src, n) {}
+    MFloatArray(const double* src, unsigned int n) : ArrayOf() {
+        if (src) v_.assign(src, src + n);
+    }
+    MFloatArray(const MFloatArray& other) : ArrayOf(other) {}
+    ~MFloatArray() {}
+    MFloatArray& operator=(const MFloatArray& other) { v_ = other.v_; return *this; }
+
+    MStatus set(float element, unsigned int index) { return ArrayOf::set(element, index); }
+    MStatus set(double element, unsigned int index) { return ArrayOf::set((float)element, index); }
+    MStatus get(float* out) const { return ArrayOf::get(out); }
+    MStatus get(double* out) const {
+        if (!out) return MS::kFailure;
+        for (size_t i = 0; i < v_.size(); ++i) out[i] = v_[i];
+        return MS::kSuccess;
+    }
+    const_iterator cbegin() const { return v_.cbegin(); }
+    const_iterator cend() const { return v_.cend(); }
+    static const char* className() { return "MFloatArray"; }
+    friend std::ostream& operator<<(std::ostream& os, const MFloatArray& a);
+};
 
 class MStringArray : public az::ArrayOf<MString> {
 public:
@@ -531,6 +563,7 @@ private:
 
 std::ostream& operator<<(std::ostream& os, const MIntArray& a);
 std::ostream& operator<<(std::ostream& os, const MInt64Array& a);
+std::ostream& operator<<(std::ostream& os, const MFloatArray& a);
 std::ostream& operator<<(std::ostream& os, const MDoubleArray& a);
 
 class MVector;
