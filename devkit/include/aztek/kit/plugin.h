@@ -745,6 +745,13 @@ public:
     static int currentIntResult(MStatus* status = 0);
     static double currentDoubleResult(MStatus* status = 0);
     static MString currentStringResult(MStatus* status = 0);
+    MStatus setUndoable(bool state);
+    static MStatus getCurrentResult(int& val);
+    static MStatus getCurrentResult(double& val);
+    static MStatus getCurrentResult(MString& val);
+    static MStatus getCurrentResult(MIntArray& val);
+    static MStatus getCurrentResult(MDoubleArray& val);
+    static MStatus getCurrentResult(MStringArray& val);
 
     // The kit's own.
     MSyntax azSyntax_;

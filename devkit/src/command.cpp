@@ -783,3 +783,11 @@ MStatus MArgList::get(unsigned int& i, MMatrix& ret) const { MStatus s; ret = as
 MStatus MArgList::get(unsigned int& i, MIntArray& ret) const { MStatus s; ret = asIntArray(i, &s); return s; }
 MStatus MArgList::get(unsigned int& i, MDoubleArray& ret) const { MStatus s; ret = asDoubleArray(i, &s); return s; }
 MStatus MArgList::get(unsigned int& i, MStringArray& ret) const { MStatus s; ret = asStringArray(i, &s); return s; }
+
+MStatus MPxCommand::setUndoable(bool) { return MS::kSuccess; }
+MStatus MPxCommand::getCurrentResult(int& val) { val = currentIntResult(); return MS::kSuccess; }
+MStatus MPxCommand::getCurrentResult(double& val) { val = currentDoubleResult(); return MS::kSuccess; }
+MStatus MPxCommand::getCurrentResult(MString& val) { val = currentStringResult(); return MS::kSuccess; }
+MStatus MPxCommand::getCurrentResult(MIntArray& val) { val.clear(); return MS::kSuccess; }
+MStatus MPxCommand::getCurrentResult(MDoubleArray& val) { val.clear(); return MS::kSuccess; }
+MStatus MPxCommand::getCurrentResult(MStringArray& val) { val.clear(); return MS::kSuccess; }
