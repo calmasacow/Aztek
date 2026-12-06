@@ -227,7 +227,7 @@ MPxSurfaceShape	present	41	46	18	evalNodeAffectsDrawDb; convertToTweakNodePlug; 
 MPxTopologyEvaluator	missing class	9	0	9	(whole class)		9	9
 MPxTransform	present	53	69	5	updateMatrixAttrs; copyInternalData; mustCallValidateAndSet; setNonAffineMatricesEnabled; isNonAffineMatricesEnabled		91	71
 MPxTransformPreRotation	present	4	5	0			5	0
-MPxTransformationMatrix	present	50	52	8	asScaleMatrixInverse; asRotateMatrixInverse; asInterpolationMatrix; eulerRotateOrientation; unSquishIt; unSquishMatrix; convertTransformationRotationOrder; convertEulerRotationOrder	transformBy(ref 1/kit 3); rotation(ref 2/kit 1); eulerRotation(ref 2/kit 1)	66	11
+MPxTransformationMatrix	present	50	66	0			66	0
 MPxTransformationMatrixPreRotation	present	3	3	0			6	0
 MQuaternion	present	30	31	0			40	0
 MRampAttribute	present	25	33	0			40	0
