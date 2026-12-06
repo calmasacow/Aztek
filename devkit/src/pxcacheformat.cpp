@@ -1,5 +1,4 @@
-// Aztek plug-in kit: MPxCacheFormat, the cache-format proxy. Written for Aztek from the public API reference; see
-// docs/openmaya_work/SUBAGENT_RULES.md for the clean-room rules.
+// Aztek plug-in kit: MPxCacheFormat, the cache-format proxy.
 
 #include <aztek/kit/pxnodes.h>
 

@@ -1,6 +1,6 @@
-// Aztek plug-in kit: MFnAssembly, a function set over an assembly node. Written for Aztek from the public API reference;
-// see docs/openmaya_work/SUBAGENT_RULES.md for the clean-room rules. The host has no assembly node type, so an assembly
-// is a transform node (when the host is there) or a kit-owned object, plus the representation records kept here.
+// Aztek plug-in kit: MFnAssembly, a function set over an assembly node. The host has no assembly node type, so an
+// assembly is a transform node (when the host is there) or a kit-owned object, plus the representation records kept
+// here.
 
 #include "internal.h"
 

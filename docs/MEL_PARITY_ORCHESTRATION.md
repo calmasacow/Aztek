@@ -11,7 +11,7 @@ that scripts and saved files depend on; it is not the product's name and is not 
 
 ## 1. Authority and precedence
 
-1. The reference software's `scripts/startup` and `scripts/others` are the specification. Command names, flags, short
+1. The target script set (`scripts/startup`, `scripts/others`) defines the specification. Command names, flags, short
    names, query and edit modes, return values, procedure signatures, window content and defaults are the target.
 2. `docs/MEL_PARITY_PLAN.md` and the two ledgers decide scope and order: `parity/mel_procs.tsv` for global procedures
    and `parity/commands.tsv` for runtime commands. Do not expand a work item because a nearby procedure or command
@@ -19,7 +19,7 @@ that scripts and saved files depend on; it is not the product's name and is not 
 3. Dependencies decide order. A runtime command lands before the procedures that call it. A startup script lands
    before the `others` scripts that assume it. A shared helper lands before its dependants. The plan's phases are the
    default merge order.
-4. If the reference software and Aztek disagree, the reference software wins. If Aztek cannot express the behaviour,
+4. If the target behaviour and Aztek disagree, the target behaviour wins. If Aztek cannot express the behaviour,
    document the limitation in the script header, in `docs/SCRIPT_GAPS.md` and in the work item before coding around
    it.
 5. `PARITY.md` records what is done and how it differs. It is not a scope list and it does not overrule the reference
@@ -41,18 +41,16 @@ This is the first rule of the work, not a style preference.
   remove the path and keep the fact.
 - If a reviewer finds the commercial name in a work item, the item is blocked until the occurrence is removed.
 
-## 3. Clean-room rewrites and the review check
+## 3. Original implementation and the review check
 
 This is a rule of the work, not advice.
 
-**Clean-room.** Every script added is an independent implementation written from the reference software's documented
-behaviour and public interface. No source code, comments, strings, variable or helper names, or structure from the
-reference software enters the repository; only procedure, argument and flag names and signatures, which scripts and
+**Original implementation.** Write every script and class yourself. Do not copy source text, comments, strings,
+variable or helper names, or structure. Only procedure, argument and flag names and signatures, which scripts and
 saved files depend on, may match.
 
-The author records in the handoff that the implementation came from the documented behaviour and the tests, and the
-reviewer rejects any implementation that reproduces source text, comments or strings, or whose structure cannot be
-explained from the documented behaviour. No reference source is used, held or compared against in this work.
+The reviewer rejects any implementation that reproduces source text, comments or strings, or whose structure cannot be
+explained from the documented public interface.
 
 ## 4. Claiming on GitHub comes first
 
@@ -247,9 +245,9 @@ local item is corrected to match it.
 - Implements exactly one work item.
 - Before creating a branch, shows the issue search result, the public GitHub issue URL and the `Claimed:` comment URL.
   Without all three, it stops and reports `blocked`.
-- Reads the plan's phase, the item's ledger rows, the reference script's procedure names and signatures, and the
+- Reads the plan's phase, the item's ledger rows, the target script's procedure names and signatures, and the
   relevant part of `docs/SCRIPT_GAPS.md` before editing.
-- Writes the script from a description of the reference software's behaviour. Never copies its code, comments or
+- Writes the script from a description of the target behaviour. Never copies source text, comments or
   prose.
 - Adds the tests named in the item. Adds the script to `crates/aztek_host/src/mel/bundled.rs` when the item adds a
   bundled file, and updates its ledger rows.
@@ -266,7 +264,7 @@ local item is corrected to match it.
 - Checks the procedure names, return types and parameters against `parity/mel_procs.tsv`, and the command names and
   flags against `parity/commands.tsv`.
 - Checks that the script loads: `whatIs` finds the procedure, `source` finds the file, `exists` answers, and startup
-  procedures are known at start as the reference software's are.
+  procedures are known at start as the target's are.
 - Checks that the ledger row is `done` or `partial` with evidence, that the parity ledger test passes, and that the bundled
   list has the file.
 - Checks that no reference code, comments or prose were copied. A suspiciously close script is returned.
@@ -298,7 +296,7 @@ Unsafe in parallel. Two agents must not edit any of these at the same time:
   `scriptCtxCommonProperties.mel`, `scriptCtxCommonValues.mel`, `addStandardButtons.mel`, `attributeNiceName.mel`,
   `attributeShortName.mel`, `plugNode.mel`, `plugAttr.mel`, `workspaceHelperProcs.mel` and `texturePanelCommon.mel`.
 - Shared startup files in `scripts/startup/`, including `buildDisplayMenu.mel`, `WindowMenu.mel`, `FileMenu.mel`,
-  `initHUDScripts.mel`, `colorManagementUtilities.mel` and `scriptEditorPanel.mel`. The reference software's
+  `initHUDScripts.mel`, `colorManagementUtilities.mel` and `scriptEditorPanel.mel`. The target's
   `defaultRunTimeCommands.mel`, `initContexts.mel`, `initPanels.mel` and `initMainMenuBar.mel` join the list when they
   are ported.
 - Any script both items list in `files expected`.
@@ -333,9 +331,9 @@ Hard gates that should never be bypassed:
 A script work item is done only when all of these hold:
 
 - The procedures exist in the named script file under their reference names, with the reference return types,
-  parameters and defaults, and they behave as the reference software does.
+  parameters and defaults, and they behave as the target does.
 - The script loads: `whatIs` finds each procedure, `source` finds the file, `exists` answers, and a startup procedure
-  is known at start as the reference software's are.
+  is known at start as the target's are.
 - The ledger row for each procedure is `done`, or `partial` with the missing part named in `evidence`.
 - A MEL test calls each procedure through its documented arguments and checks the result.
 - The test would have failed before the change.
@@ -397,7 +395,7 @@ helper, even if the startup phase is earlier.
 
 Stop and ask the coordinator when:
 
-- the reference software's script and the ledger disagree on a procedure or command;
+- the target script and the ledger disagree on a procedure or command;
 - a dependency is missing and implementing it would double the item's size;
 - Aztek cannot express the reference behaviour without a new scene or host feature;
 - two work items need the same file or the same shared helper;

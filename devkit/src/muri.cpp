@@ -1,5 +1,4 @@
-// Aztek plug-in kit: MURI, an RFC 3986 URI value. Written for Aztek from the public API reference; see
-// docs/openmaya_work/SUBAGENT_RULES.md for the clean-room rules.
+// Aztek plug-in kit: MURI, an RFC 3986 URI value.
 
 #include <aztek/kit/base.h>
 

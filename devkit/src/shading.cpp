@@ -7,7 +7,7 @@
 
 namespace {
 
-// The reference software's defaults for the standard-surface channels. They are also what the host's node holds.
+// The documented defaults for the standard-surface channels. They are also what the host's node holds.
 struct Default {
     const char* name;
     float value;

@@ -1,5 +1,4 @@
-// Aztek plug-in kit: MFnSubd, a subdivision surface over a base polygon mesh. Written for Aztek from the public API
-// reference; see docs/openmaya_work/SUBAGENT_RULES.md for the clean-room rules. The host has no subdivision node, so
+// Aztek plug-in kit: MFnSubd, a subdivision surface over a base polygon mesh. The host has no subdivision node, so
 // the base mesh, edits and creases are kept here and conversion returns kit mesh/NURBS objects.
 
 #include "internal.h"
