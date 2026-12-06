@@ -237,14 +237,16 @@ pub fn ball(g: &mut Graph, material: NodeId, size: u32, scene: Option<&str>, pro
     let mut net = std::mem::take(&mut sc.network);
     let mut mats = std::mem::take(&mut sc.materials);
     let mut names = std::mem::take(&mut sc.material_names);
+    let mut attrs = Vec::new();
     let shader = {
         let mut nb = builder(g, &mut net, scene, project, sc.textures.clone());
-        let mut mb = MatBuilder { nb: &mut nb, materials: &mut mats, names: &mut names, built: HashMap::new() };
+        let mut mb = MatBuilder { nb: &mut nb, materials: &mut mats, names: &mut names, attributes: &mut attrs, built: HashMap::new() };
         mb.material(material)
     };
     sc.network = net;
     sc.materials = mats;
     sc.material_names = names;
+    sc.bake_attributes = attrs;
     sc.geo.meshes.push(Arc::new(ball_mesh()));
     // Turned so the seam of the UVs is at the back.
     sc.geo.instances.push(Instance::new("swatchBall", 0, Mat4::from_rotation_y(std::f32::consts::PI), vec![shader]));

@@ -179,6 +179,8 @@ struct Level {
     w: u32,
     h: u32,
     texels: Texels,
+    /// Bits per channel of the file this level was read from.
+    source_depth: u8,
 }
 
 #[derive(Debug)]
@@ -190,6 +192,8 @@ pub struct Image {
     pub has_alpha: bool,
     pub width: u32,
     pub height: u32,
+    /// Bits per channel of the source file.
+    pub source_depth: u8,
     pub bytes: usize,
 }
 
@@ -250,7 +254,7 @@ impl Level {
             ),
             Texels::F32(_) => Texels::F32(acc.iter().map(|v| v.to_array()).collect()),
         };
-        Level { w, h, texels }
+        Level { w, h, texels, source_depth: self.source_depth }
     }
 
     fn bytes(&self) -> usize {
@@ -261,6 +265,7 @@ impl Level {
 impl Image {
     fn from_level(base: Level, srgb: bool, has_alpha: bool, budget_left: Option<usize>) -> Image {
         let (width, height) = (base.w, base.h);
+        let source_depth = base.source_depth;
         let mut levels = vec![base];
         while levels.last().is_some_and(|l| l.w > 1 || l.h > 1) {
             let next = levels.last().unwrap().half(srgb);
@@ -273,7 +278,7 @@ impl Image {
             }
         }
         let bytes = levels.iter().map(Level::bytes).sum();
-        Image { levels, srgb, to_render: None, has_alpha, width, height, bytes }
+        Image { levels, srgb, to_render: None, has_alpha, width, height, source_depth, bytes }
     }
 
     /// Filtered lookup: `width` is the footprint in UV units, picking the level.
@@ -298,34 +303,58 @@ impl Image {
 fn read_level(path: &Path) -> Result<(Level, bool, bool), String> {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     if ext == "exr" {
-        let img = exr::prelude::read_first_rgba_layer_from_file(
-            path,
-            |res, _| {
-                let (w, h) = (res.width(), res.height());
-                (w, h, vec![[0.0f32, 0.0, 0.0, 1.0]; w * h])
-            },
-            |(w, _h, px), pos, (r, g, b, a): (f32, f32, f32, f32)| {
-                px[pos.y() * *w + pos.x()] = [r, g, b, a];
-            },
-        )
-        .map_err(|e| e.to_string())?;
-        let (w, h, px) = img.layer_data.channel_data.pixels;
+        use exr::prelude::*;
+        let image = read_first_flat_layer_from_file(path).map_err(|e| e.to_string())?;
+        let layer = image.layer_data;
+        let (w, h) = (layer.size.width(), layer.size.height());
+        let mut px = vec![[0.0f32, 0.0, 0.0, 1.0]; w * h];
+        let mut source_depth = 0u8;
+        for channel in &layer.channel_data.list {
+            let name = format!("{}", channel.name);
+            let depth = match &channel.sample_data {
+                FlatSamples::F16(_) => 16,
+                FlatSamples::F32(_) => 32,
+                FlatSamples::U32(_) => 32,
+            };
+            source_depth = source_depth.max(depth);
+            let k = match name.as_str() {
+                "R" => Some(0),
+                "G" => Some(1),
+                "B" => Some(2),
+                "A" => Some(3),
+                "Y" | "Z" => Some(0),
+                _ => None,
+            };
+            if let Some(k) = k {
+                for (i, v) in channel.sample_data.values_as_f32().enumerate() {
+                    if i < px.len() {
+                        px[i][k] = v;
+                    }
+                }
+            }
+        }
         let has_alpha = px.iter().any(|p| p[3] < 1.0);
-        return Ok((Level { w: w as u32, h: h as u32, texels: Texels::F32(px) }, true, has_alpha));
+        return Ok((Level { w: w as u32, h: h as u32, texels: Texels::F32(px), source_depth }, true, has_alpha));
     }
     let reader = image::ImageReader::open(path).map_err(|e| e.to_string())?.with_guessed_format().map_err(|e| e.to_string())?;
     let img = reader.decode().map_err(|e| e.to_string())?;
     let declares_alpha = img.color().has_alpha();
-    let float = !matches!(img, image::DynamicImage::ImageRgb8(_) | image::DynamicImage::ImageRgba8(_) | image::DynamicImage::ImageLuma8(_) | image::DynamicImage::ImageLumaA8(_));
+    let source_depth = match &img {
+        image::DynamicImage::ImageLuma8(_) | image::DynamicImage::ImageLumaA8(_) | image::DynamicImage::ImageRgb8(_) | image::DynamicImage::ImageRgba8(_) => 8,
+        image::DynamicImage::ImageLuma16(_) | image::DynamicImage::ImageLumaA16(_) | image::DynamicImage::ImageRgb16(_) | image::DynamicImage::ImageRgba16(_) => 16,
+        image::DynamicImage::ImageRgb32F(_) | image::DynamicImage::ImageRgba32F(_) => 32,
+        _ => 32,
+    };
+    let float = source_depth > 8;
     let (w, h) = (img.width(), img.height());
     if float {
         let px: Vec<[f32; 4]> = img.into_rgba32f().pixels().map(|p| p.0).collect();
         let has_alpha = declares_alpha && px.iter().any(|p| p[3] < 1.0);
-        Ok((Level { w, h, texels: Texels::F32(px) }, true, has_alpha))
+        Ok((Level { w, h, texels: Texels::F32(px), source_depth }, true, has_alpha))
     } else {
         let px: Vec<[u8; 4]> = img.into_rgba8().pixels().map(|p| p.0).collect();
         let has_alpha = declares_alpha && px.iter().any(|p| p[3] != 255);
-        Ok((Level { w, h, texels: Texels::U8(px) }, false, has_alpha))
+        Ok((Level { w, h, texels: Texels::U8(px), source_depth }, false, has_alpha))
     }
 }
 
@@ -437,7 +466,7 @@ impl TextureCache {
                                 p.apply_rgb(&mut rgb);
                                 t[..3].copy_from_slice(&rgb);
                             }
-                            Level { w: level.w, h: level.h, texels: Texels::F32(px) }
+                            Level { w: level.w, h: level.h, texels: Texels::F32(px), source_depth: level.source_depth }
                         }
                         None => {
                             self.warnings.lock().unwrap().push(format!("{path}: no conversion from colour space {name}, read as it is"));
@@ -450,8 +479,8 @@ impl TextureCache {
                 // Float images in sRGB space are decoded at load.
                 let level = if space == ColorSpace::Srgb && float {
                     match level.texels {
-                        Texels::F32(px) => Level { w: level.w, h: level.h, texels: Texels::F32(px.into_iter().map(|p| [srgb_to_linear(p[0]), srgb_to_linear(p[1]), srgb_to_linear(p[2]), p[3]]).collect()) },
-                        t => Level { w: level.w, h: level.h, texels: t },
+                        Texels::F32(px) => Level { w: level.w, h: level.h, texels: Texels::F32(px.into_iter().map(|p| [srgb_to_linear(p[0]), srgb_to_linear(p[1]), srgb_to_linear(p[2]), p[3]]).collect()), source_depth: level.source_depth },
+                        t => Level { w: level.w, h: level.h, texels: t, source_depth: level.source_depth },
                     }
                 } else {
                     level
@@ -517,6 +546,19 @@ impl TexHandle {
         self.pattern != TilePattern::None
     }
 
+    /// The source file's bit depth, 0 when no file reads. Tiled textures use the first tile found.
+    pub fn source_depth(&self) -> u8 {
+        let path = if self.pattern == TilePattern::None {
+            self.key.path.clone()
+        } else {
+            match any_tile(&self.key) {
+                Some(p) => p.to_string_lossy().into_owned(),
+                None => return 0,
+            }
+        };
+        self.cache.image(&path, self.key.space).map_or(0, |i| i.source_depth)
+    }
+
     pub fn sample(&self, uv: Vec2, width: f32) -> Option<Vec4> {
         if self.pattern == TilePattern::None {
             let img = self.single.get_or_init(|| self.cache.image(&self.key.path, self.key.space));
@@ -547,6 +589,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn source_depth_records_the_file_bits() {
+        let dir = std::env::temp_dir().join(format!("aztek-texture-depth-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let rgb8 = dir.join("rgb8.png");
+        image::save_buffer_with_format(&rgb8, &[255, 0, 0], 1, 1, image::ExtendedColorType::Rgb8, image::ImageFormat::Png).unwrap();
+        let cache = TextureCache::new(0);
+        assert_eq!(cache.image(&rgb8.display().to_string(), ColorSpace::Raw).unwrap().source_depth, 8);
+        let rgb16 = dir.join("rgb16.png");
+        let mut bytes = Vec::new();
+        for c in [65535u16, 0, 0] {
+            bytes.extend_from_slice(&c.to_ne_bytes());
+        }
+        image::save_buffer_with_format(&rgb16, &bytes, 1, 1, image::ExtendedColorType::Rgb16, image::ImageFormat::Png).unwrap();
+        assert_eq!(cache.image(&rgb16.display().to_string(), ColorSpace::Raw).unwrap().source_depth, 16);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn udim_tiles_name_files() {
         let k = TextureKey { path: "/t/skin.<UDIM>.png".into(), space: ColorSpace::Srgb };
         assert_eq!(k.tile_path(Vec2::new(0.5, 0.5)), "/t/skin.1001.png");
@@ -558,7 +618,7 @@ mod tests {
     #[test]
     fn mips_keep_the_mean() {
         let px: Vec<[u8; 4]> = (0..64 * 64).map(|i| if (i % 64 + i / 64) % 2 == 0 { [255, 255, 255, 255] } else { [0, 0, 0, 255] }).collect();
-        let img = Image::from_level(Level { w: 64, h: 64, texels: Texels::U8(px) }, false, false, None);
+        let img = Image::from_level(Level { w: 64, h: 64, texels: Texels::U8(px), source_depth: 8 }, false, false, None);
         let fine = img.sample(Vec2::new(0.5 / 64.0, 1.0 - 0.5 / 64.0), 0.0).x;
         assert!((fine - 1.0).abs() < 1e-3);
         let coarse = img.sample(Vec2::splat(0.5), 1.0).x;

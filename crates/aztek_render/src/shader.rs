@@ -42,6 +42,61 @@ impl Default for Input {
     }
 }
 
+/// What a bakeable material attribute holds.
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AttributeKind {
+    Color,
+    Scalar,
+    Vector,
+    Bool,
+    Normal,
+}
+
+impl AttributeKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            AttributeKind::Color => "color",
+            AttributeKind::Scalar => "scalar",
+            AttributeKind::Vector => "vector",
+            AttributeKind::Bool => "bool",
+            AttributeKind::Normal => "normal",
+        }
+    }
+    pub fn is_color(self) -> bool {
+        matches!(self, AttributeKind::Color | AttributeKind::Vector | AttributeKind::Normal)
+    }
+}
+
+/// The space a normal attribute is written in.
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum NormalSpace {
+    #[default]
+    World,
+    Tangent,
+}
+
+impl NormalSpace {
+    pub fn name(self) -> &'static str {
+        match self {
+            NormalSpace::World => "world",
+            NormalSpace::Tangent => "tangent",
+        }
+    }
+}
+
+/// One source material attribute a bake can write.
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
+pub struct BakeAttribute {
+    /// The source attribute name, e.g. baseColor or coatWeight.
+    pub name: String,
+    /// Its evaluated input in the same network the shader uses.
+    pub input: Input,
+    pub kind: AttributeKind,
+    #[serde(default)]
+    pub normal_space: NormalSpace,
+}
+
+
 /// What a shading sample knows of where it is.
 #[derive(Clone, Copy, Debug)]
 pub struct ShadeCtx {
@@ -405,6 +460,54 @@ impl Network {
         match i {
             Input::Const(v) => v.x,
             Input::Link(..) => self.eval(i, ctx, tex).x,
+        }
+    }
+
+    /// The highest source bit depth of the file textures feeding an input, 0 when it reads no file.
+    pub fn source_depth(&self, input: Input) -> u8 {
+        self.source_depth_of(input, 0)
+    }
+
+    fn source_depth_of(&self, input: Input, depth: u32) -> u8 {
+        if depth > 64 {
+            return 0;
+        }
+        let n = match input {
+            Input::Const(_) => return 0,
+            Input::Link(n, _) => n,
+        };
+        let Some(node) = self.nodes.get(n as usize) else { return 0 };
+        let max = |inputs: &[Input]| inputs.iter().map(|&i| self.source_depth_of(i, depth + 1)).max().unwrap_or(0);
+        match node {
+            Node::File { tex, .. } => tex.source_depth(),
+            Node::Checker { c1, c2, .. } => max(&[*c1, *c2]),
+            Node::Layered { layers } => {
+                let mut d = 0;
+                for (a, b, _, _) in layers {
+                    d = d.max(self.source_depth_of(*a, depth + 1)).max(self.source_depth_of(*b, depth + 1));
+                }
+                d
+            }
+            Node::MultiplyDivide { a, b, .. } => max(&[*a, *b]),
+            Node::PlusMinus { inputs, .. } => max(inputs),
+            Node::BlendColors { a, b, blender } => max(&[*a, *b, *blender]),
+            Node::Remap { input, .. } => self.source_depth_of(*input, depth + 1),
+            Node::Reverse(i) | Node::Luminance(i) | Node::HsvToRgb(i) | Node::RgbToHsv(i) => self.source_depth_of(*i, depth + 1),
+            Node::Clamp { input, min, max: high } => max(&[*input, *min, *high]),
+            Node::Gamma { input, gamma } => max(&[*input, *gamma]),
+            Node::SetRange { value, min, max: high, old_min, old_max } => max(&[*value, *min, *high, *old_min, *old_max]),
+            Node::Condition { a, b, if_true, if_false, .. } => max(&[*a, *b, *if_true, *if_false]),
+            Node::Contrast { input, contrast, bias } => max(&[*input, *contrast, *bias]),
+            Node::Utility { color, .. } => self.source_depth_of(*color, depth + 1),
+            Node::Combine(a, b, c) => max(&[*a, *b, *c]),
+            Node::Traced { white, black, .. } => max(&[*white, *black]),
+            Node::Constant(_)
+            | Node::Place { .. }
+            | Node::RampTex { .. }
+            | Node::Noise { .. }
+            | Node::SamplerInfo(_)
+            | Node::Tex2d { .. }
+            | Node::Tex3d { .. } => 0,
         }
     }
 
