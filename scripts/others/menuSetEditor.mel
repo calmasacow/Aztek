@@ -1,0 +1,497 @@
+// menuSetEditor: the Menu Set Editor. It lists the menu sets, the menus of the chosen set and the menus not in it,
+// renames, creates and removes sets, moves menus in and out, reverts to the default sets, and follows the list
+// selections. The menu set command holds the sets; the window only shows them.
+
+// --------------------------------------------------------------------------------------------------------------------
+// Names
+
+proc string azMsStrip(string $name)
+{
+    string $stripped = "";
+    if (`exists strip`)
+        catchQuiet($stripped = `strip $name`);
+    else
+        $stripped = $name;
+    return $stripped;
+}
+
+proc int azMsValidCharacters(string $name)
+{
+    if ($name == "")
+        return 0;
+    string $test = `match "^[A-Za-z_][A-Za-z0-9_ ]*$" $name`;
+    return ($test == $name);
+}
+
+proc string azMsFindSet(string $label)
+{
+    string $names[] = `menuSet -query -allMenuSets`;
+    for ($name in $names) {
+        string $setLabel = "";
+        catchQuiet($setLabel = `menuSet -query -label $name`);
+        if ($setLabel == $label)
+            return $name;
+    }
+    return "";
+}
+
+proc string azMsFindMenu(string $set, string $label)
+{
+    string $menus[] = `menuSet -query -menuArray $set`;
+    for ($menu in $menus) {
+        string $menuLabel = "";
+        catchQuiet($menuLabel = `menu -query -label $menu`);
+        if ($menuLabel == $label)
+            return $menu;
+    }
+    return "";
+}
+
+proc string azMsSelectedSetLabel()
+{
+    string $selected[] = `textScrollList -query -selectItem tslMenuSets`;
+    return (size($selected) > 0) ? $selected[0] : "";
+}
+
+proc int azMsCheckName(int $asDialog, string $name)
+{
+    string $stripped = azMsStrip($name);
+    int $ok = 1;
+    if (size($stripped) == 0) {
+        $ok = 0;
+        if ($asDialog && `exists confirmDialog`)
+            catchQuiet(`confirmDialog -title "Menu Set Name" -message "The name is empty." -button "OK" -defaultButton "OK"`);
+        else
+            warning "The name is empty.";
+    } else if (size($stripped) > 32) {
+        $ok = 0;
+        if ($asDialog && `exists confirmDialog`)
+            catchQuiet(`confirmDialog -title "Menu Set Name" -message "The name is longer than 32 characters." -button "OK" -defaultButton "OK"`);
+        else
+            warning "The name is longer than 32 characters.";
+    } else if (azMsFindSet($name) != "") {
+        $ok = 0;
+        if ($asDialog && `exists confirmDialog`)
+            catchQuiet(`confirmDialog -title "Menu Set Name" -message ("A menu set named " + $name + " already exists.") -button "OK" -defaultButton "OK"`);
+        else
+            warning ("A menu set named " + $name + " already exists.");
+    } else if (!azMsValidCharacters($name)) {
+        $ok = 0;
+        if ($asDialog && `exists confirmDialog`)
+            catchQuiet(`confirmDialog -title "Menu Set Name" -message ("The name " + $name + " has characters a menu set cannot use.") -button "OK" -defaultButton "OK"`);
+        else
+            warning ("The name " + $name + " has characters a menu set cannot use.");
+    }
+    return $ok;
+}
+
+global proc int isLastMenuInAllMenuSets(string $curMenuSet)
+{
+    int $visibleSets = 0;
+    string $sets[] = `menuSet -query -allMenuSets`;
+    for ($set in $sets) {
+        string $menus[] = `menuSet -query -menuArray $set`;
+        for ($menu in $menus) {
+            if (`menu -exists $menu`) {
+                $visibleSets++;
+                break;
+            }
+        }
+    }
+    if ($visibleSets == 0)
+        return 1;
+    if ($visibleSets == 1) {
+        string $menus[] = `menuSet -query -menuArray $curMenuSet`;
+        int $visible = 0;
+        for ($menu in $menus)
+            if (`menu -exists $menu`)
+                $visible++;
+        return ($visible > 0);
+    }
+    return 0;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Window state
+
+global proc buildMenuSetsEditorContextHelpItems(string $nameRoot, string $menuParent)
+{
+    if (`menuItem -exists ($nameRoot + "Help")`)
+        deleteUI ($nameRoot + "Help");
+    menuItem -label "Menu Sets Editor Help" -annotation "How to use the Menu Set Editor" -parent $menuParent
+        -command "showHelp MenuSetsEditor" ($nameRoot + "Help");
+}
+
+global proc updateCurrentWorkingMode()
+{
+    string $label = azMsSelectedSetLabel();
+    if ($label == "")
+        return;
+    string $set = azMsFindSet($label);
+    if ($set == "")
+        return;
+    string $menus[] = `menuSet -query -menuArray $set`;
+    for ($menu in $menus) {
+        if (`menu -exists $menu`) {
+            if (`exists workingMode`)
+                catchQuiet(`workingMode $set`);
+            break;
+        }
+    }
+}
+
+global proc revertToDefaultMenuSets()
+{
+    if (`exists buildDefaultMenuSets`)
+        catchQuiet(`buildDefaultMenuSets ""`);
+    rebuildMenuSetsList();
+    rebuildMenusList();
+}
+
+global proc updateMenuSetsMenuItems()
+{
+    string $label = azMsSelectedSetLabel();
+    int $enable = ($label != "");
+    string $set = ($enable ? azMsFindSet($label) : "");
+    if (`menuItem -exists menuBarRenameMenuSet`)
+        menuItem -edit -enable $enable menuBarRenameMenuSet;
+    if (`menuItem -exists menuBarRemoveMenuSet`)
+        menuItem -edit -enable $enable menuBarRemoveMenuSet;
+    if (`menuItem -exists tslMenuSetsRenameMenuSet`)
+        menuItem -edit -enable $enable tslMenuSetsRenameMenuSet;
+    if (`menuItem -exists tslMenuSetsRemoveMenuSet`)
+        menuItem -edit -enable $enable tslMenuSetsRemoveMenuSet;
+    int $permanent = 0;
+    if ($set != "")
+        catchQuiet($permanent = `menuSet -query -permanent $set`);
+    if ($permanent && `menuItem -exists tslMenuSetsRemoveMenuSet`)
+        menuItem -edit -enable false tslMenuSetsRemoveMenuSet;
+
+    if (`menuItem -exists menuBarRevertMenuSet`)
+        menuItem -edit -enable $enable menuBarRevertMenuSet;
+    if (`menuItem -exists tslMenuSetsRevertMenuSet`)
+        menuItem -edit -enable $enable tslMenuSetsRevertMenuSet;
+    if (`exists updateMenuModeUI`)
+        catchQuiet(`updateMenuModeUI`);
+}
+
+global proc updateMenusMenuItems()
+{
+    string $selected[] = `textScrollList -query -selectItem tslMenus`;
+    int $enable = (size($selected) != 0);
+    if (`menuItem -exists tslMenusRemoveMenus`)
+        menuItem -edit -enable $enable tslMenusRemoveMenus;
+    if (`exists updateMenuModeUI`)
+        catchQuiet(`updateMenuModeUI`);
+}
+
+global proc updateAllMenusMenuItems()
+{
+    string $selected[] = `textScrollList -query -selectItem tslAllMenus`;
+    int $enable = (size($selected) != 0);
+    if (`menuItem -exists tslAllMenusAddMenus`)
+        menuItem -edit -enable $enable tslAllMenusAddMenus;
+    if (`exists updateMenuModeUI`)
+        catchQuiet(`updateMenuModeUI`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Sets and menus
+
+global proc createNewMenuSet()
+{
+    string $result = "";
+    while ($result != "Cancel") {
+        if (!`exists promptDialog`)
+            return;
+        catchQuiet($result = `promptDialog -title "Create New Menu Set" -message "Enter a name for the new menu set"
+            -button "Create" -button "Cancel" -defaultButton "Create" -cancelButton "Cancel" -dismissString "Cancel"`);
+        if ($result == "Create") {
+            string $name = "";
+            catchQuiet($name = `promptDialog -query -text`);
+            if (azMsCheckName(1, $name)) {
+                string $made = `menuSet -label $name`;
+                rebuildMenuSetsList();
+                if (`textScrollList -exists tslMenuSets`) {
+                    textScrollList -edit -deselectAll tslMenuSets;
+                    textScrollList -edit -selectItem $name tslMenuSets;
+                }
+                rebuildMenusList();
+                break;
+            }
+        }
+    }
+}
+
+global proc changeMenuSetName()
+{
+    string $selected[] = `textScrollList -query -selectItem tslMenuSets`;
+    if (size($selected) == 0 || $selected[0] == "")
+        return;
+    string $name = $selected[0];
+    int $index[] = `textScrollList -query -selectIndexedItem tslMenuSets`;
+    string $sets[] = `menuSet -query -allMenuSets`;
+    if (size($index) == 0 || $index[0] < 1 || $index[0] > size($sets)) {
+        rebuildMenuSetsList();
+        return;
+    }
+    string $set = $sets[$index[0] - 1];
+    if (azMsCheckName(0, $name))
+        menuSet -edit -label $name $set;
+    rebuildMenuSetsList();
+    if (`exists updateMenuModeUI`)
+        catchQuiet(`updateMenuModeUI`);
+}
+
+global proc renameSelectedMenuSet()
+{
+    string $selected[] = `textScrollList -query -selectItem tslMenuSets`;
+    if (size($selected) == 0)
+        return;
+    string $set = azMsFindSet($selected[0]);
+    if ($set == "")
+        return;
+    string $result = "";
+    while ($result != "Cancel") {
+        if (!`exists promptDialog`) {
+            rebuildMenuSetsList();
+            return;
+        }
+        catchQuiet($result = `promptDialog -title "Rename Menu Set" -message "Enter the new name"
+            -text $selected[0] -button "Rename" -button "Cancel" -defaultButton "Rename" -cancelButton "Cancel" -dismissString "Cancel"`);
+        if ($result == "Rename") {
+            string $name = "";
+            catchQuiet($name = `promptDialog -query -text`);
+            if (azMsCheckName(1, $name)) {
+                menuSet -edit -label $name $set;
+                rebuildMenuSetsList();
+                if (`textScrollList -exists tslMenuSets`) {
+                    textScrollList -edit -deselectAll tslMenuSets;
+                    textScrollList -edit -selectItem $name tslMenuSets;
+                }
+                rebuildMenusList();
+                break;
+            }
+        }
+    }
+}
+
+global proc removeSelectedMenuSet()
+{
+    string $selected[] = `textScrollList -query -selectItem tslMenuSets`;
+    if (size($selected) == 0)
+        return;
+    string $reply = "Remove";
+    if (`exists confirmDialog`)
+        catchQuiet($reply = `confirmDialog -title "Remove Menu Set" -message "Remove the selected menu set?"
+            -button "Remove" -button "Cancel" -cancelButton "Cancel" -defaultButton "Remove" -dismissString "Cancel"`);
+    else
+        $reply = "Remove";
+    if ($reply != "Remove")
+        return;
+    int $index[] = `textScrollList -query -selectIndexedItem tslMenuSets`;
+    for ($label in $selected) {
+        string $set = azMsFindSet($label);
+        if ($set != "")
+            catchQuiet(`menuSet -removeMenuSet $set`);
+    }
+    rebuildMenuSetsList();
+    if (`textScrollList -exists tslMenuSets`) {
+        int $rows = `textScrollList -query -numberOfRows tslMenuSets`;
+        if ($rows > 0 && size($index) > 0) {
+            int $want = $index[0];
+            if ($want > $rows)
+                $want = $rows;
+            catchQuiet(`textScrollList -edit -deselectAll -selectIndexedItem $want tslMenuSets`);
+        }
+    }
+    rebuildMenusList();
+}
+
+global proc removeMenusFromMenuSet()
+{
+    string $setLabel = azMsSelectedSetLabel();
+    if ($setLabel == "")
+        return;
+    string $set = azMsFindSet($setLabel);
+    if ($set == "")
+        return;
+    string $selected[] = `textScrollList -query -selectItem tslMenus`;
+    for ($label in $selected) {
+        string $menu = azMsFindMenu($set, $label);
+        if ($menu != "")
+            catchQuiet(`menuSet -removeMenu $menu $set`);
+    }
+    rebuildMenusList();
+    if (`textScrollList -exists tslAllMenus`)
+        for ($label in $selected)
+            catchQuiet(`textScrollList -edit -selectItem $label tslAllMenus`);
+}
+
+global proc addMenusToMenuSet()
+{
+    global string $gMainWindow;
+    string $setLabel = azMsSelectedSetLabel();
+    if ($setLabel == "")
+        return;
+    string $set = azMsFindSet($setLabel);
+    if ($set == "")
+        return;
+    string $selected[] = `textScrollList -query -selectItem tslAllMenus`;
+    string $barMenus[];
+    if ($gMainWindow != "" && `window -exists $gMainWindow`)
+        catchQuiet($barMenus = `window -query -menuArray $gMainWindow`);
+    for ($label in $selected) {
+        string $menu = "";
+        for ($barMenu in $barMenus) {
+            string $barLabel = "";
+            catchQuiet($barLabel = `menu -query -label $barMenu`);
+            if ($barLabel == $label) {
+                $menu = $barMenu;
+                break;
+            }
+        }
+        if ($menu != "")
+            catchQuiet(`menuSet -addMenu $menu $set`);
+    }
+    rebuildMenusList();
+    if (`textScrollList -exists tslMenus`)
+        for ($label in $selected)
+            catchQuiet(`textScrollList -edit -selectItem $label tslMenus`);
+}
+
+global proc rebuildMenuSetsList()
+{
+    if (!`textScrollList -exists tslMenuSets`)
+        return;
+    textScrollList -edit -removeAll tslMenuSets;
+    string $sets[] = `menuSet -query -allMenuSets`;
+    for ($set in $sets) {
+        string $label = $set;
+        catchQuiet($label = `menuSet -query -label $set`);
+        textScrollList -edit -append $label tslMenuSets;
+    }
+    if (`exists updateMenuModeUI`)
+        catchQuiet(`updateMenuModeUI`);
+}
+
+global proc rebuildMenusList()
+{
+    global string $gMainWindow;
+    if (!`textScrollList -exists tslMenus`)
+        return;
+    textScrollList -edit -removeAll tslMenus;
+    if (`textScrollList -exists tslAllMenus`)
+        textScrollList -edit -removeAll tslAllMenus;
+
+    string $setLabel = azMsSelectedSetLabel();
+    string $set = ($setLabel != "") ? azMsFindSet($setLabel) : "";
+    string $menus[];
+    if ($set != "") {
+        catchQuiet($menus = `menuSet -query -menuArray $set`);
+        for ($menu in $menus) {
+            if (`menu -exists $menu`) {
+                string $label = "";
+                catchQuiet($label = `menu -query -label $menu`);
+                textScrollList -edit -append $label tslMenus;
+            }
+        }
+    }
+
+    if (`textScrollList -exists tslAllMenus`) {
+        string $labels[];
+        string $barMenus[];
+        if ($gMainWindow != "" && `window -exists $gMainWindow`)
+            catchQuiet($barMenus = `window -query -menuArray $gMainWindow`);
+        for ($menu in $barMenus) {
+            int $inSet = 0;
+            for ($one in $menus)
+                if ($one == $menu || $menu == ($gMainWindow + "|" + $one))
+                    $inSet = 1;
+            if ($inSet)
+                continue;
+            string $label = "";
+            catchQuiet($label = `menu -query -label $menu`);
+            if ($label != "")
+                $labels[size($labels)] = $label;
+        }
+        $labels = `sort $labels`;
+        for ($label in $labels)
+            textScrollList -edit -append $label tslAllMenus;
+    }
+    if (`exists updateMenuModeUI`)
+        catchQuiet(`updateMenuModeUI`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Drag and drop
+
+global proc string[] menuSetEditorDragCB(string $dragControl, int $x, int $y, int $mods)
+{
+    string $selected[] = `textScrollList -query -selectItem $dragControl`;
+    return $selected;
+}
+
+global proc int[] menuSetEditorDropRectCB(string $dropControl, int $x, int $y)
+{
+    return {0, 0, 100, 20};
+}
+
+global proc menuSetEditorDropCB(string $dragControl, string $dropControl, string $messages[], int $x, int $y, int $dragType)
+{
+    if ($dragControl == "tslAllMenus" && $dropControl == "tslMenus") {
+        addMenusToMenuSet();
+        return;
+    }
+    if ($dragControl == "tslMenus" && $dropControl == "tslAllMenus") {
+        removeMenusFromMenuSet();
+        return;
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// The window
+
+global proc buildMenuSetEditor()
+{
+    if (!`window -exists menuSetEditorWindow`) {
+        window -title "Menu Set Editor" -retain -widthHeight 520 320 menuSetEditorWindow;
+        menu -label "Edit" -tearOff true;
+            menuItem -label "New Menu Set" -command "createNewMenuSet" tslMenuSetsNewMenuSet;
+            menuItem -label "Rename Menu Set" -command "renameSelectedMenuSet" menuBarRenameMenuSet;
+            menuItem -label "Remove Menu Set" -command "removeSelectedMenuSet" menuBarRemoveMenuSet;
+            menuItem -label "Revert to Defaults" -command "revertToDefaultMenuSets" menuBarRevertMenuSet;
+        setParent -menu ..;
+    }
+    columnLayout -adjustableColumn true;
+    rowLayout -numberOfColumns 3 -columnWidth3 170 170 170;
+        columnLayout;
+            text -label "Menu Sets";
+            textScrollList -numberOfRows 12 -selectCommand "updateMenuSetsMenuItems; rebuildMenusList" tslMenuSets;
+            rowLayout -numberOfColumns 2;
+                button -label "New" -command "createNewMenuSet" tslMenuSetsNewButton;
+                button -label "Remove" -command "removeSelectedMenuSet" tslMenuSetsRemoveButton;
+            setParent ..;
+        setParent ..;
+        columnLayout;
+            text -label "Menus in Set";
+            textScrollList -numberOfRows 12 -selectCommand "updateMenusMenuItems" tslMenus;
+            button -label "Remove Menu" -command "removeMenusFromMenuSet" tslMenusRemoveMenus;
+        setParent ..;
+        columnLayout;
+            text -label "Other Menus";
+            textScrollList -numberOfRows 12 -selectCommand "updateAllMenusMenuItems" tslAllMenus;
+            button -label "Add Menu" -command "addMenusToMenuSet" tslAllMenusAddMenus;
+        setParent ..;
+    setParent ..;
+    rebuildMenuSetsList();
+    rebuildMenusList();
+}
+
+global proc menuSetEditor()
+{
+    if (!`window -exists menuSetEditorWindow`) {
+        buildMenuSetEditor();
+    }
+    showWindow menuSetEditorWindow;
+}

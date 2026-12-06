@@ -549,3 +549,4 @@ the script uses it.
 - propertyPanel: (file): needs baseView and the template-driven AE custom view (the panel lists the node's keyable attributes instead) and createEditor (no native editor is embedded); the toolbar's tear-off and view buttons carry labels rather than the reference's images
 - propertyPanel: PPpresetButton: needs isValidAttrPresetNodeType and the installation's preset folder (every type is taken as preset-capable and only the user preference preset folder is searched)
 - propertyPanel: propertyPanelOnWindowClose: needs window -query -state (the saved PropertyPanelState falls back to "normal")
+- menuSetEditor: all procedures: the host has no findMenuSetFromLabel, findMenuFromMenuSet, buildDefaultMenuSets or updateMenuModeUI, so sets and menus are matched by their labels and the default-set revert only rebuilds the lists; the editor lists are text scroll lists because the host icon text scroll list does not create a control
