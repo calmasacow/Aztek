@@ -1,0 +1,484 @@
+// uvTkBuildUVSetsOptions: the UV Sets section of the UV Toolkit. It builds the toolbar, the object and UV set trees,
+// and the callbacks that keep the selected objects and UV sets in step with the scene. The section returns the frame
+// that the toolkit puts in its form.
+
+proc int uvtkControl(string $name)
+{
+    return ($name != "" && `control -exists $name`);
+}
+
+proc string uvtkLiteral(string $items[])
+{
+    string $quoted[];
+    for ($item in $items)
+        $quoted[size($quoted)] = "\"" + $item + "\"";
+    return "{" + stringArrayToString($quoted, ", ") + "}";
+}
+
+proc string[] uvtkObjectSets(string $object)
+{
+    string $sets[];
+    string $all[] = `polyUVSet -perInstance 1 -query -allUVSets $object`;
+    for ($set in $all) {
+        string $perInstance[] = `polyUVSet -uvSet $set -query -perInstance $object`;
+        if (size($perInstance) > 0 && $perInstance[0] != "")
+            $sets[size($sets)] = $perInstance[0];
+    }
+    return $sets;
+}
+
+proc string uvtkCurrentSet(string $object)
+{
+    string $current[] = `polyUVSet -query -currentUVSet $object`;
+    return (size($current) > 0) ? $current[0] : "";
+}
+
+proc uvtkFillCopyMenu(string $menu, string $prefix, string $target)
+{
+    if (!`menu -exists $menu`)
+        return;
+    setParent -menu $menu;
+    `menu -edit -deleteAllItems $menu`;
+    if ($target != "" && `objExists $target`) {
+        string $sets[] = `polyUVSet -query -allUVSets $target`;
+        for ($set in $sets)
+            menuItem -label $set -command ("CopyUVsToUVSet \"" + $set + "\"");
+        if (size($sets) > 0)
+            menuItem -divider true;
+    }
+    menuItem -label "Copy into a New UV Set" -annotation "Copy the current UVs into a new set"
+        -command "if (`exists CopyUVsToUVSet`) CopyUVsToUVSet;"
+        ($prefix + "copyCurrentUVSetMenu");
+    menuItem -label "Copy into a New UV Set Options" -annotation "Options for copying into a new set"
+        -command "if (`exists CopyUVsToUVSetOptions`) CopyUVsToUVSetOptions;"
+        ($prefix + "copyCurrentUVSetOBTexturePanel");
+    setParent -menu ..;
+}
+
+global proc string uvTkBuildUVSetsOptions(string $parentForm)
+{
+    string $layout = `frameLayout -parent $parentForm -collapsable true -collapse true -label "UV Sets"`;
+    string $form = `formLayout`;
+
+    iconTextButton -style "iconOnly" -label "Propagate" -annotation "Propagate the selected UV set"
+        -width 25 -height 25 -marginWidth 2 -marginHeight 2 -command "uvTkDoPropagateUVSet()" uvTkUVSetPropagateBtn;
+    iconTextButton -style "iconOnly" -label "Duplicate" -annotation "Duplicate the selected UV set"
+        -width 25 -height 25 -marginWidth 2 -marginHeight 2 -command "uvTkDoDuplicateSelectedUVSets()" uvTkUVSetDuplicateBtn;
+    iconTextButton -style "iconOnly" -label "Copy" -annotation "Copy the current UVs into another set"
+        -width 25 -height 25 -marginWidth 2 -marginHeight 2 uvTkUVSetCopyToBtn;
+    iconTextButton -style "iconOnly" -label "Create" -annotation "Create a new UV set"
+        -width 25 -height 25 -marginWidth 2 -marginHeight 2
+        -command "if (`getModifiers` % 2) uvTkDoCreateUVSet(1); else evalDeferred(\"uvTkDoCreateUVSet(0)\");" uvTkUVSetCreateBtn;
+    iconTextButton -style "iconOnly" -label "Snapshot" -annotation "Create a UV snapshot"
+        -width 25 -height 25 -marginWidth 2 -marginHeight 2
+        -command "if (`exists UVCreateSnapshot`) UVCreateSnapshot;" uvTkUVSetSnapshotBtn;
+    iconTextButton -style "iconOnly" -label "Link" -annotation "Open the UV linking editor"
+        -width 25 -height 25 -marginWidth 2 -marginHeight 2
+        -command "if (`exists UVCentricUVLinkingEditor`) UVCentricUVLinkingEditor;" uvTkUVSetLinkEditorBtn;
+    iconTextButton -style "iconOnly" -label "Share" -annotation "Share UV instances"
+        -width 25 -height 25 -marginWidth 2 -marginHeight 2
+        -command "if (`exists ShareUVInstances`) ShareUVInstances;" uvTkUVSetShaInsBtn;
+    iconTextButton -style "iconOnly" -label "Select Shared" -annotation "Select shared UV instances"
+        -width 25 -height 25 -marginWidth 2 -marginHeight 2
+        -command "if (`exists SelectSharedUVInstances`) SelectSharedUVInstances;" uvTkUVSetSelShaInsBtn;
+
+    string $linkMenu = `popupMenu -button 3 -parent uvTkUVSetLinkEditorBtn`;
+    menu -edit -postMenuCommand "if (`exists TextureCentricUVLinkingEditor`) TextureCentricUVLinkingEditor;" $linkMenu;
+
+    string $copyMenu1 = `popupMenu -button 1 -parent uvTkUVSetCopyToBtn`;
+    copyUVsToUVSetsPopupMenu($copyMenu1, "uvTkPop1");
+    string $copyMenu2 = `popupMenu -button 3 -parent uvTkUVSetCopyToBtn`;
+    copyUVsToUVSetsPopupMenu($copyMenu2, "uvTkPop2");
+
+    int $autoLoad = 0;
+    catchQuiet($autoLoad = `textureWindowToggleAutoLoadTextures 0`);
+    iconTextCheckBox -style "iconOnly" -label "Auto Load" -annotation "Load linked textures automatically"
+        -changeCommand "if (`exists textureWindowToggleAutoLoadTextures`) textureWindowToggleAutoLoadTextures 1;"
+        -value $autoLoad uvTkUVSetAutoLoadBtn;
+
+    paneLayout -configuration "vertical2" uvTkUVSetTreePane;
+        string $objectTreeForm = `formLayout`;
+            global string $gUVTkObjectTreeParent;
+            $gUVTkObjectTreeParent = $objectTreeForm;
+            text -height 20 -label "Objects" -align "left" uvTkObjectTreeLabel;
+            treeView -parent $objectTreeForm -height 30 -allowDragAndDrop false
+                -selectionChangedCommand "uvTkObjectTreeItemSelect()"
+                -itemDblClickCommand "uvTkObjectTreeItemDoubleClicked" uvTkObjectTree;
+        setParent ..;
+        formLayout -edit -attachForm uvTkObjectTreeLabel "top" 0 -attachForm uvTkObjectTreeLabel "left" 0
+            -attachForm uvTkObjectTreeLabel "right" 0 -attachControl uvTkObjectTree "top" 0 uvTkObjectTreeLabel
+            -attachForm uvTkObjectTree "left" 0 -attachForm uvTkObjectTree "right" 0
+            -attachForm uvTkObjectTree "bottom" 0 $objectTreeForm;
+
+        string $uvSetTreeForm = `formLayout`;
+            global string $gUVTkUVSetTreeParent;
+            $gUVTkUVSetTreeParent = $uvSetTreeForm;
+            text -height 20 -label "UV Sets" uvTkUVSetsTreeLabel;
+            treeView -parent $uvSetTreeForm -height 30 -allowDragAndDrop false
+                -selectionChangedCommand "uvTkUVSetTreeItemSelect()"
+                -itemRenamedCommand "uvTkUVSetTreeItemRename"
+                -contextMenuCommand "uvTkUVSetTreeRMBAction" uvTkUVSetTree;
+        setParent ..;
+        formLayout -edit -attachForm uvTkUVSetsTreeLabel "top" 0 -attachForm uvTkUVSetsTreeLabel "left" 0
+            -attachForm uvTkUVSetsTreeLabel "right" 0 -attachControl uvTkUVSetTree "top" 0 uvTkUVSetsTreeLabel
+            -attachForm uvTkUVSetTree "left" 0 -attachForm uvTkUVSetTree "right" 0
+            -attachForm uvTkUVSetTree "bottom" 0 $uvSetTreeForm;
+    setParent ..;
+    popupMenu -button 3 -parent uvTkUVSetTree uvTkUVSetTreeRMBMenu;
+
+    formLayout -edit
+        -attachForm uvTkUVSetPropagateBtn "top" 5 -attachForm uvTkUVSetPropagateBtn "right" 1
+        -attachForm uvTkUVSetDuplicateBtn "top" 5 -attachControl uvTkUVSetDuplicateBtn "right" 1 uvTkUVSetPropagateBtn
+        -attachForm uvTkUVSetCopyToBtn "top" 5 -attachControl uvTkUVSetCopyToBtn "right" 1 uvTkUVSetDuplicateBtn
+        -attachForm uvTkUVSetCreateBtn "top" 5 -attachControl uvTkUVSetCreateBtn "right" 1 uvTkUVSetCopyToBtn
+        -attachForm uvTkUVSetSnapshotBtn "bottom" 5 -attachForm uvTkUVSetSnapshotBtn "right" 1
+        -attachForm uvTkUVSetAutoLoadBtn "bottom" 5 -attachControl uvTkUVSetAutoLoadBtn "right" 1 uvTkUVSetSnapshotBtn
+        -attachForm uvTkUVSetLinkEditorBtn "bottom" 5 -attachControl uvTkUVSetLinkEditorBtn "right" 1 uvTkUVSetAutoLoadBtn
+        -attachForm uvTkUVSetShaInsBtn "left" 1 -attachForm uvTkUVSetShaInsBtn "bottom" 5
+        -attachControl uvTkUVSetSelShaInsBtn "left" 1 uvTkUVSetShaInsBtn -attachForm uvTkUVSetSelShaInsBtn "bottom" 5
+        -attachControl uvTkUVSetTreePane "top" 5 uvTkUVSetPropagateBtn
+        -attachForm uvTkUVSetTreePane "left" 1 -attachForm uvTkUVSetTreePane "right" 1
+        -attachControl uvTkUVSetTreePane "bottom" 5 uvTkUVSetSnapshotBtn $form;
+    setParent ..;
+    setParent ..;
+
+    uvTkResolveAndUpdateTrees();
+    catchQuiet(`scriptJob -parent uvTkUVSetTree -event "SelectionChanged" "uvTkResolveAndUpdateTrees"`);
+    catchQuiet(`scriptJob -parent uvTkUVSetTree -event "PolyUVSetChanged" "uvTkUpdateUVSetTree"`);
+    return $layout;
+}
+
+global proc string copyUVsToUVSetsPopupMenuTarget()
+{
+    global string $gUVTkUVSetObjs[];
+    return (size($gUVTkUVSetObjs) == 1) ? $gUVTkUVSetObjs[0] : "";
+}
+
+global proc copyUVsToUVSetsPopupMenu(string $menuItem, string $prefix)
+{
+    if (!`menu -exists $menuItem`)
+        return;
+    string $command = "string $target = copyUVsToUVSetsPopupMenuTarget(); uvtkFillCopyMenu \"" + $menuItem +
+        "\" \"" + $prefix + "\" $target;";
+    catchQuiet(`menu -edit -postMenuCommand $command $menuItem`);
+    setParent -menu $menuItem;
+    menuItem -divider true;
+    menuItem -label "Copy into a New UV Set" -annotation "Copy the current UVs into a new set"
+        -command "if (`exists CopyUVsToUVSet`) CopyUVsToUVSet;"
+        ($prefix + "copyCurrentUVSetMenu");
+    menuItem -label "Copy into a New UV Set Options" -annotation "Options for copying into a new set"
+        -command "if (`exists CopyUVsToUVSetOptions`) CopyUVsToUVSetOptions;"
+        ($prefix + "copyCurrentUVSetOBTexturePanel");
+    setParent -menu ..;
+}
+
+global proc uvTkUVSetResolveActiveObjs()
+{
+    global string $gUVTkUVSetObjs[];
+    global string $gUVTkUVSetActiveObjs[];
+    string $selected[] = `ls -dag -selection`;
+    string $highlighted[];
+    string $componentMeshes[] = `listRelatives -parent -path -type "mesh"`;
+    $gUVTkUVSetActiveObjs = stringArrayCatenate($selected, $highlighted);
+    $gUVTkUVSetActiveObjs = stringArrayCatenate($gUVTkUVSetActiveObjs, $componentMeshes);
+    $gUVTkUVSetActiveObjs = stringArrayRemoveDuplicates($gUVTkUVSetActiveObjs);
+    $gUVTkUVSetActiveObjs = `sortStringArray $gUVTkUVSetActiveObjs`;
+
+    string $stillActive[];
+    for ($object in $gUVTkUVSetObjs)
+        if (stringArrayFind($object, 0, $gUVTkUVSetActiveObjs) >= 0)
+            $stillActive[size($stillActive)] = $object;
+    $gUVTkUVSetObjs = $stillActive;
+
+    global string $gUVTkPreviousSelection;
+    string $selection = stringArrayToString(`ls -selection`, " ");
+    if ($selection == $gUVTkPreviousSelection)
+        return;
+    $gUVTkPreviousSelection = $selection;
+
+    string $mask = "";
+    catchQuiet($mask = `getComponentMask`);
+    if (size($gUVTkUVSetActiveObjs) > 0 && size($componentMeshes) > 0) {
+        if (stringArrayFind($componentMeshes[0], 0, $gUVTkUVSetObjs) < 0) {
+            $gUVTkUVSetObjs = {};
+            $gUVTkUVSetObjs[0] = $componentMeshes[0];
+        }
+    } else if (($mask == "none" || $mask == "") && size($selected) > 0 && size($gUVTkUVSetActiveObjs) > 0) {
+        if (stringArrayFind($selected[0], 0, $gUVTkUVSetObjs) < 0) {
+            $gUVTkUVSetObjs = {};
+            $gUVTkUVSetObjs[0] = $selected[0];
+        }
+    }
+}
+
+global proc uvTkResolveAndUpdateTrees()
+{
+    uvTkUVSetResolveActiveObjs();
+    uvTkUpdateObjectTree();
+    uvTkUpdateUVSetTree();
+    global string $gUVTkUVSetActiveObjs[];
+    for ($object in $gUVTkUVSetActiveObjs)
+        catchQuiet(`scriptJob -runOnce true -parent uvTkUVSetTree -nodeNameChanged $object "uvTkResolveAndUpdateTrees"`);
+}
+
+proc uvtkAddTreeItems(string $tree, string $items[])
+{
+    if (size($items) == 0)
+        return;
+    string $command = "treeView -e";
+    for ($item in $items)
+        $command += " -addItem \"" + $item + "\" \"\"";
+    if (size($items) % 2 == 1)
+        $command += " -addItem \"__uvtkHidden\" \"" + $items[0] + "\"";
+    $command += " " + $tree;
+    catchQuiet(`eval $command`);
+    if (size($items) % 2 == 1)
+        catchQuiet(`treeView -e -itemVisible "__uvtkHidden" false $tree`);
+}
+
+proc uvtkRebuildObjectTree()
+{
+    global string $gUVTkObjectTreeParent;
+    if (`control -exists uvTkObjectTree`)
+        deleteUI uvTkObjectTree;
+    if (!`control -exists $gUVTkObjectTreeParent`)
+        return;
+    setParent $gUVTkObjectTreeParent;
+    treeView -height 30 -allowDragAndDrop false
+        -selectionChangedCommand "uvTkObjectTreeItemSelect()"
+        -itemDblClickCommand "uvTkObjectTreeItemDoubleClicked" uvTkObjectTree;
+    setParent ..;
+    formLayout -edit -attachControl uvTkObjectTree "top" 0 uvTkObjectTreeLabel
+        -attachForm uvTkObjectTree "left" 0 -attachForm uvTkObjectTree "right" 0
+        -attachForm uvTkObjectTree "bottom" 0 $gUVTkObjectTreeParent;
+}
+
+proc uvtkRebuildUVSetTree()
+{
+    global string $gUVTkUVSetTreeParent;
+    if (`control -exists uvTkUVSetTree`)
+        deleteUI uvTkUVSetTree;
+    if (!`control -exists $gUVTkUVSetTreeParent`)
+        return;
+    setParent $gUVTkUVSetTreeParent;
+    treeView -height 30 -allowDragAndDrop false
+        -selectionChangedCommand "uvTkUVSetTreeItemSelect()"
+        -itemRenamedCommand "uvTkUVSetTreeItemRename"
+        -contextMenuCommand "uvTkUVSetTreeRMBAction" uvTkUVSetTree;
+    setParent ..;
+    formLayout -edit -attachControl uvTkUVSetTree "top" 0 uvTkUVSetsTreeLabel
+        -attachForm uvTkUVSetTree "left" 0 -attachForm uvTkUVSetTree "right" 0
+        -attachForm uvTkUVSetTree "bottom" 0 $gUVTkUVSetTreeParent;
+    if (!`popupMenu -exists uvTkUVSetTreeRMBMenu`)
+        popupMenu -button 3 -parent uvTkUVSetTree uvTkUVSetTreeRMBMenu;
+}
+
+global proc uvTkUpdateObjectTree()
+{
+    if (!`control -exists uvTkObjectTree`)
+        return;
+    global string $gUVTkUVSetActiveObjs[];
+    global string $gUVTkUVSetObjs[];
+    uvtkRebuildObjectTree();
+    uvtkAddTreeItems("uvTkObjectTree", $gUVTkUVSetActiveObjs);
+    for ($object in $gUVTkUVSetObjs)
+        if (stringArrayFind($object, 0, $gUVTkUVSetActiveObjs) >= 0)
+            catchQuiet(`treeView -e -selectItem $object true uvTkObjectTree`);
+}
+
+global proc uvTkObjectTreeItemDoubleClicked(string $item)
+{
+}
+
+global proc uvTkObjectTreeItemSelect()
+{
+    string $selected[] = `treeView -q -selectItem uvTkObjectTree`;
+    if (size($selected) == 0) {
+        uvTkUpdateObjectTree();
+        return;
+    }
+    global string $gUVTkUVSetObjs[];
+    $gUVTkUVSetObjs = $selected;
+    uvTkUpdateUVSetTree();
+}
+
+global proc uvTkUpdateUVSetTree()
+{
+    if (!`control -exists uvTkUVSetTree`)
+        return;
+    global string $gUVTkUVSetObjs[];
+    int $count = size($gUVTkUVSetObjs);
+
+    catchQuiet(`iconTextButton -edit -enable ($count == 1) uvTkUVSetPropagateBtn`);
+    catchQuiet(`iconTextButton -edit -enable ($count != 0) uvTkUVSetDuplicateBtn`);
+    catchQuiet(`iconTextButton -edit -enable ($count == 1) uvTkUVSetCopyToBtn`);
+    catchQuiet(`iconTextButton -edit -enable ($count != 0) uvTkUVSetCreateBtn`);
+    catchQuiet(`iconTextButton -edit -enable ($count == 1) uvTkUVSetLinkEditorBtn`);
+
+    if (`text -exists uvTkUVSetsTreeLabel`)
+        text -edit -label "UV Sets" uvTkUVSetsTreeLabel;
+    if ($count == 0) {
+        uvtkRebuildUVSetTree();
+        return;
+    }
+
+    string $sets[] = uvtkObjectSets($gUVTkUVSetObjs[0]);
+    string $current = uvtkCurrentSet($gUVTkUVSetObjs[0]);
+    if ($count > 1) {
+        if (`text -exists uvTkUVSetsTreeLabel`)
+            text -edit -label "Shared UV Sets" uvTkUVSetsTreeLabel;
+        int $i;
+        for ($i = 1; $i < $count; $i++) {
+            string $other[] = uvtkObjectSets($gUVTkUVSetObjs[$i]);
+            string $otherCurrent = uvtkCurrentSet($gUVTkUVSetObjs[$i]);
+            if ($current != "" && $otherCurrent != $current)
+                $current = "";
+            string $common[];
+            for ($set in $sets)
+                if (stringArrayFind($set, 0, $other) >= 0)
+                    $common[size($common)] = $set;
+            $sets = $common;
+            if (size($sets) == 0)
+                break;
+        }
+    }
+
+    uvtkRebuildUVSetTree();
+    uvtkAddTreeItems("uvTkUVSetTree", $sets);
+    for ($set in $sets)
+        if ($set == $current)
+            catchQuiet(`treeView -e -selectItem $set true uvTkUVSetTree`);
+    string $items[] = `treeView -q -children "" uvTkUVSetTree`;
+    if (size($items) > 0)
+        catchQuiet(`treeView -e -itemAnnotation $items[0] "Default UV Set" uvTkUVSetTree`);
+}
+
+global proc uvTkDoPropagateUVSet()
+{
+    string $sets[] = `treeView -q -selectItem uvTkUVSetTree`;
+    if (size($sets) > 0 && `exists uvSetEditCmd`)
+        eval(`"uvSetEditCmd propagate " + uvtkLiteral($sets)`);
+}
+
+global proc uvTkUVSetTreeItemSelect()
+{
+    string $sets[] = `treeView -q -selectItem uvTkUVSetTree`;
+    global string $gUVTkUVSetObjs[];
+    if (size($sets) == 1) {
+        for ($object in $gUVTkUVSetObjs) {
+            catchQuiet(`polyUVSet -currentUVSet -uvSet $sets[0] $object`);
+            string $selection[] = `ls -selection`;
+            if (size($selection) > 0)
+                select -replace $selection;
+        }
+    } else if (size($sets) == 0) {
+        uvTkUpdateUVSetTree();
+    }
+}
+
+global proc uvTkUVSetTreeItemRename(string $oldName, string $newName)
+{
+    if ($oldName == $newName)
+        return;
+    global string $gUVTkUVSetObjs[];
+    for ($object in $gUVTkUVSetObjs)
+        catchQuiet(`evalEcho ("polyUVSet -rename -uvSet \"" + $oldName + "\" -newUVSet \"" + $newName + "\" " + $object)`);
+    uvTkUpdateUVSetTree();
+}
+
+global proc uvTkDoDuplicateSelectedUVSets()
+{
+    global string $gUVTkUVSetObjs[];
+    string $sets[] = `treeView -q -selectItem uvTkUVSetTree`;
+    for ($object in $gUVTkUVSetObjs)
+        for ($set in $sets)
+            catchQuiet(`evalEcho ("polyUVSet -copy -uvSet \"" + $set + "\" " + $object)`);
+}
+
+global proc uvTkDoDeleteSelectedUVSets()
+{
+    global string $gUVTkUVSetObjs[];
+    string $sets[] = `treeView -q -selectItem uvTkUVSetTree`;
+    for ($object in $gUVTkUVSetObjs)
+        for ($set in $sets)
+            catchQuiet(`evalEcho ("polyUVSet -delete -uvSet \"" + $set + "\" " + $object)`);
+}
+
+global proc uvTkMoveSelectedUVSet(string $direction)
+{
+    global string $gUVTkUVSetObjs[];
+    if (size($gUVTkUVSetObjs) == 0)
+        return;
+    string $items[] = `treeView -q -children "" uvTkUVSetTree`;
+    string $selected[] = `treeView -q -selectItem uvTkUVSetTree`;
+    if (size($selected) != 1)
+        return;
+    int $index = stringArrayFind($selected[0], 0, $items);
+    if ($index < 0)
+        return;
+    if ($direction == "Top") {
+        int $destination = $index - 1;
+        while ($destination >= 0) {
+            catchQuiet(`evalEcho ("polyUVSet -reorder -uvSet " + $items[$index] + " -newUVSet " + $items[$destination] + " " + $gUVTkUVSetObjs[0])`);
+            $destination--;
+        }
+    } else {
+        int $destination = ($direction == "Up") ? $index - 1 : $index + 1;
+        if ($destination >= 0 && $destination < size($items))
+            catchQuiet(`evalEcho ("polyUVSet -reorder -uvSet " + $selected[0] + " -newUVSet " + $items[$destination] + " " + $gUVTkUVSetObjs[0])`);
+    }
+    uvTkUpdateUVSetTree();
+}
+
+global proc int uvTkUVSetTreeRMBAction(string $item)
+{
+    if (!`menu -exists uvTkUVSetTreeRMBMenu`)
+        return 0;
+    catchQuiet(`menu -edit -deleteAllItems uvTkUVSetTreeRMBMenu`);
+    setParent -menu uvTkUVSetTreeRMBMenu;
+    if ($item == "") {
+        menuItem -label "Create Empty UV Set" -command "if (`exists CreateEmptyUVSet`) CreateEmptyUVSet;";
+        setParent -menu ..;
+        return 1;
+    }
+    global string $gUVTkUVSetObjs[];
+    int $objects = size($gUVTkUVSetObjs);
+    string $items[] = `treeView -q -children "" uvTkUVSetTree`;
+    string $selected[] = `treeView -q -selectItem uvTkUVSetTree`;
+    if (size($selected) > 1 || $objects > 1) {
+        menuItem -label "Duplicate" -command "uvTkDoDuplicateSelectedUVSets()";
+        menuItem -label "Delete" -command "uvTkDoDeleteSelectedUVSets()";
+    } else {
+        int $index = stringArrayFind($selected[0], 0, $items);
+        menuItem -label "Move to Top" -enable (($index == 0) ? false : true)
+            -command "uvTkMoveSelectedUVSet(\"Top\")";
+        menuItem -label "Move Up" -enable (($index == 0) ? false : true)
+            -command "uvTkMoveSelectedUVSet(\"Up\")";
+        menuItem -label "Move Down" -enable (($index == size($items) - 1) ? false : true)
+            -command "uvTkMoveSelectedUVSet(\"Down\")";
+        menuItem -divider true;
+        string $copyMenu = `menuItem -label "Copy UVs to UV Set" -subMenu true`;
+        copyUVsToUVSetsPopupMenu($copyMenu, "uvTkUVSetTree");
+        menuItem -label "Duplicate" -command "uvTkDoDuplicateSelectedUVSets()";
+        menuItem -label "Delete" -enable (($index == 0) ? false : true)
+            -command "uvTkDoDeleteSelectedUVSets()";
+        menuItem -divider true;
+        menuItem -label "Snapshot" -command "if (`exists UVCreateSnapshot`) UVCreateSnapshot;";
+    }
+    setParent -menu ..;
+    return 1;
+}
+
+global proc uvTkDoCreateUVSet(int $optionBox)
+{
+    if (!`exists performCreateUVSet`)
+        return;
+    string $args[] = {($optionBox) ? "1" : "0", "uvTkCreateUVSetTargets", "0"};
+    performCreateUVSet "1" $args "";
+}
+
+global proc string[] uvTkCreateUVSetTargets()
+{
+    global string $gUVTkUVSetObjs[];
+    return $gUVTkUVSetObjs;
+}
