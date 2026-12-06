@@ -773,9 +773,13 @@ public:
     bool isValid() const;
     bool isAlive() const;
     unsigned int hashCode() const;
+    MObjectHandle& operator=(const MObject& o);
+    MObjectHandle& operator=(const MObjectHandle& o);
     bool operator==(const MObjectHandle& o) const;
     bool operator==(const MObject& o) const;
     bool operator!=(const MObjectHandle& o) const;
+    bool operator!=(const MObject& o) const;
+    static unsigned int objectHashCode(const MObject& o);
 
 private:
     MObject o_;
