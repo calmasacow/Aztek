@@ -492,6 +492,14 @@ MQuaternion MQuaternion::normal() const {
     return l > kEps ? MQuaternion(x / l, y / l, z / l, w / l) : *this;
 }
 MQuaternion& MQuaternion::normalizeIt() { return *this = normal(); }
+MStatus MQuaternion::get(double dest[4]) const {
+    if (!dest) return MS::kInvalidParameter;
+    dest[0] = x; dest[1] = y; dest[2] = z; dest[3] = w;
+    return MS::kSuccess;
+}
+MQuaternion& MQuaternion::negateIt() { x = -x; y = -y; z = -z; w = -w; return *this; }
+MQuaternion& MQuaternion::scaleIt(double scale) { x *= scale; y *= scale; z *= scale; w *= scale; return *this; }
+MQuaternion::operator MMatrix() const { return asMatrix(); }
 MQuaternion MQuaternion::conjugate() const { return MQuaternion(-x, -y, -z, w); }
 MQuaternion& MQuaternion::conjugateIt() { return *this = conjugate(); }
 MQuaternion MQuaternion::inverse() const {

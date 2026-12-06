@@ -302,6 +302,10 @@ public:
     MQuaternion& setToYAxis(double a);
     MQuaternion& setToZAxis(double a);
     bool isEquivalent(const MQuaternion& o, double tol = 1e-10) const;
+    MStatus get(double dest[4]) const;
+    MQuaternion& negateIt();
+    MQuaternion& scaleIt(double scale);
+    operator MMatrix() const;
     MQuaternion& operator=(const MMatrix& m);
     MQuaternion& operator=(const MEulerRotation& e);
     double x, y, z, w;
