@@ -1,0 +1,53 @@
+// menuSetEditor through the bundled script, with no display: sets, menus and moving one.
+
+source menuSetEditor;
+
+window msBatchMain;
+menu -label "AlphaMenu" msBatchAlpha;
+menuItem -label "One";
+menu -label "BetaMenu" msBatchBeta;
+menuItem -label "Two";
+global string $gMainWindow;
+$gMainWindow = "msBatchMain";
+
+string $set = `menuSet -label "BatchSetA"`;
+menuSet -label "BatchSetB";
+
+menuSetEditor();
+if (!`window -exists menuSetEditorWindow`)
+    error "The Menu Set Editor window was not made.";
+if (`textScrollList -query -numberOfRows tslMenuSets` < 2)
+    error "The menu sets list is empty.";
+
+textScrollList -edit -selectItem "BatchSetA" tslMenuSets;
+rebuildMenusList();
+if (`textScrollList -query -numberOfRows tslAllMenus` < 1)
+    error "The other menus list is empty.";
+
+textScrollList -edit -selectItem "AlphaMenu" tslAllMenus;
+addMenusToMenuSet();
+string $added[] = `menuSet -query -menuArray $set`;
+if (size($added) != 1)
+    error "The menu was not added to the set.";
+
+textScrollList -edit -selectItem "BatchSetA" tslMenuSets;
+textScrollList -edit -selectItem "AlphaMenu" tslMenus;
+removeMenusFromMenuSet();
+if (size(`menuSet -query -menuArray $set`) != 0)
+    error "The menu was not removed from the set.";
+
+updateCurrentWorkingMode();
+updateMenuSetsMenuItems();
+updateMenusMenuItems();
+updateAllMenusMenuItems();
+revertToDefaultMenuSets();
+
+window msBatchHelpWin;
+menu msBatchHelpMenu;
+buildMenuSetsEditorContextHelpItems("msBatch", "msBatchHelpMenu");
+if (!`menuItem -exists msBatchHelp`)
+    error "The help item was not made.";
+deleteUI -window msBatchHelpWin;
+
+deleteUI -window menuSetEditorWindow;
+deleteUI -window msBatchMain;

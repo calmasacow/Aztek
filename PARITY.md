@@ -6575,3 +6575,8 @@ scenes: the same picture but for line edges.
   buttons; the limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_property_panel.rs` and the batch script
   `crates/aztek_host/tests/batch/property_panel.mel`, with a window check on the running app. Unchecked against the reference.
+- 06/12/2026: menuSetEditor (19 procedures): the Menu Set Editor. It lists the sets, the menus of the chosen set and the
+  menus not in it, creates, renames and removes sets, moves menus in and out, reverts to the default sets, follows the
+  list selections, and handles the drag and drop between the lists. Tests are
+  `crates/aztek_host/tests/procs_menu_set_editor.rs` and the batch script
+  `crates/aztek_host/tests/batch/menu_set_editor.mel`. Unchecked against the reference.
