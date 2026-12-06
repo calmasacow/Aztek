@@ -343,6 +343,22 @@ MStatus MFnStringArrayData::set(const MStringArray& v) {
     for (unsigned int i = 0; i < v.length(); ++i) d->strs.push_back(v[i].asChar());
     return MS::kSuccess;
 }
+MStatus MFnStringArrayData::set(const MString& element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kStringArrayData);
+    if (!d || index >= d->strs.size()) return MS::kInvalidParameter;
+    d->strs[index] = element.asChar();
+    return MS::kSuccess;
+}
+MString& MFnStringArrayData::operator[](unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kStringArrayData);
+    azCache_ = (d && index < d->strs.size()) ? MString(d->strs[index]) : MString();
+    return azCache_;
+}
+const MString& MFnStringArrayData::operator[](unsigned int index) const {
+    ObjectData* d = dataOf(obj_, MFn::kStringArrayData);
+    azCache_ = (d && index < d->strs.size()) ? MString(d->strs[index]) : MString();
+    return azCache_;
+}
 MStatus MFnStringArrayData::copyTo(MStringArray& out) const {
     ObjectData* d = dataOf(obj_, MFn::kStringArrayData);
     out.clear();

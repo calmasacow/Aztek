@@ -219,7 +219,12 @@ public:
     MStringArray array(MStatus* status = 0);
     unsigned int length(MStatus* status = 0) const;
     MStatus set(const MStringArray& values);
+    MStatus set(const MString& element, unsigned int index);
     MStatus copyTo(MStringArray& out) const;
+    MString& operator[](unsigned int index);
+    const MString& operator[](unsigned int index) const;
+private:
+    mutable MString azCache_;
 };
 
 class MFnPointArrayData : public MFnData {
