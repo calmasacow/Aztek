@@ -654,6 +654,16 @@ bool MTransformationMatrix::operator!=(const MTransformationMatrix& o) const { r
 // ---------------------------------------------------------------------------------------------------------------------
 
 MBoundingBox::MBoundingBox() : empty_(true) {}
+MBoundingBox::MBoundingBox(const MBoundingBox& other) : lo_(other.lo_), hi_(other.hi_), empty_(other.empty_) {}
+MBoundingBox::~MBoundingBox() {}
+MBoundingBox& MBoundingBox::operator=(const MBoundingBox& other) {
+    if (this != &other) {
+        lo_ = other.lo_;
+        hi_ = other.hi_;
+        empty_ = other.empty_;
+    }
+    return *this;
+}
 MBoundingBox::MBoundingBox(const MPoint& a, const MPoint& b) : empty_(true) { expand(a); expand(b); }
 void MBoundingBox::clear() { empty_ = true; lo_ = hi_ = MPoint(); }
 void MBoundingBox::expand(const MPoint& p0) {
