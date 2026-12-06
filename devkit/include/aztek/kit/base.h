@@ -340,8 +340,8 @@ public:
         return MS::kSuccess;
     }
     MStatus copy(const ArrayOf& other) { v_ = other.v_; return MS::kSuccess; }
-    void setSizeIncrement(unsigned int) {}
-    unsigned int sizeIncrement() const { return 1; }
+    void setSizeIncrement(unsigned int n) { increment_ = n ? n : 1; }
+    unsigned int sizeIncrement() const { return increment_; }
     T& operator[](unsigned int i) { return v_[i]; }
     const T& operator[](unsigned int i) const { return v_[i]; }
     // STL-style access, as newer API arrays have.
@@ -356,6 +356,7 @@ public:
 
 protected:
     std::vector<T> v_;
+    unsigned int increment_ = 1;
 };
 }
 
@@ -368,6 +369,27 @@ protected:
         Name(const T* src, unsigned int n) : az::ArrayOf<T>(src, n) {}                                                 \
         Name(const Name& o) : az::ArrayOf<T>(o) {}                                                                     \
         Name& operator=(const Name& o) { v_ = o.v_; return *this; }                                                    \
+        typedef typename az::ArrayOf<T>::iterator iterator;                                                            \
+        typedef typename az::ArrayOf<T>::const_iterator const_iterator;                                                \
+        T& operator[](unsigned int i) { return v_[i]; }                                                                \
+        const T& operator[](unsigned int i) const { return v_[i]; }                                                    \
+        MStatus set(const T& x, unsigned int i) { return az::ArrayOf<T>::set(x, i); }                                  \
+        MStatus setLength(unsigned int n) { return az::ArrayOf<T>::setLength(n); }                                     \
+        unsigned int length() const { return az::ArrayOf<T>::length(); }                                               \
+        MStatus remove(unsigned int i) { return az::ArrayOf<T>::remove(i); }                                           \
+        MStatus insert(const T& x, unsigned int i) { return az::ArrayOf<T>::insert(x, i); }                            \
+        MStatus append(const T& x) { return az::ArrayOf<T>::append(x); }                                               \
+        MStatus copy(const Name& other) { v_ = other.v_; return MS::kSuccess; }                                        \
+        MStatus clear() { return az::ArrayOf<T>::clear(); }                                                            \
+        void setSizeIncrement(unsigned int n) { az::ArrayOf<T>::setSizeIncrement(n); }                                 \
+        unsigned int sizeIncrement() const { return az::ArrayOf<T>::sizeIncrement(); }                                 \
+        MStatus get(T* out) const { return az::ArrayOf<T>::get(out); }                                                 \
+        iterator begin() { return v_.begin(); }                                                                        \
+        iterator end() { return v_.end(); }                                                                            \
+        const_iterator begin() const { return v_.begin(); }                                                            \
+        const_iterator end() const { return v_.end(); }                                                                \
+        const_iterator cbegin() const { return v_.cbegin(); }                                                          \
+        const_iterator cend() const { return v_.cend(); }                                                              \
     };
 
 AZ_ARRAY(MIntArray, int)
