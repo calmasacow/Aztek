@@ -905,16 +905,24 @@ public:
     double value() const;
     MStatus setUnit(Unit u);
     MStatus setValue(double v);
-    double as(Unit u) const;
-    double asUnits(Unit u) const;
+    double as(Unit u, MStatus* status = 0) const;
+    double asUnits(Unit u, MStatus* status = 0) const;
     double asCentimeters() const;
     double asMeters() const;
     double asMillimeters() const;
     double asInches() const;
     double asFeet() const;
+    double asYards() const;
+    double asMiles() const;
+    double asKilometers() const;
     static Unit uiUnit();
     static MStatus setUIUnit(Unit u);
     static Unit internalUnit();
+    // A number in the internal unit as the UI unit, and the other way round.
+    static double internalToUI(double internalValue);
+    static double uiToInternal(double uiValue);
+    static MStatus setInternalUnit(Unit internalUnit);
+    static const char* className();
 
 private:
     double cm_;
