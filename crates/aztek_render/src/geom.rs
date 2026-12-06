@@ -593,11 +593,7 @@ impl Geometry {
         }
         let (mut uv, mut dpdu, mut dpdv, mut density) = (Vec2::new(u, v), e1, e2, 1.0);
         if !mesh.uvs.is_empty() {
-            let (ua, ub, uc) = (
-                mesh.uvs[t[0] as usize],
-                mesh.uvs[t[1] as usize],
-                mesh.uvs[t[2] as usize],
-            );
+            let (ua, ub, uc) = (mesh.uvs[t[0] as usize], mesh.uvs[t[1] as usize], mesh.uvs[t[2] as usize]);
             uv = ua * w + ub * u + uc * v;
             let (d1, d2) = (ub - ua, uc - ua);
             let det = d1.x * d2.y - d1.y * d2.x;
@@ -615,9 +611,7 @@ impl Geometry {
         let tangent = if mesh.tangents.len() == mesh.keys[0].len() {
             let tg = &mesh.tangents;
             let (ta, tb, tc) = (tg[t[0] as usize], tg[t[1] as usize], tg[t[2] as usize]);
-            let v = m
-                .transform_vector3(ta.truncate() * w + tb.truncate() * u + tc.truncate() * v)
-                .normalize_or_zero();
+            let v = m.transform_vector3(ta.truncate() * w + tb.truncate() * u + tc.truncate() * v).normalize_or_zero();
             // A mirrored transform turns v the other way round.
             let flip = if m.determinant() < 0.0 { -1.0 } else { 1.0 };
             v.extend(ta.w * flip)
@@ -627,27 +621,8 @@ impl Geometry {
         if n.dot(ng) < 0.0 {
             n = -n;
         }
-        let shader = instance
-            .shaders
-            .get(mesh.tri_shader[prim as usize] as usize)
-            .or(instance.shaders.first())
-            .copied()
-            .unwrap_or(0);
-        SurfacePoint {
-            p,
-            ng,
-            n,
-            uv,
-            dpdu,
-            dpdv,
-            tangent,
-            front: true,
-            uv_density: density,
-            inst,
-            prim,
-            shader,
-            curve_h: None,
-        }
+        let shader = instance.shaders.get(mesh.tri_shader[prim as usize] as usize).or(instance.shaders.first()).copied().unwrap_or(0);
+        SurfacePoint { p, ng, n, uv, dpdu, dpdv, tangent, front: true, uv_density: density, inst, prim, shader, curve_h: None }
     }
 
     /// A curve's point: dpdu runs along the curve, the normal faces the ray (a ribbon) or out of the tube (thick).
