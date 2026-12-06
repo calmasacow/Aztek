@@ -266,7 +266,7 @@ MUintArray	missing class	20	0	20	(whole class)		26	26
 MUniqueString	missing class	12	0	12	(whole class)		18	18
 MUserEventMessage	present	6	6	0		6	0
 MUuid	present	12	16	0			16	0
-MVector	present	26	30	0		operator()(ref 0/kit 1)	53	3
+MVector	present	26	53	0			53	0
 MVectorArray	present	20	31	0			31	0
 MWeight	missing class	8	0	8	(whole class)		9	9
 MaterialInputData	missing class	0	0	0	(whole class)		0	0

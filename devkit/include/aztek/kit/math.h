@@ -25,10 +25,16 @@ public:
     double operator[](unsigned int i) const { return i == 0 ? x : i == 1 ? y : z; }
     double& operator[](unsigned int i) { return i == 0 ? x : i == 1 ? y : z; }
     double operator()(unsigned int i) const { return (*this)[i]; }
+    double& operator()(unsigned int i) { return (*this)[i]; }
     MVector operator+(const MVector& o) const { return MVector(x + o.x, y + o.y, z + o.z); }
     MVector operator-(const MVector& o) const { return MVector(x - o.x, y - o.y, z - o.z); }
     MVector operator-() const { return MVector(-x, -y, -z); }
     MVector operator*(double s) const { return MVector(x * s, y * s, z * s); }
+    MVector operator*(int s) const { return *this * double(s); }
+    MVector operator*(short s) const { return *this * double(s); }
+    MVector operator*(unsigned int s) const { return *this * double(s); }
+    MVector operator*(unsigned short s) const { return *this * double(s); }
+    MVector operator*(float s) const { return *this * double(s); }
     MVector operator/(double s) const { return MVector(x / s, y / s, z / s); }
     double operator*(const MVector& o) const { return x * o.x + y * o.y + z * o.z; }
     MVector operator^(const MVector& o) const { return MVector(y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x); }
@@ -37,6 +43,11 @@ public:
     MVector& operator+=(const MVector& o) { x += o.x; y += o.y; z += o.z; return *this; }
     MVector& operator-=(const MVector& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
     MVector& operator*=(double s) { x *= s; y *= s; z *= s; return *this; }
+    MVector& operator*=(int s) { return *this *= double(s); }
+    MVector& operator*=(short s) { return *this *= double(s); }
+    MVector& operator*=(unsigned int s) { return *this *= double(s); }
+    MVector& operator*=(unsigned short s) { return *this *= double(s); }
+    MVector& operator*=(float s) { return *this *= double(s); }
     MVector& operator/=(double s) { x /= s; y /= s; z /= s; return *this; }
     bool operator==(const MVector& o) const { return x == o.x && y == o.y && z == o.z; }
     bool operator!=(const MVector& o) const { return !(*this == o); }
