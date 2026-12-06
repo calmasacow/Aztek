@@ -585,6 +585,19 @@ MString MStatus::errorString() const {
     return MString(codeText(code_));
 }
 
+void MStatus::pAPIerror(const char* file, int line) const {
+    (void)file;
+    (void)line;
+    perror();
+}
+void MStatus::set(bool status, unsigned char statusCode, unsigned char) {
+    code_ = status ? MS::kSuccess : (MS::MStatusCode)statusCode;
+    text_.reset();
+}
+void MStatus::setSuccess() {
+    code_ = MS::kSuccess;
+    text_.reset();
+}
 void MStatus::setErrorString(const MString& t) { text_ = std::make_shared<std::string>(t.asChar()); }
 
 void MStatus::perror(const char* t) const {
