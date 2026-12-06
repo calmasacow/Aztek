@@ -6590,3 +6590,9 @@ scenes: the same picture but for line edges.
   threshold parameters that do not apply, maps the frame buffer type values to their names, and lays out the page.
   Tests are `crates/aztek_host/tests/procs_ae_render_pass_template.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_render_pass_template.mel`. Unchecked against the reference.
+- 06/12/2026: uvTkBuildUVSetsOptions (18 procedures): the UV Toolkit's UV Sets section. It builds the toolbar, object
+  and UV set trees and copy menus, tracks the selected objects and sets, changes the current set, and creates, copies,
+  renames, deletes and propagates sets. The host has no polyUVSet reorder, so moving a set keeps its place, and the
+  toolkit icons are replaced by labels; the limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs` and the batch script
+  `crates/aztek_host/tests/batch/uv_tk_build_uv_sets_options.mel`. Unchecked against the reference.

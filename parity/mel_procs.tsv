@@ -5764,8 +5764,8 @@ copySkinWeightsSetOptionVarsFromUI		string $parent	performCopySkinWeights.mel	pa
 copySkinWeightsSetup		string $parent, int $forceFactorySettings	performCopySkinWeights.mel	partial	scripts/others/performCopySkinWeights.mel; the option box is not checked in a running window
 copyTemplateBrushToSelected	string		copyTemplateBrushToSelected.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 copyTextToClipboard		string $text	missingReferenceDialog.mel	missing	
-copyUVsToUVSetsPopupMenu		string $menuItem, string $prefix	uvTkBuildUVSetsOptions.mel	missing	
-copyUVsToUVSetsPopupMenuTarget	string		uvTkBuildUVSetsOptions.mel	missing	
+copyUVsToUVSetsPopupMenu		string $menuItem, string $prefix	uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
+copyUVsToUVSetsPopupMenuTarget	string		uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 copyVertexWeightsCallback		string $parent, int $doIt	performCopyVertexWeights.mel	done	scripts/others/performCopyVertexWeights.mel
 copyVertexWeightsOptions			performCopyVertexWeights.mel	done	scripts/others/performCopyVertexWeights.mel
 copyVertexWeightsSetup		string $parent, int $forceFactorySettings	performCopyVertexWeights.mel	done	scripts/others/performCopyVertexWeights.mel
@@ -15606,17 +15606,17 @@ uvTkBuildMeasureResultMenu		string $theMenu	uvTkBuildArrangeLayoutOptions.mel	mi
 uvTkBuildSelectionOptions	string	string $parentForm	uvTkBuildSelectionOptions.mel	missing	
 uvTkBuildSymmetryMenu		string $theMenu	uvTkBuildSelectionOptions.mel	missing	
 uvTkBuildTransformOptions	string	string $parentForm	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkBuildUVSetsOptions	string	string $parentForm	uvTkBuildUVSetsOptions.mel	missing	
+uvTkBuildUVSetsOptions	string	string $parentForm	uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkBuildUnfoldOptions	string	string $parentForm	uvTkBuildUnfoldOptions.mel	missing	
 uvTkCopyMeasureResultToClipBoard			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkCreateFloatCustomMenu		string $btn, string $defValues[], string $factorName, float $defaultValue	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkCreateUVSetTargets	string[]		uvTkBuildUVSetsOptions.mel	missing	
-uvTkDoCreateUVSet		int $optionBox	uvTkBuildUVSetsOptions.mel	missing	
-uvTkDoDeleteSelectedUVSets			uvTkBuildUVSetsOptions.mel	missing	
+uvTkCreateUVSetTargets	string[]		uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
+uvTkDoCreateUVSet		int $optionBox	uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
+uvTkDoDeleteSelectedUVSets			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkDoDistributeShells		string $direction	uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoDistributeTarget			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoDistributeUVs		int $distanceOption	uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; Aztek has no distribute-UVs command, so it warns and leaves the UVs
-uvTkDoDuplicateSelectedUVSets			uvTkBuildUVSetsOptions.mel	missing	
+uvTkDoDuplicateSelectedUVSets			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkDoFlipUVs		int $space	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoGetTexelDensity			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoLayoutAlong			uvTkBuildArrangeLayoutOptions.mel	missing	
@@ -15624,7 +15624,7 @@ uvTkDoMeasure			uvTkBuildArrangeLayoutOptions.mel	missing
 uvTkDoNormalizeUV			uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 uvTkDoOrientToEdges			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkDoPlanarProjection		int $dir	uvTkBuildCreateOptions.mel	missing	
-uvTkDoPropagateUVSet			uvTkBuildUVSetsOptions.mel	missing	
+uvTkDoPropagateUVSet			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkDoRotate		int $clockwise, float $angle	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoScale		int $inverted	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkDoSetTexelDensity			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
@@ -15642,16 +15642,16 @@ uvTkDropFrameCB		string $dragControl, string $dropControl, string $msgs[], int $
 uvTkGetUVPivot	float[]		uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the pivot comes from optionVars rather than the UV editor manipulator
 uvTkIsCtrlHeld	int		UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
 uvTkIsShiftHeld	int		UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
-uvTkMoveSelectedUVSet		string $direction	uvTkBuildUVSetsOptions.mel	missing	
+uvTkMoveSelectedUVSet		string $direction	uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkNudgeFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkObjectTreeItemDoubleClicked		string $item	uvTkBuildUVSetsOptions.mel	missing	
-uvTkObjectTreeItemSelect			uvTkBuildUVSetsOptions.mel	missing	
+uvTkObjectTreeItemDoubleClicked		string $item	uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
+uvTkObjectTreeItemSelect			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkPanelSeparatorMoved			UVToolkitPanel.mel	partial	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs; docs/SCRIPT_GAPS.md: the host has no scriptable panel separator; the moved state is kept in an optionVar
 uvTkResetAllSettings			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
 uvTkResetLayout			UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
 uvTkResetSelectionOptions			uvTkBuildSelectionOptions.mel	missing	
 uvTkResetTransformToolSettings			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkResolveAndUpdateTrees			uvTkBuildUVSetsOptions.mel	missing	
+uvTkResolveAndUpdateTrees			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkRotateFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkSaveToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkScaleFactorChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
@@ -15671,10 +15671,10 @@ uvTkToogleFloatValue		string $factorName	uvTkBuildTransformOptions.mel	done	scri
 uvTkTurnAllFrames		int $collapse	UVToolkitPanel.mel	done	scripts/others/UVToolkitPanel.mel; crates/aztek_host/tests/procs_uv_toolkit_panel.rs
 uvTkUVPositionUChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUVPositionVChangeCB			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkUVSetResolveActiveObjs			uvTkBuildUVSetsOptions.mel	missing	
-uvTkUVSetTreeItemRename		string $oldName, string $newName	uvTkBuildUVSetsOptions.mel	missing	
-uvTkUVSetTreeItemSelect			uvTkBuildUVSetsOptions.mel	missing	
-uvTkUVSetTreeRMBAction	int	string $item	uvTkBuildUVSetsOptions.mel	missing	
+uvTkUVSetResolveActiveObjs			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
+uvTkUVSetTreeItemRename		string $oldName, string $newName	uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
+uvTkUVSetTreeItemSelect			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
+uvTkUVSetTreeRMBAction	int	string $item	uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkUpdateAlignSnapOptions			uvTkBuildAlignSnapOptions.mel	done	scripts/others/uvTkBuildAlignSnapOptions.mel; crates/aztek_host/tests/procs_uv_tk_align_snap.rs
 uvTkUpdateArrangeLayoutOptions			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkUpdateCompSpacingOptions			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
@@ -15682,7 +15682,7 @@ uvTkUpdateCutSewOptions			uvTkBuildCutSewOptions.mel	missing
 uvTkUpdateDistributeFactor			uvTkBuildArrangeLayoutOptions.mel	missing	
 uvTkUpdateFloatCustomMenuOV		string $floatField, string $changeCmd	uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
 uvTkUpdateNudgeUBtns			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkUpdateObjectTree			uvTkBuildUVSetsOptions.mel	missing	
+uvTkUpdateObjectTree			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkUpdateSelectionCompInfo			uvTkBuildSelectionOptions.mel	missing	
 uvTkUpdateSelectionStyleInfo			uvTkBuildSelectionOptions.mel	missing	
 uvTkUpdateSoftSelInfo			uvTkBuildSelectionOptions.mel	missing	
@@ -15690,7 +15690,7 @@ uvTkUpdateStepSnapOptions		string $toolName	uvTkBuildTransformOptions.mel	done	s
 uvTkUpdateStraightenTolerance			uvTkBuildUnfoldOptions.mel	missing	
 uvTkUpdateSymmetryField			uvTkBuildSelectionOptions.mel	missing	
 uvTkUpdateTransformOptions			uvTkBuildTransformOptions.mel	done	scripts/others/uvTkBuildTransformOptions.mel
-uvTkUpdateUVSetTree			uvTkBuildUVSetsOptions.mel	missing	
+uvTkUpdateUVSetTree			uvTkBuildUVSetsOptions.mel	done	scripts/others/uvTkBuildUVSetsOptions.mel; crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs
 uvTkUpdateUnfoldOptions			uvTkBuildUnfoldOptions.mel	missing	
 uvWireframeOptionsCallback		string $parent, int $doIt	performUVWireframeOptions.mel	missing	
 uvWireframeOptionsRefresh		string $parent	performUVWireframeOptions.mel	missing	

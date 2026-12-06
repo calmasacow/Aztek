@@ -1,0 +1,88 @@
+// uvTkBuildUVSetsOptions through the bundled script, with no display: the trees, copy menu and the create, copy,
+// rename, delete and propagate actions.
+
+source uvTkBuildUVSetsOptions;
+
+string $made[] = `polyCube -n uvBatchBox`;
+window -title "UV Sets" uvBatchWindow;
+formLayout uvBatchForm;
+string $layout = uvTkBuildUVSetsOptions("uvBatchForm");
+if (!`control -exists uvTkObjectTree` || !`control -exists uvTkUVSetTree`)
+    error "uvTkBuildUVSetsOptions did not build both trees.";
+if (!`control -exists uvTkUVSetPropagateBtn` || !`control -exists uvTkUVSetAutoLoadBtn`)
+    error "uvTkBuildUVSetsOptions did not build its toolbar.";
+
+select -r uvBatchBox;
+uvTkResolveAndUpdateTrees();
+string $objects[] = `treeView -q -children "" uvTkObjectTree`;
+if (!`stringArrayContains "uvBatchBox" $objects`)
+    error "the object tree did not list the mesh.";
+string $sets[] = `treeView -q -children "" uvTkUVSetTree`;
+if (size($sets) != 1 || $sets[0] != "map1")
+    error "the UV set tree did not list map1.";
+
+if (`copyUVsToUVSetsPopupMenuTarget()` != "uvBatchBox")
+    error "copyUVsToUVSetsPopupMenuTarget did not answer the selected object.";
+string $copyMenu = `popupMenu -parent uvTkUVSetCopyToBtn -button 1`;
+copyUVsToUVSetsPopupMenu($copyMenu, "uvBatchPop");
+if (`menu -q -numberOfItems $copyMenu` < 1)
+    error "copyUVsToUVSetsPopupMenu did not fill its menu.";
+
+uvTkObjectTreeItemDoubleClicked("uvBatchBox");
+treeView -e -selectItem "uvBatchBox" true uvTkObjectTree;
+uvTkObjectTreeItemSelect();
+uvTkUpdateObjectTree();
+uvTkUpdateUVSetTree();
+uvTkUVSetResolveActiveObjs();
+uvTkResolveAndUpdateTrees();
+
+treeView -e -selectItem "map1" true uvTkUVSetTree;
+uvTkDoDuplicateSelectedUVSets();
+uvTkUpdateUVSetTree();
+string $afterCopy[] = `treeView -q -children "" uvTkUVSetTree`;
+if (!`stringArrayContains "uvSet1" $afterCopy`)
+    error "uvTkDoDuplicateSelectedUVSets did not copy the set.";
+
+treeView -e -selectItem "uvSet1" true uvTkUVSetTree;
+uvTkUVSetTreeItemRename("uvSet1", "renamedSet");
+string $afterRename[] = `treeView -q -children "" uvTkUVSetTree`;
+if (!`stringArrayContains "renamedSet" $afterRename`)
+    error "uvTkUVSetTreeItemRename did not rename the set.";
+
+treeView -e -selectItem "renamedSet" true uvTkUVSetTree;
+uvTkMoveSelectedUVSet("Up");
+uvTkMoveSelectedUVSet("Down");
+uvTkMoveSelectedUVSet("Top");
+treeView -e -selectItem "renamedSet" true uvTkUVSetTree;
+uvTkUVSetTreeItemSelect();
+string $current[] = `polyUVSet -q -cuv uvBatchBox`;
+if (size($current) != 1 || $current[0] != "renamedSet")
+    error "uvTkUVSetTreeItemSelect did not make the set current.";
+
+if (`uvTkUVSetTreeRMBAction("")` != 1 || `uvTkUVSetTreeRMBAction("renamedSet")` != 1)
+    error "uvTkUVSetTreeRMBAction did not build its menu.";
+if (`menu -q -numberOfItems uvTkUVSetTreeRMBMenu` < 1)
+    error "uvTkUVSetTreeRMBAction did not add menu items.";
+
+uvTkDoCreateUVSet(0);
+string $all[] = `polyUVSet -q -allUVSets uvBatchBox`;
+if (!`stringArrayContains "uvSet1" $all`)
+    error "uvTkDoCreateUVSet did not create a set.";
+string $targets[] = uvTkCreateUVSetTargets();
+if (size($targets) != 1 || $targets[0] != "uvBatchBox")
+    error "uvTkCreateUVSetTargets did not answer the selected object.";
+
+string $second[] = `polyCube -n uvBatchBox2`;
+select -r uvBatchBox uvBatchBox2;
+uvTkResolveAndUpdateTrees();
+treeView -e -selectItem "map1" true uvTkUVSetTree;
+uvTkDoPropagateUVSet();
+
+select -r uvBatchBox;
+uvTkResolveAndUpdateTrees();
+treeView -e -selectItem "renamedSet" true uvTkUVSetTree;
+uvTkDoDeleteSelectedUVSets();
+uvTkUpdateUVSetTree();
+string $afterDelete[] = `polyUVSet -q -allUVSets uvBatchBox`;
+if (`stringArrayContains "renamedSet" $afterDelete`)
+    error "uvTkDoDeleteSelectedUVSets did not delete the set.";
