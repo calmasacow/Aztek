@@ -153,32 +153,10 @@ impl Node {
         (tn, hit.bitmask())
     }
 
-    /// Entry distance of the box around two child lanes, for the exact binary order. Only groups of two lanes need
-    /// this; a one-lane group's own entry is its child's entry.
-    #[inline]
-    fn pair_entry(&self, first: usize, o: Vec3, inv: Vec3, tmax: f32) -> f32 {
-        let (a, b) = (first, first + 1);
-        let minx = self.minx[a].min(self.minx[b]);
-        let miny = self.miny[a].min(self.miny[b]);
-        let minz = self.minz[a].min(self.minz[b]);
-        let maxx = self.maxx[a].max(self.maxx[b]);
-        let maxy = self.maxy[a].max(self.maxy[b]);
-        let maxz = self.maxz[a].max(self.maxz[b]);
-        let t0x = (minx - o.x) * inv.x;
-        let t1x = (maxx - o.x) * inv.x;
-        let t0y = (miny - o.y) * inv.y;
-        let t1y = (maxy - o.y) * inv.y;
-        let t0z = (minz - o.z) * inv.z;
-        let t1z = (maxz - o.z) * inv.z;
-        let tn = t0x.min(t1x).max(t0y.min(t1y)).max(t0z.min(t1z)).max(0.0);
-        let tf = t0x.max(t1x).min(t0y.max(t1y)).min(t0z.max(t1z)).min(tmax);
-        if tn <= tf * 1.000_000_24 { tn } else { f32::INFINITY }
-    }
-
     /// The hit children in the binary tree's near-first order: the nearer binary child's subtree first, and within
     /// each child the nearer grandchild first. `(entry, child)` pairs and their count.
     #[inline]
-    fn hits(&self, exact: bool, o: Vec3, inv: Vec3, tmax: f32, out: &mut [(f32, u32); 4]) -> usize {
+    fn hits(&self, o: Vec3, inv: Vec3, tmax: f32, out: &mut [(f32, u32); 4]) -> usize {
         let (tn, mask) = self.hit(o, inv, tmax);
         if mask == 0 {
             return 0;
@@ -186,6 +164,70 @@ impl Node {
         let split = self.split();
         let used = self.used();
         let ta = tn.to_array();
+        if used == 4 && split == 2 {
+            let (m0, m1, m2, m3) = (mask & 1, mask & 2, mask & 4, mask & 8);
+            if m0 | m1 | m2 | m3 == 0 {
+                return 0;
+            }
+            // Nearer child in each binary pair first; equal entries keep the left lane, as the stable order did.
+            let left = if m0 != 0 && m1 != 0 {
+                if ta[1] < ta[0] { [1usize, 0] } else { [0usize, 1] }
+            } else if m0 != 0 {
+                [0usize, usize::MAX]
+            } else if m1 != 0 {
+                [1usize, usize::MAX]
+            } else {
+                [usize::MAX, usize::MAX]
+            };
+            let right = if m2 != 0 && m3 != 0 {
+                if ta[3] < ta[2] { [3usize, 2] } else { [2usize, 3] }
+            } else if m2 != 0 {
+                [2usize, usize::MAX]
+            } else if m3 != 0 {
+                [3usize, usize::MAX]
+            } else {
+                [usize::MAX, usize::MAX]
+            };
+            let nl = if left[0] != usize::MAX { if left[1] != usize::MAX { 2 } else { 1 } } else { 0 };
+            let nr = if right[0] != usize::MAX { if right[1] != usize::MAX { 2 } else { 1 } } else { 0 };
+            let (first, second) = if nl > 0 && (nr == 0 || ta[left[0]] <= ta[right[0]]) { (left, right) } else { (right, left) };
+            let mut m = 0;
+            for lane in first {
+                if lane != usize::MAX {
+                    out[m] = (ta[lane], self.child[lane]);
+                    m += 1;
+                }
+            }
+            for lane in second {
+                if lane != usize::MAX {
+                    out[m] = (ta[lane], self.child[lane]);
+                    m += 1;
+                }
+            }
+            return m;
+        }
+        if used == 2 && split == 1 {
+            let (m0, m1) = (mask & 1, mask & 2);
+            if m0 != 0 && m1 != 0 {
+                if ta[0] <= ta[1] {
+                    out[0] = (ta[0], self.child[0]);
+                    out[1] = (ta[1], self.child[1]);
+                } else {
+                    out[0] = (ta[1], self.child[1]);
+                    out[1] = (ta[0], self.child[0]);
+                }
+                return 2;
+            }
+            if m0 != 0 {
+                out[0] = (ta[0], self.child[0]);
+                return 1;
+            }
+            if m1 != 0 {
+                out[0] = (ta[1], self.child[1]);
+                return 1;
+            }
+            return 0;
+        }
         let mut left = [(0.0f32, u32::MAX); 2];
         let mut right = [(0.0f32, u32::MAX); 2];
         let (mut nl, mut nr) = (0, 0);
@@ -210,20 +252,8 @@ impl Node {
         if nr == 2 && right[1].0 < right[0].0 {
             right.swap(0, 1);
         }
-        let el = if exact && split == 2 {
-            self.pair_entry(0, o, inv, tmax)
-        } else if nl > 0 {
-            left[0].0
-        } else {
-            f32::INFINITY
-        };
-        let er = if exact && used - split == 2 {
-            self.pair_entry(split, o, inv, tmax)
-        } else if nr > 0 {
-            right[0].0
-        } else {
-            f32::INFINITY
-        };
+        let el = if nl > 0 { left[0].0 } else { f32::INFINITY };
+        let er = if nr > 0 { right[0].0 } else { f32::INFINITY };
         let (first, nf, second, ns) = if el <= er { (&left, nl, &right, nr) } else { (&right, nr, &left, nl) };
         let mut m = 0;
         for &(t, c) in &first[..nf] {
@@ -256,8 +286,8 @@ pub struct Bvh {
     /// Index of the root inner node.
     pub root: u32,
     pub root_bounds: Aabb,
-    /// Traversal reproduces the binary tree's exact child order (curves) rather than using lane entries.
-    pub exact: bool,
+    /// A plain binary tree, used for curve meshes where transparent accumulation order must stay exactly as before.
+    binary: Vec<BNode>,
 }
 
 const BINS: usize = 12;
@@ -279,17 +309,8 @@ struct BNode {
 }
 
 impl Bvh {
+    /// The four-wide tree used for triangle meshes and the instance hierarchy.
     pub fn build(bounds: &[Aabb]) -> Bvh {
-        Self::build_with(bounds, false)
-    }
-
-    /// A tree whose traversal reproduces the binary tree's child order exactly. Curves use it because two segments can
-    /// meet a ray at almost the same distance, where a different visit order would pick a different strand.
-    pub fn build_exact(bounds: &[Aabb]) -> Bvh {
-        Self::build_with(bounds, true)
-    }
-
-    fn build_with(bounds: &[Aabb], exact: bool) -> Bvh {
         let n = bounds.len();
         if n == 0 {
             return Bvh::default();
@@ -307,12 +328,41 @@ impl Bvh {
                 ((c.nodes.len() - 1) as u32, b)
             }
         };
-        Bvh { nodes: c.nodes, leaves: c.leaves, order, root, root_bounds, exact }
+        Bvh { nodes: c.nodes, leaves: c.leaves, order, root, root_bounds, binary: Vec::new() }
+    }
+
+    /// The original binary tree, for curve meshes. Curves need the exact visit order of the binary tree so transparent
+    /// accumulation stays bit-identical; four-wide traversal was measurably slower on the hair scene.
+    pub fn build_curve(bounds: &[Aabb]) -> Bvh {
+        let n = bounds.len();
+        if n == 0 {
+            return Bvh::default();
+        }
+        let (binary, order) = build_binary(bounds);
+        let root_bounds = binary[0].bounds;
+        Bvh { nodes: Vec::new(), leaves: Vec::new(), order, root: 0, root_bounds, binary }
     }
 
     /// New bounds for the same primitives, keeping the tree and leaf order: for a mesh whose points moved. Inner
     /// nodes are stored children first, so a forward pass has every child's bounds ready when its parent needs them.
     pub fn refit(&mut self, bounds: &[Aabb]) {
+        if !self.binary.is_empty() {
+            for i in (0..self.binary.len()).rev() {
+                let n = self.binary[i];
+                let b = if n.count > 0 {
+                    let mut b = Aabb::EMPTY;
+                    for &p in &self.order[n.first as usize..(n.first + n.count) as usize] {
+                        b = b.join(&bounds[p as usize]);
+                    }
+                    b
+                } else {
+                    self.binary[n.first as usize].bounds.join(&self.binary[n.first as usize + 1].bounds)
+                };
+                self.binary[i].bounds = b;
+            }
+            self.root_bounds = self.binary.first().map_or(Aabb::EMPTY, |n| n.bounds);
+            return;
+        }
         for i in 0..self.nodes.len() {
             let mut n = self.nodes[i];
             for slot in 0..4 {
@@ -343,13 +393,16 @@ impl Bvh {
 
     /// Bytes held by the nodes, leaves, primitive order and per-node metadata, for the memory report.
     pub fn memory_bytes(&self) -> usize {
-        self.nodes.len() * std::mem::size_of::<Node>() + self.leaves.len() * std::mem::size_of::<Leaf>() + self.order.len() * 4
+        self.nodes.len() * std::mem::size_of::<Node>() + self.binary.len() * std::mem::size_of::<BNode>() + self.leaves.len() * std::mem::size_of::<Leaf>() + self.order.len() * 4
     }
 
     /// Visits every leaf with primitives along a ray, nearest first. `leaf` gets a primitive and the current far limit,
     /// and returns a new far limit (smaller on a hit), or a negative number to stop at once.
     #[inline]
     pub fn traverse(&self, o: Vec3, d: Vec3, tmax: f32, mut leaf: impl FnMut(u32, f32) -> f32) -> f32 {
+        if !self.binary.is_empty() {
+            return self.traverse_binary(o, d, tmax, &mut leaf);
+        }
         self.traverse_leaves(o, d, tmax, |first, count, mut tm| {
             for k in first..first + count {
                 let r = leaf(self.order[k as usize], tm);
@@ -366,6 +419,9 @@ impl Bvh {
     /// once. `leaf` returns a new far limit (smaller on a hit), or a negative number to stop at once.
     #[inline]
     pub fn traverse_leaves(&self, o: Vec3, d: Vec3, mut tmax: f32, mut leaf: impl FnMut(u32, u32, f32) -> f32) -> f32 {
+        if !self.binary.is_empty() {
+            return self.traverse_binary_leaves(o, d, tmax, &mut leaf);
+        }
         if self.nodes.is_empty() {
             return tmax;
         }
@@ -400,7 +456,7 @@ impl Bvh {
             }
             let node = &self.nodes[r as usize];
             let mut hits = [(0.0f32, u32::MAX); 4];
-            let m = node.hits(self.exact, o, inv, tmax, &mut hits);
+            let m = node.hits(o, inv, tmax, &mut hits);
             if m == 0 {
                 continue;
             }
@@ -418,6 +474,9 @@ impl Bvh {
     /// Returns true when it stopped early.
     #[inline]
     pub fn traverse_all(&self, o: Vec3, d: Vec3, tmax: f32, mut leaf: impl FnMut(u32, u32) -> bool) -> bool {
+        if !self.binary.is_empty() {
+            return self.traverse_binary_all(o, d, tmax, &mut leaf);
+        }
         if self.nodes.is_empty() {
             return false;
         }
@@ -445,7 +504,7 @@ impl Bvh {
             }
             let node = &self.nodes[r as usize];
             let mut hits = [(0.0f32, u32::MAX); 4];
-            let m = node.hits(self.exact, o, inv, tmax, &mut hits);
+            let m = node.hits(o, inv, tmax, &mut hits);
             if m == 0 {
                 continue;
             }
@@ -456,6 +515,145 @@ impl Bvh {
                 }
             }
             next = Some(hits[0].1);
+        }
+    }
+
+    /// The original binary nearest-hit traversal, for curve meshes. Calls the primitive closure directly inside each
+    /// leaf, as the pre-four-wide code did.
+    #[inline]
+    fn traverse_binary(&self, o: Vec3, d: Vec3, mut tmax: f32, leaf: &mut impl FnMut(u32, f32) -> f32) -> f32 {
+        let inv = Vec3::new(safe_inv(d.x), safe_inv(d.y), safe_inv(d.z));
+        let mut stack = [0u32; 64];
+        let mut sp = 0usize;
+        if self.binary[0].bounds.hit(o, inv, tmax) == f32::INFINITY {
+            return tmax;
+        }
+        let mut at = 0u32;
+        loop {
+            let n = &self.binary[at as usize];
+            if n.count > 0 {
+                for k in n.first..n.first + n.count {
+                    let r = leaf(self.order[k as usize], tmax);
+                    if r < 0.0 {
+                        return r;
+                    }
+                    tmax = r;
+                }
+            } else {
+                let (a, b) = (n.first, n.first + 1);
+                let ta = self.binary[a as usize].bounds.hit(o, inv, tmax);
+                let tb = self.binary[b as usize].bounds.hit(o, inv, tmax);
+                let (near, far, tn, tf) = if ta <= tb { (a, b, ta, tb) } else { (b, a, tb, ta) };
+                if tn != f32::INFINITY {
+                    if tf != f32::INFINITY && sp < 64 {
+                        stack[sp] = far;
+                        sp += 1;
+                    }
+                    at = near;
+                    continue;
+                }
+            }
+            loop {
+                if sp == 0 {
+                    return tmax;
+                }
+                sp -= 1;
+                let c = stack[sp];
+                if self.binary[c as usize].bounds.hit(o, inv, tmax) != f32::INFINITY {
+                    at = c;
+                    break;
+                }
+            }
+        }
+    }
+
+    /// The original binary nearest-hit traversal, for curve meshes.
+    #[inline]
+    fn traverse_binary_leaves(&self, o: Vec3, d: Vec3, mut tmax: f32, leaf: &mut impl FnMut(u32, u32, f32) -> f32) -> f32 {
+        let inv = Vec3::new(safe_inv(d.x), safe_inv(d.y), safe_inv(d.z));
+        let mut stack = [0u32; 64];
+        let mut sp = 0usize;
+        if self.binary[0].bounds.hit(o, inv, tmax) == f32::INFINITY {
+            return tmax;
+        }
+        let mut at = 0u32;
+        loop {
+            let n = &self.binary[at as usize];
+            if n.count > 0 {
+                let r = leaf(n.first, n.count, tmax);
+                if r < 0.0 {
+                    return r;
+                }
+                tmax = r;
+            } else {
+                let (a, b) = (n.first, n.first + 1);
+                let ta = self.binary[a as usize].bounds.hit(o, inv, tmax);
+                let tb = self.binary[b as usize].bounds.hit(o, inv, tmax);
+                let (near, far, tn, tf) = if ta <= tb { (a, b, ta, tb) } else { (b, a, tb, ta) };
+                if tn != f32::INFINITY {
+                    if tf != f32::INFINITY && sp < 64 {
+                        stack[sp] = far;
+                        sp += 1;
+                    }
+                    at = near;
+                    continue;
+                }
+            }
+            loop {
+                if sp == 0 {
+                    return tmax;
+                }
+                sp -= 1;
+                let c = stack[sp];
+                if self.binary[c as usize].bounds.hit(o, inv, tmax) != f32::INFINITY {
+                    at = c;
+                    break;
+                }
+            }
+        }
+    }
+
+    /// The original binary any-hit traversal, preserving curve order and transparent accumulation.
+    #[inline]
+    fn traverse_binary_all(&self, o: Vec3, d: Vec3, tmax: f32, leaf: &mut impl FnMut(u32, u32) -> bool) -> bool {
+        let inv = Vec3::new(safe_inv(d.x), safe_inv(d.y), safe_inv(d.z));
+        let mut stack = [0u32; 64];
+        let mut sp = 0usize;
+        if self.binary[0].bounds.hit(o, inv, tmax) == f32::INFINITY {
+            return false;
+        }
+        let mut at = 0u32;
+        loop {
+            let n = &self.binary[at as usize];
+            if n.count > 0 {
+                if !leaf(n.first, n.count) {
+                    return true;
+                }
+            } else {
+                let (a, b) = (n.first, n.first + 1);
+                let ta = self.binary[a as usize].bounds.hit(o, inv, tmax);
+                let tb = self.binary[b as usize].bounds.hit(o, inv, tmax);
+                let (near, far, tn, tf) = if ta <= tb { (a, b, ta, tb) } else { (b, a, tb, ta) };
+                if tn != f32::INFINITY {
+                    if tf != f32::INFINITY && sp < 64 {
+                        stack[sp] = far;
+                        sp += 1;
+                    }
+                    at = near;
+                    continue;
+                }
+            }
+            loop {
+                if sp == 0 {
+                    return false;
+                }
+                sp -= 1;
+                let c = stack[sp];
+                if self.binary[c as usize].bounds.hit(o, inv, tmax) != f32::INFINITY {
+                    at = c;
+                    break;
+                }
+            }
         }
     }
 }
@@ -724,7 +922,7 @@ mod tests {
                 })
                 .collect();
             let (bin, _) = build_binary(&boxes);
-            let bvh = Bvh::build_exact(&boxes);
+            let bvh = Bvh::build_curve(&boxes);
             for _ in 0..300 {
                 let dir = Vec3::new(next() * 2.0 - 1.0, next() * 2.0 - 1.0, next() * 2.0 - 1.0).normalize();
                 let o = dir * 30.0;
@@ -807,7 +1005,7 @@ mod tests {
                 })
                 .collect();
             let (bin, _) = build_binary(&boxes);
-            let bvh = Bvh::build_exact(&boxes);
+            let bvh = Bvh::build_curve(&boxes);
             for _ in 0..300 {
                 let dir = Vec3::new(next() * 2.0 - 1.0, next() * 2.0 - 1.0, next() * 2.0 - 1.0).normalize();
                 let o = dir * 30.0;

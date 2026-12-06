@@ -143,6 +143,64 @@ impl TriSoa {
         (ok.bitmask(), t.to_array(), u.to_array(), v.to_array())
     }
 
+    /// Eight triangles at BVH positions `i..i + 8` in two `Vec4` groups. The second group is limited by the first
+    /// group's winner, so the result matches testing the two groups one after the other.
+    #[inline]
+    fn hit8(&self, i: usize, order: &[u32], o: Vec3, d: Vec3, tmax: f32) -> Option<(usize, f32, f32, f32)> {
+        let (mask0, t0, u0, v0) = self.hit4_lanes(i, o, d, tmax);
+        let (mask1, t1, u1, v1) = self.hit4_lanes(i + 4, o, d, tmax);
+        let mut win = usize::MAX;
+        let mut best_t = f32::INFINITY;
+        let mut best_u = 0.0;
+        let mut best_v = 0.0;
+        for lane in 0..4 {
+            if mask0 & (1 << lane) != 0 {
+                let t = t0[lane];
+                let better = win == usize::MAX || t < best_t || (t == best_t && order[i + lane] < order[i + win]);
+                if better {
+                    win = lane;
+                    best_t = t;
+                    best_u = u0[lane];
+                    best_v = v0[lane];
+                }
+            }
+        }
+        if win != usize::MAX {
+            // The second group only sees hits strictly nearer than the winner already found.
+            let limit = best_t;
+            let mut win1 = usize::MAX;
+            for lane in 0..4 {
+                if mask1 & (1 << lane) != 0 && t1[lane] < limit {
+                    let t = t1[lane];
+                    let better = win1 == usize::MAX || t < best_t || (t == best_t && order[i + 4 + lane] < order[i + 4 + win1 % 4]);
+                    if better {
+                        win1 = lane;
+                        best_t = t;
+                        best_u = u1[lane];
+                        best_v = v1[lane];
+                    }
+                }
+            }
+            if win1 != usize::MAX {
+                win = 4 + win1;
+            }
+        } else {
+            for lane in 0..4 {
+                if mask1 & (1 << lane) != 0 {
+                    let t = t1[lane];
+                    let better = win == usize::MAX || t < best_t || (t == best_t && order[i + 4 + lane] < order[i + 4 + win % 4]);
+                    if better {
+                        win = 4 + lane;
+                        best_t = t;
+                        best_u = u1[lane];
+                        best_v = v1[lane];
+                    }
+                }
+            }
+        }
+        if win == usize::MAX { None } else { Some((win, best_t, best_u, best_v)) }
+    }
+
     /// The four triangles at BVH positions `i..i + 4`, tested in lanes. Returns the winning lane and its
     /// `(t, u, v)`. Ties go to the lower primitive index, the documented tie-break.
     #[inline]
@@ -307,7 +365,7 @@ impl MeshData {
         if self.tri_shader.len() != n {
             self.tri_shader.resize(n, 0);
         }
-        self.bvh = if self.curves.is_some() { Bvh::build_exact(&self.tri_bounds()) } else { Bvh::build(&self.tri_bounds()) };
+        self.bvh = if self.curves.is_some() { Bvh::build_curve(&self.tri_bounds()) } else { Bvh::build(&self.tri_bounds()) };
         self.tri_soa = if self.curves.is_none() && self.keys.len() == 1 { TriSoa::build(&self.keys[0], &self.tris, &self.bvh.order) } else { TriSoa::default() };
         self.tangents = self.vertex_tangents();
     }
@@ -403,6 +461,16 @@ impl MeshData {
                 let base = first as usize;
                 let n = count as usize;
                 let mut k = 0;
+                while k + 8 <= n {
+                    if let Some((lane, t, u, v)) = self.tri_soa.hit8(base + k, &self.bvh.order, o, d, limit) {
+                        let p = self.bvh.order[base + k + lane];
+                        if closer(best, t, p) {
+                            best = Some((t, p, u, v));
+                        }
+                        limit = t;
+                    }
+                    k += 8;
+                }
                 while k + 4 <= n {
                     if let Some((lane, t, u, v)) = self.tri_soa.hit4(base + k, &self.bvh.order, o, d, limit) {
                         let p = self.bvh.order[base + k + lane];
@@ -453,19 +521,17 @@ impl MeshData {
     pub fn all_hits(&self, o: Vec3, d: Vec3, time: f32, tmax: f32, mut each: impl FnMut(u32, f32, f32, f32) -> bool) -> bool {
         let mut stopped = false;
         if let Some(cv) = &self.curves {
-            self.bvh.traverse_all(o, d, tmax, |first, count| {
-                for k in first..first + count {
-                    let p = self.bvh.order[k as usize];
-                    let (a, b, ra, rb) = self.seg_points(p, time);
-                    if let Some((t, u, v)) = seg_hit(o, d, a, b, ra, rb, tmax, cv.mode) {
-                        if !each(p, t, u, v) {
-                            stopped = true;
-                            return false;
-                        }
+            let r = self.bvh.traverse(o, d, tmax, |p, tm| {
+                let (a, b, ra, rb) = self.seg_points(p, time);
+                if let Some((t, u, v)) = seg_hit(o, d, a, b, ra, rb, tmax, cv.mode) {
+                    if !each(p, t, u, v) {
+                        stopped = true;
+                        return -1.0;
                     }
                 }
-                true
+                tm
             });
+            let _ = r;
             return stopped;
         }
         if !self.tri_soa.is_empty() {
@@ -725,7 +791,7 @@ impl Geometry {
     pub fn build(&mut self) {
         let b: Vec<Aabb> = self.instances.iter().map(|i| i.world_bounds(&self.meshes[i.mesh as usize])).collect();
         let curved = self.instances.iter().any(|i| self.meshes[i.mesh as usize].curves.is_some());
-        self.tlas = if curved { Bvh::build_exact(&b) } else { Bvh::build(&b) };
+        self.tlas = if curved { Bvh::build_curve(&b) } else { Bvh::build(&b) };
     }
 
     pub fn bounds(&self) -> Aabb {
@@ -1015,6 +1081,49 @@ mod tests {
             }
         }
         assert!(hits > 1000, "only {hits} hits");
+    }
+
+    #[test]
+    fn eight_wide_leaf_matches_scalar_triangles() {
+        let m = sphere(Vec3::ZERO, 1.3, 24, 40);
+        let mut h = 0xa5a5_5a5au32;
+        let mut next = || {
+            h ^= h << 13;
+            h ^= h >> 17;
+            h ^= h << 5;
+            h as f32 / u32::MAX as f32
+        };
+        let mut hits = 0usize;
+        for n in 0..20_000u32 {
+            let o = Vec3::new(next() * 6.0 - 3.0, next() * 6.0 - 3.0, next() * 6.0 - 3.0);
+            let target = Vec3::new(next() * 2.0 - 1.0, next() * 2.0 - 1.0, next() * 2.0 - 1.0);
+            let d = (target - o).normalize();
+            let order = &m.bvh.order;
+            let mut i = 0;
+            while i + 8 <= order.len() {
+                let simd = m.tri_soa.hit8(i, order, o, d, 1e30);
+                let mut scalar: Option<(f32, u32, f32, f32)> = None;
+                for lane in 0..8 {
+                    let p = order[i + lane];
+                    let (a, b, c) = m.tri_points(p, 0.0);
+                    if let Some((t, u, v)) = tri_hit(o, d, a, b, c, 1e30) {
+                        if closer(scalar, t, p) {
+                            scalar = Some((t, p, u, v));
+                        }
+                    }
+                }
+                assert_eq!(simd.is_some(), scalar.is_some(), "ray {n} group {i}");
+                if let (Some((lane, t, u, v)), Some((st, sp, su, sv))) = (simd, scalar) {
+                    assert_eq!(order[i + lane], sp);
+                    assert_eq!(t.to_bits(), st.to_bits());
+                    assert_eq!(u.to_bits(), su.to_bits());
+                    assert_eq!(v.to_bits(), sv.to_bits());
+                    hits += 1;
+                }
+                i += 8;
+            }
+        }
+        assert!(hits > 500, "only {hits} hits");
     }
 
     #[test]
