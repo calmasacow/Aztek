@@ -6585,6 +6585,11 @@ scenes: the same picture but for line edges.
   decorations and shading buttons, fills the bookmark, camera, image plane, isolate, quality and grid popups, and
   toggles the bar sections. Tests are `crates/aztek_host/tests/procs_update_model_panel_bar.rs` and the batch script
   `crates/aztek_host/tests/batch/update_model_panel_bar.mel`. Unchecked against the reference.
+- 06/12/2026: AErenderPassTemplate (18 procedures): the render pass page. It builds the pass type, channel count and
+  frame buffer type menus from the node and the renderer's lists, sets the attributes from the menus, dims the AO and
+  threshold parameters that do not apply, maps the frame buffer type values to their names, and lays out the page.
+  Tests are `crates/aztek_host/tests/procs_ae_render_pass_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_render_pass_template.mel`. Unchecked against the reference.
 - 06/12/2026: uvTkBuildUVSetsOptions (18 procedures): the UV Toolkit's UV Sets section. It builds the toolbar, object
   and UV set trees and copy menus, tracks the selected objects and sets, changes the current set, and creates, copies,
   renames, deletes and propagates sets. The host has no polyUVSet reorder, so moving a set keeps its place, and the

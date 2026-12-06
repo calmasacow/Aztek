@@ -1,5 +1,5 @@
 proc	returns	parameters	file	status	evidence
-AEAOPassAttrsActivate		string $node	AErenderPassTemplate.mel	missing	
+AEAOPassAttrsActivate		string $node	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 AEAlembicFileBrowser		string $fileNameAttr	AEalembicNodeTemplate.mel	missing	
 AEAlembicNodeFileNameNew		string $fileNameAttr	AEalembicNodeTemplate.mel	missing	
 AEAlembicNodeFileNameReplace		string $fileNameAttr	AEalembicNodeTemplate.mel	missing	
@@ -125,7 +125,7 @@ AEStingrayPBSReplaceUI			AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md):
 AEStingrayPBSTemplate		string $nodeName	AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEStingrayPBS_suppressExtraNew			AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
 AEStingrayPBS_suppressExtraReplace			AEStingrayPBSTemplate.mel	n/a	out of scope (CLAUDE.md): hardware shader plug-ins
-AEThresholdAttrActivate		string $node	AErenderPassTemplate.mel	missing	
+AEThresholdAttrActivate		string $node	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 AEUFENodeName	string	string $pathStr	showEditor.mel	done	scripts/others/showEditor.mel
 AEUnfold3DOptimizeTemplate		string $nodeName	AEUnfold3DOptimizeTemplate.mel	missing	
 AEUnfold3DUnfoldTemplate		string $nodeName	AEUnfold3DUnfoldTemplate.mel	missing	
@@ -967,8 +967,8 @@ AEfourByFourMatrixTemplate		string $nodeName	AEfourByFourMatrixTemplate.mel	miss
 AEfovNew		string $focalStr, string $horStr	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEfovReplace		string $focalStr, string $horStr	AEcameraTemplateCommon.mel	done	scripts/AETemplates/AEcameraTemplateCommon.mel; crates/aztek_host/tests/procs_ae_camera_template_common.rs
 AEfractalTemplate		string $nodeName	AEfractalTemplate.mel	missing	
-AEframeBufferTypesNew		string $frameBufferTypeAttr	AErenderPassTemplate.mel	missing	
-AEframeBufferTypesReplace		string $frameBufferTypeAttr	AErenderPassTemplate.mel	missing	
+AEframeBufferTypesNew		string $frameBufferTypeAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
+AEframeBufferTypesReplace		string $frameBufferTypeAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 AEfreeformBlendNew		string $isFreeformBlend	AEfilletCurveTemplate.mel	missing	
 AEfreeformBlendReplace		string $isFreeformBlend	AEfilletCurveTemplate.mel	missing	
 AEfresnelRefractiveIndexNew		string $attrName	AEanisotropicTemplate.mel	missing	
@@ -1584,8 +1584,8 @@ AEnotTemplate		string $nodeName	AEnotTemplate.mel	missing
 AEnucleusRelated	string[]	string $nNode	AEnucleusRelated.mel	missing	
 AEnucleusTemplate		string $nodeName	AEnucleusTemplate.mel	missing	
 AEnucleusUpdateUsePlane		string $nodeName	AEnucleusTemplate.mel	missing	
-AEnumChannelsNew		string $numChannelsAttr	AErenderPassTemplate.mel	missing	
-AEnumChannelsReplace		string $numChannelsAttr	AErenderPassTemplate.mel	missing	
+AEnumChannelsNew		string $numChannelsAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
+AEnumChannelsReplace		string $numChannelsAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 AEnurbsAdvancedTessControls		string $nodeName	AEnurbsTessellateTemplate.mel	missing	
 AEnurbsCheckDisplayTesselation		string $nodeName	AEnurbsSurfaceTemplate.mel	missing	
 AEnurbsCheckExplicitTessellation		string $nodeName	AEnurbsSurfaceTemplate.mel	missing	
@@ -1984,9 +1984,9 @@ AErenderObjSet		string $renderAll, string $AErenderObjMenu	AErenderGlobalsTempla
 AErenderPassSetOptionNew		string $messageAttr	AErenderPassSetTemplate.mel	missing	
 AErenderPassSetOptionReplace		string $messageAttr	AErenderPassSetTemplate.mel	missing	
 AErenderPassSetTemplate		string $node	AErenderPassSetTemplate.mel	missing	
-AErenderPassTemplate		string $node	AErenderPassTemplate.mel	missing	
-AErenderPassTypesNew		string $passIDAttr	AErenderPassTemplate.mel	missing	
-AErenderPassTypesReplace		string $passIDAttr	AErenderPassTemplate.mel	missing	
+AErenderPassTemplate		string $node	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
+AErenderPassTypesNew		string $passIDAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
+AErenderPassTypesReplace		string $passIDAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 AErenderPluginTemplate		string $nodeName	AErenderPluginTemplate.mel	missing	
 AErenderQualityMenuUpdate		string $menu, string $nodeName	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
 AErenderQualityNew		string $quality	AErenderGlobalsTemplate.mel	done	scripts/AETemplates/AErenderGlobalsTemplate.mel; crates/aztek_host/tests/procs_ae_render_globals_template.rs
@@ -7787,8 +7787,8 @@ formValidObjectName	string	string $name	formValidObjectName.mel	done	native comm
 formatPrint		string $text	formatPrint.mel	missing	
 frameAllSceneClips		string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the frame range is sent to clipEditor, which opens the Dope Sheet stand-in
 frameBufferOverrideChanged		string $nodeName	AErenderTargetTemplate.mel	missing	
-frameBufferTypeOptions_AttrToUI	string	int $attrVal	AErenderPassTemplate.mel	missing	
-frameBufferTypeOptions_UIToAttr	int	string $ui	AErenderPassTemplate.mel	missing	
+frameBufferTypeOptions_AttrToUI	string	int $attrVal	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
+frameBufferTypeOptions_UIToAttr	int	string $ui	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 frameSequenceRange		string $editor	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 frameTimelineRange		string $editor	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the frame range is sent to clipEditor, which opens the Dope Sheet stand-in
 freeFilletProperties			freeFilletToolScript.mel	done	scripts/others/freeFilletToolScript.mel
@@ -9386,7 +9386,7 @@ insertCurveProperties			insertCurveToolScript.mel	done	scripts/others/insertCurv
 insertCurveToolScript	string	int $setToTool	insertCurveToolScript.mel	done	scripts/others/insertCurveToolScript.mel
 insertCurveToolSetup		int $forceFactorySettings, string $goToTool	insertCurveToolScript.mel	done	scripts/others/insertCurveToolScript.mel
 insertCurveValues		string $toolName	insertCurveToolScript.mel	done	scripts/others/insertCurveToolScript.mel
-insertIntArray		int $array[], int $value	AErenderPassTemplate.mel	missing	
+insertIntArray		int $array[], int $value	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 insertKey			defaultRunTimeCommands.mel	done	scripts/startup/defaultRunTimeCommands.mel; crates/aztek_host/tests/procs_04_12_runtime_helpers.rs
 insertKeyProperties			insertKeyProperties.mel	missing	
 insertKeyValues		string $context	insertKeyValues.mel	missing	
@@ -13388,7 +13388,7 @@ setFluidToPolyOptionVars		int $setFactorySettings	dynSetFluidOptionVars.mel	n/a	
 setFluidTruncatePBCCmdString	string	int $flag	performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setFluidTruncatePBCOptionVars		int $setFactorySettings	dynSetFluidOptionVars.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setFocalLengthVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-setFrameBufferTypeAttr		string $menu, string $frameBufferTypeAttr	AErenderPassTemplate.mel	missing	
+setFrameBufferTypeAttr		string $menu, string $frameBufferTypeAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 setFrameRateVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setFullBodyIKKeysCallback		string $parent, int $doIt	performSetFullBodyIKKeys.mel	missing	
 setFullBodyIKKeysOptions			performSetFullBodyIKKeys.mel	missing	
@@ -13488,7 +13488,7 @@ setNormalSize			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setNormalsSize		float $val	buildDisplayMenu.mel	done	scripts/startup/buildDisplayMenu.mel
 setNotIntermediate		string $shard	includeShatterEffectsGlobals.mel	missing	
 setNotesAttribute		string $nodeName, string $longAttrName, string $shortAttrName, string $attrType, string $newAttrValue	setNotesAttribute.mel	done	scripts/others/setNotesAttribute.mel
-setNumChannelsAttr		string $menu, string $numChannelsAttr	AErenderPassTemplate.mel	missing	
+setNumChannelsAttr		string $menu, string $numChannelsAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 setNurbsPrimitiveAsToolExitOnComplete		int $state	initNurbsUI.mel	missing	
 setObjectDetailsVisibility		int $visibility	initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setObjectPickMask		string $maskType, int $state	setObjectPickMask.mel	missing	
@@ -13511,7 +13511,7 @@ setParticleRenderCacheCmdString	string	int $flag	performDynamics.mel	done	script
 setParticleRenderCacheControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	partial	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs; docs/SCRIPT_GAPS.md: the host has no particle render cache command; the cache directory and switches are kept in optionVars
 setParticleRenderCacheOptionVars		int $setFactorySettings	dynSetOptionVars.mel	partial	scripts/others/dynSetOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_option_vars.rs; docs/SCRIPT_GAPS.md: the host has no particle render cache command; the cache directory and switches are kept in optionVars
 setParticlesAttr		int $slot, int $index, float $val	emitterPaint.mel	missing	
-setPassIDAttr		string $menu, string $passIDAttr	AErenderPassTemplate.mel	missing	
+setPassIDAttr		string $menu, string $passIDAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 setPassiveRigidOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/others/dynSetOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_option_vars.rs
 setPercentageThreshold	float	int $level, string $lodGroup, int $needsBase	lodUtils.mel	missing	
 setPfxToPolyCamera		string $camera, int $selectedOnly	setPfxToPolyCamera.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
@@ -15374,7 +15374,7 @@ updateNiceOverrideDAA			dynAddAttrWin.mel	missing
 updateNiceOverridePoseDAA			dynAddAttrWin.mel	missing	
 updateNoContextLayout			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 updateNucleusSolverMenu		int $setup, string $optMenu	nucleusSolverButton.mel	missing	
-updateNumChannelsMenus		string $menu, string $numChannelsAttr	AErenderPassTemplate.mel	missing	
+updateNumChannelsMenus		string $menu, string $numChannelsAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 updateNurbsEditUVModeMenuItem		string $menuitem	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 updateOPACITYColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateObjColorsVisibility		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
@@ -15451,7 +15451,7 @@ updateRenderLayerOptionsUI		string $renderer	createRenderLayerOptionsUI.mel	miss
 updateRenderLayerPassEnableUI		string $renderer	createRenderLayerOptionsUI.mel	missing	
 updateRenderLayerSystem			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateRenderOverride			updateRenderOverride.mel	missing	
-updateRenderPassTypesMenus		string $menu, string $passIDAttr	AErenderPassTemplate.mel	missing	
+updateRenderPassTypesMenus		string $menu, string $passIDAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 updateRenderPassesList		string $type, string $filterFunction	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 updateRenderPassesListMenu		string $type, string $menuName	createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
 updateRenderPassesRenderableState			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
@@ -15552,7 +15552,7 @@ updateWorkspaceResetMenu		int $shorterWidth	buildViewMenu.mel	done	scripts/start
 updateWorkspacesList			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 updateWorldViewEditors			updateWorldViewEditors.mel	missing	
 updateZoomAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
-updateframeBufferTypesMenus		string $menu, string $frameBufferTypeAttr	AErenderPassTemplate.mel	missing	
+updateframeBufferTypesMenus		string $menu, string $frameBufferTypeAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 updatehikFKJointTRSOffsetControls		string $nodeName	AEhikFKJointTemplate.mel	missing	
 useBookmark		string $editor, string $bookmark, int $use	useBookmark.mel	missing	
 useComponentPivotControls		string $nodeName	AEextrudeTemplate.mel	missing	
