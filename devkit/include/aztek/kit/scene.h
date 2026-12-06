@@ -1112,6 +1112,28 @@ public:
     MFnVolumeLight(const MDagPath& object, MStatus* ret = 0);
     MFnVolumeLight(const MObject& object, MStatus* ret = 0);
     virtual ~MFnVolumeLight();
+    virtual MFn::Type type() const;
+    MObject create(bool UIvisible = true, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, bool wantTransform = false, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, MStatus* status = 0);
+    MLightShape lightShape(MStatus* status = 0) const;
+    MStatus setLightShape(const MLightShape& lightShape);
+    MLightDirection volumeLightDirection(MStatus* status = 0) const;
+    MStatus setVolumeLightDirection(const MLightDirection& direction);
+    MStatus setFaceAxis(const Axis axis);
+    float arc(MStatus* status = 0) const;
+    MStatus setArc(const float& arc);
+    float coneEndRadius(MStatus* status = 0) const;
+    MStatus setConeEndRadius(const float& radius);
+    bool emitAmbient(MStatus* status = 0) const;
+    MStatus setEmitAmbient(const bool& emit);
+    MRampAttribute colorRamp(MStatus* status = 0) const;
+    MRampAttribute penumbraRamp(MStatus* status = 0) const;
+    float shadowAngle(MStatus* status = 0) const;
+    MStatus setShadowAngle(const float& angle);
+    static const char* className();
+};
+
 class MFnTransform : public MFnDagNode {
 public:
     enum LimitType { kScaleMinX, kScaleMaxX, kScaleMinY, kScaleMaxY, kScaleMinZ, kScaleMaxZ, kShearMinXY, kShearMaxXY,
