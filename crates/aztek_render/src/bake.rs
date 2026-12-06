@@ -11,6 +11,8 @@ use crate::first_hit::{SampleOut, Transparency};
 use crate::integrator::Tracer;
 use crate::math::Sampler;
 use crate::scene::Scene;
+use crate::shade;
+use crate::shader::{AttributeKind, BakeAttribute, NormalSpace};
 use crate::texture::linear_to_srgb;
 
 pub use crate::output::Format as BakeFormat;
@@ -22,19 +24,22 @@ pub enum BakePass {
     Beauty,
     /// An AOV by the name the renderer knows: direct, diffuse_indirect, N, Z, RGBA_key, ...
     Aov(String),
+    /// A source material attribute by its name: baseColor, coatWeight, normalCamera, ...
+    Attribute(String),
 }
 
 impl BakePass {
     pub fn name(&self) -> &str {
         match self {
             BakePass::Beauty => "beauty",
-            BakePass::Aov(name) => name,
+            BakePass::Aov(name) | BakePass::Attribute(name) => name,
         }
     }
     pub fn value_kind(&self) -> &'static str {
         match self {
             BakePass::Beauty => "beauty",
             BakePass::Aov(_) => "aov",
+            BakePass::Attribute(_) => "attribute",
         }
     }
     pub fn is_beauty(&self) -> bool {
@@ -56,6 +61,9 @@ impl BakePassSpec {
     }
     pub fn aov(name: impl Into<String>) -> BakePassSpec {
         BakePassSpec { pass: BakePass::Aov(name.into()), format: None, depth: None }
+    }
+    pub fn attribute(name: impl Into<String>) -> BakePassSpec {
+        BakePassSpec { pass: BakePass::Attribute(name.into()), format: None, depth: None }
     }
     pub fn with_format(mut self, format: BakeFormat) -> BakePassSpec {
         self.format = Some(format);
@@ -198,6 +206,8 @@ pub struct BakedPass {
     pub color_space: &'static str,
     pub format: BakeFormat,
     pub depth: BitDepth,
+    /// For an attribute pass, its kind and normal space.
+    pub attribute: Option<(AttributeKind, NormalSpace)>,
 }
 
 /// One object's pixels after rasterization and seam fill, top row first.
@@ -220,19 +230,27 @@ pub struct BakeResult {
 }
 
 #[derive(Clone, Debug)]
+enum PassKind {
+    Beauty,
+    Aov(AovKind),
+    Attribute { kind: AttributeKind, space: NormalSpace },
+}
+
+#[derive(Clone, Debug)]
 struct ResolvedPass {
     pass: BakePass,
-    kind: AovKind,
+    kind: PassKind,
     format: BakeFormat,
-    depth: BitDepth,
+    /// The explicit per-pass depth; None lets the pass choose its default.
+    depth: Option<BitDepth>,
     channels: Channels,
-    color_space: &'static str,
 }
 
 fn resolve_passes(scene: &Scene, request: &BakeRequest) -> Result<Vec<ResolvedPass>, String> {
     let groups = &scene.options.light_groups;
     let mut specs = vec![BakePassSpec::beauty()];
-    let mut seen = HashSet::new();
+    let mut seen_aov = HashSet::new();
+    let mut seen_attr = HashSet::new();
     for spec in &request.passes {
         match &spec.pass {
             BakePass::Beauty => {
@@ -250,8 +268,14 @@ fn resolve_passes(scene: &Scene, request: &BakeRequest) -> Result<Vec<ResolvedPa
                 if kind == AovKind::Beauty {
                     continue;
                 }
-                if !seen.insert(name.clone()) {
+                if !seen_aov.insert(name.clone()) {
                     return Err(format!("duplicate AOV {name}"));
+                }
+                specs.push(spec.clone());
+            }
+            BakePass::Attribute(name) => {
+                if !seen_attr.insert(name.clone()) {
+                    return Err(format!("duplicate attribute {name}"));
                 }
                 specs.push(spec.clone());
             }
@@ -260,36 +284,115 @@ fn resolve_passes(scene: &Scene, request: &BakeRequest) -> Result<Vec<ResolvedPa
     let mut out = Vec::new();
     for spec in specs {
         let format = spec.format.unwrap_or(request.format);
-        let depth = spec.depth.unwrap_or(request.depth);
-        if !supported_depths(format).contains(&depth) {
-            return Err(format!("{} does not support {} bit output", format_name(format), depth.bits()));
-        }
         let kind = match &spec.pass {
-            BakePass::Beauty => AovKind::Beauty,
-            BakePass::Aov(name) => aov_kind(name, groups).ok_or_else(|| format!("unknown AOV {name}"))?,
+            BakePass::Beauty => PassKind::Beauty,
+            BakePass::Aov(name) => PassKind::Aov(aov_kind(name, groups).ok_or_else(|| format!("unknown AOV {name}"))?),
+            BakePass::Attribute(name) => {
+                let (kind, space) = attribute_kind(scene, name).unwrap_or((AttributeKind::Scalar, NormalSpace::World));
+                PassKind::Attribute { kind, space }
+            }
         };
-        let channels = channels_for(&spec.pass, &kind, format);
-        let color_space = if spec.pass.is_beauty() && format != BakeFormat::Exr && depth == BitDepth::Eight {
-            "sRGB"
-        } else {
-            "linear"
+        let depth = match &kind {
+            PassKind::Attribute { .. } => spec.depth,
+            _ => Some(spec.depth.unwrap_or(request.depth)),
         };
-        out.push(ResolvedPass { pass: spec.pass, kind, format, depth, channels, color_space });
+        if let Some(depth) = depth {
+            if !supported_depths(format).contains(&depth) {
+                return Err(format!("{} does not support {} bit output", format_name(format), depth.bits()));
+            }
+        }
+        let channels = channels_for(&kind, format);
+        out.push(ResolvedPass { pass: spec.pass, kind, format, depth, channels });
     }
     Ok(out)
 }
 
-fn channels_for(pass: &BakePass, kind: &AovKind, format: BakeFormat) -> Channels {
-    if matches!(kind, AovKind::Z | AovKind::Alpha) {
-        Channels::Scalar
-    } else if pass.is_beauty() {
-        if format == BakeFormat::Jpeg {
-            Channels::Rgb
-        } else {
-            Channels::Rgba
+fn attribute_kind(scene: &Scene, name: &str) -> Option<(AttributeKind, NormalSpace)> {
+    for attrs in &scene.bake_attributes {
+        if let Some(a) = attrs.iter().find(|a| a.name == name) {
+            return Some((a.kind, a.normal_space));
         }
+    }
+    None
+}
+
+fn attribute_of<'a>(scene: &'a Scene, shader: u32, name: &str) -> Option<&'a BakeAttribute> {
+    scene.bake_attributes.get(shader as usize)?.iter().find(|a| a.name == name)
+}
+
+fn channels_for(kind: &PassKind, format: BakeFormat) -> Channels {
+    match kind {
+        PassKind::Beauty => {
+            if format == BakeFormat::Jpeg {
+                Channels::Rgb
+            } else {
+                Channels::Rgba
+            }
+        }
+        PassKind::Aov(AovKind::Z | AovKind::Alpha) => Channels::Scalar,
+        PassKind::Aov(_) => Channels::Rgb,
+        PassKind::Attribute { kind, .. } => {
+            if kind.is_color() {
+                Channels::Rgb
+            } else {
+                Channels::Scalar
+            }
+        }
+    }
+}
+
+fn attribute_source_depth(scene: &Scene, instance: &crate::geom::Instance, name: &str) -> u8 {
+    let mut max = 0u8;
+    for &m in &instance.shaders {
+        if let Some(attrs) = scene.bake_attributes.get(m as usize) {
+            if let Some(a) = attrs.iter().find(|a| a.name == name) {
+                max = max.max(scene.network.source_depth(a.input));
+            }
+        }
+    }
+    max
+}
+
+fn nearest_supported(format: BakeFormat, desired: BitDepth) -> BitDepth {
+    let supported = supported_depths(format);
+    if supported.contains(&desired) {
+        return desired;
+    }
+    let lower = supported.iter().copied().filter(|d| d.bits() < desired.bits()).max_by_key(|d| d.bits());
+    lower.unwrap_or(supported[0])
+}
+
+fn attribute_default_depth(kind: AttributeKind, format: BakeFormat) -> BitDepth {
+    let desired = if kind == AttributeKind::Normal { BitDepth::Sixteen } else { BitDepth::Eight };
+    nearest_supported(format, desired)
+}
+
+fn pass_depth(scene: &Scene, instance: &crate::geom::Instance, request: &BakeRequest, pass: &ResolvedPass) -> BitDepth {
+    if let Some(depth) = pass.depth {
+        return depth;
+    }
+    match &pass.kind {
+        PassKind::Attribute { kind, .. } => {
+            let source = match &pass.pass {
+                BakePass::Attribute(name) => attribute_source_depth(scene, instance, name),
+                _ => 0,
+            };
+            if source == 0 {
+                attribute_default_depth(*kind, pass.format)
+            } else {
+                let desired = if source <= 8 { BitDepth::Eight } else if source <= 16 { BitDepth::Sixteen } else { BitDepth::ThirtyTwo };
+                nearest_supported(pass.format, desired)
+            }
+        }
+        _ => request.depth,
+    }
+}
+
+fn pass_color_space(pass: &ResolvedPass, depth: BitDepth) -> &'static str {
+    if matches!(&pass.kind, PassKind::Beauty) && pass.format != BakeFormat::Exr && depth == BitDepth::Eight {
+        "sRGB"
     } else {
-        Channels::Rgb
+        "linear"
     }
 }
 
@@ -325,7 +428,7 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
         .iter()
         .filter_map(|p| match &p.pass {
             BakePass::Aov(name) => Some(name.clone()),
-            BakePass::Beauty => None,
+            BakePass::Beauty | BakePass::Attribute(_) => None,
         })
         .collect();
     let mut film = Film::new(width, height, &aov_names, &scene.options.light_groups);
@@ -336,6 +439,34 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
     let mut owner = vec![u32::MAX; n];
     let mut overlap = vec![false; n];
     let mut warnings = Vec::new();
+
+    let mut active_attr: Vec<usize> = Vec::new();
+    let mut attr_sum: Vec<Vec<Vec3>> = Vec::new();
+    let mut attr_count: Vec<Vec<u32>> = Vec::new();
+    for (pi, pass) in passes.iter().enumerate() {
+        if matches!(&pass.kind, PassKind::Attribute { .. }) {
+            let name = pass.pass.name();
+            let mut found = false;
+            let mut missing = Vec::new();
+            for &m in &instance.shaders {
+                if attribute_of(scene, m, name).is_some() {
+                    found = true;
+                } else {
+                    missing.push(scene.material_names.get(m as usize).map_or("material", |s| s.as_str()));
+                }
+            }
+            if found {
+                for m in missing {
+                    warnings.push(format!("{}: {m} has no attribute {name}; its texels are zero", instance.name));
+                }
+                active_attr.push(pi);
+                attr_sum.push(vec![Vec3::ZERO; n]);
+                attr_count.push(vec![0; n]);
+            } else {
+                warnings.push(format!("{}: no material has attribute {name}; pass skipped", instance.name));
+            }
+        }
+    }
 
     if !object.uv_set.is_empty() || object.uv_set_index != 0 {
         warnings.push(format!(
@@ -392,6 +523,19 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
                         let dx = (sx as f32 + 0.5) / aa as f32 - 0.5;
                         let dy = (sy as f32 + 0.5) / aa as f32 - 0.5;
                         let d = (dx * dx + dy * dy).sqrt();
+                        if !active_attr.is_empty() {
+                            let ctx = shade::ctx_of(scene, &sp, wo, footprint, time);
+                            for (ai, &pi) in active_attr.iter().enumerate() {
+                                let name = passes[pi].pass.name();
+                                if let Some(attr) = attribute_of(scene, sp.shader, name) {
+                                    let v = scene.network.eval(attr.input, &ctx, &scene.textures);
+                                    if v.is_finite() {
+                                        attr_sum[ai][at] += v;
+                                        attr_count[ai][at] += 1;
+                                    }
+                                }
+                            }
+                        }
                         for s in 0..samples {
                             let index = (((sy * aa + sx) as u32) * samples + s) as u32;
                             let mut sampler = Sampler::new(x, y, index, request.seed);
@@ -427,10 +571,33 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
 
     let is_covered: Vec<bool> = covered.iter().map(|&n| n > 0).collect();
     let mut images = Vec::new();
-    for pass in passes {
-        let index = match &pass.pass {
-            BakePass::Beauty => film.index_of("RGBA").ok_or("beauty is missing from the film")?,
-            BakePass::Aov(name) => film.index_of(name).ok_or_else(|| format!("AOV {name} is missing from the film"))?,
+    for (pi, pass) in passes.iter().enumerate() {
+        if let PassKind::Attribute { kind, space } = &pass.kind {
+            let Some(ai) = active_attr.iter().position(|&x| x == pi) else { continue };
+            let depth = pass_depth(scene, instance, request, pass);
+            let mut pixels = vec![Vec4::ZERO; n];
+            for (i, p) in pixels.iter_mut().enumerate() {
+                if attr_count[ai][i] > 0 {
+                    let v = attr_sum[ai][i] / attr_count[ai][i] as f32;
+                    *p = if kind.is_color() { v.extend(1.0) } else { Vec4::new(v.x, v.x, v.x, 1.0) };
+                }
+            }
+            fill_padding(&mut pixels, &is_covered, width, height, request.padding);
+            images.push(BakedPass {
+                pass: pass.pass.clone(),
+                pixels,
+                channels: pass.channels,
+                color_space: "linear",
+                format: pass.format,
+                depth,
+                attribute: Some((*kind, *space)),
+            });
+            continue;
+        }
+        let index = match &pass.kind {
+            PassKind::Beauty => film.index_of("RGBA").ok_or("beauty is missing from the film")?,
+            PassKind::Aov(_) => film.index_of(pass.pass.name()).ok_or_else(|| format!("AOV {} is missing from the film", pass.pass.name()))?,
+            PassKind::Attribute { .. } => unreachable!(),
         };
         let mut pixels = film.pixels(index);
         if pass.pass.is_beauty() {
@@ -441,20 +608,22 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
                     pixels[i].w = (pixels[i].w * covered[i] as f32 * inv).clamp(0.0, 1.0);
                 }
             }
-        } else if matches!(pass.kind, AovKind::Alpha) {
+        } else if matches!(&pass.kind, PassKind::Aov(AovKind::Alpha)) {
             for (i, p) in pixels.iter_mut().enumerate() {
                 let a = (p.x * covered[i] as f32 * inv).clamp(0.0, 1.0);
                 *p = Vec4::splat(a);
             }
         }
         fill_padding(&mut pixels, &is_covered, width, height, request.padding);
+        let depth = pass.depth.unwrap_or(request.depth);
         images.push(BakedPass {
             pass: pass.pass.clone(),
             pixels,
             channels: pass.channels,
-            color_space: pass.color_space,
+            color_space: pass_color_space(pass, depth),
             format: pass.format,
-            depth: pass.depth,
+            depth,
+            attribute: None,
         });
     }
     let beauty = images
@@ -516,10 +685,6 @@ pub fn bake(scene: &Scene, request: &BakeRequest) -> Result<BakeResult, String> 
         if passes.iter().any(|p| p.format != BakeFormat::Exr) {
             return Err("merge_passes needs EXR for every pass".into());
         }
-        let first = passes[0].depth;
-        if passes.iter().any(|p| p.depth != first) {
-            return Err("merge_passes needs one bit depth for every pass".into());
-        }
     }
     let mut result = BakeResult::default();
     let mut used_folders = HashSet::new();
@@ -551,6 +716,10 @@ pub fn bake(scene: &Scene, request: &BakeRequest) -> Result<BakeResult, String> 
             .collect();
         let mut manifest_passes = Vec::new();
         if request.merge_passes {
+            let depth = baked.passes.first().map_or(BitDepth::Sixteen, |p| p.depth);
+            if baked.passes.iter().any(|p| p.depth != depth) {
+                return Err(format!("{}: merge_passes needs one bit depth for every pass", instance.name));
+            }
             let file_name = pass_file_name(request, "passes", BakeFormat::Exr);
             let path = dir.join(&file_name);
             let layers: Vec<ExrLayer<'_>> = baked
@@ -558,7 +727,7 @@ pub fn bake(scene: &Scene, request: &BakeRequest) -> Result<BakeResult, String> 
                 .iter()
                 .map(|p| ExrLayer { pass: &p.pass, pixels: &p.pixels, channels: p.channels })
                 .collect();
-            write_exr_layers(&path, baked.width, baked.height, &layers, passes[0].depth == BitDepth::Sixteen, true)?;
+            write_exr_layers(&path, baked.width, baked.height, &layers, depth == BitDepth::Sixteen, true)?;
             result.files.push(path.clone());
             for p in &baked.passes {
                 manifest_passes.push(pass_json(request, p, &file_name));
@@ -604,10 +773,17 @@ pub fn bake(scene: &Scene, request: &BakeRequest) -> Result<BakeResult, String> 
 }
 
 fn pass_json(request: &BakeRequest, pass: &BakedPass, file: &str) -> serde_json::Value {
+    let (attribute, attribute_kind, normal_space) = match pass.attribute {
+        Some((kind, space)) => (Some(pass.pass.name()), Some(kind.name()), if kind == AttributeKind::Normal { Some(space.name()) } else { None }),
+        None => (None, None, None),
+    };
     serde_json::json!({
         "pass": pass.pass.name(),
         "file": file,
         "value_kind": pass.pass.value_kind(),
+        "attribute": attribute,
+        "attribute_kind": attribute_kind,
+        "normal_space": normal_space,
         "color_space": pass.color_space,
         "channels": channel_labels(&pass.pass, pass.channels, request.merge_passes),
         "format": format_name(pass.format),
@@ -858,10 +1034,49 @@ mod tests {
     use crate::geom::{quad, Instance};
     use crate::lights::{Light, Shape};
     use crate::scene::Options;
-    use crate::shader::{Input, Material, Standard};
+    use crate::shader::{AttributeKind, BakeAttribute, Input, Material, Node, NormalSpace, Out, Place2d, Standard};
+    use crate::texture::{ColorSpace, TexHandle, TextureKey};
 
     fn flat(color: Vec3) -> Material {
         Material::Flat { color: Input::Const(color), opacity: Input::c(1.0) }
+    }
+
+    fn attr(name: &str, input: Input, kind: AttributeKind) -> BakeAttribute {
+        BakeAttribute { name: name.into(), input, kind, normal_space: NormalSpace::World }
+    }
+
+    fn file_node(scene: &mut Scene, path: &Path) -> u32 {
+        let key = TextureKey { path: path.display().to_string(), space: ColorSpace::Raw };
+        let tex = std::sync::Arc::new(TexHandle::new(key, scene.textures.clone()));
+        scene.network.add(Node::File {
+            tex,
+            place: Place2d::default(),
+            uv: None,
+            default: Vec3::ZERO,
+            gain: Vec3::ONE,
+            offset: Vec3::ZERO,
+            alpha_gain: 1.0,
+            alpha_offset: 0.0,
+            invert: false,
+            alpha_is_luminance: false,
+            exposure: 0.0,
+        })
+    }
+
+    fn write_png(path: &Path, rgba: [u16; 4], bits: u8) {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        if bits == 16 {
+            let mut bytes = Vec::new();
+            for c in rgba {
+                bytes.extend_from_slice(&c.to_ne_bytes());
+            }
+            image::save_buffer_with_format(path, &bytes, 1, 1, image::ExtendedColorType::Rgba16, image::ImageFormat::Png).unwrap();
+        } else {
+            let bytes: Vec<u8> = rgba.iter().map(|&c| (c >> 8) as u8).collect();
+            image::save_buffer_with_format(path, &bytes, 1, 1, image::ExtendedColorType::Rgba8, image::ImageFormat::Png).unwrap();
+        }
     }
 
     fn request(w: u32, h: u32) -> BakeRequest {
@@ -1045,6 +1260,140 @@ mod tests {
         assert!((direct.x - expect).abs() / expect < 1e-3, "direct: {direct}");
         let indirect = find(&baked, "diffuse_indirect").pixels[0];
         assert!(indirect.truncate().length() < 1e-6, "indirect: {indirect}");
+    }
+
+    #[test]
+    fn attributes_evaluate_and_choose_channels_and_default_depths() {
+        let mut scene = Scene::new(Options::default());
+        scene.geo.meshes.push(Arc::new(plane_mesh()));
+        let m = scene.add_material("attr", Material::Standard(Box::default()));
+        scene.bake_attributes[m as usize] = vec![
+            attr("baseColor", Input::Const(Vec3::new(0.25, 0.5, 0.75)), AttributeKind::Color),
+            attr("baseMetalness", Input::c(0.4), AttributeKind::Scalar),
+            attr("coatDarkening", Input::c(0.6), AttributeKind::Scalar),
+            attr("geometryThinWalled", Input::c(1.0), AttributeKind::Bool),
+            attr("normalCamera", Input::Const(Vec3::new(0.5, 0.5, 1.0)), AttributeKind::Normal),
+        ];
+        scene.geo.instances.push(Instance::new("target", 0, Mat4::IDENTITY, vec![m]));
+        scene.prepare();
+        let mut r = request(2, 2);
+        r.passes = vec![
+            BakePassSpec::beauty(),
+            BakePassSpec::attribute("baseColor"),
+            BakePassSpec::attribute("baseMetalness"),
+            BakePassSpec::attribute("coatDarkening"),
+            BakePassSpec::attribute("geometryThinWalled"),
+            BakePassSpec::attribute("normalCamera"),
+        ];
+        r.format = BakeFormat::Png;
+        r.depth = BitDepth::Eight;
+        let baked = bake_object(&scene, &r, &r.objects[0]).unwrap();
+        let color = find(&baked, "baseColor");
+        assert_eq!(color.channels, Channels::Rgb);
+        assert_eq!(color.depth, BitDepth::Eight);
+        assert!((color.pixels[0].x - 0.25).abs() < 1e-6 && (color.pixels[0].y - 0.5).abs() < 1e-6 && (color.pixels[0].z - 0.75).abs() < 1e-6);
+        let scalar = find(&baked, "baseMetalness");
+        assert_eq!(scalar.channels, Channels::Scalar);
+        assert_eq!(scalar.depth, BitDepth::Eight);
+        assert!((scalar.pixels[0].x - 0.4).abs() < 1e-6);
+        let data_only = find(&baked, "coatDarkening");
+        assert_eq!(data_only.channels, Channels::Scalar);
+        assert!((data_only.pixels[0].x - 0.6).abs() < 1e-6);
+        let boolean = find(&baked, "geometryThinWalled");
+        assert_eq!(boolean.channels, Channels::Scalar);
+        assert!((boolean.pixels[0].x - 1.0).abs() < 1e-6);
+        let normal = find(&baked, "normalCamera");
+        assert_eq!(normal.channels, Channels::Rgb);
+        assert_eq!(normal.depth, BitDepth::Sixteen);
+        assert_eq!(normal.attribute, Some((AttributeKind::Normal, NormalSpace::World)));
+        assert!((normal.pixels[0].x - 0.5).abs() < 1e-6 && (normal.pixels[0].z - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn attribute_depth_follows_source_textures_and_per_pass_override() {
+        let dir = temp_dir("attribute-depth");
+        let eight = dir.join("red8.png");
+        let sixteen = dir.join("green16.png");
+        write_png(&eight, [65535, 0, 0, 65535], 8);
+        write_png(&sixteen, [0, 65535, 0, 65535], 16);
+        let mut mesh = plane_mesh();
+        mesh.tri_shader = vec![0, 1];
+        let mut scene = Scene::new(Options::default());
+        scene.geo.meshes.push(Arc::new(mesh));
+        let m8 = scene.add_material("eight", Material::Standard(Box::default()));
+        let m16 = scene.add_material("sixteen", Material::Standard(Box::default()));
+        let t8 = file_node(&mut scene, &eight);
+        let t16 = file_node(&mut scene, &sixteen);
+        scene.bake_attributes[m8 as usize] = vec![attr("baseColor", Input::Link(t8, Out::Rgb), AttributeKind::Color)];
+        scene.bake_attributes[m16 as usize] = vec![attr("baseColor", Input::Link(t16, Out::Rgb), AttributeKind::Color)];
+        scene.geo.instances.push(Instance::new("target", 0, Mat4::IDENTITY, vec![m8, m16]));
+        scene.prepare();
+        let mut r = request(4, 4);
+        r.passes = vec![BakePassSpec::beauty(), BakePassSpec::attribute("baseColor")];
+        r.format = BakeFormat::Png;
+        r.depth = BitDepth::Eight;
+        let baked = bake_object(&scene, &r, &r.objects[0]).unwrap();
+        let pass = find(&baked, "baseColor");
+        assert_eq!(pass.depth, BitDepth::Sixteen, "highest source depth wins");
+        assert!(pass.pixels[(3 * 4 + 3) as usize].x > 0.9, "first face red: {:?}", pass.pixels[(3 * 4 + 3) as usize]);
+        assert!(pass.pixels[0].y > 0.9, "second face green: {:?}", pass.pixels[0]);
+        r.passes = vec![BakePassSpec::beauty(), BakePassSpec::attribute("baseColor").with_depth(BitDepth::Eight)];
+        let baked = bake_object(&scene, &r, &r.objects[0]).unwrap();
+        assert_eq!(find(&baked, "baseColor").depth, BitDepth::Eight, "per-pass override wins");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn attribute_manifest_records_kind_space_and_depth() {
+        let mut scene = Scene::new(Options::default());
+        scene.geo.meshes.push(Arc::new(plane_mesh()));
+        let m = scene.add_material("attr", Material::Standard(Box::default()));
+        scene.bake_attributes[m as usize] = vec![
+            attr("baseColor", Input::Const(Vec3::new(0.25, 0.5, 0.75)), AttributeKind::Color),
+            attr("normalCamera", Input::Const(Vec3::new(0.5, 0.5, 1.0)), AttributeKind::Normal),
+        ];
+        scene.geo.instances.push(Instance::new("target", 0, Mat4::IDENTITY, vec![m]));
+        scene.prepare();
+        let dir = temp_dir("attribute-manifest");
+        let mut r = request(2, 2);
+        r.passes = vec![
+            BakePassSpec::beauty(),
+            BakePassSpec::attribute("baseColor"),
+            BakePassSpec::attribute("normalCamera"),
+        ];
+        r.format = BakeFormat::Png;
+        r.depth = BitDepth::Eight;
+        r.output_folder = dir.clone();
+        let result = bake(&scene, &r).unwrap();
+        assert_eq!(result.files.len(), 3);
+        let manifest: serde_json::Value = serde_json::from_slice(&std::fs::read(&result.manifests[0]).unwrap()).unwrap();
+        let color = &manifest["passes"][1];
+        assert_eq!(color["pass"], "baseColor");
+        assert_eq!(color["value_kind"], "attribute");
+        assert_eq!(color["attribute_kind"], "color");
+        assert_eq!(color["color_space"], "linear");
+        assert_eq!(color["bit_depth"], 8);
+        assert_eq!(color["channels"], serde_json::json!(["R", "G", "B"]));
+        let normal = &manifest["passes"][2];
+        assert_eq!(normal["pass"], "normalCamera");
+        assert_eq!(normal["attribute_kind"], "normal");
+        assert_eq!(normal["normal_space"], "world");
+        assert_eq!(normal["bit_depth"], 16);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn attribute_pass_without_material_attribute_is_skipped() {
+        let mut scene = Scene::new(Options::default());
+        scene.geo.meshes.push(Arc::new(plane_mesh()));
+        let m = scene.add_material("flat", flat(Vec3::ONE));
+        scene.geo.instances.push(Instance::new("target", 0, Mat4::IDENTITY, vec![m]));
+        scene.prepare();
+        let mut r = request(2, 2);
+        r.passes = vec![BakePassSpec::beauty(), BakePassSpec::attribute("baseColor")];
+        let baked = bake_object(&scene, &r, &r.objects[0]).unwrap();
+        assert_eq!(baked.passes.len(), 1);
+        assert!(baked.warnings.iter().any(|w| w.contains("no material has attribute baseColor")), "{:?}", baked.warnings);
     }
 
     #[test]

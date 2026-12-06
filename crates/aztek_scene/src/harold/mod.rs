@@ -353,9 +353,10 @@ pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<
     let mut net = std::mem::take(&mut scene.network);
     let mut mats = std::mem::take(&mut scene.materials);
     let mut names = std::mem::take(&mut scene.material_names);
+    let mut attrs = std::mem::take(&mut scene.bake_attributes);
     {
         let mut nb = NetBuilder { g, net: &mut net, built: HashMap::new(), warnings: Vec::new(), scene_path: scene_path.clone(), project: project.clone(), ignore_textures: opts.ignore_textures, textures: scene.textures.clone() };
-        let mut mb = materials::MatBuilder { nb: &mut nb, materials: &mut mats, names: &mut names, built: HashMap::new() };
+        let mut mb = materials::MatBuilder { nb: &mut nb, materials: &mut mats, names: &mut names, attributes: &mut attrs, built: HashMap::new() };
         let mid = times.len() / 2;
         let mut instance_shapes: Vec<NodeId> = Vec::new();
         let ignore_subdiv = mb.nb.g.find(settings::OPTIONS).ok().flatten().is_some_and(|o| get_b(mb.nb.g, o, "ignoreSubdivision", false));
@@ -518,6 +519,7 @@ pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<
     scene.network = net;
     scene.materials = mats;
     scene.material_names = names;
+    scene.bake_attributes = attrs;
     // A default light when there are none and the globals ask for one, as the reference's own default light. Glowing surfaces
     // don't count: they are lights only to the renderer.
     let no_lights = scene.lights.is_empty();

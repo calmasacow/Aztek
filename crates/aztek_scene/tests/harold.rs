@@ -403,6 +403,123 @@ fn open_pbr_translates_to_the_standard_surface() {
     assert!((c.y - 1.0).abs() < 0.05 && c.x.abs() < 0.02 && c.z.abs() < 0.02, "green: {c}");
 }
 
+fn translated(s: &mut Session) -> aztek_render::scene::Scene {
+    let mut tr = Translator::default();
+    harold::translate(s, &mut tr, &Request::default()).unwrap().0
+}
+
+fn material_index(scene: &aztek_render::scene::Scene, name: &str) -> usize {
+    scene.material_names.iter().position(|n| n == name).unwrap_or_else(|| panic!("no material {name} in {:?}", scene.material_names))
+}
+
+fn assign(s: &mut Session, shape: &str, material: &str) {
+    let sg = format!("{material}SG");
+    run(s, "sets", json!({"renderable": true, "noSurfaceShader": true, "empty": true, "name": sg}));
+    run(s, "connectAttr", json!({"args": [format!("{material}.outColor"), format!("{sg}.surfaceShader")], "force": true}));
+    run(s, "sets", json!({"args": [shape], "edit": true, "forceElement": sg}));
+}
+
+/// Every openPBRSurface source attribute crosses the translator, including the ones Harold does not shade.
+#[test]
+fn open_pbr_exposes_all_source_attributes() {
+    use aztek_render::shader::{AttributeKind, Input, NormalSpace};
+    let mut s = scene();
+    let plane = run(&mut s, "polyPlane", json!({"width": 40, "height": 40}))[0].as_str().unwrap().to_string();
+    let m = run(&mut s, "shadingNode", json!({"args": ["openPBRSurface"], "asShader": true})).as_str().unwrap().to_string();
+    assign(&mut s, &plane, &m);
+    set(&mut s, &format!("{m}.coatDarkening"), json!(0.3));
+    set(&mut s, &format!("{m}.transmissionDispersionAbbeNumber"), json!(25.0));
+    set(&mut s, &format!("{m}.transmissionDispersionScale"), json!(0.4));
+    set(&mut s, &format!("{m}.subsurfaceRadius"), json!(2.0));
+    set(&mut s, &format!("{m}.geometryThinWalled"), json!(true));
+    let scene = translated(&mut s);
+    let idx = material_index(&scene, &m);
+    let attrs = &scene.bake_attributes[idx];
+    assert_eq!(attrs.len(), 37, "{:?}", attrs.iter().map(|a| &a.name).collect::<Vec<_>>());
+    let a = |name: &str| attrs.iter().find(|a| a.name == name).unwrap_or_else(|| panic!("no {name}"));
+    assert_eq!(a("baseColor").kind, AttributeKind::Color);
+    assert_eq!(a("baseMetalness").kind, AttributeKind::Scalar);
+    assert_eq!(a("geometryThinWalled").kind, AttributeKind::Bool);
+    assert_eq!(a("subsurfaceRadius").kind, AttributeKind::Scalar);
+    assert_eq!(a("subsurfaceRadiusScale").kind, AttributeKind::Vector);
+    assert_eq!(a("subsurfaceRadiusScale").normal_space, NormalSpace::World);
+    assert!(matches!(a("coatDarkening").input, Input::Const(v) if (v.x - 0.3).abs() < 1e-6));
+    assert!(matches!(a("subsurfaceRadius").input, Input::Const(v) if (v.x - 2.0).abs() < 1e-6));
+    assert!(matches!(a("transmissionDispersionAbbeNumber").input, Input::Const(v) if (v.x - 25.0).abs() < 1e-6));
+}
+
+/// A file texture feeding baseColor stays a network link, not a constant.
+#[test]
+fn open_pbr_textured_base_color_is_a_link() {
+    use aztek_render::shader::Input;
+    let mut s = scene();
+    let plane = run(&mut s, "polyPlane", json!({"width": 40, "height": 40}))[0].as_str().unwrap().to_string();
+    let m = run(&mut s, "shadingNode", json!({"args": ["openPBRSurface"], "asShader": true})).as_str().unwrap().to_string();
+    assign(&mut s, &plane, &m);
+    let file = run(&mut s, "shadingNode", json!({"args": ["file"], "asTexture": true})).as_str().unwrap().to_string();
+    set(&mut s, &format!("{file}.fileTextureName"), json!("/tmp/aztek-no-such-bake-texture.png"));
+    run(&mut s, "connectAttr", json!({"args": [format!("{file}.outColor"), format!("{m}.baseColor")], "force": true}));
+    let scene = translated(&mut s);
+    let idx = material_index(&scene, &m);
+    let attr = scene.bake_attributes[idx].iter().find(|a| a.name == "baseColor").unwrap();
+    assert!(matches!(attr.input, Input::Link(..)), "{:?}", attr.input);
+}
+
+/// The standard surface's normalCamera and coatNormal are exposed as normal values in tangent space.
+#[test]
+fn standard_surface_normal_attributes_are_normal_maps() {
+    use aztek_render::shader::{AttributeKind, NormalSpace};
+    let mut s = scene();
+    let plane = run(&mut s, "polyPlane", json!({"width": 40, "height": 40}))[0].as_str().unwrap().to_string();
+    let m = run(&mut s, "shadingNode", json!({"args": ["standardSurface"], "asShader": true})).as_str().unwrap().to_string();
+    assign(&mut s, &plane, &m);
+    let n = run(&mut s, "shadingNode", json!({"args": ["aiNormalMap"], "asTexture": true})).as_str().unwrap().to_string();
+    let c = run(&mut s, "shadingNode", json!({"args": ["aiNormalMap"], "asTexture": true})).as_str().unwrap().to_string();
+    set(&mut s, &format!("{n}.input"), json!([0.5, 0.5, 1.0]));
+    set(&mut s, &format!("{c}.input"), json!([0.5, 0.5, 0.0]));
+    run(&mut s, "connectAttr", json!({"args": [format!("{n}.outValue"), format!("{m}.normalCamera")], "force": true}));
+    run(&mut s, "connectAttr", json!({"args": [format!("{c}.outValue"), format!("{m}.coatNormal")], "force": true}));
+    let scene = translated(&mut s);
+    let idx = material_index(&scene, &m);
+    let attrs = &scene.bake_attributes[idx];
+    let normal = attrs.iter().find(|a| a.name == "normalCamera").expect("normalCamera");
+    assert_eq!(normal.kind, AttributeKind::Normal);
+    assert_eq!(normal.normal_space, NormalSpace::Tangent);
+    let coat = attrs.iter().find(|a| a.name == "coatNormal").expect("coatNormal");
+    assert_eq!(coat.kind, AttributeKind::Normal);
+    assert_eq!(coat.normal_space, NormalSpace::Tangent);
+}
+
+/// A legacy material exposes the translated standard surface attributes and warns that the names changed.
+#[test]
+fn legacy_source_attributes_warn_and_use_standard_names() {
+    let mut s = scene();
+    let plane = run(&mut s, "polyPlane", json!({"width": 40, "height": 40}))[0].as_str().unwrap().to_string();
+    let m = run(&mut s, "shadingNode", json!({"args": ["blinn"], "asShader": true})).as_str().unwrap().to_string();
+    assign(&mut s, &plane, &m);
+    let scene = translated(&mut s);
+    let idx = material_index(&scene, &m);
+    assert!(scene.bake_attributes[idx].iter().any(|a| a.name == "baseColor"));
+    assert!(scene.warnings.iter().any(|w| w.contains("attribute bake uses the translated standard surface names")), "{:?}", scene.warnings);
+}
+
+/// A mix has no single attribute source, so its table stays empty and the translator warns.
+#[test]
+fn mix_materials_have_no_attribute_table() {
+    let mut s = scene();
+    let plane = run(&mut s, "polyPlane", json!({"width": 40, "height": 40}))[0].as_str().unwrap().to_string();
+    let a = run(&mut s, "shadingNode", json!({"args": ["aiStandardSurface"], "asShader": true})).as_str().unwrap().to_string();
+    let b = run(&mut s, "shadingNode", json!({"args": ["openPBRSurface"], "asShader": true})).as_str().unwrap().to_string();
+    let mix = run(&mut s, "shadingNode", json!({"args": ["aiMixShader"], "asShader": true})).as_str().unwrap().to_string();
+    run(&mut s, "connectAttr", json!({"args": [format!("{a}.outColor"), format!("{mix}.shader1")], "force": true}));
+    run(&mut s, "connectAttr", json!({"args": [format!("{b}.outColor"), format!("{mix}.shader2")], "force": true}));
+    assign(&mut s, &plane, &mix);
+    let scene = translated(&mut s);
+    let idx = material_index(&scene, &mix);
+    assert!(scene.bake_attributes[idx].is_empty(), "{:?}", scene.bake_attributes[idx]);
+    assert!(scene.warnings.iter().any(|w| w.contains("attributes are not baked")), "{:?}", scene.warnings);
+}
+
 /// The reference renderer's names for the settings nodes and for itself answer for Harold's: one node under either
 /// name, a file naming the old one fills it in rather than making another, and saving writes the old names back.
 #[test]
