@@ -784,6 +784,23 @@ std::ostream& operator<<(std::ostream& os, const MQuaternion& q) { return os << 
 MTransformationMatrix::MTransformationMatrix() {
     for (int i = 0; i < 3; ++i) { s_[i] = 1; sh_[i] = 0; }
 }
+MTransformationMatrix& MTransformationMatrix::operator=(const MTransformationMatrix& o) {
+    if (this != &o) {
+        t_ = o.t_;
+        for (int i = 0; i < 3; ++i) { s_[i] = o.s_[i]; sh_[i] = o.sh_[i]; }
+        r_ = o.r_;
+        ro_ = o.ro_;
+        rp_ = o.rp_;
+        sp_ = o.sp_;
+        rpt_ = o.rpt_;
+        spt_ = o.spt_;
+    }
+    return *this;
+}
+MTransformationMatrix& MTransformationMatrix::operator=(const MMatrix& m) {
+    *this = MTransformationMatrix(m);
+    return *this;
+}
 
 MTransformationMatrix::MTransformationMatrix(const MMatrix& m) {
     MVector r0(m[0][0], m[0][1], m[0][2]), r1(m[1][0], m[1][1], m[1][2]), r2(m[2][0], m[2][1], m[2][2]);
@@ -817,9 +834,18 @@ MMatrix MTransformationMatrix::asScaleMatrix() const {
     return s * sh;
 }
 MMatrix MTransformationMatrix::asRotateMatrix() const { return ro_.asMatrix() * r_.asMatrix(); }
+static MMatrix translationMatrix(const MVector& v) {
+    MMatrix m;
+    m.matrix[3][0] = v.x;
+    m.matrix[3][1] = v.y;
+    m.matrix[3][2] = v.z;
+    return m;
+}
 MMatrix MTransformationMatrix::asMatrix() const {
-    MMatrix m = asScaleMatrix() * asRotateMatrix();
-    m.matrix[3][0] = t_.x; m.matrix[3][1] = t_.y; m.matrix[3][2] = t_.z;
+    MMatrix sp = translationMatrix(MVector(sp_.x, sp_.y, sp_.z));
+    MMatrix rp = translationMatrix(MVector(rp_.x, rp_.y, rp_.z));
+    MMatrix m = sp.inverse() * asScaleMatrix() * sp * translationMatrix(spt_) * rp.inverse() * asRotateMatrix() * rp *
+                translationMatrix(rpt_) * translationMatrix(t_);
     return m;
 }
 MMatrix MTransformationMatrix::asMatrix(double percent) const {
@@ -841,6 +867,7 @@ MStatus MTransformationMatrix::setScale(const double s[3], MSpace::Space) { for 
 MStatus MTransformationMatrix::addScale(const double s[3], MSpace::Space) { for (int i = 0; i < 3; ++i) s_[i] += s[i]; return MS::kSuccess; }
 MStatus MTransformationMatrix::getShear(double out[3], MSpace::Space) const { for (int i = 0; i < 3; ++i) out[i] = sh_[i]; return MS::kSuccess; }
 MStatus MTransformationMatrix::setShear(const double s[3], MSpace::Space) { for (int i = 0; i < 3; ++i) sh_[i] = s[i]; return MS::kSuccess; }
+MStatus MTransformationMatrix::addShear(const double s[3], MSpace::Space) { for (int i = 0; i < 3; ++i) sh_[i] += s[i]; return MS::kSuccess; }
 MQuaternion MTransformationMatrix::rotation() const { return r_.asQuaternion(); }
 MStatus MTransformationMatrix::getRotation(double out[3], RotationOrder& order) const {
     out[0] = r_.x; out[1] = r_.y; out[2] = r_.z;
@@ -854,6 +881,23 @@ MStatus MTransformationMatrix::setRotation(const double r[3], RotationOrder orde
 }
 MStatus MTransformationMatrix::setRotationQuaternion(double x, double y, double z, double w, MSpace::Space) {
     rotateTo(MQuaternion(x, y, z, w));
+    return MS::kSuccess;
+}
+MStatus MTransformationMatrix::addRotationQuaternion(double x, double y, double z, double w, MSpace::Space space) {
+    MStatus st;
+    rotateBy(MQuaternion(x, y, z, w), space, &st);
+    return st;
+}
+MStatus MTransformationMatrix::addRotation(const double rotation[3], RotationOrder order, MSpace::Space space) {
+    if (order <= kInvalid || order >= kLast) return MS::kInvalidParameter;
+    MStatus st;
+    MEulerRotation add(rotation[0], rotation[1], rotation[2], (MEulerRotation::RotationOrder)(order - 1));
+    rotateBy(add, space, &st);
+    return st;
+}
+MStatus MTransformationMatrix::setToRotationAxis(const MVector& axis, double angle) {
+    MQuaternion q(angle, axis);
+    r_ = MEulerRotation::decompose(q.asMatrix(), r_.order);
     return MS::kSuccess;
 }
 MStatus MTransformationMatrix::getRotationQuaternion(double& x, double& y, double& z, double& w, MSpace::Space) const {
@@ -888,9 +932,34 @@ MStatus MTransformationMatrix::reorderRotation(RotationOrder order) {
     return MS::kSuccess;
 }
 MPoint MTransformationMatrix::scalePivot(MSpace::Space, MStatus* st) const { if (st) *st = MS::kSuccess; return sp_; }
-MStatus MTransformationMatrix::setScalePivot(const MPoint& p, MSpace::Space, bool) { sp_ = p; return MS::kSuccess; }
+MStatus MTransformationMatrix::setScalePivot(const MPoint& p, MSpace::Space, bool balance) {
+    if (balance) {
+        MVector d(p.x - sp_.x, p.y - sp_.y, p.z - sp_.z);
+        spt_ += MVector(d.x * (1.0 - s_[0]), d.y * (1.0 - s_[1]), d.z * (1.0 - s_[2]));
+    }
+    sp_ = p;
+    return MS::kSuccess;
+}
+MVector MTransformationMatrix::scalePivotTranslation(MSpace::Space, MStatus* st) const {
+    if (st) *st = MS::kSuccess;
+    return spt_;
+}
+MStatus MTransformationMatrix::setScalePivotTranslation(const MVector& v, MSpace::Space) { spt_ = v; return MS::kSuccess; }
 MPoint MTransformationMatrix::rotatePivot(MSpace::Space, MStatus* st) const { if (st) *st = MS::kSuccess; return rp_; }
-MStatus MTransformationMatrix::setRotatePivot(const MPoint& p, MSpace::Space, bool) { rp_ = p; return MS::kSuccess; }
+MStatus MTransformationMatrix::setRotatePivot(const MPoint& p, MSpace::Space, bool balance) {
+    if (balance) {
+        MVector d(p.x - rp_.x, p.y - rp_.y, p.z - rp_.z);
+        MVector turned = d * asRotateMatrix();
+        rpt_ += d - turned;
+    }
+    rp_ = p;
+    return MS::kSuccess;
+}
+MVector MTransformationMatrix::rotatePivotTranslation(MSpace::Space, MStatus* st) const {
+    if (st) *st = MS::kSuccess;
+    return rpt_;
+}
+MStatus MTransformationMatrix::setRotatePivotTranslation(const MVector& v, MSpace::Space) { rpt_ = v; return MS::kSuccess; }
 bool MTransformationMatrix::isEquivalent(const MTransformationMatrix& o, double tol) const { return asMatrix().isEquivalent(o.asMatrix(), tol); }
 bool MTransformationMatrix::operator==(const MTransformationMatrix& o) const { return asMatrix() == o.asMatrix(); }
 bool MTransformationMatrix::operator!=(const MTransformationMatrix& o) const { return !(*this == o); }
