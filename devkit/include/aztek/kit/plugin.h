@@ -670,6 +670,7 @@ public:
     MStatus getFlagArgument(const char* flag, unsigned int i, MSelectionList& v) const;
     MStatus getCommandArgument(unsigned int i, MSelectionList& v) const;
     MStatus getObjects(MSelectionList& out) const;
+    static const char* className() { return "MArgDatabase"; }
 };
 
 class MPxCommand {

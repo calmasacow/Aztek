@@ -585,6 +585,19 @@ MString MStatus::errorString() const {
     return MString(codeText(code_));
 }
 
+void MStatus::pAPIerror(const char* file, int line) const {
+    (void)file;
+    (void)line;
+    perror();
+}
+void MStatus::set(bool status, unsigned char statusCode, unsigned char) {
+    code_ = status ? MS::kSuccess : (MS::MStatusCode)statusCode;
+    text_.reset();
+}
+void MStatus::setSuccess() {
+    code_ = MS::kSuccess;
+    text_.reset();
+}
 void MStatus::setErrorString(const MString& t) { text_ = std::make_shared<std::string>(t.asChar()); }
 
 void MStatus::perror(const char* t) const {
@@ -963,6 +976,7 @@ std::ostream& operator<<(std::ostream& os, const MDoubleArray& a) {
 
 MTypeId::MTypeId() : id_(0) {}
 MTypeId::MTypeId(unsigned int id) : id_(id) {}
+MTypeId::~MTypeId() {}
 MTypeId::MTypeId(unsigned int prefix, unsigned int id) : id_((prefix << 8) | (id & 0xFF)) {}
 MTypeId::MTypeId(const MTypeId& o) : id_(o.id_) {}
 MTypeId& MTypeId::operator=(const MTypeId& o) { id_ = o.id_; return *this; }
