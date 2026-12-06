@@ -74,6 +74,44 @@ std::ostream& operator<<(std::ostream& os, const MVector& v) { return os << "[" 
 
 MFloatVector::MFloatVector(const MFloatPoint& p) : x(p.x), y(p.y), z(p.z) {}
 MFloatVector::MFloatVector(const MPoint& p) : x((float)p.x), y((float)p.y), z((float)p.z) {}
+MColorArray::MColorArray(const float src[][4], unsigned int count) {
+    for (unsigned int i = 0; i < count; ++i) v_.push_back(MColor(src[i][0], src[i][1], src[i][2], src[i][3]));
+}
+MColorArray::MColorArray(const double src[][4], unsigned int count) {
+    for (unsigned int i = 0; i < count; ++i) v_.push_back(MColor((float)src[i][0], (float)src[i][1], (float)src[i][2], (float)src[i][3]));
+}
+MStatus MColorArray::set(const MColor& element, unsigned int index) {
+    if (index >= v_.size()) return MS::kFailure;
+    v_[index] = element;
+    return MS::kSuccess;
+}
+MStatus MColorArray::set(unsigned int index, float r, float g, float b, float a) { return set(MColor(r, g, b, a), index); }
+MStatus MColorArray::set(float val[4], unsigned int index) { return set(MColor(val[0], val[1], val[2], val[3]), index); }
+MStatus MColorArray::set(float elements[][4], unsigned int size) {
+    v_.resize(size);
+    for (unsigned int i = 0; i < size; ++i) v_[i] = MColor(elements[i][0], elements[i][1], elements[i][2], elements[i][3]);
+    return MS::kSuccess;
+}
+MStatus MColorArray::set(double elements[][4], unsigned int size) {
+    v_.resize(size);
+    for (unsigned int i = 0; i < size; ++i) v_[i] = MColor((float)elements[i][0], (float)elements[i][1], (float)elements[i][2], (float)elements[i][3]);
+    return MS::kSuccess;
+}
+MStatus MColorArray::remove(unsigned int index) {
+    if (index >= v_.size()) return MS::kFailure;
+    v_.erase(v_.begin() + index);
+    return MS::kSuccess;
+}
+MStatus MColorArray::insert(const MColor& element, unsigned int index) {
+    if (index > v_.size()) return MS::kFailure;
+    v_.insert(v_.begin() + index, element);
+    return MS::kSuccess;
+}
+MStatus MColorArray::get(float dest[][4]) const {
+    for (size_t i = 0; i < v_.size(); ++i) { dest[i][0] = v_[i].r; dest[i][1] = v_[i].g; dest[i][2] = v_[i].b; dest[i][3] = v_[i].a; }
+    return MS::kSuccess;
+}
+
 MFloatVector MFloatVector::operator*(const MFloatMatrix& m) const {
     return MFloatVector(x * m[0][0] + y * m[1][0] + z * m[2][0], x * m[0][1] + y * m[1][1] + z * m[2][1], x * m[0][2] + y * m[1][2] + z * m[2][2]);
 }
