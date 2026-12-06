@@ -209,13 +209,18 @@ class MFnPointArrayData : public MFnData {
 public:
     MFnPointArrayData();
     MFnPointArrayData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnPointArrayData();
     virtual MFn::Type type() const;
     MObject create(const MPointArray& values, MStatus* status = 0);
     MObject create(MStatus* status = 0);
     MPointArray array(MStatus* status = 0);
     unsigned int length(MStatus* status = 0) const;
     MStatus set(const MPointArray& values);
+    MStatus set(MPoint& element, unsigned int index);
     MStatus copyTo(MPointArray& out) const;
+    MPoint& operator[](unsigned int index);
+    const MPoint& operator[](unsigned int index) const;
+    static const char* className() { return "MFnPointArrayData"; }
 };
 
 class MFnVectorArrayData : public MFnData {
