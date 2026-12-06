@@ -2,7 +2,7 @@ class	status	ref_methods	kit_methods	missing_count	missing_methods	signature_mis
 MAddRemoveAttrEdit	present	6	7	0			6	0
 MAngle	present	20	20	0			22	0
 MArgDatabase	present	6	33	0			23	0
-MArgList	present	21	23	1	get		42	14
+MArgList	present	42	36	0			42	0
 MArgParser	present	27	32	0			41	4
 MArrayDataBuilder	present	12	15	0			14	0
 MArrayDataHandle	present	16	23	0			17	1

@@ -556,6 +556,19 @@ public:
     MArgList& addArg(const MAngle& v);
     MArgList& addArg(const MDistance& v);
     MArgList& addArg(const MTime& v);
+    MStatus get(unsigned int index, bool& ret) const;
+    MStatus get(unsigned int index, int& ret) const;
+    MStatus get(unsigned int index, double& ret) const;
+    MStatus get(unsigned int index, MString& ret) const;
+    MStatus get(unsigned int index, MDistance& ret) const;
+    MStatus get(unsigned int index, MAngle& ret) const;
+    MStatus get(unsigned int index, MTime& ret) const;
+    MStatus get(unsigned int& index, MVector& ret, unsigned int numElements = 3) const;
+    MStatus get(unsigned int& index, MPoint& ret, unsigned int numElements = 3) const;
+    MStatus get(unsigned int& index, MMatrix& ret) const;
+    MStatus get(unsigned int& index, MIntArray& ret) const;
+    MStatus get(unsigned int& index, MDoubleArray& ret) const;
+    MStatus get(unsigned int& index, MStringArray& ret) const;
     static const unsigned int kInvalidArgIndex;
 
     // The kit's own: each item as text, and whether it was a number.
