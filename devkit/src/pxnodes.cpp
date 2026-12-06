@@ -377,6 +377,46 @@ BUILTIN(MPxTransform, parentInverseMatrix, "parentInverseMatrix")
 BUILTIN(MPxTransform, xformMatrix, "xformMatrix")
 BUILTIN(MPxTransform, offsetParentMatrix, "offsetParentMatrix")
 BUILTIN(MPxTransform, visibility, "visibility")
+BUILTIN(MPxTransform, nodeBoundingBoxMin, "boundingBoxMin")
+BUILTIN(MPxTransform, nodeBoundingBoxMinX, "boundingBoxMinX")
+BUILTIN(MPxTransform, nodeBoundingBoxMinY, "boundingBoxMinY")
+BUILTIN(MPxTransform, nodeBoundingBoxMinZ, "boundingBoxMinZ")
+BUILTIN(MPxTransform, nodeBoundingBoxMax, "boundingBoxMax")
+BUILTIN(MPxTransform, nodeBoundingBoxMaxX, "boundingBoxMaxX")
+BUILTIN(MPxTransform, nodeBoundingBoxMaxY, "boundingBoxMaxY")
+BUILTIN(MPxTransform, nodeBoundingBoxMaxZ, "boundingBoxMaxZ")
+BUILTIN(MPxTransform, nodeBoundingBoxSize, "boundingBoxSize")
+BUILTIN(MPxTransform, nodeBoundingBoxSizeX, "boundingBoxSizeX")
+BUILTIN(MPxTransform, nodeBoundingBoxSizeY, "boundingBoxSizeY")
+BUILTIN(MPxTransform, nodeBoundingBoxSizeZ, "boundingBoxSizeZ")
+BUILTIN(MPxTransform, center, "center")
+BUILTIN(MPxTransform, boundingBoxCenterX, "centerX")
+BUILTIN(MPxTransform, boundingBoxCenterY, "centerY")
+BUILTIN(MPxTransform, boundingBoxCenterZ, "centerZ")
+BUILTIN(MPxTransform, intermediateObject, "intermediateObject")
+BUILTIN(MPxTransform, isTemplated, "isTemplated")
+BUILTIN(MPxTransform, ghosting, "ghosting")
+BUILTIN(MPxTransform, instObjGroups, "instObjGroups")
+BUILTIN(MPxTransform, objectGroups, "objectGroups")
+BUILTIN(MPxTransform, objectGrpCompList, "objectGrpCompList")
+BUILTIN(MPxTransform, objectGroupId, "objectGroupId")
+BUILTIN(MPxTransform, objectGroupColor, "objectGroupColor")
+BUILTIN(MPxTransform, useObjectColor, "useObjectColor")
+BUILTIN(MPxTransform, objectColor, "objectColor")
+BUILTIN(MPxTransform, drawOverride, "drawOverride")
+BUILTIN(MPxTransform, overrideDisplayType, "overrideDisplayType")
+BUILTIN(MPxTransform, overrideLevelOfDetail, "overrideLevelOfDetail")
+BUILTIN(MPxTransform, overrideShading, "overrideShading")
+BUILTIN(MPxTransform, overrideTexturing, "overrideTexturing")
+BUILTIN(MPxTransform, overridePlayback, "overridePlayback")
+BUILTIN(MPxTransform, overrideEnabled, "overrideEnabled")
+BUILTIN(MPxTransform, overrideVisibility, "overrideVisibility")
+BUILTIN(MPxTransform, overrideColor, "overrideColor")
+BUILTIN(MPxTransform, lodVisibility, "lodVisibility")
+BUILTIN(MPxTransform, renderLayerInfo, "renderLayerInfo")
+BUILTIN(MPxTransform, renderLayerId, "renderLayerId")
+BUILTIN(MPxTransform, renderLayerRenderable, "renderLayerRenderable")
+BUILTIN(MPxTransform, renderLayerColor, "renderLayerColor")
 BUILTIN(MPxConstraint, enableRestPosition, "enableRestPosition")
 BUILTIN(MPxConstraint, lockOutput, "lockOutput")
 BUILTIN(MPxSurfaceShape, isRenderable, "isRenderable")
@@ -440,14 +480,14 @@ MStatus MPxTransform::computeLocalTransformation(MPxTransformationMatrix* xform,
     return MS::kSuccess;
 }
 
-MMatrix MPxTransform::getMatrix(const MDGContext&, MStatus* st) {
+MMatrix MPxTransform::getMatrix(MStatus* st) {
     MDagPath p = MDagPath::azOf(azNodeId_);
     MStatus s;
     MMatrix m = p.inclusiveMatrix(&s) * p.exclusiveMatrixInverse(&s);
     if (st) *st = s;
     return m;
 }
-MMatrix MPxTransform::getMatrixInverse(const MDGContext& c, MStatus* st) { return getMatrix(c, st).inverse(); }
+MMatrix MPxTransform::getMatrixInverse(MStatus* st) { return getMatrix(st).inverse(); }
 void MPxTransform::resetTransformation(const MMatrix& m) {
     if (baseTransformationMatrix) baseTransformationMatrix->decomposeMatrix(m);
 }
@@ -653,6 +693,107 @@ MStatus MPxTransform::enableLimit(MFnTransform::LimitType type, bool flag) {
     int i = limitIndex(type);
     if (i < 0) return MS::kInvalidParameter;
     limitEnabled_[i] = flag;
+    return MS::kSuccess;
+}
+MStatus MPxTransform::updateMatrixAttrs() { return MS::kSuccess; }
+MStatus MPxTransform::updateMatrixAttrs(MObject&) { return MS::kSuccess; }
+void MPxTransform::mustCallValidateAndSet(MObject&) {}
+static bool azNonAffineEnabled = false;
+MStatus MPxTransform::setNonAffineMatricesEnabled(bool enabled) {
+    azNonAffineEnabled = enabled;
+    return MS::kSuccess;
+}
+bool MPxTransform::isNonAffineMatricesEnabled(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return azNonAffineEnabled;
+}
+void MPxTransform::copyInternalData(MPxNode*) {}
+
+MVector MPxTransform::applyTranslationLimits(const MVector& value, MDataBlock&, MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return value;
+}
+MVector MPxTransform::applyTranslationLocks(const MVector& toTest, const MVector&, MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return toTest;
+}
+MEulerRotation MPxTransform::applyRotationLimits(const MEulerRotation& value, MDataBlock&, MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return value;
+}
+MEulerRotation MPxTransform::applyRotationLocks(const MEulerRotation& toTest, const MEulerRotation&, MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return toTest;
+}
+MVector MPxTransform::applyScaleLimits(const MVector& value, MDataBlock&, MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return value;
+}
+MVector MPxTransform::applyScaleLocks(const MVector& toTest, const MVector&, MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return toTest;
+}
+MVector MPxTransform::applyShearLocks(const MVector& toTest, const MVector&, MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return toTest;
+}
+MEulerRotation MPxTransform::applyRotateOrientationLocks(const MEulerRotation& toTest, const MEulerRotation&,
+                                                         MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return toTest;
+}
+MVector MPxTransform::applyScaleLocksPivot(const MPoint& toTest, const MPoint&, MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return MVector(toTest.x, toTest.y, toTest.z);
+}
+MVector MPxTransform::applyRotatePivotLocks(const MPoint& toTest, const MPoint&, MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return MVector(toTest.x, toTest.y, toTest.z);
+}
+MVector MPxTransform::applyScaleLocksPivotTranslate(const MVector& toTest, const MVector&, MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return toTest;
+}
+MVector MPxTransform::applyRotatePivotLocksTranslate(const MVector& toTest, const MVector&, MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return toTest;
+}
+MStatus MPxTransform::dirtyMatrix() { return MS::kSuccess; }
+MStatus MPxTransform::dirtyTranslation(const MVector&) { return MS::kSuccess; }
+MStatus MPxTransform::dirtyRotation(const MEulerRotation&) { return MS::kSuccess; }
+MStatus MPxTransform::dirtyScale(const MVector&) { return MS::kSuccess; }
+MStatus MPxTransform::dirtyShear(const MVector&) { return MS::kSuccess; }
+MStatus MPxTransform::dirtyRotateOrientation(const MEulerRotation&) { return MS::kSuccess; }
+MStatus MPxTransform::dirtyScalePivot(const MPoint&) { return MS::kSuccess; }
+MStatus MPxTransform::dirtyRotatePivot(const MPoint&) { return MS::kSuccess; }
+MStatus MPxTransform::dirtyScalePivotTranslation(const MVector&) { return MS::kSuccess; }
+MStatus MPxTransform::dirtyRotatePivotTranslation(const MVector&) { return MS::kSuccess; }
+MStatus MPxTransform::checkAndSetTranslation(MDataBlock&, const MPlug&, const MVector&, MSpace::Space) {
+    return MS::kSuccess;
+}
+MStatus MPxTransform::checkAndSetRotation(MDataBlock&, const MPlug&, const MEulerRotation&, MSpace::Space) {
+    return MS::kSuccess;
+}
+MStatus MPxTransform::checkAndSetScale(MDataBlock&, const MPlug&, const MVector&, MSpace::Space) {
+    return MS::kSuccess;
+}
+MStatus MPxTransform::checkAndSetShear(MDataBlock&, const MPlug&, const MVector&, MSpace::Space) {
+    return MS::kSuccess;
+}
+MStatus MPxTransform::checkAndSetRotateOrientation(MDataBlock&, const MPlug&, const MEulerRotation&, MSpace::Space,
+                                                   bool) {
+    return MS::kSuccess;
+}
+MStatus MPxTransform::checkAndSetRotatePivot(MDataBlock&, const MPlug&, const MPoint&, MSpace::Space, bool) {
+    return MS::kSuccess;
+}
+MStatus MPxTransform::checkAndSetRotatePivotTranslation(MDataBlock&, const MPlug&, const MVector&, MSpace::Space) {
+    return MS::kSuccess;
+}
+MStatus MPxTransform::checkAndSetScalePivot(MDataBlock&, const MPlug&, const MPoint&, MSpace::Space, bool) {
+    return MS::kSuccess;
+}
+MStatus MPxTransform::checkAndSetScalePivotTranslation(MDataBlock&, const MPlug&, const MVector&, MSpace::Space) {
     return MS::kSuccess;
 }
 

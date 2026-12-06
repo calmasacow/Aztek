@@ -1,5 +1,7 @@
 // MPxTransform's transform operations and limits, through the public kit header.
 #include <maya/MPxTransform.h>
+#include <maya/MFnNumericAttribute.h>
+#include <maya/MFnNumericData.h>
 
 #include <cmath>
 #include <cstdio>
@@ -94,6 +96,31 @@ int main() {
     check(tx.isLimited(MFnTransform::kTranslateMaxX, &status) == false, "clearLimits turns the limits off");
     check(tx.translateTo(MVector(5, 0, 0)) == MS::kSuccess, "translateTo without a limit succeeds");
     check(near(tx.getTranslation().x, 5), "the value is no longer clamped");
+
+    MStatus residualStatus = MS::kFailure;
+    (void)tx.getMatrix(&residualStatus);
+    (void)tx.getMatrixInverse(&residualStatus);
+    check(tx.updateMatrixAttrs() == MS::kSuccess, "updateMatrixAttrs succeeds");
+    MObject transformAttr = MPxTransform::translate;
+    check(tx.updateMatrixAttrs(transformAttr) == MS::kSuccess, "updateMatrixAttrs on one attribute succeeds");
+    MFnNumericAttribute custom;
+    MObject customAttr = custom.create("kitResidual", "kr", MFnNumericData::kDouble);
+    MPxTransform::mustCallValidateAndSet(customAttr);
+
+    check(!MPxTransform::isNonAffineMatricesEnabled(&residualStatus), "non-affine matrices start disabled");
+    check(MPxTransform::setNonAffineMatricesEnabled(true) == MS::kSuccess, "non-affine matrices can be enabled");
+    check(MPxTransform::isNonAffineMatricesEnabled(&residualStatus), "non-affine matrices report enabled");
+    check(MPxTransform::setNonAffineMatricesEnabled(false) == MS::kSuccess, "non-affine matrices can be disabled");
+    check(!MPxTransform::isNonAffineMatricesEnabled(&residualStatus), "non-affine matrices report disabled");
+
+    tx.copyInternalData(&tx);
+    check(tx.getPreRotation().isEquivalent(MQuaternion()), "the default pre-rotation is the identity");
+    check(!MPxTransform::nodeBoundingBox.isNull(), "the bounding box attribute exists");
+    check(!MPxTransform::translate.isNull(), "the translate attribute exists");
+    check(!MPxTransform::rotate.isNull(), "the rotate attribute exists");
+    check(!MPxTransform::scale.isNull(), "the scale attribute exists");
+    check(!MPxTransform::matrix.isNull(), "the matrix attribute exists");
+    check(!MPxTransform::visibility.isNull(), "the visibility attribute exists");
 
     if (failures) {
         std::printf("%d check(s) failed\n", failures);
