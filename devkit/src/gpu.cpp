@@ -5,31 +5,124 @@
 #include <cstdarg>
 #include <cstdio>
 
+// A node's links and the attributes set on it. Children are held, parents only referred to, so a graph does not keep
+// itself alive through its own links.
+struct MEvaluationNode::GraphState {
+    std::vector<MEvaluationNode> children;
+    std::vector<std::weak_ptr<GraphState> > parents;
+    std::vector<MPlug> dirty;
+    std::vector<MObject> skipped;
+    MObject node;
+};
+
 MEvaluationNode::MEvaluationNode() {}
+MEvaluationNode::~MEvaluationNode() {}
+MEvaluationNode::MEvaluationNode(const MEvaluationNode& o) : graph_(o.graph_), node_(o.node_) {}
+int MEvaluationNode::parentCount() const { return graph_ ? (int)graph_->parents.size() : 0; }
+MEvaluationNode MEvaluationNode::parent(int index) const {
+    MEvaluationNode n;
+    if (graph_ && index >= 0 && index < (int)graph_->parents.size()) {
+        n.graph_ = graph_->parents[(size_t)index].lock();
+        if (n.graph_) n.node_ = n.graph_->node;
+    }
+    return n;
+}
+int MEvaluationNode::childCount() const { return graph_ ? (int)graph_->children.size() : 0; }
+MEvaluationNode MEvaluationNode::child(int index) const {
+    if (graph_ && index >= 0 && index < (int)graph_->children.size()) return graph_->children[(size_t)index];
+    return MEvaluationNode();
+}
+MEvaluationNodeIterator MEvaluationNode::iterator(MStatus* st) const { return MEvaluationNodeIterator(*this, st); }
 MObject MEvaluationNode::dependencyNode(MStatus* st) const {
+    if (!node_.isNull()) {
+        if (st) *st = MS::kSuccess;
+        return node_;
+    }
+    if (graph_ && !graph_->node.isNull()) {
+        if (st) *st = MS::kSuccess;
+        return graph_->node;
+    }
     if (st) *st = MS::kFailure;
     return MObject();
 }
-
-bool MEvaluationNode::dirtyPlugExists(const MObject&, MStatus* st) const {
+bool MEvaluationNode::dirtyPlugExists(const MObject& attribute, MStatus* st) const {
     if (st) *st = MS::kSuccess;
-    return true;
+    // Without an evaluation graph the kit cannot name a dirty plug, and callers keep the conservative answer.
+    if (!graph_) return true;
+    for (size_t i = 0; i < graph_->dirty.size(); ++i)
+        if (graph_->dirty[i].attribute() == attribute) return true;
+    return false;
+}
+MPlug MEvaluationNode::dirtyPlug(const MObject& attribute, MStatus* st) const {
+    if (st) *st = MS::kSuccess;
+    if (!graph_) return MPlug();
+    for (size_t i = 0; i < graph_->dirty.size(); ++i)
+        if (graph_->dirty[i].attribute() == attribute) return graph_->dirty[i];
+    return MPlug();
+}
+MDataBlock MEvaluationNode::datablock(MStatus* st) const {
+    if (st) *st = MS::kFailure;
+    return MDataBlock(static_cast<az::BlockImpl*>(0));
+}
+void MEvaluationNode::connect(MEvaluationNode& child, MStatus* st) {
+    if (!graph_) graph_ = std::make_shared<GraphState>();
+    if (!child.graph_) child.graph_ = std::make_shared<GraphState>();
+    for (size_t i = 0; i < graph_->children.size(); ++i)
+        if (graph_->children[i].graph_ == child.graph_) {
+            if (st) *st = MS::kSuccess;
+            return;
+        }
+    graph_->children.push_back(child);
+    child.graph_->parents.push_back(graph_);
+    if (st) *st = MS::kSuccess;
+}
+void MEvaluationNode::skipEvaluation(const MObject& attribute, bool, MStatus* st) const {
+    if (!graph_) graph_ = std::make_shared<GraphState>();
+    for (size_t i = 0; i < graph_->skipped.size(); ++i)
+        if (graph_->skipped[i] == attribute) {
+            if (st) *st = MS::kSuccess;
+            return;
+        }
+    graph_->skipped.push_back(attribute);
+    if (st) *st = MS::kSuccess;
+}
+bool MEvaluationNode::skippingEvaluation(const MObject& attribute, MStatus* st) const {
+    if (st) *st = MS::kSuccess;
+    if (!graph_) return false;
+    for (size_t i = 0; i < graph_->skipped.size(); ++i)
+        if (graph_->skipped[i] == attribute) return true;
+    return false;
 }
 
 MEvaluationNodeIterator::~MEvaluationNodeIterator() {}
-MEvaluationNodeIterator::MEvaluationNodeIterator(const MEvaluationNode& node, MStatus* st) : node_(&node), done_(true) {
+MEvaluationNodeIterator::MEvaluationNodeIterator(const MEvaluationNode& node, MStatus* st)
+    : node_(&node), at_(0), done_(!node.graph_ || node.graph_->dirty.empty()) {
     if (st) *st = MS::kSuccess;
 }
-MEvaluationNodeIterator::MEvaluationNodeIterator(const MEvaluationNodeIterator& it) : node_(it.node_), done_(it.done_) {}
+MEvaluationNodeIterator::MEvaluationNodeIterator(const MEvaluationNodeIterator& it)
+    : node_(it.node_), at_(it.at_), done_(it.done_) {}
 MEvaluationNodeIterator& MEvaluationNodeIterator::operator=(MEvaluationNodeIterator& it) {
     node_ = it.node_;
+    at_ = it.at_;
     done_ = it.done_;
     return *this;
 }
-MPlug MEvaluationNodeIterator::plug() { return MPlug(); }
+MPlug MEvaluationNodeIterator::plug() {
+    if (done_ || !node_ || !node_->graph_ || at_ < 0 || at_ >= (int)node_->graph_->dirty.size()) return MPlug();
+    return node_->graph_->dirty[(size_t)at_];
+}
 bool MEvaluationNodeIterator::isDone() const { return done_; }
-void MEvaluationNodeIterator::next() { done_ = true; }
-void MEvaluationNodeIterator::reset() { done_ = true; }
+void MEvaluationNodeIterator::next() {
+    if (done_ || !node_ || !node_->graph_) return;
+    if (at_ + 1 >= (int)node_->graph_->dirty.size())
+        done_ = true;
+    else
+        ++at_;
+}
+void MEvaluationNodeIterator::reset() {
+    at_ = 0;
+    done_ = !node_ || !node_->graph_ || node_->graph_->dirty.empty();
+}
 const char* MEvaluationNodeIterator::className() { return "MEvaluationNodeIterator"; }
 
 MGraphNodeIterator::~MGraphNodeIterator() {}

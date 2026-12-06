@@ -9,12 +9,35 @@
 
 class MCustomEvaluatorClusterNode;
 class MTopologyClusterNode;
+class MEvaluationNodeIterator;
 
+// A node in the evaluation graph. The kit evaluates through the DG, so the graph links and the dirty and skipped
+// attributes a node carries are the ones connect, skipEvaluation and a copy put there; a node made without them
+// reports the empty graph.
 class MEvaluationNode {
 public:
     MEvaluationNode();
-    MObject dependencyNode(MStatus* status = 0) const;
+    ~MEvaluationNode();
+    MEvaluationNode(const MEvaluationNode& evalNode);
+    int parentCount() const;
+    MEvaluationNode parent(int index) const;
+    int childCount() const;
+    MEvaluationNode child(int index) const;
+    MEvaluationNodeIterator iterator(MStatus* status = 0) const;
     bool dirtyPlugExists(const MObject& attribute, MStatus* status = 0) const;
+    MPlug dirtyPlug(const MObject& attribute, MStatus* status = 0) const;
+    MObject dependencyNode(MStatus* status = 0) const;
+    MDataBlock datablock(MStatus* status = 0) const;
+    void connect(MEvaluationNode& child, MStatus* status = 0);
+    void skipEvaluation(const MObject& attribute, bool allowSingleDownstreamDependency = false, MStatus* status = 0) const;
+    bool skippingEvaluation(const MObject& attribute, MStatus* status = 0) const;
+
+private:
+    friend class MEvaluationNodeIterator;
+    struct GraphState;
+    // The skipped attributes are set from a const evaluation node, as the reference allows.
+    mutable std::shared_ptr<GraphState> graph_;
+    MObject node_;
 };
 
 // Walks the dirty plugs of an evaluation node. The kit's evaluation node holds no dirty plug list, so the traversal is
@@ -33,6 +56,7 @@ public:
 
 private:
     const MEvaluationNode* node_;
+    int at_;
     bool done_;
 };
 
