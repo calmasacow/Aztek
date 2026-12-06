@@ -6539,6 +6539,11 @@ scenes: the same picture but for line edges.
   choices make useful, keeps the template file and directory, and builds the copy-key options string. Tests are
   `crates/aztek_host/tests/procs_export_anim_shared_options.rs` and the batch script
   `crates/aztek_host/tests/batch/export_anim_shared_options.mel`. Unchecked against the reference.
+- 06/12/2026: AEparticleFireworksNew (20 procedures): the fireworks rocket page. It lists the rocket particles, selects
+  one and tracks its burst and trail colours, edits the launch and burst positions and frames, makes the spark and trail
+  colour palettes, resets and replaces the palette, and chooses geometry or particles for the display. Tests are
+  `crates/aztek_host/tests/procs_ae_particle_fireworks.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_particle_fireworks.mel`. Unchecked against the reference.
 - 06/12/2026: loadFullBodyIKFunctions (18 procedures): full body IK joint and effector lookup, the slot-id body-part
   table, effector pin state, character channel membership, and keying of a whole character, a body part, the chain up to
   a pinned joint or one effector, including reach keys and the time-slider key clear. The host has no effector or handle
@@ -6546,3 +6551,10 @@ scenes: the same picture but for line edges.
   attributes; the remaining limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_load_full_body_ik_functions.rs` and the batch script
   `crates/aztek_host/tests/batch/load_full_body_ik_functions.mel`. Unchecked against the reference.
+- 06/12/2026: playbackRange (18 procedures): the range bar's callbacks. It keeps the min, max and animation fields in
+  step with the playback range, shows and hides the playback fields, changes the playback speed and loop mode, toggles
+  bar sections, builds the range popup menu and bookmark button, and updates the current character, animation-layer and
+  cut-view controls. Aztek's time slider is native, so the file leaves out the bar's layout block and the callbacks
+  touch only controls that exist; the icon and bookmark limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_playback_range.rs` and the batch script
+  `crates/aztek_host/tests/batch/playback_range.mel`. Unchecked against the reference.
