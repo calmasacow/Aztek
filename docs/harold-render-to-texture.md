@@ -349,7 +349,8 @@ Default depths:
 | Object and material ID AOV | 16 | linear, written as a colour image |
 
 An EXR beauty is linear and 16-bit unless the row overrides it. The interface warns that sRGB does not apply when
-beauty is written as EXR or TIFF. Beauty defaults to sRGB 8-bit in PNG, JPEG or TGA.
+beauty is written as EXR or TIFF. Beauty defaults to sRGB 8-bit for the 8-bit-capable formats offered in the selector:
+PNG, TIFF, JPEG and TGA. EXR is linear and keeps the warning.
 
 There is no height or displacement pass. It is not in the pass list, the defaults or the command.
 
@@ -376,9 +377,9 @@ For each object and pass, the default depth is:
    object;
 3. otherwise the category default in the table above.
 
-A 24-bit source selects 32 because 24 is not an output depth. The result is per object because two objects can use
-different materials and textures. The user can always override the depth on the pass row or with the command. When an
-attribute is constant and has no file texture, the category default applies.
+A 24-bit RGB source is 8 bits per channel, so it selects 8; there is no 24-bit output depth. The result is per object
+because two objects can use different materials and textures. The user can always override the depth on the pass row
+or with the command. When an attribute is constant and has no file texture, the category default applies.
 
 ### 2.9 Command
 
