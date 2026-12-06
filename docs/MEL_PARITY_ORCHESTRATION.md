@@ -4,10 +4,9 @@ These rules govern how several agents split the MEL script parity work without o
 work. They mirror the orchestration rules in `docs/openmaya_work/SUBAGENT_RULES.md`, adapted to scripts. The scope and
 phases are in `docs/MEL_PARITY_PLAN.md`; this document is the authority for how the work is split and claimed.
 
-**Naming rule, which governs every other rule here.** This work calls the commercial product **reference software**
-everywhere: in the plan, in this document, in issues, commits, comments, tests and code comments. The commercial name
-is never written in this work. A command, module, node or file-format name that contains it is a reference identifier
-that scripts and saved files depend on; it is not the product's name and is not used in prose.
+**Naming rule, which governs every other rule here.** This work never writes the commercial product's name. A
+command, module, node or file-format name that contains it is an identifier that scripts and saved files depend on; it
+is not the product's name and is not used in prose.
 
 ## 1. Authority and precedence
 
@@ -24,17 +23,16 @@ that scripts and saved files depend on; it is not the product's name and is not 
    it.
 5. `PARITY.md` records what is done and how it differs. It is not a scope list and it does not overrule the reference
    software or the ledgers.
-6. The plan may be revised when the reference software's version changes. The orchestration rules and the claim
+6. The plan may be revised when the target platform's version changes. The orchestration rules and the claim
    process do not change with a version.
 
 ## 2. The naming rule
 
 This is the first rule of the work, not a style preference.
 
-- The product is called **reference software** in every document, issue, commit message, comment, test name, code
-  comment and user-facing string.
 - The commercial name is never written, including in this work's issues, pull requests, commit messages, branch
   names, file names, test names, screenshots, captions and reviews.
+- The work refers to the product by role only, never by name.
 - Where a command, module, node type or file-format token contains the commercial name, it is a reference identifier.
   Keep it only where a script or a saved file needs it, and quote it as an identifier, not as the product's name.
 - Do not add the commercial name to a new file, comment or document. If a copied path or a tool output contains it,
@@ -233,7 +231,7 @@ local item is corrected to match it.
 ### Reference and audit agent
 
 - Maintains `parity/mel_procs.tsv`, `parity/commands.tsv` and the reference capture.
-- Re-runs the capture when the reference software's version changes, and records the version in
+- Re-runs the capture when the target platform's version changes, and records the version in
   `parity/data/about.tsv`.
 - Reviews the `n/a` rows, the missing command classification and the folder mapping.
 - Checks that a claimed file and its procedures are in the ledger and that the evidence points at the script, test or
@@ -420,7 +418,7 @@ Record the question in the item. Do not guess and do not hide the difference in 
 - Do not create a branch before the issue search and the public claim.
 - Do not reformat unrelated scripts, rename unrelated procedures or "clean up" a file while implementing one item.
 - Do not add AI or agent attribution to commits, code, comments, docs or tests.
-- Do not use the reference software's branding, icons or artwork.
+- Do not use the target platform's branding, icons or artwork.
 - Do not expand an item because a nearby procedure looks interesting.
 
 ## Testing and commands
@@ -452,5 +450,5 @@ Attach the screenshot to the item. A green batch run is not a UI check.
 
 ## Source and date
 
-Written 02/12/2026. The reference software is the 2026 release, cut 202510291147 (29/10/2025). The plan targets the
+Written 02/12/2026. The the target platform is the 2026 release, cut 202510291147 (29/10/2025). The plan targets the
 project's 2027 platform; a 2027 pass will recapture the ledger and revise the phases, not these rules.
