@@ -1,0 +1,68 @@
+// AEparticleFireworksNew through the bundled script, with no display: rockets, frames, palettes and display choice.
+
+source AEparticleFireworksNew;
+
+string $nodes[] = `particle -name fwBatch -p 0 0 0 -p 1 0 0`;
+string $shape = $nodes[1];
+addAttr -ln _fireworksRocket -at bool $shape;
+
+window fwBatchWin;
+columnLayout fwBatchLayout;
+
+AEparticleFireworksNew($shape + ".rocketsMessage");
+if (!`frameLayout -exists AEparticleFireworksFrame`)
+    error "The fireworks frame was not made.";
+if (!`optionMenuGrp -exists AEfwRocketsOM`)
+    error "The rocket menu was not made.";
+if (`optionMenuGrp -query -numberOfItems AEfwRocketsOM` != 2)
+    error "The rocket menu does not list the particles.";
+
+AEfwRocketsMenuGrpCB($shape);
+if (`optionVar -query azFwRocketId` < 0)
+    error "The rocket was not selected.";
+
+floatSliderGrp -min 0 -max 500 AEfwLaunchFrame;
+floatSliderGrp -min 0 -max 500 AEfwBurstFrame;
+floatSliderGrp -edit -value 8 AEfwLaunchFrame;
+floatSliderGrp -edit -value 16 AEfwBurstFrame;
+AEfwLaunchFrameCB($shape);
+AEfwBurstFrameCB($shape);
+if (`optionVar -query azFwLaunchFrame` != 8)
+    error "The launch frame was not kept.";
+if (`optionVar -query azFwBurstFrame` != 16)
+    error "The burst frame was not kept.";
+AEfwLaunchFrameSJ($shape);
+AEfwBurstFrameSJ($shape);
+
+AEfwSetLaunchPositionCB($shape);
+AEfwSetBurstPositionCB($shape);
+AEfwShowLaunchPositionCB($shape, 1);
+AEfwShowBurstPositionCB($shape, 1);
+AEfwShowLaunchPosManipCB($shape, 1);
+AEfwShowBurstPosManipCB($shape, 1);
+if (`optionVar -query azFwShowLaunchManip` != 1)
+    error "The launch manip state was not kept.";
+
+if (!`canvas -exists AEfwColorCanvas0`)
+    error "The spark palette was not made.";
+if (!`canvas -exists AEfwTrailColorCanvas0`)
+    error "The trail palette was not made.";
+AEfwSelectionCanvasCB($shape, 1);
+if (`optionVar -query azFwSparkIndex` != 1)
+    error "The spark colour was not kept.";
+AEfwSparksColorSpreadCB($shape);
+AEfwFireworksDisplayCB($shape, 0);
+if (`optionVar -query azFwDisplayGeometry` != 0)
+    error "The display choice was not kept.";
+AEfwResetColorPaletteCB($shape);
+
+textFieldGrp AEfwCreateColorPaletteTF;
+button AEfwResetColorPaletteB;
+textFieldGrp -edit -text "batchPalette" AEfwCreateColorPaletteTF;
+AEfwCreateNewColorPaletteCB($shape);
+if (`optionVar -query azFwColorPaletteProc` != "batchPalette")
+    error "The palette procedure was not kept.";
+
+AEparticleFireworksReplace($shape + ".rocketsMessage");
+
+deleteUI -window fwBatchWin;
