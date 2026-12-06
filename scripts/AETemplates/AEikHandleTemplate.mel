@@ -1,0 +1,393 @@
+// AEikHandleTemplate: the Attribute Editor page for an IK handle. It shows the handle's chain, the IK settings, the
+// solver menu, the solver-dependent rows and the advanced twist controls, including the two world-up object fields.
+
+global string $gAEIKHandleMenus[];
+global string $gAEikWorldUpWidgets[];
+global string $gAEikWorldUp2Widgets[];
+
+proc string aikNodeOf(string $plug)
+{
+    string $parts[];
+    tokenize($plug, ".|", $parts);
+    return (size($parts) > 0) ? $parts[0] : $plug;
+}
+
+proc string aikMenuFor(string $nodeName)
+{
+    global string $gAEIKHandleMenus[];
+    string $parent = `setParent -query`;
+    int $i;
+    for ($i = 0; $i < size($gAEIKHandleMenus); $i += 3) {
+        if ($gAEIKHandleMenus[$i + 1] == $parent) {
+            $gAEIKHandleMenus[$i] = $nodeName;
+            return $gAEIKHandleMenus[$i + 2];
+        }
+    }
+    return "";
+}
+
+proc string aikSolverOf(string $nodeName)
+{
+    if (!`attributeExists "ikSolver" $nodeName`)
+        return "";
+    string $solver = `getAttr ($nodeName + ".ikSolver")`;
+    if (`objExists $solver`)
+        return $solver;
+    string $all[] = `ikSystem -query -list`;
+    for ($candidate in $all)
+        if (`objectType $candidate` == $solver)
+            return $candidate;
+    return "";
+}
+
+proc string aikSolverTypeOf(string $nodeName)
+{
+    string $solver = aikSolverOf($nodeName);
+    if ($solver != "")
+        return `objectType $solver`;
+    return "";
+}
+
+proc string[] aikRelevantSolvers(string $nodeName)
+{
+    string $all[] = `ikSystem -query -list`;
+    string $want = aikSolverTypeOf($nodeName);
+    int $spline = ($want == "ikSplineSolver");
+    string $out[];
+    for ($solver in $all) {
+        string $type = `objectType $solver`;
+        if ($spline) {
+            if ($type == "ikSplineSolver")
+                $out[size($out)] = $solver;
+        } else if ($type != "ikSplineSolver" && $type != "hikSolver") {
+            $out[size($out)] = $solver;
+        }
+    }
+    return $out;
+}
+
+proc aikFillSolverMenu(string $menu, string $nodeName)
+{
+    string $solvers[] = aikRelevantSolvers($nodeName);
+    int $current = `optionMenuGrp -query -numberOfItems $menu`;
+    int $i;
+    if (size($solvers) <= $current) {
+        for ($i = 0; $i < size($solvers); $i++)
+            catchQuiet(`menuItem -edit -label $solvers[$i] ("AEikSolverItem" + $i)`);
+        for ($i = size($solvers); $i < $current; $i++)
+            catchQuiet(`deleteUI -menuItem ("AEikSolverItem" + $i)`);
+    } else {
+        for ($i = 0; $i < $current; $i++)
+            catchQuiet(`menuItem -edit -label $solvers[$i] ("AEikSolverItem" + $i)`);
+        for ($i = $current; $i < size($solvers); $i++)
+            catchQuiet(`menuItem -label $solvers[$i] ("AEikSolverItem" + $i)`);
+    }
+    string $solver = aikSolverOf($nodeName);
+    if ($solver != "")
+        catchQuiet(`optionMenuGrp -edit -value $solver $menu`);
+    checkIkHandleSolverEnable($nodeName);
+}
+
+global proc checkIKHandleIKBlendEnable(string $nodeName)
+{
+    if ($nodeName == "" || !`attributeExists "ikFkManipulation" $nodeName`)
+        return;
+    int $enable = `getAttr ($nodeName + ".ikFkManipulation")`;
+    editorTemplate -dimControl $nodeName "snapEnable" $enable;
+}
+
+global proc checkIkHandleSolverEnable(string $nodeName)
+{
+    if ($nodeName == "")
+        return;
+    global string $gAEIKHandleMenus[];
+    float $blend = 1.0;
+    if (`attributeExists "ikBlend" $nodeName`)
+        $blend = `getAttr ($nodeName + ".ikBlend")`;
+    int $on = ($blend != 0.0);
+    int $i;
+    for ($i = 0; $i < size($gAEIKHandleMenus); $i += 3)
+        if ($gAEIKHandleMenus[$i] == $nodeName && `optionMenuGrp -exists $gAEIKHandleMenus[$i + 2]`)
+            optionMenuGrp -edit -enable $on $gAEIKHandleMenus[$i + 2];
+
+    string $type = aikSolverTypeOf($nodeName);
+    int $rp = ($type == "ikRPsolver");
+    int $sc = ($type == "ikSCsolver" || $type == "ikMCsolver");
+    int $spline = ($type == "ikSplineSolver");
+    editorTemplate -dimControl $nodeName "poleVector" (!$rp);
+    editorTemplate -dimControl $nodeName "twist" (!$rp && !$spline);
+    editorTemplate -dimControl $nodeName "offset" ($sc || !$spline);
+    editorTemplate -dimControl $nodeName "roll" ($sc || !$spline);
+    editorTemplate -dimControl $nodeName "rootOnCurve" ($sc || !$spline);
+    editorTemplate -dimControl $nodeName "rootTwistMode" (($sc || !$spline) && !$rp);
+    editorTemplate -dimControl $nodeName "twistType" (!$rp && !$spline);
+}
+
+global proc AEupdateSolverMenu(string $menu, string $nodeName)
+{
+    if ($nodeName == "" || !`optionMenuGrp -exists $menu`)
+        return;
+    setParent $menu;
+    string $solver = aikSolverOf($nodeName);
+    string $items[] = `optionMenuGrp -query -itemListLong $menu`;
+    int $found = 0;
+    for ($item in $items)
+        if ($item == $solver)
+            $found = 1;
+    if ($found) {
+        optionMenuGrp -edit -value $solver $menu;
+        checkIkHandleSolverEnable($nodeName);
+        return;
+    }
+    aikFillSolverMenu($menu, $nodeName);
+}
+
+global proc AEikUpdateSolver(string $menu, string $nodeName)
+{
+    if ($nodeName == "" || !`optionMenuGrp -exists $menu`)
+        return;
+    string $solver = `optionMenuGrp -query -value $menu`;
+    catchQuiet(`ikHandle -edit -solver $solver $nodeName`);
+    checkIkHandleSolverEnable($nodeName);
+}
+
+global proc AEikHandleSolverNew(string $ikSolver)
+{
+    global string $gAEIKHandleMenus[];
+    string $nodeName = aikNodeOf($ikSolver);
+    int $at = size($gAEIKHandleMenus);
+    $gAEIKHandleMenus[$at] = $nodeName;
+    $gAEIKHandleMenus[$at + 1] = `setParent -query`;
+    string $menu = `optionMenuGrp -label "IK Solver" ikSolverOptionMenu`;
+    optionMenuGrp -edit -changeCommand ("AEikUpdateSolver " + $menu + " " + $nodeName) $menu;
+    $gAEIKHandleMenus[$at + 2] = $menu;
+    aikFillSolverMenu($menu, $nodeName);
+    catchQuiet(`scriptJob -replacePrevious -parent $menu -attributeChange ($nodeName + ".ikSolver") ("AEupdateSolverMenu " + $menu + " " + $nodeName)`);
+}
+
+global proc AEikHandleSolverReplace(string $ikSolver)
+{
+    string $nodeName = aikNodeOf($ikSolver);
+    string $menu = aikMenuFor($nodeName);
+    if ($menu == "" || !`optionMenuGrp -exists $menu`)
+        return;
+    setParent $menu;
+    aikFillSolverMenu($menu, $nodeName);
+}
+
+global proc AEikWorldUpObjectNew(string $plug)
+{
+    global string $gAEikWorldUpWidgets[];
+    string $nodeName = aikNodeOf($plug);
+    int $at = size($gAEikWorldUpWidgets);
+    $gAEikWorldUpWidgets[$at] = $nodeName;
+    $gAEikWorldUpWidgets[$at + 1] = `setParent -query`;
+    if (`exists uiTemplate` && `uiTemplate -exists attributeEditorTemplate`)
+        catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    string $control = `textFieldGrp -visible 0 -label "World Up Object" AEikWorldUpObjectField`;
+    if (`exists uiTemplate`)
+        catchQuiet(`setUITemplate -popTemplate`);
+    $gAEikWorldUpWidgets[$at + 2] = $control;
+    updateIkWorldUpObject($nodeName, $plug, $control);
+}
+
+global proc AEikWorldUpObject2New(string $plug)
+{
+    global string $gAEikWorldUp2Widgets[];
+    string $nodeName = aikNodeOf($plug);
+    int $at = size($gAEikWorldUp2Widgets);
+    $gAEikWorldUp2Widgets[$at] = $nodeName;
+    $gAEikWorldUp2Widgets[$at + 1] = `setParent -query`;
+    if (`exists uiTemplate` && `uiTemplate -exists attributeEditorTemplate`)
+        catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    string $control = `textFieldGrp -visible 0 -label "World Up Object 2" AEikWorldUpObject2Field`;
+    if (`exists uiTemplate`)
+        catchQuiet(`setUITemplate -popTemplate`);
+    $gAEikWorldUp2Widgets[$at + 2] = $control;
+    updateIkWorldUpObject($nodeName, $plug, $control);
+}
+
+global proc AEikWorldUpObjectReplace(string $plug)
+{
+    global string $gAEikWorldUpWidgets[];
+    string $nodeName = aikNodeOf($plug);
+    string $parent = `setParent -query`;
+    string $control = "AEikWorldUpObjectField";
+    int $i;
+    for ($i = 0; $i < size($gAEikWorldUpWidgets); $i += 3)
+        if ($gAEikWorldUpWidgets[$i + 1] == $parent) {
+            $gAEikWorldUpWidgets[$i] = $nodeName;
+            $control = $gAEikWorldUpWidgets[$i + 2];
+        }
+    updateIkWorldUpObject($nodeName, $plug, $control);
+}
+
+global proc AEikWorldUpObject2Replace(string $plug)
+{
+    global string $gAEikWorldUp2Widgets[];
+    string $nodeName = aikNodeOf($plug);
+    string $parent = `setParent -query`;
+    string $control = "AEikWorldUpObject2Field";
+    int $i;
+    for ($i = 0; $i < size($gAEikWorldUp2Widgets); $i += 3)
+        if ($gAEikWorldUp2Widgets[$i + 1] == $parent) {
+            $gAEikWorldUp2Widgets[$i] = $nodeName;
+            $control = $gAEikWorldUp2Widgets[$i + 2];
+        }
+    updateIkWorldUpObject($nodeName, $plug, $control);
+}
+
+global proc AEikWorldUpObjectControlProc(string $plug, string $widget)
+{
+    string $value = `textFieldGrp -query -text $widget`;
+    if (`objExists $value`)
+        catchQuiet(`connectAttr -force ($value + ".worldMatrix") $plug`);
+    else
+        error ("World up object not found: " + $value);
+}
+
+proc string getIkWorldUpObject(string $plug)
+{
+    string $node = aikNodeOf($plug);
+    string $parts[];
+    tokenize($plug, ".", $parts);
+    string $attr = (size($parts) > 1) ? $parts[1] : "";
+    if ($attr == "" || !`attributeExists $attr $node`)
+        return "";
+    string $inputs[] = `listConnections $plug`;
+    return (size($inputs) > 0) ? $inputs[0] : "";
+}
+
+global proc updateIkWorldUpObject(string $nodeName, string $plug, string $worldUpObjectControl)
+{
+    if (!`textFieldGrp -exists $worldUpObjectControl`)
+        return;
+    string $current = getIkWorldUpObject($plug);
+    textFieldGrp -edit -text $current
+        -changeCommand ("AEikWorldUpObjectControlProc " + $plug + " " + $worldUpObjectControl)
+        $worldUpObjectControl;
+    int $visible = `attributeExists "dTwistControlEnable" $nodeName`;
+    textFieldGrp -edit -visible $visible $worldUpObjectControl;
+}
+
+global proc twistControlDimUI(string $nodeName)
+{
+    if (!`attributeExists "dTwistControlEnable" $nodeName`)
+        return;
+    int $on = `getAttr ($nodeName + ".dTwistControlEnable")`;
+    if ($on) {
+        editorTemplate -dimControl $nodeName "dWorldUpType" false;
+        editorTemplate -dimControl $nodeName "dForwardAxis" false;
+        editorTemplate -dimControl $nodeName "dWorldUpAxis" false;
+        editorTemplate -dimControl $nodeName "dTwistValueType" false;
+        worldUpTypeDimUI($nodeName);
+        twistValueTypeDimUI($nodeName);
+    } else {
+        editorTemplate -dimControl $nodeName "twist" false;
+        editorTemplate -dimControl $nodeName "twistType" false;
+        setStateIkWorldUpObject($nodeName, false, false);
+        for ($attr in {"dWorldUpType", "dForwardAxis", "dWorldUpAxis", "dWorldUpVector", "dWorldUpVectorEnd", "dTwistValueType", "dTwistStartEnd", "dTwistRamp", "dTwistRampMult"})
+            editorTemplate -dimControl $nodeName $attr true;
+    }
+}
+
+global proc worldUpTypeDimUI(string $nodeName)
+{
+    if (!`attributeExists "dWorldUpType" $nodeName`)
+        return;
+    int $type = `getAttr ($nodeName + ".dWorldUpType")`;
+    int $vector = (($type == 3 || $type == 4 || $type == 5 || $type == 6) ? 0 : 1);
+    int $vectorEnd = (($type == 4 || $type == 6) ? 0 : 1);
+    int $object = (($type == 1 || $type == 2 || $type == 3 || $type == 4) ? 1 : 0);
+    int $object2 = (($type == 2 || $type == 4) ? 1 : 0);
+    editorTemplate -dimControl $nodeName "dWorldUpVector" $vector;
+    editorTemplate -dimControl $nodeName "dWorldUpVectorEnd" $vectorEnd;
+    setStateIkWorldUpObject($nodeName, $object, $object2);
+}
+
+global proc twistValueTypeDimUI(string $nodeName)
+{
+    if (!`attributeExists "dTwistValueType" $nodeName`)
+        return;
+    int $type = `getAttr ($nodeName + ".dTwistValueType")`;
+    editorTemplate -dimControl $nodeName "twist" ($type != 0);
+    editorTemplate -dimControl $nodeName "twistType" ($type == 2);
+    editorTemplate -dimControl $nodeName "dTwistStartEnd" ($type != 1);
+    editorTemplate -dimControl $nodeName "dTwistRamp" ($type != 2);
+    editorTemplate -dimControl $nodeName "dTwistRampMult" ($type != 2);
+}
+
+global proc setStateIkWorldUpObject(string $nodeName, int $state1, int $state2)
+{
+    global string $gAEikWorldUpWidgets[];
+    global string $gAEikWorldUp2Widgets[];
+    int $visible = `attributeExists "dTwistControlEnable" $nodeName`;
+    int $i;
+    for ($i = 0; $i < size($gAEikWorldUpWidgets); $i += 3)
+        if ($gAEikWorldUpWidgets[$i] == $nodeName && `textFieldGrp -exists $gAEikWorldUpWidgets[$i + 2]`) {
+            textFieldGrp -edit -visible $visible -enable $state1 $gAEikWorldUpWidgets[$i + 2];
+        }
+    for ($i = 0; $i < size($gAEikWorldUp2Widgets); $i += 3)
+        if ($gAEikWorldUp2Widgets[$i] == $nodeName && `textFieldGrp -exists $gAEikWorldUp2Widgets[$i + 2]`) {
+            textFieldGrp -edit -visible $visible -enable $state2 $gAEikWorldUp2Widgets[$i + 2];
+        }
+}
+
+global proc AEikHandleTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        if (`exists AEtransformMain`)
+            AEtransformMain($nodeName);
+        editorTemplate -beginLayout "Skeleton Information" -collapse false;
+            editorTemplate -addControl "startJoint";
+            editorTemplate -addControl "endEffector";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "IK Handle Attributes";
+            editorTemplate -addControl "snapEnable";
+            editorTemplate -addControl "stickiness";
+            editorTemplate -addSeparator;
+            editorTemplate -addControl "priority";
+            editorTemplate -addControl "weight";
+            editorTemplate -addControl "poWeight";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "IK Solver Attributes";
+            editorTemplate -addControl "ikBlend" "checkIkHandleSolverEnable";
+            editorTemplate -label "IK/FK Control" -addControl "ikFkManipulation" "checkIKHandleIKBlendEnable";
+            editorTemplate -callCustom "AEikHandleSolverNew" "AEikHandleSolverReplace" "ikSolver";
+            editorTemplate -addSeparator;
+            for ($attr in {"poleVector", "offset", "roll", "twist", "twistType"})
+                editorTemplate -addControl $attr;
+            editorTemplate -beginNoOptimize;
+                editorTemplate -addControl "rootOnCurve";
+                editorTemplate -addControl "rootTwistMode";
+            editorTemplate -endNoOptimize;
+            editorTemplate -beginLayout "Advanced Twist Controls";
+                editorTemplate -addControl -label "Enable Twist Controls" dTwistControlEnable "twistControlDimUI";
+                editorTemplate -addControl -label "World Up Type" dWorldUpType "worldUpTypeDimUI";
+                editorTemplate -addControl -label "Forward Axis" dForwardAxis;
+                editorTemplate -addControl -label "Up Axis" dWorldUpAxis;
+                editorTemplate -addControl -label "Up Vector" dWorldUpVector;
+                editorTemplate -addControl -label "Up Vector 2" dWorldUpVectorEnd;
+                editorTemplate -callCustom "AEikWorldUpObjectNew" "AEikWorldUpObjectReplace" "dWorldUpMatrix";
+                editorTemplate -callCustom "AEikWorldUpObject2New" "AEikWorldUpObject2Replace" "dWorldUpMatrixEnd";
+                editorTemplate -addControl -label "Twist Value Type" dTwistValueType "twistValueTypeDimUI";
+                editorTemplate -addControl -label "Start/End Twist" dTwistStartEnd;
+                editorTemplate -addControl -label "Twist Ramp" dTwistRamp;
+                editorTemplate -addControl -label "Twist Ramp Multiplier" dTwistRampMult;
+            editorTemplate -endLayout;
+            editorTemplate -beginLayout "IK Spring Solver Attributes";
+                if (`exists AEikSpringRestPoseControl`)
+                    AEikSpringRestPoseControl("springRestPose");
+                if (`exists AEaddDynRampStaticEPControl`)
+                    AEaddDynRampStaticEPControl("springAngleBias");
+            editorTemplate -endLayout;
+        editorTemplate -endLayout;
+        if (`exists AEtransformNoScroll`)
+            AEtransformNoScroll($nodeName);
+        editorTemplate -suppress "handlePlaybackSolve";
+        editorTemplate -suppress "inCurve";
+        editorTemplate -suppress "rootTwistMode";
+        editorTemplate -suppress "splineIkOldStyle";
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

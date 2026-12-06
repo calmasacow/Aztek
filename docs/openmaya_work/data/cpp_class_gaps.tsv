@@ -44,7 +44,7 @@ MDagPathArray	present	19	19	0			24	0
 MDataBlock	present	11	15	0			17	0
 MDataHandle	present	96	104	0			122	0
 MDistance	present	24	26	0			26	0
-MDoubleArray	missing class	20	0	20	(whole class)		29	29
+MDoubleArray	present	20	21	0			29	0
 MEdit	present	10	10	0			10	0
 MEulerRotation	present	32	54	0			53	0
 MEvaluationGraph	present	6	13	0			6	0
@@ -129,7 +129,7 @@ MFnStringArrayData	present	10	16	0			15	0
 MFnStringData	present	7	16	0			10	0
 MFnSubd	present	80	89	0			84	0
 MFnSubdData	present	5	5	0			7	0
-MFnSubdNames	missing class	25	0	25	(whole class)		25	25
+MFnSubdNames	present	25	25	0			25	0
 MFnToolContext	present	6	7	0			8	0
 MFnTransform	present	43	104	0			54	0
 MFnTripleIndexedComponent	missing class	11	0	11	(whole class)		13	13

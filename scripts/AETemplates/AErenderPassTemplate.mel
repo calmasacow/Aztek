@@ -1,0 +1,348 @@
+// AErenderPassTemplate: the Attribute Editor page for a render pass. It chooses the pass type, the number of channels
+// and the frame buffer data type from the renderer's lists, dims the AO and threshold parameters that do not apply, and
+// lays out the render pass options and parameters. The renderer's registry is a set of option variables here.
+
+proc string azRpNode(string $nodeAttr)
+{
+    string $parts[];
+    tokenize($nodeAttr, ".|", $parts);
+    return (size($parts) > 0) ? $parts[0] : $nodeAttr;
+}
+
+proc string azRpAttr(string $nodeAttr)
+{
+    string $parts[];
+    tokenize($nodeAttr, ".|", $parts);
+    return (size($parts) > 1) ? $parts[1] : "";
+}
+
+proc string[] azRpPassTypes()
+{
+    string $types[] = {"beauty", "AO", "depth", "normal", "motion", "custom"};
+    if (`optionVar -exists azRpPassTypes`)
+        catchQuiet($types = `optionVar -query azRpPassTypes`);
+    return $types;
+}
+
+proc string azRpPassName(string $id)
+{
+    string $names[] = {"Beauty", "Ambient Occlusion", "Depth", "Normal", "Motion Vector", "Custom"};
+    string $types[] = azRpPassTypes();
+    for ($i = 0; $i < size($types); $i++)
+        if ($types[$i] == $id)
+            return ($i < size($names)) ? $names[$i] : $id;
+    return $id;
+}
+
+proc string azRpParentMenu(string $name)
+{
+    string $parent = `setParent -query`;
+    return ($parent + $name);
+}
+
+proc azRpFillMenu(string $menu, string $labels[])
+{
+    if (!`optionMenuGrp -exists $menu`)
+        return;
+    setParent -menu ($menu + "|OptionMenu");
+    string $items[] = `optionMenuGrp -query -itemListShort $menu`;
+    int $i = 0;
+    for (; $i < size($labels); $i++) {
+        if ($i < size($items))
+            menuItem -edit -label $labels[$i] $items[$i];
+        else
+            menuItem -label $labels[$i];
+    }
+    for (; $i < size($items); $i++)
+        catchQuiet(`deleteUI $items[$i]`);
+    setParent -menu ..;
+}
+
+global proc setNumChannelsAttr(string $menu, string $numChannelsAttr)
+{
+    int $value = `optionMenuGrp -query -value $menu`;
+    catchQuiet(`setAttr $numChannelsAttr $value`);
+}
+
+global proc insertIntArray(int $array[], int $value)
+{
+    for ($one in $array)
+        if ($one == $value)
+            return;
+    $array[size($array)] = $value;
+}
+
+global proc updateRenderPassTypesMenus(string $menu, string $passIDAttr)
+{
+    if (!`optionMenuGrp -exists $menu`)
+        return;
+    string $node = azRpNode($passIDAttr);
+    string $attr = azRpAttr($passIDAttr);
+    if ($node == "" || $attr == "" || !`attributeExists $attr $node`)
+        return;
+    string $types[] = azRpPassTypes();
+    string $names[];
+    for ($type in $types)
+        $names[size($names)] = azRpPassName($type);
+    string $value = "";
+    catchQuiet($value = `getAttr $passIDAttr`);
+    if ($value != "" && `stringArrayCount $value $types` == 0) {
+        $types[size($types)] = $value;
+        $names[size($names)] = azRpPassName($value);
+    }
+    if ($value == "") {
+        string $first = "Select Types";
+        stringArrayInsertAtIndex(0, $names, $first);
+    }
+    azRpFillMenu($menu, $names);
+    if ($value != "")
+        catchQuiet(`optionMenuGrp -edit -value (azRpPassName($value)) $menu`);
+    else if (size($names) > 0)
+        catchQuiet(`optionMenuGrp -edit -value $names[0] $menu`);
+    catchQuiet(`optionMenuGrp -edit -enable (size($names) > 1) $menu`);
+}
+
+global proc setPassIDAttr(string $menu, string $passIDAttr)
+{
+    string $node = azRpNode($passIDAttr);
+    string $selected = `optionMenuGrp -query -value $menu`;
+    string $types[] = azRpPassTypes();
+    for ($type in $types) {
+        if (azRpPassName($type) == $selected) {
+            catchQuiet(`setAttr $passIDAttr $type`);
+            break;
+        }
+    }
+}
+
+global proc AErenderPassTypesNew(string $passIDAttr)
+{
+    string $menu = `optionMenuGrp -label "Types" TypeMenu`;
+    optionMenuGrp -edit -changeCommand ("setPassIDAttr " + $menu + " " + $passIDAttr) $menu;
+    updateRenderPassTypesMenus($menu, $passIDAttr);
+    string $cmd = "updateRenderPassTypesMenus " + $menu + " " + $passIDAttr;
+    catchQuiet(`scriptJob -replacePrevious -parent $menu -attributeChange defaultRenderGlobals.currentRenderer $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange $passIDAttr $cmd`);
+}
+
+global proc AErenderPassTypesReplace(string $passIDAttr)
+{
+    string $menu = azRpParentMenu("|TypeMenu");
+    if (!`optionMenuGrp -exists $menu`)
+        return;
+    optionMenuGrp -edit -changeCommand ("setPassIDAttr " + $menu + " " + $passIDAttr) $menu;
+    updateRenderPassTypesMenus($menu, $passIDAttr);
+    string $cmd = "updateRenderPassTypesMenus " + $menu + " " + $passIDAttr;
+    catchQuiet(`scriptJob -replacePrevious -parent $menu -attributeChange defaultRenderGlobals.currentRenderer $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange $passIDAttr $cmd`);
+}
+
+global proc updateNumChannelsMenus(string $menu, string $numChannelsAttr)
+{
+    if (!`optionMenuGrp -exists $menu`)
+        return;
+    string $node = azRpNode($numChannelsAttr);
+    string $attr = azRpAttr($numChannelsAttr);
+    if ($node == "" || $attr == "" || !`attributeExists $attr $node`)
+        return;
+    int $counts[] = {1, 2, 3, 4, 8};
+    string $passID = "";
+    catchQuiet($passID = `getAttr ($node + ".passID")`);
+    int $value = 1;
+    catchQuiet($value = `getAttr $numChannelsAttr`);
+    insertIntArray($counts, $value);
+    $counts = `sort $counts`;
+    string $labels[];
+    for ($count in $counts)
+        $labels[size($labels)] = ("" + $count);
+    azRpFillMenu($menu, $labels);
+    catchQuiet(`optionMenuGrp -edit -value $value $menu`);
+    catchQuiet(`optionMenuGrp -edit -enable (size($labels) > 1) $menu`);
+}
+
+global proc AEnumChannelsNew(string $numChannelsAttr)
+{
+    string $node = azRpNode($numChannelsAttr);
+    string $menu = `optionMenuGrp -label "Number of Channels" numChannelsMenu`;
+    optionMenuGrp -edit -changeCommand ("setNumChannelsAttr " + $menu + " " + $numChannelsAttr) $menu;
+    updateNumChannelsMenus($menu, $numChannelsAttr);
+    string $cmd = "updateNumChannelsMenus " + $menu + " " + $numChannelsAttr;
+    catchQuiet(`scriptJob -replacePrevious -parent $menu -attributeChange defaultRenderGlobals.currentRenderer $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange ($node + ".passID") $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange $numChannelsAttr $cmd`);
+}
+
+global proc AEnumChannelsReplace(string $numChannelsAttr)
+{
+    string $node = azRpNode($numChannelsAttr);
+    string $menu = azRpParentMenu("|numChannelsMenu");
+    if (!`optionMenuGrp -exists $menu`)
+        return;
+    optionMenuGrp -edit -changeCommand ("setNumChannelsAttr " + $menu + " " + $numChannelsAttr) $menu;
+    updateNumChannelsMenus($menu, $numChannelsAttr);
+    string $cmd = "updateNumChannelsMenus " + $menu + " " + $numChannelsAttr;
+    catchQuiet(`scriptJob -replacePrevious -parent $menu -attributeChange defaultRenderGlobals.currentRenderer $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange ($node + ".passID") $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange $numChannelsAttr $cmd`);
+}
+
+global proc string frameBufferTypeOptions_AttrToUI(int $attrVal)
+{
+    string $name = "Other";
+    switch ($attrVal) {
+        case 1: $name = "8 Bit Unsigned"; break;
+        case 2: $name = "16 Bit Unsigned"; break;
+        case 4: $name = "32 Bit Unsigned"; break;
+        case 8: $name = "64 Bit Unsigned"; break;
+        case 16: $name = "8 Bit Signed"; break;
+        case 32: $name = "16 Bit Signed"; break;
+        case 64: $name = "32 Bit Signed"; break;
+        case 128: $name = "64 Bit Signed"; break;
+        case 256: $name = "16 Bit Float"; break;
+        case 512: $name = "32 Bit Float"; break;
+        case 1024: $name = "64 Bit Float"; break;
+        case 2048: $name = "Bit"; break;
+    }
+    return $name;
+}
+
+global proc int frameBufferTypeOptions_UIToAttr(string $ui)
+{
+    if ($ui == "8 Bit Unsigned") return 1;
+    if ($ui == "16 Bit Unsigned") return 2;
+    if ($ui == "32 Bit Unsigned") return 4;
+    if ($ui == "64 Bit Unsigned") return 8;
+    if ($ui == "8 Bit Signed") return 16;
+    if ($ui == "16 Bit Signed") return 32;
+    if ($ui == "32 Bit Signed") return 64;
+    if ($ui == "64 Bit Signed") return 128;
+    if ($ui == "16 Bit Float") return 256;
+    if ($ui == "32 Bit Float") return 512;
+    if ($ui == "64 Bit Float") return 1024;
+    if ($ui == "Bit") return 2048;
+    return 4096;
+}
+
+global proc setFrameBufferTypeAttr(string $menu, string $frameBufferTypeAttr)
+{
+    string $selected = `optionMenuGrp -query -value $menu`;
+    int $value = frameBufferTypeOptions_UIToAttr($selected);
+    catchQuiet(`setAttr $frameBufferTypeAttr $value`);
+}
+
+global proc updateframeBufferTypesMenus(string $menu, string $frameBufferTypeAttr)
+{
+    if (!`optionMenuGrp -exists $menu`)
+        return;
+    string $node = azRpNode($frameBufferTypeAttr);
+    string $attr = azRpAttr($frameBufferTypeAttr);
+    if ($node == "" || $attr == "" || !`attributeExists $attr $node`)
+        return;
+    int $types[] = {1, 2, 4, 8, 512, 1024};
+    int $value = 512;
+    catchQuiet($value = `getAttr $frameBufferTypeAttr`);
+    insertIntArray($types, $value);
+    $types = `sort $types`;
+    string $names[];
+    for ($type in $types)
+        $names[size($names)] = frameBufferTypeOptions_AttrToUI($type);
+    azRpFillMenu($menu, $names);
+    catchQuiet(`optionMenuGrp -edit -value (frameBufferTypeOptions_AttrToUI($value)) $menu`);
+    catchQuiet(`optionMenuGrp -edit -enable (size($names) > 1) $menu`);
+    if (`attributeExists colorProfile $node` && `attributeExists passID $node`) {
+        string $pass = "";
+        catchQuiet($pass = `getAttr ($node + ".passID")`);
+        int $color = ($pass == "beauty" || $pass == "AO");
+        catchQuiet(`editorTemplate -dimControl $node "colorProfile" (!$color)`);
+    }
+}
+
+global proc AEframeBufferTypesNew(string $frameBufferTypeAttr)
+{
+    string $node = azRpNode($frameBufferTypeAttr);
+    string $menu = `optionMenuGrp -label "Frame Buffer Types" frameBufferTypesMenu`;
+    optionMenuGrp -edit -changeCommand ("setFrameBufferTypeAttr " + $menu + " " + $frameBufferTypeAttr) $menu;
+    updateframeBufferTypesMenus($menu, $frameBufferTypeAttr);
+    string $cmd = "updateframeBufferTypesMenus " + $menu + " " + $frameBufferTypeAttr;
+    catchQuiet(`scriptJob -replacePrevious -parent $menu -attributeChange defaultRenderGlobals.currentRenderer $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange ($node + ".passID") $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange ($node + ".numChannels") $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange $frameBufferTypeAttr $cmd`);
+}
+
+global proc AEframeBufferTypesReplace(string $frameBufferTypeAttr)
+{
+    string $node = azRpNode($frameBufferTypeAttr);
+    string $menu = azRpParentMenu("|frameBufferTypesMenu");
+    if (!`optionMenuGrp -exists $menu`)
+        return;
+    optionMenuGrp -edit -changeCommand ("setFrameBufferTypeAttr " + $menu + " " + $frameBufferTypeAttr) $menu;
+    updateframeBufferTypesMenus($menu, $frameBufferTypeAttr);
+    string $cmd = "updateframeBufferTypesMenus " + $menu + " " + $frameBufferTypeAttr;
+    catchQuiet(`scriptJob -replacePrevious -parent $menu -attributeChange defaultRenderGlobals.currentRenderer $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange ($node + ".passID") $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange ($node + ".numChannels") $cmd`);
+    catchQuiet(`scriptJob -parent $menu -attributeChange $frameBufferTypeAttr $cmd`);
+}
+
+global proc AEAOPassAttrsActivate(string $node)
+{
+    string $pass = "";
+    catchQuiet($pass = `getAttr ($node + ".passID")`);
+    if ($pass != "AO")
+        return;
+    int $local = 0, $gpu = 0;
+    catchQuiet($local = `getAttr ($node + ".useLocalSettings")`);
+    catchQuiet($gpu = `getAttr ($node + ".useGpu")`);
+    int $enable = ($local && !$gpu);
+    string $names[] = {"brightColor", "darkColor", "spread", "reflective", "cachePoints", "occInAlpha", "outputMode"};
+    for ($name in $names)
+        catchQuiet(`editorTemplate -dimControl $node $name (!$enable)`);
+    catchQuiet(`editorTemplate -dimControl $node "rays" (!$local)`);
+    catchQuiet(`editorTemplate -dimControl $node "maxDistance" (!$local)`);
+    if (`attributeExists useShadingEngineThreshold $node`)
+        catchQuiet(`editorTemplate -dimControl $node "useShadingEngineThreshold" $gpu`);
+    catchQuiet(`editorTemplate -dimControl $node "transparencyThreshold" $gpu`);
+}
+
+global proc AEThresholdAttrActivate(string $node)
+{
+    if (`attributeExists useShadingEngineThreshold $node`) {
+        int $use = 0;
+        catchQuiet($use = `getAttr ($node + ".useShadingEngineThreshold")`);
+        catchQuiet(`editorTemplate -dimControl $node "transparencyThreshold" $use`);
+    }
+}
+
+global proc AErenderPassTemplate(string $node)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Render Pass Options" -beginNoOptimize -collapse 0;
+            editorTemplate -addControl "renderable";
+            editorTemplate -addSeparator;
+            editorTemplate -callCustom "AErenderPassTypesNew" "AErenderPassTypesReplace" "passID";
+            editorTemplate -callCustom "AEnumChannelsNew" "AEnumChannelsReplace" "numChannels";
+            editorTemplate -callCustom "AEframeBufferTypesNew" "AEframeBufferTypesReplace" "frameBufferType";
+            if (`exists AEcolorProfileNew` && `exists AEcolorProfileReplace`)
+                editorTemplate -callCustom "AEcolorProfileNew" "AEcolorProfileReplace" "colorProfile";
+            editorTemplate -addControl "filtering";
+            editorTemplate -addControl "passGroupName";
+        editorTemplate -endNoOptimize;
+        editorTemplate -beginLayout "Render Pass Parameters" -collapse 0;
+            editorTemplate -addDynamicControl "useGpu" "AEAOPassAttrsActivate";
+            editorTemplate -addDynamicControl "useShadingEngineThreshold" "AEThresholdAttrActivate";
+            editorTemplate -addDynamicControl "transparencyThreshold";
+            string $names[] = {"holdout", "useTransparency", "reflectHidden", "refractHidden", "hiddenReflect", "hiddenRefract",
+                "transparentAttenuation", "minReflectionLevel", "maxReflectionLevel", "minRefractionLevel", "maxRefractionLevel",
+                "computeShadows", "hiddenShadows", "remap", "znear", "zfar", "minbuffer", "maxbuffer", "space",
+                "integerUserParameter1", "automatic", "maxDisplacement", "min", "max", "extractMagnitude",
+                "useLocalSettings", "rays", "brightColor", "darkColor", "spread", "maxDistance", "reflective",
+                "cachePoints", "occInAlpha", "outputMode", "storeIDInBlue"};
+            for ($name in $names)
+                catchQuiet(`editorTemplate -addDynamicControl $name`);
+        editorTemplate -endLayout;
+    if (`exists AEdependNodeTemplate`)
+        catchQuiet(`AEdependNodeTemplate $node`);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}
