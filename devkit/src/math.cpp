@@ -184,6 +184,14 @@ MPoint& MPoint::homogenize() {
 double MPoint::distanceTo(const MPoint& o) const { return (*this - o).length(); }
 bool MPoint::isEquivalent(const MPoint& o, double tol) const { return distanceTo(o) <= tol && std::fabs(w - o.w) <= tol; }
 std::ostream& operator<<(std::ostream& os, const MPoint& p) { return os << "[" << p.x << ", " << p.y << ", " << p.z << ", " << p.w << "]"; }
+std::ostream& operator<<(std::ostream& os, const MPointArray& array) {
+    os << "[";
+    for (unsigned int i = 0; i < array.length(); ++i) {
+        if (i) os << ", ";
+        os << array[i];
+    }
+    return os << "]";
+}
 
 MFloatPoint MFloatPoint::operator*(const MFloatMatrix& m) const {
     MFloatPoint r;

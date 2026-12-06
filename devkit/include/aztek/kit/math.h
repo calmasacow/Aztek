@@ -412,7 +412,62 @@ private:
     bool empty_;
 };
 
-AZ_ARRAY(MPointArray, MPoint)
+class MPointArray : public az::ArrayOf<MPoint> {
+public:
+    typedef MPoint Elem;
+    typedef az::ArrayOf<MPoint>::iterator Iterator;
+    typedef az::ArrayOf<MPoint>::const_iterator ConstIterator;
+    MPointArray() {}
+    MPointArray(const MPointArray& other) : az::ArrayOf<MPoint>(other) {}
+    MPointArray(const MPoint points[], unsigned int count) : az::ArrayOf<MPoint>(points, count) {}
+    MPointArray(const double points[][4], unsigned int count) {
+        for (unsigned int i = 0; i < count; ++i) v_.push_back(MPoint(points[i][0], points[i][1], points[i][2], points[i][3]));
+    }
+    MPointArray(const float points[][4], unsigned int count) {
+        for (unsigned int i = 0; i < count; ++i) v_.push_back(MPoint(points[i][0], points[i][1], points[i][2], points[i][3]));
+    }
+    MPointArray(unsigned int initialSize, const MPoint& initialValue = MPoint::origin)
+        : az::ArrayOf<MPoint>(initialSize, initialValue) {}
+    ~MPointArray() {}
+    MPointArray& operator=(const MPointArray& other) { v_ = other.v_; return *this; }
+    const MPoint& operator[](unsigned int index) const { return v_[index]; }
+    MPoint& operator[](unsigned int index) { return v_[index]; }
+    MStatus set(const MPoint& element, unsigned int index) { return az::ArrayOf<MPoint>::set(element, index); }
+    MStatus set(unsigned int index, double x, double y, double z = 0, double w = 1) {
+        return set(MPoint(x, y, z, w), index);
+    }
+    MStatus set(double element[4], unsigned int index) { return set(MPoint(element), index); }
+    MStatus set(float element[4], unsigned int index) { return set(MPoint(element), index); }
+    MStatus setLength(unsigned int n) { return az::ArrayOf<MPoint>::setLength(n); }
+    unsigned int length() const { return az::ArrayOf<MPoint>::length(); }
+    MStatus remove(unsigned int index) { return az::ArrayOf<MPoint>::remove(index); }
+    MStatus insert(const MPoint& element, unsigned int index) { return az::ArrayOf<MPoint>::insert(element, index); }
+    MStatus append(const MPoint& element) { return az::ArrayOf<MPoint>::append(element); }
+    MStatus append(double x, double y, double z = 0, double w = 1) { return append(MPoint(x, y, z, w)); }
+    MStatus copy(const MPointArray& source) { v_ = source.v_; return MS::kSuccess; }
+    MStatus clear() { return az::ArrayOf<MPoint>::clear(); }
+    MStatus get(double out[][4]) const {
+        for (size_t i = 0; i < v_.size(); ++i) { out[i][0] = v_[i].x; out[i][1] = v_[i].y; out[i][2] = v_[i].z; out[i][3] = v_[i].w; }
+        return MS::kSuccess;
+    }
+    MStatus get(float out[][4]) const {
+        for (size_t i = 0; i < v_.size(); ++i) {
+            out[i][0] = (float)v_[i].x; out[i][1] = (float)v_[i].y;
+            out[i][2] = (float)v_[i].z; out[i][3] = (float)v_[i].w;
+        }
+        return MS::kSuccess;
+    }
+    void setSizeIncrement(unsigned int n) { az::ArrayOf<MPoint>::setSizeIncrement(n); }
+    unsigned int sizeIncrement() const { return az::ArrayOf<MPoint>::sizeIncrement(); }
+    Iterator begin() { return v_.begin(); }
+    Iterator end() { return v_.end(); }
+    ConstIterator begin() const { return v_.begin(); }
+    ConstIterator end() const { return v_.end(); }
+    ConstIterator cbegin() const { return v_.cbegin(); }
+    ConstIterator cend() const { return v_.cend(); }
+    static const char* className() { return "MPointArray"; }
+};
+std::ostream& operator<<(std::ostream& os, const MPointArray& array);
 AZ_ARRAY(MFloatPointArray, MFloatPoint)
 AZ_ARRAY(MVectorArray, MVector)
 class MFloatVectorArray : public az::ArrayOf<MFloatVector> {
