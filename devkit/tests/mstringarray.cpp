@@ -52,4 +52,8 @@ int main() {
     CHECK(values.length() == 2 && view[1].isEmpty());
     CHECK(values.clear() && values.begin() == values.end());
     CHECK(values.sizeIncrement() == 2);
+
+    const char* textValues[2] = {"one", "two"};
+    MStringArray fromText(textValues, 2);
+    CHECK(fromText.length() == 2 && fromText[0] == "one" && fromText[1] == "two");
 }

@@ -413,6 +413,7 @@ public:
     MStringArray() = default;
     MStringArray(unsigned int n, const MString& init = MString()) : ArrayOf(n, init) {}
     MStringArray(const MString* src, unsigned int n) : ArrayOf(src, n) {}
+    MStringArray(const char* src[], unsigned int n) { for (unsigned int i = 0; i < n; ++i) append(MString(src[i])); }
     MStringArray(const MStringArray& other) : ArrayOf(other) {}
     MStringArray& operator=(const MStringArray& other) { v_ = other.v_; return *this; }
 
@@ -430,6 +431,10 @@ public:
     int indexOf(const MString& element) const;
     void setSizeIncrement(unsigned int increment) { increment_ = increment; }
     unsigned int sizeIncrement() const { return increment_; }
+    Iterator begin() { return v_.begin(); }
+    Iterator end() { return v_.end(); }
+    ConstIterator begin() const { return v_.begin(); }
+    ConstIterator end() const { return v_.end(); }
     ConstIterator cbegin() const { return v_.cbegin(); }
     ConstIterator cend() const { return v_.cend(); }
 
