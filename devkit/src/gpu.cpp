@@ -2,6 +2,8 @@
 #include "internal.h"
 #include <aztek/kit/gpu.h>
 #include <map>
+#include <cstdarg>
+#include <cstdio>
 
 MEvaluationNode::MEvaluationNode() {}
 MObject MEvaluationNode::dependencyNode(MStatus* st) const {
@@ -196,3 +198,18 @@ bool MOpenCLInfo::releaseOpenCLKernel(MAutoCLKernel& k) {
 }
 void MOpenCLInfo::checkCLErrorStatus(cl_int) {}
 size_t MOpenCLInfo::openCLMaxWorkGroupSize() { return 0; }
+
+cl_command_queue MOpenCLInfo::createOpenCLCommandQueue() { return 0; }
+void MOpenCLInfo::appendMessage(MStringArray* messages, const char* format, ...) {
+    if (!messages || !format) return;
+    char buffer[1024];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(buffer, sizeof buffer, format, args);
+    va_end(args);
+    messages->append(MString(buffer));
+}
+void MOpenCLInfo::appendMessage(MStringArray* messages, const MStringResourceId*, ...) {
+    if (messages) messages->append(MString());
+}
+bool MOpenCLInfo::supportsDoublePrecision() { return false; }
