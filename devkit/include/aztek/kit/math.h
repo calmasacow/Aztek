@@ -230,12 +230,16 @@ public:
     MMatrix& operator*=(const MMatrix& o);
     MMatrix operator*(double s) const;
     MMatrix operator+(const MMatrix& o) const;
+    MMatrix& operator+=(const MMatrix& o);
     MMatrix operator-(const MMatrix& o) const;
+    MMatrix& operator-=(const MMatrix& o);
     bool operator==(const MMatrix& o) const;
     bool operator!=(const MMatrix& o) const;
     double matrix[4][4];
     static const MMatrix identity;
 };
+// The scale on the left, as the reference's no-script overload allows.
+MMatrix operator*(double s, const MMatrix& m);
 std::ostream& operator<<(std::ostream& os, const MMatrix& m);
 
 class MFloatMatrix {
