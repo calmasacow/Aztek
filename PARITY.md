@@ -6596,3 +6596,9 @@ scenes: the same picture but for line edges.
   toolkit icons are replaced by labels; the limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_uv_tk_build_uv_sets_options.rs` and the batch script
   `crates/aztek_host/tests/batch/uv_tk_build_uv_sets_options.mel`. Unchecked against the reference.
+- 06/12/2026: AEikHandleTemplate (17 procedures): the IK handle Attribute Editor page. It builds the chain, handle and
+  solver sections, the solver menu with its solver-dependent rows, the advanced twist rows, the two world-up object
+  fields with their matrix connections, and the dimming of both groups. The solver labels are not localized and the
+  transform and IK spring sections need host helpers that are absent; the limitations are in docs/SCRIPT_GAPS.md.
+  Tests are `crates/aztek_host/tests/procs_ae_ik_handle_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_ik_handle_template.mel`. Unchecked against the reference.
