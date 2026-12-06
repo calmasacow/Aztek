@@ -284,11 +284,47 @@ private:
 
 class MFnGeometryData : public MFnData {
 public:
+    enum ComponentTagCategory { kAuto, kNull, kVerts, kEdges, kFaces, kUnsupported };
+    enum SubsetState { kInvalidGroup, kEmptyGroup, kCompleteGroup, kPartialGroup };
     MFnGeometryData();
+    MFnGeometryData(MObject& o, MStatus* status = 0);
     MFnGeometryData(const MObject& o, MStatus* status = 0);
     MMatrix matrix(MStatus* status = 0) const;
     MStatus setMatrix(const MMatrix& m);
+    MStatus getMatrix(MMatrix& m) const;
     bool isIdentity(MStatus* status = 0) const;
+    bool matrixIsIdentity(MStatus* status = 0) const;
+    bool matrixIsNotIdentity(MStatus* status = 0) const;
+    // Object groups: a named component set inside one geometry data object.
+    bool hasObjectGroup(unsigned int id, MStatus* status = 0) const;
+    MStatus addObjectGroup(unsigned int id);
+    MStatus removeObjectGroup(unsigned int id);
+    MStatus changeObjectGroupId(unsigned int oldId, unsigned int newId);
+    unsigned int objectGroupCount(MStatus* status = 0) const;
+    unsigned int objectGroup(unsigned int index, MStatus* status = 0) const;
+    MFn::Type objectGroupType(unsigned int id, MStatus* status = 0) const;
+    MObject objectGroupComponent(unsigned int id, MStatus* status = 0) const;
+    MStatus setObjectGroupComponent(unsigned int id, MObject& component);
+    MStatus addObjectGroupComponent(unsigned int id, MObject& component);
+    MStatus removeObjectGroupComponent(unsigned int id, MObject& component);
+    SubsetState objectGroupSubsetState(unsigned int id, MStatus* status = 0) const;
+    MStatus copyObjectGroups(MObject& inGeom);
+    // Named component tags and the expressions that resolve to them.
+    MStatus componentTags(MStringArray& keys) const;
+    bool hasComponentTag(const MString& key, MStatus* status = 0) const;
+    MStatus addComponentTag(const MString& key);
+    MStatus removeComponentTag(const MString& key);
+    MStatus renameComponentTag(const MString& key, const MString& newKey);
+    MObject componentTagContents(const MString& key, MStatus* status = 0) const;
+    MStatus setComponentTagContents(const MString& key, MObject& contents);
+    MFn::Type componentTagType(const MString& key, MStatus* status = 0) const;
+    ComponentTagCategory componentTagCategory(const MString& key, MStatus* status = 0) const;
+    SubsetState componentTagExpressionSubsetState(const MString& expression,
+                                                  ComponentTagCategory category = MFnGeometryData::kAuto,
+                                                  MStatus* status = 0) const;
+    MObject resolveComponentTagExpression(const MString& expression, ComponentTagCategory category = MFnGeometryData::kAuto,
+                                          MStatus* status = 0) const;
+    static const char* className() { return "MFnGeometryData"; }
 };
 
 class MFnMeshData : public MFnGeometryData {
