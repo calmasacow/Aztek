@@ -127,13 +127,17 @@ class MFnMatrixData : public MFnData {
 public:
     MFnMatrixData();
     MFnMatrixData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnMatrixData();
     virtual MFn::Type type() const;
     MObject create(const MMatrix& m, MStatus* status = 0);
+    MObject create(const MTransformationMatrix& m, MStatus* status = 0);
     MObject create(MStatus* status = 0);
     const MMatrix& matrix(MStatus* status = 0) const;
     MStatus set(const MMatrix& m);
+    MStatus set(const MTransformationMatrix& m);
     bool isTransformation(MStatus* status = 0) const;
     MTransformationMatrix transformation(MStatus* status = 0) const;
+    static const char* className() { return "MFnMatrixData"; }
 
 private:
     mutable MMatrix cache_;
