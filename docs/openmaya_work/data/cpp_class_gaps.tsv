@@ -158,7 +158,7 @@ MItInstancer	missing class	15	0	15	(whole class)		15	15
 MItMeshEdge	present	27	35	0			32	0
 MItMeshFaceVertex	missing class	26	0	26	(whole class)		31	31
 MItMeshPolygon	present	65	44	29	polygon; setPoints; normalIndex; getNormals; tangentIndex; setUV; setUVs; getPointAtUV; getAxisAtUV; getUVAtPoint; getUVSetNames; hasColor; getColor; getColors; numColors; getColorIndex; getColorIndices; updateSurface; geomChanged; isConnectedToFace; isConnectedToEdge; isConnectedToVertex; getUVArea; zeroUVArea; isStarlike; isLamina; isHoled; isPlanar; isUVReversed		74	36
-MItMeshVertex	present	38	24	19	vertex; translateBy; getNormals; getNormalIndices; numUVs; setUV; getUV; setUVs; getUVs; getUVIndices; updateSurface; geomChanged; connectedToFace; connectedToEdge; getOppositeVertex; hasColor; getColor; getColors; getColorIndices		46	27
+MItMeshVertex	present	38	43	0			46	0
 MItSelectionList	present	13	16	0			14	0
 MItSubdEdge	missing class	13	0	13	(whole class)		13	13
 MItSubdFace	missing class	10	0	10	(whole class)		10	10

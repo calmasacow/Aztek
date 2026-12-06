@@ -190,9 +190,33 @@ public:
     int count(MStatus* status = 0);
     int index(MStatus* status = 0);
     MStatus setIndex(int index, int& prevIndex);
+    MObject vertex(MStatus* status = 0);
     MPoint position(MSpace::Space space = MSpace::kObject, MStatus* status = 0);
     MStatus setPosition(const MPoint& point, MSpace::Space space = MSpace::kObject);
+    MStatus translateBy(const MVector& vector, MSpace::Space space = MSpace::kObject);
     MStatus getNormal(MVector& out, MSpace::Space space = MSpace::kObject);
+    MStatus getNormal(MVector& out, int faceIndex, MSpace::Space space = MSpace::kObject);
+    MStatus getNormals(MVectorArray& out, MSpace::Space space = MSpace::kObject);
+    MStatus getNormalIndices(MIntArray& out) const;
+    MStatus numUVs(int& count, const MString* uvSet = 0);
+    MStatus setUV(float2& uvPoint, const MString* uvSet = 0);
+    MStatus getUV(float2& uvPoint, const MString* uvSet = 0);
+    MStatus setUV(int faceId, float2& uvPoint, const MString* uvSet = 0);
+    MStatus getUV(int faceId, float2& uvPoint, const MString* uvSet = 0) const;
+    MStatus setUVs(MFloatArray& uArray, MFloatArray& vArray, MIntArray& faceIds, const MString* uvSet = 0);
+    MStatus getUVs(MFloatArray& uArray, MFloatArray& vArray, MIntArray& faceIds, const MString* uvSet = 0) const;
+    MStatus getUVIndices(MIntArray& out, const MString* uvSet = 0) const;
+    MStatus updateSurface();
+    MStatus geomChanged();
+    bool connectedToFace(int faceIndex, MStatus* status = 0);
+    bool connectedToEdge(int edgeIndex, MStatus* status = 0);
+    MStatus getOppositeVertex(int& vertexId, int edgeId);
+    bool hasColor(MStatus* status = 0) const;
+    bool hasColor(int faceIndex, MStatus* status = 0) const;
+    MStatus getColor(MColor& color, int faceIndex, const MString* colorSetName = 0) const;
+    MStatus getColor(MColor& color, const MString* colorSetName = 0) const;
+    MStatus getColors(MColorArray& colors, const MString* colorSetName = 0) const;
+    MStatus getColorIndices(MIntArray& colorIndex, const MString* colorSetName = 0) const;
     MStatus getConnectedFaces(MIntArray& out);
     MStatus getConnectedEdges(MIntArray& out);
     MStatus getConnectedVertices(MIntArray& out);
@@ -200,9 +224,11 @@ public:
     MStatus numConnectedEdges(int& out) const;
     MObject currentItem(MStatus* status = 0);
     bool onBoundary(MStatus* status = 0);
+    static const char* className() { return "MItMeshVertex"; }
 
 private:
     void azBuild();
+    int azCurrent() const { return at_ < ids_.size() ? ids_[at_] : -1; }
     MFnMesh mesh_;
     std::vector<int> ids_;
     size_t at_;

@@ -487,6 +487,252 @@ MObject MItMeshVertex::currentItem(MStatus* st) {
     fn.addElement(index());
     return o;
 }
+MObject MItMeshVertex::vertex(MStatus* st) { return currentItem(st); }
+
+namespace {
+int vertexCorner(MFnMesh& mesh, int face, int vertex) {
+    MIntArray vertices;
+    if (!mesh.getPolygonVertices(face, vertices)) return -1;
+    for (unsigned int i = 0; i < vertices.length(); ++i)
+        if (vertices[i] == vertex) return (int)i;
+    return -1;
+}
+int cornersBefore(MFnMesh& mesh, int face) {
+    int total = 0;
+    MIntArray vertices;
+    for (int f = 0; f < face; ++f)
+        if (mesh.getPolygonVertices(f, vertices)) total += (int)vertices.length();
+    return total;
+}
+Json vertexColors(const MFnMesh& mesh, const MString* setName, MStatus* st) {
+    Json a = Json::object();
+    a.set("id", nodeOf(mesh.object()));
+    if (setName) a.set("set", setName->asChar());
+    return query("mesh.colors", a, st);
+}
+}  // namespace
+
+MStatus MItMeshVertex::translateBy(const MVector& vector, MSpace::Space space) {
+    MStatus st;
+    MPoint p = position(space, &st);
+    if (!st) return st;
+    return setPosition(p + vector, space);
+}
+MStatus MItMeshVertex::getNormal(MVector& out, int faceIndex, MSpace::Space space) {
+    return mesh_.getPolygonNormal(faceIndex, out, space);
+}
+MStatus MItMeshVertex::getNormals(MVectorArray& out, MSpace::Space space) {
+    out.clear();
+    const int v = index();
+    if (v < 0 || (size_t)v >= faces_.size()) return MS::kInvalidParameter;
+    for (size_t i = 0; i < faces_[v].size(); ++i) {
+        MVector n;
+        MStatus st = getNormal(n, faces_[v][i], space);
+        if (!st) return st;
+        out.append(n);
+    }
+    return MS::kSuccess;
+}
+MStatus MItMeshVertex::getNormalIndices(MIntArray& out) const {
+    out.clear();
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= faces_.size()) return MS::kInvalidParameter;
+    MIntArray counts, ids;
+    MStatus st = mesh_.getNormalIds(counts, ids);
+    if (!st) return st;
+    for (size_t i = 0; i < faces_[v].size(); ++i) {
+        int face = faces_[v][i];
+        int corner = vertexCorner(const_cast<MFnMesh&>(mesh_), face, v);
+        if (corner < 0) continue;
+        int offset = 0;
+        for (int f = 0; f < face && (unsigned int)f < counts.length(); ++f) offset += counts[f];
+        int at = offset + corner;
+        out.append(at < (int)ids.length() ? ids[at] : at);
+    }
+    return MS::kSuccess;
+}
+MStatus MItMeshVertex::numUVs(int& count, const MString* uvSet) {
+    count = 0;
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= faces_.size()) return MS::kInvalidParameter;
+    std::vector<int> seen;
+    MStatus st;
+    for (size_t i = 0; i < faces_[v].size(); ++i) {
+        int face = faces_[v][i];
+        int corner = vertexCorner(mesh_, face, v);
+        if (corner < 0) continue;
+        int id = -1;
+        st = mesh_.getPolygonUVid(face, corner, id, uvSet);
+        if (!st) return st;
+        if (std::find(seen.begin(), seen.end(), id) == seen.end()) {
+            seen.push_back(id);
+            ++count;
+        }
+    }
+    return MS::kSuccess;
+}
+MStatus MItMeshVertex::getUV(int faceId, float2& uvPoint, const MString* uvSet) const {
+    int corner = vertexCorner(const_cast<MFnMesh&>(mesh_), faceId, azCurrent());
+    if (corner < 0) return MS::kInvalidParameter;
+    float u = 0, v = 0;
+    MStatus st = const_cast<MFnMesh&>(mesh_).getPolygonUV(faceId, corner, u, v, uvSet);
+    if (!st) return st;
+    uvPoint[0] = u;
+    uvPoint[1] = v;
+    return MS::kSuccess;
+}
+MStatus MItMeshVertex::getUV(float2& uvPoint, const MString* uvSet) {
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= faces_.size() || faces_[v].empty()) return MS::kFailure;
+    return getUV(faces_[v][0], uvPoint, uvSet);
+}
+MStatus MItMeshVertex::setUV(int faceId, float2& uvPoint, const MString* uvSet) {
+    int corner = vertexCorner(mesh_, faceId, azCurrent());
+    if (corner < 0) return MS::kInvalidParameter;
+    int id = -1;
+    MStatus st = mesh_.getPolygonUVid(faceId, corner, id, uvSet);
+    if (!st) return st;
+    return mesh_.setUV(id, uvPoint[0], uvPoint[1], uvSet);
+}
+MStatus MItMeshVertex::setUV(float2& uvPoint, const MString* uvSet) {
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= faces_.size() || faces_[v].empty()) return MS::kFailure;
+    return setUV(faces_[v][0], uvPoint, uvSet);
+}
+MStatus MItMeshVertex::getUVs(MFloatArray& uArray, MFloatArray& vArray, MIntArray& faceIds, const MString* uvSet) const {
+    uArray.clear();
+    vArray.clear();
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= faces_.size()) return MS::kInvalidParameter;
+    if (faceIds.length() == 0)
+        for (size_t i = 0; i < faces_[v].size(); ++i) faceIds.append(faces_[v][i]);
+    for (unsigned int i = 0; i < faceIds.length(); ++i) {
+        float2 uv = {0, 0};
+        MStatus st = getUV(faceIds[i], uv, uvSet);
+        if (!st) return st;
+        uArray.append(uv[0]);
+        vArray.append(uv[1]);
+    }
+    return MS::kSuccess;
+}
+MStatus MItMeshVertex::setUVs(MFloatArray& uArray, MFloatArray& vArray, MIntArray& faceIds, const MString* uvSet) {
+    if (uArray.length() != faceIds.length() || vArray.length() != faceIds.length()) return MS::kInvalidParameter;
+    for (unsigned int i = 0; i < faceIds.length(); ++i) {
+        float2 uv = {uArray[i], vArray[i]};
+        MStatus st = setUV(faceIds[i], uv, uvSet);
+        if (!st) return st;
+    }
+    return MS::kSuccess;
+}
+MStatus MItMeshVertex::getUVIndices(MIntArray& out, const MString* uvSet) const {
+    out.clear();
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= faces_.size()) return MS::kInvalidParameter;
+    for (size_t i = 0; i < faces_[v].size(); ++i) {
+        int face = faces_[v][i];
+        int corner = vertexCorner(const_cast<MFnMesh&>(mesh_), face, v);
+        if (corner < 0) continue;
+        int id = -1;
+        MStatus st = const_cast<MFnMesh&>(mesh_).getPolygonUVid(face, corner, id, uvSet);
+        if (!st) return st;
+        out.append(id);
+    }
+    return MS::kSuccess;
+}
+MStatus MItMeshVertex::updateSurface() { return MS::kSuccess; }
+MStatus MItMeshVertex::geomChanged() { return MS::kSuccess; }
+bool MItMeshVertex::connectedToFace(int faceIndex, MStatus* st) {
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= faces_.size()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    return std::find(faces_[v].begin(), faces_[v].end(), faceIndex) != faces_[v].end();
+}
+bool MItMeshVertex::connectedToEdge(int edgeIndex, MStatus* st) {
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= edges_.size()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    return std::find(edges_[v].begin(), edges_[v].end(), edgeIndex) != edges_[v].end();
+}
+MStatus MItMeshVertex::getOppositeVertex(int& vertexId, int edgeId) {
+    int2 ends;
+    MStatus st = mesh_.getEdgeVertices(edgeId, ends);
+    if (!st) return st;
+    if (ends[0] == azCurrent()) vertexId = ends[1];
+    else if (ends[1] == azCurrent()) vertexId = ends[0];
+    else return MS::kInvalidParameter;
+    return MS::kSuccess;
+}
+bool MItMeshVertex::hasColor(MStatus* st) const {
+    MStatus status;
+    Json data = vertexColors(mesh_, 0, &status);
+    if (st) *st = status;
+    return status && data["sets"].size() > 0;
+}
+bool MItMeshVertex::hasColor(int faceIndex, MStatus* st) const {
+    MStatus status;
+    bool any = hasColor(&status);
+    if (!any) {
+        if (st) *st = status;
+        return false;
+    }
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= faces_.size()) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    return std::find(faces_[v].begin(), faces_[v].end(), faceIndex) != faces_[v].end();
+}
+MStatus MItMeshVertex::getColor(MColor& color, int faceIndex, const MString* colorSetName) const {
+    const int v = azCurrent();
+    int corner = vertexCorner(const_cast<MFnMesh&>(mesh_), faceIndex, v);
+    if (v < 0 || corner < 0) return MS::kInvalidParameter;
+    MStatus st;
+    Json data = vertexColors(mesh_, colorSetName, &st);
+    if (!st) return st;
+    const Json& values = data["values"];
+    size_t at = (size_t)(cornersBefore(const_cast<MFnMesh&>(mesh_), faceIndex) + corner) * 4;
+    if (at + 3 >= values.size()) return MS::kFailure;
+    color = MColor((float)values[at].num(), (float)values[at + 1].num(), (float)values[at + 2].num(),
+                   (float)values[at + 3].num());
+    return MS::kSuccess;
+}
+MStatus MItMeshVertex::getColor(MColor& color, const MString* colorSetName) const {
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= faces_.size() || faces_[v].empty()) return MS::kFailure;
+    return getColor(color, faces_[v][0], colorSetName);
+}
+MStatus MItMeshVertex::getColors(MColorArray& colors, const MString* colorSetName) const {
+    colors.clear();
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= faces_.size()) return MS::kInvalidParameter;
+    for (size_t i = 0; i < faces_[v].size(); ++i) {
+        MColor c;
+        MStatus st = getColor(c, faces_[v][i], colorSetName);
+        if (!st) return st;
+        colors.append(c);
+    }
+    return MS::kSuccess;
+}
+MStatus MItMeshVertex::getColorIndices(MIntArray& colorIndex, const MString* colorSetName) const {
+    (void)colorSetName;
+    colorIndex.clear();
+    const int v = azCurrent();
+    if (v < 0 || (size_t)v >= faces_.size()) return MS::kInvalidParameter;
+    for (size_t i = 0; i < faces_[v].size(); ++i) {
+        int face = faces_[v][i];
+        int corner = vertexCorner(const_cast<MFnMesh&>(mesh_), face, v);
+        if (corner < 0) continue;
+        colorIndex.append(cornersBefore(const_cast<MFnMesh&>(mesh_), face) + corner);
+    }
+    return MS::kSuccess;
+}
 bool MItMeshVertex::onBoundary(MStatus* st) {
     if (st) *st = MS::kSuccess;
     int v = index();
