@@ -160,9 +160,9 @@ void MPointOnMesh::getBarycentricCoords(float& u, float& v) const {
 
 MMeshIntersector::MMeshIntersector() : created_(false) {}
 MMeshIntersector::~MMeshIntersector() {}
-bool MMeshIntersector::isCreated() { return created_; }
+bool MMeshIntersector::isCreated() const { return created_; }
 
-MStatus MMeshIntersector::create(MObject& mesh, const MMatrix& matrix) {
+MStatus MMeshIntersector::create(MObject& mesh, const MMatrix& matrix, const MIntArray* facesOfInterest) {
     created_ = false;
     MStatus st;
     MFnMesh fn(mesh, &st);
@@ -177,15 +177,23 @@ MStatus MMeshIntersector::create(MObject& mesh, const MMatrix& matrix) {
     }
     MIntArray counts, verts;
     fn.getTriangles(counts, verts);
-    tris_.assign(verts.length(), 0);
-    for (unsigned int i = 0; i < verts.length(); ++i) tris_[i] = verts[i];
+    std::set<int> wanted;
+    if (facesOfInterest)
+        for (unsigned int i = 0; i < facesOfInterest->length(); ++i) wanted.insert((*facesOfInterest)[i]);
+    tris_.clear();
     triFace_.clear();
     triIndex_.clear();
-    for (unsigned int f = 0; f < counts.length(); ++f)
-        for (int t = 0; t < counts[f]; ++t) {
+    unsigned int offset = 0;
+    for (unsigned int f = 0; f < counts.length(); ++f) {
+        for (int t = 0; t < counts[f]; ++t, offset += 3) {
+            if (facesOfInterest && wanted.count((int)f) == 0) continue;
+            if (offset + 2 >= verts.length()) break;
+            for (int k = 0; k < 3; ++k) tris_.push_back(verts[offset + k]);
             triFace_.push_back((int)f);
             triIndex_.push_back(t);
         }
+    }
+    if (facesOfInterest && tris_.empty()) return MS::kFailure;
     inverse_ = matrix.inverse();
     created_ = true;
     return MS::kSuccess;
@@ -237,7 +245,7 @@ static void closestOnTriangle(const double p[3], const double a[3], const double
     for (int k = 0; k < 3; ++k) out[k] = a[k] + ab[k] * bw + ac[k] * cw;
 }
 
-MStatus MMeshIntersector::getClosestPoint(const MPoint& point, MPointOnMesh& out, double maxDistance) {
+MStatus MMeshIntersector::getClosestPoint(const MPoint& point, MPointOnMesh& out, double maxDistance) const {
     if (!created_) return MS::kFailure;
     MPoint local = point * inverse_;
     const double p[3] = {local.x, local.y, local.z};

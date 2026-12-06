@@ -168,7 +168,7 @@ MIteratorType	present	9	10	0			10	0
 MLockMessage	present	4	4	0			5	0
 MMatrix	present	25	27	0			33	0
 MMatrixArray	present	19	29	0			24	0
-MMeshIntersector	present	6	11	0		MMeshIntersector(ref 1/kit 0); ~MMeshIntersector(ref 1/kit 0); create(ref 3/kit 2); isCreated(ref 1/kit 0)	6	5
+MMeshIntersector	present	6	6	0			6	0
 MMeshSmoothOptions	present	27	28	0			27	0
 MMessage	present	8	12	0			10	0
 MModelMessage	present	6	7	0			6	0
