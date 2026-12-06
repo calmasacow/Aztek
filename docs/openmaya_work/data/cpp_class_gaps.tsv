@@ -139,7 +139,7 @@ MFnUint64SingleIndexedComponent	missing class	11	0	11	(whole class)		13	13
 MFnUintArrayData	missing class	10	0	10	(whole class)		15	15
 MFnUnitAttribute	present	20	93	0			55	0
 MFnVectorArrayData	present	15	22	0			15	0
-MFnVolumeLight	missing class	19	0	19	(whole class)		24	24
+MFnVolumeLight	present	19	21	0			24	0
 MGlobal	present	92	95	0			116	0
 MGraphNodeIterator	present	6	10	0		7	0
 MIffFile	missing class	15	0	15	(whole class)		16	16
