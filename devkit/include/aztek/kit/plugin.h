@@ -205,8 +205,13 @@ public:
     MIntArray array(MStatus* status = 0);
     unsigned int length(MStatus* status = 0) const;
     int operator[](unsigned int i) const;
+    int& operator[](unsigned int i);
     MStatus set(const MIntArray& values);
     MStatus copyTo(MIntArray& out) const;
+    static const char* className();
+
+private:
+    int azValue_ = 0;
 };
 
 class MFnStringArrayData : public MFnData {
