@@ -523,11 +523,11 @@ impl Geometry {
     pub fn surface(&self, ray: &Ray, h: &Hit) -> SurfacePoint {
         let inst = &self.instances[h.inst as usize];
         let mesh = &self.meshes[inst.mesh as usize];
-        let (m, _inv) = inst.xform_at(ray.time);
+        let (m, inv) = inst.xform_at(ray.time);
         if let Some(c) = &mesh.curves {
             return self.curve_surface(ray, h, inst, mesh, c, &m);
         }
-        let mut sp = self.surface_at(h.inst, h.prim, h.u, h.v, ray.time);
+        let mut sp = self.surface_at_with(h.inst, h.prim, h.u, h.v, ray.time, &m, &inv);
         sp.p = ray.at(h.t);
         sp.front = sp.ng.dot(ray.d) < 0.0;
         if !sp.front {
@@ -543,10 +543,25 @@ impl Geometry {
     /// second and third vertices, as `Hit` does. `front` is true and `ng` follows the triangle's winding; a ray caller
     /// flips both to face the incoming direction. Curves are not supported here.
     pub fn surface_at(&self, inst: u32, prim: u32, u: f32, v: f32, time: f32) -> SurfacePoint {
+        let (m, inv) = self.instances[inst as usize].xform_at(time);
+        self.surface_at_with(inst, prim, u, v, time, &m, &inv)
+    }
+
+    /// The triangle part of `surface_at`, with the instance's transform already resolved. `Geometry::surface` passes
+    /// the matrices it read for the ray, so the camera and path-tracing path does not decompose them again.
+    fn surface_at_with(
+        &self,
+        inst: u32,
+        prim: u32,
+        u: f32,
+        v: f32,
+        time: f32,
+        m: &Mat4,
+        inv: &Mat4,
+    ) -> SurfacePoint {
         let instance = &self.instances[inst as usize];
         let mesh = &self.meshes[instance.mesh as usize];
         assert!(mesh.curves.is_none(), "surface_at is for triangle meshes");
-        let (m, inv) = instance.xform_at(time);
         let t = mesh.tris[prim as usize];
         let (a, b, c) = mesh.tri_points(prim, time);
         let w = 1.0 - u - v;
@@ -578,7 +593,11 @@ impl Geometry {
         }
         let (mut uv, mut dpdu, mut dpdv, mut density) = (Vec2::new(u, v), e1, e2, 1.0);
         if !mesh.uvs.is_empty() {
-            let (ua, ub, uc) = (mesh.uvs[t[0] as usize], mesh.uvs[t[1] as usize], mesh.uvs[t[2] as usize]);
+            let (ua, ub, uc) = (
+                mesh.uvs[t[0] as usize],
+                mesh.uvs[t[1] as usize],
+                mesh.uvs[t[2] as usize],
+            );
             uv = ua * w + ub * u + uc * v;
             let (d1, d2) = (ub - ua, uc - ua);
             let det = d1.x * d2.y - d1.y * d2.x;
@@ -596,7 +615,9 @@ impl Geometry {
         let tangent = if mesh.tangents.len() == mesh.keys[0].len() {
             let tg = &mesh.tangents;
             let (ta, tb, tc) = (tg[t[0] as usize], tg[t[1] as usize], tg[t[2] as usize]);
-            let v = m.transform_vector3(ta.truncate() * w + tb.truncate() * u + tc.truncate() * v).normalize_or_zero();
+            let v = m
+                .transform_vector3(ta.truncate() * w + tb.truncate() * u + tc.truncate() * v)
+                .normalize_or_zero();
             // A mirrored transform turns v the other way round.
             let flip = if m.determinant() < 0.0 { -1.0 } else { 1.0 };
             v.extend(ta.w * flip)
@@ -606,8 +627,27 @@ impl Geometry {
         if n.dot(ng) < 0.0 {
             n = -n;
         }
-        let shader = instance.shaders.get(mesh.tri_shader[prim as usize] as usize).or(instance.shaders.first()).copied().unwrap_or(0);
-        SurfacePoint { p, ng, n, uv, dpdu, dpdv, tangent, front: true, uv_density: density, inst, prim, shader, curve_h: None }
+        let shader = instance
+            .shaders
+            .get(mesh.tri_shader[prim as usize] as usize)
+            .or(instance.shaders.first())
+            .copied()
+            .unwrap_or(0);
+        SurfacePoint {
+            p,
+            ng,
+            n,
+            uv,
+            dpdu,
+            dpdv,
+            tangent,
+            front: true,
+            uv_density: density,
+            inst,
+            prim,
+            shader,
+            curve_h: None,
+        }
     }
 
     /// A curve's point: dpdu runs along the curve, the normal faces the ray (a ribbon) or out of the tube (thick).
