@@ -441,8 +441,8 @@ The work is tracked in the repository issues:
 
 ### H-9 - Small correctness/clean-up items found on the way (P3)
 
-- `render.rs:77` clamps `bucket_size` to `8..=32` while `Options` defaults to 64 and the UI allows up to 1024:
-  settings above 32 are silently ignored. Fix the clamp or remove the ceiling after H-5.
+- The render, scene translator and Render Settings UI now agree on `bucket_size` 8..=64. The render clamps to
+  `8..=64`; larger tiles were measured slower and the per-worker tile buffer grows with the tile.
 - `render.rs:226-229` computes reported memory as `f.sums.len() * f.weights.len() * 16 + …`, multiplying two counts;
   the status line's memory figure is wrong. Use per-buffer sizes.
 - `render.rs:270-290` allocates a `Vec<f32>` of per-pixel errors and scans a 3×3 neighbourhood every adaptive pass;

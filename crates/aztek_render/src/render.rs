@@ -72,9 +72,14 @@ fn pixel_range(o: &crate::scene::Options) -> [u32; 4] {
     }
 }
 
+/// The tile edge in pixels. 8..=64: larger tiles measured slower and the per-worker tile buffer grows with the tile.
+fn tile_size(o: &crate::scene::Options) -> u32 {
+    o.bucket_size.clamp(8, 64)
+}
+
 fn tiles(o: &crate::scene::Options) -> Vec<[u32; 4]> {
     let [x0, y0, x1, y1] = pixel_range(o);
-    let b = o.bucket_size.clamp(8, 32);
+    let b = tile_size(o);
     let mut out = Vec::new();
     let mut y = y0;
     while y < y1 {
@@ -105,6 +110,50 @@ fn max_passes(o: &crate::scene::Options) -> u32 {
     } else {
         base_passes(o)
     }
+}
+
+/// Marks the pixels whose 3x3 neighbourhood error is under `threshold`. The separable max is the same maximum as the
+/// direct nine-neighbour scan, including its zero floor and NaN handling, and reuses the two scratch vectors.
+fn adaptive_done(film: &mut Film, threshold: f32, err: &mut Vec<f32>, horiz: &mut Vec<f32>) -> usize {
+    let n = film.counts.len();
+    err.clear();
+    err.extend((0..n).map(|i| film.error(i)));
+    horiz.clear();
+    horiz.resize(n, 0.0);
+    let (w, h) = (film.width as usize, film.height as usize);
+    for y in 0..h {
+        let row = y * w;
+        for x in 0..w {
+            let mut e = 0.0f32;
+            if x > 0 {
+                e = e.max(err[row + x - 1]);
+            }
+            e = e.max(err[row + x]);
+            if x + 1 < w {
+                e = e.max(err[row + x + 1]);
+            }
+            horiz[row + x] = e;
+        }
+    }
+    let mut remaining = 0;
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            let mut e = 0.0f32;
+            if y > 0 {
+                e = e.max(horiz[i - w]);
+            }
+            e = e.max(horiz[i]);
+            if y + 1 < h {
+                e = e.max(horiz[i + w]);
+            }
+            film.done[i] = e < threshold;
+            if !film.done[i] {
+                remaining += 1;
+            }
+        }
+    }
+    remaining
 }
 
 impl Shared {
@@ -225,7 +274,7 @@ impl Shared {
         st.rays_per_second = st.rays as f64 / st.elapsed.as_secs_f64().max(1e-6);
         st.memory_bytes = self.scene.memory_bytes() + {
             let f = self.film.lock().unwrap();
-            f.sums.len() * f.weights.len() * 16 + f.weights.len() * 24
+            f.memory_bytes()
         };
         let mut w = self.scene.textures.take_warnings();
         st.warnings.append(&mut w);
@@ -237,6 +286,8 @@ impl Shared {
         let list = tiles(o);
         let base = base_passes(o);
         let max = max_passes(o);
+        let mut err = Vec::new();
+        let mut horiz = Vec::new();
         if job.preview {
             for block in [16u32, 4] {
                 if self.cancelled() {
@@ -268,25 +319,7 @@ impl Shared {
             if o.adaptive && pass >= base {
                 // Pixels whose neighbourhood is under the threshold stop.
                 let mut film = self.film.lock().unwrap();
-                let (w, h) = (film.width as i64, film.height as i64);
-                let err: Vec<f32> = (0..film.counts.len()).map(|i| film.error(i)).collect();
-                let mut remaining = 0;
-                for i in 0..film.counts.len() {
-                    let (x, y) = (i as i64 % w, i as i64 / w);
-                    let mut e = 0.0f32;
-                    for dy in -1..=1 {
-                        for dx in -1..=1 {
-                            let (xx, yy) = (x + dx, y + dy);
-                            if xx >= 0 && yy >= 0 && xx < w && yy < h {
-                                e = e.max(err[(yy * w + xx) as usize]);
-                            }
-                        }
-                    }
-                    film.done[i] = e < o.adaptive_threshold;
-                    if !film.done[i] {
-                        remaining += 1;
-                    }
-                }
+                let remaining = adaptive_done(&mut film, o.adaptive_threshold, &mut err, &mut horiz);
                 drop(film);
                 if remaining == 0 {
                     self.update_status(pass, pass, false, false);
@@ -378,4 +411,53 @@ pub fn render(scene: Arc<Scene>, threads: usize) -> (Film, Status) {
     let mut r = Render::start(scene, JobOptions { preview: false, threads: if threads == 0 { std::thread::available_parallelism().map_or(2, |n| n.get()) } else { threads } });
     r.wait();
     (r.film(), r.status())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tile_size_is_the_documented_eight_to_sixty_four() {
+        let mut o = crate::scene::Options::default();
+        for (set, want) in [(7, 8), (8, 8), (32, 32), (64, 64), (128, 64)] {
+            o.bucket_size = set;
+            assert_eq!(tile_size(&o), want, "bucket {set}");
+        }
+    }
+
+    #[test]
+    fn adaptive_separable_max_matches_the_nine_neighbour_scan() {
+        let (w, h) = (7usize, 5usize);
+        let mut film = Film::new(w as u32, h as u32, &[], &["default".to_string()]);
+        for i in 0..w * h {
+            film.counts[i] = 2;
+            film.m2[i] = ((i * 37) % 13) as f32 * 0.01;
+        }
+        let mut err = Vec::new();
+        let mut horiz = Vec::new();
+        let threshold = 0.2;
+        let remaining = adaptive_done(&mut film, threshold, &mut err, &mut horiz);
+        let errs: Vec<f32> = (0..w * h).map(|i| film.error(i)).collect();
+        let mut want_remaining = 0;
+        for y in 0..h {
+            for x in 0..w {
+                let mut e = 0.0f32;
+                for dy in -1i32..=1 {
+                    for dx in -1i32..=1 {
+                        let (xx, yy) = (x as i32 + dx, y as i32 + dy);
+                        if xx >= 0 && yy >= 0 && (xx as usize) < w && (yy as usize) < h {
+                            e = e.max(errs[yy as usize * w + xx as usize]);
+                        }
+                    }
+                }
+                let done = e < threshold;
+                assert_eq!(film.done[y * w + x], done, "pixel {x},{y}");
+                if !done {
+                    want_remaining += 1;
+                }
+            }
+        }
+        assert_eq!(remaining, want_remaining);
+    }
 }
