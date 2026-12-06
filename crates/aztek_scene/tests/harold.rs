@@ -520,6 +520,178 @@ fn mix_materials_have_no_attribute_table() {
     assert!(scene.warnings.iter().any(|w| w.contains("attributes are not baked")), "{:?}", scene.warnings);
 }
 
+fn bake_dir(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("aztek-bake-cmd-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn make_material(s: &mut Session, ty: &str, name: &str) -> String {
+    let m = run(s, "shadingNode", json!({"args": [ty], "asShader": true})).as_str().unwrap().to_string();
+    let sg = format!("{m}SG");
+    run(s, "sets", json!({"renderable": true, "noSurfaceShader": true, "empty": true, "name": sg}));
+    run(s, "connectAttr", json!({"args": [format!("{m}.outColor"), format!("{sg}.surfaceShader")], "force": true}));
+    let _ = name;
+    m
+}
+
+#[test]
+fn harold_bake_writes_beauty_aovs_attributes_and_manifest() {
+    let mut s = scene();
+    let cube = run(&mut s, "polyCube", json!({}))[0].as_str().unwrap().to_string();
+    let a = make_material(&mut s, "openPBRSurface", "a");
+    let b = make_material(&mut s, "openPBRSurface", "b");
+    set(&mut s, &format!("{a}.baseColor"), json!([0.8, 0.2, 0.1]));
+    set(&mut s, &format!("{a}.baseMetalness"), json!(0.25));
+    set(&mut s, &format!("{b}.baseColor"), json!([0.1, 0.7, 0.2]));
+    set(&mut s, &format!("{b}.baseMetalness"), json!(0.75));
+    run(&mut s, "sets", json!({"args": [format!("{cube}.f[0:2]")], "edit": true, "forceElement": format!("{a}SG")}));
+    run(&mut s, "sets", json!({"args": [format!("{cube}.f[3:5]")], "edit": true, "forceElement": format!("{b}SG")}));
+    let dir = bake_dir("all");
+    let before_aovs = run(&mut s, "ls", json!({"type": "aiAOV"}));
+    let call = json!({
+        "objects": "pCube1",
+        "aovs": "N,diffuse_direct",
+        "attributes": "baseColor,baseMetalness",
+        "width": 8,
+        "height": 8,
+        "samples": 1,
+        "aa": 1,
+        "padding": 0,
+        "folder": dir.display().to_string(),
+        "format": "exr",
+        "depth": 16,
+        "passFormat": "N=png",
+        "passDepth": "N=8",
+    });
+    let result = run(&mut s, "haroldBake", call.clone());
+    let files: Vec<String> = result["files"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    assert_eq!(files.len(), 5, "{files:?}");
+    for f in &files {
+        assert!(std::path::Path::new(f).is_file(), "{f}");
+    }
+    assert!(files.iter().any(|f| f.ends_with("beauty.exr")), "{files:?}");
+    assert!(files.iter().any(|f| f.ends_with("N.png")), "{files:?}");
+    assert!(files.iter().any(|f| f.ends_with("baseColor.exr")), "{files:?}");
+    let manifests = result["manifests"].as_array().unwrap();
+    assert_eq!(manifests.len(), 1);
+    let manifest_path = manifests[0].as_str().unwrap();
+    let manifest: Value = serde_json::from_slice(&std::fs::read(manifest_path).unwrap()).unwrap();
+    assert_eq!(manifest["passes"].as_array().unwrap().len(), 5);
+    assert!(manifest["passes"].as_array().unwrap().iter().any(|p| p["pass"] == "baseColor" && p["value_kind"] == "attribute"));
+    assert!(manifest["passes"].as_array().unwrap().iter().any(|p| p["pass"] == "N" && p["format"] == "png" && p["bit_depth"] == 8));
+    assert!(result["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap_or("").contains("sRGB does not apply")), "{result}");
+    assert_eq!(run(&mut s, "ls", json!({"type": "aiAOV"})), before_aovs);
+    let first: Vec<Vec<u8>> = files.iter().map(|f| std::fs::read(f).unwrap()).collect();
+    let result2 = run(&mut s, "haroldBake", call);
+    let files2: Vec<String> = result2["files"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    assert_eq!(files, files2);
+    let second: Vec<Vec<u8>> = files2.iter().map(|f| std::fs::read(f).unwrap()).collect();
+    assert_eq!(first, second, "a second run must write the same bytes");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn harold_bake_uses_selection_and_named_objects() {
+    let mut s = scene();
+    run(&mut s, "polyCube", json!({"name": "pCube1"}));
+    run(&mut s, "polyCube", json!({"name": "pCube2"}));
+    run(&mut s, "select", json!({"args": ["pCube1"]}));
+    let dir = bake_dir("selection");
+    let call = json!({"width": 2, "height": 2, "samples": 1, "aa": 1, "padding": 0, "folder": dir.display().to_string(), "format": "png", "aovs": "N"});
+    let selection = run(&mut s, "haroldBake", call.clone());
+    let files: Vec<String> = selection["files"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    assert_eq!(files.len(), 2, "{files:?}");
+    assert!(files.iter().all(|f| f.contains("pCubeShape1")), "{files:?}");
+    let both = run(&mut s, "haroldBake", json!({"objects": "pCube1:map1 pCube2:map1", "width": 2, "height": 2, "samples": 1, "aa": 1, "padding": 0, "folder": dir.display().to_string(), "format": "png", "aovs": "N"}));
+    let files: Vec<String> = both["files"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    assert_eq!(files.len(), 4, "{files:?}");
+    assert!(files.iter().any(|f| f.contains("pCubeShape1")) && files.iter().any(|f| f.contains("pCubeShape2")), "{files:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn harold_bake_validates_names_and_format_pairs() {
+    let mut s = scene();
+    let cube = run(&mut s, "polyCube", json!({}))[0].as_str().unwrap().to_string();
+    let m = make_material(&mut s, "openPBRSurface", "a");
+    run(&mut s, "sets", json!({"args": [format!("{cube}.f[0:5]")], "edit": true, "forceElement": format!("{m}SG")}));
+    let dir = bake_dir("errors");
+    let base = json!({"objects": "pCube1", "width": 2, "height": 2, "samples": 1, "aa": 1, "padding": 0, "folder": dir.display().to_string(), "format": "png"});
+    let mut unknown = base.clone();
+    unknown["aovs"] = json!("nonsense");
+    assert!(s.run("haroldBake", unknown).is_err());
+    let mut unknown = base.clone();
+    unknown["attributes"] = json!("nonsense");
+    assert!(s.run("haroldBake", unknown).is_err());
+    let mut bad = base.clone();
+    bad["depth"] = json!(32);
+    assert!(s.run("haroldBake", bad).is_err());
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "a failed validation must write nothing");
+    let mut uv = base.clone();
+    uv["objects"] = json!("pCube1:map2");
+    assert!(s.run("haroldBake", uv).is_err());
+    let mut comp = base.clone();
+    comp["objects"] = json!("pCube1.f[0]");
+    assert!(s.run("haroldBake", comp).is_err());
+    run(&mut s, "polyCube", json!({"cuv": 0, "name": "noUv"}));
+    run(&mut s, "sets", json!({"args": ["noUv"], "edit": true, "forceElement": format!("{m}SG")}));
+    let mut missing = base;
+    missing["objects"] = json!("noUv");
+    assert!(s.run("haroldBake", missing).is_err());
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "a failed validation must write nothing");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn harold_bake_camera_isolate_and_merge_flags() {
+    let mut s = scene();
+    run(&mut s, "polyCube", json!({}));
+    let dir = bake_dir("flags");
+    let result = run(&mut s, "haroldBake", json!({
+        "objects": "pCube1",
+        "aovs": "N",
+        "width": 2,
+        "height": 2,
+        "samples": 1,
+        "aa": 1,
+        "padding": 0,
+        "folder": dir.display().to_string(),
+        "format": "exr",
+        "depth": 16,
+        "view": "camera",
+        "isolate": true,
+        "mergePasses": true,
+    }));
+    let files: Vec<String> = result["files"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    assert_eq!(files.len(), 1, "{files:?}");
+    assert!(files[0].ends_with("passes.exr"), "{files:?}");
+    let manifest_path = result["manifests"][0].as_str().unwrap();
+    let manifest: Value = serde_json::from_slice(&std::fs::read(manifest_path).unwrap()).unwrap();
+    assert_eq!(manifest["view"], "camera");
+    assert_eq!(manifest["isolate"], true);
+    assert_eq!(manifest["merge"], true);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn harold_bake_info_lists_aovs_attributes_and_uv_sets() {
+    let mut s = scene();
+    let cube = run(&mut s, "polyCube", json!({}))[0].as_str().unwrap().to_string();
+    let m = make_material(&mut s, "openPBRSurface", "a");
+    run(&mut s, "sets", json!({"args": [format!("{cube}.f[0:5]")], "edit": true, "forceElement": format!("{m}SG")}));
+    let info = run(&mut s, "haroldBakeInfo", json!({"objects": "pCube1"}));
+    let aovs: Vec<String> = info["aovs"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    assert!(aovs.iter().any(|a| a == "N") && aovs.iter().any(|a| a == "diffuse_direct"), "{aovs:?}");
+    let attrs: Vec<String> = info["attributes"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    assert!(attrs.iter().any(|a| a == "baseColor") && attrs.iter().any(|a| a == "coatDarkening"), "{attrs:?}");
+    let defaults: Vec<String> = info["defaultAttributes"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+    assert!(defaults.iter().any(|a| a == "baseColor") && defaults.iter().any(|a| a == "geometryOpacity"), "{defaults:?}");
+    assert_eq!(info["objects"][0]["currentUvSet"], "map1");
+    assert!(info["objects"][0]["uvSets"].as_array().unwrap().iter().any(|v| v == "map1"));
+}
+
 /// The reference renderer's names for the settings nodes and for itself answer for Harold's: one node under either
 /// name, a file naming the old one fills it in rather than making another, and saving writes the old names back.
 #[test]

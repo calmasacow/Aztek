@@ -121,10 +121,21 @@ impl Channels {
     }
 }
 
-/// The view a texel is shaded from. Beauty uses the shading normal at the texel.
+/// The view a texel is shaded from. Beauty uses the shading normal at the texel by default.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BakeView {
     Normal,
+    /// From the texel towards the active camera.
+    Camera,
+}
+
+impl BakeView {
+    pub fn name(self) -> &'static str {
+        match self {
+            BakeView::Normal => "normal",
+            BakeView::Camera => "camera",
+        }
+    }
 }
 
 /// One object in the bake. The row already carries the UV set that later issues will select.
@@ -172,6 +183,8 @@ pub struct BakeRequest {
     pub seed: u32,
     /// Write one EXR per object with every pass as prefixed channels.
     pub merge_passes: bool,
+    /// The pressure of surrounding geometry was removed before the bake; recorded in the manifest.
+    pub isolate: bool,
 }
 
 impl BakeRequest {
@@ -193,6 +206,7 @@ impl BakeRequest {
             name: String::new(),
             seed: 0,
             merge_passes: false,
+            isolate: false,
         }
     }
 }
@@ -422,8 +436,6 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
     if passes.first().is_none_or(|p| !p.pass.is_beauty()) {
         return Err("beauty is always required and first".into());
     }
-    let _ = request.view;
-
     let aov_names: Vec<String> = passes
         .iter()
         .filter_map(|p| match &p.pass {
@@ -468,15 +480,20 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
         }
     }
 
-    if !object.uv_set.is_empty() || object.uv_set_index != 0 {
+    if object.uv_set_index != 0 {
         warnings.push(format!(
-            "{}: named UV sets are not implemented in RTT-2; using the mesh's only set",
+            "{}: named UV sets are not implemented yet; using the mesh's only set",
             instance.name
         ));
     }
 
     let tracer = Tracer::new(scene);
     let time = 0.5f32;
+    let camera_pos = if request.view == BakeView::Camera {
+        Some(scene.camera.xform_at(time).transform_point3(Vec3::ZERO))
+    } else {
+        None
+    };
     let footprint = 1.0 / width.max(height) as f32;
     let inv = 1.0 / (aa * aa) as f32;
 
@@ -519,7 +536,11 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
                             overlap[at] = true;
                         }
                         let sp = scene.geo.surface_at(object.instance, prim, b1, b2, time);
-                        let wo = if sp.n.length_squared() > 1e-20 { sp.n.normalize() } else { Vec3::Z };
+                        let wo = match camera_pos {
+                            Some(cam) => (cam - sp.p).normalize_or_zero(),
+                            None => sp.n.normalize_or_zero(),
+                        };
+                        let wo = if wo.length_squared() > 0.5 { wo } else if sp.n.length_squared() > 1e-20 { sp.n.normalize() } else { Vec3::Z };
                         let dx = (sx as f32 + 0.5) / aa as f32 - 0.5;
                         let dy = (sy as f32 + 0.5) / aa as f32 - 0.5;
                         let d = (dx * dx + dy * dy).sqrt();
@@ -753,7 +774,8 @@ pub fn bake(scene: &Scene, request: &BakeRequest) -> Result<BakeResult, String> 
             "samples": request.samples.max(1),
             "aa": request.aa,
             "padding": request.padding,
-            "view": "normal",
+            "view": request.view.name(),
+            "isolate": request.isolate,
             "merge": request.merge_passes,
             "materials": materials,
             "passes": manifest_passes,
