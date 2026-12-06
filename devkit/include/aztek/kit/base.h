@@ -820,6 +820,7 @@ public:
         kWorld = 247,
         kAssembly = 1082,
         kToolContext = 1095,
+        kCameraSet = 1012,
     };
 };
 
