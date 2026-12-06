@@ -1,0 +1,532 @@
+// propertyPanel: a lightweight, repeatable attribute panel. It has two pages, one for nothing selected and one for
+// selected nodes; the second holds a tab per node, a small toolbar with the node type, name and preset button, and a
+// control page per node type. Two further pages let the panel be torn off into its own window.
+//
+// The node controls are built from the node's keyable attributes. The reference's template-driven custom views and its
+// toolbar icons are not available in Aztek; the limitations are in docs/SCRIPT_GAPS.md.
+
+global string $gPropertyPanelActiveNode = "";
+global string $gPropertyPanelPopOutWindows[];
+global string $gPropertyPanelPopOutNodes[];
+
+proc string ppTabLayout(string $root)
+{
+    return $root + "|ppDoSelection|ppSelected|ppTabs";
+}
+
+proc string ppControlLayout(string $root)
+{
+    return $root + "|ppDoSelection|ppSelected|ppControls";
+}
+
+proc string ppLeaf(string $path)
+{
+    string $parts[];
+    tokenize($path, "|/-", $parts);
+    if (size($parts) == 0)
+        return $path;
+    return $parts[size($parts) - 1];
+}
+
+proc int ppExists(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc int ppVisible(string $root)
+{
+    string $tabs = $root + "|ppDoSelection";
+    if (`tabLayout -exists $tabs`)
+        return (`tabLayout -query -selectTabIndex $tabs` > 1);
+    return 0;
+}
+
+proc ppSetVisible(string $root, int $visible)
+{
+    string $tabs = $root + "|ppDoSelection";
+    if (`tabLayout -exists $tabs`)
+        tabLayout -edit -selectTabIndex (($visible) ? 2 : 1) $tabs;
+}
+
+proc ppCall(string $callback, string $args)
+{
+    if ($callback == "")
+        return;
+    string $command = $callback;
+    if ($args != "")
+        $command += " " + $args;
+    catchQuiet(`eval $command`);
+}
+
+proc string ppPresetDir(string $nodeType)
+{
+    string $prefs = "";
+    catchQuiet($prefs = `internalVar -userPrefDir`);
+    if ($prefs == "")
+        return "";
+    if (`gmatch $prefs "*prefs"`)
+        $prefs = substitute("prefs", $prefs, "presets/attrPresets");
+    return $prefs + "/" + $nodeType;
+}
+
+proc int ppHasPresets(string $nodeType)
+{
+    if (`exists isValidAttrPresetNodeType` && !`isValidAttrPresetNodeType($nodeType)`)
+        return 0;
+    string $folder = ppPresetDir($nodeType);
+    if ($folder == "")
+        return 0;
+    string $files[];
+    catchQuiet($files = `getFileList -folder $folder`);
+    return (size($files) > 0);
+}
+
+proc ppBuildRows(string $parent, string $node)
+{
+    if ($parent != "")
+        setParent $parent;
+    string $attributes[] = `listAttr -keyable -userDefined $node`;
+    if (size($attributes) == 0)
+        catchQuiet($attributes = `listAttr -keyable $node`);
+    string $col = `columnLayout -adjustableColumn true`;
+    if (size($attributes) == 0) {
+        text -label "This node has no keyable attributes." -align "left";
+    } else {
+        for ($attribute in $attributes) {
+            if (`gmatch $attribute "*.*"` || `gmatch $attribute "*.x"` || `gmatch $attribute "*.y"` || `gmatch $attribute "*.z"`)
+                continue;
+            catchQuiet(`attrFieldGrp -attribute ($node + "." + $attribute) -label $attribute`);
+        }
+    }
+    setParent ..;
+    return $col;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Tabs and controls.
+
+global proc buildControlsForSelectedTab(string $rootLayout, string $activeNodeCallback, int $newPanel)
+{
+    if (!ppVisible($rootLayout))
+        return;
+    global string $gPropertyPanelActiveNode;
+    string $tabs = ppTabLayout($rootLayout);
+    string $controls = ppControlLayout($rootLayout);
+    string $labels[] = `tabLayout -query -tabLabel $tabs`;
+    int $index = `tabLayout -query -selectTabIndex $tabs`;
+    if ($index < 1 || $index > size($labels))
+        return;
+    string $node = $labels[$index - 1];
+    if (!`objExists $node`)
+        return;
+
+    PPpresetButton($node, $rootLayout);
+    $gPropertyPanelActiveNode = $node;
+    ppCall($activeNodeCallback, $node);
+
+    string $nodeType = `nodeType $node`;
+    string $form = $controls + "|" + $nodeType + "FormLayout";
+    if (`formLayout -exists $form`)
+        deleteUI -layout $form;
+    setParent $controls;
+    formLayout -visible false ($nodeType + "FormLayout");
+    string $formName = `setParent -query`;
+    setParent ..;
+    if (!`formLayout -exists $formName`)
+        return;
+
+    setParent $formName;
+    formLayout -edit -annotation ($nodeType + ($newPanel ? ":new" : ":reuse")) $formName;
+    frameLayout -label $nodeType -collapsable true -collapse false -borderVisible false;
+    ppBuildRows("", $node);
+    setParent ..;
+    formLayout -edit -visible true $formName;
+    tabLayout -edit -selectTab $formName $controls;
+}
+
+global proc buildTabsForPropertyPanel(string $rootLayout, string $selectionCallback,
+        string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback,
+        string $nodes[])
+{
+    string $tabs = ppTabLayout($rootLayout);
+    if (!`tabLayout -exists $tabs`)
+        return;
+    setParent $tabs;
+    string $current[] = `tabLayout -query -childArray $tabs`;
+    int $selected = `tabLayout -query -selectTabIndex $tabs`;
+    string $selectedNode = "";
+    if ($selected >= 1 && $selected <= size($current))
+        $selectedNode = $current[$selected - 1];
+    int $count = size($nodes);
+    tabLayout -edit -visible false $tabs;
+
+    int $i;
+    for ($i = 0; $i < $count; $i++) {
+        string $nodeName = $nodes[$i];
+        string $label = ppLeaf($nodeName);
+        string $tabName = "ppFormTab" + $i;
+        string $nameField = "ppTabNameField" + $i;
+        if (!`formLayout -exists $tabName`) {
+            formLayout $tabName;
+            nameField -visible false -height 5 -object $nodeName $nameField;
+            setParent ..;
+        } else {
+            nameField -edit -object $nodeName $nameField;
+        }
+        catchQuiet(`tabLayout -edit -tabLabel $tabName $label $tabs`);
+        string $fullTab = $tabs + "|" + $tabName;
+        catchQuiet(`scriptJob -parent $fullTab -replacePrevious -nodeDeleted $nodeName
+            ("propertyPanelOnNodeDeleteCB \"" + $nodeName + "\" \"" + $rootLayout + "\" \"" +
+             $selectionCallback + "\" \"" + $activeNodeCallback + "\" \"" + $onDeleteCallback +
+             "\" \"" + $onNameChangeCallback + "\" false")`);
+        catchQuiet(`nameField -edit -object $nodeName -nameChangeCommand
+            ("propertyPanelNodeNameChangeCB \"" + $nameField + "\" \"" + $nodeName + "\" \"" +
+             $rootLayout + "\" \"" + $selectionCallback + "\" \"" + $activeNodeCallback + "\" \"" +
+             $onDeleteCallback + "\" \"" + $onNameChangeCallback + "\" false") $nameField`);
+    }
+    for ($i = $count; $i < size($current); $i++)
+        catchQuiet(`deleteUI -layout $current[$i]`);
+    tabLayout -edit -visible true $tabs;
+
+    int $setIndex = 1;
+    string $after[] = `tabLayout -query -childArray $tabs`;
+    for ($i = 0; $i < size($after); $i++)
+        if ($after[$i] == $selectedNode)
+            $setIndex = $i + 1;
+    tabLayout -edit -selectTabIndex $setIndex $tabs;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Node and window bookkeeping.
+
+global proc propertyPanelOnNodeDeleted(string $node)
+{
+    global string $gPropertyPanelPopOutWindows[];
+    global string $gPropertyPanelPopOutNodes[];
+    string $nodesKept[];
+    string $windowsKept[];
+    int $i;
+    for ($i = 0; $i < size($gPropertyPanelPopOutNodes); $i++) {
+        string $parts[];
+        tokenize($gPropertyPanelPopOutNodes[$i], ".", $parts);
+        string $kept = "";
+        for ($part in $parts)
+            if ($part != $node)
+                $kept += (($kept == "") ? "" : ".") + $part;
+        if ($kept != "") {
+            $nodesKept[size($nodesKept)] = $kept;
+            $windowsKept[size($windowsKept)] = $gPropertyPanelPopOutWindows[$i];
+        } else {
+            string $windowParts[];
+            tokenize($gPropertyPanelPopOutWindows[$i], "|", $windowParts);
+            if (size($windowParts) > 0)
+                catchQuiet(`deleteUI $windowParts[0]`);
+        }
+    }
+    $gPropertyPanelPopOutNodes = $nodesKept;
+    $gPropertyPanelPopOutWindows = $windowsKept;
+}
+
+global proc propertyPanelOnNodeDeleteCB(string $node, string $rootLayout,
+        string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback,
+        string $onNameChangeCallback, int $newPanel)
+{
+    ppCall($onDeleteCallback, $node);
+    string $selection = $selectionCallback;
+    global string $gPropertyPanelPopOutWindows[];
+    int $index = stringArrayFind($rootLayout, 0, $gPropertyPanelPopOutWindows);
+    if ($index != -1)
+        $selection = "propertyPanelGetNodesInWindow(" + $index + ")";
+    evalDeferred("updatePropertyPanel \"" + $rootLayout + "\" \"" + $selection + "\" \"" +
+        $activeNodeCallback + "\" \"" + $onDeleteCallback + "\" \"" + $onNameChangeCallback + "\" " + $newPanel);
+}
+
+global proc propertyPanelOnNodeNameChange(string $newName, string $oldName)
+{
+    global string $gPropertyPanelPopOutNodes[];
+    int $i;
+    for ($i = 0; $i < size($gPropertyPanelPopOutNodes); $i++) {
+        string $parts[];
+        tokenize($gPropertyPanelPopOutNodes[$i], ".", $parts);
+        string $kept = "";
+        for ($part in $parts)
+            $kept += (($kept == "") ? "" : ".") + (($part == $oldName) ? $newName : $part);
+        $gPropertyPanelPopOutNodes[$i] = $kept;
+    }
+}
+
+global proc propertyPanelNodeNameChangeCB(string $nameFieldName, string $oldName,
+        string $rootLayout, string $selectionCallback, string $activeNodeCallback,
+        string $onDeleteCallback, string $onNameChangeCallback, int $newPanel)
+{
+    string $oldParent = `setParent -query`;
+    if ($rootLayout != "")
+        setParent $rootLayout;
+    string $newName = "";
+    if (ppExists($nameFieldName))
+        $newName = `nameField -query -object $nameFieldName`;
+    ppCall($onNameChangeCallback, $newName + " " + $oldName);
+    updatePropertyPanel($rootLayout, $selectionCallback, $activeNodeCallback, $onDeleteCallback, $onNameChangeCallback, $newPanel);
+    setParent $oldParent;
+}
+
+global proc propertyPanelOnWindowClose(string $wnd, string $rootLayout,
+        string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel)
+{
+    global string $gPropertyPanelPopOutWindows[];
+    global string $gPropertyPanelPopOutNodes[];
+    int $index = stringArrayFind($rootLayout, 0, $gPropertyPanelPopOutWindows);
+    if ($index != -1) {
+        string $windows[];
+        string $nodes[];
+        int $i;
+        for ($i = 0; $i < size($gPropertyPanelPopOutWindows); $i++) {
+            if ($i != $index) {
+                $windows[size($windows)] = $gPropertyPanelPopOutWindows[$i];
+                $nodes[size($nodes)] = $gPropertyPanelPopOutNodes[$i];
+            }
+        }
+        $gPropertyPanelPopOutWindows = $windows;
+        $gPropertyPanelPopOutNodes = $nodes;
+    }
+    int $i;
+    for ($i = 0; $i < size($gPropertyPanelPopOutWindows); $i++)
+        updatePropertyPanel($gPropertyPanelPopOutWindows[$i], "propertyPanelGetNodesInWindow(" + $i + ")",
+            $activeNodeCallback, $onDeleteCallback, $onNameChangeCallback, $newPanel);
+    if (`window -exists $wnd`) {
+        string $state = "";
+        catchQuiet($state = `window -query -state $wnd`);
+        if ($state == "")
+            $state = "normal";
+        optionVar -stringValue "PropertyPanelState" $state;
+    }
+}
+
+global proc string[] propertyPanelGetNodesInWindow(int $i)
+{
+    global string $gPropertyPanelPopOutNodes[];
+    if ($i < 0 || $i >= size($gPropertyPanelPopOutNodes))
+        return {};
+    string $parts[];
+    if (tokenize($gPropertyPanelPopOutNodes[$i], ".", $parts) == 1 && $parts[0] == "")
+        return {};
+    return $parts;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Updating and showing.
+
+proc ppUpdateNow(string $rootLayout, string $selectionCallback, string $activeNodeCallback,
+        string $onDeleteCallback, string $onNameChangeCallback, int $newPanel)
+{
+    if (!`formLayout -exists $rootLayout`)
+        return;
+    string $nodes[] = `eval $selectionCallback`;
+    if (size($nodes) > 0) {
+        ppSetVisible($rootLayout, 1);
+        buildTabsForPropertyPanel($rootLayout, $selectionCallback, $activeNodeCallback,
+            $onDeleteCallback, $onNameChangeCallback, $nodes);
+        buildControlsForSelectedTab($rootLayout, $activeNodeCallback, $newPanel);
+    } else {
+        ppSetVisible($rootLayout, 0);
+    }
+}
+
+global proc doUpdatePropertyPanel(string $rootLayout, string $selectionCallback,
+        string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel)
+{
+    if (!`formLayout -exists $rootLayout`)
+        return;
+    int $undo = 0;
+    catchQuiet($undo = `undoInfo -query -stateWithoutFlush`);
+    catchQuiet(`undoInfo -stateWithoutFlush off`);
+    catch(ppUpdateNow($rootLayout, $selectionCallback, $activeNodeCallback, $onDeleteCallback, $onNameChangeCallback, $newPanel));
+    catchQuiet(`undoInfo -stateWithoutFlush $undo`);
+}
+
+global proc updatePropertyPanel(string $rootLayout, string $selectionCallback,
+        string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel)
+{
+    evalDeferred("doUpdatePropertyPanel \"" + $rootLayout + "\" \"" + $selectionCallback + "\" \"" +
+        $activeNodeCallback + "\" \"" + $onDeleteCallback + "\" \"" + $onNameChangeCallback + "\" " + $newPanel);
+}
+
+global proc propertyPanelToggleView(string $rootLayout, string $selectionCallback,
+        string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback)
+{
+    int $custom = 1;
+    if (`optionVar -exists propertyPanelUseCustomView`)
+        $custom = `optionVar -query propertyPanelUseCustomView`;
+    optionVar -intValue propertyPanelUseCustomView (!$custom);
+    updatePropertyPanel($rootLayout, $selectionCallback, $activeNodeCallback, $onDeleteCallback, $onNameChangeCallback, 0);
+}
+
+global proc propertyPanelToggleTearOff(string $parentWindow, string $selectionCallback,
+        string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback)
+{
+    createPropertyPanelWindow($parentWindow, $selectionCallback, $activeNodeCallback, $onDeleteCallback, $onNameChangeCallback);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Layout.
+
+global proc createPropertyPanelToolbarFormContent(string $parent, string $propertyPanelRoot,
+        string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback,
+        string $onNameChangeCallback)
+{
+    string $oldParent = `setParent -query`;
+    setParent $parent;
+    if (`iconTextButton -exists ppTearOff`)
+        deleteUI ppTearOff;
+    if (`iconTextButton -exists ppToggleView`)
+        deleteUI ppToggleView;
+    iconTextButton -label "Tear Off" -width 60 -height 26 -annotation "Open this panel in its own window"
+        -command ("propertyPanelToggleTearOff \"" + $parent + "\" \"" + $selectionCallback + "\" \"" +
+            $activeNodeCallback + "\" \"" + $onDeleteCallback + "\" \"" + $onNameChangeCallback + "\"") ppTearOff;
+    iconTextButton -label "View" -width 50 -height 26 -annotation "Switch the node view"
+        -command ("propertyPanelToggleView \"" + $propertyPanelRoot + "\" \"" + $selectionCallback + "\" \"" +
+            $activeNodeCallback + "\" \"" + $onDeleteCallback + "\" \"" + $onNameChangeCallback + "\"") ppToggleView;
+    setParent $oldParent;
+}
+
+global proc string resetPropertyPanel(string $parent, string $selectionCallback,
+        string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback)
+{
+    string $rootLayout = $parent + "|ppRoot";
+    if (`formLayout -exists $rootLayout`)
+        deleteUI -layout $rootLayout;
+
+    int $templated = 0;
+    if (`exists uiTemplate` && `uiTemplate -exists attributeEditorTemplate`) {
+        catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+        $templated = 1;
+    }
+    setParent $parent;
+    formLayout ppRoot;
+        tabLayout -tabsVisible false ppDoSelection;
+            formLayout ppNothingSelected;
+                text -label "Select a node to edit its properties." ppNothingSelectedText;
+            setParent ..;
+            formLayout ppSelected;
+                formLayout ppSelectedToolbar;
+                    text ppNodeTypeLabel;
+                    nameField ppNodeNameField;
+                    button -label "Presets" -width 70 -height 20
+                        -annotation "Choose an attribute preset" ppPresetButton;
+                    popupMenu -button 1 ppPresetMenu;
+                    setParent -menu ..;
+                    string $toolbar = "propertyPanelToolbarForm";
+                    if (!`formLayout -exists $toolbar`) {
+                        formLayout $toolbar;
+                        setParent ..;
+                        createPropertyPanelToolbarFormContent($toolbar, $rootLayout, $selectionCallback,
+                            $activeNodeCallback, $onDeleteCallback, $onNameChangeCallback);
+                    }
+                setParent ..;
+                string $selectCommand = "buildControlsForSelectedTab " + $rootLayout + " " + $activeNodeCallback + " false";
+                tabLayout -preSelectCommand $selectCommand ppTabs;
+                setParent ..;
+                tabLayout -tabsVisible false ppControls;
+                setParent ..;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+
+    if (`formLayout -exists $rootLayout`) {
+        formLayout -edit -attachForm ppDoSelection "left" 0 -attachForm ppDoSelection "right" 0
+            -attachForm ppDoSelection "top" 0 -attachForm ppDoSelection "bottom" 0 $rootLayout;
+        formLayout -edit -attachForm ppTabs "left" 0 -attachForm ppTabs "top" 0 -attachForm ppTabs "right" 0
+            -attachNone ppTabs "bottom" ppSelected;
+        formLayout -edit -attachControl ppSelectedToolbar "top" 0 ppTabs
+            -attachForm ppSelectedToolbar "left" 0 -attachNone ppSelectedToolbar "right"
+            -attachNone ppSelectedToolbar "bottom" ppSelected;
+        formLayout -edit -attachControl ppControls "top" 0 ppSelectedToolbar
+            -attachForm ppControls "left" 0 -attachForm ppControls "right" 0
+            -attachForm ppControls "bottom" 0 ppSelected;
+        formLayout -edit -attachForm ppRoot "left" 0 -attachForm ppRoot "top" 0
+            -attachForm ppRoot "right" 0 -attachForm ppRoot "bottom" 0 $parent;
+    }
+    if ($templated)
+        catchQuiet(`setUITemplate -popTemplate`);
+    return $rootLayout;
+}
+
+global proc string createPropertyPanel(string $parent, string $selectionCallback,
+        string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback)
+{
+    string $oldParent = `setParent -query`;
+    string $rootLayout = resetPropertyPanel($parent, $selectionCallback, $activeNodeCallback, $onDeleteCallback, $onNameChangeCallback);
+    setParent $oldParent;
+    return $rootLayout;
+}
+
+global proc createPropertyPanelWindow(string $parentWindow, string $selectionCallback,
+        string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback)
+{
+    global string $gPropertyPanelPopOutWindows[];
+    global string $gPropertyPanelPopOutNodes[];
+    string $nodes[] = `eval $selectionCallback`;
+    string $nodeList = "";
+    for ($node in $nodes)
+        $nodeList += (($nodeList == "") ? "" : ".") + $node;
+    $gPropertyPanelPopOutNodes[size($gPropertyPanelPopOutNodes)] = $nodeList;
+
+    string $selection = "propertyPanelGetNodesInWindow(" + size($gPropertyPanelPopOutWindows) + ")";
+    string $wnd = `window -menuBar false -width 420 -height 650 -title "Property Editor"`;
+    if ($parentWindow != "")
+        catchQuiet(`window -edit -parent $parentWindow $wnd`);
+    if (`optionVar -exists "PropertyPanelState"`)
+        catchQuiet(`window -edit -state (`optionVar -query "PropertyPanelState"`) $wnd`);
+    string $layout = `formLayout`;
+    string $rootLayout = createPropertyPanel($layout, $selection, $activeNodeCallback,
+        "propertyPanelOnNodeDeleted", "propertyPanelOnNodeNameChange");
+    updatePropertyPanel($rootLayout, $selection, $activeNodeCallback,
+        "propertyPanelOnNodeDeleted", "propertyPanelOnNodeNameChange", 1);
+    $gPropertyPanelPopOutWindows[size($gPropertyPanelPopOutWindows)] = $rootLayout;
+    showWindow $wnd;
+    catchQuiet(`window -edit -closeCommand
+        ("propertyPanelOnWindowClose \"" + $wnd + "\" \"" + $rootLayout + "\" \"" + $activeNodeCallback +
+         "\" \"propertyPanelOnNodeDeleted\" \"propertyPanelOnNodeNameChange\" false") $wnd`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Toolbar and attribute helpers.
+
+global proc PPattrNavigationControlGrp(string $plug, string $label, string $annot)
+{
+    string $name = $plug;
+    string $parts[];
+    if (tokenize($plug, ".", $parts) >= 2)
+        $name = $parts[0] + "_" + $parts[1];
+    attrNavigationControlGrp -label $label -annotation $annot -attribute $plug $name;
+}
+
+global proc PPpresetButton(string $node, string $parent)
+{
+    string $root = $parent + "|ppDoSelection|ppSelected";
+    string $toolbar = $root + "|ppSelectedToolbar";
+    string $button = $toolbar + "|ppPresetButton";
+    string $typeLabel = $toolbar + "|ppNodeTypeLabel";
+    string $nameField = $toolbar + "|ppNodeNameField";
+    string $nodeType = `nodeType $node`;
+    if (ppExists($typeLabel))
+        text -edit -label ($nodeType + ":") $typeLabel;
+    if (ppExists($nameField))
+        nameField -edit -object $node $nameField;
+
+    int $valid = 1;
+    if (`exists isValidAttrPresetNodeType`)
+        catchQuiet($valid = `isValidAttrPresetNodeType($nodeType)`);
+    int $hasPresets = ppHasPresets($nodeType);
+    if (ppExists($button)) {
+        if (!$valid)
+            button -edit -enable false $button;
+        else {
+            button -edit -enable true $button;
+            button -edit -label (($hasPresets) ? "Presets *" : "Presets") -width 70 -height 20 $button;
+        }
+    }
+    string $menu = $button + "|ppPresetMenu";
+    if (`popupMenu -exists $menu`)
+        catchQuiet(`popupMenu -edit -postMenuCommand ("AEshowPresetMenu \"" + $menu + "\" \"" + $node + "\"") $menu`);
+}

@@ -6563,3 +6563,10 @@ scenes: the same picture but for line edges.
   order, sorts the hierarchy, and keeps the view preferences and menu checks. Tests are
   `crates/aztek_host/tests/procs_mapchar_window.rs` and the batch script
   `crates/aztek_host/tests/batch/mapchar_window.mel`. Unchecked against the reference.
+- 06/12/2026: propertyPanel (18 procedures): the lightweight multi-node attribute panel. It builds the two-page root,
+  one tab per selected node with a rename field, a toolbar with the node type, name and preset button, a control page
+  per node type, tear-off windows, and the delete, rename, selection and window-close callbacks. The template-driven AE
+  custom view and the toolbar icons are not available, so the panel lists the node's keyable attributes and uses text
+  buttons; the limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_property_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/property_panel.mel`, with a window check on the running app. Unchecked against the reference.

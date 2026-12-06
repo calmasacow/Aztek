@@ -1,0 +1,103 @@
+// propertyPanel through the bundled script, with no display: the root, tabs, controls, toolbar, preset button,
+// pop-out windows and delete and name-change callbacks.
+
+source propertyPanel;
+
+window -title "Property" ppBatchWindow;
+formLayout ppBatchParent;
+string $made[] = `polyCube -n ppBatchBox`;
+
+global proc string ppBatchSelection() { return {"ppBatchBox"}; }
+global proc ppBatchActive(string $node) { optionVar -stringValue ppBatchActiveNode $node; }
+global proc ppBatchDelete(string $node) { optionVar -stringValue ppBatchDeletedNode $node; }
+global proc ppBatchRename(string $newName, string $oldName) { optionVar -stringValue ppBatchRenamePair ($oldName + ">" + $newName); }
+
+string $root = createPropertyPanel("ppBatchParent", "ppBatchSelection", "ppBatchActive", "ppBatchDelete", "ppBatchRename");
+if ($root != "ppBatchParent|ppRoot" || !`formLayout -exists $root`)
+    error "createPropertyPanel did not build its root.";
+if (!`tabLayout -exists ($root + "|ppDoSelection")` || !`control -exists ppTearOff` || !`control -exists ppToggleView`)
+    error "createPropertyPanel did not build the pages and toolbar.";
+
+doUpdatePropertyPanel($root, "ppBatchSelection", "ppBatchActive", "ppBatchDelete", "ppBatchRename", 0);
+if (`optionVar -q ppBatchActiveNode` != "ppBatchBox")
+    error "the active-node callback did not run.";
+string $tabLabels[] = `tabLayout -q -tabLabel ($root + "|ppDoSelection|ppSelected|ppTabs")`;
+if (size($tabLabels) != 1 || $tabLabels[0] != "ppBatchBox")
+    error "the node tab was not labelled.";
+if (`tabLayout -q -selectTabIndex ($root + "|ppDoSelection")` != 2)
+    error "the selected page was not shown.";
+if (!`formLayout -exists ($root + "|ppDoSelection|ppSelected|ppControls|transformFormLayout")`)
+    error "the node-type control page was not built.";
+if (`text -q -label ($root + "|ppDoSelection|ppSelected|ppSelectedToolbar|ppNodeTypeLabel")` != "transform:")
+    error "the toolbar did not show the node type.";
+if (`nameField -q -object ($root + "|ppDoSelection|ppSelected|ppSelectedToolbar|ppNodeNameField")` != "ppBatchBox")
+    error "the toolbar did not show the node name.";
+
+buildTabsForPropertyPanel($root, "ppBatchSelection", "ppBatchActive", "ppBatchDelete", "ppBatchRename", {"ppBatchBox"});
+buildControlsForSelectedTab($root, "ppBatchActive", 0);
+if (`optionVar -q ppBatchActiveNode` != "ppBatchBox")
+    error "buildControlsForSelectedTab did not run the active-node callback.";
+
+updatePropertyPanel($root, "ppBatchSelection", "ppBatchActive", "ppBatchDelete", "ppBatchRename", 0);
+1;
+if (`optionVar -q ppBatchActiveNode` != "ppBatchBox")
+    error "updatePropertyPanel did not update the panel.";
+
+PPattrNavigationControlGrp("ppBatchBox.tx", "Translate X", "The X translation");
+if (!`control -exists ppBatchBox_tx`)
+    error "PPattrNavigationControlGrp did not build the attribute control.";
+PPpresetButton("ppBatchBox", $root);
+if (`button -q -label ($root + "|ppDoSelection|ppSelected|ppSelectedToolbar|ppPresetButton")` != "Presets"
+        && `button -q -label ($root + "|ppDoSelection|ppSelected|ppSelectedToolbar|ppPresetButton")` != "Presets *")
+    error "PPpresetButton did not label the preset button.";
+
+optionVar -intValue propertyPanelUseCustomView 1;
+propertyPanelToggleView($root, "ppBatchSelection", "ppBatchActive", "ppBatchDelete", "ppBatchRename");
+if (`optionVar -q propertyPanelUseCustomView` != 0)
+    error "propertyPanelToggleView did not change the view option.";
+
+createPropertyPanelWindow("ppBatchWindow", "ppBatchSelection", "ppBatchActive", "ppBatchDelete", "ppBatchRename");
+global string $gPropertyPanelPopOutWindows[];
+global string $gPropertyPanelPopOutNodes[];
+if (size($gPropertyPanelPopOutWindows) != 1)
+    error "createPropertyPanelWindow did not record its window.";
+string $windowNodes[] = propertyPanelGetNodesInWindow(0);
+if (size($windowNodes) != 1 || $windowNodes[0] != "ppBatchBox")
+    error "propertyPanelGetNodesInWindow did not return the node.";
+string $missingNodes[] = propertyPanelGetNodesInWindow(9);
+if (size($missingNodes) != 0)
+    error "propertyPanelGetNodesInWindow did not answer an empty window.";
+
+propertyPanelOnNodeNameChange("ppBatchBoxNew", "ppBatchBox");
+string $renamedNodes[] = propertyPanelGetNodesInWindow(0);
+if (size($renamedNodes) != 1 || $renamedNodes[0] != "ppBatchBoxNew")
+    error "propertyPanelOnNodeNameChange did not rename the recorded node.";
+
+nameField -edit -object "ppBatchBoxNew" ppTabNameField0;
+propertyPanelNodeNameChangeCB("ppTabNameField0", "ppBatchBoxNew", $root, "ppBatchSelection", "ppBatchActive", "ppBatchDelete", "ppBatchRename", 0);
+if (`optionVar -q ppBatchRenamePair` != "ppBatchBoxNew>ppBatchBoxNew")
+    error "propertyPanelNodeNameChangeCB did not run the name-change callback.";
+
+propertyPanelOnNodeDeleteCB("ppBatchBoxNew", $root, "ppBatchSelection", "ppBatchActive", "ppBatchDelete", "ppBatchRename", 0);
+if (`optionVar -q ppBatchDeletedNode` != "ppBatchBoxNew")
+    error "propertyPanelOnNodeDeleteCB did not run the delete callback.";
+
+propertyPanelToggleTearOff("ppBatchWindow", "ppBatchSelection", "ppBatchActive", "ppBatchDelete", "ppBatchRename");
+if (size($gPropertyPanelPopOutWindows) != 2)
+    error "propertyPanelToggleTearOff did not open a second window.";
+
+window -title "Popout" ppBatchCloseWindow;
+propertyPanelOnWindowClose("ppBatchCloseWindow", $gPropertyPanelPopOutWindows[0], "ppBatchActive", "ppBatchDelete", "ppBatchRename", 0);
+if (size($gPropertyPanelPopOutWindows) != 1)
+    error "propertyPanelOnWindowClose did not forget its window.";
+
+propertyPanelOnNodeDeleted("ppBatchBox");
+string $leftAfterDelete[] = propertyPanelGetNodesInWindow(0);
+if (size($leftAfterDelete) != 0)
+    error "propertyPanelOnNodeDeleted kept the deleted node.";
+if (size($gPropertyPanelPopOutWindows) != 0)
+    error "propertyPanelOnNodeDeleted kept a window with no nodes.";
+
+resetPropertyPanel("ppBatchParent", "ppBatchSelection", "ppBatchActive", "ppBatchDelete", "ppBatchRename");
+if (!`formLayout -exists "ppBatchParent|ppRoot"`)
+    error "resetPropertyPanel did not rebuild the root.";
