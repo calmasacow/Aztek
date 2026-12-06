@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <ostream>
 
 using namespace az;
 
@@ -855,6 +856,12 @@ MStatus MAttributePatternArray::clear() { values_.clear(); return MS::kSuccess; 
 void MAttributePatternArray::setSizeIncrement(unsigned int increment) { increment_ = increment; }
 unsigned int MAttributePatternArray::sizeIncrement() const { return increment_; }
 const char* MAttributePatternArray::className() { return "MAttributePatternArray"; }
+
+std::ostream& operator<<(std::ostream& os, const MAttributePatternArray& array) {
+    os << "[";
+    for (unsigned int i = 0; i < array.length(); ++i) os << (i ? ", " : "") << array[i].name().asChar();
+    return os << "]";
+}
 
 MPxAttributePatternFactory::MPxAttributePatternFactory() {}
 MPxAttributePatternFactory::~MPxAttributePatternFactory() {}
