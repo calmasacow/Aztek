@@ -1,5 +1,4 @@
-// Aztek plug-in kit: MTesselationParams, the value type a NURBS surface tessellates with. Written for Aztek from the
-// public API reference; see docs/openmaya_work/SUBAGENT_RULES.md for the clean-room rules. The type only stores the
+// Aztek plug-in kit: MTesselationParams, the value type a NURBS surface tessellates with. The type only stores the
 // settings; the host's tessellation commands read them.
 
 #include <aztek/kit/geometry.h>

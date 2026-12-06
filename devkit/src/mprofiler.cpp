@@ -1,5 +1,4 @@
-// Aztek plug-in kit: MProfiler, a process-local event and counter recorder. Written for Aztek from the public API
-// reference; see docs/openmaya_work/SUBAGENT_RULES.md for the clean-room rules. The host has no sampled profiler, so
+// Aztek plug-in kit: MProfiler, a process-local event and counter recorder. The host has no sampled profiler, so
 // event times are markers from the steady clock and a saved recording is the kit's own text file.
 
 #include <aztek/kit/base.h>

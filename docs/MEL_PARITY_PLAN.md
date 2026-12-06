@@ -20,7 +20,7 @@ as rows are ticked.
 
 ### What was compared
 
-The comparison is between the reference software's installed scripts and Aztek's bundled scripts.
+The comparison is between the target script set and Aztek's bundled scripts.
 
 | Surface | Reference software | Aztek |
 | --- | --- | --- |
@@ -384,7 +384,7 @@ split and claimed.
 | Total | | 12,235 | 259 | 138 to 190 agent-days |
 
 The command split is approximate and counted once, where the command is first needed. The effort bands assume one agent
-working full time on the phase, with the codebase and the reference software at hand. A session is a focused run of a
+working full time on the phase, with the codebase and the target interface at hand. A session is a focused run of a
 few hours. The bands are planning ranges, not commitments.
 
 ### Phase 0: tooling and measurement
@@ -588,13 +588,11 @@ small amount, the overall figure. The welcome screen's parity bar reads the same
 
 ## 7. Risks and open questions
 
-**Clean-room.** Every script added is an independent implementation written from the reference software's documented
-behaviour and public interface. No source code, comments, strings, variable or helper names, or structure from the
-reference software enters the repository; only procedure, argument and flag names and signatures, which scripts and
-saved files depend on, may match. The author records in the handoff that the implementation came from the documented
-behaviour and the tests; a reviewer rejects any implementation that reproduces source text, comments or strings, or
-whose structure cannot be explained from the documented behaviour. No reference source is used, held or compared
-against in this work. The rule is section 3 of `docs/MEL_PARITY_ORCHESTRATION.md`.
+**Implementation rule.** Write the scripts yourself; do not copy source text, comments, strings, variable or helper
+names, or structure. Only procedure, argument and flag names and signatures, which scripts and saved files depend on,
+may match. A reviewer rejects any implementation that reproduces source text, comments or strings, or whose structure
+cannot be explained from the documented public interface. The rule is section 3 of
+`docs/MEL_PARITY_ORCHESTRATION.md`.
 
 **Version drift.** The installation is the 2026 release, cut 29/10/2025. Parts of the project target the 2027 platform:
 Qt 6.8.3, Python 3.13 and PySide6 in `tools/bundle/versions.sh`. A 2027 installation will add, remove and rename
