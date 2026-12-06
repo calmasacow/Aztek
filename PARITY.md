@@ -6563,3 +6563,8 @@ scenes: the same picture but for line edges.
   order, sorts the hierarchy, and keeps the view preferences and menu checks. Tests are
   `crates/aztek_host/tests/procs_mapchar_window.rs` and the batch script
   `crates/aztek_host/tests/batch/mapchar_window.mel`. Unchecked against the reference.
+- 06/12/2026: hyperGraphPanel (19 procedures): the scripted HyperGraph panel. It defines the panel callbacks, makes
+  and removes the editor, keeps the graph traversal depth with its increment, full and zero actions, lists the editors,
+  updates and stops the heat map display, and saves the panel state. Tests are
+  `crates/aztek_host/tests/procs_hyper_graph_panel.rs` and the batch script
+  `crates/aztek_host/tests/batch/hyper_graph_panel.mel`. Unchecked against the reference.
