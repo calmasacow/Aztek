@@ -186,6 +186,56 @@ impl Bvh {
         self.nodes.first().map_or(Aabb::EMPTY, |n| n.bounds)
     }
 
+    /// Like [`Bvh::traverse`], but hands each leaf's primitive range to `leaf` so a mesh can test several primitives at
+    /// once. `leaf` returns a new far limit (smaller on a hit), or a negative number to stop at once.
+    #[inline]
+    pub fn traverse_leaves(&self, o: Vec3, d: Vec3, mut tmax: f32, mut leaf: impl FnMut(u32, u32, f32) -> f32) -> f32 {
+        if self.nodes.is_empty() {
+            return tmax;
+        }
+        let inv = Vec3::new(safe_inv(d.x), safe_inv(d.y), safe_inv(d.z));
+        let mut stack = [0u32; 64];
+        let mut sp = 0usize;
+        if self.nodes[0].bounds.hit(o, inv, tmax) == f32::INFINITY {
+            return tmax;
+        }
+        let mut at = 0u32;
+        loop {
+            let n = &self.nodes[at as usize];
+            if n.count > 0 {
+                let r = leaf(n.first, n.count, tmax);
+                if r < 0.0 {
+                    return r;
+                }
+                tmax = r;
+            } else {
+                let (a, b) = (n.first, n.first + 1);
+                let ta = self.nodes[a as usize].bounds.hit(o, inv, tmax);
+                let tb = self.nodes[b as usize].bounds.hit(o, inv, tmax);
+                let (near, far, tn, tf) = if ta <= tb { (a, b, ta, tb) } else { (b, a, tb, ta) };
+                if tn != f32::INFINITY {
+                    if tf != f32::INFINITY && sp < 64 {
+                        stack[sp] = far;
+                        sp += 1;
+                    }
+                    at = near;
+                    continue;
+                }
+            }
+            loop {
+                if sp == 0 {
+                    return tmax;
+                }
+                sp -= 1;
+                let c = stack[sp];
+                if self.nodes[c as usize].bounds.hit(o, inv, tmax) != f32::INFINITY {
+                    at = c;
+                    break;
+                }
+            }
+        }
+    }
+
     /// Visits leaves along a ray, nearest first. `leaf` gets each primitive and the current far limit, and returns a
     /// new far limit (smaller on a hit), or a negative number to stop at once.
     #[inline]
