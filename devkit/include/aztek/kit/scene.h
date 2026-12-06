@@ -39,6 +39,8 @@ public:
     MObject object(MStatus* status = 0) const;
     virtual MStatus setObject(const MObject& o);
     static const char* className() { return "MFnBase"; }
+    static const char* typeString(MFn::Type t);
+    static bool isValid(MFn::Type t);
 
 protected:
     MObject obj_;
