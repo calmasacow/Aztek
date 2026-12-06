@@ -435,18 +435,65 @@ public:
     enum Direction { kDownstream, kUpstream };
     enum Traversal { kDepthFirst, kBreadthFirst };
     enum Level { kNodeLevel, kPlugLevel };
-    MItDependencyGraph(MObject& root, MFn::Type filter = MFn::kInvalid, Direction direction = kDownstream, Traversal traversal = kDepthFirst, Level level = kNodeLevel, MStatus* status = 0);
-    MItDependencyGraph(MPlug& root, MFn::Type filter = MFn::kInvalid, Direction direction = kDownstream, Traversal traversal = kDepthFirst, Level level = kNodeLevel, MStatus* status = 0);
+    enum Relationship { kDependsOn, kConnectedTo, kEvaluationGraph };
+    MItDependencyGraph(MObject& root, MFn::Type filter = MFn::kInvalid, Direction direction = kDownstream,
+                       Traversal traversal = kDepthFirst, Level level = kNodeLevel, MStatus* status = 0);
+    MItDependencyGraph(MPlug& root, MFn::Type filter = MFn::kInvalid, Direction direction = kDownstream,
+                       Traversal traversal = kDepthFirst, Level level = kPlugLevel, MStatus* status = 0);
+    MItDependencyGraph(MObject& root, MFn::Type filter, Direction direction, Traversal traversal, Level level,
+                       Relationship relationship, MStatus* status = 0);
+    MItDependencyGraph(MPlug& root, MFn::Type filter, Direction direction, Traversal traversal, Level level,
+                       Relationship relationship, MStatus* status = 0);
+    MItDependencyGraph(MObject& rootNode, MPlug& rootPlug, MIteratorType& infoObject,
+                       Direction direction = kDownstream, Traversal traversal = kDepthFirst,
+                       Level level = kNodeLevel, MStatus* status = 0);
+    MItDependencyGraph(MObject& rootNode, MPlug& rootPlug, MIteratorType& infoObject, Direction direction,
+                       Traversal traversal, Level level, Relationship relationship, MStatus* status = 0);
     ~MItDependencyGraph();
     bool isDone(MStatus* status = 0) const;
     MStatus next();
     MStatus reset();
+    MStatus resetTo(MObject& rootNode, MFn::Type filter = MFn::kInvalid, Direction direction = kDownstream,
+                    Traversal traversal = kDepthFirst, Level level = kNodeLevel,
+                    Relationship relationship = kDependsOn);
+    MStatus resetTo(MPlug& rootPlug, MFn::Type filter = MFn::kInvalid, Direction direction = kDownstream,
+                    Traversal traversal = kDepthFirst, Level level = kPlugLevel,
+                    Relationship relationship = kDependsOn);
+    MStatus resetTo(MObject* rootNode, MPlug* rootPlug, MIteratorType& infoObject,
+                    Direction direction = kDownstream, Traversal traversal = kDepthFirst,
+                    Level level = kPlugLevel, Relationship relationship = kDependsOn);
     MStatus prune();
     MObject currentItem(MStatus* status = 0);
     MObject thisNode(MStatus* status = 0);
     MObject rootNode(MStatus* status = 0);
-    Direction currentDirection(MStatus* status = 0) const;
+    MPlug rootPlug(MStatus* status = 0);
+    MFn::Type currentFilter(MStatus* status = 0);
     MStatus setCurrentFilter(MFn::Type filter);
+    MStatus resetFilter();
+    bool isPruningOnFilter(MStatus* status = 0);
+    MStatus enablePruningOnFilter();
+    MStatus disablePruningOnFilter();
+    bool isDirectionDownStream(MStatus* status = 0);
+    Direction currentDirection(MStatus* status = 0) const;
+    MStatus toggleDirection();
+    bool isTraversalDepthFirst(MStatus* status = 0);
+    Traversal currentTraversal(MStatus* status = 0);
+    MStatus toggleTraversal();
+    bool atNodeLevel(MStatus* status = 0);
+    Level currentLevel(MStatus* status = 0);
+    Relationship currentRelationship(MStatus* status = 0);
+    MStatus setCurrentRelationship(Relationship relationship);
+    MStatus setTraversalOverWorldSpaceDependents(bool value);
+    bool isTraversingOverWorldSpaceDependents(MStatus* status = 0);
+    MStatus toggleLevel();
+    bool thisNodeHasUnknownType(MStatus* status = 0);
+    MPlug thisPlug(MStatus* status = 0);
+    MPlug previousPlug(MStatus* status = 0);
+    MStatus getNodesVisited(MObjectArray& nodesVisited) const;
+    MStatus getPlugsVisited(MPlugArray& plugsVisited) const;
+    MStatus getNodePath(MObjectArray& path) const;
+    MStatus getPlugPath(MPlugArray& path) const;
+    static const char* className() { return "MItDependencyGraph"; }
 
 private:
     void azWalk();
@@ -454,7 +501,14 @@ private:
     MFn::Type filter_;
     Direction direction_;
     Traversal traversal_;
+    Level level_;
+    Relationship relationship_;
+    bool pruning_;
+    bool overWorld_;
+    MPlug rootPlug_;
     std::vector<int64_t> found_;
+    std::vector<int64_t> nodesVisited_;
+    std::vector<MPlug> plugs_;
     size_t at_;
 };
 
