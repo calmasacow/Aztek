@@ -344,6 +344,28 @@ MStatus MFnPointArrayData::set(const MPointArray& v) {
     }
     return MS::kSuccess;
 }
+MFnPointArrayData::~MFnPointArrayData() {}
+MStatus MFnPointArrayData::set(MPoint& element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kPointArrayData);
+    if (!d || index * 4 + 3 >= d->nums.size()) return MS::kInvalidParameter;
+    d->nums[index * 4] = element.x;
+    d->nums[index * 4 + 1] = element.y;
+    d->nums[index * 4 + 2] = element.z;
+    d->nums[index * 4 + 3] = element.w;
+    return MS::kSuccess;
+}
+MPoint& MFnPointArrayData::operator[](unsigned int index) {
+    static thread_local MPoint value;
+    ObjectData* d = dataOf(obj_, MFn::kPointArrayData);
+    if (d && index * 4 + 3 < d->nums.size())
+        value = MPoint(d->nums[index * 4], d->nums[index * 4 + 1], d->nums[index * 4 + 2], d->nums[index * 4 + 3]);
+    else
+        value = MPoint();
+    return value;
+}
+const MPoint& MFnPointArrayData::operator[](unsigned int index) const {
+    return const_cast<MFnPointArrayData*>(this)->operator[](index);
+}
 MStatus MFnPointArrayData::copyTo(MPointArray& out) const {
     ObjectData* d = dataOf(obj_, MFn::kPointArrayData);
     out.clear();
