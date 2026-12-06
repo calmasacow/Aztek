@@ -146,7 +146,7 @@ MIffFile	missing class	15	0	15	(whole class)		16	16
 MIffTag	present	3	3	0			5	0
 MImage	present	29	50	0			30	0
 MImageFileInfo	present	10	19	0		19	0
-MInt64Array	missing class	20	0	20	(whole class)		26	26
+MInt64Array	present	20	21	0			26	0
 MIntArray	present	20	21	0			26	0
 MItCurveCV	missing class	14	0	14	(whole class)		17	17
 MItDag	present	20	28	0			24	0
