@@ -78,7 +78,7 @@ MFnComponent	present	17	21	0			17	0
 MFnComponentListData	missing class	11	0	11	(whole class)		14	14
 MFnCompoundAttribute	present	10	13	0			12	0
 MFnContainerNode	missing class	15	0	15	(whole class)		17	17
-MFnDagNode	present	53	62	22	removeChildAt; inModel; isInstanceable; setInstanceable; isInstancedAttribute; objectColor; setObjectColor; usingObjectColor; setUseObjectColor; objectColorType; setObjectColorType; objectColorIndex; hiliteColor; usingHiliteColor; dormantColor; activeColor; drawOverrideEnabled; drawOverrideIsReference; drawOverrideIsTemplate; drawOverrideColor; getConnectedSetsAndMembers; model		62	23
+MFnDagNode	present	53	62	0			62	0
 MFnData	present	4	7	0			6	0
 MFnDependencyNode	present	69	81	0			81	0
 MFnDirectionalLight	missing class	9	0	9	(whole class)		14	14
@@ -225,7 +225,7 @@ MPxPolyTweakUVCommand	present	5	5	0		5	0
 MPxRepresentation	present	8	8	0		8	0
 MPxSurfaceShape	present	41	46	18	evalNodeAffectsDrawDb; convertToTweakNodePlug; weightedTransformUsing; weightedTweakUsing; vertexOffsetDirection; newControlPointComponent; matchComponent; renderGroupComponentType; canMakeLive; closestPoint; pointAtParm; geometryIteratorSetup; acceptsGeometryIterator; activeComponents; hasActiveComponents; isRenderable; setRenderable; getWorldMatrix		44	22
 MPxTopologyEvaluator	missing class	9	0	9	(whole class)		9	9
-MPxTransform	present	53	69	5	updateMatrixAttrs; copyInternalData; mustCallValidateAndSet; setNonAffineMatricesEnabled; isNonAffineMatricesEnabled		91	71
+MPxTransform	present	53	120	0			91	0
 MPxTransformPreRotation	present	4	5	0			5	0
 MPxTransformationMatrix	present	50	66	0			66	0
 MPxTransformationMatrixPreRotation	present	3	3	0			6	0

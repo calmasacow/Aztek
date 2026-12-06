@@ -262,12 +262,18 @@ public:
     virtual MStatus compute(const MPlug& plug, MDataBlock& data);
     // Taken and not called: channels set here are not offered to the plug-in first.
     virtual MStatus validateAndSetValue(const MPlug& plug, const MDataHandle& handle);
-    virtual MMatrix getMatrix(const MDGContext& context = MDGContext::fsNormal, MStatus* status = 0);
-    virtual MMatrix getMatrixInverse(const MDGContext& context = MDGContext::fsNormal, MStatus* status = 0);
+    virtual MMatrix getMatrix(MStatus* status = 0);
+    virtual MMatrix getMatrixInverse(MStatus* status = 0);
     virtual void resetTransformation(const MMatrix& m);
     virtual void resetTransformation(MPxTransformationMatrix* xform);
     MPxTransformationMatrix* transformationMatrixPtr() const;
     const MPxTransformationMatrix& transformationMatrix() const;
+    virtual MStatus updateMatrixAttrs();
+    virtual MStatus updateMatrixAttrs(MObject& attr);
+    static void mustCallValidateAndSet(MObject& attr);
+    static MStatus setNonAffineMatricesEnabled(bool enabled);
+    static bool isNonAffineMatricesEnabled(MStatus* status);
+    void copyInternalData(MPxNode* other) override;
 
     // The transform operations the proxy's transformation matrix holds, through the proxy.
     virtual MVector getTranslation(MSpace::Space space = MSpace::kTransform, MStatus* status = 0);
@@ -299,6 +305,7 @@ public:
     virtual MStatus setRotateOrientation(const MQuaternion& q, MSpace::Space apiSpace = MSpace::kTransform,
                                          bool balance = true);
     virtual MQuaternion getPreRotation() const;
+    static const char* className() { return "MPxTransform"; }
     // Limits are kept on the proxy; a translate, scale, shear or rotate that would pass one is held at it.
     virtual MStatus clearLimits();
     bool isLimited(MFnTransform::LimitType type, MStatus* status = 0) const;
@@ -307,6 +314,61 @@ public:
     MStatus enableLimit(MFnTransform::LimitType type, bool flag);
 
     MPxTransformationMatrix* baseTransformationMatrix;
+
+protected:
+    virtual MVector applyTranslationLimits(const MVector& value, MDataBlock& block, MStatus* status = 0);
+    virtual MVector applyTranslationLocks(const MVector& toTest, const MVector& saved, MStatus* status = 0);
+    virtual MEulerRotation applyRotationLimits(const MEulerRotation& value, MDataBlock& block, MStatus* status = 0);
+    virtual MEulerRotation applyRotationLocks(const MEulerRotation& toTest, const MEulerRotation& saved, MStatus* status = 0);
+    virtual MVector applyScaleLimits(const MVector& value, MDataBlock& block, MStatus* status = 0);
+    virtual MVector applyScaleLocks(const MVector& toTest, const MVector& saved, MStatus* status = 0);
+    virtual MVector applyShearLocks(const MVector& toTest, const MVector& saved, MStatus* status = 0);
+    virtual MEulerRotation applyRotateOrientationLocks(const MEulerRotation& toTest, const MEulerRotation& saved,
+                                                       MStatus* status = 0);
+    virtual MVector applyScaleLocksPivot(const MPoint& toTest, const MPoint& saved, MStatus* status = 0);
+    virtual MVector applyRotatePivotLocks(const MPoint& toTest, const MPoint& saved, MStatus* status = 0);
+    virtual MVector applyScaleLocksPivotTranslate(const MVector& toTest, const MVector& saved, MStatus* status = 0);
+    virtual MVector applyRotatePivotLocksTranslate(const MVector& toTest, const MVector& saved, MStatus* status = 0);
+    MStatus dirtyMatrix();
+    MStatus dirtyTranslation(const MVector& value);
+    MStatus dirtyRotation(const MEulerRotation& value);
+    MStatus dirtyScale(const MVector& value);
+    MStatus dirtyShear(const MVector& value);
+    MStatus dirtyRotateOrientation(const MEulerRotation& value);
+    MStatus dirtyScalePivot(const MPoint& value);
+    MStatus dirtyRotatePivot(const MPoint& value);
+    MStatus dirtyScalePivotTranslation(const MVector& value);
+    MStatus dirtyRotatePivotTranslation(const MVector& value);
+    virtual MStatus checkAndSetTranslation(MDataBlock& block, const MPlug& plug, const MVector& value,
+                                           MSpace::Space space = MSpace::kTransform);
+    virtual MStatus checkAndSetRotation(MDataBlock& block, const MPlug& plug, const MEulerRotation& value,
+                                        MSpace::Space space = MSpace::kTransform);
+    virtual MStatus checkAndSetScale(MDataBlock& block, const MPlug& plug, const MVector& value,
+                                     MSpace::Space space = MSpace::kTransform);
+    virtual MStatus checkAndSetShear(MDataBlock& block, const MPlug& plug, const MVector& value,
+                                     MSpace::Space space = MSpace::kTransform);
+    virtual MStatus checkAndSetRotateOrientation(MDataBlock& block, const MPlug& plug, const MEulerRotation& value,
+                                                 MSpace::Space space = MSpace::kTransform, bool balance = true);
+    virtual MStatus checkAndSetRotatePivot(MDataBlock& block, const MPlug& plug, const MPoint& value,
+                                           MSpace::Space space = MSpace::kTransform, bool balance = true);
+    virtual MStatus checkAndSetRotatePivotTranslation(MDataBlock& block, const MPlug& plug, const MVector& value,
+                                                      MSpace::Space space = MSpace::kTransform);
+    virtual MStatus checkAndSetScalePivot(MDataBlock& block, const MPlug& plug, const MPoint& value,
+                                          MSpace::Space space = MSpace::kTransform, bool balance = true);
+    virtual MStatus checkAndSetScalePivotTranslation(MDataBlock& block, const MPlug& plug, const MVector& value,
+                                                     MSpace::Space space = MSpace::kTransform);
+
+public:
+    MStatus _dirtyMatrix() { return dirtyMatrix(); }
+    MStatus _dirtyTranslation(const MVector& v) { return dirtyTranslation(v); }
+    MStatus _dirtyRotation(const MEulerRotation& e) { return dirtyRotation(e); }
+    MStatus _dirtyScale(const MVector& v) { return dirtyScale(v); }
+    MStatus _dirtyShear(const MVector& v) { return dirtyShear(v); }
+    MStatus _dirtyRotateOrientation(const MEulerRotation& e) { return dirtyRotateOrientation(e); }
+    MStatus _dirtyScalePivot(const MPoint& p) { return dirtyScalePivot(p); }
+    MStatus _dirtyRotatePivot(const MPoint& p) { return dirtyRotatePivot(p); }
+    MStatus _dirtyScalePivotTranslation(const MVector& v) { return dirtyScalePivotTranslation(v); }
+    MStatus _dirtyRotatePivotTranslation(const MVector& v) { return dirtyRotatePivotTranslation(v); }
 
     static MObject nodeBoundingBox;
     static MObject translate, translateX, translateY, translateZ;
@@ -324,6 +386,17 @@ public:
     static MObject matrix, inverseMatrix, worldMatrix, worldInverseMatrix, parentMatrix, parentInverseMatrix, xformMatrix;
     static MObject offsetParentMatrix;
     static MObject visibility;
+    static MObject nodeBoundingBoxMin, nodeBoundingBoxMinX, nodeBoundingBoxMinY, nodeBoundingBoxMinZ;
+    static MObject nodeBoundingBoxMax, nodeBoundingBoxMaxX, nodeBoundingBoxMaxY, nodeBoundingBoxMaxZ;
+    static MObject nodeBoundingBoxSize, nodeBoundingBoxSizeX, nodeBoundingBoxSizeY, nodeBoundingBoxSizeZ;
+    static MObject center, boundingBoxCenterX, boundingBoxCenterY, boundingBoxCenterZ;
+    static MObject intermediateObject, isTemplated, ghosting;
+    static MObject instObjGroups, objectGroups, objectGrpCompList, objectGroupId, objectGroupColor;
+    static MObject useObjectColor, objectColor;
+    static MObject drawOverride, overrideDisplayType, overrideLevelOfDetail, overrideShading, overrideTexturing,
+                   overridePlayback, overrideEnabled, overrideVisibility, overrideColor;
+    static MObject lodVisibility;
+    static MObject renderLayerInfo, renderLayerId, renderLayerRenderable, renderLayerColor;
 
 private:
     MVector azClampTranslation(const MVector& v) const;

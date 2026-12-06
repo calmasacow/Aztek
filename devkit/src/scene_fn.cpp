@@ -946,6 +946,7 @@ MObject MFnPointLight::create(const MObject& parent, bool, bool, MStatus* st) {
 MObject MFnPointLight::create(const MObject& parent, bool visible, MStatus* st) { return create(parent, visible, false, st); }
 
 MFnDagNode::MFnDagNode() {}
+MFnDagNode::MFnDagNode(MObject& o, MStatus* st) : MFnDagNode(static_cast<const MObject&>(o), st) {}
 MFnDagNode::MFnDagNode(const MObject& o, MStatus* st) { MStatus s = setObject(o); if (st) *st = s; }
 MFnDagNode::MFnDagNode(const MDagPath& p, MStatus* st) { MStatus s = setObject(p); if (st) *st = s; }
 MFnDagNode::~MFnDagNode() {}
@@ -1050,10 +1051,6 @@ MMatrix MFnDagNode::transformationMatrix(MStatus* st) const {
 MObject MFnDagNode::duplicate(bool instance, bool, MStatus* st) const {
     Json r = command(instance ? "instance" : "duplicate", args1(nodePath(path_.azNode())), Json::object(), st);
     return nodeObject(idNamed(r));
-}
-MColor MFnDagNode::objectColorRGB(MStatus* st) const {
-    std::vector<double> c = numbers(command("getAttr", args1(nodePath(path_.azNode()) + ".overrideColorRGB"), Json::object(), st));
-    return c.size() >= 3 ? MColor((float)c[0], (float)c[1], (float)c[2]) : MColor();
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
