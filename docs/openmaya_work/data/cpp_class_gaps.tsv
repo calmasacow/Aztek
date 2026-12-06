@@ -185,7 +185,7 @@ MOpenCLBuffer	present	8	9	0		12	0
 MOpenCLInfo	present	10	9	3	createOpenCLCommandQueue; appendMessage; supportsDoublePrecision		11	4
 MPaintMessage	present	2	2	0			2	0
 MParentingEdit	present	6	7	0		6	0
-MPlane	present	6	6	0		9	0
+MPlane	present	6	7	0			9	0
 MPlug	present	90	85	17	getSetAttrCmds; isProcedural; connectionByPhysicalIndex; destinationsWithConversions; isChannelBoxFlagSet; isCachingFlagSet; setCaching; isFromReferencedFile; isIgnoredWhenRendering; isDefaultValue; constructHandle; destructHandle; setMPxData; setMDataHandle; setNumElements; operator MObject; operator!	setAttribute(ref 1/kit 2); setLocked(ref 1/kit 2)	148	46
 MPlugArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; setSizeIncrement; sizeIncrement; get; begin; end; cbegin; cend		26	21
 MPluginCallableInfo	missing class	0	0	0	(whole class)		0	0
