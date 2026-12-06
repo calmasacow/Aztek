@@ -6602,3 +6602,10 @@ scenes: the same picture but for line edges.
   transform and IK spring sections need host helpers that are absent; the limitations are in docs/SCRIPT_GAPS.md.
   Tests are `crates/aztek_host/tests/procs_ae_ik_handle_template.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_ik_handle_template.mel`. Unchecked against the reference.
+- 06/12/2026: AEnurbsSurfaceTemplate (17 procedures): the NURBS surface Attribute Editor page. It builds the history,
+  display, tessellation and texture-map sections, the render-tessellation controls, the custom precision and grid
+  sliders, and the dimming rules for the tessellation and texture-map rows. The host's surface lacks several
+  tessellation attributes and the shape-base and cloth-ramp helpers are absent, so those rows guard what they touch; the
+  limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_nurbs_surface_template.mel`. Unchecked against the reference.
