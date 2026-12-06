@@ -41,10 +41,21 @@ public:
     MString fullName() const;
     bool exists() const;
     bool isSet() const;
+    unsigned int pathCount();
+    MString ithPath(unsigned int index);
+    MString ithFullName(unsigned int index);
+    bool exists(unsigned int index);
+    void setResolveMethod(MFileResolveMethod method);
+    MFileResolveMethod resolveMethod() const;
+    static bool isAbsolutePath(const MString& fileName);
+    static MString getResolvedFullName(const MString& rawFullName);
+    static MString getResolvedFullName(const MString& rawFullName, bool& exists,
+                                       MFileResolveMethod method = kNone);
 
 private:
     std::string full_;
     std::string resolved_;
+    MFileResolveMethod method_ = kNone;
 };
 
 class MUuid {

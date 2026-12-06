@@ -16,11 +16,12 @@ using namespace az;
 // MFileObject
 
 MFileObject::MFileObject() {}
-MFileObject::MFileObject(const MFileObject& o) : full_(o.full_), resolved_(o.resolved_) {}
+MFileObject::MFileObject(const MFileObject& o) : full_(o.full_), resolved_(o.resolved_), method_(o.method_) {}
 MFileObject::~MFileObject() {}
 MFileObject& MFileObject::operator=(const MFileObject& o) {
     full_ = o.full_;
     resolved_ = o.resolved_;
+    method_ = o.method_;
     return *this;
 }
 
@@ -117,6 +118,88 @@ MString MFileObject::path() const { return rawPath(); }
 MString MFileObject::fullName() const { return expandedFullName(); }
 bool MFileObject::exists() const { return resolvedFullName().length() > 0; }
 bool MFileObject::isSet() const { return !full_.empty(); }
+
+namespace {
+bool fileAt(const std::string& path) {
+    FILE* f = path.empty() ? 0 : fopen(path.c_str(), "rb");
+    if (!f) return false;
+    fclose(f);
+    return true;
+}
+
+// The search path's elements, each keeping the separator that follows it.
+std::vector<std::string> pathElements(const std::string& path) {
+    std::vector<std::string> out;
+    std::string current;
+    const auto keep = [&out](std::string& part) {
+        while (part.size() > 1 && part[part.size() - 1] == '/') part.erase(part.size() - 1);
+        if (!part.empty()) out.push_back(part + "/");
+        part.clear();
+    };
+    for (size_t i = 0; i < path.size(); ++i) {
+        const char c = path[i];
+        if (c == ':' || c == ';') {
+            keep(current);
+            continue;
+        }
+        current += c;
+    }
+    keep(current);
+    return out;
+}
+}  // namespace
+
+unsigned int MFileObject::pathCount() {
+    if (full_.empty()) return 0;
+    std::vector<std::string> elements = pathElements(expandedPath().asChar());
+    return elements.empty() ? 1u : (unsigned int)elements.size();
+}
+
+MString MFileObject::ithPath(unsigned int index) {
+    std::vector<std::string> elements = pathElements(expandedPath().asChar());
+    if (elements.empty()) return index == 0 ? MString() : MString();
+    return index < elements.size() ? MString(elements[index].c_str()) : MString();
+}
+
+MString MFileObject::ithFullName(unsigned int index) {
+    std::vector<std::string> elements = pathElements(expandedPath().asChar());
+    if (elements.empty()) return index == 0 ? rawFullName() : MString();
+    return index < elements.size() ? MString((elements[index] + rawName().asChar()).c_str()) : MString();
+}
+
+bool MFileObject::exists(unsigned int index) {
+    std::vector<std::string> elements = pathElements(expandedPath().asChar());
+    std::string name = rawName().asChar();
+    if (elements.empty()) return index == 0 && fileAt(name);
+    return index < elements.size() && fileAt(elements[index] + name);
+}
+
+void MFileObject::setResolveMethod(MFileResolveMethod method) { method_ = method; }
+MFileObject::MFileResolveMethod MFileObject::resolveMethod() const { return method_; }
+
+bool MFileObject::isAbsolutePath(const MString& fileName) {
+    const char* p = fileName.asChar();
+    if (!p || !*p) return false;
+    if (*p == '/' || *p == '\\') return true;
+    return p[0] && p[1] == ':';
+}
+
+MString MFileObject::getResolvedFullName(const MString& rawFullName) {
+    MFileObject file;
+    file.setRawFullName(rawFullName);
+    return file.expandedFullName();
+}
+
+MString MFileObject::getResolvedFullName(const MString& rawFullName, bool& exists, MFileResolveMethod method) {
+    MFileObject file;
+    file.setRawFullName(rawFullName);
+    file.setResolveMethod(method);
+    MString expanded = file.expandedFullName();
+    exists = fileAt(expanded.asChar());
+    if (method == kNone) return expanded;
+    MString resolved = file.resolvedFullName();
+    return resolved.length() ? resolved : expanded;
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // MUuid

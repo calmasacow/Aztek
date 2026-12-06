@@ -56,7 +56,7 @@ MExternalContentInfoTable	present	7	7	0			12	0
 MExternalContentLocationTable	present	6	6	0			7	0
 MFcurveEdit	present	4	5	0			4	0
 MFileIO	present	66	30	36	exportAnimFromReference; exportSelectedAnimFromReference; exportAnim; exportSelectedAnim; exportAsReference; getFiles; getReferenceConnectionsMade; getReferenceConnectionsBroken; mustRenameToSaveMsg; setMustRenameToSaveMsg; beforeOpenFilename; beforeImportFilename; beforeSaveFilename; beforeExportFilename; beforeReferenceFilename; beforeOpenUserFileTranslator; beforeImportUserFileTranslator; beforeSaveUserFileTranslator; beforeExportUserFileTranslator; beforeReferenceUserFileTranslator; exportType; setError; loadReference; loadReferenceByNode; unloadReference; unloadReferenceByNode; getReferenceFileByNode; cleanReference; saveReference; fileCurrentlyLoading; currentlyReadingFileVersion; latestMayaFileVersion; import; metadata; setMetadata; deleteMetadata		76	43
-MFileObject	present	31	26	7	pathCount; ithPath; ithFullName; setResolveMethod; resolveMethod; isAbsolutePath; getResolvedFullName		35	9
+MFileObject	present	31	34	0			35	0
 MFloatArray	missing class	20	0	20	(whole class)		29	29
 MFloatMatrix	present	24	37	0			32	0
 MFloatPoint	present	22	49	0			47	0
