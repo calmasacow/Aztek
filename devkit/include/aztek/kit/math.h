@@ -173,6 +173,12 @@ public:
     MColor operator+(const MColor& o) const { return MColor(r + o.r, g + o.g, b + o.b, a + o.a); }
     MColor operator-(const MColor& o) const { return MColor(r - o.r, g - o.g, b - o.b, a - o.a); }
     MColor operator*(const MColor& o) const { return MColor(r * o.r, g * o.g, b * o.b, a * o.a); }
+    float operator()(unsigned int i) const { return (*this)[i]; }
+    float& operator()(unsigned int i) { return (*this)[i]; }
+    MColor& operator*=(float s) { r *= s; g *= s; b *= s; a *= s; return *this; }
+    MColor& operator*=(const MColor& o) { r *= o.r; g *= o.g; b *= o.b; a *= o.a; return *this; }
+    MColor& operator/=(float s) { r /= s; g /= s; b /= s; a /= s; return *this; }
+    MColor& operator+=(const MColor& o) { r += o.r; g += o.g; b += o.b; a += o.a; return *this; }
     MColor operator*(float s) const { return MColor(r * s, g * s, b * s, a * s); }
     MColor operator/(float s) const { return MColor(r / s, g / s, b / s, a / s); }
     bool operator==(const MColor& o) const { return r == o.r && g == o.g && b == o.b && a == o.a; }
