@@ -3367,7 +3367,7 @@ addCustomPrefsTab		string $tabCreateFn, string $frameCreateFn, string $updateFn,
 addDAA			dynAddAttrWin.mel	missing	
 addDopeSheetPanel		string $whichPanel	dopeSheetPanel.mel	done	scripts/others/dopeSheetPanel.mel; crates/aztek_host/tests/procs_dope_sheet_panel.rs
 addDynREPanel		string $whichPanel	dynRelEditorPane.mel	missing	
-addEffectorAttrsToBodyPart		string $effs[]	loadFullBodyIKFunctions.mel	missing	
+addEffectorAttrsToBodyPart		string $effs[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 addFilter		string $panel, string $tab, string $implicit	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
 addFrameRenderCallback		string $beforeOrAfter, string $commandString	addFrameRenderCallback.mel	missing	
 addFullBodyIkCallback		string $parent, int $doIt	performAddFullBodyIk.mel	missing	
@@ -3379,7 +3379,7 @@ addImageWindowPanel		string $whichPanel	imageWindowPanel.mel	partial	scripts/oth
 addInfluenceCallback		string $parent, int $doIt	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
 addInfluenceOptions			performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
 addInfluenceSetup		string $parent, int $forceFactorySettings	performAddInfluence.mel	done	scripts/others/performAddInfluence.mel
-addJointAndEffector		string $joint, string $jointsArray[], string $effectorsArray[]	loadFullBodyIKFunctions.mel	missing	
+addJointAndEffector		string $joint, string $jointsArray[], string $effectorsArray[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 addMakeLiveEntries		string $menu, string $list[], int $slotId, int $addCmd	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 addMapUIFrame		int $type	performSurfaceSampling.mel	n/a	out of scope (CLAUDE.md): the bundled baking renderer; rendering is Harold
 addMarkingAttribute	string	string $object, string $attrName, int $multi	includeEffectsGlobals.mel	missing	
@@ -5443,7 +5443,7 @@ cleanupModelPanelBar		string $modelEditor	updateModelPanelBar.mel	missing
 clearAndRemoveTrack		int $trackToRemove, string $sch	clearAndRemoveTrack.mel	missing	
 clearBrushMultiAttributes		string $brush	brushPresetSetup.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 clearCanvas		string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-clearFBIKKeyFromTimeSlider		string $whichTypeOfKey	loadFullBodyIKFunctions.mel	missing	
+clearFBIKKeyFromTimeSlider		string $whichTypeOfKey	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 clearFlipbookMenuRW			glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 clearIsolateSelectionCache		int $killScriptJob	isolateAnimCurve.mel	missing	
 clearKeyCallback		string $parent, int $doIt, string $selectionConnection, int $fromGraphEditor, int $performAction	performClearKeyArgList.mel	done	scripts/others/performClearKeyArgList.mel
@@ -5820,7 +5820,7 @@ createBlinnCallback		string $parent, int $doIt	performCreateBlinn.mel	missing
 createBlinnOptions			performCreateBlinn.mel	missing	
 createBlinnSetup		string $parent, int $forceFactorySettings	performCreateBlinn.mel	missing	
 createBookmark		string $editor, string $type, int $popDialog	createBookmark.mel	missing	
-createBookmarkPopupMenu	string		playbackRange.mel	missing	
+createBookmarkPopupMenu	string		playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 createBrushMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 createBrushPresetScript	string	string $brushName	createBrushPresetScript.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 createCPVtextures		int $undo, int $noHistory, int $deleteUnused, int $cpvTrsp, int $cpvPS2, string $cpvShader, string $channel	cpvTexture.mel	missing	
@@ -6162,7 +6162,7 @@ createPropertyPanelWindow		string $parentWindow, string $selectionCallback, stri
 createQuickClipMenu		string $parent	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the menu lists the kept Quick Select Set names; clips are not objects
 createRadialLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createRampFromSurface	string	string $surface, int $width, int $height, int $hideRamps	createRampFromSurface.mel	missing	
-createRangeControlPopupMenu		string $parent	playbackRange.mel	missing	
+createRangeControlPopupMenu		string $parent	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 createRayTraceQuality		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createRecentPlayblastMenu			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 createRefEdPanel		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
@@ -7522,7 +7522,7 @@ filterActionWindow			filterActionWindow.mel	missing
 filterBlackBoxNodes	string[]	string $array[], int $inPairs	filterBlackBoxNodes.mel	missing	
 filterButterworthTool	string		filterButterworthTool.mel	done	scripts/others/filterButterworthTool.mel
 filterDescriptionToFileType	string	string $filterDesc	fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
-filterForHikEffectors	string	string $selectionConnection, int $wantHikEffectors	loadFullBodyIKFunctions.mel	missing	
+filterForHikEffectors	string	string $selectionConnection, int $wantHikEffectors	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 filterGraphTable		int $enable, string $dgProfileSheet	dgProfiler.mel	done	scripts/others/dgProfiler.mel; crates/aztek_host/tests/procs_dg_profiler.rs
 filterKeyReducerTool	string		filterKeyReducerTool.mel	done	scripts/others/filterKeyReducerTool.mel
 filterNucleusNodes	string[]	string $prefNode, // Node flagged as preferred, if // any. string $nNodes[], // List of nodes string $alwaysTypes[], // Types always displayed int $optional	filterNucleusNodes.mel	missing	
@@ -7590,12 +7590,12 @@ filteredCollection_ListTypes	string[]		filteredCollection.mel	missing
 filteredCollection_RealFilterName	string	string $internalName	filteredCollection.mel	missing	
 filteredCollection_RelatedFilters	string[]	string $internalFilterName	filteredCollection.mel	missing	
 findActiveAnimCurves	string[]	string $editor	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-findAllDescendentJointsAndEffectors		string $root, string $joints[], string $effectors[]	loadFullBodyIKFunctions.mel	missing	
+findAllDescendentJointsAndEffectors		string $root, string $joints[], string $effectors[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 findAllIntersections	string[]	string $crvs[], int $numCrvsToIntersect, int $useDir, float $dirX, float $dirY, float $dirZ, float $tolerance, int $sorted, int $history, string $intersectNodes[]	findAllIntersections.mel	missing	
 findAllNodesOfType	string[]	string $type, string $exclude[]	removeDuplicateNetworksUtils.mel	missing	
 findAnimCurves	string[]	string $selectionConnection	findAnimCurves.mel	done	scripts/others/findAnimCurves.mel
 findBlendShapeConn	int	string $blendShapeNode, string $lp1[]	doBlendShape.mel	missing	
-findBodyPartsToKey	int	string $joint, string $bodyPartJoints[], string $bodyPartEffectors[]	loadFullBodyIKFunctions.mel	missing	
+findBodyPartsToKey	int	string $joint, string $bodyPartJoints[], string $bodyPartEffectors[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 findBrowserWin			doBrowserHelp.mel	missing	
 findClosestVertex	int	string $object, vector $position	crackShatter.mel	missing	
 findConnectedPose	string	string $plugName	shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
@@ -7608,7 +7608,7 @@ findExistingCaches	string[]	string $shape	findExistingCaches.mel	missing
 findExpEditRefNode	string		pv_performAction.mel	done	scripts/others/pv_performAction.mel
 findExportableDeformers	string[]		findExportableDeformers.mel	missing	
 findFluidCache	string	string $object	performFluids.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-findHikEffectors		string $itemIn, string $effectors[]	loadFullBodyIKFunctions.mel	missing	
+findHikEffectors		string $itemIn, string $effectors[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 findInAllRenderLayers			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 findInRenderLayers		string $renderLayers[]	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 findInSelectedRenderLayers			OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
@@ -7631,7 +7631,7 @@ findRefNodeForExpEdits	string		performFileAction.mel	missing
 findRelatedDeformer	string[]	string $obj	findRelatedDeformer.mel	done	native command
 findRelatedSkinCluster	string	string $obj	findRelatedSkinCluster.mel	done	native command
 findRelatedSkinClusters	string[]	string $obj, string $filter, string $errorMsg	findRelatedSkinClusters.mel	missing	
-findRootJoint	string	string $joint	loadFullBodyIKFunctions.mel	missing	
+findRootJoint	string	string $joint	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 findSavedHypergraphPanelName	int	string $thePanel	saveHypergraphSettings.mel	missing	
 findSelectedCurveLocators	string[]		findSelectedCurveLocators.mel	missing	
 findSkinClusterFromSelectedComponent	string	string $component	findSkinClusterFromSelectedComponent.mel	done	scripts/others/findSkinClusterFromSelectedComponent.mel
@@ -7987,9 +7987,9 @@ getEditedContainer	string	string $assetInfo	assetWindow.mel	done	scripts/others/
 getEditorViewVars			doPlayblastArgList.mel	missing	
 getEffectTypes	string[]		getEffectsAssets.mel	missing	
 getEffectorFromCharacterStateFromCharacter	string[]	string $pCharacter	fbxWrapper.mel	partial	scripts/others/fbxWrapper.mel; reads the IK nodes of the session control set
-getEffectorRotatePinState	int	string $obj	loadFullBodyIKFunctions.mel	missing	
-getEffectorTranslatePinState	int	string $obj	loadFullBodyIKFunctions.mel	missing	
-getEffectorsForJoints	string[]	string $jts[]	loadFullBodyIKFunctions.mel	missing	
+getEffectorRotatePinState	int	string $obj	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
+getEffectorTranslatePinState	int	string $obj	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
+getEffectorsForJoints	string[]	string $jts[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 getEffectsAssets	string[]		getEffectsAssets.mel	missing	
 getEffectsByType	string[]	string $type	getEffectsAssets.mel	missing	
 getEmitterAttr	float	int $slot, int $index	emitterPaint.mel	missing	
@@ -7997,7 +7997,7 @@ getEntireSceneNoCameras	string[]		oneClickUtilities.mel	done	scripts/others/oneC
 getExecuterControl	string	int $idx	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 getExrLayerOverride	string		getExrLayerOverride.mel	missing	
 getExtrudeElementsOperation	int		performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
-getFKJointsForEffectors	string[]	string $effs[]	loadFullBodyIKFunctions.mel	missing	
+getFKJointsForEffectors	string[]	string $effs[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 getFaceIndexList	int[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getFaceList	string[]	string $object	includeShatterEffectsGlobals.mel	done	scripts/others/includeShatterEffectsGlobals.mel
 getFaceNormal	vector	string $face	crackShatter.mel	missing	
@@ -8115,7 +8115,7 @@ getPanelCamera	string[]	string $modelPanel	getPanelCamera.mel	missing
 getPanelCurrentCamera	string	string $panel	createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 getParentCameraRig	string	string $camera	getMultiCameraRenderList.mel	missing	
 getParentDir	string	string $directory	currentProjectParentDir.mel	done	scripts/others/currentProjectParentDir.mel
-getParentsForFKJoints	string[]	string $fkJoints[]	loadFullBodyIKFunctions.mel	missing	
+getParentsForFKJoints	string[]	string $fkJoints[]	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 getParticleCount	string		initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 getParticleSeedAttributes	string[]	string $nodeAttr	AEparticleSeedNew.mel	missing	
 getParticleSeedEmitters	string[]	string $nodeName, string $seedAttrs[]	AEparticleSeedNew.mel	missing	
@@ -9497,7 +9497,7 @@ isExportPanelUsed	int		artisanToolConfigurations.mel	missing
 isExportShapesEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isFeedbackLineVisible	int		isFeedbackLineVisible.mel	missing	
 isFlipTargetShapeEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
-isFullBodyIKObject	int	string $object, int $checkForFK	loadFullBodyIKFunctions.mel	missing	
+isFullBodyIKObject	int	string $object, int $checkForFK	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 isFullPathToScriptFile	int	string $f, string $test	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 isGroupTargetShapeEnabled	int		shapeEditorUtil.mel	done	scripts/others/shapeEditorUtil.mel
 isHelpLineVisible	int		isHelpLineVisible.mel	missing	
@@ -9832,7 +9832,7 @@ loadCharacter	int	string $side	mapcharWindow.mel	missing
 loadCommandReporterOptionVars		string $reporter	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 loadCurrentDriver			setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 loadFileInNewTab			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
-loadFullBodyIKFunctions			loadFullBodyIKFunctions.mel	missing	
+loadFullBodyIKFunctions			loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 loadHardwareRenderingGlobalsPresets		string $name	createViewport20OptionsUI.mel	missing	
 loadHyperGraphImage		string $fileAttribute	AEhyperLayoutTemplate.mel	missing	
 loadHyperGraphImageCB	int	string $theFile	AEhyperLayoutTemplate.mel	missing	
@@ -10587,7 +10587,7 @@ onIgnoreColorSpaceAttrChange		string $ignoreColorSpaceAttr, string $menu	colorSp
 onIgnoreColorSpaceAttrEnable		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
 onInvertViewNameUsedWhenColorSpaceAttrChange		string $colorSpaceAttr, string $viewNameUsedAttr, string $menu	colorSpaceProcedures.mel	missing	
 onPassContributionMapChange			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
-onPlaybackSpeedChanged		string $framerateListWidget	playbackRange.mel	missing	
+onPlaybackSpeedChanged		string $framerateListWidget	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 onPreferredRendererChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onRVColorMgtEnableChange			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 onRVViewTransformMenuChange			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
@@ -11620,7 +11620,7 @@ playButtonStart			timeSlider.mel	done	scripts/startup/timeSlider.mel
 playButtonStepBackward			timeSlider.mel	done	scripts/startup/timeSlider.mel
 playButtonStepForward			timeSlider.mel	done	scripts/startup/timeSlider.mel
 playbackRW		string $win, int $mode	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-playbackRangeVisibilityStateChange	int	int $newState, string $layout	playbackRange.mel	missing	
+playbackRangeVisibilityStateChange	int	int $newState, string $layout	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 playbackScriptJobRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 playbackStateChanged	int		timeSlider.mel	missing	
 playblastAllShots		int $mode	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -13335,8 +13335,8 @@ setDynamicConnection	int	string $itemName, int $clickedState	dynRelEditorPane.me
 setEdgeCallback		float $value	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 setEdgeWidth			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 setEditMode			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
-setEffectorRotatePinState		string $obj, int $pinRotate	loadFullBodyIKFunctions.mel	missing	
-setEffectorTranslatePinState		string $obj, int $pinTranslate	loadFullBodyIKFunctions.mel	missing	
+setEffectorRotatePinState		string $obj, int $pinRotate	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
+setEffectorTranslatePinState		string $obj, int $pinTranslate	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 setEmitterAttr		int $slot, int $index, float $val	emitterPaint.mel	missing	
 setEmitterCmdString	string	int $isCreate	performDynamics.mel	done	scripts/others/performDynamics.mel
 setEmitterControls		string $parent, int $setFactorySettings	dynSetOptionControls.mel	done	scripts/others/dynSetOptionControls.mel; crates/aztek_host/tests/procs_dyn_set_option_controls.rs
@@ -13430,7 +13430,7 @@ setKeyframeCallback		string $parent, int $doIt, string $selectionConnection	perf
 setKeyframeOptions		string $selectionConnection	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
 setKeyframeSetup		string $parent, int $forceFactorySettings	performSetKeyframeArgList.mel	done	scripts/others/performSetKeyframeArgList.mel
 setKeyingMode			fbxWrapper.mel	done	scripts/others/fbxWrapper.mel
-setKeysOnAllJointsAndHikEffectors	int	string $hikEffectors[], int $setFullBodyKeys, int $keyType	loadFullBodyIKFunctions.mel	missing	
+setKeysOnAllJointsAndHikEffectors	int	string $hikEffectors[], int $setFullBodyKeys, int $keyType	loadFullBodyIKFunctions.mel	done	scripts/others/loadFullBodyIKFunctions.mel; crates/aztek_host/tests/procs_load_full_body_ik_functions.rs
 setLastFocusedCommandExecuter		string $controlName	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 setLastFocusedCommandReporter		string $controlName	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 setLayerFloat		string $layer, string $scenePlug, float $value	renderLayerBuiltinPreset.mel	missing	
@@ -13450,7 +13450,7 @@ setLocalView		string $viewName, string $thisNode, int $updateVar	showEditor.mel	
 setMainMenubarVisible		int $state	setMainMenubarVisible.mel	missing	
 setMakeCollideFluidControls		string $parent, int $setFactorySettings	dynSetFluidOptionControls.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setMakeCollideFluidOptionVars		int $setFactorySettings	dynSetFluidOptionVars.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-setMaxPlayback		string $field	playbackRange.mel	missing	
+setMaxPlayback		string $field	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 setMayaSoftwareFrameExt		string $item, int $force	setMayaSoftwareFrameExt.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setMayaSoftwareImageFormat		string $format	setMayaSoftwareImageFormat.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setMayaSoftwareLayers		string $layers, string $passes	setMayaSoftwareLayers.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -13462,8 +13462,8 @@ setMembershipEditor			relationshipEditor.mel	done	scripts/others/relationshipEdi
 setMeshSculptTool		string $brush	setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 setMeshSculptToolOptVars		string $tool, int $forceSet	setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 setMinMaxModeDAA		int $buttonId	dynAddAttrWin.mel	missing	
-setMinMaxPlayback		string $minField, string $maxField	playbackRange.mel	missing	
-setMinPlayback		string $field	playbackRange.mel	missing	
+setMinMaxPlayback		string $minField, string $maxField	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
+setMinPlayback		string $field	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 setMuteAicState		int $mute	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 setNClothMapType		string $attr, string $meshParam, int $mapType	setNClothMapType.mel	missing	
 setNClothPlayObjects		float $damp, int $ignoreGravity	relaxInitialState.mel	missing	
@@ -13515,8 +13515,8 @@ setPassIDAttr		string $menu, string $passIDAttr	AErenderPassTemplate.mel	missing
 setPassiveRigidOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/others/dynSetOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_option_vars.rs
 setPercentageThreshold	float	int $level, string $lodGroup, int $needsBase	lodUtils.mel	missing	
 setPfxToPolyCamera		string $camera, int $selectedOnly	setPfxToPolyCamera.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-setPlaybackFieldVisibility		int $vis	playbackRange.mel	missing	
-setPlaybackLoopingButtonState		string $button	playbackRange.mel	missing	
+setPlaybackFieldVisibility		int $vis	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
+setPlaybackLoopingButtonState		string $button	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 setPlaybackRange		int $mode, string $editor	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 setPlaybackRangeToEnabledClips			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 setPlaybackRangeToHighlight			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
@@ -14896,7 +14896,7 @@ toggleIPMButton		int $arg	statusLine.mel	done	scripts/others/statusLine.mel; cra
 toggleImagePlaneOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 toggleInputField		int $arg	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 toggleInteractiveShading		int $val, string $panel	createModelPanelMenu.mel	missing	
-toggleLayoutDisplay		string $optionVarName, int $toggle, string $button, string $layout	playbackRange.mel	missing	
+toggleLayoutDisplay		string $optionVarName, int $toggle, string $button, string $layout	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 toggleMainMenubar		int $state	HotboxControlsMenu.mel	missing	
 toggleMainWindowComponents			toggleMainWindowComponents.mel	missing	
 toggleMainWindowFullScreenMode			toggleMainWindowFullScreenMode.mel	missing	
@@ -14917,7 +14917,7 @@ toggleNurbsPrimitiveAsToolExitOnComplete			initNurbsUI.mel	missing
 toggleOpenCLEvaluator			initHUDScriptsEvaluationManager.mel	missing	
 togglePixelPaintMode		string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 togglePlayback			togglePlayback.mel	done	scripts/others/togglePlayback.mel
-togglePlaybackFieldVisibility			playbackRange.mel	missing	
+togglePlaybackFieldVisibility			playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 togglePlayblastMenuItem		string $filter, int $enable	createModelPanelMenu.mel	missing	
 togglePolyAutoConvertAction			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 togglePolyAutoInstallAction			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
@@ -15143,7 +15143,7 @@ updateAENotes		string $fullNodeName, string $longAttrName	updateAE.mel	missing
 updateAENotesStatus		string $nodeName, string $longAttrName	updateAE.mel	missing	
 updateAEshowAllButton			updateAEshowAllButton.mel	missing	
 updateAPEWinNodetype		string $nodeType	attrPresetEditWin.mel	missing	
-updateActiveAnimLayerField		string $parent, string $delta[]	playbackRange.mel	missing	
+updateActiveAnimLayerField		string $parent, string $delta[]	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updateActiveIndexColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateAddButtons			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 updateAicLiveEditButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
@@ -15207,7 +15207,7 @@ updateCreateShotButton		string $selectedMethod	sequenceEditorPanel.mel	done	scri
 updateCreateShotPopupMenu		string $editor, string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 updateCreatorMenu		string $parent	buildCreatorMenu.mel	missing	
 updateCullingOptions			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-updateCurrentCharacterField		string $parent, string $delta[]	playbackRange.mel	missing	
+updateCurrentCharacterField		string $parent, string $delta[]	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updateCurrentCharacterHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updateCurrentDisplayLayer		string $current	AEdisplayLayerManagerNoScroll.mel	missing	
 updateCurrentRenderLayerSel			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
@@ -15215,7 +15215,7 @@ updateCurrentRendererSel		string $menu	supportRenderers.mel	done	scripts/others/
 updateCurrentWorkingMode			menuSetEditor.mel	missing	
 updateCustomAnimLayerWeights		string $currentShot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 updateCustomOptionVar		int $index, string $value	falloffUtility.mel	missing	
-updateCutViewButtonAnnotation		int $visible	playbackRange.mel	missing	
+updateCutViewButtonAnnotation		int $visible	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updateCutViewVisibility			updateCutViewVisibility.mel	missing	
 updateCycleLength			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 updateDecorationsGroup		string $modelEditor	updateModelPanelBar.mel	missing	
@@ -15401,10 +15401,10 @@ updatePerformPolyCutTRS			performPolyCut.mel	done	scripts/others/performPolyCut.
 updatePivotUVArea		int $enable	uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the area/selection mode is kept in an optionVar
 updatePlatonicSolidType			performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 updatePlaybackLoopMenu		string $parent	AniPlaybackMenu.mel	missing	
-updatePlaybackLoopingButtonState		string $button	playbackRange.mel	missing	
+updatePlaybackLoopingButtonState		string $button	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updatePlaybackLoopingMenu			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 updatePlaybackLoopingRadioButton			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-updatePlaybackRange			playbackRange.mel	missing	
+updatePlaybackRange			playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updatePlaybackSpeedHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updatePlaybackSpeedMenu		string $parent	AniPlaybackMenu.mel	missing	
 updatePlayblastAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
@@ -15434,7 +15434,7 @@ updateProjectedCentering			jointToolProperties.mel	missing
 updatePropertyPanel		string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	missing	
 updateRGBColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateRGBOptionVar		string $varName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
-updateRangeControlPopupMenu		string $parent	playbackRange.mel	missing	
+updateRangeControlPopupMenu		string $parent	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updateRaytraceQuality			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateReRenderMenu		string $parent	RenRenderMenu.mel	missing	
 updateRecentCmdWin			recentCmdWin.mel	missing	
@@ -15524,7 +15524,7 @@ updateThreshold			performPolyMirror.mel	done	scripts/others/performPolyMirror.me
 updateThresholdType		string $plug, int $usePercentage, int $rebuildUI	AElodGroupTemplate.mel	missing	
 updateTimeSliderMenu		string $parent	TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 updateTimecodeData			performSetTimecode.mel	done	scripts/others/performSetTimecode.mel
-updateToggleCutViewButton			playbackRange.mel	missing	
+updateToggleCutViewButton			playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updateToolBoxLayoutDirection		int $tbIsHorz	toolbox.mel	missing	
 updateToolbox			toolbox.mel	missing	
 updateTransparency			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
