@@ -6529,10 +6529,20 @@ scenes: the same picture but for line edges.
   overridden controls when the enable switch is off, and lays out the page. Tests are
   `crates/aztek_host/tests/procs_ae_draw_info.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_draw_info.mel`. Unchecked against the reference.
+- 06/12/2026: AEpsdFileTexTemplate (21 procedures): the Photoshop file texture page. It builds the layer set tree and
+  the alpha menu from the node's lists, links the chosen layer set and alpha to the attributes, handles the file name
+  and reload/edit/view actions, dims the filter, prefilter and cycling controls, and lays out the page. Tests are
+  `crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_psd_file_tex_template.mel`. Unchecked against the reference.
+- 06/12/2026: exportAnimSharedOptions (21 procedures): the shared animation export page. It sets and reads the shared
+  option variables, fills the hierarchy, channel, time range, template and view controls, enables the controls the
+  choices make useful, keeps the template file and directory, and builds the copy-key options string. Tests are
+  `crates/aztek_host/tests/procs_export_anim_shared_options.rs` and the batch script
+  `crates/aztek_host/tests/batch/export_anim_shared_options.mel`. Unchecked against the reference.
 - 06/12/2026: loadFullBodyIKFunctions (18 procedures): full body IK joint and effector lookup, the slot-id body-part
   table, effector pin state, character channel membership, and keying of a whole character, a body part, the chain up to
-  a pinned joint or one effector, including reach keys and the time-slider key clear. The reference's effector and handle
-  node types are absent, so a transform carrying the same attributes is read as one and connections are filtered by
-  those attributes; the remaining limitation is in docs/SCRIPT_GAPS.md. Tests are
+  a pinned joint or one effector, including reach keys and the time-slider key clear. The host has no effector or handle
+  node type, so a transform carrying the same attributes is read as one and connections are filtered by those
+  attributes; the remaining limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_load_full_body_ik_functions.rs` and the batch script
   `crates/aztek_host/tests/batch/load_full_body_ik_functions.mel`. Unchecked against the reference.
