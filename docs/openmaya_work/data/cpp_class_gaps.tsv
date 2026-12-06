@@ -255,7 +255,7 @@ MThreadUtils	present	3	4	0			3	0
 MTime	present	29	30	0			37	0
 MTimeArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; clear; setSizeIncrement; sizeIncrement; get; begin; end; cbegin; cend; copy		26	21
 MTimer	missing class	9	0	9	(whole class)		10	10
-MTimerMessage	present	4	4	0		4	0
+MTimerMessage	present	4	4	0			4	0
 MTopologyClusterNode	present	4	10	0			4	0
 MTransformationMatrix	present	44	40	9	operator=; addRotationQuaternion; addRotation; setToRotationAxis; addShear; scalePivotTranslation; setScalePivotTranslation; rotatePivotTranslation; setRotatePivotTranslation		54	16
 MTrimBoundaryArray	missing class	18	0	18	(whole class)		21	21
