@@ -73,6 +73,22 @@ bool MFnComponent::isEqual(const MObject& other, MStatus* st) const {
 }
 
 MFnSingleIndexedComponent::MFnSingleIndexedComponent() {}
+MFnSingleIndexedComponent::MFnSingleIndexedComponent(MObject& o, MStatus* st) : MFnSingleIndexedComponent(static_cast<const MObject&>(o), st) {}
+MFnSingleIndexedComponent::~MFnSingleIndexedComponent() {}
+int MFnSingleIndexedComponent::elementMax(MStatus* st) const {
+    int complete = 0;
+    if (getCompleteData(complete) == MS::kSuccess && complete > 0) {
+        if (st) *st = MS::kSuccess;
+        return complete;
+    }
+    MIntArray elements;
+    getElements(elements);
+    int maximum = 0;
+    for (unsigned int i = 0; i < elements.length(); ++i)
+        if (elements[i] + 1 > maximum) maximum = elements[i] + 1;
+    if (st) *st = MS::kSuccess;
+    return maximum;
+}
 MFnSingleIndexedComponent::MFnSingleIndexedComponent(const MObject& o, MStatus* st) {
     obj_ = o;
     if (st) *st = o.azData() ? MS::kSuccess : MS::kInvalidParameter;
