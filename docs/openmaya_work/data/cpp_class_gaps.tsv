@@ -210,7 +210,7 @@ MPxEditData	present	5	5	0		5	0
 MPxFileResolver	missing class	13	0	13	(whole class)		13	13
 MPxFileTranslator	present	13	14	0		13	0
 MPxGeometryData	missing class	12	0	12	(whole class)		14	14
-MPxGeometryIterator	missing class	21	0	21	(whole class)		22	22
+MPxGeometryIterator	present	21	21	0			22	0
 MPxImageFile	present	6	6	0		6	0
 MPxImagePlane	missing class	9	0	9	(whole class)		9	9
 MPxMaterialInformation	present	7	7	0			7	0

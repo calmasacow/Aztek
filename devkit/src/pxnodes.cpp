@@ -1978,3 +1978,64 @@ int nodeIkSolve(void*, void* inst, const char* input, char** output, char** erro
     if (output) *output = host->string_new(out.dump().c_str());
     return AZ_OK;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Geometry iterator proxy
+
+MPxGeometryIterator::MPxGeometryIterator(void* userGeometry, MObjectArray& components)
+    : geometry_(userGeometry), current_(0), maxPoints_(0), object_(0) {
+    for (unsigned int i = 0; i < components.length(); ++i) components_.push_back(components[i]);
+}
+
+MPxGeometryIterator::MPxGeometryIterator(void* userGeometry, MObject& components)
+    : geometry_(userGeometry), current_(0), maxPoints_(0), object_(0) {
+    if (!components.isNull()) components_.push_back(components);
+}
+
+MPxGeometryIterator::~MPxGeometryIterator() {}
+
+bool MPxGeometryIterator::isDone() const {
+    if (!components_.empty()) return current_ >= (int)components_.size();
+    return current_ >= maxPoints_;
+}
+
+MStatus MPxGeometryIterator::next() {
+    ++current_;
+    return MS::kSuccess;
+}
+
+void MPxGeometryIterator::reset() { current_ = 0; }
+
+void MPxGeometryIterator::component(MObject& component) {
+    component = current_ >= 0 && (size_t)current_ < components_.size() ? components_[current_] : MObject();
+}
+
+bool MPxGeometryIterator::hasPoints() const { return false; }
+
+int MPxGeometryIterator::iteratorCount() const {
+    return components_.empty() ? maxPoints_ : (int)components_.size();
+}
+
+MPoint MPxGeometryIterator::point() const { return MPoint(); }
+
+void MPxGeometryIterator::setPoint(const MPoint&) const {}
+
+int MPxGeometryIterator::setPointGetNext(MPoint&) { return 0; }
+
+int MPxGeometryIterator::index() const { return current_; }
+
+bool MPxGeometryIterator::hasNormals() const { return false; }
+
+int MPxGeometryIterator::indexUnsimplified() const { return 0; }
+
+int MPxGeometryIterator::currentPoint() const { return current_; }
+
+void MPxGeometryIterator::setCurrentPoint(int point) { current_ = point; }
+
+int MPxGeometryIterator::maxPoints() const { return maxPoints_; }
+
+void MPxGeometryIterator::setMaxPoints(int points) { maxPoints_ = points; }
+
+void MPxGeometryIterator::setObject(MPxSurfaceShape& object) { object_ = &object; }
+
+void* MPxGeometryIterator::geometry() const { return geometry_; }
