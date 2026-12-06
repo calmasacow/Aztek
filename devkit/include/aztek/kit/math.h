@@ -115,7 +115,6 @@ public:
     MPoint(const MFloatVector& v) : x(v.x), y(v.y), z(v.z), w(1) {}
     double operator[](unsigned int i) const { return i == 0 ? x : i == 1 ? y : i == 2 ? z : w; }
     double& operator[](unsigned int i) { return i == 0 ? x : i == 1 ? y : i == 2 ? z : w; }
-    double operator()(unsigned int i) const { return (*this)[i]; }
     MVector operator-(const MPoint& o) const { return MVector(x - o.x, y - o.y, z - o.z); }
     MPoint operator+(const MVector& v) const { return MPoint(x + v.x, y + v.y, z + v.z, w); }
     MPoint operator-(const MVector& v) const { return MPoint(x - v.x, y - v.y, z - v.z, w); }
