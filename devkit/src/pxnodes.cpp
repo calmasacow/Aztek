@@ -66,6 +66,7 @@ const MPxTransformationMatrix MPxTransformationMatrix::identity;
 
 MPxTransformationMatrix::MPxTransformationMatrix() : scaleValue(1, 1, 1), scalePivotValue(0, 0, 0), rotatePivotValue(0, 0, 0) {}
 MPxTransformationMatrix::MPxTransformationMatrix(const MMatrix& m) : scaleValue(1, 1, 1), scalePivotValue(0, 0, 0), rotatePivotValue(0, 0, 0) { decomposeMatrix(m); }
+MPxTransformationMatrix::MPxTransformationMatrix(const MTransformationMatrix& m) : scaleValue(1, 1, 1), scalePivotValue(0, 0, 0), rotatePivotValue(0, 0, 0) { decomposeMatrix(m.asMatrix()); }
 MPxTransformationMatrix::MPxTransformationMatrix(const MPxTransformationMatrix& o) { *this = o; }
 MPxTransformationMatrix::~MPxTransformationMatrix() {}
 MPxTransformationMatrix& MPxTransformationMatrix::operator=(const MPxTransformationMatrix& o) {
@@ -80,15 +81,36 @@ MPxTransformationMatrix& MPxTransformationMatrix::operator=(const MPxTransformat
     rotatePivotTranslationValue = o.rotatePivotTranslationValue;
     return *this;
 }
+MPxTransformationMatrix& MPxTransformationMatrix::operator=(const MMatrix& m) {
+    decomposeMatrix(m);
+    return *this;
+}
+MPxTransformationMatrix& MPxTransformationMatrix::operator=(const MTransformationMatrix& m) {
+    decomposeMatrix(m.asMatrix());
+    return *this;
+}
 void MPxTransformationMatrix::copyValues(MPxTransformationMatrix* o) {
     if (o) *this = *o;
 }
 MTypeId MPxTransformationMatrix::typeId() const { return baseTransformationMatrixId; }
 bool MPxTransformationMatrix::operator==(const MPxTransformationMatrix& o) const { return isEquivalent(o, 0.0); }
 bool MPxTransformationMatrix::operator!=(const MPxTransformationMatrix& o) const { return !isEquivalent(o, 0.0); }
+bool MPxTransformationMatrix::operator==(const MTransformationMatrix& o) const { return isEquivalent(o, 0.0); }
+bool MPxTransformationMatrix::operator!=(const MTransformationMatrix& o) const { return !isEquivalent(o, 0.0); }
+bool MPxTransformationMatrix::operator==(const MMatrix& o) const { return isEquivalent(o, 0.0); }
+bool MPxTransformationMatrix::operator!=(const MMatrix& o) const { return !isEquivalent(o, 0.0); }
 bool MPxTransformationMatrix::isEquivalent(const MPxTransformationMatrix& o, double tol) const { return asMatrix().isEquivalent(o.asMatrix(), tol); }
-MStatus MPxTransformationMatrix::reverse() { return decomposeMatrix(asMatrixInverse()); }
-MStatus MPxTransformationMatrix::transformBy(const MTransformationMatrix& x, MSpace::Space, RotationOrder*) { return decomposeMatrix(asMatrix() * x.asMatrix()); }
+bool MPxTransformationMatrix::isEquivalent(const MTransformationMatrix& o, double tol) const { return asMatrix().isEquivalent(o.asMatrix(), tol); }
+bool MPxTransformationMatrix::isEquivalent(const MMatrix& o, double tol) const { return asMatrix().isEquivalent(o, tol); }
+MPxTransformationMatrix MPxTransformationMatrix::reverse() const {
+    MPxTransformationMatrix inverted;
+    inverted.decomposeMatrix(asMatrixInverse());
+    return inverted;
+}
+MPxTransformationMatrix& MPxTransformationMatrix::transformBy(const MTransformationMatrix& x) {
+    decomposeMatrix(asMatrix() * x.asMatrix());
+    return *this;
+}
 
 MMatrix MPxTransformationMatrix::asMatrix() const {
     MVector sp(scalePivotValue), rp(rotatePivotValue);
@@ -107,6 +129,19 @@ MMatrix MPxTransformationMatrix::asMatrixInverse() const { return asMatrix().inv
 MMatrix MPxTransformationMatrix::asScaleMatrix() const {
     MVector sp(scalePivotValue);
     return tmat(-sp) * scaling(scaleValue) * shearing(shearValue) * tmat(sp) * tmat(scalePivotTranslationValue);
+}
+MMatrix MPxTransformationMatrix::asScaleMatrixInverse() const { return asScaleMatrix().inverse(); }
+MMatrix MPxTransformationMatrix::asRotateMatrixInverse() const { return asRotateMatrix().inverse(); }
+MMatrix MPxTransformationMatrix::asInterpolationMatrix(const MTransformationMatrix& toM, double percent, bool rot, int) const {
+    const MMatrix from = asMatrix();
+    const MMatrix to = toM.asMatrix();
+    MMatrix out;
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 4; ++c) out[r][c] = from[r][c] * (1.0 - percent) + to[r][c] * percent;
+    if (!rot)
+        for (int r = 0; r < 3; ++r)
+            for (int c = 0; c < 3; ++c) out[r][c] = from[r][c];
+    return out;
 }
 MMatrix MPxTransformationMatrix::asRotateMatrix() const {
     MVector rp(rotatePivotValue);
@@ -138,11 +173,11 @@ MStatus MPxTransformationMatrix::translateBy(const MVector& v, MSpace::Space) {
     translationValue += v;
     return MS::kSuccess;
 }
-MQuaternion MPxTransformationMatrix::rotation(MStatus* st) const {
+MQuaternion MPxTransformationMatrix::rotation(MSpace::Space, MStatus* st) const {
     ok(st);
     return rotationValue.asQuaternion();
 }
-MEulerRotation MPxTransformationMatrix::eulerRotation(MStatus* st) const {
+MEulerRotation MPxTransformationMatrix::eulerRotation(MSpace::Space, MStatus* st) const {
     ok(st);
     return rotationValue;
 }
@@ -156,11 +191,13 @@ MStatus MPxTransformationMatrix::rotateTo(const MEulerRotation& e, MSpace::Space
 }
 MStatus MPxTransformationMatrix::rotateBy(const MQuaternion& q, MSpace::Space) { return rotateTo(rotationValue.asQuaternion() * q); }
 MStatus MPxTransformationMatrix::rotateBy(const MEulerRotation& e, MSpace::Space s) { return rotateBy(e.asQuaternion(), s); }
-MPxTransformationMatrix::RotationOrder MPxTransformationMatrix::rotationOrder(MStatus* st) const { return convertRotationOrder(rotationValue.order, st); }
-MStatus MPxTransformationMatrix::setRotationOrder(RotationOrder order, bool preserve) {
-    MStatus st;
-    MEulerRotation::RotationOrder o = convertRotationOrder(order, &st);
-    if (!st) return st;
+MTransformationMatrix::RotationOrder MPxTransformationMatrix::rotationOrder(MStatus* st) const {
+    if (st) *st = MS::kSuccess;
+    return (MTransformationMatrix::RotationOrder)((int)rotationValue.order + 1);
+}
+MStatus MPxTransformationMatrix::setRotationOrder(MTransformationMatrix::RotationOrder order, bool preserve) {
+    if (order < MTransformationMatrix::kXYZ || order >= MTransformationMatrix::kLast) return MS::kInvalidParameter;
+    MEulerRotation::RotationOrder o = (MEulerRotation::RotationOrder)((int)order - 1);
     if (preserve)
         rotationValue.reorderIt(o);
     else
@@ -227,6 +264,19 @@ MQuaternion MPxTransformationMatrix::rotateOrientation(MSpace::Space, MStatus* s
     ok(st);
     return rotateOrientationValue;
 }
+MEulerRotation MPxTransformationMatrix::eulerRotateOrientation(MSpace::Space, MStatus* st) const {
+    ok(st);
+    return MEulerRotation::decompose(rotateOrientationValue.asMatrix(), rotationValue.order);
+}
+MStatus MPxTransformationMatrix::unSquishIt() {
+    shearValue = MVector();
+    return MS::kSuccess;
+}
+MMatrix MPxTransformationMatrix::unSquishMatrix() const {
+    MPxTransformationMatrix unsquished(*this);
+    unsquished.shearValue = MVector();
+    return unsquished.asMatrix();
+}
 MQuaternion MPxTransformationMatrix::preRotation() const { return MQuaternion(); }
 
 MPxTransformationMatrixPreRotation::MPxTransformationMatrixPreRotation() : MPxTransformationMatrix() {}
@@ -257,6 +307,18 @@ MEulerRotation::RotationOrder MPxTransformationMatrix::convertRotationOrder(Rota
 MPxTransformationMatrix::RotationOrder MPxTransformationMatrix::convertRotationOrder(MEulerRotation::RotationOrder o, MStatus* st) {
     ok(st);
     return (RotationOrder)(o + 1);
+}
+MEulerRotation::RotationOrder MPxTransformationMatrix::convertTransformationRotationOrder(MTransformationMatrix::RotationOrder o, MStatus* st) {
+    if (o < MTransformationMatrix::kXYZ || o >= MTransformationMatrix::kLast) {
+        if (st) *st = MS::kInvalidParameter;
+        return MEulerRotation::kXYZ;
+    }
+    ok(st);
+    return (MEulerRotation::RotationOrder)((int)o - 1);
+}
+MTransformationMatrix::RotationOrder MPxTransformationMatrix::convertEulerRotationOrder(MEulerRotation::RotationOrder o, MStatus* st) {
+    ok(st);
+    return (MTransformationMatrix::RotationOrder)((int)o + 1);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -364,7 +426,7 @@ MStatus MPxTransform::computeLocalTransformation(MPxTransformationMatrix* xform,
     if (!xform) return MS::kInvalidParameter;
     MEulerRotation::RotationOrder order = (MEulerRotation::RotationOrder)block.inputValue(rotateOrder).asShort();
     xform->translateTo(block.inputValue(translate).asVector());
-    xform->setRotationOrder(MPxTransformationMatrix::convertRotationOrder(order), false);
+    xform->setRotationOrder(MPxTransformationMatrix::convertEulerRotationOrder(order), false);
     MVector r = block.inputValue(rotate).asVector();
     xform->rotateTo(MEulerRotation(r.x, r.y, r.z, order));
     xform->scaleTo(block.inputValue(scale).asVector());
@@ -473,8 +535,8 @@ MStatus MPxTransform::translateBy(const MVector& v, MSpace::Space space) {
     MPxTransformationMatrix* tm = transformationMatrixPtr();
     return tm ? tm->translateTo(azClampTranslation(tm->translation(space) + v), space) : MS::kFailure;
 }
-MQuaternion MPxTransform::getRotation(MSpace::Space, MStatus* st) { return transformationMatrixPtr()->rotation(st); }
-MEulerRotation MPxTransform::getEulerRotation(MSpace::Space, MStatus* st) { return transformationMatrixPtr()->eulerRotation(st); }
+MQuaternion MPxTransform::getRotation(MSpace::Space, MStatus* st) { return transformationMatrixPtr()->rotation(MSpace::kTransform, st); }
+MEulerRotation MPxTransform::getEulerRotation(MSpace::Space, MStatus* st) { return transformationMatrixPtr()->eulerRotation(MSpace::kTransform, st); }
 MStatus MPxTransform::rotateTo(const MQuaternion& q, MSpace::Space space) {
     MPxTransformationMatrix* tm = transformationMatrixPtr();
     if (!tm) return MS::kFailure;
@@ -543,7 +605,7 @@ MTransformationMatrix::RotationOrder MPxTransform::getRotationOrder() {
 }
 MStatus MPxTransform::setRotationOrder(MTransformationMatrix::RotationOrder ro, bool reorder) {
     if (ro <= MTransformationMatrix::kInvalid || ro >= MTransformationMatrix::kLast) return MS::kInvalidParameter;
-    return transformationMatrixPtr()->setRotationOrder((MPxTransformationMatrix::RotationOrder)ro, reorder);
+    return transformationMatrixPtr()->setRotationOrder(ro, reorder);
 }
 MQuaternion MPxTransform::getRotateOrientation(MSpace::Space apiSpace, MStatus* st) {
     return transformationMatrixPtr()->rotateOrientation(apiSpace, st);

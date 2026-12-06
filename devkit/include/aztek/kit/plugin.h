@@ -610,13 +610,21 @@ public:
 class MFnGenericAttribute : public MFnAttribute {
 public:
     MFnGenericAttribute();
+    MFnGenericAttribute(MObject& o, MStatus* status = 0);
     MFnGenericAttribute(const MObject& o, MStatus* status = 0);
     virtual MFn::Type type() const;
+    static const char* className() { return "MFnGenericAttribute"; }
     MObject create(const MString& longName, const MString& shortName, MStatus* status = 0);
     MStatus addNumericDataAccept(MFnNumericData::Type t);
+    MStatus removeNumericDataAccept(MFnNumericData::Type t);
     MStatus addDataAccept(MFnData::Type t);
+    MStatus removeDataAccept(MFnData::Type t);
+    MStatus addAccept(const MTypeId& id);
+    MStatus removeAccept(const MTypeId& id);
     MStatus addAccept(MFnNumericData::Type t);
+    MStatus removeAccept(MFnNumericData::Type t);
     MStatus addAccept(MFnData::Type t);
+    MStatus removeAccept(MFnData::Type t);
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -889,6 +897,8 @@ public:
     bool isGeneric(bool& isNumeric, bool& isNull) const;
     MFnNumericData::Type numericType() const;
     MFnData::Type type() const;
+    MTypeId typeId() const;
+    MObject attribute() const;
     MStatus acceptedTypeIds(MUintArray& out) const;
     bool& asBool() const;
     char& asChar() const;
@@ -897,6 +907,7 @@ public:
     int& asInt() const;
     int& asLong() const;
     int64_t& asInt64() const;
+    void*& asAddr() const;
     float& asFloat() const;
     double& asDouble() const;
     MDistance asDistance() const;
@@ -912,6 +923,7 @@ public:
     int3& asLong3() const;
     float3& asFloat3() const;
     double3& asDouble3() const;
+    double4& asDouble4() const;
     MVector& asVector() const;
     MFloatVector& asFloatVector() const;
     MMatrix& asMatrix() const;
@@ -921,12 +933,24 @@ public:
     MObject asMeshTransformed() const;
     MObject asNurbsCurve() const;
     MObject asNurbsCurveTransformed() const;
+    MObject asNurbsSurface() const;
+    MObject asNurbsSurfaceTransformed() const;
+    MObject asSubdSurface() const;
+    MObject asSubdSurfaceTransformed() const;
+    MObject asFalloffFunction() const;
     MObject data() const;
     MStatus setData(const MObject& data);
     double asGenericDouble() const;
+    bool asGenericBool() const;
+    unsigned char asGenericChar() const;
+    float asGenericFloat() const;
+    short asGenericShort() const;
+    int asGenericInt() const;
+    int64_t asGenericInt64() const;
     MMatrix geometryTransformMatrix() const;
     MDataHandle child(const MPlug& plug);
     MDataHandle child(const MObject& attr);
+    MDataBlock datablock(MStatus* status = 0) const;
     void set(bool v);
     void set(char v);
     void set(short v);
@@ -949,6 +973,7 @@ public:
     void set(int a, int b, int c);
     void set(float a, float b, float c);
     void set(double a, double b, double c);
+    void set4Double(double a, double b, double c, double d);
     void set(const MString& v);
     MStatus set(const MObject& data);
     // A plug-in data value: the one held (never change it), or one given to the host, which frees it.
@@ -977,9 +1002,19 @@ public:
     void set3Float(float a, float b, float c);
     void set3Double(double a, double b, double c);
     void setString(const MString& v);
+    MStatus setMObject(const MObject& data);
+    MStatus setMPxData(MPxData* data);
+    void setGenericBool(bool value, bool force);
+    void setGenericChar(unsigned char value, bool force);
+    void setGenericDouble(double value, bool force);
+    void setGenericFloat(float value, bool force);
+    void setGenericShort(short value, bool force);
+    void setGenericInt(int value, bool force);
+    void setGenericInt64(int64_t value, bool force);
     MStatus copy(const MDataHandle& src);
     MStatus copyWritable(const MDataHandle& src);
     void setClean();
+    static const char* className() { return "MDataHandle"; }
 
     // The kit's own: where the handle reads and writes.
     az::BlockImpl* azBlock;

@@ -32,6 +32,7 @@ typedef float float2[2];
 typedef float float3[3];
 typedef double double2[2];
 typedef double double3[3];
+typedef double double4[4];
 typedef int int2[2];
 typedef int int3[3];
 typedef short short2[2];
@@ -862,7 +863,40 @@ private:
     Unit unit_;
 };
 
-AZ_ARRAY(MTimeArray, MTime)
+// A run of times, with the reference's iterator and copy spellings.
+class MTimeArray : public az::ArrayOf<MTime> {
+public:
+    typedef MTime Elem;
+    typedef az::ArrayOf<MTime>::iterator Iterator;
+    typedef az::ArrayOf<MTime>::const_iterator ConstIterator;
+
+    MTimeArray() {}
+    MTimeArray(const MTimeArray& other) : az::ArrayOf<MTime>(other) {}
+    MTimeArray(const MTime src[], unsigned int count) : az::ArrayOf<MTime>(src, count) {}
+    MTimeArray(unsigned int initialSize, const MTime& initialValue = MTime()) : az::ArrayOf<MTime>(initialSize, initialValue) {}
+    ~MTimeArray() {}
+    MTimeArray& operator=(const MTimeArray& other) { v_ = other.v_; return *this; }
+    MTime& operator[](unsigned int index) { return v_[index]; }
+    const MTime& operator[](unsigned int index) const { return v_[index]; }
+    MStatus set(const MTime& element, unsigned int index) { return az::ArrayOf<MTime>::set(element, index); }
+    MStatus setLength(unsigned int length) { return az::ArrayOf<MTime>::setLength(length); }
+    unsigned int length() const { return az::ArrayOf<MTime>::length(); }
+    MStatus remove(unsigned int index) { return az::ArrayOf<MTime>::remove(index); }
+    MStatus insert(const MTime& element, unsigned int index) { return az::ArrayOf<MTime>::insert(element, index); }
+    MStatus append(const MTime& element) { return az::ArrayOf<MTime>::append(element); }
+    MStatus copy(const MTimeArray& source) { v_ = source.v_; return MS::kSuccess; }
+    MStatus clear() { return az::ArrayOf<MTime>::clear(); }
+    void setSizeIncrement(unsigned int increment) { az::ArrayOf<MTime>::setSizeIncrement(increment); }
+    unsigned int sizeIncrement() const { return az::ArrayOf<MTime>::sizeIncrement(); }
+    MStatus get(MTime array[]) const { return az::ArrayOf<MTime>::get(array); }
+    Iterator begin() { return v_.begin(); }
+    Iterator end() { return v_.end(); }
+    ConstIterator begin() const { return v_.begin(); }
+    ConstIterator end() const { return v_.end(); }
+    ConstIterator cbegin() const { return v_.cbegin(); }
+    ConstIterator cend() const { return v_.cend(); }
+    static const char* className() { return "MTimeArray"; }
+};
 
 class MAngle {
 public:

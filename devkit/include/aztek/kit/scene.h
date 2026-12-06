@@ -315,176 +315,13 @@ private:
     std::vector<MObject> comps_;
 };
 
-// Scene file operations use the host's file commands and registered translators.
-class MFileIO {
-public:
-    enum ReferenceMode { kLoadDefault, kLoadAllReferences, kLoadNoReferences };
-    enum NamespaceMergeMethod {
-        kRemoveNamespaceIfEmpty, kMergeNamespaceWithRootNamespace,
-        kMergeNamespaceWithParentNamespace, kForceDeleteNamespaceContent
-    };
+namespace adsk {
+namespace Data {
+class Associations;
+}
+}
 
-    MFileIO() = default;
-    MFileIO(const MString& fileName);
-    virtual ~MFileIO() = default;
-
-    static MString currentFile();
-    static MStatus setCurrentFile(const MString& fileName);
-    static MString fileType();
-    static MStatus getFileTypes(MStringArray& types);
-    static MStatus newFile(bool force = false);
-    static MStatus open(const MString& fileName, const char* type = nullptr, bool force = false,
-                        ReferenceMode refMode = kLoadDefault, bool ignoreVersion = false);
-    static MStatus save(bool force = false);
-    static MStatus saveAs(const MString& fileName, const char* type = nullptr, bool force = false);
-    static MStatus importFile(const MString& fileName, const char* type = nullptr, bool preserveReferences = false,
-                              const char* nameSpace = nullptr, bool ignoreVersion = false);
-    static MStatus exportSelected(const MString& fileName, const char* type = nullptr, bool preserveReferences = false);
-    static MStatus exportAll(const MString& fileName, const char* type = nullptr, bool preserveReferences = false);
-    static MStatus getReferences(MStringArray& references, bool wantUnresolvedNames = false);
-    static MStatus getReferenceNodes(const MString& fileName, MStringArray& nodes);
-    static MStatus getReferenceNodes(const MString& fileName, MStringArray& nodes, bool dagPath);
-    static MStatus getReferenceNodes(const MString& fileName, MSelectionList& list);
-    static MStatus reference(const MString& fileName, bool deferReference = false, bool lockReference = false,
-                             const MString& nameSpace = "");
-    static MStatus removeReference(const MString& fileName, NamespaceMergeMethod method = kRemoveNamespaceIfEmpty);
-    static bool isReadingFile();
-    static bool isWritingFile();
-    static bool isOpeningFile();
-    static bool isNewingFile();
-    static bool isSavingReference();
-    static bool isImportingFile();
-    static bool isReferencingFile();
-    static bool mustRenameToSave(MStatus* status = nullptr);
-    static MStatus setMustRenameToSave(bool on);
-    static MString getLastTempFile(MStatus* status = nullptr);
-    static bool getErrorStatus(MStatus* status = nullptr);
-    static MStatus resetError();
-    static const char* className() { return "MFileIO"; }
-};
-
-class MGlobal {
-public:
-    enum ListAdjustment { kReplaceList, kXORWithList, kAddToList, kRemoveFromList, kAddToHeadOfList };
-    enum MMayaState { kBatch, kInteractive, kBaseUIMode, kLibraryApp };
-    enum MSelectionMode { kSelectObjectMode, kSelectComponentMode, kSelectRootMode, kSelectLeafMode, kSelectTemplateMode };
-    // MEL and Python commands record undo only when undoEnabled is true and the queue is enabled.
-    static MStatus executeCommand(const MString& command, bool displayEnabled = false, bool undoEnabled = false);
-    static MStatus executeCommand(const MString& command, int& result, bool displayEnabled = false, bool undoEnabled = false);
-    static MStatus executeCommand(const MString& command, double& result, bool displayEnabled = false, bool undoEnabled = false);
-    static MStatus executeCommand(const MString& command, MString& result, bool displayEnabled = false, bool undoEnabled = false);
-    static MStatus executeCommand(const MString& command, MIntArray& result, bool displayEnabled = false, bool undoEnabled = false);
-    static MStatus executeCommand(const MString& command, MDoubleArray& result, bool displayEnabled = false, bool undoEnabled = false);
-    static MStatus executeCommand(const MString& command, MStringArray& result, bool displayEnabled = false, bool undoEnabled = false);
-    static MString executeCommandStringResult(const MString& command, bool displayEnabled = false, bool undoEnabled = false, MStatus* status = 0);
-    static MStatus executeCommandOnIdle(const MString& command, bool displayEnabled = false);
-    static MStatus executePythonCommand(const MString& command, bool displayEnabled = false, bool undoEnabled = false);
-    static MStatus executePythonCommand(const MString& command, int& result, bool displayEnabled = false, bool undoEnabled = false);
-    static MStatus executePythonCommand(const MString& command, double& result, bool displayEnabled = false, bool undoEnabled = false);
-    static MStatus executePythonCommand(const MString& command, MString& result, bool displayEnabled = false, bool undoEnabled = false);
-    static MString executePythonCommandStringResult(const MString& command, bool displayEnabled = false, bool undoEnabled = false, MStatus* status = 0);
-    static MStatus executePythonCommandOnIdle(const MString& command, bool displayEnabled = false);
-    static MStatus sourceFile(const MString& file);
-    static void displayInfo(const MString& text);
-    static void displayWarning(const MString& text);
-    static void displayError(const MString& text);
-    static MStatus getActiveSelectionList(MSelectionList& out, bool orderedSelectionIfAvailable = false);
-    static MStatus setActiveSelectionList(const MSelectionList& list, ListAdjustment how = kReplaceList);
-    static MStatus getSelectionListByName(const MString& name, MSelectionList& out);
-    static MStatus selectByName(const MString& name, ListAdjustment how = kAddToList);
-    static MStatus select(const MObject& object, ListAdjustment how = kAddToList);
-    static MStatus select(const MDagPath& path, const MObject& component, ListAdjustment how = kAddToList);
-    static MStatus clearSelectionList();
-    static MStatus getLiveList(MSelectionList& out);
-    static MMayaState mayaState(MStatus* status = 0);
-    static int apiVersion();
-    static MString mayaVersion();
-    static MString getAbsolutePathToResources();
-    static bool isDefaultLanguage();
-    static MString getUILanguage();
-    static MString mayaName();
-    static MString defaultErrorLogPathName(MStatus* status = 0);
-    static bool optionVarIntValue(const MString& name, bool* exists = 0);
-    static double optionVarDoubleValue(const MString& name, bool* exists = 0);
-    static MString optionVarStringValue(const MString& name, bool* exists = 0);
-    static bool setOptionVarValue(const MString& name, int value);
-    static bool setOptionVarValue(const MString& name, double value);
-    static bool setOptionVarValue(const MString& name, const MString& value);
-    static bool removeOptionVar(const MString& name);
-    static MStatus viewFrame(const MTime& time);
-    static MStatus viewFrame(double frame);
-    static bool isUndoing();
-    static bool isRedoing();
-    static MSelectionMode selectionMode(MStatus* status = 0);
-    static MStatus setSelectionMode(MSelectionMode mode);
-};
-
-class MDGModifier {
-public:
-    MDGModifier();
-    virtual ~MDGModifier();
-    MObject createNode(const MString& type, MStatus* status = 0);
-    MObject createNode(const MTypeId& id, MStatus* status = 0);
-    MStatus deleteNode(const MObject& node, bool includeParents = false);
-    MStatus renameNode(const MObject& node, const MString& name);
-    MStatus connect(const MPlug& src, const MPlug& dst);
-    MStatus connect(const MObject& srcNode, const MObject& srcAttr, const MObject& dstNode, const MObject& dstAttr);
-    MStatus disconnect(const MPlug& src, const MPlug& dst);
-    MStatus disconnect(const MObject& srcNode, const MObject& srcAttr, const MObject& dstNode, const MObject& dstAttr);
-    MStatus addAttribute(const MObject& node, const MObject& attr);
-    MStatus removeAttribute(const MObject& node, const MObject& attr);
-    MStatus newPlugValue(const MPlug& plug, const MObject& data);
-    MStatus newPlugValueBool(const MPlug& plug, bool v);
-    MStatus newPlugValueChar(const MPlug& plug, char v);
-    MStatus newPlugValueShort(const MPlug& plug, short v);
-    MStatus newPlugValueInt(const MPlug& plug, int v);
-    MStatus newPlugValueInt64(const MPlug& plug, int64_t v);
-    MStatus newPlugValueFloat(const MPlug& plug, float v);
-    MStatus newPlugValueDouble(const MPlug& plug, double v);
-    MStatus newPlugValueString(const MPlug& plug, const MString& v);
-    MStatus newPlugValueMAngle(const MPlug& plug, const MAngle& v);
-    MStatus newPlugValueMDistance(const MPlug& plug, const MDistance& v);
-    MStatus newPlugValueMTime(const MPlug& plug, const MTime& v);
-    MStatus commandToExecute(const MString& command);
-    MStatus pythonCommandToExecute(const MString& command);
-    MStatus setNodeLockState(const MObject& node, bool locked);
-    MStatus doIt();
-    MStatus undoIt();
-
-    // The kit's own: one queued edit.
-    struct Op {
-        std::function<MStatus()> do_;
-        std::function<MStatus()> undo_;
-    };
-
-protected:
-    void azQueue(const std::function<MStatus()>& d, const std::function<MStatus()>& u);
-    MObject azCreate(const std::string& type, int64_t parent, MStatus* status);
-    std::vector<Op> ops_;
-    size_t done_;
-};
-
-class MDagModifier : public MDGModifier {
-public:
-    MDagModifier();
-    virtual ~MDagModifier();
-    MObject createNode(const MString& type, const MObject& parent = MObject::kNullObj, MStatus* status = 0);
-    MObject createNode(const MTypeId& id, const MObject& parent = MObject::kNullObj, MStatus* status = 0);
-    MStatus reparentNode(const MObject& node, const MObject& newParent = MObject::kNullObj);
-    static const char* className() { return "MDagModifier"; }
-};
-
-// A tool context: its short name and its displayed title. The kit keeps the node's stored text as both.
-class MFnToolContext : public MFnBase {
-public:
-    MFnToolContext();
-    MFnToolContext(const MObject& o, MStatus* status = 0);
-    virtual ~MFnToolContext();
-    virtual MFn::Type type() const;
-    MString name(MStatus* status = 0) const;
-    MString title(MStatus* status = 0) const;
-    static const char* className() { return "MFnToolContext"; }
-};
+class MPxFileTranslator;
 
 class MFnDependencyNode : public MFnBase {
 public:
@@ -596,6 +433,259 @@ public:
 
 protected:
     int64_t azId(MStatus* status) const;
+};
+
+// Scene file operations use the host's file commands and registered translators.
+class MFileIO {
+public:
+    enum ReferenceMode { kLoadDefault, kLoadAllReferences, kLoadNoReferences };
+    enum NamespaceMergeMethod {
+        kRemoveNamespaceIfEmpty, kMergeNamespaceWithRootNamespace,
+        kMergeNamespaceWithParentNamespace, kForceDeleteNamespaceContent
+    };
+    enum ExportType {
+        kExportTypeAll, kExportTypeSelected, kExportTypeAnim, kExportTypeAnimFromReference,
+        kExportTypeAsReference, kExportTypeEdits, kExportTypePrefObjects
+    };
+
+    MFileIO() = default;
+    MFileIO(const MString& fileName);
+    virtual ~MFileIO() = default;
+
+    static MString currentFile();
+    static MStatus setCurrentFile(const MString& fileName);
+    static MString fileType();
+    static MStatus getFileTypes(MStringArray& types);
+    static MStatus newFile(bool force = false);
+    static MStatus open(const MString& fileName, const char* type = nullptr, bool force = false,
+                        ReferenceMode refMode = kLoadDefault, bool ignoreVersion = false);
+    static MStatus save(bool force = false);
+    static MStatus saveAs(const MString& fileName, const char* type = nullptr, bool force = false);
+    static MStatus importFile(const MString& fileName, const char* type = nullptr, bool preserveReferences = false,
+                              const char* nameSpace = nullptr, bool ignoreVersion = false);
+    static MStatus exportSelected(const MString& fileName, const char* type = nullptr, bool preserveReferences = false);
+    static MStatus exportAll(const MString& fileName, const char* type = nullptr, bool preserveReferences = false);
+    static MStatus getReferences(MStringArray& references, bool wantUnresolvedNames = false);
+    static MStatus getReferenceNodes(const MString& fileName, MStringArray& nodes);
+    static MStatus getReferenceNodes(const MString& fileName, MStringArray& nodes, bool dagPath);
+    static MStatus getReferenceNodes(const MString& fileName, MSelectionList& list);
+    static MStatus reference(const MString& fileName, bool deferReference = false, bool lockReference = false,
+                             const MString& nameSpace = "");
+    static MStatus removeReference(const MString& fileName, NamespaceMergeMethod method = kRemoveNamespaceIfEmpty);
+    static bool isReadingFile();
+    static bool isWritingFile();
+    static bool isOpeningFile();
+    static bool isNewingFile();
+    static bool isSavingReference();
+    static bool isImportingFile();
+    static bool isReferencingFile();
+    static bool mustRenameToSave(MStatus* status = nullptr);
+    static MStatus setMustRenameToSave(bool on);
+    static MString getLastTempFile(MStatus* status = nullptr);
+    static MString mustRenameToSaveMsg(MStatus* status = nullptr);
+    static MStatus setMustRenameToSaveMsg(const MString& message);
+    static MString beforeOpenFilename(MStatus* status = nullptr);
+    static MString beforeImportFilename(MStatus* status = nullptr);
+    static MString beforeSaveFilename(MStatus* status = nullptr);
+    static MString beforeExportFilename(MStatus* status = nullptr);
+    static MString beforeReferenceFilename(MStatus* status = nullptr);
+    static MPxFileTranslator* beforeOpenUserFileTranslator(MStatus* status = nullptr);
+    static MPxFileTranslator* beforeImportUserFileTranslator(MStatus* status = nullptr);
+    static MPxFileTranslator* beforeSaveUserFileTranslator(MStatus* status = nullptr);
+    static MPxFileTranslator* beforeExportUserFileTranslator(MStatus* status = nullptr);
+    static MPxFileTranslator* beforeReferenceUserFileTranslator(MStatus* status = nullptr);
+    static ExportType exportType(MStatus* status = nullptr);
+    static MString loadReference(const MString& referenceFileName, MStatus* returnStatus = nullptr);
+    static MString loadReferenceByNode(const MString& referenceNodeName, MStatus* returnStatus = nullptr);
+    static MString loadReferenceByNode(MObject& referenceNode, MStatus* returnStatus = nullptr);
+    static MString unloadReference(const MString& referenceFileName, MStatus* returnStatus = nullptr);
+    static MString unloadReferenceByNode(const MString& referenceNodeName, MStatus* returnStatus = nullptr);
+    static MString unloadReferenceByNode(MObject& referenceNode, MStatus* returnStatus = nullptr);
+    static MString getReferenceFileByNode(MObject& referenceNode, MStatus* returnStatus = nullptr);
+    static MStatus cleanReference(const MString& referenceNodeName, const char* editCommand = nullptr,
+                                  MStatus* returnStatus = nullptr);
+    static MStatus saveReference(const MString& referenceNodeName, MStatus* returnStatus = nullptr);
+    static MString fileCurrentlyLoading();
+    static int currentlyReadingFileVersion();
+    static int latestMayaFileVersion();
+    static MStatus import(const MString& fileName, const char* type = nullptr, bool preserveReferences = false,
+                          const char* nameSpace = nullptr);
+    static const adsk::Data::Associations* metadata(MStatus* returnStatus = nullptr);
+    static MStatus setMetadata(const adsk::Data::Associations& associations);
+    static MStatus deleteMetadata();
+    static MStatus exportAnimFromReference(const MString& fileName, const char* type = nullptr);
+    static MStatus exportAnimFromReference(const MString& fileName, const MString& refNodeName,
+                                           const char* type = nullptr);
+    static MStatus exportSelectedAnimFromReference(const MString& fileName, const char* type = nullptr);
+    static MStatus exportSelectedAnimFromReference(const MString& fileName, const MString& refNodeName,
+                                                   const char* type = nullptr);
+    static MStatus exportAnim(const MString& fileName, const char* type = nullptr);
+    static MStatus exportSelectedAnim(const MString& fileName, const char* type = nullptr);
+    static MStatus exportAsReference(const MString& fileName, const char* type = nullptr);
+    static MStatus getFiles(MStringArray& files, bool wantUnresolvedNames = false,
+                            bool wantReferencesOnly = false);
+    static MStatus getReferenceConnectionsMade(const MString& fileName, MStringArray& connections);
+    static MStatus getReferenceConnectionsBroken(const MString& fileName, MStringArray& connections);
+    static MStatus getReferenceConnectionsBroken(const MString& fileName, MPlugArray& srcPlugs,
+                                                 MPlugArray& destPlugs);
+    static MStatus getReferenceConnectionsBroken(const MObject& node, MStringArray& connections,
+                                                 bool append = false, bool removeDuplicates = true);
+    static MStatus getReferenceConnectionsBroken(const MObject& node, MPlugArray& srcPlugs, MPlugArray& destPlugs,
+                                                 bool append = false, bool removeDuplicates = true);
+    static MStatus setError();
+    static bool getErrorStatus(MStatus* status = nullptr);
+    static MStatus resetError();
+    static const char* className() { return "MFileIO"; }
+};
+
+class MGlobal {
+public:
+    enum ListAdjustment { kReplaceList, kXORWithList, kAddToList, kRemoveFromList, kAddToHeadOfList };
+    enum MMayaState { kBatch, kInteractive, kBaseUIMode, kLibraryApp };
+    enum MSelectionMode { kSelectObjectMode, kSelectComponentMode, kSelectRootMode, kSelectLeafMode, kSelectTemplateMode };
+    // MEL and Python commands record undo only when undoEnabled is true and the queue is enabled.
+    static MStatus executeCommand(const MString& command, bool displayEnabled = false, bool undoEnabled = false);
+    static MStatus executeCommand(const MString& command, int& result, bool displayEnabled = false, bool undoEnabled = false);
+    static MStatus executeCommand(const MString& command, double& result, bool displayEnabled = false, bool undoEnabled = false);
+    static MStatus executeCommand(const MString& command, MString& result, bool displayEnabled = false, bool undoEnabled = false);
+    static MStatus executeCommand(const MString& command, MIntArray& result, bool displayEnabled = false, bool undoEnabled = false);
+    static MStatus executeCommand(const MString& command, MDoubleArray& result, bool displayEnabled = false, bool undoEnabled = false);
+    static MStatus executeCommand(const MString& command, MStringArray& result, bool displayEnabled = false, bool undoEnabled = false);
+    static MString executeCommandStringResult(const MString& command, bool displayEnabled = false, bool undoEnabled = false, MStatus* status = 0);
+    static MStatus executeCommandOnIdle(const MString& command, bool displayEnabled = false);
+    static MStatus executePythonCommand(const MString& command, bool displayEnabled = false, bool undoEnabled = false);
+    static MStatus executePythonCommand(const MString& command, int& result, bool displayEnabled = false, bool undoEnabled = false);
+    static MStatus executePythonCommand(const MString& command, double& result, bool displayEnabled = false, bool undoEnabled = false);
+    static MStatus executePythonCommand(const MString& command, MString& result, bool displayEnabled = false, bool undoEnabled = false);
+    static MString executePythonCommandStringResult(const MString& command, bool displayEnabled = false, bool undoEnabled = false, MStatus* status = 0);
+    static MStatus executePythonCommandOnIdle(const MString& command, bool displayEnabled = false);
+    static MStatus sourceFile(const MString& file);
+    static void displayInfo(const MString& text);
+    static void displayWarning(const MString& text);
+    static void displayError(const MString& text);
+    static MStatus getActiveSelectionList(MSelectionList& out, bool orderedSelectionIfAvailable = false);
+    static MStatus setActiveSelectionList(const MSelectionList& list, ListAdjustment how = kReplaceList);
+    static MStatus getSelectionListByName(const MString& name, MSelectionList& out);
+    static MStatus selectByName(const MString& name, ListAdjustment how = kAddToList);
+    static MStatus select(const MObject& object, ListAdjustment how = kAddToList);
+    static MStatus select(const MDagPath& path, const MObject& component, ListAdjustment how = kAddToList);
+    static MStatus clearSelectionList();
+    static MStatus getLiveList(MSelectionList& out);
+    static MMayaState mayaState(MStatus* status = 0);
+    static int apiVersion();
+    static MString mayaVersion();
+    static MString getAbsolutePathToResources();
+    static bool isDefaultLanguage();
+    static MString getUILanguage();
+    static MString mayaName();
+    static MString defaultErrorLogPathName(MStatus* status = 0);
+    static bool optionVarIntValue(const MString& name, bool* exists = 0);
+    static double optionVarDoubleValue(const MString& name, bool* exists = 0);
+    static MString optionVarStringValue(const MString& name, bool* exists = 0);
+    static bool setOptionVarValue(const MString& name, int value);
+    static bool setOptionVarValue(const MString& name, double value);
+    static bool setOptionVarValue(const MString& name, const MString& value);
+    static bool removeOptionVar(const MString& name);
+    static MStatus viewFrame(const MTime& time);
+    static MStatus viewFrame(double frame);
+    static bool isUndoing();
+    static bool isRedoing();
+    static MSelectionMode selectionMode(MStatus* status = 0);
+    static MStatus setSelectionMode(MSelectionMode mode);
+};
+
+// A node type as a class, enough to name it beside an extension attribute.
+class MNodeClass {
+public:
+    MNodeClass();
+    explicit MNodeClass(const MString& typeName);
+    explicit MNodeClass(const MTypeId& typeId);
+    MString typeName(MStatus* status = 0) const;
+    bool isValid(MStatus* status = 0) const;
+    static const char* className() { return "MNodeClass"; }
+
+private:
+    MString typeName_;
+};
+
+class MDGModifier {
+public:
+    MDGModifier();
+    virtual ~MDGModifier();
+    MObject createNode(const MString& type, MStatus* status = 0);
+    MObject createNode(const MTypeId& id, MStatus* status = 0);
+    MStatus deleteNode(const MObject& node, bool includeParents = false);
+    MStatus renameNode(const MObject& node, const MString& name);
+    MStatus connect(const MPlug& src, const MPlug& dst);
+    MStatus connect(const MObject& srcNode, const MObject& srcAttr, const MObject& dstNode, const MObject& dstAttr);
+    MStatus disconnect(const MPlug& src, const MPlug& dst);
+    MStatus disconnect(const MObject& srcNode, const MObject& srcAttr, const MObject& dstNode, const MObject& dstAttr);
+    MStatus addAttribute(const MObject& node, const MObject& attr);
+    MStatus addAttribute(const MObject& node, const MObject& attr, MFnDependencyNode::MAttrClass type);
+    MStatus removeAttribute(const MObject& node, const MObject& attr);
+    MStatus removeAttribute(const MObject& node, const MObject& attr, MFnDependencyNode::MAttrClass type);
+    MStatus renameAttribute(const MObject& node, const MObject& attr, const MString& shortName, const MString& longName);
+    // Extension attributes belong to a node type; the kit queues the edit and leaves the type untouched.
+    MStatus addExtensionAttribute(const MNodeClass& nodeClass, const MObject& attr);
+    MStatus removeExtensionAttribute(const MNodeClass& nodeClass, const MObject& attr);
+    MStatus removeExtensionAttributeIfUnset(const MNodeClass& nodeClass, const MObject& attr);
+    MStatus linkExtensionAttributeToPlugin(const MObject& plugin, const MObject& attr);
+    MStatus unlinkExtensionAttributeFromPlugin(const MObject& plugin, const MObject& attr);
+    MStatus newPlugValue(const MPlug& plug, const MObject& data);
+    MStatus newPlugValueBool(const MPlug& plug, bool v);
+    MStatus newPlugValueChar(const MPlug& plug, char v);
+    MStatus newPlugValueShort(const MPlug& plug, short v);
+    MStatus newPlugValueInt(const MPlug& plug, int v);
+    MStatus newPlugValueInt64(const MPlug& plug, int64_t v);
+    MStatus newPlugValueFloat(const MPlug& plug, float v);
+    MStatus newPlugValueDouble(const MPlug& plug, double v);
+    MStatus newPlugValueString(const MPlug& plug, const MString& v);
+    MStatus newPlugValueMAngle(const MPlug& plug, const MAngle& v);
+    MStatus newPlugValueMDistance(const MPlug& plug, const MDistance& v);
+    MStatus newPlugValueMTime(const MPlug& plug, const MTime& v);
+    MStatus removeMultiInstance(const MPlug& plug, bool breakConnections);
+    MStatus setMetadata(const MObject& node, const adsk::Data::Associations& metadata);
+    MStatus deleteMetadata(const MObject& node);
+    MStatus commandToExecute(const MString& command);
+    MStatus pythonCommandToExecute(const MString& command);
+    MStatus setNodeLockState(const MObject& node, bool locked);
+    MStatus doIt();
+    MStatus undoIt();
+    static const char* className() { return "MDGModifier"; }
+
+    // The kit's own: one queued edit.
+    struct Op {
+        std::function<MStatus()> do_;
+        std::function<MStatus()> undo_;
+    };
+
+protected:
+    void azQueue(const std::function<MStatus()>& d, const std::function<MStatus()>& u);
+    MObject azCreate(const std::string& type, int64_t parent, MStatus* status);
+    std::vector<Op> ops_;
+    size_t done_;
+};
+
+class MDagModifier : public MDGModifier {
+public:
+    MDagModifier();
+    virtual ~MDagModifier();
+    MObject createNode(const MString& type, const MObject& parent = MObject::kNullObj, MStatus* status = 0);
+    MObject createNode(const MTypeId& id, const MObject& parent = MObject::kNullObj, MStatus* status = 0);
+    MStatus reparentNode(const MObject& node, const MObject& newParent = MObject::kNullObj);
+    static const char* className() { return "MDagModifier"; }
+};
+
+// A tool context: its short name and its displayed title. The kit keeps the node's stored text as both.
+class MFnToolContext : public MFnBase {
+public:
+    MFnToolContext();
+    MFnToolContext(const MObject& o, MStatus* status = 0);
+    virtual ~MFnToolContext();
+    virtual MFn::Type type() const;
+    MString name(MStatus* status = 0) const;
+    MString title(MStatus* status = 0) const;
+    static const char* className() { return "MFnToolContext"; }
 };
 
 // A partition: a named list of sets that share no members. Render partitions hold only render sets. The kit keeps the

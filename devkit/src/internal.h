@@ -119,6 +119,9 @@ struct AttrSpec {
     double min = 0, max = 0, softMin = 0, softMax = 0;
     // A compound numeric attribute carries one bound per part.
     std::vector<double> mins, maxs;
+    // Types a generic attribute accepts.
+    std::vector<int> dataAccepts, numericAccepts;
+    std::vector<MTypeId> pluginAccepts;
     std::vector<std::pair<std::string, int> > fields;
     std::vector<std::shared_ptr<AttrSpec> > children;
     AttrSpec* parent = 0;
@@ -314,6 +317,7 @@ struct BlockImpl {
     struct F3 { float v[3]; };
     struct D2 { double v[2]; };
     struct D3 { double v[3]; };
+    struct D4 { double v[4]; };
     std::deque<S2> s2;
     std::deque<S3> s3;
     std::deque<I2> i2;
@@ -322,6 +326,8 @@ struct BlockImpl {
     std::deque<F3> f3;
     std::deque<D2> d2;
     std::deque<D3> d3;
+    std::deque<D4> d4;
+    std::deque<void*> addr;
     std::deque<MVector> vec;
     std::deque<MFloatVector> fvec;
     std::deque<MMatrix> mat;

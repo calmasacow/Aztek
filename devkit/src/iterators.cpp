@@ -859,17 +859,61 @@ bool MItDependencyNodes::objectHasFnOnFilterOrList(const MObject& object) {
     return filter_ == MFn::kInvalid || nodeHasFn(id, filter_);
 }
 
-MItDependencyGraph::MItDependencyGraph(MObject& root, MFn::Type filter, Direction dir, Traversal trav, Level, MStatus* st)
-    : root_(nodeOf(root)), filter_(filter), direction_(dir), traversal_(trav), at_(0) {
+MItDependencyGraph::MItDependencyGraph(MObject& root, MFn::Type filter, Direction dir, Traversal trav, Level level,
+                                       MStatus* st)
+    : root_(nodeOf(root)), filter_(filter), direction_(dir), traversal_(trav), level_(level),
+      relationship_(kDependsOn), pruning_(false), overWorld_(false), at_(0) {
     if (st) *st = root_ >= 0 ? MS::kSuccess : MS::kInvalidParameter;
     azWalk();
 }
-MItDependencyGraph::MItDependencyGraph(MPlug& root, MFn::Type filter, Direction dir, Traversal trav, Level, MStatus* st)
-    : root_(root.azNode()), filter_(filter), direction_(dir), traversal_(trav), at_(0) {
+MItDependencyGraph::MItDependencyGraph(MPlug& root, MFn::Type filter, Direction dir, Traversal trav, Level level,
+                                       MStatus* st)
+    : root_(root.azNode()), filter_(filter), direction_(dir), traversal_(trav), level_(level),
+      relationship_(kDependsOn), pruning_(false), overWorld_(false), rootPlug_(root), at_(0) {
+    if (st) *st = root_ >= 0 ? MS::kSuccess : MS::kInvalidParameter;
+    azWalk();
+}
+MItDependencyGraph::MItDependencyGraph(MObject& root, MFn::Type filter, Direction dir, Traversal trav, Level level,
+                                       Relationship relationship, MStatus* st)
+    : root_(nodeOf(root)), filter_(filter), direction_(dir), traversal_(trav), level_(level),
+      relationship_(relationship), pruning_(false), overWorld_(false), at_(0) {
+    if (st) *st = root_ >= 0 ? MS::kSuccess : MS::kInvalidParameter;
+    azWalk();
+}
+MItDependencyGraph::MItDependencyGraph(MPlug& root, MFn::Type filter, Direction dir, Traversal trav, Level level,
+                                       Relationship relationship, MStatus* st)
+    : root_(root.azNode()), filter_(filter), direction_(dir), traversal_(trav), level_(level),
+      relationship_(relationship), pruning_(false), overWorld_(false), rootPlug_(root), at_(0) {
+    if (st) *st = root_ >= 0 ? MS::kSuccess : MS::kInvalidParameter;
+    azWalk();
+}
+MItDependencyGraph::MItDependencyGraph(MObject& rootNode, MPlug& rootPlug, MIteratorType& infoObject, Direction dir,
+                                       Traversal trav, Level level, MStatus* st)
+    : root_(nodeOf(rootNode) >= 0 ? nodeOf(rootNode) : rootPlug.azNode()), filter_(infoObject.getFilterType()),
+      direction_(dir), traversal_(trav), level_(level), relationship_(kDependsOn), pruning_(false), overWorld_(false),
+      rootPlug_(rootPlug), at_(0) {
+    if (st) *st = root_ >= 0 ? MS::kSuccess : MS::kInvalidParameter;
+    azWalk();
+}
+MItDependencyGraph::MItDependencyGraph(MObject& rootNode, MPlug& rootPlug, MIteratorType& infoObject, Direction dir,
+                                       Traversal trav, Level level, Relationship relationship, MStatus* st)
+    : root_(nodeOf(rootNode) >= 0 ? nodeOf(rootNode) : rootPlug.azNode()), filter_(infoObject.getFilterType()),
+      direction_(dir), traversal_(trav), level_(level), relationship_(relationship), pruning_(false),
+      overWorld_(false), rootPlug_(rootPlug), at_(0) {
     if (st) *st = root_ >= 0 ? MS::kSuccess : MS::kInvalidParameter;
     azWalk();
 }
 MItDependencyGraph::~MItDependencyGraph() {}
+
+// A plug named as a connection string, when the scene has it.
+static MPlug plugForName(const std::string& name) {
+    if (name.empty()) return MPlug();
+    MSelectionList list;
+    if (list.add(MString(name.c_str())) != MS::kSuccess) return MPlug();
+    MPlug plug;
+    if (list.getPlug(0, plug) != MS::kSuccess) return MPlug();
+    return plug;
+}
 
 // The nodes a node is connected to in a direction: upstream its sources, downstream its destinations.
 static std::vector<int64_t> neighboursOf(int64_t id, bool upstream) {
@@ -892,6 +936,8 @@ static std::vector<int64_t> neighboursOf(int64_t id, bool upstream) {
 
 void MItDependencyGraph::azWalk() {
     found_.clear();
+    nodesVisited_.clear();
+    plugs_.clear();
     at_ = 0;
     if (root_ < 0) return;
     bool up = direction_ == kUpstream;
@@ -919,6 +965,22 @@ void MItDependencyGraph::azWalk() {
     }
     for (size_t i = 0; i < order.size(); ++i)
         if (filter_ == MFn::kInvalid || nodeHasFn(order[i], filter_)) found_.push_back(order[i]);
+    nodesVisited_ = found_;
+    // The plugs that join the visited nodes, in the same direction.
+    for (size_t i = 0; i < found_.size(); ++i) {
+        Json a = Json::object();
+        a.set("id", found_[i]);
+        Json pairs = query("node.connections", a);
+        for (size_t k = 0; k < pairs.size(); ++k) {
+            const std::string& src = pairs[k][(size_t)0].str();
+            const std::string& dst = pairs[k][(size_t)1].str();
+            const std::string& mine = up ? dst : src;
+            if (nodeNamed(mine.substr(0, mine.find('.'))) != found_[i]) continue;
+            MPlug p = plugForName(up ? src : dst);
+            if (p.isNull()) continue;
+            if (std::find(plugs_.begin(), plugs_.end(), p) == plugs_.end()) plugs_.push_back(p);
+        }
+    }
 }
 bool MItDependencyGraph::isDone(MStatus* st) const {
     if (st) *st = MS::kSuccess;
@@ -953,6 +1015,163 @@ MItDependencyGraph::Direction MItDependencyGraph::currentDirection(MStatus* st) 
 MStatus MItDependencyGraph::setCurrentFilter(MFn::Type filter) {
     filter_ = filter;
     azWalk();
+    return MS::kSuccess;
+}
+MStatus MItDependencyGraph::resetTo(MObject& rootNode, MFn::Type filter, Direction direction, Traversal traversal,
+                                   Level level, Relationship relationship) {
+    root_ = nodeOf(rootNode);
+    rootPlug_ = MPlug();
+    filter_ = filter;
+    direction_ = direction;
+    traversal_ = traversal;
+    level_ = level;
+    relationship_ = relationship;
+    azWalk();
+    return root_ >= 0 ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+}
+MStatus MItDependencyGraph::resetTo(MPlug& root, MFn::Type filter, Direction direction, Traversal traversal,
+                                   Level level, Relationship relationship) {
+    root_ = root.azNode();
+    rootPlug_ = root;
+    filter_ = filter;
+    direction_ = direction;
+    traversal_ = traversal;
+    level_ = level;
+    relationship_ = relationship;
+    azWalk();
+    return root_ >= 0 ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+}
+MStatus MItDependencyGraph::resetTo(MObject* rootNode, MPlug* rootPlug, MIteratorType& infoObject, Direction direction,
+                                   Traversal traversal, Level level, Relationship relationship) {
+    root_ = rootNode && nodeOf(*rootNode) >= 0 ? nodeOf(*rootNode) : rootPlug ? rootPlug->azNode() : -1;
+    rootPlug_ = rootPlug ? *rootPlug : MPlug();
+    filter_ = infoObject.getFilterType();
+    direction_ = direction;
+    traversal_ = traversal;
+    level_ = level;
+    relationship_ = relationship;
+    azWalk();
+    return root_ >= 0 ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+}
+MPlug MItDependencyGraph::rootPlug(MStatus* st) {
+    if (st) *st = rootPlug_.isNull() ? MS::kFailure : MS::kSuccess;
+    return rootPlug_;
+}
+MFn::Type MItDependencyGraph::currentFilter(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return filter_;
+}
+MStatus MItDependencyGraph::resetFilter() {
+    filter_ = MFn::kInvalid;
+    azWalk();
+    return MS::kSuccess;
+}
+bool MItDependencyGraph::isPruningOnFilter(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return pruning_;
+}
+MStatus MItDependencyGraph::enablePruningOnFilter() {
+    pruning_ = true;
+    return MS::kSuccess;
+}
+MStatus MItDependencyGraph::disablePruningOnFilter() {
+    pruning_ = false;
+    return MS::kSuccess;
+}
+bool MItDependencyGraph::isDirectionDownStream(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return direction_ == kDownstream;
+}
+MStatus MItDependencyGraph::toggleDirection() {
+    direction_ = direction_ == kDownstream ? kUpstream : kDownstream;
+    azWalk();
+    return MS::kSuccess;
+}
+bool MItDependencyGraph::isTraversalDepthFirst(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return traversal_ == kDepthFirst;
+}
+MItDependencyGraph::Traversal MItDependencyGraph::currentTraversal(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return traversal_;
+}
+MStatus MItDependencyGraph::toggleTraversal() {
+    traversal_ = traversal_ == kDepthFirst ? kBreadthFirst : kDepthFirst;
+    azWalk();
+    return MS::kSuccess;
+}
+bool MItDependencyGraph::atNodeLevel(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return level_ == kNodeLevel;
+}
+MItDependencyGraph::Level MItDependencyGraph::currentLevel(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return level_;
+}
+MItDependencyGraph::Relationship MItDependencyGraph::currentRelationship(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return relationship_;
+}
+MStatus MItDependencyGraph::setCurrentRelationship(Relationship relationship) {
+    relationship_ = relationship;
+    azWalk();
+    return MS::kSuccess;
+}
+MStatus MItDependencyGraph::setTraversalOverWorldSpaceDependents(bool value) {
+    overWorld_ = value;
+    return MS::kSuccess;
+}
+bool MItDependencyGraph::isTraversingOverWorldSpaceDependents(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return overWorld_;
+}
+MStatus MItDependencyGraph::toggleLevel() {
+    level_ = level_ == kNodeLevel ? kPlugLevel : kNodeLevel;
+    azWalk();
+    return MS::kSuccess;
+}
+bool MItDependencyGraph::thisNodeHasUnknownType(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    return false;
+}
+MPlug MItDependencyGraph::thisPlug(MStatus* st) {
+    if (plugs_.empty() || at_ >= found_.size()) {
+        if (st) *st = MS::kFailure;
+        return MPlug();
+    }
+    if (st) *st = MS::kSuccess;
+    return plugs_[std::min(at_, plugs_.size() - 1)];
+}
+MPlug MItDependencyGraph::previousPlug(MStatus* st) {
+    if (plugs_.empty()) {
+        if (st) *st = MS::kFailure;
+        return MPlug();
+    }
+    if (st) *st = MS::kSuccess;
+    return plugs_[at_ > 0 ? std::min(at_ - 1, plugs_.size() - 1) : 0];
+}
+MStatus MItDependencyGraph::getNodesVisited(MObjectArray& out) const {
+    out.clear();
+    for (size_t i = 0; i < nodesVisited_.size(); ++i) out.append(nodeObject(nodesVisited_[i]));
+    return MS::kSuccess;
+}
+MStatus MItDependencyGraph::getPlugsVisited(MPlugArray& out) const {
+    out.clear();
+    for (size_t i = 0; i < plugs_.size(); ++i) out.append(plugs_[i]);
+    return MS::kSuccess;
+}
+MStatus MItDependencyGraph::getNodePath(MObjectArray& out) const {
+    out.clear();
+    if (root_ >= 0) out.append(nodeObject(root_));
+    if (at_ < found_.size() && found_[at_] != root_) out.append(nodeObject(found_[at_]));
+    return MS::kSuccess;
+}
+MStatus MItDependencyGraph::getPlugPath(MPlugArray& out) const {
+    out.clear();
+    if (!rootPlug_.isNull()) out.append(rootPlug_);
+    if (plugs_.empty() || at_ >= found_.size()) return MS::kSuccess;
+    MPlug here = plugs_[std::min(at_, plugs_.size() - 1)];
+    if (!here.isNull() && here != rootPlug_) out.append(here);
     return MS::kSuccess;
 }
 

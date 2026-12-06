@@ -20,6 +20,15 @@ pub const VOLUME: usize = 15;
 pub const SHADOW_MATTE: usize = 16;
 pub const SLOTS: usize = 17;
 
+/// How a surface shading call treats opacity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Transparency {
+    /// A camera ray continues through a partly transparent surface.
+    Camera,
+    /// A bake keeps the surface, records opacity in alpha and does not trace through it.
+    Coverage,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct SampleOut {
     pub color: Vec3,
@@ -100,65 +109,16 @@ impl Tracer<'_> {
                 break;
             };
             let sp = s.geo.surface(&ray, &h);
-            let inst = &s.geo.instances[h.inst as usize];
             let wo = -ray.d;
             let footprint = (pixel_angle * h.t + cam.pixel_width(o.width)) * sp.uv_density / wo.dot(sp.n).abs().max(0.2);
-            let ctx = shade::ctx_of(s, &sp, wo, footprint, time);
-            if out.z.is_infinite() {
-                out.z = h.t;
-                out.n = sp.n;
-                out.p = sp.p;
-                out.object = inst.id;
-                out.material = sp.shader;
-            }
-            if inst.matte {
-                // A hold out: blocks, shows nothing, clears alpha.
-                out.alpha = 0.0;
-                return out;
-            }
-            let (mat, mw) = shade::resolve(s, sp.shader, &ctx, sampler.rng());
-            let opacity = shade::opacity(s, sp.shader, &ctx, sampler.rng());
-            if opacity.min_element() < 1.0 {
-                let q = 1.0 - (opacity.x + opacity.y + opacity.z) / 3.0;
-                if sampler.rng().next_f32() < q {
-                    throughput *= (Vec3::ONE - opacity) / q.max(1e-6);
-                    ray = Ray::new(offset(sp.p, sp.ng, false), ray.d, ray.time);
+            match self.shade_surface(&sp, wo, ray.o, time, footprint, h.t, throughput, sampler, &mut out, Transparency::Camera) {
+                Some((next, next_throughput)) => {
+                    ray = next;
+                    throughput = next_throughput;
                     continue;
                 }
-                throughput *= opacity / (1.0 - q).max(1e-6);
+                None => break,
             }
-            throughput *= mw;
-            out.alpha = 1.0;
-            match &mat {
-                Resolved::Flat { color, .. } => {
-                    let v = throughput * *color;
-                    out.slots[EMISSION] += v;
-                    out.color += v;
-                    out.groups[0] += v;
-                }
-                Resolved::ShadowMatte { shadow_color, background } => {
-                    let (lit, open) = self.shadow_fraction(&sp, time, sampler);
-                    let shadow = if open > 0.0 { (1.0 - lit / open).clamp(0.0, 1.0) } else { 0.0 };
-                    out.slots[SHADOW_MATTE] += Vec3::splat(shadow);
-                    out.color += throughput * *shadow_color * shadow;
-                    if *background {
-                        let mut g = [Vec3::ZERO; MAX_GROUPS];
-                        let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: ray.d, silent: false };
-                        out.color += self.lights_along(&Ray::new(ray.o, ray.d, ray.time), f32::INFINITY, &prev, 0, true, &mut g, throughput) * (1.0 - shadow);
-                    }
-                    out.alpha = shadow;
-                }
-                Resolved::Standard(_) => {
-                    let mut ao = 1.0;
-                    if let Some(tr) = s.traced.get(sp.shader as usize).copied().flatten() {
-                        ao = self.occlusion(&sp, tr.samples, tr.distance, time, sampler);
-                    }
-                    if let Some((bsdf, params)) = self.bsdf_at(&sp, &mat, wo, time, ao, footprint) {
-                        self.shade_first(&sp, &bsdf, &params, wo, time, throughput, sampler, &mut out);
-                    }
-                }
-            }
-            break;
         }
         if let Some(c) = o.aa_clamp {
             out.color = clamp_max(out.color, c);
@@ -169,6 +129,94 @@ impl Tracer<'_> {
             }
         }
         out
+    }
+
+    /// The post-hit part of a camera sample: fill the surface data, resolve the material and shade it. Returns the
+    /// next ray and throughput when a camera ray passes through a partly transparent surface, or None when the sample
+    /// is finished. A bake uses `Transparency::Coverage`, which never passes through and records opacity in alpha.
+    #[allow(clippy::too_many_arguments)]
+    pub fn shade_surface(
+        &self,
+        sp: &crate::geom::SurfacePoint,
+        wo: Vec3,
+        ray_origin: Vec3,
+        time: f32,
+        footprint: f32,
+        z: f32,
+        mut throughput: Vec3,
+        sampler: &mut Sampler,
+        out: &mut SampleOut,
+        transparency: Transparency,
+    ) -> Option<(Ray, Vec3)> {
+        let s = self.s;
+        let inst = &s.geo.instances[sp.inst as usize];
+        if out.z.is_infinite() {
+            out.z = z;
+            out.n = sp.n;
+            out.p = sp.p;
+            out.object = inst.id;
+            out.material = sp.shader;
+        }
+        if inst.matte {
+            // A hold out: blocks, shows nothing, clears alpha.
+            out.alpha = 0.0;
+            return None;
+        }
+        let ctx = shade::ctx_of(s, sp, wo, footprint, time);
+        let (mat, mw) = shade::resolve(s, sp.shader, &ctx, sampler.rng());
+        let opacity = shade::opacity(s, sp.shader, &ctx, sampler.rng());
+        match transparency {
+            Transparency::Camera => {
+                if opacity.min_element() < 1.0 {
+                    let q = 1.0 - (opacity.x + opacity.y + opacity.z) / 3.0;
+                    if sampler.rng().next_f32() < q {
+                        let next = throughput * (Vec3::ONE - opacity) / q.max(1e-6);
+                        return Some((Ray::new(offset(sp.p, sp.ng, false), -wo, time), next));
+                    }
+                    throughput *= opacity / (1.0 - q).max(1e-6);
+                }
+                throughput *= mw;
+                out.alpha = 1.0;
+            }
+            Transparency::Coverage => {
+                let alpha = ((opacity.x + opacity.y + opacity.z) / 3.0).clamp(0.0, 1.0);
+                out.alpha = alpha;
+                if alpha <= 0.0 {
+                    return None;
+                }
+                throughput *= mw * opacity;
+            }
+        }
+        match &mat {
+            Resolved::Flat { color, .. } => {
+                let v = throughput * *color;
+                out.slots[EMISSION] += v;
+                out.color += v;
+                out.groups[0] += v;
+            }
+            Resolved::ShadowMatte { shadow_color, background } => {
+                let (lit, open) = self.shadow_fraction(sp, time, sampler);
+                let shadow = if open > 0.0 { (1.0 - lit / open).clamp(0.0, 1.0) } else { 0.0 };
+                out.slots[SHADOW_MATTE] += Vec3::splat(shadow);
+                out.color += throughput * *shadow_color * shadow;
+                if *background {
+                    let mut g = [Vec3::ZERO; MAX_GROUPS];
+                    let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: -wo, silent: false };
+                    out.color += self.lights_along(&Ray::new(ray_origin, -wo, time), f32::INFINITY, &prev, 0, true, &mut g, throughput) * (1.0 - shadow);
+                }
+                out.alpha = shadow;
+            }
+            Resolved::Standard(_) => {
+                let mut ao = 1.0;
+                if let Some(tr) = s.traced.get(sp.shader as usize).copied().flatten() {
+                    ao = self.occlusion(sp, tr.samples, tr.distance, time, sampler);
+                }
+                if let Some((bsdf, params)) = self.bsdf_at(sp, &mat, wo, time, ao, footprint) {
+                    self.shade_first(sp, &bsdf, &params, wo, time, throughput, sampler, out);
+                }
+            }
+        }
+        None
     }
 
     /// Single scattering in fog along a camera ray segment: one point, by its density, lit directly.
