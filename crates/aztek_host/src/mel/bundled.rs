@@ -355,6 +355,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/layerEditor.mel", include_str!("../../../../scripts/others/layerEditor.mel")),
     ("others/libraryUI.mel", include_str!("../../../../scripts/others/libraryUI.mel")),
     ("others/loadAnimMenuLibrary.mel", include_str!("../../../../scripts/others/loadAnimMenuLibrary.mel")),
+    ("others/loadFullBodyIKFunctions.mel", include_str!("../../../../scripts/others/loadFullBodyIKFunctions.mel")),
     ("others/loadRelatedReference.mel", include_str!("../../../../scripts/others/loadRelatedReference.mel")),
     ("others/loadRelatedReferences.mel", include_str!("../../../../scripts/others/loadRelatedReferences.mel")),
     ("others/loftToolScript.mel", include_str!("../../../../scripts/others/loftToolScript.mel")),

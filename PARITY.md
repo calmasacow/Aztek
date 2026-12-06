@@ -6529,3 +6529,10 @@ scenes: the same picture but for line edges.
   overridden controls when the enable switch is off, and lays out the page. Tests are
   `crates/aztek_host/tests/procs_ae_draw_info.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_draw_info.mel`. Unchecked against the reference.
+- 06/12/2026: loadFullBodyIKFunctions (18 procedures): full body IK joint and effector lookup, the slot-id body-part
+  table, effector pin state, character channel membership, and keying of a whole character, a body part, the chain up to
+  a pinned joint or one effector, including reach keys and the time-slider key clear. The reference's effector and handle
+  node types are absent, so a transform carrying the same attributes is read as one and connections are filtered by
+  those attributes; the remaining limitation is in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_load_full_body_ik_functions.rs` and the batch script
+  `crates/aztek_host/tests/batch/load_full_body_ik_functions.mel`. Unchecked against the reference.
