@@ -31,8 +31,15 @@ The feature must not change the main render settings, the `aiAOV` nodes, or the 
 - PSD networks (`createPsdNetwork`, `bake.rs:684`) use it once per channel.
 
 This is the right foundation for UV rasterization and seam handling, but it is not yet a render to texture feature:
-one plug for every face, no lighting, 8-bit RGBA only, synchronous, and tied to the scene graph mesh rather than the
-renderer's prepared geometry.
+
+- one plug for every face, with no material or face identity in `Surface` (`bake.rs:80-84`);
+- no lighting, shadows or AOVs, because it evaluates a `Network` and never the path tracer;
+- only `p`, `p_obj`, `n`, `ng`, `uv`, `wo` and `footprint` are set in the shading context (`bake.rs:208`); `dpdu`,
+  `dpdv`, `tangent` and `object_id` are defaults, so tangent-space normal maps and object-dependent shading do not match
+  a render;
+- it rasterizes the scene graph mesh (`MeshNode::OUT_MESH`, `bake.rs:112-114`), before render-time subdivision and
+  displacement, so its UV layout can differ from the renderer's;
+- 8-bit RGBA only, synchronous, and named for the first shape in the call.
 
 ### 1.2 Harold already has per-face materials
 
@@ -48,8 +55,9 @@ renderer's prepared geometry.
 
 `build_mesh` requests `max_uv_sets: 1` and takes the first UV set (`crates/aztek_scene/src/harold/mod.rs:144-150`).
 `MeshData.uvs` is one list (`crates/aztek_render/src/geom.rs:31`) and `SurfacePoint.uv` comes from it. The scene-side
-baker can read a named UV set from the graph, but the renderer cannot yet. A bake that must use another UV set needs a
-translation that selects it, or named UV sets in `MeshData`.
+baker can read a named UV set from the graph (`bake.rs:39`, `:85-91`), but the renderer cannot yet, and the translator
+ignores the `aiImage.uvset` attribute (`network.rs:249-260`). A bake that must use another UV set needs a translation
+that selects it, or named UV sets in `MeshData`.
 
 ### 1.4 AOVs are main-render state
 
@@ -83,8 +91,17 @@ translation that selects it, or named UV sets in `MeshData`.
 | `coatDarkening` | not represented |
 | `emissionLuminance`, `emissionColor` | mapped |
 | `geometryOpacity`, `geometryThinWalled` | mapped |
-| `thinFilmWeight`, `thinFilmThickness`, `thinFilmIOR` | mapped |
+| `thinFilmWeight`, `thinFilmThickness`, `thinFilmIOR` | `thinFilmWeight` is not a field; it gates whether `thinFilmThickness` is read |
 | `transmissionDispersionAbbeNumber`, `transmissionDispersionScale` | not represented |
+
+Other translation gaps found while mapping this:
+
+- `standardSurface` and `aiStandardSurface` have `normalCamera`, `coatNormal` and `tangentUCamera` attributes, so their
+  attribute bakes must include those vectors and the normal modifier.
+- `aiStandardSurface` has `caustics`, `internal_reflections`, `exit_to_background`, `indirect_diffuse` and
+  `indirect_specular`; `exit_to_background` is not assigned in the translator today.
+- OpenPBR has no normal or coat-normal attributes in this repository; the Attribute Editor's Bump Mapping rows are
+  display-only placeholders (`app/src/attreditor.cpp:1327-1337`).
 
 The missing mapping is why attribute bakes must come from the source material attributes, not only from `Standard`.
 It also means two of these attributes (`subsurfaceRadius` and the dispersion controls) are currently dropped from
@@ -198,8 +215,11 @@ The translator fills it in `MatBuilder`:
   the rest as `Scalar`, plus the normal/bump inputs if they have a bakeable value.
 - Legacy materials: the translated standard surface's values under standard-surface names, so a bake still returns
   something useful, with a warning that the source material is not an OpenPBR surface.
-- `Material::Mix`, `Flat`, `ShadowMatte`: empty for now, with a warning. A mixed material needs a rule for resolving
-  which side's attribute is baked; that is a follow-up.
+- `standardSurface` and `aiStandardSurface` also carry `normalCamera`, `coatNormal` and `tangentUCamera`; include the
+  first two as `Normal` passes and record the tangent space.
+- `Material::Mix`, `Flat`, `ShadowMatte`: empty for now, with a warning. A mixed material needs a deterministic rule
+  for which side's attribute is baked (the renderer resolves a mix with a random draw in `shade.rs:25-51`); that is a
+  follow-up.
 - Hair: the `HairInputs` list, under hair names, in a follow-up if wanted.
 
 Old `.hss` files get an empty table through `#[serde(default)]`; attribute passes then report that the file has no
@@ -212,10 +232,12 @@ For every selected instance and every triangle in its mesh:
 1. Map the triangle's three UVs to pixel coordinates, using the chosen UV set and the object's UV range.
 2. Rasterize the pixel bounding box; for each texel centre (or 2x2 coverage samples), compute barycentrics.
 3. Build a `SurfacePoint` at the texel:
-   - position, smooth normal, UV, dpdu/dpdv, tangent, front side, instance and primitive;
+   - position, smooth normal, UV, dpdu/dpdv, tangent, UV density, front side, instance, primitive and material;
+   - the render mesh's own smooth normals, tangents and UVs, not the cage mesh's;
    - new helper `Geometry::surface_at(instance, prim, u, v, time)`, the same data as `Geometry::surface` but from
      barycentrics rather than a ray.
-4. Resolve the face's material: `mesh.tri_shader[prim]` then `instance.shaders[index]`.
+4. Resolve the face's material: `mesh.tri_shader[prim]` then `instance.shaders[index]`, which is the same index the
+   renderer uses at `geom.rs:592` (`SurfacePoint.shader`).
 5. For beauty and lit AOVs, call a refactored first-hit shading routine:
    - `Tracer::shade_surface(sp, wo, throughput, sampler, &mut out)`, extracted from the post-hit part of
      `Tracer::camera_sample` (`first_hit.rs:55`, `:228`);
@@ -393,6 +415,7 @@ added later, is RGB in tangent or world space with the space recorded in `bake.j
 
 - New `aztek_render/src/bake.rs`, `Geometry::surface_at`, `Tracer::shade_surface` extracted from `camera_sample`.
 - Rasterize UVs over the prepared `Scene`, per-face materials from `tri_shader` and `Instance.shaders`.
+- Fill the shading context completely: dpdu/dpdv, tangent, object id, UV density, the render mesh's smooth normals.
 - Beauty always; view normal/camera/custom; samples, coverage AA, padding, background, alpha.
 - Write one EXR per object; a `bake.json` manifest.
 - Tests: UV rasterization, two materials on one mesh, a plane against a known shade, padding, EXR round trip.
@@ -413,8 +436,9 @@ added later, is RGB in tangent or world space with the space recorded in `bake.j
   aiStandardSurface and legacy conversions.
 - Evaluate attributes from the same network and `ShadeCtx` as the shader; unsupported attributes still bake as data.
 - Fix or document the `subsurfaceRadius` / `subsurfaceRadiusScale` mapping gap; warn for Mix/Flat/ShadowMatte.
+- Include the standard surface's `normalCamera` and `coatNormal` vectors; record tangent/world space.
 - Tests: every attribute on a constant material; a textured baseColor; a data-only attribute such as coatDarkening;
-  legacy conversion warning.
+  legacy conversion warning; a standardSurface normal map.
 - Acceptance: a selected OpenPBR attribute bakes a texture that matches the network at the same UV, including
   attributes Harold does not shade.
 
@@ -480,13 +504,17 @@ render layers, baking volumes/particles, a standalone `harold -bake` for `.hss`,
 - Instances with the same mesh and different materials need separate outputs; the name must be unique.
 - The existing `mergeAOVs` flag is dead and the AOV name list is duplicated in C++ and Rust; the bake should not add a
   third copy.
+- The scene-side baker's `shapes_named` accepts only `obj.f[a:b]` and object selection (`bake.rs:413-451`), while the
+  scene's component parser supports `f[*]`, lists and active component selection (`object_sets.rs:342-457`). Object
+  targets are enough for this feature, but face targets should reuse the real parser if they are added.
 
 ## 7. Code map
 
 | Area | File:line |
 | --- | --- |
 | Existing UV bake | `crates/aztek_scene/src/harold/bake.rs:31`, `:143`, `:475`, `:826` |
-| Per-face groups and shaders | `crates/aztek_scene/src/shading.rs:1721`, `crates/aztek_scene/src/harold/mod.rs:273`, `:374` |
+| Per-face groups and shaders | `crates/aztek_scene/src/shading.rs:1707`, `:1721`, `crates/aztek_scene/src/harold/mod.rs:273`, `:374` |
+| Component selection syntax | `crates/aztek_scene/src/object_sets.rs:342-457` |
 | Mesh UVs and materials | `crates/aztek_render/src/geom.rs:31`, `:39`, `:341` |
 | AOV kinds and film | `crates/aztek_render/src/film.rs:11`, `:36`, `:94`, `:201` |
 | Sample slots and first hit | `crates/aztek_render/src/first_hit.rs:23`, `:55`, `:228` |
