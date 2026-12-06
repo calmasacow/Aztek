@@ -1,0 +1,69 @@
+// AEikHandleTemplate through the bundled script, with no display: the page, solver menu, checks and the two world-up
+// fields.
+
+source AEikHandleTemplate;
+
+string $j1 = `createNode joint -n ikBatchJ1`;
+string $j2 = `createNode joint -n ikBatchJ2`;
+parent ikBatchJ2 ikBatchJ1;
+string $h[] = `ikHandle -startJoint ikBatchJ1 -endEffector ikBatchJ2 -name ikBatchHandle`;
+window -title "IK Handle" ikBatchWindow;
+formLayout ikBatchForm;
+
+AEikHandleTemplate("ikBatchHandle");
+AEikHandleSolverNew("ikBatchHandle.ikSolver");
+if (!`optionMenuGrp -exists ikSolverOptionMenu`)
+    error "AEikHandleSolverNew did not build the solver menu.";
+if (`optionMenuGrp -query -numberOfItems ikSolverOptionMenu` < 1)
+    error "AEikHandleSolverNew did not fill the solver menu.";
+AEupdateSolverMenu("ikSolverOptionMenu", "ikBatchHandle");
+AEikUpdateSolver("ikSolverOptionMenu", "ikBatchHandle");
+AEikHandleSolverReplace("ikBatchHandle.ikSolver");
+
+checkIKHandleIKBlendEnable("ikBatchHandle");
+checkIkHandleSolverEnable("ikBatchHandle");
+if (`optionMenuGrp -query -enable ikSolverOptionMenu` != 1)
+    error "the solver menu should be enabled at a full IK blend.";
+setAttr "ikBatchHandle.ikBlend" 0;
+checkIkHandleSolverEnable("ikBatchHandle");
+if (`optionMenuGrp -query -enable ikSolverOptionMenu` != 0)
+    error "the solver menu should be dimmed at an IK blend of 0.";
+setAttr "ikBatchHandle.ikBlend" 1;
+checkIkHandleSolverEnable("ikBatchHandle");
+
+AEikWorldUpObjectNew("ikBatchHandle.dWorldUpMatrix");
+if (!`textFieldGrp -exists AEikWorldUpObjectField`)
+    error "AEikWorldUpObjectNew did not build the first field.";
+AEikWorldUpObjectReplace("ikBatchHandle.dWorldUpMatrix");
+string $up[] = `spaceLocator -name batchWorldUp`;
+textFieldGrp -edit -text "batchWorldUp" AEikWorldUpObjectField;
+AEikWorldUpObjectControlProc("ikBatchHandle.dWorldUpMatrix", "AEikWorldUpObjectField");
+string $upConnections[] = `listConnections "ikBatchHandle.dWorldUpMatrix"`;
+if (!`stringArrayContains "batchWorldUp" $upConnections`)
+    error "AEikWorldUpObjectControlProc did not connect the world up matrix.";
+updateIkWorldUpObject("ikBatchHandle", "ikBatchHandle.dWorldUpMatrix", "AEikWorldUpObjectField");
+if (`textFieldGrp -query -text AEikWorldUpObjectField` != "batchWorldUp")
+    error "updateIkWorldUpObject did not show the connected object.";
+
+AEikWorldUpObject2New("ikBatchHandle.dWorldUpMatrixEnd");
+if (!`textFieldGrp -exists AEikWorldUpObject2Field`)
+    error "AEikWorldUpObject2New did not build the second field.";
+AEikWorldUpObject2Replace("ikBatchHandle.dWorldUpMatrixEnd");
+
+setStateIkWorldUpObject("ikBatchHandle", 1, 0);
+if (`textFieldGrp -query -enable AEikWorldUpObjectField` != 1
+        || `textFieldGrp -query -enable AEikWorldUpObject2Field` != 0)
+    error "setStateIkWorldUpObject did not set the two field states.";
+setStateIkWorldUpObject("ikBatchHandle", 0, 1);
+if (`textFieldGrp -query -enable AEikWorldUpObjectField` != 0
+        || `textFieldGrp -query -enable AEikWorldUpObject2Field` != 1)
+    error "setStateIkWorldUpObject did not set the two field states.";
+
+setAttr "ikBatchHandle.dWorldUpType" 2;
+worldUpTypeDimUI("ikBatchHandle");
+setAttr "ikBatchHandle.dTwistValueType" 1;
+twistValueTypeDimUI("ikBatchHandle");
+setAttr "ikBatchHandle.dTwistControlEnable" 1;
+twistControlDimUI("ikBatchHandle");
+setAttr "ikBatchHandle.dTwistControlEnable" 0;
+twistControlDimUI("ikBatchHandle");

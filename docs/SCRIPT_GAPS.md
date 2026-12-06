@@ -554,3 +554,5 @@ the script uses it.
 - uvTkBuildUVSetsOptions: uvTkMoveSelectedUVSet: needs polyUVSet -reorder (the host has no reorder, so the UV set order and the tree stay as they are)
 - uvTkBuildUVSetsOptions: uvTkUVSetResolveActiveObjs: needs ls -noIntermediate/-objects/-geometry/-highlight (dag and selection are read, the highlight list is empty, and getComponentMask is guarded)
 - uvTkBuildUVSetsOptions: uvTkBuildUVSetsOptions/copyUVsToUVSetsPopupMenu: needs the UV toolkit's toolbar icons and buildCopyUVsToUVSetMenu (buttons carry labels, and the copy menu lists the target's sets itself)
+- AEikHandleTemplate: AEikHandleSolverNew/AEikHandleSolverReplace/AEupdateSolverMenu/AEikUpdateSolver: needs ikSolverLocalize and ikSolverUnlocalize (the solver menu shows the solver node names)
+- AEikHandleTemplate: AEikHandleTemplate: needs AEtransformMain, AEtransformNoScroll, AEikSpringRestPoseControl and AEaddDynRampStaticEPControl (the transform and IK spring sections are left out when those procedures are absent)
