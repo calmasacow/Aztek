@@ -769,3 +769,17 @@ MStatus MFnPlugin::deregisterCommand(const MString& name) {
     // The host may still run undo steps of the command: its class stays until the plug-in goes.
     return MS::kSuccess;
 }
+
+MStatus MArgList::get(unsigned int i, bool& ret) const { MStatus s; ret = asBool(i, &s); return s; }
+MStatus MArgList::get(unsigned int i, int& ret) const { MStatus s; ret = asInt(i, &s); return s; }
+MStatus MArgList::get(unsigned int i, double& ret) const { MStatus s; ret = asDouble(i, &s); return s; }
+MStatus MArgList::get(unsigned int i, MString& ret) const { MStatus s; ret = asString(i, &s); return s; }
+MStatus MArgList::get(unsigned int i, MDistance& ret) const { MStatus s; ret = asDistance(i, &s); return s; }
+MStatus MArgList::get(unsigned int i, MAngle& ret) const { MStatus s; ret = asAngle(i, &s); return s; }
+MStatus MArgList::get(unsigned int i, MTime& ret) const { MStatus s; ret = asTime(i, &s); return s; }
+MStatus MArgList::get(unsigned int& i, MVector& ret, unsigned int n) const { MStatus s; ret = asVector(i, n, &s); return s; }
+MStatus MArgList::get(unsigned int& i, MPoint& ret, unsigned int n) const { MStatus s; ret = asPoint(i, n, &s); return s; }
+MStatus MArgList::get(unsigned int& i, MMatrix& ret) const { MStatus s; ret = asMatrix(i, &s); return s; }
+MStatus MArgList::get(unsigned int& i, MIntArray& ret) const { MStatus s; ret = asIntArray(i, &s); return s; }
+MStatus MArgList::get(unsigned int& i, MDoubleArray& ret) const { MStatus s; ret = asDoubleArray(i, &s); return s; }
+MStatus MArgList::get(unsigned int& i, MStringArray& ret) const { MStatus s; ret = asStringArray(i, &s); return s; }
