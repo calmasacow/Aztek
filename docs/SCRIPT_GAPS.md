@@ -562,3 +562,6 @@ the script uses it.
 - AEnurbsSurfaceTemplate: AEnurbsSurfaceTemplate: needs AEsurfaceShapeTemplate and AEaddDynRampClothCollision (the surface-shape base section and the cloth collision ramps are left out when those procedures are absent)
 - AEpolyRetopoTemplate: AEpolyRetopoTemplate: needs editorTemplate -ccu (the object callback is called directly from the template) and AEpolyModifierInclude (the base poly-modifier section is left out)
 - AEpolyRetopoTemplate: AEpolyRetopo_FeatureTagsChanged: needs editorTemplate -queryName (the feature-tags field is left as it is when the name cannot be found)
+- colorProfileProcedures: createColorProfileCB/updateColorProfileMenu: needs a colorProfile node type (a network node named colorProfile1 with colorProfileType and colorProfile attributes stands in, and ls -type colorProfile lists nothing)
+- colorProfileProcedures: colorProfileEnabledNodeType: the host's nodeType -apiType names are not the reference's k* names, so the plain type is checked too (file and mentalRayTexture are input, renderPass and renderTarget output)
+- colorProfileProcedures: the built-in menu labels come from the host's own plain names because there is no display-string catalog

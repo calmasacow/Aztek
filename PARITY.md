@@ -6620,3 +6620,9 @@ scenes: the same picture but for line edges.
   poly-modifier section need template features the host lacks; the limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_ae_poly_retopo_template.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_poly_retopo_template.mel`. Unchecked against the reference.
+- 06/12/2026: colorProfileProcedures (17 procedures): the colour-profile menu lists, their label and value tables, the
+  Attribute Editor row with its menu and create button, the set and create callbacks, the node-type choice and applying
+  a profile node to the selection. The host has no colorProfile node type or display-string catalog, so a network node
+  with the same attributes stands in and plain labels are used; the limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_color_profile_procedures.rs` and the batch script
+  `crates/aztek_host/tests/batch/color_profile_procedures.mel`. Unchecked against the reference.
