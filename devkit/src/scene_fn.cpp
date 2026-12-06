@@ -1016,6 +1016,23 @@ static MStatus setChannel(const MDagPath& p, const char* attr, const MVector& v)
     return st;
 }
 
+namespace {
+// Rest positions and transform limits are host state the kit keeps beside the node: this host has no channel for them.
+struct TransformKitState {
+    bool hasRest = false;
+    MTransformationMatrix rest;
+    double limits[24];
+    bool enabled[24];
+    TransformKitState() {
+        for (int i = 0; i < 24; ++i) { limits[i] = 0.0; enabled[i] = false; }
+    }
+};
+std::map<int64_t, TransformKitState>& transformKitState() {
+    static std::map<int64_t, TransformKitState> states;
+    return states;
+}
+}  // namespace
+
 MVector MFnTransform::getTranslation(MSpace::Space s, MStatus* st) const { return xformVec(path_, "translation", s, st); }
 MVector MFnTransform::translation(MSpace::Space s, MStatus* st) const { return getTranslation(s, st); }
 MStatus MFnTransform::setTranslation(const MVector& v, MSpace::Space s) { return xformSet(path_, "translation", v, s); }
@@ -1156,6 +1173,74 @@ MPoint MFnTransform::rotatePivot(MSpace::Space s, MStatus* st) const { return MP
 MStatus MFnTransform::setRotatePivot(const MPoint& p, MSpace::Space s, bool) { return xformSet(path_, "rotatePivot", MVector(p), s); }
 MPoint MFnTransform::scalePivot(MSpace::Space s, MStatus* st) const { return MPoint(xformVec(path_, "scalePivot", s, st)); }
 MStatus MFnTransform::setScalePivot(const MPoint& p, MSpace::Space s, bool) { return xformSet(path_, "scalePivot", MVector(p), s); }
+MVector MFnTransform::scalePivotTranslation(MSpace::Space s, MStatus* st) const {
+    return xformVec(path_, "scalePivotTranslation", s, st);
+}
+MStatus MFnTransform::setScalePivotTranslation(const MVector& v, MSpace::Space s) {
+    return xformSet(path_, "scalePivotTranslation", v, s);
+}
+MStatus MFnTransform::shearBy(const double shear[3]) {
+    return xformSet(path_, "shear", MVector(shear[0], shear[1], shear[2]), MSpace::kTransform, true);
+}
+MVector MFnTransform::rotatePivotTranslation(MSpace::Space s, MStatus* st) const {
+    return xformVec(path_, "rotatePivotTranslation", s, st);
+}
+MStatus MFnTransform::setRotatePivotTranslation(const MVector& v, MSpace::Space s) {
+    return xformSet(path_, "rotatePivotTranslation", v, s);
+}
+MStatus MFnTransform::rotateByQuaternion(double x, double y, double z, double w, MSpace::Space space) {
+    return rotateBy(MQuaternion(x, y, z, w), space);
+}
+MStatus MFnTransform::rotateBy(const double rotation[3], MTransformationMatrix::RotationOrder order, MSpace::Space space) {
+    static const MEulerRotation::RotationOrder orders[7] = {
+        MEulerRotation::kXYZ, MEulerRotation::kXYZ, MEulerRotation::kYZX, MEulerRotation::kZXY,
+        MEulerRotation::kXZY, MEulerRotation::kYXZ, MEulerRotation::kZYX};
+    const int index = order >= MTransformationMatrix::kXYZ && order <= MTransformationMatrix::kZYX ? (int)order : 0;
+    return rotateBy(MEulerRotation(rotation[0], rotation[1], rotation[2], orders[index]), space);
+}
+MTransformationMatrix MFnTransform::restPosition(MStatus* st) const {
+    TransformKitState& state = transformKitState()[path_.azNode()];
+    if (st) *st = MS::kSuccess;
+    return state.hasRest ? state.rest : transformation();
+}
+MStatus MFnTransform::setRestPosition(const MTransformationMatrix& matrix) {
+    TransformKitState& state = transformKitState()[path_.azNode()];
+    state.rest = matrix;
+    state.hasRest = true;
+    return MS::kSuccess;
+}
+MStatus MFnTransform::clearRestPosition() {
+    transformKitState()[path_.azNode()].hasRest = false;
+    return MS::kSuccess;
+}
+MStatus MFnTransform::resetTransformation(const MMatrix& matrix) { return set(MTransformationMatrix(matrix)); }
+bool MFnTransform::isLimited(LimitType type, MStatus* st) const {
+    if ((int)type < 0 || (int)type >= 24) {
+        if (st) *st = MS::kInvalidParameter;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    const TransformKitState& state = transformKitState()[path_.azNode()];
+    return state.enabled[(int)type];
+}
+double MFnTransform::limitValue(LimitType type, MStatus* st) const {
+    if ((int)type < 0 || (int)type >= 24) {
+        if (st) *st = MS::kInvalidParameter;
+        return 0.0;
+    }
+    if (st) *st = MS::kSuccess;
+    return transformKitState()[path_.azNode()].limits[(int)type];
+}
+MStatus MFnTransform::setLimit(LimitType type, double value) {
+    if ((int)type < 0 || (int)type >= 24) return MS::kInvalidParameter;
+    transformKitState()[path_.azNode()].limits[(int)type] = value;
+    return MS::kSuccess;
+}
+MStatus MFnTransform::enableLimit(LimitType type, bool flag) {
+    if ((int)type < 0 || (int)type >= 24) return MS::kInvalidParameter;
+    transformKitState()[path_.azNode()].enabled[(int)type] = flag;
+    return MS::kSuccess;
+}
 MQuaternion MFnTransform::rotateOrientation(MSpace::Space, MStatus* st) const {
     MVector r = channel(path_, "rotateAxis", st);
     return MEulerRotation(r.x / kDeg, r.y / kDeg, r.z / kDeg).asQuaternion();
@@ -1188,4 +1273,4 @@ MStatus MFnTransform::set(const MTransformationMatrix& t) {
     if (st) st = setShear(sh);
     return st;
 }
-MStatus MFnTransform::resetFromRestPosition() { return fail(MStatus::kNotImplemented, "resetFromRestPosition isn't available"); }
+MStatus MFnTransform::resetFromRestPosition() { return set(restPosition(0)); }
