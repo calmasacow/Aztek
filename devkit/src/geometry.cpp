@@ -747,7 +747,7 @@ double MFnNurbsCurve::findLengthFromParam(double param, MStatus* st) const {
     AzCurve* c = azCurve(st);
     return c ? host->curve_length_at_param(c, param) : 0.0;
 }
-MPoint MFnNurbsCurve::closestPoint(const MPoint& to, double* param, double, MSpace::Space space, MStatus* st) const {
+MPoint MFnNurbsCurve::closestPoint(const MPoint& to, double* param, double tolerance, MSpace::Space space, MStatus* st) const {
     az::CurveData* d = azLocal();
     if (d) {
         double u = closestParamLocal(*d, to);
@@ -763,6 +763,10 @@ MPoint MFnNurbsCurve::closestPoint(const MPoint& to, double* param, double, MSpa
     MPoint out;
     getPointAtParam(u, out, space);
     return out;
+}
+MPoint MFnNurbsCurve::closestPoint(const MPoint& to, bool, double* param, double tolerance, MSpace::Space space,
+                                   MStatus* st) const {
+    return closestPoint(to, param, tolerance, space, st);
 }
 MStatus MFnNurbsCurve::getParamAtPoint(const MPoint& at, double& param, MSpace::Space space) const {
     MStatus s;
