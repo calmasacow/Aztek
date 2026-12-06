@@ -494,6 +494,38 @@ public:
 private:
     unsigned int increment_ = 8;
 };
-AZ_ARRAY(MMatrixArray, MMatrix)
+class MMatrixArray : public az::ArrayOf<MMatrix> {
+public:
+    typedef MMatrix Elem;
+    typedef iterator Iterator;
+    typedef const_iterator ConstIterator;
+    MMatrixArray() {}
+    MMatrixArray(const MMatrixArray& other) : az::ArrayOf<MMatrix>(other) {}
+    MMatrixArray(unsigned int initialSize) : az::ArrayOf<MMatrix>(initialSize, MMatrix()) {}
+    ~MMatrixArray() {}
+    MMatrixArray& operator=(const MMatrixArray& other) { v_ = other.v_; return *this; }
+    const MMatrix& operator[](unsigned int index) const { return v_[index]; }
+    MMatrix& operator[](unsigned int index) { return v_[index]; }
+    MStatus set(const MMatrix& element, unsigned int index) { if (index >= v_.size()) return MS::kFailure; v_[index] = element; return MS::kSuccess; }
+    MStatus setLength(unsigned int length) { v_.resize(length); return MS::kSuccess; }
+    unsigned int length() const { return (unsigned int)v_.size(); }
+    MStatus remove(unsigned int index) { if (index >= v_.size()) return MS::kFailure; v_.erase(v_.begin() + index); return MS::kSuccess; }
+    MStatus insert(const MMatrix& element, unsigned int index) { if (index > v_.size()) return MS::kFailure; v_.insert(v_.begin() + index, element); return MS::kSuccess; }
+    MStatus append(const MMatrix& element) { v_.push_back(element); return MS::kSuccess; }
+    MStatus copy(const MMatrixArray& source) { v_ = source.v_; return MS::kSuccess; }
+    MStatus clear() { v_.clear(); return MS::kSuccess; }
+    void setSizeIncrement(unsigned int increment) { increment_ = increment; }
+    unsigned int sizeIncrement() const { return increment_; }
+    Iterator begin() { return v_.begin(); }
+    Iterator end() { return v_.end(); }
+    ConstIterator begin() const { return v_.begin(); }
+    ConstIterator end() const { return v_.end(); }
+    ConstIterator cbegin() const { return v_.cbegin(); }
+    ConstIterator cend() const { return v_.cend(); }
+    static const char* className() { return "MMatrixArray"; }
+
+private:
+    unsigned int increment_ = 8;
+};
 
 #endif
