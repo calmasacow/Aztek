@@ -191,8 +191,15 @@ public:
     MObject create(MStatus* status = 0);
     MFloatArray array(MStatus* status = 0);
     unsigned int length(MStatus* status = 0) const;
+    float operator[](unsigned int i) const;
+    float& operator[](unsigned int i);
     MStatus set(const MFloatArray& values);
+    MStatus set(float element, unsigned int index);
     MStatus copyTo(MFloatArray& out) const;
+    static const char* className();
+
+private:
+    float azValue_ = 0;
 };
 
 class MFnIntArrayData : public MFnData {
