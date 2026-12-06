@@ -573,6 +573,40 @@ private:
     bool renderable_ = true;
 };
 
+// The iterator a plug-in shape gives Maya to walk its components, over a component list or over the whole geometry.
+class MPxGeometryIterator {
+public:
+    MPxGeometryIterator(void* userGeometry, MObjectArray& components);
+    MPxGeometryIterator(void* userGeometry, MObject& components);
+    virtual ~MPxGeometryIterator();
+    virtual bool isDone() const;
+    virtual MStatus next();
+    virtual void reset();
+    virtual void component(MObject& component);
+    virtual bool hasPoints() const;
+    virtual int iteratorCount() const;
+    virtual MPoint point() const;
+    virtual void setPoint(const MPoint& point) const;
+    virtual int setPointGetNext(MPoint& point);
+    virtual int index() const;
+    virtual bool hasNormals() const;
+    virtual int indexUnsimplified() const;
+    int currentPoint() const;
+    void setCurrentPoint(int point);
+    int maxPoints() const;
+    void setMaxPoints(int points);
+    void setObject(MPxSurfaceShape& object);
+    void* geometry() const;
+    static const char* className() { return "MPxGeometryIterator"; }
+
+private:
+    void* geometry_;
+    std::vector<MObject> components_;
+    int current_;
+    int maxPoints_;
+    MPxSurfaceShape* object_;
+};
+
 // The phong values a material override gives the viewport. Only values; nothing draws with them yet.
 class MaterialInputData {
 public:
