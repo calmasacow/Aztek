@@ -65,7 +65,7 @@ MFloatVector	present	24	42	0			47	0
 MFloatVectorArray	present	20	20	0			31	0
 MFn	present	1	2	0			1	0
 MFnAmbientLight	missing class	11	0	11	(whole class)		16	16
-MFnAnisotropyShader	missing class	21	0	21	(whole class)		23	23
+MFnAnisotropyShader	present	21	21	0			23	0
 MFnAreaLight	present	5	5	0			10	0
 MFnArrayAttrsData	missing class	17	0	17	(whole class)		19	19
 MFnAssembly	present	31	38	0			36	0
