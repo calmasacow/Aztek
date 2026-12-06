@@ -1211,16 +1211,52 @@ MDistance::Unit MDistance::unit() const { return unit_; }
 double MDistance::value() const { return cm_ / cmPer(unit_); }
 MStatus MDistance::setUnit(Unit u) { if (u == kInvalid || u >= kLast) return MS::kInvalidParameter; unit_ = u; return MS::kSuccess; }
 MStatus MDistance::setValue(double v) { cm_ = v * cmPer(unit_); return MS::kSuccess; }
-double MDistance::as(Unit u) const { return cm_ / cmPer(u); }
-double MDistance::asUnits(Unit u) const { return as(u); }
+double MDistance::as(Unit u, MStatus* st) const {
+    if (u == kInvalid || u >= kLast) {
+        if (st) *st = MS::kInvalidParameter;
+        return 0.0;
+    }
+    if (st) *st = MS::kSuccess;
+    return cm_ / cmPer(u);
+}
+double MDistance::asUnits(Unit u, MStatus* st) const { return as(u, st); }
 double MDistance::asCentimeters() const { return cm_; }
 double MDistance::asMeters() const { return as(kMeters); }
 double MDistance::asMillimeters() const { return as(kMillimeters); }
 double MDistance::asInches() const { return as(kInches); }
 double MDistance::asFeet() const { return as(kFeet); }
-MDistance::Unit MDistance::uiUnit() { return kCentimeters; }
-MStatus MDistance::setUIUnit(Unit u) { return u == kCentimeters ? MStatus(MS::kSuccess) : MStatus(MS::kNotImplemented); }
-MDistance::Unit MDistance::internalUnit() { return kCentimeters; }
+double MDistance::asYards() const { return as(kYards); }
+double MDistance::asMiles() const { return as(kMiles); }
+double MDistance::asKilometers() const { return as(kKilometers); }
+// The kit stores a distance in centimeters; the two units only name the scale a number is given or read in.
+static MDistance::Unit& uiDistanceUnit() {
+    static MDistance::Unit u = MDistance::kCentimeters;
+    return u;
+}
+static MDistance::Unit& internalDistanceUnit() {
+    static MDistance::Unit u = MDistance::kCentimeters;
+    return u;
+}
+static bool validDistanceUnit(MDistance::Unit u) { return u > MDistance::kInvalid && u < MDistance::kLast; }
+MDistance::Unit MDistance::uiUnit() { return uiDistanceUnit(); }
+MStatus MDistance::setUIUnit(Unit u) {
+    if (!validDistanceUnit(u)) return MS::kInvalidParameter;
+    uiDistanceUnit() = u;
+    return MS::kSuccess;
+}
+MDistance::Unit MDistance::internalUnit() { return internalDistanceUnit(); }
+double MDistance::internalToUI(double internalValue) {
+    return internalValue * cmPer(internalDistanceUnit()) / cmPer(uiDistanceUnit());
+}
+double MDistance::uiToInternal(double uiValue) {
+    return uiValue * cmPer(uiDistanceUnit()) / cmPer(internalDistanceUnit());
+}
+MStatus MDistance::setInternalUnit(Unit u) {
+    if (!validDistanceUnit(u)) return MS::kInvalidParameter;
+    internalDistanceUnit() = u;
+    return MS::kSuccess;
+}
+const char* MDistance::className() { return "MDistance"; }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Atomic integer operations
