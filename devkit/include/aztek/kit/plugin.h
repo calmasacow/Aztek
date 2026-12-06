@@ -1191,12 +1191,25 @@ public:
     MStatus clear();
     void setSizeIncrement(unsigned int newIncrement);
     unsigned int sizeIncrement() const;
+    typedef std::vector<MAttributePattern>::iterator iterator;
+    typedef std::vector<MAttributePattern>::const_iterator const_iterator;
+    typedef iterator Iterator;
+    typedef const_iterator ConstIterator;
+    iterator begin() { return values_.begin(); }
+    iterator end() { return values_.end(); }
+    const_iterator begin() const { return values_.begin(); }
+    const_iterator end() const { return values_.end(); }
+    const_iterator cbegin() const { return values_.cbegin(); }
+    const_iterator cend() const { return values_.cend(); }
     static const char* className();
+    friend std::ostream& operator<<(std::ostream& os, const MAttributePatternArray& array);
 
 private:
     std::vector<MAttributePattern> values_;
     unsigned int increment_;
 };
+
+std::ostream& operator<<(std::ostream& os, const MAttributePatternArray& array);
 
 // A time span: the endpoints an invalidation range passes through.
 class MTimeRange {
