@@ -1136,16 +1136,44 @@ public:
     unsigned int getNumEntries(MStatus* status = 0);
     void getEntries(MIntArray& indexes, MFloatArray& positions, MFloatArray& values, MIntArray& interps, MStatus* status = 0);
     void getEntries(MIntArray& indexes, MFloatArray& positions, MColorArray& colors, MIntArray& interps, MStatus* status = 0);
-    void setRamp(const MFloatArray& values, const MFloatArray& positions, const MIntArray& interps, MStatus* status = 0);
-    void setRamp(float value, float position = 1.0f, unsigned int index = 0, MStatus* status = 0);
     void addEntries(MFloatArray& positions, MFloatArray& values, MIntArray& interps, MStatus* status = 0);
+    void addEntries(MFloatArray& positions, MColorArray& values, MIntArray& interps, MStatus* status = 0);
     void deleteEntries(MIntArray& indexes, MStatus* status = 0);
+    // Set one existing entry's value, position or interpolation; an index the ramp does not have is refused.
+    void setColorAtIndex(MColor& color, unsigned int index, MStatus* status = 0);
+    void setValueAtIndex(float value, unsigned int index, MStatus* status = 0);
+    void setPositionAtIndex(float position, unsigned int index, MStatus* status = 0);
+    void setInterpolationAtIndex(MInterpolation interp, unsigned int index, MStatus* status = 0);
     void getValueAtPosition(float position, float& value, MStatus* status = 0);
     void getColorAtPosition(float position, MColor& color, MStatus* status = 0);
+    // Evenly spaced samples of the ramp between its ends, endpoints included.
+    void sampleValueRamp(unsigned int numberOfSamples, MFloatArray& values, MStatus* status = 0);
+    void sampleColorRamp(unsigned int numberOfSamples, MColorArray& colors, MStatus* status = 0);
+    bool hasIndex(unsigned int index, MStatus* status = 0) const;
     bool isCurveRamp(MStatus* status = 0) const;
     bool isColorRamp(MStatus* status = 0) const;
+    // Order the entries by position, and move them to consecutive indices, starting at zero.
+    MStatus sort(bool ascending = true);
+    MStatus pack();
+    // Replace every entry with a single one, or with the given entries.
+    MStatus setRamp(float value, float position = 1.0f, MInterpolation interp = kLinear);
+    MStatus setRamp(const MColor& color, float position = 1.0f, MInterpolation interp = kLinear);
+    MStatus setRamp(const MFloatArray& values, const MFloatArray& positions, const MIntArray& interps);
+    MStatus setRamp(const MColorArray& values, const MFloatArray& positions, const MIntArray& interps);
     static MObject createCurveRamp(const MString& longName, const MString& shortName, MStatus* status = 0);
     static MObject createColorRamp(const MString& longName, const MString& shortName, MStatus* status = 0);
+    // Create the ramp and add it to the node, starting with the given entries.
+    static MObject createRamp(const MString& longName, const MString& shortName, const MObject& node, float value,
+                              float position = 1.0f, MInterpolation interp = kLinear, MStatus* status = 0);
+    static MObject createRamp(const MString& longName, const MString& shortName, const MObject& node, const MColor& color,
+                              float position = 1.0f, MInterpolation interp = kLinear, MStatus* status = 0);
+    static MObject createRamp(const MString& longName, const MString& shortName, const MObject& node,
+                              const MFloatArray& values, const MFloatArray& positions, const MIntArray& interps,
+                              MStatus* status = 0);
+    static MObject createRamp(const MString& longName, const MString& shortName, const MObject& node,
+                              const MColorArray& colors, const MFloatArray& positions, const MIntArray& interps,
+                              MStatus* status = 0);
+    // The kit's own: an unattached curve ramp, as createCurveRamp makes.
     static MObject createRamp(const MString& longName, const MString& shortName, const MObject& parent, MStatus* status = 0);
 
 private:

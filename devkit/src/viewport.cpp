@@ -665,20 +665,84 @@ void MRampAttribute::getEntries(MIntArray& indexes, MFloatArray& positions, MCol
     }
     if (st) *st = MS::kSuccess;
 }
-void MRampAttribute::setRamp(const MFloatArray& values, const MFloatArray& positions, const MIntArray& interps, MStatus* st) {
-    for (unsigned int i = 0; i < values.length() && i < positions.length(); ++i) {
-        MPlug e = plug_.elementByLogicalIndex(i);
-        e.child(0).setFloat(positions[i]);
-        e.child(1).setFloat(values[i]);
-        e.child(2).setInt(i < interps.length() ? interps[i] : 1);
+namespace {
+void writeEntry(const MPlug& ramp, int index, double position, const double value[3], bool colour, int interp) {
+    MPlug entry = ramp.elementByLogicalIndex((unsigned int)index);
+    entry.child(0).setFloat((float)position);
+    if (colour) {
+        MPlug c = entry.child(1);
+        for (int k = 0; k < 3; ++k) c.child(k).setFloat((float)value[k]);
+    } else {
+        entry.child(1).setFloat((float)value[0]);
     }
-    if (st) *st = MS::kSuccess;
+    entry.child(2).setInt(interp);
 }
-void MRampAttribute::setRamp(float value, float position, unsigned int index, MStatus* st) {
-    MPlug e = plug_.elementByLogicalIndex(index);
-    e.child(0).setFloat(position);
-    e.child(1).setFloat(value);
-    if (st) *st = MS::kSuccess;
+std::vector<int> entryIndices(const MPlug& ramp) {
+    std::vector<int> ids;
+    MIntArray found;
+    ramp.getExistingArrayAttributeIndices(found);
+    for (unsigned int i = 0; i < found.length(); ++i) ids.push_back(found[i]);
+    return ids;
+}
+void dropEntry(const MPlug& ramp, int index) {
+    Json a = Json::object();
+    a.set("b", true);
+    command("removeMultiInstance", args1(ramp.elementByLogicalIndex((unsigned int)index).azPath()), a, 0);
+}
+// Write the wanted entries at consecutive indices and drop every old entry the new count does not cover.
+void replaceEntries(const MPlug& ramp, const std::vector<Entry>& want, bool colour) {
+    std::vector<int> old = entryIndices(ramp);
+    for (size_t i = 0; i < want.size(); ++i) writeEntry(ramp, (int)i, want[i].position, want[i].value, colour, want[i].interp);
+    for (size_t i = 0; i < old.size(); ++i)
+        if (old[i] >= (int)want.size()) dropEntry(ramp, old[i]);
+}
+}  // namespace
+
+MStatus MRampAttribute::setRamp(float value, float position, MInterpolation interp) {
+    std::vector<Entry> want(1);
+    want[0].position = position;
+    want[0].value[0] = value;
+    want[0].value[1] = want[0].value[2] = 0.0;
+    want[0].interp = interp;
+    replaceEntries(plug_, want, false);
+    return MS::kSuccess;
+}
+MStatus MRampAttribute::setRamp(const MColor& colour, float position, MInterpolation interp) {
+    std::vector<Entry> want(1);
+    want[0].position = position;
+    want[0].value[0] = colour.r;
+    want[0].value[1] = colour.g;
+    want[0].value[2] = colour.b;
+    want[0].interp = interp;
+    replaceEntries(plug_, want, true);
+    return MS::kSuccess;
+}
+MStatus MRampAttribute::setRamp(const MFloatArray& values, const MFloatArray& positions, const MIntArray& interps) {
+    size_t n = values.length() < positions.length() ? values.length() : positions.length();
+    if (n == 0) return MS::kInvalidParameter;
+    std::vector<Entry> want(n);
+    for (size_t i = 0; i < n; ++i) {
+        want[i].position = positions[(unsigned int)i];
+        want[i].value[0] = values[(unsigned int)i];
+        want[i].value[1] = want[i].value[2] = 0.0;
+        want[i].interp = i < interps.length() ? interps[(unsigned int)i] : (int)kLinear;
+    }
+    replaceEntries(plug_, want, false);
+    return MS::kSuccess;
+}
+MStatus MRampAttribute::setRamp(const MColorArray& values, const MFloatArray& positions, const MIntArray& interps) {
+    size_t n = values.length() < positions.length() ? values.length() : positions.length();
+    if (n == 0) return MS::kInvalidParameter;
+    std::vector<Entry> want(n);
+    for (size_t i = 0; i < n; ++i) {
+        want[i].position = positions[(unsigned int)i];
+        want[i].value[0] = values[(unsigned int)i].r;
+        want[i].value[1] = values[(unsigned int)i].g;
+        want[i].value[2] = values[(unsigned int)i].b;
+        want[i].interp = i < interps.length() ? interps[(unsigned int)i] : (int)kLinear;
+    }
+    replaceEntries(plug_, want, true);
+    return MS::kSuccess;
 }
 void MRampAttribute::addEntries(MFloatArray& positions, MFloatArray& values, MIntArray& interps, MStatus* st) {
     MIntArray ids;
@@ -689,6 +753,22 @@ void MRampAttribute::addEntries(MFloatArray& positions, MFloatArray& values, MIn
         MPlug e = plug_.elementByLogicalIndex(next + i);
         e.child(0).setFloat(positions[i]);
         e.child(1).setFloat(values[i]);
+        e.child(2).setInt(i < interps.length() ? interps[i] : 1);
+    }
+    if (st) *st = MS::kSuccess;
+}
+void MRampAttribute::addEntries(MFloatArray& positions, MColorArray& values, MIntArray& interps, MStatus* st) {
+    MIntArray ids;
+    plug_.getExistingArrayAttributeIndices(ids);
+    int next = 0;
+    for (unsigned int i = 0; i < ids.length(); ++i) next = std::max(next, ids[i] + 1);
+    for (unsigned int i = 0; i < positions.length() && i < values.length(); ++i) {
+        MPlug e = plug_.elementByLogicalIndex(next + i);
+        e.child(0).setFloat(positions[i]);
+        MPlug c = e.child(1);
+        c.child(0).setFloat(values[i].r);
+        c.child(1).setFloat(values[i].g);
+        c.child(2).setFloat(values[i].b);
         e.child(2).setInt(i < interps.length() ? interps[i] : 1);
     }
     if (st) *st = MS::kSuccess;
@@ -709,6 +789,93 @@ void MRampAttribute::getColorAtPosition(float position, MColor& color, MStatus* 
     std::vector<Entry> all = entriesOf(plug_, true);
     color = MColor((float)rampAt(all, position, 0), (float)rampAt(all, position, 1), (float)rampAt(all, position, 2));
     if (st) *st = MS::kSuccess;
+}
+void MRampAttribute::setValueAtIndex(float value, unsigned int index, MStatus* st) {
+    if (!hasIndex(index, 0)) {
+        if (st) *st = MS::kInvalidParameter;
+        return;
+    }
+    plug_.elementByLogicalIndex(index).child(1).setFloat(value);
+    if (st) *st = MS::kSuccess;
+}
+void MRampAttribute::setPositionAtIndex(float position, unsigned int index, MStatus* st) {
+    if (!hasIndex(index, 0)) {
+        if (st) *st = MS::kInvalidParameter;
+        return;
+    }
+    plug_.elementByLogicalIndex(index).child(0).setFloat(position);
+    if (st) *st = MS::kSuccess;
+}
+void MRampAttribute::setColorAtIndex(MColor& color, unsigned int index, MStatus* st) {
+    if (!hasIndex(index, 0)) {
+        if (st) *st = MS::kInvalidParameter;
+        return;
+    }
+    MPlug c = plug_.elementByLogicalIndex(index).child(1);
+    c.child(0).setFloat(color.r);
+    c.child(1).setFloat(color.g);
+    c.child(2).setFloat(color.b);
+    if (st) *st = MS::kSuccess;
+}
+void MRampAttribute::setInterpolationAtIndex(MInterpolation interp, unsigned int index, MStatus* st) {
+    if (!hasIndex(index, 0)) {
+        if (st) *st = MS::kInvalidParameter;
+        return;
+    }
+    plug_.elementByLogicalIndex(index).child(2).setInt(interp);
+    if (st) *st = MS::kSuccess;
+}
+void MRampAttribute::sampleValueRamp(unsigned int numberOfSamples, MFloatArray& values, MStatus* st) {
+    values.clear();
+    if (numberOfSamples == 0) {
+        if (st) *st = MS::kInvalidParameter;
+        return;
+    }
+    std::vector<Entry> all = entriesOf(plug_, false);
+    double first = all.empty() ? 0.0 : all.front().position;
+    double last = all.empty() ? 1.0 : all.back().position;
+    for (unsigned int i = 0; i < numberOfSamples; ++i) {
+        double t = numberOfSamples == 1 ? first : first + (last - first) * (double)i / (double)(numberOfSamples - 1);
+        values.append((float)rampAt(all, t, 0));
+    }
+    if (st) *st = MS::kSuccess;
+}
+void MRampAttribute::sampleColorRamp(unsigned int numberOfSamples, MColorArray& colors, MStatus* st) {
+    colors.clear();
+    if (numberOfSamples == 0) {
+        if (st) *st = MS::kInvalidParameter;
+        return;
+    }
+    std::vector<Entry> all = entriesOf(plug_, true);
+    double first = all.empty() ? 0.0 : all.front().position;
+    double last = all.empty() ? 1.0 : all.back().position;
+    for (unsigned int i = 0; i < numberOfSamples; ++i) {
+        double t = numberOfSamples == 1 ? first : first + (last - first) * (double)i / (double)(numberOfSamples - 1);
+        colors.append(MColor((float)rampAt(all, t, 0), (float)rampAt(all, t, 1), (float)rampAt(all, t, 2)));
+    }
+    if (st) *st = MS::kSuccess;
+}
+bool MRampAttribute::hasIndex(unsigned int index, MStatus* st) const {
+    if (st) *st = MS::kSuccess;
+    MIntArray ids;
+    plug_.getExistingArrayAttributeIndices(ids);
+    for (unsigned int i = 0; i < ids.length(); ++i)
+        if (ids[i] == (int)index) return true;
+    return false;
+}
+MStatus MRampAttribute::sort(bool ascending) {
+    bool colour = isColorRamp(0);
+    std::vector<Entry> all = entriesOf(plug_, colour);
+    if (!ascending) std::reverse(all.begin(), all.end());
+    replaceEntries(plug_, all, colour);
+    return MS::kSuccess;
+}
+MStatus MRampAttribute::pack() {
+    bool colour = isColorRamp(0);
+    std::vector<Entry> all = entriesOf(plug_, colour);
+    std::sort(all.begin(), all.end(), [](const Entry& a, const Entry& b) { return a.index < b.index; });
+    replaceEntries(plug_, all, colour);
+    return MS::kSuccess;
 }
 bool MRampAttribute::isCurveRamp(MStatus* st) const {
     if (st) *st = MS::kSuccess;
@@ -748,4 +915,55 @@ static MObject makeRamp(const MString& ln, const MString& sn, bool colour, MStat
 }
 MObject MRampAttribute::createCurveRamp(const MString& ln, const MString& sn, MStatus* st) { return makeRamp(ln, sn, false, st); }
 MObject MRampAttribute::createColorRamp(const MString& ln, const MString& sn, MStatus* st) { return makeRamp(ln, sn, true, st); }
+
+static MObject attachRamp(const MObject& ramp, const MObject& node, MStatus* st) {
+    if (!node.isNull()) {
+        MFnDependencyNode dn(node);
+        MStatus s = dn.addAttribute(ramp);
+        if (s != MS::kSuccess) {
+            if (st) *st = s;
+            return MObject();
+        }
+    }
+    if (st) *st = MS::kSuccess;
+    return ramp;
+}
+MObject MRampAttribute::createRamp(const MString& ln, const MString& sn, const MObject& node, float value, float position,
+                                   MInterpolation interp, MStatus* st) {
+    MObject attr = makeRamp(ln, sn, false, st);
+    if (attr.isNull() || attachRamp(attr, node, st).isNull()) return MObject();
+    MRampAttribute ramp(node, attr);
+    ramp.setRamp(value, position, interp);
+    return attr;
+}
+MObject MRampAttribute::createRamp(const MString& ln, const MString& sn, const MObject& node, const MColor& colour,
+                                   float position, MInterpolation interp, MStatus* st) {
+    MObject attr = makeRamp(ln, sn, true, st);
+    if (attr.isNull() || attachRamp(attr, node, st).isNull()) return MObject();
+    MRampAttribute ramp(node, attr);
+    ramp.setRamp(colour, position, interp);
+    return attr;
+}
+MObject MRampAttribute::createRamp(const MString& ln, const MString& sn, const MObject& node, const MFloatArray& values,
+                                   const MFloatArray& positions, const MIntArray& interps, MStatus* st) {
+    MObject attr = makeRamp(ln, sn, false, st);
+    if (attr.isNull() || attachRamp(attr, node, st).isNull()) return MObject();
+    MRampAttribute ramp(node, attr);
+    if (ramp.setRamp(values, positions, interps) != MS::kSuccess) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    return attr;
+}
+MObject MRampAttribute::createRamp(const MString& ln, const MString& sn, const MObject& node, const MColorArray& colours,
+                                   const MFloatArray& positions, const MIntArray& interps, MStatus* st) {
+    MObject attr = makeRamp(ln, sn, true, st);
+    if (attr.isNull() || attachRamp(attr, node, st).isNull()) return MObject();
+    MRampAttribute ramp(node, attr);
+    if (ramp.setRamp(colours, positions, interps) != MS::kSuccess) {
+        if (st) *st = MS::kInvalidParameter;
+        return MObject();
+    }
+    return attr;
+}
 MObject MRampAttribute::createRamp(const MString& ln, const MString& sn, const MObject&, MStatus* st) { return makeRamp(ln, sn, false, st); }
