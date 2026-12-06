@@ -596,10 +596,12 @@ public:
     MTypeId(unsigned int id);
     MTypeId(unsigned int prefix, unsigned int id);
     MTypeId(const MTypeId& other);
+    ~MTypeId();
     MTypeId& operator=(const MTypeId& other);
     bool operator==(const MTypeId& other) const;
     bool operator!=(const MTypeId& other) const;
     unsigned int id(MStatus* status = 0) const;
+    static const char* className() { return "MTypeId"; }
 
 private:
     unsigned int id_;

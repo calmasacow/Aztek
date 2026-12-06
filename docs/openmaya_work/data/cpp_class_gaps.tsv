@@ -259,7 +259,7 @@ MTimerMessage	present	4	4	0		4	0
 MTopologyClusterNode	present	4	10	0			4	0
 MTransformationMatrix	present	44	40	9	operator=; addRotationQuaternion; addRotation; setToRotationAxis; addShear; scalePivotTranslation; setScalePivotTranslation; rotatePivotTranslation; setRotatePivotTranslation		54	16
 MTrimBoundaryArray	missing class	18	0	18	(whole class)		21	21
-MTypeId	present	7	6	0			10	2
+MTypeId	present	7	9	0			10	0
 MURI	present	44	44	0			47	0
 MUint64Array	missing class	20	0	20	(whole class)		26	26
 MUintArray	missing class	20	0	20	(whole class)		26	26
