@@ -44,12 +44,33 @@ void MGraphNodeIterator::reset(MStatus* st) { done_ = true; if (st) *st = MS::kS
 const char* MGraphNodeIterator::className() { return "MGraphNodeIterator"; }
 
 MAutoCLMem::MAutoCLMem() : mem_(0) {}
+MAutoCLMem::~MAutoCLMem() {}
+MAutoCLMem::MAutoCLMem(const MAutoCLMem& other) : mem_(other.mem_) {}
+MAutoCLMem& MAutoCLMem::operator=(const MAutoCLMem& other) {
+    mem_ = other.mem_;
+    return *this;
+}
+MAutoCLMem::MAutoCLMem(cl_mem value, NoRef) : mem_(value) {}
 void MAutoCLMem::attach(cl_mem m) { mem_ = m; }
+cl_mem MAutoCLMem::detach() {
+    cl_mem m = mem_;
+    mem_ = 0;
+    return m;
+}
 void MAutoCLMem::reset() { mem_ = 0; }
 bool MAutoCLMem::isNull() const { return mem_ == 0; }
 const cl_mem* MAutoCLMem::getReadOnlyRef() const { return &mem_; }
 cl_mem* MAutoCLMem::getReferenceForAssignment() { return &mem_; }
 cl_mem MAutoCLMem::get() const { return mem_; }
+bool MAutoCLMem::operator==(const MAutoCLMem& other) const { return mem_ == other.mem_; }
+bool MAutoCLMem::operator==(cl_mem other) const { return mem_ == other; }
+bool MAutoCLMem::operator!() const { return mem_ == 0; }
+void MAutoCLMem::swap(MAutoCLMem& other) {
+    cl_mem m = mem_;
+    mem_ = other.mem_;
+    other.mem_ = m;
+}
+bool MAutoCLMem::operator<(const MAutoCLMem& other) const { return mem_ < other.mem_; }
 
 MAutoCLKernel::MAutoCLKernel() : kernel_(0) {}
 void MAutoCLKernel::attach(cl_kernel k) { kernel_ = k; }

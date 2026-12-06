@@ -99,13 +99,26 @@ private:
 
 class MAutoCLMem {
 public:
+    // The handle is borrowed: the kit has no reference counting to add or drop, and copying an auto pointer copies
+    // the borrowed handle itself.
+    class NoRef {};
     MAutoCLMem();
+    ~MAutoCLMem();
+    MAutoCLMem(const MAutoCLMem& other);
+    MAutoCLMem& operator=(const MAutoCLMem& other);
+    MAutoCLMem(cl_mem value, NoRef dummy);
     void attach(cl_mem m);
+    cl_mem detach();
     void reset();
     bool isNull() const;
     const cl_mem* getReadOnlyRef() const;
     cl_mem* getReferenceForAssignment();
     cl_mem get() const;
+    bool operator==(const MAutoCLMem& other) const;
+    bool operator==(cl_mem other) const;
+    bool operator!() const;
+    void swap(MAutoCLMem& other);
+    bool operator<(const MAutoCLMem& other) const;
 
 private:
     cl_mem mem_;
