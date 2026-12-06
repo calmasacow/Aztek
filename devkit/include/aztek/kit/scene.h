@@ -3,6 +3,7 @@
 #define AZTEK_KIT_SCENE_H
 
 #include <functional>
+#include <cstdarg>
 
 #include "math.h"
 
@@ -10,7 +11,12 @@ class MPlugArray;
 class MDagPath;
 class MDagPathArray;
 class MSelectionList;
+class MSelectionMask;
 class MUuid;
+#ifndef Py_PYTHON_H
+struct _object;
+typedef _object PyObject;
+#endif
 class MFnDagNode;
 class MDataHandle;
 class MPxNode;
@@ -315,6 +321,20 @@ private:
     std::vector<MObject> comps_;
 };
 
+// A selection with a primary item and symmetry information. The kit keeps the selection itself.
+class MRichSelection {
+public:
+    MRichSelection();
+    ~MRichSelection();
+    MStatus clear();
+    MSelectionList& selection();
+    const MSelectionList& selection() const;
+    MStatus setSelection(const MSelectionList& list);
+
+private:
+    MSelectionList selection_;
+};
+
 namespace adsk {
 namespace Data {
 class Associations;
@@ -543,6 +563,84 @@ public:
     enum ListAdjustment { kReplaceList, kXORWithList, kAddToList, kRemoveFromList, kAddToHeadOfList };
     enum MMayaState { kBatch, kInteractive, kBaseUIMode, kLibraryApp };
     enum MSelectionMode { kSelectObjectMode, kSelectComponentMode, kSelectRootMode, kSelectLeafMode, kSelectTemplateMode };
+    enum SelectionMethod { kSurfaceSelectMethod, kWireframeSelectMethod };
+    enum MIdleTaskPriority { kLowIdlePriority, kHighIdlePriority, kLastIdlePriority };
+    typedef void (*MIdleTaskCallback)(void* clientData);
+    static bool isCustomVersion();
+    static MString customVersionString();
+    static int customVersionMajor();
+    static int customVersionMinor();
+    static MString customVersionClient();
+    static int customVersion();
+    static bool isInCrashHandler();
+    static MStatus getFunctionSetList(MObject forObject, MStringArray& array);
+    static MStatus getAssociatedSets(const MSelectionList& list, MObjectArray& setArray);
+    static MStatus getRichSelection(MRichSelection& dest, bool defaultToActiveSelection = true);
+    static MStatus getHiliteList(MSelectionList& dest);
+    static MStatus setHiliteList(MSelectionList& src);
+    static MStatus setRichSelection(const MRichSelection& src);
+    static MStatus setDisplayCVs(MSelectionList& list, bool display);
+    static MStatus selectCommand(const MSelectionList& src, ListAdjustment how = kReplaceList);
+    static MStatus unselectByName(const MString& name);
+    static MStatus unselect(MObject& object);
+    static MStatus unselect(const MDagPath& object, const MObject& component);
+    static MStatus selectFromScreen(const short& x_pos, const short& y_pos, ListAdjustment how = kAddToList,
+                                    SelectionMethod method = kWireframeSelectMethod);
+    static MStatus selectFromScreen(const short& start_x, const short& start_y, const short& end_x,
+                                    const short& end_y, ListAdjustment how = kAddToList,
+                                    SelectionMethod method = kWireframeSelectMethod);
+    static SelectionMethod selectionMethod(MStatus* status = 0);
+    static MSelectionMask objectSelectionMask(MStatus* status = 0);
+    static MStatus setObjectSelectionMask(const MSelectionMask& mask);
+    static MSelectionMask componentSelectionMask(MStatus* status = 0);
+    static MStatus setComponentSelectionMask(const MSelectionMask& mask);
+    static MSelectionMask animSelectionMask(MStatus* status = 0);
+    static MStatus setAnimSelectionMask(const MSelectionMask& mask);
+    static MSelectionMask miscSelectionMask(MStatus* status = 0);
+    static MStatus setMiscSelectionMask(const MSelectionMask& mask);
+    static bool isSelected(MObject& object, MStatus* status = 0);
+    static bool trackSelectionOrderEnabled(MStatus* status = 0);
+    static MStatus setTrackSelectionOrderEnabled(bool enable);
+    static MStatus getPreselectionHiliteList(MSelectionList& list);
+    static MStatus setPreselectionHiliteList(const MSelectionList& list);
+    static MObject currentToolContext();
+    static MStatus executeTaskOnIdle(MIdleTaskCallback task, void* clientData = 0,
+                                     MIdleTaskPriority priority = kLowIdlePriority);
+    static PyObject* callPythonFunction(PyObject* func, PyObject* args);
+    static void catchAndReportPythonException();
+    static void formatPythonError(PyObject* exception, const char* format, va_list args);
+    static MStatus addToModel(MObject& object, const MObject& parent = MObject::kNullObj);
+    static MStatus addToModelAt(MObject& object, const MVector& point, const double scale[3] = 0,
+                                const double rotation[3] = 0,
+                                MTransformationMatrix::RotationOrder order = MTransformationMatrix::kXYZ);
+    static MStatus removeFromModel(MObject& object);
+    static MStatus deleteNode(MObject& object);
+    static MStatus setYAxisUp(bool rotateView = false);
+    static MStatus setZAxisUp(bool rotateView = false);
+    static bool isYAxisUp(MStatus* status = 0);
+    static bool isZAxisUp(MStatus* status = 0);
+    static MVector upAxis(MStatus* status = 0);
+    static void setDisableStow(bool state);
+    static bool disableStow();
+    static bool optionVarExists(const MString& name);
+    static MString defaultErrorLogPathName(MStatus* status = 0);
+    static MStatus resetToDefaultErrorLogPathName();
+    static MStatus setErrorLogPathName(const MString& logPathName);
+    static MString errorLogPathName(MStatus* status = 0);
+    static MStatus startErrorLogging();
+    static MStatus startErrorLogging(const MString& logPathName);
+    static bool errorLoggingIsOn(MStatus* status = 0);
+    static MStatus stopErrorLogging();
+    static MStatus closeErrorLog();
+    static MStatus doErrorLogEntry(const MString& errorLogEntry);
+    static bool getOptionVarValue(const MString& name, int& value);
+    static bool getOptionVarValue(const MString& name, double& value);
+    static bool getOptionVarValue(const MString& name, MString& value);
+    static bool initOptionVar(const MString& name, int value, const MString& category);
+    static bool initOptionVar(const MString& name, double value, const MString& category);
+    static bool initOptionVar(const MString& name, MString value, const MString& category);
+    static const char* className() { return "MGlobal"; }
+    static void removeOptionVar(const MString& name);
     // MEL and Python commands record undo only when undoEnabled is true and the queue is enabled.
     static MStatus executeCommand(const MString& command, bool displayEnabled = false, bool undoEnabled = false);
     static MStatus executeCommand(const MString& command, int& result, bool displayEnabled = false, bool undoEnabled = false);
@@ -578,14 +676,12 @@ public:
     static bool isDefaultLanguage();
     static MString getUILanguage();
     static MString mayaName();
-    static MString defaultErrorLogPathName(MStatus* status = 0);
     static bool optionVarIntValue(const MString& name, bool* exists = 0);
     static double optionVarDoubleValue(const MString& name, bool* exists = 0);
     static MString optionVarStringValue(const MString& name, bool* exists = 0);
     static bool setOptionVarValue(const MString& name, int value);
     static bool setOptionVarValue(const MString& name, double value);
     static bool setOptionVarValue(const MString& name, const MString& value);
-    static bool removeOptionVar(const MString& name);
     static MStatus viewFrame(const MTime& time);
     static MStatus viewFrame(double frame);
     static bool isUndoing();
