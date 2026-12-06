@@ -155,14 +155,21 @@ class MFnDoubleArrayData : public MFnData {
 public:
     MFnDoubleArrayData();
     MFnDoubleArrayData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnDoubleArrayData();
     virtual MFn::Type type() const;
     MObject create(const MDoubleArray& values, MStatus* status = 0);
     MObject create(MStatus* status = 0);
     MDoubleArray array(MStatus* status = 0);
     unsigned int length(MStatus* status = 0) const;
     double operator[](unsigned int i) const;
+    double& operator[](unsigned int i);
+    MStatus set(double element, unsigned int index);
     MStatus set(const MDoubleArray& values);
     MStatus copyTo(MDoubleArray& out) const;
+    static const char* className() { return "MFnDoubleArrayData"; }
+
+private:
+    mutable double proxy_;
 };
 
 class MFnFloatArrayData : public MFnData {
