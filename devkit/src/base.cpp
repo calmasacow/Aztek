@@ -1115,6 +1115,13 @@ MTime MTime::operator*(double d) const { MTime r(*this); r.seconds_ *= d; return
 MTime MTime::operator/(double d) const { MTime r(*this); r.seconds_ /= d; return r; }
 MTime& MTime::operator+=(const MTime& o) { seconds_ += o.seconds_; return *this; }
 MTime& MTime::operator-=(const MTime& o) { seconds_ -= o.seconds_; return *this; }
+MTime& MTime::operator*=(double d) { seconds_ *= d; return *this; }
+MTime& MTime::operator/=(double d) { seconds_ /= d; return *this; }
+MTime& MTime::operator++() { seconds_ += 1.0 / framesPerSecond(unit_); return *this; }
+MTime& MTime::operator++(int) { MTime& result = *this; ++(*this); return result; }
+MTime& MTime::operator--() { seconds_ -= 1.0 / framesPerSecond(unit_); return *this; }
+MTime& MTime::operator--(int) { MTime& result = *this; --(*this); return result; }
+MTime::MTick MTime::ticksPerSecond() { return 141120000; }
 bool MTime::operator==(const MTime& o) const { return std::fabs(seconds_ - o.seconds_) < 1e-9; }
 bool MTime::operator!=(const MTime& o) const { return !(*this == o); }
 bool MTime::operator<(const MTime& o) const { return seconds_ < o.seconds_ && !(*this == o); }
