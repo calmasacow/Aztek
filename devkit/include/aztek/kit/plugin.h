@@ -1155,11 +1155,15 @@ public:
 // The points a deformer moves: those of its mesh, with their weights.
 class MItGeometry {
 public:
+    MItGeometry();
     MItGeometry(const MDagPath& path, MStatus* status = 0);
     MItGeometry(const MDagPath& path, MObject& component, MStatus* status = 0);
     MItGeometry(const MObject& dagObject, MStatus* status = 0);
     MItGeometry(MDataHandle& handle, unsigned int groupId, bool readOnly = true, MStatus* status = 0);
     MItGeometry(MDataHandle& handle, bool readOnly = true, MStatus* status = 0);
+    // The component narrows the walk to its points; a tag expression is not evaluated here, so its walk covers all points.
+    MItGeometry(MDataHandle& handle, MObject& component, bool readOnly = true, MStatus* status = 0);
+    MItGeometry(MDataHandle& handle, const MString& componentTagExpression, bool readOnly = true, MStatus* status = 0);
     ~MItGeometry();
     bool isDone(MStatus* status = 0);
     MStatus next();
@@ -1168,8 +1172,11 @@ public:
     MStatus setPosition(const MPoint& p, MSpace::Space space = MSpace::kObject);
     MVector normal(MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
     MObject currentItem(MStatus* status = 0);
+    MObject component(MStatus* status = 0) const;
     MStatus component(MObject& out);
     int index(MStatus* status = 0) const;
+    // The point's own index in the mesh; with no component it matches index().
+    int positionIndex(MStatus* status = 0) const;
     int count(MStatus* status = 0) const;
     int exactCount(MStatus* status = 0) const;
     float weight(MStatus* status = 0) const;

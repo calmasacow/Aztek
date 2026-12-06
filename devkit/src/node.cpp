@@ -423,6 +423,8 @@ float MPxDeformerNode::weightValue(MDataBlock& block, unsigned int, unsigned int
 // ---------------------------------------------------------------------------------------------------------------------
 // MItGeometry
 
+MItGeometry::MItGeometry() : node_(-1), at_(0) {}
+
 MItGeometry::MItGeometry(const std::shared_ptr<MeshData>& mesh, const MMatrix& world) : mesh_(mesh), node_(-1), world_(world), at_(0) {
     mesh_->loadPoints();
     size_t n = mesh_->points.size() / 3;
@@ -494,6 +496,24 @@ MItGeometry::MItGeometry(MDataHandle& h, bool ro, MStatus* st) : node_(-1), at_(
     mesh_ = it.mesh_;
     order_ = it.order_;
 }
+MItGeometry::MItGeometry(MDataHandle& h, MObject& comp, bool ro, MStatus* st) : node_(-1), at_(0) {
+    MObject m = h.asMesh();
+    mesh_ = m.azData() && m.azData()->mesh ? m.azData()->mesh : std::make_shared<MeshData>();
+    mesh_->loadPoints();
+    size_t n = mesh_->points.size() / 3;
+    const std::shared_ptr<ObjectData>& d = comp.azData();
+    if (d && !d->complete && !d->ids.empty()) {
+        std::vector<bool> on(n, false);
+        for (size_t i = 0; i < d->ids.size(); ++i)
+            if (d->ids[i] >= 0 && (size_t)d->ids[i] < n) on[d->ids[i]] = true;
+        for (size_t i = 0; i < n; ++i)
+            if (on[i]) order_.push_back((int)i);
+    } else {
+        for (size_t i = 0; i < n; ++i) order_.push_back((int)i);
+    }
+    if (st) *st = m.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
+}
+MItGeometry::MItGeometry(MDataHandle& h, const MString&, bool ro, MStatus* st) : MItGeometry(h, ro, st) {}
 
 MItGeometry::~MItGeometry() {
     // A scene mesh's points go back to it.
@@ -546,9 +566,10 @@ MVector MItGeometry::normal(MSpace::Space space, MStatus* st) const {
     return space == MSpace::kWorld ? v.transformAsNormal(world_) : v;
 }
 MObject MItGeometry::currentItem(MStatus* st) {
+    if (st) *st = MS::kSuccess;
+    if (at_ >= (int)order_.size()) return MObject();
     MObject c;
     component(c);
-    if (st) *st = MS::kSuccess;
     return c;
 }
 MStatus MItGeometry::component(MObject& out) {
@@ -558,7 +579,22 @@ MStatus MItGeometry::component(MObject& out) {
     out = MObject(d);
     return MS::kSuccess;
 }
+MObject MItGeometry::component(MStatus* st) const {
+    std::shared_ptr<ObjectData> d = std::make_shared<ObjectData>();
+    d->type = MFn::kMeshVertComponent;
+    if (at_ < (int)order_.size()) d->ids.push_back(order_[at_]);
+    if (st) *st = MS::kSuccess;
+    return MObject(d);
+}
 int MItGeometry::index(MStatus* st) const { if (st) *st = MS::kSuccess; return at_ < (int)order_.size() ? order_[at_] : -1; }
+int MItGeometry::positionIndex(MStatus* st) const {
+    if (at_ >= (int)order_.size()) {
+        if (st) *st = MS::kFailure;
+        return -1;
+    }
+    if (st) *st = MS::kSuccess;
+    return order_[at_];
+}
 int MItGeometry::count(MStatus* st) const { if (st) *st = MS::kSuccess; return (int)order_.size(); }
 int MItGeometry::exactCount(MStatus* st) const { return count(st); }
 float MItGeometry::weight(MStatus* st) const {
