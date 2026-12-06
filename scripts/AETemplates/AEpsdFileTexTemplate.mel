@@ -1,0 +1,465 @@
+// AEpsdFileTexTemplate: the Attribute Editor page for a Photoshop file texture. It shows the file name, the layer set
+// to read, the alpha channel to use, the reload/edit/view buttons and the filter and hardware-cycling settings. The
+// layer tree and the alpha menu are filled from the node's layerSets and alphaList attributes.
+
+global int $psdFileNameChangeJob = -1;
+
+// Attribute helpers: a missing attribute, as the host may not have every PSD one, reads as empty.
+
+proc int aepHasAttr(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    return `attributeExists $attr $node`;
+}
+
+proc string aepString(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aepHasAttr($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc string[] aepStrings(string $node, string $attr)
+{
+    string $values[];
+    if (aepHasAttr($node, $attr))
+        catchQuiet($values = `getAttr ($node + "." + $attr)`);
+    if (size($values) == 1 && $values[0] == "")
+        clear $values;
+    return $values;
+}
+
+proc int[] aepInts(string $node, string $attr)
+{
+    int $values[];
+    if (aepHasAttr($node, $attr))
+        catchQuiet($values = `getAttr ($node + "." + $attr)`);
+    return $values;
+}
+
+global proc AEpsdTreeViewDblClick(string $label)
+{
+    // The double click is left alone: renaming a PSD layer would not change the file.
+}
+
+global proc string AEpsdAddTreeViewItem(string $tree, string $item, int $layerId, string $itemParent)
+{
+    string $name = $item;
+    while (`treeView -query $tree -itemExists $name`)
+        $name += " ";
+
+    string $annotation = $item;
+    if ($layerId != -1)
+        $annotation += "<" + $layerId + ">";
+
+    // A lone tree item is not read back by every host version, so the first root item arrives with a hidden companion
+    // and the list then stays readable. The companion is never shown, selected or named as a layer.
+    string $roots[] = `treeView -query $tree -children ""`;
+    if (size($roots) == 0 && $itemParent == "") {
+        treeView -edit -addItem "__psdTreeMarker" "" -addItem $name "" $tree;
+        treeView -edit -displayLabel "__psdTreeMarker" "" -itemVisible "__psdTreeMarker" false $tree;
+    } else {
+        treeView -edit -addItem $name $itemParent $tree;
+    }
+    treeView -edit -itemAnnotation $name $annotation $tree;
+    return $name;
+}
+
+global proc AEpsdAddLayerSetMenuItems(string $fileNode, string $linkLayerTree)
+{
+    if (!`treeView -exists $linkLayerTree`)
+        return;
+
+    string $layerSetNames[] = aepStrings($fileNode, "layerSets");
+    int $layerDepths[] = aepInts($fileNode, "layerDepths");
+    int $layerIds[] = aepInts($fileNode, "layerIds");
+    string $layerName = aepString($fileNode, "layerSetName", "");
+
+    treeView -edit -removeAll $linkLayerTree;
+    AEpsdAddTreeViewItem($linkLayerTree, "Composite", -1, "");
+    treeView -edit -selectItem "Composite" 1 $linkLayerTree;
+
+    string $current = "Composite";
+    if (size($layerSetNames) == 0) {
+        if ($current != $layerName) {
+            $current = $layerName;
+            AEpsdAddTreeViewItem($linkLayerTree, $layerName, -1, "");
+            treeView -edit -selectItem $layerName 1 $linkLayerTree;
+        }
+        treeView -edit -enable false $linkLayerTree;
+    } else {
+        string $parents[];
+        int $parentCount = 0;
+        for ($index = size($layerSetNames) - 1; $index >= 0; $index--) {
+            string $layer = $layerSetNames[$index];
+            int $layerId = ($index < size($layerIds)) ? $layerIds[$index] : -1;
+            int $depth = ($index < size($layerDepths)) ? $layerDepths[$index] : 0;
+            int $previousDepth = ($index < size($layerSetNames) - 1 && $index + 1 < size($layerDepths)) ? $layerDepths[$index + 1] : 0;
+
+            if ($depth > $previousDepth) {
+                $parents[$parentCount] = $layerSetNames[$index + 1];
+                $parentCount++;
+            } else if ($depth < $previousDepth) {
+                $parentCount = $parentCount - ($previousDepth - $depth);
+                if ($parentCount < 0)
+                    $parentCount = 0;
+            }
+            string $parent = ($parentCount > 0) ? $parents[$parentCount - 1] : "";
+            string $shown = AEpsdAddTreeViewItem($linkLayerTree, $layer, $layerId, $parent);
+            $layerSetNames[$index] = $shown;
+
+            if ($layer == $layerName) {
+                treeView -edit -clearSelection $linkLayerTree;
+                treeView -edit -selectItem $layerName 1 $linkLayerTree;
+                $current = $layerName;
+            }
+        }
+        treeView -edit -showItem $current $linkLayerTree;
+        treeView -edit -enable true $linkLayerTree;
+    }
+    if (aepHasAttr($fileNode, "layerSetName"))
+        catchQuiet(`setAttr -type "string" ($fileNode + ".layerSetName") $current`);
+}
+
+global proc AEpsdAddAlphaToUseMenuItems(string $fileNode, string $alphaToUseMenu)
+{
+    if (!`optionMenu -exists $alphaToUseMenu`)
+        return;
+    string $alphaList[] = aepStrings($fileNode, "alphaList");
+    string $alphaName = aepString($fileNode, "alpha", "");
+
+    if (!`menuItem -exists ($alphaToUseMenu + "|alphaAEdefault")`)
+        menuItem -label "Default" -parent $alphaToUseMenu "alphaAEdefault";
+
+    optionMenu -edit -select 1 $alphaToUseMenu;
+    string $current = "Default";
+
+    int $index = 0;
+    while (`menuItem -exists ($alphaToUseMenu + "|alphaAE" + $index)`) {
+        deleteUI ("alphaAE" + $index);
+        $index++;
+    }
+
+    int $enabled = 0;
+    if (size($alphaList) == 0) {
+        if ($current != $alphaName) {
+            $enabled = 1;
+            $current = $alphaName;
+            menuItem -label $alphaName -parent $alphaToUseMenu "alphaAE0";
+            optionMenu -edit -select 2 $alphaToUseMenu;
+        }
+    } else {
+        $enabled = 1;
+        for ($index = 0; $index < size($alphaList); $index++) {
+            string $alpha = $alphaList[$index];
+            menuItem -label $alpha -parent $alphaToUseMenu ("alphaAE" + $index);
+            if ($alpha == $alphaName) {
+                optionMenu -edit -select ($index + 2) $alphaToUseMenu;
+                $current = $alpha;
+            }
+        }
+    }
+    optionMenu -edit -enable $enabled $alphaToUseMenu;
+    if (aepHasAttr($fileNode, "alpha"))
+        catchQuiet(`setAttr -type "string" ($fileNode + ".alpha") $current`);
+}
+
+// A file with alpha feeds the transparency of the materials it colours when that input is free.
+
+global proc AEpsdFileTextureNameChanged(string $fileNode)
+{
+    if (!aepHasAttr($fileNode, "fileHasAlpha") || aepString($fileNode, "fileHasAlpha", "0") != "1")
+        return;
+
+    string $targets[] = `listConnections -source false -destination true ($fileNode + ".outColor")`;
+    for ($target in $targets) {
+        if ($target == "swatchShadingGroup")
+            continue;
+        if (!`objExists $target`)
+            continue;
+        if (!aepHasAttr($target, "transparency") || !aepHasAttr($target, "color"))
+            continue;
+        string $type = `nodeType $target`;
+        int $feedsColor = `isConnected ($fileNode + ".outColor") ($target + ".color")`;
+        if (!(($feedsColor && `isClassified $target "shader"`) || ($type == "projection" && aepHasAttr($target, "image") && `isConnected ($fileNode + ".outColor") ($target + ".image")`)))
+            continue;
+        string $incoming[] = `listConnections -source true -destination false ($target + ".transparency")`;
+        if (size($incoming) == 0)
+            catchQuiet(`connectAttr ($fileNode + ".outTransparency") ($target + ".transparency")`);
+    }
+}
+
+global proc int AEassignTextureCB(string $fileAttribute, string $filename, string $fileType)
+{
+    catchQuiet(`setAttr $fileAttribute -type "string" $filename`);
+    string $currentDir = "";
+    catchQuiet($currentDir = `workspace -query -dir`);
+    catchQuiet(`retainWorkingDirectory $currentDir`);
+
+    string $tokens[];
+    tokenize($fileAttribute, ".", $tokens);
+    if (size($tokens) > 0)
+        AEpsdFileTextureNameChanged($tokens[0]);
+    return 1;
+}
+
+global proc AEpsdFileTextureBrowser(string $cmd)
+{
+    string $dir = "";
+    catchQuiet($dir = `workspace -query -fn`);
+    catchQuiet(`setWorkingDirectory $dir "image" "sourceImages"`);
+    if (`exists fileBrowser`)
+        catchQuiet(`fileBrowser $cmd "Open" "Photoshop" 0`);
+}
+
+global proc AEpsdFileTextureNameNew(string $fileAttribute)
+{
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    rowLayout -numberOfColumns 3 textureNameLayout;
+        text -label "Image Name";
+        textField textureNameField;
+        symbolButton -image "navButtonBrowse.png" browser;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    AEpsdFileTextureNameReplace($fileAttribute);
+}
+
+global proc AEpsdFileTextureNameReplace(string $fileAttribute)
+{
+    global int $psdFileNameChangeJob;
+    if (`textField -exists textureNameField`)
+        catchQuiet(`connectControl -fileName textureNameField $fileAttribute`);
+    string $command = "AEassignTextureCB " + $fileAttribute;
+    if (`symbolButton -exists browser`)
+        catchQuiet(`symbolButton -edit -command ("AEpsdFileTextureBrowser \"" + $command + "\"") browser`);
+
+    string $tokens[];
+    tokenize($fileAttribute, ".", $tokens);
+    string $fileNode = (size($tokens) > 0) ? $tokens[0] : "";
+
+    if ($psdFileNameChangeJob >= 0 && `scriptJob -exists $psdFileNameChangeJob`)
+        scriptJob -kill $psdFileNameChangeJob;
+    string $job = "AEpsdAddLayerSetMenuItems " + $fileNode + " linkLayerSetTree;";
+    $job += "AEpsdAddAlphaToUseMenuItems " + $fileNode + " alphaToUseMenu;";
+    $job += "AEpsdFileTextureNameChanged " + $fileNode + ";";
+    if ($fileNode != "")
+        catchQuiet($psdFileNameChangeJob = `scriptJob -attributeChange $fileAttribute $job`);
+}
+
+global proc AEpsdLinkLayerSetToTexture(string $layerSetAttr, string $linkLayerTree)
+{
+    if (!`treeView -exists $linkLayerTree`)
+        return;
+    string $selected[] = `treeView -query $linkLayerTree -selectItem`;
+    if (size($selected) == 0)
+        return;
+    string $layerSet = `treeView -query $linkLayerTree -itemAnnotation $selected[0]`;
+
+    string $tokens[];
+    tokenize($layerSetAttr, ".", $tokens);
+    string $fileNode = (size($tokens) > 0) ? $tokens[0] : "";
+
+    string $idText = `match "<[0-9]+>$" $layerSet`;
+    if ($idText != "") {
+        $layerSet = `substitute "<[0-9]+>$" $layerSet ""`;
+        string $id = `substring $idText 2 (size($idText) - 1)`;
+        string $sets[] = aepStrings($fileNode, "layerSets");
+        if (`stringArrayCount $layerSet $sets` > 1 || `startsWith $layerSet "lyid"` || $layerSet == "Composite")
+            $layerSet = "lyid" + $id;
+    }
+    if ($layerSet == "Composite")
+        $layerSet = "Composite";
+    catchQuiet(`setAttr -type "string" $layerSetAttr $layerSet`);
+    if (aepString($fileNode, "fileHasAlpha", "0") == "1")
+        AEpsdFileTextureNameChanged($fileNode);
+}
+
+global proc AEpsdAlphaToUse(string $alphaList, string $alphaToUseMenu)
+{
+    if (!`optionMenu -exists $alphaToUseMenu`)
+        return;
+    string $alpha = `optionMenu -query -value $alphaToUseMenu`;
+    if ($alpha == "Default")
+        $alpha = "Default";
+    catchQuiet(`setAttr -type "string" $alphaList $alpha`);
+}
+
+global proc AEpsdFileTextureLayerSets(string $layerSets)
+{
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    rowLayout -numberOfColumns 2 linkLayerSetLayout;
+        text -label "Link to Layer Set" linkLayerLabel;
+        formLayout -height 240 -width 100 linkLayerSetTreeForm;
+            treeView -numberOfButtons 0 -allowMultiSelection false -allowDragAndDrop false -allowReparenting false
+                -selectionChangedCommand ("AEpsdLinkLayerSetToTexture " + $layerSets + " linkLayerSetTree")
+                -itemDblClickCommand "AEpsdTreeViewDblClick"
+                linkLayerSetTree;
+        setParent ..;
+    setParent ..;
+    formLayout -edit
+        -attachForm linkLayerSetTree "top" 0
+        -attachForm linkLayerSetTree "bottom" 0
+        -attachForm linkLayerSetTree "left" 0
+        -attachForm linkLayerSetTree "right" 0
+        linkLayerSetTreeForm;
+    catchQuiet(`setUITemplate -popTemplate`);
+    AEpsdFileTextureLayerSetsReplace($layerSets);
+}
+
+global proc AEpsdFileTextureAlphaList(string $alphaList)
+{
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    rowLayout -numberOfColumns 2 alphaToUseLayout;
+        text -label "Alpha to Use" alphaToUseLabel;
+        optionMenu -label "" -changeCommand ("AEpsdAlphaToUse " + $alphaList + " alphaToUseMenu") alphaToUseMenu;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    AEpsdFileTextureAlphaListReplace($alphaList);
+}
+
+global proc AEpsdFileTextureLayerSetsReplace(string $layerSetNameAttr)
+{
+    string $tokens[];
+    tokenize($layerSetNameAttr, ".", $tokens);
+    string $fileNode = (size($tokens) > 0) ? $tokens[0] : "";
+    string $tree = "linkLayerSetTree";
+    if (`treeView -exists $tree`) {
+        treeView -edit -enable true -selectionChangedCommand ("AEpsdLinkLayerSetToTexture " + $layerSetNameAttr + " " + $tree) $tree;
+        AEpsdAddLayerSetMenuItems($fileNode, $tree);
+    }
+}
+
+global proc AEpsdFileTextureAlphaListReplace(string $alphaList)
+{
+    string $tokens[];
+    tokenize($alphaList, ".", $tokens);
+    string $fileNode = (size($tokens) > 0) ? $tokens[0] : "";
+    string $menu = "alphaToUseMenu";
+    if (!`optionMenu -exists $menu`)
+        return;
+    catchQuiet(`editorTemplate -dimControl $fileNode $menu true`);
+    optionMenu -edit -changeCommand ("AEpsdAlphaToUse " + $alphaList + " " + $menu) $menu;
+    AEpsdAddAlphaToUseMenuItems($fileNode, $menu);
+}
+
+global proc AEpsdCheckUseHardwareTextureCycling(string $nodeName)
+{
+    int $on = (aepString($nodeName, "useHardwareTextureCycling", "0") == "1");
+    string $names[] = {"startCycleExtension", "endCycleExtension", "byCycleIncrement"};
+    for ($name in $names)
+        catchQuiet(`editorTemplate -dimControl $nodeName $name (!$on)`);
+}
+
+global proc checkFilterType(string $nodeName)
+{
+    string $kind = aepString($nodeName, "filterType", "1");
+    int $off = ($kind == "0");
+    catchQuiet(`editorTemplate -dimControl $nodeName "filter" $off`);
+    catchQuiet(`editorTemplate -dimControl $nodeName "filterOffset" $off`);
+}
+
+global proc checkPreFilter(string $nodeName)
+{
+    int $on = (aepString($nodeName, "preFilter", "0") == "1");
+    catchQuiet(`editorTemplate -dimControl $nodeName "preFilterRadius" (!$on)`);
+}
+
+global proc AEpsdFileTextureReload(string $ftn)
+{
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    rowLayout -numberOfColumns 5 -columnAlign5 "center" "center" "center" "center" "center";
+        text -label "";
+        button -label "Reload" psdFileReloadBtn;
+        button -label "Edit" psdFileEditBtn;
+        button -label "View" psdFileViewBtn;
+        text -label "";
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    AEpsdFileTextureReloadReplace($ftn);
+}
+
+global proc AEpsdFileTextureReloadReplace(string $ftn)
+{
+    if (`button -exists psdFileReloadBtn`)
+        catchQuiet(`button -edit -command ("AEpsdFileTextureReloadCmd " + $ftn) psdFileReloadBtn`);
+    if (`button -exists psdFileEditBtn`)
+        catchQuiet(`button -edit -command ("AEpsdFileTextureEditCmd " + $ftn) psdFileEditBtn`);
+    if (`button -exists psdFileViewBtn`)
+        catchQuiet(`button -edit -command ("AEpsdFileTextureViewCmd " + $ftn) psdFileViewBtn`);
+}
+
+global proc AEpsdFileTextureReloadCmd(string $ftn)
+{
+    string $wanted = "";
+    catchQuiet($wanted = `getAttr $ftn`);
+    if ($wanted == "")
+        return;
+    string $textures[] = `ls -type file`;
+    for ($texture in $textures) {
+        string $file = "";
+        catchQuiet($file = `getAttr ($texture + ".fileTextureName")`);
+        if ($file == $wanted)
+            catchQuiet(`setAttr ($texture + ".fileTextureName") -type "string" $wanted`);
+    }
+}
+
+global proc AEpsdFileTextureEditCmd(string $ftn)
+{
+    string $file = "";
+    catchQuiet($file = `getAttr $ftn`);
+    if ($file != "" && `filetest -f $file`)
+        catchQuiet(`launchImageEditor -editImageFile $file`);
+}
+
+global proc AEpsdFileTextureViewCmd(string $ftn)
+{
+    string $file = "";
+    catchQuiet($file = `getAttr $ftn`);
+    if ($file != "" && `filetest -f $file`)
+        catchQuiet(`launchImageEditor -viewImageFile $file`);
+}
+
+global proc AEpsdFileTexTemplate(string $nodeName)
+{
+    if (`exists AEswatchDisplay`)
+        catchQuiet(`AEswatchDisplay $nodeName`);
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "File Attributes" -collapse 0;
+            editorTemplate -addControl "filterType" "checkFilterType";
+            editorTemplate -addControl "preFilter" "checkPreFilter";
+            editorTemplate -addControl "preFilterRadius";
+            editorTemplate -addSeparator;
+            editorTemplate -callCustom "AEpsdFileTextureNameNew" "AEpsdFileTextureNameReplace" "fileTextureName";
+            editorTemplate -callCustom "AEpsdFileTextureReload" "AEpsdFileTextureReloadReplace" "fileTextureName";
+            editorTemplate -addSeparator;
+            editorTemplate -callCustom "AEpsdFileTextureLayerSets" "AEpsdFileTextureLayerSetsReplace" "layerSetName";
+            editorTemplate -callCustom "AEpsdFileTextureAlphaList" "AEpsdFileTextureAlphaListReplace" "alpha";
+            editorTemplate -suppress "layerSets";
+            editorTemplate -suppress "alphaList";
+            editorTemplate -suppress "filterWidth";
+            editorTemplate -beginNoOptimize;
+                editorTemplate -suppress "useMaximumRes";
+                editorTemplate -addControl "useCache";
+                editorTemplate -addControl "disableFileLoad";
+                editorTemplate -label "Use Image Sequence" -addControl "useFrameExtension";
+                editorTemplate -endNoOptimize;
+            editorTemplate -label "Image Number" -addControl "frameExtension";
+            editorTemplate -addControl "frameOffset";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Hardware Texture Cycling Options";
+            editorTemplate -addControl "useHardwareTextureCycling" "AEpsdCheckUseHardwareTextureCycling";
+            editorTemplate -addControl "startCycleExtension";
+            editorTemplate -addControl "endCycleExtension";
+            editorTemplate -addControl "byCycleIncrement";
+        editorTemplate -endLayout;
+        editorTemplate -suppress "noiseUV";
+        editorTemplate -suppress "exposure";
+        editorTemplate -suppress "uvTilingMode";
+        editorTemplate -suppress "colorProfile";
+        if (`exists AEtexture2dCommon`)
+            catchQuiet(`AEtexture2dCommon $nodeName`);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}
