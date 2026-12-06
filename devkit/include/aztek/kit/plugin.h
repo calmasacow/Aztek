@@ -13,6 +13,7 @@ struct CommandClass;
 }
 
 class MDataBlock;
+class MArrayDataHandle;
 class MPxData;
 class MItGeometry;
 class MPxCacheConfigRuleFilter;
@@ -875,6 +876,8 @@ public:
     MArrayDataBuilder& operator=(const MArrayDataBuilder& other);
     MDataHandle addElement(unsigned int index, MStatus* status = 0);
     MDataHandle addLast(MStatus* status = 0);
+    MArrayDataHandle addLastArray(MStatus* status = 0);
+    MArrayDataHandle addElementArray(unsigned int index, MStatus* status = 0);
     MStatus removeElement(unsigned int index);
     unsigned int elementCount(MStatus* status = 0) const;
     MStatus growArray(unsigned int amount);
