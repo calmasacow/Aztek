@@ -1,8 +1,7 @@
 # Parity issue templates
 
 These are the bodies to use for new MEL and OpenMaya parity issues. They describe the scope, the
-acceptance and the tests only. They make no statement about how the work was produced and carry no
-provenance paragraph.
+acceptance and the tests only.
 
 ## MEL file issue
 
@@ -86,7 +85,6 @@ before starting. Claim the issue first, then branch `om/openmaya/<topic>` from `
 
 ## Notes
 
-- No issue or pull request body carries a provenance or clean-room paragraph.
 - The only process text is the claim/branch/worktree instruction, which points at the repository's existing
   orchestration documents.
 - Lists in the residual template come from the `missing_methods` and `signature_mismatches` columns of
