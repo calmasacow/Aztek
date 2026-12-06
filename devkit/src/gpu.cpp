@@ -73,11 +73,44 @@ void MAutoCLMem::swap(MAutoCLMem& other) {
 bool MAutoCLMem::operator<(const MAutoCLMem& other) const { return mem_ < other.mem_; }
 
 MAutoCLKernel::MAutoCLKernel() : kernel_(0) {}
+MAutoCLKernel::MAutoCLKernel(cl_kernel k, NoRef) : kernel_(k) {}
+MAutoCLKernel::~MAutoCLKernel() { reset(); }
+MAutoCLKernel::MAutoCLKernel(const MAutoCLKernel& other) : kernel_(other.kernel_) {}
+MAutoCLKernel::MAutoCLKernel(MAutoCLKernel&& other) : kernel_(other.kernel_) { other.kernel_ = 0; }
+MAutoCLKernel& MAutoCLKernel::operator=(const MAutoCLKernel& other) {
+    if (this != &other) kernel_ = other.kernel_;
+    return *this;
+}
+MAutoCLKernel& MAutoCLKernel::operator=(MAutoCLKernel&& other) {
+    if (this != &other) {
+        kernel_ = other.kernel_;
+        other.kernel_ = 0;
+    }
+    return *this;
+}
 void MAutoCLKernel::attach(cl_kernel k) { kernel_ = k; }
+cl_kernel MAutoCLKernel::detach() {
+    cl_kernel out = kernel_;
+    kernel_ = 0;
+    return out;
+}
 void MAutoCLKernel::reset() { kernel_ = 0; }
 bool MAutoCLKernel::isNull() const { return kernel_ == 0; }
 cl_kernel MAutoCLKernel::get() const { return kernel_; }
 const cl_kernel* MAutoCLKernel::getReadOnlyRef() const { return &kernel_; }
+cl_kernel* MAutoCLKernel::getReferenceForAssignment() {
+    reset();
+    return &kernel_;
+}
+bool MAutoCLKernel::operator==(const MAutoCLKernel& other) const { return kernel_ == other.kernel_; }
+bool MAutoCLKernel::operator==(cl_kernel other) const { return kernel_ == other; }
+bool MAutoCLKernel::operator!() const { return kernel_ == 0; }
+void MAutoCLKernel::swap(MAutoCLKernel& other) {
+    cl_kernel held = kernel_;
+    kernel_ = other.kernel_;
+    other.kernel_ = held;
+}
+bool MAutoCLKernel::operator<(const MAutoCLKernel& other) const { return kernel_ < other.kernel_; }
 
 MAutoCLEvent::MAutoCLEvent() : event_(0) {}
 MAutoCLEvent::MAutoCLEvent(const MAutoCLEvent& other) : event_(other.event_) {}
