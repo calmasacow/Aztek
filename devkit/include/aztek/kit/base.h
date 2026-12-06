@@ -375,9 +375,12 @@ protected:
         Name(unsigned int n, const T& init = Elem()) : az::ArrayOf<T>(n, init) {}                                      \
         Name(const T* src, unsigned int n) : az::ArrayOf<T>(src, n) {}                                                 \
         Name(const Name& o) : az::ArrayOf<T>(o) {}                                                                     \
+        ~Name() {}                                                                                                     \
         Name& operator=(const Name& o) { v_ = o.v_; return *this; }                                                    \
         typedef typename az::ArrayOf<T>::iterator iterator;                                                            \
         typedef typename az::ArrayOf<T>::const_iterator const_iterator;                                                \
+        typedef iterator Iterator;                                                                                     \
+        typedef const_iterator ConstIterator;                                                                          \
         T& operator[](unsigned int i) { return v_[i]; }                                                                \
         const T& operator[](unsigned int i) const { return v_[i]; }                                                    \
         MStatus set(const T& x, unsigned int i) { return az::ArrayOf<T>::set(x, i); }                                  \
@@ -398,6 +401,7 @@ protected:
         const_iterator cbegin() const { return v_.cbegin(); }                                                          \
         const_iterator cend() const { return v_.cend(); }                                                              \
         static const char* className() { return #Name; }                                                               \
+        friend std::ostream& operator<<(std::ostream& os, const Name& a);                                              \
     };
 
 AZ_ARRAY(MIntArray, int)
