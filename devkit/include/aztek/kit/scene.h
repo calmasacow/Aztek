@@ -18,6 +18,7 @@ struct _object;
 typedef _object PyObject;
 #endif
 class MFnDagNode;
+class MRampAttribute;
 class MDataHandle;
 class MPxNode;
 class MPxData;
@@ -1064,6 +1065,40 @@ public:
     MObject create(const MObject& parent, bool UIvisible = true, bool wantTransform = false, MStatus* status = 0);
     MObject create(const MObject& parent, bool UIvisible = true, MStatus* status = 0);
     static const char* className() { return "MFnPointLight"; }
+};
+
+// A light inside a box, sphere, cylinder or cone, with the direction its light travels and the ramps that shape it.
+class MFnVolumeLight : public MFnPointLight {
+public:
+    enum Axis { kXaxis, kYaxis, kZaxis };
+    enum MLightShape { kBoxVolume, kSphereVolume, kCylinderVolume, kConeVolume };
+    enum MLightDirection { kOutward, kInward, kDownAxis };
+
+    MFnVolumeLight();
+    MFnVolumeLight(MObject& object, MStatus* status = 0);
+    MFnVolumeLight(const MDagPath& object, MStatus* ret = 0);
+    MFnVolumeLight(const MObject& object, MStatus* ret = 0);
+    virtual ~MFnVolumeLight();
+    virtual MFn::Type type() const;
+    MObject create(bool UIvisible = true, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, bool wantTransform = false, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, MStatus* status = 0);
+    MLightShape lightShape(MStatus* status = 0) const;
+    MStatus setLightShape(const MLightShape& lightShape);
+    MLightDirection volumeLightDirection(MStatus* status = 0) const;
+    MStatus setVolumeLightDirection(const MLightDirection& direction);
+    MStatus setFaceAxis(const Axis axis);
+    float arc(MStatus* status = 0) const;
+    MStatus setArc(const float& arc);
+    float coneEndRadius(MStatus* status = 0) const;
+    MStatus setConeEndRadius(const float& radius);
+    bool emitAmbient(MStatus* status = 0) const;
+    MStatus setEmitAmbient(const bool& emit);
+    MRampAttribute colorRamp(MStatus* status = 0) const;
+    MRampAttribute penumbraRamp(MStatus* status = 0) const;
+    float shadowAngle(MStatus* status = 0) const;
+    MStatus setShadowAngle(const float& angle);
+    static const char* className();
 };
 
 class MFnTransform : public MFnDagNode {
