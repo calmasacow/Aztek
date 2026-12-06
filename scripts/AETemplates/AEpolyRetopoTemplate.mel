@@ -1,0 +1,243 @@
+// AEpolyRetopoTemplate: the Attribute Editor page for a polyRetopo node. It shows the retopology statistics, the face
+// count, topology and feature-preservation settings and the symmetry settings, with the custom preserve-hard-edges and
+// axis-position controls.
+
+proc string AEpolyRetopoTemplate_NodeName(string $strNodeName)
+{
+    string $parts[];
+    tokenize($strNodeName, ".", $parts);
+    return (size($parts) > 0) ? $parts[0] : $strNodeName;
+}
+
+proc updateScriptJobs(string $node, string $uiParent)
+{
+    if (!`iconTextStaticLabel -exists ReformStats`)
+        return;
+    string $widget = `iconTextStaticLabel -query -fullPathName ReformStats`;
+    string $nodeName = AEpolyRetopoTemplate_NodeName($node);
+    catchQuiet(`scriptJob -replacePrevious -parent $widget -attributeChange ($nodeName + ".output")
+        ("AEpolyRetopoTemplate_Update(\"" + $nodeName + "\", \"" + $uiParent + "\");")`);
+    AEpolyRetopoTemplate_Update($node, $uiParent);
+}
+
+global proc AEpolyRetopo_ToggleEdgesByAngle(string $nodeName)
+{
+    if (!`attributeExists "edgesByAngle" $nodeName`)
+        return;
+    editorTemplate -dimControl $nodeName "angle" (!`getAttr ($nodeName + ".edgesByAngle")`);
+}
+
+global proc AEpolyRetopo_ToggleSymmetry(string $nodeName)
+{
+    if (!`attributeExists "symmetry" $nodeName`)
+        return;
+    int $on = `getAttr ($nodeName + ".symmetry")`;
+    editorTemplate -dimControl $nodeName "axis" (!$on);
+    AERetopoAxisPositionAttrsEnableState($on);
+    editorTemplate -dimControl $nodeName "axisOffset" (!$on);
+}
+
+global proc AEpolyRetopo_FeatureTagsChanged(string $nodeName)
+{
+    string $names[] = `editorTemplate -queryName $nodeName "featureTags"`;
+    if (size($names) > 0 && `textFieldGrp -exists $names[0]`)
+        textFieldGrp -edit -placeholderText "Preserve these feature edges" -annotation "Feature edges to preserve" $names[0];
+}
+
+global proc AEpolyRetopo_ToggleUseTags(string $nodeName)
+{
+    if (!`attributeExists "useFeatureTags" $nodeName`)
+        return;
+    editorTemplate -dimControl $nodeName "featureTags" (!`getAttr ($nodeName + ".useFeatureTags")`);
+}
+
+global proc AEpolyRetopoTemplate_Update(string $node_node, string $uiParent)
+{
+    string $node = AEpolyRetopoTemplate_NodeName($node_node);
+    int $state = 0;
+    if (`attributeExists "nodeState" $node`)
+        $state = `getAttr ($node + ".nodeState")`;
+    string $oldParent = `setParent -query`;
+    if ($uiParent != "" && `control -exists $uiParent`)
+        setParent $uiParent;
+    if (`symbolButton -exists RealTimeUpdate`)
+        symbolButton -edit -image (($state == 0) ? "switchOff" : "switchOn") RealTimeUpdate;
+    string $faceCount = "";
+    string $connections[] = `listConnections ($node + ".output")`;
+    if (size($connections) > 0 && `objExists $connections[0]`) {
+        int $faces[];
+        catchQuiet($faces = `polyEvaluate -face $connections[0]`);
+        if (size($faces) > 0 && $faces[0] > 0)
+            $faceCount = $faces[0];
+    }
+    if (`text -exists FaceCountLabel`)
+        text -edit -label ("(Faces " + $faceCount + ")") FaceCountLabel;
+    setParent $oldParent;
+}
+
+global proc AEpolyRetopoTemplate__ToggleRealtime(string $node_node)
+{
+    string $node = AEpolyRetopoTemplate_NodeName($node_node);
+    int $state = `getAttr ($node + ".nodeState")`;
+    if ($state != 0) {
+        if (`symbolButton -exists RealTimeUpdate`)
+            symbolButton -edit -image "switchOff" RealTimeUpdate;
+        setAttr ($node + ".nodeState") 0;
+    } else {
+        if (`symbolButton -exists RealTimeUpdate`)
+            symbolButton -edit -image "switchOn" RealTimeUpdate;
+        setAttr ($node + ".nodeState") 2;
+    }
+}
+
+global proc AEpolyRetopoTemplate_New(string $node)
+{
+    string $form = `formLayout`;
+    string $label = `iconTextStaticLabel -style "iconAndTextHorizontal" -label "Retopologize" -image1 "polyRetopo" ReformStats`;
+    string $faces = `text -label "Faces" FaceCountLabel`;
+    string $pause = `text -label "Pause" -annotation "Pause the live retopology update"`;
+    string $button = `symbolButton -image "switchOn" -annotation "Pause the live retopology update" RealTimeUpdate`;
+    formLayout -edit
+        -attachNone $label "right" -attachForm $label "left" 2 -attachForm $label "bottom" 2 -attachForm $label "top" 2
+        -attachControl $faces "left" 5 $label -attachNone $faces "right" -attachForm $faces "bottom" 2 -attachForm $faces "top" 2
+        -attachForm $button "right" 2 -attachNone $button "left" -attachForm $button "bottom" 2 -attachForm $button "top" 2
+        -attachControl $pause "right" 2 $button -attachNone $pause "left" -attachForm $pause "bottom" 2 -attachForm $pause "top" 2
+        $form;
+    setParent ..;
+    AEpolyRetopoTemplate_Replace($node);
+}
+
+global proc AEpolyRetopoTemplate_Replace(string $node)
+{
+    if (`symbolButton -exists RealTimeUpdate`)
+        symbolButton -edit -command ("AEpolyRetopoTemplate__ToggleRealtime(\"" + $node + "\")") RealTimeUpdate;
+    string $parent = `setParent -query`;
+    updateScriptJobs($node, $parent);
+}
+
+global proc AERetopoPreserveAttrsNew(string $preserveHardEdges)
+{
+    if (`exists uiTemplate` && `uiTemplate -exists attributeEditorTemplate`)
+        catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    string $control = "";
+    string $name = "preserveHardEdges";
+    if (`exists plugAttr`)
+        catchQuiet($name = `plugAttr($preserveHardEdges)`);
+    catchQuiet($control = `attrControlGrp -annotation "Keep hard edges in the new mesh" -label "Preserve" -attribute $preserveHardEdges ($name + "CtrlGrp")`);
+    if (`exists uiTemplate`)
+        catchQuiet(`setUITemplate -popTemplate`);
+    if ($control != "" && `checkBoxGrp -exists $control`)
+        checkBoxGrp -edit -label "Preserve" $control;
+}
+
+global proc AERetopoPreserveAttrsReplace(string $preserveHardEdges)
+{
+    string $name = "preserveHardEdges";
+    if (`exists plugAttr`)
+        catchQuiet($name = `plugAttr($preserveHardEdges)`);
+    if (`attrControlGrp -exists ($name + "CtrlGrp")`)
+        attrControlGrp -edit -attribute $preserveHardEdges ($name + "CtrlGrp");
+}
+
+global proc AERetopoAxisPositionAttrsNew(string $axisPosition)
+{
+    int $selected = `getAttr $axisPosition`;
+    string $control = `radioButtonGrp -numberOfRadioButtons 3 -label "Axis Position"
+        -annotation "Where the symmetry axis sits"
+        -select $selected -labelArray3 "Object" "Bounding Box" "World"
+        -annotation1 "Use the object's axis" -annotation2 "Use the bounding box" -annotation3 "Use the world axis"
+        axisPosition_RBG`;
+    string $full = "";
+    catchQuiet($full = `radioButtonGrp -query -fullPathName axisPosition_RBG`);
+    if ($full == "")
+        $full = $control;
+    radioButtonGrp -edit -changeCommand
+        ("AERetopoAxisPositionAttrChangeFromUI \"" + $axisPosition + "\" \"" + $full + "\"") axisPosition_RBG;
+    AERetopoAxisPositionSync($axisPosition, $full);
+    global int $AERetopoAxisPositionJobId;
+    $AERetopoAxisPositionJobId = `scriptJob -parent $full -replacePrevious -attributeChange $axisPosition
+        ("AERetopoAxisPositionSync \"" + $axisPosition + "\" \"" + $full + "\"")`;
+}
+
+global proc AERetopoAxisPositionAttrsEnableState(int $state)
+{
+    if (`radioButtonGrp -exists axisPosition_RBG`)
+        radioButtonGrp -edit -enable $state axisPosition_RBG;
+}
+
+global proc AERetopoAxisPositionAttrsReplace(string $axisPosition)
+{
+    int $selected = `getAttr $axisPosition`;
+    string $full = "";
+    catchQuiet($full = `radioButtonGrp -query -fullPathName axisPosition_RBG`);
+    if ($full == "")
+        $full = "axisPosition_RBG";
+    if (`radioButtonGrp -exists axisPosition_RBG`)
+        radioButtonGrp -edit -select $selected
+            -changeCommand ("AERetopoAxisPositionAttrChangeFromUI \"" + $axisPosition + "\" \"" + $full + "\"") axisPosition_RBG;
+    global int $AERetopoAxisPositionJobId;
+    $AERetopoAxisPositionJobId = `scriptJob -parent $full -replacePrevious -attributeChange $axisPosition
+        ("AERetopoAxisPositionSync \"" + $axisPosition + "\" \"" + $full + "\"")`;
+    AERetopoAxisPositionSync($axisPosition, $full);
+}
+
+global proc AERetopoAxisPositionSync(string $axisPosition, string $uiWidget)
+{
+    int $selected = `getAttr $axisPosition`;
+    if (`radioButtonGrp -exists $uiWidget`)
+        radioButtonGrp -edit -select $selected $uiWidget;
+}
+
+global proc AERetopoAxisPositionAttrChangeFromUI(string $axisPosition, string $uiWidget)
+{
+    int $selected = `radioButtonGrp -query -select $uiWidget`;
+    setAttr $axisPosition $selected;
+}
+
+global proc AEpolyRetopoTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        AEpolyRetopoTemplate_New($nodeName);
+        editorTemplate -beginLayout "Preprocess Mesh" -collapse false;
+            editorTemplate -beginNoOptimize;
+                editorTemplate -annotation "Prepare the mesh before retopology" -addControl "preprocessMesh";
+            editorTemplate -endNoOptimize;
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Face Count" -collapse false;
+            editorTemplate -annotation "The number of faces to reach" -addControl "targetFaceCount" "AEpolyRetopoTargetFaceCountChanged";
+            editorTemplate -label "Tolerance" -annotation "How far from the target count is accepted" -addControl "targetFaceCountTolerance";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Topology" -collapse false;
+            editorTemplate -annotation "How regular the new faces are" -addControl "topologyRegularity";
+            editorTemplate -annotation "How equal the face sizes are" -addControl "faceUniformity";
+            editorTemplate -annotation "How strongly the new mesh follows the old shape" -addControl "anisotropy";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Feature Preservation" -collapse false;
+            editorTemplate -beginNoOptimize;
+                editorTemplate -callCustom "AERetopoPreserveAttrsNew" "AERetopoPreserveAttrsReplace" "preserveHardEdges";
+                editorTemplate -annotation "Keep edges sharper than this angle" -addControl "edgesByAngle" "AEpolyRetopo_ToggleEdgesByAngle";
+            editorTemplate -endNoOptimize;
+            editorTemplate -label " " -addControl "angle";
+            editorTemplate -annotation "Use component tags as feature tags" -beginNoOptimize -label "Component Tags" -addControl "useFeatureTags" "AEpolyRetopo_ToggleUseTags";
+            editorTemplate -addControl "featureTags" "AEpolyRetopo_FeatureTagsChanged";
+            editorTemplate -endNoOptimize;
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Symmetry" -collapse false;
+            editorTemplate -annotation "Retopologize one side and mirror it" -addControl "symmetry" "AEpolyRetopo_ToggleSymmetry";
+            editorTemplate -beginNoOptimize;
+                editorTemplate -callCustom "AERetopoAxisPositionAttrsNew" "AERetopoAxisPositionAttrsReplace" "axisPosition";
+            editorTemplate -endNoOptimize;
+            editorTemplate -annotation "The symmetry axis" -addControl "axis";
+            editorTemplate -label "Axis Offset" -annotation "Move the symmetry plane" -addControl "axisOffset";
+        editorTemplate -endLayout;
+        for ($attr in {"targetEdgeDeviation", "curveSingularitySeparation", "curveInfluenceDirection", "preprocessedMesh", "featureTags", "symmetryEdges", "interactiveMode", "worldSpace", "thinTriangleAngleTolerance", "shortEdgeTolerance"})
+            editorTemplate -suppress $attr;
+        if (`exists AEpolyModifierInclude`)
+            AEpolyModifierInclude($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}
+
+global proc AEpolyRetopoTargetFaceCountChanged(string $nodeName)
+{
+}
