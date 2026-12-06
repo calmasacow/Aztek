@@ -248,19 +248,45 @@ public:
     MFloatMatrix(const float m[4][4]);
     MFloatMatrix(const double m[4][4]);
     MFloatMatrix(const MMatrix& m);
+    MFloatMatrix(const MFloatMatrix& other) {
+        for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) matrix[r][c] = other.matrix[r][c];
+    }
+    MFloatMatrix& operator=(const MFloatMatrix& other) {
+        if (this != &other)
+            for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) matrix[r][c] = other.matrix[r][c];
+        return *this;
+    }
+    ~MFloatMatrix() {}
     float operator()(unsigned int r, unsigned int c) const { return matrix[r][c]; }
     float& operator()(unsigned int r, unsigned int c) { return matrix[r][c]; }
     float* operator[](unsigned int r) { return matrix[r]; }
     const float* operator[](unsigned int r) const { return matrix[r]; }
     MStatus get(float out[4][4]) const;
+    MStatus get(double out[4][4]) const;
     MFloatMatrix transpose() const;
     MFloatMatrix& setToIdentity();
-    MFloatMatrix inverse() const;
+    MFloatMatrix& setToProduct(const MFloatMatrix& left, const MFloatMatrix& right);
+    MFloatMatrix& operator+=(const MFloatMatrix& right);
+    MFloatMatrix operator+(const MFloatMatrix& right) const;
+    MFloatMatrix& operator-=(const MFloatMatrix& right);
+    MFloatMatrix operator-(const MFloatMatrix& right) const;
+    MFloatMatrix& operator*=(const MFloatMatrix& right);
     MFloatMatrix operator*(const MFloatMatrix& o) const;
+    MFloatMatrix& operator*=(float s);
+    MFloatMatrix operator*(float s) const;
     bool operator==(const MFloatMatrix& o) const;
     bool operator!=(const MFloatMatrix& o) const;
+    MFloatMatrix inverse() const;
+    MFloatMatrix adjoint() const;
+    MFloatMatrix homogenize() const;
+    float det4x4() const;
+    float det3x3() const;
+    bool isEquivalent(const MFloatMatrix& other, float tolerance = 1.0e-5f) const;
+    static const char* className() { return "MFloatMatrix"; }
     float matrix[4][4];
 };
+MFloatMatrix operator*(float s, const MFloatMatrix& m);
+std::ostream& operator<<(std::ostream& os, const MFloatMatrix& m);
 
 class MEulerRotation {
 public:

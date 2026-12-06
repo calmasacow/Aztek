@@ -383,15 +383,61 @@ MFloatMatrix::MFloatMatrix(const MMatrix& m) {
     for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) matrix[r][c] = (float)m[r][c];
 }
 MStatus MFloatMatrix::get(float out[4][4]) const { memcpy(out, matrix, sizeof matrix); return MS::kSuccess; }
+MStatus MFloatMatrix::get(double out[4][4]) const {
+    for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) out[r][c] = matrix[r][c];
+    return MS::kSuccess;
+}
 MFloatMatrix MFloatMatrix::transpose() const { return MFloatMatrix(MMatrix(*this).transpose()); }
 MFloatMatrix& MFloatMatrix::setToIdentity() {
     for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) matrix[r][c] = r == c ? 1.0f : 0.0f;
     return *this;
 }
-MFloatMatrix MFloatMatrix::inverse() const { return MFloatMatrix(MMatrix(*this).inverse()); }
+MFloatMatrix& MFloatMatrix::setToProduct(const MFloatMatrix& left, const MFloatMatrix& right) {
+    return *this = left * right;
+}
+MFloatMatrix& MFloatMatrix::operator+=(const MFloatMatrix& right) {
+    for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) matrix[r][c] += right.matrix[r][c];
+    return *this;
+}
+MFloatMatrix MFloatMatrix::operator+(const MFloatMatrix& right) const {
+    MFloatMatrix sum(*this);
+    return sum += right;
+}
+MFloatMatrix& MFloatMatrix::operator-=(const MFloatMatrix& right) {
+    for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) matrix[r][c] -= right.matrix[r][c];
+    return *this;
+}
+MFloatMatrix MFloatMatrix::operator-(const MFloatMatrix& right) const {
+    MFloatMatrix difference(*this);
+    return difference -= right;
+}
+MFloatMatrix& MFloatMatrix::operator*=(const MFloatMatrix& right) { return *this = *this * right; }
 MFloatMatrix MFloatMatrix::operator*(const MFloatMatrix& o) const { return MFloatMatrix(MMatrix(*this) * MMatrix(o)); }
+MFloatMatrix& MFloatMatrix::operator*=(float s) {
+    for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) matrix[r][c] *= s;
+    return *this;
+}
+MFloatMatrix MFloatMatrix::operator*(float s) const {
+    MFloatMatrix scaled(*this);
+    return scaled *= s;
+}
+MFloatMatrix operator*(float s, const MFloatMatrix& m) { return m * s; }
 bool MFloatMatrix::operator==(const MFloatMatrix& o) const { return memcmp(matrix, o.matrix, sizeof matrix) == 0; }
 bool MFloatMatrix::operator!=(const MFloatMatrix& o) const { return !(*this == o); }
+MFloatMatrix MFloatMatrix::inverse() const { return MFloatMatrix(MMatrix(*this).inverse()); }
+MFloatMatrix MFloatMatrix::adjoint() const { return MFloatMatrix(MMatrix(*this).adjoint()); }
+MFloatMatrix MFloatMatrix::homogenize() const { return MFloatMatrix(MMatrix(*this).homogenize()); }
+float MFloatMatrix::det4x4() const { return (float)MMatrix(*this).det4x4(); }
+float MFloatMatrix::det3x3() const { return (float)MMatrix(*this).det3x3(); }
+bool MFloatMatrix::isEquivalent(const MFloatMatrix& other, float tolerance) const {
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 4; ++c)
+            if (std::fabs(matrix[r][c] - other.matrix[r][c]) > tolerance) return false;
+    return true;
+}
+std::ostream& operator<<(std::ostream& os, const MFloatMatrix& m) {
+    return os << MMatrix(m);
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Rotations

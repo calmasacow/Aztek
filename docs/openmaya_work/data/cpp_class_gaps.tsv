@@ -58,7 +58,7 @@ MFcurveEdit	present	4	5	0			4	0
 MFileIO	present	66	30	36	exportAnimFromReference; exportSelectedAnimFromReference; exportAnim; exportSelectedAnim; exportAsReference; getFiles; getReferenceConnectionsMade; getReferenceConnectionsBroken; mustRenameToSaveMsg; setMustRenameToSaveMsg; beforeOpenFilename; beforeImportFilename; beforeSaveFilename; beforeExportFilename; beforeReferenceFilename; beforeOpenUserFileTranslator; beforeImportUserFileTranslator; beforeSaveUserFileTranslator; beforeExportUserFileTranslator; beforeReferenceUserFileTranslator; exportType; setError; loadReference; loadReferenceByNode; unloadReference; unloadReferenceByNode; getReferenceFileByNode; cleanReference; saveReference; fileCurrentlyLoading; currentlyReadingFileVersion; latestMayaFileVersion; import; metadata; setMetadata; deleteMetadata		76	43
 MFileObject	present	31	26	7	pathCount; ithPath; ithFullName; setResolveMethod; resolveMethod; isAbsolutePath; getResolvedFullName		35	9
 MFloatArray	missing class	20	0	20	(whole class)		29	29
-MFloatMatrix	present	24	11	12	operator=; setToProduct; operator+=; operator+; operator-=; operator-; operator*=; adjoint; homogenize; det4x4; det3x3; isEquivalent	operator()(ref 0/kit 2)	32	15
+MFloatMatrix	present	24	37	0			32	0
 MFloatPoint	present	22	15	10	get; operator(); operator+=; operator-=; operator/; operator*=; cartesianize; rationalize; homogenize; isEquivalent		47	19
 MFloatPointArray	present	20	20	0		33	0
 MFloatVector	present	24	42	0			47	0
