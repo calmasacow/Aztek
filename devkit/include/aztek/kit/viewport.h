@@ -205,5 +205,114 @@ public:
     MStatus setNearFarClippingPlanes(double nearDistance, double farDistance);
     double orthoWidth(MStatus* status = 0) const;
     MStatus setOrthoWidth(double width);
+    enum FilmFit { kFillFilmFit, kHorizontalFilmFit, kVerticalFilmFit, kOverscanFilmFit, kInvalid };
+    enum RollOrder { kRotateTranslate, kTranslateRotate };
+    MStatus setStereo(bool stereo) { return MS::kSuccess; }
+    bool isStereo(MStatus* status = 0) const { return false; }
+    MStatus setParallelView(bool parallelView) { return MS::kSuccess; }
+    bool isParallelView(MStatus* status = 0) const { return false; }
+    MStatus setEyeOffset(double offset) { return MS::kSuccess; }
+    double eyeOffset(MStatus* status = 0) const { return 0.0; }
+     MStatus		setHorizontalFilmAperture( double hFilmAperture ) { return MS::kSuccess; }
+     double		horizontalFilmAperture( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setVerticalFilmAperture( double vFilmAperture ) { return MS::kSuccess; }
+     double      verticalFilmAperture( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		getFilmApertureLimits( double & min, double & max ) const { return MS::kSuccess; }
+     MStatus		setAspectRatio( double aspectRatio ) { return MS::kSuccess; }
+     double      aspectRatio( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		getAspectRatioLimits(double & min, double & max) const { return MS::kSuccess; }
+     MStatus		setVerticalLock( bool lockFlag ) { return MS::kSuccess; }
+     bool        isVerticalLock( MStatus * ReturnStatus = NULL ) const { return false; }
+     double		horizontalFilmOffset( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setHorizontalFilmOffset( double hOffset ) { return MS::kSuccess; }
+     double		verticalFilmOffset( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setVerticalFilmOffset( double vOffset ) { return MS::kSuccess; }
+     bool		shakeEnabled( MStatus * ReturnStatus = NULL) const { return false; }
+     MStatus		setShakeEnabled( bool enabled ) { return MS::kSuccess; }
+     double		horizontalShake( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setHorizontalShake( double hOffset ) { return MS::kSuccess; }
+     double		verticalShake( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setVerticalShake( double vOffset ) { return MS::kSuccess; }
+     bool		shakeOverscanEnabled( MStatus * ReturnStatus = NULL) const { return false; }
+     MStatus		setShakeOverscanEnabled( bool enabled ) { return MS::kSuccess; }
+     double		shakeOverscan( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setShakeOverscan( double vOffset ) { return MS::kSuccess; }
+     bool        panZoomEnabled( MStatus * ReturnStatus = NULL ) const { return false; }
+     MStatus     setPanZoomEnabled( bool enabled ) { return MS::kSuccess; }
+     bool        renderPanZoom( MStatus * ReturnStatus = NULL ) const { return false; }
+     MStatus     setRenderPanZoom( bool render ) { return MS::kSuccess; }
+     double      horizontalPan( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus     setHorizontalPan( double hPan ) { return MS::kSuccess; }
+     double      verticalPan( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus     setVerticalPan( double vPan ) { return MS::kSuccess; }
+     double      zoom( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus     setZoom( double zoom ) { return MS::kSuccess; }
+     bool		stereoHITEnabled( MStatus * ReturnStatus = NULL) const { return false; }
+     MStatus		setStereoHITEnabled( bool enabled ) { return MS::kSuccess; }
+     double		stereoHIT( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setStereoHIT( double vOffset ) { return MS::kSuccess; }
+     MStatus		setFilmFit( FilmFit filmFit ) { return MS::kSuccess; }
+     FilmFit		filmFit( MStatus * ReturnStatus = NULL ) const { return kInvalid; }
+     MStatus		setFilmFitOffset( double filmFitOffset ) { return MS::kSuccess; }
+     double		filmFitOffset( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setOverscan( double overscan ) { return MS::kSuccess; }
+     double		overscan( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setHorizontalRollPivot( double horizontalRollPivot ) { return MS::kSuccess; }
+     double		horizontalRollPivot( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus 	setVerticalRollPivot( double verticalRollPivot ) { return MS::kSuccess; }
+     double		verticalRollPivot( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus 	setFilmRollValue( double filmRollValue ) { return MS::kSuccess; }
+     double 		filmRollValue( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setFilmRollOrder( RollOrder filmRollOrder ) { return MS::kSuccess; }
+     RollOrder	filmRollOrder( MStatus * ReturnStatus = NULL ) const { return kRotateTranslate; }
+     MStatus		setPreScale( double sf ) { return MS::kSuccess; }
+     double		preScale( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setPostScale( double sf ) { return MS::kSuccess; }
+     double		postScale( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setFilmTranslateH( double translate ) { return MS::kSuccess; }
+     double		filmTranslateH( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setFilmTranslateV( double translate ) { return MS::kSuccess; }
+     double		filmTranslateV( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MFloatMatrix postProjectionMatrix( MStatus * ReturnStatus = NULL ) const { return MFloatMatrix(); }
+     MStatus		setDisplayGateMask( bool displayGateMask ) { return MS::kSuccess; }
+     bool		isDisplayGateMask( MStatus * ReturnStatus = NULL ) const { return false; }
+     MStatus		setDisplayFilmGate( bool displayFilmGate ) { return MS::kSuccess; }
+     bool		isDisplayFilmGate( MStatus * ReturnStatus = NULL ) const { return false; }
+     MStatus		setHorizontalFieldOfView( double fov ) { return MS::kSuccess; }
+     double      horizontalFieldOfView( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setVerticalFieldOfView( double fov ) { return MS::kSuccess; }
+     double      verticalFieldOfView( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		getFocalLengthLimits( double & min, double & max ) const { return MS::kSuccess; }
+     MStatus		setLensSqueezeRatio( double lensSqueezeRatio ) { return MS::kSuccess; }
+     double      lensSqueezeRatio( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setClippingPlanes( bool ClippingPlanes ) { return MS::kSuccess; }
+     bool        isClippingPlanes( MStatus * ReturnStatus = NULL ) const { return false; }
+     MStatus		setDepthOfField( bool depthOfField ) { return MS::kSuccess; }
+     bool        isDepthOfField( MStatus * ReturnStatus = NULL ) const { return false; }
+     MStatus		setFStop( double fStop ) { return MS::kSuccess; }
+     double      fStop( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setFocusDistance( double distance ) { return MS::kSuccess; }
+     double		focusDistance( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setNearFocusDistance( double nearFocusDistance ) { return MS::kSuccess; }
+     double      nearFocusDistance( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setFarFocusDistance( double farFocusDistance ) { return MS::kSuccess; }
+     double      farFocusDistance( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		computeDepthOfField() { return MS::kSuccess; }
+     MStatus		computeDepthOfField( double nearLimit ) { return MS::kSuccess; }
+     MStatus		setMotionBlur( bool motionBlur ) { return MS::kSuccess; }
+     bool        isMotionBlur( MStatus * ReturnStatus = NULL ) const { return false; }
+     MStatus		setShutterAngle( double shutterAngle ) { return MS::kSuccess; }
+     double      shutterAngle( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setCenterOfInterest( double dist ) { return MS::kSuccess; }
+     double      centerOfInterest( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setCameraScale( double scale ) { return MS::kSuccess; }
+     double      cameraScale( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setTumblePivot( const MPoint& point ) { return MS::kSuccess; }
+     MPoint		tumblePivot( MStatus * ReturnStatus = NULL ) const { return MPoint(); }
+     double      unnormalizedNearClippingPlane( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     double      unnormalizedFarClippingPlane( MStatus * ReturnStatus = NULL ) const { return 0.0; }
+     MStatus		setUsePivotAsLocalSpace( const bool how ) { return MS::kSuccess; }
+     bool		usePivotAsLocalSpace( MStatus * ReturnStatus = NULL ) const { return false; }
+     public: MFloatMatrix	postProjectionMatrix( const MDGContext& context, MStatus * ReturnStatus = NULL ) const { return MFloatMatrix(); }
 };
 
