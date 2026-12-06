@@ -2944,13 +2944,13 @@ MASHcurveWarpInputUpdateQt		string $nodeName	AEcurveWarpTemplate.mel	missing
 MASHcurveWarpSingleInputBuildQt		string $nodeName	AEcurveWarpTemplate.mel	missing	
 MASHexecuteProc		string $MASHproc	MASHexecuteProc.mel	missing	
 MCmatch	int	string $name, string $match1, string $match2	ChaSkeletonsMenu.mel	done	scripts/startup/ChaSkeletonsMenu.mel
-MCupdateAlphabetical		int $alpha	mapcharWindow.mel	missing	
-MCupdateChannelViewPrefs		int $channelView	mapcharWindow.mel	missing	
-MCupdateHierarchical		int $hier	mapcharWindow.mel	missing	
-MCupdateMenuCheckBoxes			mapcharWindow.mel	missing	
-MCupdateNodeViewPrefs		int $nodeView	mapcharWindow.mel	missing	
-MCupdateViewPrefs		int $nodeView, int $alpha, int $force	mapcharWindow.mel	missing	
-MCupdateWindowMode			mapcharWindow.mel	missing	
+MCupdateAlphabetical		int $alpha	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
+MCupdateChannelViewPrefs		int $channelView	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
+MCupdateHierarchical		int $hier	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
+MCupdateMenuCheckBoxes			mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
+MCupdateNodeViewPrefs		int $nodeView	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
+MCupdateViewPrefs		int $nodeView, int $alpha, int $force	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
+MCupdateWindowMode			mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 MLdeleteUnused	int		MLdeleteUnused.mel	done	native command
 MSAAchanged			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 MTKTool_ColorChanged		string $tool, int $opt	modelingToolkitProperties.mel	missing	
@@ -4583,7 +4583,7 @@ buildLODGenerateMeshesSettingsSection			performLODGenerateMeshes.mel	missing
 buildLayerContMapIdent	string	string $layer, string $map	layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 buildLightLinkingEdMenu		string $parent	WindowMenu.mel	done	scripts/startup/WindowMenu.mel
 buildMainPopupMenuItems		string $editor, string $menuName, string $collectionName	HyperGraphEdMenu.mel	done	scripts/others/HyperGraphEdMenu.mel; crates/aztek_host/tests/procs_hypergraph_ed_menu.rs
-buildMapCharacterContextHelpItems		string $nameRoot, string $menuParent	mapcharWindow.mel	missing	
+buildMapCharacterContextHelpItems		string $nameRoot, string $menuParent	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 buildMaskSettingMenu		string $parent	buildMaskSettingMenu.mel	missing	
 buildMaterialRemoveOverrideMenu		string $type, string $node, string $menu	buildMaterialRemoveOverrideMenu.mel	missing	
 buildMemberName	string	string $memberName, string $memberType	performVisualizeMetadataOptions.mel	missing	
@@ -5452,7 +5452,7 @@ clearKeyHelpPictures			performClearKeyArgList.mel	done	scripts/others/performCle
 clearKeySetup		string $parent, string $selectionConnection, int $forceFactorySettings	performClearKeyArgList.mel	done	scripts/others/performClearKeyArgList.mel
 clearKeyWidgetsEnable		string $selectionConnection	performClearKeyArgList.mel	done	scripts/others/performClearKeyArgList.mel
 clearLoadedContext			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
-clearMapCharWindow			mapcharWindow.mel	missing	
+clearMapCharWindow			mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 clearParticleStartState		string $part	clearParticleStartState.mel	missing	
 clearPreFilePlayState			initAfter.mel	done	scripts/startup/initAfter.mel
 clearPreFileSetToolState			initAfter.mel	done	scripts/startup/initAfter.mel
@@ -9828,7 +9828,7 @@ loadAEFilterPreset		string $presetName	loadAEFilterPreset.mel	missing
 loadAnimMenuLibrary			loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 loadAnimPanelLibrary			loadAnimPanelLibrary.mel	missing	
 loadCVs		string $scrollList	tangentCVWin.mel	missing	
-loadCharacter	int	string $side	mapcharWindow.mel	missing	
+loadCharacter	int	string $side	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 loadCommandReporterOptionVars		string $reporter	scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 loadCurrentDriver			setDrivenKeyWindow.mel	done	scripts/others/setDrivenKeyWindow.mel; crates/aztek_host/tests/procs_04_12_sdk_look_through.rs
 loadFileInNewTab			scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -10031,17 +10031,17 @@ manipScaleSetXformConstraint		string $mode	manipScaleProperties.mel	done	scripts
 manipScaleToggleSnapMode			manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
 manipScaleToggleXformConstraint			manipScaleProperties.mel	done	scripts/others/manipScaleProperties.mel; crates/aztek_host/tests/procs_manip_scale_properties.rs
 manipScaleValues		string $toolName	manipScaleValues.mel	missing	
-mapCharAutomap		string $type	mapcharWindow.mel	missing	
-mapCharLoad		string $side	mapcharWindow.mel	missing	
-mapCharLoadText		string $side	mapcharWindow.mel	missing	
-mapCharacterCallback			mapcharWindow.mel	missing	
+mapCharAutomap		string $type	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
+mapCharLoad		string $side	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
+mapCharLoadText		string $side	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
+mapCharacterCallback			mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 mapMethodCallback			performImportDeformerWeights.mel	done	scripts/others/performImportDeformerWeights.mel
 mapMissingPlaceHolderNamespace		string $ns, string $list	missingPlaceHolderNamespaceDialog.mel	missing	
 mapShadeOptionsCallback		string $parent, int $doIt	performOverlayUVOptions.mel	missing	
 mapShadeOptionsRefresh		string $parent	performOverlayUVOptions.mel	missing	
 mapShadeOptionsSetup		string $parent, int $forceFactorySettings	performOverlayUVOptions.mel	missing	
 mapShaderColorModePresets			performOverlayUVOptions.mel	missing	
-mapcharWindow			mapcharWindow.mel	missing	
+mapcharWindow			mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 mappingTabMapCallback			deviceEditorUI.mel	n/a	out of scope (decided 02/12/2026): input devices
 markObjectWithAttribute	string	string $markedObject, string $markingObject, string $attribute	includeEffectsGlobals.mel	missing	
 markOneBinUI		string $binName, string $gridLayout, int $select	hyperShadeBinsUI.mel	missing	
@@ -12464,7 +12464,7 @@ refreshIprImage			refreshIprImage.mel	missing
 refreshIprRelatedUI		string $panel	renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 refreshLightsItem			ModCreateMenu.mel	missing	
 refreshListerContent		string $ned	createNodePanel.mel	missing	
-refreshMapCharWindow		int $force	mapcharWindow.mel	missing	
+refreshMapCharWindow		int $force	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 refreshModelPanelMenu		string $camera	createModelPanelMenu.mel	missing	
 refreshModelingGenerateMenu			ModelingGenerateMenu.mel	done	scripts/startup/ModelingGenerateMenu.mel; crates/aztek_host/tests/procs_modeling_generate_menu.rs
 refreshNamespaceOptions		int $UseNS, string $action	fileOptions.mel	done	scripts/others/fileOptions.mel
@@ -14020,7 +14020,7 @@ solidsCommand	string	string $res, string $op	performPolyPrimitive.mel	done	scrip
 solidsUVCallBack		string $op	performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 soloMaterialNode	int	string $node, string $attribName	soloSelectedMaterial.mel	missing	
 soloSelectedMaterial			soloSelectedMaterial.mel	missing	
-sortHierarchically	string[]	string $character, string $mems[]	mapcharWindow.mel	missing	
+sortHierarchically	string[]	string $character, string $mems[]	mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 sortLayers	string[]	string $layerArray[]	sortLayers.mel	done	scripts/others/sortLayers.mel
 sortShotlist		string $shotlist[]	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 soundCallback		string $parent, string $node	performSound.mel	done	scripts/others/performSound.mel; crates/aztek_host/tests/procs_04_12_flow_cut_sound.rs
@@ -15109,7 +15109,7 @@ unlockSelectedShots			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel;
 unlockShear		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 unlockTransformations		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
 unlockTranslation		string $group	includeEffectsGlobals.mel	done	scripts/others/includeEffectsGlobals.mel
-unmapAllCharItems			mapcharWindow.mel	missing	
+unmapAllCharItems			mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 unmuteSelectedShots			sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 unpackAndRemoveContainer		string $containers[]	containerOperations.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 unparentCallback		string $parent, int $doIt	performUnparent.mel	done	scripts/others/performUnparent.mel
@@ -15319,7 +15319,7 @@ updateLockedPositionControls		string $lockedToCamera	AEimagePlaneTemplate.mel	do
 updateMB			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMSAA			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateMainWindowComponentState			updateMainWindowComponentState.mel	done	scripts/startup/updateMainWindowComponentState.mel
-updateMapButton			mapcharWindow.mel	missing	
+updateMapButton			mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 updateMasterLayerTabs			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 updateMaxTextureResolution		int $sz	createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 updateMayaHardware2GlobalsTab			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -15534,7 +15534,7 @@ updateUandVSculptDirection		string $jasperCommand	artisanValues.mel	missing
 updateUnfoldMethod		string $from	performUnfold.mel	missing	
 updateUnifiedRenderGlobalsWindowSpecifiedUI			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
 updateUnitsForGridOptions		string $windowName	performGridOptions.mel	missing	
-updateUnmapButton			mapcharWindow.mel	missing	
+updateUnmapButton			mapcharWindow.mel	done	scripts/others/mapcharWindow.mel; crates/aztek_host/tests/procs_mapchar_window.rs
 updateUrchinOptions			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateUserColor		int $colorIndex	objectColorPaletteForObject.mel	missing	
 updateUserColorInterface			objectColorPaletteForObject.mel	missing	
