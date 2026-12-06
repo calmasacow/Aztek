@@ -3053,14 +3053,14 @@ PIparticleOptionChanged		string $parent	dynCreateLayout.mel	done	scripts/others/
 PIupdateDynamicAttributeOptionVar		string $name	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 PIwatchCycleOption			dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 PPRefreshUvTilesUI		string $node	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
-PPattrNavigationControlGrp		string $plug, string $label, string $annot	propertyPanel.mel	missing	
+PPattrNavigationControlGrp		string $plug, string $label, string $annot	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
 PPcolorSpaceControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	missing	
 PPignoreColorSpaceControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	missing	
 PPinvertViewNameStrControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	missing	
 PPinvertViewNameUsedControl		string $plug, string $label, string $annot	colorSpaceProcedures.mel	missing	
 PPmirrorU		string $plug, string $attr, string $label	AEplace2dTextureTemplate.mel	missing	
 PPmirrorV		string $plug, string $attr, string $label	AEplace2dTextureTemplate.mel	missing	
-PPpresetButton		string $node, string $parent	propertyPanel.mel	missing	
+PPpresetButton		string $node, string $parent	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
 PPstagger		string $plug, string $attr, string $label	AEplace2dTextureTemplate.mel	missing	
 PPtextureName		string $plug, string $attr, string $label	AEfileTemplate.mel	done	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs
 PPtileMode		string $plug, string $annot, string $label	AEfileTemplate.mel	partial	scripts/AETemplates/AEfileTemplate.mel; crates/aztek_host/tests/procs_ae_file_template.rs; the file node has no explicitUvTiles, uvTileProxyQuality, hardwareTextureCycling or autoConvert attributes; state kept in optionVars and uvTilingMode
@@ -4508,7 +4508,7 @@ buildConfigurationPopupMenu		string $menu	toolbox.mel	missing
 buildConnectContextHelpItems		string $nameRoot, string $menuParent	connectWindow.mel	done	scripts/others/connectWindow.mel; crates/aztek_host/tests/procs_connect_window.rs
 buildContainerMenu		string $parentMenu	OutlinerEdMenu.mel	done	scripts/others/OutlinerEdMenu.mel
 buildContainerTemplateFilterList	string		fileDialogFilterTypes.mel	done	scripts/others/fileDialogFilterTypes.mel
-buildControlsForSelectedTab		string $rootLayout, string $activeNodeCallback, int $newPanel	propertyPanel.mel	missing	
+buildControlsForSelectedTab		string $rootLayout, string $activeNodeCallback, int $newPanel	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
 buildConvertMM		string $parent	buildConvertMM.mel	missing	
 buildCopyUVsToUVSetMenu		string $parentMenu, string $prefix, int $hasStaticItems, string $inputObj	buildCopyUVsToUVSetMenu.mel	missing	
 buildCreateSubMenu		string $classification, string $callback	hyperShadePanel.mel	done	scripts/others/hyperShadePanel.mel; crates/aztek_host/tests/procs_hypershade_panel.rs
@@ -4729,7 +4729,7 @@ buildSubdivSurfaces		string $parent	buildDisplayMenu.mel	done	scripts/startup/bu
 buildSwitchActiveProxyTagMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 buildSwitchNodeProxyTagMenu		string $parentMenu, string $menuName, string $refNode	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
 buildSwitchSelectedProxyTagMenu		string $parentMenu	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
-buildTabsForPropertyPanel		string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, string $nodes[]	propertyPanel.mel	missing	
+buildTabsForPropertyPanel		string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, string $nodes[]	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
 buildTangentCVWindow		string $win	tangentCVWin.mel	missing	
 buildTangentTypeMenuItems		int $applyOptions, string $selectionConnection, string $options, int $useRunTimeCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 buildTangentsMenu		string $editor, string $animEditor, string $parentMenu, string $options, string $buildMenuCommand	loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
@@ -6156,9 +6156,9 @@ createPrimitiveContextPress			createPrimitiveTool.mel	missing
 createPrimitiveContextRelease			createPrimitiveTool.mel	missing	
 createPrimitiveTool		string $op	createPrimitiveTool.mel	missing	
 createPrimitiveToolWithIcon		string $op, string $icon	createPrimitiveToolWithIcon.mel	missing	
-createPropertyPanel	string	string $parent, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
-createPropertyPanelToolbarFormContent		string $parent, string $propertyPanelRoot, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
-createPropertyPanelWindow		string $parentWindow, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
+createPropertyPanel	string	string $parent, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
+createPropertyPanelToolbarFormContent		string $parent, string $propertyPanelRoot, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
+createPropertyPanelWindow		string $parentWindow, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
 createQuickClipMenu		string $parent	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the menu lists the kept Quick Select Set names; clips are not objects
 createRadialLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createRampFromSurface	string	string $surface, int $width, int $height, int $hideRamps	createRampFromSurface.mel	missing	
@@ -7104,7 +7104,7 @@ doUnpublishNode		int $asParent	doUnpublishNode.mel	missing
 doUpdateAnimatedDisplacement		string $obj, string $mesh, string $displacementInput	updateAnimatedDisplacement.mel	missing	
 doUpdateAnimatedDisplacementImp		string $obj, string $mesh, string $displacementInput, string $shadOutDisp, string $oldSel[]	updateAnimatedDisplacement.mel	missing	
 doUpdateDefaultTangentFeedback			loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
-doUpdatePropertyPanel		string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	missing	
+doUpdatePropertyPanel		string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
 doUpdateTangentFeedback			loadAnimMenuLibrary.mel	done	scripts/others/loadAnimMenuLibrary.mel
 doWireEdit		int $mode, int $wireSpec, string $wireNode	doWireEdit.mel	missing	
 doitFluidsDiskCache		int $version, string $args[]	doFluidsDiskCache.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
@@ -12205,14 +12205,14 @@ propModProperties			propModProperties.mel	missing
 propModSpaceCallback		int $space	propModProperties.mel	missing	
 propModTypeCallback		int $type	propModProperties.mel	missing	
 propModValues		string $toolName	propModValues.mel	done	scripts/others/propModValues.mel; crates/aztek_host/tests/procs_prop_mod_values.rs
-propertyPanelGetNodesInWindow	string[]	int $i	propertyPanel.mel	missing	
-propertyPanelNodeNameChangeCB		string $nameFieldName, string $oldName, string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	missing	
-propertyPanelOnNodeDeleteCB		string $node, string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	missing	
-propertyPanelOnNodeDeleted		string $node	propertyPanel.mel	missing	
-propertyPanelOnNodeNameChange		string $newName, string $oldName	propertyPanel.mel	missing	
-propertyPanelOnWindowClose		string $wnd, string $rootLayout, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	missing	
-propertyPanelToggleTearOff		string $parentWindow, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
-propertyPanelToggleView		string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
+propertyPanelGetNodesInWindow	string[]	int $i	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
+propertyPanelNodeNameChangeCB		string $nameFieldName, string $oldName, string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
+propertyPanelOnNodeDeleteCB		string $node, string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
+propertyPanelOnNodeDeleted		string $node	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
+propertyPanelOnNodeNameChange		string $newName, string $oldName	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
+propertyPanelOnWindowClose		string $wnd, string $rootLayout, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
+propertyPanelToggleTearOff		string $parentWindow, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
+propertyPanelToggleView		string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
 proxyActivate		string $newRefNode, int $doFileIO	proxyActivate.mel	missing	
 proxyAdd		string $currentRefName, string $newFileName, string $proxyTag	proxyAdd.mel	missing	
 proxyManager	string	string $refNode	proxyUtils.mel	done	scripts/others/proxyUtils.mel
@@ -12820,7 +12820,7 @@ resetObjectTypeFilterArrays		int $valueArray[], string $nameArray[]	createObject
 resetParticleAddButton		string $perObject, string $perParticle, string $buttonName, string $nodeName	AEparticleLayout.mel	done	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs
 resetPfxToPolyCamera			resetPfxToPolyCamera.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 resetPolySelectConstraint			polygonConstraint.mel	done	scripts/others/polygonConstraint.mel
-resetPropertyPanel	string	string $parent, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	missing	
+resetPropertyPanel	string	string $parent, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
 resetRVExposureTogleState			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
 resetRVGammaTogleState			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
 resetRVTogleStates			colorManagementRenderViewUtilities.mel	done	scripts/startup/colorManagementRenderViewUtilities.mel
@@ -15431,7 +15431,7 @@ updatePreferredRendererSel			createPrefWndUI.mel	done	scripts/startup/createPref
 updatePrefsMenu			updatePrefsMenu.mel	missing	
 updateProfilerPopupMenu			profilerPanel.mel	missing	
 updateProjectedCentering			jointToolProperties.mel	missing	
-updatePropertyPanel		string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	missing	
+updatePropertyPanel		string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	done	scripts/others/propertyPanel.mel; crates/aztek_host/tests/procs_property_panel.rs
 updateRGBColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateRGBOptionVar		string $varName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateRangeControlPopupMenu		string $parent	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
