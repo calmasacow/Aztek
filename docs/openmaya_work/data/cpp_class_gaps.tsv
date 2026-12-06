@@ -15,7 +15,7 @@ MAttributeSpecArray	missing class	19	0	19	(whole class)		23	23
 MAutoCLEvent	present	14	7	7	operator=; attach; detach; operator==; operator!; swap; operator<		17	11
 MAutoCLKernel	present	14	7	7	operator=; detach; getReferenceForAssignment; operator==; operator!; swap; operator<		17	11
 MAutoCLMem	present	14	8	6	operator=; detach; operator==; operator!; swap; operator<		17	10
-MBoundingBox	present	14	15	1	operator=		17	3
+MBoundingBox	present	14	17	0		17	0
 MCacheConfigRuleRegistry	present	5	5	0			5	0
 MCacheFormatDescription	missing class	18	0	18	(whole class)		19	19
 MCallbackIdArray	missing class	20	0	20	(whole class)		26	26

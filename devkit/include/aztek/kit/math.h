@@ -364,7 +364,10 @@ private:
 class MBoundingBox {
 public:
     MBoundingBox();
+    MBoundingBox(const MBoundingBox& other);
     MBoundingBox(const MPoint& a, const MPoint& b);
+    ~MBoundingBox();
+    MBoundingBox& operator=(const MBoundingBox& other);
     void clear();
     void transformUsing(const MMatrix& m);
     void expand(const MPoint& p);
