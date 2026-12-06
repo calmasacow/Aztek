@@ -89,6 +89,9 @@ int main() {
 
     double param = -1;
     check(curve.getParamAtPoint(MPoint(2, 0, 0), param) == MS::kSuccess && near(param, 2), "getParamAtPoint finds the parameter");
+    double guessed = 3.0;
+    MPoint fromGuess = curve.closestPoint(MPoint(2, 1, 0), true, &guessed);
+    check(near(fromGuess.x, 2) && near(guessed, 2), "closestPoint accepts a start parameter");
     check(curve.isPointOnCurve(MPoint(2, 0, 0)) == true, "a point on the curve is on it");
     check(curve.isPointOnCurve(MPoint(2, 1, 0)) == false, "a point off the curve is not on it");
     check(near(curve.distanceToPoint(MPoint(2, 1, 0)), 1, 1e-3), "distanceToPoint measures the gap");

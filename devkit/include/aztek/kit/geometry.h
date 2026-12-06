@@ -217,6 +217,9 @@ public:
     double findParamFromLength(double partLength, double tolerance, MStatus* status = 0) const;
     double findLengthFromParam(double param, MStatus* status = 0) const;
     MPoint closestPoint(const MPoint& to, double* param = 0, double tolerance = 1.0e-3, MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
+    // The guess flag is accepted for signature parity; the host search never needs a start parameter.
+    MPoint closestPoint(const MPoint& to, bool paramAsGuess, double* param = 0, double tolerance = 1.0e-3,
+                        MSpace::Space space = MSpace::kObject, MStatus* status = 0) const;
     MStatus getParamAtPoint(const MPoint& at, double& param, MSpace::Space space = MSpace::kObject) const;
     MStatus getParamAtPoint(const MPoint& at, double& param, double tolerance, MSpace::Space space = MSpace::kObject) const;
 
