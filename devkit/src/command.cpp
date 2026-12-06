@@ -281,6 +281,20 @@ std::string MSyntax::azHostFlags() const {
 // MArgParser, MArgDatabase
 
 MArgParser::MArgParser() : query_(false), edit_(false), selectionDefault_(false) {}
+MArgParser::MArgParser(const MArgParser& rhs)
+    : uses_(rhs.uses_), args_(rhs.args_), objects_(rhs.objects_), query_(rhs.query_), edit_(rhs.edit_),
+      selectionDefault_(rhs.selectionDefault_) {}
+MArgParser& MArgParser::operator=(const MArgParser& rhs) {
+    if (this != &rhs) {
+        uses_ = rhs.uses_;
+        args_ = rhs.args_;
+        objects_ = rhs.objects_;
+        query_ = rhs.query_;
+        edit_ = rhs.edit_;
+        selectionDefault_ = rhs.selectionDefault_;
+    }
+    return *this;
+}
 MArgParser::~MArgParser() {}
 
 MArgParser::MArgParser(const MSyntax& syntax, const MArgList& args, MStatus* st) : query_(false), edit_(false), selectionDefault_(syntax.azSelectionDefault()) {

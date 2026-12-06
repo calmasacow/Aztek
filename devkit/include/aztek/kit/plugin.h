@@ -646,8 +646,10 @@ private:
 class MArgParser {
 public:
     MArgParser();
+    MArgParser(const MArgParser& rhs);
     MArgParser(const MSyntax& syntax, const MArgList& args, MStatus* status = 0);
     virtual ~MArgParser();
+    MArgParser& operator=(const MArgParser& rhs);
     bool isFlagSet(const char* flag, MStatus* status = 0) const;
     bool isEdit(MStatus* status = 0) const;
     bool isQuery(MStatus* status = 0) const;
@@ -686,6 +688,7 @@ public:
     MAngle commandArgumentMAngle(unsigned int i, MStatus* status = 0) const;
     MTime commandArgumentMTime(unsigned int i, MStatus* status = 0) const;
     MStatus getObjects(MStringArray& out) const;
+    static const char* className() { return "MArgParser"; }
 
 protected:
     struct Use {
