@@ -852,6 +852,42 @@ public:
     static const char* className();
 };
 
+// A camera set: an ordered list of camera layers, each with a camera, an optional scene-data set, an active flag,
+// a sort order and a clear-depth flag.
+class MFnCameraSet : public MFnDependencyNode {
+public:
+    MFnCameraSet();
+    MFnCameraSet(MObject& object, MStatus* status = 0);
+    MFnCameraSet(const MObject& object, MStatus* status = 0);
+    virtual ~MFnCameraSet();
+    virtual MFn::Type type() const;
+    MObject create(MStatus* status = 0);
+    MObject create(const MDagPathArray& camList, MStatus* status = 0);
+    MObject create(const MString& name, MStatus* status = 0);
+    MObject create(const MDagPathArray& camList, const MObjectArray& setList, MStatus* status = 0);
+    MObject create(const MString& name, const MDagPathArray& camList, const MObjectArray& setList,
+                   MStatus* status = 0);
+    MStatus appendLayer(const MDagPath& camera, const MObject& set);
+    MStatus appendLayer(const MDagPath& camera);
+    MStatus insertLayer(unsigned int index, const MDagPath& camera, const MObject& set);
+    MStatus insertLayer(unsigned int index, const MDagPath& camera);
+    MStatus deleteLayer(unsigned int index);
+    MStatus clear();
+    unsigned int getNumLayers(MStatus* status = 0);
+    MStatus setLayerCamera(unsigned int index, const MDagPath& camera);
+    MStatus getLayerCamera(unsigned int index, MDagPath& camera);
+    MStatus setLayerSceneData(unsigned int index, const MObject& set);
+    MStatus getLayerSceneData(unsigned int index, MObject& set);
+    MStatus setLayerActive(unsigned int index, bool isActive);
+    bool isLayerActive(unsigned int index, MStatus* status = 0);
+    MStatus setLayerOrder(unsigned int index, int order);
+    MStatus getLayerOrder(unsigned int index, int& order);
+    MStatus getSortedIndices(MUintArray& sortedIndices);
+    MStatus setLayerClearDepthValue(unsigned int index, bool depth);
+    MStatus getLayerClearDepthValue(unsigned int index, bool& depth) const;
+    static const char* className() { return "MFnCameraSet"; }
+};
+
 class MFnDagNode : public MFnDependencyNode {
 public:
     enum { kNextPos = 0xFFFFFFFF };

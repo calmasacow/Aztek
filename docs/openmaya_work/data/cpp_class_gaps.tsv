@@ -73,7 +73,7 @@ MFnAttribute	present	59	76	0			62	0
 MFnBase	present	8	10	0			10	0
 MFnBlinnShader	missing class	9	0	9	(whole class)		11	11
 MFnCamera	present	137	137	0		147	0
-MFnCameraSet	missing class	21	0	21	(whole class)		29	29
+MFnCameraSet	present	21	21	0			29	0
 MFnComponent	present	17	21	0			17	0
 MFnComponentListData	missing class	11	0	11	(whole class)		14	14
 MFnCompoundAttribute	present	10	13	0			12	0
