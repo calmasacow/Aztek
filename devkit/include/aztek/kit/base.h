@@ -32,6 +32,7 @@ typedef float float2[2];
 typedef float float3[3];
 typedef double double2[2];
 typedef double double3[3];
+typedef double double4[4];
 typedef int int2[2];
 typedef int int3[3];
 typedef short short2[2];

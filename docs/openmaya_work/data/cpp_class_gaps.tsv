@@ -42,7 +42,7 @@ MDagModifier	present	5	6	0			6	0
 MDagPath	present	36	39	0			38	0
 MDagPathArray	present	19	19	0			24	0
 MDataBlock	present	11	15	0			17	0
-MDataHandle	present	96	76	25	typeId; attribute; asAddr; asDouble4; asNurbsSurface; asSubdSurface; asNurbsSurfaceTransformed; asSubdSurfaceTransformed; set4Double; setMObject; setMPxData; asGenericBool; asGenericChar; asGenericFloat; asGenericShort; asGenericInt; asGenericInt64; setGenericBool; setGenericChar; setGenericDouble; setGenericFloat; setGenericShort; setGenericInt; setGenericInt64; datablock		122	26
+MDataHandle	present	96	104	0			122	0
 MDistance	present	24	26	0			26	0
 MDoubleArray	missing class	20	0	20	(whole class)		29	29
 MEdit	present	10	10	0			10	0

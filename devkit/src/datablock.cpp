@@ -277,6 +277,12 @@ bool MDataHandle::isGeneric(bool& numeric, bool& null) const {
     return azSpec && azSpec->fn == MFn::kGenericAttribute;
 }
 MFnNumericData::Type MDataHandle::numericType() const { return azSpec ? (MFnNumericData::Type)azSpec->numeric : MFnNumericData::kInvalid; }
+MTypeId MDataHandle::typeId() const {
+    if (!azSpec || azSpec->pluginType.empty()) return MTypeId();
+    PluginDataType* t = pluginDataTypeNamed(azSpec->pluginType);
+    return t ? t->id : MTypeId();
+}
+MObject MDataHandle::attribute() const { return azSpec ? attrObject(azSpec) : MObject(); }
 MFnData::Type MDataHandle::type() const {
     if (!azSpec) return MFnData::kInvalid;
     if (azSpec->type == "mesh") return MFnData::kMesh;
@@ -293,9 +299,16 @@ short& MDataHandle::asShort() const { BlockImpl& s = store(azBlock); s.sh.push_b
 int& MDataHandle::asInt() const { BlockImpl& s = store(azBlock); s.i.push_back((int)number()); return s.i.back(); }
 int& MDataHandle::asLong() const { return asInt(); }
 int64_t& MDataHandle::asInt64() const { BlockImpl& s = store(azBlock); s.i64.push_back((int64_t)number()); return s.i64.back(); }
+void*& MDataHandle::asAddr() const { BlockImpl& s = store(azBlock); s.addr.push_back(0); return s.addr.back(); }
 float& MDataHandle::asFloat() const { BlockImpl& s = store(azBlock); s.f.push_back((float)number()); return s.f.back(); }
 double& MDataHandle::asDouble() const { BlockImpl& s = store(azBlock); s.d.push_back(number()); return s.d.back(); }
 double MDataHandle::asGenericDouble() const { return number(); }
+bool MDataHandle::asGenericBool() const { return number() != 0; }
+unsigned char MDataHandle::asGenericChar() const { return (unsigned char)number(); }
+float MDataHandle::asGenericFloat() const { return (float)number(); }
+short MDataHandle::asGenericShort() const { return (short)number(); }
+int MDataHandle::asGenericInt() const { return (int)number(); }
+int64_t MDataHandle::asGenericInt64() const { return (int64_t)number(); }
 MDistance MDataHandle::asDistance() const { return MDistance(number(), MDistance::kCentimeters); }
 MAngle MDataHandle::asAngle() const { return MAngle(number(), MAngle::kRadians); }
 MTime MDataHandle::asTime() const { return MTime(number(), MTime::uiUnit()); }
@@ -320,6 +333,19 @@ AZ_VEC_AS(asInt3, i3, int3, I3, 3)
 AZ_VEC_AS(asLong3, i3, int3, I3, 3)
 AZ_VEC_AS(asFloat3, f3, float3, F3, 3)
 AZ_VEC_AS(asDouble3, d3, double3, D3, 3)
+double4& MDataHandle::asDouble4() const {
+    BlockImpl& s = store(azBlock);
+    s.d4.push_back(BlockImpl::D4());
+    for (int k = 0; k < 4; ++k) s.d4.back().v[k] = 0;
+    int i = index(0);
+    if (i >= 0 && azBlock && azBlock->block) {
+        for (int k = 0; k < 4; ++k) s.d4.back().v[k] = host->block_number(azBlock->block, i, hostElement(*this), k);
+    } else {
+        for (size_t k = 0; k < 4 && k < azLoose.size(); ++k) s.d4.back().v[k] = azLoose[k];
+        if (azLoose.empty()) s.d4.back().v[0] = number();
+    }
+    return s.d4.back().v;
+}
 
 MVector& MDataHandle::asVector() const {
     BlockImpl& s = store(azBlock);
@@ -375,6 +401,15 @@ MObject MDataHandle::asNurbsCurve() const {
     return h ? curveObject(h) : MObject();
 }
 MObject MDataHandle::asNurbsCurveTransformed() const { return asNurbsCurve(); }
+MObject MDataHandle::asNurbsSurface() const { return MObject(); }
+MObject MDataHandle::asNurbsSurfaceTransformed() const { return asNurbsSurface(); }
+MObject MDataHandle::asSubdSurface() const { return MObject(); }
+MObject MDataHandle::asSubdSurfaceTransformed() const { return asSubdSurface(); }
+MObject MDataHandle::asFalloffFunction() const { return MObject(); }
+MDataBlock MDataHandle::datablock(MStatus* st) const {
+    if (st) *st = azBlock ? MS::kSuccess : MS::kInvalidParameter;
+    return MDataBlock(azBlock);
+}
 MMatrix MDataHandle::geometryTransformMatrix() const { return MMatrix(); }
 
 static MObject newData(MFn::Type t) {
@@ -483,6 +518,14 @@ void MDataHandle::set(short a, short b, short c) { setVec(a, b, c); }
 void MDataHandle::set(int a, int b, int c) { setVec(a, b, c); }
 void MDataHandle::set(float a, float b, float c) { setVec(a, b, c); }
 void MDataHandle::set(double a, double b, double c) { setVec(a, b, c); }
+void MDataHandle::set4Double(double a, double b, double c, double d) {
+    azLoose.clear();
+    azLoose.push_back(a);
+    azLoose.push_back(b);
+    azLoose.push_back(c);
+    azLoose.push_back(d);
+    setVec(a, b, c);
+}
 void MDataHandle::set(const MString& v) {
     int i = index(0);
     if (i >= 0) host->block_set_string(azBlock->block, i, hostElement(*this), v.asChar());
@@ -501,6 +544,7 @@ MStatus MDataHandle::set(MPxData* value) {
 }
 
 MStatus MDataHandle::set(const MObject& data) {
+    if (!azSpec) return MS::kInvalidParameter;
     const std::shared_ptr<ObjectData>& d = data.azData();
     int i = index(0);
     if (i < 0) return MS::kInvalidParameter;
@@ -581,6 +625,15 @@ void MDataHandle::set3Int(int a, int b, int c) { set(a, b, c); }
 void MDataHandle::set3Float(float a, float b, float c) { set(a, b, c); }
 void MDataHandle::set3Double(double a, double b, double c) { set(a, b, c); }
 void MDataHandle::setString(const MString& v) { set(v); }
+MStatus MDataHandle::setMObject(const MObject& data) { return set(data); }
+MStatus MDataHandle::setMPxData(MPxData* data) { return set(data); }
+void MDataHandle::setGenericBool(bool value, bool) { setNumber(value ? 1 : 0); }
+void MDataHandle::setGenericChar(unsigned char value, bool) { setNumber(value); }
+void MDataHandle::setGenericDouble(double value, bool) { setNumber(value); }
+void MDataHandle::setGenericFloat(float value, bool) { setNumber(value); }
+void MDataHandle::setGenericShort(short value, bool) { setNumber(value); }
+void MDataHandle::setGenericInt(int value, bool) { setNumber(value); }
+void MDataHandle::setGenericInt64(int64_t value, bool) { setNumber((double)value); }
 
 MStatus MDataHandle::copy(const MDataHandle& src) {
     if (!azSpec || !src.azSpec) return MS::kInvalidParameter;
