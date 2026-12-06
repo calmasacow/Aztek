@@ -6546,3 +6546,10 @@ scenes: the same picture but for line edges.
   attributes; the remaining limitation is in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_load_full_body_ik_functions.rs` and the batch script
   `crates/aztek_host/tests/batch/load_full_body_ik_functions.mel`. Unchecked against the reference.
+- 06/12/2026: playbackRange (18 procedures): the range bar's callbacks. It keeps the min, max and animation fields in
+  step with the playback range, shows and hides the playback fields, changes the playback speed and loop mode, toggles
+  bar sections, builds the range popup menu and bookmark button, and updates the current character, animation-layer and
+  cut-view controls. Aztek's time slider is native, so the file leaves out the bar's layout block and the callbacks
+  touch only controls that exist; the icon and bookmark limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_playback_range.rs` and the batch script
+  `crates/aztek_host/tests/batch/playback_range.mel`. Unchecked against the reference.

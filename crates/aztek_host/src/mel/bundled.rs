@@ -701,6 +701,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/pickWalkRight.mel", include_str!("../../../../scripts/others/pickWalkRight.mel")),
     ("others/pickWalkUp.mel", include_str!("../../../../scripts/others/pickWalkUp.mel")),
     ("others/planarToolScript.mel", include_str!("../../../../scripts/others/planarToolScript.mel")),
+    ("others/playbackRange.mel", include_str!("../../../../scripts/others/playbackRange.mel")),
     ("others/plugAttr.mel", include_str!("../../../../scripts/others/plugAttr.mel")),
     ("others/plugAttrNoIndex.mel", include_str!("../../../../scripts/others/plugAttrNoIndex.mel")),
     ("others/plugMultiAttrs.mel", include_str!("../../../../scripts/others/plugMultiAttrs.mel")),

@@ -5820,7 +5820,7 @@ createBlinnCallback		string $parent, int $doIt	performCreateBlinn.mel	missing
 createBlinnOptions			performCreateBlinn.mel	missing	
 createBlinnSetup		string $parent, int $forceFactorySettings	performCreateBlinn.mel	missing	
 createBookmark		string $editor, string $type, int $popDialog	createBookmark.mel	missing	
-createBookmarkPopupMenu	string		playbackRange.mel	missing	
+createBookmarkPopupMenu	string		playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 createBrushMenu		string $parent, string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 createBrushPresetScript	string	string $brushName	createBrushPresetScript.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 createCPVtextures		int $undo, int $noHistory, int $deleteUnused, int $cpvTrsp, int $cpvPS2, string $cpvShader, string $channel	cpvTexture.mel	missing	
@@ -6162,7 +6162,7 @@ createPropertyPanelWindow		string $parentWindow, string $selectionCallback, stri
 createQuickClipMenu		string $parent	ClipEdMenu.mel	partial	scripts/others/ClipEdMenu.mel; the menu lists the kept Quick Select Set names; clips are not objects
 createRadialLayout		string $parent	dynCreateLayout.mel	done	scripts/others/dynCreateLayout.mel; crates/aztek_host/tests/procs_dyn_create_layout.rs
 createRampFromSurface	string	string $surface, int $width, int $height, int $hideRamps	createRampFromSurface.mel	missing	
-createRangeControlPopupMenu		string $parent	playbackRange.mel	missing	
+createRangeControlPopupMenu		string $parent	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 createRayTraceQuality		string $parent	createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 createRecentPlayblastMenu			cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 createRefEdPanel		string $whichPanel	referenceEditorPanel.mel	done	scripts/others/referenceEditorPanel.mel; crates/aztek_host/tests/procs_reference_editor_panel.rs
@@ -10587,7 +10587,7 @@ onIgnoreColorSpaceAttrChange		string $ignoreColorSpaceAttr, string $menu	colorSp
 onIgnoreColorSpaceAttrEnable		string $ignoreColorSpaceAttr, string $menu	colorSpaceProcedures.mel	missing	
 onInvertViewNameUsedWhenColorSpaceAttrChange		string $colorSpaceAttr, string $viewNameUsedAttr, string $menu	colorSpaceProcedures.mel	missing	
 onPassContributionMapChange			createMayaRenderPassTab.mel	done	scripts/others/createMayaRenderPassTab.mel; crates/aztek_host/tests/procs_create_maya_render_pass_tab.rs
-onPlaybackSpeedChanged		string $framerateListWidget	playbackRange.mel	missing	
+onPlaybackSpeedChanged		string $framerateListWidget	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 onPreferredRendererChange			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
 onRVColorMgtEnableChange			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
 onRVViewTransformMenuChange			colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
@@ -11620,7 +11620,7 @@ playButtonStart			timeSlider.mel	done	scripts/startup/timeSlider.mel
 playButtonStepBackward			timeSlider.mel	done	scripts/startup/timeSlider.mel
 playButtonStepForward			timeSlider.mel	done	scripts/startup/timeSlider.mel
 playbackRW		string $win, int $mode	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
-playbackRangeVisibilityStateChange	int	int $newState, string $layout	playbackRange.mel	missing	
+playbackRangeVisibilityStateChange	int	int $newState, string $layout	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 playbackScriptJobRW		string $win	glRenderWin.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 playbackStateChanged	int		timeSlider.mel	missing	
 playblastAllShots		int $mode	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
@@ -13450,7 +13450,7 @@ setLocalView		string $viewName, string $thisNode, int $updateVar	showEditor.mel	
 setMainMenubarVisible		int $state	setMainMenubarVisible.mel	missing	
 setMakeCollideFluidControls		string $parent, int $setFactorySettings	dynSetFluidOptionControls.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setMakeCollideFluidOptionVars		int $setFactorySettings	dynSetFluidOptionVars.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-setMaxPlayback		string $field	playbackRange.mel	missing	
+setMaxPlayback		string $field	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 setMayaSoftwareFrameExt		string $item, int $force	setMayaSoftwareFrameExt.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setMayaSoftwareImageFormat		string $format	setMayaSoftwareImageFormat.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 setMayaSoftwareLayers		string $layers, string $passes	setMayaSoftwareLayers.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
@@ -13462,8 +13462,8 @@ setMembershipEditor			relationshipEditor.mel	done	scripts/others/relationshipEdi
 setMeshSculptTool		string $brush	setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 setMeshSculptToolOptVars		string $tool, int $forceSet	setMeshSculptTool.mel	done	scripts/others/setMeshSculptTool.mel
 setMinMaxModeDAA		int $buttonId	dynAddAttrWin.mel	missing	
-setMinMaxPlayback		string $minField, string $maxField	playbackRange.mel	missing	
-setMinPlayback		string $field	playbackRange.mel	missing	
+setMinMaxPlayback		string $minField, string $maxField	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
+setMinPlayback		string $field	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 setMuteAicState		int $mute	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
 setNClothMapType		string $attr, string $meshParam, int $mapType	setNClothMapType.mel	missing	
 setNClothPlayObjects		float $damp, int $ignoreGravity	relaxInitialState.mel	missing	
@@ -13515,8 +13515,8 @@ setPassIDAttr		string $menu, string $passIDAttr	AErenderPassTemplate.mel	missing
 setPassiveRigidOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/others/dynSetOptionVars.mel; crates/aztek_host/tests/procs_dyn_set_option_vars.rs
 setPercentageThreshold	float	int $level, string $lodGroup, int $needsBase	lodUtils.mel	missing	
 setPfxToPolyCamera		string $camera, int $selectedOnly	setPfxToPolyCamera.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
-setPlaybackFieldVisibility		int $vis	playbackRange.mel	missing	
-setPlaybackLoopingButtonState		string $button	playbackRange.mel	missing	
+setPlaybackFieldVisibility		int $vis	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
+setPlaybackLoopingButtonState		string $button	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 setPlaybackRange		int $mode, string $editor	SequenceEdMenu.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
 setPlaybackRangeToEnabledClips			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 setPlaybackRangeToHighlight			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
@@ -14896,7 +14896,7 @@ toggleIPMButton		int $arg	statusLine.mel	done	scripts/others/statusLine.mel; cra
 toggleImagePlaneOption			createModelPanelMenu.mel	done	scripts/others/createModelPanelMenu.mel
 toggleInputField		int $arg	statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 toggleInteractiveShading		int $val, string $panel	createModelPanelMenu.mel	missing	
-toggleLayoutDisplay		string $optionVarName, int $toggle, string $button, string $layout	playbackRange.mel	missing	
+toggleLayoutDisplay		string $optionVarName, int $toggle, string $button, string $layout	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 toggleMainMenubar		int $state	HotboxControlsMenu.mel	missing	
 toggleMainWindowComponents			toggleMainWindowComponents.mel	missing	
 toggleMainWindowFullScreenMode			toggleMainWindowFullScreenMode.mel	missing	
@@ -14917,7 +14917,7 @@ toggleNurbsPrimitiveAsToolExitOnComplete			initNurbsUI.mel	missing
 toggleOpenCLEvaluator			initHUDScriptsEvaluationManager.mel	missing	
 togglePixelPaintMode		string $editor	dynPaintMenus.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 togglePlayback			togglePlayback.mel	done	scripts/others/togglePlayback.mel
-togglePlaybackFieldVisibility			playbackRange.mel	missing	
+togglePlaybackFieldVisibility			playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 togglePlayblastMenuItem		string $filter, int $enable	createModelPanelMenu.mel	missing	
 togglePolyAutoConvertAction			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
 togglePolyAutoInstallAction			initPolygonsUI.mel	done	scripts/startup/initPolygonsUI.mel
@@ -15143,7 +15143,7 @@ updateAENotes		string $fullNodeName, string $longAttrName	updateAE.mel	missing
 updateAENotesStatus		string $nodeName, string $longAttrName	updateAE.mel	missing	
 updateAEshowAllButton			updateAEshowAllButton.mel	missing	
 updateAPEWinNodetype		string $nodeType	attrPresetEditWin.mel	missing	
-updateActiveAnimLayerField		string $parent, string $delta[]	playbackRange.mel	missing	
+updateActiveAnimLayerField		string $parent, string $delta[]	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updateActiveIndexColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateAddButtons			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 updateAicLiveEditButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
@@ -15207,7 +15207,7 @@ updateCreateShotButton		string $selectedMethod	sequenceEditorPanel.mel	done	scri
 updateCreateShotPopupMenu		string $editor, string $parent	sequenceEditorPanel.mel	done	scripts/others/sequenceEditorPanel.mel
 updateCreatorMenu		string $parent	buildCreatorMenu.mel	missing	
 updateCullingOptions			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
-updateCurrentCharacterField		string $parent, string $delta[]	playbackRange.mel	missing	
+updateCurrentCharacterField		string $parent, string $delta[]	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updateCurrentCharacterHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updateCurrentDisplayLayer		string $current	AEdisplayLayerManagerNoScroll.mel	missing	
 updateCurrentRenderLayerSel			unifiedRenderGlobalsWindow.mel	done	scripts/others/unifiedRenderGlobalsWindow.mel
@@ -15215,7 +15215,7 @@ updateCurrentRendererSel		string $menu	supportRenderers.mel	done	scripts/others/
 updateCurrentWorkingMode			menuSetEditor.mel	missing	
 updateCustomAnimLayerWeights		string $currentShot	sequencerUtils.mel	done	scripts/others/sequencerUtils.mel; crates/aztek_host/tests/procs_sequencer_utils.rs
 updateCustomOptionVar		int $index, string $value	falloffUtility.mel	missing	
-updateCutViewButtonAnnotation		int $visible	playbackRange.mel	missing	
+updateCutViewButtonAnnotation		int $visible	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updateCutViewVisibility			updateCutViewVisibility.mel	missing	
 updateCycleLength			spriteWizard.mel	done	scripts/others/spriteWizard.mel; crates/aztek_host/tests/procs_sprite_wizard.rs
 updateDecorationsGroup		string $modelEditor	updateModelPanelBar.mel	missing	
@@ -15401,10 +15401,10 @@ updatePerformPolyCutTRS			performPolyCut.mel	done	scripts/others/performPolyCut.
 updatePivotUVArea		int $enable	uvTkBuildTransformOptions.mel	partial	scripts/others/uvTkBuildTransformOptions.mel; the area/selection mode is kept in an optionVar
 updatePlatonicSolidType			performPolyPrimitive.mel	done	scripts/others/performPolyPrimitive.mel
 updatePlaybackLoopMenu		string $parent	AniPlaybackMenu.mel	missing	
-updatePlaybackLoopingButtonState		string $button	playbackRange.mel	missing	
+updatePlaybackLoopingButtonState		string $button	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updatePlaybackLoopingMenu			TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 updatePlaybackLoopingRadioButton			createPrefWndUI.mel	done	scripts/startup/createPrefWndUI.mel; crates/aztek_host/tests/procs_02_12f.rs
-updatePlaybackRange			playbackRange.mel	missing	
+updatePlaybackRange			playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updatePlaybackSpeedHUD			initHUDScripts.mel	done	scripts/startup/initHUDScripts.mel
 updatePlaybackSpeedMenu		string $parent	AniPlaybackMenu.mel	missing	
 updatePlayblastAicButton		string $button	cutView.mel	done	scripts/others/cutView.mel; crates/aztek_host/tests/procs_cut_view.rs
@@ -15434,7 +15434,7 @@ updateProjectedCentering			jointToolProperties.mel	missing
 updatePropertyPanel		string $rootLayout, string $selectionCallback, string $activeNodeCallback, string $onDeleteCallback, string $onNameChangeCallback, int $newPanel	propertyPanel.mel	missing	
 updateRGBColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
 updateRGBOptionVar		string $varName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
-updateRangeControlPopupMenu		string $parent	playbackRange.mel	missing	
+updateRangeControlPopupMenu		string $parent	playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updateRaytraceQuality			createMayaSoftwareGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateReRenderMenu		string $parent	RenRenderMenu.mel	missing	
 updateRecentCmdWin			recentCmdWin.mel	missing	
@@ -15524,7 +15524,7 @@ updateThreshold			performPolyMirror.mel	done	scripts/others/performPolyMirror.me
 updateThresholdType		string $plug, int $usePercentage, int $rebuildUI	AElodGroupTemplate.mel	missing	
 updateTimeSliderMenu		string $parent	TimeSliderMenu.mel	done	scripts/others/TimeSliderMenu.mel
 updateTimecodeData			performSetTimecode.mel	done	scripts/others/performSetTimecode.mel
-updateToggleCutViewButton			playbackRange.mel	missing	
+updateToggleCutViewButton			playbackRange.mel	done	scripts/others/playbackRange.mel; crates/aztek_host/tests/procs_playback_range.rs
 updateToolBoxLayoutDirection		int $tbIsHorz	toolbox.mel	missing	
 updateToolbox			toolbox.mel	missing	
 updateTransparency			createMayaHardware2GlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold

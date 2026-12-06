@@ -1,0 +1,322 @@
+// playbackRange: the range bar's callbacks. It keeps the playback and animation ranges in step with their fields,
+// toggles the bar's sections and field visibility, changes the playback speed and loop mode, and updates the current
+// character and animation-layer fields. Only controls that exist are touched, so the callbacks also run headless.
+
+proc int pbExists(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc pbVisible(string $control, int $visible)
+{
+    if (pbExists($control))
+        control -edit -visible $visible $control;
+}
+
+proc pbText(string $control, string $text)
+{
+    if (pbExists($control))
+        textField -edit -text $text $control;
+}
+
+proc pbImage(string $control, string $image)
+{
+    if (pbExists($control))
+        catchQuiet(`symbolButton -edit -image $image $control`);
+}
+
+proc pbAnnotation(string $control, string $annotation)
+{
+    if (pbExists($control))
+        control -edit -annotation $annotation $control;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Playback range fields.
+
+global proc updatePlaybackRange()
+{
+    string $sound = "";
+    catchQuiet($sound = `play -query -sound`);
+    if (`play -query -state`) {
+        if (`play -query -forward`) {
+            play -state off;
+            play -state on -sound $sound;
+        } else {
+            play -state off;
+            play -forward false -state on -sound $sound;
+        }
+    }
+}
+
+global proc setMinPlayback(string $field)
+{
+    if (!pbExists($field))
+        return;
+    playbackOptions -min `timeField -query -value $field`;
+    updatePlaybackRange();
+}
+
+global proc setMaxPlayback(string $field)
+{
+    if (!pbExists($field))
+        return;
+    playbackOptions -max `timeField -query -value $field`;
+    updatePlaybackRange();
+}
+
+global proc setMinMaxPlayback(string $minField, string $maxField)
+{
+    if (pbExists($minField))
+        timeField -edit -value `playbackOptions -query -min` $minField;
+    if (pbExists($maxField))
+        timeField -edit -value `playbackOptions -query -max` $maxField;
+    updatePlaybackRange();
+}
+
+global proc setPlaybackFieldVisibility(int $vis)
+{
+    global string $gMinPlayField;
+    global string $gMaxPlayField;
+    global string $gMinPlayFieldLayout;
+    global string $gMaxPlayFieldLayout;
+
+    optionVar -intValue "rangeControlShowPlaybackFields" $vis;
+    if (pbExists($gMinPlayFieldLayout))
+        control -edit -visible $vis $gMinPlayFieldLayout;
+    if (pbExists($gMinPlayField))
+        timeField -edit -visible $vis $gMinPlayField;
+    if (pbExists($gMaxPlayFieldLayout))
+        control -edit -visible $vis $gMaxPlayFieldLayout;
+    if (pbExists($gMaxPlayField))
+        timeField -edit -visible $vis $gMaxPlayField;
+}
+
+global proc togglePlaybackFieldVisibility()
+{
+    global string $gMinPlayField;
+    int $vis = 0;
+    if (pbExists($gMinPlayField))
+        $vis = `timeField -query -visible $gMinPlayField`;
+    setPlaybackFieldVisibility(!$vis);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Speed, loop mode and layout sections.
+
+global proc onPlaybackSpeedChanged(string $framerateListWidget)
+{
+    if (!pbExists($framerateListWidget))
+        return;
+    int $index = `optionMenuGrp -query -select $framerateListWidget`;
+    float $speed = 1.0;
+    if ($index == 1)
+        $speed = 0.0;
+    else if ($index == 2)
+        $speed = 0.5;
+    else if ($index == 3)
+        $speed = 1.0;
+    else if ($index == 4)
+        $speed = 2.0;
+    else if ($index == 5)
+        $speed = 10.0;
+    playbackOptions -playbackSpeed $speed;
+}
+
+global proc toggleLayoutDisplay(string $optionVarName, int $toggle, string $button, string $layout)
+{
+    optionVar -init false -category "Range Slider" -intValue $optionVarName 1;
+    int $state = `optionVar -query $optionVarName`;
+    if ($toggle == 1)
+        $state = !$state;
+    if (pbExists($layout))
+        control -edit -manage $state $layout;
+    if (pbExists($button)) {
+        iconTextButton -edit -label (($state) ? "Hide" : "Show") $button;
+        pbAnnotation($button, ($state) ? "Hide this section" : "Show this section");
+    }
+    optionVar -intValue $optionVarName $state;
+}
+
+global proc updateRangeControlPopupMenu(string $parent)
+{
+    if (!pbExists($parent))
+        return;
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` == 0)
+        menuItem -label "Playback Range Fields" -annotation "Show or hide the playback range fields"
+            -command "togglePlaybackFieldVisibility()" rangeControlStuffItem;
+    setParent -menu ..;
+}
+
+global proc createRangeControlPopupMenu(string $parent)
+{
+    if (!pbExists($parent))
+        return;
+    string $menu = `popupMenu -allowOptionBoxes true -button 3 -markingMenu 0 -parent $parent RangeControlMenu`;
+    popupMenu -edit -postMenuCommand ("updateRangeControlPopupMenu " + $menu) $menu;
+    setParent -menu ..;
+}
+
+global proc setPlaybackLoopingButtonState(string $button)
+{
+    string $mode = `playbackOptions -query -loop`;
+    string $label = "Continuous";
+    string $annotation = "Playback loops continuously";
+    if ($mode == "continuous") {
+        $label = "Once";
+        $annotation = "Playback runs once";
+        playbackOptions -loop "once";
+    } else if ($mode == "once") {
+        $label = "Oscillate";
+        $annotation = "Playback alternates direction";
+        playbackOptions -loop "oscillate";
+    } else {
+        $label = "Continuous";
+        $annotation = "Playback loops continuously";
+        playbackOptions -loop "continuous";
+    }
+    if (pbExists($button)) {
+        iconTextButton -edit -label $label $button;
+        pbAnnotation($button, $annotation);
+        catchQuiet(`iconTextButton -edit -statusBarMessage $annotation $button`);
+    }
+}
+
+global proc updatePlaybackLoopingButtonState(string $button)
+{
+    string $mode = `playbackOptions -query -loop`;
+    string $label = "Continuous";
+    string $annotation = "Playback loops continuously";
+    if ($mode == "once") {
+        $label = "Once";
+        $annotation = "Playback runs once";
+    } else if ($mode == "oscillate") {
+        $label = "Oscillate";
+        $annotation = "Playback alternates direction";
+    }
+    if (pbExists($button)) {
+        iconTextButton -edit -label $label $button;
+        pbAnnotation($button, $annotation);
+        catchQuiet(`iconTextButton -edit -statusBarMessage $annotation $button`);
+    }
+}
+
+global proc string createBookmarkPopupMenu()
+{
+    string $button = `iconTextButton -label "Bookmarks" -annotation "Time slider bookmarks"`;
+    if (pbExists($button)) {
+        string $menu = `popupMenu -parent $button -button 1`;
+        if (`exists timeSliderBookmark`) {
+            menuItem -label "Bookmark This Frame" -command "timeSliderBookmark -add";
+            menuItem -label "Remove Bookmark" -command "timeSliderBookmark -remove";
+        } else {
+            menuItem -label "No bookmarks" -enable false;
+        }
+        setParent -menu ..;
+    }
+    return $button;
+}
+
+global proc updateCutViewButtonAnnotation(int $visible)
+{
+    global string $gToggleCutViewButton;
+    string $annotation = ($visible) ? "Hide the cut view" : "Show the cut view";
+    if (pbExists($gToggleCutViewButton))
+        catchQuiet(`symbolCheckBox -edit -annotation $annotation $gToggleCutViewButton`);
+}
+
+global proc updateToggleCutViewButton()
+{
+    if (!`exists mayaWantAnimInContext` || !`mayaWantAnimInContext`)
+        return;
+    global string $gToggleCutViewButton;
+    int $visible = 0;
+    if (`exists isUIComponentRaised`)
+        catchQuiet($visible = `isUIComponentRaised("Cut View")`);
+    updateCutViewButtonAnnotation($visible);
+    if (pbExists($gToggleCutViewButton))
+        catchQuiet(`symbolCheckBox -edit -value $visible $gToggleCutViewButton`);
+}
+
+global proc int playbackRangeVisibilityStateChange(int $newState, string $layout)
+{
+    string $commands = "";
+    if (`exists restoreLastPanelWithFocus`)
+        $commands += "restoreLastPanelWithFocus;";
+    if (`exists updatePrefsMenu`)
+        $commands += "updatePrefsMenu;";
+    $commands += "updateToggleCutViewButton;";
+    evalDeferred($commands);
+    return 1;
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Current character and animation layer.
+
+global proc updateCurrentCharacterField(string $parent, string $delta[])
+{
+    if ($parent != "")
+        setParent $parent;
+    string $characters[] = `currentCharacters -query`;
+    int $count = size($characters);
+    string $text = "No current character";
+    string $icon = "pickMenuIcon.png";
+    if (pbExists("characterNameField"))
+        nameField -edit -object "" characterNameField;
+    if ($count == 1) {
+        $text = $characters[0];
+        if (pbExists("characterNameField"))
+            nameField -edit -object $text characterNameField;
+        $icon = "currentCharMenuIcon.png";
+    } else if ($count > 1) {
+        $text = "Multiple characters";
+        $icon = "currentCharMenuIcon.png";
+    }
+    pbText("characterField", $text);
+    pbImage("characterSelectionIcon", $icon);
+}
+
+global proc updateActiveAnimLayerField(string $parent, string $delta[])
+{
+    if ($parent != "")
+        setParent $parent;
+    global string $gSelectedAnimLayers[];
+    string $layers[] = $gSelectedAnimLayers;
+    int $count = size($layers);
+    string $best[] = `animLayer -query -bestAnimLayer`;
+    int $bestCount = size($best);
+    string $text = "";
+    string $icon = "";
+    string $lastFound = "";
+
+    if ($count > 0 && $bestCount > 0) {
+        for ($layer in $layers) {
+            if (stringArrayContains($layer, $best)) {
+                $icon = "activeSelectedAnimLayer.png";
+                $lastFound = $layer;
+            }
+        }
+        if ($lastFound != "" && $count > 1)
+            $text = $lastFound + " ++";
+    }
+    if ($bestCount > 0 && $icon == "")
+        $icon = "activeDeselectedAnimLayer.png";
+    if ($icon == "")
+        $icon = "pickMenuIcon.png";
+
+    pbImage("animLayerSelectionIcon", $icon);
+    if (pbExists("animLayerNameField"))
+        nameField -edit -object "" animLayerNameField;
+    if ($count == 0) {
+        $text = "No active animation layer";
+    } else if ($count == 1) {
+        $text = $layers[0];
+        if (pbExists("animLayerNameField"))
+            nameField -edit -object $text animLayerNameField;
+    } else if ($text == "") {
+        $text = $layers[$count - 1] + " ++";
+    }
+    pbText("animLayerField", $text);
+}
+
