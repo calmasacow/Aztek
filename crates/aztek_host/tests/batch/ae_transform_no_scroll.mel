@@ -1,0 +1,65 @@
+// AEtransformNoScroll through the bundled script, with no display: limits and pivots.
+
+source AEtransformNoScroll;
+
+polyCube -n tnsBatchCube;
+
+window tnsBatchWin;
+columnLayout tnsBatchLayout;
+
+AElimitsLabelNew("tnsBatchCube.minTransXLimitEnable");
+AElimitsNew("Trans", "X", "tnsBatchCube.minTransXLimit");
+string $parent = getCurrentTransformLimitsUI();
+if (!`floatField -exists ($parent + "|minTransLimitXField")`)
+    error "The min field was not made.";
+
+setAttr tnsBatchCube.translateX 5;
+limitEnter("Trans", "X", "tnsBatchCube", "min", $parent);
+if (`getAttr tnsBatchCube.minTransXLimit` != 5)
+    error "The minimum limit was not set from the transform.";
+if (!`getAttr tnsBatchCube.minTransXLimitEnable`)
+    error "The minimum limit was not enabled.";
+
+floatField -edit -value 9 ($parent + "|maxTransLimitXField");
+checkBox -edit -value 1 ($parent + "|maxTransLimitXCheckBox");
+checkLimitValue("Trans", "X", "tnsBatchCube", 1, $parent);
+if (`getAttr tnsBatchCube.maxTransXLimit` != 9)
+    error "The maximum limit was not set.";
+
+AElimitsReplace("Trans", "X", "tnsBatchCube.minTransXLimit");
+dimLimitField($parent + "|minTransLimitXField", "tnsBatchCube.minTransXLimitEnable");
+AElimitsLabelReplace("tnsBatchCube.minTransXLimitEnable");
+
+AEworldSpacePivotsNew("tnsBatchCube.rotatePivot");
+floatField -edit -value 1 wrpX;
+floatField -edit -value 2 wrpY;
+floatField -edit -value 3 wrpZ;
+floatField -edit -value 4 wspX;
+floatField -edit -value 5 wspY;
+floatField -edit -value 6 wspZ;
+AEsetWorldPivots("tnsBatchCube");
+float $world[] = `xform -worldSpace -query -rotatePivot tnsBatchCube`;
+if (abs($world[0] - 1) > 0.0001)
+    error "The world rotate pivot was not set.";
+AEupdateWorldPivots("tnsBatchCube");
+AEworldSpacePivotsReplace("tnsBatchCube.rotatePivot");
+
+AElocalSpacePivotsNew("tnsBatchCube.rotatePivot");
+floatField -edit -value 7 lrpX;
+floatField -edit -value 8 lrpY;
+floatField -edit -value 9 lrpZ;
+floatField -edit -value 10 lspX;
+floatField -edit -value 11 lspY;
+floatField -edit -value 12 lspZ;
+AEsetLocalPivots("tnsBatchCube");
+float $local[] = `xform -query -rotatePivot tnsBatchCube`;
+if (abs($local[0] - 7) > 0.0001)
+    error "The local rotate pivot was not set.";
+AEupdateLocalPivots("tnsBatchCube");
+AElocalSpacePivotsReplace("tnsBatchCube.rotatePivot");
+
+AEnewSpecifiedManip("tnsBatchCube.specifiedManipLocation");
+AEreplaceSpecifiedManip("tnsBatchCube.specifiedManipLocation");
+AEtransformNoScroll("tnsBatchCube");
+
+deleteUI -window tnsBatchWin;
