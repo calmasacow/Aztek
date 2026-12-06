@@ -1443,6 +1443,12 @@ MStatus MItDag::getPath(MDagPath& out) const {
     out = MDagPath::azOf(current_);
     return MS::kSuccess;
 }
+MStatus MItDag::getAllPaths(MDagPathArray& paths) const {
+    paths.clear();
+    if (current_ < 0) return MS::kFailure;
+    paths.append(MDagPath::azOf(current_));
+    return MS::kSuccess;
+}
 MString MItDag::fullPathName(MStatus* st) const { return MDagPath::azOf(current_).fullPathName(st); }
 MString MItDag::partialPathName(MStatus* st) const { return MDagPath::azOf(current_).partialPathName(st); }
 unsigned int MItDag::depth(MStatus* st) const {
@@ -1454,6 +1460,18 @@ MObject MItDag::root(MStatus* st) {
     return root_ >= 0 ? nodeObject(root_) : MObject();
 }
 bool MItDag::isInstanced(bool indirect, MStatus* st) const { return MDagPath::azOf(current_).isInstanced(st) && indirect; }
+unsigned int MItDag::instanceCount(bool, MStatus* st) const {
+    if (st) *st = current_ >= 0 ? MS::kSuccess : MS::kFailure;
+    return current_ >= 0 ? 1u : 0u;
+}
+MStatus MItDag::traverseUnderWorld(bool flag) {
+    underWorld_ = flag;
+    return MS::kSuccess;
+}
+bool MItDag::willTraverseUnderWorld(MStatus* st) const {
+    if (st) *st = MS::kSuccess;
+    return underWorld_;
+}
 MItDag::TraversalType MItDag::getType(MStatus* st) const {
     if (st) *st = MS::kSuccess;
     return traversal_;

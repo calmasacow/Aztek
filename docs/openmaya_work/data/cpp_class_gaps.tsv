@@ -149,7 +149,7 @@ MImageFileInfo	present	10	19	0		19	0
 MInt64Array	missing class	20	0	20	(whole class)		26	26
 MIntArray	missing class	20	0	20	(whole class)		26	26
 MItCurveCV	missing class	14	0	14	(whole class)		17	17
-MItDag	present	20	22	4	getAllPaths; instanceCount; traverseUnderWorld; willTraverseUnderWorld		24	6
+MItDag	present	20	28	0			24	0
 MItDependencyGraph	present	38	17	26	resetTo; rootPlug; currentFilter; resetFilter; isPruningOnFilter; enablePruningOnFilter; disablePruningOnFilter; isDirectionDownStream; toggleDirection; isTraversalDepthFirst; currentTraversal; toggleTraversal; atNodeLevel; currentLevel; currentRelationship; setCurrentRelationship; setTraversalOverWorldSpaceDependents; isTraversingOverWorldSpaceDependents; toggleLevel; thisNodeHasUnknownType; thisPlug; previousPlug; getNodesVisited; getPlugsVisited; getNodePath; getPlugPath		45	33
 MItDependencyNodes	present	8	10	0		10	0
 MItEdits	missing class	16	0	16	(whole class)		17	17
