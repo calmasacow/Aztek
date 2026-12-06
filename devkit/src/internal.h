@@ -131,6 +131,19 @@ struct AttrSpec {
     std::string pluginType;
 };
 
+struct GeomObjectGroup {
+    MFn::Type type = MFn::kInvalid;
+    MObject component;
+    int subsetState = 0;
+};
+
+struct GeomComponentTag {
+    MObject contents;
+    MFn::Type type = MFn::kInvalid;
+    int category = 0;
+    int subsetState = 0;
+};
+
 struct ObjectData {
     MFn::Type type = MFn::kInvalid;
     int64_t node = -1;  // a scene node
@@ -145,6 +158,10 @@ struct ObjectData {
     std::vector<int> ids;         // component indices
     std::vector<int> ids2;        // second indices of a double-indexed component
     bool complete = false;        // a component standing for all
+    std::vector<double> geomMatrix;  // a geometry data object's matrix, row-major
+    bool hasGeomMatrix = false;
+    std::map<unsigned int, GeomObjectGroup> objectGroups;
+    std::map<std::string, GeomComponentTag> componentTags;
     void* plugin = 0;
     std::shared_ptr<struct PluginDataBox> pxData;  // a plug-in data value
 };

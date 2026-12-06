@@ -518,13 +518,268 @@ MFnData::~MFnData() {}
 MFn::Type MFnData::type() const { return MFn::kData; }
 
 MFnGeometryData::MFnGeometryData() {}
+MFnGeometryData::MFnGeometryData(MObject& o, MStatus* st) { obj_ = o; if (st) *st = o.hasFn(MFn::kGeometryData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter); }
 MFnGeometryData::MFnGeometryData(const MObject& o, MStatus* st) {
     obj_ = o;
     if (st) *st = o.hasFn(MFn::kGeometryData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
 }
-MMatrix MFnGeometryData::matrix(MStatus* st) const { if (st) *st = MS::kSuccess; return MMatrix(); }
-MStatus MFnGeometryData::setMatrix(const MMatrix&) { return MS::kSuccess; }
-bool MFnGeometryData::isIdentity(MStatus* st) const { if (st) *st = MS::kSuccess; return true; }
+
+namespace {
+
+std::shared_ptr<ObjectData> geomDataOf(const MObject& o) {
+    return o.azData();
+}
+
+int subsetOf(const MObject& component) {
+    const std::shared_ptr<ObjectData>& d = component.azData();
+    if (!d) return MFnGeometryData::kInvalidGroup;
+    if (d->complete) return MFnGeometryData::kCompleteGroup;
+    if (d->ids.empty() && d->ids2.empty() && d->str.empty()) return MFnGeometryData::kEmptyGroup;
+    return MFnGeometryData::kPartialGroup;
+}
+
+int categoryOf(MFn::Type type) {
+    switch (type) {
+    case MFn::kMeshVertComponent: return MFnGeometryData::kVerts;
+    case MFn::kMeshEdgeComponent: return MFnGeometryData::kEdges;
+    case MFn::kMeshPolygonComponent: return MFnGeometryData::kFaces;
+    default: return MFnGeometryData::kAuto;
+    }
+}
+
+}  // namespace
+
+MMatrix MFnGeometryData::matrix(MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return MMatrix(); }
+    if (st) *st = MS::kSuccess;
+    if (!d->hasGeomMatrix) return MMatrix();
+    MMatrix m;
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 4; ++c) m[r][c] = d->geomMatrix[(size_t)(r * 4 + c)];
+    return m;
+}
+MStatus MFnGeometryData::setMatrix(const MMatrix& m) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    d->geomMatrix.resize(16);
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 4; ++c) d->geomMatrix[(size_t)(r * 4 + c)] = m[r][c];
+    d->hasGeomMatrix = true;
+    return MS::kSuccess;
+}
+MStatus MFnGeometryData::getMatrix(MMatrix& m) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    m = matrix();
+    return MS::kSuccess;
+}
+bool MFnGeometryData::isIdentity(MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return false; }
+    if (st) *st = MS::kSuccess;
+    if (!d->hasGeomMatrix) return true;
+    return matrix().isEquivalent(MMatrix::identity, 1e-12);
+}
+bool MFnGeometryData::matrixIsIdentity(MStatus* st) const { return isIdentity(st); }
+bool MFnGeometryData::matrixIsNotIdentity(MStatus* st) const {
+    const bool identity = isIdentity(st);
+    return st && !*st ? false : !identity;
+}
+
+bool MFnGeometryData::hasObjectGroup(unsigned int id, MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return false; }
+    if (st) *st = MS::kSuccess;
+    return d->objectGroups.count(id) != 0;
+}
+MStatus MFnGeometryData::addObjectGroup(unsigned int id) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    if (d->objectGroups.count(id)) return MS::kFailure;
+    d->objectGroups[id] = GeomObjectGroup();
+    return MS::kSuccess;
+}
+MStatus MFnGeometryData::removeObjectGroup(unsigned int id) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    return d->objectGroups.erase(id) ? MStatus(MS::kSuccess) : MStatus(MS::kFailure);
+}
+MStatus MFnGeometryData::changeObjectGroupId(unsigned int oldId, unsigned int newId) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    std::map<unsigned int, GeomObjectGroup>::iterator it = d->objectGroups.find(oldId);
+    if (it == d->objectGroups.end() || d->objectGroups.count(newId)) return MS::kFailure;
+    GeomObjectGroup group = it->second;
+    d->objectGroups.erase(it);
+    d->objectGroups[newId] = group;
+    return MS::kSuccess;
+}
+unsigned int MFnGeometryData::objectGroupCount(MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return 0; }
+    if (st) *st = MS::kSuccess;
+    return (unsigned int)d->objectGroups.size();
+}
+unsigned int MFnGeometryData::objectGroup(unsigned int index, MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return 0; }
+    unsigned int i = 0;
+    for (std::map<unsigned int, GeomObjectGroup>::const_iterator it = d->objectGroups.begin(); it != d->objectGroups.end(); ++it, ++i)
+        if (i == index) { if (st) *st = MS::kSuccess; return it->first; }
+    if (st) *st = MS::kInvalidParameter;
+    return 0;
+}
+MFn::Type MFnGeometryData::objectGroupType(unsigned int id, MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return MFn::kInvalid; }
+    std::map<unsigned int, GeomObjectGroup>::const_iterator it = d->objectGroups.find(id);
+    if (it == d->objectGroups.end()) { if (st) *st = MS::kInvalidParameter; return MFn::kInvalid; }
+    if (st) *st = MS::kSuccess;
+    return it->second.type;
+}
+MObject MFnGeometryData::objectGroupComponent(unsigned int id, MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return MObject(); }
+    std::map<unsigned int, GeomObjectGroup>::const_iterator it = d->objectGroups.find(id);
+    if (it == d->objectGroups.end()) { if (st) *st = MS::kInvalidParameter; return MObject(); }
+    if (st) *st = MS::kSuccess;
+    return it->second.component;
+}
+MStatus MFnGeometryData::setObjectGroupComponent(unsigned int id, MObject& component) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    std::map<unsigned int, GeomObjectGroup>::iterator it = d->objectGroups.find(id);
+    if (it == d->objectGroups.end()) return MS::kFailure;
+    it->second.component = component;
+    it->second.type = component.isNull() ? MFn::kInvalid : component.apiType();
+    it->second.subsetState = subsetOf(component);
+    return MS::kSuccess;
+}
+MStatus MFnGeometryData::addObjectGroupComponent(unsigned int id, MObject& component) {
+    return setObjectGroupComponent(id, component);
+}
+MStatus MFnGeometryData::removeObjectGroupComponent(unsigned int id, MObject& component) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    std::map<unsigned int, GeomObjectGroup>::iterator it = d->objectGroups.find(id);
+    if (it == d->objectGroups.end()) return MS::kFailure;
+    it->second.component = MObject();
+    it->second.type = MFn::kInvalid;
+    it->second.subsetState = kEmptyGroup;
+    component = MObject();
+    return MS::kSuccess;
+}
+MFnGeometryData::SubsetState MFnGeometryData::objectGroupSubsetState(unsigned int id, MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return kInvalidGroup; }
+    std::map<unsigned int, GeomObjectGroup>::const_iterator it = d->objectGroups.find(id);
+    if (it == d->objectGroups.end()) { if (st) *st = MS::kInvalidParameter; return kInvalidGroup; }
+    if (st) *st = MS::kSuccess;
+    return (SubsetState)it->second.subsetState;
+}
+MStatus MFnGeometryData::copyObjectGroups(MObject& inGeom) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    const std::shared_ptr<ObjectData>& other = inGeom.azData();
+    if (!d || !other) return MS::kInvalidParameter;
+    d->objectGroups = other->objectGroups;
+    return MS::kSuccess;
+}
+
+MStatus MFnGeometryData::componentTags(MStringArray& keys) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    for (std::map<std::string, GeomComponentTag>::const_iterator it = d->componentTags.begin(); it != d->componentTags.end(); ++it)
+        keys.append(MString(it->first.c_str()));
+    return MS::kSuccess;
+}
+bool MFnGeometryData::hasComponentTag(const MString& key, MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return false; }
+    if (st) *st = MS::kSuccess;
+    return d->componentTags.count(key.asChar()) != 0;
+}
+MStatus MFnGeometryData::addComponentTag(const MString& key) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    if (key.length() == 0) return MS::kInvalidParameter;
+    d->componentTags[key.asChar()] = GeomComponentTag();
+    return MS::kSuccess;
+}
+MStatus MFnGeometryData::removeComponentTag(const MString& key) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    return d->componentTags.erase(key.asChar()) ? MStatus(MS::kSuccess) : MStatus(MS::kFailure);
+}
+MStatus MFnGeometryData::renameComponentTag(const MString& key, const MString& newKey) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    std::map<std::string, GeomComponentTag>::iterator it = d->componentTags.find(key.asChar());
+    if (it == d->componentTags.end() || d->componentTags.count(newKey.asChar())) return MS::kFailure;
+    GeomComponentTag tag = it->second;
+    d->componentTags.erase(it);
+    d->componentTags[newKey.asChar()] = tag;
+    return MS::kSuccess;
+}
+MObject MFnGeometryData::componentTagContents(const MString& key, MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return MObject(); }
+    std::map<std::string, GeomComponentTag>::const_iterator it = d->componentTags.find(key.asChar());
+    if (it == d->componentTags.end()) { if (st) *st = MS::kInvalidParameter; return MObject(); }
+    if (st) *st = MS::kSuccess;
+    return it->second.contents;
+}
+MStatus MFnGeometryData::setComponentTagContents(const MString& key, MObject& contents) {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) return MS::kInvalidParameter;
+    std::map<std::string, GeomComponentTag>::iterator it = d->componentTags.find(key.asChar());
+    if (it == d->componentTags.end()) return MS::kFailure;
+    it->second.contents = contents;
+    it->second.type = contents.isNull() ? MFn::kInvalid : contents.apiType();
+    it->second.category = categoryOf(it->second.type);
+    it->second.subsetState = subsetOf(contents);
+    return MS::kSuccess;
+}
+MFn::Type MFnGeometryData::componentTagType(const MString& key, MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return MFn::kInvalid; }
+    std::map<std::string, GeomComponentTag>::const_iterator it = d->componentTags.find(key.asChar());
+    if (it == d->componentTags.end()) { if (st) *st = MS::kInvalidParameter; return MFn::kInvalid; }
+    if (st) *st = MS::kSuccess;
+    return it->second.type;
+}
+MFnGeometryData::ComponentTagCategory MFnGeometryData::componentTagCategory(const MString& key, MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return kUnsupported; }
+    std::map<std::string, GeomComponentTag>::const_iterator it = d->componentTags.find(key.asChar());
+    if (it == d->componentTags.end()) { if (st) *st = MS::kInvalidParameter; return kUnsupported; }
+    if (st) *st = MS::kSuccess;
+    return (ComponentTagCategory)it->second.category;
+}
+MFnGeometryData::SubsetState MFnGeometryData::componentTagExpressionSubsetState(const MString& expression, ComponentTagCategory category,
+                                                                               MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return kInvalidGroup; }
+    const std::string text = expression.asChar();
+    if (text.empty()) { if (st) *st = MS::kSuccess; return kEmptyGroup; }
+    if (category == kNull) { if (st) *st = MS::kSuccess; return kEmptyGroup; }
+    std::map<std::string, GeomComponentTag>::const_iterator it = d->componentTags.find(text);
+    if (it != d->componentTags.end()) {
+        if (st) *st = MS::kSuccess;
+        return (SubsetState)it->second.subsetState;
+    }
+    if (st) *st = MS::kSuccess;
+    return kPartialGroup;
+}
+MObject MFnGeometryData::resolveComponentTagExpression(const MString& expression, ComponentTagCategory category, MStatus* st) const {
+    const std::shared_ptr<ObjectData>& d = obj_.azData();
+    if (!d) { if (st) *st = MS::kInvalidParameter; return MObject(); }
+    if (expression.length() == 0) { if (st) *st = MS::kInvalidParameter; return MObject(); }
+    (void)category;
+    std::map<std::string, GeomComponentTag>::const_iterator it = d->componentTags.find(expression.asChar());
+    if (st) *st = MS::kSuccess;
+    return it == d->componentTags.end() ? MObject() : it->second.contents;
+}
 
 MFnMeshData::MFnMeshData() {}
 MFnMeshData::MFnMeshData(const MObject& o, MStatus* st) : MFnGeometryData(o, st) {}
