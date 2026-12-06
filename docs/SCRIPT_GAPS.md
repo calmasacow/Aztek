@@ -555,3 +555,4 @@ the script uses it.
 - uvTkBuildUVSetsOptions: uvTkMoveSelectedUVSet: needs polyUVSet -reorder (the host has no reorder, so the UV set order and the tree stay as they are)
 - uvTkBuildUVSetsOptions: uvTkUVSetResolveActiveObjs: needs ls -noIntermediate/-objects/-geometry/-highlight (dag and selection are read, the highlight list is empty, and getComponentMask is guarded)
 - uvTkBuildUVSetsOptions: uvTkBuildUVSetsOptions/copyUVsToUVSetsPopupMenu: needs the UV toolkit's toolbar icons and buildCopyUVsToUVSetMenu (buttons carry labels, and the copy menu lists the target's sets itself)
+- AEtransformNoScroll: all procedures: the host has no AEdagNodeCommon or AEdagNodeInclude and no limits or presets UI templates, so the template pushes and the base sections are guarded; the limit rows use the transform limit attributes and transformLimits command, and the pivot rows use xform

@@ -1,0 +1,467 @@
+// AEtransformNoScroll: the transform page without a scroll layout. It builds the limit rows for translate, rotate and
+// scale, keeps the min and max fields and their enable boxes in step with the transform limits, and shows the local
+// and world space pivots with fields that set them. The page itself is the layout of limits, pivots and display.
+
+global string $gAzTnsRows[] = {};
+
+global proc string getCurrentTransformLimitsUI()
+{
+    global string $gAzTnsRows[];
+    string $parent = `setParent -query`;
+    for ($i = 0; $i + 1 < size($gAzTnsRows); $i += 2)
+        if ($gAzTnsRows[$i] == $parent)
+            return $gAzTnsRows[$i + 1];
+    return $parent;
+}
+
+proc string azTnsLimitName(string $transformType, string $axis)
+{
+    return ($transformType + "Limit" + $axis);
+}
+
+proc string azTnsCurrentAttr(string $node, string $transformType, string $axis)
+{
+    if ($transformType == "Rot")
+        return ($node + ".rotate" + $axis);
+    if ($transformType == "Scale")
+        return ($node + ".scale" + $axis);
+    return ($node + ".translate" + $axis);
+}
+
+proc string azTnsAxisFlag(string $transformType, string $axis, int $enable)
+{
+    string $letter = ($transformType == "Rot") ? "r" : (($transformType == "Scale") ? "s" : "t");
+    string $axisLetter = "x";
+    if ($axis == "Y")
+        $axisLetter = "y";
+    else if ($axis == "Z")
+        $axisLetter = "z";
+    return ("-" + ($enable ? "e" : "") + $letter + $axisLetter);
+}
+
+global proc AElimitsLabelNew(string $nodeAttr)
+{
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorLimitsTemplate`);
+    rowLayout -numberOfColumns 6;
+        text -label "";
+        text -label "";
+        text -label "Min";
+        rowLayout -numberOfColumns 3;
+            text -label "";
+            text -label "Current";
+            text -label "";
+        setParent ..;
+        text -label "Max";
+        text -label "";
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AElimitsLabelReplace(string $nodeAttr)
+{
+}
+
+global proc dimLimitField(string $fieldName, string $attr)
+{
+    int $value = 0;
+    catchQuiet($value = `getAttr $attr`);
+    if (`floatField -exists $fieldName`)
+        floatField -edit -enable $value $fieldName;
+}
+
+global proc checkLimitValue(string $transformType, string $axis, string $nodeName, int $fromUI, string $parent)
+{
+    string $attrMin = ($nodeName + ".min" + $transformType + $axis + "Limit");
+    string $attrMax = ($nodeName + ".max" + $transformType + $axis + "Limit");
+    string $enableMin = ($nodeName + ".min" + $transformType + $axis + "LimitEnable");
+    string $enableMax = ($nodeName + ".max" + $transformType + $axis + "LimitEnable");
+    string $name = azTnsLimitName($transformType, $axis);
+    string $minField = ($parent + "|min" + $name + "Field");
+    string $maxField = ($parent + "|max" + $name + "Field");
+    string $minBox = ($parent + "|min" + $name + "CheckBox");
+    string $maxBox = ($parent + "|max" + $name + "CheckBox");
+
+    float $minValue = 0.0;
+    float $maxValue = 0.0;
+    int $minOn = 0, $maxOn = 0;
+    if ($fromUI) {
+        catchQuiet($minValue = `floatField -query -value $minField`);
+        catchQuiet($maxValue = `floatField -query -value $maxField`);
+        catchQuiet($minOn = `checkBox -query -value $minBox`);
+        catchQuiet($maxOn = `checkBox -query -value $maxBox`);
+    } else {
+        catchQuiet($minValue = `getAttr $attrMin`);
+        catchQuiet($maxValue = `getAttr $attrMax`);
+        catchQuiet($minOn = `getAttr $enableMin`);
+        catchQuiet($maxOn = `getAttr $enableMax`);
+    }
+
+    if ($minValue > $maxValue) {
+        if ($minOn == 1 && $maxOn == 1) {
+            float $swap = $minValue;
+            $minValue = $maxValue;
+            $maxValue = $swap;
+        } else if (!$fromUI) {
+            catchQuiet(`setAttr $attrMin $minValue`);
+            catchQuiet(`setAttr $attrMax $maxValue`);
+        }
+        $fromUI = 1;
+    }
+
+    if ($fromUI == 1) {
+        string $limitFlag = azTnsAxisFlag($transformType, $axis, 0);
+        string $enableFlag = azTnsAxisFlag($transformType, $axis, 1);
+        string $command = "transformLimits " + $limitFlag + " " + $minValue + " " + $maxValue + " " + $enableFlag + " " + $minOn + " " + $maxOn + " " + $nodeName;
+        catchQuiet(`eval $command`);
+        catchQuiet($minValue = `getAttr $attrMin`);
+        catchQuiet($maxValue = `getAttr $attrMax`);
+        catchQuiet($minOn = `getAttr $enableMin`);
+        catchQuiet($maxOn = `getAttr $enableMax`);
+    }
+
+    if (`floatField -exists $minField`)
+        catchQuiet(`floatField -edit -value $minValue $minField`);
+    if (`floatField -exists $maxField`)
+        catchQuiet(`floatField -edit -value $maxValue $maxField`);
+    if (`checkBox -exists $minBox`)
+        catchQuiet(`checkBox -edit -value $minOn $minBox`);
+    if (`checkBox -exists $maxBox`)
+        catchQuiet(`checkBox -edit -value $maxOn $maxBox`);
+}
+
+global proc AElimitsReplace(string $transformType, string $axis, string $attrMin)
+{
+    string $parts[];
+    tokenize($attrMin, ".", $parts);
+    string $node = (size($parts) > 0) ? $parts[0] : $attrMin;
+    string $name = azTnsLimitName($transformType, $axis);
+    string $currentName = ("current" + $transformType + $axis + "Field");
+    string $currentAttr = azTnsCurrentAttr($node, $transformType, $axis);
+    string $parent = getCurrentTransformLimitsUI();
+    if (`match ("LimitRow" + $transformType + "$") $parent` == "")
+        $parent += ("|LimitRow" + $transformType);
+
+    string $minButton = ($parent + "|TransformLimitButtonRow|min" + $name + "Button");
+    string $maxButton = ($parent + "|TransformLimitButtonRow|max" + $name + "Button");
+    string $minBox = ($parent + "|min" + $name + "CheckBox");
+    string $maxBox = ($parent + "|max" + $name + "CheckBox");
+    string $minField = ($parent + "|min" + $name + "Field");
+    string $maxField = ($parent + "|max" + $name + "Field");
+    string $enableMin = ($node + ".min" + $transformType + $axis + "LimitEnable");
+    string $enableMax = ($node + ".max" + $transformType + $axis + "LimitEnable");
+    string $attrMax = ($node + ".max" + $transformType + $axis + "Limit");
+
+    if (`button -exists $minButton`)
+        catchQuiet(`button -edit -command ("limitEnter " + $transformType + " " + $axis + " " + $node + " min " + $parent) $minButton`);
+    if (`floatField -exists $currentName`)
+        catchQuiet(`connectControl $currentName $currentAttr`);
+    if (`button -exists $maxButton`)
+        catchQuiet(`button -edit -command ("limitEnter " + $transformType + " " + $axis + " " + $node + " max " + $parent) $maxButton`);
+    string $callback = ("checkLimitValue " + $transformType + " " + $axis + " " + $node + " 1 " + $parent);
+    if (`checkBox -exists $minBox`)
+        catchQuiet(`checkBox -edit -changeCommand $callback $minBox`);
+    if (`checkBox -exists $maxBox`)
+        catchQuiet(`checkBox -edit -changeCommand $callback $maxBox`);
+    if (`floatField -exists $minField`)
+        catchQuiet(`floatField -edit -changeCommand $callback $minField`);
+    if (`floatField -exists $maxField`)
+        catchQuiet(`floatField -edit -changeCommand $callback $maxField`);
+    catchQuiet(`scriptJob -parent $minBox -replacePrevious -attributeChange $enableMin ("dimLimitField " + $minField + " " + $enableMin)`);
+    catchQuiet(`scriptJob -parent $maxBox -replacePrevious -attributeChange $enableMax ("dimLimitField " + $maxField + " " + $enableMax)`);
+    catchQuiet(`scriptJob -parent $minField -replacePrevious -attributeChange ($node + ".min" + $transformType + $axis + "Limit") ("checkLimitValue " + $transformType + " " + $axis + " " + $node + " 0 " + $parent)`);
+    catchQuiet(`scriptJob -parent $maxField -replacePrevious -attributeChange $attrMax ("checkLimitValue " + $transformType + " " + $axis + " " + $node + " 0 " + $parent)`);
+    dimLimitField($minField, $enableMin);
+    dimLimitField($maxField, $enableMax);
+    checkLimitValue($transformType, $axis, $node, 0, $parent);
+}
+
+global proc AElimitsNew(string $transformType, string $axis, string $attrMin)
+{
+    global string $gAzTnsRows[];
+    string $parts[];
+    tokenize($attrMin, ".", $parts);
+    string $node = (size($parts) > 0) ? $parts[0] : $attrMin;
+    string $attrMax = ($node + ".max" + $transformType + $axis + "Limit");
+    string $enableMin = ($node + ".min" + $transformType + $axis + "LimitEnable");
+    string $enableMax = ($node + ".max" + $transformType + $axis + "LimitEnable");
+    string $name = azTnsLimitName($transformType, $axis);
+    string $currentName = ("current" + $transformType + $axis + "Field");
+    string $typeLabel = ($transformType == "Rot") ? "Rotate" : (($transformType == "Scale") ? "Scale" : "Translate");
+    string $limitLabel = "Limit " + $typeLabel + " " + $axis;
+
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorLimitsTemplate`);
+    string $before = `setParent -query`;
+    string $row = `rowLayout -numberOfColumns 6 ("LimitRow" + $transformType)`;
+    $gAzTnsRows[size($gAzTnsRows)] = $before;
+    $gAzTnsRows[size($gAzTnsRows)] = $row;
+        text -label $limitLabel;
+        int $minOn = 0, $maxOn = 0;
+        catchQuiet($minOn = `getAttr $enableMin`);
+        catchQuiet($maxOn = `getAttr $enableMax`);
+        checkBox -value $minOn -label "" ("min" + $name + "CheckBox");
+        floatField -precision 2 -value 0 ("min" + $name + "Field");
+        rowLayout -numberOfColumns 3 "TransformLimitButtonRow";
+            button -label "<" ("min" + $name + "Button");
+            floatField -precision 2 $currentName;
+            button -label ">" ("max" + $name + "Button");
+        setParent ..;
+        floatField -precision 2 -value 0 ("max" + $name + "Field");
+        checkBox -value $maxOn -label "" ("max" + $name + "CheckBox");
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+
+    float $minVal = 0.0, $maxVal = 0.0;
+    catchQuiet($minVal = `getAttr $attrMin`);
+    catchQuiet($maxVal = `getAttr $attrMax`);
+    if (`floatField -exists ($row + "|min" + $name + "Field")`)
+        catchQuiet(`floatField -edit -value $minVal ($row + "|min" + $name + "Field")`);
+    if (`floatField -exists ($row + "|max" + $name + "Field")`)
+        catchQuiet(`floatField -edit -value $maxVal ($row + "|max" + $name + "Field")`);
+    AElimitsReplace($transformType, $axis, $attrMin);
+}
+
+global proc limitEnter(string $transformType, string $axis, string $nodeName, string $minMax, string $parent)
+{
+    string $attrMin = ($nodeName + ".min" + $transformType + $axis + "Limit");
+    string $attrMax = ($nodeName + ".max" + $transformType + $axis + "Limit");
+    string $currentAttr = azTnsCurrentAttr($nodeName, $transformType, $axis);
+    float $value = 0.0;
+    catchQuiet($value = `getAttr $currentAttr`);
+    string $name = azTnsLimitName($transformType, $axis);
+    string $enableAttr = ($nodeName + "." + $minMax + $transformType + $axis + "LimitEnable");
+    if ($minMax == "min") {
+        catchQuiet(`setAttr $attrMin $value`);
+        catchQuiet(`setAttr $enableAttr 1`);
+        if (`floatField -exists ($parent + "|min" + $name + "Field")`)
+            catchQuiet(`floatField -edit -value $value ($parent + "|min" + $name + "Field")`);
+        if (`checkBox -exists ($parent + "|min" + $name + "CheckBox")`)
+            catchQuiet(`checkBox -edit -value true ($parent + "|min" + $name + "CheckBox")`);
+    } else {
+        catchQuiet(`setAttr $attrMax $value`);
+        catchQuiet(`setAttr $enableAttr 1`);
+        if (`floatField -exists ($parent + "|max" + $name + "Field")`)
+            catchQuiet(`floatField -edit -value $value ($parent + "|max" + $name + "Field")`);
+        if (`checkBox -exists ($parent + "|max" + $name + "CheckBox")`)
+            catchQuiet(`checkBox -edit -value true ($parent + "|max" + $name + "CheckBox")`);
+    }
+    checkLimitValue($transformType, $axis, $nodeName, 0, $parent);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Pivots
+
+proc azTnsSetField(string $field, float $value)
+{
+    if (`floatField -exists $field`)
+        catchQuiet(`floatField -edit -value $value $field`);
+}
+
+proc float azTnsField(string $field, float $fallback)
+{
+    float $value = $fallback;
+    if (`floatField -exists $field`)
+        catchQuiet($value = `floatField -query -value $field`);
+    return $value;
+}
+
+global proc AEupdateWorldPivots(string $nodeName)
+{
+    float $rotate[] = `xform -worldSpace -query -rotatePivot $nodeName`;
+    float $scale[] = `xform -worldSpace -query -scalePivot $nodeName`;
+    azTnsSetField("wrpX", $rotate[0]);
+    azTnsSetField("wrpY", $rotate[1]);
+    azTnsSetField("wrpZ", $rotate[2]);
+    azTnsSetField("wspX", $scale[0]);
+    azTnsSetField("wspY", $scale[1]);
+    azTnsSetField("wspZ", $scale[2]);
+}
+
+global proc AEworldSpacePivotsReplace(string $rotatePivot)
+{
+    string $parts[];
+    tokenize($rotatePivot, ".", $parts);
+    string $node = (size($parts) > 0) ? $parts[0] : $rotatePivot;
+    string $names[] = {"wrpX", "wrpY", "wrpZ", "wspX", "wspY", "wspZ"};
+    for ($name in $names)
+        if (`floatField -exists $name`)
+            catchQuiet(`floatField -edit -changeCommand ("AEsetWorldPivots " + $node) $name`);
+    string $attrs[] = {".worldMatrix", ".translate", ".rotatePivotTranslate", ".rotatePivot", ".scalePivot"};
+    int $first = 1;
+    for ($attr in $attrs) {
+        if ($first) {
+            catchQuiet(`scriptJob -parent "wrpX" -replacePrevious -attributeChange ($node + $attr) ("AEupdateWorldPivots " + $node)`);
+            $first = 0;
+        } else {
+            catchQuiet(`scriptJob -parent "wrpX" -attributeChange ($node + $attr) ("AEupdateWorldPivots " + $node)`);
+        }
+    }
+    AEupdateWorldPivots($node);
+}
+
+global proc AEworldSpacePivotsNew(string $rotatePivot)
+{
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorPresetsTemplate`);
+    rowLayout -numberOfColumns 4 -columnAttach 1 "right" 0 -columnAttach 2 "both" 0 -columnAttach 3 "both" 0 -columnAttach 4 "both" 0 WorldRotatePivotGrp;
+        text -label "World Rotate Pivot" WorldRotatePivotText;
+        floatField wrpX;
+        floatField wrpY;
+        floatField wrpZ;
+    setParent ..;
+    rowLayout -numberOfColumns 4 -columnAttach 1 "right" 0 -columnAttach 2 "both" 0 -columnAttach 3 "both" 0 -columnAttach 4 "both" 0 WorldScalePivotGrp;
+        text -label "World Scale Pivot" WorldScalePivotText;
+        floatField wspX;
+        floatField wspY;
+        floatField wspZ;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    AEworldSpacePivotsReplace($rotatePivot);
+}
+
+global proc AEsetWorldPivots(string $nodeName)
+{
+    float $rx = azTnsField("wrpX", 0), $ry = azTnsField("wrpY", 0), $rz = azTnsField("wrpZ", 0);
+    float $sx = azTnsField("wspX", 0), $sy = azTnsField("wspY", 0), $sz = azTnsField("wspZ", 0);
+    catchQuiet(`xform -worldSpace -rotatePivot $rx $ry $rz $nodeName`);
+    catchQuiet(`xform -worldSpace -scalePivot $sx $sy $sz $nodeName`);
+}
+
+global proc AEupdateLocalPivots(string $nodeName)
+{
+    float $rotate[] = `xform -query -rotatePivot $nodeName`;
+    float $scale[] = `xform -query -scalePivot $nodeName`;
+    azTnsSetField("lrpX", $rotate[0]);
+    azTnsSetField("lrpY", $rotate[1]);
+    azTnsSetField("lrpZ", $rotate[2]);
+    azTnsSetField("lspX", $scale[0]);
+    azTnsSetField("lspY", $scale[1]);
+    azTnsSetField("lspZ", $scale[2]);
+}
+
+global proc AElocalSpacePivotsReplace(string $rotatePivot)
+{
+    string $parts[];
+    tokenize($rotatePivot, ".", $parts);
+    string $node = (size($parts) > 0) ? $parts[0] : $rotatePivot;
+    string $names[] = {"lrpX", "lrpY", "lrpZ", "lspX", "lspY", "lspZ"};
+    for ($name in $names)
+        if (`floatField -exists $name`)
+            catchQuiet(`floatField -edit -changeCommand ("AEsetLocalPivots " + $node) $name`);
+    string $attrs[] = {".matrix", ".translate", ".rotatePivotTranslate", ".rotatePivot", ".scalePivot"};
+    int $first = 1;
+    for ($attr in $attrs) {
+        if ($first) {
+            catchQuiet(`scriptJob -parent "lrpX" -replacePrevious -attributeChange ($node + $attr) ("AEupdateLocalPivots " + $node)`);
+            $first = 0;
+        } else {
+            catchQuiet(`scriptJob -parent "lrpX" -attributeChange ($node + $attr) ("AEupdateLocalPivots " + $node)`);
+        }
+    }
+    AEupdateLocalPivots($node);
+}
+
+global proc AElocalSpacePivotsNew(string $rotatePivot)
+{
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorPresetsTemplate`);
+    rowLayout -numberOfColumns 4 -columnAttach 1 "right" 0 -columnAttach 2 "both" 0 -columnAttach 3 "both" 0 -columnAttach 4 "both" 0 LocalRotatePivotGrp;
+        text -label "Local Rotate Pivot" LocalRotatePivotText;
+        floatField lrpX;
+        floatField lrpY;
+        floatField lrpZ;
+    setParent ..;
+    rowLayout -numberOfColumns 4 -columnAttach 1 "right" 0 -columnAttach 2 "both" 0 -columnAttach 3 "both" 0 -columnAttach 4 "both" 0 LocalScalePivotGrp;
+        text -label "Local Scale Pivot" LocalScalePivotText;
+        floatField lspX;
+        floatField lspY;
+        floatField lspZ;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+    AElocalSpacePivotsReplace($rotatePivot);
+}
+
+global proc AEsetLocalPivots(string $nodeName)
+{
+    float $rx = azTnsField("lrpX", 0), $ry = azTnsField("lrpY", 0), $rz = azTnsField("lrpZ", 0);
+    float $sx = azTnsField("lspX", 0), $sy = azTnsField("lspY", 0), $sz = azTnsField("lspZ", 0);
+    catchQuiet(`xform -rotatePivot $rx $ry $rz $nodeName`);
+    catchQuiet(`xform -scalePivot $sx $sy $sz $nodeName`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Specified manipulator and the page
+
+global proc AEnewSpecifiedManip(string $specifiedManipLocation)
+{
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    attrNavigationControlGrp -label "Manipulator History Node" -attribute $specifiedManipLocation specifiedManipLocationControl;
+    catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEreplaceSpecifiedManip(string $specifiedManipLocation)
+{
+    if (`attrNavigationControlGrp -exists specifiedManipLocationControl`)
+        catchQuiet(`attrNavigationControlGrp -edit -attribute $specifiedManipLocation specifiedManipLocationControl`);
+}
+
+global proc AEtransformNoScroll(string $nodeName)
+{
+    if (`objectType $nodeName` == "joint") {
+        editorTemplate -suppress "displayRotatePivot";
+        editorTemplate -suppress "displayScalePivot";
+        editorTemplate -suppress "rotatePivot";
+        editorTemplate -suppress "scalePivot";
+    } else {
+        editorTemplate -beginLayout "Pivots";
+            editorTemplate -beginNoOptimize;
+                editorTemplate -addControl "displayRotatePivot";
+                editorTemplate -addControl "displayScalePivot";
+            editorTemplate -endNoOptimize;
+            editorTemplate -beginLayout "Local Space";
+                editorTemplate -callCustom "AElocalSpacePivotsNew" "AElocalSpacePivotsReplace" "rotatePivot";
+            editorTemplate -endLayout;
+            editorTemplate -beginLayout "World Space" -collapse 0;
+                editorTemplate -callCustom "AEworldSpacePivotsNew" "AEworldSpacePivotsReplace" "rotatePivot";
+            editorTemplate -endLayout;
+        editorTemplate -endLayout;
+    }
+
+    editorTemplate -beginLayout "Limit Information";
+        editorTemplate -beginLayout "Translate";
+            editorTemplate -callCustom "AElimitsLabelNew" "AElimitsLabelReplace" "minTransXLimitEnable";
+            editorTemplate -callCustom ("AElimitsNew \"Trans\" \"X\"") ("AElimitsReplace \"Trans\" \"X\"") "minTransXLimit";
+            editorTemplate -callCustom ("AElimitsNew \"Trans\" \"Y\"") ("AElimitsReplace \"Trans\" \"Y\"") "minTransYLimit";
+            editorTemplate -callCustom ("AElimitsNew \"Trans\" \"Z\"") ("AElimitsReplace \"Trans\" \"Z\"") "minTransZLimit";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Rotate" -collapse 0;
+            editorTemplate -callCustom "AElimitsLabelNew" "AElimitsLabelReplace" "minRotXLimitEnable";
+            editorTemplate -callCustom ("AElimitsNew \"Rot\" \"X\"") ("AElimitsReplace \"Rot\" \"X\"") "minRotXLimit";
+            editorTemplate -callCustom ("AElimitsNew \"Rot\" \"Y\"") ("AElimitsReplace \"Rot\" \"Y\"") "minRotYLimit";
+            editorTemplate -callCustom ("AElimitsNew \"Rot\" \"Z\"") ("AElimitsReplace \"Rot\" \"Z\"") "minRotZLimit";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Scale";
+            editorTemplate -callCustom "AElimitsLabelNew" "AElimitsLabelReplace" "minScaleXLimitEnable";
+            editorTemplate -callCustom ("AElimitsNew \"Scale\" \"X\"") ("AElimitsReplace \"Scale\" \"X\"") "minScaleXLimit";
+            editorTemplate -callCustom ("AElimitsNew \"Scale\" \"Y\"") ("AElimitsReplace \"Scale\" \"Y\"") "minScaleYLimit";
+            editorTemplate -callCustom ("AElimitsNew \"Scale\" \"Z\"") ("AElimitsReplace \"Scale\" \"Z\"") "minScaleZLimit";
+        editorTemplate -endLayout;
+    editorTemplate -endLayout;
+
+    editorTemplate -beginLayout "Display";
+        editorTemplate -beginNoOptimize;
+            editorTemplate -addControl "displayHandle";
+            editorTemplate -addControl "displayLocalAxis";
+        editorTemplate -endNoOptimize;
+        editorTemplate -label "Selection Handle" -addControl "selectHandle";
+        editorTemplate -addControl "showManipDefault";
+        editorTemplate -callCustom "AEnewSpecifiedManip" "AEreplaceSpecifiedManip" "specifiedManipLocation";
+        if (`exists AEdagNodeCommon`)
+            catchQuiet(`AEdagNodeCommon $nodeName`);
+    editorTemplate -endLayout;
+    if (`exists AEdagNodeInclude`)
+        catchQuiet(`AEdagNodeInclude $nodeName`);
+
+    string $suppressed[] = {"minTransLimit", "maxTransLimit", "minRotLimit", "maxRotLimit", "minScaleLimit", "maxScaleLimit",
+        "scalePivot", "scalePivotTranslate", "rotatePivotTranslate", "newTransMinusRotatePivot", "orient", "geometry",
+        "dynamics", "xformMatrix"};
+    for ($name in $suppressed)
+        editorTemplate -suppress $name;
+}
