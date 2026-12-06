@@ -714,22 +714,28 @@ public:
 class MFnDagNode : public MFnDependencyNode {
 public:
     enum { kNextPos = 0xFFFFFFFF };
+    enum MObjectColorType { kUseDefaultColor = 0, kUseIndexColor, kUseRGBColor };
     MFnDagNode();
+    MFnDagNode(MObject& o, MStatus* status = 0);
     MFnDagNode(const MObject& o, MStatus* status = 0);
     MFnDagNode(const MDagPath& path, MStatus* status = 0);
     virtual ~MFnDagNode();
     virtual MFn::Type type() const;
     static const char* className() { return "MFnDagNode"; }
     MStatus setObject(const MDagPath& path);
+    MStatus setObject(MObject& o) { return setObject(static_cast<const MObject&>(o)); }
     virtual MStatus setObject(const MObject& o);
     MObject create(const MString& type, const MObject& parent = MObject::kNullObj, MStatus* status = 0);
     MObject create(const MString& type, const MString& name, const MObject& parent = MObject::kNullObj, MStatus* status = 0);
+    MObject create(const MTypeId& typeId, const MObject& parent = MObject::kNullObj, MStatus* status = 0);
+    MObject create(const MTypeId& typeId, const MString& name, const MObject& parent = MObject::kNullObj, MStatus* status = 0);
     unsigned int parentCount(MStatus* status = 0) const;
     MObject parent(unsigned int i, MStatus* status = 0) const;
     unsigned int childCount(MStatus* status = 0) const;
     MObject child(unsigned int i, MStatus* status = 0) const;
     MStatus addChild(MObject& child, unsigned int index = kNextPos, bool keepExistingParents = false);
     MStatus removeChild(MObject& child);
+    MStatus removeChildAt(unsigned int index);
     bool hasParent(const MObject& node, MStatus* status = 0) const;
     bool hasChild(const MObject& node, MStatus* status = 0) const;
     bool isChildOf(const MObject& node, MStatus* status = 0) const;
@@ -743,12 +749,36 @@ public:
     bool isIntermediateObject(MStatus* status = 0) const;
     MStatus setIntermediateObject(bool on);
     bool inUnderWorld(MStatus* status = 0) const;
+    bool inModel(MStatus* status = 0) const;
+    bool isInstanceable(MStatus* status = 0) const;
+    MStatus setInstanceable(bool how);
     bool isInstanced(bool indirect = true, MStatus* status = 0) const;
+    bool isInstancedAttribute(const MObject& attr, MStatus* status = 0) const;
     unsigned int instanceCount(bool total, MStatus* status = 0) const;
     MBoundingBox boundingBox(MStatus* status = 0) const;
     MMatrix transformationMatrix(MStatus* status = 0) const;
     MObject duplicate(bool instance = false, bool instanceLeaf = false, MStatus* status = 0) const;
+    // Object colour: an index or an RGB value, and whether it replaces the default.
+    int objectColor(MStatus* status = 0) const;
+    MStatus setObjectColor(int color);
+    MStatus setObjectColor(const MColor& color);
+    bool usingObjectColor(MStatus* status = 0) const;
+    MStatus setUseObjectColor(bool use);
+    MObjectColorType objectColorType(MStatus* status = 0) const;
+    MStatus setObjectColorType(MObjectColorType type);
     MColor objectColorRGB(MStatus* status = 0) const;
+    int objectColorIndex(MStatus* status = 0) const;
+    MColor hiliteColor(MStatus* status = 0) const;
+    bool usingHiliteColor(MStatus* status = 0) const;
+    MColor dormantColor(MStatus* status = 0) const;
+    MColor activeColor(MStatus* status = 0) const;
+    // Draw overrides the host applies to the whole view; these report whether any apply here.
+    bool drawOverrideEnabled(MStatus* status = 0) const;
+    bool drawOverrideIsReference(MStatus* status = 0) const;
+    bool drawOverrideIsTemplate(MStatus* status = 0) const;
+    bool drawOverrideColor(MColor& color, MStatus* status = 0) const;
+    MStatus getConnectedSetsAndMembers(unsigned int instanceNumber, MObjectArray& sets, MObjectArray& comps, bool renderableSetsOnly) const;
+    MObject model(MStatus* status = 0) const;
 
 protected:
     MDagPath path_;
