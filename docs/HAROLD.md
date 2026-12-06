@@ -204,6 +204,9 @@ On a Ryzen 9 5950X (16 cores, 32 threads), release build:
   translation 5 ms with all 14 meshes reused, first coarse pass 7 ms); the first full pass at 0.26 s.
 - Translation of the four test rigs: 0.03 to 0.09 s.
 
+The baseline, the cost model and the plan to render at least twice as fast, with the measurements behind them, are in
+[harold-performance.md](harold-performance.md) (issues #1229 to #1239).
+
 ## Not done, or shallower
 
 Ranked by how much a user would notice:
