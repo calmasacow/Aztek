@@ -610,6 +610,7 @@ private:
 // Function set and object kinds. A subset, with the reference's numbers (2027).
 class MFn {
 public:
+    MFn();
     enum Type {
         kInvalid = 0,
         kBase = 1,
