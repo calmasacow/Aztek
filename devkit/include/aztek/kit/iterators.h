@@ -72,11 +72,15 @@ public:
 class MFnSingleIndexedComponent : public MFnComponent {
 public:
     MFnSingleIndexedComponent();
+    MFnSingleIndexedComponent(MObject& o, MStatus* status = 0);
     MFnSingleIndexedComponent(const MObject& o, MStatus* status = 0);
+    virtual ~MFnSingleIndexedComponent();
     virtual MFn::Type type() const;
+    static const char* className() { return "MFnSingleIndexedComponent"; }
     MObject create(MFn::Type compType, MStatus* status = 0);
     MStatus addElement(int element);
     MStatus addElements(MIntArray& elements);
+    int elementMax(MStatus* status = 0) const;
     int element(int index, MStatus* status = 0) const;
     MStatus getElements(MIntArray& out) const;
     MStatus setCompleteData(int numElements);
