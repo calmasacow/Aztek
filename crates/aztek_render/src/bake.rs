@@ -3,6 +3,10 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 use glam::{Vec3, Vec4};
 
@@ -243,6 +247,119 @@ pub struct BakeResult {
     pub warnings: Vec<String>,
 }
 
+/// Where a running bake has got to.
+#[derive(Clone, Debug, Default)]
+pub struct BakeStatus {
+    pub object: String,
+    pub object_index: u32,
+    pub objects: u32,
+    pub pass: String,
+    pub pass_index: u32,
+    pub passes: u32,
+    pub texels_done: u64,
+    pub texels_total: u64,
+    pub done: bool,
+    pub cancelled: bool,
+    pub elapsed: Duration,
+    pub warnings: Vec<String>,
+}
+
+struct BakeShared {
+    scene: Arc<Scene>,
+    request: BakeRequest,
+    cancel: AtomicBool,
+    status: Mutex<BakeStatus>,
+    result: Mutex<Option<Result<BakeResult, String>>>,
+    started: Instant,
+}
+
+/// A bake running on its own thread and rayon pool, so the caller and the interface stay free.
+pub struct Bake {
+    shared: Arc<BakeShared>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Bake {
+    pub fn start(scene: Arc<Scene>, request: BakeRequest, threads: usize) -> Bake {
+        let shared = Arc::new(BakeShared {
+            scene,
+            request,
+            cancel: AtomicBool::new(false),
+            status: Mutex::new(BakeStatus::default()),
+            result: Mutex::new(None),
+            started: Instant::now(),
+        });
+        let threads = if threads > 0 { threads } else { std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(1).max(1) };
+        let sh = shared.clone();
+        let thread = std::thread::Builder::new()
+            .name("harold-bake".into())
+            .spawn(move || {
+                let result = match rayon::ThreadPoolBuilder::new().num_threads(threads).thread_name(|i| format!("harold-bake-{i}")).build() {
+                    Ok(pool) => pool.install(|| bake_with(&sh.scene, &sh.request, Some(&sh.cancel), &sh.status, sh.started)),
+                    Err(_) => bake_with(&sh.scene, &sh.request, Some(&sh.cancel), &sh.status, sh.started),
+                };
+                let cancelled = sh.cancel.load(Ordering::Relaxed);
+                {
+                    let mut status = sh.status.lock().unwrap();
+                    status.done = true;
+                    status.cancelled = cancelled;
+                    status.elapsed = sh.started.elapsed();
+                    if let Err(e) = &result {
+                        if !status.warnings.contains(e) {
+                            status.warnings.push(e.clone());
+                        }
+                    }
+                }
+                *sh.result.lock().unwrap() = Some(result);
+            })
+            .expect("bake thread");
+        Bake { shared, thread: Some(thread) }
+    }
+
+    /// Stops at the next triangle row and waits for the threads. Completed files stay.
+    pub fn cancel(&mut self) {
+        self.shared.cancel.store(true, Ordering::Relaxed);
+        self.wait();
+    }
+
+    pub fn wait(&mut self) {
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+
+    pub fn status(&self) -> BakeStatus {
+        self.shared.status.lock().unwrap().clone()
+    }
+
+    pub fn is_done(&self) -> bool {
+        self.status().done
+    }
+
+    pub fn result(&self) -> Option<Result<BakeResult, String>> {
+        self.shared.result.lock().unwrap().clone()
+    }
+
+    /// Adds a warning from before the job started, such as a translation warning.
+    pub fn add_warning(&self, warning: String) {
+        let mut status = self.shared.status.lock().unwrap();
+        if !status.warnings.contains(&warning) {
+            status.warnings.push(warning);
+        }
+    }
+
+    pub fn scene(&self) -> &Arc<Scene> {
+        &self.shared.scene
+    }
+}
+
+impl Drop for Bake {
+    fn drop(&mut self) {
+        self.shared.cancel.store(true, Ordering::Relaxed);
+        self.wait();
+    }
+}
+
 #[derive(Clone, Debug)]
 enum PassKind {
     Beauty,
@@ -410,13 +527,28 @@ fn pass_color_space(pass: &ResolvedPass, depth: BitDepth) -> &'static str {
     }
 }
 
+enum ObjectBake {
+    Done(BakedObject),
+    Cancelled,
+}
+
+fn cancelled(cancel: Option<&AtomicBool>) -> bool {
+    cancel.is_some_and(|c| c.load(Ordering::Relaxed))
+}
+
 /// Rasterize one object's UV space. `scene` must have been prepared.
 pub fn bake_object(scene: &Scene, request: &BakeRequest, object: &BakeObject) -> Result<BakedObject, String> {
     let passes = resolve_passes(scene, request)?;
-    bake_object_resolved(scene, request, object, &passes)
+    match bake_object_resolved(scene, request, object, &passes, None, None)? {
+        ObjectBake::Done(baked) => Ok(baked),
+        ObjectBake::Cancelled => Err("cancelled".into()),
+    }
 }
 
-fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObject, passes: &[ResolvedPass]) -> Result<BakedObject, String> {
+fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObject, passes: &[ResolvedPass], cancel: Option<&AtomicBool>, mut progress: Option<&mut dyn FnMut(u64)>) -> Result<ObjectBake, String> {
+    if cancelled(cancel) {
+        return Ok(ObjectBake::Cancelled);
+    }
     let width = request.width.max(1);
     let height = request.height.max(1);
     let aa = if request.aa >= 4 { 2 } else { 1 };
@@ -447,6 +579,7 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
 
     let n = (width * height) as usize;
     let mut covered = vec![0u32; n];
+    let mut covered_texels = 0u64;
     // One primitive per texel, to notice overlapping UV islands rather than silently keeping the last triangle.
     let mut owner = vec![u32::MAX; n];
     let mut overlap = vec![false; n];
@@ -498,6 +631,9 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
     let inv = 1.0 / (aa * aa) as f32;
 
     for prim in 0..mesh.tris.len() as u32 {
+        if cancelled(cancel) {
+            return Ok(ObjectBake::Cancelled);
+        }
         let tri = mesh.tris[prim as usize];
         let uvs = [mesh.uvs[tri[0] as usize], mesh.uvs[tri[1] as usize], mesh.uvs[tri[2] as usize]];
         let (u0, u1, u2) = (uvs[0], uvs[1], uvs[2]);
@@ -517,6 +653,9 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
             continue;
         }
         for y in y0..=y1 {
+            if cancelled(cancel) {
+                return Ok(ObjectBake::Cancelled);
+            }
             for x in x0..=x1 {
                 let at = (y * width + x) as usize;
                 for sy in 0..aa {
@@ -528,6 +667,9 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
                         let b0 = 1.0 - b1 - b2;
                         if b0 < -1e-5 || b1 < -1e-5 || b2 < -1e-5 {
                             continue;
+                        }
+                        if covered[at] == 0 {
+                            covered_texels += 1;
                         }
                         covered[at] += 1;
                         if owner[at] == u32::MAX {
@@ -577,6 +719,9 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
                         }
                     }
                 }
+            }
+            if let Some(cb) = progress.as_deref_mut() {
+                cb(covered_texels);
             }
         }
     }
@@ -652,7 +797,7 @@ fn bake_object_resolved(scene: &Scene, request: &BakeRequest, object: &BakeObjec
         .find(|p| p.pass.is_beauty())
         .map(|p| p.pixels.clone())
         .ok_or("beauty is always required")?;
-    Ok(BakedObject { width, height, pixels: beauty, passes: images, warnings })
+    Ok(ObjectBake::Done(BakedObject { width, height, pixels: beauty, passes: images, warnings }))
 }
 
 /// Grow covered texels into their neighbours, one texel at a time, averaging the covered neighbours. The fill keeps
@@ -701,21 +846,56 @@ fn fill_padding(pixels: &mut [Vec4], covered: &[bool], width: u32, height: u32, 
 
 /// Run a bake and write one file per pass per object plus a `bake.json` manifest in each object's folder.
 pub fn bake(scene: &Scene, request: &BakeRequest) -> Result<BakeResult, String> {
+    let status = Mutex::new(BakeStatus::default());
+    bake_with(scene, request, None, &status, Instant::now())
+}
+
+fn bake_with(scene: &Scene, request: &BakeRequest, cancel: Option<&AtomicBool>, status: &Mutex<BakeStatus>, started: Instant) -> Result<BakeResult, String> {
     let passes = resolve_passes(scene, request)?;
     if request.merge_passes {
         if passes.iter().any(|p| p.format != BakeFormat::Exr) {
             return Err("merge_passes needs EXR for every pass".into());
         }
     }
+    let width = request.width.max(1);
+    let height = request.height.max(1);
+    let total = request.objects.len() as u64 * passes.len() as u64 * width as u64 * height as u64;
+    {
+        let mut st = status.lock().unwrap();
+        st.objects = request.objects.len() as u32;
+        st.passes = passes.len() as u32;
+        st.texels_total = total;
+        st.elapsed = started.elapsed();
+    }
     let mut result = BakeResult::default();
     let mut used_folders = HashSet::new();
-    for object in &request.objects {
+    for (oi, object) in request.objects.iter().enumerate() {
+        if cancelled(cancel) {
+            break;
+        }
         let Some(instance) = scene.geo.instances.get(object.instance as usize) else {
             result.warnings.push(format!("no instance {}", object.instance));
             continue;
         };
-        let baked = match bake_object_resolved(scene, request, object, &passes) {
-            Ok(b) => b,
+        {
+            let mut st = status.lock().unwrap();
+            st.object = instance.name.clone();
+            st.object_index = oi as u32;
+            st.pass = passes.first().map(|p| p.pass.name().to_string()).unwrap_or_default();
+            st.pass_index = 0;
+            st.texels_done = (oi as u64 * passes.len() as u64 * width as u64 * height as u64).min(total);
+            st.elapsed = started.elapsed();
+            st.warnings = result.warnings.clone();
+        }
+        let mut progress = |covered: u64| {
+            let mut st = status.lock().unwrap();
+            let base = oi as u64 * passes.len() as u64 * width as u64 * height as u64;
+            st.texels_done = (base + covered * passes.len() as u64).min(total);
+            st.elapsed = started.elapsed();
+        };
+        let baked = match bake_object_resolved(scene, request, object, &passes, cancel, Some(&mut progress)) {
+            Ok(ObjectBake::Done(b)) => b,
+            Ok(ObjectBake::Cancelled) => break,
             Err(e) => {
                 result.warnings.push(e);
                 continue;
@@ -737,6 +917,9 @@ pub fn bake(scene: &Scene, request: &BakeRequest) -> Result<BakeResult, String> 
             .collect();
         let mut manifest_passes = Vec::new();
         if request.merge_passes {
+            if cancelled(cancel) {
+                break;
+            }
             let depth = baked.passes.first().map_or(BitDepth::Sixteen, |p| p.depth);
             if baked.passes.iter().any(|p| p.depth != depth) {
                 return Err(format!("{}: merge_passes needs one bit depth for every pass", instance.name));
@@ -753,14 +936,42 @@ pub fn bake(scene: &Scene, request: &BakeRequest) -> Result<BakeResult, String> 
             for p in &baked.passes {
                 manifest_passes.push(pass_json(request, p, &file_name));
             }
+            {
+                let mut st = status.lock().unwrap();
+                st.pass = "merged".into();
+                st.pass_index = baked.passes.len() as u32;
+                st.texels_done = ((oi as u64 + 1) * passes.len() as u64 * width as u64 * height as u64).min(total);
+                st.elapsed = started.elapsed();
+                st.warnings = result.warnings.clone();
+            }
         } else {
-            for p in &baked.passes {
+            for (pi, p) in baked.passes.iter().enumerate() {
+                if cancelled(cancel) {
+                    break;
+                }
+                {
+                    let mut st = status.lock().unwrap();
+                    st.pass = p.pass.name().to_string();
+                    st.pass_index = pi as u32;
+                    st.texels_done = (oi as u64 * passes.len() as u64 * width as u64 * height as u64 + pi as u64 * width as u64 * height as u64).min(total);
+                    st.elapsed = started.elapsed();
+                    st.warnings = result.warnings.clone();
+                }
                 let file_name = pass_file_name(request, p.pass.name(), p.format);
                 let path = dir.join(&file_name);
                 write_pass(&path, baked.width, baked.height, &p.pass, &p.pixels, p.channels, p.format, p.depth, p.color_space)?;
                 result.files.push(path.clone());
                 manifest_passes.push(pass_json(request, p, &file_name));
             }
+        }
+        {
+            let mut st = status.lock().unwrap();
+            st.texels_done = ((oi as u64 + 1) * passes.len() as u64 * width as u64 * height as u64).min(total);
+            st.elapsed = started.elapsed();
+            st.warnings = result.warnings.clone();
+        }
+        if cancelled(cancel) && manifest_passes.is_empty() {
+            break;
         }
         let manifest = serde_json::json!({
             "object": {
@@ -788,7 +999,18 @@ pub fn bake(scene: &Scene, request: &BakeRequest) -> Result<BakeResult, String> 
             .map_err(|e| e.to_string())?;
         result.manifests.push(manifest_path);
     }
-    if result.files.is_empty() {
+    let was_cancelled = cancelled(cancel);
+    {
+        let mut st = status.lock().unwrap();
+        st.done = true;
+        st.cancelled = was_cancelled;
+        st.elapsed = started.elapsed();
+        st.warnings = result.warnings.clone();
+        if !was_cancelled && !result.files.is_empty() {
+            st.texels_done = st.texels_total;
+        }
+    }
+    if result.files.is_empty() && !was_cancelled {
         return Err(format!("nothing to bake: {}", result.warnings.join("; ")));
     }
     Ok(result)
@@ -1048,6 +1270,7 @@ mod tests {
 
     use std::path::Path;
     use std::sync::Arc;
+    use std::time::Duration;
 
     use glam::Mat4;
     use image::GenericImageView;
@@ -1538,6 +1761,99 @@ mod tests {
         for name in ["R", "G", "B", "A", "N.R", "N.G", "N.B", "Z"] {
             assert!(names.contains(&name), "missing {name} in {names:?}");
         }
+    }
+
+    #[test]
+    fn bake_job_runs_to_completion_and_reports_status() {
+        let mut scene = Scene::new(Options::default());
+        scene.geo.meshes.push(Arc::new(plane_mesh()));
+        let m = scene.add_material("flat", flat(Vec3::new(0.2, 0.4, 0.6)));
+        scene.geo.instances.push(Instance::new("target", 0, Mat4::IDENTITY, vec![m]));
+        scene.prepare();
+        let dir = temp_dir("job-done");
+        let mut r = request(8, 8);
+        r.samples = 1;
+        r.passes = vec![BakePassSpec::beauty(), BakePassSpec::aov("N"), BakePassSpec::aov("Z"), BakePassSpec::aov("albedo")];
+        r.output_folder = dir.clone();
+        let mut job = Bake::start(Arc::new(scene), r, 1);
+        job.wait();
+        let status = job.status();
+        assert!(status.done, "{status:?}");
+        assert!(!status.cancelled, "{status:?}");
+        assert_eq!(status.objects, 1);
+        assert_eq!(status.passes, 4);
+        assert_eq!(status.texels_total, 8 * 8 * 4);
+        assert_eq!(status.texels_done, status.texels_total);
+        assert!(!status.object.is_empty() && !status.pass.is_empty(), "{status:?}");
+        let result = job.result().unwrap().unwrap();
+        assert_eq!(result.files.len(), 4);
+        assert_eq!(result.manifests.len(), 1);
+        for f in &result.files {
+            assert!(f.is_file(), "{}", f.display());
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn bake_job_reports_progress_while_running() {
+        let mut scene = Scene::new(Options::default());
+        scene.geo.meshes.push(Arc::new(plane_mesh()));
+        let m = scene.add_material("flat", flat(Vec3::new(0.2, 0.4, 0.6)));
+        scene.geo.instances.push(Instance::new("target", 0, Mat4::IDENTITY, vec![m]));
+        scene.prepare();
+        let dir = temp_dir("job-progress");
+        let mut r = request(512, 512);
+        r.samples = 8;
+        r.passes = vec![BakePassSpec::beauty(), BakePassSpec::aov("N"), BakePassSpec::aov("Z"), BakePassSpec::aov("albedo")];
+        r.output_folder = dir.clone();
+        let mut job = Bake::start(Arc::new(scene), r, 1);
+        let mut saw_running = false;
+        let mut saw_progress = false;
+        for _ in 0..1000 {
+            let st = job.status();
+            if !st.done {
+                saw_running = true;
+                if st.texels_done > 0 {
+                    saw_progress = true;
+                }
+            }
+            if st.done {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        job.wait();
+        let st = job.status();
+        assert!(saw_running, "the job finished before a status was read");
+        assert!(saw_progress, "no progress was reported: {st:?}");
+        assert!(st.done && !st.cancelled, "{st:?}");
+        assert!(st.texels_done <= st.texels_total, "{st:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn bake_job_cancels_and_keeps_only_complete_files() {
+        let mut scene = Scene::new(Options::default());
+        scene.geo.meshes.push(Arc::new(plane_mesh()));
+        let m = scene.add_material("flat", flat(Vec3::new(0.2, 0.4, 0.6)));
+        scene.geo.instances.push(Instance::new("target", 0, Mat4::IDENTITY, vec![m]));
+        scene.prepare();
+        let dir = temp_dir("job-cancel");
+        let mut r = request(1024, 1024);
+        r.samples = 8;
+        r.passes = vec![BakePassSpec::beauty(), BakePassSpec::aov("N"), BakePassSpec::aov("Z"), BakePassSpec::aov("albedo")];
+        r.output_folder = dir.clone();
+        let mut job = Bake::start(Arc::new(scene), r, 1);
+        job.cancel();
+        let st = job.status();
+        assert!(st.done, "{st:?}");
+        assert!(st.cancelled, "{st:?}");
+        if let Some(Ok(result)) = job.result() {
+            for f in &result.files {
+                assert!(f.is_file(), "a completed file is missing: {}", f.display());
+            }
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

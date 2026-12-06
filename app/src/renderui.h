@@ -28,5 +28,7 @@ void create_atmosphere();
 
 // rendersettings.cpp
 void show_render_settings(QWidget* parent);
+// rendertotexture.cpp
+void show_render_to_texture(QWidget* parent);
 
 } // namespace az

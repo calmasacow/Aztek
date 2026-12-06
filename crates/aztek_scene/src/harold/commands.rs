@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use aztek_ops::{fail, ArgType, Args, CmdResult, CommandDef, Commands, FlagDef};
-use aztek_render::bake::{BakeFormat, BakeObject, BakePass, BakePassSpec, BakeRequest, BakeView, BitDepth};
+use aztek_render::bake::{Bake, BakeFormat, BakeObject, BakePass, BakePassSpec, BakeRequest, BakeView, BitDepth};
 use aztek_render::film::{aov_kind, AOV_NAMES};
 use aztek_render::render::{JobOptions, Render};
 use aztek_render::scene::Scene;
@@ -56,6 +56,7 @@ pub struct Snapshot {
 pub struct State {
     pub translator: Translator,
     pub job: Option<Render>,
+    pub bake: Option<Bake>,
     /// Interactive: restart when the scene changes.
     pub ipr: bool,
     /// The graph version and time the running render was made from.
@@ -98,6 +99,9 @@ fn time_key(s: &Session) -> u64 {
 pub fn start(s: &mut Session, req: Request, interactive: bool) -> Result<(), String> {
     if let Some(mut j) = s.extras.harold.job.take() {
         j.cancel();
+    }
+    if let Some(mut b) = s.extras.harold.bake.take() {
+        b.cancel();
     }
     let t = std::time::Instant::now();
     let mut tr = std::mem::take(&mut s.extras.harold.translator);
@@ -545,6 +549,18 @@ fn parse_bake_depth(s: &str) -> Result<BitDepth, String> {
     }
 }
 
+fn parse_background(s: &str) -> Result<Vec4, String> {
+    let parts: Vec<&str> = s.split(|c: char| c == ',' || c.is_whitespace()).filter(|p| !p.is_empty()).collect();
+    if parts.len() != 4 {
+        return Err("haroldBake: -background takes four numbers, red green blue alpha".into());
+    }
+    let mut v = [0.0f32; 4];
+    for (i, p) in parts.iter().enumerate() {
+        v[i] = p.parse().map_err(|_| format!("haroldBake: -background: {p} is not a number"))?;
+    }
+    Ok(Vec4::from_array(v))
+}
+
 fn depth_value(v: &Value) -> Result<BitDepth, String> {
     if let Some(i) = v.as_i64() {
         parse_bake_depth(&i.to_string())
@@ -628,7 +644,66 @@ fn find_spec<'a>(specs: &'a mut [BakePassSpec], name: &str) -> Result<&'a mut Ba
     specs.iter_mut().find(|s| s.pass.name() == name).ok_or_else(|| format!("haroldBake: no pass named {name}"))
 }
 
+fn bake_status_json(s: &Session) -> Value {
+    let Some(job) = &s.extras.harold.bake else {
+        return json!({
+            "running": false,
+            "done": true,
+            "cancelled": false,
+            "object": "",
+            "objectIndex": 0,
+            "objects": 0,
+            "pass": "",
+            "passIndex": 0,
+            "passes": 0,
+            "texelsDone": 0,
+            "texelsTotal": 0,
+            "elapsed": 0.0,
+            "warnings": [],
+            "files": [],
+            "manifests": [],
+        });
+    };
+    let st = job.status();
+    let (files, manifests, error) = match job.result() {
+        Some(Ok(r)) => (
+            r.files.iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>(),
+            r.manifests.iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>(),
+            Value::Null,
+        ),
+        Some(Err(e)) => (Vec::new(), Vec::new(), Value::String(e)),
+        None => (Vec::new(), Vec::new(), Value::Null),
+    };
+    json!({
+        "running": !st.done,
+        "done": st.done,
+        "cancelled": st.cancelled,
+        "object": st.object,
+        "objectIndex": st.object_index,
+        "objects": st.objects,
+        "pass": st.pass,
+        "passIndex": st.pass_index,
+        "passes": st.passes,
+        "texelsDone": st.texels_done,
+        "texelsTotal": st.texels_total,
+        "elapsed": st.elapsed.as_secs_f64(),
+        "warnings": st.warnings,
+        "files": files,
+        "manifests": manifests,
+        "error": error,
+    })
+}
+
 fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
+    if a.bool("cancel") {
+        if let Some(job) = s.extras.harold.bake.as_mut() {
+            job.cancel();
+        }
+        return Ok(json!(true));
+    }
+    if a.bool("status") {
+        return Ok(bake_status_json(s));
+    }
     let rows = arg_list(a.get("objects"));
     let default_uv = a.get("uvSet").and_then(Value::as_str).filter(|s| !s.is_empty());
     let targets = bake_targets(s, &rows, default_uv).map_err(aztek_ops::CommandError::new)?;
@@ -646,6 +721,7 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
     let padding = a.int("padding", 4).clamp(0, 1024) as u32;
     let folder = PathBuf::from(a.string("folder", "textures"));
     let name = a.string("name", "");
+    let background = parse_background(&a.string("background", "0 0 0 0")).map_err(aztek_ops::CommandError::new)?;
     let format = parse_bake_format(&a.string("format", "exr")).map_err(aztek_ops::CommandError::new)?;
     let global_depth = a.get("depth").map(depth_value).transpose().map_err(aztek_ops::CommandError::new)?;
     let view = match a.string("view", "normal").as_str() {
@@ -742,13 +818,27 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
         view,
         format,
         depth: global_depth.unwrap_or(BitDepth::Sixteen),
-        background: Vec4::ZERO,
+        background,
         output_folder: folder,
         name,
         seed: 0,
         merge_passes: merge,
         isolate,
     };
+    if let Some(mut j) = s.extras.harold.job.take() {
+        j.cancel();
+    }
+    if let Some(mut b) = s.extras.harold.bake.take() {
+        b.cancel();
+    }
+    if a.bool("async") {
+        let job = Bake::start(Arc::new(scene), request, 0);
+        for w in warnings {
+            job.add_warning(w);
+        }
+        s.extras.harold.bake = Some(job);
+        return Ok(json!({"started": true}));
+    }
     let result = aztek_render::bake::bake(&scene, &request).map_err(aztek_ops::CommandError::new)?;
     warnings.extend(result.warnings);
     let files: Vec<String> = result.files.iter().map(|p| p.to_string_lossy().into_owned()).collect();
@@ -860,6 +950,7 @@ pub fn register(c: &mut Commands<Session>) {
             .flag(f("uvSet", "uv", ArgType::String, "Default UV set for rows without one. Only the current set is implemented."))
             .flag(f("folder", "f", ArgType::String, "Output folder; textures without it."))
             .flag(f("name", "n", ArgType::String, "File name prefix."))
+            .flag(f("background", "bg", ArgType::String, "Background outside coverage: red green blue alpha."))
             .flag(f("format", "fmt", ArgType::String, "Global format: exr, png, tif, jpg or tga."))
             .flag(f("depth", "d", ArgType::Int, "Global bit depth: 8, 16 or 32. 24 is not supported."))
             .flag(f("passFormat", "pf", ArgType::List, "Per-pass formats: pass=format pairs."))
@@ -867,6 +958,9 @@ pub fn register(c: &mut Commands<Session>) {
             .flag(f("view", "v", ArgType::String, "normal, the default, or camera."))
             .flag(f("isolate", "iso", ArgType::Bool, "Remove surrounding geometry from the bake; keep lights, IBL, sky and atmosphere."))
             .flag(f("mergePasses", "mp", ArgType::Bool, "One EXR per object with every pass as channels."))
+            .flag(f("async", "as", ArgType::Bool, "Start the bake and return at once; poll -status."))
+            .flag(f("status", "st", ArgType::Bool, "The running or last bake's status."))
+            .flag(f("cancel", "c", ArgType::Bool, "Stop the running bake and wait for it."))
             .undoable(false),
     );
     c.register(

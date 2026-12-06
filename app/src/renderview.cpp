@@ -1109,6 +1109,7 @@ QMenu* render_menu(QWidget* parent) {
     m->addSeparator();
     m->addAction(icon("renderView", 16), "Harold RenderView", [parent] { show_render_view(parent); });
     m->addAction(icon("renderSettings", 16), "Render Settings...", [parent] { show_render_settings(parent); });
+    m->addAction("Render to Texture...", [parent] { show_render_to_texture(parent); });
     return m;
 }
 
