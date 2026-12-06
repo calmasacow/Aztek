@@ -1,0 +1,137 @@
+// playbackRange through the bundled script, with no display: the fields, sections, speed, loop mode, menus and the
+// current character and animation-layer fields are driven directly.
+
+source playbackRange;
+
+window -title "Playback" pbBatchWin;
+columnLayout pbBatchCol;
+timeField -value 5 minField;
+timeField -value 9 maxField;
+rowLayout minPlayLayout;
+timeField -visible false minPlayField;
+setParent ..;
+rowLayout maxPlayLayout;
+timeField -visible false maxPlayField;
+setParent ..;
+optionMenuGrp speedMenu;
+menuItem -label "Every";
+menuItem -label "0.5";
+menuItem -label "1";
+menuItem -label "2";
+menuItem -label "Other";
+optionMenuGrp -edit -select 3 speedMenu;
+rowLayout sectionLayout;
+iconTextButton -label "Open" sectionButton;
+setParent ..;
+iconTextButton -label "Loop" loopButton;
+symbolCheckBox -image "x" toggleCutButton;
+textField characterField;
+nameField characterNameField;
+symbolButton -image "x" characterSelectionIcon;
+textField animLayerField;
+nameField animLayerNameField;
+symbolButton -image "x" animLayerSelectionIcon;
+global string $gMinPlayField;
+$gMinPlayField = "minPlayField";
+global string $gMaxPlayField;
+$gMaxPlayField = "maxPlayField";
+global string $gMinPlayFieldLayout;
+$gMinPlayFieldLayout = "minPlayLayout";
+global string $gMaxPlayFieldLayout;
+$gMaxPlayFieldLayout = "maxPlayLayout";
+
+setMinPlayback("minField");
+if (`playbackOptions -query -min` != 5)
+    error "setMinPlayback did not take the field's value.";
+setMaxPlayback("maxField");
+if (`playbackOptions -query -max` != 9)
+    error "setMaxPlayback did not take the field's value.";
+playbackOptions -min 2 -max 7;
+setMinMaxPlayback("minField", "maxField");
+if (`timeField -query -value minField` != 2 || `timeField -query -value maxField` != 7)
+    error "setMinMaxPlayback did not fill both fields.";
+
+onPlaybackSpeedChanged("speedMenu");
+if (`playbackOptions -query -playbackSpeed` != 1)
+    error "onPlaybackSpeedChanged did not set the 1x speed.";
+optionMenuGrp -edit -select 5 speedMenu;
+onPlaybackSpeedChanged("speedMenu");
+if (`playbackOptions -query -playbackSpeed` != 10)
+    error "onPlaybackSpeedChanged did not set the other speed.";
+
+playbackOptions -loop continuous;
+setPlaybackLoopingButtonState("loopButton");
+if (`playbackOptions -query -loop` != "once" || `iconTextButton -query -label loopButton` != "Once")
+    error "setPlaybackLoopingButtonState did not move continuous to once.";
+setPlaybackLoopingButtonState("loopButton");
+if (`playbackOptions -query -loop` != "oscillate")
+    error "setPlaybackLoopingButtonState did not move once to oscillate.";
+setPlaybackLoopingButtonState("loopButton");
+if (`playbackOptions -query -loop` != "continuous")
+    error "setPlaybackLoopingButtonState did not move oscillate to continuous.";
+playbackOptions -loop once;
+updatePlaybackLoopingButtonState("loopButton");
+if (`iconTextButton -query -label loopButton` != "Once" || `playbackOptions -query -loop` != "once")
+    error "updatePlaybackLoopingButtonState changed the loop mode or missed the button.";
+
+setPlaybackFieldVisibility(1);
+if (`optionVar -query rangeControlShowPlaybackFields` != 1 || !`timeField -query -visible minPlayField`)
+    error "setPlaybackFieldVisibility did not show the fields.";
+togglePlaybackFieldVisibility();
+if (`optionVar -query rangeControlShowPlaybackFields` != 0 || `timeField -query -visible maxPlayField`)
+    error "togglePlaybackFieldVisibility did not hide the fields.";
+
+optionVar -intValue playbackRangeSection 1;
+toggleLayoutDisplay("playbackRangeSection", 0, "sectionButton", "sectionLayout");
+if (`optionVar -query playbackRangeSection` != 1 || !`control -query -manage sectionLayout`)
+    error "toggleLayoutDisplay changed the section when it should not.";
+toggleLayoutDisplay("playbackRangeSection", 1, "sectionButton", "sectionLayout");
+if (`optionVar -query playbackRangeSection` != 0 || `control -query -manage sectionLayout`)
+    error "toggleLayoutDisplay did not hide the section.";
+if (`iconTextButton -query -label sectionButton` != "Show")
+    error "toggleLayoutDisplay did not update its button.";
+
+createRangeControlPopupMenu("pbBatchCol");
+if (!`control -exists RangeControlMenu`)
+    error "createRangeControlPopupMenu did not make the menu.";
+updateRangeControlPopupMenu("RangeControlMenu");
+if (`menu -query -numberOfItems RangeControlMenu` != 1)
+    error "updateRangeControlPopupMenu did not add its item.";
+
+string $bookmark = createBookmarkPopupMenu();
+if ($bookmark == "" || `control -exists $bookmark` != 1)
+    error "createBookmarkPopupMenu did not make a button.";
+
+updateCurrentCharacterField("", {});
+if (`textField -query -text characterField` != "No current character")
+    error "updateCurrentCharacterField did not show the empty state.";
+character -name pbBatchCharacter -empty;
+currentCharacters pbBatchCharacter;
+updateCurrentCharacterField("", {});
+if (`textField -query -text characterField` != "pbBatchCharacter"
+        || `nameField -query -object characterNameField` != "pbBatchCharacter")
+    error "updateCurrentCharacterField did not show the current character.";
+
+global string $gSelectedAnimLayers[];
+$gSelectedAnimLayers = {};
+updateActiveAnimLayerField("", {});
+if (`textField -query -text animLayerField` != "No active animation layer")
+    error "updateActiveAnimLayerField did not show the empty state.";
+global string $gSelectedAnimLayers[];
+$gSelectedAnimLayers = {"baseAnimation"};
+updateActiveAnimLayerField("", {});
+if (`textField -query -text animLayerField` != "baseAnimation"
+        || `nameField -query -object animLayerNameField` != "baseAnimation")
+    error "updateActiveAnimLayerField did not show the selected layer.";
+
+global string $gToggleCutViewButton = "toggleCutButton";
+updateCutViewButtonAnnotation(1);
+if (`symbolCheckBox -query -annotation toggleCutButton` != "Hide the cut view")
+    error "updateCutViewButtonAnnotation did not describe the raised state.";
+updateCutViewButtonAnnotation(0);
+if (`symbolCheckBox -query -annotation toggleCutButton` != "Show the cut view")
+    error "updateCutViewButtonAnnotation did not describe the hidden state.";
+updateToggleCutViewButton();
+if (`playbackRangeVisibilityStateChange(1, "pbBatchCol")` != 1)
+    error "playbackRangeVisibilityStateChange did not accept the change.";
+updatePlaybackRange();
