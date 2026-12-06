@@ -168,6 +168,7 @@ public:
     bool hasComponents(MStatus* status = 0) const;
     selItemType itemType(MStatus* status = 0);
     MStatus setFilter(MFn::Type filter);
+    static const char* className() { return "MItSelectionList"; }
 
 private:
     void azSkip();

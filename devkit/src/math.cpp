@@ -192,6 +192,14 @@ std::ostream& operator<<(std::ostream& os, const MPointArray& array) {
     }
     return os << "]";
 }
+std::ostream& operator<<(std::ostream& os, const MVectorArray& array) {
+    os << "[";
+    for (unsigned int i = 0; i < array.length(); ++i) {
+        if (i) os << ", ";
+        os << array[i];
+    }
+    return os << "]";
+}
 
 MFloatPoint MFloatPoint::operator*(const MFloatMatrix& m) const {
     MFloatPoint r;
@@ -340,11 +348,20 @@ MMatrix MMatrix::operator+(const MMatrix& o) const {
     for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) p.matrix[r][c] += o.matrix[r][c];
     return p;
 }
+MMatrix& MMatrix::operator+=(const MMatrix& o) {
+    for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) matrix[r][c] += o.matrix[r][c];
+    return *this;
+}
 MMatrix MMatrix::operator-(const MMatrix& o) const {
     MMatrix p(*this);
     for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) p.matrix[r][c] -= o.matrix[r][c];
     return p;
 }
+MMatrix& MMatrix::operator-=(const MMatrix& o) {
+    for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) matrix[r][c] -= o.matrix[r][c];
+    return *this;
+}
+MMatrix operator*(double s, const MMatrix& m) { return m * s; }
 bool MMatrix::operator==(const MMatrix& o) const { return memcmp(matrix, o.matrix, sizeof matrix) == 0; }
 bool MMatrix::operator!=(const MMatrix& o) const { return !(*this == o); }
 std::ostream& operator<<(std::ostream& os, const MMatrix& m) {

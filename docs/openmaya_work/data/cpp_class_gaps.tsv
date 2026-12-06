@@ -159,14 +159,14 @@ MItMeshEdge	present	27	25	7	setPoint; isSmooth; setSmoothing; cleanupSmoothing; 
 MItMeshFaceVertex	missing class	26	0	26	(whole class)		31	31
 MItMeshPolygon	present	65	44	29	polygon; setPoints; normalIndex; getNormals; tangentIndex; setUV; setUVs; getPointAtUV; getAxisAtUV; getUVAtPoint; getUVSetNames; hasColor; getColor; getColors; numColors; getColorIndex; getColorIndices; updateSurface; geomChanged; isConnectedToFace; isConnectedToEdge; isConnectedToVertex; getUVArea; zeroUVArea; isStarlike; isLamina; isHoled; isPlanar; isUVReversed		74	36
 MItMeshVertex	present	38	24	19	vertex; translateBy; getNormals; getNormalIndices; numUVs; setUV; getUV; setUVs; getUVs; getUVIndices; updateSurface; geomChanged; connectedToFace; connectedToEdge; getOppositeVertex; hasColor; getColor; getColors; getColorIndices		46	27
-MItSelectionList	present	13	15	0			14	1
+MItSelectionList	present	13	16	0			14	0
 MItSubdEdge	missing class	13	0	13	(whole class)		13	13
 MItSubdFace	missing class	10	0	10	(whole class)		10	10
 MItSubdVertex	missing class	10	0	10	(whole class)		10	10
 MItSurfaceCV	missing class	17	0	17	(whole class)		20	20
 MIteratorType	present	9	10	0			10	0
 MLockMessage	present	4	4	0			5	0
-MMatrix	present	25	23	2	operator+=; operator-=	operator()(ref 0/kit 2)	33	3
+MMatrix	present	25	27	0			33	0
 MMatrixArray	present	19	29	0			24	0
 MMeshIntersector	present	6	11	0		MMeshIntersector(ref 1/kit 0); ~MMeshIntersector(ref 1/kit 0); create(ref 3/kit 2); isCreated(ref 1/kit 0)	6	5
 MMeshSmoothOptions	present	27	28	0			27	0
@@ -267,6 +267,6 @@ MUniqueString	missing class	12	0	12	(whole class)		18	18
 MUserEventMessage	present	6	6	0		6	0
 MUuid	present	12	12	0			16	2
 MVector	present	26	30	0		operator()(ref 0/kit 1)	53	3
-MVectorArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		31	24
+MVectorArray	present	20	31	0			31	0
 MWeight	missing class	8	0	8	(whole class)		9	9
 MaterialInputData	missing class	0	0	0	(whole class)		0	0
