@@ -194,6 +194,23 @@ private:
 
 AZ_ARRAY(MPlugArray, MPlug)
 
+// What a path's draw override asks for. The kit reads it from the object's override attributes and keeps the values.
+class MDAGDrawOverrideInfo {
+public:
+    enum DrawOverrideDisplayType { kDisplayTypeNormal, kDisplayTypeReference, kDisplayTypeTemplate };
+    enum DrawOverrideLOD { kLODFull, kLODBoundingBox };
+    MDAGDrawOverrideInfo()
+        : fOverrideEnabled(false), fDisplayType(kDisplayTypeNormal), fLOD(kLODFull), fEnableShading(true),
+          fEnableTexturing(true), fEnableVisible(true), fPlaybackVisible(true) {}
+    bool fOverrideEnabled;
+    DrawOverrideDisplayType fDisplayType;
+    DrawOverrideLOD fLOD;
+    bool fEnableShading;
+    bool fEnableTexturing;
+    bool fEnableVisible;
+    bool fPlaybackVisible;
+};
+
 class MDagPath {
 public:
     MDagPath();
@@ -204,6 +221,14 @@ public:
     bool operator!=(const MDagPath& other) const;
     static MStatus getAPathTo(const MObject& node, MDagPath& path);
     static MStatus getAllPathsTo(const MObject& node, MDagPathArray& paths);
+    // The transformation to give the source so that it reaches the target, as a local matrix under the relative path;
+    // an empty relative path means the source's current parent. The kit has no offset parent matrix, so the flag keeps
+    // only the plain local decomposition.
+    static MStatus matchTransform(const MDagPath& source, const MDagPath& target, const MDagPath& relative,
+                                  MTransformationMatrix& transformationMatrix, bool preserveOffsetParentMatrix = true,
+                                  bool preservePivot = true, bool preservePivotOffset = false);
+    // The leaf objects below this path, leaving out the transforms that lead to them.
+    MStatus getAllPathsBelow(MDagPathArray& pathArray);
     bool isValid(MStatus* status = 0) const;
     bool hasFn(MFn::Type t, MStatus* status = 0) const;
     MFn::Type apiType(MStatus* status = 0) const;
@@ -227,6 +252,11 @@ public:
     MString partialPathName(MStatus* status = 0) const;
     bool isVisible(MStatus* status = 0) const;
     MStatus set(const MDagPath& src);
+    // The kit reaches each node by one path, so a path counts as one sub-path.
+    unsigned int pathCount(MStatus* status = 0) const;
+    MStatus getPath(MDagPath& path, unsigned int i = 0) const;
+    bool isTemplated(MStatus* status = 0) const;
+    MDAGDrawOverrideInfo getDrawOverrideInfo() const;
 
     // The kit's own.
     static MDagPath azOf(int64_t node);

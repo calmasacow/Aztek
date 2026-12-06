@@ -858,6 +858,95 @@ bool MDagPath::isVisible(MStatus* st) const {
 }
 MStatus MDagPath::set(const MDagPath& src) { node_ = src.node_; return MS::kSuccess; }
 
+namespace {
+void leavesBelow(const MDagPath& path, MDagPathArray& out, int depth) {
+    if (depth > 1024) return;
+    MStatus s;
+    unsigned int n = path.childCount(&s);
+    for (unsigned int i = 0; i < n; ++i) {
+        MObject child = path.child(i, &s);
+        if (!s) continue;
+        MDagPath below = path;
+        if (below.push(child) != MS::kSuccess) continue;
+        if (below.hasFn(MFn::kTransform))
+            leavesBelow(below, out, depth + 1);
+        else
+            out.append(below);
+    }
+}
+bool attrBool(const std::string& path, bool fallback) {
+    MStatus s;
+    Json v = command("getAttr", args1(path), Json::object(), &s);
+    return s ? v.truth() : fallback;
+}
+int attrInt(const std::string& path, int fallback) {
+    MStatus s;
+    Json v = command("getAttr", args1(path), Json::object(), &s);
+    return s ? v.integer(fallback) : fallback;
+}
+}  // namespace
+
+MStatus MDagPath::getAllPathsBelow(MDagPathArray& pathArray) {
+    pathArray.clear();
+    if (node_ < 0 || !isValid()) return MS::kInvalidParameter;
+    leavesBelow(*this, pathArray, 0);
+    return MS::kSuccess;
+}
+unsigned int MDagPath::pathCount(MStatus* st) const {
+    if (node_ < 0) {
+        if (st) *st = MS::kFailure;
+        return 0;
+    }
+    if (st) *st = MS::kSuccess;
+    return 1;
+}
+MStatus MDagPath::getPath(MDagPath& path, unsigned int i) const {
+    if (node_ < 0) return MS::kFailure;
+    if (i != 0) return MS::kInvalidParameter;
+    path = *this;
+    return MS::kSuccess;
+}
+bool MDagPath::isTemplated(MStatus* st) const {
+    if (node_ < 0) {
+        if (st) *st = MS::kFailure;
+        return false;
+    }
+    if (st) *st = MS::kSuccess;
+    return attrBool(nodePath(node_) + ".template", false);
+}
+MDAGDrawOverrideInfo MDagPath::getDrawOverrideInfo() const {
+    MDAGDrawOverrideInfo info;
+    if (node_ < 0) return info;
+    std::string p = nodePath(node_);
+    info.fOverrideEnabled = attrBool(p + ".overrideEnabled", false);
+    int display = attrInt(p + ".overrideDisplayType", 0);
+    info.fDisplayType = display == 1 ? MDAGDrawOverrideInfo::kDisplayTypeReference
+                       : display == 2 ? MDAGDrawOverrideInfo::kDisplayTypeTemplate
+                                      : MDAGDrawOverrideInfo::kDisplayTypeNormal;
+    info.fLOD = attrInt(p + ".overrideLevelOfDetail", 0) == 1 ? MDAGDrawOverrideInfo::kLODBoundingBox
+                                                              : MDAGDrawOverrideInfo::kLODFull;
+    info.fEnableShading = attrBool(p + ".overrideShading", true);
+    info.fEnableTexturing = attrBool(p + ".overrideTexturing", true);
+    info.fEnableVisible = attrBool(p + ".overrideVisible", true);
+    info.fPlaybackVisible = attrBool(p + ".overridePlayback", true);
+    return info;
+}
+MStatus MDagPath::matchTransform(const MDagPath& source, const MDagPath& target, const MDagPath& relative,
+                                 MTransformationMatrix& transformationMatrix, bool /*preserveOffsetParentMatrix*/,
+                                 bool preservePivot, bool /*preservePivotOffset*/) {
+    if (!source.isValid() || !target.isValid()) return MS::kFailure;
+    MStatus s;
+    MMatrix parent = relative.isValid() ? relative.inclusiveMatrixInverse(&s) : source.exclusiveMatrixInverse(&s);
+    if (!s) return MS::kFailure;
+    transformationMatrix = MTransformationMatrix(parent * target.inclusiveMatrix(&s));
+    if (!s) return MS::kFailure;
+    if (!preservePivot) {
+        transformationMatrix.setRotatePivot(MPoint(0, 0, 0), MSpace::kTransform, false);
+        transformationMatrix.setScalePivot(MPoint(0, 0, 0), MSpace::kTransform, false);
+    }
+    return MS::kSuccess;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Components from their strings
 
