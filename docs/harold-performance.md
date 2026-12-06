@@ -8,33 +8,43 @@ means the benchmark scenes render to the same pixels (same hash) after the chang
 passing. A change that alters the sampling sequence is acceptable only if it provably converges to the same answer and
 shows no visual difference; the bar here is bit-identical for every step that can be exact.
 
-Branch: `perf/harold-render`.
-Harness: `crates/aztek_render/examples/harold_bench.rs` on that branch; #1236 adds it to `main` with its
-comparison script and checked-in baseline.
+Harness: `crates/aztek_render/examples/harold_bench.rs`. The local gate is `tools/harold_bench.sh`, and the recorded
+reference run is `docs/harold-bench-baseline.json`.
 
 ---
 
 ## 1. How to reproduce
 
 ```bash
-# Build the harness (release, as the renderer ships), from the branch that carries it until #1236 lands.
-cargo build --release -p aztek_render --example harold_bench
+# The local gate. It builds the release harness, renders the built-in scenes and the exported scene files, writes
+# JSON, and with --compare reports per-scene CPU deltas against a recorded run. CPU time is the comparison metric.
+tools/harold_bench.sh --record docs/harold-bench-baseline.json
+tools/harold_bench.sh --compare docs/harold-bench-baseline.json
 
-# End-to-end render: 5 scenes, 960x540, AA 3, every core, 5 runs each, default tile size.
-target/release/examples/harold_bench --scene all --size 960x540 --aa 3 --repeat 5 --bucket 32
+# The same gate at a production size.
+tools/harold_bench.sh --compare docs/harold-bench-baseline.json --size 1920x1080
 
-# One scene on one core, for instruction work rather than scheduling.
-target/release/examples/harold_bench --scene cornell --size 640x360 --aa 2 --threads 1 --repeat 3
+# The harness directly, for one scene, one core, or the micro probes.
+cargo run --release -p aztek_render --example harold_bench -- --scene cornell --size 640x360 --aa 2 --threads 1 --repeat 3
+cargo run --release -p aztek_render --example harold_bench -- --probe all
 
-# Micro probes: intersection, camera, shadow, sampler, material and BSDF cost, SIMD headroom.
-target/release/examples/harold_bench --probe all
-
-# Quality check: write the beauty as EXR.
-target/release/examples/harold_bench --scene cornell --size 640x360 --aa 2 --out /tmp/ref
+# An exported scene file, or the beauty as EXR for a pixel comparison.
+cargo run --release -p aztek_render --example harold_bench -- --hss tools/harold_bench/scenes/light_types.hss
+cargo run --release -p aztek_render --example harold_bench -- --scene cornell --size 640x360 --aa 2 --out /tmp/ref
 ```
 
+The gate renders the five built-in scenes plus the exported scene files under `tools/harold_bench/scenes/`, at 960x540
+AA 3 with five runs per scene by default. The exported scenes are `depth_of_field`, `motion_blur` and `light_types`;
+the first two use `examples/textures/sky.hdr`, so run the gate from the repository root. A comparison fails on a hash
+change or on a CPU regression over 10% (the default; `--cpu 3` tightens it for interleaved runs on a quiet machine). Ten percent is the default because the
+development host drifts by up to about 6% between runs on short scenes even with identical code; the comparison uses
+the minimum CPU time of each run to reduce that. Different CPUs, core counts or operating systems need their own
+recorded baseline, or `--allow-machine-change` for an informational comparison.
+
 The harness prints, per scene, the median **wall** and **CPU** time, Mrays/s, ray count, image mean, mean square and a
-64-bit FNV hash of every beauty float. Two builds that render the same pixels print the same hash.
+64-bit FNV hash of every beauty float. The JSON also carries the minimum CPU time of the run; the comparison uses the
+minimum because it is the least disturbed by everything else on the machine. Two builds that render the same pixels
+print the same hash.
 
 **The machine used here was not idle** (other builds were running: load average 25-42, package temperature 91 °C, CPU
 scaling at 75%). Wall-clock numbers therefore move by 10-30% between runs and are not trustworthy for small deltas.
@@ -46,7 +56,9 @@ machine.
 Host: Intel Core i9-14900KS, 24 cores (8 P + 16 E), 32 threads, 36 MiB L3, 187 GiB RAM, Linux, rustc 1.100.0,
 release build with the repository's profile (no LTO, 16 codegen units).
 
-The five scenes are built in the harness, so no scene file, texture or display is needed:
+The five built-in scenes are constructed in the harness, so no scene file or display is needed. The gate also renders
+three scenes exported from `examples/rendering` (depth of field, light types and motion blur), so real scene
+translation is covered:
 
 | Scene | Shape of the work |
 | --- | --- |
@@ -55,9 +67,14 @@ The five scenes are built in the harness, so no scene file, texture or display i
 | `glass` | Clear and tinted glass, a mirror, a floor: transmission, refraction, absorption, a dome and an area light. |
 | `textured` | Checker and 4-octave noise networks on the floor and three spheres: network evaluation per sample. |
 | `hair` | 100 ribbon strands, 8 points each: curve intersection and hair shading. |
+| `depth_of_field` (exported) | Thin lens with a focus distance, a textured sky, standard surfaces. |
+| `light_types` (exported) | The example's point, spot, area and other lights over a set of materials. |
+| `motion_blur` (exported) | Moving geometry across the shutter, with a textured sky. |
 
-Defaults match the renderer's: AA 3, 2×2 first-hit samples per lobe category, diffuse/specular depth 1, total depth 10,
-Gaussian filter width 2, seed 7, no adaptive sampling, no denoiser, no AOVs.
+For the built-in scenes, the settings match the renderer's defaults: AA 3, 2×2 first-hit samples per lobe category,
+diffuse/specular depth 1, total depth 10, Gaussian filter width 2, seed 7, no adaptive sampling, no denoiser, no AOVs.
+An exported scene keeps its own filter, depths and seed; the gate overrides only the image size, AA samples and seed of
+the built-in scenes.
 
 ---
 
@@ -70,11 +87,18 @@ what else was running and is not used for the conclusions.
 
 | Scene | CPU (s) | wall (s, loaded) | rays | image hash |
 | --- | ---: | ---: | ---: | --- |
-| cornell | 26.48 | 1.10 | 38,812,413 | `6ed24f5abd081202` |
-| spheres | 69.56 | 2.64 | 77,543,841 | `397dc43003000c3d` |
-| glass | 64.97 | 2.43 | 68,018,162 | `e4740009eef39a3c` |
-| textured | 45.14 | 2.19 | 60,213,772 | `73c3c33a1b8e87e8` |
-| hair | 15.55 | 0.84 | 31,524,124 | `03c54cb7d5aae884` |
+| cornell | 26.41 | 1.78 | 38,812,413 | `6ed24f5abd081202` |
+| spheres | 70.01 | 2.67 | 77,543,841 | `397dc43003000c3d` |
+| glass | 65.50 | 2.54 | 68,018,162 | `e4740009eef39a3c` |
+| textured | 44.91 | 1.77 | 60,213,772 | `73c3c33a1b8e87e8` |
+| hair | 15.09 | 0.65 | 31,524,124 | `03c54cb7d5aae884` |
+| depth_of_field (exported) | 38.03 | 1.41 | 54,599,123 | `8d8306bf52cc0eb3` |
+| light_types (exported) | 36.67 | 1.39 | 68,038,110 | `d09236f3da377126` |
+| motion_blur (exported) | 14.63 | 0.65 | 22,561,796 | `29aaaa226162caf3` |
+
+These are the numbers in `docs/harold-bench-baseline.json`. The last three are exported from `examples/rendering` and
+are part of the gate; `depth_of_field` and `motion_blur` read `examples/textures/sky.hdr`, so the gate runs from the
+repository root.
 
 The renderer spends **3-15 CPU-seconds per million camera samples** on these scenes (one core). At 640×360 AA 2
 (921,600 camera samples) on one core that is:
@@ -386,8 +410,9 @@ The work is tracked in the repository issues:
 
 ### H-7 - Make the benchmark reproducible (P0, local; no GitHub Actions change)
 
-- **Where:** new `crates/aztek_render/examples/harold_bench.rs` (already in this branch); add a local script and a
-  checked-in baseline.
+- **Where:** `crates/aztek_render/examples/harold_bench.rs` (harness, JSON output, external `.hss` scenes),
+  `tools/harold_bench.sh` (gate), `tools/harold_bench_compare.py` (comparison), `docs/harold-bench-baseline.json`
+  (reference run), `tools/harold_bench/scenes/*.hss` (exported scenes).
 - **Problem:** there was no performance harness; changes are judged by eye. The current numbers are also from a loaded
   host.
 - **Change:** a `tools/harold_bench.sh` that builds and runs the harness, writes the table to JSON, and compares it
@@ -403,7 +428,7 @@ The work is tracked in the repository issues:
   example compile to the existing test job (verified: it lands in `target/debug/examples`). If zero CI delta is
   required, put the example behind an empty `required-features` entry so the default test build skips it.
 - **Acceptance:** the script reproduces the §2.1 table on an idle machine; a deliberately slower change fails the
-  local comparison; the existing Build workflow is untouched.
+  local comparison; the existing Build workflow is untouched. Implemented by this branch; see §1 for the commands.
 
 ### H-8 - Progressive/IPR overhead (P3)
 
