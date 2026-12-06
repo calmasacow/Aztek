@@ -749,7 +749,7 @@ AEdragCallback	string[]	string $dragControl, int $x, int $y, int $mods	AEdragCal
 AEdragCheckInheritVelocity		string $nodeName	AEdragFieldTemplate.mel	missing	
 AEdragFieldTemplate		string $nodeName	AEdragFieldTemplate.mel	missing	
 AEdragMapCB		string $node	AEnClothTemplate.mel	partial	scripts/AETemplates/AEnClothTemplate.mel; crates/aztek_host/tests/procs_ae_ncloth_template.rs; docs/SCRIPT_GAPS.md: cloth has no per-attribute map input; the map name is kept in optionVars
-AEdrawInfo		string $displayTypeName, string $levelOfDetailName, string $shadingName, string $texturingName, string $enabledName, string $visibleName, string $useRGBName, string $colourName, string $rgbColourName, string $rgbAlphaName	AEdrawInfo.mel	missing	
+AEdrawInfo		string $displayTypeName, string $levelOfDetailName, string $shadingName, string $texturingName, string $enabledName, string $visibleName, string $useRGBName, string $colourName, string $rgbColourName, string $rgbAlphaName	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 AEdropoffLocatorTemplate		string $nodeName	AEdropoffLocatorTemplate.mel	missing	
 AEdynBaseTemplate		string $nodeName	AEdynBaseTemplate.mel	missing	
 AEdynControllerMessage		string $nodeName	AEdynControllerTemplate.mel	missing	
@@ -1892,27 +1892,27 @@ AEprojectCurveTemplate		string $nodeName	AEprojectCurveTemplate.mel	missing
 AEprojectTangentTemplate		string $nodeName	AEprojectTangentTemplate.mel	missing	
 AEprojectionTemplate		string $nodeName	AEprojectionTemplate.mel	missing	
 AEpropagateMenuCB		string $type, string $menu, string $node	AEpropagateMenuCB.mel	missing	
-AEpsdAddAlphaToUseMenuItems		string $fileNode, string $alphaToUseMenu	AEpsdFileTexTemplate.mel	missing	
-AEpsdAddLayerSetMenuItems		string $fileNode, string $linkLayerTree	AEpsdFileTexTemplate.mel	missing	
-AEpsdAddTreeViewItem	string	string $tree, string $item, int $layerId, string $itemParent	AEpsdFileTexTemplate.mel	missing	
-AEpsdAlphaToUse		string $alphaList, string $alphaToUseMenu	AEpsdFileTexTemplate.mel	missing	
-AEpsdCheckUseHardwareTextureCycling		string $nodeName	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTexTemplate		string $nodeName	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureAlphaList		string $alphaList	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureAlphaListReplace		string $alphaList	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureBrowser		string $cmd	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureEditCmd		string $ftn	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureLayerSets		string $layerSets	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureLayerSetsReplace		string $layerSetNameAttr	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureNameChanged		string $fileNode	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureNameNew		string $fileAttribute	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureNameReplace		string $fileAttribute	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureReload		string $ftn	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureReloadCmd		string $ftn	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureReloadReplace		string $ftn	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureViewCmd		string $ftn	AEpsdFileTexTemplate.mel	missing	
-AEpsdLinkLayerSetToTexture		string $layerSetAttr, string $linkLayerTree	AEpsdFileTexTemplate.mel	missing	
-AEpsdTreeViewDblClick		string $label	AEpsdFileTexTemplate.mel	missing	
+AEpsdAddAlphaToUseMenuItems		string $fileNode, string $alphaToUseMenu	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdAddLayerSetMenuItems		string $fileNode, string $linkLayerTree	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdAddTreeViewItem	string	string $tree, string $item, int $layerId, string $itemParent	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdAlphaToUse		string $alphaList, string $alphaToUseMenu	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdCheckUseHardwareTextureCycling		string $nodeName	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTexTemplate		string $nodeName	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureAlphaList		string $alphaList	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureAlphaListReplace		string $alphaList	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureBrowser		string $cmd	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureEditCmd		string $ftn	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureLayerSets		string $layerSets	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureLayerSetsReplace		string $layerSetNameAttr	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureNameChanged		string $fileNode	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureNameNew		string $fileAttribute	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureNameReplace		string $fileAttribute	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureReload		string $ftn	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureReloadCmd		string $ftn	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureReloadReplace		string $ftn	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureViewCmd		string $ftn	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdLinkLayerSetToTexture		string $layerSetAttr, string $linkLayerTree	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdTreeViewDblClick		string $label	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
 AEpythonDefinedTemplate	int	string $nodeType, string $nodeName	AEpythonDefinedTemplate.mel	missing	
 AEquadShadingSwitchTemplate		string $nodeName	AEquadShadingSwitchTemplate.mel	missing	
 AEquadSwitchTemplate		string $nodeName	AEquadSwitchTemplate.mel	missing	
@@ -3765,7 +3765,7 @@ artAttrNComponentToolScript	string	int $setToTool, string $attr	artAttrNComponen
 artAttrNComponentValues		string $toolName	artAttrNComponentValues.mel	missing	
 artAttrOptionsPopup			artAttrOptionsPopup.mel	missing	
 artAttrPaintCallback		string $artCommand, string $currTool	artAttrCallback.mel	done	scripts/others/artAttrCallback.mel
-artAttrPaintInstSelectAllDN		string $nodeType, // specify a paintable node type (e.g. "cluster", "skinCluster"	artAttrPaintInstSelectAllDN.mel	missing	
+artAttrPaintInstSelectAllDN		"string $nodeType, // specify a paintable node type (e.g. ""cluster"", ""skinCluster"""	artAttrPaintInstSelectAllDN.mel	missing	
 artAttrPaintMenu		string $parent	artAttrPaintMenu.mel	missing	
 artAttrPaintOperation		string $artCommand, string $operation	artAttrCallback.mel	done	scripts/others/artAttrCallback.mel
 artAttrPaintValues		string $artCommand, string $currTool	artAttrValues.mel	missing	
@@ -5162,10 +5162,10 @@ changeMayaSoftwareUseCustomExtension			createMayaSoftwareCommonGlobalsTab.mel	n/
 changeMenuSetName			menuSetEditor.mel	missing	
 changeNParticleInput		string $nParticle, string $attr, int $newVal	changeNParticleInput.mel	missing	
 changeNodeLibrary		string $ned, string $library, int $force	createNodePanel.mel	missing	
-changeObjColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	missing	
-changeObjLayerColorType		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	missing	
-changeObjRGBAlpha		string $alphaAttr, string $alphaCtrl	AEdrawInfo.mel	missing	
-changeObjRGBColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	missing	
+changeObjColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+changeObjLayerColorType		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+changeObjRGBAlpha		string $alphaAttr, string $alphaCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+changeObjRGBColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 changeOutputColorProfile			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 changeParticleRenderType		int $slot, int $index, float $val	emitterPaint.mel	missing	
 changePipeAxisSetting		string $toolName	createPolyPipeValues.mel	missing	
@@ -5260,7 +5260,7 @@ checkDefaultFileRules			createProjectDefaults.mel	missing
 checkDeflection		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkDepth		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkDoubleSided		string $nodeName	AEgeometryShapeTemplate.mel	missing	
-checkDrawEnabled		string $enabledName, string $displayTypeName, string $levelOfDetailName, string $shadingName, string $texturingName, string $visibleName, string $useRGBName, string $colourName, string $rgbColourName, string $rgbAlphaName, string $nodeName	AEdrawInfo.mel	missing	
+checkDrawEnabled		string $enabledName, string $displayTypeName, string $levelOfDetailName, string $shadingName, string $texturingName, string $visibleName, string $useRGBName, string $colourName, string $rgbColourName, string $rgbAlphaName, string $nodeName	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 checkDynamicAttributes		string $nodeName	AEparticleLayout.mel	partial	scripts/AETemplates/AEparticleLayout.mel; crates/aztek_host/tests/procs_ae_particle_layout.rs; docs/SCRIPT_GAPS.md
 checkEdgeClip		string $node	AEbrushTemplate.mel	n/a	out of scope (CLAUDE.md): paint effects and toon lines
 checkEdgeColorSetting			performPolyAutoUnwrap.mel	done	scripts/others/performPolyAutoUnwrap.mel
@@ -7122,14 +7122,14 @@ dpBirailValues		string $toolName	dpBirailValues.mel	missing
 drBuildCustomMenus			drInit.mel	done	scripts/startup/drInit.mel
 dr_polyCut		int $idx	drInit.mel	partial	scripts/startup/drInit.mel; runs polyCut; the cut index is not used
 dragDeformersReorder	string[]	string $dragged, int $x, int $y, int $mods	dragDeformersReorder.mel	missing	
-drawInfoObjColorNew		string $layerColorAttr	AEdrawInfo.mel	missing	
-drawInfoObjColorReplace		string $layerColorAttr	AEdrawInfo.mel	missing	
-drawInfoObjColorTypeNew		string $layerColorAttr	AEdrawInfo.mel	missing	
-drawInfoObjColorTypeReplace		string $layerColorAttr	AEdrawInfo.mel	missing	
-drawInfoObjRGBAlphaNew		string $alphaAttr	AEdrawInfo.mel	missing	
-drawInfoObjRGBAlphaReplace		string $alphaAttr	AEdrawInfo.mel	missing	
-drawInfoObjRGBColorNew		string $layerColorAttr	AEdrawInfo.mel	missing	
-drawInfoObjRGBColorReplace		string $layerColorAttr	AEdrawInfo.mel	missing	
+drawInfoObjColorNew		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+drawInfoObjColorReplace		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+drawInfoObjColorTypeNew		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+drawInfoObjColorTypeReplace		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+drawInfoObjRGBAlphaNew		string $alphaAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+drawInfoObjRGBAlphaReplace		string $alphaAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+drawInfoObjRGBColorNew		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+drawInfoObjRGBColorReplace		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 drawPolyExtrudeOptions		int $operation, string $optionBox	performPolyExtrude.mel	done	scripts/others/performPolyExtrude.mel
 dropDeformersReorder		string $dragged, string $drop, string $msgs[], int $x, int $y, int $type	dropDeformersReorder.mel	missing	
 dropDepth		string $hypergraphEd	hyperGraphPanel.mel	missing	
@@ -7946,7 +7946,7 @@ getCopyAnimCurveCommands	string[]	string $animCurve	getCopyAnimCurveCommands.mel
 getCurrentCamera	string		imageWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 getCurrentCameraRig	string		renderWindowPanel.mel	done	scripts/others/renderWindowPanel.mel
 getCurrentCameraSequencerShot	string		performCreateShot.mel	n/a	out of scope (decided 02/12/2026): the Time Editor, shots and the sequencer
-getCurrentColor	int	string $layerColorAttr	AEdrawInfo.mel	missing	
+getCurrentColor	int	string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 getCurrentContainer	string		getCurrentContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 getCurrentExecuterControl	string		scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
 getCurrentExecuterFilename	string		scriptEditorPanel.mel	done	scripts/startup/scriptEditorPanel.mel
@@ -7960,8 +7960,8 @@ getCurrentOceanOrPond	string		getCurrentOceanOrPond.mel	n/a	out of scope (CLAUDE
 getCurrentOceanWake	string		getCurrentOceanWake.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 getCurrentOutlinerPanel	string		createOutlinerPanelMenu.mel	done	scripts/others/createOutlinerPanelMenu.mel
 getCurrentPond	string		getCurrentPond.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
-getCurrentRGBAlpha	float	string $alphaAttr	AEdrawInfo.mel	missing	
-getCurrentRGBColor	float[]	string $layerColorAttr	AEdrawInfo.mel	missing	
+getCurrentRGBAlpha	float	string $alphaAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+getCurrentRGBColor	float[]	string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 getCurrentSelectedMemberAndType	string[]		editMetadataWindow.mel	missing	
 getCurrentSelectedNamaespaces	string		namespaceEditor.mel	missing	
 getCurrentSelectedNamespacesFromArray	string	string $selectedArray[]	namespaceEditor.mel	missing	
@@ -8095,7 +8095,7 @@ getNodeNameFromAbsolutePath	string	string $path	artisanUtilities.mel	missing
 getNodesToAddToContainer	string	string $mouseOverNode	containerOperations.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 getNodesToRemoveFromContainer	string	string $mouseOverNode	containerOperations.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 getNonLinearFromLinear	float	float $x, float $min, float $max	colorManagementNonLinearSliderUtilities.mel	done	scripts/startup/colorManagementNonLinearSliderUtilities.mel
-getNucleusRelated	string[]	string $nNode, // Original nucleus node string $nTypes[], // Different types string $prefNode, // preferred node, "" if none. // Usually this should be the same // as $nNode int $optional	getNucleusRelated.mel	missing	
+getNucleusRelated	string[]	"string $nNode, // Original nucleus node string $nTypes[], // Different types string $prefNode, // preferred node, """" if none. // Usually this should be the same // as $nNode int $optional"	getNucleusRelated.mel	missing	
 getObjectBeingPainted	string	string $paintContext	AEsculptTemplate.mel	partial	scripts/AETemplates/AEsculptTemplate.mel; crates/aztek_host/tests/procs_ae_sculpt_template.rs; docs/SCRIPT_GAPS.md: host has no textured-sculpt paint context; the paint target is kept in optionVars
 getObjectsByCacheGroup	string[]	string $objs[]	getObjectsByCacheGroup.mel	missing	
 getOneClickRestrictedUpdateVal	int		oneClickUtilities.mel	done	scripts/others/oneClickUtilities.mel; crates/aztek_host/tests/procs_one_click_utilities.rs
@@ -15295,7 +15295,7 @@ updateLODGenerateLevel		int $levelEnabled, int $level, string $parent	performLOD
 updateLODGenerateMeshesNumLevels		int $syncToOptVars, string $parent	performLODGenerateMeshes.mel	missing	
 updateLayerChangeMultiCameraNamingScriptJob			createMayaSoftwareCommonGlobalsTab.mel	n/a	out of scope (CLAUDE.md): the older software and hardware renderers; rendering is Harold
 updateLayerChangePrecompExportScriptJobs		string $toolName, string $tabLayout	performPrecompExport.mel	partial	scripts/others/performPrecompExport.mel; crates/aztek_host/tests/procs_perform_precomp_export.rs; docs/SCRIPT_GAPS.md: the host has no render-layer change event; the job watches the current renderer instead
-updateLayerColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	missing	
+updateLayerColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 updateLayerContainer		string $layer	updateLayerContainer.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 updateLayerEditor			layerEditor.mel	done	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs
 updateLayerEditorButtons			layerEditorWin.mel	missing	
@@ -15303,8 +15303,8 @@ updateLayerEditorColorType		string $objectColorType, string $colorPaletteLayout,
 updateLayerEditorWnd			layerEditorWin.mel	missing	
 updateLayerManagerPopup			updateLayerManagerPopup.mel	missing	
 updateLayerOrderByType		string $type	layerEditor.mel	partial	scripts/others/layerEditor.mel; crates/aztek_host/tests/procs_layer_editor.rs; render layer and contribution-map commands are missing; state kept in optionVars/renderLayer attrs
-updateLayerRGBAlpha		string $alphaAttr, string $alphaCtrl	AEdrawInfo.mel	missing	
-updateLayerRGBColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	missing	
+updateLayerRGBAlpha		string $alphaAttr, string $alphaCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+updateLayerRGBColor		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 updateLayerStates		string $mode, int $state	updateLayerStates.mel	missing	
 updateLayerUI			updateLayerUI.mel	missing	
 updateLayers			initLayers.mel	missing	
@@ -15377,8 +15377,8 @@ updateNucleusSolverMenu		int $setup, string $optMenu	nucleusSolverButton.mel	mis
 updateNumChannelsMenus		string $menu, string $numChannelsAttr	AErenderPassTemplate.mel	missing	
 updateNurbsEditUVModeMenuItem		string $menuitem	texturePanel.mel	done	scripts/others/texturePanel.mel; crates/aztek_host/tests/procs_texture_panel.rs
 updateOPACITYColor		string $colorName	colorPrefWnd.mel	done	scripts/others/colorPrefWnd.mel; crates/aztek_host/tests/procs_color_pref.rs
-updateObjColorsVisibility		string $layerColorAttr	AEdrawInfo.mel	missing	
-updateObjLayerColorType		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	missing	
+updateObjColorsVisibility		string $layerColorAttr	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
+updateObjLayerColorType		string $layerColorAttr, string $colorCtrl	AEdrawInfo.mel	done	scripts/AETemplates/AEdrawInfo.mel; crates/aztek_host/tests/procs_ae_draw_info.rs
 updateObjTypeFilterToCheckBox			createObjectTypeFilters.mel	done	scripts/others/createObjectTypeFilters.mel
 updateObjectSelectionMasks			statusLine.mel	done	scripts/others/statusLine.mel; crates/aztek_host/tests/procs_status_line.rs
 updateOptionMenu		string $menuName, string $values[], string $selection, int $customMenu	colorManagementUtilities.mel	done	scripts/startup/colorManagementUtilities.mel
