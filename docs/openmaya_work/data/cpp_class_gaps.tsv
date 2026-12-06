@@ -1,6 +1,6 @@
 class	status	ref_methods	kit_methods	missing_count	missing_methods	signature_mismatches	ref_overloads	unmatched_overloads
 MAddRemoveAttrEdit	present	6	7	0			6	0
-MAngle	present	20	17	3	internalToUI; uiToInternal; setInternalUnit	as(ref 2/kit 1); asUnits(ref 2/kit 1)	22	7
+MAngle	present	20	20	0			22	0
 MArgDatabase	present	6	32	0			23	1
 MArgList	present	21	23	1	get		42	14
 MArgParser	present	27	32	0			41	4
