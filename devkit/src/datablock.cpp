@@ -157,6 +157,19 @@ void az::setDGContext(const MDGContext& context) { currentContext.value = contex
 MDGContext MDGContext::fsNormal;
 MDGContext::MDGContext() : normal_(true) {}
 MDGContext::MDGContext(const MTime& t) : normal_(false), time_(t) {}
+MDGContext& MDGContext::operator=(const MDGContext& other) {
+    normal_ = other.normal_;
+    time_ = other.time_;
+    return *this;
+}
+const MDGContext MDGContext::current() { return az::currentDGContext(); }
+const MDGContext MDGContext::makeCurrent(MStatus* st) const {
+    MDGContext previous = az::currentDGContext();
+    az::setDGContext(*this);
+    if (st) *st = MS::kSuccess;
+    return previous;
+}
+const char* MDGContext::className() { return "MDGContext"; }
 bool MDGContext::isNormal(MStatus* st) const { if (st) *st = MS::kSuccess; return normal_; }
 bool MDGContext::isCurrent(MStatus* st) const {
     if (st) *st = MS::kSuccess;

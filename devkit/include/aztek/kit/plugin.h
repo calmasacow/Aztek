@@ -731,10 +731,14 @@ class MDGContext {
 public:
     MDGContext();
     MDGContext(const MTime& t);
+    MDGContext& operator=(const MDGContext& other);
     bool isNormal(MStatus* status = 0) const;
     bool isCurrent(MStatus* status = 0) const;
     MStatus getTime(MTime& t) const;
     MTime getTime(MStatus* status = 0) const;
+    static const MDGContext current();
+    const MDGContext makeCurrent(MStatus* status = 0) const;
+    static const char* className();
     static MDGContext fsNormal;
 
 private:
