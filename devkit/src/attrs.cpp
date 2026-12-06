@@ -1489,16 +1489,62 @@ MObject MFnMessageAttribute::create(const MString& ln, const MString& sn, MStatu
 }
 
 MFnGenericAttribute::MFnGenericAttribute() {}
+MFnGenericAttribute::MFnGenericAttribute(MObject& o, MStatus* st) : MFnAttribute(o, st) {}
 MFnGenericAttribute::MFnGenericAttribute(const MObject& o, MStatus* st) : MFnAttribute(o, st) {}
 MFn::Type MFnGenericAttribute::type() const { return MFn::kGenericAttribute; }
 MObject MFnGenericAttribute::create(const MString& ln, const MString& sn, MStatus* st) { return azNew(MFn::kGenericAttribute, ln, sn, "float", st); }
-MStatus MFnGenericAttribute::addNumericDataAccept(MFnNumericData::Type) { return MS::kSuccess; }
+MStatus MFnGenericAttribute::addNumericDataAccept(MFnNumericData::Type t) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    if (std::find(s->numericAccepts.begin(), s->numericAccepts.end(), (int)t) == s->numericAccepts.end())
+        s->numericAccepts.push_back((int)t);
+    return MS::kSuccess;
+}
+MStatus MFnGenericAttribute::removeNumericDataAccept(MFnNumericData::Type t) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    std::vector<int>::iterator found = std::find(s->numericAccepts.begin(), s->numericAccepts.end(), (int)t);
+    if (found == s->numericAccepts.end()) return MS::kFailure;
+    s->numericAccepts.erase(found);
+    return MS::kSuccess;
+}
 MStatus MFnGenericAttribute::addDataAccept(MFnData::Type t) {
     AttrSpec* s = azSpec();
-    if (s && t == MFnData::kMesh) s->type = "mesh";
-    if (s && t == MFnData::kString && s->type == "float") s->type = "string";
-    if (s && t == MFnData::kMatrix && s->type == "float") s->type = "matrix";
+    if (!s) return MS::kInvalidParameter;
+    if (std::find(s->dataAccepts.begin(), s->dataAccepts.end(), (int)t) == s->dataAccepts.end())
+        s->dataAccepts.push_back((int)t);
+    if (t == MFnData::kMesh) s->type = "mesh";
+    if (t == MFnData::kString && s->type == "float") s->type = "string";
+    if (t == MFnData::kMatrix && s->type == "float") s->type = "matrix";
+    return MS::kSuccess;
+}
+MStatus MFnGenericAttribute::removeDataAccept(MFnData::Type t) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    std::vector<int>::iterator found = std::find(s->dataAccepts.begin(), s->dataAccepts.end(), (int)t);
+    if (found == s->dataAccepts.end()) return MS::kFailure;
+    s->dataAccepts.erase(found);
+    if (t == MFnData::kMesh && s->type == "mesh") s->type = "float";
+    if (t == MFnData::kString && s->type == "string") s->type = "float";
+    if (t == MFnData::kMatrix && s->type == "matrix") s->type = "float";
+    return MS::kSuccess;
+}
+MStatus MFnGenericAttribute::addAccept(const MTypeId& id) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    if (std::find(s->pluginAccepts.begin(), s->pluginAccepts.end(), id) == s->pluginAccepts.end())
+        s->pluginAccepts.push_back(id);
+    return MS::kSuccess;
+}
+MStatus MFnGenericAttribute::removeAccept(const MTypeId& id) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    std::vector<MTypeId>::iterator found = std::find(s->pluginAccepts.begin(), s->pluginAccepts.end(), id);
+    if (found == s->pluginAccepts.end()) return MS::kFailure;
+    s->pluginAccepts.erase(found);
     return MS::kSuccess;
 }
 MStatus MFnGenericAttribute::addAccept(MFnNumericData::Type t) { return addNumericDataAccept(t); }
+MStatus MFnGenericAttribute::removeAccept(MFnNumericData::Type t) { return removeNumericDataAccept(t); }
 MStatus MFnGenericAttribute::addAccept(MFnData::Type t) { return addDataAccept(t); }
+MStatus MFnGenericAttribute::removeAccept(MFnData::Type t) { return removeDataAccept(t); }

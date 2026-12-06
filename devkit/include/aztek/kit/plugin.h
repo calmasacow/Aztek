@@ -610,13 +610,21 @@ public:
 class MFnGenericAttribute : public MFnAttribute {
 public:
     MFnGenericAttribute();
+    MFnGenericAttribute(MObject& o, MStatus* status = 0);
     MFnGenericAttribute(const MObject& o, MStatus* status = 0);
     virtual MFn::Type type() const;
+    static const char* className() { return "MFnGenericAttribute"; }
     MObject create(const MString& longName, const MString& shortName, MStatus* status = 0);
     MStatus addNumericDataAccept(MFnNumericData::Type t);
+    MStatus removeNumericDataAccept(MFnNumericData::Type t);
     MStatus addDataAccept(MFnData::Type t);
+    MStatus removeDataAccept(MFnData::Type t);
+    MStatus addAccept(const MTypeId& id);
+    MStatus removeAccept(const MTypeId& id);
     MStatus addAccept(MFnNumericData::Type t);
+    MStatus removeAccept(MFnNumericData::Type t);
     MStatus addAccept(MFnData::Type t);
+    MStatus removeAccept(MFnData::Type t);
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
