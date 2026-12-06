@@ -390,6 +390,7 @@ protected:
         const_iterator end() const { return v_.end(); }                                                                \
         const_iterator cbegin() const { return v_.cbegin(); }                                                          \
         const_iterator cend() const { return v_.cend(); }                                                              \
+        static const char* className() { return #Name; }                                                               \
     };
 
 AZ_ARRAY(MIntArray, int)
