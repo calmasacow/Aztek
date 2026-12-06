@@ -727,6 +727,7 @@ public:
         kCluster = 251,
         kFFD = 339,
         kNonLinear = 624,
+        kAnisotropy = 623,
         kWire = 355,
         kTweak = 345,
         kPolyTweak = 402,

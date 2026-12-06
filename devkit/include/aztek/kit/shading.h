@@ -75,6 +75,36 @@ public:
     MStatus setCosPower(const float& cos_power);
 };
 
+// The anisotropic material's function set: its two tangent colours, correlation, roughness, rotation, index and
+// anisotropic-reflectivity switch.
+class MFnAnisotropyShader : public MFnDependencyNode {
+public:
+    MFnAnisotropyShader();
+    MFnAnisotropyShader(MObject& object, MStatus* status = 0);
+    MFnAnisotropyShader(const MObject& object, MStatus* status = 0);
+    virtual ~MFnAnisotropyShader();
+    virtual MFn::Type type() const;
+    static const char* className() { return "MFnAnisotropyShader"; }
+
+    MObject create(bool UIvisible = true, MStatus* status = 0);
+    MColor tangentUCamera(MStatus* status = 0) const;
+    MStatus setTangentUCamera(const MColor& tangent);
+    MColor tangentVCamera(MStatus* status = 0) const;
+    MStatus setTangentVCamera(const MColor& tangent);
+    float correlationX(MStatus* status = 0) const;
+    MStatus setCorrelationX(const float& correlation);
+    float correlationY(MStatus* status = 0) const;
+    MStatus setCorrelationY(const float& correlation);
+    float roughness(MStatus* status = 0) const;
+    MStatus setRoughness(const float& roughness);
+    float rotateAngle(MStatus* status = 0) const;
+    MStatus setRotateAngle(const float& angle);
+    float refractiveIndex(MStatus* status = 0) const;
+    MStatus setRefractiveIndex(const float& index);
+    bool anisotropicReflectivity(MStatus* status = 0) const;
+    MStatus setAnisotropicReflectivity(const bool& anisotropicReflectivity);
+};
+
 class MFnStandardSurfaceShader : public MFnDependencyNode {
 public:
     MFnStandardSurfaceShader();
