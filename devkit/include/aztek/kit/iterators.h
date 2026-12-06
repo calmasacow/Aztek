@@ -381,6 +381,63 @@ private:
     std::vector<unsigned char> smooth_;
 };
 
+// A mesh's face vertices, all of them or those of a component, in face order and then corner order.
+class MItMeshFaceVertex {
+public:
+    MItMeshFaceVertex(const MObject& polyObject, MStatus* status = 0);
+    MItMeshFaceVertex(const MDagPath& polyObject, const MObject& component = MObject::kNullObj,
+                      MStatus* status = 0);
+    virtual ~MItMeshFaceVertex();
+    bool isDone(MStatus* status = 0);
+    MStatus next();
+    MStatus reset();
+    MStatus reset(const MObject& polyObject);
+    MStatus reset(const MDagPath& polyObject, const MObject& component = MObject::kNullObj);
+    int vertId(MStatus* status = 0) const;
+    int faceId(MStatus* status = 0) const;
+    int faceVertId(MStatus* status = 0) const;
+    MObject faceVertex(MStatus* status = 0) const;
+    MObject currentItem(MStatus* status = 0) const;
+    MPoint position(MSpace::Space space = MSpace::kObject, MStatus* status = 0);
+    MStatus getNormal(MVector& normal, MSpace::Space space = MSpace::kObject) const;
+    int normalId(MStatus* status = 0) const;
+    int tangentId(MStatus* status = 0) const;
+    MVector getTangent(MSpace::Space space = MSpace::kObject, const MString* uvSet = 0,
+                       MStatus* status = 0) const;
+    MVector getBinormal(MSpace::Space space = MSpace::kObject, const MString* uvSet = 0,
+                        MStatus* status = 0) const;
+    bool hasUVs(MStatus* status = 0) const;
+    bool hasUVs(const MString& uvSet, MStatus* status = 0) const;
+    MStatus getUV(float2& uvPoint, const MString* uvSet = 0) const;
+    MStatus getUVIndex(int& index, const MString* uvSet = 0);
+    MStatus getUVIndex(int& index, float& u, float& v, const MString* uvSet = 0);
+    bool hasColor(MStatus* status = 0) const;
+    MStatus getColor(MColor& color, const MString* colorSetName = 0);
+    MStatus getColorIndex(int& colorIndex, const MString* colorSetName = 0);
+    MStatus updateSurface();
+    MStatus geomChanged();
+    MStatus setIndex(int faceId, int vertFaceId, int& prevFaceId, int& prevVertId);
+    static const char* className() { return "MItMeshFaceVertex"; }
+
+private:
+    void azBuild();
+    void azFill();
+    int azCorner() const;
+    int azCount() const { return (int)slots_.size(); }
+    MFnMesh mesh_;
+    std::vector<int> faceIds_;
+    std::vector<int> faceStart_;
+    std::vector<int> faceCounts_;
+    std::vector<int> connects_;
+    // One entry per visited corner: its face and its position within that face.
+    struct Slot {
+        int face;
+        int local;
+    };
+    std::vector<Slot> slots_;
+    size_t at_;
+};
+
 // The scene's hierarchy, depth or breadth first, from the world or a root.
 class MItDag {
 public:
