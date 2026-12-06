@@ -153,7 +153,7 @@ MItDag	present	20	22	4	getAllPaths; instanceCount; traverseUnderWorld; willTrave
 MItDependencyGraph	present	38	17	26	resetTo; rootPlug; currentFilter; resetFilter; isPruningOnFilter; enablePruningOnFilter; disablePruningOnFilter; isDirectionDownStream; toggleDirection; isTraversalDepthFirst; currentTraversal; toggleTraversal; atNodeLevel; currentLevel; currentRelationship; setCurrentRelationship; setTraversalOverWorldSpaceDependents; isTraversingOverWorldSpaceDependents; toggleLevel; thisNodeHasUnknownType; thisPlug; previousPlug; getNodesVisited; getPlugsVisited; getNodePath; getPlugPath		45	33
 MItDependencyNodes	present	8	10	0		10	0
 MItEdits	missing class	16	0	16	(whole class)		17	17
-MItGeometry	present	18	22	1	positionIndex		25	3
+MItGeometry	present	18	27	0			25	0
 MItInstancer	missing class	15	0	15	(whole class)		15	15
 MItMeshEdge	present	27	25	7	setPoint; isSmooth; setSmoothing; cleanupSmoothing; edge; updateSurface; geomChanged		32	8
 MItMeshFaceVertex	missing class	26	0	26	(whole class)		31	31
