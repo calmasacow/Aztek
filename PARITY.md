@@ -6534,3 +6534,8 @@ scenes: the same picture but for line edges.
   and reload/edit/view actions, dims the filter, prefilter and cycling controls, and lays out the page. Tests are
   `crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_psd_file_tex_template.mel`. Unchecked against the reference.
+- 06/12/2026: exportAnimSharedOptions (21 procedures): the shared animation export page. It sets and reads the shared
+  option variables, fills the hierarchy, channel, time range, template and view controls, enables the controls the
+  choices make useful, keeps the template file and directory, and builds the copy-key options string. Tests are
+  `crates/aztek_host/tests/procs_export_anim_shared_options.rs` and the batch script
+  `crates/aztek_host/tests/batch/export_anim_shared_options.mel`. Unchecked against the reference.

@@ -1,0 +1,53 @@
+// exportAnimSharedOptions through the bundled script, with no display: defaults, controls and the command string.
+
+source exportAnimSharedOptions;
+
+setExportAnimSharedOptionVars(1, "exportAnim");
+if (exportAnimGetHierarchy() != 1)
+    error "The hierarchy default is wrong.";
+if (exportAnimGetStatics() != 1 || exportAnimGetBaked() != 1)
+    error "The value defaults are wrong.";
+if (exportAnimGetStart() != 1 || exportAnimGetEnd() != 10)
+    error "The time defaults are wrong.";
+
+window animBatchWin;
+columnLayout animBatchLayout;
+exportAnimSharedOptions();
+
+radioButtonGrp -edit -select 2 hierarchyGrp;
+checkBoxGrp -edit -value1 1 includeSdkCheckBox;
+checkBoxGrp -edit -value1 1 pointsCheckBox;
+radioButtonGrp -edit -select 2 timeRange;
+floatFieldGrp -edit -value1 3 frameStart;
+floatFieldGrp -edit -value1 12 frameEnd;
+exportAnimSharedOptionsCallback();
+
+if (`optionVar -query animExportHierarchy` != 2)
+    error "The hierarchy was not stored.";
+if (`optionVar -query animExportSDK` != 1)
+    error "The driven key choice was not stored.";
+if (`optionVar -query animExportTimeRange` != 1)
+    error "The time range was not stored.";
+if (`optionVar -query animExportStartTime` != 3)
+    error "The start time was not stored.";
+
+exportAnimUpdateSharedOptions();
+animExportWidgetsEnable();
+
+atomExportTemplateSetFile("/tmp/animBatch/walk.template", "template");
+if (`optionVar -query atomExportTemplateFileName` != "walk.template")
+    error "The template file name was not stored.";
+if (`optionVar -query atomExportTemplateDirName` != "/tmp/animBatch")
+    error "The template directory was not stored.";
+
+optionVar -intValue animExportTimeRange 3;
+optionVar -floatValue animExportStartTime 6;
+string $command = animExportGetCommand();
+if (!`startsWith $command ";"`)
+    error "The options string is malformed.";
+if (`match ".*statics=.*" $command` == "")
+    error "The options string has no statics.";
+if (`match ".*copyKeyCmd=-animation objects.*" $command` == "")
+    error "The options string has no copy-key command.";
+
+deleteUI -window animBatchWin;
