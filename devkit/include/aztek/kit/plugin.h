@@ -460,6 +460,7 @@ public:
     MStatus removeChild(const MObject& child);
     unsigned int numChildren(MStatus* status = 0) const;
     MObject child(unsigned int i, MStatus* status = 0) const;
+    MStatus getAddAttrCmds(MStringArray& cmds, bool useLongNames = false) const;
 };
 
 // A compound attribute describing one light source: direction, intensity, the three contributions, shadow values and

@@ -76,7 +76,7 @@ MFnCamera	present	137	137	0		147	0
 MFnCameraSet	missing class	21	0	21	(whole class)		29	29
 MFnComponent	present	14	17	4	hasWeights; weight; setWeight; setWeights		17	5
 MFnComponentListData	missing class	11	0	11	(whole class)		14	14
-MFnCompoundAttribute	present	10	59	1	getAddAttrCmds		12	1
+MFnCompoundAttribute	present	10	13	0			12	0
 MFnContainerNode	missing class	15	0	15	(whole class)		17	17
 MFnDagNode	present	53	62	22	removeChildAt; inModel; isInstanceable; setInstanceable; isInstancedAttribute; objectColor; setObjectColor; usingObjectColor; setUseObjectColor; objectColorType; setObjectColorType; objectColorIndex; hiliteColor; usingHiliteColor; dormantColor; activeColor; drawOverrideEnabled; drawOverrideIsReference; drawOverrideIsTemplate; drawOverrideColor; getConnectedSetsAndMembers; model		62	23
 MFnData	present	4	7	0			6	0
