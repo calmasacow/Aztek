@@ -1116,6 +1116,18 @@ MStatus MFnMatrixAttribute::setDefault(const MMatrix& m) {
     return MS::kSuccess;
 }
 MStatus MFnMatrixAttribute::setDefault(const MFloatMatrix& m) { return setDefault(MMatrix(m)); }
+MStatus MFnMatrixAttribute::getDefault(MMatrix& m) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    if (s->def.size() < 16) { m.setToIdentity(); return MS::kSuccess; }
+    for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) m[r][c] = s->def[r * 4 + c];
+    return MS::kSuccess;
+}
+MStatus MFnMatrixAttribute::getDefault(MFloatMatrix& m) {
+    MMatrix d; MStatus st = getDefault(d);
+    m = MFloatMatrix(d);
+    return st;
+}
 
 MFnMessageAttribute::MFnMessageAttribute() {}
 MFnMessageAttribute::MFnMessageAttribute(const MObject& o, MStatus* st) : MFnAttribute(o, st) {}

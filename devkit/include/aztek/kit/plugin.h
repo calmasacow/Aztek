@@ -493,6 +493,8 @@ public:
     MObject create(const MString& longName, const MString& shortName, Type t = kDouble, MStatus* status = 0);
     MStatus setDefault(const MMatrix& m);
     MStatus setDefault(const MFloatMatrix& m);
+    MStatus getDefault(MMatrix& m);
+    MStatus getDefault(MFloatMatrix& m);
 };
 
 class MFnMessageAttribute : public MFnAttribute {
