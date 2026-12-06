@@ -743,6 +743,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/projectViewer.mel", include_str!("../../../../scripts/others/projectViewer.mel")),
     ("others/projectWindow.mel", include_str!("../../../../scripts/others/projectWindow.mel")),
     ("others/propModValues.mel", include_str!("../../../../scripts/others/propModValues.mel")),
+    ("others/propertyPanel.mel", include_str!("../../../../scripts/others/propertyPanel.mel")),
     ("others/proxyTags.mel", include_str!("../../../../scripts/others/proxyTags.mel")),
     ("others/proxyUtils.mel", include_str!("../../../../scripts/others/proxyUtils.mel")),
     ("others/pv_basename.mel", include_str!("../../../../scripts/others/pv_basename.mel")),
