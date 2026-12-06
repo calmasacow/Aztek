@@ -1,0 +1,286 @@
+// AEdrawInfo: the Attribute Editor page for a display layer's drawing overrides. The colour controls read and write
+// the layer's indexed colour, RGB colour and alpha, and the enable switch dims the overrides it disables.
+
+// The controls carry their layer attribute in their command; these helpers read and write it without assuming that the
+// node still exists.
+
+proc int adiAttrExists(string $attr)
+{
+    string $parts[] = stringToStringArray($attr, ".");
+    if (size($parts) < 2)
+        return 0;
+    return (`objExists $parts[0]` && `attributeExists $parts[1] $parts[0]`);
+}
+
+proc int adiInt(string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (adiAttrExists($attr))
+        catchQuiet($value = `getAttr $attr`);
+    return $value;
+}
+
+proc float adiFloat(string $attr, float $fallback)
+{
+    float $value = $fallback;
+    if (adiAttrExists($attr))
+        catchQuiet($value = `getAttr $attr`);
+    return $value;
+}
+
+// The page's controls are told apart by kind and name; an absent one is skipped rather than failing the page.
+
+global proc int getCurrentColor(string $layerColorAttr)
+{
+    int $color = adiInt($layerColorAttr, 0);
+    if ($color < 0)
+        $color = 0;
+    else if ($color > 31)
+        $color = 31;
+    return $color + 1;
+}
+
+global proc changeObjColor(string $layerColorAttr, string $colorCtrl)
+{
+    if (!`colorIndexSliderGrp -exists $colorCtrl`)
+        return;
+    int $color = `colorIndexSliderGrp -query -value $colorCtrl` - 1;
+    if (adiAttrExists($layerColorAttr)) {
+        if (!catchQuiet(`setAttr $layerColorAttr $color`))
+            return;
+    }
+    colorIndexSliderGrp -edit -value (getCurrentColor($layerColorAttr)) $colorCtrl;
+}
+
+global proc updateLayerColor(string $layerColorAttr, string $colorCtrl)
+{
+    if (`colorIndexSliderGrp -exists $colorCtrl`)
+        colorIndexSliderGrp -edit -value (getCurrentColor($layerColorAttr)) $colorCtrl;
+}
+
+global proc drawInfoObjColorReplace(string $layerColorAttr)
+{
+    if (!`colorIndexSliderGrp -exists objIndexColorSlider`)
+        return;
+    string $colorCtrl = `setParent -query`;
+    $colorCtrl += "|objIndexColorSlider";
+    colorIndexSliderGrp -edit -changeCommand ("changeObjColor \"" + $layerColorAttr + "\" \"" + $colorCtrl + "\"") objIndexColorSlider;
+    updateLayerColor($layerColorAttr, $colorCtrl);
+    catchQuiet(`scriptJob -parent objIndexColorSlider -replacePrevious -attributeChange $layerColorAttr ("updateLayerColor \"" + $layerColorAttr + "\" \"" + $colorCtrl + "\"")`);
+}
+
+global proc drawInfoObjColorNew(string $layerColorAttr)
+{
+    setUITemplate -pushTemplate attributeEditorTemplate;
+    colorIndexSliderGrp -label "" -invisible 1 -value 1 -minValue 1 -maxValue 32 objIndexColorSlider;
+    setUITemplate -popTemplate;
+    colorIndexSliderGrp -edit -extraLabel "" objIndexColorSlider;
+    drawInfoObjColorReplace($layerColorAttr);
+}
+
+global proc float[] getCurrentRGBColor(string $layerColorAttr)
+{
+    float $color[3] = {0.0, 0.0, 0.0};
+    if (adiAttrExists($layerColorAttr))
+        catchQuiet($color = `getAttr $layerColorAttr`);
+    return $color;
+}
+
+global proc float getCurrentRGBAlpha(string $alphaAttr)
+{
+    return adiFloat($alphaAttr, 0.0);
+}
+
+global proc changeObjRGBColor(string $layerColorAttr, string $colorCtrl)
+{
+    if (!`colorSliderGrp -exists $colorCtrl`)
+        return;
+    float $color[] = `colorSliderGrp -query -rgb $colorCtrl`;
+    if (adiAttrExists($layerColorAttr)) {
+        if (!catchQuiet(`setAttr $layerColorAttr $color[0] $color[1] $color[2]`))
+            return;
+    }
+    float $old[] = getCurrentRGBColor($layerColorAttr);
+    colorSliderGrp -edit -rgb $old[0] $old[1] $old[2] $colorCtrl;
+}
+
+global proc updateLayerRGBColor(string $layerColorAttr, string $colorCtrl)
+{
+    if (!`colorSliderGrp -exists $colorCtrl`)
+        return;
+    float $color[] = getCurrentRGBColor($layerColorAttr);
+    colorSliderGrp -edit -rgb $color[0] $color[1] $color[2] $colorCtrl;
+}
+
+global proc changeObjRGBAlpha(string $alphaAttr, string $alphaCtrl)
+{
+    if (!`floatSliderGrp -exists $alphaCtrl`)
+        return;
+    float $alpha = `floatSliderGrp -query -value $alphaCtrl`;
+    if (adiAttrExists($alphaAttr)) {
+        if (!catchQuiet(`setAttr $alphaAttr $alpha`))
+            return;
+    }
+    floatSliderGrp -edit -value (getCurrentRGBAlpha($alphaAttr)) $alphaCtrl;
+}
+
+global proc updateLayerRGBAlpha(string $alphaAttr, string $alphaCtrl)
+{
+    if (`floatSliderGrp -exists $alphaCtrl`)
+        floatSliderGrp -edit -value (getCurrentRGBAlpha($alphaAttr)) $alphaCtrl;
+}
+
+global proc updateObjColorsVisibility(string $layerColorAttr)
+{
+    int $colorType = adiInt($layerColorAttr, 0);
+    if (`colorIndexSliderGrp -exists objIndexColorSlider`)
+        colorIndexSliderGrp -edit -visible ($colorType == 0) objIndexColorSlider;
+    if (`colorSliderGrp -exists objRGBColorSlider`)
+        colorSliderGrp -edit -visible ($colorType == 1) objRGBColorSlider;
+    if (`floatSliderGrp -exists objRGBAlphaSlider`)
+        floatSliderGrp -edit -visible ($colorType == 1) objRGBAlphaSlider;
+}
+
+global proc changeObjLayerColorType(string $layerColorAttr, string $colorCtrl)
+{
+    if (!`optionMenuGrp -exists $colorCtrl`)
+        return;
+    int $useRgb = (`optionMenuGrp -query -select $colorCtrl` == 2);
+    if (adiAttrExists($layerColorAttr)) {
+        if (!catchQuiet(`setAttr $layerColorAttr $useRgb`))
+            return;
+    }
+    int $oldType = adiInt($layerColorAttr, 0);
+    optionMenuGrp -edit -select ($oldType == 0 ? 1 : 2) $colorCtrl;
+    updateObjColorsVisibility($layerColorAttr);
+}
+
+global proc updateObjLayerColorType(string $layerColorAttr, string $colorCtrl)
+{
+    if (`optionMenuGrp -exists $colorCtrl`)
+        optionMenuGrp -edit -select ((adiInt($layerColorAttr, 0) == 0) ? 1 : 2) $colorCtrl;
+}
+
+global proc drawInfoObjRGBColorReplace(string $layerColorAttr)
+{
+    if (!`colorSliderGrp -exists objRGBColorSlider`)
+        return;
+    string $colorCtrl = `setParent -query`;
+    $colorCtrl += "|objRGBColorSlider";
+    colorSliderGrp -edit -changeCommand ("changeObjRGBColor \"" + $layerColorAttr + "\" \"" + $colorCtrl + "\"") objRGBColorSlider;
+    updateLayerRGBColor($layerColorAttr, $colorCtrl);
+    catchQuiet(`scriptJob -parent objRGBColorSlider -replacePrevious -attributeChange $layerColorAttr ("updateLayerRGBColor \"" + $layerColorAttr + "\" \"" + $colorCtrl + "\"")`);
+}
+
+global proc drawInfoObjRGBAlphaReplace(string $alphaAttr)
+{
+    if (!`floatSliderGrp -exists objRGBAlphaSlider`)
+        return;
+    string $alphaCtrl = `setParent -query`;
+    $alphaCtrl += "|objRGBAlphaSlider";
+    floatSliderGrp -edit -changeCommand ("changeObjRGBAlpha \"" + $alphaAttr + "\" \"" + $alphaCtrl + "\"") objRGBAlphaSlider;
+    updateLayerRGBAlpha($alphaAttr, $alphaCtrl);
+    catchQuiet(`scriptJob -parent objRGBAlphaSlider -replacePrevious -attributeChange $alphaAttr ("updateLayerRGBAlpha \"" + $alphaAttr + "\" \"" + $alphaCtrl + "\"")`);
+}
+
+global proc drawInfoObjRGBColorNew(string $layerColorAttr)
+{
+    setUITemplate -pushTemplate attributeEditorTemplate;
+    colorSliderGrp -label "" objRGBColorSlider;
+    setUITemplate -popTemplate;
+    drawInfoObjRGBColorReplace($layerColorAttr);
+}
+
+global proc drawInfoObjRGBAlphaNew(string $alphaAttr)
+{
+    setUITemplate -pushTemplate attributeEditorTemplate;
+    floatSliderGrp -label "Alpha" -annotation "The layer colour's opacity" objRGBAlphaSlider;
+    setUITemplate -popTemplate;
+    drawInfoObjRGBAlphaReplace($alphaAttr);
+}
+
+global proc drawInfoObjColorTypeReplace(string $layerColorAttr)
+{
+    if (!`optionMenuGrp -exists objOverrideColorType`)
+        return;
+    string $colorCtrl = `setParent -query`;
+    $colorCtrl += "|objOverrideColorType";
+    optionMenuGrp -edit -changeCommand ("changeObjLayerColorType \"" + $layerColorAttr + "\" \"" + $colorCtrl + "\"") objOverrideColorType;
+    updateObjLayerColorType($layerColorAttr, $colorCtrl);
+    catchQuiet(`scriptJob -parent objOverrideColorType -replacePrevious -attributeChange $layerColorAttr ("updateObjLayerColorType \"" + $layerColorAttr + "\" \"" + $colorCtrl + "\"")`);
+}
+
+global proc drawInfoObjColorTypeNew(string $layerColorAttr)
+{
+    setUITemplate -pushTemplate attributeEditorTemplate;
+    optionMenuGrp -label "Colour Type" objOverrideColorType;
+    menuItem -label "Indexed";
+    menuItem -label "RGB";
+    setUITemplate -popTemplate;
+    drawInfoObjColorTypeReplace($layerColorAttr);
+}
+
+// The enable override, when it is off, greys out the controls it makes irrelevant. Leaving a layer disabled in this
+// way also covers the default layer, whose overrides never matter.
+
+global proc checkDrawEnabled(
+    string $enabledName,
+    string $displayTypeName,
+    string $levelOfDetailName,
+    string $shadingName,
+    string $texturingName,
+    string $visibleName,
+    string $useRGBName,
+    string $colourName,
+    string $rgbColourName,
+    string $rgbAlphaName,
+    string $nodeName)
+{
+    string $long[] = `ls -long $nodeName`;
+    if (size($long) == 0)
+        return;
+    string $nodeAttr = $long[0] + "." + $enabledName;
+    int $dim = 1;
+    if (adiAttrExists($nodeAttr))
+        $dim = 1 - adiInt($nodeAttr, 1);
+
+    string $manager[] = `ls -type displayLayerManager`;
+    if (size($manager) > 0) {
+        string $first[] = `listConnections ($manager[0] + ".displayLayerId[0]")`;
+        if (size($first) > 0 && $first[0] == $nodeName)
+            $dim = 1;
+    }
+    string $names[] = {$displayTypeName, $levelOfDetailName, $shadingName, $texturingName, $visibleName, $useRGBName, $rgbColourName, $rgbAlphaName};
+    for ($name in $names)
+        catchQuiet(`editorTemplate -dimControl $nodeName $name $dim`);
+    if (`colorIndexSliderGrp -exists objIndexColorSlider`)
+        catchQuiet(`editorTemplate -dimControl $nodeName $colourName $dim`);
+}
+
+global proc AEdrawInfo(
+    string $displayTypeName,
+    string $levelOfDetailName,
+    string $shadingName,
+    string $texturingName,
+    string $enabledName,
+    string $visibleName,
+    string $useRGBName,
+    string $colourName,
+    string $rgbColourName,
+    string $rgbAlphaName)
+{
+    editorTemplate -beginNoOptimize;
+    editorTemplate -label "Enable Overrides" -addControl $enabledName
+        ("checkDrawEnabled \"" + $enabledName + "\" \"" + $displayTypeName + "\" \"" + $levelOfDetailName + "\" \"" + $shadingName + "\" \"" + $texturingName + "\" \"" + $visibleName + "\" \"" + $useRGBName + "\" \"" + $colourName + "\" \"" + $rgbColourName + "\" \"" + $rgbAlphaName + "\"");
+    editorTemplate -label "Display Type" -addControl $displayTypeName;
+    editorTemplate -label "Level of Detail" -addControl $levelOfDetailName;
+    editorTemplate -label "Shading" -addControl $shadingName;
+    editorTemplate -label "Texturing" -addControl $texturingName;
+    editorTemplate -label "Visible" -addControl $visibleName;
+    editorTemplate -endNoOptimize;
+    editorTemplate -callCustom "drawInfoObjColorTypeNew" "drawInfoObjColorTypeReplace" $useRGBName;
+    editorTemplate -callCustom "drawInfoObjColorNew" "drawInfoObjColorReplace" $colourName;
+    editorTemplate -callCustom "drawInfoObjRGBColorNew" "drawInfoObjRGBColorReplace" $rgbColourName;
+    editorTemplate -callCustom "drawInfoObjRGBAlphaNew" "drawInfoObjRGBAlphaReplace" $rgbAlphaName;
+    editorTemplate -callCustom "updateObjColorsVisibility" "updateObjColorsVisibility" $useRGBName;
+}

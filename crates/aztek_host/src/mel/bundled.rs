@@ -6,6 +6,7 @@ use std::path::PathBuf;
 /// Path under scripts/, and the text.
 const SCRIPTS: &[(&str, &str)] = &[
     ("AETemplates/AEcameraTemplateCommon.mel", include_str!("../../../../scripts/AETemplates/AEcameraTemplateCommon.mel")),
+    ("AETemplates/AEdrawInfo.mel", include_str!("../../../../scripts/AETemplates/AEdrawInfo.mel")),
     ("AETemplates/AEfileTemplate.mel", include_str!("../../../../scripts/AETemplates/AEfileTemplate.mel")),
     ("AETemplates/AEimagePlaneTemplate.mel", include_str!("../../../../scripts/AETemplates/AEimagePlaneTemplate.mel")),
     ("AETemplates/AEmeshTemplate.mel", include_str!("../../../../scripts/AETemplates/AEmeshTemplate.mel")),

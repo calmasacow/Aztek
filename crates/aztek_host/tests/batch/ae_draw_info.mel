@@ -1,0 +1,56 @@
+// AEdrawInfo through the bundled script, with no display: the colour, RGB and alpha state and the page.
+
+source AEdrawInfo;
+
+createNode displayLayer -n adiLayer;
+
+setAttr adiLayer.color 4;
+if (getCurrentColor("adiLayer.color") != 5)
+    error "The indexed colour was not read.";
+
+setAttr adiLayer.overrideColorRGB 0.2 0.4 0.6;
+float $rgb[] = getCurrentRGBColor("adiLayer.overrideColorRGB");
+if (abs($rgb[2] - 0.6) > 0.0001)
+    error "The RGB colour was not read.";
+
+setAttr adiLayer.overrideColorA 0.3;
+if (abs(getCurrentRGBAlpha("adiLayer.overrideColorA") - 0.3) > 0.0001)
+    error "The alpha was not read.";
+
+window adiBatchWin;
+columnLayout adiBatchLayout;
+colorIndexSliderGrp -min 1 -max 32 adiBatchIndex;
+colorSliderGrp adiBatchRgb;
+floatSliderGrp adiBatchAlpha;
+optionMenuGrp adiBatchType;
+    menuItem -label "Indexed";
+    menuItem -label "RGB";
+
+colorIndexSliderGrp -edit -value 6 adiBatchIndex;
+changeObjColor("adiLayer.color", "adiBatchIndex");
+if (`getAttr adiLayer.color` != 5)
+    error "The indexed colour was not written.";
+updateLayerColor("adiLayer.color", "adiBatchIndex");
+
+colorSliderGrp -edit -rgb 0.1 0.2 0.3 adiBatchRgb;
+changeObjRGBColor("adiLayer.overrideColorRGB", "adiBatchRgb");
+updateLayerRGBColor("adiLayer.overrideColorRGB", "adiBatchRgb");
+
+floatSliderGrp -edit -value 0.4 adiBatchAlpha;
+changeObjRGBAlpha("adiLayer.overrideColorA", "adiBatchAlpha");
+updateLayerRGBAlpha("adiLayer.overrideColorA", "adiBatchAlpha");
+
+optionMenuGrp -edit -select 2 adiBatchType;
+changeObjLayerColorType("adiLayer.overrideRGBColors", "adiBatchType");
+updateObjLayerColorType("adiLayer.overrideRGBColors", "adiBatchType");
+updateObjColorsVisibility("adiLayer.overrideRGBColors");
+
+drawInfoObjColorReplace("adiLayer.color");
+drawInfoObjRGBColorReplace("adiLayer.overrideColorRGB");
+drawInfoObjRGBAlphaReplace("adiLayer.overrideColorA");
+drawInfoObjColorTypeReplace("adiLayer.overrideRGBColors");
+
+checkDrawEnabled("enabled", "displayType", "levelOfDetail", "shading", "texturing", "visibility", "overrideRGBColors", "color", "overrideColorRGB", "overrideColorA", "adiLayer");
+AEdrawInfo("displayType", "levelOfDetail", "shading", "texturing", "enabled", "visibility", "overrideRGBColors", "color", "overrideColorRGB", "overrideColorA");
+
+deleteUI -window adiBatchWin;
