@@ -13,6 +13,8 @@ class MSelectionList;
 class MFnDagNode;
 class MDataHandle;
 class MPxNode;
+class MPxData;
+class MDataBlock;
 class MDGContext;
 
 // Changes the current dependency-graph evaluation context for the lifetime of the guard. Guards nest: each one
@@ -77,7 +79,7 @@ public:
     bool isChannelBox(MStatus* status = 0) const;
     MStatus setChannelBox(bool on);
     bool isLocked(MStatus* status = 0) const;
-    void setLocked(bool on, MStatus* status = 0);
+    MStatus setLocked(bool on);
     bool isConnected(MStatus* status = 0) const;
     bool isSource(MStatus* status = 0) const;
     bool isDestination(MStatus* status = 0) const;
@@ -89,7 +91,7 @@ public:
     MPlug child(const MObject& attr, MStatus* status = 0) const;
     unsigned int numChildren(MStatus* status = 0) const;
     unsigned int numConnectedChildren(MStatus* status = 0) const;
-    void setAttribute(MObject& attribute, MStatus* status = 0);
+    MStatus setAttribute(MObject& attribute);
     MDataHandle asMDataHandle(MStatus* status = 0) const;
     unsigned int numElements(MStatus* status = 0) const;
     unsigned int evaluateNumElements(MStatus* status = 0) const;
@@ -103,6 +105,23 @@ public:
     MPlug sourceWithConversion(MStatus* status = 0) const;
     bool destinations(MPlugArray& out, MStatus* status = 0) const;
     MStatus selectAncestorLogicalIndex(unsigned int index, const MObject& attr = MObject::kNullObj);
+    MStatus getSetAttrCmds(MStringArray& cmds, MValueSelector valueSelector = kAll, bool useLongNames = false);
+    bool isProcedural(MStatus* status = 0) const;
+    MPlug connectionByPhysicalIndex(unsigned int physicalIndex, MStatus* status = 0) const;
+    bool destinationsWithConversions(MPlugArray& destinations, MStatus* status = 0) const;
+    bool isChannelBoxFlagSet(MStatus* status = 0) const;
+    bool isCachingFlagSet(MStatus* status = 0) const;
+    MStatus setCaching(bool caching);
+    bool isFromReferencedFile(MStatus* status = 0) const;
+    bool isIgnoredWhenRendering(MStatus* status = 0) const;
+    bool isDefaultValue(bool forceEval = true, MStatus* status = 0) const;
+    MDataHandle constructHandle(MDataBlock& block) const;
+    void destructHandle(MDataHandle& handle) const;
+    MStatus setMPxData(const MPxData* data);
+    MStatus setMDataHandle(const MDataHandle& handle);
+    MStatus setNumElements(unsigned int count);
+    operator MObject() const { return attribute(); }
+    bool operator!() const { return isNull(); }
 
     bool asBool(MStatus* status = 0) const;
     char asChar(MStatus* status = 0) const;

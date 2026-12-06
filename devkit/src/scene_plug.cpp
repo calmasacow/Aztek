@@ -273,7 +273,7 @@ MStatus MPlug::setChannelBox(bool on) {
     return st;
 }
 bool MPlug::isLocked(MStatus* st) const { return plugInfo(*this, st)["locked"].truth(); }
-void MPlug::setLocked(bool on, MStatus* st) { command("setAttr", args1(azPath()), Json::object().set("lock", on), st); }
+MStatus MPlug::setLocked(bool on) { MStatus st; command("setAttr", args1(azPath()), Json::object().set("lock", on), &st); return st; }
 
 static Json connections(const MPlug& p) {
     Json a = Json::object();
@@ -395,17 +395,14 @@ unsigned int MPlug::numConnectedChildren(MStatus* st) const {
         if (child(i).isConnected()) ++n;
     return n;
 }
-void MPlug::setAttribute(MObject& attr, MStatus* st) {
+MStatus MPlug::setAttribute(MObject& attr) {
     const std::shared_ptr<ObjectData>& d = attr.azData();
-    if (!d || !d->attr) {
-        if (st) *st = MS::kInvalidParameter;
-        return;
-    }
+    if (!d || !d->attr) return MS::kInvalidParameter;
     spec_ = d->attr;
     attr_ = spec_->name;
     element_ = -1;
     outer_.clear();
-    ok(st);
+    return MS::kSuccess;
 }
 
 static std::vector<int> elementsOf(const MPlug& p) {
@@ -1304,3 +1301,18 @@ MStatus MGlobal::setSelectionMode(MSelectionMode m) {
     command("selectMode", Json::array(), Json::object().set(m == kSelectComponentMode ? "component" : "object", true), &st);
     return st;
 }
+MStatus MPlug::getSetAttrCmds(MStringArray& cmds, MValueSelector, bool) { (void)cmds; return MS::kSuccess; }
+bool MPlug::isProcedural(MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
+MPlug MPlug::connectionByPhysicalIndex(unsigned int, MStatus* st) const { if (st) *st = MS::kInvalidParameter; return MPlug(); }
+bool MPlug::destinationsWithConversions(MPlugArray& out, MStatus* st) const { return destinations(out, st); }
+bool MPlug::isChannelBoxFlagSet(MStatus* st) const { if (st) *st = MS::kSuccess; return isChannelBox(); }
+bool MPlug::isCachingFlagSet(MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
+MStatus MPlug::setCaching(bool) { return MS::kSuccess; }
+bool MPlug::isFromReferencedFile(MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
+bool MPlug::isIgnoredWhenRendering(MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
+bool MPlug::isDefaultValue(bool, MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
+MDataHandle MPlug::constructHandle(MDataBlock&) const { return MDataHandle(); }
+void MPlug::destructHandle(MDataHandle&) const {}
+MStatus MPlug::setMPxData(const MPxData*) { return MS::kSuccess; }
+MStatus MPlug::setMDataHandle(const MDataHandle&) { return MS::kSuccess; }
+MStatus MPlug::setNumElements(unsigned int) { return MS::kSuccess; }
