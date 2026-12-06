@@ -883,6 +883,8 @@ public:
 
 class MDataBlock {
 public:
+    MDataBlock(const MDataBlock& other) : b_(other.b_) {}
+    virtual ~MDataBlock() {}
     MDataHandle inputValue(const MPlug& plug, MStatus* status = 0);
     MDataHandle inputValue(const MObject& attr, MStatus* status = 0);
     MDataHandle outputValue(const MPlug& plug, MStatus* status = 0);
@@ -893,9 +895,11 @@ public:
     MArrayDataHandle outputArrayValue(const MObject& attr, MStatus* status = 0);
     MStatus setClean(const MPlug& plug);
     MStatus setClean(const MObject& attr);
-    bool isClean(const MPlug& plug, MStatus* status = 0);
+    bool isClean(const MPlug& plug);
     bool isClean(const MObject& attr, MStatus* status = 0);
     MDGContext context(MStatus* status = 0);
+    MStatus setContext(const MDGContext& ctx);
+    static const char* className() { return "MDataBlock"; }
 
     // The kit's own: made only by the kit for a compute.
     explicit MDataBlock(az::BlockImpl* b) : b_(b) {}

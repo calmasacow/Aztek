@@ -767,8 +767,9 @@ MArrayDataHandle MDataBlock::outputArrayValue(const MPlug& p, MStatus* st) { ret
 MArrayDataHandle MDataBlock::outputArrayValue(const MObject& a, MStatus* st) { return MArrayDataHandle(handleOf(b_, specOf(a), -1, st)); }
 MStatus MDataBlock::setClean(const MPlug&) { return MS::kSuccess; }
 MStatus MDataBlock::setClean(const MObject&) { return MS::kSuccess; }
-bool MDataBlock::isClean(const MPlug&, MStatus* st) { if (st) *st = MS::kSuccess; return false; }
+bool MDataBlock::isClean(const MPlug&) { return false; }
 bool MDataBlock::isClean(const MObject&, MStatus* st) { if (st) *st = MS::kSuccess; return false; }
+MStatus MDataBlock::setContext(const MDGContext&) { return MS::kSuccess; }
 MDGContext MDataBlock::context(MStatus* st) {
     if (st) *st = MS::kSuccess;
     if (b_ && b_->block) {
