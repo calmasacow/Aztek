@@ -6580,3 +6580,8 @@ scenes: the same picture but for line edges.
   list selections, and handles the drag and drop between the lists. Tests are
   `crates/aztek_host/tests/procs_menu_set_editor.rs` and the batch script
   `crates/aztek_host/tests/batch/menu_set_editor.mel`. Unchecked against the reference.
+- 06/12/2026: updateModelPanelBar (19 procedures): the model panel toolbar. It follows the editor's shading, lights,
+  textures, shadows, wireframe, default material, depth of field, isolate and X-ray state, handles the camera,
+  decorations and shading buttons, fills the bookmark, camera, image plane, isolate, quality and grid popups, and
+  toggles the bar sections. Tests are `crates/aztek_host/tests/procs_update_model_panel_bar.rs` and the batch script
+  `crates/aztek_host/tests/batch/update_model_panel_bar.mel`. Unchecked against the reference.

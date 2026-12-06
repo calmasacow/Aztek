@@ -1,0 +1,75 @@
+// updateModelPanelBar through the bundled script, with no display: shading, camera, decorations and popups.
+
+source updateModelPanelBar;
+
+window mpbBatchWin;
+columnLayout mpbBatchLayout;
+modelPanel mpbBatchPanel;
+modelEditor -edit -displayAppearance smoothShaded -displayLights all mpbBatchPanel;
+
+iconTextCheckBox WireframeBtn;
+iconTextCheckBox ShadedBtn;
+iconTextCheckBox ShadowsBtn;
+iconTextCheckBox WireframeOnShadedBtn;
+iconTextCheckBox TexturedBtn;
+iconTextCheckBox UseDefaultMaterialBtn;
+iconTextCheckBox DOFBtn;
+iconTextCheckBox LightBtn;
+iconTextCheckBox IsolateSelectedBtn;
+iconTextCheckBox XRayBtn;
+iconTextCheckBox XRayActiveComponentsBtn;
+iconTextCheckBox XRayJointsBtn;
+iconTextCheckBox ResolutionGateBtn;
+iconTextCheckBox FilmGateBtn;
+iconTextCheckBox GateMaskBtn;
+iconTextCheckBox FieldChartBtn;
+iconTextCheckBox SafeTitleBtn;
+iconTextCheckBox SafeActionBtn;
+iconTextCheckBox GridBtn;
+iconTextButton ImageplaneBtn;
+iconTextCheckBox PanZoomBtn;
+iconTextCheckBox LockCameraBtn;
+iconTextCheckBox BluePencilBtn;
+
+updateModelPanelBar("mpbBatchPanel");
+if (!`iconTextCheckBox -query -value ShadedBtn`)
+    error "The shaded button did not follow the editor.";
+
+string $parent = `setParent -query`;
+iconTextCheckBox -edit -value 1 WireframeBtn;
+modelPanelBarShadingCallback("WireframeBtn", "mpbBatchPanel", $parent);
+if (`modelEditor -query -displayAppearance mpbBatchPanel` != "wireframe")
+    error "The shading callback did not change the editor.";
+
+iconTextCheckBox -edit -value 1 XRayBtn;
+modelPanelBarXRayCallback("XRayBtn", "mpbBatchPanel", $parent);
+if (!`modelEditor -query -xray mpbBatchPanel`)
+    error "The X-ray callback did not change the editor.";
+
+modelPanelBarDecorationsCallback("GridBtn", "mpbBatchPanel", $parent);
+modelPanelBarCameraCallback("PanZoomBtn", "mpbBatchPanel", $parent);
+modelPanelBarIsolateSelectCallback("IsolateSelectedBtn", "mpbBatchPanel", $parent);
+modelPanelBarShadingOptionsCallback("SSAOBtn", "mpbBatchPanel", $parent);
+updateCameraGroup("mpbBatchPanel");
+updateDecorationsGroup("mpbBatchPanel");
+cleanupModelPanelBar("mpbBatchPanel");
+
+menu mpbBatchMenu;
+popupMenu mpbBatchPopup;
+modelPanelBarCreate3DBookmarkPopup("mpbBatchPopup", "mpbBatchPanel");
+if (`menu -query -numberOfItems mpbBatchPopup` < 2)
+    error "The bookmark popup is empty.";
+modelPanelBarCreateCameraPopup("mpbBatchPopup", "mpbBatchPanel");
+modelPanelBarCreateImagePlanePopup("mpbBatchPopup", "mpbBatchPanel");
+modelPanelBarIsolateSelectPopup("mpbBatchPopup", "mpbBatchPanel");
+modelPanelBarHighQualityOptionsPopup("mpbBatchPopup", "mpbBatchPanel");
+modelPanelBarGridOptionsPopup("mpbBatchPopup", "mpbBatchPanel");
+modelPanelBarCreate2DBookmarkPopup("mpbBatchPopup", "mpbBatchPanel");
+
+flowLayout mpbBatchFlow;
+iconTextButton mpbBatchToggle;
+columnLayout mpbBatchBody;
+modelPanelBarToggleButtonCallback("mpbBatchFlow", 0);
+updateModelPanelBarV2Settings();
+
+deleteUI -window mpbBatchWin;
