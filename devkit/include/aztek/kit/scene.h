@@ -404,6 +404,7 @@ public:
     MObject createNode(const MString& type, const MObject& parent = MObject::kNullObj, MStatus* status = 0);
     MObject createNode(const MTypeId& id, const MObject& parent = MObject::kNullObj, MStatus* status = 0);
     MStatus reparentNode(const MObject& node, const MObject& newParent = MObject::kNullObj);
+    static const char* className() { return "MDagModifier"; }
 };
 
 // A tool context: its short name and its displayed title. The kit keeps the node's stored text as both.
