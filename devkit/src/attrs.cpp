@@ -104,6 +104,13 @@ MStatus MFnNumericData::setData3Double(double a, double b, double c) { return se
 MStatus MFnNumericData::setData4Double(double a, double b, double c, double d) { return setData(a, b, c, d); }
 
 MFnMatrixData::MFnMatrixData() {}
+MFnMatrixData::~MFnMatrixData() {}
+MObject MFnMatrixData::create(const MTransformationMatrix& m, MStatus* st) {
+    MObject object = create(m.asMatrix(), st);
+    if (ObjectData* d = obj_.azData().get()) d->numericType = 1;
+    return object;
+}
+MStatus MFnMatrixData::set(const MTransformationMatrix& m) { return set(m.asMatrix()); }
 MFnMatrixData::MFnMatrixData(const MObject& o, MStatus* st) {
     obj_ = o;
     if (st) *st = dataOf(o, MFn::kMatrixData) ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
@@ -131,7 +138,7 @@ MStatus MFnMatrixData::set(const MMatrix& m) {
     for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) d->nums[r * 4 + c] = m[r][c];
     return MS::kSuccess;
 }
-bool MFnMatrixData::isTransformation(MStatus* st) const { if (st) *st = MS::kSuccess; return false; }
+bool MFnMatrixData::isTransformation(MStatus* st) const { ObjectData* d = dataOf(obj_, MFn::kMatrixData); if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter); return d && d->numericType != 0; }
 MTransformationMatrix MFnMatrixData::transformation(MStatus* st) const { return MTransformationMatrix(matrix(st)); }
 
 MFnStringData::MFnStringData() {}
