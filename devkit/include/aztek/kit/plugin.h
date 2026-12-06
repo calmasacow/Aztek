@@ -222,13 +222,21 @@ class MFnVectorArrayData : public MFnData {
 public:
     MFnVectorArrayData();
     MFnVectorArrayData(const MObject& o, MStatus* status = 0);
+    virtual ~MFnVectorArrayData();
     virtual MFn::Type type() const;
+    MStatus set(const MVector& element, unsigned int index);
+    const MVector& operator[](unsigned int index) const;
+    MVector& operator[](unsigned int index);
+    static const char* className() { return "MFnVectorArrayData"; }
     MObject create(const MVectorArray& values, MStatus* status = 0);
     MObject create(MStatus* status = 0);
     MVectorArray array(MStatus* status = 0);
     unsigned int length(MStatus* status = 0) const;
     MStatus set(const MVectorArray& values);
     MStatus copyTo(MVectorArray& out) const;
+
+private:
+    mutable MVector proxy_;
 };
 
 class MFnGeometryData : public MFnData {

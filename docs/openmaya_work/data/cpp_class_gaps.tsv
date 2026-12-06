@@ -138,7 +138,7 @@ MFnUInt64ArrayData	missing class	10	0	10	(whole class)		15	15
 MFnUint64SingleIndexedComponent	missing class	11	0	11	(whole class)		13	13
 MFnUintArrayData	missing class	10	0	10	(whole class)		15	15
 MFnUnitAttribute	present	20	59	7	hasSoftMin; hasSoftMax; getMin; getMax; getSoftMin; getSoftMax; getDefault		55	22
-MFnVectorArrayData	present	10	18	1	operator[]		15	3
+MFnVectorArrayData	present	15	22	0			15	0
 MFnVolumeLight	missing class	19	0	19	(whole class)		24	24
 MGlobal	present	92	35	57	isCustomVersion; customVersionString; customVersionMajor; customVersionMinor; customVersionClient; customVersion; getFunctionSetList; getAssociatedSets; getRichSelection; getHiliteList; setHiliteList; setRichSelection; setDisplayCVs; selectCommand; unselectByName; unselect; selectFromScreen; selectionMethod; objectSelectionMask; setObjectSelectionMask; componentSelectionMask; setComponentSelectionMask; animSelectionMask; setAnimSelectionMask; miscSelectionMask; setMiscSelectionMask; isSelected; trackSelectionOrderEnabled; setTrackSelectionOrderEnabled; getPreselectionHiliteList; setPreselectionHiliteList; currentToolContext; executeTaskOnIdle; callPythonFunction; catchAndReportPythonException; formatPythonError; addToModel; addToModelAt; removeFromModel; deleteNode; setYAxisUp; setZAxisUp; isYAxisUp; isZAxisUp; upAxis; setDisableStow; disableStow; optionVarExists; resetToDefaultErrorLogPathName; setErrorLogPathName; errorLogPathName; startErrorLogging; errorLoggingIsOn; stopErrorLogging; closeErrorLog; doErrorLogEntry; getOptionVarValue		116	64
 MGraphNodeIterator	present	6	10	0		7	0

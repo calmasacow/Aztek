@@ -353,6 +353,24 @@ MStatus MFnPointArrayData::copyTo(MPointArray& out) const {
 }
 
 AZ_ARRAY_DATA_COMMON(MFnVectorArrayData, MFn::kVectorArrayData)
+MFnVectorArrayData::~MFnVectorArrayData() {}
+MStatus MFnVectorArrayData::set(const MVector& element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kVectorArrayData);
+    if (!d || index * 3 + 2 >= d->nums.size()) return MS::kFailure;
+    d->nums[index * 3] = element.x;
+    d->nums[index * 3 + 1] = element.y;
+    d->nums[index * 3 + 2] = element.z;
+    return MS::kSuccess;
+}
+const MVector& MFnVectorArrayData::operator[](unsigned int index) const {
+    ObjectData* d = dataOf(obj_, MFn::kVectorArrayData);
+    proxy_ = (d && index * 3 + 2 < d->nums.size())
+        ? MVector(d->nums[index * 3], d->nums[index * 3 + 1], d->nums[index * 3 + 2]) : MVector();
+    return proxy_;
+}
+MVector& MFnVectorArrayData::operator[](unsigned int index) {
+    return const_cast<MVector&>(static_cast<const MFnVectorArrayData&>(*this)[index]);
+}
 MObject MFnVectorArrayData::create(const MVectorArray& v, MStatus* st) {
     obj_ = newData(MFn::kVectorArrayData);
     set(v);
