@@ -10,6 +10,7 @@ class MPlugArray;
 class MDagPath;
 class MDagPathArray;
 class MSelectionList;
+class MUuid;
 class MFnDagNode;
 class MDataHandle;
 class MPxNode;
@@ -247,17 +248,28 @@ public:
     MStatus add(const MObject& object, bool mergeWithExisting = false);
     MStatus add(const MDagPath& path, const MObject& component = MObject::kNullObj, bool mergeWithExisting = false);
     MStatus add(const MPlug& plug, bool mergeWithExisting = true);
+    MStatus add(const MUuid& uuid, bool mergeWithExisting = false);
     MStatus remove(unsigned int i);
+    MStatus replace(unsigned int i, const MObject& item);
+    MStatus replace(unsigned int i, const MDagPath& item, const MObject& component = MObject::kNullObj);
+    MStatus replace(unsigned int i, const MPlug& plug);
     MStatus merge(const MSelectionList& other, MergeStrategy strategy = kMergeNormal);
+    MStatus merge(const MDagPath& path, const MObject& component = MObject::kNullObj,
+                  MergeStrategy strategy = kMergeNormal);
+    MStatus intersect(const MSelectionList& other, bool expandToLeaves = false);
     MStatus toggle(const MDagPath& path, const MObject& component);
     bool hasItem(const MDagPath& path, const MObject& component = MObject::kNullObj, MStatus* status = 0) const;
     bool hasItem(const MObject& object, MStatus* status = 0) const;
+    bool hasItem(const MPlug& plug, MStatus* status = 0) const;
+    bool hasItemPartly(const MDagPath& path, const MObject& component, MStatus* status = 0) const;
     MStatus getDependNode(unsigned int i, MObject& out) const;
     MStatus getDagPath(unsigned int i, MDagPath& out, MObject& component) const;
     MStatus getDagPath(unsigned int i, MDagPath& out) const;
     MStatus getPlug(unsigned int i, MPlug& out) const;
+    MStatus getPlug(unsigned int i, bool convertComponents, MPlug& out) const;
     MStatus getSelectionStrings(MStringArray& out) const;
     MStatus getSelectionStrings(unsigned int i, MStringArray& out) const;
+    static const char* className() { return "MSelectionList"; }
 
     // The kit's own: the items as the host names them, and each one's component (null for none).
     const std::vector<std::string>& azItems() const { return items_; }

@@ -1052,6 +1052,92 @@ MStatus MSelectionList::getPlug(unsigned int i, MPlug& out) const {
     out = plugNamed(items_[i]);
     return out.isNull() ? MStatus(MS::kInvalidParameter) : MStatus(MS::kSuccess);
 }
+MStatus MSelectionList::getPlug(unsigned int i, bool, MPlug& out) const { return getPlug(i, out); }
+MStatus MSelectionList::add(const MUuid& uuid, bool) {
+    if (!uuid.valid()) return MS::kInvalidParameter;
+    MString name;
+    MStatus st;
+    Json found = command("ls", args1(uuid.asString().asChar()), Json::object(), &st);
+    if (!st || found.size() == 0) return MS::kInvalidParameter;
+    name = MString(found[(size_t)0].str());
+    addName(*this, name.asChar());
+    return MS::kSuccess;
+}
+MStatus MSelectionList::replace(unsigned int i, const MObject& item) {
+    if (i >= items_.size()) return MS::kInvalidParameter;
+    int64_t id = nodeOf(item);
+    if (id < 0) return MS::kInvalidParameter;
+    Json info = nodeInfo(id);
+    items_[i] = info["dag"].truth() ? info["full"].str() : info["name"].str();
+    comps_[i] = MObject();
+    return MS::kSuccess;
+}
+MStatus MSelectionList::replace(unsigned int i, const MDagPath& item, const MObject& component) {
+    if (i >= items_.size() || item.azNode() < 0) return MS::kInvalidParameter;
+    items_[i] = item.fullPathName().asChar();
+    comps_[i] = component;
+    return MS::kSuccess;
+}
+MStatus MSelectionList::replace(unsigned int i, const MPlug& plug) {
+    if (i >= items_.size() || plug.isNull()) return MS::kInvalidParameter;
+    items_[i] = plug.azPath();
+    comps_[i] = MObject();
+    return MS::kSuccess;
+}
+bool MSelectionList::hasItem(const MPlug& plug, MStatus* st) const {
+    ok(st);
+    if (plug.isNull()) return false;
+    const std::string path = plug.azPath();
+    for (size_t i = 0; i < items_.size(); ++i)
+        if (items_[i] == path) return true;
+    return false;
+}
+bool MSelectionList::hasItemPartly(const MDagPath& path, const MObject& component, MStatus* st) const {
+    ok(st);
+    if (path.azNode() < 0) return false;
+    const std::string full = path.fullPathName().asChar();
+    const std::shared_ptr<ObjectData>& want = component.azData();
+    for (size_t i = 0; i < items_.size(); ++i) {
+        if (items_[i] != full && nodeNamed(nodePart(items_[i])) != path.azNode()) continue;
+        if (comps_[i].isNull() || component.isNull() || comps_[i] == component) return true;
+        const std::shared_ptr<ObjectData>& have = comps_[i].azData();
+        if (!want || !have) continue;
+        for (size_t a = 0; a < want->ids.size(); ++a)
+            for (size_t b = 0; b < have->ids.size(); ++b)
+                if (want->ids[a] == have->ids[b]) return true;
+    }
+    return false;
+}
+MStatus MSelectionList::merge(const MDagPath& path, const MObject& component, MergeStrategy strategy) {
+    MSelectionList one;
+    MStatus st = one.add(path, component);
+    if (!st) return st;
+    return merge(one, strategy);
+}
+MStatus MSelectionList::intersect(const MSelectionList& other, bool expandToLeaves) {
+    std::vector<std::string> items;
+    std::vector<MObject> comps;
+    for (size_t i = 0; i < items_.size(); ++i) {
+        bool whole = false;
+        for (size_t k = 0; k < other.items_.size(); ++k)
+            if (items_[i] == other.items_[k] && comps_[i] == other.comps_[k]) { whole = true; break; }
+        if (whole) {
+            items.push_back(items_[i]);
+            comps.push_back(comps_[i]);
+            continue;
+        }
+        if (!expandToLeaves || !comps_[i].isNull()) continue;
+        const std::string node = nodePart(items_[i]);
+        for (size_t k = 0; k < other.items_.size(); ++k) {
+            if (other.comps_[k].isNull() || nodePart(other.items_[k]) != node) continue;
+            items.push_back(other.items_[k]);
+            comps.push_back(other.comps_[k]);
+        }
+    }
+    items_.swap(items);
+    comps_.swap(comps);
+    return MS::kSuccess;
+}
 MStatus MSelectionList::getSelectionStrings(MStringArray& out) const {
     out.clear();
     for (unsigned int i = 0; i < items_.size(); ++i) {

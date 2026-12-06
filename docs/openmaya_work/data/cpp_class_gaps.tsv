@@ -234,7 +234,7 @@ MRampAttribute	present	25	16	9	setColorAtIndex; setValueAtIndex; setPositionAtIn
 MRichSelection	missing class	9	0	9	(whole class)		11	11
 MSceneMessage	present	9	20	0			12	0
 MScriptUtil	present	103	103	2	createIntArrayFromList; createFloatArrayFromList		119	1
-MSelectionList	present	19	20	3	replace; hasItemPartly; intersect		31	8
+MSelectionList	present	19	31	0			31	0
 MSetAttrEdit	present	4	5	0			4	0
 MSharedPtr< T >	missing class	7	0	7	(whole class)		11	11
 MSpinLock	present	5	5	0			5	0
