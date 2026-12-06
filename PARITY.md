@@ -6539,3 +6539,8 @@ scenes: the same picture but for line edges.
   choices make useful, keeps the template file and directory, and builds the copy-key options string. Tests are
   `crates/aztek_host/tests/procs_export_anim_shared_options.rs` and the batch script
   `crates/aztek_host/tests/batch/export_anim_shared_options.mel`. Unchecked against the reference.
+- 06/12/2026: AEparticleFireworksNew (20 procedures): the fireworks rocket page. It lists the rocket particles, selects
+  one and tracks its burst and trail colours, edits the launch and burst positions and frames, makes the spark and trail
+  colour palettes, resets and replaces the palette, and chooses geometry or particles for the display. Tests are
+  `crates/aztek_host/tests/procs_ae_particle_fireworks.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_particle_fireworks.mel`. Unchecked against the reference.

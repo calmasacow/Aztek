@@ -1,0 +1,703 @@
+// AEparticleFireworksNew: the Attribute Editor page for a fireworks rocket particle. It lists the rocket particles,
+// edits their launch and burst positions and frames, shows the spark and trail colour palettes, and chooses whether
+// the bursts are drawn as geometry or particles. The palettes and the page's choices are kept in option variables and
+// in the particle's per-particle attributes when those are there.
+
+global string $gAzFwSparkColors[] = {};
+global string $gAzFwTrailColors[] = {};
+
+// --------------------------------------------------------------------------------------------------------------------
+// State and small helpers
+
+proc string[] azFwDefaultSparks()
+{
+    return {"1 0.2 0.1", "0.1 1 0.3", "0.2 0.4 1", "1 0.9 0.2", "1 0.3 0.9", "0.3 1 1", "1 0.6 0.1", "0.8 0.8 0.8"};
+}
+
+proc string[] azFwDefaultTrails()
+{
+    return {"1 0.7 0.2", "0.8 0.4 0.2", "0.6 0.6 0.6", "0.9 0.3 0.3"};
+}
+
+proc string[] azFwSparks()
+{
+    global string $gAzFwSparkColors[];
+    if (size($gAzFwSparkColors) == 0)
+        $gAzFwSparkColors = azFwDefaultSparks();
+    return $gAzFwSparkColors;
+}
+
+proc string[] azFwTrails()
+{
+    global string $gAzFwTrailColors[];
+    if (size($gAzFwTrailColors) == 0)
+        $gAzFwTrailColors = azFwDefaultTrails();
+    return $gAzFwTrailColors;
+}
+
+proc string azFwNodeFromAttr(string $nodeAttr)
+{
+    string $parts[];
+    tokenize($nodeAttr, ".", $parts);
+    return (size($parts) > 0) ? $parts[0] : $nodeAttr;
+}
+
+proc int azFwHasAttr(string $node, string $attr)
+{
+    if ($node == "" || !`objExists $node`)
+        return 0;
+    int $found = 0;
+    catchQuiet($found = `attributeQuery -node $node -exists $attr`);
+    return $found;
+}
+
+proc int azFwIntAttr(string $node, string $attr, int $fallback)
+{
+    int $value = $fallback;
+    if (azFwHasAttr($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc float azFwFloatAttr(string $node, string $attr, float $fallback)
+{
+    float $value = $fallback;
+    if (azFwHasAttr($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc string azFwStringAttr(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (azFwHasAttr($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    return $value;
+}
+
+proc int azFwOptionInt(string $name, int $fallback)
+{
+    int $value = $fallback;
+    if (`optionVar -exists $name`)
+        catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc float azFwOptionFloat(string $name, float $fallback)
+{
+    float $value = $fallback;
+    if (`optionVar -exists $name`)
+        catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+proc string azFwOptionString(string $name, string $fallback)
+{
+    string $value = $fallback;
+    if (`optionVar -exists $name`)
+        catchQuiet($value = `optionVar -query $name`);
+    return $value;
+}
+
+global proc int azFwRocketId()
+{
+    int $id = -1;
+    if (`optionMenuGrp -exists AEfwRocketsOM`) {
+        string $label = `optionMenuGrp -query -value AEfwRocketsOM`;
+        if (`startsWith $label "Rocket "`) {
+            string $parts[];
+            tokenize($label, " ", $parts);
+            catchQuiet($id = (int)$parts[1]);
+        }
+    }
+    if ($id < 0)
+        $id = azFwOptionInt("azFwRocketId", -1);
+    return $id;
+}
+
+proc azFwSetRocketId(int $id)
+{
+    optionVar -intValue azFwRocketId $id;
+}
+
+proc string azFwSourceNode(string $nodeAttr)
+{
+    string $found[];
+    catchQuiet($found = `listConnections -source true -destination false $nodeAttr`);
+    return (size($found) > 0) ? $found[0] : "";
+}
+
+proc string azFwSourcePlug(string $nodeAttr)
+{
+    string $found[];
+    catchQuiet($found = `listConnections -source true -destination false -plugs true $nodeAttr`);
+    return (size($found) > 0) ? $found[0] : "";
+}
+
+proc azFwSetParticleNumber(string $node, int $id, string $attr, float $value)
+{
+    catchQuiet(`particle -edit -attribute $attr -id $id -floatValue $value $node`);
+}
+
+proc azFwSetParticleVector(string $node, int $id, string $attr, float $x, float $y, float $z)
+{
+    catchQuiet(`particle -edit -attribute $attr -id $id -vectorValue $x $y $z $node`);
+}
+
+proc float[] azFwParticleNumber(string $node, int $id, string $attr)
+{
+    float $value[] = {0};
+    catchQuiet($value = `particle -attribute $attr -id $id -query $node`);
+    return $value;
+}
+
+proc azFwSetCanvasColor(string $canvas, float $r, float $g, float $b)
+{
+    if (`canvas -exists $canvas`)
+        catchQuiet(`canvas -edit -rgbValue $r $g $b $canvas`);
+}
+
+proc azFwSetColor(int $which, int $index, float $r, float $g, float $b)
+{
+    global string $gAzFwSparkColors[];
+    global string $gAzFwTrailColors[];
+    string $colors[] = ($which == 0) ? azFwSparks() : azFwTrails();
+    if ($index < 0 || $index >= size($colors))
+        return;
+    $colors[$index] = ("" + $r + " " + $g + " " + $b);
+    if ($which == 0)
+        $gAzFwSparkColors = $colors;
+    else
+        $gAzFwTrailColors = $colors;
+}
+
+proc float[] azFwColorAt(int $which, int $index)
+{
+    string $colors[] = ($which == 0) ? azFwSparks() : azFwTrails();
+    float $rgb[3] = {0.0, 0.0, 0.0};
+    if ($index >= 0 && $index < size($colors)) {
+        string $parts[];
+        tokenize($colors[$index], " ", $parts);
+        if (size($parts) > 2) {
+            $rgb[0] = (float)$parts[0];
+            $rgb[1] = (float)$parts[1];
+            $rgb[2] = (float)$parts[2];
+        }
+    }
+    return $rgb;
+}
+
+proc azFwSetSelectionHighlight(int $which, int $selected)
+{
+    string $base = ($which == 0) ? "AEfwColor" : "AEfwTrailColor";
+    string $colors[] = ($which == 0) ? azFwSparks() : azFwTrails();
+    for ($i = 0; $i < size($colors); $i++) {
+        string $canvas = $base + "SelectionCanvas" + $i;
+        if (!`canvas -exists $canvas`)
+            continue;
+        if ($i == $selected)
+            catchQuiet(`canvas -edit -rgbValue 1 1 1 $canvas`);
+        else
+            catchQuiet(`canvas -edit -rgbValue 0.4 0.4 0.4 $canvas`);
+    }
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Rocket menu
+
+global proc AEfwCreateOrEditOptionMenu(string $nodeName)
+{
+    int $count = 0;
+    catchQuiet($count = `particle -query -count $nodeName`);
+    int $ids[];
+    for ($i = 0; $i < $count; $i++) {
+        float $id[] = {0};
+        catchQuiet($id = `particle -attribute id -order $i -query $nodeName`);
+        $ids[$i] = (int)$id[0];
+    }
+
+    if (!`optionMenuGrp -exists AEfwRocketsOM`) {
+        optionMenuGrp -label "Firework Rockets" -changeCommand ("AEfwRocketsMenuGrpCB " + $nodeName) AEfwRocketsOM;
+        menuItem -parent "AEfwRocketsOM|OptionMenu" -label "None";
+    }
+    string $items[] = `optionMenuGrp -query -itemListLong AEfwRocketsOM`;
+    for ($item in $items)
+        if (`control -exists $item`)
+            catchQuiet(`deleteUI $item`);
+
+    if ($count == 0) {
+        menuItem -parent "AEfwRocketsOM|OptionMenu" -label "None";
+        optionMenuGrp -edit -select 1 AEfwRocketsOM;
+        azFwSetRocketId(-1);
+        return;
+    }
+    for ($i = 0; $i < $count; $i++)
+        menuItem -parent "AEfwRocketsOM|OptionMenu" -label ("Rocket " + $ids[$i]);
+    int $keep = azFwOptionInt("azFwRocketSelect", 1);
+    if ($keep < 1 || $keep > $count)
+        $keep = 1;
+    optionMenuGrp -edit -select $keep AEfwRocketsOM;
+    azFwSetRocketId($ids[$keep - 1]);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Colour palettes
+
+proc azFwMakePaletteRows(string $nodeName, string $base, int $which, string $attrName, string $shaderName)
+{
+    string $colors[] = ($which == 0) ? azFwSparks() : azFwTrails();
+    int $columns = 8;
+    int $rows = (size($colors) + $columns - 1) / $columns;
+    for ($row = 0; $row < $rows; $row++) {
+        rowLayout -width 220 -height 20 -numberOfColumns ($columns + 1) ($base + "Row" + $row);
+        text -label "";
+        for ($col = 0; $col < $columns; $col++) {
+            int $index = $row * $columns + $col;
+            if ($index >= size($colors))
+                break;
+            float $rgb[] = azFwColorAt($which, $index);
+            canvas -width 20 -height 20 -rgbValue $rgb[0] $rgb[1] $rgb[2]
+                -pressCommand ("AEfwColorCanvasCB " + $nodeName + " " + $attrName + " " + $shaderName + " " + $index + " " + $base + "Canvas" + $index)
+                ($base + "Canvas" + $index);
+        }
+        setParent ..;
+        rowLayout -width 220 -height 10 -numberOfColumns ($columns + 1) ($base + "SelectionRow" + $row);
+        text -label "";
+        for ($col = 0; $col < $columns; $col++) {
+            int $index = $row * $columns + $col;
+            if ($index >= size($colors))
+                break;
+            canvas -width 20 -height 10 -rgbValue 0.4 0.4 0.4
+                -pressCommand ("AEfwSelectionCanvasCB " + $nodeName + " " + $index)
+                ($base + "SelectionCanvas" + $index);
+        }
+        setParent ..;
+    }
+}
+
+proc azFwCreateSparkPalette(string $nodeName)
+{
+    columnLayout -adjustableColumn true AEparticleFireworksPaletteColumn;
+    text -label "Burst Colours";
+    azFwMakePaletteRows($nodeName, "AEfwColor", 0, "fireworksColors", "fireworksShader");
+    rowLayout -numberOfColumns 3;
+        button -label "Reset Colours" AEfwResetColorPaletteB;
+        textFieldGrp -text "" AEfwCreateColorPaletteTF;
+        button -label "Create Palette" AEfwCreateColorPaletteB;
+    setParent ..;
+}
+
+proc azFwCreateTrailPalette(string $nodeName)
+{
+    columnLayout -adjustableColumn true AErocketTrailsPaletteColumn;
+    text -label "Rocket Trail Colours";
+    azFwMakePaletteRows($nodeName, "AEfwTrailColor", 1, "rocketTrailColors", "rocketTrailShader");
+}
+
+proc azFwResetPalettes(string $nodeName)
+{
+    global string $gAzFwSparkColors[];
+    global string $gAzFwTrailColors[];
+    $gAzFwSparkColors = azFwDefaultSparks();
+    $gAzFwTrailColors = azFwDefaultTrails();
+    if (`columnLayout -exists AEparticleFireworksPaletteColumn`) {
+        deleteUI -layout AEparticleFireworksPaletteColumn;
+        if (`control -exists AEparticleFireworksColumn`)
+            setParent AEparticleFireworksColumn;
+        azFwCreateSparkPalette($nodeName);
+    }
+    if (`columnLayout -exists AErocketTrailsPaletteColumn`) {
+        deleteUI -layout AErocketTrailsPaletteColumn;
+        if (`control -exists AEparticleFireworksColumn`)
+            setParent AEparticleFireworksColumn;
+        azFwCreateTrailPalette($nodeName);
+    }
+}
+
+global proc AEfwRocketsMenuGrpCB(string $nodeName)
+{
+    int $rocket = azFwRocketId();
+    if ($rocket < 0)
+        return;
+    azFwSetRocketId($rocket);
+    azFwSetSelectionHighlight(0, azFwIntAttr($nodeName, "burstColorIndex", 0));
+    azFwSetSelectionHighlight(1, azFwIntAttr($nodeName, "trailColorIndex", 0));
+
+    float $launch[] = azFwParticleNumber($nodeName, $rocket, "launchFramePP");
+    float $burst[] = azFwParticleNumber($nodeName, $rocket, "burstFramePP");
+    if (`floatSliderGrp -exists AEfwLaunchFrame`)
+        catchQuiet(`floatSliderGrp -edit -value $launch[0] AEfwLaunchFrame`);
+    if (`floatSliderGrp -exists AEfwBurstFrame`)
+        catchQuiet(`floatSliderGrp -edit -value $burst[0] AEfwBurstFrame`);
+}
+
+global proc AEfwColorCanvasCB(string $nodeName, string $attrName, string $shaderName, int $colorCanvasIndex, string $colorCanvasName)
+{
+    float $rgb[] = azFwColorAt(0, $colorCanvasIndex);
+    string $result = "";
+    catchQuiet($result = `colorEditor -rgb $rgb[0] $rgb[1] $rgb[2]`);
+    if ($result == "")
+        return;
+    string $parts[];
+    tokenize($result, " ", $parts);
+    if (size($parts) < 4)
+        return;
+    float $r = (float)$parts[0];
+    float $g = (float)$parts[1];
+    float $b = (float)$parts[2];
+    if ($parts[3] == "0")
+        return;
+
+    azFwSetColor(0, $colorCanvasIndex, $r, $g, $b);
+    if (azFwHasAttr($nodeName, $attrName))
+        catchQuiet(`setAttr ($nodeName + "." + $attrName + "[" + $colorCanvasIndex + "]") $r $g $b`);
+    if (azFwHasAttr($nodeName, $shaderName)) {
+        string $shader = azFwStringAttr($nodeName, $shaderName, "");
+        if ($shader != "" && `objExists $shader`)
+            catchQuiet(`setAttr ($shader + ".color") $r $g $b`);
+    }
+    azFwSetCanvasColor($colorCanvasName, $r, $g, $b);
+}
+
+global proc AEfwSelectionCanvasCB(string $nodeName, int $selectionCanvasIndex)
+{
+    int $rocket = azFwRocketId();
+    if ($rocket < 0)
+        return;
+    azFwSetParticleNumber($nodeName, $rocket, "burstColorIndex0", $selectionCanvasIndex);
+    azFwSetParticleNumber($nodeName, $rocket, "burstColorIndex", $selectionCanvasIndex);
+    optionVar -intValue azFwSparkIndex $selectionCanvasIndex;
+    azFwSetSelectionHighlight(0, $selectionCanvasIndex);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Positions and frames
+
+global proc AEfwSetLaunchPositionCB(string $nodeName)
+{
+    int $rocket = azFwRocketId();
+    if ($rocket < 0)
+        return;
+    string $locator = azFwSourceNode($nodeName + ".launchPositionManipMessage");
+    float $position[] = {0.0, 0.0, 0.0};
+    if ($locator != "")
+        catchQuiet($position = `getAttr ($locator + ".translate")`);
+    azFwSetParticleVector($nodeName, $rocket, "launchPositionPP0", $position[0], $position[1], $position[2]);
+    azFwSetParticleVector($nodeName, $rocket, "launchPositionPP", $position[0], $position[1], $position[2]);
+    optionVar -floatValue azFwLaunchX $position[0];
+    optionVar -floatValue azFwLaunchY $position[1];
+    optionVar -floatValue azFwLaunchZ $position[2];
+    catchQuiet(`refresh`);
+}
+
+global proc AEfwShowLaunchPositionCB(string $nodeName, int $isOn)
+{
+    string $plug = azFwSourcePlug($nodeName + ".showAllLaunchPositions");
+    if ($plug != "")
+        catchQuiet(`setAttr $plug $isOn`);
+    optionVar -intValue azFwShowLaunchPositions $isOn;
+}
+
+global proc AEfwSetBurstPositionCB(string $nodeName)
+{
+    int $rocket = azFwRocketId();
+    if ($rocket < 0)
+        return;
+    string $locator = azFwSourceNode($nodeName + ".burstPositionManipMessage");
+    float $position[] = {0.0, 0.0, 0.0};
+    if ($locator != "")
+        catchQuiet($position = `getAttr ($locator + ".translate")`);
+    azFwSetParticleVector($nodeName, $rocket, "burstPositionPP0", $position[0], $position[1], $position[2]);
+    azFwSetParticleVector($nodeName, $rocket, "burstPositionPP", $position[0], $position[1], $position[2]);
+    optionVar -floatValue azFwBurstX $position[0];
+    optionVar -floatValue azFwBurstY $position[1];
+    optionVar -floatValue azFwBurstZ $position[2];
+    catchQuiet(`refresh`);
+}
+
+global proc AEfwShowBurstPositionCB(string $nodeName, int $isOn)
+{
+    string $plug = azFwSourcePlug($nodeName + ".showAllBurstPositions");
+    if ($plug != "")
+        catchQuiet(`setAttr $plug $isOn`);
+    optionVar -intValue azFwShowBurstPositions $isOn;
+}
+
+global proc AEfwShowLaunchPosManipCB(string $nodeName, int $isOn)
+{
+    if ($isOn) {
+        if (`button -exists AEfwSetLaunchPosB`)
+            button -edit -enable true AEfwSetLaunchPosB;
+        string $locator = azFwSourceNode($nodeName + ".launchPositionManipMessage");
+        if ($locator != "")
+            catchQuiet(`select -replace $locator`);
+        catchQuiet(`setToolTo moveSuperContext`);
+        if (`button -exists AEfwSetBurstPosB`)
+            button -edit -enable false AEfwSetBurstPosB;
+        if (`checkBox -exists AEfwShowBurstManipC`)
+            checkBox -edit -value false AEfwShowBurstManipC;
+    } else {
+        if (`button -exists AEfwSetLaunchPosB`)
+            button -edit -enable false AEfwSetLaunchPosB;
+        catchQuiet(`setToolTo selectSuperContext`);
+    }
+    optionVar -intValue azFwShowLaunchManip $isOn;
+}
+
+global proc AEfwShowBurstPosManipCB(string $nodeName, int $isOn)
+{
+    if ($isOn) {
+        if (`button -exists AEfwSetBurstPosB`)
+            button -edit -enable true AEfwSetBurstPosB;
+        string $locator = azFwSourceNode($nodeName + ".burstPositionManipMessage");
+        if ($locator != "")
+            catchQuiet(`select -replace $locator`);
+        catchQuiet(`setToolTo moveSuperContext`);
+        if (`button -exists AEfwSetLaunchPosB`)
+            button -edit -enable false AEfwSetLaunchPosB;
+        if (`checkBox -exists AEfwShowLaunchManipC`)
+            checkBox -edit -value false AEfwShowLaunchManipC;
+    } else {
+        if (`button -exists AEfwSetBurstPosB`)
+            button -edit -enable false AEfwSetBurstPosB;
+        catchQuiet(`setToolTo selectSuperContext`);
+    }
+    optionVar -intValue azFwShowBurstManip $isOn;
+}
+
+global proc AEfwLaunchFrameCB(string $nodeName)
+{
+    int $rocket = azFwRocketId();
+    if ($rocket < 0)
+        return;
+    float $frame = azFwOptionFloat("azFwLaunchFrame", 1);
+    if (`floatSliderGrp -exists AEfwLaunchFrame`)
+        catchQuiet($frame = `floatSliderGrp -query -value AEfwLaunchFrame`);
+    azFwSetParticleNumber($nodeName, $rocket, "launchFramePP0", $frame);
+    azFwSetParticleNumber($nodeName, $rocket, "launchFramePP", $frame);
+    optionVar -floatValue azFwLaunchFrame $frame;
+}
+
+global proc AEfwBurstFrameCB(string $nodeName)
+{
+    int $rocket = azFwRocketId();
+    if ($rocket < 0)
+        return;
+    float $frame = azFwOptionFloat("azFwBurstFrame", 1);
+    if (`floatSliderGrp -exists AEfwBurstFrame`)
+        catchQuiet($frame = `floatSliderGrp -query -value AEfwBurstFrame`);
+    azFwSetParticleNumber($nodeName, $rocket, "burstFramePP0", $frame);
+    azFwSetParticleNumber($nodeName, $rocket, "burstFramePP", $frame);
+    optionVar -floatValue azFwBurstFrame $frame;
+}
+
+proc int azFwRocketExists(string $nodeName, int $rocketId)
+{
+    int $count = 0;
+    catchQuiet($count = `particle -query -count $nodeName`);
+    for ($i = 0; $i < $count; $i++) {
+        float $id[] = {0};
+        catchQuiet($id = `particle -attribute id -order $i -query $nodeName`);
+        if ((int)$id[0] == $rocketId)
+            return 1;
+    }
+    return 0;
+}
+
+global proc AEfwLaunchFrameSJ(string $nodeName)
+{
+    int $rocket = azFwRocketId();
+    if ($rocket < 0 || !azFwRocketExists($nodeName, $rocket))
+        return;
+    float $frames[] = azFwParticleNumber($nodeName, $rocket, "launchFramePP");
+    if (`floatSliderGrp -exists AEfwLaunchFrame`)
+        catchQuiet(`floatSliderGrp -edit -value $frames[0] AEfwLaunchFrame`);
+}
+
+global proc AEfwBurstFrameSJ(string $nodeName)
+{
+    int $rocket = azFwRocketId();
+    if ($rocket < 0 || !azFwRocketExists($nodeName, $rocket))
+        return;
+    float $frames[] = azFwParticleNumber($nodeName, $rocket, "burstFramePP");
+    if (`floatSliderGrp -exists AEfwBurstFrame`)
+        catchQuiet(`floatSliderGrp -edit -value $frames[0] AEfwBurstFrame`);
+}
+
+global proc AEfwSparksColorSpreadCB(string $nodeName)
+{
+    int $rocket = azFwRocketId();
+    if ($rocket > -1)
+        azFwSetSelectionHighlight(0, azFwIntAttr($nodeName, "burstColorIndex", 0));
+}
+
+global proc AEfwFireworksDisplayCB(string $nodeName, int $displayGeom)
+{
+    string $group = azFwSourceNode($nodeName + ".rocketsMessage");
+    if ($group != "" && azFwHasAttr($group, "displayGeometry"))
+        catchQuiet(`setAttr ($group + ".displayGeometry") $displayGeom`);
+    optionVar -intValue azFwDisplayGeometry $displayGeom;
+}
+
+global proc AEfwResetColorPaletteCB(string $nodeName)
+{
+    string $proc = azFwStringAttr($nodeName, "colorPaletteProc", azFwOptionString("azFwColorPaletteProc", ""));
+    if ($proc != "" && `exists $proc`)
+        catchQuiet(`eval ($proc + " " + $nodeName)`);
+    else
+        azFwResetPalettes($nodeName);
+}
+
+global proc AEfwCreateNewColorPaletteCB(string $nodeName)
+{
+    string $proc = "";
+    if (`textFieldGrp -exists AEfwCreateColorPaletteTF`)
+        catchQuiet($proc = `textFieldGrp -query -text AEfwCreateColorPaletteTF`);
+    if ($proc == "") {
+        warning "A colour palette procedure name is needed.";
+        return;
+    }
+    optionVar -stringValue azFwColorPaletteProc $proc;
+    if (`exists $proc`)
+        catchQuiet(`eval ($proc + " " + $nodeName)`);
+    azFwResetPalettes($nodeName);
+    if (`button -exists AEfwResetColorPaletteB`)
+        catchQuiet(`button -edit -label ("Reset from " + $proc) AEfwResetColorPaletteB`);
+    if (`textFieldGrp -exists AEfwCreateColorPaletteTF`)
+        catchQuiet(`textFieldGrp -edit -text "" AEfwCreateColorPaletteTF`);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Layout
+
+proc azFwCreatePositionsLayout(string $nodeName)
+{
+    frameLayout -borderVisible false -collapse false -collapsable false -label "Edit Rocket Positions" AEparticleFireworksBurstEdit;
+    columnLayout AEparticleFireworksPositionColumn;
+    text -label " " -height 3;
+    rowLayout -numberOfColumns 3 -columnWidth 1 20 -columnWidth 2 186 -columnWidth 3 186 AEfwPositionCheckboxRow;
+    text -label " " -height 3;
+    checkBox -label "Show Burst Positions" -onCommand ("AEfwShowBurstPositionCB " + $nodeName + " 1") -offCommand ("AEfwShowBurstPositionCB " + $nodeName + " 0") AEfwShowBurstPosC;
+    checkBox -label "Show Launch Positions" -onCommand ("AEfwShowLaunchPositionCB " + $nodeName + " 1") -offCommand ("AEfwShowLaunchPositionCB " + $nodeName + " 0") AEfwShowLaunchPosC;
+    setParent ..;
+    rowLayout -numberOfColumns 3 -columnWidth 1 20 -columnWidth 2 186 -columnWidth 3 186 AEShowManipsCheckboxRow;
+    text -label " " -height 3;
+    checkBox -label "Show Burst Position Manip" -onCommand ("AEfwShowBurstPosManipCB " + $nodeName + " 1") -offCommand ("AEfwShowBurstPosManipCB " + $nodeName + " 0") AEfwShowBurstManipC;
+    checkBox -label "Show Launch Position Manip" -onCommand ("AEfwShowLaunchPosManipCB " + $nodeName + " 1") -offCommand ("AEfwShowLaunchPosManipCB " + $nodeName + " 0") AEfwShowLaunchManipC;
+    setParent ..;
+    rowLayout -numberOfColumns 3 -columnWidth 1 20 -columnWidth 2 180 -columnWidth 3 165 AEfwBurstPosButtonsRow;
+    text -label "";
+    button -label "Set Rocket Burst Position" -command ("AEfwSetBurstPositionCB " + $nodeName) AEfwSetBurstPosB;
+    button -label "Set Rocket Launch Position" -command ("AEfwSetLaunchPositionCB " + $nodeName) AEfwSetLaunchPosB;
+    setParent ..;
+    text -label " " -height 3;
+    setParent AEparticleFireworksPositionColumn;
+    floatSliderGrp -label "Burst Frame" -field true -min 0 -max 500 -precision 2 -step 1 -changeCommand ("AEfwBurstFrameCB " + $nodeName) AEfwBurstFrame;
+    floatSliderGrp -label "Launch Frame" -field true -min 0 -max 500 -precision 2 -step 1 -changeCommand ("AEfwLaunchFrameCB " + $nodeName) AEfwLaunchFrame;
+    catchQuiet(`scriptJob -replacePrevious -parent AEfwLaunchFrame -attributeChange ($nodeName + ".launchFramePP") ("AEfwLaunchFrameSJ " + $nodeName)`);
+    catchQuiet(`scriptJob -replacePrevious -parent AEfwBurstFrame -attributeChange ($nodeName + ".burstFramePP") ("AEfwBurstFrameSJ " + $nodeName)`);
+}
+
+global proc AEparticleFireworksNew(string $nodeAttr)
+{
+    string $node = azFwNodeFromAttr($nodeAttr);
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    if (!azFwHasAttr($node, "_fireworksRocket")) {
+        if (`frameLayout -exists AEparticleFireworksFrame`) {
+            catchQuiet(`frameLayout -edit -manage false AEparticleFireworksFrame`);
+            catchQuiet(`deleteUI -layout AEparticleFireworksFrame`);
+        }
+        catchQuiet(`setUITemplate -popTemplate`);
+        return;
+    }
+    catchQuiet(`setUITemplate -popTemplate`);
+    AEparticleFireworksReplace($nodeAttr);
+}
+
+global proc AEparticleFireworksReplace(string $nodeAttr)
+{
+    string $node = azFwNodeFromAttr($nodeAttr);
+    if (!azFwHasAttr($node, "_fireworksRocket")) {
+        if (`frameLayout -exists AEparticleFireworksFrame`) {
+            catchQuiet(`frameLayout -edit -manage false AEparticleFireworksFrame`);
+            catchQuiet(`deleteUI -layout AEparticleFireworksFrame`);
+        }
+        catchQuiet(`setUITemplate -popTemplate`);
+        return;
+    }
+
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    if (!`frameLayout -exists AEparticleFireworksFrame`)
+        frameLayout -borderVisible true -collapse true -collapsable true -label "Fireworks" AEparticleFireworksFrame;
+    if (!`columnLayout -exists AEparticleFireworksColumn`)
+        columnLayout AEparticleFireworksColumn;
+
+    if (!`frameLayout -exists AEparticleFireworksDisplayFrame`) {
+        frameLayout -borderVisible false -collapse false -collapsable false -label "Fireworks Display Type" AEparticleFireworksDisplayFrame;
+        columnLayout AEparticleFireworksDisplayColumn;
+        radioButtonGrp -numberOfRadioButtons 1 -label1 "Display as Geometry" -changeCommand1 ("AEfwFireworksDisplayCB " + $node + " 1") AEfwFireworksDisplayType1;
+        radioButtonGrp -numberOfRadioButtons 1 -shareCollection AEfwFireworksDisplayType1 -label1 "Display as Particles" -changeCommand1 ("AEfwFireworksDisplayCB " + $node + " 0") AEfwFireworksDisplayType2;
+        setParent ..;
+    }
+    string $group = azFwSourceNode($node + ".rocketsMessage");
+    int $geometry = azFwOptionInt("azFwDisplayGeometry", 1);
+    if ($group != "" && azFwHasAttr($group, "displayGeometry"))
+        $geometry = azFwIntAttr($group, "displayGeometry", $geometry);
+    if (`radioButtonGrp -exists AEfwFireworksDisplayType1`) {
+        if ($geometry)
+            radioButtonGrp -edit -select 1 AEfwFireworksDisplayType1;
+        else
+            radioButtonGrp -edit -select 1 AEfwFireworksDisplayType2;
+    }
+
+    setParent AEparticleFireworksColumn;
+    AEfwCreateOrEditOptionMenu($node);
+    setParent AEparticleFireworksColumn;
+
+    if (!`text -exists AEfwPositionsSeparatorText`)
+        text -label "" -height 3 AEfwPositionsSeparatorText;
+    if (!`separator -exists AEfwPositionsSeparator`)
+        separator AEfwPositionsSeparator;
+
+    if (!`frameLayout -exists AEparticleFireworksBurstEdit`)
+        azFwCreatePositionsLayout($node);
+    else
+        setParent AEparticleFireworksPositionColumn;
+
+    int $rocket = azFwRocketId();
+    if ($rocket > -1) {
+        float $launch[] = azFwParticleNumber($node, $rocket, "launchFramePP");
+        float $burst[] = azFwParticleNumber($node, $rocket, "burstFramePP");
+        if (`floatSliderGrp -exists AEfwLaunchFrame`)
+            catchQuiet(`floatSliderGrp -edit -value $launch[0] AEfwLaunchFrame`);
+        if (`floatSliderGrp -exists AEfwBurstFrame`)
+            catchQuiet(`floatSliderGrp -edit -value $burst[0] AEfwBurstFrame`);
+    }
+    if (`checkBox -exists AEfwShowLaunchPosC`)
+        checkBox -edit -value (azFwOptionInt("azFwShowLaunchPositions", 0)) AEfwShowLaunchPosC;
+    if (`checkBox -exists AEfwShowBurstPosC`)
+        checkBox -edit -value (azFwOptionInt("azFwShowBurstPositions", 0)) AEfwShowBurstPosC;
+
+    setParent AEparticleFireworksColumn;
+
+    if (!`text -exists AEfwColorSeparatorText`)
+        text -label "" -height 3 AEfwColorSeparatorText;
+    if (!`separator -exists AEfwColorSeparator`)
+        separator AEfwColorSeparator;
+
+    if (!`columnLayout -exists AEparticleFireworksPaletteColumn`)
+        azFwCreateSparkPalette($node);
+    else
+        setParent AEparticleFireworksPaletteColumn;
+
+    setParent AEparticleFireworksColumn;
+    if (!`separator -exists AEfwTrailsColorSeparator`)
+        separator AEfwTrailsColorSeparator;
+    if (!`columnLayout -exists AErocketTrailsPaletteColumn`)
+        azFwCreateTrailPalette($node);
+    else
+        setParent AErocketTrailsPaletteColumn;
+
+    setParent AEparticleFireworksColumn;
+    catchQuiet(`setUITemplate -popTemplate`);
+}

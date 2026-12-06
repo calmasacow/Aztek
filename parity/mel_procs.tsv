@@ -999,24 +999,24 @@ AEfurPointOnMeshInfoTemplate		string $nodeName	FurPointOnMeshAE.mel	n/a	out of s
 AEfurPointOnSubdTemplate		string $nodeName	FurPointOnSubdAE.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 AEfurShadingTypeNew		int $allowShadowMaps, string $attrName	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
 AEfurShadingTypeReplace		int $allowShadowMaps, string $attrName	FurPluginCreateUI.mel	n/a	out of scope (CLAUDE.md): the older fur plug-in; hair and fur are XJEN
-AEfwBurstFrameCB		string $nodeName	AEparticleFireworksNew.mel	missing	
-AEfwBurstFrameSJ		string $nodeName	AEparticleFireworksNew.mel	missing	
-AEfwColorCanvasCB		string $nodeName, string $attrName, string $shaderName, int $colorCanvasIndex, string $colorCanvasName	AEparticleFireworksNew.mel	missing	
-AEfwCreateNewColorPaletteCB		string $nodeName	AEparticleFireworksNew.mel	missing	
-AEfwCreateOrEditOptionMenu		string $nodeName	AEparticleFireworksNew.mel	missing	
-AEfwFireworksDisplayCB		string $nodeName, int $displayGeom	AEparticleFireworksNew.mel	missing	
-AEfwLaunchFrameCB		string $nodeName	AEparticleFireworksNew.mel	missing	
-AEfwLaunchFrameSJ		string $nodeName	AEparticleFireworksNew.mel	missing	
-AEfwResetColorPaletteCB		string $nodeName	AEparticleFireworksNew.mel	missing	
-AEfwRocketsMenuGrpCB		string $nodeName	AEparticleFireworksNew.mel	missing	
-AEfwSelectionCanvasCB		string $nodeName, int $selectionCanvasIndex	AEparticleFireworksNew.mel	missing	
-AEfwSetBurstPositionCB		string $nodeName	AEparticleFireworksNew.mel	missing	
-AEfwSetLaunchPositionCB		string $nodeName	AEparticleFireworksNew.mel	missing	
-AEfwShowBurstPosManipCB		string $nodeName, int $isOn	AEparticleFireworksNew.mel	missing	
-AEfwShowBurstPositionCB		string $nodeName, int $isOn	AEparticleFireworksNew.mel	missing	
-AEfwShowLaunchPosManipCB		string $nodeName, int $isOn	AEparticleFireworksNew.mel	missing	
-AEfwShowLaunchPositionCB		string $nodeName, int $isOn	AEparticleFireworksNew.mel	missing	
-AEfwSparksColorSpreadCB		string $nodeName	AEparticleFireworksNew.mel	missing	
+AEfwBurstFrameCB		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwBurstFrameSJ		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwColorCanvasCB		string $nodeName, string $attrName, string $shaderName, int $colorCanvasIndex, string $colorCanvasName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwCreateNewColorPaletteCB		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwCreateOrEditOptionMenu		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwFireworksDisplayCB		string $nodeName, int $displayGeom	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwLaunchFrameCB		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwLaunchFrameSJ		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwResetColorPaletteCB		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwRocketsMenuGrpCB		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwSelectionCanvasCB		string $nodeName, int $selectionCanvasIndex	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwSetBurstPositionCB		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwSetLaunchPositionCB		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwShowBurstPosManipCB		string $nodeName, int $isOn	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwShowBurstPositionCB		string $nodeName, int $isOn	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwShowLaunchPosManipCB		string $nodeName, int $isOn	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwShowLaunchPositionCB		string $nodeName, int $isOn	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEfwSparksColorSpreadCB		string $nodeName	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
 AEgammaCorrectTemplate		string $nodeName	AEgammaCorrectTemplate.mel	missing	
 AEgenericAttrPopupMenu		string $parent, string $nodeName, string $attrName, string $attrType, string $rowLyt	AEgenericPerParticle.mel	missing	
 AEgenericBreakAllConnections		string $psNode, string $amNode	AEgenericPerParticle.mel	missing	
@@ -1657,8 +1657,8 @@ AEparticleCollisionNew		string $nodeAttr	AEparticleCollisionNew.mel	missing
 AEparticleCollisionReplace		string $nodeAttr	AEparticleCollisionNew.mel	missing	
 AEparticleColorMapperTemplate		string $nodeName	AEparticleColorMapperTemplate.mel	missing	
 AEparticleEditComponent		string $nodeName, string $attrName, string $attrType	AEparticleEditComponent.mel	missing	
-AEparticleFireworksNew		string $nodeAttr	AEparticleFireworksNew.mel	missing	
-AEparticleFireworksReplace		string $nodeAttr	AEparticleFireworksNew.mel	missing	
+AEparticleFireworksNew		string $nodeAttr	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
+AEparticleFireworksReplace		string $nodeAttr	AEparticleFireworksNew.mel	done	scripts/AETemplates/AEparticleFireworksNew.mel; crates/aztek_host/tests/procs_ae_particle_fireworks.rs
 AEparticleIncandMapperTemplate		string $nodeName	AEparticleIncandMapperTemplate.mel	missing	
 AEparticleIncandescenceNew		string $attrName	AEparticleIncandMapperTemplate.mel	missing	
 AEparticleIncandescenceReplace		string $attrName	AEparticleIncandMapperTemplate.mel	missing	
