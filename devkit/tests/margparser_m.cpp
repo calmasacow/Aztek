@@ -66,6 +66,16 @@ int main() {
     check(status == MS::kInvalidParameter, "a missing command argument reports kInvalidParameter");
     check(near(missing.value(), 0.0), "a missing command argument returns the default value");
 
+    check(MString(MArgParser::className()) == "MArgParser", "the class names itself");
+    MArgParser copied(parser);
+    check(copied.isFlagSet("-d") == parser.isFlagSet("-d"), "a copy keeps the parsed flags");
+    check(near(copied.flagArgumentMDistance("-d", 0).asCentimeters(), 30.0), "a copy keeps the flag values");
+
+    MArgParser assigned;
+    assigned = parser;
+    check(assigned.isFlagSet("-a") == parser.isFlagSet("-a"), "assignment keeps the parsed flags");
+    check(near(assigned.flagArgumentMAngle("-a", 0).asDegrees(), 1.5), "assignment keeps the flag values");
+
     if (failures) {
         std::printf("%d check(s) failed\n", failures);
         return 1;
