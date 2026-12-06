@@ -504,13 +504,6 @@ class MDrawRequest {};
 class MSelectInfo {};
 
 // A shape whose geometry is the plug-in's. Its bounding box is the plug-in's; nothing draws it yet.
-class MAttributeSpecArray {
-public:
-    MAttributeSpecArray() {}
-    ~MAttributeSpecArray() {}
-    unsigned int length() const { return 0; }
-};
-
 class MPxGeometryIterator;
 
 class MPxSurfaceShape : public MPxNode {

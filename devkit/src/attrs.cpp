@@ -863,6 +863,144 @@ std::ostream& operator<<(std::ostream& os, const MAttributePatternArray& array) 
     return os << "]";
 }
 
+MAttributeIndex::MAttributeIndex()
+    : type_(kInteger), hasValue_(false), hasLower_(false), hasUpper_(false), value_(0), lower_(0), upper_(0) {}
+MAttributeIndex::MAttributeIndex(const MAttributeIndex& other)
+    : type_(other.type_), hasValue_(other.hasValue_), hasLower_(other.hasLower_), hasUpper_(other.hasUpper_),
+      value_(other.value_), lower_(other.lower_), upper_(other.upper_) {}
+MAttributeIndex::MAttributeIndex(int value)
+    : type_(kInteger), hasValue_(true), hasLower_(false), hasUpper_(false), value_(value), lower_(0), upper_(0) {}
+MAttributeIndex::MAttributeIndex(double value)
+    : type_(kFloat), hasValue_(true), hasLower_(false), hasUpper_(false), value_(value), lower_(0), upper_(0) {}
+MAttributeIndex::~MAttributeIndex() {}
+MAttributeIndex::MIndexType MAttributeIndex::type() const { return type_; }
+bool MAttributeIndex::hasRange() const { return hasLower_ || hasUpper_; }
+bool MAttributeIndex::hasValidRange() const { return hasLower_ && hasUpper_ && lower_ <= upper_; }
+bool MAttributeIndex::hasLowerBound() const { return hasLower_; }
+bool MAttributeIndex::hasUpperBound() const { return hasUpper_; }
+MStatus MAttributeIndex::getLower(int& value) const {
+    if (!hasLower_) return MS::kFailure;
+    value = (int)lower_;
+    return MS::kSuccess;
+}
+MStatus MAttributeIndex::getLower(double& value) const {
+    if (!hasLower_) return MS::kFailure;
+    value = lower_;
+    return MS::kSuccess;
+}
+MStatus MAttributeIndex::getUpper(int& value) const {
+    if (!hasUpper_) return MS::kFailure;
+    value = (int)upper_;
+    return MS::kSuccess;
+}
+MStatus MAttributeIndex::getUpper(double& value) const {
+    if (!hasUpper_) return MS::kFailure;
+    value = upper_;
+    return MS::kSuccess;
+}
+bool MAttributeIndex::isBounded() const { return hasLower_ && hasUpper_; }
+MStatus MAttributeIndex::getValue(int& value) const {
+    if (!hasValue_) return MS::kFailure;
+    value = (int)value_;
+    return MS::kSuccess;
+}
+MStatus MAttributeIndex::getValue(double& value) const {
+    if (!hasValue_) return MS::kFailure;
+    value = value_;
+    return MS::kSuccess;
+}
+MStatus MAttributeIndex::setType(MIndexType type) {
+    if (type != kInteger && type != kFloat) return MS::kInvalidParameter;
+    type_ = type;
+    return MS::kSuccess;
+}
+MStatus MAttributeIndex::setValue(int value) { type_ = kInteger; hasValue_ = true; value_ = value; return MS::kSuccess; }
+MStatus MAttributeIndex::setValue(double value) { type_ = kFloat; hasValue_ = true; value_ = value; return MS::kSuccess; }
+MStatus MAttributeIndex::setLower(int value) { hasLower_ = true; lower_ = value; return MS::kSuccess; }
+MStatus MAttributeIndex::setLower(double value) { hasLower_ = true; lower_ = value; return MS::kSuccess; }
+MStatus MAttributeIndex::setUpper(int value) { hasUpper_ = true; upper_ = value; return MS::kSuccess; }
+MStatus MAttributeIndex::setUpper(double value) { hasUpper_ = true; upper_ = value; return MS::kSuccess; }
+MAttributeIndex& MAttributeIndex::operator=(const MAttributeIndex& other) {
+    type_ = other.type_;
+    hasValue_ = other.hasValue_;
+    hasLower_ = other.hasLower_;
+    hasUpper_ = other.hasUpper_;
+    value_ = other.value_;
+    lower_ = other.lower_;
+    upper_ = other.upper_;
+    return *this;
+}
+bool MAttributeIndex::operator==(const MAttributeIndex& other) const {
+    return type_ == other.type_ && hasValue_ == other.hasValue_ && hasLower_ == other.hasLower_ &&
+           hasUpper_ == other.hasUpper_ && value_ == other.value_ && lower_ == other.lower_ && upper_ == other.upper_;
+}
+bool MAttributeIndex::operator!=(const MAttributeIndex& other) const { return !(*this == other); }
+const char* MAttributeIndex::className() { return "MAttributeIndex"; }
+
+MAttributeSpec::MAttributeSpec() {}
+MAttributeSpec::MAttributeSpec(const char* name) : name_(name ? name : "") {}
+MAttributeSpec::MAttributeSpec(const MString& name) : name_(name) {}
+MAttributeSpec::MAttributeSpec(const MAttributeSpec& other) : name_(other.name_), indices_(other.indices_) {}
+MAttributeSpec::~MAttributeSpec() {}
+const MString MAttributeSpec::name() const { return name_; }
+int MAttributeSpec::dimensions() const { return (int)indices_.size(); }
+void MAttributeSpec::setName(const MString& name) { name_ = name; }
+void MAttributeSpec::setDimensions(int value) { if (value >= 0) indices_.resize((size_t)value); }
+MAttributeSpec& MAttributeSpec::operator=(const MAttributeSpec& rhs) {
+    name_ = rhs.name_;
+    indices_ = rhs.indices_;
+    return *this;
+}
+const MAttributeIndex MAttributeSpec::operator[](int index) const {
+    if (index < 0 || index >= (int)indices_.size()) return MAttributeIndex();
+    return indices_[(size_t)index];
+}
+MAttributeIndex MAttributeSpec::operator[](int index) {
+    if (index < 0) index = 0;
+    if (index >= (int)indices_.size()) indices_.resize((size_t)index + 1);
+    return indices_[(size_t)index];
+}
+bool MAttributeSpec::operator==(const MAttributeSpec& other) const {
+    return name_ == other.name_ && indices_ == other.indices_;
+}
+const char* MAttributeSpec::className() { return "MAttributeSpec"; }
+
+MAttributeSpecArray::MAttributeSpecArray() : increment_(8) {}
+MAttributeSpecArray::MAttributeSpecArray(const MAttributeSpecArray& other) : values_(other.values_), increment_(other.increment_) {}
+MAttributeSpecArray::MAttributeSpecArray(unsigned int size, const MAttributeSpec& initial) : values_(size, initial), increment_(8) {}
+MAttributeSpecArray::~MAttributeSpecArray() {}
+MAttributeSpec MAttributeSpecArray::operator[](unsigned int index) const {
+    return index < values_.size() ? values_[index] : MAttributeSpec();
+}
+MAttributeSpecArray& MAttributeSpecArray::operator=(const MAttributeSpecArray& other) {
+    values_ = other.values_;
+    increment_ = other.increment_;
+    return *this;
+}
+MStatus MAttributeSpecArray::set(const MAttributeSpec& element, unsigned int index) {
+    if (index >= values_.size()) return MS::kFailure;
+    values_[index] = element;
+    return MS::kSuccess;
+}
+MStatus MAttributeSpecArray::setLength(unsigned int length) { values_.resize(length); return MS::kSuccess; }
+unsigned int MAttributeSpecArray::length() const { return (unsigned int)values_.size(); }
+MStatus MAttributeSpecArray::remove(unsigned int index) {
+    if (index >= values_.size()) return MS::kFailure;
+    values_.erase(values_.begin() + index);
+    return MS::kSuccess;
+}
+MStatus MAttributeSpecArray::insert(const MAttributeSpec& element, unsigned int index) {
+    if (index > values_.size()) return MS::kFailure;
+    values_.insert(values_.begin() + index, element);
+    return MS::kSuccess;
+}
+MStatus MAttributeSpecArray::append(const MAttributeSpec& element) { values_.push_back(element); return MS::kSuccess; }
+MStatus MAttributeSpecArray::copy(const MAttributeSpecArray& source) { values_ = source.values_; return MS::kSuccess; }
+MStatus MAttributeSpecArray::clear() { values_.clear(); return MS::kSuccess; }
+void MAttributeSpecArray::setSizeIncrement(unsigned int increment) { increment_ = increment; }
+unsigned int MAttributeSpecArray::sizeIncrement() const { return increment_; }
+const char* MAttributeSpecArray::className() { return "MAttributeSpecArray"; }
+
 MPxAttributePatternFactory::MPxAttributePatternFactory() {}
 MPxAttributePatternFactory::~MPxAttributePatternFactory() {}
 const char* MPxAttributePatternFactory::className() { return "MPxAttributePatternFactory"; }
