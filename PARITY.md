@@ -6539,6 +6539,11 @@ scenes: the same picture but for line edges.
   choices make useful, keeps the template file and directory, and builds the copy-key options string. Tests are
   `crates/aztek_host/tests/procs_export_anim_shared_options.rs` and the batch script
   `crates/aztek_host/tests/batch/export_anim_shared_options.mel`. Unchecked against the reference.
+- 06/12/2026: AEparticleFireworksNew (20 procedures): the fireworks rocket page. It lists the rocket particles, selects
+  one and tracks its burst and trail colours, edits the launch and burst positions and frames, makes the spark and trail
+  colour palettes, resets and replaces the palette, and chooses geometry or particles for the display. Tests are
+  `crates/aztek_host/tests/procs_ae_particle_fireworks.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_particle_fireworks.mel`. Unchecked against the reference.
 - 06/12/2026: loadFullBodyIKFunctions (18 procedures): full body IK joint and effector lookup, the slot-id body-part
   table, effector pin state, character channel membership, and keying of a whole character, a body part, the chain up to
   a pinned joint or one effector, including reach keys and the time-slider key clear. The host has no effector or handle
@@ -6553,6 +6558,11 @@ scenes: the same picture but for line edges.
   touch only controls that exist; the icon and bookmark limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_playback_range.rs` and the batch script
   `crates/aztek_host/tests/batch/playback_range.mel`. Unchecked against the reference.
+- 06/12/2026: mapcharWindow (20 procedures): the Character Mapper window. It loads two characters into the source and
+  target lists, lists the unmapped nodes or channels and the mappings, maps, unmaps and automaps by hierarchy, name or
+  order, sorts the hierarchy, and keeps the view preferences and menu checks. Tests are
+  `crates/aztek_host/tests/procs_mapchar_window.rs` and the batch script
+  `crates/aztek_host/tests/batch/mapchar_window.mel`. Unchecked against the reference.
 - 06/12/2026: propertyPanel (18 procedures): the lightweight multi-node attribute panel. It builds the two-page root,
   one tab per selected node with a rename field, a toolbar with the node type, name and preset button, a control page
   per node type, tear-off windows, and the delete, rename, selection and window-close callbacks. The template-driven AE
