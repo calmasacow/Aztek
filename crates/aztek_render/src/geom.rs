@@ -527,28 +527,62 @@ impl Geometry {
         if let Some(c) = &mesh.curves {
             return self.curve_surface(ray, h, inst, mesh, c, &m);
         }
-        let t = mesh.tris[h.prim as usize];
-        let (a, b, c) = mesh.tri_points(h.prim, ray.time);
-        let w = 1.0 - h.u - h.v;
+        let mut sp = self.surface_at_with(h.inst, h.prim, h.u, h.v, ray.time, &m, &inv);
+        sp.p = ray.at(h.t);
+        sp.front = sp.ng.dot(ray.d) < 0.0;
+        if !sp.front {
+            sp.ng = -sp.ng;
+            if sp.n.dot(sp.ng) < 0.0 {
+                sp.n = -sp.n;
+            }
+        }
+        sp
+    }
+
+    /// A triangle's surface data from barycentrics, without a ray: the bake's entry point. `u` and `v` weight the
+    /// second and third vertices, as `Hit` does. `front` is true and `ng` follows the triangle's winding; a ray caller
+    /// flips both to face the incoming direction. Curves are not supported here.
+    pub fn surface_at(&self, inst: u32, prim: u32, u: f32, v: f32, time: f32) -> SurfacePoint {
+        let (m, inv) = self.instances[inst as usize].xform_at(time);
+        self.surface_at_with(inst, prim, u, v, time, &m, &inv)
+    }
+
+    /// The triangle part of `surface_at`, with the instance's transform already resolved. `Geometry::surface` passes
+    /// the matrices it read for the ray, so the camera and path-tracing path does not decompose them again.
+    fn surface_at_with(
+        &self,
+        inst: u32,
+        prim: u32,
+        u: f32,
+        v: f32,
+        time: f32,
+        m: &Mat4,
+        inv: &Mat4,
+    ) -> SurfacePoint {
+        let instance = &self.instances[inst as usize];
+        let mesh = &self.meshes[instance.mesh as usize];
+        assert!(mesh.curves.is_none(), "surface_at is for triangle meshes");
+        let t = mesh.tris[prim as usize];
+        let (a, b, c) = mesh.tri_points(prim, time);
+        let w = 1.0 - u - v;
         let pa = m.transform_point3(a);
         let pb = m.transform_point3(b);
         let pc = m.transform_point3(c);
-        let p = ray.at(h.t);
+        let p = pa * w + pb * u + pc * v;
         let e1 = pb - pa;
         let e2 = pc - pa;
         let mut ng = e1.cross(e2);
         let area2 = ng.length();
         ng /= area2.max(1e-30);
-        let front = ng.dot(ray.d) < 0.0;
         let nmat = inv.transpose();
         let mut n = if !mesh.normals.is_empty() {
             let nn = if mesh.normals.len() == 1 {
                 let k = &mesh.normals[0];
-                k[t[0] as usize] * w + k[t[1] as usize] * h.u + k[t[2] as usize] * h.v
+                k[t[0] as usize] * w + k[t[1] as usize] * u + k[t[2] as usize] * v
             } else {
-                let (ka, kb, f) = key_span(mesh.normals.len(), ray.time);
+                let (ka, kb, f) = key_span(mesh.normals.len(), time);
                 let l = |i: u32| mesh.normals[ka][i as usize].lerp(mesh.normals[kb][i as usize], f);
-                l(t[0]) * w + l(t[1]) * h.u + l(t[2]) * h.v
+                l(t[0]) * w + l(t[1]) * u + l(t[2]) * v
             };
             nmat.transform_vector3(nn).normalize_or_zero()
         } else {
@@ -557,10 +591,10 @@ impl Geometry {
         if n.length_squared() < 0.5 {
             n = ng;
         }
-        let (mut uv, mut dpdu, mut dpdv, mut density) = (Vec2::new(h.u, h.v), e1, e2, 1.0);
+        let (mut uv, mut dpdu, mut dpdv, mut density) = (Vec2::new(u, v), e1, e2, 1.0);
         if !mesh.uvs.is_empty() {
             let (ua, ub, uc) = (mesh.uvs[t[0] as usize], mesh.uvs[t[1] as usize], mesh.uvs[t[2] as usize]);
-            uv = ua * w + ub * h.u + uc * h.v;
+            uv = ua * w + ub * u + uc * v;
             let (d1, d2) = (ub - ua, uc - ua);
             let det = d1.x * d2.y - d1.y * d2.x;
             if det.abs() > 1e-20 {
@@ -577,20 +611,18 @@ impl Geometry {
         let tangent = if mesh.tangents.len() == mesh.keys[0].len() {
             let tg = &mesh.tangents;
             let (ta, tb, tc) = (tg[t[0] as usize], tg[t[1] as usize], tg[t[2] as usize]);
-            let v = m.transform_vector3(ta.truncate() * w + tb.truncate() * h.u + tc.truncate() * h.v).normalize_or_zero();
+            let v = m.transform_vector3(ta.truncate() * w + tb.truncate() * u + tc.truncate() * v).normalize_or_zero();
             // A mirrored transform turns v the other way round.
             let flip = if m.determinant() < 0.0 { -1.0 } else { 1.0 };
             v.extend(ta.w * flip)
         } else {
             Vec4::ZERO
         };
-        // Normals face the incoming ray; the shading normal follows the geometric one's side.
-        let ng_out = if front { ng } else { -ng };
-        if n.dot(ng_out) < 0.0 {
+        if n.dot(ng) < 0.0 {
             n = -n;
         }
-        let shader = inst.shaders.get(mesh.tri_shader[h.prim as usize] as usize).or(inst.shaders.first()).copied().unwrap_or(0);
-        SurfacePoint { p, ng: ng_out, n, uv, dpdu, dpdv, tangent, front, uv_density: density, inst: h.inst, prim: h.prim, shader, curve_h: None }
+        let shader = instance.shaders.get(mesh.tri_shader[prim as usize] as usize).or(instance.shaders.first()).copied().unwrap_or(0);
+        SurfacePoint { p, ng, n, uv, dpdu, dpdv, tangent, front: true, uv_density: density, inst, prim, shader, curve_h: None }
     }
 
     /// A curve's point: dpdu runs along the curve, the normal faces the ray (a ribbon) or out of the tube (thick).
