@@ -3503,7 +3503,7 @@ ambientLightSetup		string $parent, int $forceFactorySettings	performAmbientLight
 anchorNamePrompt		string $container, int $asParent	AEcontainerTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
 animCurveExpand_CB		string $nodeType	AEanimCurveCommon.mel	missing	
 animExportBrowseForFile			performExportAnim.mel	missing	
-animExportGetCommand	string		exportAnimSharedOptions.mel	missing	
+animExportGetCommand	string		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
 animExportGetCurrentDir	string		performExportAnim.mel	missing	
 animExportGetOpts	string		animExportOptions.mel	missing	
 animExportHelpPictures			animExportOptions.mel	missing	
@@ -4038,10 +4038,10 @@ assignToonShader		string $shaderName	assignToonShader.mel	n/a	out of scope (CLAU
 assumeRetargetRestPose			assumeRetargetRestPose.mel	missing	
 atomExportCallback		string $parent, int $doIt	performExportAnim.mel	missing	
 atomExportSetup		string $parent, int $forceFactorySettings	performExportAnim.mel	missing	
-atomExportTemplateBrowseForFile			exportAnimSharedOptions.mel	missing	
-atomExportTemplateGetCurrentDir	string		exportAnimSharedOptions.mel	missing	
-atomExportTemplateSetDirOptionVar			exportAnimSharedOptions.mel	missing	
-atomExportTemplateSetFile	int	string $file, string $type	exportAnimSharedOptions.mel	missing	
+atomExportTemplateBrowseForFile			exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+atomExportTemplateGetCurrentDir	string		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+atomExportTemplateSetDirOptionVar			exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+atomExportTemplateSetFile	int	string $file, string $type	exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
 atomGetAllLayersOrdered	string[]		atomLayerCommands.mel	missing	
 atomImportHierarchyOptionEnable			importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
 atomImportMapGetCurrentDir	string		importAnimSharedOptions.mel	done	scripts/others/importAnimSharedOptions.mel; crates/aztek_host/tests/procs_import_anim_shared.rs
@@ -7382,21 +7382,21 @@ expandSelectionConnectionFallback	string	string $selectionConnection	expandSelec
 expandUniqueList	string[]	string $faceList[], int $shardIndex, int $shardIndexList[]	crackShatter.mel	missing	
 exportAllChannelSets		string $filename	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 exportAllOptionsUIBuilder		string $parent	renderSetupImportExportCallbacks.mel	missing	
-exportAnimGetAnimLayers	int		exportAnimSharedOptions.mel	missing	
-exportAnimGetBaked	int		exportAnimSharedOptions.mel	missing	
-exportAnimGetChannels	int		exportAnimSharedOptions.mel	missing	
-exportAnimGetConstraint	int		exportAnimSharedOptions.mel	missing	
-exportAnimGetEnd	float		exportAnimSharedOptions.mel	missing	
-exportAnimGetHierarchy	int		exportAnimSharedOptions.mel	missing	
-exportAnimGetHistory	int		exportAnimSharedOptions.mel	missing	
-exportAnimGetPoints	int		exportAnimSharedOptions.mel	missing	
-exportAnimGetSDK	int		exportAnimSharedOptions.mel	missing	
-exportAnimGetStart	float		exportAnimSharedOptions.mel	missing	
-exportAnimGetStatics	int		exportAnimSharedOptions.mel	missing	
-exportAnimSharedOptions			exportAnimSharedOptions.mel	missing	
-exportAnimSharedOptionsCallback			exportAnimSharedOptions.mel	missing	
-exportAnimTimeRange	int		exportAnimSharedOptions.mel	missing	
-exportAnimUpdateSharedOptions			exportAnimSharedOptions.mel	missing	
+exportAnimGetAnimLayers	int		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimGetBaked	int		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimGetChannels	int		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimGetConstraint	int		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimGetEnd	float		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimGetHierarchy	int		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimGetHistory	int		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimGetPoints	int		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimGetSDK	int		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimGetStart	float		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimGetStatics	int		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimSharedOptions			exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimSharedOptionsCallback			exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimTimeRange	int		exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
+exportAnimUpdateSharedOptions			exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
 exportAsReference			fileListViewer.mel	done	scripts/others/fileListViewer.mel; crates/aztek_host/tests/procs_file_list_viewer.rs
 exportChannelSets		string $filename, string $sets[]	customChannelSets.mel	done	scripts/others/customChannelSets.mel
 exportCharacterMap	int	string $fileName, string $fileType	doExportCharacterMapArgList.mel	missing	
@@ -13344,7 +13344,7 @@ setEmitterOptionVars		int $setFactorySettings	dynSetOptionVars.mel	done	scripts/
 setEvaluationManagerModeDefaultDG			initHUDScriptsEvaluationManager.mel	missing	
 setEvaluationManagerModeParallel			initHUDScriptsEvaluationManager.mel	missing	
 setEvaluationManagerModeSerial			initHUDScriptsEvaluationManager.mel	missing	
-setExportAnimSharedOptionVars		int $forceFactorySettings, string $category	exportAnimSharedOptions.mel	missing	
+setExportAnimSharedOptionVars		int $forceFactorySettings, string $category	exportAnimSharedOptions.mel	done	scripts/others/exportAnimSharedOptions.mel; crates/aztek_host/tests/procs_export_anim_shared_options.rs
 setExrLayerOverride		string $layer	setExrLayerOverride.mel	missing	
 setExtendFluidControls		string $parent, int $setFactorySettings	dynSetFluidOptionControls.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
 setExtendFluidOptionVars		int $setFactorySettings	dynSetFluidOptionVars.mel	n/a	out of scope (CLAUDE.md): fluids and oceans
