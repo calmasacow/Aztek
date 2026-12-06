@@ -205,18 +205,36 @@ fn sobol0(i: u32) -> u32 {
     i.reverse_bits()
 }
 
-#[inline]
-fn sobol1(mut i: u32) -> u32 {
-    let mut r = 0u32;
-    let mut k = 0;
-    while i != 0 {
-        if i & 1 != 0 {
-            r ^= SOBOL_DIM1[k];
+// One byte of the index at a time: table[j][v] is the contribution of the bits of byte j with value v, so the lookup
+// replaces a loop over the set bits with four loads.
+const SOBOL_BYTES: [[u32; 256]; 4] = {
+    let mut t = [[0u32; 256]; 4];
+    let mut j = 0;
+    while j < 4 {
+        let mut v = 0;
+        while v < 256 {
+            let mut r = 0u32;
+            let mut k = 0;
+            while k < 8 {
+                if v & (1 << k) != 0 {
+                    r ^= SOBOL_DIM1[j * 8 + k];
+                }
+                k += 1;
+            }
+            t[j][v] = r;
+            v += 1;
         }
-        i >>= 1;
-        k += 1;
+        j += 1;
     }
-    r
+    t
+};
+
+#[inline]
+fn sobol1(i: u32) -> u32 {
+    SOBOL_BYTES[0][(i & 255) as usize]
+        ^ SOBOL_BYTES[1][((i >> 8) & 255) as usize]
+        ^ SOBOL_BYTES[2][((i >> 16) & 255) as usize]
+        ^ SOBOL_BYTES[3][(i >> 24) as usize]
 }
 
 /// Laine-Karras style nested uniform scramble on reversed bits.
@@ -289,6 +307,34 @@ mod tests {
             cells[(x * 4.0) as usize + 4 * (y * 4.0) as usize] += 1;
         }
         assert!(cells.iter().all(|&c| c == 1), "{cells:?}");
+    }
+
+    #[test]
+    fn sobol1_byte_tables_match_bit_loop() {
+        fn reference(mut i: u32) -> u32 {
+            let mut r = 0u32;
+            let mut k = 0;
+            while i != 0 {
+                if i & 1 != 0 {
+                    r ^= SOBOL_DIM1[k];
+                }
+                i >>= 1;
+                k += 1;
+            }
+            r
+        }
+
+        for i in 0..=u16::MAX as u32 {
+            assert_eq!(sobol1(i), reference(i), "i = {i}");
+        }
+        for i in 0..10_000u32 {
+            assert_eq!(sobol1(hash_u32(i)), reference(hash_u32(i)), "hash_u32({i})");
+        }
+        let mut x = 0x1234_5678u32;
+        for _ in 0..10_000 {
+            x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            assert_eq!(sobol1(x), reference(x), "lcg {x:#010x}");
+        }
     }
 
     #[test]
