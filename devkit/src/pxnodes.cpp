@@ -419,7 +419,7 @@ BUILTIN(MPxTransform, renderLayerRenderable, "renderLayerRenderable")
 BUILTIN(MPxTransform, renderLayerColor, "renderLayerColor")
 BUILTIN(MPxConstraint, enableRestPosition, "enableRestPosition")
 BUILTIN(MPxConstraint, lockOutput, "lockOutput")
-BUILTIN(MPxSurfaceShape, isRenderable, "isRenderable")
+BUILTIN(MPxSurfaceShape, azIsRenderableAttr, "isRenderable")
 BUILTIN(MPxSurfaceShape, mControlPoints, "controlPoints")
 BUILTIN(MPxSurfaceShape, mControlValueX, "xValue")
 BUILTIN(MPxSurfaceShape, mControlValueY, "yValue")
@@ -1179,14 +1179,47 @@ MSelectionMask MPxSurfaceShape::getShapeSelectionMask() const { return MSelectio
 MSelectionMask MPxSurfaceShape::getComponentSelectionMask() const { return MSelectionMask(); }
 bool MPxSurfaceShape::excludeAsPluginShape() const { return true; }
 void MPxSurfaceShape::transformUsing(const MMatrix& matrix, const MObjectArray& componentList) {
-    transformUsing(matrix, componentList, kNormal, 0);
+    transformUsing(matrix, componentList, kNoPointCaching, 0);
 }
 void MPxSurfaceShape::transformUsing(const MMatrix&, const MObjectArray&, MVertexCachingMode, MPointArray*) {}
 void MPxSurfaceShape::tweakUsing(const MMatrix&, const MObjectArray&, MVertexCachingMode, MPointArray*, MArrayDataHandle&) {}
-void MPxSurfaceShape::childChanged(MBoundingBoxChangedMode) {}
+void MPxSurfaceShape::childChanged(MChildChanged) {}
+bool MPxSurfaceShape::evalNodeAffectsDrawDb(const MEvaluationNode&) { return false; }
+void MPxSurfaceShape::weightedTransformUsing(const MTransformationMatrix& xform, const MMatrix* space, const MObjectArray& componentList,
+                                             MVertexCachingMode cachingMode, MPointArray* pointCache, const MPlane*) {
+    const MMatrix matrix = space ? xform.asMatrix() * *space : xform.asMatrix();
+    transformUsing(matrix, componentList, cachingMode, pointCache);
+}
+void MPxSurfaceShape::weightedTweakUsing(const MTransformationMatrix& xform, const MMatrix* space, const MObjectArray& componentList,
+                                         MVertexCachingMode cachingMode, MPointArray* pointCache, const MPlane*, MArrayDataHandle& handle) {
+    const MMatrix matrix = space ? xform.asMatrix() * *space : xform.asMatrix();
+    tweakUsing(matrix, componentList, cachingMode, pointCache, handle);
+}
+bool MPxSurfaceShape::vertexOffsetDirection(MObject&, MVectorArray& direction, MVertexOffsetMode, bool) {
+    direction.clear();
+    return false;
+}
+MObject MPxSurfaceShape::newControlPointComponent() const { return MObject(); }
+MPxSurfaceShape::MatchResult MPxSurfaceShape::matchComponent(const MSelectionList&, const MAttributeSpecArray&, MSelectionList&) {
+    return kMatchNone;
+}
+MFn::Type MPxSurfaceShape::renderGroupComponentType() const { return MFn::kInvalid; }
+bool MPxSurfaceShape::canMakeLive() const { return false; }
+bool MPxSurfaceShape::closestPoint(const MPoint&, const MVector&, MPoint&, MVector&, bool, double) { return false; }
+void MPxSurfaceShape::closestPoint(const MPoint&, MPoint&, double) {}
+bool MPxSurfaceShape::pointAtParm(const MPoint&, MPoint&) { return false; }
+MPxGeometryIterator* MPxSurfaceShape::geometryIteratorSetup(MObjectArray&, MObject&, bool) { return 0; }
+bool MPxSurfaceShape::acceptsGeometryIterator(bool) { return false; }
+bool MPxSurfaceShape::acceptsGeometryIterator(MObject&, bool, bool) { return false; }
+MObjectArray MPxSurfaceShape::activeComponents() const { return MObjectArray(); }
+bool MPxSurfaceShape::hasActiveComponents() const { return false; }
+bool MPxSurfaceShape::isRenderable() const { return renderable_; }
+void MPxSurfaceShape::setRenderable(bool renderable) { renderable_ = renderable; }
+MMatrix MPxSurfaceShape::getWorldMatrix(MDataBlock&, unsigned int) const { return MMatrix(); }
+bool MPxSurfaceShape::convertToTweakNodePlug(MPlug&) const { return false; }
 
 void MPxComponentShape::transformUsing(const MMatrix& matrix, const MObjectArray& componentList) {
-    transformUsing(matrix, componentList, kNormal, 0);
+    transformUsing(matrix, componentList, kNoPointCaching, 0);
 }
 void MPxComponentShape::transformUsing(const MMatrix& matrix, const MObjectArray& componentList, MVertexCachingMode cachingMode, MPointArray* pointCache) {
     MPxSurfaceShape::transformUsing(matrix, componentList, cachingMode, pointCache);

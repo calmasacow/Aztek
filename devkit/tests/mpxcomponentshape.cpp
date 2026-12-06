@@ -27,7 +27,7 @@ int main() {
     MObjectArray components;
     shape.transformUsing(MMatrix::identity, components);
     MPointArray cache;
-    shape.transformUsing(MMatrix::identity, components, MPxSurfaceShape::kNormal, &cache);
+    shape.transformUsing(MMatrix::identity, components, MPxSurfaceShape::kNoPointCaching, &cache);
 
     CHECK(shape.match(MSelectionMask(MSelectionMask::kSelectObjectsMask), components));
     CHECK(!shape.match(MSelectionMask(MSelectionMask::kSelectMeshVerts), components));

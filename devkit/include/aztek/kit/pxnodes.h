@@ -504,17 +504,29 @@ class MDrawRequest {};
 class MSelectInfo {};
 
 // A shape whose geometry is the plug-in's. Its bounding box is the plug-in's; nothing draws it yet.
+class MAttributeSpecArray {
+public:
+    MAttributeSpecArray() {}
+    ~MAttributeSpecArray() {}
+    unsigned int length() const { return 0; }
+};
+
+class MPxGeometryIterator;
+
 class MPxSurfaceShape : public MPxNode {
 public:
     enum MatchResult { kMatchOk, kMatchNone, kMatchTooMany, kMatchInvalidName, kMatchInvalidAttribute, kMatchInvalidAttributeIndex,
                        kMatchInvalidAttributeRange, kMatchInvalidAttributeDim };
-    enum MVertexCachingMode { kNormal = 0, kUpdate, kReset, kRestore };
-    enum MBoundingBoxChangedMode { kBoundingBoxChanged, kObjectChanged, kVertexChanged };
+    enum MVertexCachingMode { kNoPointCaching, kSavePoints, kRestorePoints, kUpdatePoints, kTransformOriginalPoints };
+    enum MVertexOffsetMode { kNormal, kUTangent, kVTangent, kUVNTriad };
+    enum MChildChanged { kObjectChanged, kBoundingBoxChanged };
     MPxSurfaceShape();
     virtual ~MPxSurfaceShape();
     virtual Type type() const;
+    static const char* className() { return "MPxSurfaceShape"; }
     virtual bool isBounded() const;
     virtual MBoundingBox boundingBox() const;
+    virtual bool evalNodeAffectsDrawDb(const MEvaluationNode& evaluationNode);
     virtual MObject geometryData() const;
     virtual MObject localShapeInAttr() const;
     virtual MObject localShapeOutAttr() const;
@@ -532,12 +544,40 @@ public:
     virtual void transformUsing(const MMatrix& mat, const MObjectArray& componentList);
     virtual void transformUsing(const MMatrix& mat, const MObjectArray& componentList, MVertexCachingMode cachingMode, MPointArray* pointCache);
     virtual void tweakUsing(const MMatrix& mat, const MObjectArray& componentList, MVertexCachingMode cachingMode, MPointArray* pointCache, MArrayDataHandle& handle);
-    void childChanged(MBoundingBoxChangedMode mode = kBoundingBoxChanged);
+    // The transformation-matrix forms, with an optional space and freeze plane.
+    virtual void weightedTransformUsing(const MTransformationMatrix& xform, const MMatrix* space, const MObjectArray& componentList,
+                                        MVertexCachingMode cachingMode, MPointArray* pointCache, const MPlane* freezePlane);
+    virtual void weightedTweakUsing(const MTransformationMatrix& xform, const MMatrix* space, const MObjectArray& componentList,
+                                    MVertexCachingMode cachingMode, MPointArray* pointCache, const MPlane* freezePlane,
+                                    MArrayDataHandle& handle);
+    virtual bool vertexOffsetDirection(MObject& component, MVectorArray& direction, MVertexOffsetMode mode, bool normalize);
+    virtual MObject newControlPointComponent() const;
+    virtual MatchResult matchComponent(const MSelectionList& item, const MAttributeSpecArray& spec, MSelectionList& list);
+    virtual MFn::Type renderGroupComponentType() const;
+    virtual bool canMakeLive() const;
+    virtual bool closestPoint(const MPoint& raySource, const MVector& rayDirection, MPoint& theClosestPoint, MVector& theClosestNormal,
+                              bool findClosestOnMiss, double tolerance = 1e-10);
+    virtual void closestPoint(const MPoint& toThisPoint, MPoint& theClosestPoint, double tolerance = 1e-10);
+    virtual bool pointAtParm(const MPoint& atThisParm, MPoint& evaluatedPoint);
+    virtual MPxGeometryIterator* geometryIteratorSetup(MObjectArray& componentList, MObject& components, bool forReadOnly = false);
+    virtual bool acceptsGeometryIterator(bool writeable = true);
+    virtual bool acceptsGeometryIterator(MObject& component, bool writeable = true, bool forReadOnly = false);
+    MObjectArray activeComponents() const;
+    bool hasActiveComponents() const;
+    bool isRenderable() const;
+    void setRenderable(bool renderable);
+    MMatrix getWorldMatrix(MDataBlock& block, unsigned int instance) const;
+    void childChanged(MChildChanged mode = kObjectChanged);
+    bool convertToTweakNodePlug(MPlug& plug) const;
 
-    static MObject isRenderable;
+    // The kit's own name for the renderable attribute, kept apart from the isRenderable query.
+    static MObject azIsRenderableAttr;
     static MObject mControlPoints, mControlValueX, mControlValueY, mControlValueZ;
     static MObject mHasHistoryOnCreate;
     static MObject nodeBoundingBox, nodeBoundingBoxMin, nodeBoundingBoxMax, nodeBoundingBoxSize;
+
+private:
+    bool renderable_ = true;
 };
 
 // The phong values a material override gives the viewport. Only values; nothing draws with them yet.
