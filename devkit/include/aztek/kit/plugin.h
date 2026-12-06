@@ -17,6 +17,10 @@ class MArrayDataHandle;
 class MPxData;
 class MItGeometry;
 class MPxCacheConfigRuleFilter;
+class MEvaluationNode;
+class MNodeCacheDisablingInfo;
+class MNodeCacheSetupInfo;
+class MCacheSchema;
 
 typedef MPxCacheConfigRuleFilter* (*MCreateCacheConfigRuleFilterFunction)(const MString& param);
 
@@ -897,6 +901,8 @@ public:
     bool isGeneric(bool& isNumeric, bool& isNull) const;
     MFnNumericData::Type numericType() const;
     MFnData::Type type() const;
+    MTypeId typeId() const;
+    MObject attribute() const;
     MStatus acceptedTypeIds(MUintArray& out) const;
     bool& asBool() const;
     char& asChar() const;
@@ -905,6 +911,7 @@ public:
     int& asInt() const;
     int& asLong() const;
     int64_t& asInt64() const;
+    void*& asAddr() const;
     float& asFloat() const;
     double& asDouble() const;
     MDistance asDistance() const;
@@ -920,6 +927,7 @@ public:
     int3& asLong3() const;
     float3& asFloat3() const;
     double3& asDouble3() const;
+    double4& asDouble4() const;
     MVector& asVector() const;
     MFloatVector& asFloatVector() const;
     MMatrix& asMatrix() const;
@@ -929,12 +937,24 @@ public:
     MObject asMeshTransformed() const;
     MObject asNurbsCurve() const;
     MObject asNurbsCurveTransformed() const;
+    MObject asNurbsSurface() const;
+    MObject asNurbsSurfaceTransformed() const;
+    MObject asSubdSurface() const;
+    MObject asSubdSurfaceTransformed() const;
+    MObject asFalloffFunction() const;
     MObject data() const;
     MStatus setData(const MObject& data);
     double asGenericDouble() const;
+    bool asGenericBool() const;
+    unsigned char asGenericChar() const;
+    float asGenericFloat() const;
+    short asGenericShort() const;
+    int asGenericInt() const;
+    int64_t asGenericInt64() const;
     MMatrix geometryTransformMatrix() const;
     MDataHandle child(const MPlug& plug);
     MDataHandle child(const MObject& attr);
+    MDataBlock datablock(MStatus* status = 0) const;
     void set(bool v);
     void set(char v);
     void set(short v);
@@ -957,6 +977,7 @@ public:
     void set(int a, int b, int c);
     void set(float a, float b, float c);
     void set(double a, double b, double c);
+    void set4Double(double a, double b, double c, double d);
     void set(const MString& v);
     MStatus set(const MObject& data);
     // A plug-in data value: the one held (never change it), or one given to the host, which frees it.
@@ -985,9 +1006,19 @@ public:
     void set3Float(float a, float b, float c);
     void set3Double(double a, double b, double c);
     void setString(const MString& v);
+    MStatus setMObject(const MObject& data);
+    MStatus setMPxData(MPxData* data);
+    void setGenericBool(bool value, bool force);
+    void setGenericChar(unsigned char value, bool force);
+    void setGenericDouble(double value, bool force);
+    void setGenericFloat(float value, bool force);
+    void setGenericShort(short value, bool force);
+    void setGenericInt(int value, bool force);
+    void setGenericInt64(int64_t value, bool force);
     MStatus copy(const MDataHandle& src);
     MStatus copyWritable(const MDataHandle& src);
     void setClean();
+    static const char* className() { return "MDataHandle"; }
 
     // The kit's own: where the handle reads and writes.
     az::BlockImpl* azBlock;
@@ -1131,6 +1162,55 @@ private:
     unsigned int increment_;
 };
 
+// A time span: the endpoints an invalidation range passes through.
+class MTimeRange {
+public:
+    MTimeRange();
+    MTimeRange(const MTime& start, const MTime& end);
+    MTime start() const;
+    MTime end() const;
+    MStatus get(MTime& start, MTime& end) const;
+    MStatus set(const MTime& start, const MTime& end);
+    bool isEmpty() const;
+
+private:
+    MTime start_, end_;
+};
+
+// Cache information a node may fill while the evaluator sets a cache up.
+class MNodeCacheDisablingInfo {
+public:
+    MNodeCacheDisablingInfo();
+    ~MNodeCacheDisablingInfo();
+    bool isCacheDisabled() const;
+    void setCacheDisabled(bool disabled);
+
+private:
+    bool disabled_;
+};
+
+class MNodeCacheSetupInfo {
+public:
+    MNodeCacheSetupInfo();
+    ~MNodeCacheSetupInfo();
+    bool isCacheRequested() const;
+    void setCacheRequested(bool requested);
+
+private:
+    bool requested_;
+};
+
+class MCacheSchema {
+public:
+    MCacheSchema();
+    ~MCacheSchema();
+    unsigned int length() const;
+    void add(const MObject& attribute);
+
+private:
+    std::vector<MObject> attributes_;
+};
+
 class MPxNode {
 public:
     enum Type {
@@ -1167,6 +1247,45 @@ public:
     virtual ~MPxNode();
     virtual void postConstructor();
     virtual MStatus compute(const MPlug& plug, MDataBlock& data);
+    virtual bool getInternalValue(const MPlug& plug, MDataHandle& handle);
+    virtual bool setInternalValue(const MPlug& plug, const MDataHandle& handle);
+    virtual int internalArrayCount(const MPlug& plug) const;
+    virtual void copyInternalData(MPxNode* other);
+    virtual MStatus legalConnection(const MPlug& plug, const MPlug& other, bool asSrc, bool& isLegal) const;
+    virtual MStatus legalDisconnection(const MPlug& plug, const MPlug& other, bool asSrc, bool& isLegal) const;
+    enum PostEvaluationEnum {
+        kEvaluatedIndirectly,
+        kEvaluatedDirectly,
+        kLeaveDirty,
+        kPostEvaluationTypeLast
+    };
+    typedef unsigned int PostEvaluationType;
+    virtual MStatus preEvaluation(const MDGContext& context, const MEvaluationNode& evaluationNode);
+    virtual MStatus postEvaluation(const MDGContext& context, const MEvaluationNode& evaluationNode,
+                                   PostEvaluationType evalType);
+    virtual void getCacheSetup(const MEvaluationNode& evaluationNode, MNodeCacheDisablingInfo& disablingInfo,
+                               MNodeCacheSetupInfo& setupInfo, MObjectArray& attributes) const;
+    virtual void configCache(const MEvaluationNode& evaluationNode, MCacheSchema& schema) const;
+    virtual MTimeRange transformInvalidationRange(const MPlug& source, const MTimeRange& input) const;
+    bool hasInvalidationRangeTransformation() const;
+    virtual MStatus dependsOn(const MPlug& plug, const MPlug& other, bool& depends) const;
+    virtual MStatus shouldSave(const MPlug& plug, bool& isSaving);
+    virtual MPlug passThroughToOne(const MPlug& plug) const;
+    virtual bool passThroughToMany(const MPlug& plug, MPlugArray& plugs) const;
+    virtual bool isTrackingTopology() const;
+    virtual MStringArray getFilesToArchive(bool shortName = false, bool unresolvedName = false,
+                                           bool markCouldBeImageSequence = false) const;
+    virtual void getExternalContent(MExternalContentInfoTable& table) const;
+    virtual void setExternalContent(const MExternalContentLocationTable& table);
+    bool addExternalContentForFileAttr(MExternalContentInfoTable& table, const MObject& attr) const;
+    bool setExternalContentForFileAttr(const MObject& attr, const MExternalContentLocationTable& table);
+    void _setMPSafe(bool isMPSafe);
+    MDataBlock _forceCache();
+    MDataBlock _forceCache(const MDGContext& context);
+    virtual bool getInternalValueInContext(const MPlug& plug, MDataHandle& handle, MDGContext& context);
+    virtual bool setInternalValueInContext(const MPlug& plug, const MDataHandle& handle, MDGContext& context);
+    virtual int internalArrayCount(const MPlug& plug, const MDGContext& context) const;
+    static const char* className() { return "MPxNode"; }
     virtual SchedulingType schedulingType() const;
     virtual bool isAbstractClass() const;
     virtual bool isPassiveOutput(const MPlug& plug) const;
@@ -1184,6 +1303,7 @@ public:
     virtual bool existWithoutOutConnections(MStatus* status = 0) const;
     static MStatus addAttribute(const MObject& attr);
     static MStatus attributeAffects(const MObject& whenChanges, const MObject& isAffected);
+    static MStatus attributeAffects(const MObject& whenChanges, const MObject& isAffected, bool affectsTopology);
     static MStatus inheritAttributesFrom(const MString& parentClassName);
 
     static MObject message;

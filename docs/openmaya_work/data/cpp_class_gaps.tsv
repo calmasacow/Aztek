@@ -36,13 +36,13 @@ MDAGDrawOverrideInfo	missing class	0	0	0	(whole class)		0	0
 MDGContext	present	9	10	0			11	0
 MDGContextGuard	present	2	2	0			2	0
 MDGMessage	present	9	21	0			9	0
-MDGModifier	present	36	28	9	renameAttribute; addExtensionAttribute; removeExtensionAttribute; removeExtensionAttributeIfUnset; linkExtensionAttributeToPlugin; unlinkExtensionAttributeFromPlugin; removeMultiInstance; setMetadata; deleteMetadata		42	13
+MDGModifier	present	36	42	0			42	0
 MDagMessage	present	21	32	0			32	0
 MDagModifier	present	5	6	0			6	0
 MDagPath	present	36	39	0			38	0
 MDagPathArray	present	19	19	0			24	0
 MDataBlock	present	11	15	0			17	0
-MDataHandle	present	96	76	25	typeId; attribute; asAddr; asDouble4; asNurbsSurface; asSubdSurface; asNurbsSurfaceTransformed; asSubdSurfaceTransformed; set4Double; setMObject; setMPxData; asGenericBool; asGenericChar; asGenericFloat; asGenericShort; asGenericInt; asGenericInt64; setGenericBool; setGenericChar; setGenericDouble; setGenericFloat; setGenericShort; setGenericInt; setGenericInt64; datablock		122	26
+MDataHandle	present	96	104	0			122	0
 MDistance	present	24	26	0			26	0
 MDoubleArray	missing class	20	0	20	(whole class)		29	29
 MEdit	present	10	10	0			10	0
@@ -218,7 +218,7 @@ MPxMayaAsciiFilter	present	6	6	0		6	0
 MPxMayaAsciiFilterOutput	present	1	2	0		1	0
 MPxMotionPathNode	missing class	11	0	11	(whole class)		11	11
 MPxMultiPolyTweakUVCommand	present	6	6	0		6	0
-MPxNode	present	49	25	26	getInternalValue; setInternalValue; internalArrayCount; copyInternalData; legalConnection; legalDisconnection; preEvaluation; postEvaluation; getCacheSetup; configCache; transformInvalidationRange; hasInvalidationRangeTransformation; dependsOn; shouldSave; passThroughToOne; passThroughToMany; isTrackingTopology; getFilesToArchive; getExternalContent; addExternalContentForFileAttr; setExternalContentForFileAttr; setExternalContent; _setMPSafe; _forceCache; getInternalValueInContext; setInternalValueInContext		51	30
+MPxNode	present	49	63	0			51	0
 MPxObjectSet	present	5	5	0			5	0
 MPxPolyTrg	present	7	7	0		7	0
 MPxPolyTweakUVCommand	present	5	5	0		5	0
@@ -227,7 +227,7 @@ MPxSurfaceShape	present	41	46	18	evalNodeAffectsDrawDb; convertToTweakNodePlug; 
 MPxTopologyEvaluator	missing class	9	0	9	(whole class)		9	9
 MPxTransform	present	53	69	5	updateMatrixAttrs; copyInternalData; mustCallValidateAndSet; setNonAffineMatricesEnabled; isNonAffineMatricesEnabled		91	71
 MPxTransformPreRotation	present	4	5	0			5	0
-MPxTransformationMatrix	present	50	52	8	asScaleMatrixInverse; asRotateMatrixInverse; asInterpolationMatrix; eulerRotateOrientation; unSquishIt; unSquishMatrix; convertTransformationRotationOrder; convertEulerRotationOrder	transformBy(ref 1/kit 3); rotation(ref 2/kit 1); eulerRotation(ref 2/kit 1)	66	11
+MPxTransformationMatrix	present	50	66	0			66	0
 MPxTransformationMatrixPreRotation	present	3	3	0			6	0
 MQuaternion	present	30	31	0			40	0
 MRampAttribute	present	25	33	0			40	0
@@ -257,7 +257,7 @@ MTimeArray	present	20	26	0			26	0
 MTimer	missing class	9	0	9	(whole class)		10	10
 MTimerMessage	present	4	4	0			4	0
 MTopologyClusterNode	present	4	10	0			4	0
-MTransformationMatrix	present	44	40	9	operator=; addRotationQuaternion; addRotation; setToRotationAxis; addShear; scalePivotTranslation; setScalePivotTranslation; rotatePivotTranslation; setRotatePivotTranslation		54	16
+MTransformationMatrix	present	44	52	0			54	0
 MTrimBoundaryArray	missing class	18	0	18	(whole class)		21	21
 MTypeId	present	7	9	0			10	0
 MURI	present	44	44	0			47	0

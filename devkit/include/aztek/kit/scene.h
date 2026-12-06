@@ -323,6 +323,118 @@ class Associations;
 
 class MPxFileTranslator;
 
+class MFnDependencyNode : public MFnBase {
+public:
+    enum MAttrClass { kLocalDynamicAttr = 1, kNormalAttr, kExtensionAttr, kInvalidAttr };
+    enum MdgTimerState { kTimerOff, kTimerOn, kTimerUninitialized, kTimerInvalidState };
+    enum MdgTimerMetric {
+        kTimerMetric_callback,
+        kTimerMetric_compute,
+        kTimerMetric_dirty,
+        kTimerMetric_draw,
+        kTimerMetric_fetch,
+        kTimerMetric_callbackViaAPI,
+        kTimerMetric_callbackNotViaAPI,
+        kTimerMetric_computeDuringCallback,
+        kTimerMetric_computeNotDuringCallback,
+        kTimerMetrics
+    };
+    enum MdgTimerType { kTimerType_self, kTimerType_inclusive, kTimerType_count, kTimerTypes };
+    MFnDependencyNode();
+    MFnDependencyNode(const MObject& o, MStatus* status = 0);
+    virtual ~MFnDependencyNode();
+    virtual MFn::Type type() const;
+    static const char* className() { return "MFnDependencyNode"; }
+    MObject create(const MString& type, MStatus* status = 0);
+    MObject create(const MString& type, const MString& name, MStatus* status = 0);
+    MObject create(const MTypeId& id, MStatus* status = 0);
+    MObject create(const MTypeId& id, const MString& name, MStatus* status = 0);
+    MString name(MStatus* status = 0) const;
+    MString absoluteName(MStatus* status = 0) const;
+    MString setName(const MString& name, bool createNamespace = false, MStatus* status = 0);
+    MString setName(const MString& name, MStatus* status);
+    MString typeName(MStatus* status = 0) const;
+    MTypeId typeId(MStatus* status = 0) const;
+    MString pluginName(MStatus* status = 0) const;
+    MString uuidString() const;
+    MPlug findPlug(const MString& name, bool wantNetworkedPlug, MStatus* status = 0) const;
+    MPlug findPlug(const MString& name, MStatus* status = 0) const;
+    MPlug findPlug(const MObject& attr, bool wantNetworkedPlug, MStatus* status = 0) const;
+    MPlug findPlug(const MObject& attr, MStatus* status = 0) const;
+    unsigned int attributeCount(MStatus* status = 0) const;
+    MObject attribute(unsigned int i, MStatus* status = 0) const;
+    MObject attribute(const MString& name, MStatus* status = 0) const;
+    bool hasAttribute(const MString& name, MStatus* status = 0) const;
+    MStatus addAttribute(const MObject& attr);
+    MStatus addAttribute(const MObject& attr, MAttrClass type);
+    MStatus removeAttribute(const MObject& attr);
+    MStatus removeAttribute(const MObject& attr, MAttrClass type);
+    MAttrClass attributeClass(const MObject& attr, MStatus* status = 0) const;
+    MStatus getConnections(MPlugArray& out) const;
+    bool isFromReferencedFile(MStatus* status = 0) const;
+    bool isShared(MStatus* status = 0) const;
+    bool isDefaultNode(MStatus* status = 0) const;
+    bool isLocked(MStatus* status = 0) const;
+    MStatus setLocked(bool locked);
+    bool canBeWritten(MStatus* status = 0) const;
+    MPxNode* userNode(MStatus* status = 0) const;
+    static MString classification(const MString& type);
+
+    // The node's written name and the name a scene would use when another node already has it.
+    MString uniqueName(MStatus* status = 0) const;
+    // The node's identity, stable across renames; held by the kit when the host does not supply it.
+    MUuid uuid(MStatus* status = 0) const;
+    void setUuid(const MUuid& uuid, MStatus* status = 0);
+    // Attribute order as a written scene presents it; the kit keeps its insertion order.
+    MObject reorderedAttribute(unsigned int index, MStatus* status = 0) const;
+    // The attribute graph around one attribute, from what attributeAffects recorded.
+    MStatus getAffectedAttributes(const MObject& attr, MObjectArray& affected) const;
+    MStatus getAffectedByAttributes(const MObject& attr, MObjectArray& affectedBy) const;
+    bool isTrackingEdits(MStatus* status = 0) const;
+    bool hasUniqueName(MStatus* status = 0) const;
+    MString parentNamespace(MStatus* status = 0) const;
+    bool isNewAttribute(const MObject& attr, MStatus* status = 0) const;
+    MStatus setFlag(unsigned int flag, bool state);
+    bool isFlagSet(unsigned int flag, MStatus* status = 0) const;
+    MStatus setDoNotWrite(bool flag);
+    // Aliases a node gives its attributes for animation and scene files. They are held per node.
+    MObject getAliasAttr(bool force, MStatus* status = 0);
+    bool setAlias(const MString& alias, const MString& name, const MPlug& plug, bool add = true, MStatus* status = 0);
+    bool findAlias(const MString& alias, MObject& attr, MStatus* status = 0) const;
+    bool getAliasList(MStringArray& names, MStatus* status = 0);
+    MString plugsAlias(const MPlug& plug, MStatus* status = 0);
+    bool getPlugsAlias(const MPlug& plug, MString& aliasName, MStatus* status = 0);
+    MStatus setIcon(const MString& filename);
+    MString icon(MStatus* status = 0) const;
+    // External content the node reports; the kit keeps what a plug-in sets and reports it back.
+    MStatus getExternalContent(MExternalContentInfoTable& table) const;
+    MStatus addExternalContentForFileAttr(MExternalContentInfoTable& table, const MObject& attr) const;
+    MStatus setExternalContentForFileAttr(const MObject& attr, const MExternalContentLocationTable& table);
+    MStatus setExternalContent(const MExternalContentLocationTable& table);
+    bool affectsAnimation(MStatus* status = 0) const;
+    MStatus setAffectsAnimation();
+    // The node's structured metadata; the kit keeps a value the host does not read.
+    virtual const adsk::Data::Associations* metadata(MStatus* status = 0) const;
+    virtual MStatus setMetadata(const adsk::Data::Associations& metadata);
+    virtual MStatus deleteMetadata();
+    virtual MStatus validateMetadata(MString& errors) const;
+    // Dependency-graph timing. The kit tracks the on/off state and reports no samples.
+    MStatus dgTimerOn();
+    MStatus dgTimerOff();
+    MdgTimerState dgTimerQueryState(MStatus* status = 0);
+    MStatus dgTimerReset();
+    double dgTimer(MdgTimerMetric metric, MdgTimerType type, MStatus* status = 0) const;
+    MStatus dgCallbacks(MdgTimerType type, MStringArray& callbackNames, MDoubleArray& values);
+    MStatus dgCallbackIds(MdgTimerType type, const MString& callbackName, MCallbackIdArray& ids, MDoubleArray& values);
+    static unsigned int allocateFlag(const MString pluginName, MStatus* status = 0);
+    static MStatus deallocateFlag(const MString pluginName, unsigned int flag);
+    static MStatus deallocateAllFlags(const MString pluginName);
+    static void enableDGTiming(bool enable);
+
+protected:
+    int64_t azId(MStatus* status) const;
+};
+
 // Scene file operations use the host's file commands and registered translators.
 class MFileIO {
 public:
@@ -482,6 +594,20 @@ public:
     static MStatus setSelectionMode(MSelectionMode mode);
 };
 
+// A node type as a class, enough to name it beside an extension attribute.
+class MNodeClass {
+public:
+    MNodeClass();
+    explicit MNodeClass(const MString& typeName);
+    explicit MNodeClass(const MTypeId& typeId);
+    MString typeName(MStatus* status = 0) const;
+    bool isValid(MStatus* status = 0) const;
+    static const char* className() { return "MNodeClass"; }
+
+private:
+    MString typeName_;
+};
+
 class MDGModifier {
 public:
     MDGModifier();
@@ -495,7 +621,16 @@ public:
     MStatus disconnect(const MPlug& src, const MPlug& dst);
     MStatus disconnect(const MObject& srcNode, const MObject& srcAttr, const MObject& dstNode, const MObject& dstAttr);
     MStatus addAttribute(const MObject& node, const MObject& attr);
+    MStatus addAttribute(const MObject& node, const MObject& attr, MFnDependencyNode::MAttrClass type);
     MStatus removeAttribute(const MObject& node, const MObject& attr);
+    MStatus removeAttribute(const MObject& node, const MObject& attr, MFnDependencyNode::MAttrClass type);
+    MStatus renameAttribute(const MObject& node, const MObject& attr, const MString& shortName, const MString& longName);
+    // Extension attributes belong to a node type; the kit queues the edit and leaves the type untouched.
+    MStatus addExtensionAttribute(const MNodeClass& nodeClass, const MObject& attr);
+    MStatus removeExtensionAttribute(const MNodeClass& nodeClass, const MObject& attr);
+    MStatus removeExtensionAttributeIfUnset(const MNodeClass& nodeClass, const MObject& attr);
+    MStatus linkExtensionAttributeToPlugin(const MObject& plugin, const MObject& attr);
+    MStatus unlinkExtensionAttributeFromPlugin(const MObject& plugin, const MObject& attr);
     MStatus newPlugValue(const MPlug& plug, const MObject& data);
     MStatus newPlugValueBool(const MPlug& plug, bool v);
     MStatus newPlugValueChar(const MPlug& plug, char v);
@@ -508,11 +643,15 @@ public:
     MStatus newPlugValueMAngle(const MPlug& plug, const MAngle& v);
     MStatus newPlugValueMDistance(const MPlug& plug, const MDistance& v);
     MStatus newPlugValueMTime(const MPlug& plug, const MTime& v);
+    MStatus removeMultiInstance(const MPlug& plug, bool breakConnections);
+    MStatus setMetadata(const MObject& node, const adsk::Data::Associations& metadata);
+    MStatus deleteMetadata(const MObject& node);
     MStatus commandToExecute(const MString& command);
     MStatus pythonCommandToExecute(const MString& command);
     MStatus setNodeLockState(const MObject& node, bool locked);
     MStatus doIt();
     MStatus undoIt();
+    static const char* className() { return "MDGModifier"; }
 
     // The kit's own: one queued edit.
     struct Op {
@@ -547,118 +686,6 @@ public:
     MString name(MStatus* status = 0) const;
     MString title(MStatus* status = 0) const;
     static const char* className() { return "MFnToolContext"; }
-};
-
-class MFnDependencyNode : public MFnBase {
-public:
-    enum MAttrClass { kLocalDynamicAttr = 1, kNormalAttr, kExtensionAttr, kInvalidAttr };
-    enum MdgTimerState { kTimerOff, kTimerOn, kTimerUninitialized, kTimerInvalidState };
-    enum MdgTimerMetric {
-        kTimerMetric_callback,
-        kTimerMetric_compute,
-        kTimerMetric_dirty,
-        kTimerMetric_draw,
-        kTimerMetric_fetch,
-        kTimerMetric_callbackViaAPI,
-        kTimerMetric_callbackNotViaAPI,
-        kTimerMetric_computeDuringCallback,
-        kTimerMetric_computeNotDuringCallback,
-        kTimerMetrics
-    };
-    enum MdgTimerType { kTimerType_self, kTimerType_inclusive, kTimerType_count, kTimerTypes };
-    MFnDependencyNode();
-    MFnDependencyNode(const MObject& o, MStatus* status = 0);
-    virtual ~MFnDependencyNode();
-    virtual MFn::Type type() const;
-    static const char* className() { return "MFnDependencyNode"; }
-    MObject create(const MString& type, MStatus* status = 0);
-    MObject create(const MString& type, const MString& name, MStatus* status = 0);
-    MObject create(const MTypeId& id, MStatus* status = 0);
-    MObject create(const MTypeId& id, const MString& name, MStatus* status = 0);
-    MString name(MStatus* status = 0) const;
-    MString absoluteName(MStatus* status = 0) const;
-    MString setName(const MString& name, bool createNamespace = false, MStatus* status = 0);
-    MString setName(const MString& name, MStatus* status);
-    MString typeName(MStatus* status = 0) const;
-    MTypeId typeId(MStatus* status = 0) const;
-    MString pluginName(MStatus* status = 0) const;
-    MString uuidString() const;
-    MPlug findPlug(const MString& name, bool wantNetworkedPlug, MStatus* status = 0) const;
-    MPlug findPlug(const MString& name, MStatus* status = 0) const;
-    MPlug findPlug(const MObject& attr, bool wantNetworkedPlug, MStatus* status = 0) const;
-    MPlug findPlug(const MObject& attr, MStatus* status = 0) const;
-    unsigned int attributeCount(MStatus* status = 0) const;
-    MObject attribute(unsigned int i, MStatus* status = 0) const;
-    MObject attribute(const MString& name, MStatus* status = 0) const;
-    bool hasAttribute(const MString& name, MStatus* status = 0) const;
-    MStatus addAttribute(const MObject& attr);
-    MStatus addAttribute(const MObject& attr, MAttrClass type);
-    MStatus removeAttribute(const MObject& attr);
-    MStatus removeAttribute(const MObject& attr, MAttrClass type);
-    MAttrClass attributeClass(const MObject& attr, MStatus* status = 0) const;
-    MStatus getConnections(MPlugArray& out) const;
-    bool isFromReferencedFile(MStatus* status = 0) const;
-    bool isShared(MStatus* status = 0) const;
-    bool isDefaultNode(MStatus* status = 0) const;
-    bool isLocked(MStatus* status = 0) const;
-    MStatus setLocked(bool locked);
-    bool canBeWritten(MStatus* status = 0) const;
-    MPxNode* userNode(MStatus* status = 0) const;
-    static MString classification(const MString& type);
-
-    // The node's written name and the name a scene would use when another node already has it.
-    MString uniqueName(MStatus* status = 0) const;
-    // The node's identity, stable across renames; held by the kit when the host does not supply it.
-    MUuid uuid(MStatus* status = 0) const;
-    void setUuid(const MUuid& uuid, MStatus* status = 0);
-    // Attribute order as a written scene presents it; the kit keeps its insertion order.
-    MObject reorderedAttribute(unsigned int index, MStatus* status = 0) const;
-    // The attribute graph around one attribute, from what attributeAffects recorded.
-    MStatus getAffectedAttributes(const MObject& attr, MObjectArray& affected) const;
-    MStatus getAffectedByAttributes(const MObject& attr, MObjectArray& affectedBy) const;
-    bool isTrackingEdits(MStatus* status = 0) const;
-    bool hasUniqueName(MStatus* status = 0) const;
-    MString parentNamespace(MStatus* status = 0) const;
-    bool isNewAttribute(const MObject& attr, MStatus* status = 0) const;
-    MStatus setFlag(unsigned int flag, bool state);
-    bool isFlagSet(unsigned int flag, MStatus* status = 0) const;
-    MStatus setDoNotWrite(bool flag);
-    // Aliases a node gives its attributes for animation and scene files. They are held per node.
-    MObject getAliasAttr(bool force, MStatus* status = 0);
-    bool setAlias(const MString& alias, const MString& name, const MPlug& plug, bool add = true, MStatus* status = 0);
-    bool findAlias(const MString& alias, MObject& attr, MStatus* status = 0) const;
-    bool getAliasList(MStringArray& names, MStatus* status = 0);
-    MString plugsAlias(const MPlug& plug, MStatus* status = 0);
-    bool getPlugsAlias(const MPlug& plug, MString& aliasName, MStatus* status = 0);
-    MStatus setIcon(const MString& filename);
-    MString icon(MStatus* status = 0) const;
-    // External content the node reports; the kit keeps what a plug-in sets and reports it back.
-    MStatus getExternalContent(MExternalContentInfoTable& table) const;
-    MStatus addExternalContentForFileAttr(MExternalContentInfoTable& table, const MObject& attr) const;
-    MStatus setExternalContentForFileAttr(const MObject& attr, const MExternalContentLocationTable& table);
-    MStatus setExternalContent(const MExternalContentLocationTable& table);
-    bool affectsAnimation(MStatus* status = 0) const;
-    MStatus setAffectsAnimation();
-    // The node's structured metadata; the kit keeps a value the host does not read.
-    virtual const adsk::Data::Associations* metadata(MStatus* status = 0) const;
-    virtual MStatus setMetadata(const adsk::Data::Associations& metadata);
-    virtual MStatus deleteMetadata();
-    virtual MStatus validateMetadata(MString& errors) const;
-    // Dependency-graph timing. The kit tracks the on/off state and reports no samples.
-    MStatus dgTimerOn();
-    MStatus dgTimerOff();
-    MdgTimerState dgTimerQueryState(MStatus* status = 0);
-    MStatus dgTimerReset();
-    double dgTimer(MdgTimerMetric metric, MdgTimerType type, MStatus* status = 0) const;
-    MStatus dgCallbacks(MdgTimerType type, MStringArray& callbackNames, MDoubleArray& values);
-    MStatus dgCallbackIds(MdgTimerType type, const MString& callbackName, MCallbackIdArray& ids, MDoubleArray& values);
-    static unsigned int allocateFlag(const MString pluginName, MStatus* status = 0);
-    static MStatus deallocateFlag(const MString pluginName, unsigned int flag);
-    static MStatus deallocateAllFlags(const MString pluginName);
-    static void enableDGTiming(bool enable);
-
-protected:
-    int64_t azId(MStatus* status) const;
 };
 
 // A partition: a named list of sets that share no members. Render partitions hold only render sets. The kit keeps the
