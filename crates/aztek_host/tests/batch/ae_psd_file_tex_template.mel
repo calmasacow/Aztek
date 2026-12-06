@@ -1,0 +1,59 @@
+// AEpsdFileTexTemplate through the bundled script, with no display: layer tree, alpha menu, file name and page.
+
+source AEpsdFileTexTemplate;
+
+createNode psdFileTex -n psd1;
+setAttr -type "stringArray" psd1.layerSets "Body" "Trim";
+setAttr -type "stringArray" psd1.alphaList "Soft" "Hard";
+setAttr -type "string" psd1.alpha "Hard";
+
+window psdBatchWin;
+columnLayout psdBatchLayout;
+treeView psdBatchTree;
+optionMenu psdBatchAlpha;
+
+AEpsdAddLayerSetMenuItems("psd1", "psdBatchTree");
+if (!`treeView -query psdBatchTree -itemExists "Composite"`)
+    error "The composite was not listed.";
+if (!`treeView -query psdBatchTree -itemExists "Body"`)
+    error "The first layer set was not listed.";
+treeView -edit -selectItem "Body" 1 psdBatchTree;
+AEpsdLinkLayerSetToTexture("psd1.layerSetName", "psdBatchTree");
+if (`getAttr psd1.layerSetName` != "Body")
+    error "The layer set was not linked.";
+
+AEpsdAddAlphaToUseMenuItems("psd1", "psdBatchAlpha");
+if (`optionMenu -query -value psdBatchAlpha` != "Hard")
+    error "The alpha menu did not follow the node.";
+optionMenu -edit -select 2 psdBatchAlpha;
+AEpsdAlphaToUse("psd1.alpha", "psdBatchAlpha");
+if (`getAttr psd1.alpha` != "Soft")
+    error "The alpha was not set.";
+
+if (!AEassignTextureCB("psd1.fileTextureName", "/tmp/psdBatch.psd", "psd"))
+    error "The file name callback failed.";
+if (`getAttr psd1.fileTextureName` != "/tmp/psdBatch.psd")
+    error "The file name was not set.";
+
+AEpsdFileTextureNameNew("psd1.fileTextureName");
+if (!`textField -exists textureNameField`)
+    error "The name field was not made.";
+AEpsdFileTextureNameReplace("psd1.fileTextureName");
+AEpsdFileTextureLayerSets("psd1.layerSetName");
+AEpsdFileTextureLayerSetsReplace("psd1.layerSetName");
+AEpsdFileTextureAlphaList("psd1.alpha");
+AEpsdFileTextureAlphaListReplace("psd1.alpha");
+AEpsdCheckUseHardwareTextureCycling("psd1");
+checkFilterType("psd1");
+checkPreFilter("psd1");
+AEpsdFileTextureReload("psd1.fileTextureName");
+AEpsdFileTextureReloadReplace("psd1.fileTextureName");
+AEpsdFileTextureReloadCmd("psd1.fileTextureName");
+AEpsdFileTextureEditCmd("psd1.fileTextureName");
+AEpsdFileTextureViewCmd("psd1.fileTextureName");
+AEpsdFileTextureNameChanged("psd1");
+AEpsdTreeViewDblClick("Body");
+AEpsdFileTextureBrowser("AEassignTextureCB psd1.fileTextureName");
+AEpsdFileTexTemplate("psd1");
+
+deleteUI -window psdBatchWin;

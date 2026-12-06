@@ -1892,27 +1892,27 @@ AEprojectCurveTemplate		string $nodeName	AEprojectCurveTemplate.mel	missing
 AEprojectTangentTemplate		string $nodeName	AEprojectTangentTemplate.mel	missing	
 AEprojectionTemplate		string $nodeName	AEprojectionTemplate.mel	missing	
 AEpropagateMenuCB		string $type, string $menu, string $node	AEpropagateMenuCB.mel	missing	
-AEpsdAddAlphaToUseMenuItems		string $fileNode, string $alphaToUseMenu	AEpsdFileTexTemplate.mel	missing	
-AEpsdAddLayerSetMenuItems		string $fileNode, string $linkLayerTree	AEpsdFileTexTemplate.mel	missing	
-AEpsdAddTreeViewItem	string	string $tree, string $item, int $layerId, string $itemParent	AEpsdFileTexTemplate.mel	missing	
-AEpsdAlphaToUse		string $alphaList, string $alphaToUseMenu	AEpsdFileTexTemplate.mel	missing	
-AEpsdCheckUseHardwareTextureCycling		string $nodeName	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTexTemplate		string $nodeName	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureAlphaList		string $alphaList	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureAlphaListReplace		string $alphaList	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureBrowser		string $cmd	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureEditCmd		string $ftn	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureLayerSets		string $layerSets	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureLayerSetsReplace		string $layerSetNameAttr	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureNameChanged		string $fileNode	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureNameNew		string $fileAttribute	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureNameReplace		string $fileAttribute	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureReload		string $ftn	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureReloadCmd		string $ftn	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureReloadReplace		string $ftn	AEpsdFileTexTemplate.mel	missing	
-AEpsdFileTextureViewCmd		string $ftn	AEpsdFileTexTemplate.mel	missing	
-AEpsdLinkLayerSetToTexture		string $layerSetAttr, string $linkLayerTree	AEpsdFileTexTemplate.mel	missing	
-AEpsdTreeViewDblClick		string $label	AEpsdFileTexTemplate.mel	missing	
+AEpsdAddAlphaToUseMenuItems		string $fileNode, string $alphaToUseMenu	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdAddLayerSetMenuItems		string $fileNode, string $linkLayerTree	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdAddTreeViewItem	string	string $tree, string $item, int $layerId, string $itemParent	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdAlphaToUse		string $alphaList, string $alphaToUseMenu	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdCheckUseHardwareTextureCycling		string $nodeName	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTexTemplate		string $nodeName	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureAlphaList		string $alphaList	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureAlphaListReplace		string $alphaList	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureBrowser		string $cmd	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureEditCmd		string $ftn	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureLayerSets		string $layerSets	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureLayerSetsReplace		string $layerSetNameAttr	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureNameChanged		string $fileNode	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureNameNew		string $fileAttribute	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureNameReplace		string $fileAttribute	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureReload		string $ftn	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureReloadCmd		string $ftn	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureReloadReplace		string $ftn	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdFileTextureViewCmd		string $ftn	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdLinkLayerSetToTexture		string $layerSetAttr, string $linkLayerTree	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
+AEpsdTreeViewDblClick		string $label	AEpsdFileTexTemplate.mel	done	scripts/AETemplates/AEpsdFileTexTemplate.mel; crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs
 AEpythonDefinedTemplate	int	string $nodeType, string $nodeName	AEpythonDefinedTemplate.mel	missing	
 AEquadShadingSwitchTemplate		string $nodeName	AEquadShadingSwitchTemplate.mel	missing	
 AEquadSwitchTemplate		string $nodeName	AEquadSwitchTemplate.mel	missing	

@@ -6529,3 +6529,8 @@ scenes: the same picture but for line edges.
   overridden controls when the enable switch is off, and lays out the page. Tests are
   `crates/aztek_host/tests/procs_ae_draw_info.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_draw_info.mel`. Unchecked against the reference.
+- 06/12/2026: AEpsdFileTexTemplate (21 procedures): the Photoshop file texture page. It builds the layer set tree and
+  the alpha menu from the node's lists, links the chosen layer set and alpha to the attributes, handles the file name
+  and reload/edit/view actions, dims the filter, prefilter and cycling controls, and lays out the page. Tests are
+  `crates/aztek_host/tests/procs_ae_psd_file_tex_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_psd_file_tex_template.mel`. Unchecked against the reference.
