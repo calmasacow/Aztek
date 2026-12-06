@@ -8,6 +8,7 @@ using namespace az;
 // ---------------------------------------------------------------------------------------------------------------------
 // MFnBase
 
+MFn::MFn() {}
 MFnBase::MFnBase() {}
 MFnBase::~MFnBase() {}
 MFn::Type MFnBase::type() const { return MFn::kBase; }
