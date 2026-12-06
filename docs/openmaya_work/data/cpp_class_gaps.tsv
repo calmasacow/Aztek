@@ -62,7 +62,7 @@ MFloatMatrix	present	24	11	12	operator=; setToProduct; operator+=; operator+; op
 MFloatPoint	present	22	15	10	get; operator(); operator+=; operator-=; operator/; operator*=; cartesianize; rationalize; homogenize; isEquivalent		47	19
 MFloatPointArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		33	26
 MFloatVector	present	24	23	4	operator(); angle; isParallel; transformAsNormal		47	5
-MFloatVectorArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		31	24
+MFloatVectorArray	present	20	20	0			31	0
 MFn	present	1	0	1	MFn		1	1
 MFnAmbientLight	missing class	11	0	11	(whole class)		16	16
 MFnAnisotropyShader	missing class	21	0	21	(whole class)		23	23

@@ -386,7 +386,43 @@ private:
 AZ_ARRAY(MPointArray, MPoint)
 AZ_ARRAY(MFloatPointArray, MFloatPoint)
 AZ_ARRAY(MVectorArray, MVector)
-AZ_ARRAY(MFloatVectorArray, MFloatVector)
+class MFloatVectorArray : public az::ArrayOf<MFloatVector> {
+public:
+    typedef az::ArrayOf<MFloatVector>::iterator Iterator;
+    typedef az::ArrayOf<MFloatVector>::const_iterator ConstIterator;
+    MFloatVectorArray() {}
+    MFloatVectorArray(const MFloatVectorArray& other) : az::ArrayOf<MFloatVector>(other) {}
+    MFloatVectorArray(const MFloatVector vectors[], unsigned int count) : az::ArrayOf<MFloatVector>(vectors, count) {}
+    MFloatVectorArray(const double vectors[][3], unsigned int count) { for (unsigned int i = 0; i < count; ++i) append(MFloatVector((float)vectors[i][0], (float)vectors[i][1], (float)vectors[i][2])); }
+    MFloatVectorArray(const float vectors[][3], unsigned int count) { for (unsigned int i = 0; i < count; ++i) append(MFloatVector(vectors[i])); }
+    MFloatVectorArray(unsigned int initialSize, const MFloatVector& initialValue = MFloatVector())
+        : az::ArrayOf<MFloatVector>(initialSize, initialValue) {}
+    const MFloatVector& operator[](unsigned int index) const { return v_[index]; }
+    MFloatVector& operator[](unsigned int index) { return v_[index]; }
+    MFloatVectorArray& operator=(const MFloatVectorArray& other) { v_ = other.v_; return *this; }
+    MStatus set(const MFloatVector& element, unsigned int index) { return az::ArrayOf<MFloatVector>::set(element, index); }
+    MStatus set(double element[3], unsigned int index) { return set(MFloatVector((float)element[0], (float)element[1], (float)element[2]), index); }
+    MStatus set(float element[3], unsigned int index) { return set(MFloatVector(element), index); }
+    MStatus setLength(unsigned int n) { return az::ArrayOf<MFloatVector>::setLength(n); }
+    unsigned int length() const { return az::ArrayOf<MFloatVector>::length(); }
+    MStatus remove(unsigned int index) { return az::ArrayOf<MFloatVector>::remove(index); }
+    MStatus insert(const MFloatVector& element, unsigned int index) { return az::ArrayOf<MFloatVector>::insert(element, index); }
+    MStatus append(const MFloatVector& element) { return az::ArrayOf<MFloatVector>::append(element); }
+    MStatus copy(const MFloatVectorArray& source) { v_ = source.v_; return MS::kSuccess; }
+    MStatus clear() { return az::ArrayOf<MFloatVector>::clear(); }
+    MStatus get(double out[][3]) const { for (unsigned int i = 0; i < length(); ++i) { out[i][0] = v_[i].x; out[i][1] = v_[i].y; out[i][2] = v_[i].z; } return MS::kSuccess; }
+    MStatus get(float out[][3]) const { for (unsigned int i = 0; i < length(); ++i) { out[i][0] = v_[i].x; out[i][1] = v_[i].y; out[i][2] = v_[i].z; } return MS::kSuccess; }
+    void setSizeIncrement(unsigned int n) { az::ArrayOf<MFloatVector>::setSizeIncrement(n); }
+    unsigned int sizeIncrement() const { return az::ArrayOf<MFloatVector>::sizeIncrement(); }
+    Iterator begin() { return v_.begin(); }
+    Iterator end() { return v_.end(); }
+    ConstIterator begin() const { return v_.begin(); }
+    ConstIterator end() const { return v_.end(); }
+    ConstIterator cbegin() const { return v_.cbegin(); }
+    ConstIterator cend() const { return v_.cend(); }
+    static const char* className() { return "MFloatVectorArray"; }
+};
+
 AZ_ARRAY(MColorArray, MColor)
 AZ_ARRAY(MMatrixArray, MMatrix)
 
