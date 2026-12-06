@@ -840,10 +840,26 @@ public:
     MStatus scaleBy(const double s[3]);
     MStatus getShear(double s[3]) const;
     MStatus setShear(const double s[3]);
-    MPoint rotatePivot(MSpace::Space space, MStatus* status = 0) const;
-    MStatus setRotatePivot(const MPoint& p, MSpace::Space space, bool balance = true);
     MPoint scalePivot(MSpace::Space space, MStatus* status = 0) const;
     MStatus setScalePivot(const MPoint& p, MSpace::Space space, bool balance = true);
+    MVector scalePivotTranslation(MSpace::Space space, MStatus* status = 0) const;
+    MStatus setScalePivotTranslation(const MVector& v, MSpace::Space space);
+    MStatus shearBy(const double shear[3]);
+    MPoint rotatePivot(MSpace::Space space, MStatus* status = 0) const;
+    MStatus setRotatePivot(const MPoint& p, MSpace::Space space, bool balance = true);
+    MVector rotatePivotTranslation(MSpace::Space space, MStatus* status = 0) const;
+    MStatus setRotatePivotTranslation(const MVector& v, MSpace::Space space);
+    MStatus rotateByQuaternion(double x, double y, double z, double w, MSpace::Space space = MSpace::kTransform);
+    MStatus rotateBy(const double rotation[3], MTransformationMatrix::RotationOrder order,
+                     MSpace::Space space = MSpace::kTransform);
+    MTransformationMatrix restPosition(MStatus* status) const;
+    MStatus setRestPosition(const MTransformationMatrix& matrix);
+    MStatus clearRestPosition();
+    MStatus resetTransformation(const MMatrix& m);
+    bool isLimited(LimitType type, MStatus* status = 0) const;
+    double limitValue(LimitType type, MStatus* status = 0) const;
+    MStatus setLimit(LimitType type, double value);
+    MStatus enableLimit(LimitType type, bool flag);
     MQuaternion rotateOrientation(MSpace::Space space, MStatus* status = 0) const;
     MStatus setRotateOrientation(const MQuaternion& q, MSpace::Space space, bool balance = true);
     MStatus resetFromRestPosition();
