@@ -1,0 +1,370 @@
+// createShapePanelMenu: the Shape Editor panel's menu bar. It builds the File, Edit, Create, Shapes and Options menus,
+// the context help item, and the target, in-between, keying and editing actions behind them. The selection helpers fall
+// back to the scene selection when the Shape Editor's tree selection is not available.
+
+proc string[] shapePanelSelection(int $kind)
+{
+    string $selected[] = `ls -selection`;
+    string $blendShapes[];
+    for ($node in $selected) {
+        if (`nodeType $node` == "blendShape") {
+            $blendShapes[size($blendShapes)] = $node;
+            continue;
+        }
+        string $upstream[] = `listConnections -type "blendShape" $node`;
+        for ($shape in $upstream)
+            if (!stringArrayContains($shape, $blendShapes))
+                $blendShapes[size($blendShapes)] = $shape;
+    }
+    if (size($blendShapes) == 0)
+        $blendShapes = `ls -type "blendShape"`;
+    if ($kind == 11 || $kind == 1 || $kind == 2)
+        return $blendShapes;
+    string $ids[];
+    for ($shape in $blendShapes) {
+        int $count = `blendShape -query -weightCount $shape`;
+        int $i;
+        for ($i = 1; $i <= $count; $i++)
+            $ids[size($ids)] = $shape + "." + $i;
+    }
+    return $ids;
+}
+
+proc int shapePanelEnabled(string $proc)
+{
+    int $value = 1;
+    if (`exists $proc`)
+        catchQuiet($value = `eval($proc + "()")`);
+    return $value;
+}
+
+proc int shapePanelExists(string $control)
+{
+    return ($control != "" && `control -exists $control`);
+}
+
+proc string shapePanelAnnotation(string $command)
+{
+    if (`exists getRunTimeCommandAnnotation`)
+        return `getRunTimeCommandAnnotation($command)`;
+    return "";
+}
+
+global proc buildShapeContextHelpItems(string $nameRoot, string $menuParent)
+{
+    menuItem -label "Shape Editor Help" -annotation "Open the Shape Editor help"
+        -enableCommandRepeat false -command "if (`exists showHelp`) showHelp ShapeEditor;";
+}
+
+global proc toggleShapeEditHUD()
+{
+    int $want = `optionVar -query "blendShapeEditHUD"`;
+    optionVar -intValue "blendShapeEditHUD" (!$want);
+    if (`exists updateBlendShapeEditHUD`)
+        catchQuiet(`updateBlendShapeEditHUD`);
+}
+
+global proc createShapePanelMenu(string $panel)
+{
+    string $panelControl = "";
+    catchQuiet($panelControl = `panel -query -control $panel`);
+    if ($panelControl != "" && `menuBarLayout -exists $panelControl`) {
+        string $menus[] = `menuBarLayout -query -menuArray $panelControl`;
+        for ($name in $menus)
+            if ($name == ($panel + "EditMenu") || $name == "Panels")
+                return;
+        setParent $panelControl;
+    }
+    if (`menu -exists ($panel + "FileMenu")`)
+        return;
+    if (`exists addContextHelpProc`)
+        catchQuiet(`addContextHelpProc $panel "buildShapeContextHelpItems"`);
+
+    menu -tearOff true -label "File" ($panel + "FileMenu");
+        menuItem -label "Export Shapes" -annotation "Write the selected shapes to a file"
+            -command "if (`exists blendShapeExportShapes`) blendShapeExportShapes;"
+            -enable (shapePanelEnabled("isExportShapesEnabled")) bseMIExportShapes;
+        menuItem -label "Import Shapes" -annotation "Read shapes from a file"
+            -command "if (`exists blendShapeImportShapes`) blendShapeImportShapes;"
+            -enable (shapePanelEnabled("isImportShapesEnabled")) bseMIImportShapes;
+
+    menu -tearOff true -label "Edit" ($panel + "EditMenu");
+        menuItem -label "New Group" -annotation (shapePanelAnnotation("ShapeEditorNewGroup"))
+            -command "if (`exists ShapeEditorNewGroup`) ShapeEditorNewGroup;"
+            -enable (shapePanelEnabled("isGroupTargetShapeEnabled")) bseMIGroup;
+        menuItem -label "Deselect All" -annotation (shapePanelAnnotation("ShapeEditorSelectNone"))
+            -command "if (`exists ShapeEditorSelectNone`) ShapeEditorSelectNone;" bseMIDeselect;
+
+    menu -tearOff true -label "Create" ($panel + "CreateMenu");
+        menuItem -label "Create Blend Shape" -annotation "Create a blend shape deformer"
+            -command "if (`exists CreateBlendShape`) CreateBlendShape;" seMICreateBlendShape;
+        menuItem -optionBox true -annotation (shapePanelAnnotation("CreateBlendShapeOptions"))
+            -command "if (`exists CreateBlendShapeOptions`) CreateBlendShapeOptions;" seMICreateBlendShapeDialog;
+        menuItem -divider true;
+        menuItem -label "Add Target" -annotation "Add the selected shapes as targets"
+            -command "automaticallyAddTargetToSelectedBSD(0)"
+            -enable (shapePanelEnabled("isAddTargetToSelectedBSDEnabled")) seMIAddTarget;
+        menuItem -optionBox true -annotation "Add a target with options"
+            -command "if (`exists AddTargetShapeOptions`) AddTargetShapeOptions;" seMIAddTargetDialog;
+        menuItem -label "Add Selection as Target" -annotation "Add the selected shapes as targets"
+            -command "automaticallyAddTargetToSelectedBSD(1)"
+            -enable (shapePanelEnabled("isAddSelectionAsTargetToSelectedBSDEnabled")) seMIAddSelectionAsTarget;
+        menuItem -optionBox true -annotation "Add the selection as a target with options"
+            -command "if (`exists AddSelectionAsTargetShapeOptions`) AddSelectionAsTargetShapeOptions;" seMIAddSelectionAsTargetDialog;
+        menuItem -divider true;
+        menuItem -label "Add In-Between Target" -annotation "Add an in-between target"
+            -command "automaticallyAddInBetweenTargetToSelectedHeroTarget(0)"
+            -enable (shapePanelEnabled("isAddInBetweenTargetEnabled")) seMIAddInBetweenTarget;
+        menuItem -optionBox true -annotation "Add an in-between target with options"
+            -command "if (`exists performInBetweenTargetShapeAdd`) performInBetweenTargetShapeAdd(1);" seMIAddInBetweenTargetDialog;
+        menuItem -label "Add Selection as In-Between Target" -annotation "Add the selected shapes as in-betweens"
+            -command "automaticallyAddInBetweenTargetToSelectedHeroTarget(1)"
+            -enable (shapePanelEnabled("isAddSelectionAsInBetweenTargetEnabled")) seMIAddSelectionAsInBetweenTarget;
+        menuItem -optionBox true -annotation "Add the selection as an in-between with options"
+            -command "if (`exists performInBetweenTargetShapeAdd`) performInBetweenTargetShapeAdd(3);" seMIAddSelectionAsInBetweenTargetDialog;
+
+    menu -tearOff true -label "Shapes" ($panel + "ShapesMenu");
+        menuItem -label "Set as Combination Target" -annotation (shapePanelAnnotation("SetAsCombinationTarget"))
+            -command "if (`exists SetAsCombinationTarget`) SetAsCombinationTarget;" seMISetAsCombinationTarget;
+        menuItem -divider true;
+        menuItem -label "Duplicate Target" -annotation (shapePanelAnnotation("ShapeEditorDuplicateTarget"))
+            -command "if (`exists ShapeEditorDuplicateTarget`) ShapeEditorDuplicateTarget;"
+            -enable (shapePanelEnabled("isDuplicateTargetEnabled")) seMIDuplicateTarget;
+        menuItem -label "Merge Target" -annotation "Merge the selected targets"
+            -command "if (`exists blendShapeEditorMergeTarget`) blendShapeEditorMergeTarget;"
+            -enable (shapePanelEnabled("isMergeTargetEnabled")) seMIMergeTarget;
+        menuItem -divider true;
+        menuItem -label "Flip Target" -annotation "Flip the selected targets"
+            -command "if (`exists performTargetShapeFlip`) performTargetShapeFlip(0);"
+            -enable (shapePanelEnabled("isFlipTargetShapeEnabled")) seMIFlipTarget;
+        menuItem -optionBox true -annotation "Flip a target with options"
+            -command "if (`exists performTargetShapeFlip`) performTargetShapeFlip(1);" seMIFlipTargetDialog;
+        menuItem -label "Mirror Target" -annotation "Mirror the selected targets"
+            -command "if (`exists performTargetShapeMirror`) performTargetShapeMirror(0);"
+            -enable (shapePanelEnabled("isFlipTargetShapeEnabled")) seMIMirrorTarget;
+        menuItem -optionBox true -annotation "Mirror a target with options"
+            -command "if (`exists performTargetShapeMirror`) performTargetShapeMirror(1);" seMIMirrorTargetDialog;
+        menuItem -divider true;
+        menuItem -label "Rebuild Target" -annotation "Regenerate the selected target"
+            -command "rebuildSelectedTargetShape()"
+            -enable (shapePanelEnabled("isRebuildTargetShapeEnabled")) seMIRebuildTarget;
+        menuItem -divider true -dividerLabel "Weighting";
+        menuItem -label "Key" -annotation "Key the selected weights"
+            -command "keySelectedItems(2)"
+            -enable (shapePanelEnabled("isKeyOrResetTargetEnabled")) seMIKey;
+        menuItem -label "Reset" -annotation "Reset the selected weights"
+            -command "resetSelectedTargetsWeight()"
+            -enable (shapePanelEnabled("isKeyOrResetTargetEnabled")) seMIReset;
+
+    optionVar -init false -intValue "blendShapeEditHUD" 1;
+    menu -tearOff true -label "Options" ($panel + "OptionsMenu");
+        menuItem -label "Show Edit HUD" -annotation "Show the target editing message"
+            -command "toggleBlendShapeEditHUD()" -checkBox (`optionVar -query "blendShapeEditHUD"`) seMIHUD;
+    if (`exists buildPanelPopupMenu`)
+        catchQuiet(`eval ("buildPanelPopupMenu \"" + $panel + "\"")`);
+}
+
+global proc toggleBlendShapeEditHUD()
+{
+    toggleShapeEditHUD();
+}
+
+global proc keySelectedItems(int $type)
+{
+    string $shapes[] = shapePanelSelection(11);
+    for ($shape in $shapes) {
+        string $plug = $shape + ".envelope";
+        if ($type == 3) {
+            int $time = `currentTime -query`;
+            catchQuiet(`evalEcho ("cutKey -clear -time " + $time + " " + $plug)`);
+        } else {
+            if ($type == 0 || $type == 1)
+                catchQuiet(`blendShape -edit -envelope $type $shape`);
+            catchQuiet(`evalEcho ("setKeyframe " + $plug)`);
+        }
+        int $count = `blendShape -query -weightCount $shape`;
+        int $i;
+        for ($i = 1; $i <= $count; $i++) {
+            string $weight = $shape + ".w[" + $i + "]";
+            if ($type == 3) {
+                int $time = `currentTime -query`;
+                catchQuiet(`evalEcho ("cutKey -clear -time " + $time + " " + $weight)`);
+            } else {
+                if ($type == 0 || $type == 1)
+                    catchQuiet(`blendShape -edit -weight $i $type $shape`);
+                catchQuiet(`evalEcho ("setKeyframe " + $weight)`);
+            }
+        }
+    }
+}
+
+global proc keyGroupMembers()
+{
+    string $shapes[] = shapePanelSelection(11);
+    for ($shape in $shapes) {
+        int $count = `blendShape -query -weightCount $shape`;
+        int $i;
+        for ($i = 1; $i <= $count; $i++)
+            catchQuiet(`evalEcho ("setKeyframe " + $shape + ".w[" + $i + "]")`);
+    }
+}
+
+global proc resetSelectedTargetsWeight()
+{
+    string $shapes[] = shapePanelSelection(11);
+    for ($shape in $shapes) {
+        int $count = `blendShape -query -weightCount $shape`;
+        int $i;
+        for ($i = 1; $i <= $count; $i++)
+            catchQuiet(`blendShape -edit -weight $i 0 $shape`);
+    }
+}
+
+global proc resetGroupMembersWeight()
+{
+    resetSelectedTargetsWeight();
+}
+
+global proc rebuildSelectedTargetShape()
+{
+    string $shapes[] = shapePanelSelection(11);
+    for ($shape in $shapes) {
+        int $count = `blendShape -query -weightCount $shape`;
+        int $i;
+        for ($i = 1; $i <= $count; $i++)
+            catchQuiet(`evalEcho ("sculptTarget -edit -regenerate true -target " + $i + " " + $shape)`);
+    }
+}
+
+global proc string getBlendShapeForAddTarget()
+{
+    string $shapes[] = shapePanelSelection(11);
+    return (size($shapes) == 1) ? $shapes[0] : "";
+}
+
+global proc int getHeroTargetIndexForAddInBetweenTarget()
+{
+    string $selected[] = `ls -selection`;
+    if (size($selected) != 1)
+        return -1;
+    string $parts[];
+    tokenize($selected[0], ".", $parts);
+    if (size($parts) >= 2) {
+        string $id = $parts[1];
+        if (`gmatch $id "w[*]"`) {
+            string $inner[] = {};
+            tokenize($id, "[]", $inner);
+            if (size($inner) >= 2)
+                return (int)$inner[1];
+        }
+        if (`match "^[0-9]+$" $id` != "")
+            return (int)$id;
+    }
+    string $shapes[] = shapePanelSelection(11);
+    if (size($shapes) == 1 && `blendShape -query -weightCount $shapes[0]` > 0)
+        return 1;
+    return -1;
+}
+
+global proc string targetIdToTargetName(string $targetId)
+{
+    string $parts[];
+    tokenize($targetId, ".", $parts);
+    if (size($parts) < 2)
+        return $targetId;
+    return $parts[0] + ".w[" + $parts[1] + "]";
+}
+
+global proc automaticallyAddTargetToSelectedBSD(int $isAddSelection)
+{
+    string $shape = getBlendShapeForAddTarget();
+    if ($shape == "")
+        return;
+    string $geometry[] = `blendShape -query -geometry $shape`;
+    if (size($geometry) == 0)
+        return;
+    string $base = $geometry[0];
+    string $targets[];
+    string $selected[] = `ls -selection -transforms`;
+    for ($target in $selected)
+        if ($target != $shape && $target != $base)
+            $targets[size($targets)] = $target;
+    if (size($targets) == 0)
+        return;
+    int $count = `blendShape -query -weightCount $shape`;
+    for ($target in $targets) {
+        $count++;
+        catchQuiet(`blendShape -edit -target $base $count $target 1.0 $shape`);
+    }
+}
+
+global proc automaticallyAddInBetweenTargetToSelectedHeroTarget(int $isAddSelection)
+{
+    string $shape = getBlendShapeForAddTarget();
+    int $hero = getHeroTargetIndexForAddInBetweenTarget();
+    if ($shape == "" || $hero == -1)
+        return;
+    float $weight = 0.5;
+    catchQuiet($weight = `getAttr ($shape + ".w[" + $hero + "]")`);
+    if (`exists blendShapeWeightRoundoff`)
+        $weight = `blendShapeWeightRoundoff($weight, 3)`;
+    if ($isAddSelection) {
+        if (`exists doBlendShapeAddSelectionAsInBetweenTarget`)
+            catchQuiet(`doBlendShapeAddSelectionAsInBetweenTarget($shape, 1, $hero, $weight, 0)`);
+    } else if (`exists doBlendShapeAddInBetweenTarget`) {
+        string $targets[] = `ls -selection -transforms`;
+        catchQuiet(`doBlendShapeAddInBetweenTarget($shape, 1, $hero, $weight, 0, $targets)`);
+    }
+}
+
+global proc selectIn3DViewSelectedBSD()
+{
+    string $shapes[] = shapePanelSelection(11);
+    if (size($shapes) > 0)
+        catchQuiet(`select -replace $shapes`);
+}
+
+global proc selectBaseMeshBSD()
+{
+    string $shapes[] = shapePanelSelection(11);
+    string $bases[];
+    for ($shape in $shapes) {
+        string $geometry[] = `blendShape -query -geometry $shape`;
+        for ($base in $geometry)
+            if (!stringArrayContains($base, $bases))
+                $bases[size($bases)] = $base;
+    }
+    if (size($bases) > 0)
+        catchQuiet(`select -replace $bases`);
+}
+
+global proc viewSelectedBSDInNodeEditor()
+{
+    if (`exists NodeEditorWindow`)
+        catchQuiet(`NodeEditorWindow`);
+    selectIn3DViewSelectedBSD();
+    string $panels[] = `getPanel -allPanels`;
+    for ($panel in $panels) {
+        string $type = `getPanel -typeOf $panel`;
+        if ($type == "scriptedPanel" && `scriptedPanel -query -type $panel` == "nodeEditorPanel") {
+            catchQuiet(`setFocus $panel`);
+            if (`exists NodeEditorGraphUpDownstream`)
+                catchQuiet(`NodeEditorGraphUpDownstream`);
+            return;
+        }
+    }
+}
+
+global proc selectMeshOfSelectedTarget()
+{
+    string $shapes[] = shapePanelSelection(11);
+    string $bases[];
+    for ($shape in $shapes) {
+        string $geometry[] = `blendShape -query -geometry $shape`;
+        for ($base in $geometry)
+            if (!stringArrayContains($base, $bases))
+                $bases[size($bases)] = $base;
+    }
+    if (size($bases) > 0)
+        catchQuiet(`select -replace $bases`);
+}

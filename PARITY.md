@@ -6626,3 +6626,9 @@ scenes: the same picture but for line edges.
   with the same attributes stands in and plain labels are used; the limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_color_profile_procedures.rs` and the batch script
   `crates/aztek_host/tests/batch/color_profile_procedures.mel`. Unchecked against the reference.
+- 06/12/2026: createShapePanelMenu (17 procedures): the Shape Editor menu bar. It builds the File, Edit, Create, Shapes
+  and Options menus and the context help item, and provides the target, in-between, keying, reset, rebuild, selection
+  and node-editor actions. The Shape Editor's tree selection and doBlendShapeAddTarget are absent, so the scene
+  selection and blendShape -edit -target stand in; the limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_create_shape_panel_menu.rs` and the batch script
+  `crates/aztek_host/tests/batch/create_shape_panel_menu.mel`. Unchecked against the reference.

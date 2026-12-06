@@ -565,3 +565,6 @@ the script uses it.
 - colorProfileProcedures: createColorProfileCB/updateColorProfileMenu: needs a colorProfile node type (a network node named colorProfile1 with colorProfileType and colorProfile attributes stands in, and ls -type colorProfile lists nothing)
 - colorProfileProcedures: colorProfileEnabledNodeType: the host's nodeType -apiType names are not the reference's k* names, so the plain type is checked too (file and mentalRayTexture are input, renderPass and renderTarget output)
 - colorProfileProcedures: the built-in menu labels come from the host's own plain names because there is no display-string catalog
+- createShapePanelMenu: (file): needs getShapeEditorTreeviewSelection (the Shape Editor's tree selection is not available, so the selected blend shapes and their target weights stand in)
+- createShapePanelMenu: automaticallyAddTargetToSelectedBSD: needs doBlendShapeAddTarget (the target is added through blendShape -edit -target)
+- createShapePanelMenu: createShapePanelMenu: needs buildPanelPopupMenu (the panel's extra popup items are skipped)
