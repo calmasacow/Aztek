@@ -33,6 +33,8 @@ MStatus MThreadPool::executeAndJoin(MThreadRootTask* root) {
 MStatus MThreadPool::executeAndRelease(MThreadRootTask* root) { return executeAndJoin(root); }
 int MThreadUtils::getNumThreads() { return 1; }
 void MThreadUtils::setNumThreads(int) {}
+void MThreadUtils::syncNumOpenMPThreads() {}
+int MThreadUtils::getCacheLineSize() { return 64; }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Components

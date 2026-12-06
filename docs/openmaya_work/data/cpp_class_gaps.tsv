@@ -251,7 +251,7 @@ MTemplateCreateNodeCommand< CommandClass, CommandName, NodeName >	missing class	
 MTesselationParams	present	30	59	0			31	0
 MThreadAsync	present	4	4	0			4	0
 MThreadPool	present	6	7	0			6	1
-MThreadUtils	present	3	2	2	syncNumOpenMPThreads; getCacheLineSize		3	2
+MThreadUtils	present	3	4	0			3	0
 MTime	present	29	25	5	operator*=; operator/=; operator++; operator--; ticksPerSecond		37	9
 MTimeArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; clear; setSizeIncrement; sizeIncrement; get; begin; end; cbegin; cend; copy		26	21
 MTimer	missing class	9	0	9	(whole class)		10	10

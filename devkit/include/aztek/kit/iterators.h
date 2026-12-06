@@ -49,6 +49,8 @@ class MThreadUtils {
 public:
     static int getNumThreads();
     static void setNumThreads(int n);
+    static void syncNumOpenMPThreads();
+    static int getCacheLineSize();
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
