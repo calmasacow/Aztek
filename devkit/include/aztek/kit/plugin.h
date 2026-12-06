@@ -53,6 +53,11 @@ public:
         kFalloffFunction,
         kLast
     };
+    MFnData();
+    MFnData(MObject& object, MStatus* ReturnStatus = 0);
+    MFnData(const MObject& object, MStatus* ReturnStatus = 0);
+    virtual ~MFnData();
+    virtual MFn::Type type() const;
     static const char* className() { return "MFnData"; }
 };
 

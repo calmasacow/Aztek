@@ -442,6 +442,18 @@ MStatus MFnVectorArrayData::copyTo(MVectorArray& out) const {
     return MS::kSuccess;
 }
 
+MFnData::MFnData() {}
+MFnData::MFnData(MObject& object, MStatus* status) : MFnBase() {
+    obj_ = object;
+    if (status) *status = object.isNull() ? MS::kInvalidParameter : MS::kSuccess;
+}
+MFnData::MFnData(const MObject& object, MStatus* status) : MFnBase() {
+    obj_ = object;
+    if (status) *status = object.isNull() ? MS::kInvalidParameter : MS::kSuccess;
+}
+MFnData::~MFnData() {}
+MFn::Type MFnData::type() const { return MFn::kData; }
+
 MFnGeometryData::MFnGeometryData() {}
 MFnGeometryData::MFnGeometryData(const MObject& o, MStatus* st) {
     obj_ = o;
