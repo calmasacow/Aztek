@@ -166,7 +166,7 @@ MItSubdVertex	missing class	10	0	10	(whole class)		10	10
 MItSurfaceCV	missing class	17	0	17	(whole class)		20	20
 MIteratorType	present	9	10	0			10	0
 MLockMessage	present	4	4	0			5	0
-MMatrix	present	25	23	2	operator+=; operator-=	operator()(ref 0/kit 2)	33	3
+MMatrix	present	25	27	0			33	0
 MMatrixArray	present	19	29	0			24	0
 MMeshIntersector	present	6	11	0		MMeshIntersector(ref 1/kit 0); ~MMeshIntersector(ref 1/kit 0); create(ref 3/kit 2); isCreated(ref 1/kit 0)	6	5
 MMeshSmoothOptions	present	27	28	0			27	0
