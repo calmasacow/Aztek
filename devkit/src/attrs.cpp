@@ -264,6 +264,21 @@ unsigned int MFnFloatArrayData::length(MStatus* st) const {
     if (st) *st = d ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
     return d ? (unsigned int)d->nums.size() : 0;
 }
+float MFnFloatArrayData::operator[](unsigned int i) const {
+    ObjectData* d = dataOf(obj_, MFn::kFloatArrayData);
+    return d && i < d->nums.size() ? (float)d->nums[i] : 0.0f;
+}
+float& MFnFloatArrayData::operator[](unsigned int i) {
+    azValue_ = (*static_cast<const MFnFloatArrayData*>(this))[i];
+    return azValue_;
+}
+const char* MFnFloatArrayData::className() { return "MFnFloatArrayData"; }
+MStatus MFnFloatArrayData::set(float element, unsigned int index) {
+    ObjectData* d = dataOf(obj_, MFn::kFloatArrayData);
+    if (!d || index >= d->nums.size()) return MS::kInvalidParameter;
+    d->nums[index] = element;
+    return MS::kSuccess;
+}
 MStatus MFnFloatArrayData::set(const MFloatArray& v) {
     ObjectData* d = dataOf(obj_, MFn::kFloatArrayData);
     if (!d) return MS::kInvalidParameter;

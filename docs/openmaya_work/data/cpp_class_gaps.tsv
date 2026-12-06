@@ -58,7 +58,7 @@ MFcurveEdit	present	4	5	0			4	0
 MFileIO	present	66	30	36	exportAnimFromReference; exportSelectedAnimFromReference; exportAnim; exportSelectedAnim; exportAsReference; getFiles; getReferenceConnectionsMade; getReferenceConnectionsBroken; mustRenameToSaveMsg; setMustRenameToSaveMsg; beforeOpenFilename; beforeImportFilename; beforeSaveFilename; beforeExportFilename; beforeReferenceFilename; beforeOpenUserFileTranslator; beforeImportUserFileTranslator; beforeSaveUserFileTranslator; beforeExportUserFileTranslator; beforeReferenceUserFileTranslator; exportType; setError; loadReference; loadReferenceByNode; unloadReference; unloadReferenceByNode; getReferenceFileByNode; cleanReference; saveReference; fileCurrentlyLoading; currentlyReadingFileVersion; latestMayaFileVersion; import; metadata; setMetadata; deleteMetadata		76	43
 MFileObject	present	31	26	7	pathCount; ithPath; ithFullName; setResolveMethod; resolveMethod; isAbsolutePath; getResolvedFullName		35	9
 MFloatArray	missing class	20	0	20	(whole class)		29	29
-MFloatMatrix	present	24	11	12	operator=; setToProduct; operator+=; operator+; operator-=; operator-; operator*=; adjoint; homogenize; det4x4; det3x3; isEquivalent	operator()(ref 0/kit 2)	32	15
+MFloatMatrix	present	24	37	0			32	0
 MFloatPoint	present	22	15	10	get; operator(); operator+=; operator-=; operator/; operator*=; cartesianize; rationalize; homogenize; isEquivalent		47	19
 MFloatPointArray	present	20	20	0		33	0
 MFloatVector	present	24	42	0			47	0
@@ -87,7 +87,7 @@ MFnDoubleIndexedComponent	missing class	11	0	11	(whole class)		13	13
 MFnEnumAttribute	present	13	63	0			17	0
 MFnExpression	missing class	15	0	15	(whole class)		17	17
 MFnFalloffData	present	6	6	0			8	0
-MFnFloatArrayData	present	10	18	1	operator[]		15	3
+MFnFloatArrayData	present	10	22	0			15	0
 MFnFloatVectorArrayData	missing class	10	0	10	(whole class)		15	15
 MFnGenericAttribute	present	11	58	3	removeDataAccept; removeNumericDataAccept; removeAccept		17	5
 MFnGeometryData	present	32	16	27	getMatrix; matrixIsIdentity; matrixIsNotIdentity; hasObjectGroup; addObjectGroup; removeObjectGroup; changeObjectGroupId; objectGroupCount; objectGroup; objectGroupType; objectGroupComponent; setObjectGroupComponent; addObjectGroupComponent; removeObjectGroupComponent; objectGroupSubsetState; copyObjectGroups; componentTags; hasComponentTag; addComponentTag; removeComponentTag; renameComponentTag; componentTagContents; setComponentTagContents; componentTagType; componentTagCategory; componentTagExpressionSubsetState; resolveComponentTagExpression		34	27
@@ -114,7 +114,7 @@ MFnNurbsSurfaceData	present	5	5	0			7	0
 MFnPartition	present	8	8	0			10	0
 MFnPhongEShader	missing class	11	0	11	(whole class)		13	13
 MFnPhongShader	present	7	7	0			9	0
-MFnPlugin	present	70	35	42	registerControlCommand; deregisterControlCommand; registerModelEditorCommand; deregisterModelEditorCommand; registerContextCommand; deregisterContextCommand; registerEvaluator; deregisterEvaluator; registerTopologyEvaluator; deregisterTopologyEvaluator; registerDevice; deregisterDevice; registerFileTranslator; deregisterFileTranslator; registerURIFileResolver; deregisterURIFileResolver; registerCacheFormat; deregisterCacheFormat; registerDragAndDropBehavior; deregisterDragAndDropBehavior; registerImageFile; deregisterImageFile; registerRenderPassImpl; deregisterRenderPassImpl; registerAttributePatternFactory; deregisterAttributePatternFactory; registerAnimCurveInterpolator; deregisterAnimCurveInterpolator; registerDisplayFilter; deregisterDisplayFilter; registerRenderer; deregisterRenderer; addMenuItem; removeMenuItem; registerMaterialInfo; unregisterMaterialInfo; registerBakeEngine; unregisterBakeEngine; setCallableInfo; getCallableInfo; setRegisteringCallableScript; registeringCallableScript		78	47
+MFnPlugin	present	70	78	0			78	0
 MFnPluginData	present	8	17	0			10	0
 MFnPointArrayData	present	10	14	0		15	0
 MFnPointLight	present	5	9	0		10	0
@@ -153,20 +153,20 @@ MItDag	present	20	22	4	getAllPaths; instanceCount; traverseUnderWorld; willTrave
 MItDependencyGraph	present	38	17	26	resetTo; rootPlug; currentFilter; resetFilter; isPruningOnFilter; enablePruningOnFilter; disablePruningOnFilter; isDirectionDownStream; toggleDirection; isTraversalDepthFirst; currentTraversal; toggleTraversal; atNodeLevel; currentLevel; currentRelationship; setCurrentRelationship; setTraversalOverWorldSpaceDependents; isTraversingOverWorldSpaceDependents; toggleLevel; thisNodeHasUnknownType; thisPlug; previousPlug; getNodesVisited; getPlugsVisited; getNodePath; getPlugPath		45	33
 MItDependencyNodes	present	8	10	0		10	0
 MItEdits	missing class	16	0	16	(whole class)		17	17
-MItGeometry	present	18	22	1	positionIndex		25	3
+MItGeometry	present	18	27	0			25	0
 MItInstancer	missing class	15	0	15	(whole class)		15	15
 MItMeshEdge	present	27	25	7	setPoint; isSmooth; setSmoothing; cleanupSmoothing; edge; updateSurface; geomChanged		32	8
 MItMeshFaceVertex	missing class	26	0	26	(whole class)		31	31
 MItMeshPolygon	present	65	44	29	polygon; setPoints; normalIndex; getNormals; tangentIndex; setUV; setUVs; getPointAtUV; getAxisAtUV; getUVAtPoint; getUVSetNames; hasColor; getColor; getColors; numColors; getColorIndex; getColorIndices; updateSurface; geomChanged; isConnectedToFace; isConnectedToEdge; isConnectedToVertex; getUVArea; zeroUVArea; isStarlike; isLamina; isHoled; isPlanar; isUVReversed		74	36
 MItMeshVertex	present	38	24	19	vertex; translateBy; getNormals; getNormalIndices; numUVs; setUV; getUV; setUVs; getUVs; getUVIndices; updateSurface; geomChanged; connectedToFace; connectedToEdge; getOppositeVertex; hasColor; getColor; getColors; getColorIndices		46	27
-MItSelectionList	present	13	15	0			14	1
+MItSelectionList	present	13	16	0			14	0
 MItSubdEdge	missing class	13	0	13	(whole class)		13	13
 MItSubdFace	missing class	10	0	10	(whole class)		10	10
 MItSubdVertex	missing class	10	0	10	(whole class)		10	10
 MItSurfaceCV	missing class	17	0	17	(whole class)		20	20
 MIteratorType	present	9	10	0			10	0
 MLockMessage	present	4	4	0			5	0
-MMatrix	present	25	23	2	operator+=; operator-=	operator()(ref 0/kit 2)	33	3
+MMatrix	present	25	27	0			33	0
 MMatrixArray	present	19	29	0			24	0
 MMeshIntersector	present	6	11	0		MMeshIntersector(ref 1/kit 0); ~MMeshIntersector(ref 1/kit 0); create(ref 3/kit 2); isCreated(ref 1/kit 0)	6	5
 MMeshSmoothOptions	present	27	28	0			27	0
@@ -267,6 +267,6 @@ MUniqueString	missing class	12	0	12	(whole class)		18	18
 MUserEventMessage	present	6	6	0		6	0
 MUuid	present	12	12	0			16	2
 MVector	present	26	30	0		operator()(ref 0/kit 1)	53	3
-MVectorArray	present	20	2	16	operator[]; set; setLength; length; remove; insert; append; copy; clear; get; setSizeIncrement; sizeIncrement; begin; end; cbegin; cend		31	24
+MVectorArray	present	20	31	0			31	0
 MWeight	missing class	8	0	8	(whole class)		9	9
 MaterialInputData	missing class	0	0	0	(whole class)		0	0
