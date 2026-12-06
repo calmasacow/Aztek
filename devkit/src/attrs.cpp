@@ -889,13 +889,67 @@ MStatus MFnUnitAttribute::setDefault(double v) { AttrSpec* s = azSpec(); if (!s)
 MStatus MFnUnitAttribute::setDefault(const MAngle& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; s->def.assign(1, v.asRadians()); return MS::kSuccess; }
 MStatus MFnUnitAttribute::setDefault(const MDistance& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; s->def.assign(1, v.asCentimeters()); return MS::kSuccess; }
 MStatus MFnUnitAttribute::setDefault(const MTime& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; s->def.assign(1, v.as(MTime::uiUnit())); return MS::kSuccess; }
+MStatus MFnUnitAttribute::getDefault(double& v) {
+    AttrSpec* s = azSpec();
+    if (!s || s->def.empty()) return MS::kFailure;
+    v = s->def[0];
+    return MS::kSuccess;
+}
+MStatus MFnUnitAttribute::getDefault(MAngle& v) {
+    double x = 0;
+    MStatus st = getDefault(x);
+    if (st) v = MAngle(x, MAngle::kRadians);
+    return st;
+}
+MStatus MFnUnitAttribute::getDefault(MDistance& v) {
+    double x = 0;
+    MStatus st = getDefault(x);
+    if (st) v = MDistance(x, MDistance::kCentimeters);
+    return st;
+}
+MStatus MFnUnitAttribute::getDefault(MTime& v) {
+    double x = 0;
+    MStatus st = getDefault(x);
+    if (st) v = MTime(x, MTime::uiUnit());
+    return st;
+}
 static double inHost(AttrSpec*, double v) { return v; }
 MStatus MFnUnitAttribute::setMin(double v) { return MFnAttribute::setMin(inHost(azSpec(), v)); }
+MStatus MFnUnitAttribute::setMin(const MTime& v) { return setMin(v.as(MTime::uiUnit())); }
+MStatus MFnUnitAttribute::setMin(const MAngle& v) { return setMin(v.asRadians()); }
+MStatus MFnUnitAttribute::setMin(const MDistance& v) { return setMin(v.asCentimeters()); }
 MStatus MFnUnitAttribute::setMax(double v) { return MFnAttribute::setMax(inHost(azSpec(), v)); }
+MStatus MFnUnitAttribute::setMax(const MTime& v) { return setMax(v.as(MTime::uiUnit())); }
+MStatus MFnUnitAttribute::setMax(const MAngle& v) { return setMax(v.asRadians()); }
+MStatus MFnUnitAttribute::setMax(const MDistance& v) { return setMax(v.asCentimeters()); }
 MStatus MFnUnitAttribute::setSoftMin(double v) { return MFnAttribute::setSoftMin(inHost(azSpec(), v)); }
+MStatus MFnUnitAttribute::setSoftMin(const MTime& v) { return setSoftMin(v.as(MTime::uiUnit())); }
+MStatus MFnUnitAttribute::setSoftMin(const MAngle& v) { return setSoftMin(v.asRadians()); }
+MStatus MFnUnitAttribute::setSoftMin(const MDistance& v) { return setSoftMin(v.asCentimeters()); }
 MStatus MFnUnitAttribute::setSoftMax(double v) { return MFnAttribute::setSoftMax(inHost(azSpec(), v)); }
+MStatus MFnUnitAttribute::setSoftMax(const MTime& v) { return setSoftMax(v.as(MTime::uiUnit())); }
+MStatus MFnUnitAttribute::setSoftMax(const MAngle& v) { return setSoftMax(v.asRadians()); }
+MStatus MFnUnitAttribute::setSoftMax(const MDistance& v) { return setSoftMax(v.asCentimeters()); }
 bool MFnUnitAttribute::hasMin(MStatus* st) const { AttrSpec* s = azSpec(st); return s && s->hasMin; }
 bool MFnUnitAttribute::hasMax(MStatus* st) const { AttrSpec* s = azSpec(st); return s && s->hasMax; }
+bool MFnUnitAttribute::hasSoftMin(MStatus* st) const { AttrSpec* s = azSpec(st); return s && s->hasSoftMin; }
+bool MFnUnitAttribute::hasSoftMax(MStatus* st) const { AttrSpec* s = azSpec(st); return s && s->hasSoftMax; }
+MStatus MFnUnitAttribute::getMin(double& v) const { AttrSpec* s = azSpec(); if (!s || !s->hasMin) return MS::kFailure; v = s->min; return MS::kSuccess; }
+MStatus MFnUnitAttribute::getMin(MTime& v) const { double x = 0; MStatus st = getMin(x); if (st) v = MTime(x, MTime::uiUnit()); return st; }
+MStatus MFnUnitAttribute::getMin(MAngle& v) const { double x = 0; MStatus st = getMin(x); if (st) v = MAngle(x, MAngle::kRadians); return st; }
+MStatus MFnUnitAttribute::getMin(MDistance& v) const { double x = 0; MStatus st = getMin(x); if (st) v = MDistance(x, MDistance::kCentimeters); return st; }
+MStatus MFnUnitAttribute::getMax(double& v) const { AttrSpec* s = azSpec(); if (!s || !s->hasMax) return MS::kFailure; v = s->max; return MS::kSuccess; }
+MStatus MFnUnitAttribute::getMax(MTime& v) const { double x = 0; MStatus st = getMax(x); if (st) v = MTime(x, MTime::uiUnit()); return st; }
+MStatus MFnUnitAttribute::getMax(MAngle& v) const { double x = 0; MStatus st = getMax(x); if (st) v = MAngle(x, MAngle::kRadians); return st; }
+MStatus MFnUnitAttribute::getMax(MDistance& v) const { double x = 0; MStatus st = getMax(x); if (st) v = MDistance(x, MDistance::kCentimeters); return st; }
+MStatus MFnUnitAttribute::getSoftMin(double& v) const { AttrSpec* s = azSpec(); if (!s || !s->hasSoftMin) return MS::kFailure; v = s->softMin; return MS::kSuccess; }
+MStatus MFnUnitAttribute::getSoftMin(MTime& v) const { double x = 0; MStatus st = getSoftMin(x); if (st) v = MTime(x, MTime::uiUnit()); return st; }
+MStatus MFnUnitAttribute::getSoftMin(MAngle& v) const { double x = 0; MStatus st = getSoftMin(x); if (st) v = MAngle(x, MAngle::kRadians); return st; }
+MStatus MFnUnitAttribute::getSoftMin(MDistance& v) const { double x = 0; MStatus st = getSoftMin(x); if (st) v = MDistance(x, MDistance::kCentimeters); return st; }
+MStatus MFnUnitAttribute::getSoftMax(double& v) const { AttrSpec* s = azSpec(); if (!s || !s->hasSoftMax) return MS::kFailure; v = s->softMax; return MS::kSuccess; }
+MStatus MFnUnitAttribute::getSoftMax(MTime& v) const { double x = 0; MStatus st = getSoftMax(x); if (st) v = MTime(x, MTime::uiUnit()); return st; }
+MStatus MFnUnitAttribute::getSoftMax(MAngle& v) const { double x = 0; MStatus st = getSoftMax(x); if (st) v = MAngle(x, MAngle::kRadians); return st; }
+MStatus MFnUnitAttribute::getSoftMax(MDistance& v) const { double x = 0; MStatus st = getSoftMax(x); if (st) v = MDistance(x, MDistance::kCentimeters); return st; }
 
 // Typed
 
