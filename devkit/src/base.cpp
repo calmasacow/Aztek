@@ -1391,3 +1391,9 @@ std::ostream& operator<<(std::ostream& os, const MUintArray& a) {
     for (unsigned int i = 0; i < a.length(); ++i) os << (i ? ", " : "") << a[i];
     return os << "]";
 }
+
+std::ostream& operator<<(std::ostream& os, const MUint64Array& a) {
+    os << "[";
+    for (unsigned int i = 0; i < a.length(); ++i) os << (i ? ", " : "") << a[i];
+    return os << "]";
+}
