@@ -473,7 +473,57 @@ public:
 };
 std::ostream& operator<<(std::ostream& os, const MPointArray& array);
 AZ_ARRAY(MFloatPointArray, MFloatPoint)
-AZ_ARRAY(MVectorArray, MVector)
+class MVectorArray : public az::ArrayOf<MVector> {
+public:
+    typedef MVector Elem;
+    typedef az::ArrayOf<MVector>::iterator Iterator;
+    typedef az::ArrayOf<MVector>::const_iterator ConstIterator;
+    MVectorArray() {}
+    MVectorArray(const MVectorArray& other) : az::ArrayOf<MVector>(other) {}
+    MVectorArray(const MVector vectors[], unsigned int count) : az::ArrayOf<MVector>(vectors, count) {}
+    MVectorArray(const double vectors[][3], unsigned int count) {
+        for (unsigned int i = 0; i < count; ++i) v_.push_back(MVector(vectors[i][0], vectors[i][1], vectors[i][2]));
+    }
+    MVectorArray(const float vectors[][3], unsigned int count) {
+        for (unsigned int i = 0; i < count; ++i) v_.push_back(MVector(vectors[i][0], vectors[i][1], vectors[i][2]));
+    }
+    MVectorArray(unsigned int initialSize, const MVector& initialValue = MVector::zero)
+        : az::ArrayOf<MVector>(initialSize, initialValue) {}
+    ~MVectorArray() {}
+    MVectorArray& operator=(const MVectorArray& other) { v_ = other.v_; return *this; }
+    const MVector& operator[](unsigned int index) const { return v_[index]; }
+    MVector& operator[](unsigned int index) { return v_[index]; }
+    MStatus set(const MVector& element, unsigned int index) { return az::ArrayOf<MVector>::set(element, index); }
+    MStatus set(double element[3], unsigned int index) { return set(MVector(element), index); }
+    MStatus set(float element[3], unsigned int index) { return set(MVector(element), index); }
+    MStatus setLength(unsigned int n) { return az::ArrayOf<MVector>::setLength(n); }
+    unsigned int length() const { return az::ArrayOf<MVector>::length(); }
+    MStatus remove(unsigned int index) { return az::ArrayOf<MVector>::remove(index); }
+    MStatus insert(const MVector& element, unsigned int index) { return az::ArrayOf<MVector>::insert(element, index); }
+    MStatus append(const MVector& element) { return az::ArrayOf<MVector>::append(element); }
+    MStatus copy(const MVectorArray& source) { v_ = source.v_; return MS::kSuccess; }
+    MStatus clear() { return az::ArrayOf<MVector>::clear(); }
+    MStatus get(double out[][3]) const {
+        for (size_t i = 0; i < v_.size(); ++i) { out[i][0] = v_[i].x; out[i][1] = v_[i].y; out[i][2] = v_[i].z; }
+        return MS::kSuccess;
+    }
+    MStatus get(float out[][3]) const {
+        for (size_t i = 0; i < v_.size(); ++i) {
+            out[i][0] = (float)v_[i].x; out[i][1] = (float)v_[i].y; out[i][2] = (float)v_[i].z;
+        }
+        return MS::kSuccess;
+    }
+    void setSizeIncrement(unsigned int n) { az::ArrayOf<MVector>::setSizeIncrement(n); }
+    unsigned int sizeIncrement() const { return az::ArrayOf<MVector>::sizeIncrement(); }
+    Iterator begin() { return v_.begin(); }
+    Iterator end() { return v_.end(); }
+    ConstIterator begin() const { return v_.begin(); }
+    ConstIterator end() const { return v_.end(); }
+    ConstIterator cbegin() const { return v_.cbegin(); }
+    ConstIterator cend() const { return v_.cend(); }
+    static const char* className() { return "MVectorArray"; }
+};
+std::ostream& operator<<(std::ostream& os, const MVectorArray& array);
 class MFloatVectorArray : public az::ArrayOf<MFloatVector> {
 public:
     typedef az::ArrayOf<MFloatVector>::iterator Iterator;

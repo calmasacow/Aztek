@@ -192,6 +192,14 @@ std::ostream& operator<<(std::ostream& os, const MPointArray& array) {
     }
     return os << "]";
 }
+std::ostream& operator<<(std::ostream& os, const MVectorArray& array) {
+    os << "[";
+    for (unsigned int i = 0; i < array.length(); ++i) {
+        if (i) os << ", ";
+        os << array[i];
+    }
+    return os << "]";
+}
 
 MFloatPoint MFloatPoint::operator*(const MFloatMatrix& m) const {
     MFloatPoint r;
