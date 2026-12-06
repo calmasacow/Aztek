@@ -320,13 +320,18 @@ public:
     MObject currentItem(MStatus* status = 0) const;
     MObject item(MStatus* status = 0) const;
     MStatus getPath(MDagPath& out) const;
+    MStatus getAllPaths(MDagPathArray& paths) const;
     MString fullPathName(MStatus* status = 0) const;
     MString partialPathName(MStatus* status = 0) const;
     unsigned int depth(MStatus* status = 0) const;
     MObject root(MStatus* status = 0);
     bool isInstanced(bool indirect = true, MStatus* status = 0) const;
+    unsigned int instanceCount(bool total, MStatus* status = 0) const;
+    MStatus traverseUnderWorld(bool flag);
+    bool willTraverseUnderWorld(MStatus* status = 0) const;
     TraversalType getType(MStatus* status = 0) const;
     MStatus setTraversalType(TraversalType traversal);
+    static const char* className() { return "MItDag"; }
 
 private:
     void azStart();
@@ -337,6 +342,7 @@ private:
     std::deque<std::pair<int64_t, unsigned int> > queue_;
     int64_t current_;
     unsigned int depth_;
+    bool underWorld_ = false;
 };
 
 // The filter choices an iterator may be given: one function-set type, or a list of them, and what its root is.
