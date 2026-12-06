@@ -929,7 +929,9 @@ public:
     MStatus setClean();
     MStatus setAllClean();
     MArrayDataBuilder builder(MStatus* status = 0);
+    MStatus set(MArrayDataBuilder& builder);
     MStatus set(const MArrayDataBuilder& builder);
+    static const char* className();
 
     // The kit's own.
     MArrayDataHandle();
