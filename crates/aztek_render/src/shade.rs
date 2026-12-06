@@ -220,15 +220,63 @@ pub fn hair_params(scene: &Scene, h: &crate::shader::HairInputs, ctx: &ShadeCtx)
     (p, v(h.emission_color).max(Vec3::ZERO) * f(h.emission))
 }
 
-/// Opacity alone, for shadow rays and transparency, without the rest of the material.
-pub fn opacity(scene: &Scene, mat: u32, ctx: &ShadeCtx, rng: &mut Pcg) -> Vec3 {
-    let (r, _) = resolve(scene, mat, ctx, rng);
-    match r {
+/// Opacity of the material already resolved at this point. No second material resolution and no extra random draw.
+pub fn opacity(scene: &Scene, mat: &Resolved, ctx: &ShadeCtx) -> Vec3 {
+    match mat {
         Resolved::Standard(s) => match s.opacity {
             Input::Const(o) => o,
             i => scene.network.eval(i, ctx, &scene.textures).clamp(Vec3::ZERO, Vec3::ONE),
         },
-        Resolved::Flat { opacity, .. } => opacity,
+        Resolved::Flat { opacity, .. } => *opacity,
         Resolved::ShadowMatte { .. } => Vec3::ZERO,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scene::Options;
+    use crate::shader::Material;
+
+    #[test]
+    fn mix_opacity_uses_the_resolved_side_and_one_draw() {
+        let mut scene = Scene::new(Options::default());
+        let ca = Vec3::new(0.8, 0.1, 0.1);
+        let cb = Vec3::new(0.1, 0.1, 0.8);
+        let a = scene.add_material("a", Material::Flat { color: Input::Const(ca), opacity: Input::Const(Vec3::splat(0.2)) });
+        let b = scene.add_material("b", Material::Flat { color: Input::Const(cb), opacity: Input::Const(Vec3::splat(0.8)) });
+        let mix = scene.add_material("mix", Material::Mix { a, b, mix: Input::c(0.5), add: false });
+        scene.prepare();
+        let ctx = ShadeCtx::default();
+        let mut rng = Pcg::new(7);
+        let (mut seen_a, mut seen_b) = (false, false);
+        for _ in 0..64 {
+            let (mat, _) = resolve(&scene, mix, &ctx, &mut rng);
+            let o = opacity(&scene, &mat, &ctx);
+            match &mat {
+                Resolved::Flat { color, .. } => {
+                    if *color == ca {
+                        assert_eq!(o, Vec3::splat(0.2));
+                        seen_a = true;
+                    } else if *color == cb {
+                        assert_eq!(o, Vec3::splat(0.8));
+                        seen_b = true;
+                    } else {
+                        panic!("unexpected flat colour {color:?}");
+                    }
+                }
+                _ => panic!("a flat mix resolved to a non-flat material"),
+            }
+        }
+        assert!(seen_a && seen_b, "both sides of the mix should be sampled");
+
+        // A resolve plus its opacity consumes exactly one random draw for the mix.
+        let mut one = Pcg::new(99);
+        let (mat, _) = resolve(&scene, mix, &ctx, &mut one);
+        let _ = opacity(&scene, &mat, &ctx);
+        let after_one = one.next_f32();
+        let mut two = Pcg::new(99);
+        let _ = two.next_f32();
+        assert_eq!(after_one, two.next_f32());
     }
 }

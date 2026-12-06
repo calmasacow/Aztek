@@ -110,7 +110,7 @@ impl Tracer<'_> {
                 break;
             }
             // Transparency: pass straight through by chance.
-            let opacity = shade::opacity(s, sp.shader, &ctx, sampler.rng());
+            let opacity = shade::opacity(s, &mat, &ctx);
             if opacity.min_element() < 1.0 {
                 let q = 1.0 - (opacity.x + opacity.y + opacity.z) / 3.0;
                 if sampler.rng().next_f32() < q {
@@ -139,7 +139,7 @@ impl Tracer<'_> {
                 }
                 Resolved::Standard(st) => {
                     caustics |= st.caustics;
-                    match self.bsdf_at(&sp, &mat, wo, ray.time, ao, footprint) {
+                    match self.bsdf_at(&sp, &mat, &ctx, ao) {
                         Some(x) => x,
                         None => break,
                     }

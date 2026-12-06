@@ -164,7 +164,7 @@ impl Tracer<'_> {
         }
         let ctx = shade::ctx_of(s, sp, wo, footprint, time);
         let (mat, mw) = shade::resolve(s, sp.shader, &ctx, sampler.rng());
-        let opacity = shade::opacity(s, sp.shader, &ctx, sampler.rng());
+        let opacity = shade::opacity(s, &mat, &ctx);
         match transparency {
             Transparency::Camera => {
                 if opacity.min_element() < 1.0 {
@@ -211,7 +211,7 @@ impl Tracer<'_> {
                 if let Some(tr) = s.traced.get(sp.shader as usize).copied().flatten() {
                     ao = self.occlusion(sp, tr.samples, tr.distance, time, sampler);
                 }
-                if let Some((bsdf, params)) = self.bsdf_at(sp, &mat, wo, time, ao, footprint) {
+                if let Some((bsdf, params)) = self.bsdf_at(sp, &mat, &ctx, ao) {
                     self.shade_first(sp, &bsdf, &params, wo, time, throughput, sampler, out);
                 }
             }
