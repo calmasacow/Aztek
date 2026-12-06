@@ -666,8 +666,8 @@ AEcurveFromSurfaceIsoTemplate		string $nodeName	AEcurveFromSurfaceIsoTemplate.me
 AEcurveFromSurfaceTemplate		string $nodeName	AEcurveFromSurfaceTemplate.mel	missing	
 AEcurveInfoTemplate		string $nodeName	AEcurveInfoTemplate.mel	missing	
 AEcurveIntersectTemplate		string $nodeName	AEcurveIntersectTemplate.mel	missing	
-AEcurvePrecisionShadedNew		string $attrName	AEnurbsSurfaceTemplate.mel	missing	
-AEcurvePrecisionShadedReplace		string $attrName	AEnurbsSurfaceTemplate.mel	missing	
+AEcurvePrecisionShadedNew		string $attrName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
+AEcurvePrecisionShadedReplace		string $attrName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
 AEcurveVarGroupTemplate		string $nodeName	AEcurveVarGroupTemplate.mel	missing	
 AEcurveWarpTemplate		string $nodeName	AEcurveWarpTemplate.mel	missing	
 AEdagContainerTemplate		string $nodeName	AEdagContainerTemplate.mel	n/a	out of scope (decided 02/12/2026): blue pencil and containers
@@ -731,8 +731,8 @@ AEdisplayLayerNoScroll		string $nodeName	AEdisplayLayerNoScroll.mel	missing
 AEdisplayLayerTemplate		string $nodeName	AEdisplayLayerTemplate.mel	missing	
 AEdisplayRGBAColorChannelNew		string $red, string $green, string $blue, string $color, string $alpha	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
 AEdisplayRGBAColorChannelReplace		string $red, string $green, string $blue, string $color, string $alpha	AEmeshTemplate.mel	done	scripts/AETemplates/AEmeshTemplate.mel; crates/aztek_host/tests/procs_ae_mesh_template.rs
-AEdisplayTesselationNew		string $displayTesselationPlug, string $triangleCountPlug	AEnurbsSurfaceTemplate.mel	missing	
-AEdisplayTesselationReplace		string $displayTesselationPlug, string $triangleCountPlug	AEnurbsSurfaceTemplate.mel	missing	
+AEdisplayTesselationNew		string $displayTesselationPlug, string $triangleCountPlug	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
+AEdisplayTesselationReplace		string $displayTesselationPlug, string $triangleCountPlug	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
 AEdistanceBetweenDLTemplate		string $nodeName	AEdistanceBetweenDLTemplate.mel	missing	
 AEdistanceBetweenTemplate		string $nodeName	AEdistanceBetweenTemplate.mel	missing	
 AEdistanceDimShapeTemplate		string $nodeName	AEdistanceDimShapeTemplate.mel	missing	
@@ -1058,10 +1058,10 @@ AEgraniteTemplate		string $nodeName	AEgraniteTemplate.mel	missing
 AEgravityFieldTemplate		string $nodeName	AEgravityFieldTemplate.mel	missing	
 AEgreaterThanDLTemplate		string $nodeName	AEgreaterThanDLTemplate.mel	missing	
 AEgreaterThanTemplate		string $nodeName	AEgreaterThanTemplate.mel	missing	
-AEgridDivisionPerSpanUNew		string $attrName	AEnurbsSurfaceTemplate.mel	missing	
-AEgridDivisionPerSpanUReplace		string $attrName	AEnurbsSurfaceTemplate.mel	missing	
-AEgridDivisionPerSpanVNew		string $attrName	AEnurbsSurfaceTemplate.mel	missing	
-AEgridDivisionPerSpanVReplace		string $attrName	AEnurbsSurfaceTemplate.mel	missing	
+AEgridDivisionPerSpanUNew		string $attrName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
+AEgridDivisionPerSpanUReplace		string $attrName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
+AEgridDivisionPerSpanVNew		string $attrName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
+AEgridDivisionPerSpanVReplace		string $attrName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
 AEgridTemplate		string $nodeName	AEgridTemplate.mel	missing	
 AEgroundPlaneTemplate		string $nodeName	AEgroundPlaneTemplate.mel	missing	
 AEgroupIdTemplate		string $nodeName	AEgroupIdTemplate.mel	missing	
@@ -1587,21 +1587,21 @@ AEnucleusUpdateUsePlane		string $nodeName	AEnucleusTemplate.mel	missing
 AEnumChannelsNew		string $numChannelsAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 AEnumChannelsReplace		string $numChannelsAttr	AErenderPassTemplate.mel	done	scripts/AETemplates/AErenderPassTemplate.mel; crates/aztek_host/tests/procs_ae_render_pass_template.rs
 AEnurbsAdvancedTessControls		string $nodeName	AEnurbsTessellateTemplate.mel	missing	
-AEnurbsCheckDisplayTesselation		string $nodeName	AEnurbsSurfaceTemplate.mel	missing	
-AEnurbsCheckExplicitTessellation		string $nodeName	AEnurbsSurfaceTemplate.mel	missing	
-AEnurbsCheckSmoothEdge		string $nodeName	AEnurbsSurfaceTemplate.mel	missing	
+AEnurbsCheckDisplayTesselation		string $nodeName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
+AEnurbsCheckExplicitTessellation		string $nodeName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
+AEnurbsCheckSmoothEdge		string $nodeName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
 AEnurbsCheckTessSmoothEdge		string $nodeName	AEnurbsTessellateTemplate.mel	missing	
-AEnurbsCheckTextureMapStatus		string $nodeName	AEnurbsSurfaceTemplate.mel	missing	
-AEnurbsCheckUseChordHeight		string $nodeName	AEnurbsSurfaceTemplate.mel	missing	
-AEnurbsCheckUseChordHeightRatio		string $nodeName	AEnurbsSurfaceTemplate.mel	missing	
-AEnurbsCheckUseMinScreen		string $nodeName	AEnurbsSurfaceTemplate.mel	missing	
+AEnurbsCheckTextureMapStatus		string $nodeName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
+AEnurbsCheckUseChordHeight		string $nodeName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
+AEnurbsCheckUseChordHeightRatio		string $nodeName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
+AEnurbsCheckUseMinScreen		string $nodeName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
 AEnurbsCurveRelated	string[]	string $node	AEnurbsCurveRelated.mel	missing	
 AEnurbsCurveTemplate		string $nodeName	AEnurbsCurveTemplate.mel	missing	
 AEnurbsDimShapeTemplate		string $nodeName	AEnurbsDimShapeTemplate.mel	missing	
 AEnurbsFormatControls		string $nodeName	AEnurbsTessellateTemplate.mel	missing	
 AEnurbsSurfaceRelated	string[]	string $node	AEnurbsSurfaceRelated.mel	missing	
-AEnurbsSurfaceTemplate		string $nodeName	AEnurbsSurfaceTemplate.mel	missing	
-AEnurbsSurfaceUpdateRefreshButton		string $nodeName	AEnurbsSurfaceTemplate.mel	missing	
+AEnurbsSurfaceTemplate		string $nodeName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
+AEnurbsSurfaceUpdateRefreshButton		string $nodeName	AEnurbsSurfaceTemplate.mel	done	scripts/AETemplates/AEnurbsSurfaceTemplate.mel; crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs
 AEnurbsTessellateTemplate		string $nodeName	AEnurbsTessellateTemplate.mel	missing	
 AEnurbsToSubdivTemplate		string $nodeName	AEnurbsToSubdivTemplate.mel	missing	
 AEnurbsUseChordHeightControls		string $nodeName	AEnurbsTessellateTemplate.mel	missing	
