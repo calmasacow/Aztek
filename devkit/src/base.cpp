@@ -976,6 +976,7 @@ std::ostream& operator<<(std::ostream& os, const MDoubleArray& a) {
 
 MTypeId::MTypeId() : id_(0) {}
 MTypeId::MTypeId(unsigned int id) : id_(id) {}
+MTypeId::~MTypeId() {}
 MTypeId::MTypeId(unsigned int prefix, unsigned int id) : id_((prefix << 8) | (id & 0xFF)) {}
 MTypeId::MTypeId(const MTypeId& o) : id_(o.id_) {}
 MTypeId& MTypeId::operator=(const MTypeId& o) { id_ = o.id_; return *this; }
