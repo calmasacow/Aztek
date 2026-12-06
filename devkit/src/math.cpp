@@ -557,6 +557,64 @@ static double wrapPi(double a) {
 }
 
 MEulerRotation MEulerRotation::bound() const { return MEulerRotation(wrapPi(x), wrapPi(y), wrapPi(z), order); }
+MEulerRotation& MEulerRotation::boundIt(const MEulerRotation& src) { return *this = src.bound(); }
+MEulerRotation& MEulerRotation::boundIt() { return *this = bound(); }
+MEulerRotation MEulerRotation::bound(const MEulerRotation& src) { return src.bound(); }
+
+MEulerRotation& MEulerRotation::operator=(const MQuaternion& q) { return *this = decompose(q.asMatrix(), order); }
+MEulerRotation& MEulerRotation::operator=(const MMatrix& m) { return *this = decompose(m, order); }
+MEulerRotation& MEulerRotation::operator=(const MVector& v) {
+    x = v.x;
+    y = v.y;
+    z = v.z;
+    return *this;
+}
+
+MEulerRotation MEulerRotation::operator*(const MEulerRotation& o) const {
+    return decompose(asMatrix() * o.asMatrix(), order);
+}
+MEulerRotation MEulerRotation::operator*(const MQuaternion& o) const {
+    return decompose(asMatrix() * o.asMatrix(), order);
+}
+MEulerRotation& MEulerRotation::operator*=(const MEulerRotation& o) { return *this = *this * o; }
+MEulerRotation& MEulerRotation::operator*=(const MQuaternion& o) { return *this = *this * o; }
+
+bool MEulerRotation::isZero(double tol) const {
+    return std::fabs(x) <= tol && std::fabs(y) <= tol && std::fabs(z) <= tol;
+}
+MEulerRotation MEulerRotation::inverse() const {
+    MQuaternion q = asQuaternion();
+    q.conjugateIt();
+    return decompose(q.asMatrix(), order);
+}
+MEulerRotation& MEulerRotation::invertIt() { return *this = inverse(); }
+
+MEulerRotation MEulerRotation::alternateSolution() const {
+    return MEulerRotation(wrapPi(x + M_PI), wrapPi(M_PI - y), wrapPi(z + M_PI), order);
+}
+MEulerRotation& MEulerRotation::setToAlternateSolution(const MEulerRotation& src) { return *this = src.alternateSolution(); }
+MEulerRotation& MEulerRotation::setToAlternateSolution() { return *this = alternateSolution(); }
+MEulerRotation MEulerRotation::alternateSolution(const MEulerRotation& src) { return src.alternateSolution(); }
+
+MEulerRotation& MEulerRotation::setToClosestSolution(const MEulerRotation& src, const MEulerRotation& target) {
+    return *this = src.closestSolution(target);
+}
+MEulerRotation& MEulerRotation::setToClosestSolution(const MEulerRotation& target) {
+    return *this = closestSolution(target);
+}
+MEulerRotation MEulerRotation::closestCut(const MEulerRotation& target) const {
+    return closestSolution(target).bound();
+}
+MEulerRotation& MEulerRotation::setToClosestCut(const MEulerRotation& src, const MEulerRotation& target) {
+    return *this = src.closestCut(target);
+}
+MEulerRotation& MEulerRotation::setToClosestCut(const MEulerRotation& target) { return *this = closestCut(target); }
+MEulerRotation MEulerRotation::closestSolution(const MEulerRotation& src, const MEulerRotation& target) {
+    return src.closestSolution(target);
+}
+MEulerRotation MEulerRotation::closestCut(const MEulerRotation& src, const MEulerRotation& target) {
+    return src.closestCut(target);
+}
 
 MEulerRotation MEulerRotation::closestSolution(const MEulerRotation& t) const {
     MEulerRotation a = *this;
