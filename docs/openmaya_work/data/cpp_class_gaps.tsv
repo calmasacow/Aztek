@@ -240,7 +240,7 @@ MSharedPtr< T >	missing class	7	0	7	(whole class)		11	11
 MSpinLock	present	5	5	0			5	0
 MStatus	present	13	17	0		18	0
 MStreamUtils	missing class	12	0	12	(whole class)		12	12
-MString	present	40	46	2	setUTF8; setWChar		69	5
+MString	present	40	49	0			69	0
 MStringArray	present	20	20	0			29	0
 MStringResource	present	4	4	0			4	0
 MStringResourceId	present	5	5	0		7	0

@@ -692,6 +692,20 @@ static std::wstring wide(const std::string& s) {
 }
 
 const wchar_t* MString::asWChar() const { w_ = wide(s_); return w_.c_str(); }
+static std::string narrow(const wchar_t* text) {
+    std::string out;
+    if (!text) return out;
+    for (const wchar_t* p = text; *p; ++p) out.push_back((*p < 128) ? (char)*p : '?');
+    return out;
+}
+MStatus MString::setUTF8(const char* text) { if (!text) return MS::kInvalidParameter; s_ = text; return MS::kSuccess; }
+MStatus MString::setWChar(const wchar_t* text) { if (!text) return MS::kInvalidParameter; s_ = narrow(text); return MS::kSuccess; }
+MStatus MString::setWChar(const wchar_t* text, int length) {
+    if (!text || length < 0) return MS::kInvalidParameter;
+    std::wstring w(text, text + length);
+    s_ = narrow(w.c_str());
+    return MS::kSuccess;
+}
 unsigned int MString::length() const { return (unsigned int)s_.size(); }
 unsigned int MString::numChars() const { return (unsigned int)wide(s_).size(); }
 void MString::clear() { s_.clear(); }

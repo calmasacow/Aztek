@@ -180,6 +180,9 @@ public:
     const char* asUTF8() const;
     const char* asUTF8(int& length) const;
     const wchar_t* asWChar() const;
+    MStatus setUTF8(const char* utf8String);
+    MStatus setWChar(const wchar_t* wcharString);
+    MStatus setWChar(const wchar_t* wcharString, int wcharLength);
     unsigned int length() const;
     unsigned int numChars() const;
     void clear();
