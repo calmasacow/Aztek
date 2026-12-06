@@ -705,6 +705,7 @@ MStatus MFnAttribute::setSoftMax(double v) { MStatus st; AttrSpec* s = azSpec(&s
 // Numeric
 
 MFnNumericAttribute::MFnNumericAttribute() {}
+MFnNumericAttribute::MFnNumericAttribute(MObject& o, MStatus* st) : MFnAttribute(o, st) {}
 MFnNumericAttribute::MFnNumericAttribute(const MObject& o, MStatus* st) : MFnAttribute(o, st) {}
 MFn::Type MFnNumericAttribute::type() const { return MFn::kNumericAttribute; }
 
@@ -774,6 +775,29 @@ MObject MFnNumericAttribute::create(const MString& ln, const MString& sn, const 
     return obj_;
 }
 
+MObject MFnNumericAttribute::create(const MString& ln, const MString& sn, const MObject& c1, const MObject& c2, const MObject& c3,
+                                    const MObject& c4, MStatus* st) {
+    const MObject* kids[4] = {&c1, &c2, &c3, &c4};
+    azNew(MFn::kNumericAttribute, ln, sn, "vec3", st);
+    std::shared_ptr<AttrSpec> self = obj_.azData() ? obj_.azData()->attr : std::shared_ptr<AttrSpec>();
+    if (!self) return obj_;
+    self->components = 4;
+    self->numeric = MFnNumericData::k4Double;
+    self->def.clear();
+    for (int i = 0; i < 4; ++i) {
+        const std::shared_ptr<ObjectData>& d = kids[i]->azData();
+        if (!d || !d->attr) {
+            if (st) *st = fail(MStatus::kInvalidParameter, std::string(ln.asChar()) + ": a child is not an attribute");
+            return obj_;
+        }
+        d->attr->parent = self.get();
+        self->children.push_back(d->attr);
+        self->def.push_back(d->attr->def.empty() ? 0.0 : d->attr->def[0]);
+        if (!d->attr->unit.empty()) self->unit = d->attr->unit;
+    }
+    return obj_;
+}
+
 MObject MFnNumericAttribute::createPoint(const MString& ln, const MString& sn, MStatus* st) {
     create(ln, sn, MFnNumericData::k3Float, 0.0, st);
     azSpec()->point = true;
@@ -811,7 +835,11 @@ MObject MFnNumericAttribute::createColor(const MString& ln, const MString& sn, M
     azSpec()->color = true;
     return obj_;
 }
-MObject MFnNumericAttribute::createAddr(const MString& ln, const MString& sn, void*, MStatus* st) { return create(ln, sn, MFnNumericData::kAddr, 0.0, st); }
+MObject MFnNumericAttribute::createAddr(const MString& ln, const MString& sn, void* defaultValue, MStatus* st) {
+    MObject made = create(ln, sn, MFnNumericData::kAddr, 0.0, st);
+    if (azSpec()) azSpec()->blind = defaultValue;
+    return made;
+}
 MFnNumericData::Type MFnNumericAttribute::unitType(MStatus* st) const { AttrSpec* s = azSpec(st); return s ? (MFnNumericData::Type)s->numeric : MFnNumericData::kInvalid; }
 MFnNumericData::Type MFnNumericAttribute::numericType(MStatus* st) const { return unitType(st); }
 
@@ -822,36 +850,120 @@ static MStatus setDef(AttrSpec* s, double a, double b, double c, int n) {
     if (n == 1 && s->components > 1) s->def.assign(s->components, a);
     return MS::kSuccess;
 }
+static double defOf(const AttrSpec* s, unsigned int i) { return s && i < s->def.size() ? s->def[i] : 0.0; }
+
 MStatus MFnNumericAttribute::setDefault(bool v) { return setDef(azSpec(), v ? 1 : 0, 0, 0, 1); }
+MStatus MFnNumericAttribute::setDefault(char v) { return setDef(azSpec(), v, 0, 0, 1); }
 MStatus MFnNumericAttribute::setDefault(int v) { return setDef(azSpec(), v, 0, 0, 1); }
+MStatus MFnNumericAttribute::setDefault(MInt64 v) { return setDef(azSpec(), (double)v, 0, 0, 1); }
 MStatus MFnNumericAttribute::setDefault(float v) { return setDef(azSpec(), v, 0, 0, 1); }
 MStatus MFnNumericAttribute::setDefault(double v) { return setDef(azSpec(), v, 0, 0, 1); }
+MStatus MFnNumericAttribute::setDefault(void* v) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    s->blind = v;
+    return MS::kSuccess;
+}
 MStatus MFnNumericAttribute::setDefault(int a, int b) { return setDef(azSpec(), a, b, 0, 2); }
 MStatus MFnNumericAttribute::setDefault(int a, int b, int c) { return setDef(azSpec(), a, b, c, 3); }
 MStatus MFnNumericAttribute::setDefault(float a, float b) { return setDef(azSpec(), a, b, 0, 2); }
 MStatus MFnNumericAttribute::setDefault(float a, float b, float c) { return setDef(azSpec(), a, b, c, 3); }
 MStatus MFnNumericAttribute::setDefault(double a, double b) { return setDef(azSpec(), a, b, 0, 2); }
 MStatus MFnNumericAttribute::setDefault(double a, double b, double c) { return setDef(azSpec(), a, b, c, 3); }
-MStatus MFnNumericAttribute::getDefault(bool& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; v = s->def[0] != 0; return MS::kSuccess; }
-MStatus MFnNumericAttribute::getDefault(int& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; v = (int)s->def[0]; return MS::kSuccess; }
-MStatus MFnNumericAttribute::getDefault(float& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; v = (float)s->def[0]; return MS::kSuccess; }
-MStatus MFnNumericAttribute::getDefault(double& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; v = s->def[0]; return MS::kSuccess; }
+MStatus MFnNumericAttribute::setDefault(double a, double b, double c, double d) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    double v[4] = {a, b, c, d};
+    s->def.assign(v, v + 4);
+    return MS::kSuccess;
+}
+MStatus MFnNumericAttribute::getDefault(bool& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; v = defOf(s, 0) != 0; return MS::kSuccess; }
+MStatus MFnNumericAttribute::getDefault(char& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; v = (char)defOf(s, 0); return MS::kSuccess; }
+MStatus MFnNumericAttribute::getDefault(int& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; v = (int)defOf(s, 0); return MS::kSuccess; }
+MStatus MFnNumericAttribute::getDefault(MInt64& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; v = (MInt64)defOf(s, 0); return MS::kSuccess; }
+MStatus MFnNumericAttribute::getDefault(float& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; v = (float)defOf(s, 0); return MS::kSuccess; }
+MStatus MFnNumericAttribute::getDefault(double& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; v = defOf(s, 0); return MS::kSuccess; }
+MStatus MFnNumericAttribute::getDefault(void*& v) { AttrSpec* s = azSpec(); if (!s) return MS::kInvalidParameter; v = s->blind; return MS::kSuccess; }
+MStatus MFnNumericAttribute::getDefault(int& a, int& b) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    a = (int)defOf(s, 0);
+    b = (int)defOf(s, 1);
+    return MS::kSuccess;
+}
+MStatus MFnNumericAttribute::getDefault(int& a, int& b, int& c) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    a = (int)defOf(s, 0);
+    b = (int)defOf(s, 1);
+    c = (int)defOf(s, 2);
+    return MS::kSuccess;
+}
+MStatus MFnNumericAttribute::getDefault(float& a, float& b) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    a = (float)defOf(s, 0);
+    b = (float)defOf(s, 1);
+    return MS::kSuccess;
+}
+MStatus MFnNumericAttribute::getDefault(float& a, float& b, float& c) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    a = (float)defOf(s, 0);
+    b = (float)defOf(s, 1);
+    c = (float)defOf(s, 2);
+    return MS::kSuccess;
+}
+MStatus MFnNumericAttribute::getDefault(double& a, double& b) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    a = defOf(s, 0);
+    b = defOf(s, 1);
+    return MS::kSuccess;
+}
 MStatus MFnNumericAttribute::getDefault(double& a, double& b, double& c) {
     AttrSpec* s = azSpec();
     if (!s) return MS::kInvalidParameter;
-    a = s->def.size() > 0 ? s->def[0] : 0;
-    b = s->def.size() > 1 ? s->def[1] : 0;
-    c = s->def.size() > 2 ? s->def[2] : 0;
+    a = defOf(s, 0);
+    b = defOf(s, 1);
+    c = defOf(s, 2);
+    return MS::kSuccess;
+}
+MStatus MFnNumericAttribute::getDefault(double& a, double& b, double& c, double& d) {
+    AttrSpec* s = azSpec();
+    if (!s) return MS::kInvalidParameter;
+    a = defOf(s, 0);
+    b = defOf(s, 1);
+    c = defOf(s, 2);
+    d = defOf(s, 3);
     return MS::kSuccess;
 }
 MStatus MFnNumericAttribute::setMin(int v) { return MFnAttribute::setMin(v); }
 MStatus MFnNumericAttribute::setMin(float v) { return MFnAttribute::setMin(v); }
 MStatus MFnNumericAttribute::setMin(double v) { return MFnAttribute::setMin(v); }
-MStatus MFnNumericAttribute::setMin(double a, double, double) { return MFnAttribute::setMin(a); }
+static MStatus setMinParts(AttrSpec* s, const double* v, int n) {
+    if (!s) return MS::kInvalidParameter;
+    s->hasMin = true;
+    s->min = v[0];
+    s->mins.assign(v, v + n);
+    return MS::kSuccess;
+}
+static MStatus setMaxParts(AttrSpec* s, const double* v, int n) {
+    if (!s) return MS::kInvalidParameter;
+    s->hasMax = true;
+    s->max = v[0];
+    s->maxs.assign(v, v + n);
+    return MS::kSuccess;
+}
+MStatus MFnNumericAttribute::setMin(double a, double b) { double v[2] = {a, b}; return setMinParts(azSpec(), v, 2); }
+MStatus MFnNumericAttribute::setMin(double a, double b, double c) { double v[3] = {a, b, c}; return setMinParts(azSpec(), v, 3); }
+MStatus MFnNumericAttribute::setMin(double a, double b, double c, double d) { double v[4] = {a, b, c, d}; return setMinParts(azSpec(), v, 4); }
+MStatus MFnNumericAttribute::setMax(double a, double b) { double v[2] = {a, b}; return setMaxParts(azSpec(), v, 2); }
+MStatus MFnNumericAttribute::setMax(double a, double b, double c) { double v[3] = {a, b, c}; return setMaxParts(azSpec(), v, 3); }
+MStatus MFnNumericAttribute::setMax(double a, double b, double c, double d) { double v[4] = {a, b, c, d}; return setMaxParts(azSpec(), v, 4); }
 MStatus MFnNumericAttribute::setMax(int v) { return MFnAttribute::setMax(v); }
 MStatus MFnNumericAttribute::setMax(float v) { return MFnAttribute::setMax(v); }
 MStatus MFnNumericAttribute::setMax(double v) { return MFnAttribute::setMax(v); }
-MStatus MFnNumericAttribute::setMax(double a, double, double) { return MFnAttribute::setMax(a); }
 MStatus MFnNumericAttribute::setSoftMin(double v) { return MFnAttribute::setSoftMin(v); }
 MStatus MFnNumericAttribute::setSoftMax(double v) { return MFnAttribute::setSoftMax(v); }
 bool MFnNumericAttribute::hasMin(MStatus* st) const { AttrSpec* s = azSpec(st); return s && s->hasMin; }
@@ -859,7 +971,55 @@ bool MFnNumericAttribute::hasMax(MStatus* st) const { AttrSpec* s = azSpec(st); 
 bool MFnNumericAttribute::hasSoftMin(MStatus* st) const { AttrSpec* s = azSpec(st); return s && s->hasSoftMin; }
 bool MFnNumericAttribute::hasSoftMax(MStatus* st) const { AttrSpec* s = azSpec(st); return s && s->hasSoftMax; }
 MStatus MFnNumericAttribute::getMin(double& v) const { AttrSpec* s = azSpec(); if (!s || !s->hasMin) return MS::kFailure; v = s->min; return MS::kSuccess; }
+MStatus MFnNumericAttribute::getMin(double& a, double& b) const {
+    AttrSpec* s = azSpec();
+    if (!s || !s->hasMin) return MS::kFailure;
+    a = s->mins.size() > 0 ? s->mins[0] : s->min;
+    b = s->mins.size() > 1 ? s->mins[1] : s->min;
+    return MS::kSuccess;
+}
+MStatus MFnNumericAttribute::getMin(double& a, double& b, double& c) const {
+    AttrSpec* s = azSpec();
+    if (!s || !s->hasMin) return MS::kFailure;
+    a = s->mins.size() > 0 ? s->mins[0] : s->min;
+    b = s->mins.size() > 1 ? s->mins[1] : s->min;
+    c = s->mins.size() > 2 ? s->mins[2] : s->min;
+    return MS::kSuccess;
+}
+MStatus MFnNumericAttribute::getMin(double& a, double& b, double& c, double& d) const {
+    AttrSpec* s = azSpec();
+    if (!s || !s->hasMin) return MS::kFailure;
+    a = s->mins.size() > 0 ? s->mins[0] : s->min;
+    b = s->mins.size() > 1 ? s->mins[1] : s->min;
+    c = s->mins.size() > 2 ? s->mins[2] : s->min;
+    d = s->mins.size() > 3 ? s->mins[3] : s->min;
+    return MS::kSuccess;
+}
 MStatus MFnNumericAttribute::getMax(double& v) const { AttrSpec* s = azSpec(); if (!s || !s->hasMax) return MS::kFailure; v = s->max; return MS::kSuccess; }
+MStatus MFnNumericAttribute::getMax(double& a, double& b) const {
+    AttrSpec* s = azSpec();
+    if (!s || !s->hasMax) return MS::kFailure;
+    a = s->maxs.size() > 0 ? s->maxs[0] : s->max;
+    b = s->maxs.size() > 1 ? s->maxs[1] : s->max;
+    return MS::kSuccess;
+}
+MStatus MFnNumericAttribute::getMax(double& a, double& b, double& c) const {
+    AttrSpec* s = azSpec();
+    if (!s || !s->hasMax) return MS::kFailure;
+    a = s->maxs.size() > 0 ? s->maxs[0] : s->max;
+    b = s->maxs.size() > 1 ? s->maxs[1] : s->max;
+    c = s->maxs.size() > 2 ? s->maxs[2] : s->max;
+    return MS::kSuccess;
+}
+MStatus MFnNumericAttribute::getMax(double& a, double& b, double& c, double& d) const {
+    AttrSpec* s = azSpec();
+    if (!s || !s->hasMax) return MS::kFailure;
+    a = s->maxs.size() > 0 ? s->maxs[0] : s->max;
+    b = s->maxs.size() > 1 ? s->maxs[1] : s->max;
+    c = s->maxs.size() > 2 ? s->maxs[2] : s->max;
+    d = s->maxs.size() > 3 ? s->maxs[3] : s->max;
+    return MS::kSuccess;
+}
 MStatus MFnNumericAttribute::getSoftMin(double& v) const { AttrSpec* s = azSpec(); if (!s || !s->hasSoftMin) return MS::kFailure; v = s->softMin; return MS::kSuccess; }
 MStatus MFnNumericAttribute::getSoftMax(double& v) const { AttrSpec* s = azSpec(); if (!s || !s->hasSoftMax) return MS::kFailure; v = s->softMax; return MS::kSuccess; }
 

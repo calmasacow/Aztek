@@ -111,6 +111,8 @@ struct AttrSpec {
     bool point = false;  // made by createPoint: its numbers are named X, Y and Z
     bool hasMin = false, hasMax = false, hasSoftMin = false, hasSoftMax = false;
     double min = 0, max = 0, softMin = 0, softMax = 0;
+    // A compound numeric attribute carries one bound per part.
+    std::vector<double> mins, maxs;
     std::vector<std::pair<std::string, int> > fields;
     std::vector<std::shared_ptr<AttrSpec> > children;
     AttrSpec* parent = 0;

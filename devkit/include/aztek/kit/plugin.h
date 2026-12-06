@@ -368,11 +368,16 @@ protected:
 class MFnNumericAttribute : public MFnAttribute {
 public:
     MFnNumericAttribute();
+    MFnNumericAttribute(MObject& o, MStatus* status = 0);
     MFnNumericAttribute(const MObject& o, MStatus* status = 0);
     virtual MFn::Type type() const;
+    static const char* className() { return "MFnNumericAttribute"; }
     MObject create(const MString& longName, const MString& shortName, MFnNumericData::Type t, double defaultValue = 0.0, MStatus* status = 0);
     MObject create(const MString& longName, const MString& shortName, const MObject& child1, const MObject& child2,
                    const MObject& child3 = MObject::kNullObj, MStatus* status = 0);
+    // Four children make a four-part numeric attribute.
+    MObject create(const MString& longName, const MString& shortName, const MObject& child1, const MObject& child2,
+                   const MObject& child3, const MObject& child4, MStatus* status = 0);
     MObject createPoint(const MString& longName, const MString& shortName, MStatus* status = 0);
     MObject createColor(const MString& longName, const MString& shortName, MStatus* status = 0);
     MObject createAddr(const MString& longName, const MString& shortName, void* defaultValue = 0, MStatus* status = 0);
@@ -381,28 +386,45 @@ public:
     MFnNumericData::Type unitType(MStatus* status = 0) const;
     MFnNumericData::Type numericType(MStatus* status = 0) const;
     MStatus setDefault(bool v);
+    MStatus setDefault(char v);
     MStatus setDefault(int v);
+    MStatus setDefault(MInt64 v);
     MStatus setDefault(float v);
     MStatus setDefault(double v);
+    MStatus setDefault(void* v);
     MStatus setDefault(int a, int b);
     MStatus setDefault(int a, int b, int c);
     MStatus setDefault(float a, float b);
     MStatus setDefault(float a, float b, float c);
     MStatus setDefault(double a, double b);
     MStatus setDefault(double a, double b, double c);
+    MStatus setDefault(double a, double b, double c, double d);
     MStatus getDefault(bool& v);
+    MStatus getDefault(char& v);
     MStatus getDefault(int& v);
+    MStatus getDefault(int& a, int& b);
+    MStatus getDefault(int& a, int& b, int& c);
+    MStatus getDefault(MInt64& v);
     MStatus getDefault(float& v);
+    MStatus getDefault(float& a, float& b);
+    MStatus getDefault(float& a, float& b, float& c);
     MStatus getDefault(double& v);
+    MStatus getDefault(double& a, double& b);
     MStatus getDefault(double& a, double& b, double& c);
+    MStatus getDefault(double& a, double& b, double& c, double& d);
+    MStatus getDefault(void*& v);
     MStatus setMin(int v);
     MStatus setMin(float v);
     MStatus setMin(double v);
+    MStatus setMin(double a, double b);
     MStatus setMin(double a, double b, double c);
+    MStatus setMin(double a, double b, double c, double d);
     MStatus setMax(int v);
     MStatus setMax(float v);
     MStatus setMax(double v);
+    MStatus setMax(double a, double b);
     MStatus setMax(double a, double b, double c);
+    MStatus setMax(double a, double b, double c, double d);
     MStatus setSoftMin(double v);
     MStatus setSoftMax(double v);
     bool hasMin(MStatus* status = 0) const;
@@ -410,7 +432,13 @@ public:
     bool hasSoftMin(MStatus* status = 0) const;
     bool hasSoftMax(MStatus* status = 0) const;
     MStatus getMin(double& v) const;
+    MStatus getMin(double& a, double& b) const;
+    MStatus getMin(double& a, double& b, double& c) const;
+    MStatus getMin(double& a, double& b, double& c, double& d) const;
     MStatus getMax(double& v) const;
+    MStatus getMax(double& a, double& b) const;
+    MStatus getMax(double& a, double& b, double& c) const;
+    MStatus getMax(double& a, double& b, double& c, double& d) const;
     MStatus getSoftMin(double& v) const;
     MStatus getSoftMax(double& v) const;
 };
