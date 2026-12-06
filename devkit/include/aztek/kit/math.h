@@ -75,6 +75,8 @@ public:
     MFloatVector(const MPoint& p);
     float operator[](unsigned int i) const { return i == 0 ? x : i == 1 ? y : z; }
     float& operator[](unsigned int i) { return i == 0 ? x : i == 1 ? y : z; }
+    float operator()(unsigned int i) const { return (*this)[i]; }
+    float& operator()(unsigned int i) { return (*this)[i]; }
     MFloatVector operator+(const MFloatVector& o) const { return MFloatVector(x + o.x, y + o.y, z + o.z); }
     MFloatVector operator-(const MFloatVector& o) const { return MFloatVector(x - o.x, y - o.y, z - o.z); }
     MFloatVector operator-() const { return MFloatVector(-x, -y, -z); }
@@ -85,7 +87,18 @@ public:
     MFloatVector operator*(const MFloatMatrix& m) const;
     MFloatVector& operator+=(const MFloatVector& o) { x += o.x; y += o.y; z += o.z; return *this; }
     MFloatVector& operator-=(const MFloatVector& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
+    MFloatVector operator*(int s) const { return *this * (float)s; }
+    MFloatVector operator*(short s) const { return *this * (float)s; }
+    MFloatVector operator*(unsigned int s) const { return *this * (float)s; }
+    MFloatVector operator*(unsigned short s) const { return *this * (float)s; }
+    MFloatVector operator*(double s) const { return *this * (float)s; }
+    MFloatVector& operator*=(int s) { return *this *= (float)s; }
+    MFloatVector& operator*=(short s) { return *this *= (float)s; }
+    MFloatVector& operator*=(unsigned int s) { return *this *= (float)s; }
+    MFloatVector& operator*=(unsigned short s) { return *this *= (float)s; }
+    MFloatVector& operator*=(double s) { return *this *= (float)s; }
     MFloatVector& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    MFloatVector& operator*=(const MFloatMatrix& m) { *this = *this * m; return *this; }
     MFloatVector& operator/=(float s) { x /= s; y /= s; z /= s; return *this; }
     bool operator==(const MFloatVector& o) const { return x == o.x && y == o.y && z == o.z; }
     bool operator!=(const MFloatVector& o) const { return !(*this == o); }
@@ -94,6 +107,9 @@ public:
     MFloatVector normal() const;
     MStatus normalize();
     bool isEquivalent(const MFloatVector& o, float tol = 1e-5f) const;
+    float angle(const MFloatVector& other) const;
+    bool isParallel(const MFloatVector& other, float tolerance = 1e-5f) const;
+    MFloatVector transformAsNormal(const MFloatMatrix& matrix) const;
     float x, y, z;
 };
 MFloatVector operator*(int s, const MFloatVector& v);
