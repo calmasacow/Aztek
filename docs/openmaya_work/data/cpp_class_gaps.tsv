@@ -114,7 +114,7 @@ MFnNurbsSurfaceData	present	5	5	0			7	0
 MFnPartition	present	8	8	0			10	0
 MFnPhongEShader	missing class	11	0	11	(whole class)		13	13
 MFnPhongShader	present	7	7	0			9	0
-MFnPlugin	present	70	35	42	registerControlCommand; deregisterControlCommand; registerModelEditorCommand; deregisterModelEditorCommand; registerContextCommand; deregisterContextCommand; registerEvaluator; deregisterEvaluator; registerTopologyEvaluator; deregisterTopologyEvaluator; registerDevice; deregisterDevice; registerFileTranslator; deregisterFileTranslator; registerURIFileResolver; deregisterURIFileResolver; registerCacheFormat; deregisterCacheFormat; registerDragAndDropBehavior; deregisterDragAndDropBehavior; registerImageFile; deregisterImageFile; registerRenderPassImpl; deregisterRenderPassImpl; registerAttributePatternFactory; deregisterAttributePatternFactory; registerAnimCurveInterpolator; deregisterAnimCurveInterpolator; registerDisplayFilter; deregisterDisplayFilter; registerRenderer; deregisterRenderer; addMenuItem; removeMenuItem; registerMaterialInfo; unregisterMaterialInfo; registerBakeEngine; unregisterBakeEngine; setCallableInfo; getCallableInfo; setRegisteringCallableScript; registeringCallableScript		78	47
+MFnPlugin	present	70	78	0			78	0
 MFnPluginData	present	8	17	0			10	0
 MFnPointArrayData	present	10	14	0		15	0
 MFnPointLight	present	5	9	0		10	0

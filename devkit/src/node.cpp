@@ -999,7 +999,7 @@ MStatus MFnPlugin::registerUI(const MString& create, const MString& remove, cons
     if (!st) log("// Warning: " + pluginName() + ": its UI procedure " + create.asChar() + " failed: " + lastError() + " //", 4);
     return MS::kSuccess;
 }
-MStatus MFnPlugin::registerUIStrings(void (*proc)(), const MString&) {
+MStatus MFnPlugin::registerUIStrings(MInitializeFunction proc, const MString&) {
     if (proc) proc();
     return MS::kSuccess;
 }

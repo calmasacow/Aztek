@@ -1202,6 +1202,21 @@ typedef void* (*MCreatorFunction)();
 typedef MSyntax (*MCreateSyntaxFunction)();
 typedef MStatus (*MInitializeFunction)();
 
+struct _object;
+typedef struct _object PyObject;
+
+class MRenderPassDef;
+class MPluginCallableInfo;
+class MPxCustomEvaluator;
+class MPxTopologyEvaluator;
+class MPxMaterialInformation;
+class MPxBakeEngine;
+
+typedef MPxCustomEvaluator* (*MCustomEvaluatorCreatorFunction)();
+typedef MPxTopologyEvaluator* (*MTopologyEvaluatorCreatorFunction)();
+typedef MPxMaterialInformation* (*MMaterialInfoFactoryFnPtr)(MObject& object);
+typedef MPxBakeEngine* (*MBakeEngineCreatorFnPtr)();
+
 // A plug-in's own data type: its values flow through typed attributes made with its id. The host keeps each value it is
 // given and never changes it; writeASCII and readASCII carry it in a scene file.
 class MPxData {
@@ -1224,6 +1239,16 @@ typedef MPxTransformationMatrix* (*MCreateXformMatrixFunction)();
 
 class MFnPlugin : public MFnBase {
 public:
+    // Where an image reader sits among the others; the default matches the reference's default.
+    enum ImageFilePriority {
+        kImageFilePriorityHighest = 0,
+        kImageFilePriorityHigh = 10,
+        kImageFilePriorityLow = 20,
+        kImageFilePriorityLowest = 30,
+        kImageFilePriorityDefault = kImageFilePriorityHigh
+    };
+    static const MString kDefaultDataLocation;
+
     MFnPlugin();
     MFnPlugin(MObject& obj, const char* vendor = "Unknown", const char* version = "Unknown", const char* requiredApiVersion = "Any",
               MStatus* status = 0);
@@ -1238,6 +1263,16 @@ public:
     MStatus setVersion(const MString& version);
     MStatus registerCommand(const MString& name, MCreatorFunction creator, MCreateSyntaxFunction syntax = 0);
     MStatus deregisterCommand(const MString& name);
+    MStatus registerControlCommand(const MString& name, MCreatorFunction creator);
+    MStatus deregisterControlCommand(const MString& name);
+    MStatus registerModelEditorCommand(const MString& name, MCreatorFunction creator, MCreatorFunction paneCreator);
+    MStatus deregisterModelEditorCommand(const MString& name);
+    MStatus registerContextCommand(const MString& name, MCreatorFunction creator);
+    // The context and a tool command that goes with it; both are registered as commands.
+    MStatus registerContextCommand(const MString& name, MCreatorFunction creator, const MString& toolName, MCreatorFunction toolCreator,
+                                   MCreateSyntaxFunction toolSyntax = 0);
+    MStatus deregisterContextCommand(const MString& name);
+    MStatus deregisterContextCommand(const MString& name, const MString& toolName);
     MStatus registerNode(const MString& name, const MTypeId& id, MCreatorFunction creator, MInitializeFunction init,
                          MPxNode::Type type = MPxNode::kDependNode, const MString* classification = 0);
     MStatus deregisterNode(const MTypeId& id);
@@ -1261,11 +1296,62 @@ public:
     MStatus deregisterData(const MTypeId& id);
     MStatus registerConstraintCommand(const MString& name, MCreatorFunction creator);
     MStatus deregisterConstraintCommand(const MString& name);
+    // Evaluator kinds the host does not run: the kit records the registration so a plug-in's startup code is the same.
+    MStatus registerEvaluator(const MString& name, unsigned int priority, MCustomEvaluatorCreatorFunction creator);
+    MStatus registerEvaluator(const MString& name, unsigned int priority, MCreatorFunction creator);
+    MStatus deregisterEvaluator(const MString& name);
+    MStatus registerTopologyEvaluator(const MString& name, unsigned int priority, MTopologyEvaluatorCreatorFunction creator);
+    MStatus registerTopologyEvaluator(const MString& name, unsigned int priority, MCreatorFunction creator);
+    MStatus deregisterTopologyEvaluator(const MString& name);
+    MStatus registerDevice(const MString& name, MCreatorFunction creator);
+    MStatus deregisterDevice(const MString& name);
+    MStatus registerFileTranslator(const MString& name, const char* pixmap, MCreatorFunction creator, const char* optionsScript = 0,
+                                   const char* defaultOptions = 0, bool requiresFullMel = false,
+                                   MString dataStorageLocation = MFnPlugin::kDefaultDataLocation);
+    MStatus deregisterFileTranslator(const MString& name);
+    MStatus registerURIFileResolver(const MString& name, const MString& scheme, MCreatorFunction creator);
+    MStatus deregisterURIFileResolver(const MString& name);
+    MStatus registerCacheFormat(const MString& name, MCreatorFunction creator);
+    MStatus deregisterCacheFormat(const MString& name);
+    MStatus registerDragAndDropBehavior(const MString& name, MCreatorFunction creator);
+    MStatus deregisterDragAndDropBehavior(const MString& name);
+    MStatus registerImageFile(const MString& name, MCreatorFunction creator, const MStringArray& extensions,
+                              ImageFilePriority priority = kImageFilePriorityDefault);
+    MStatus deregisterImageFile(const MString& name);
+    // A pass definition is kept for the plug-in; the host owns the actual render passes.
+    MStatus registerRenderPassImpl(const MString& id, MRenderPassDef* passDef, MCreatorFunction creator, bool overload = false);
+    MStatus deregisterRenderPassImpl(const MString& id);
+    MStatus registerAttributePatternFactory(const MString& type, MCreatorFunction creator);
+    MStatus deregisterAttributePatternFactory(const MString& type);
+    MStatus registerAnimCurveInterpolator(const MString& type, int typeId, MCreatorFunction creator, int flags = 0);
+    MStatus deregisterAnimCurveInterpolator(const MString& type);
+    MStatus registerDisplayFilter(const MString& name, const MString& label, const MString& classification);
+    MStatus deregisterDisplayFilter(const MString& name);
+    MStatus registerRenderer(const MString& name, MCreatorFunction creator);
+    MStatus deregisterRenderer(const MString& name);
+    MStringArray addMenuItem(const MString& item, const MString& parent, const MString& command, const MString& params,
+                             bool needOptionBox = false, const MString* optBoxFunction = 0, MStatus* status = 0,
+                             const MString* extraParams = 0);
+    MStringArray addMenuItem(const MString& item, const MString& label, const MString& parent, const MString& command,
+                             const MString& params, bool needOptionBox = false, const MString* optBoxFunction = 0,
+                             MStatus* status = 0, const MString* extraParams = 0);
+    MStatus removeMenuItem(MStringArray& names);
+    MStatus registerMaterialInfo(const MString& type, MMaterialInfoFactoryFnPtr factory);
+    MStatus unregisterMaterialInfo(const MString& type);
+    MStatus registerBakeEngine(const MString& type, MBakeEngineCreatorFnPtr factory);
+    MStatus unregisterBakeEngine(const MString& type);
+    // The callable information a plug-in's scripted registration carries; it is held, not interpreted.
+    void setCallableInfo(MPluginCallableInfo* info);
+    MPluginCallableInfo* getCallableInfo();
+    static void setRegisteringCallableScript();
+    static bool registeringCallableScript();
     MStatus registerUI(const MString& createProc, const MString& deleteProc, const MString& createBatchProc = "",
                        const MString& deleteBatchProc = "");
-    MStatus registerUIStrings(void (*proc)(), const MString& stringResourceFile);
+    MStatus registerUI(PyObject* createProc, PyObject* deleteProc, PyObject* createBatchProc = 0, PyObject* deleteBatchProc = 0);
+    MStatus registerUIStrings(MInitializeFunction proc, const MString& stringResourceFile);
     static MObject findPlugin(const MString& name);
     static bool isNodeRegistered(const MString& type);
+    static const char* className() { return "MFnPlugin"; }
 };
 
 #endif
