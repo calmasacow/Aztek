@@ -97,7 +97,10 @@ public:
     MS::MStatusCode statusCode() const;
     MString errorString() const;
     void perror(const char* text = 0) const;
+    void pAPIerror(const char* file, int line) const;
     void perror(const MString& text) const;
+    void set(bool status, unsigned char statusCode, unsigned char internalStatusCode);
+    void setSuccess();
     void setErrorString(const MString& text);
 
 private:
