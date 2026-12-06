@@ -44,7 +44,7 @@ MDagPathArray	present	19	19	0			24	0
 MDataBlock	present	11	15	0			17	0
 MDataHandle	present	96	104	0			122	0
 MDistance	present	24	26	0			26	0
-MDoubleArray	missing class	20	0	20	(whole class)		29	29
+MDoubleArray	present	20	21	0			29	0
 MEdit	present	10	10	0			10	0
 MEulerRotation	present	32	54	0			53	0
 MEvaluationGraph	present	6	13	0			6	0
