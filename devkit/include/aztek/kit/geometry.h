@@ -343,6 +343,9 @@ public:
     MFnMesh(const MDagPath& path, MStatus* status = 0);
     virtual MFn::Type type() const;
     static const char* className() { return "MFnMesh"; }
+    enum MColorRepresentation { kAlpha = 1, kRGB = 3, kRGBA = 4 };
+    enum SplitPlacement { kOnEdge, kInternalPoint, kInvalid };
+    enum BoolOperation { kUnion = 1, kDifference, kIntersection };
     // A mesh made here: its points, faces and optional per-corner UVs.
     MObject create(int numVertices, int numPolygons, const MPointArray& vertexArray, const MIntArray& polygonCounts,
                    const MIntArray& polygonConnects, const MObject& parentOrOwner = MObject::kNullObj,
@@ -353,6 +356,20 @@ public:
     MObject create(int numVertices, int numPolygons, const MFloatPointArray& vertexArray, const MIntArray& polygonCounts,
                    const MIntArray& polygonConnects, const MObject& parentOrOwner = MObject::kNullObj,
                    MStatus* status = 0);
+    // The same with a choice of double storage, and the float points with their UVs.
+    MObject create(int numVertices, int numPolygons, const MPointArray& vertexArray, const MIntArray& polygonCounts,
+                   const MIntArray& polygonConnects, bool storeDoubles, const MObject& parentOrOwner = MObject::kNullObj,
+                   MStatus* status = 0);
+    MObject create(int numVertices, int numPolygons, const MFloatPointArray& vertexArray, const MIntArray& polygonCounts,
+                   const MIntArray& polygonConnects, const MFloatArray& uArray, const MFloatArray& vArray,
+                   const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    // A mesh given by its edges: the faces are the edge loops the calls describe.
+    MObject create(const MFloatPointArray& vertexArray, const MIntArray& edges, const MIntArray& edgeConnectsCount,
+                   const MIntArray& edgeFaceConnects, const MIntArray& edgeFaceDesc,
+                   const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    MObject create(const MPointArray& vertexArray, const MIntArray& edges, const MIntArray& edgeConnectsCount,
+                   const MIntArray& edgeFaceConnects, const MIntArray& edgeFaceDesc, bool storeDoubles,
+                   const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
     int numVertices(MStatus* status = 0) const;
     int numPolygons(MStatus* status = 0) const;
     int numEdges(MStatus* status = 0) const;
@@ -365,6 +382,7 @@ public:
     MStatus getPoints(MFloatPointArray& out, MSpace::Space space = MSpace::kObject) const;
     MStatus setPoint(int vertex, const MPoint& p, MSpace::Space space = MSpace::kObject);
     MStatus setPoints(MPointArray& pts, MSpace::Space space = MSpace::kObject);
+    MStatus setPoints(MFloatPointArray& pts, MSpace::Space space = MSpace::kObject);
     MStatus getVertexNormal(int vertex, MVector& out, MSpace::Space space = MSpace::kObject) const;
     MStatus getVertexNormal(int vertex, bool angleWeighted, MVector& out, MSpace::Space space = MSpace::kObject) const;
     MStatus getVertexNormals(bool angleWeighted, MFloatVectorArray& out, MSpace::Space space = MSpace::kObject) const;
@@ -411,6 +429,8 @@ public:
     MStatus getClosestNormal(const MPoint& to, MVector& out, MSpace::Space space = MSpace::kObject, int* closestPolygon = 0) const;
     static MMeshIsectAccelParams uniformGridParams(int xDiv, int yDiv, int zDiv);
     static MMeshIsectAccelParams autoUniformGridParams();
+    static MString globalIntersectionAcceleratorsInfo();
+    static void clearGlobalIntersectionAcceleratorInfo();
     // The nearest place a ray meets the mesh. The ids, sorting and acceleration arguments are taken and not used: every
     // face is tried.
     bool closestIntersection(const MFloatPoint& raySource, const MFloatVector& rayDirection, const MIntArray* faceIds, const MIntArray* triIds, bool idsSorted, MSpace::Space space, float maxParam, bool testBothDirections, MMeshIsectAccelParams* accelParams, MFloatPoint& hitPoint, float* hitRayParam, int* hitFace, int* hitTriangle, float* hitBary1, float* hitBary2, float tolerance = 1.0e-6f, MStatus* status = 0);
@@ -427,6 +447,10 @@ public:
                                 const MUintArray* instances = 0);
     MString copyUVSetWithName(const MString& fromName, const MString& toName, MDGModifier* modifier = 0,
                               MStatus* status = 0);
+    MStatus createUVSet(MString& uvSetName, MDGModifier* modifier = 0, const MUintArray* instances = 0);
+    MStatus createUVSetDataMesh(MString& uvSetName);
+    MStatus copyUVSet(const MString& fromName, MString& toName, MDGModifier* modifier = 0);
+    MStatus getCurrentUVSetName(MString& setName, int instance = -1) const;
     MStatus renameUVSet(const MString& origName, const MString& newName, MDGModifier* modifier = 0);
     MStatus deleteUVSet(const MString& setName, MDGModifier* modifier = 0, MSelectionList* currentSelection = 0);
     MStatus setCurrentUVSetName(const MString& setName, MDGModifier* modifier = 0, MSelectionList* currentSelection = 0);
@@ -494,8 +518,214 @@ public:
     // A copy with the display options applied; the host has no smooth mesh to ask for.
     MObject generateSmoothMesh(const MObject& parentOrOwner = MObject::kNullObj, MMeshSmoothOptions* options = 0,
                                MStatus* status = 0);
+    MObject generateSmoothMesh(MObject parentOrOwner, MStatus* status);
     MStatus getSmoothMeshDisplayOptions(MMeshSmoothOptions& options) const;
     MStatus setSmoothMeshDisplayOptions(const MMeshSmoothOptions& options);
+
+    // The deprecated placement form, kept for source compatibility.
+    MObject addPolygon(MPointArray& vertexArray, double polyTolerance, bool mergeVertices = true,
+                       double pointTolerance = 1.0e-10, bool forceGeometry = true,
+                       const MObject& parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+
+    // Triangle offsets and the count and lookup of the color sets.
+    MStatus getTriangleOffsets(MIntArray& triangleCounts, MIntArray& triangleIndices) const;
+    int numColors(MStatus* status = 0) const;
+    int numColors(const MString& colorSet, MStatus* status = 0) const;
+    bool hasColorChannels(const MString& colorSet, MStatus* status = 0) const;
+    bool hasAlphaChannels(const MString& colorSet, MStatus* status = 0) const;
+    MColorRepresentation getColorRepresentation(const MString& colorSet, MStatus* status = 0) const;
+    bool isColorClamped(const MString& colorSet, MStatus* status = 0) const;
+    MStatus setIsColorClamped(const MString& colorSet, bool clamped);
+
+    // Boolean operations. The kit has no solid modeling kernel, so they report kNotImplemented and leave the mesh alone.
+    MStatus booleanOp(BoolOperation op, MFnMesh& mesh1, MFnMesh& mesh2);
+    MStatus booleanOps(BoolOperation op, const MObjectArray& meshes, bool useLegacy = false);
+
+    // Every ray hit, with the accelerator argument taken and not used.
+    bool anyIntersection(const MFloatPoint& raySource, const MFloatVector& rayDirection, const MIntArray* faceIds,
+                         const MIntArray* triIds, bool idsSorted, MSpace::Space space, float maxParam,
+                         bool testBothDirections, MMeshIsectAccelParams* accelerator, MFloatPoint& hitPoint,
+                         float* hitRayParam, int* hitFace, int* hitTriangle, float* hitBary1, float* hitBary2,
+                         float tolerance = 1.0e-6f, MStatus* status = 0);
+    bool allIntersections(const MFloatPoint& raySource, const MFloatVector& rayDirection, const MIntArray* faceIds,
+                          const MIntArray* triIds, bool idsSorted, MSpace::Space space, float maxParam,
+                          bool testBothDirections, MMeshIsectAccelParams* accelerator, bool sortHits,
+                          MFloatPointArray& hitPoints, MFloatArray* hitRayParams, MIntArray* hitFaces,
+                          MIntArray* hitTriangles, MFloatArray* hitBary1, MFloatArray* hitBary2,
+                          float tolerance = 1.0e-6f, MStatus* status = 0);
+    MStatus sortIntersectionFaceTriIds(MIntArray* faceIds, MIntArray* triIds);
+    MStatus freeCachedIntersectionAccelerator();
+    MString cachedIntersectionAcceleratorInfo(MStatus* status = 0);
+    bool intersect(const MPoint& raySource, const MVector& rayDirection, MPointArray& points,
+                   double tolerance = 1.0e-10, MSpace::Space space = MSpace::kObject,
+                   MIntArray* polygonIds = 0, MStatus* status = 0) const;
+    bool intersect(MPoint& raySource, MVector& rayDirection, MPointArray& points, MStatus* status = 0) const;
+    MStatus getClosestPointAndNormal(const MPoint& toThisPoint, MPoint& theClosestPoint, MVector& theNormal,
+                                     MSpace::Space space = MSpace::kObject, int* closestPolygon = 0,
+                                     MMeshIsectAccelParams* accelParams = 0) const;
+    MStatus getClosestPoint(const MPoint& toThisPoint, MPoint& theClosestPoint, MSpace::Space space,
+                            int* closestPolygon, MMeshIsectAccelParams* accelerator) const;
+    MStatus getClosestNormal(const MPoint& toThisPoint, MVector& theNormal, MSpace::Space space,
+                             int* closestPolygon, MMeshIsectAccelParams* accelerator) const;
+    MStatus getClosestUVs(const float2& toThisUVPoint, MIntArray& uvIds, const MString* uvSet = 0) const;
+    MStatus intersectFaceAtUV(const float2& toThisUVPoint, int& faceId, const MString* uvSet = 0) const;
+    MStatus getConnectedShaders(unsigned int instanceNumber, MObjectArray& shaders, MIntArray& indices) const;
+    MObject copy(const MObject& source, MObject parentOrOwner = MObject::kNullObj, MStatus* status = 0);
+    MStatus updateSurface();
+    MStatus syncObject();
+    const float* getRawPoints(MStatus* status) const;
+    const double* getRawDoublePoints(MStatus* status) const;
+
+    // Face, edge and vertex state.
+    bool isPolygonConvex(int faceIndex, MStatus* status = 0) const;
+    bool isEdgeSmooth(int edgeId, MStatus* status = 0) const;
+    MStatus setEdgeSmoothing(int edgeId, bool smooth = true);
+    MStatus setEdgeSmoothings(const MIntArray& edgeIds, const MIntArray& smooths);
+    MStatus cleanupEdgeSmoothing();
+    MStatus getCreaseEdges(MUintArray& edgeIds, MDoubleArray& creaseData) const;
+    MStatus setCreaseEdges(const MUintArray& edgeIds, const MDoubleArray& creaseData);
+    MUintArray getInvisibleFaces(MStatus* status = 0) const;
+    MStatus setInvisibleFaces(const MUintArray& faceIds, bool makeVisible = false);
+    MStatus getCreaseVertices(MUintArray& vertexIds, MDoubleArray& creaseData) const;
+    MStatus setCreaseVertices(const MUintArray& vertexIds, const MDoubleArray& creaseData);
+
+    // Color sets. A scene mesh's colors are kept with its function set, as the host has no color array to send them to.
+    int numColorSets(MStatus* status = 0) const;
+    MString createColorSetWithName(const MString& colorSetName, MDGModifier* modifier = 0,
+                                   const MUintArray* instances = 0, MStatus* status = 0);
+    MString createColorSetWithName(const MString& colorSetName, MDGModifier* modifier, MStatus* status);
+    MStatus createColorSet(MString& colorSetName, MDGModifier* modifier = 0, const MUintArray* instances = 0);
+    MStatus createColorSet(MString& colorSetName, MDGModifier* modifier, bool clamped, MColorRepresentation rep,
+                           const MUintArray* instances = 0);
+    MStatus getCurrentColorSetName(MString& setName, int instance = -1) const;
+    MStatus deleteColorSet(const MString& colorSetName, MDGModifier* modifier = 0,
+                           MSelectionList* currentSelection = 0);
+    MStatus setCurrentColorSetName(const MString& setName, MDGModifier* modifier = 0,
+                                   MSelectionList* currentSelection = 0);
+    MString currentColorSetName(int instance = -1, MStatus* status = 0) const;
+    MString currentColorSetName(MStatus* status) const;
+    MStatus getColorSetNames(MStringArray& setNames) const;
+    MStatus getColorSetFamilyNames(MStringArray& familyNames) const;
+    MStatus getColorSetsInFamily(const MString& familyName, MStringArray& setNames) const;
+    bool isColorSetPerInstance(const MString& name, MStatus* status = 0) const;
+    MStatus getAssociatedColorSetInstances(const MString& setName, MIntArray& instances) const;
+    MStatus setFaceColor(MColor& color, int index);
+    MStatus setFaceColor(MColor& color, int index, MColorRepresentation rep);
+    MStatus setVertexColor(MColor& color, int index, MDGModifier* modifier = 0);
+    MStatus setVertexColor(MColor& color, int index, MDGModifier* modifier, MColorRepresentation rep);
+    MStatus setFaceVertexColor(MColor& color, int faceIndex, int vertexIndex, MDGModifier* modifier = 0);
+    MStatus setFaceVertexColor(MColor& color, int faceIndex, int vertexIndex, MDGModifier* modifier,
+                               MColorRepresentation rep);
+    MStatus setFaceVertexColor(int faceIndex, int localVertexIndex, MColor& color, MDGModifier* modifier = 0);
+    MStatus setFaceVertexColor(int faceIndex, int localVertexIndex, MColor& color, MDGModifier* modifier,
+                               MColorRepresentation rep);
+    MStatus setFaceColors(MColorArray& colors, MIntArray& faceList);
+    MStatus setFaceColors(MColorArray& colors, MIntArray& faceList, MColorRepresentation rep);
+    MStatus setVertexColors(MColorArray& colors, MIntArray& vertexList, MDGModifier* modifier = 0);
+    MStatus setVertexColors(MColorArray& colors, MIntArray& vertexList, MDGModifier* modifier,
+                            MColorRepresentation rep);
+    MStatus setFaceVertexColors(MColorArray& colors, MIntArray& faceList, MIntArray& vertexList,
+                                MDGModifier* modifier = 0);
+    MStatus setFaceVertexColors(MColorArray& colors, MIntArray& faceList, MIntArray& vertexList,
+                                MDGModifier* modifier, MColorRepresentation rep);
+    MStatus removeFaceColors(MIntArray& faceList);
+    MStatus removeVertexColors(MIntArray& vertexList);
+    MStatus removeFaceVertexColors(MIntArray& faceList, MIntArray& vertexList);
+    MStatus getVertexColors(MColorArray& colors, const MString* colorSet = 0, const MColor* defaultUnsetColor = 0);
+    MStatus getFaceVertexColors(MColorArray& colors, const MString* colorSet = 0, const MColor* defaultUnsetColor = 0);
+    MStatus getFaceVertexColorIndex(int faceIndex, int localVertexIndex, int& colorIndex, const MString* colorSet = 0);
+    MStatus setColors(const MColorArray& colors, const MString* colorSet = 0);
+    MStatus setColors(const MColorArray& colors, const MString* colorSet, MColorRepresentation rep);
+    MStatus setSomeColors(const MIntArray& colorIds, const MColorArray& colors, const MString* colorSet = 0);
+    MStatus setSomeColors(const MIntArray& colorIds, const MColorArray& colors, const MString* colorSet,
+                          MColorRepresentation rep);
+    MStatus getColors(MColorArray& colors, const MString* colorSet = 0, const MColor* defaultUnsetColor = 0) const;
+    MStatus getColorIndex(int faceIndex, int localVertexIndex, int& colorIndex, const MString* colorSet = 0);
+    MStatus setColor(int colorId, const MColor& color, const MString* colorSet = 0);
+    MStatus setColor(int colorId, const MColor& color, const MString* colorSet, MColorRepresentation rep);
+    MStatus getColor(int colorId, MColor& color, const MString* colorSet = 0, const MColor* defaultUnsetColor = 0) const;
+    MStatus assignColor(int polygonId, int vertexIndex, int colorId, const MString* colorSet = 0);
+    MStatus assignColors(const MIntArray& colorIds, const MString* colorSet = 0);
+    MStatus clearColors(const MString* colorSet = 0);
+    bool displayColors(MStatus* status = 0) const;
+    MStatus setDisplayColors(bool enable);
+
+    // Holes and the boundary flags.
+    int getHoles(MIntArray& holeInfoArray, MIntArray& holeVertexArray, MStatus* status = 0);
+    bool onBoundary(int polygonId, MStatus* status = 0) const;
+
+    // Blind data, kept with the mesh the function set works on.
+    bool isBlindDataTypeUsed(int blindDataId, MStatus* status = 0) const;
+    MStatus createBlindDataType(int blindDataId, MStringArray longNames, MStringArray shortNames,
+                                MStringArray formatNames);
+    bool hasBlindDataComponentId(int compID, MFn::Type compType, int blindDataId, MStatus* status = 0) const;
+    bool hasBlindData(MFn::Type compType, int blindDataId, MStatus* status = 0) const;
+    bool hasBlindDataComponentId(int compID, MFn::Type compType, MStatus* status = 0) const;
+    bool hasBlindData(MFn::Type compType, MStatus* status = 0) const;
+    MStatus getBlindDataTypes(MFn::Type compType, MIntArray& blindDataIds) const;
+    MStatus getBlindDataAttrNames(int blindDataId, MStringArray& longNames, MStringArray& shortNames,
+                                  MStringArray& formatNames) const;
+    MStatus getFaceVertexBlindDataIndex(int faceIndex, int vertexIndex, int& blindDataIndex) const;
+    MStatus getBlindDataFaceVertexIndices(int blindDataIndex, int& faceIndex, int& vertexIndex) const;
+    MStatus getIntBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName, int& data) const;
+    MStatus getIntBlindData(MFn::Type compType, int blindDataId, MString attrName, MIntArray& compIDs,
+                            MIntArray& data) const;
+    MStatus getFloatBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName, float& data) const;
+    MStatus getFloatBlindData(MFn::Type compType, int blindDataId, MString attrName, MIntArray& compIDs,
+                              MFloatArray& data) const;
+    MStatus getDoubleBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName, double& data) const;
+    MStatus getDoubleBlindData(MFn::Type compType, int blindDataId, MString attrName, MIntArray& compIDs,
+                               MDoubleArray& data) const;
+    MStatus getBoolBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName, bool& data) const;
+    MStatus getBoolBlindData(MFn::Type compType, int blindDataId, MString attrName, MIntArray& compIDs,
+                             MIntArray& data) const;
+    MString stringBlindDataComponentId(int compID, MFn::Type compType, int blindDataId, MString attrName,
+                                       MStatus* status = 0) const;
+    MStatus getStringBlindData(MFn::Type compType, int blindDataId, MString attrName, MIntArray& compIDs,
+                               MStringArray& data) const;
+    MString binaryBlindDataComponentId(int compID, MFn::Type compType, int blindDataId, MString attrName,
+                                       MStatus* status = 0) const;
+    MStatus getBinaryBlindData(MFn::Type compType, int blindDataId, MString attrName, MIntArray& compIDs,
+                               MStringArray& data) const;
+    MStatus setIntBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName, int data);
+    MStatus setIntBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, int data);
+    MStatus setIntBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, MIntArray& data);
+    MStatus setFloatBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName, float data);
+    MStatus setFloatBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, float data);
+    MStatus setFloatBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, MFloatArray& data);
+    MStatus setDoubleBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName, double data);
+    MStatus setDoubleBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, double data);
+    MStatus setDoubleBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, MDoubleArray& data);
+    MStatus setBoolBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName, bool data);
+    MStatus setBoolBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, bool data);
+    MStatus setBoolBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, MIntArray& data);
+    MStatus setStringBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName, MString data);
+    MStatus setStringBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, MString data);
+    MStatus setStringBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, MStringArray& data);
+    MStatus setBinaryBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName, MString data);
+    MStatus setBinaryBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, MString data);
+    MStatus setBinaryBlindData(MIntArray& compIDs, MFn::Type compType, int blindDataId, MString attrName, MStringArray& data);
+    MStatus setBinaryBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName, char* data, int length);
+    MStatus clearBlindData(int compID, MFn::Type compType, int blindDataId, MString attrName);
+    MStatus clearBlindData(MFn::Type compType, int blindDataId, MString attrName);
+    MStatus clearBlindData(MFn::Type compType);
+    MStatus clearBlindData(int compID, MFn::Type compType, int blindDataId);
+    MStatus clearBlindData(MFn::Type compType, int blindDataId);
+    static MString componentTypeName(MFn::Type compType, MStatus& status);
+    static MFn::Type componentTypeFromName(const MString& assocName);
+    void setCheckSamePointTwice(bool check = true);
+    bool getCheckSamePointTwice();
+    MStatus createInPlace(int numVertices, int numPolygons, const MFloatPointArray& vertexArray,
+                          const MIntArray& polygonCounts, const MIntArray& polygonConnects);
+    MStatus copyInPlace(const MObject& source);
+    static MStatus polyTriangulate(const float* pointsAndHoles, unsigned int pointsCount, unsigned int outerPointsCount,
+                                   unsigned int holesCount, bool considerNormal, const float* normals,
+                                   unsigned short* triangles, int& trianglesCount);
+    static MStatus polyTriangulate(const MFloatPointArray& points, const MIntArray& holes,
+                                   unsigned int outerPointsCount, const MFloatVectorArray& normals, MIntArray& triangles);
+    const adsk::Data::Associations* metadata(MStatus* status = 0) const;
+    MStatus setMetadata(const adsk::Data::Associations& metadata);
+    MStatus validateMetadata(MString& errors) const;
 
     // The kit's own: the matrix world space adds, when the mesh is a shape's.
     bool azWorld(MMatrix& out) const;
@@ -505,6 +735,8 @@ public:
 private:
     mutable MMeshSmoothOptions smoothOptions_;
     mutable std::vector<float> rawNormals_;
+    mutable std::vector<float> rawPointsF_;
+    mutable std::vector<double> rawPointsD_;
     std::shared_ptr<az::MeshData> azMesh(MStatus* status = 0) const;
     std::shared_ptr<az::MeshData> nodeMesh_;
     int64_t node_ = -1;

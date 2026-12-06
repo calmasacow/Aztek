@@ -11,6 +11,7 @@
 #include <deque>
 #include <mutex>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -188,6 +189,41 @@ struct MeshData {
     std::vector<unsigned int> pinIds;
     std::vector<double> pinData;
     std::map<int, std::vector<std::vector<int64_t> > > holes;
+    // The colors a function set keeps on the mesh: one entry per point or per corner, RGBA.
+    struct ColorSet {
+        std::string family;
+        int representation = 3;  // MFnMesh::kRGB
+        bool clamped = false;
+        bool perInstance = false;
+        bool perVertex = false;
+        std::vector<float> colors;
+        std::vector<unsigned char> assigned;
+        ColorSet() : family("colorSet") {}
+    };
+    std::map<std::string, ColorSet> colorSets;
+    std::string currentColorSet;
+    bool displayColors = false;
+    // Blind data: the declared attributes, and a value record per component that has any.
+    struct BlindAttr {
+        std::string longName, shortName, format;
+    };
+    std::map<int, std::vector<BlindAttr> > blindTypes;
+    struct BlindValue {
+        int kind = 0;  // 0 int, 1 float, 2 double, 3 bool, 4 string, 5 binary
+        std::vector<double> nums;
+        std::string text;
+    };
+    struct BlindRecord {
+        int compId = -1;
+        int compType = 0;
+        int blindDataId = 0;
+        std::map<std::string, BlindValue> values;
+    };
+    std::vector<BlindRecord> blindData;
+    std::map<int, double> creaseEdges, creaseVertices;
+    std::map<int, int> edgeSmoothness;
+    std::set<int> invisibleFaces;
+    bool checkSamePointTwice = true;
     MeshData();
     ~MeshData();
     void setHandle(AzMesh* h);
