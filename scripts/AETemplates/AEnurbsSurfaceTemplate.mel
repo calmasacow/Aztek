@@ -1,0 +1,297 @@
+// AEnurbsSurfaceTemplate: the Attribute Editor page for a NURBS surface. It shows the surface's history, display and
+// tessellation settings and its texture-map settings, with the custom render-tessellation, precision and grid-division
+// controls and the dimming rules those controls follow.
+
+proc string surfNodeOf(string $plug)
+{
+    string $parts[];
+    tokenize($plug, ".|", $parts);
+    return (size($parts) > 0) ? $parts[0] : $plug;
+}
+
+proc int surfAttr(string $node, string $attr, int $fallback)
+{
+    if (!`attributeExists $attr $node`)
+        return $fallback;
+    return `getAttr ($node + "." + $attr)`;
+}
+
+proc int surfHasPlug(string $plug)
+{
+    string $node = surfNodeOf($plug);
+    string $leaf = substitute($plug, ($node + "."), "");
+    return `attributeExists $leaf $node`;
+}
+
+proc surfTemplatePush()
+{
+    if (`exists uiTemplate` && `uiTemplate -exists attributeEditorTemplate`)
+        catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+}
+
+proc surfTemplatePop()
+{
+    if (`exists uiTemplate`)
+        catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEnurbsSurfaceUpdateRefreshButton(string $nodeName)
+{
+    if (!`button -exists refreshButton`)
+        return;
+    int $display = surfAttr($nodeName, "displayRenderTessellation", 0);
+    int $explicit = surfAttr($nodeName, "explicitTessellationAttributes", 0);
+    int $minScreen = surfAttr($nodeName, "useMinScreen", 0);
+    button -edit -enable ($display && $explicit && $minScreen) refreshButton;
+}
+
+global proc AEnurbsCheckSmoothEdge(string $nodeName)
+{
+    int $value = surfAttr($nodeName, "smoothEdge", 0);
+    editorTemplate -dimControl $nodeName "smoothEdgeRatio" (!$value);
+}
+
+global proc AEnurbsCheckUseChordHeight(string $nodeName)
+{
+    int $on = surfAttr($nodeName, "useChordHeight", 0) && surfAttr($nodeName, "explicitTessellationAttributes", 0);
+    editorTemplate -dimControl $nodeName "chordHeight" (!$on);
+}
+
+global proc AEnurbsCheckUseChordHeightRatio(string $nodeName)
+{
+    int $on = surfAttr($nodeName, "useChordHeightRatio", 0) && surfAttr($nodeName, "explicitTessellationAttributes", 0);
+    editorTemplate -dimControl $nodeName "chordHeightRatio" (!$on);
+}
+
+global proc AEnurbsCheckUseMinScreen(string $nodeName)
+{
+    int $on = surfAttr($nodeName, "useMinScreen", 0) && surfAttr($nodeName, "explicitTessellationAttributes", 0);
+    editorTemplate -dimControl $nodeName "minScreen" (!$on);
+    if (`button -exists refreshButton`)
+        AEnurbsSurfaceUpdateRefreshButton($nodeName);
+}
+
+proc nurbsDisplayTessControls(string $nodeName)
+{
+    editorTemplate -beginLayout "Simple Tessellation Options";
+        editorTemplate -addControl "curvatureTolerance";
+        editorTemplate -addControl "uDivisionsFactor";
+        editorTemplate -addControl "vDivisionsFactor";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Advanced Tessellation";
+        editorTemplate -beginLayout "Primary Tessellation Attributes" -collapse false;
+            editorTemplate -addControl "modeU";
+            editorTemplate -addControl "numberU";
+            editorTemplate -addControl "modeV";
+            editorTemplate -addControl "numberV";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Secondary Tessellation Attributes" -collapse false;
+            editorTemplate -addControl "useChordHeight" "AEnurbsCheckUseChordHeight";
+            editorTemplate -addControl "chordHeight";
+            editorTemplate -addControl "useChordHeightRatio" "AEnurbsCheckUseChordHeightRatio";
+            editorTemplate -addControl "chordHeightRatio";
+            editorTemplate -addControl "useMinScreen" "AEnurbsCheckUseMinScreen";
+            editorTemplate -addControl "minScreen";
+        editorTemplate -endLayout;
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Common Tessellation Options";
+        editorTemplate -addControl "smoothEdge" "AEnurbsCheckSmoothEdge";
+        editorTemplate -addControl "smoothEdgeRatio";
+        editorTemplate -addControl "edgeSwap";
+    editorTemplate -endLayout;
+}
+
+global proc AEnurbsCheckDisplayTesselation(string $nodeName)
+{
+    int $display = surfAttr($nodeName, "displayRenderTessellation", 0);
+    if (`attrFieldSliderGrp -exists triangleCountField`)
+        attrFieldSliderGrp -edit -enable $display triangleCountField;
+    if ($display) {
+        string $panel = "";
+        catchQuiet($panel = `getPanel -withFocus`);
+        if ($panel == "" || !`modelPanel -exists $panel`) {
+            string $visible[] = `getPanel -visiblePanels`;
+            for ($candidate in $visible)
+                if (`modelPanel -exists $candidate`) {
+                    $panel = $candidate;
+                    break;
+                }
+        }
+        if ($panel != "") {
+            string $selection[] = `ls -selection $nodeName`;
+            if (size($selection) == 0)
+                catchQuiet(`select $nodeName`);
+            string $editor = "";
+            catchQuiet($editor = `modelPanel -query -modelEditor $panel`);
+            string $appearance = "";
+            if ($editor != "")
+                catchQuiet($appearance = `modelEditor -query -displayAppearance $editor`);
+            if ($editor != "" && $appearance != "smoothShaded" && $appearance != "flatShaded")
+                catchQuiet(`modelEditor -edit -displayAppearance "smoothShaded" -activeOnly true $editor`);
+        }
+    }
+    AEnurbsSurfaceUpdateRefreshButton($nodeName);
+}
+
+global proc AEdisplayTesselationReplace(string $displayTesselationPlug, string $triangleCountPlug)
+{
+    string $nodeName = surfNodeOf($displayTesselationPlug);
+    if (`checkBoxGrp -exists displayTesselationBox`) {
+        checkBoxGrp -edit -changeCommand ("AEnurbsCheckDisplayTesselation " + $nodeName) displayTesselationBox;
+        catchQuiet(`connectControl -index 2 displayTesselationBox $displayTesselationPlug`);
+    }
+    if (`button -exists refreshButton`) {
+        button -edit -command ("setAttr " + $displayTesselationPlug + " true") refreshButton;
+    }
+    AEnurbsSurfaceUpdateRefreshButton($nodeName);
+    if (`attrFieldSliderGrp -exists triangleCountField`) {
+        string $attr = surfNodeOf($triangleCountPlug);
+        string $leaf = substitute($triangleCountPlug, ($attr + "."), "");
+        if (`attributeExists $leaf $attr`)
+            attrFieldSliderGrp -edit -attribute $triangleCountPlug
+                -enable (surfAttr($nodeName, "displayRenderTessellation", 0)) triangleCountField;
+        else
+            attrFieldSliderGrp -edit -enable (surfAttr($nodeName, "displayRenderTessellation", 0)) triangleCountField;
+    }
+}
+
+global proc AEdisplayTesselationNew(string $displayTesselationPlug, string $triangleCountPlug)
+{
+    surfTemplatePush();
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Display Render Tessellation"
+        -annotation "Draw the surface with the render tessellation" displayTesselationBox;
+    rowLayout -numberOfColumns 2;
+        text -label "";
+        button -label "Refresh Tessellation" refreshButton;
+    setParent ..;
+    if (`attributeExists "renderTriangleCount" (surfNodeOf($triangleCountPlug))`)
+        attrFieldSliderGrp -label "Triangle Count" -attribute $triangleCountPlug triangleCountField;
+    else
+        attrFieldSliderGrp -label "Triangle Count" triangleCountField;
+    surfTemplatePop();
+    AEdisplayTesselationReplace($displayTesselationPlug, $triangleCountPlug);
+}
+
+global proc AEnurbsCheckExplicitTessellation(string $nodeName)
+{
+    int $value = surfAttr($nodeName, "explicitTessellationAttributes", 0);
+    if (`button -exists refreshButton`)
+        AEnurbsSurfaceUpdateRefreshButton($nodeName);
+    editorTemplate -dimControl $nodeName "uDivisionsFactor" $value;
+    editorTemplate -dimControl $nodeName "vDivisionsFactor" $value;
+    editorTemplate -dimControl $nodeName "curvatureTolerance" $value;
+    for ($attr in {"modeU", "numberU", "modeV", "numberV", "useChordHeight", "useChordHeightRatio", "useMinScreen"})
+        editorTemplate -dimControl $nodeName $attr (!$value);
+    int $chord = surfAttr($nodeName, "useChordHeight", 0) && $value;
+    int $ratio = surfAttr($nodeName, "useChordHeightRatio", 0) && $value;
+    int $screen = surfAttr($nodeName, "useMinScreen", 0) && $value;
+    editorTemplate -dimControl $nodeName "chordHeight" (!$chord);
+    editorTemplate -dimControl $nodeName "chordHeightRatio" (!$ratio);
+    editorTemplate -dimControl $nodeName "minScreen" (!$screen);
+}
+
+global proc AEcurvePrecisionShadedNew(string $attrName)
+{
+    surfTemplatePush();
+    if (surfHasPlug($attrName))
+        attrFieldSliderGrp -attribute $attrName -label "Curve Precision Shaded" crvPrecShadedSlider;
+    else
+        attrFieldSliderGrp -label "Curve Precision Shaded" crvPrecShadedSlider;
+    surfTemplatePop();
+}
+
+global proc AEcurvePrecisionShadedReplace(string $attrName)
+{
+    if (`attrFieldSliderGrp -exists crvPrecShadedSlider`) {
+        if (surfHasPlug($attrName))
+            attrFieldSliderGrp -edit -attribute $attrName -label "Curve Precision Shaded" crvPrecShadedSlider;
+        else
+            attrFieldSliderGrp -edit -label "Curve Precision Shaded" crvPrecShadedSlider;
+    }
+}
+
+global proc AEgridDivisionPerSpanUNew(string $attrName)
+{
+    surfTemplatePush();
+    if (surfHasPlug($attrName))
+        attrFieldSliderGrp -attribute $attrName -label "Grid Division per Span U" gridDivPerSpanUSlider;
+    else
+        attrFieldSliderGrp -label "Grid Division per Span U" gridDivPerSpanUSlider;
+    surfTemplatePop();
+}
+
+global proc AEgridDivisionPerSpanUReplace(string $attrName)
+{
+    if (`attrFieldSliderGrp -exists gridDivPerSpanUSlider`) {
+        if (surfHasPlug($attrName))
+            attrFieldSliderGrp -edit -attribute $attrName -label "Grid Division per Span U" gridDivPerSpanUSlider;
+        else
+            attrFieldSliderGrp -edit -label "Grid Division per Span U" gridDivPerSpanUSlider;
+    }
+}
+
+global proc AEgridDivisionPerSpanVNew(string $attrName)
+{
+    surfTemplatePush();
+    if (surfHasPlug($attrName))
+        attrFieldSliderGrp -attribute $attrName -label "Grid Division per Span V" gridDivPerSpanVSlider;
+    else
+        attrFieldSliderGrp -label "Grid Division per Span V" gridDivPerSpanVSlider;
+    surfTemplatePop();
+}
+
+global proc AEgridDivisionPerSpanVReplace(string $attrName)
+{
+    if (`attrFieldSliderGrp -exists gridDivPerSpanVSlider`) {
+        if (surfHasPlug($attrName))
+            attrFieldSliderGrp -edit -attribute $attrName -label "Grid Division per Span V" gridDivPerSpanVSlider;
+        else
+            attrFieldSliderGrp -edit -label "Grid Division per Span V" gridDivPerSpanVSlider;
+    }
+}
+
+global proc AEnurbsCheckTextureMapStatus(string $nodeName)
+{
+    int $value = surfAttr($nodeName, "fixTextureWarp", 0);
+    editorTemplate -dimControl $nodeName "gridDivisionPerSpanU" (!$value);
+    editorTemplate -dimControl $nodeName "gridDivisionPerSpanV" (!$value);
+}
+
+global proc AEnurbsSurfaceTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "NURBS Surface History" -collapse false;
+            for ($attr in {"minMaxRangeU", "minMaxRangeV", "spansUV", "degreeUV", "formU", "formV"})
+                editorTemplate -addControl $attr;
+            editorTemplate -addComponents;
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "NURBS Surface Display";
+            editorTemplate -addControl "curvePrecision";
+            editorTemplate -callCustom "AEcurvePrecisionShadedNew" "AEcurvePrecisionShadedReplace" "curvePrecisionShaded";
+            for ($attr in {"simplifyMode", "simplifyU", "simplifyV", "divisionsU", "divisionsV", "normalsDisplayScale"})
+                editorTemplate -addControl $attr;
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Tessellation";
+            editorTemplate -callCustom "AEdisplayTesselationNew" "AEdisplayTesselationReplace"
+                "displayRenderTessellation" "renderTriangleCount";
+            editorTemplate -label "Enable Advanced Tessellation" -addControl "explicitTessellationAttributes" "AEnurbsCheckExplicitTessellation";
+            nurbsDisplayTessControls($nodeName);
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Texture Map";
+            editorTemplate -addControl "fixTextureWarp" AEnurbsCheckTextureMapStatus;
+            editorTemplate -callCustom "AEgridDivisionPerSpanUNew" "AEgridDivisionPerSpanUReplace" "gridDivisionPerSpanU";
+            editorTemplate -callCustom "AEgridDivisionPerSpanVNew" "AEgridDivisionPerSpanVReplace" "gridDivisionPerSpanV";
+        editorTemplate -endLayout;
+        if (`exists AEsurfaceShapeTemplate`)
+            AEsurfaceShapeTemplate($nodeName);
+        for ($attr in {"inPlace", "tweakSizeU", "tweakSizeV", "cached", "dispCV", "dispSF", "dispEP", "dispHull", "dispGeometry", "dispOrigin", "header", "create", "local", "worldSpace", "trimFace", "selCVDisp", "displayRenderTessellation", "basicTessellationType", "collisionOffsetVelocityIncrement", "collisionDepthVelocityIncrement"})
+            editorTemplate -suppress $attr;
+        editorTemplate -addExtraControls;
+        for ($attr in {"collisionEnable", "collisionOffset", "collisionDepth", "collisionPriority", "depthMapEnable", "depthMapWeight", "displayCollision"})
+            editorTemplate -addControl $attr;
+        if (`exists AEaddDynRampClothCollision`) {
+            AEaddDynRampClothCollision("collisionOffsetVelocityMultiplier");
+            AEaddDynRampClothCollision("collisionDepthVelocityMultiplier");
+        }
+    editorTemplate -endScrollLayout;
+}

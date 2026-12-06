@@ -6601,3 +6601,16 @@ scenes: the same picture but for line edges.
   them when they are reversed, shows and sets the local and world space pivots, adds the specified-manipulator control,
   and lays out the page. Tests are `crates/aztek_host/tests/procs_ae_transform_no_scroll.rs` and the batch script
   `crates/aztek_host/tests/batch/ae_transform_no_scroll.mel`. Unchecked against the reference.
+- 06/12/2026: AEikHandleTemplate (17 procedures): the IK handle Attribute Editor page. It builds the chain, handle and
+  solver sections, the solver menu with its solver-dependent rows, the advanced twist rows, the two world-up object
+  fields with their matrix connections, and the dimming of both groups. The solver labels are not localized and the
+  transform and IK spring sections need host helpers that are absent; the limitations are in docs/SCRIPT_GAPS.md.
+  Tests are `crates/aztek_host/tests/procs_ae_ik_handle_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_ik_handle_template.mel`. Unchecked against the reference.
+- 06/12/2026: AEnurbsSurfaceTemplate (17 procedures): the NURBS surface Attribute Editor page. It builds the history,
+  display, tessellation and texture-map sections, the render-tessellation controls, the custom precision and grid
+  sliders, and the dimming rules for the tessellation and texture-map rows. The host's surface lacks several
+  tessellation attributes and the shape-base and cloth-ramp helpers are absent, so those rows guard what they touch; the
+  limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_ae_nurbs_surface_template.rs` and the batch script
+  `crates/aztek_host/tests/batch/ae_nurbs_surface_template.mel`. Unchecked against the reference.

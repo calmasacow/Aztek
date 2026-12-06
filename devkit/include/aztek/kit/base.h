@@ -408,8 +408,40 @@ AZ_ARRAY(MIntArray, int)
 AZ_ARRAY(MUintArray, unsigned int)
 AZ_ARRAY(MInt64Array, MInt64)
 AZ_ARRAY(MUint64Array, uint64_t)
-AZ_ARRAY(MDoubleArray, double)
 AZ_ARRAY(MCallbackIdArray, MCallbackId)
+
+// The double array also converts to and from float, as the reference's does.
+class MDoubleArray : public az::ArrayOf<double> {
+public:
+    typedef double Elem;
+    typedef az::ArrayOf<double>::iterator iterator;
+    typedef az::ArrayOf<double>::const_iterator const_iterator;
+    typedef iterator Iterator;
+    typedef const_iterator ConstIterator;
+
+    MDoubleArray() {}
+    MDoubleArray(unsigned int n, double init = 0) : ArrayOf(n, init) {}
+    MDoubleArray(const double* src, unsigned int n) : ArrayOf(src, n) {}
+    MDoubleArray(const float* src, unsigned int n) : ArrayOf() {
+        if (src) v_.assign(src, src + n);
+    }
+    MDoubleArray(const MDoubleArray& other) : ArrayOf(other) {}
+    ~MDoubleArray() {}
+    MDoubleArray& operator=(const MDoubleArray& other) { v_ = other.v_; return *this; }
+
+    MStatus set(double element, unsigned int index) { return ArrayOf::set(element, index); }
+    MStatus set(float element, unsigned int index) { return ArrayOf::set((double)element, index); }
+    MStatus get(double* out) const { return ArrayOf::get(out); }
+    MStatus get(float* out) const {
+        if (!out) return MS::kFailure;
+        for (size_t i = 0; i < v_.size(); ++i) out[i] = (float)v_[i];
+        return MS::kSuccess;
+    }
+    const_iterator cbegin() const { return v_.cbegin(); }
+    const_iterator cend() const { return v_.cend(); }
+    static const char* className() { return "MDoubleArray"; }
+    friend std::ostream& operator<<(std::ostream& os, const MDoubleArray& a);
+};
 
 // The float array also converts to and from double, as the reference's does.
 class MFloatArray : public az::ArrayOf<float> {

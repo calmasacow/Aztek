@@ -1,0 +1,59 @@
+// AEnurbsSurfaceTemplate through the bundled script, with no display: the page, the render tessellation controls and
+// the custom sliders.
+
+source AEnurbsSurfaceTemplate;
+
+string $made[] = `nurbsPlane -name surfBatch`;
+string $shapes[] = `listRelatives -shapes surfBatch`;
+string $shape = $shapes[0];
+for ($attr in {"explicitTessellationAttributes", "useChordHeight", "useChordHeightRatio", "useMinScreen", "smoothEdge", "fixTextureWarp"})
+    if (!`attributeExists $attr $shape`)
+        addAttr -longName $attr -attributeType bool $shape;
+for ($attr in {"renderTriangleCount", "gridDivisionPerSpanU", "gridDivisionPerSpanV", "chordHeight", "chordHeightRatio", "minScreen", "smoothEdgeRatio"})
+    if (!`attributeExists $attr $shape`)
+        addAttr -longName $attr -attributeType double $shape;
+window -title "NURBS" surfBatchWindow;
+formLayout surfBatchForm;
+
+AEnurbsSurfaceTemplate($shape);
+AEdisplayTesselationNew(($shape + ".displayRenderTessellation"), ($shape + ".renderTriangleCount"));
+if (!`checkBoxGrp -exists displayTesselationBox` || !`button -exists refreshButton`
+        || !`attrFieldSliderGrp -exists triangleCountField`)
+    error "AEdisplayTesselationNew did not build its controls.";
+
+setAttr ($shape + ".displayRenderTessellation") 1;
+setAttr ($shape + ".explicitTessellationAttributes") 1;
+setAttr ($shape + ".useMinScreen") 1;
+AEnurbsCheckDisplayTesselation($shape);
+if (!`button -q -enable refreshButton`)
+    error "the refresh button should be enabled with display tessellation on.";
+setAttr ($shape + ".displayRenderTessellation") 0;
+AEnurbsCheckDisplayTesselation($shape);
+AEdisplayTesselationReplace(($shape + ".displayRenderTessellation"), ($shape + ".renderTriangleCount"));
+
+setAttr ($shape + ".explicitTessellationAttributes") 1;
+AEnurbsCheckExplicitTessellation($shape);
+setAttr ($shape + ".explicitTessellationAttributes") 0;
+AEnurbsCheckExplicitTessellation($shape);
+setAttr ($shape + ".smoothEdge") 1;
+AEnurbsCheckSmoothEdge($shape);
+setAttr ($shape + ".useChordHeight") 1;
+AEnurbsCheckUseChordHeight($shape);
+setAttr ($shape + ".useChordHeightRatio") 1;
+AEnurbsCheckUseChordHeightRatio($shape);
+setAttr ($shape + ".useMinScreen") 1;
+AEnurbsCheckUseMinScreen($shape);
+AEnurbsSurfaceUpdateRefreshButton($shape);
+setAttr ($shape + ".fixTextureWarp") 1;
+AEnurbsCheckTextureMapStatus($shape);
+
+AEcurvePrecisionShadedNew(($shape + ".curvePrecisionShaded"));
+AEcurvePrecisionShadedReplace(($shape + ".curvePrecisionShaded"));
+AEgridDivisionPerSpanUNew(($shape + ".gridDivisionPerSpanU"));
+AEgridDivisionPerSpanUReplace(($shape + ".gridDivisionPerSpanU"));
+AEgridDivisionPerSpanVNew(($shape + ".gridDivisionPerSpanV"));
+AEgridDivisionPerSpanVReplace(($shape + ".gridDivisionPerSpanV"));
+if (!`attrFieldSliderGrp -exists crvPrecShadedSlider`
+        || !`attrFieldSliderGrp -exists gridDivPerSpanUSlider`
+        || !`attrFieldSliderGrp -exists gridDivPerSpanVSlider`)
+    error "the custom sliders were not built.";
