@@ -135,10 +135,12 @@ public:
 class MMeshIntersector {
 public:
     MMeshIntersector();
-    ~MMeshIntersector();
-    MStatus create(MObject& meshObject, const MMatrix& matrix = MMatrix::identity);
-    bool isCreated();
-    MStatus getClosestPoint(const MPoint& point, MPointOnMesh& out, double maxDistance = 1.0e+300);
+    virtual ~MMeshIntersector();
+    // The face list, when given, limits the triangles the intersector will consider.
+    MStatus create(MObject& meshObject, const MMatrix& matrix = MMatrix::identity, const MIntArray* facesOfInterest = 0);
+    bool isCreated() const;
+    MStatus getClosestPoint(const MPoint& point, MPointOnMesh& out, double maxDistance = 1.0e+300) const;
+    static const char* className() { return "MMeshIntersector"; }
 
 private:
     bool created_;
