@@ -140,12 +140,26 @@ private:
 class MAutoCLEvent {
 public:
     MAutoCLEvent();
+    MAutoCLEvent(const MAutoCLEvent& other);
+    MAutoCLEvent(MAutoCLEvent&& other);
+    ~MAutoCLEvent();
+    // A raw handle taken over without changing its reference count.
+    class NoRef {};
+    MAutoCLEvent(cl_event value, NoRef);
+    MAutoCLEvent& operator=(const MAutoCLEvent& other);
+    MAutoCLEvent& operator=(MAutoCLEvent&& other);
     void attach(cl_event e);
+    cl_event detach();
     void reset();
     bool isNull() const;
     cl_event get() const;
     const cl_event* getReadOnlyRef() const;
     cl_event* getReferenceForAssignment();
+    bool operator==(const MAutoCLEvent& other) const;
+    bool operator==(cl_event other) const;
+    bool operator!() const;
+    void swap(MAutoCLEvent& other);
+    bool operator<(const MAutoCLEvent& other) const;
 
 private:
     cl_event event_;

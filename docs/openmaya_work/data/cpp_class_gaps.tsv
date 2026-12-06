@@ -12,7 +12,7 @@ MAttributePattern	missing class	13	0	13	(whole class)		16	16
 MAttributePatternArray	missing class	19	0	19	(whole class)		24	24
 MAttributeSpec	missing class	10	0	10	(whole class)		14	14
 MAttributeSpecArray	missing class	19	0	19	(whole class)		23	23
-MAutoCLEvent	present	14	7	7	operator=; attach; detach; operator==; operator!; swap; operator<		17	11
+MAutoCLEvent	present	14	18	0			17	0
 MAutoCLKernel	present	14	7	7	operator=; detach; getReferenceForAssignment; operator==; operator!; swap; operator<		17	11
 MAutoCLMem	present	14	19	0			17	0
 MBoundingBox	present	14	17	0		17	0
