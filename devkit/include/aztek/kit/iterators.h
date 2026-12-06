@@ -243,6 +243,7 @@ public:
     MItMeshPolygon(const MDagPath& path, const MObject& component = MObject::kNullObj, MStatus* status = 0);
     MItMeshPolygon(const MObject& mesh, MStatus* status = 0);
     ~MItMeshPolygon();
+    static const char* className() { return "MItMeshPolygon"; }
     bool isDone(MStatus* status = 0);
     MStatus next();
     MStatus reset();
@@ -251,7 +252,7 @@ public:
     unsigned int index(MStatus* status = 0);
     MStatus setIndex(int index, int& prevIndex);
     unsigned int polygonVertexCount(MStatus* status = 0);
-    int vertexIndex(int corner, MStatus* status = 0);
+    unsigned int vertexIndex(int corner, MStatus* status = 0);
     MStatus getVertices(MIntArray& out);
     MStatus getEdges(MIntArray& out);
     MStatus getConnectedFaces(MIntArray& out);
@@ -263,20 +264,56 @@ public:
     MPoint point(int corner, MSpace::Space space = MSpace::kObject, MStatus* status = 0);
     MStatus getPoints(MPointArray& out, MSpace::Space space = MSpace::kObject, MStatus* status = 0);
     MStatus setPoint(const MPoint& p, unsigned int corner, MSpace::Space space = MSpace::kObject);
-    MStatus getNormal(MVector& out, MSpace::Space space = MSpace::kObject);
-    MStatus getNormal(unsigned int corner, MVector& out, MSpace::Space space = MSpace::kObject);
+    MStatus setPoints(MPointArray& points, MSpace::Space space = MSpace::kObject);
+    MObject polygon(MStatus* status = 0);
+    unsigned int normalIndex(int vertex, MStatus* status = 0) const;
+    MStatus getNormal(MVector& out, MSpace::Space space = MSpace::kObject) const;
+    MStatus getNormal(unsigned int corner, MVector& out, MSpace::Space space = MSpace::kObject) const;
+    MStatus getNormals(MVectorArray& out, MSpace::Space space = MSpace::kObject) const;
+    unsigned int tangentIndex(int vertex, MStatus* status = 0) const;
     MStatus getArea(double& out, MSpace::Space space = MSpace::kObject);
+    MStatus getUVArea(double& area, const MString* uvSet = 0);
     bool hasValidTriangulation(MStatus* status = 0);
     MStatus numTriangles(int& out);
     MStatus getTriangle(int triangle, MPointArray& points, MIntArray& vertices, MSpace::Space space = MSpace::kObject);
     MStatus getTriangles(MPointArray& points, MIntArray& vertices, MSpace::Space space = MSpace::kObject);
     bool hasUVs(MStatus* status = 0) const;
+    bool hasUVs(const MString& uvSet, MStatus* status = 0) const;
+    MStatus setUV(int vertexId, float2& uvPoint, const MString* uvSet = 0);
     MStatus getUV(int corner, float2& uv, const MString* uvSet = 0);
+    MStatus setUVs(MFloatArray& u, MFloatArray& v, const MString* uvSet = 0);
     MStatus getUVs(MFloatArray& u, MFloatArray& v, const MString* uvSet = 0);
+    MStatus getPointAtUV(MPoint& pt, float2& uvPoint, MSpace::Space space = MSpace::kObject, const MString* uvSet = 0,
+                        float tolerance = 0.0f);
+    MStatus getAxisAtUV(MVector& normal, MVector& uTangent, MVector& vTangent, float2& uvPoint,
+                        MSpace::Space space = MSpace::kObject, const MString* uvSet = 0, float tolerance = 0.0f);
+    MStatus getUVAtPoint(MPoint& pt, float2& uvPoint, MSpace::Space space = MSpace::kObject, const MString* uvSet = 0);
     MStatus getUVIndex(int corner, int& index, const MString* uvSet = 0);
+    MStatus getUVIndex(int corner, int& index, float& u, float& v, const MString* uvSet = 0);
+    MStatus getUVSetNames(MStringArray& setNames) const;
+    bool hasColor(MStatus* status = 0) const;
+    bool hasColor(int localVertexIndex, MStatus* status = 0);
+    MStatus getColor(MColor& color, const MString* colorSetName = 0);
+    MStatus getColor(MColor& color, int vertexIndex);
+    MStatus getColors(MColorArray& colors, const MString* colorSetName = 0);
+    MStatus numColors(int& count, const MString* colorSetName = 0);
+    MStatus getColorIndex(int vertexIndex, int& colorIndex, const MString* colorSetName = 0);
+    MStatus getColorIndices(MIntArray& colorIndices, const MString* colorSetName = 0);
+    MStatus updateSurface();
+    MStatus geomChanged();
+    bool isConnectedToFace(int face, MStatus* status = 0);
+    bool isConnectedToEdge(int edge, MStatus* status = 0);
+    bool isConnectedToVertex(int vertex, MStatus* status = 0);
     bool onBoundary(MStatus* status = 0);
     bool isConvex(MStatus* status = 0);
     bool zeroArea(MStatus* status = 0);
+    bool zeroUVArea(MStatus* status = 0);
+    bool zeroUVArea(const MString& uvSet, MStatus* status = 0);
+    bool isStarlike(MStatus* status = 0);
+    bool isLamina(MStatus* status = 0);
+    bool isHoled(MStatus* status = 0);
+    bool isPlanar(MStatus* status = 0);
+    bool isUVReversed(const MString* uvSet = 0, MStatus* status = 0);
     MObject currentItem(MStatus* status = 0);
 
 private:

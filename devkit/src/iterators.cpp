@@ -1433,11 +1433,11 @@ unsigned int MItMeshPolygon::polygonVertexCount(MStatus* st) {
     unsigned int f = index(st);
     return f < counts_.size() ? (unsigned int)counts_[f] : 0;
 }
-int MItMeshPolygon::vertexIndex(int k, MStatus* st) {
+unsigned int MItMeshPolygon::vertexIndex(int k, MStatus* st) {
     unsigned int f = index(st);
     if (f >= counts_.size() || k < 0 || k >= counts_[f]) {
         if (st) *st = MS::kInvalidParameter;
-        return -1;
+        return 0;
     }
     return connects_[start_[f] + k];
 }
@@ -1562,20 +1562,17 @@ MPoint MItMeshPolygon::center(MSpace::Space space, MStatus* st) {
     }
     return c;
 }
-MStatus MItMeshPolygon::getNormal(MVector& out, MSpace::Space space) {
-    MStatus st;
-    unsigned int f = index(&st);
-    if (!st) return st;
-    return mesh_.getPolygonNormal((int)f, out, space);
+MStatus MItMeshPolygon::getNormal(MVector& out, MSpace::Space space) const {
+    if (at_ >= ids_.size()) return MS::kFailure;
+    return mesh_.getPolygonNormal(ids_[at_], out, space);
 }
-MStatus MItMeshPolygon::getNormal(unsigned int k, MVector& out, MSpace::Space space) {
-    MStatus st;
-    unsigned int f = index(&st);
-    if (!st) return st;
-    if (k >= (unsigned int)counts_[f]) return MS::kInvalidParameter;
+MStatus MItMeshPolygon::getNormal(unsigned int k, MVector& out, MSpace::Space space) const {
+    if (at_ >= ids_.size()) return MS::kFailure;
+    const int f = ids_[at_];
+    if ((size_t)f >= counts_.size() || k >= (unsigned int)counts_[f]) return MS::kInvalidParameter;
     MFloatVectorArray ns;
-    st = mesh_.getNormals(ns, space);
-    if (!st || (size_t)(start_[f] + k) >= ns.length()) return mesh_.getPolygonNormal((int)f, out, space);
+    MStatus st = mesh_.getNormals(ns, space);
+    if (!st || (size_t)(start_[f] + k) >= ns.length()) return mesh_.getPolygonNormal(f, out, space);
     const MFloatVector& n = ns[start_[f] + k];
     out = MVector(n.x, n.y, n.z);
     return MS::kSuccess;
