@@ -40,9 +40,186 @@ pub struct MeshData {
     /// Built again when a scene file is read.
     #[serde(skip)]
     pub bvh: Bvh,
+    /// Static triangles in BVH order, one column per coordinate so four fit in `Vec4` lanes. Empty for curves and for
+    /// deforming meshes, which keep the scalar path.
+    #[serde(skip)]
+    pub tri_soa: TriSoa,
     /// When set, the points are curves' control points and the primitives are their segments, not triangles.
     #[serde(default)]
     pub curves: Option<Curves>,
+}
+
+/// Triangles in BVH order, component by component (`p0`, `e1 = p1 - p0`, `e2 = p2 - p0`), so a leaf can load four
+/// triangles into lanes without gathering. The index arrays stay in their original order.
+#[derive(Clone, Debug, Default)]
+pub struct TriSoa {
+    p0x: Vec<f32>,
+    p0y: Vec<f32>,
+    p0z: Vec<f32>,
+    e1x: Vec<f32>,
+    e1y: Vec<f32>,
+    e1z: Vec<f32>,
+    e2x: Vec<f32>,
+    e2y: Vec<f32>,
+    e2z: Vec<f32>,
+}
+
+impl TriSoa {
+    fn build(keys: &[Vec3], tris: &[[u32; 3]], order: &[u32]) -> TriSoa {
+        let n = order.len();
+        let mut s = TriSoa {
+            p0x: Vec::with_capacity(n),
+            p0y: Vec::with_capacity(n),
+            p0z: Vec::with_capacity(n),
+            e1x: Vec::with_capacity(n),
+            e1y: Vec::with_capacity(n),
+            e1z: Vec::with_capacity(n),
+            e2x: Vec::with_capacity(n),
+            e2y: Vec::with_capacity(n),
+            e2z: Vec::with_capacity(n),
+        };
+        for &prim in order {
+            let t = tris[prim as usize];
+            let p0 = keys[t[0] as usize];
+            let e1 = keys[t[1] as usize] - p0;
+            let e2 = keys[t[2] as usize] - p0;
+            s.p0x.push(p0.x);
+            s.p0y.push(p0.y);
+            s.p0z.push(p0.z);
+            s.e1x.push(e1.x);
+            s.e1y.push(e1.y);
+            s.e1z.push(e1.z);
+            s.e2x.push(e2.x);
+            s.e2y.push(e2.y);
+            s.e2z.push(e2.z);
+        }
+        s
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.p0x.is_empty()
+    }
+
+    pub fn len(&self) -> usize {
+        self.p0x.len()
+    }
+
+    /// Bytes held by the columns, for the memory report.
+    pub fn memory_bytes(&self) -> usize {
+        (self.p0x.len() + self.e1x.len() + self.e2x.len()) * 3 * std::mem::size_of::<f32>()
+    }
+
+    /// The four triangles at BVH positions `i..i + 4`, tested in lanes. Returns the hit mask and each lane's
+    /// `(t, u, v)`.
+    #[inline]
+    fn hit4_lanes(&self, i: usize, o: Vec3, d: Vec3, tmax: f32) -> (u32, [f32; 4], [f32; 4], [f32; 4]) {
+        let p0x = Vec4::from_slice(&self.p0x[i..i + 4]);
+        let p0y = Vec4::from_slice(&self.p0y[i..i + 4]);
+        let p0z = Vec4::from_slice(&self.p0z[i..i + 4]);
+        let e1x = Vec4::from_slice(&self.e1x[i..i + 4]);
+        let e1y = Vec4::from_slice(&self.e1y[i..i + 4]);
+        let e1z = Vec4::from_slice(&self.e1z[i..i + 4]);
+        let e2x = Vec4::from_slice(&self.e2x[i..i + 4]);
+        let e2y = Vec4::from_slice(&self.e2y[i..i + 4]);
+        let e2z = Vec4::from_slice(&self.e2z[i..i + 4]);
+        let (dx, dy, dz) = (Vec4::splat(d.x), Vec4::splat(d.y), Vec4::splat(d.z));
+        // The same operation order as `tri_hit`, so each lane's result is bit-identical to the scalar test.
+        let pvx = dy * e2z - dz * e2y;
+        let pvy = dz * e2x - dx * e2z;
+        let pvz = dx * e2y - dy * e2x;
+        let det = e1x * pvx + e1y * pvy + e1z * pvz;
+        let inv = Vec4::ONE / det;
+        let tvx = Vec4::splat(o.x) - p0x;
+        let tvy = Vec4::splat(o.y) - p0y;
+        let tvz = Vec4::splat(o.z) - p0z;
+        let u = (tvx * pvx + tvy * pvy + tvz * pvz) * inv;
+        let qvx = tvy * e1z - tvz * e1y;
+        let qvy = tvz * e1x - tvx * e1z;
+        let qvz = tvx * e1y - tvy * e1x;
+        let v = (dx * qvx + dy * qvy + dz * qvz) * inv;
+        let t = (e2x * qvx + e2y * qvy + e2z * qvz) * inv;
+        let ok =
+            det.abs().cmpgt(Vec4::splat(1e-20)) & u.cmpge(Vec4::ZERO) & u.cmple(Vec4::ONE) & v.cmpge(Vec4::ZERO) & (u + v).cmple(Vec4::ONE) & t.cmpgt(Vec4::splat(1e-7)) & t.cmplt(Vec4::splat(tmax));
+        (ok.bitmask(), t.to_array(), u.to_array(), v.to_array())
+    }
+
+    /// Eight triangles at BVH positions `i..i + 8` in two `Vec4` groups. The second group is limited by the first
+    /// group's winner, so the result matches testing the two groups one after the other.
+    #[inline]
+    fn hit8(&self, i: usize, order: &[u32], o: Vec3, d: Vec3, tmax: f32) -> Option<(usize, f32, f32, f32)> {
+        let (mask0, t0, u0, v0) = self.hit4_lanes(i, o, d, tmax);
+        let (mask1, t1, u1, v1) = self.hit4_lanes(i + 4, o, d, tmax);
+        let mut win = usize::MAX;
+        let mut best_t = f32::INFINITY;
+        let mut best_u = 0.0;
+        let mut best_v = 0.0;
+        for lane in 0..4 {
+            if mask0 & (1 << lane) != 0 {
+                let t = t0[lane];
+                let better = win == usize::MAX || t < best_t || (t == best_t && order[i + lane] < order[i + win]);
+                if better {
+                    win = lane;
+                    best_t = t;
+                    best_u = u0[lane];
+                    best_v = v0[lane];
+                }
+            }
+        }
+        if win != usize::MAX {
+            // The second group only sees hits strictly nearer than the winner already found.
+            let limit = best_t;
+            let mut win1 = usize::MAX;
+            for lane in 0..4 {
+                if mask1 & (1 << lane) != 0 && t1[lane] < limit {
+                    let t = t1[lane];
+                    let better = win1 == usize::MAX || t < best_t || (t == best_t && order[i + 4 + lane] < order[i + 4 + win1 % 4]);
+                    if better {
+                        win1 = lane;
+                        best_t = t;
+                        best_u = u1[lane];
+                        best_v = v1[lane];
+                    }
+                }
+            }
+            if win1 != usize::MAX {
+                win = 4 + win1;
+            }
+        } else {
+            for lane in 0..4 {
+                if mask1 & (1 << lane) != 0 {
+                    let t = t1[lane];
+                    let better = win == usize::MAX || t < best_t || (t == best_t && order[i + 4 + lane] < order[i + 4 + win % 4]);
+                    if better {
+                        win = 4 + lane;
+                        best_t = t;
+                        best_u = u1[lane];
+                        best_v = v1[lane];
+                    }
+                }
+            }
+        }
+        if win == usize::MAX { None } else { Some((win, best_t, best_u, best_v)) }
+    }
+
+    /// The four triangles at BVH positions `i..i + 4`, tested in lanes. Returns the winning lane and its
+    /// `(t, u, v)`. Ties go to the lower primitive index, the documented tie-break.
+    #[inline]
+    fn hit4(&self, i: usize, order: &[u32], o: Vec3, d: Vec3, tmax: f32) -> Option<(usize, f32, f32, f32)> {
+        let (mask, ta, ua, va) = self.hit4_lanes(i, o, d, tmax);
+        if mask == 0 {
+            return None;
+        }
+        let mut win = usize::MAX;
+        for lane in 0..4 {
+            if mask & (1 << lane) != 0 {
+                let better = win == usize::MAX || ta[lane] < ta[win] || (ta[lane] == ta[win] && order[i + lane] < order[i + win]);
+                if better {
+                    win = lane;
+                }
+            }
+        }
+        Some((win, ta[win], ua[win], va[win]))
+    }
 }
 
 /// How a curve is drawn across its width, as the reference renderer's curves `mode`.
@@ -74,7 +251,7 @@ pub struct Curves {
 impl MeshData {
     pub fn new(name: &str, positions: Vec<Vec3>, normals: Vec<Vec3>, uvs: Vec<Vec2>, tris: Vec<[u32; 3]>, tri_shader: Vec<u16>) -> MeshData {
         let normals = if normals.len() == positions.len() { vec![normals] } else { Vec::new() };
-        let mut m = MeshData { name: name.into(), keys: vec![positions], normals, uvs, tangents: Vec::new(), tris, tri_shader, bvh: Bvh::default(), curves: None };
+        let mut m = MeshData { name: name.into(), keys: vec![positions], normals, uvs, tangents: Vec::new(), tris, tri_shader, bvh: Bvh::default(), tri_soa: TriSoa::default(), curves: None };
         m.build();
         m
     }
@@ -95,7 +272,13 @@ impl MeshData {
                 acc[i] = total;
             }
             for i in 0..n as usize {
-                c.along[start as usize + i] = if total > 0.0 { acc[i] / total } else if n > 1 { i as f32 / (n - 1) as f32 } else { 0.0 };
+                c.along[start as usize + i] = if total > 0.0 {
+                    acc[i] / total
+                } else if n > 1 {
+                    i as f32 / (n - 1) as f32
+                } else {
+                    0.0
+                };
             }
             for i in 0..n.saturating_sub(1) {
                 c.seg.push(start + i);
@@ -107,7 +290,18 @@ impl MeshData {
         if c.radius.len() != points.len() {
             c.radius.resize(points.len(), c.radius.last().copied().unwrap_or(0.01));
         }
-        let mut m = MeshData { name: name.into(), keys: vec![points], normals: Vec::new(), uvs: Vec::new(), tangents: Vec::new(), tris: Vec::new(), tri_shader, bvh: Bvh::default(), curves: Some(c) };
+        let mut m = MeshData {
+            name: name.into(),
+            keys: vec![points],
+            normals: Vec::new(),
+            uvs: Vec::new(),
+            tangents: Vec::new(),
+            tris: Vec::new(),
+            tri_shader,
+            bvh: Bvh::default(),
+            tri_soa: TriSoa::default(),
+            curves: Some(c),
+        };
         m.build();
         m
     }
@@ -171,7 +365,8 @@ impl MeshData {
         if self.tri_shader.len() != n {
             self.tri_shader.resize(n, 0);
         }
-        self.bvh = Bvh::build(&self.tri_bounds());
+        self.bvh = if self.curves.is_some() { Bvh::build_curve(&self.tri_bounds()) } else { Bvh::build(&self.tri_bounds()) };
+        self.tri_soa = if self.curves.is_none() && self.keys.len() == 1 { TriSoa::build(&self.keys[0], &self.tris, &self.bvh.order) } else { TriSoa::default() };
         self.tangents = self.vertex_tangents();
     }
 
@@ -179,7 +374,9 @@ impl MeshData {
     /// a normal map was baked against, so it turns smoothly where the normals do.
     fn vertex_tangents(&self) -> Vec<Vec4> {
         let pos = &self.keys[0];
-        let Some(nrm) = self.normals.first() else { return Vec::new() };
+        let Some(nrm) = self.normals.first() else {
+            return Vec::new();
+        };
         if self.curves.is_some() || self.uvs.len() != pos.len() || nrm.len() != pos.len() {
             return Vec::new();
         }
@@ -238,10 +435,167 @@ impl MeshData {
         self.points(&self.tris[prim as usize], time)
     }
 
+    /// The nearest primitive along an object-space ray, as `(t, prim, u, v)`. Static triangle meshes test four
+    /// triangles at a time from the `Vec4` columns; curves and deforming meshes stay scalar.
+    #[inline]
+    pub fn nearest(&self, o: Vec3, d: Vec3, time: f32, tmax: f32) -> Option<(f32, u32, f32, f32)> {
+        let mut best: Option<(f32, u32, f32, f32)> = None;
+        if let Some(cv) = &self.curves {
+            self.bvh.traverse(o, d, tmax, |p, tm| {
+                let (a, b, ra, rb) = self.seg_points(p, time);
+                match seg_hit(o, d, a, b, ra, rb, tm, cv.mode) {
+                    Some((t, u, v)) => {
+                        if closer(best, t, p) {
+                            best = Some((t, p, u, v));
+                        }
+                        t
+                    }
+                    None => tm,
+                }
+            });
+            return best;
+        }
+        if !self.tri_soa.is_empty() {
+            self.bvh.traverse_leaves(o, d, tmax, |first, count, tm| {
+                let mut limit = tm;
+                let base = first as usize;
+                let n = count as usize;
+                let mut k = 0;
+                while k + 8 <= n {
+                    if let Some((lane, t, u, v)) = self.tri_soa.hit8(base + k, &self.bvh.order, o, d, limit) {
+                        let p = self.bvh.order[base + k + lane];
+                        if closer(best, t, p) {
+                            best = Some((t, p, u, v));
+                        }
+                        limit = t;
+                    }
+                    k += 8;
+                }
+                while k + 4 <= n {
+                    if let Some((lane, t, u, v)) = self.tri_soa.hit4(base + k, &self.bvh.order, o, d, limit) {
+                        let p = self.bvh.order[base + k + lane];
+                        if closer(best, t, p) {
+                            best = Some((t, p, u, v));
+                        }
+                        limit = t;
+                    }
+                    k += 4;
+                }
+                while k < n {
+                    let i = base + k;
+                    let p = self.bvh.order[i];
+                    let t = self.tris[p as usize];
+                    let k0 = &self.keys[0];
+                    let p0 = k0[t[0] as usize];
+                    let e1 = k0[t[1] as usize] - p0;
+                    let e2 = k0[t[2] as usize] - p0;
+                    if let Some((t, u, v)) = tri_hit_edges(o, d, p0, e1, e2, limit) {
+                        if closer(best, t, p) {
+                            best = Some((t, p, u, v));
+                        }
+                        limit = t;
+                    }
+                    k += 1;
+                }
+                limit
+            });
+            return best;
+        }
+        self.bvh.traverse(o, d, tmax, |p, tm| {
+            let (a, b, c) = self.tri_points(p, time);
+            match tri_hit(o, d, a, b, c, tm) {
+                Some((t, u, v)) => {
+                    if closer(best, t, p) {
+                        best = Some((t, p, u, v));
+                    }
+                    t
+                }
+                None => tm,
+            }
+        });
+        best
+    }
+
+    /// Every primitive along an object-space ray up to `tmax`, in leaf and primitive order. `each` returns false to
+    /// stop; this returns whether it did. Static triangles test four at a time, reporting hit lanes in order.
+    pub fn all_hits(&self, o: Vec3, d: Vec3, time: f32, tmax: f32, mut each: impl FnMut(u32, f32, f32, f32) -> bool) -> bool {
+        let mut stopped = false;
+        if let Some(cv) = &self.curves {
+            let r = self.bvh.traverse(o, d, tmax, |p, tm| {
+                let (a, b, ra, rb) = self.seg_points(p, time);
+                if let Some((t, u, v)) = seg_hit(o, d, a, b, ra, rb, tmax, cv.mode) {
+                    if !each(p, t, u, v) {
+                        stopped = true;
+                        return -1.0;
+                    }
+                }
+                tm
+            });
+            let _ = r;
+            return stopped;
+        }
+        if !self.tri_soa.is_empty() {
+            self.bvh.traverse_all(o, d, tmax, |first, count| {
+                let base = first as usize;
+                let n = count as usize;
+                let mut k = 0;
+                while k + 4 <= n {
+                    let (mask, ta, ua, va) = self.tri_soa.hit4_lanes(base + k, o, d, tmax);
+                    for lane in 0..4 {
+                        if mask & (1 << lane) != 0 {
+                            let p = self.bvh.order[base + k + lane];
+                            if !each(p, ta[lane], ua[lane], va[lane]) {
+                                stopped = true;
+                                return false;
+                            }
+                        }
+                    }
+                    k += 4;
+                }
+                let k0 = &self.keys[0];
+                while k < n {
+                    let i = base + k;
+                    let p = self.bvh.order[i];
+                    let t = self.tris[p as usize];
+                    let p0 = k0[t[0] as usize];
+                    let e1 = k0[t[1] as usize] - p0;
+                    let e2 = k0[t[2] as usize] - p0;
+                    if let Some((t, u, v)) = tri_hit_edges(o, d, p0, e1, e2, tmax) {
+                        if !each(p, t, u, v) {
+                            stopped = true;
+                            return false;
+                        }
+                    }
+                    k += 1;
+                }
+                true
+            });
+            return stopped;
+        }
+        self.bvh.traverse_all(o, d, tmax, |first, count| {
+            for k in first..first + count {
+                let p = self.bvh.order[k as usize];
+                let (a, b, c) = self.tri_points(p, time);
+                if let Some((t, u, v)) = tri_hit(o, d, a, b, c, tmax) {
+                    if !each(p, t, u, v) {
+                        stopped = true;
+                        return false;
+                    }
+                }
+            }
+            true
+        });
+        stopped
+    }
+
     pub fn memory_bytes(&self) -> usize {
         self.curves.as_ref().map_or(0, |c| c.radius.len() * 8 + c.seg.len() * 10 + c.root_uv.len() * 8)
             + self.keys.iter().map(|k| k.len() * 12).sum::<usize>()
-            + self.normals.iter().map(|k| k.len() * 12).sum::<usize>() + self.uvs.len() * 8 + self.tris.len() * 14 + self.bvh.nodes.len() * 32 + self.bvh.order.len() * 4
+            + self.normals.iter().map(|k| k.len() * 12).sum::<usize>()
+            + self.uvs.len() * 8
+            + self.tris.len() * 14
+            + self.bvh.memory_bytes()
+            + self.tri_soa.memory_bytes()
     }
 }
 
@@ -258,8 +612,12 @@ pub fn key_span(n: usize, time: f32) -> (usize, usize, f32) {
 
 #[inline]
 fn tri_hit(o: Vec3, d: Vec3, p0: Vec3, p1: Vec3, p2: Vec3, tmax: f32) -> Option<(f32, f32, f32)> {
-    let e1 = p1 - p0;
-    let e2 = p2 - p0;
+    tri_hit_edges(o, d, p0, p1 - p0, p2 - p0, tmax)
+}
+
+/// The barycentric test on a triangle already in `p0, e1, e2` form, the layout a static mesh keeps.
+#[inline]
+fn tri_hit_edges(o: Vec3, d: Vec3, p0: Vec3, e1: Vec3, e2: Vec3, tmax: f32) -> Option<(f32, f32, f32)> {
     let pv = d.cross(e2);
     let det = e1.dot(pv);
     if det.abs() < 1e-20 {
@@ -277,11 +635,7 @@ fn tri_hit(o: Vec3, d: Vec3, p0: Vec3, p1: Vec3, p2: Vec3, tmax: f32) -> Option<
         return None;
     }
     let t = e2.dot(qv) * inv;
-    if t > 1e-7 && t < tmax {
-        Some((t, u, v))
-    } else {
-        None
-    }
+    if t > 1e-7 && t < tmax { Some((t, u, v)) } else { None }
 }
 
 /// A ray against a segment with a radius at each end. Returns the distance, how far along the segment (0 to 1) and the
@@ -351,7 +705,21 @@ pub struct Instance {
 
 impl Instance {
     pub fn new(name: &str, mesh: u32, xform: Mat4, shaders: Vec<u32>) -> Instance {
-        Instance { name: name.into(), mesh, xforms: vec![xform], inverses: vec![xform.inverse()], visibility: vis::ALL, opaque: true, matte: false, shaders, id: 0, light: None, receive_shadows: true, self_shadows: true, light_mask: u64::MAX }
+        Instance {
+            name: name.into(),
+            mesh,
+            xforms: vec![xform],
+            inverses: vec![xform.inverse()],
+            visibility: vis::ALL,
+            opaque: true,
+            matte: false,
+            shaders,
+            id: 0,
+            light: None,
+            receive_shadows: true,
+            self_shadows: true,
+            light_mask: u64::MAX,
+        }
     }
     pub fn set_xforms(&mut self, xs: Vec<Mat4>) {
         self.inverses = xs.iter().map(|m| m.inverse()).collect();
@@ -391,6 +759,15 @@ pub fn lerp_mat(a: &Mat4, b: &Mat4, f: f32) -> Mat4 {
     Mat4::from_scale_rotation_translation(sa.lerp(sb, f), ra.slerp(rb, f), ta.lerp(tb, f))
 }
 
+/// Whether `(t, prim)` is a nearer hit than `best`, with the documented tie-break by `(t, prim)`.
+#[inline]
+fn closer(best: Option<(f32, u32, f32, f32)>, t: f32, prim: u32) -> bool {
+    match best {
+        None => true,
+        Some((bt, bp, _, _)) => t < bt || (t == bt && prim < bp),
+    }
+}
+
 /// A ray's nearest hit.
 #[derive(Clone, Copy, Debug)]
 pub struct Hit {
@@ -413,7 +790,8 @@ pub struct Geometry {
 impl Geometry {
     pub fn build(&mut self) {
         let b: Vec<Aabb> = self.instances.iter().map(|i| i.world_bounds(&self.meshes[i.mesh as usize])).collect();
-        self.tlas = Bvh::build(&b);
+        let curved = self.instances.iter().any(|i| self.meshes[i.mesh as usize].curves.is_some());
+        self.tlas = if curved { Bvh::build_curve(&b) } else { Bvh::build(&b) };
     }
 
     pub fn bounds(&self) -> Aabb {
@@ -433,26 +811,19 @@ impl Geometry {
             let o = inv.transform_point3(ray.o);
             let d = inv.transform_vector3(ray.d);
             // Object space distances equal world ones: the direction is not normalised.
-            mesh.bvh.traverse(o, d, tmax, |p, tmax| {
-                if let Some(cv) = &mesh.curves {
-                    let (a, b, ra, rb) = mesh.seg_points(p, ray.time);
-                    return match seg_hit(o, d, a, b, ra, rb, tmax, cv.mode) {
-                        Some((t, u, v)) => {
-                            best = Some(Hit { t, inst: ii, prim: p, u, v });
-                            t
-                        }
-                        None => tmax,
+            match mesh.nearest(o, d, ray.time, tmax) {
+                Some((t, prim, u, v)) => {
+                    let better = match best {
+                        None => true,
+                        Some(h) => t < h.t || (t == h.t && (prim, ii) < (h.prim, h.inst)),
                     };
-                }
-                let (a, b, c) = mesh.tri_points(p, ray.time);
-                match tri_hit(o, d, a, b, c, tmax) {
-                    Some((t, u, v)) => {
-                        best = Some(Hit { t, inst: ii, prim: p, u, v });
-                        t
+                    if better {
+                        best = Some(Hit { t, inst: ii, prim, u, v });
                     }
-                    None => tmax,
+                    t
                 }
-            })
+                None => tmax,
+            }
         });
         best
     }
@@ -469,23 +840,9 @@ impl Geometry {
             let (_, inv) = inst.xform_at(ray.time);
             let o = inv.transform_point3(ray.o);
             let d = inv.transform_vector3(ray.d);
-            let r = mesh.bvh.traverse(o, d, tmax, |p, tm2| {
-                let found = if let Some(cv) = &mesh.curves {
-                    let (a, b, ra, rb) = mesh.seg_points(p, ray.time);
-                    seg_hit(o, d, a, b, ra, rb, tmax, cv.mode)
-                } else {
-                    let (a, b, c) = mesh.tri_points(p, ray.time);
-                    tri_hit(o, d, a, b, c, tmax)
-                };
-                if let Some((t, u, v)) = found {
-                    if !each(Hit { t, inst: ii, prim: p, u, v }) {
-                        stopped = true;
-                        return -1.0;
-                    }
-                }
-                tm2
-            });
-            if r < 0.0 {
+            let r = mesh.all_hits(o, d, ray.time, tmax, |prim, t, u, v| each(Hit { t, inst: ii, prim, u, v }));
+            if r {
+                stopped = true;
                 -1.0
             } else {
                 tm
@@ -708,6 +1065,160 @@ pub fn sphere(center: Vec3, radius: f32, rings: u32, segments: u32) -> MeshData 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn simd_leaf_matches_scalar_triangles() {
+        let m = sphere(Vec3::ZERO, 1.3, 24, 40);
+        assert!(!m.tri_soa.is_empty());
+        let mut h = 0x9e37_79b9u32;
+        let mut next = || {
+            h ^= h << 13;
+            h ^= h >> 17;
+            h ^= h << 5;
+            h as f32 / u32::MAX as f32
+        };
+        let mut hits = 0usize;
+        for n in 0..40_000u32 {
+            let o = Vec3::new(next() * 6.0 - 3.0, next() * 6.0 - 3.0, next() * 6.0 - 3.0);
+            // Half the rays aim into the sphere, half are random; some graze the surface.
+            let d = if n & 1 == 0 {
+                let target = Vec3::new(next() * 2.0 - 1.0, next() * 2.0 - 1.0, next() * 2.0 - 1.0);
+                (target - o).normalize()
+            } else {
+                Vec3::new(next() * 2.0 - 1.0, next() * 2.0 - 1.0, next() * 2.0 - 1.0).normalize()
+            };
+            let order = &m.bvh.order;
+            let mut i = 0;
+            while i + 4 <= order.len() {
+                let simd = m.tri_soa.hit4(i, order, o, d, 1e30);
+                let mut scalar: Option<(f32, u32, f32, f32)> = None;
+                for lane in 0..4 {
+                    let p = order[i + lane];
+                    let (a, b, c) = m.tri_points(p, 0.0);
+                    if let Some((t, u, v)) = tri_hit(o, d, a, b, c, 1e30) {
+                        if closer(scalar, t, p) {
+                            scalar = Some((t, p, u, v));
+                        }
+                    }
+                }
+                assert_eq!(simd.is_some(), scalar.is_some(), "ray {n} group {i}");
+                if let (Some((lane, t, u, v)), Some((st, sp, su, sv))) = (simd, scalar) {
+                    assert_eq!(order[i + lane], sp, "ray {n} group {i}");
+                    assert_eq!(t.to_bits(), st.to_bits(), "t, ray {n} group {i}");
+                    assert_eq!(u.to_bits(), su.to_bits(), "u, ray {n} group {i}");
+                    assert_eq!(v.to_bits(), sv.to_bits(), "v, ray {n} group {i}");
+                    hits += 1;
+                }
+                i += 4;
+            }
+        }
+        assert!(hits > 1000, "only {hits} hits");
+    }
+
+    #[test]
+    fn eight_wide_leaf_matches_scalar_triangles() {
+        let m = sphere(Vec3::ZERO, 1.3, 24, 40);
+        let mut h = 0xa5a5_5a5au32;
+        let mut next = || {
+            h ^= h << 13;
+            h ^= h >> 17;
+            h ^= h << 5;
+            h as f32 / u32::MAX as f32
+        };
+        let mut hits = 0usize;
+        for n in 0..20_000u32 {
+            let o = Vec3::new(next() * 6.0 - 3.0, next() * 6.0 - 3.0, next() * 6.0 - 3.0);
+            let target = Vec3::new(next() * 2.0 - 1.0, next() * 2.0 - 1.0, next() * 2.0 - 1.0);
+            let d = (target - o).normalize();
+            let order = &m.bvh.order;
+            let mut i = 0;
+            while i + 8 <= order.len() {
+                let simd = m.tri_soa.hit8(i, order, o, d, 1e30);
+                let mut scalar: Option<(f32, u32, f32, f32)> = None;
+                for lane in 0..8 {
+                    let p = order[i + lane];
+                    let (a, b, c) = m.tri_points(p, 0.0);
+                    if let Some((t, u, v)) = tri_hit(o, d, a, b, c, 1e30) {
+                        if closer(scalar, t, p) {
+                            scalar = Some((t, p, u, v));
+                        }
+                    }
+                }
+                assert_eq!(simd.is_some(), scalar.is_some(), "ray {n} group {i}");
+                if let (Some((lane, t, u, v)), Some((st, sp, su, sv))) = (simd, scalar) {
+                    assert_eq!(order[i + lane], sp);
+                    assert_eq!(t.to_bits(), st.to_bits());
+                    assert_eq!(u.to_bits(), su.to_bits());
+                    assert_eq!(v.to_bits(), sv.to_bits());
+                    hits += 1;
+                }
+                i += 8;
+            }
+        }
+        assert!(hits > 500, "only {hits} hits");
+    }
+
+    #[test]
+    fn bvh_hit_equals_brute_force() {
+        let mut g = Geometry::default();
+        g.meshes.push(Arc::new(sphere(Vec3::ZERO, 1.0, 16, 28)));
+        g.meshes.push(Arc::new(quad(Vec3::new(-2.0, 0.0, -2.0), Vec3::new(2.0, 0.0, -2.0), Vec3::new(2.0, 0.0, 2.0), Vec3::new(-2.0, 0.0, 2.0))));
+        g.instances.push(Instance::new("a", 0, Mat4::from_translation(Vec3::new(-1.2, 1.1, -3.0)), vec![0]));
+        g.instances.push(Instance::new("b", 0, Mat4::from_translation(Vec3::new(1.4, 0.7, -4.2)) * Mat4::from_rotation_y(0.7) * Mat4::from_scale(Vec3::new(1.6, 1.1, 0.8)), vec![0]));
+        g.instances.push(Instance::new("c", 1, Mat4::from_translation(Vec3::new(0.0, 0.0, -2.0)) * Mat4::from_rotation_x(0.3), vec![0]));
+        g.build();
+
+        let mut h = 0x1234_5678u32;
+        let mut next = || {
+            h ^= h << 13;
+            h ^= h >> 17;
+            h ^= h << 5;
+            h as f32 / u32::MAX as f32
+        };
+        let mut hits = 0usize;
+        for n in 0..12_000u32 {
+            let o = Vec3::new(next() * 8.0 - 4.0, next() * 5.0 - 0.5, next() * 6.0 + 1.0);
+            let target = Vec3::new(next() * 4.0 - 2.0, next() * 2.5, next() * 4.0 - 3.5);
+            let d = (target - o).normalize();
+            let ray = Ray::new(o, d, 0.0);
+            let got = g.intersect(&ray, f32::INFINITY, vis::ALL);
+            let mut want: Option<(f32, u32, u32, f32, f32)> = None;
+            for (ii, inst) in g.instances.iter().enumerate() {
+                if inst.visibility & vis::ALL == 0 {
+                    continue;
+                }
+                let mesh = &g.meshes[inst.mesh as usize];
+                let (_, inv) = inst.xform_at(ray.time);
+                let (ro, rd) = (inv.transform_point3(ray.o), inv.transform_vector3(ray.d));
+                for prim in 0..mesh.prim_count() as u32 {
+                    let (a, b, c) = mesh.tri_points(prim, ray.time);
+                    let Some((t, u, v)) = tri_hit(ro, rd, a, b, c, f32::INFINITY) else {
+                        continue;
+                    };
+                    // Documented tie-break: nearest t, then lower primitive, then lower instance.
+                    let better = match want {
+                        None => true,
+                        Some((bt, bp, bi, _, _)) => t < bt || (t == bt && (prim, ii as u32) < (bp, bi)),
+                    };
+                    if better {
+                        want = Some((t, prim, ii as u32, u, v));
+                    }
+                }
+            }
+            match (got, want) {
+                (None, None) => {}
+                (Some(h), Some((t, prim, inst, u, v))) => {
+                    assert_eq!((h.inst, h.prim), (inst, prim), "ray {n}");
+                    assert_eq!(h.t.to_bits(), t.to_bits(), "t, ray {n}");
+                    assert_eq!(h.u.to_bits(), u.to_bits(), "u, ray {n}");
+                    assert_eq!(h.v.to_bits(), v.to_bits(), "v, ray {n}");
+                    hits += 1;
+                }
+                (a, b) => panic!("ray {n}: bvh {a:?} brute {b:?}"),
+            }
+        }
+        assert!(hits > 2000, "only {hits} hits");
+    }
 
     #[test]
     fn vertex_tangents_follow_u_and_are_shared() {
