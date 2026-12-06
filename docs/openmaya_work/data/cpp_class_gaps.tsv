@@ -46,7 +46,7 @@ MDataHandle	present	96	76	25	typeId; attribute; asAddr; asDouble4; asNurbsSurfac
 MDistance	present	24	26	0			26	0
 MDoubleArray	missing class	20	0	20	(whole class)		29	29
 MEdit	present	10	10	0			10	0
-MEulerRotation	present	32	26	10	operator=; isZero; inverse; invertIt; boundIt; alternateSolution; setToAlternateSolution; setToClosestSolution; closestCut; setToClosestCut		53	22
+MEulerRotation	present	32	54	0			53	0
 MEvaluationGraph	present	6	13	0			6	0
 MEvaluationManager	present	4	4	0			4	0
 MEvaluationNode	present	15	13	0			15	0

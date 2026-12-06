@@ -350,28 +350,53 @@ public:
     MEulerRotation() : x(0), y(0), z(0), order(kXYZ) {}
     MEulerRotation(double xx, double yy, double zz, RotationOrder o = kXYZ) : x(xx), y(yy), z(zz), order(o) {}
     MEulerRotation(const MVector& v, RotationOrder o = kXYZ) : x(v.x), y(v.y), z(v.z), order(o) {}
+    MEulerRotation& operator=(const MQuaternion& q);
+    MEulerRotation& operator=(const MMatrix& m);
+    MEulerRotation& operator=(const MVector& v);
     double operator[](unsigned int i) const { return i == 0 ? x : i == 1 ? y : z; }
     double& operator[](unsigned int i) { return i == 0 ? x : i == 1 ? y : z; }
     MEulerRotation operator+(const MEulerRotation& o) const { return MEulerRotation(x + o.x, y + o.y, z + o.z, order); }
     MEulerRotation operator-(const MEulerRotation& o) const { return MEulerRotation(x - o.x, y - o.y, z - o.z, order); }
     MEulerRotation operator-() const { return MEulerRotation(-x, -y, -z, order); }
     MEulerRotation operator*(double s) const { return MEulerRotation(x * s, y * s, z * s, order); }
+    MEulerRotation operator*(const MEulerRotation& o) const;
+    MEulerRotation operator*(const MQuaternion& o) const;
     MEulerRotation& operator*=(double s) { x *= s; y *= s; z *= s; return *this; }
+    MEulerRotation& operator*=(const MEulerRotation& o);
+    MEulerRotation& operator*=(const MQuaternion& o);
     MEulerRotation& operator+=(const MEulerRotation& o) { x += o.x; y += o.y; z += o.z; return *this; }
     MEulerRotation& operator-=(const MEulerRotation& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
     bool operator==(const MEulerRotation& o) const { return x == o.x && y == o.y && z == o.z && order == o.order; }
     bool operator!=(const MEulerRotation& o) const { return !(*this == o); }
     MEulerRotation& setValue(double xx, double yy, double zz, RotationOrder o = kXYZ) { x = xx; y = yy; z = zz; order = o; return *this; }
+    MEulerRotation& setValue(const MVector& v, RotationOrder o = kXYZ) { return setValue(v.x, v.y, v.z, o); }
     MMatrix asMatrix() const;
     MQuaternion asQuaternion() const;
     MVector asVector() const { return MVector(x, y, z); }
     MEulerRotation reorder(RotationOrder o) const;
     MEulerRotation& reorderIt(RotationOrder o);
     MEulerRotation bound() const;
+    MEulerRotation& boundIt(const MEulerRotation& src);
+    MEulerRotation& boundIt();
+    MEulerRotation inverse() const;
+    MEulerRotation& invertIt();
+    bool isZero(double tol = 1e-10) const;
+    MEulerRotation alternateSolution() const;
+    MEulerRotation& setToAlternateSolution(const MEulerRotation& src);
+    MEulerRotation& setToAlternateSolution();
     MEulerRotation closestSolution(const MEulerRotation& target) const;
+    MEulerRotation& setToClosestSolution(const MEulerRotation& src, const MEulerRotation& target);
+    MEulerRotation& setToClosestSolution(const MEulerRotation& target);
+    MEulerRotation closestCut(const MEulerRotation& target) const;
+    MEulerRotation& setToClosestCut(const MEulerRotation& src, const MEulerRotation& target);
+    MEulerRotation& setToClosestCut(const MEulerRotation& target);
     MEulerRotation& incrementalRotateBy(const MVector& axis, double angle);
     bool isEquivalent(const MEulerRotation& o, double tol = 1e-10) const;
     static MEulerRotation decompose(const MMatrix& m, RotationOrder o);
+    static MEulerRotation bound(const MEulerRotation& src);
+    static MEulerRotation alternateSolution(const MEulerRotation& src);
+    static MEulerRotation closestSolution(const MEulerRotation& src, const MEulerRotation& target);
+    static MEulerRotation closestCut(const MEulerRotation& src, const MEulerRotation& target);
     double x, y, z;
     RotationOrder order;
     static const MEulerRotation identity;
