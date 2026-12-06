@@ -568,3 +568,7 @@ the script uses it.
 - createShapePanelMenu: (file): needs getShapeEditorTreeviewSelection (the Shape Editor's tree selection is not available, so the selected blend shapes and their target weights stand in)
 - createShapePanelMenu: automaticallyAddTargetToSelectedBSD: needs doBlendShapeAddTarget (the target is added through blendShape -edit -target)
 - createShapePanelMenu: createShapePanelMenu: needs buildPanelPopupMenu (the panel's extra popup items are skipped)
+- hikCustomRigOperations: (file): needs the RetargeterCreate/GetName/AddMapping/DeleteMapping/ValidateMapping/SetMappingOffsets/ReadFromFile/WriteToFile family (the custom rig, its mappings and offsets are kept in option variables; the retargeter calls are used when present)
+- hikCustomRigOperations: hikCustomRigAddRemoveMapping/hikCustomRigAssignEffector/hikCustomRigSetOffset: needs hikCustomRigToolWidget and its element-name/type helpers (the selected index comes from optionVar hikCustomRigSelectedIndex and the slot name from hikGetSkNode/GetHIKNodeName)
+- hikCustomRigOperations: hikCreateCustomRig: needs hikCheckDefinitionLocked and hikIsCharacterizationInValidOrWarningState (a missing definition is created when possible and the custom rig state is still recorded)
+- hikCustomRigOperations: hikImportCustomRigMapping/hikExportCustomRigMapping/hikLoadCustomRigUIConfiguration: needs fileDialog2 with a usable file (without a chosen file the action only records the path)

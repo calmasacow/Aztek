@@ -6632,3 +6632,10 @@ scenes: the same picture but for line edges.
   selection and blendShape -edit -target stand in; the limitations are in docs/SCRIPT_GAPS.md. Tests are
   `crates/aztek_host/tests/procs_create_shape_panel_menu.rs` and the batch script
   `crates/aztek_host/tests/batch/create_shape_panel_menu.mel`. Unchecked against the reference.
+- 06/12/2026: hikCustomRigOperations (17 procedures): the custom rig actions. It creates and deletes a custom rig,
+  adds, assigns, replaces and clears mappings, records offsets, switches the source to remote or none, imports and
+  exports mapping files, loads the UI configuration, removes the retargeter and refreshes after navigation. The host has
+  no retargeter family or custom-rig widget, so the state lives in option variables and slot names stand in; the
+  limitations are in docs/SCRIPT_GAPS.md. Tests are
+  `crates/aztek_host/tests/procs_hik_custom_rig_operations.rs` and the batch script
+  `crates/aztek_host/tests/batch/hik_custom_rig_operations.mel`. Unchecked against the reference.
