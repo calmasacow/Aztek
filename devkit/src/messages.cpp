@@ -144,6 +144,12 @@ MUuid::MUuid(const unsigned char* bytes, MStatus* st) : valid_(bytes != 0) {
         memset(b_, 0, 16);
     if (st) *st = bytes ? MS::kSuccess : MS::kInvalidParameter;
 }
+MUuid::MUuid(const unsigned int* words) : valid_(words != 0) {
+    if (words)
+        memcpy(b_, words, 16);
+    else
+        memset(b_, 0, 16);
+}
 MUuid& MUuid::operator=(const MUuid& o) {
     memcpy(b_, o.b_, 16);
     valid_ = o.valid_;
@@ -173,12 +179,13 @@ MString MUuid::asString() const {
     return MString(out);
 }
 MUuid::operator MString() const { return asString(); }
-void MUuid::generate() {
+MStatus MUuid::generate() {
     static std::mt19937_64 rng(std::random_device{}());
     for (int i = 0; i < 16; ++i) b_[i] = (unsigned char)(rng() & 0xff);
     b_[6] = (unsigned char)((b_[6] & 0x0f) | 0x40);
     b_[8] = (unsigned char)((b_[8] & 0x3f) | 0x80);
     valid_ = true;
+    return MS::kSuccess;
 }
 bool MUuid::valid() const { return valid_; }
 
