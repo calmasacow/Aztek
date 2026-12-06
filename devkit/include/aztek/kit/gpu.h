@@ -231,4 +231,8 @@ public:
     static bool releaseOpenCLKernel(MAutoCLKernel& kernel);
     static void checkCLErrorStatus(cl_int err);
     static size_t openCLMaxWorkGroupSize();
+    static cl_command_queue createOpenCLCommandQueue();
+    static void appendMessage(MStringArray* messages, const char* format, ...);
+    static void appendMessage(MStringArray* messages, const MStringResourceId* formatResourceId, ...);
+    static bool supportsDoublePrecision();
 };
