@@ -712,6 +712,8 @@ MStatus MArrayDataHandle::set(const MArrayDataBuilder& b) {
     azIds = b.azAdded;
     return MS::kSuccess;
 }
+MStatus MArrayDataHandle::set(MArrayDataBuilder& b) { return set(static_cast<const MArrayDataBuilder&>(b)); }
+const char* MArrayDataHandle::className() { return "MArrayDataHandle"; }
 
 MArrayDataBuilder::MArrayDataBuilder() : azBlock(0) {}
 MArrayDataBuilder::MArrayDataBuilder(const MObject& attr, unsigned int, MStatus* st) : azBlock(currentBlock()) {

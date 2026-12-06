@@ -5,7 +5,7 @@ MArgDatabase	present	6	33	0			23	0
 MArgList	present	21	23	1	get		42	14
 MArgParser	present	27	32	0			41	4
 MArrayDataBuilder	present	12	15	0			14	0
-MArrayDataHandle	present	16	23	0			17	1
+MArrayDataHandle	present	16	24	0			17	0
 MAtomic	present	8	8	0			8	0
 MAttributeIndex	missing class	19	0	19	(whole class)		28	28
 MAttributePattern	missing class	13	0	13	(whole class)		16	16
