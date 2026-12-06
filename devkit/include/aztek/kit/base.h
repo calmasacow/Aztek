@@ -597,6 +597,7 @@ std::ostream& operator<<(std::ostream& os, const MIntArray& a);
 std::ostream& operator<<(std::ostream& os, const MInt64Array& a);
 std::ostream& operator<<(std::ostream& os, const MFloatArray& a);
 std::ostream& operator<<(std::ostream& os, const MDoubleArray& a);
+std::ostream& operator<<(std::ostream& os, const MCallbackIdArray& a);
 
 class MVector;
 class MVectorArray;

@@ -994,6 +994,11 @@ std::ostream& operator<<(std::ostream& os, const MDoubleArray& a) {
     for (unsigned i = 0; i < a.length(); ++i) os << (i ? ", " : "") << a[i];
     return os << "]";
 }
+std::ostream& operator<<(std::ostream& os, const MCallbackIdArray& a) {
+    os << "[";
+    for (unsigned i = 0; i < a.length(); ++i) os << (i ? ", " : "") << a[i];
+    return os << "]";
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // MTypeId
