@@ -1067,6 +1067,39 @@ public:
     static const char* className() { return "MFnPointLight"; }
 };
 
+// A spot light: its cone, penumbra and drop-off, the four barn doors and the three decay regions.
+class MFnSpotLight : public MFnNonExtendedLight {
+public:
+    enum MBarnDoor { kLeft, kRight, kTop, kBottom };
+    enum MDecayRegion { kFirst, kSecond, kThird };
+    MFnSpotLight();
+    MFnSpotLight(MObject& object, MStatus* status = 0);
+    MFnSpotLight(const MObject& object, MStatus* status = 0);
+    MFnSpotLight(const MDagPath& object, MStatus* status = 0);
+    virtual ~MFnSpotLight();
+    virtual MFn::Type type() const;
+    MObject create(bool UIvisible = true, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, bool wantTransform = false, MStatus* status = 0);
+    MObject create(const MObject& parent, bool UIvisible = true, MStatus* status = 0);
+    double coneAngle(MStatus* status = 0) const;
+    MStatus setConeAngle(const double& angle);
+    double penumbraAngle(MStatus* status = 0) const;
+    MStatus setPenumbraAngle(const double& angle);
+    double dropOff(MStatus* status = 0) const;
+    MStatus setDropOff(const double& dropOff);
+    bool barnDoors(MStatus* status = 0) const;
+    MStatus setBarnDoors(const bool& barnDoors);
+    double barnDoorAngle(MBarnDoor whichDoor, MStatus* status = 0) const;
+    MStatus setBarnDoorAngle(MBarnDoor whichDoor, const double& angle);
+    bool useDecayRegions(MStatus* status = 0) const;
+    MStatus setUseDecayRegions(const bool& useDecayRegions);
+    float startDistance(MDecayRegion whichRegion, MStatus* status = 0) const;
+    MStatus setStartDistance(MDecayRegion whichRegion, const float& distance);
+    float endDistance(MDecayRegion whichRegion, MStatus* status = 0) const;
+    MStatus setEndDistance(MDecayRegion whichRegion, const float& distance);
+    static const char* className() { return "MFnSpotLight"; }
+};
+
 // A light inside a box, sphere, cylinder or cone, with the direction its light travels and the ramps that shape it.
 class MFnVolumeLight : public MFnPointLight {
 public:
