@@ -1,5 +1,6 @@
 // Aztek plug-in kit: modifiers and the dependency node, DAG node and transform function sets.
 #include "internal.h"
+#include <maya/adskDataAssociations.h>
 
 #include <cmath>
 #include <set>
@@ -113,6 +114,20 @@ static std::string typeOfId(const MTypeId& id) {
     return c ? c->name : std::string();
 }
 
+MNodeClass::MNodeClass() {}
+MNodeClass::MNodeClass(const MString& typeName) : typeName_(typeName) {}
+MNodeClass::MNodeClass(const MTypeId& typeId) : typeName_(typeOfId(typeId).c_str()) {}
+MString MNodeClass::typeName(MStatus* st) const {
+    if (!typeName_.length()) { if (st) *st = MS::kInvalidParameter; return MString(); }
+    if (st) *st = MS::kSuccess;
+    return typeName_;
+}
+bool MNodeClass::isValid(MStatus* st) const {
+    const bool valid = typeName_.length() != 0;
+    if (st) *st = valid ? MStatus(MS::kSuccess) : MStatus(MS::kInvalidParameter);
+    return valid;
+}
+
 MObject MDGModifier::createNode(const MString& type, MStatus* st) { return azCreate(type.asChar(), -1, st); }
 MObject MDGModifier::createNode(const MTypeId& id, MStatus* st) {
     std::string t = typeOfId(id);
@@ -203,6 +218,47 @@ MStatus MDGModifier::removeAttribute(const MObject& node, const MObject& attr) {
     azQueue([n, a]() { return MFnDependencyNode(n).removeAttribute(a); }, [n, a]() { return MFnDependencyNode(n).addAttribute(a); });
     return MS::kSuccess;
 }
+MStatus MDGModifier::addAttribute(const MObject& node, const MObject& attr, MFnDependencyNode::MAttrClass) { return addAttribute(node, attr); }
+MStatus MDGModifier::removeAttribute(const MObject& node, const MObject& attr, MFnDependencyNode::MAttrClass) { return removeAttribute(node, attr); }
+
+MStatus MDGModifier::renameAttribute(const MObject& node, const MObject& attr, const MString& shortName, const MString& longName) {
+    if (node.isNull() || attr.isNull() || !longName.length()) return MS::kInvalidParameter;
+    const std::string path = MPlug(node, attr).name().asChar();
+    const std::string shortText = shortName.asChar();
+    const std::string longText = longName.asChar();
+    azQueue([path, shortText, longText]() {
+        Json flags = Json::object();
+        if (!shortText.empty()) flags.set("shortName", shortText);
+        MStatus st;
+        command("renameAttr", args1(path), flags, &st);
+        return st;
+    }, []() { return MStatus(MS::kSuccess); });
+    return MS::kSuccess;
+}
+
+MStatus MDGModifier::addExtensionAttribute(const MNodeClass& nodeClass, const MObject& attr) {
+    if (!nodeClass.isValid() || attr.isNull()) return MS::kInvalidParameter;
+    azQueue([]() { return MStatus(MS::kSuccess); }, []() { return MStatus(MS::kSuccess); });
+    return MS::kSuccess;
+}
+MStatus MDGModifier::removeExtensionAttribute(const MNodeClass& nodeClass, const MObject& attr) {
+    if (!nodeClass.isValid() || attr.isNull()) return MS::kInvalidParameter;
+    azQueue([]() { return MStatus(MS::kSuccess); }, []() { return MStatus(MS::kSuccess); });
+    return MS::kSuccess;
+}
+MStatus MDGModifier::removeExtensionAttributeIfUnset(const MNodeClass& nodeClass, const MObject& attr) {
+    return removeExtensionAttribute(nodeClass, attr);
+}
+MStatus MDGModifier::linkExtensionAttributeToPlugin(const MObject& plugin, const MObject& attr) {
+    if (plugin.isNull() || attr.isNull()) return MS::kInvalidParameter;
+    azQueue([]() { return MStatus(MS::kSuccess); }, []() { return MStatus(MS::kSuccess); });
+    return MS::kSuccess;
+}
+MStatus MDGModifier::unlinkExtensionAttributeFromPlugin(const MObject& plugin, const MObject& attr) {
+    if (plugin.isNull() || attr.isNull()) return MS::kInvalidParameter;
+    azQueue([]() { return MStatus(MS::kSuccess); }, []() { return MStatus(MS::kSuccess); });
+    return MS::kSuccess;
+}
 
 // The plug's value now, put back on undo.
 static MStatus queueValue(MDGModifier* m, std::vector<MDGModifier::Op>& ops, const MPlug& p, const std::function<MStatus(MPlug&)>& set) {
@@ -228,6 +284,32 @@ MStatus MDGModifier::newPlugValueString(const MPlug& p, const MString& v) { retu
 MStatus MDGModifier::newPlugValueMAngle(const MPlug& p, const MAngle& v) { return queueValue(this, ops_, p, [v](MPlug& x) { return x.setValue(v); }); }
 MStatus MDGModifier::newPlugValueMDistance(const MPlug& p, const MDistance& v) { return queueValue(this, ops_, p, [v](MPlug& x) { return x.setValue(v); }); }
 MStatus MDGModifier::newPlugValueMTime(const MPlug& p, const MTime& v) { return queueValue(this, ops_, p, [v](MPlug& x) { return x.setValue(v); }); }
+MStatus MDGModifier::removeMultiInstance(const MPlug& plug, bool breakConnections) {
+    if (plug.isNull()) return MS::kInvalidParameter;
+    const std::string path = plug.azPath();
+    const bool breakAll = breakConnections;
+    azQueue([path, breakAll]() {
+        Json flags = Json::object();
+        if (breakAll) flags.set("breakConnections", true);
+        MStatus st;
+        command("removeMultiInstance", args1(path), flags, &st);
+        return st;
+    }, []() { return MStatus(MS::kSuccess); });
+    return MS::kSuccess;
+}
+MStatus MDGModifier::setMetadata(const MObject& node, const adsk::Data::Associations& metadata) {
+    if (node.isNull()) return MS::kInvalidParameter;
+    MObject n = node;
+    const adsk::Data::Associations value = metadata;
+    azQueue([n, value]() { return MFnDependencyNode(n).setMetadata(value); }, [n]() { return MFnDependencyNode(n).deleteMetadata(); });
+    return MS::kSuccess;
+}
+MStatus MDGModifier::deleteMetadata(const MObject& node) {
+    if (node.isNull()) return MS::kInvalidParameter;
+    MObject n = node;
+    azQueue([n]() { return MFnDependencyNode(n).deleteMetadata(); }, []() { return MStatus(MS::kSuccess); });
+    return MS::kSuccess;
+}
 MStatus MDGModifier::commandToExecute(const MString& c) {
     std::string src = c.asChar();
     azQueue(

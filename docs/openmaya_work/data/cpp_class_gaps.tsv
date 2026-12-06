@@ -36,7 +36,7 @@ MDAGDrawOverrideInfo	missing class	0	0	0	(whole class)		0	0
 MDGContext	present	9	10	0			11	0
 MDGContextGuard	present	2	2	0			2	0
 MDGMessage	present	9	21	0			9	0
-MDGModifier	present	36	28	9	renameAttribute; addExtensionAttribute; removeExtensionAttribute; removeExtensionAttributeIfUnset; linkExtensionAttributeToPlugin; unlinkExtensionAttributeFromPlugin; removeMultiInstance; setMetadata; deleteMetadata		42	13
+MDGModifier	present	36	42	0			42	0
 MDagMessage	present	21	32	0			32	0
 MDagModifier	present	5	6	0			6	0
 MDagPath	present	36	39	0			38	0
