@@ -18,6 +18,7 @@ struct _object;
 typedef _object PyObject;
 #endif
 class MFnDagNode;
+class MRampAttribute;
 class MDataHandle;
 class MPxNode;
 class MPxData;
@@ -1099,6 +1100,18 @@ public:
     static const char* className() { return "MFnSpotLight"; }
 };
 
+// A light inside a box, sphere, cylinder or cone, with the direction its light travels and the ramps that shape it.
+class MFnVolumeLight : public MFnPointLight {
+public:
+    enum Axis { kXaxis, kYaxis, kZaxis };
+    enum MLightShape { kBoxVolume, kSphereVolume, kCylinderVolume, kConeVolume };
+    enum MLightDirection { kOutward, kInward, kDownAxis };
+
+    MFnVolumeLight();
+    MFnVolumeLight(MObject& object, MStatus* status = 0);
+    MFnVolumeLight(const MDagPath& object, MStatus* ret = 0);
+    MFnVolumeLight(const MObject& object, MStatus* ret = 0);
+    virtual ~MFnVolumeLight();
 class MFnTransform : public MFnDagNode {
 public:
     enum LimitType { kScaleMinX, kScaleMaxX, kScaleMinY, kScaleMaxY, kScaleMinZ, kScaleMaxZ, kShearMinXY, kShearMaxXY,
